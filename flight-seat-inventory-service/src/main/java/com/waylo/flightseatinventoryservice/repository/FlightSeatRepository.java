@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,6 +21,12 @@ public interface FlightSeatRepository extends JpaRepository<FlightSeat, UUID> {
     @Query("select s from FlightSeat s where s.flightNumber = :flightNumber "
             + "and s.closed = false and (s.available = true or s.holdExpiresAt < :now)")
     List<FlightSeat> findAvailable(@Param("flightNumber") String flightNumber, @Param("now") Instant now);
+
+    /** Free seats of many flights in one query (fare calendar); same free-seat rule as findAvailable. */
+    @Query("select s from FlightSeat s where s.flightNumber in :flightNumbers "
+            + "and s.closed = false and (s.available = true or s.holdExpiresAt < :now)")
+    List<FlightSeat> findAvailableForFlights(@Param("flightNumbers") Collection<String> flightNumbers,
+                                             @Param("now") Instant now);
 
     @Query("select count(s) from FlightSeat s where s.flightNumber = :flightNumber "
             + "and s.closed = false and (s.available = true or s.holdExpiresAt < :now)")

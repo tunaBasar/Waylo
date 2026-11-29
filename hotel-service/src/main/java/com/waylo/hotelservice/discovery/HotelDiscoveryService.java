@@ -12,6 +12,7 @@ import com.waylo.hotelservice.service.OccupancyRateResolver;
 import com.waylo.hotelservice.service.ReviewService;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -54,6 +55,13 @@ public class HotelDiscoveryService {
 
     public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
                                   Integer pageParam, Integer sizeParam, String sortParam, Integer minStars) {
+        return discover(city, adultsParam, fromParam, daysParam, pageParam, sizeParam, sortParam, minStars, null);
+    }
+
+    /** maxPrice is the raw query value: parsed here so a bad number maps to 400 INVALID_PRICE. */
+    public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
+                                  Integer pageParam, Integer sizeParam, String sortParam, Integer minStars,
+                                  String maxPriceParam) {
         if (city == null || city.isBlank()) {
             throw new DiscoveryValidationException("CITY_REQUIRED", "city is required");
         }
@@ -71,6 +79,7 @@ public class HotelDiscoveryService {
         if (page < 0 || size < 1 || size > 50) {
             throw new IllegalArgumentException("page must be >= 0 and size between 1 and 50");
         }
+        BigDecimal maxPrice = parseMaxPrice(maxPriceParam);
         Comparator<HotelDiscoveryItem> order = sortOrder(sortParam == null ? "price" : sortParam);
 
         // Legacy hotels without an organization are public but AvailabilityService never offers them.
@@ -103,7 +112,7 @@ public class HotelDiscoveryService {
                     bestDate = night;
                 }
             }
-            if (nights > 0) {
+            if (nights > 0 && (maxPrice == null || best.amount().compareTo(maxPrice) <= 0)) {
                 bookable.add(hotel);
                 stats.add(new Window(best, bestDate, nights));
             }
@@ -156,6 +165,22 @@ public class HotelDiscoveryService {
             out.add(new CalendarDay(night, price != null, price));
         }
         return out;
+    }
+
+    private static BigDecimal parseMaxPrice(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        BigDecimal value;
+        try {
+            value = new BigDecimal(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new DiscoveryValidationException("INVALID_PRICE", "maxPrice must be a number greater than 0");
+        }
+        if (value.signum() <= 0) {
+            throw new DiscoveryValidationException("INVALID_PRICE", "maxPrice must be a number greater than 0");
+        }
+        return value;
     }
 
     private LocalDate resolveFrom(LocalDate from) {

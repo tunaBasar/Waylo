@@ -144,6 +144,10 @@ public class HoldService {
         r.depositAmount = rate.depositAmount;
         r.kmLimitPerDay = rate.kmLimitPerDay;
         r.driverAge = LicenceRules.fullYears(licence.birthDate, pickupDate);
+        r.licenceClass = licence.licenceClass;
+        r.licenceExpiryDate = licence.expiryDate;
+        r.licenceVerifiedAt = licence.reviewedAt;
+        r.licenceFullName = licence.fullName;
         r.status = RentalStatus.HELD;
         r.holdExpiresAt = now.plusSeconds(settings.holdTtlMinutes() * 60L);
         r.idempotencyKey = req.idempotencyKey();

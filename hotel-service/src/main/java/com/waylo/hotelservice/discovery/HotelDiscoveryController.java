@@ -37,8 +37,9 @@ public class HotelDiscoveryController {
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) String sort,
-            @RequestParam(required = false) Integer minStars) {
-        DiscoveryPage result = discoveryService.discover(city, adults, from, days, page, size, sort, minStars);
+            @RequestParam(required = false) Integer minStars,
+            @RequestParam(required = false) String maxPrice) {
+        DiscoveryPage result = discoveryService.discover(city, adults, from, days, page, size, sort, minStars, maxPrice);
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(result.total()))
                 .body(ApiResponse.of(result.items()));

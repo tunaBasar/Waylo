@@ -17,7 +17,9 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class FleetServiceAdminTest {
@@ -31,10 +33,11 @@ class FleetServiceAdminTest {
     private final OneWayRouteRepository routes = mock(OneWayRouteRepository.class);
     private final CarDocumentRepository documents = mock(CarDocumentRepository.class);
     private final RentalRepository rentals = mock(RentalRepository.class);
+    private final DriverLicenceRepository licences = mock(DriverLicenceRepository.class);
 
     private FleetService service() {
         when(settings.individualPartnersEnabled()).thenReturn(false);
-        return new FleetService(auth, settings, clock, branches, vehicles, rates, routes, documents, rentals);
+        return new FleetService(auth, settings, clock, branches, vehicles, rates, routes, documents, rentals, licences);
     }
 
     private OrgInfo org(String status, String legal) {
@@ -233,5 +236,78 @@ class FleetServiceAdminTest {
         d.createdAt = Instant.parse("2026-12-01T00:00:00Z");
         d.updatedAt = Instant.parse("2026-12-01T00:00:00Z");
         return d;
+    }
+
+    private Rental rental(RentalStatus status, UUID orgId) {
+        Rental r = new Rental();
+        r.id = UUID.randomUUID();
+        r.organizationId = orgId;
+        r.customerId = UUID.randomUUID();
+        r.status = status;
+        r.pickupAt = Instant.parse("2027-02-10T08:00:00Z");
+        r.returnAt = Instant.parse("2027-02-12T08:00:00Z");
+        return r;
+    }
+
+    private DriverLicence currentLicence() {
+        DriverLicence l = new DriverLicence();
+        l.status = LicenceStatus.APPROVED;
+        l.licenceClass = "BE";
+        l.fullName = "Ayse Demir";
+        l.expiryDate = java.time.LocalDate.of(2040, 1, 1);
+        l.reviewedAt = Instant.parse("2027-01-05T10:00:00Z");
+        return l;
+    }
+
+    @Test
+    void partnerRentals_snapshotWinsOverCurrentLicence() {
+        FleetService svc = service();
+        UUID orgId = UUID.randomUUID();
+        Rental r = rental(RentalStatus.CONFIRMED, orgId);
+        r.licenceClass = "B";
+        r.licenceExpiryDate = java.time.LocalDate.of(2045, 1, 15);
+        r.licenceVerifiedAt = Instant.parse("2026-11-29T10:00:00Z");
+        r.licenceFullName = "Ayse Demir";
+        when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any())).thenReturn(List.of(r));
+
+        var summary = svc.partnerRentals(UUID.randomUUID(), orgId).get(0).driverLicence();
+
+        assertThat(summary.status()).isEqualTo("APPROVED");
+        assertThat(summary.licenceClass()).isEqualTo("B");
+        assertThat(summary.expiryDate()).isEqualTo(java.time.LocalDate.of(2045, 1, 15));
+        assertThat(summary.fullName()).isEqualTo("Ayse Demir");
+        assertThat(summary.verifiedAt()).isEqualTo(Instant.parse("2026-11-29T10:00:00Z"));
+        verify(licences, never()).findByUserId(any());
+    }
+
+    @Test
+    void partnerRentals_olderRentalFallsBackToCurrentLicence() {
+        FleetService svc = service();
+        UUID orgId = UUID.randomUUID();
+        Rental r = rental(RentalStatus.CONFIRMED, orgId);
+        when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any())).thenReturn(List.of(r));
+        when(licences.findByUserId(r.customerId)).thenReturn(java.util.Optional.of(currentLicence()));
+
+        var summary = svc.partnerRentals(UUID.randomUUID(), orgId).get(0).driverLicence();
+
+        assertThat(summary.licenceClass()).isEqualTo("BE");
+        assertThat(summary.status()).isEqualTo("APPROVED");
+    }
+
+    @Test
+    void partnerRentals_noLicenceIsNull_andCancelledHasNoSummary() {
+        FleetService svc = service();
+        UUID orgId = UUID.randomUUID();
+        Rental confirmed = rental(RentalStatus.CONFIRMED, orgId);
+        Rental cancelled = rental(RentalStatus.CANCELLED, orgId);
+        when(rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(eq(orgId), any()))
+                .thenReturn(List.of(confirmed, cancelled));
+        when(licences.findByUserId(any())).thenReturn(java.util.Optional.empty());
+
+        var list = svc.partnerRentals(UUID.randomUUID(), orgId);
+
+        assertThat(list.get(0).driverLicence()).isNull();
+        assertThat(list.get(1).driverLicence()).isNull();
+        verify(licences, times(1)).findByUserId(any());
     }
 }

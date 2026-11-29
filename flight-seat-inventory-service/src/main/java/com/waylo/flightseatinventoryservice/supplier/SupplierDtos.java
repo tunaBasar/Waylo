@@ -10,6 +10,9 @@ public final class SupplierDtos {
 
     public record OfferSearch(String from, String to, LocalDate date, int adults) {}
 
+    /** One day of the low-fare strip; minPrice/currency null and flights 0 when the day has no sellable offer. */
+    public record FareDay(LocalDate date, java.math.BigDecimal minPrice, String currency, int flights) {}
+
     /** totalAmount is per passenger, what the customer pays. */
     public record FlightOffer(String offerId, String supplier, String flightNumber, String airline,
                               String departureAirport, String arrivalAirport, Instant departureTime,

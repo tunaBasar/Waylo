@@ -313,6 +313,36 @@ class HotelDiscoveryServiceTest {
     }
 
     @Test
+    void discoverMaxPriceFiltersByFromPriceInclusiveAndTotalCountsAfterFilter() {
+        HotelResponse a = hotel("A", 3, orgId);
+        HotelResponse b = hotel("B", 3, orgId);
+        HotelResponse c = hotel("C", 3, orgId);
+        when(hotelService.search("istanbul", null, null)).thenReturn(List.of(a, b, c));
+        sellable(a, TODAY, "100.00");
+        sellable(b, TODAY, "200.00");
+        sellable(c, TODAY, "300.00");
+
+        DiscoveryPage page = service.discover("istanbul", null, null, null, null, null, "price", null, "200");
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.items()).extracting(HotelDiscoveryItem::name).containsExactly("A", "B");
+
+        DiscoveryPage paged = service.discover("istanbul", null, null, null, 0, 1, "price", null, "250.5");
+        assertThat(paged.total()).isEqualTo(2);
+        assertThat(paged.items()).hasSize(1);
+
+        assertThat(service.discover("istanbul", null, null, null, null, null, null, null, "50").total()).isZero();
+    }
+
+    @Test
+    void discoverRejectsInvalidMaxPrice() {
+        for (String bad : new String[] {"0", "-5", "abc", ""}) {
+            assertThatThrownBy(() -> service.discover("x", null, null, null, null, null, null, null, bad))
+                    .isInstanceOf(DiscoveryValidationException.class)
+                    .extracting("code").isEqualTo("INVALID_PRICE");
+        }
+    }
+
+    @Test
     void discoverPagesAfterSortingAndAddsCoversOfThePageOnly() {
         List<HotelResponse> hotels = new ArrayList<>();
         for (int i = 0; i < 5; i++) {

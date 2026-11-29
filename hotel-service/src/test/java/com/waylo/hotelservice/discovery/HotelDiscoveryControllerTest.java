@@ -32,11 +32,11 @@ class HotelDiscoveryControllerTest {
         HotelDiscoveryItem item = new HotelDiscoveryItem(UUID.randomUUID(), UUID.randomUUID(), "H", "İzmir", "TR",
                 "a", 4, "d", null, null, true, 1, null, null, null, 0, "PUBLISHED", 1, null,
                 new Money(new BigDecimal("100.00"), "TRY"), from, 3);
-        when(service.discover("izmir", 3, from, 10, 2, 5, "stars", 4))
+        when(service.discover("izmir", 3, from, 10, 2, 5, "stars", 4, "250.50"))
                 .thenReturn(new DiscoveryPage(List.of(item), 17));
 
         ResponseEntity<ApiResponse<List<HotelDiscoveryItem>>> res =
-                controller.discover("izmir", 3, from, 10, 2, 5, "stars", 4);
+                controller.discover("izmir", 3, from, 10, 2, 5, "stars", 4, "250.50");
 
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(res.getHeaders().getFirst("X-Total-Count")).isEqualTo("17");
@@ -46,13 +46,13 @@ class HotelDiscoveryControllerTest {
 
     @Test
     void discoverLeavesDefaultsToTheServiceWhenParamsAreOmitted() {
-        when(service.discover("x", null, null, null, null, null, null, null))
+        when(service.discover("x", null, null, null, null, null, null, null, null))
                 .thenReturn(new DiscoveryPage(List.of(), 0));
         ResponseEntity<ApiResponse<List<HotelDiscoveryItem>>> res =
-                controller.discover("x", null, null, null, null, null, null, null);
+                controller.discover("x", null, null, null, null, null, null, null, null);
         assertThat(res.getHeaders().getFirst("X-Total-Count")).isEqualTo("0");
         assertThat(res.getBody().data()).isEmpty();
-        verify(service).discover("x", null, null, null, null, null, null, null);
+        verify(service).discover("x", null, null, null, null, null, null, null, null);
     }
 
     @Test

@@ -28,8 +28,8 @@ Admin endpoints: `GET /api/admin/driver-licences?status=PENDING` (list incl. use
 like car documents (reviewed_by, reviewed_at).
 
 Gate: the car hold (`HoldService.hold`, called by package-booking when an order is created) checks the licence of
-`principalUserId` against the rate of the category and the rental dates, in this order, with these codes (409
-BusinessRule style, same as `DRIVER_TOO_YOUNG`):
+`principalUserId` against the rate of the category and the rental dates, in this order, with these codes
+(`BusinessRuleException`, HTTP 422, same as `DRIVER_TOO_YOUNG`; corrected 04:44, the first draft said 409):
 `DRIVER_LICENCE_REQUIRED` (no record), `DRIVER_LICENCE_PENDING`, `DRIVER_LICENCE_REJECTED`,
 `DRIVER_LICENCE_EXPIRED` (expiry before the return date), `DRIVER_LICENCE_CLASS` (class not B/BE),
 `DRIVER_LICENCE_TOO_NEW` (full years between issue date and pickup date < `minLicenseYears`), `DRIVER_TOO_YOUNG`

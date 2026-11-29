@@ -115,12 +115,36 @@ public final class CarDtos {
                                  LocalDateTime pickupAt, LocalDateTime returnAt, int chargeableDays,
                                  BigDecimal dailyRate, BigDecimal oneWayFee, BigDecimal totalAmount, String currency,
                                  BigDecimal depositAmount, Integer kmLimitPerDay, int driverAge, RentalStatus status,
-                                 Instant holdExpiresAt, Instant createdAt, Instant updatedAt) {
+                                 Instant holdExpiresAt, Instant createdAt, Instant updatedAt,
+                                 DriverLicenceSummary driverLicence) {
         public static RentalResponse of(Rental r) {
             return new RentalResponse(r.id, r.organizationId, r.customerId, r.vehicleId, r.pickupBranchId,
                     r.returnBranchId, r.category, r.transmission, local(r.pickupAt), local(r.returnAt),
                     r.chargeableDays, r.dailyRate, r.oneWayFee, r.totalAmount, r.currency, r.depositAmount,
-                    r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt);
+                    r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt, null);
+        }
+
+        public RentalResponse withDriverLicence(DriverLicenceSummary summary) {
+            return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
+                    category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
+                    currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
+                    summary);
+        }
+    }
+
+    /** What a partner may see of the renter's licence: no photos, no birth date. Null in customer views. */
+    public record DriverLicenceSummary(String status, String licenceClass, java.time.LocalDate expiryDate,
+                                       String fullName, Instant verifiedAt) {
+        /** Rental snapshot first (taken at the hold gate, so APPROVED), the current record only for older rentals. */
+        public static DriverLicenceSummary of(Rental r, DriverLicence current) {
+            if (r.licenceClass != null) {
+                return new DriverLicenceSummary("APPROVED", r.licenceClass, r.licenceExpiryDate,
+                        r.licenceFullName != null ? r.licenceFullName : current != null ? current.fullName : null,
+                        r.licenceVerifiedAt);
+            }
+            if (current == null) return null;
+            return new DriverLicenceSummary(current.status.name(), current.licenceClass, current.expiryDate,
+                    current.fullName, current.reviewedAt);
         }
     }
 

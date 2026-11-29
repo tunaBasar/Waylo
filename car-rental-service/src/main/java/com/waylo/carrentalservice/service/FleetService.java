@@ -31,10 +31,12 @@ public class FleetService {
     private final OneWayRouteRepository routes;
     private final CarDocumentRepository documents;
     private final RentalRepository rentals;
+    private final DriverLicenceRepository licences;
 
     public FleetService(AuthGateway auth, CarSettings settings, Clock clock, BranchRepository branches,
                         VehicleRepository vehicles, CategoryRateRepository rates, OneWayRouteRepository routes,
-                        CarDocumentRepository documents, RentalRepository rentals) {
+                        CarDocumentRepository documents, RentalRepository rentals,
+                        DriverLicenceRepository licences) {
         this.auth = auth;
         this.settings = settings;
         this.clock = clock;
@@ -44,6 +46,7 @@ public class FleetService {
         this.routes = routes;
         this.documents = documents;
         this.rentals = rentals;
+        this.licences = licences;
     }
 
     private LocalDate today() { return LocalDate.now(clock.withZone(CarSettings.ZONE)); }
@@ -253,7 +256,14 @@ public class FleetService {
     public List<RentalResponse> partnerRentals(UUID userId, UUID orgId) {
         auth.requireFleetManager(userId, orgId);
         return rentals.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
-                List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED)).stream().map(RentalResponse::of).toList();
+                List.of(RentalStatus.CONFIRMED, RentalStatus.CANCELLED)).stream().map(this::withLicence).toList();
+    }
+
+    private RentalResponse withLicence(Rental r) {
+        RentalResponse base = RentalResponse.of(r);
+        if (r.status != RentalStatus.HELD && r.status != RentalStatus.CONFIRMED) return base;
+        DriverLicence current = r.licenceClass != null ? null : licences.findByUserId(r.customerId).orElse(null);
+        return base.withDriverLicence(DriverLicenceSummary.of(r, current));
     }
 
     @Transactional(readOnly = true)

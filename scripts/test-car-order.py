@@ -35,6 +35,7 @@ results = []
 created_orgs = []
 order_ids = []
 created_emails = []
+cust_token = None  # customer token, kept so cleanup() can delete the driving licence (KVKK)
 
 
 def env_value(key):
@@ -151,6 +152,9 @@ def ensure_driver_licence(cust_token, admin_token):
 
 def cleanup():
     """Remove all fixture data created during this run."""
+    if cust_token:
+        # KVKK delete of the fresh customer's licence (row and files); failures ignored, user may be gone.
+        call('DELETE', '/api/driver-licence', token=cust_token)
     org_ids = ','.join("'" + o + "'" for o in created_orgs) if created_orgs else ''
     if created_orgs:
         # Clean up car-rental document files
@@ -333,6 +337,7 @@ def _setup_org(admin_token, partner_token, partner_email):
 # ============================================================
 
 def main():
+    global cust_token
     admin_email = env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL')
     admin_pw = env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
 

@@ -137,6 +137,9 @@ public final class BusDtos {
                             LocalDateTime departureAt, LocalDateTime arrivalAt, BigDecimal price, String currency,
                             int availableSeats, String busBrand, String busModel, SeatLayout layout) { }
 
+    /** One day of the bus low-fare strip; minPrice/currency are null and trips 0 when nothing is sellable. */
+    public record BusFareDay(LocalDate date, BigDecimal minPrice, String currency, int trips) { }
+
     public record SeatState(int seatNo, boolean available, Gender occupantGender) { }
 
     public record SeatMap(UUID tripId, SeatLayout layout, int rowCount, int fromSeq, int toSeq,

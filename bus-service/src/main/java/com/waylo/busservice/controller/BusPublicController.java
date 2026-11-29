@@ -46,6 +46,14 @@ public class BusPublicController {
         return ApiResponse.of(offers.search(fromCity, toCity, date));
     }
 
+    @GetMapping("/api/bus-trips/calendar")
+    public ApiResponse<List<BusFareDay>> calendar(@RequestParam(required = false) String fromCity,
+                                                  @RequestParam(required = false) String toCity,
+                                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
+                                                  @RequestParam(required = false) Integer days) {
+        return ApiResponse.of(offers.calendar(fromCity, toCity, start, days));
+    }
+
     @GetMapping("/api/bus-trips/{id}/seats")
     public ApiResponse<SeatMap> seats(@PathVariable UUID id, @RequestParam int fromSeq, @RequestParam int toSeq) {
         return ApiResponse.of(offers.seatMap(id, fromSeq, toSeq));

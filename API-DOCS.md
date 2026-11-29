@@ -287,6 +287,17 @@ Response `data`: `{flightNumber, created}`. Errors: 400 validation, 403 not ADMI
 `{offerId, supplier, flightNumber, airline, departureAirport, arrivalAirport, departureTime, arrivalTime, cabin, currency,
 totalAmount, availableSeats, expiresAt}`. Offers are short-lived; use `offerId` in `POST /api/orders/flight`.
 
+#### `GET /api/flight-offers/calendar?from=&to=&start=&days=&adults=` - Low-fare date strip (public)
+
+`from`, `to`: IATA codes (trimmed, upper-cased; 400 `INVALID_AIRPORT` unless 3 letters). `start` required ISO date,
+`days` 1..31 (default 7); `start` before today (Europe/Istanbul) or a bad `days` gives 400 `INVALID_DATE_RANGE`.
+`adults` defaults to 1 (other values: 422 `PASSENGER_COUNT_UNSUPPORTED`, same as the offer search). Response `data`:
+one entry per day of `[start, start + days)` in date order, `{date, minPrice, currency, flights}`; `minPrice` is the
+lowest `totalAmount` that `GET /api/flight-offers` returns for that date, `flights` the number of sellable flights with a
+free seat; a day without offers has `minPrice: null, currency: null, flights: 0`. Days are taken in the departure
+airport's time zone (same as the flight-service date search); an unknown departure airport gives only empty days.
+503 `SERVICE_UNAVAILABLE` when flight-service fails.
+
 #### `GET /api/flight-offers/{offerId}` - Re-price an offer (public)
 
 Response `data`: one offer (same fields). Errors: 404 for an unknown offer; the exact failure for an expired offer was not verified in source.
@@ -350,9 +361,10 @@ Cities of the publicly visible hotels (the set `/api/hotels/search` can return),
 | `country` | String | No | Filter by country |
 | `minStars` | Integer | No | Minimum star rating |
 
-#### `GET /api/hotels/discover?city=&adults=&from=&days=&page=&size=&sort=&minStars=` - Hotels with free rooms soon (public)
+#### `GET /api/hotels/discover?city=&adults=&from=&days=&page=&size=&sort=&minStars=&maxPrice=` - Hotels with free rooms soon (public)
 Guided planner step 2. Candidates = the public hotels `/api/hotels/search?city=&minStars=` returns (same Turkish-letter folding). A hotel is listed only if at least one night in `[from, from + days)` is bookable as a 1-night stay for 1 room and `adults` guests, with exactly the rules of `GET /api/hotels/{hotelId}/availability` (active room type that fits, inventory row not stop-sell with `available >= 1`, active rate plan with an occupancy-resolved rate). `city` required (blank: `400 CITY_REQUIRED`); `adults` default 2, 1..10 (`400 INVALID_GUESTS`); `from` default today (Europe/Istanbul), past or `days` outside 1..90 (default 30): `400 INVALID_DATES`; `page` default 0, `size` default 10 (1..50), `sort` `price` (default, fromPrice asc) / `rating` (averageScore desc, no reviews last) / `stars` (starRating desc), ties by name; bad page/size/sort: `400 BAD_REQUEST`.
-Response `ApiResponse<List<HotelDiscoveryItem>>` + header `X-Total-Count` (matching hotels before paging). `HotelDiscoveryItem` = all public `HotelResponse` fields (incl. `averageScore`, `reviewCount`, `coverMediaId`) + `fromPrice { amount, currency }` (lowest 1-night total in the window, any rate plan), `fromDate` (that night), `availableNights` (bookable nights in the window).
+Optional `maxPrice` (decimal > 0, hotel currency; `<= 0` or not a number: `400 INVALID_PRICE`): only hotels whose `fromPrice.amount <= maxPrice` are listed (boundary included); `fromDate` / `availableNights` keep their meaning (cheapest night in the window).
+Response `ApiResponse<List<HotelDiscoveryItem>>` + header `X-Total-Count` (matching hotels after the `maxPrice` filter, before paging). `HotelDiscoveryItem` = all public `HotelResponse` fields (incl. `averageScore`, `reviewCount`, `coverMediaId`) + `fromPrice { amount, currency }` (lowest 1-night total in the window, any rate plan), `fromDate` (that night), `availableNights` (bookable nights in the window).
 
 #### `GET /api/hotels/{id}/calendar?from=&days=&adults=&rooms=&childrenAges=` - Night calendar (public)
 Publicly visible hotels only (`404` otherwise). One entry per night of `[from, from + days)`: `CalendarDay { date, available, price { amount, currency } | null }`, where `available`/`price` mean a 1-night stay starting that night is bookable at that lowest total (for `rooms` rooms, i.e. what `/availability` for that night returns as the cheapest offer `totalAmount`). `from` default today (Europe/Istanbul, past: `400 INVALID_DATES`), `days` default 60 (1..120, `400 INVALID_DATES`), `adults` default 2 (1..20), `rooms` default 1 (1..10), `childrenAges` up to 10 ages 0..17 (guest errors: `400 INVALID_GUESTS`). The availability model has no stay restrictions (min stay, closed to arrival) yet, so no such fields are returned. Clients load exact offers for the chosen stay with `/availability`; longer-stay prices are not the sum of calendar prices.
@@ -794,6 +806,13 @@ Returns the raw file with `Content-Disposition: attachment`.
 ##### `GET /api/partner/organizations/{orgId}/rentals` - List Partner Rentals (Partner)
 
 Returns all rentals for the organization's branches, newest first.
+
+Each rental carries `driverLicence` (only for `HELD`/`CONFIRMED` rentals, otherwise `null`; also `null` when the
+renter has no licence): `{status: PENDING|APPROVED|REJECTED, licenceClass, expiryDate, fullName, verifiedAt}`. The
+snapshot taken when the hold passed the licence gate (columns `licence_class`, `licence_expiry_date`,
+`licence_verified_at`, `licence_full_name` on `rentals`, status `APPROVED`) is shown first, the renter's current
+licence record only for older rentals without a snapshot. Never contains photos or the birth date (age at pickup is
+`driverAge`). Customer rental endpoints return `driverLicence: null`.
 
 #### Partner Status
 
@@ -1798,6 +1817,15 @@ Response `data`: `[{id, city, name, active}]`.
 
 All three required; `date` is ISO date. Response `data`: list of `TripOffer`: `{tripId, organizationId, companyName, code, fromSeq, toSeq,
 fromTerminalId, toTerminalId, fromCity, toCity, departureAt, arrivalAt, price, currency, availableSeats, busBrand, busModel, layout}`.
+
+#### `GET /api/bus-trips/calendar?fromCity=&toCity=&start=&days=` - Low-fare date strip (public)
+
+`fromCity`/`toCity` matched like `GET /api/bus-trips`; blank gives 400 `INVALID_CITY`. `start` ISO date required, `days`
+1..31 (default 7); missing `start`, `start` before today (Europe/Istanbul) or a bad `days` gives 400 `INVALID_DATE_RANGE`.
+Response `data`: one entry per day of `[start, start + days)` in date order: `[{date, minPrice, currency, trips}]`.
+Computed from the same offers as the day search (grouped by the boarding stop's local date): `minPrice` is the lowest
+`price` among that day's offers with `availableSeats > 0`, `trips` counts them. A day without such an offer, and every
+day while bus sales are disabled, is `{date, minPrice: null, currency: null, trips: 0}`.
 
 #### `GET /api/bus-trips/{id}/seats?fromSeq=&toSeq=` - Seat map (public)
 

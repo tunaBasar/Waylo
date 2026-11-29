@@ -22,4 +22,10 @@ public interface FlightClient {
     @GetMapping("/search")
     ApiResponse<List<FlightSummary>> search(@RequestParam("from") String from, @RequestParam("to") String to,
                                             @RequestParam("date") String date);
+
+    /** Window search: departures in [departureFrom, departureTo) (ISO instants, at most 31 days). */
+    @GetMapping("/search")
+    ApiResponse<List<FlightSummary>> searchWindow(@RequestParam("from") String from, @RequestParam("to") String to,
+                                                  @RequestParam("departureFrom") String departureFrom,
+                                                  @RequestParam("departureTo") String departureTo);
 }

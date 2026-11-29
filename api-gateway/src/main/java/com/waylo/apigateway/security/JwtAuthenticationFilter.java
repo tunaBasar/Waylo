@@ -149,6 +149,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
         // Bus catalog (terminals, trip search, seat map). Bookings stay authenticated.
         if (path.equals("/api/bus-terminals") || path.equals("/api/bus-sales-status") || path.equals("/api/bus-trips")
+                || path.equals("/api/bus-trips/calendar")
                 || (path.startsWith("/api/bus-trips/") && path.endsWith("/seats"))) {
             return true;
         }

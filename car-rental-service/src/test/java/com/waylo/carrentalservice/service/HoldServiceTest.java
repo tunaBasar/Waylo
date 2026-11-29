@@ -119,6 +119,18 @@ class HoldServiceTest {
     }
 
     @Test
+    void hold_storesLicenceSnapshotOnRental() {
+        sellableSetup();
+        licence.fullName = "Ayse Demir";
+        licence.reviewedAt = Instant.parse("2027-01-05T10:00:00Z");
+        service.hold(request("k1", 30));
+        verify(rentals).saveAndFlush(argThat(r -> "B".equals(r.licenceClass)
+                && LocalDate.of(2035, 1, 1).equals(r.licenceExpiryDate)
+                && Instant.parse("2027-01-05T10:00:00Z").equals(r.licenceVerifiedAt)
+                && "Ayse Demir".equals(r.licenceFullName)));
+    }
+
+    @Test
     void hold_sameIdempotencyKeyReturnsExistingHold() {
         Rental existing = new Rental();
         existing.id = UUID.randomUUID();

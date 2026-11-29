@@ -4,6 +4,7 @@ access rules of /api/notifications through the gateway. Checks the notification 
 Reuses helpers from test-flight-order.py. Requires: flight set + notification-service + crm-service + package-booking running.
 """
 import datetime
+from decimal import Decimal, ROUND_HALF_UP
 import importlib.util
 import pathlib
 import secrets
@@ -18,6 +19,13 @@ spec = importlib.util.spec_from_file_location('tfo', here / 'test-flight-order.p
 t = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(t)
 check, call, data, psql = t.check, t.call, t.data, t.psql
+
+
+def tr_money(amount):
+    # notification-service OrderEventListener.money: "#,##0.00" with Turkish symbols, e.g. "1.234,50 TL"
+    d = Decimal(str(amount)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    en = f'{d:,.2f}'  # 1,234.50
+    return en.replace(',', '#').replace('.', ',').replace('#', '.') + ' TL'
 
 
 def wait_row(customer_id, subject_like):
@@ -127,7 +135,7 @@ def main():
     row = wait_row(customer_id, 'Sipari%iptal%')
     rbody = row.split('|', 2)[2] if row else ''
     check('REFUND row exists, status SUPPRESSED (test domain)', row.split('|')[1:2] == ['SUPPRESSED'], row[:60])
-    check('refund body carries the refunded amount', refund and f'{float(refund):.2f} TL' in rbody, f'{refund} / {rbody[:100]}')
+    check('refund body carries the refunded amount', refund and tr_money(refund) in rbody, f'{refund} / {rbody[:100]}')
 
     failed = [n for n, ok in t.results if not ok]
     print(f'\n{len(t.results) - len(failed)}/{len(t.results)} checks passed')

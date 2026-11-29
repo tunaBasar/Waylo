@@ -1215,7 +1215,8 @@ class JwtAuthenticationFilterTest {
     @Test
     void publicBusSearchAndSeats_anon_passes_butBookingsNeedAuth() {
         for (String path : new String[]{"/api/bus-terminals", "/api/bus-sales-status", "/api/bus-trips?fromCity=a&toCity=b&date=2027-01-01",
-                "/api/bus-trips/abc/seats?fromSeq=0&toSeq=1"}) {
+                "/api/bus-trips/abc/seats?fromSeq=0&toSeq=1",
+                "/api/bus-trips/calendar?fromCity=Ankara&toCity=Izmir&start=2026-12-01&days=7"}) {
             AtomicReference<ServerHttpRequest> captured = new AtomicReference<>();
             GatewayFilterChain chain = exchange -> {
                 captured.set(exchange.getRequest());
@@ -1234,6 +1235,13 @@ class JwtAuthenticationFilterTest {
         new JwtAuthenticationFilter(new JwtVerifier(SECRET), new ObjectMapper()).filter(exchange, chain).block();
         assertThat(captured.get()).isNull();
         assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+
+        AtomicReference<ServerHttpRequest> capturedSub = new AtomicReference<>();
+        ServerWebExchange subExchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/bus-trips/abc").build());
+        new JwtAuthenticationFilter(new JwtVerifier(SECRET), new ObjectMapper())
+                .filter(subExchange, ex -> { capturedSub.set(ex.getRequest()); return ex.getResponse().setComplete(); }).block();
+        assertThat(capturedSub.get()).isNull();
+        assertThat(subExchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

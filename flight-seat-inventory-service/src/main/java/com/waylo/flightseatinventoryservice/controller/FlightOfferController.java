@@ -1,7 +1,9 @@
 package com.waylo.flightseatinventoryservice.controller;
 
 import com.waylo.flightseatinventoryservice.dto.ApiResponse;
+import com.waylo.flightseatinventoryservice.supplier.FareCalendarService;
 import com.waylo.flightseatinventoryservice.supplier.InternalFlightSupplier;
+import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FareDay;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FlightOffer;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.OfferSearch;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -16,8 +18,12 @@ import java.util.List;
 public class FlightOfferController {
 
     private final InternalFlightSupplier supplier;
+    private final FareCalendarService fareCalendar;
 
-    public FlightOfferController(InternalFlightSupplier supplier) { this.supplier = supplier; }
+    public FlightOfferController(InternalFlightSupplier supplier, FareCalendarService fareCalendar) {
+        this.supplier = supplier;
+        this.fareCalendar = fareCalendar;
+    }
 
     @GetMapping
     public ApiResponse<List<FlightOffer>> search(
@@ -25,6 +31,16 @@ public class FlightOfferController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(defaultValue = "1") int adults) {
         return ApiResponse.of(supplier.searchOffers(new OfferSearch(from.trim().toUpperCase(), to.trim().toUpperCase(), date, adults)));
+    }
+
+    /** Low-fare date strip, see SEARCH-DISCOVERY-CONTRACT.md section 10. */
+    @GetMapping("/calendar")
+    public ApiResponse<List<FareDay>> calendar(
+            @RequestParam String from, @RequestParam String to,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
+            @RequestParam(defaultValue = "7") int days,
+            @RequestParam(defaultValue = "1") int adults) {
+        return ApiResponse.of(fareCalendar.calendar(from.trim().toUpperCase(), to.trim().toUpperCase(), start, days, adults));
     }
 
     @GetMapping("/{offerId}")

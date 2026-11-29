@@ -23,6 +23,8 @@ public class OrderEventListener {
             if (record.value() instanceof OrderEvent e && "ORDER_ITEM_REDEEMED".equals(e.getEventType())) {
                 int pts = loyaltyService.awardForRedeemedItem(e.getOrderItemId(), e.getCustomerId(), e.getCurrency(), e.getAmount());
                 log.info("[CRM] Redeemed item {} -> {} loyalty points", e.getOrderItemId(), pts);
+            } else if (!(record.value() instanceof OrderEvent)) {
+                log.debug("[CRM] order-events record skipped (not handled): {}", record.value());
             }
         } catch (RuntimeException ex) {
             // Propagate to the DefaultErrorHandler (retry, then <topic>.DLT). No ack here.

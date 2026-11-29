@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
 public class InternalFlightSupplier implements FlightSupplier {
 
     public static final String CODE = "INTERNAL";
-    private static final String CURRENCY = "TRY";
+    static final String CURRENCY = "TRY";
     private static final Pattern SEAT_NUMBER = Pattern.compile("^[0-9]{1,3}[A-K]$");
     private static final String PNR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -77,9 +77,7 @@ public class InternalFlightSupplier implements FlightSupplier {
     @Override
     @Transactional(readOnly = true)
     public List<FlightOffer> searchOffers(OfferSearch search) {
-        if (search.adults() != 1) {
-            throw new BusinessRuleException("PASSENGER_COUNT_UNSUPPORTED", "Only one passenger per order is supported");
-        }
+        requireSupportedAdults(search.adults());
         Instant now = clock.instant();
         List<FlightSummary> flights;
         try {
@@ -91,13 +89,8 @@ public class InternalFlightSupplier implements FlightSupplier {
         List<FlightOffer> offers = new ArrayList<>();
         for (FlightSummary f : flights) {
             if (!sellable(f, now)) continue;
-            Map<String, List<FlightSeat>> byCabin = new TreeMap<>();
-            for (FlightSeat s : seats.findAvailable(f.flightNumber(), now)) {
-                byCabin.computeIfAbsent(s.getSeatType(), k -> new ArrayList<>()).add(s);
-            }
-            for (Map.Entry<String, List<FlightSeat>> e : byCabin.entrySet()) {
-                BigDecimal min = e.getValue().stream().map(FlightSeat::getPrice).min(Comparator.naturalOrder()).orElseThrow();
-                offers.add(toOffer(f, e.getKey(), money(min), e.getValue().size(), now));
+            for (Map.Entry<String, CabinFare> e : cabinFares(seats.findAvailable(f.flightNumber(), now)).entrySet()) {
+                offers.add(toOffer(f, e.getKey(), e.getValue().price(), e.getValue().available(), now));
             }
         }
         offers.sort(Comparator.comparing(FlightOffer::departureTime).thenComparing(FlightOffer::totalAmount));
@@ -330,6 +323,29 @@ public class InternalFlightSupplier implements FlightSupplier {
 
     // ---------- helpers ----------
 
+    /** Cheapest rounded price and free seat count of one cabin. */
+    record CabinFare(BigDecimal price, int available) {}
+
+    /** Groups the free seats of one flight by cabin (sorted by cabin): the offer rule shared with the fare calendar. */
+    static Map<String, CabinFare> cabinFares(List<FlightSeat> free) {
+        Map<String, List<FlightSeat>> byCabin = new TreeMap<>();
+        for (FlightSeat s : free) {
+            byCabin.computeIfAbsent(s.getSeatType(), k -> new ArrayList<>()).add(s);
+        }
+        Map<String, CabinFare> fares = new TreeMap<>();
+        for (Map.Entry<String, List<FlightSeat>> e : byCabin.entrySet()) {
+            BigDecimal min = e.getValue().stream().map(FlightSeat::getPrice).min(Comparator.naturalOrder()).orElseThrow();
+            fares.put(e.getKey(), new CabinFare(money(min), e.getValue().size()));
+        }
+        return fares;
+    }
+
+    static void requireSupportedAdults(int adults) {
+        if (adults != 1) {
+            throw new BusinessRuleException("PASSENGER_COUNT_UNSUPPORTED", "Only one passenger per order is supported");
+        }
+    }
+
     private FlightSummary loadFlight(String flightNumber) {
         try {
             ApiResponse<FlightSummary> r = flightClient.getSummary(flightNumber);
@@ -342,7 +358,7 @@ public class InternalFlightSupplier implements FlightSupplier {
         }
     }
 
-    private boolean sellable(FlightSummary f, Instant now) {
+    boolean sellable(FlightSummary f, Instant now) {
         return "SCHEDULED".equals(f.status()) && f.departureTime() != null
                 && f.departureTime().isAfter(now.plus(Duration.ofMinutes(salesCutoffMinutes)));
     }

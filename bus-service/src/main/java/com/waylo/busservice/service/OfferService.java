@@ -6,7 +6,9 @@ import com.waylo.busservice.config.BusSettings;
 import com.waylo.busservice.domain.*;
 import com.waylo.busservice.dto.BusDtos;
 import com.waylo.busservice.dto.BusDtos.*;
+import com.waylo.busservice.exception.ApiException;
 import com.waylo.busservice.exception.ResourceNotFoundException;
+import org.springframework.http.HttpStatus;
 import com.waylo.busservice.repository.*;
 import com.waylo.busservice.rules.SeatRules;
 import com.waylo.busservice.rules.Sellability;
@@ -52,9 +54,45 @@ public class OfferService {
     @Transactional(readOnly = true)
     public List<TripOffer> search(String fromCity, String toCity, LocalDate date) {
         if (!settings.salesEnabled()) return List.of();
+        return window(fromCity, toCity, date, date.plusDays(1));
+    }
+
+    /**
+     * Low-fare strip: one entry per day of [start, start + days). Built on the same window computation as
+     * {@link #search}, grouped by the boarding stop's local date, so the strip never shows a price the list does not.
+     */
+    @Transactional(readOnly = true)
+    public List<BusFareDay> calendar(String fromCity, String toCity, LocalDate start, Integer days) {
+        if (fromCity == null || fromCity.isBlank() || toCity == null || toCity.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CITY", "fromCity and toCity are required");
+        }
+        int n = days == null ? 7 : days;
+        if (start == null || n < 1 || n > 31 || start.isBefore(LocalDate.now(clock.withZone(BusSettings.ZONE)))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE",
+                    "start must be today or later and days between 1 and 31");
+        }
+        List<TripOffer> offers = settings.salesEnabled() ? window(fromCity, toCity, start, start.plusDays(n)) : List.of();
+        Map<LocalDate, List<TripOffer>> byDay = offers.stream().filter(o -> o.availableSeats() > 0)
+                .collect(Collectors.groupingBy(o -> o.departureAt().toLocalDate()));
+        List<BusFareDay> result = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            LocalDate d = start.plusDays(i);
+            List<TripOffer> day = byDay.getOrDefault(d, List.of());
+            if (day.isEmpty()) {
+                result.add(new BusFareDay(d, null, null, 0));
+            } else {
+                TripOffer min = day.stream().min(Comparator.comparing(TripOffer::price)).orElseThrow();
+                result.add(new BusFareDay(d, min.price(), min.currency(), day.size()));
+            }
+        }
+        return result;
+    }
+
+    /** Offers whose boarding stop departs in [from, to) local days; one batch of queries for the whole window. */
+    private List<TripOffer> window(String fromCity, String toCity, LocalDate fromDay, LocalDate toDay) {
         Instant now = clock.instant();
-        Instant dayStart = date.atStartOfDay(BusSettings.ZONE).toInstant();
-        Instant dayEnd = date.plusDays(1).atStartOfDay(BusSettings.ZONE).toInstant();
+        Instant dayStart = fromDay.atStartOfDay(BusSettings.ZONE).toInstant();
+        Instant dayEnd = toDay.atStartOfDay(BusSettings.ZONE).toInstant();
         List<Trip> candidates = trips.findByStatusAndDepartureAtBetweenOrderByDepartureAt(TripStatus.PUBLISHED,
                 dayStart.minusSeconds(86400L), dayEnd);
         if (candidates.isEmpty()) return List.of();
@@ -64,7 +102,10 @@ public class OfferService {
         Map<UUID, List<Ticket>> ticketMap = tickets.findBlockingForTrips(ids, now).stream().collect(Collectors.groupingBy(t -> t.tripId));
         Map<UUID, Terminal> tm = terminals.findAll().stream().collect(Collectors.toMap(t -> t.id, t -> t));
         Map<UUID, Optional<OrgInfo>> orgs = new HashMap<>();
-        Map<UUID, Boolean> orgOk = new HashMap<>();
+        Map<String, Boolean> orgOk = new HashMap<>();
+        Map<UUID, Optional<Bus>> busCache = new HashMap<>();
+        Map<UUID, List<BusDocument>> orgDocs = new HashMap<>();
+        Map<UUID, List<BusDocument>> busDocs = new HashMap<>();
         List<TripOffer> result = new ArrayList<>();
         for (Trip trip : candidates) {
             List<TripStop> ss = stopMap.getOrDefault(trip.id, List.of());
@@ -78,14 +119,16 @@ public class OfferService {
             Optional<TripFare> fare = fareMap.getOrDefault(trip.id, List.of()).stream()
                     .filter(f -> f.fromSeq == from && f.toSeq == to).findFirst();
             if (fare.isEmpty()) continue;
-            Bus bus = buses.findById(trip.busId).orElse(null);
+            Bus bus = busCache.computeIfAbsent(trip.busId, buses::findById).orElse(null);
             if (bus == null || !bus.active) continue;
             LocalDate on = LocalDate.ofInstant(boarding.departureAt, BusSettings.ZONE);
             Optional<OrgInfo> org = orgs.computeIfAbsent(trip.organizationId, auth::lookupOrEmpty);
             if (org.isEmpty() || !org.get().active() || !org.get().bus()) continue;
-            if (!orgOk.computeIfAbsent(trip.organizationId, k -> Sellability.missingOrgDocuments(
-                    documents.findByOrganizationIdAndBusIdIsNull(k), on).isEmpty())) continue;
-            if (!Sellability.missingBusDocuments(documents.findByBusId(bus.id), on).isEmpty()) continue;
+            // Document validity is judged on the boarding day, so the org check is cached per (org, day).
+            if (!orgOk.computeIfAbsent(trip.organizationId + "|" + on, k -> Sellability.missingOrgDocuments(
+                    orgDocs.computeIfAbsent(trip.organizationId, documents::findByOrganizationIdAndBusIdIsNull), on)
+                    .isEmpty())) continue;
+            if (!Sellability.missingBusDocuments(busDocs.computeIfAbsent(bus.id, documents::findByBusId), on).isEmpty()) continue;
             int taken = SeatRules.occupied(from, to, ticketMap.getOrDefault(trip.id, List.of())).size();
             Terminal ft = tm.get(ss.get(from).terminalId);
             Terminal tt = tm.get(ss.get(to).terminalId);

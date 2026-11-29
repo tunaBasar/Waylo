@@ -31,5 +31,9 @@ public class Rental extends Audited {
     @Column(name = "hold_expires_at", nullable = false) public Instant holdExpiresAt;
     @Column(name = "idempotency_key", nullable = false) public String idempotencyKey;
     @Column(name = "order_correlation_id") public String orderCorrelationId;
+    @Column(name = "licence_class") public String licenceClass;
+    @Column(name = "licence_expiry_date") public java.time.LocalDate licenceExpiryDate;
+    @Column(name = "licence_verified_at") public Instant licenceVerifiedAt;
+    @Column(name = "licence_full_name") public String licenceFullName;
     @Version public Long version;
 }
