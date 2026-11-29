@@ -75,6 +75,12 @@ The features below were added in one night. Each row names the service that owns
 | Hold extension to the split deadline | hotel-service, car-rental-service, bus-service, flight-seat-inventory-service | Internal `extend` endpoint per vertical. A HELD hold can only move its expiry forward, at most 24 h 5 min after creation. |
 | Split and friend notifications, consent codes in the app and e-mail | notification-service | Turkish texts for each event. A consent code appears only in the notification of the share's participant, never in logs. |
 | Licensed demo hotel photos and credits | scripts/demo-media (seed data) | Source, author and licence are kept in `scripts/demo-media/hotels/CREDITS.md`. Photos go through the normal partner upload and admin approval. |
+| Budget filter (`maxPrice` on `/api/hotels/discover`) | hotel-service | Filters on the cheapest bookable night of the window; totals count after the filter. |
+| Flight low-fare calendar (`/api/flight-offers/calendar`) | flight-seat-inventory-service | One flight-service window call and one grouped seat query; same sellable rules and money rounding as the offer list. |
+| Bus low-fare calendar (`/api/bus-trips/calendar`) | bus-service | The day search and the calendar share one window computation, so they cannot disagree. Public through the gateway like the rest of the bus catalog. |
+| Licence snapshot on rentals | car-rental-service | The hold copies class, expiry, verification time and name of the approved licence onto the rental (V9); partner rentals show it. |
+| Unknown order event types | crm-service | Skipped by the consumer instead of going to the dead-letter topic (split events are for notification-service). |
+| Recent searches, recently viewed hotels, hotel share, passenger prefill | Clients only | Device storage, cleared on logout; no identity numbers, prices or tokens stored. |
 
 ### Split bill flow
 
