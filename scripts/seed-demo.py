@@ -3,7 +3,7 @@
 as you like (daily is fine): nothing is written row by row any more, the rules open the dates (and the server also
 applies them every night).
 
-  python3 scripts/seed-demo.py [--dry-run] [--only hotels|flights|cars] [--hide-others]
+  python3 scripts/seed-demo.py [--dry-run] [--only hotels|photos|flights|cars] [--hide-others]
 
   hotels   : a dedicated demo PARTNER user (SEED_HOTEL_PARTNER_EMAIL, default seed-otel@waylo.test) owns the org
              "Waylo Demo Hotels" and does every hotel write. The admin only approves the org and decides the publication
@@ -13,6 +13,11 @@ applies them every night).
              (base occupancy 2 at the 2-person price, extra/reduced person amounts, weekend base amount), then
              reset (today .. today + horizon, this org's hotels only) and apply. Existing rules are updated (PUT), never
              duplicated. No daily_inventory / daily_rates rows are written by hand.
+  photos   : for every demo hotel of the seed org without an approved photo: uploads 3 or 4 licensed photos from
+             scripts/demo-media/hotels/manifest.json (chosen from the hotel name, differs per hotel) through
+             POST /api/hotels/{id}/media as the seed partner, approves them as admin
+             (POST /api/admin/hotel-media/{id}/decisions) and sets the order (first = cover). Without the manifest
+             or files the step is skipped. Fetch them first: python3 scripts/demo-media/fetch_hotel_photos.py
   cars     : runs seed-car-partner.py (generates SEED_CAR_PARTNER_PASSWORD into .env when missing).
   flights  : airports, then ONE recurring schedule per route (code WD<route>, every day, horizon SEED_FLIGHT_DAYS, default
              60) via /api/flights/schedules, then /api/flights/schedules/apply; flights and seats come from the server
@@ -30,6 +35,7 @@ SEED_FLIGHT_COMMISSION (0.0800).
 import argparse
 import datetime
 import json
+import mimetypes
 import os
 import pathlib
 import re
@@ -37,6 +43,7 @@ import secrets
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import zoneinfo
@@ -73,12 +80,12 @@ ALLOTMENT = 5
 RATE_PLAN = ('DEMO_FLEX', 'Kahvalti dahil, esnek iptal')
 
 AIRPORTS = [
-    ('IST', 'Istanbul Havalimani', 'Istanbul', 'Turkiye', 'Europe/Istanbul', 41.2753, 28.7519),
-    ('SAW', 'Sabiha Gokcen Havalimani', 'Istanbul', 'Turkiye', 'Europe/Istanbul', 40.8986, 29.3092),
-    ('ESB', 'Esenboga Havalimani', 'Ankara', 'Turkiye', 'Europe/Istanbul', 40.1281, 32.9951),
-    ('ADB', 'Adnan Menderes Havalimani', 'Izmir', 'Turkiye', 'Europe/Istanbul', 38.2924, 27.1570),
-    ('AYT', 'Antalya Havalimani', 'Antalya', 'Turkiye', 'Europe/Istanbul', 36.8987, 30.8005),
-    ('BJV', 'Milas-Bodrum Havalimani', 'Bodrum', 'Turkiye', 'Europe/Istanbul', 37.2506, 27.6643),
+    ('IST', 'İstanbul Havalimanı', 'İstanbul', 'Türkiye', 'Europe/Istanbul', 41.2753, 28.7519),
+    ('SAW', 'İstanbul Sabiha Gökçen Havalimanı', 'İstanbul', 'Türkiye', 'Europe/Istanbul', 40.8986, 29.3092),
+    ('ESB', 'Ankara Esenboğa Havalimanı', 'Ankara', 'Türkiye', 'Europe/Istanbul', 40.1281, 32.9951),
+    ('ADB', 'İzmir Adnan Menderes Havalimanı', 'İzmir', 'Türkiye', 'Europe/Istanbul', 38.2924, 27.1570),
+    ('AYT', 'Antalya Havalimanı', 'Antalya', 'Türkiye', 'Europe/Istanbul', 36.8987, 30.8005),
+    ('BJV', 'Milas-Bodrum Havalimanı', 'Bodrum', 'Türkiye', 'Europe/Istanbul', 37.2506, 27.6643),
 ]
 # route digit, from, to, hour, minute, duration min, economy, business
 ROUTES = [
@@ -350,6 +357,167 @@ def seed_hotels(admin):
         print(f'  sifirla+uygula: {total["created"]} olusturuldu, {total["updated"]} guncellendi, {total["skippedExisting"]} mevcut atlandi, '
               f'{total["skippedManual"]} manuel atlandi, {total["skippedPast"]} gecmis atlandi')
 
+MEDIA_DIR = ROOT / 'scripts' / 'demo-media' / 'hotels'
+
+
+def upload_file(path, hotel_id, fpath, fields, token):
+    """Multipart POST (stdlib only). Returns (status, body)."""
+    boundary = '----waylo' + secrets.token_hex(8)
+    parts = []
+    for k, v in fields.items():
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parts.append((f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{fpath.name}"\r\n'
+                  f'Content-Type: image/jpeg\r\n\r\n').encode() + fpath.read_bytes() + b'\r\n')
+    parts.append(f'--{boundary}--\r\n'.encode())
+    req = urllib.request.Request(BASE + path, data=b''.join(parts), method='POST', headers={
+        'Content-Type': 'multipart/form-data; boundary=' + boundary, 'Authorization': 'Bearer ' + token})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status, json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read())
+        except ValueError:
+            return e.code, {}
+
+
+CAPPADOCIA_CITIES = ('nevsehir', 'goreme', 'urgup', 'uchisar', 'kapadokya')
+COAST_CITIES = ('antalya', 'alanya', 'bodrum', 'mugla', 'fethiye', 'marmaris', 'kas', 'kemer', 'side', 'belek', 'izmir',
+                'cesme', 'kusadasi', 'ayvalik', 'didim', 'dalaman')
+
+
+def fold(text):
+    t = text.strip().replace('\u0130', 'i').replace('I', 'i').replace('\u0131', 'i')
+    t = unicodedata.normalize('NFD', t.lower())
+    return ''.join(c for c in t if not unicodedata.combining(c)).replace('\u0131', 'i')
+
+
+def name_hash(name):
+    return sum((i + 1) * b for i, b in enumerate(name.encode()))
+
+
+def cover_categories(city):
+    c = fold(city)
+    if c in CAPPADOCIA_CITIES:
+        return ('cappadocia',)
+    if c in COAST_CITIES:
+        return ('pool', 'sea')
+    return ('room',)
+
+
+def choose(items, cats, taken, h):
+    """First unused photo of the given categories, rotated by the hotel hash (deterministic)."""
+    pool = sorted((e for e in items if e.get('category') in cats and e['file'] not in taken), key=lambda e: e['file'])
+    return pool[h % len(pool)] if pool else None
+
+
+def plan_photos(items):
+    """{hotel name: [manifest entries]}: distinct covers across the demo hotels (name order) while enough photos of the
+    cover category exist, then 2-3 more photos of other categories, never repeating inside one hotel."""
+    plan, used_covers = {}, set()
+    hotels = sorted(DEMO_HOTELS, key=lambda x: x[0])
+    covers = {}
+    for name, city, *_ in hotels:
+        cats = cover_categories(city)
+        h = name_hash(name)
+        cover = choose(items, cats, used_covers, h)
+        if cover is None:  # exhausted: reuse
+            cover = choose(items, cats, set(), h) or choose(items, ('room', 'suite', 'pool', 'lobby'), set(), h)
+        if cover is None:
+            continue
+        used_covers.add(cover['file'])
+        covers[name] = cover
+    for name, city, *_ in hotels:
+        cover = covers.get(name)
+        if not cover:
+            continue
+        h = name_hash(name)
+        chosen = [cover]
+
+        def add(cats):
+            taken = {e['file'] for e in chosen}
+            seen = {e.get('category') for e in chosen}
+            fresh = [c for c in cats if c not in seen]
+            for pool_cats, avoid in ((fresh, used_covers | taken), (cats, used_covers | taken), (fresh, taken), (cats, taken)):
+                e = choose(items, pool_cats, avoid, h + len(chosen)) if pool_cats else None
+                if e:
+                    chosen.append(e)
+                    return
+
+        mixed = ('lobby', 'breakfast', 'pool')
+        local = ('sea',) if fold(city) in COAST_CITIES else ('cappadocia',) if fold(city) in CAPPADOCIA_CITIES else ()
+        if cover.get('category') == 'room':  # cappadocia/sea photos only for hotels of that region
+            add(mixed)
+            add(('suite',) + local + mixed)
+        else:
+            add(('room', 'suite'))
+            add(mixed)
+        if h % 2:
+            add(('suite', 'room') + local + mixed)
+        plan[name] = chosen
+    return plan
+
+
+def seed_photos(admin):
+    mf = MEDIA_DIR / 'manifest.json'
+    if not mf.exists():
+        print('photos : atlandi (scripts/demo-media/hotels/manifest.json yok; once fetch_hotel_photos.py calistirin)')
+        return
+    items = [e for e in json.loads(mf.read_text(encoding='utf-8')) if (MEDIA_DIR / e['file']).exists()]
+    if not items:
+        print('photos : atlandi (manifest bos veya foto dosyalari eksik; fetch_hotel_photos.py calistirin)')
+        return
+    items.sort(key=lambda e: e['file'])
+    plan = plan_photos(items)
+    partner = ensure_partner()
+    if not partner:
+        print(f'photos : [dry] {len(DEMO_HOTELS)} demo otele 3-4 lisansli foto yuklenecek, onaylanacak, siralanacak')
+        return
+    m = find_org(HOTEL_ORG, partner)
+    if not m:
+        print('photos : atlandi (demo organizasyonu yok; once --only hotels)')
+        return
+    org = m['organizationId']
+    hotels = {h['name']: h for h in (call('GET', f'/api/hotels?organizationId={org}', token=partner)[1].get('data') or [])}
+    done = skipped = 0
+    for name, *_ in DEMO_HOTELS:
+        h = hotels.get(name)
+        if not h:
+            print(f'  {name}: otel yok, atlandi')
+            continue
+        hid = h['id']
+        mine = call('GET', f'/api/hotels/{hid}/media/mine', token=partner)[1].get('data') or []
+        if any(x.get('reviewStatus') == 'APPROVED' for x in mine):
+            skipped += 1
+            continue
+        chosen = plan.get(name) or []
+        if not chosen:
+            continue
+        pending = [x for x in mine if x.get('reviewStatus') == 'PENDING']
+        if DRY:
+            print(f'  [dry] {name}: {max(0, len(chosen) - len(pending))} foto yuklenecek, {len(chosen)} onaylanacak, sira ayarlanacak')
+            done += 1
+            continue
+        ids = [x['id'] for x in pending]
+        for e in chosen[len(pending):]:
+            note = f'Wikimedia Commons: {e["commonsTitle"]}, {e["author"]}, {e["license"]}, {e["sourceUrl"]}'[:500]
+            s, b = upload_file(f'/api/hotels/{hid}/media', hid, MEDIA_DIR / e['file'],
+                               {'caption': name, 'rightsSource': 'LICENSED', 'rightsNote': note}, partner)
+            if s not in (200, 201):
+                print(f'  [!] {name}: yukleme {e["file"]} {s} {str(b)[:120]}')
+                continue
+            ids.append(b['data']['id'])
+        ok = []
+        for mid in ids:
+            s, _ = call('POST', f'/api/admin/hotel-media/{mid}/decisions', {'decision': 'APPROVE', 'reason': 'demo seed: lisansli foto'}, admin)
+            if s == 200:
+                ok.append(mid)
+        if ok:
+            must('PUT', f'/api/hotels/{hid}/media/order', {'ids': ok}, partner)
+        print(f'  {name}: {len(ok)} foto onaylandi')
+        done += 1
+    print(f'photos : {"[dry] " if DRY else ""}{done} otel foto aldi, {skipped} otelde zaten onayli foto var')
+
 
 def hide_other_hotels(admin, demo_org=None):
     """Hide every public hotel that is not one of OUR demo hotels (same name in another org = old seed copy)."""
@@ -495,11 +663,11 @@ def main():
     global DRY
     ap = argparse.ArgumentParser(description='Rolling demo seed')
     ap.add_argument('--dry-run', action='store_true', help='print what would be created, no writes')
-    ap.add_argument('--only', choices=('hotels', 'flights', 'cars'))
+    ap.add_argument('--only', choices=('hotels', 'photos', 'flights', 'cars'))
     ap.add_argument('--hide-others', action='store_true', help='SUSPEND other published hotels (opt-in)')
     args = ap.parse_args()
     DRY = args.dry_run
-    todo = {args.only} if args.only else {'hotels', 'cars', 'flights'}
+    todo = {args.only} if args.only else {'hotels', 'photos', 'cars', 'flights'}
     email = env('SEED_ADMIN_EMAIL') or env('WAYLO_BOOTSTRAP_ADMIN_EMAIL')
     pw = env('SEED_ADMIN_PASSWORD') or env('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
     if not (email and pw):
@@ -508,6 +676,8 @@ def main():
     if 'hotels' in todo:
         seed_hotels(admin)
         admin = must('POST', '/api/auth/login', {'email': email, 'password': pw})['token']
+    if 'photos' in todo:
+        seed_photos(admin)
     if args.hide_others:
         demo_org = psql('auth_db', f"SELECT id FROM organizations WHERE name = '{HOTEL_ORG}' LIMIT 1") or None
         hide_other_hotels(admin, demo_org)
