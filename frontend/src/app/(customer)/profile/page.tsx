@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { LicenceSection } from './LicenceSection';
 
 type AuthData = Parameters<ReturnType<typeof useAuth>['applyAuthResponse']>[0];
@@ -29,6 +29,7 @@ const isStrongPassword = (p: string, email?: string) =>
   p.length >= 10 && p.length <= 128 && /\p{L}/u.test(p) && /\p{N}/u.test(p) && (!email || p.toLowerCase() !== email.trim().toLowerCase());
 
 export default function ProfilePage() {
+  const uid = useId();
   const { updateUser, applyAuthResponse } = useAuth();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -229,20 +230,20 @@ export default function ProfilePage() {
         {editing ? (
           <div className="space-y-3">
             <div className="space-y-1">
-              <label className="text-xs text-on-surface-variant">Ad</label>
-              <input value={form.firstName} onChange={e => setForm(f => ({...f, firstName: e.target.value}))}
+              <label htmlFor={`${uid}-fn`} className="text-xs text-on-surface-variant">Ad</label>
+              <input id={`${uid}-fn`} value={form.firstName} onChange={e => setForm(f => ({...f, firstName: e.target.value}))}
                 maxLength={100}
                 className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-on-surface-variant">Soyad</label>
-              <input value={form.lastName} onChange={e => setForm(f => ({...f, lastName: e.target.value}))}
+              <label htmlFor={`${uid}-ln`} className="text-xs text-on-surface-variant">Soyad</label>
+              <input id={`${uid}-ln`} value={form.lastName} onChange={e => setForm(f => ({...f, lastName: e.target.value}))}
                 maxLength={100}
                 className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-on-surface-variant">E-posta</label>
-              <input value={profile.email} readOnly
+              <label htmlFor={`${uid}-em`} className="text-xs text-on-surface-variant">E-posta</label>
+              <input id={`${uid}-em`} value={profile.email} readOnly
                 className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface-variant text-sm cursor-not-allowed" />
             </div>
             {formError && <p className="text-xs text-error">{formError}</p>}
@@ -281,21 +282,21 @@ export default function ProfilePage() {
         <h4 className="text-sm font-semibold text-on-surface mb-4">Sifre Degistir</h4>
         <div className="space-y-3">
           <div className="space-y-1">
-            <label className="text-xs text-on-surface-variant">Mevcut Sifre</label>
-            <input type="password" autoComplete="current-password" value={pwdForm.currentPassword}
+            <label htmlFor={`${uid}-cp`} className="text-xs text-on-surface-variant">Mevcut Sifre</label>
+            <input id={`${uid}-cp`} type="password" autoComplete="current-password" value={pwdForm.currentPassword}
               onChange={e => setPwdForm(f => ({...f, currentPassword: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
           </div>
           <div className="space-y-1">
-            <label className="text-xs text-on-surface-variant">Yeni Sifre</label>
-            <input type="password" autoComplete="new-password" value={pwdForm.newPassword}
+            <label htmlFor={`${uid}-np`} className="text-xs text-on-surface-variant">Yeni Sifre</label>
+            <input id={`${uid}-np`} type="password" autoComplete="new-password" value={pwdForm.newPassword}
               onChange={e => setPwdForm(f => ({...f, newPassword: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
             <p className="text-xs text-on-surface-variant">{PASSWORD_HINT}</p>
           </div>
           <div className="space-y-1">
-            <label className="text-xs text-on-surface-variant">Yeni Sifre (Tekrar)</label>
-            <input type="password" autoComplete="new-password" value={pwdForm.confirm}
+            <label htmlFor={`${uid}-nc`} className="text-xs text-on-surface-variant">Yeni Sifre (Tekrar)</label>
+            <input id={`${uid}-nc`} type="password" autoComplete="new-password" value={pwdForm.confirm}
               onChange={e => setPwdForm(f => ({...f, confirm: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
           </div>

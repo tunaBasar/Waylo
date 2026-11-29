@@ -1,7 +1,7 @@
 'use client';
 
 import { cityCountryLine } from '@/lib/country';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -34,6 +34,7 @@ function searchUrlQuery(city: string, query: StayQuery, minStars: number | ''): 
 }
 
 function HotelsContent() {
+  const uid = useId();
   const router = useRouter();
   const params = useSearchParams();
   const initialCity = params.get('city') ?? '';
@@ -220,18 +221,18 @@ function HotelsContent() {
             labelClassName="text-xs text-on-surface-variant mb-1 block"
             inputClassName="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           <div>
-            <label className="text-xs text-on-surface-variant mb-1 block">Giris</label>
-            <input type="date" value={formCheckIn} onChange={e => setFormCheckIn(e.target.value)}
+            <label htmlFor={`${uid}-ci`} className="text-xs text-on-surface-variant mb-1 block">Giris</label>
+            <input type="date" id={`${uid}-ci`} value={formCheckIn} onChange={e => setFormCheckIn(e.target.value)}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <label className="text-xs text-on-surface-variant mb-1 block">Cikis</label>
-            <input type="date" value={formCheckOut} onChange={e => setFormCheckOut(e.target.value)}
+            <label htmlFor={`${uid}-co`} className="text-xs text-on-surface-variant mb-1 block">Cikis</label>
+            <input type="date" id={`${uid}-co`} value={formCheckOut} onChange={e => setFormCheckOut(e.target.value)}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <label className="text-xs text-on-surface-variant mb-1 block">Yildiz (minimum)</label>
-            <select value={formMinStars} onChange={e => setFormMinStars(e.target.value === '' ? '' : Number(e.target.value))}
+            <label htmlFor={`${uid}-st`} className="text-xs text-on-surface-variant mb-1 block">Yildiz (minimum)</label>
+            <select id={`${uid}-st`} value={formMinStars} onChange={e => setFormMinStars(e.target.value === '' ? '' : Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all">
               <option value="">Tumu</option>
               <option value="3">3+</option>
@@ -240,18 +241,18 @@ function HotelsContent() {
             </select>
           </div>
           <div>
-            <label className="text-xs text-on-surface-variant mb-1 block">Oda</label>
-            <input type="number" min={1} max={10} value={formRooms} onChange={e => setFormRooms(Number(e.target.value))}
+            <label htmlFor={`${uid}-rm`} className="text-xs text-on-surface-variant mb-1 block">Oda</label>
+            <input type="number" min={1} max={10} id={`${uid}-rm`} value={formRooms} onChange={e => setFormRooms(Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <label className="text-xs text-on-surface-variant mb-1 block">Yetiskin</label>
-            <input type="number" min={1} max={20} value={formAdults} onChange={e => setFormAdults(Number(e.target.value))}
+            <label htmlFor={`${uid}-ad`} className="text-xs text-on-surface-variant mb-1 block">Yetiskin</label>
+            <input type="number" min={1} max={20} id={`${uid}-ad`} value={formAdults} onChange={e => setFormAdults(Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <label className="text-xs text-on-surface-variant mb-1 block">Cocuk</label>
-            <input type="number" min={0} max={10} value={formChildren} onChange={e => setFormChildren(Number(e.target.value))}
+            <label htmlFor={`${uid}-ch`} className="text-xs text-on-surface-variant mb-1 block">Cocuk</label>
+            <input type="number" min={0} max={10} id={`${uid}-ch`} value={formChildren} onChange={e => setFormChildren(Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div className="flex items-end">
@@ -273,7 +274,7 @@ function HotelsContent() {
             {displayChildrenAges.map((age, idx) => (
               <div key={idx} className="flex items-center gap-1">
                 <span className="text-xs text-on-surface-variant">Cocuk {idx + 1}:</span>
-                <select value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
+                <select aria-label={`Cocuk ${idx + 1} yas`} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
                   className="bg-surface-container-lowest text-on-surface px-2 py-1 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all">
                   {Array.from({ length: 18 }, (_, i) => (
                     <option key={i} value={i}>{i} yas</option>
@@ -312,7 +313,7 @@ function HotelsContent() {
       {/* Search */}
       <div className="relative w-full">
         <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
-        <input value={search} onChange={e => setSearch(e.target.value)}
+        <input aria-label="Otel adi veya sehir ara" value={search} onChange={e => setSearch(e.target.value)}
           className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline pl-10 pr-10 py-2.5 rounded-xl text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all"
           placeholder="Otel adi veya sehir ara..." />
       </div>

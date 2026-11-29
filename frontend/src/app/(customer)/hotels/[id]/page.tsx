@@ -1,7 +1,7 @@
 'use client';
 
 import { cityCountryLine } from '@/lib/country';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useState } from 'react';
 import { currentLoginUrl } from '@/lib/surface';
 import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -53,6 +53,7 @@ interface StayFormProps {
 }
 
 function StayForm({ initial, onValidSubmit }: StayFormProps) {
+  const uid = useId();
   const [checkIn, setCheckIn] = useState(initial.checkIn);
   const [checkOut, setCheckOut] = useState(initial.checkOut);
   const [rooms, setRooms] = useState(String(initial.rooms));
@@ -98,8 +99,9 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
         <div>
-          <label className="block text-xs text-on-surface-variant mb-1">Giris</label>
+          <label htmlFor={`${uid}-ci`} className="block text-xs text-on-surface-variant mb-1">Giris</label>
           <input
+            id={`${uid}-ci`}
             type="date"
             value={checkIn}
             onChange={e => setCheckIn(e.target.value)}
@@ -107,8 +109,9 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
           />
         </div>
         <div>
-          <label className="block text-xs text-on-surface-variant mb-1">Cikis</label>
+          <label htmlFor={`${uid}-co`} className="block text-xs text-on-surface-variant mb-1">Cikis</label>
           <input
+            id={`${uid}-co`}
             type="date"
             value={checkOut}
             onChange={e => setCheckOut(e.target.value)}
@@ -116,8 +119,9 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
           />
         </div>
         <div>
-          <label className="block text-xs text-on-surface-variant mb-1">Oda</label>
+          <label htmlFor={`${uid}-rm`} className="block text-xs text-on-surface-variant mb-1">Oda</label>
           <input
+            id={`${uid}-rm`}
             type="number"
             min={1}
             max={10}
@@ -127,8 +131,9 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
           />
         </div>
         <div>
-          <label className="block text-xs text-on-surface-variant mb-1">Yetiskin</label>
+          <label htmlFor={`${uid}-ad`} className="block text-xs text-on-surface-variant mb-1">Yetiskin</label>
           <input
+            id={`${uid}-ad`}
             type="number"
             min={1}
             max={20}
@@ -156,6 +161,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
               <div key={index} className="flex items-center gap-1">
                 <span className="text-xs text-on-surface-variant">Cocuk {index + 1}:</span>
                 <input
+                  aria-label={`Cocuk ${index + 1} yas`}
                   type="number"
                   min={0}
                   max={17}

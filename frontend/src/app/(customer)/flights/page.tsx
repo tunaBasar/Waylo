@@ -1,7 +1,7 @@
 'use client';
 
 import { addDaysIso } from '@/lib/hotel-stay';
-import { FormEvent, Suspense, useEffect, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError } from '@/lib/api';
@@ -20,6 +20,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: 
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
 
 function FlightsContent() {
+  const dateId = useId();
   const params = useSearchParams();
   const router = useRouter();
   const initialFrom = params.get('from') ?? '';
@@ -103,8 +104,8 @@ function FlightsContent() {
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant">Tarih</label>
-          <input type="date" value={date} onChange={e => setDate(e.target.value)} min={new Date().toISOString().slice(0, 10)}
+          <label htmlFor={dateId} className="mb-1 block text-xs font-medium text-on-surface-variant">Tarih</label>
+          <input id={dateId} type="date" value={date} onChange={e => setDate(e.target.value)} min={new Date().toISOString().slice(0, 10)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
         </div>
         <div className="flex items-end">
