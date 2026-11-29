@@ -205,3 +205,11 @@ test('offersInCart/legCartEntries: cabin separates rows, one header entry per ca
   assert.deepEqual(m.offersInCart([mk('3')], offers).map(o => o.offerId), ['e', 'b']);
   assert.equal(m.legCartEntries([mk('3')], offers).length, 1);
 });
+
+test('planErrorText maps past-date codes to Turkish text, keeps other messages', () => {
+  const text = 'Secilen tarih gecmiste kaldi. Lutfen tarihi yenileyin.';
+  assert.equal(m.planErrorText('INVALID_DATES', 'from cannot be in the past'), text);
+  assert.equal(m.planErrorText('INVALID_DATE_RANGE', 'x'), text);
+  assert.equal(m.planErrorText('OTHER', 'server says no'), 'server says no');
+  assert.equal(m.planErrorText(null, 'plain'), 'plain');
+});

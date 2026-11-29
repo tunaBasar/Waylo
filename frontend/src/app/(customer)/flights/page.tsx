@@ -1,6 +1,6 @@
 'use client';
 
-import { addDaysIso } from '@/lib/hotel-stay';
+import { addDaysIso, todayIso } from '@/lib/hotel-stay';
 import { FormEvent, Suspense, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -58,7 +58,7 @@ function FlightsContent() {
 
   useEffect(() => {
     const f = params.get('from'), t = params.get('to'), d = params.get('date');
-    const start = d ? stripStart(d, new Date().toLocaleDateString('sv-SE')) : null;
+    const start = d ? stripStart(d, todayIso()) : null;
     if (!f || !t || !start) return;
     let alive = true;
     void Promise.resolve().then(() => {
@@ -105,7 +105,7 @@ function FlightsContent() {
         <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
         <div>
           <label htmlFor={dateId} className="mb-1 block text-xs font-medium text-on-surface-variant">Tarih</label>
-          <input id={dateId} type="date" value={date} onChange={e => setDate(e.target.value)} min={new Date().toISOString().slice(0, 10)}
+          <input id={dateId} type="date" value={date} onChange={e => setDate(e.target.value)} min={todayIso()}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
         </div>
         <div className="flex items-end">

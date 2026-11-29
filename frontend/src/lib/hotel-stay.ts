@@ -108,12 +108,12 @@ export interface Quote {
 
 export const MAX_NIGHTS = 30;
 
-/** Local date as yyyy-mm-dd (not UTC). */
+/**
+ * Today as the Europe/Istanbul calendar day (yyyy-mm-dd), whatever the device time zone is.
+ * The backend validates business dates against Istanbul today; Turkey is fixed UTC+3 (no DST since 2016).
+ */
 export function todayIso(now: Date = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
 }
 
 /** Add N days to an ISO yyyy-mm-dd date. Pure, UTC-safe calendar arithmetic. */

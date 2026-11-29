@@ -31,14 +31,16 @@ const mk = (overrides = {}) => ({
 });
 
 // ── todayIso ─────────────────────────────────────────────────────────────
-test('todayIso returns local yyyy-mm-dd', () => {
-  const d = new Date(2026, 9, 22); // Oct 22 local
-  assert.strictEqual(m.todayIso(d), '2026-10-22');
+test('todayIso is the Istanbul day (UTC+3), whatever the device zone', async () => {
+  const m = await mod();
+  assert.strictEqual(m.todayIso(new Date('2026-11-28T20:59:00Z')), '2026-11-28');
+  assert.strictEqual(m.todayIso(new Date('2026-11-28T21:00:00Z')), '2026-11-29');
 });
 
-test('todayIso at year boundary', () => {
-  assert.strictEqual(m.todayIso(new Date(2027, 0, 1)), '2027-01-01');
-  assert.strictEqual(m.todayIso(new Date(2026, 11, 31)), '2026-12-31');
+test('todayIso at year boundary', async () => {
+  const m = await mod();
+  assert.strictEqual(m.todayIso(new Date('2026-12-31T20:59:59Z')), '2026-12-31');
+  assert.strictEqual(m.todayIso(new Date('2026-12-31T21:00:00Z')), '2027-01-01');
 });
 
 // ── addDaysIso ───────────────────────────────────────────────────────────

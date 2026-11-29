@@ -4,12 +4,13 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { todayIso } from '@/lib/hotel-stay';
+import { ApiError } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { scoreLabel } from '@/lib/reviews';
 import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
-  PLAN_PAGE_SIZE, budgetText, clampAdults, ddMM, emptyText, parseFrom, parseMaxPrice, parseSort, planApi, savePlan, windowText,
+  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, parseFrom, parseMaxPrice, parseSort, planApi, savePlan, windowText,
   type DiscoverItem, type PlanSort,
 } from '@/lib/plan';
 
@@ -39,7 +40,7 @@ function PlanResults() {
     planApi.discover({ city, adults, from, page: 0, sort, maxPrice })
       .then(res => { if (alive) setResults({ key, items: res.body?.data ?? [], total: res.total, page: 0, error: null }); })
       .catch((err: unknown) => {
-        if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof Error ? err.message : 'Oteller yuklenemedi.' });
+        if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yuklenemedi.' });
       });
     return () => { alive = false; };
   }, [city, adults, from, sort, maxPrice, key]);
@@ -50,7 +51,7 @@ function PlanResults() {
     setLoadingMore(true);
     planApi.discover({ city, adults, from, page: next, sort, maxPrice })
       .then(res => setResults(r => (r && r.key === key ? { ...r, items: [...r.items, ...(res.body?.data ?? [])], total: res.total ?? r.total, page: next } : r)))
-      .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof Error ? err.message : 'Oteller yuklenemedi.' } : r)))
+      .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yuklenemedi.' } : r)))
       .finally(() => setLoadingMore(false));
   }
 

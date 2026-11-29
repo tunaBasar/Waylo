@@ -8,6 +8,7 @@ import { usePlan } from '../plan/usePlan';
 import { useAuth } from '@/lib/auth';
 import { passengerPrefill } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
+import { todayIso } from '@/lib/hotel-stay';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
 import { fetchBusCityOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
@@ -74,7 +75,7 @@ function BusContent() {
     return () => { alive = false; };
   }, []);
 
-  const minDate = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const minDate = useMemo(() => todayIso(), []);
 
   function swap() {
     setFromText(toText); setToText(fromText);
@@ -101,7 +102,7 @@ function BusContent() {
     setSearching(true);
     // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 11): loads in parallel with the trips, hidden on error.
     const seq = ++faresSeq.current;
-    const start = stripStart(day, new Date().toLocaleDateString('sv-SE'));
+    const start = stripStart(day, todayIso());
     setSearched({ from: fromCity, to: toCity, date: day });
     setFares(null);
     if (start) {

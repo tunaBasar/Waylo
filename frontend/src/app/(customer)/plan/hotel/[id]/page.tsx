@@ -15,7 +15,7 @@ import { ShareButton } from '@/components/ShareButton';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
 import {
-  clickDay, compactPrice, dayCellLabel, dayNumber, hotelInCart, inRange, isDayClickable, monthGrid, parseFrom, planApi,
+  clickDay, compactPrice, dayCellLabel, dayNumber, hotelInCart, inRange, isDayClickable, monthGrid, parseFrom, planApi, planErrorText,
   planUrl, stayText, type CalendarDay, type StayRange,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../../usePlan';
@@ -69,7 +69,7 @@ export default function PlanHotelPage() {
     let alive = true;
     planApi.calendar(id, { from, adults })
       .then(res => { if (alive) setDays({ key: calKey, list: res.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof Error ? err.message : 'Takvim yuklenemedi.' }); });
+      .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Takvim yuklenemedi.' }); });
     return () => { alive = false; };
   }, [id, from, adults, loaded, calKey]);
 

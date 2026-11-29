@@ -31,6 +31,13 @@ export const PLAN_CALENDAR_DAYS = 60;
 export const PLAN_PAGE_SIZE = 10;
 export const PLAN_MIN_ADULTS = 1;
 export const PLAN_MAX_ADULTS = 10;
+export const PAST_DATE_TEXT = 'Secilen tarih gecmiste kaldi. Lutfen tarihi yenileyin.';
+
+/** Server error text for the planner: past-date codes get a Turkish text, others keep the server message. */
+export function planErrorText(code: string | null | undefined, message: string): string {
+  return code === 'INVALID_DATES' || code === 'INVALID_DATE_RANGE' ? PAST_DATE_TEXT : message;
+}
+
 export const RANGE_UNAVAILABLE_TEXT = 'Sectiginiz aralikta musait olmayan gece var.';
 export const RANGE_ORDER_TEXT = 'Cikis tarihi giris tarihinden sonra olmali.';
 
