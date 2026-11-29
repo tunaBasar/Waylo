@@ -19,7 +19,8 @@ const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Arac', FLI
 const IDENTITY_NOTE = 'Guvenliginiz icin kimlik numaralari cihazda saklanmaz. Lutfen yeniden girin.';
 
 function identityInputs(item: CartItem): (IdentityInput & { nationality: string })[] {
-  const list = Array.isArray(item.request.passengers) ? (item.request.passengers as Record<string, unknown>[]) : [];
+  const list = item.vertical === 'FLIGHT' ? [item.request as Record<string, unknown>]
+    : Array.isArray(item.request.passengers) ? (item.request.passengers as Record<string, unknown>[]) : [];
   return list.map(p => ({
     identityType: (p.identityType === 'PASSPORT' ? 'PASSPORT' : 'TCKN') as IdentityType,
     identityNumber: typeof p.identityNumber === 'string' ? p.identityNumber : '',
@@ -28,7 +29,7 @@ function identityInputs(item: CartItem): (IdentityInput & { nationality: string 
 }
 
 function itemIdentitiesOk(item: CartItem): boolean {
-  if (item.vertical !== 'BUS') return true;
+  if (item.vertical !== 'BUS' && item.vertical !== 'FLIGHT') return true;
   const inputs = identityInputs(item);
   return inputs.length > 0 && inputs.every(i => identityError(i) === null) && duplicateIdentityIndex(inputs) < 0;
 }
@@ -36,7 +37,9 @@ function itemIdentitiesOk(item: CartItem): boolean {
 /** Per-passenger identity inputs of a restored bus item. Values stay in memory (see lib/cart.ts). */
 function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: IdentityInput[]) => void }) {
   const inputs = identityInputs(item);
-  const raw = Array.isArray(item.request.passengers) ? (item.request.passengers as Record<string, unknown>[]) : [];
+  const flight = item.vertical === 'FLIGHT';
+  const raw = flight ? [item.request as Record<string, unknown>]
+    : Array.isArray(item.request.passengers) ? (item.request.passengers as Record<string, unknown>[]) : [];
   const dup = duplicateIdentityIndex(inputs);
   const patch = (idx: number, p: Partial<IdentityInput>) => onChange(inputs.map((x, j) => (j === idx ? { ...x, ...p } : x)));
   return (
@@ -44,7 +47,8 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
       <p className="text-xs text-on-surface-variant">{IDENTITY_NOTE}</p>
       {inputs.map((p, idx) => {
         const err = p.identityNumber.trim() ? identityError(p) : null;
-        const label = `${typeof raw[idx]?.name === 'string' ? raw[idx].name as string : 'Yolcu'} (koltuk ${String(raw[idx]?.seatNo ?? idx + 1)})`;
+        const label = flight ? `${String(raw[idx]?.passengerFirstName ?? '')} ${String(raw[idx]?.passengerLastName ?? '')}`.trim() || 'Yolcu'
+          : `${typeof raw[idx]?.name === 'string' ? raw[idx].name as string : 'Yolcu'} (koltuk ${String(raw[idx]?.seatNo ?? idx + 1)})`;
         return (
           <div key={idx} className="flex flex-wrap items-center gap-2">
             <span className="w-full text-xs text-on-surface">{label}</span>

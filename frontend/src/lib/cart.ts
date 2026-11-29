@@ -115,6 +115,7 @@ export function currentUserId(): string | null {
 type Row = Record<string, unknown>;
 
 function busPassengers(item: CartItem): Row[] | null {
+  if (item.vertical === 'FLIGHT') return [item.request]; // one passenger, identity fields on the request
   const p = item.request.passengers;
   if (item.vertical !== 'BUS' || !Array.isArray(p)) return null;
   return p.filter((x): x is Row => !!x && typeof x === 'object');
@@ -128,6 +129,7 @@ export function stripIdentities(items: CartItem[]): CartItem[] {
   return items.map(item => {
     const list = busPassengers(item);
     if (!list) return item;
+    if (item.vertical === 'FLIGHT') { const { identityNumber: _fd, ...rest } = item.request; void _fd; return { ...item, request: rest }; }
     const passengers = list.map(p => { const { identityNumber: _drop, ...rest } = p; void _drop; return rest; });
     return { ...item, request: { ...item.request, passengers } };
   });
@@ -145,6 +147,15 @@ export function withIdentities(item: CartItem,
   inputs: { identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string | null }[]): CartItem {
   const list = busPassengers(item);
   if (!list) return item;
+  if (item.vertical === 'FLIGHT') {
+    const { identityType: _ft, identityNumber: _fn, nationality: _fc, ...rest } = item.request;
+    void _ft; void _fn; void _fc;
+    const inp = inputs[0];
+    if (!inp) return { ...item, request: rest };
+    return { ...item, request: inp.identityType === 'TCKN'
+      ? { ...rest, identityType: 'TCKN', identityNumber: inp.identityNumber }
+      : { ...rest, identityType: 'PASSPORT', identityNumber: inp.identityNumber, nationality: inp.nationality ?? '' } };
+  }
   const passengers = list.map((p, i) => {
     const { identityType: _t, identityNumber: _n, nationality: _c, ...rest } = p;
     void _t; void _n; void _c;
@@ -170,7 +181,7 @@ export function resetCartMemory(): void {
 /** Stored items back to a usable cart: session identities restored by id, the others marked as pending. */
 export function restoreIdentities(stored: CartItem[]): CartItem[] {
   return stored.map(item => {
-    if (item.vertical !== 'BUS') return item;
+    if (item.vertical !== 'BUS' && item.vertical !== 'FLIGHT') return item;
     const mem = memoryItems.get(item.id);
     if (mem) return pendingIds.has(item.id) ? { ...mem, identityPending: true } : mem;
     const stripped = stripIdentities([item])[0];
@@ -190,7 +201,7 @@ export function saveCart(items: CartItem[], userId: string | null = currentUserI
   const key = cartKey(userId);
   if (!key) return;
   memoryItems.clear();
-  for (const i of items) if (i.vertical === 'BUS') memoryItems.set(i.id, i);
+  for (const i of items) if (i.vertical === 'BUS' || i.vertical === 'FLIGHT') memoryItems.set(i.id, i);
   window.localStorage.setItem(key, JSON.stringify(stripIdentities(items)));
   window.dispatchEvent(new Event('waylo-cart'));
 }

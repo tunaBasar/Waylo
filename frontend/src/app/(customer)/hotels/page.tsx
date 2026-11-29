@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
+import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { cityOption, fetchCityOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
 
@@ -22,6 +23,7 @@ import {
 
 function HotelsContent() {
   const initialCity = useSearchParams().get('city') ?? '';
+  const { favouriteIds, toggle: toggleFavourite } = useFavourites();
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -315,7 +317,9 @@ function HotelsContent() {
             };
             const href = `/hotels/${hotel.id}?${stayQueryString(query)}`;
             return (
-              <Link key={hotel.id} href={href} passHref>
+              <div key={hotel.id} className="relative">
+              <FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} onToggle={toggleFavourite} className="absolute right-3 top-3 z-10" />
+              <Link href={href} passHref>
                 <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
                   {/* Hotel Image */}
                   <div className="relative h-48 bg-surface-container overflow-hidden">
@@ -360,6 +364,7 @@ function HotelsContent() {
                   </div>
                 </div>
               </Link>
+              </div>
             );
           })}
         </div>

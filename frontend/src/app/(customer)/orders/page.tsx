@@ -12,7 +12,7 @@ import { checkinWindow, checkinDoneText } from '@/lib/checkin';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 import { ReviewForm } from '@/components/ReviewForm';
 import { SplitCreate, SplitPanel } from './SplitPanel';
-import { splitApi, type SplitView } from '@/lib/split';
+import { orderIsSplit, splitApi, splitErrorText, type SplitView } from '@/lib/split';
 import { Field, inputClass } from '@/components/partner/ui';
 import { supportApi, validateNewCase, SUBJECT_MAX, BODY_MAX } from '@/lib/support';
 
@@ -51,6 +51,7 @@ interface Order {
   createdAt: string;
   holdExpiresAt?: string | null;
   shared?: boolean | null;
+  split?: boolean | null;
   ownerDisplayName?: string | null;
   items?: OrderItem[];
 }
@@ -195,7 +196,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       }
       onPaid();
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'Odeme basarisiz');
+      setMsg(err instanceof ApiError ? splitErrorText(err) : 'Odeme basarisiz');
     } finally {
       setBusy(false);
       payInFlight.current = false;
@@ -395,8 +396,8 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
   }, []);
 
   // undefined = loading, null = this order is not split
-  const [split, setSplit] = useState<SplitView | null | undefined>(undefined);
-  const wantsSplit = !!order.shared || order.status === 'PENDING';
+  const [split, setSplit] = useState<SplitView | null | undefined>(orderIsSplit(order) ? undefined : null);
+  const wantsSplit = orderIsSplit(order);
   const loadSplit = useCallback(() => {
     if (!wantsSplit) return;
     splitApi.get(order.id).then(r => setSplit(r.data ?? null)).catch(() => setSplit(null));

@@ -200,6 +200,11 @@ export default function ProfilePage() {
         </span>
       </div>
 
+      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
+        <h4 className="text-sm font-semibold text-on-surface">Favori otellerim</h4>
+        <Link href="/favourites" className="text-xs font-medium text-primary">Favorilerim</Link>
+      </div>
+
       {loyalty && loyalty.loyaltyPoints != null && (
         <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
           <h4 className="text-sm font-semibold text-on-surface">Sadakat Puani</h4>

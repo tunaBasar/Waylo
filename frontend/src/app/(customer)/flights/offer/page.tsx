@@ -12,6 +12,9 @@ import {
   mustSearchAgain, postFlightOrder, secondsLeft, seatsForCabin,
 } from '@/lib/flight';
 import type { AvailableSeat, FlightOffer } from '@/lib/flight';
+import {
+  NATIONALITIES, filterNationalities, identityError, identityPayload, type IdentityType,
+} from '@/lib/identity';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 
@@ -28,6 +31,11 @@ function OfferContent() {
   const [seat, setSeat] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  // Identity values are personal data: component state only, never persisted.
+  const [identityType, setIdentityType] = useState<IdentityType>('TCKN');
+  const [identityNumber, setIdentityNumber] = useState('');
+  const [nationality, setNationality] = useState('');
+  const [nationalityQuery, setNationalityQuery] = useState('');
   const [error, setError] = useState('');
   const [promoCode, setPromoCode] = useState('');
   const [expired, setExpired] = useState(false);
@@ -71,6 +79,8 @@ function OfferContent() {
       setError('Ad ve soyad yalnizca harf icermeli, kimlikteki gibi yazin.');
       return;
     }
+    const idErr = identityError({ identityType, identityNumber, nationality });
+    if (idErr) { setError(idErr); return; }
     setBusy(true);
     setError('');
     try {
@@ -79,6 +89,7 @@ function OfferContent() {
         seatNumber: seat || undefined,
         passengerFirstName: firstName.trim(),
         passengerLastName: lastName.trim(),
+        ...identityPayload({ identityType, identityNumber, nationality }),
         ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
@@ -123,6 +134,40 @@ function OfferContent() {
                 <label className="mb-1 block text-xs font-medium text-on-surface-variant">Soyad (kimlikteki gibi)</label>
                 <input value={lastName} onChange={e => setLastName(e.target.value)} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
               </div>
+              <div className="md:col-span-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {identityType === 'TCKN' ? (
+                    <input value={identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
+                      aria-label="T.C. Kimlik No" onChange={e => setIdentityNumber(e.target.value.replace(/\D/g, ''))}
+                      className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                  ) : (
+                    <>
+                      <input value={identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No" aria-label="Pasaport No"
+                        onChange={e => setIdentityNumber(e.target.value)}
+                        className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                      <input value={nationalityQuery} list="flight-nat" placeholder="Uyruk ara" autoComplete="off" aria-label="Uyruk"
+                        onChange={e => {
+                          const q = e.target.value;
+                          const hit = filterNationalities(q).find(n => n.name.toLocaleLowerCase('en') === q.trim().toLocaleLowerCase('en'));
+                          setNationalityQuery(q);
+                          setNationality(hit ? hit.code : '');
+                        }}
+                        className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                      <datalist id="flight-nat">
+                        {(nationalityQuery ? filterNationalities(nationalityQuery) : NATIONALITIES).map(n => <option key={n.code} value={n.name} />)}
+                      </datalist>
+                    </>
+                  )}
+                  <label className="flex items-center gap-1 text-xs text-on-surface-variant">
+                    <input type="checkbox" checked={identityType === 'PASSPORT'}
+                      onChange={e => { setIdentityType(e.target.checked ? 'PASSPORT' : 'TCKN'); setIdentityNumber(''); setNationality(''); setNationalityQuery(''); }} />
+                    T.C. vatandasi degilim
+                  </label>
+                </div>
+                {identityNumber.trim() && identityError({ identityType, identityNumber, nationality }) && (
+                  <p className="mt-1 text-xs text-error">{identityError({ identityType, identityNumber, nationality })}</p>
+                )}
+              </div>
               {seats.length > 0 && (
                 <div className="md:col-span-2">
                   <label className="mb-1 block text-xs font-medium text-on-surface-variant">Koltuk (istege bagli)</label>
@@ -145,10 +190,12 @@ function OfferContent() {
                       setError('Ad ve soyad yalnizca harf icermeli, kimlikteki gibi yazin.');
                       return null;
                     }
+                    const idErr = identityError({ identityType, identityNumber, nationality });
+                    if (idErr) { setError(idErr); return null; }
                     return {
                       vertical: 'FLIGHT', label: `${offer.flightNumber} ${firstName.trim()} ${lastName.trim()}`, amount: offer.totalAmount,
                       currency: offer.currency, expiresAt: offer.expiresAt,
-                      request: { offerId: offer.offerId, ...(seat ? { seatNumber: seat } : {}), passengerFirstName: firstName.trim(), passengerLastName: lastName.trim() },
+                      request: { offerId: offer.offerId, ...(seat ? { seatNumber: seat } : {}), passengerFirstName: firstName.trim(), passengerLastName: lastName.trim(), ...identityPayload({ identityType, identityNumber, nationality }) },
                     };
                   }} />
                 </div>

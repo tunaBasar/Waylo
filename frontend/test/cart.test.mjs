@@ -144,3 +144,26 @@ test('withIdentities sets identity fields by index, nationality only for passpor
   assert.equal('nationality' in out.request.passengers[0], false);
   assert.equal(out.request.passengers[1].nationality, 'DE');
 });
+
+const flight = () => item('f1', 'FLIGHT', { offerId: 'o1', passengerFirstName: 'Ali', passengerLastName: 'Veli', identityType: 'TCKN', identityNumber: '10000000146' });
+
+test('flight item: stripIdentities drops identityNumber only, needsIdentity follows', async () => {
+  const { stripIdentities, needsIdentity } = await mod();
+  const f = flight();
+  const out = stripIdentities([f])[0];
+  assert.equal('identityNumber' in out.request, false);
+  assert.equal(out.request.identityType, 'TCKN');
+  assert.equal(f.request.identityNumber, '10000000146');
+  assert.equal(needsIdentity(out), true);
+  assert.equal(needsIdentity(f), false);
+});
+
+test('flight item: withIdentities sets request fields, nationality only for passports', async () => {
+  const { withIdentities, stripIdentities, needsIdentity } = await mod();
+  const stripped = stripIdentities([flight()])[0];
+  const tc = withIdentities(stripped, [{ identityType: 'TCKN', identityNumber: '10000000146', nationality: 'DE' }]);
+  assert.equal(needsIdentity(tc), false);
+  assert.equal('nationality' in tc.request, false);
+  const pp = withIdentities(tc, [{ identityType: 'PASSPORT', identityNumber: 'U1234567', nationality: 'DE' }]);
+  assert.equal(pp.request.nationality, 'DE');
+});

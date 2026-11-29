@@ -7,6 +7,7 @@ import { todayIso } from '@/lib/hotel-stay';
 import { formatCurrency } from '@/lib/utils';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { scoreLabel } from '@/lib/reviews';
+import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
   PLAN_PAGE_SIZE, clampAdults, ddMM, parseFrom, parseSort, planApi, savePlan, windowText,
   type DiscoverItem, type PlanSort,
@@ -21,6 +22,7 @@ interface Results { key: string; items: DiscoverItem[]; total: number | null; pa
 
 function PlanResults() {
   const params = useSearchParams();
+  const { favouriteIds, toggle: toggleFavourite } = useFavourites();
   const city = (params.get('city') ?? '').trim();
   const adults = clampAdults(params.get('adults'));
   const [today] = useState(todayIso);
@@ -99,7 +101,8 @@ function PlanResults() {
             const cover = hotelCoverUrl(API_BASE, h);
             const score = h.reviewCount ? scoreLabel(h.averageScore) : null;
             return (
-              <li key={h.id}>
+              <li key={h.id} className="relative">
+                <FavouriteHeart hotelId={h.id} favourite={favouriteIds.includes(h.id)} onToggle={toggleFavourite} className="absolute right-2 top-2 z-10" />
                 <Link href={`/plan/hotel/${encodeURIComponent(h.id)}`} onClick={() => pick(h)} data-testid="plan-hotel-card"
                   className="block overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-shadow hover:shadow-md">
                   {cover ? (

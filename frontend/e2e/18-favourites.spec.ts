@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+import { createTrackedUser, expectNoRawIcons, loadState, signIn } from './helpers';
+
+// Sources: frontend/src/components/FavouriteHeart.tsx (testid favourite-heart, aria-label, aria-pressed),
+// frontend/src/lib/favourites.ts (labels, empty text), frontend/src/app/(customer)/favourites/page.tsx (testid favourite-hotel-card),
+// frontend/src/app/(customer)/hotels/page.tsx (heart next to every result, the search form as in 01-customer-hotel.spec.ts).
+test('customer: heart the fixture hotel -> favourites page lists it -> remove -> empty state', async ({ page, context }) => {
+  const s = loadState();
+  const customer = await createTrackedUser('fav', 'Favori');
+  await signIn(context, customer);
+
+  await page.goto('/favourites');
+  await expect(page.getByRole('heading', { name: 'Favorilerim' })).toBeVisible();
+  await expect(page.getByText('Henuz favori oteliniz yok.')).toBeVisible();
+
+  await page.goto('/hotels');
+  await page.getByPlaceholder('Sehir girin').fill(s.hotelCity);
+  await page.getByRole('option', { name: s.hotelCity, exact: true }).click();
+  const dates = page.locator('input[type=date]');
+  await dates.nth(0).fill(s.checkIn);
+  await dates.nth(1).fill(s.checkOut);
+  await page.getByRole('spinbutton').nth(1).fill('2');
+  await page.getByRole('button', { name: 'Ara' }).first().click();
+  const result = page.getByRole('link', { name: new RegExp(s.hotelName) });
+  await expect(result).toBeVisible();
+  // the heart is a sibling of the link inside the result wrapper div
+  const heart = page.getByTestId('favourite-heart').filter({ visible: true }).first();
+  await expect(heart).toHaveAttribute('aria-label', 'Favorilere ekle');
+  await heart.click();
+  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await expect(heart).toHaveAttribute('aria-label', 'Favorilerden cikar');
+
+  await page.goto('/favourites');
+  const card = page.getByTestId('favourite-hotel-card').filter({ hasText: s.hotelName });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(s.hotelCity);
+  await expectNoRawIcons(page);
+
+  const remove = page.getByTestId('favourite-heart');
+  await expect(remove).toHaveAttribute('aria-pressed', 'true');
+  await remove.click();
+  await expect(page.getByTestId('favourite-hotel-card')).toHaveCount(0);
+  await expect(page.getByText('Henuz favori oteliniz yok.')).toBeVisible();
+
+  // persisted server side
+  await page.reload();
+  await expect(page.getByText('Henuz favori oteliniz yok.')).toBeVisible();
+});

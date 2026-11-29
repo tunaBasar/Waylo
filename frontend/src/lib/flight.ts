@@ -27,6 +27,10 @@ export interface FlightOrderRequest {
   seatNumber?: string;
   passengerFirstName: string;
   passengerLastName: string;
+  /** identity (SHGM): TCKN, or passport + nationality; personal data, never persisted */
+  identityType: 'TCKN' | 'PASSPORT';
+  identityNumber: string;
+  nationality?: string;
   promoCode?: string;
 }
 

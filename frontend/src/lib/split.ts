@@ -106,6 +106,9 @@ const SPLIT_ERRORS_TR: Record<string, string> = {
   CONSENT_CODE_REQUIRED: 'Baskasinin payini odemek icin onay kodu gerekir.',
   CONSENT_NOT_NEEDED: 'Kendi payin icin onay kodu gerekmez.',
   FRIENDS_UNAVAILABLE: 'Arkadas listesi su an kontrol edilemiyor, biraz sonra tekrar dene.',
+  FRIEND_REQUEST_LIMIT: 'Bugun cok fazla arkadaslik istegi gonderdiniz. Yarin tekrar deneyin.',
+  CONSENT_REQUEST_LIMIT: 'Cok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.',
+  ORDER_IS_SPLIT: 'Bu siparis bolusturuldu, herkes kendi payini oder.',
 };
 
 /** Clear Turkish text for a backend error code; falls back to the backend message. */
@@ -140,3 +143,6 @@ export const splitApi = {
     api.post<ShareIntent>(`${base(orderId)}/shares/${enc(shareId)}/payment-intent`, consentCode ? { consentCode: consentCode.trim() } : {}),
   confirm: (intentId: string) => api.post<{ id: string; status: string }>(`/api/payments/intents/${enc(intentId)}/confirm`, { paymentToken: 'TEST_OK' }),
 };
+
+/** The split view is fetched only for orders the backend flags as split (a missing flag means not split). */
+export const orderIsSplit = (order: { split?: boolean | null }): boolean => order.split === true;

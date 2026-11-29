@@ -173,7 +173,7 @@ export function pngBuffer(w: number, h: number): Buffer {
 }
 
 /** 1x1 JPEG (magic bytes FF D8 FF are all the backend sniffs), used as the licence photo of the fixture customer. */
-const TINY_JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+export const TINY_JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
 
 /** Uploads a valid driving licence for the customer through the real API and has the admin approve it (car orders need it). */
 export async function uploadApprovedLicence(customer: Account, adminToken: string) {
@@ -212,4 +212,16 @@ export async function waitForPublicVisible(checks: { path: string; needle: strin
     if (Date.now() > deadline) throw new Error(`e2e fixture not publicly visible after ${timeoutMs / 1000}s: ${pending.map(c => `${c.path} (missing ${c.needle})`).join(', ')}`);
     await sleep(2000);
   }
+}
+
+/** Creates a user like createUser and records the e-mail in the state so global-teardown removes it. */
+export async function createTrackedUser(prefix: string, first: string): Promise<Account> {
+  const a = await createUser(prefix, first);
+  patchState({ emails: [...loadState().emails, a.email] });
+  return a;
+}
+
+/** "Ayse Kaya" -> "Ayse K." (crm FriendService.displayName), the name friends see in the split UI. */
+export function friendDisplayName(first: string, last = 'E2E'): string {
+  return `${first} ${last.charAt(0)}.`;
 }

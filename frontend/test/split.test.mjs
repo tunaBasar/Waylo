@@ -51,3 +51,16 @@ test('every backend split error code has a Turkish message', () => {
   for (const code of codes) assert.notEqual(split.splitErrorText({ code, message: 'english' }), 'english');
   assert.equal(split.splitErrorText({ code: 'X', message: 'boom' }), 'boom');
 });
+
+test('orderIsSplit: only an explicit true triggers the split fetch', () => {
+  assert.equal(split.orderIsSplit({ split: true }), true);
+  assert.equal(split.orderIsSplit({ split: false }), false);
+  assert.equal(split.orderIsSplit({}), false);
+  assert.equal(split.orderIsSplit({ split: null }), false);
+});
+
+test('rate limit and split codes have ASCII client texts', () => {
+  assert.equal(split.splitErrorText({ code: 'FRIEND_REQUEST_LIMIT' }), 'Bugun cok fazla arkadaslik istegi gonderdiniz. Yarin tekrar deneyin.');
+  assert.equal(split.splitErrorText({ code: 'CONSENT_REQUEST_LIMIT' }), 'Cok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.');
+  assert.equal(split.splitErrorText({ code: 'ORDER_IS_SPLIT' }), 'Bu siparis bolusturuldu, herkes kendi payini oder.');
+});

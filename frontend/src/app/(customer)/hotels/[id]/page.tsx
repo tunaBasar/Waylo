@@ -16,6 +16,7 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
+import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { scoreLabel } from '@/lib/reviews';
 
 interface PublicPhoto { id: string; caption: string | null; sortOrder: number; width: number; height: number; credit?: string | null }
@@ -275,6 +276,7 @@ function HotelsDetailContent() {
   const searchParams = useSearchParams();
 
   const { user: authUser } = useAuth();
+  const { favouriteIds, toggle: toggleFavourite } = useFavourites();
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [hotelLoading, setHotelLoading] = useState(true);
@@ -429,6 +431,7 @@ function HotelsDetailContent() {
       {/* Hotel info */}
       <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
         <div className="flex items-start justify-between gap-4 mb-3">
+          <FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} onToggle={toggleFavourite} className="order-last shrink-0" />
           <div>
             <h2 className="text-xl font-semibold text-on-surface">{hotel.name}</h2>
             <div className="flex items-center gap-2 mt-1">
