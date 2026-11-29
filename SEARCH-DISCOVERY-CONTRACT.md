@@ -109,7 +109,7 @@ Clients (mobile flights results, web flights results):
 - A horizontal strip of 7 day chips above the offers: first day = max(today, selected date - 3). Chip text: short day
   and date ("Pzt 01.12") and the price with the existing compact money formatter ("1.250 TL") or "Uçuş yok" (web
   files keep their ASCII style: "Ucus yok"). The cheapest day of the strip gets a small "En ucuz" mark, only when at
-  least two days have a price. The selected day is highlighted (`accessibilityState.selected` / `aria-current="date"`).
+  least two days have a price and exactly one day has the lowest price (a tie marks nothing). The selected day is highlighted (`accessibilityState.selected` / `aria-current="date"`).
   Tapping a chip re-runs the normal search for that date with the same airports and passengers (route/query state
   updated the same way the search form does it, so back/refresh and the login return keep working).
 - The strip loads after the offers in parallel and never blocks them: skeleton chips while loading, hidden on error.
