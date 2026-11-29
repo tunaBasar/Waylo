@@ -16,6 +16,19 @@ Waylo, otel öncelikli kurulan bir seyahat pazaryeridir. Oteller doğrudan katı
 
 **Dokümanlar:** [ARCHITECTURE.md](ARCHITECTURE.md) (mevcut teknik yapı, servisler ve portlar), [PRODUCT-ARCHITECTURE.md](PRODUCT-ARCHITECTURE.md) (hedef tasarım), [WAYLO-MVP-ROADMAP.md](WAYLO-MVP-ROADMAP.md) (fazlı yol haritası), [API-DOCS.md](API-DOCS.md), [auth-service/ORGANIZATION-DOMAIN.md](auth-service/ORGANIZATION-DOMAIN.md).
 
+## Features
+
+The customer app (mobile and web) and the partner panel include the following features. Each one is described in its contract, linked below.
+
+- **Place typeahead and all Turkish airports.** Every place field (hotel city, bus terminal, airport, car branch) is a debounced suggestion list. Typing "An" and tapping "Ankara" selects the city. Matching ignores case, Turkish letters and diacritics, and every Turkish civil airport with scheduled passenger service is searchable by name, city or IATA code. Contract: [SEARCH-DISCOVERY-CONTRACT.md](SEARCH-DISCOVERY-CONTRACT.md).
+- **Hotel discovery and price calendar.** The app opens with a city choice and lists hotels that have a free room in the coming days, with photo, stars, score and the lowest nightly price. Results are paged and sortable by price, rating or stars. A month calendar on the hotel shows the price of each bookable night, and the user picks check-in and check-out on it before the exact offers load. Contract: [SEARCH-DISCOVERY-CONTRACT.md](SEARCH-DISCOVERY-CONTRACT.md).
+- **Guided trip planner (mobile and web).** The planner asks for the holiday city, the hotel, the dates and the way of travel (flight, bus, rental car or own transport). Flight and bus searches are pre-filled from the stay dates, and a car step follows. Everything goes into the normal cart and one payment. Contract: [TRIP-PLANNER-CONTRACT.md](TRIP-PLANNER-CONTRACT.md).
+- **Driving licence approval gate.** A car can only be rented after the customer uploads a driving licence and an admin approves it. The order is blocked server side with clear codes for missing, pending, rejected or expired licences, wrong class, and licence age or driver age rules. Contract: [DRIVER-LICENCE-CONTRACT.md](DRIVER-LICENCE-CONTRACT.md).
+- **U-ETDS passenger identity.** Each bus passenger has a T.C. kimlik number (checked with the official checksum) or a passport with nationality. Duplicates in one booking are rejected. The partner manifest shows the full value and can be exported as a U-ETDS CSV, while customers only see masked values. Contract: [PASSENGER-IDENTITY-CONTRACT.md](PASSENGER-IDENTITY-CONTRACT.md).
+- **Split bill with friends and consent codes.** Customers add friends by e-mail. An order can be split equally between friends and the owner, with a 24 hour deadline. A friend pays their own share, or another participant pays it after the friend gives a one time consent code. When every share is paid the order is confirmed and every participant receives the vouchers. If the deadline passes first, the order is cancelled and every paid share is refunded. Contract: [SPLIT-BILL-CONTRACT.md](SPLIT-BILL-CONTRACT.md).
+- **Favourite hotels.** Customers can mark hotels with a heart on result cards and on the hotel page, and see them in a "Favorilerim" list. Each customer can keep up to 200 favourites. Contract: [SEARCH-DISCOVERY-CONTRACT.md](SEARCH-DISCOVERY-CONTRACT.md), section 8.
+- **Licensed demo photos with credits.** Demo hotel photos come from Wikimedia Commons, with CC0 or public domain files first and CC BY or CC BY-SA files as the fallback. Each file keeps its author, licence and source page in [scripts/demo-media/hotels/CREDITS.md](scripts/demo-media/hotels/CREDITS.md), and the credit is also stored on each media record.
+
 ## Tek komutla başlatma
 
 Gereksinimler: Docker Engine ve Docker Compose v2 veya üstü. Yerel Java, Gradle veya Node.js kurulumu gerekmez.

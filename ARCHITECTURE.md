@@ -44,7 +44,7 @@ Müşteri tek siparişte birden fazla dikeyden ürün alır, tek ödeme yapar, h
 | package-booking-service | 8085 | Order/OrderItem: tek ve çok kalemli sipariş orkestrasyonu, voucher/QR, iptal, no-show, partner sipariş görünümü, legacy `/api/bookings` (deprecated) |
 | pricing-service | 8086 | Kampanya, promo kod, vergi oranı, fiyat önizleme, sipariş için fiyat rezervasyonu |
 | payment-service | 8087 | Payment intent, escrow, append-only ledger, komisyon, iade, tedarikçi bakiyesi. Provider: `TEST` (iyzico anahtar bekliyor) |
-| crm-service | 8088 | Müşteri profili (id = auth userId, auth-events ile senkron), sadakat mekanizması kapalı |
+| crm-service | 8088 | Müşteri profili (id = auth userId, auth-events ile senkron), sadakat mekanizması kapalı, arkadaşlıklar ve favori oteller |
 | checkin-service | 8089 | Order uçuş kalemleri için online check-in |
 | notification-service | 8090 | E-posta ve Expo push, gerçek teslim durumu (SENT/SUPPRESSED/FAILED/GAVE_UP), otomatik yeniden deneme, cihaz kaydı |
 | traffic-simulator | 8095 | Admin-only, sınırlı salt-okuma yük testi |
@@ -56,6 +56,83 @@ Müşteri tek siparişte birden fazla dikeyden ürün alır, tek ödeme yapar, h
 
 Domain servis portları host'ta yalnız `127.0.0.1`'e bağlıdır. Dışarıya açık olanlar gateway (8080) ve frontend (3000).
 flight-service ve crm-service host'ta 18081/18088'e eşlenir (konteyner içi 8081/8088).
+
+## Feature ownership (night of 2026-11-29)
+
+The features below were added in one night. Each row names the service that owns the data and the rule. Clients only call the gateway.
+
+| Feature | Owner | Notes |
+|---|---|---|
+| Airport typeahead (`GET /api/airports/search`) | flight-service | Flyway migration inserts every Turkish civil airport with scheduled passenger service. Matching folds Turkish letters and diacritics. [SEARCH-DISCOVERY-CONTRACT.md](SEARCH-DISCOVERY-CONTRACT.md) |
+| Hotel city typeahead (`/api/hotels/cities`), discovery (`/api/hotels/discover`), price calendar (`/api/hotels/{id}/calendar`) | hotel-service | Only publicly visible hotels. Discovery and calendar use the same one-night availability rules as the availability call. |
+| Bus terminal and car branch typeahead (`q` parameter) | bus-service, car-rental-service | Backward compatible: the existing lists still work without `q`. |
+| Guided trip planner (mobile and web) | Clients only | No backend of its own. It reads hotel, flight, bus, car and cart APIs. Plan state is in memory (mobile) or sessionStorage (web). [TRIP-PLANNER-CONTRACT.md](TRIP-PLANNER-CONTRACT.md) |
+| Driving licence upload, admin approval and hold gate | car-rental-service | `driver_licences` table. The car hold checks the licence before it creates a rental. package-booking passes the error codes through unchanged. [DRIVER-LICENCE-CONTRACT.md](DRIVER-LICENCE-CONTRACT.md) |
+| U-ETDS passenger identity (T.C. kimlik or passport) | bus-service, package-booking-service | bus-service validates identity on hold and stores it on tickets. package-booking-service checks the same rules early in `BusOrderCreateRequest`. Partner manifest shows full values, customers see masked values. [PASSENGER-IDENTITY-CONTRACT.md](PASSENGER-IDENTITY-CONTRACT.md) |
+| Friends (`/api/friends`) and favourite hotels (`/api/favourites/hotels`) | crm-service | Customer data, so crm-service also holds the friendship rows. Internal endpoints let package-booking check friendships and read display names. [CRM-CONTRACT.md](CRM-CONTRACT.md), [SEARCH-DISCOVERY-CONTRACT.md](SEARCH-DISCOVERY-CONTRACT.md) |
+| Split orders (`order_splits`, `order_split_shares`, consent codes) | package-booking-service | Owns the split state machine, the 24 hour deadline and the order confirmation. The existing `markPaid` path runs once every share is paid. [SPLIT-BILL-CONTRACT.md](SPLIT-BILL-CONTRACT.md) |
+| Share payment intents, pro rata refunds | payment-service | Share intents are bound to (order, share, payer). Capture calls the split `paid` endpoint, not the whole-order `paid`. |
+| Hold extension to the split deadline | hotel-service, car-rental-service, bus-service, flight-seat-inventory-service | Internal `extend` endpoint per vertical. A HELD hold can only move its expiry forward, at most 24 h 5 min after creation. |
+| Split and friend notifications, consent codes in the app and e-mail | notification-service | Turkish texts for each event. A consent code appears only in the notification of the share's participant, never in logs. |
+| Licensed demo hotel photos and credits | scripts/demo-media (seed data) | Source, author and licence are kept in `scripts/demo-media/hotels/CREDITS.md`. Photos go through the normal partner upload and admin approval. |
+
+### Split bill flow
+
+The sequence below shows one order split between an owner and two friends. Amounts are equal shares. The owner pays one share directly, and one friend's share is paid by the owner with the friend's consent code. The order is confirmed when every share is paid. If the deadline passes first, the flow goes to the expiry branch at the end.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Owner as Owner (customer)
+    actor Ana as Friend A
+    actor Can as Friend B
+    participant PB as package-booking-service
+    participant CRM as crm-service
+    participant V as Vertical holds (hotel, car, bus, flight)
+    participant PS as payment-service
+    participant N as notification-service
+
+    Owner->>PB: POST /api/orders/{id}/split (participantIds)
+    PB->>CRM: /internal/friends/check
+    CRM-->>PB: allFriends = true
+    PB->>V: extend item holds to deadline (+24 h)
+    V-->>PB: holds extended
+    PB->>N: SPLIT_INVITED per participant
+    N-->>Ana: invitation (push + e-mail)
+    N-->>Can: invitation (push + e-mail)
+
+    Ana->>PB: accept own share
+    Owner->>PS: pay own share (payment-intent)
+    PS->>PB: /internal/.../shares/{owner}/paid
+    PB->>PB: share PAID
+
+    Owner->>PB: POST .../shares/{friendB}/consent-requests
+    PB->>N: SPLIT_CONSENT_CODE (code only to Friend B)
+    N-->>Can: "Onaylıyorsan bu kodu ona söyle"
+    Can-->>Owner: tells the 6 digit code
+    Owner->>PB: POST .../shares/{friendB}/payment-intent (consentCode)
+    PB->>PS: share intent (order, share, payer = owner)
+    Owner->>PS: confirm share intent
+    PS->>PB: /internal/.../shares/{friendB}/paid
+    PB->>PB: share PAID
+
+    Ana->>PS: pay own share, confirm
+    PS->>PB: /internal/.../shares/{friendA}/paid
+    PB->>PB: every share PAID
+    PB->>PB: split COMPLETED, order CONFIRMED, vouchers issued
+    PB->>N: SPLIT_COMPLETED to everyone
+    PS->>PS: escrow funded from captured share intents
+
+    rect rgb(245, 245, 245)
+    note over PB,PS: Deadline branch (a scheduler, when not everyone paid in 24 h)
+    PB->>PB: split EXPIRED, order CANCELLED, holds released
+    PB->>PS: refund every PAID share in full
+    PS-->>PB: refunds recorded in the ledger
+    PB->>N: SPLIT_EXPIRED to everyone (refund note)
+    end
+```
+
+An owner cancel of a confirmed split works the same way for refunds: the refund is shared between the payers pro rata to their paid shares.
 
 ## İstek ve güven akışı
 
