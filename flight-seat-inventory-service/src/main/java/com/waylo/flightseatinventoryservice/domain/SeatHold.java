@@ -42,6 +42,15 @@ public class SeatHold {
     @Column(name = "passenger_last_name", nullable = false, length = 80)
     private String passengerLastName;
 
+    @Column(name = "identity_type", length = 10)
+    private String identityType;
+
+    @Column(name = "identity_number", length = 30)
+    private String identityNumber;
+
+    @Column(name = "nationality", length = 2)
+    private String nationality;
+
     @Column(name = "currency", nullable = false, length = 3)
     private String currency = "TRY";
 
@@ -111,6 +120,12 @@ public class SeatHold {
     public void setPassengerFirstName(String v) { this.passengerFirstName = v; }
     public String getPassengerLastName() { return passengerLastName; }
     public void setPassengerLastName(String v) { this.passengerLastName = v; }
+    public String getIdentityType() { return identityType; }
+    public void setIdentityType(String v) { this.identityType = v; }
+    public String getIdentityNumber() { return identityNumber; }
+    public void setIdentityNumber(String v) { this.identityNumber = v; }
+    public String getNationality() { return nationality; }
+    public void setNationality(String v) { this.nationality = v; }
     public String getCurrency() { return currency; }
     public void setCurrency(String v) { this.currency = v; }
     public BigDecimal getTotalAmount() { return totalAmount; }

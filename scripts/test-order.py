@@ -213,6 +213,9 @@ def main():
 
 def cleanup(hotel_id, org_id, order_ids, emails):
     if order_ids:
+        psql('package_booking_db', f'DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN ({lit(*order_ids)}))')
+        psql('package_booking_db', f'DELETE FROM order_split_shares WHERE order_id IN ({lit(*order_ids)})')
+        psql('package_booking_db', f'DELETE FROM order_splits WHERE order_id IN ({lit(*order_ids)})')
         psql('package_booking_db', f'DELETE FROM orders WHERE id IN ({lit(*order_ids)})')  # items cascade
     if hotel_id:
         h = lit(hotel_id)

@@ -61,6 +61,31 @@ class FriendServiceTest {
     }
 
     @Test
+    void request_atDailyLimit_throwsFriendRequestLimit_forKnownAndUnknownEmail() {
+        when(friendships.countByRequesterIdAndCreatedAtAfter(eq(me.getId()), any())).thenReturn(30L);
+
+        assertThatThrownBy(() -> service.request(me.getId(), "ece@example.test"))
+                .isInstanceOf(com.waylo.crmservice.exception.RateLimitException.class)
+                .extracting(e -> ((com.waylo.crmservice.exception.RateLimitException) e).getCode())
+                .isEqualTo("FRIEND_REQUEST_LIMIT");
+        assertThatThrownBy(() -> service.request(me.getId(), "nobody@example.test"))
+                .isInstanceOf(com.waylo.crmservice.exception.RateLimitException.class);
+        verifyNoInteractions(outbox);
+        verify(friendships, never()).insertIfAbsent(any(), any(), any());
+    }
+
+    @Test
+    void request_belowDailyLimit_stillWorks() {
+        when(friendships.countByRequesterIdAndCreatedAtAfter(eq(me.getId()), any())).thenReturn(29L);
+        when(customers.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
+        when(customers.findById(me.getId())).thenReturn(Optional.of(me));
+
+        service.request(me.getId(), "nobody@example.test");
+
+        verifyNoInteractions(outbox);
+    }
+
+    @Test
     void request_ownEmail_doesNothing() {
         when(customers.findByEmailIgnoreCase(anyString())).thenReturn(Optional.of(me));
         when(customers.findById(me.getId())).thenReturn(Optional.of(me));

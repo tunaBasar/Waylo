@@ -22,7 +22,8 @@ public class InternalFlightHoldController {
     @PostMapping
     public ApiResponse<FlightHold> hold(@Valid @RequestBody HoldRequest r) {
         return ApiResponse.of(supplier.hold(new HoldCommand(r.offerId(), r.seatNumber(), r.passengerFirstName(),
-                r.passengerLastName(), r.principalUserId(), r.idempotencyKey(), r.orderCorrelationId())));
+                r.passengerLastName(), r.principalUserId(), r.idempotencyKey(), r.orderCorrelationId(),
+                r.identityType(), r.identityNumber(), r.nationality())));
     }
 
     @GetMapping("/{id}")

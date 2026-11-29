@@ -15,6 +15,7 @@ import time
 import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
+from passenger_identity import flight_identity  # noqa: E402  valid generated TCKN per flight passenger
 
 here = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('tfo', here / 'test-flight-order.py')
@@ -53,7 +54,7 @@ def main():
     s, b = call('GET', f'/api/flight-offers?from=IST&to=ESB&date={date}&adults=1')
     offer = [o for o in (b.get('data') or []) if o['flightNumber'] == fno][0]
     s, b = call('POST', '/api/orders/flight', {'offerId': offer['offerId'], 'seatNumber': '1A',
-                                                'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir'}, tc)
+                                                'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir', **flight_identity()}, tc)
     check('order created', s == 201, s)
     order = data((s, b))
     t.order_ids.append(order['id'])

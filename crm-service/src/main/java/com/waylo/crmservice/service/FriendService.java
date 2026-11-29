@@ -8,6 +8,7 @@ import com.waylo.crmservice.dto.FriendDtos.RequestItem;
 import com.waylo.crmservice.dto.FriendDtos.RequestsResponse;
 import com.waylo.crmservice.event.FriendEvent;
 import com.waylo.crmservice.event.OutboxWriter;
+import com.waylo.crmservice.exception.RateLimitException;
 import com.waylo.crmservice.exception.ResourceNotFoundException;
 import com.waylo.crmservice.repository.CustomerRepository;
 import com.waylo.crmservice.repository.FriendshipRepository;
@@ -31,6 +32,8 @@ public class FriendService {
 
     static final String TOPIC = "friend-events";
     static final Duration RE_REQUEST_AFTER = Duration.ofDays(7);
+    static final int REQUEST_LIMIT = 30;
+    static final Duration REQUEST_WINDOW = Duration.ofHours(24);
 
     private final FriendshipRepository friendships;
     private final CustomerRepository customers;
@@ -55,6 +58,9 @@ public class FriendService {
     @Transactional
     public void request(UUID me, String email) {
         if (email == null || email.isBlank()) return;
+        if (friendships.countByRequesterIdAndCreatedAtAfter(me, Instant.now().minus(REQUEST_WINDOW)) >= REQUEST_LIMIT) {
+            throw new RateLimitException("FRIEND_REQUEST_LIMIT", "Too many friend requests, try again later");
+        }
         Customer target = customers.findByEmailIgnoreCase(email.trim()).orElse(null);
         Customer self = customers.findById(me).orElse(null);
         if (target == null || self == null || !target.isActive() || target.getId().equals(me)) return;

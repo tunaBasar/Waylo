@@ -74,7 +74,7 @@ class InternalFlightSupplierTest {
     }
 
     HoldCommand cmd(String offerId, String seatNo, String key) {
-        return new HoldCommand(offerId, seatNo, "Ali", "Yilmaz", USER, key, "order-1");
+        return new HoldCommand(offerId, seatNo, "Ali", "Yilmaz", USER, key, "order-1", "PASSPORT", "AB12345", "DE");
     }
 
     @Test
@@ -116,6 +116,10 @@ class InternalFlightSupplierTest {
         assertEquals(USER, seat.getReservedBy());
         assertEquals("INTERNAL", h.supplier());
         assertNull(h.pnr());
+        // identity passes through unchanged (validated by package-booking)
+        assertEquals("PASSPORT", h.identityType());
+        assertEquals("AB12345", h.identityNumber());
+        assertEquals("DE", h.nationality());
     }
 
     @Test

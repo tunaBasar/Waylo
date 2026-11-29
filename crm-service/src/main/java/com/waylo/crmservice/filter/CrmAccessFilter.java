@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
  * Edge access rules for customer PII (the gateway verifies the JWT and sets X-User-Id / X-User-Role).
  * ADMIN: everything. Any other authenticated user: only GET /api/customers/me. Service-to-service
  * (notification-service e-mail lookup): GET with a verified X-Service-Token (service-auth-common). Everything else: 401/403.
- * /api/friends/**: any authenticated customer (X-User-Id). /internal/**: services only (verified X-Service-Token).
+ * /api/friends/** and /api/favourites/**: any authenticated customer (X-User-Id). /internal/**: services only (verified X-Service-Token).
  */
 @Component
 public class CrmAccessFilter extends OncePerRequestFilter {
@@ -23,7 +23,7 @@ public class CrmAccessFilter extends OncePerRequestFilter {
     @Override
     public boolean shouldNotFilter(HttpServletRequest request) {
         String p = request.getRequestURI();
-        return !(p.startsWith("/api/customers") || p.startsWith("/api/loyalty") || isDltPath(p) || isFriendsPath(p) || isInternalPath(p));
+        return !(p.startsWith("/api/customers") || p.startsWith("/api/loyalty") || isDltPath(p) || isFriendsPath(p) || isFavouritesPath(p) || isInternalPath(p));
     }
 
     @Override
@@ -38,7 +38,7 @@ public class CrmAccessFilter extends OncePerRequestFilter {
             }
             return;
         }
-        if (isFriendsPath(request.getRequestURI())) {
+        if (isFriendsPath(request.getRequestURI()) || isFavouritesPath(request.getRequestURI())) {
             // Any authenticated customer, own data only (the controller always uses the caller's X-User-Id).
             String uid = request.getHeader("X-User-Id");
             if (uid == null || uid.isBlank()) {
@@ -83,6 +83,10 @@ public class CrmAccessFilter extends OncePerRequestFilter {
 
     private static boolean isFriendsPath(String p) {
         return p.equals("/api/friends") || p.startsWith("/api/friends/");
+    }
+
+    private static boolean isFavouritesPath(String p) {
+        return p.equals("/api/favourites") || p.startsWith("/api/favourites/");
     }
 
     private static boolean isInternalPath(String p) {

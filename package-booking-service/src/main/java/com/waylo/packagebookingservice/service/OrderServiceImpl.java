@@ -229,6 +229,8 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessRuleException("FLIGHT_SELLER_NOT_CONFIGURED",
                     "Flight sales are not open: no seller organization is configured");
         }
+        PassengerIdentity.Identity identity = PassengerIdentity.normalize("Passenger 1: ", request.identityType(),
+                request.identityNumber(), request.nationality());
         UUID orderId = UUID.randomUUID();
         String seat = request.seatNumber() == null || request.seatNumber().isBlank() ? "" : request.seatNumber().trim().toUpperCase();
         // one hold per (user, offer, seat, passenger): a double submit returns the same hold, and the order below is new
@@ -237,7 +239,7 @@ public class OrderServiceImpl implements OrderService {
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         FlightHoldClient.HoldDto hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(request.offerId(),
                 seat.isEmpty() ? null : seat, request.passengerFirstName().trim(), request.passengerLastName().trim(),
-                actorUserId, key, orderId.toString())).data();
+                actorUserId, key, orderId.toString(), identity.type(), identity.number(), identity.nationality())).data();
         if (!orderItemRepository.findByFulfillmentRef(hold.holdId()).isEmpty()) {
             // idempotent replay of an earlier request: return the order that already owns this hold
             OrderItem prior = orderItemRepository.findByFulfillmentRef(hold.holdId()).get(0);
@@ -267,6 +269,7 @@ public class OrderServiceImpl implements OrderService {
             item.setCurrency(hold.currency());
             priced.applyTo(item);
             applyFlight(item, hold);
+            applyIdentity(item, identity);
             policyResolver.applyConfigured(item);
             OrderItem saved = orderItemRepository.saveAndFlush(item);
             eventPublisher.publishOrderCreated(new OrderCreatedEvent(order.getId(), order.getCustomerId(), order.getCurrency(), order.getTotalAmount()));
@@ -293,6 +296,12 @@ public class OrderServiceImpl implements OrderService {
         item.setSupplier(hold.supplier());
     }
 
+    private static void applyIdentity(OrderItem item, PassengerIdentity.Identity identity) {
+        item.setPassengerIdentityType(identity.type());
+        item.setPassengerIdentityNumber(identity.number());
+        item.setPassengerNationality(identity.nationality());
+    }
+
     static String flightDescription(FlightHoldClient.HoldDto hold) {
         String when = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
                 .format(hold.departureTime().atZone(VoucherService.DEFAULT_ZONE));
@@ -315,6 +324,14 @@ public class OrderServiceImpl implements OrderService {
             if (missing != null) {
                 throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i,
                         new IllegalArgumentException("Missing field for " + items.get(i).vertical() + ": " + missing));
+            }
+            if (items.get(i).vertical() == OrderItemVertical.FLIGHT) {
+                try { // reject a bad flight identity before any hold is taken
+                    PassengerIdentity.normalize("Item " + (i + 1) + " (flight passenger): ", items.get(i).identityType(),
+                            items.get(i).identityNumber(), items.get(i).nationality());
+                } catch (RuntimeException e) {
+                    throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, e);
+                }
             }
         }
         UUID orderId = UUID.randomUUID();
@@ -464,13 +481,17 @@ public class OrderServiceImpl implements OrderService {
                             "Flight sales are not open: no seller organization is configured");
                 }
                 String seat = blank(r.seatNumber()) ? null : r.seatNumber().trim().toUpperCase();
+                PassengerIdentity.Identity identity = PassengerIdentity.normalize("Item " + (index + 1) + " (flight passenger): ",
+                        r.identityType(), r.identityNumber(), r.nationality());
                 var hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(r.offerId(), seat, r.passengerFirstName().trim(),
-                        r.passengerLastName().trim(), user, key, orderId.toString())).data();
+                        r.passengerLastName().trim(), user, key, orderId.toString(), identity.type(), identity.number(),
+                        identity.nationality())).data();
                 return new Held(OrderItemVertical.FLIGHT, "UÇUŞ", flightSellerOrganizationId, hold.totalAmount(), hold.currency(),
                         hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(UUID.nameUUIDFromBytes(("flight:" + hold.flightNumber()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                             item.setDescription(flightDescription(hold));
                             applyFlight(item, hold);
+                            applyIdentity(item, identity);
                             policyResolver.applyConfigured(item);
                         });
             }
@@ -594,8 +615,11 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public List<OrderResponse> listOwn(UUID actorUserId) {
         requireIdentity(actorUserId);
-        List<OrderResponse> out = new java.util.ArrayList<>(orderRepository.findByCustomerIdOrderByCreatedAtDesc(actorUserId).stream()
-                .map(order -> toResponse(order, orderItemRepository.findByOrderId(order.getId())))
+        List<Order> own = orderRepository.findByCustomerIdOrderByCreatedAtDesc(actorUserId);
+        java.util.Set<UUID> splitIds = splitRepository.findAllById(own.stream().map(Order::getId).toList()).stream()
+                .map(com.waylo.packagebookingservice.domain.OrderSplit::getOrderId).collect(java.util.stream.Collectors.toSet());
+        List<OrderResponse> out = new java.util.ArrayList<>(own.stream()
+                .map(order -> toResponse(order, orderItemRepository.findByOrderId(order.getId()), splitIds.contains(order.getId())))
                 .toList());
         java.util.Set<UUID> sharedIds = shareRepository.findByParticipantIdAndStatusIn(actorUserId, SplitService.visibleStatuses()).stream()
                 .map(com.waylo.packagebookingservice.domain.OrderSplitShare::getOrderId).collect(java.util.stream.Collectors.toSet());
@@ -603,7 +627,7 @@ public class OrderServiceImpl implements OrderService {
                 .filter(o -> !o.getCustomerId().equals(actorUserId)).toList();
         if (shared.isEmpty()) return out;
         java.util.Map<UUID, String> names = ownerNames(shared.stream().map(Order::getCustomerId).collect(java.util.stream.Collectors.toSet()));
-        for (Order o : shared) out.add(toResponse(o, orderItemRepository.findByOrderId(o.getId())).asShared(names.get(o.getCustomerId())));
+        for (Order o : shared) out.add(toResponse(o, orderItemRepository.findByOrderId(o.getId()), true).asShared(names.get(o.getCustomerId())));
         out.sort(java.util.Comparator.comparing(OrderResponse::createdAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
         return out;
     }
@@ -921,6 +945,10 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private OrderResponse toResponse(Order order, List<OrderItem> items) {
+        return toResponse(order, items, splitRepository.existsById(order.getId()));
+    }
+
+    private OrderResponse toResponse(Order order, List<OrderItem> items, boolean hasSplit) {
         List<OrderItemResponse> itemResponses = items.stream()
                 .map(this::toItemResponse)
                 .toList();
@@ -936,7 +964,10 @@ public class OrderServiceImpl implements OrderService {
                 itemResponses,
                 order.getCreatedAt(),
                 order.getUpdatedAt(),
-                order.getHoldExpiresAt()
+                order.getHoldExpiresAt(),
+                false,
+                null,
+                hasSplit
         );
     }
 
@@ -1000,7 +1031,9 @@ public class OrderServiceImpl implements OrderService {
                 item.getVertical() == OrderItemVertical.FLIGHT
                         ? new FlightItemDetails(item.getFlightNumber(), item.getDepartureAt(), item.getSeatNumber(),
                                 item.getPassengerFirstName(), item.getPassengerLastName(), item.getPnr(),
-                                item.getTicketNumber(), item.getSupplier())
+                                item.getTicketNumber(), item.getSupplier(), item.getPassengerIdentityType(),
+                                PassengerIdentity.mask(item.getPassengerIdentityType(), item.getPassengerIdentityNumber()),
+                                item.getPassengerNationality())
                         : null,
                 item.getGrossAmount() != null ? item.getGrossAmount() : item.getSubtotal(),
                 item.getDiscountAmount() != null ? item.getDiscountAmount() : BigDecimal.ZERO,

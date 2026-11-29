@@ -18,7 +18,8 @@ public final class SupplierDtos {
 
     public record HoldCommand(String offerId, String seatNumber, String passengerFirstName,
                               String passengerLastName, UUID principalUserId, String idempotencyKey,
-                              String orderCorrelationId) {}
+                              String orderCorrelationId, String identityType, String identityNumber,
+                              String nationality) {}
 
     /** supplierNetAmount is what we pay the supplier at ticketing, 0.00 for INTERNAL. */
     public record FlightHold(UUID holdId, String supplier, String flightNumber, String airline,
@@ -26,7 +27,8 @@ public final class SupplierDtos {
                              Instant arrivalTime, String cabin, String seatNumber,
                              String passengerFirstName, String passengerLastName, String currency,
                              BigDecimal totalAmount, BigDecimal supplierNetAmount, String status,
-                             Instant expiresAt, String pnr, String ticketNumber) {}
+                             Instant expiresAt, String pnr, String ticketNumber, String identityType,
+                             String identityNumber, String nationality) {}
 
     public record RefundQuote(UUID holdId, String currency, BigDecimal customerRefundAmount,
                               BigDecimal supplierRecoverableAmount, String rule) {}

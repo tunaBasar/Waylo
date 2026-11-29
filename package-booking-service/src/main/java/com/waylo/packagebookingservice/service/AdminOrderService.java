@@ -72,7 +72,9 @@ public class AdminOrderService {
                 o.getCurrency(), o.getTotalAmount(), o.getCreatedAt(),
                 items.stream().map(i -> new AdminOrderResponse.Item(i.getId(), i.getVertical().name(), i.getDescription(),
                         i.getNetAmount() != null ? i.getNetAmount() : i.getSubtotal(), i.getPromoCode(),
-                        i.getCancelOutcome(), i.getRefundAmount())).toList());
+                        i.getCancelOutcome(), i.getRefundAmount(), i.getFlightNumber(), i.getSeatNumber(),
+                        i.getPassengerFirstName(), i.getPassengerLastName(), i.getPassengerIdentityType(),
+                        i.getPassengerIdentityNumber(), i.getPassengerNationality())).toList());
     }
 
     static String paymentState(OrderStatus status, List<OrderItem> items) {

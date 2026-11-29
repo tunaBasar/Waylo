@@ -77,6 +77,9 @@ public class OrderItem {
     @Column(name = "seat_number", length = 5) private String seatNumber;
     @Column(name = "passenger_first_name", length = 80) private String passengerFirstName;
     @Column(name = "passenger_last_name", length = 80) private String passengerLastName;
+    @Column(name = "passenger_identity_type", length = 10) private String passengerIdentityType;
+    @Column(name = "passenger_identity_number", length = 30) private String passengerIdentityNumber;
+    @Column(name = "passenger_nationality", length = 2) private String passengerNationality;
     @Column(name = "adults") private Integer adults;
     @Column(name = "children_count") private Integer childrenCount;
     @Column(name = "pnr", length = 8) private String pnr;
@@ -175,6 +178,12 @@ public class OrderItem {
     public void setPassengerFirstName(String v) { this.passengerFirstName = v; }
     public String getPassengerLastName() { return passengerLastName; }
     public void setPassengerLastName(String v) { this.passengerLastName = v; }
+    public String getPassengerIdentityType() { return passengerIdentityType; }
+    public void setPassengerIdentityType(String v) { this.passengerIdentityType = v; }
+    public String getPassengerIdentityNumber() { return passengerIdentityNumber; }
+    public void setPassengerIdentityNumber(String v) { this.passengerIdentityNumber = v; }
+    public String getPassengerNationality() { return passengerNationality; }
+    public void setPassengerNationality(String v) { this.passengerNationality = v; }
     public String getPnr() { return pnr; }
     public void setPnr(String v) { this.pnr = v; }
     public String getTicketNumber() { return ticketNumber; }

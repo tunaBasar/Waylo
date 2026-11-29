@@ -26,6 +26,8 @@ public interface FriendshipRepository extends JpaRepository<Friendship, UUID> {
             + "and ((f.requesterId = :u and f.addresseeId in :others) or (f.addresseeId = :u and f.requesterId in :others))")
     List<Friendship> findAcceptedWith(@Param("u") UUID u, @Param("others") Collection<UUID> others);
 
+    long countByRequesterIdAndCreatedAtAfter(UUID requesterId, java.time.Instant since);
+
     List<Friendship> findByAddresseeIdAndStatusOrderByCreatedAtDesc(UUID addresseeId, Friendship.Status status);
 
     List<Friendship> findByRequesterIdAndStatusOrderByCreatedAtDesc(UUID requesterId, Friendship.Status status);

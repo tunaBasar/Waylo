@@ -51,7 +51,8 @@ public class InternalOrderItemController {
         return ResponseEntity.ok(ApiResponse.of(new InternalOrderItemResponse(item.getId(), order.getId(), order.getCustomerId(),
                 order.getStatus().name(), item.getVertical().name(), item.getCancelOutcome(), item.getSupplier(),
                 item.getFlightNumber(), item.getDepartureAt(), item.getSeatNumber(), item.getPnr(),
-                item.getPassengerFirstName(), item.getPassengerLastName(), voucher)));
+                item.getPassengerFirstName(), item.getPassengerLastName(), voucher, item.getPassengerIdentityType(),
+                item.getPassengerIdentityNumber(), item.getPassengerNationality())));
     }
 
     /** Hotel review eligibility (RM-29) of one item for the given customer. */

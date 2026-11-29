@@ -93,7 +93,7 @@ spring:
             - id: crm-service
               uri: lb://crm-service
               predicates:
-                - Path=/api/customers/**,/api/friends,/api/friends/**,/api/me/support-cases,/api/me/support-cases/**,/api/partner/organizations/*/support-cases,/api/partner/organizations/*/support-cases/**,/api/admin/support-cases,/api/admin/support-cases/**,/api/support/**
+                - Path=/api/customers/**,/api/friends,/api/friends/**,/api/favourites,/api/favourites/**,/api/me/support-cases,/api/me/support-cases/**,/api/partner/organizations/*/support-cases,/api/partner/organizations/*/support-cases/**,/api/admin/support-cases,/api/admin/support-cases/**,/api/support/**
             - id: checkin-service
               uri: lb://checkin-service
               predicates:

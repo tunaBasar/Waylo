@@ -32,3 +32,15 @@ plus name, seat and fare (uetds.uab.gov.tr). Obilet and every bus seller ask for
   restore (identity values are personal data: memory only, never persisted).
 - Partner web bus manifest: identity column (type + full value) and a "U-ETDS CSV" download of the manifest (columns:
   seat, name, identity type, identity number, nationality, gender, fare).
+
+## 4. Domestic flights (added 04:01)
+Turkish domestic tickets carry the passenger's T.C. kimlik numarası (SHGM requirement since 2016) or, for foreign
+nationals, nationality + passport number. Same rules, validator and masking as section 1, per flight passenger:
+- package-booking `FlightOrderCreateRequest` (and the package/cart flight item) gains `identityType`, `identityNumber`,
+  `nationality` (required; 400 `INVALID_IDENTITY`); passed to the flight hold (flight-seat-inventory
+  `SeatHold`: new columns via a new migration) and stored on the order item; customer-facing responses mask, the
+  admin flight manifest and the internal order-item view used by checkin-service show the full value; never logged.
+- Clients: the mobile flight detail passenger card and the web flight checkout form get the same identity fields as
+  the bus passenger card (memory only; the cart privacy rule of the bus applies: never persisted, re-entered after a
+  restore).
+- Live scripts that create flight orders send valid identities.

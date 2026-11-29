@@ -75,6 +75,8 @@ public class SplitService {
 
     static final int MAX_PARTICIPANTS = 9;
     static final Duration CODE_TTL = Duration.ofMinutes(10);
+    static final int CONSENT_REQUEST_LIMIT = 5;
+    static final Duration CONSENT_REQUEST_WINDOW = Duration.ofHours(1);
     static final int MAX_CODE_ATTEMPTS = 5;
     private static final Set<SplitShareStatus> VISIBLE = Set.of(SplitShareStatus.ACCEPTED, SplitShareStatus.PAID);
 
@@ -363,6 +365,10 @@ public class SplitService {
         requirePayable(share);
 
         Instant now = clock.instant();
+        if (codeRepository.countByShareIdAndPayerIdAndCreatedAtAfter(shareId, userId, now.minus(CONSENT_REQUEST_WINDOW))
+                >= CONSENT_REQUEST_LIMIT) {
+            throw new SplitException(429, "CONSENT_REQUEST_LIMIT", "Too many code requests for this share, try again later");
+        }
         codeRepository.findFirstByShareIdAndPayerIdAndUsedAtIsNull(shareId, userId).ifPresent(old -> {
             old.setUsedAt(now); // superseded: one active code per share and payer
             codeRepository.saveAndFlush(old);

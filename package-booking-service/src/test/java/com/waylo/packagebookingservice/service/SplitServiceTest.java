@@ -433,6 +433,27 @@ class SplitServiceTest {
     }
 
     @Test
+    void consentRequest_sixthRequestInAnHour_is429ConsentRequestLimit() {
+        existingSplit();
+        when(codeRepository.countByShareIdAndPayerIdAndCreatedAtAfter(eq(shareA.getId()), eq(owner), any())).thenReturn(5L);
+        assertThatThrownBy(() -> service.requestConsent(owner, orderId, shareA.getId()))
+                .isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.SplitException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(429);
+                    assertThat(e.getCode()).isEqualTo("CONSENT_REQUEST_LIMIT");
+                });
+        verify(codeRepository, never()).save(any());
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void consentRequest_fourthRequestInAnHour_stillIssuesCode() {
+        existingSplit();
+        when(codeRepository.countByShareIdAndPayerIdAndCreatedAtAfter(eq(shareA.getId()), eq(owner), any())).thenReturn(4L);
+        service.requestConsent(owner, orderId, shareA.getId());
+        verify(codeRepository).save(any());
+    }
+
+    @Test
     void consentCode_correctCodePays_andIsSingleUse() {
         existingSplit();
         String code = requestCode(owner, shareA);

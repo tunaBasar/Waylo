@@ -125,6 +125,23 @@ class OrderSplitVisibilityTest {
     }
 
     @Test
+    void splitFlag_trueOnlyWhenAnOrderSplitExists_detailAndList() {
+        assertThat(service.getById(owner, orderId).split()).isFalse();
+        when(splitRepository.existsById(orderId)).thenReturn(true);
+        assertThat(service.getById(owner, orderId).split()).isTrue();
+
+        com.waylo.packagebookingservice.domain.OrderSplit existing = new com.waylo.packagebookingservice.domain.OrderSplit();
+        existing.setOrderId(orderId);
+        when(orderRepository.findByCustomerIdOrderByCreatedAtDesc(owner)).thenReturn(List.of(order));
+        when(shareRepository.findByParticipantIdAndStatusIn(eq(owner), any())).thenReturn(List.of());
+        when(splitRepository.findAllById(any())).thenReturn(List.of(existing));
+        assertThat(service.listOwn(owner)).singleElement().satisfies(r -> assertThat(r.split()).isTrue());
+
+        when(splitRepository.findAllById(any())).thenReturn(List.of());
+        assertThat(service.listOwn(owner)).singleElement().satisfies(r -> assertThat(r.split()).isFalse());
+    }
+
+    @Test
     void openSplit_blocksWholeOrderPaidCancelAndPendingExpiry() {
         when(splitRepository.existsByOrderIdAndStatus(orderId, SplitStatus.OPEN)).thenReturn(true);
         assertThatThrownBy(() -> service.markPaid(orderId)).isInstanceOfSatisfying(BusinessRuleException.class,

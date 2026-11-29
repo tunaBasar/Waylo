@@ -82,4 +82,13 @@ class CrmAccessFilterTest {
         assertThat(call("GET", "/internal/friends/check", "a", "ADMIN", null)).isEqualTo(401);
         assertThat(call("GET", "/internal/customers/display-names", "u", "USER", null)).isEqualTo(401);
     }
+    @Test void favouritesCustomer_allowed() throws Exception {
+        assertThat(call("GET", "/api/favourites/hotels", "u", "USER", null)).isEqualTo(200);
+        assertThat(call("PUT", "/api/favourites/hotels/123", "u", "USER", null)).isEqualTo(200);
+        assertThat(call("DELETE", "/api/favourites/hotels/123", "u", "USER", null)).isEqualTo(200);
+    }
+    @Test void favouritesAnonymous_401() throws Exception {
+        assertThat(call("GET", "/api/favourites/hotels", null, null, null)).isEqualTo(401);
+        assertThat(call("PUT", "/api/favourites/hotels/123", null, null, TOKEN)).isEqualTo(401);
+    }
 }

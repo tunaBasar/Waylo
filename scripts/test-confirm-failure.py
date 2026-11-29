@@ -15,6 +15,7 @@ import time
 import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
+from passenger_identity import flight_identity  # noqa: E402  valid generated TCKN per flight passenger
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -76,7 +77,7 @@ def main():
 
     def flight_item(seat):
         return {'vertical': 'FLIGHT', 'offerId': offer['offerId'], 'seatNumber': seat,
-                'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir'}
+                'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir', **flight_identity()}
 
     def expire_flight_hold(oid):
         ref = psql('package_booking_db', f"SELECT fulfillment_ref FROM order_items WHERE order_id='{oid}' AND vertical='FLIGHT'")

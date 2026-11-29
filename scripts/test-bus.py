@@ -131,6 +131,9 @@ def cleanup_orders():
     psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete')
     psql('package_booking_db', f'DELETE FROM vouchers WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id IN ({ids}))')
     psql('package_booking_db', f'DELETE FROM order_items WHERE order_id IN ({ids})')
+    psql('package_booking_db', f'DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN ({ids}))')
+    psql('package_booking_db', f'DELETE FROM order_split_shares WHERE order_id IN ({ids})')
+    psql('package_booking_db', f'DELETE FROM order_splits WHERE order_id IN ({ids})')
     psql('package_booking_db', f'DELETE FROM orders WHERE id IN ({ids})')
 
 

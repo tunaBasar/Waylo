@@ -23,17 +23,24 @@ public record OrderResponse(
         /** true when the caller sees this order as a split participant, not as its owner. */
         boolean shared,
         /** Owner's display name for shared orders (crm), null otherwise. */
-        String ownerDisplayName
+        String ownerDisplayName,
+        /** true when an OrderSplit exists for this order (any status): clients load GET /api/orders/{id}/split only then. */
+        boolean split
 ) {
     public OrderResponse(UUID id, UUID customerId, OrderStatus status, String currency, UUID quoteId, BigDecimal totalAmount,
                          String notes, Long version, List<OrderItemResponse> items, Instant createdAt, Instant updatedAt,
                          Instant holdExpiresAt) {
         this(id, customerId, status, currency, quoteId, totalAmount, notes, version, items, createdAt, updatedAt, holdExpiresAt,
-                false, null);
+                false, null, false);
     }
 
     public OrderResponse asShared(String ownerName) {
         return new OrderResponse(id, customerId, status, currency, quoteId, totalAmount, notes, version, items, createdAt,
-                updatedAt, holdExpiresAt, true, ownerName);
+                updatedAt, holdExpiresAt, true, ownerName, split);
+    }
+
+    public OrderResponse withSplit(boolean hasSplit) {
+        return new OrderResponse(id, customerId, status, currency, quoteId, totalAmount, notes, version, items, createdAt,
+                updatedAt, holdExpiresAt, shared, ownerDisplayName, hasSplit);
     }
 }

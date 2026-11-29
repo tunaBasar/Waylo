@@ -82,13 +82,13 @@ class PackageOrderTest {
 
     private PackageOrderCreateRequest.Item hotelItem() {
         return new PackageOrderCreateRequest.Item(OrderItemVertical.HOTEL, UUID.randomUUID(), null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private PackageOrderCreateRequest.Item carItem() {
         return new PackageOrderCreateRequest.Item(OrderItemVertical.CAR, null, UUID.randomUUID(), UUID.randomUUID(), "ECONOMY",
                 "AUTOMATIC", LocalDateTime.of(2026, 12, 1, 10, 0), LocalDateTime.of(2026, 12, 3, 10, 0), 30,
-                null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private void stubSaves() {
@@ -213,6 +213,23 @@ class PackageOrderTest {
         assertThat(r.items().get(1).discountAmount()).isEqualByComparingTo("60.00");
         assertThat(r.items().get(1).grossAmount()).isEqualByComparingTo("600.00"); // commission base stays gross
         assertThat(r.items().get(1).promoCode()).isEqualTo("SUMMER");
+    }
+
+    private PackageOrderCreateRequest.Item flightItem(String type, String number, String nationality) {
+        return new PackageOrderCreateRequest.Item(OrderItemVertical.FLIGHT, null, null, null, null, null, null, null, null,
+                "offer", "12A", "Ali", "Yilmaz", type, number, nationality, null, null, null, null, null, null);
+    }
+
+    @Test
+    void flightItemWithInvalidIdentity_rejectedBeforeAnyHold() {
+        assertThatThrownBy(() -> service.createPackageOrder(customer,
+                new PackageOrderCreateRequest(List.of(hotelItem(), flightItem("PASSPORT", "AB12345", "TR")), null, null)))
+                .isInstanceOfSatisfying(PackageItemFailedException.class, e -> {
+                    assertThat(e.getCause()).isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.InvalidIdentityException.class,
+                            c -> assertThat(c.getCode()).isEqualTo("INVALID_IDENTITY"));
+                    assertThat(e.getCause().getMessage()).startsWith("Item 2").doesNotContain("AB12345");
+                });
+        verifyNoInteractions(hotelHoldClient, flightHoldClient);
     }
 
     @Test

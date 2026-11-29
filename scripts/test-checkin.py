@@ -14,6 +14,7 @@ import urllib.request
 import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
+from passenger_identity import flight_identity  # noqa: E402  valid generated TCKN per flight passenger
 
 HERE = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('tfo', HERE / 'test-flight-order.py')
@@ -43,7 +44,7 @@ def order_and_pay(token, fno, dep, seat):
     if not offers:
         return None, None
     s, b = call('POST', '/api/orders/flight', {'offerId': offers[0]['offerId'], 'seatNumber': seat,
-                                               'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir'}, token)
+                                               'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir', **flight_identity()}, token)
     if s != 201:
         return None, None
     order = data((s, b))
@@ -120,6 +121,9 @@ def main():
     check('internal endpoint needs token (401)', s == 401, s)
     s, b = call('GET', f'/internal/orders/items/{item_in}', base='http://127.0.0.1:8085', headers=service_token.headers('checkin-service', 'package-booking-service'))
     check('internal endpoint with token 200', s == 200 and data((s, b)).get('vertical') == 'FLIGHT', s)
+    ident = data((s, b)) or {}
+    check('internal view has the full identity', ident.get('identityType') == 'TCKN'
+          and len(ident.get('identityNumber') or '') == 11 and '*' not in ident.get('identityNumber', '*'), ident.get('identityType'))
     req = urllib.request.Request('http://127.0.0.1:8089/api/checkins', headers={'X-User-Id': str(uuid.uuid4())})
     with urllib.request.urlopen(req, timeout=15) as r:
         check('legacy endpoint has Deprecation: true', r.headers.get('Deprecation') == 'true', dict(r.headers))

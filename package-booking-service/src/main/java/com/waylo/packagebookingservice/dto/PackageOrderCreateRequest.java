@@ -24,6 +24,7 @@ public record PackageOrderCreateRequest(
             UUID pickupBranchId, UUID returnBranchId, String category, String transmission,
             LocalDateTime pickupAt, LocalDateTime returnAt, Integer driverAge,
             String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
+            String identityType, String identityNumber, String nationality,
             UUID tripId, Integer fromSeq, Integer toSeq,
             @Valid List<BusOrderCreateRequest.Passenger> passengers,
             String guestFirstName, String guestLastName) {}

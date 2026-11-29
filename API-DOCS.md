@@ -1089,6 +1089,12 @@ No guest name, email, phone, payment data or other items are returned (no CRM lo
 Platform ADMIN gets 403 `ADMIN_CANNOT_PURCHASE`. Body (`FlightOrderCreateRequest`): `offerId` (required, max 600, from `GET /api/flight-offers`),
 `seatNumber` (optional, max 5), `passengerFirstName` (required, max 80, letters, space, apostrophe, hyphen), `passengerLastName` (same rules),
 `promoCode` (optional, max 50). Response `data`: `OrderResponse` (same as the other order creators).
+Passenger identity (SHGM, PASSENGER-IDENTITY-CONTRACT.md section 4): `identityType` (required, `TCKN | PASSPORT`), `identityNumber` (required, max 30),
+`nationality` (ISO 3166-1 alpha-2, required for PASSPORT, never TR). Same rules as bus passengers (TCKN checksum, passport 5..20 A-Z 0-9);
+errors 400 `INVALID_IDENTITY` (message names the passenger, never the value). Checked before the flight hold, passed to the hold and stored on the item.
+`items[].flight` adds `identityType`, `identityNumber` (masked: `*******1234` TCKN, `****5678` passport) and `nationality` (null for TCKN).
+FLIGHT items of `POST /api/orders/package` take the same three fields (checked for every item before any hold; error carries `itemIndex`).
+The same identity may appear on several flight items of one package (outbound and return of one passenger).
 
 #### `POST /api/orders/bus` - Create bus order (customer, 201)
 
@@ -1136,7 +1142,9 @@ Items also carry `pickupAt, returnAt, vertical, checkIn, checkOut, passengerFirs
 
 `status` (`OrderStatus`), `vertical` (`HOTEL | FLIGHT | CAR | BUS`), `from`/`to` (ISO dates) are optional, `page` default 0, `size` default 20.
 Response `data`: `{items: [{id, customerId, status, paymentState, currency, totalAmount, createdAt, items: [{id, vertical, description, netAmount,
-promoCode, cancelOutcome, refundAmount}]}], page, size, total}`. 403 `Administrator role required` otherwise.
+promoCode, cancelOutcome, refundAmount, flightNumber, seatNumber, passengerFirstName, passengerLastName, identityType, identityNumber,
+nationality}]}], page, size, total}` (flight fields null for other verticals; the admin flight manifest sees the full `identityNumber`).
+403 `Administrator role required` otherwise.
 
 #### `GET /api/bookings/flight/{flightId}` - Legacy bookings by flight
 
@@ -2116,6 +2124,9 @@ Hold request bodies are small DTOs owned by the callee (for example bus `HoldReq
 idempotencyKey, orderCorrelationId`; supplier movements `{supplier, orderId, orderItemId, amount, currency, idempotencyKey}`). Their per-field contracts are
 described in the service contract files (`BUS-CONTRACT.md`, `CAR-RENTAL-CONTRACT.md`, `FLIGHT-SUPPLIER-CONTRACT.md`, `PACKAGE-ORDER-CONTRACT.md`, `CANCELLATION-CONTRACT.md`)
 and were not re-expanded here.
+Flight passenger identity: `POST /internal/flight-holds` accepts optional `identityType` (`TCKN | PASSPORT`), `identityNumber` (max 30) and `nationality`
+(max 2), already validated by package-booking-service; they are stored on the seat hold as given and returned in full in the hold response.
+`GET /internal/orders/items/{orderItemId}` adds the full `identityType`, `identityNumber` and `nationality` (null for non-flight and older items).
 
 ---
 
@@ -2236,6 +2247,7 @@ Customer endpoints (gateway `/api/friends`, `/api/friends/**`, own data only, `X
 | Method | Path | Notes |
 |--------|------|-------|
 | POST | `/api/friends/requests` | Body `{ "email": "..." }`. Always `202` with the same body whether or not the e-mail belongs to an account (no account enumeration). Creates a PENDING request when the customer exists, is not the caller and no row exists for the pair; a DECLINED request older than 7 days can be sent again. Publishes `FRIEND_REQUESTED` to the addressee. |
+| POST | `/api/friends/requests` (limit) | At most 30 friend requests per requester per rolling 24 h (counted from `friendships.created_at`); the 31st is `429 FRIEND_REQUEST_LIMIT`, regardless of the e-mail. Below the limit the response stays the same for known and unknown e-mails. |
 | GET | `/api/friends` | Accepted friends `[{ userId, displayName }]`. |
 | GET | `/api/friends/requests` | `{ incoming: [{ id, displayName, createdAt }], outgoing: [...] }` (PENDING only). |
 | POST | `/api/friends/requests/{id}/accept` | Addressee only, else 404. Publishes `FRIEND_ACCEPTED` to the requester. |
@@ -2248,6 +2260,16 @@ Internal (verified `X-Service-Token`, caller package-booking-service; customers 
 |--------|------|----------|
 | GET | `/internal/friends/check?userId=&others=a,b,c` | `{ allFriends, notFriends: [ids] }` (max 200 ids) |
 | GET | `/internal/customers/display-names?ids=a,b` | `{ "<id>": "Ece K." }` (unknown ids are omitted) |
+
+### 16.9a Favourite hotels (crm-service, SEARCH-DISCOVERY-CONTRACT.md section 8, V6)
+
+Customer endpoints (gateway `/api/favourites`, `/api/favourites/**`, own data only, `X-User-Id` required). The hotel id is not validated against hotel-service. At most 200 favourites per customer.
+
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/api/favourites/hotels` | `ApiResponse` of `[{ hotelId, createdAt }]`, newest first. |
+| PUT | `/api/favourites/hotels/{hotelId}` | Idempotent add, `204`. A new favourite beyond the limit is 422 `FAVOURITES_LIMIT`. |
+| DELETE | `/api/favourites/hotels/{hotelId}` | Idempotent remove, `204`. |
 
 ### 16.9b Split bill orders (package-booking-service, SPLIT-BILL-CONTRACT.md section 2, V14)
 
@@ -2266,6 +2288,7 @@ The expiry job runs every `waylo.split.expiry.interval-ms` (env `SPLIT_EXPIRY_IN
 | POST | `/api/orders/{id}/split/shares/{shareId}/reassign` | owner | Body `{ participantId }`, DECLINED share only: another accepted friend -> INVITED (+ `splitInvited`), the owner -> ACCEPTED. 422 `SPLIT_PARTICIPANTS_INVALID` (already has a share), 422 `SPLIT_NOT_FRIENDS`. |
 | POST | `/api/orders/{id}/split/cancel` | owner | Split CANCELLED, order CANCELLED, holds released, every PAID share refunded in full. |
 | POST | `/api/orders/{id}/split/shares/{shareId}/consent-requests` | owner or share holder, not the share's participant | 202 `{ shareId, expiresAt }`. Sends a 6 digit one-time code (10 min, 5 attempts, replaces the caller's previous code for that share) ONLY to the share's participant (`splitConsentCode`). The code is never returned or logged. 422 `CONSENT_NOT_NEEDED` for your own share. |
+| POST | `/api/orders/{id}/split/shares/{shareId}/consent-requests` (limit) | At most 5 requests per (share, payer) per rolling hour (counted from `split_consent_codes.created_at`); the 6th is `429 CONSENT_REQUEST_LIMIT`. |
 | POST | `/api/orders/{id}/split/shares/{shareId}/payment-intent` | own ACCEPTED share, or someone else's with `{ consentCode }` | 201 `{ intentId, amount, currency }`; confirm with `POST /api/payments/intents/{intentId}/confirm`. 422 `CONSENT_CODE_REQUIRED`, 422 `CONSENT_CODE_INVALID` (wrong, expired, used or 5 attempts, attempts are counted), 409 `SHARE_ALREADY_PAID`. |
 | GET | `/api/split-invitations` | any customer | Caller's shares in OPEN splits of other people's orders, by deadline. |
 
@@ -2289,6 +2312,7 @@ per person with that person's `refundAmount`. The pending order expiry job skips
 Visibility: participants with an ACCEPTED or PAID share may `GET /api/orders/{id}` and `GET /api/orders/{id}/vouchers`; the order
 then has `shared: true` and `ownerDisplayName`. `GET /api/orders` lists those orders too (`shared: true`). Every `OrderResponse`
 now carries `shared` (false for own orders) and `ownerDisplayName` (null for own orders). Only the owner may cancel.
+`OrderResponse` (`GET /api/orders`, `GET /api/orders/{id}`) also carries `split` (boolean): true when an OrderSplit exists for the order (any status). Clients call `GET /api/orders/{id}/split` only when `split` is true, so non-split orders no longer cause 404s. `POST /api/payments/orders/{orderId}/intent` on a split order returns 409 `ORDER_IS_SPLIT` (pay shares through the split endpoints).
 
 Events (order-events, tokens `splitInvited`, `splitShareDeclined`, `splitConsentCode`, `splitCompleted`, `splitExpired`): fields
 `eventId, eventType, occurredAt, orderId, ownerId, ownerDisplayName, recipientId, recipientIds, participantDisplayName, shareId,

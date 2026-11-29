@@ -103,11 +103,19 @@ class OrderServiceImplTest {
     private com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto flightHold(UUID holdId) {
         return new com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto(holdId, "INTERNAL", "TK100", "THY", "IST", "ESB",
                 Instant.parse("2026-11-10T06:30:00Z"), Instant.parse("2026-11-10T07:30:00Z"), "ECONOMY", "12A", "Ali", "Yilmaz",
-                "TRY", new BigDecimal("150.00"), BigDecimal.ZERO, "HELD", Instant.now().plusSeconds(900), null, null);
+                "TRY", new BigDecimal("150.00"), BigDecimal.ZERO, "HELD", Instant.now().plusSeconds(900), null, null,
+                "TCKN", TCKN, null);
     }
 
     private com.waylo.packagebookingservice.dto.FlightOrderCreateRequest flightRequest() {
-        return new com.waylo.packagebookingservice.dto.FlightOrderCreateRequest("offer", "12A", "Ali", "Yilmaz", null);
+        return flightRequest("TCKN", " " + TCKN + " ", null);
+    }
+
+    private static final String TCKN = BusPassengerIdentityTest.tckn("123456789");
+
+    private com.waylo.packagebookingservice.dto.FlightOrderCreateRequest flightRequest(String type, String number, String nationality) {
+        return new com.waylo.packagebookingservice.dto.FlightOrderCreateRequest("offer", "12A", "Ali", "Yilmaz", null,
+                type, number, nationality);
     }
 
 
@@ -216,6 +224,46 @@ class OrderServiceImplTest {
         assertThat(item.description()).startsWith("TK100 IST-ESB, 10.11.2026 09:30").endsWith("koltuk 12A");
         assertThat(item.flight().passengerLastName()).isEqualTo("Yilmaz");
         assertThat(item.flight().pnr()).isNull();
+        assertThat(item.flight().identityType()).isEqualTo("TCKN");
+        assertThat(item.flight().identityNumber()).isEqualTo("*******" + TCKN.substring(7));
+    }
+
+    @Test
+    void createFlight_passesNormalizedIdentityToHoldAndStoresItFull() {
+        UUID holdId = UUID.randomUUID();
+        when(flightHoldClient.hold(any())).thenReturn(new com.waylo.packagebookingservice.client.FlightHoldClient.Envelope<>(true, flightHold(holdId), null));
+        when(orderItemRepository.findByFulfillmentRef(holdId)).thenReturn(List.of());
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderItemRepository.saveAndFlush(any(OrderItem.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        OrderResponse response = service.createFlightOrder(customerId, flightRequest("PASSPORT", "ab 12345", "de"));
+
+        var hold = ArgumentCaptor.forClass(com.waylo.packagebookingservice.client.FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient).hold(hold.capture());
+        assertThat(hold.getValue().identityType()).isEqualTo("PASSPORT");
+        assertThat(hold.getValue().identityNumber()).isEqualTo("AB12345");
+        assertThat(hold.getValue().nationality()).isEqualTo("DE");
+        var saved = ArgumentCaptor.forClass(OrderItem.class);
+        verify(orderItemRepository).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getPassengerIdentityNumber()).isEqualTo("AB12345");
+        assertThat(saved.getValue().getPassengerNationality()).isEqualTo("DE");
+        assertThat(response.items().get(0).flight().identityNumber()).isEqualTo("****2345");
+        assertThat(response.items().get(0).flight().nationality()).isEqualTo("DE");
+    }
+
+    @Test
+    void createFlight_invalidIdentityRejectedBeforeHold() {
+        String off = TCKN.substring(0, 10) + (char) ('0' + (TCKN.charAt(10) - '0' + 1) % 10);
+        for (var r : List.of(flightRequest("TCKN", off, null), flightRequest("PASSPORT", "AB12345", "TR"),
+                flightRequest("PASSPORT", "AB1", "DE"), flightRequest("TCKN", " ", null))) {
+            assertThatThrownBy(() -> service.createFlightOrder(customerId, r))
+                    .isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.InvalidIdentityException.class,
+                            e -> {
+                                assertThat(e.getCode()).isEqualTo("INVALID_IDENTITY");
+                                assertThat(e.getMessage()).doesNotContain("AB12345").doesNotContain(off);
+                            });
+        }
+        verifyNoInteractions(flightHoldClient);
     }
 
     @Test
@@ -262,7 +310,8 @@ class OrderServiceImplTest {
         when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
         var confirmed = new com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto(holdId, "INTERNAL", "TK100", "THY", "IST", "ESB",
                 Instant.parse("2026-11-10T06:30:00Z"), Instant.parse("2026-11-10T07:30:00Z"), "ECONOMY", "12A", "Ali", "Yilmaz",
-                "TRY", new BigDecimal("150.00"), BigDecimal.ZERO, "CONFIRMED", Instant.now(), "ABC234", "WL12345678901");
+                "TRY", new BigDecimal("150.00"), BigDecimal.ZERO, "CONFIRMED", Instant.now(), "ABC234", "WL12345678901",
+                "TCKN", TCKN, null);
         when(flightHoldClient.confirm(holdId)).thenReturn(new com.waylo.packagebookingservice.client.FlightHoldClient.Envelope<>(true, confirmed, null));
 
         service.markPaid(orderId);

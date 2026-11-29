@@ -28,6 +28,7 @@ import urllib.request
 import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
+from passenger_identity import flight_identity  # noqa: E402  valid generated TCKN per flight passenger
 
 BASE = 'http://localhost:8080'
 SEATS_DIRECT = 'http://127.0.0.1:8082'
@@ -152,6 +153,9 @@ def cleanup():
         psql('package_booking_db', f'DELETE FROM vouchers WHERE order_item_id IN '
                                    f'(SELECT id FROM order_items WHERE order_id IN ({ids}))')
         psql('package_booking_db', f'DELETE FROM order_items WHERE order_id IN ({ids})')
+        psql('package_booking_db', f'DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN ({ids}))')
+        psql('package_booking_db', f'DELETE FROM order_split_shares WHERE order_id IN ({ids})')
+        psql('package_booking_db', f'DELETE FROM order_splits WHERE order_id IN ({ids})')
         psql('package_booking_db', f'DELETE FROM orders WHERE id IN ({ids})')
     if flight_numbers:
         q = ','.join("'" + f + "'" for f in flight_numbers)
@@ -262,7 +266,8 @@ def main():
             time.sleep(0.005)
         return call('POST', '/internal/flight-holds',
                     {'offerId': offer['offerId'], 'seatNumber': '1A', 'passengerFirstName': 'Race', 'passengerLastName': 'Race' + chr(65 + i),
-                     'principalUserId': str(uuid.uuid4()), 'idempotencyKey': f'race-{sfx}-{i}', 'orderCorrelationId': f'race-{i}'},
+                     'principalUserId': str(uuid.uuid4()), 'idempotencyKey': f'race-{sfx}-{i}', 'orderCorrelationId': f'race-{i}',
+                     **flight_identity()},
                     base=SEATS_DIRECT, headers=service_token.headers('package-booking-service', 'flight-seat-inventory-service'))
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=PARALLEL) as ex:
@@ -283,7 +288,8 @@ def main():
     check('release frees the seat', s == 200, s)
 
     print('\n=== CHECK 4: Customer flight order ===')
-    req = {'offerId': offer['offerId'], 'seatNumber': '2B', 'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir'}
+    ident = flight_identity()
+    req = {'offerId': offer['offerId'], 'seatNumber': '2B', 'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir', **ident}
     s, b = call('POST', '/api/orders/flight', req, t1)
     check('customer order 201', s == 201, (s, b.get('error')))
     order = data((s, b))
@@ -296,6 +302,8 @@ def main():
     check('item has passenger, flight number, seat, departure',
           fl.get('passengerFirstName') == 'Ayse' and fl.get('passengerLastName') == 'Demir' and fl.get('flightNumber') == fno
           and fl.get('seatNumber') == '2B' and fl.get('departureAt'), fl)
+    check('customer view masks the identity', fl.get('identityType') == 'TCKN'
+          and fl.get('identityNumber') == '*******' + ident['identityNumber'][-4:], fl.get('identityNumber', '')[:7])
     check('no ticket before payment', fl.get('pnr') is None and fl.get('ticketNumber') is None, fl)
     check('description has flight and seat', fno in item['description'] and 'koltuk 2B' in item['description'], item['description'])
     check('item supplier org = seller', item['supplierOrganizationId'] == seller, item['supplierOrganizationId'])
@@ -307,6 +315,11 @@ def main():
     check('second customer same seat 409 SEAT_ALREADY_RESERVED', s == 409 and b.get('error') == 'SEAT_ALREADY_RESERVED', (s, b.get('error')))
     s, b = call('POST', '/api/orders/flight', {**req, 'passengerFirstName': '12<script>'}, t2)
     check('invalid passenger name rejected 400', s == 400, s)
+    bad = ident['identityNumber'][:10] + str((int(ident['identityNumber'][10]) + 1) % 10)
+    s, b = call('POST', '/api/orders/flight', {**req, 'seatNumber': '2C', 'identityNumber': bad}, t2)
+    check('invalid TCKN rejected 400 INVALID_IDENTITY', s == 400 and b.get('error') == 'INVALID_IDENTITY', (s, b.get('error')))
+    s, b = call('POST', '/api/orders/flight', {k: v for k, v in req.items() if not k.startswith('identity')}, t2)
+    check('missing identity rejected 400', s == 400, s)
 
     print('\n=== CHECK 6: Pay -> ticket ===')
     s, b, intent = pay(order_id, t1)

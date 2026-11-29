@@ -10,6 +10,8 @@ import secrets
 import sys
 import time
 import uuid
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from passenger_identity import flight_identity  # noqa: E402  valid generated TCKN per flight passenger
 
 here = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('tfo', here / 'test-flight-order.py')
@@ -59,7 +61,7 @@ def main():
     s, bd = call('GET', f'/api/flight-offers?from=IST&to=ESB&date={date}&adults=1')
     offer = [o for o in (bd.get('data') or []) if o['flightNumber'] == fno][0]
     s, bd = call('POST', '/api/orders/flight', {'offerId': offer['offerId'], 'seatNumber': '1A',
-                                                'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir'}, ta)
+                                                'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir', **flight_identity()}, ta)
     check('order created', s == 201, s)
     order = data((s, bd))
     t.order_ids.append(order['id'])

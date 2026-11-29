@@ -13,6 +13,8 @@ import secrets
 import sys
 import time
 import uuid
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from passenger_identity import flight_identity  # noqa: E402  valid generated TCKN per flight passenger
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -71,7 +73,7 @@ def main():
     car_item = {'vertical': 'CAR', 'pickupBranchId': branch, 'returnBranchId': branch, 'category': 'ECONOMY',
                 'transmission': 'MANUAL', 'pickupAt': pickup_at, 'returnAt': return_at, 'driverAge': 30}
     flight_item = {'vertical': 'FLIGHT', 'offerId': offer['offerId'], 'seatNumber': '1A',
-                   'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir'}
+                   'passengerFirstName': 'Ayse', 'passengerLastName': 'Demir', **flight_identity()}
     s, r, _ = call('POST', '/api/orders/package', {'items': [flight_item, car_item]}, cust)
     check('package create 201', s == 201, (s, err(r)))
     order = data(r)

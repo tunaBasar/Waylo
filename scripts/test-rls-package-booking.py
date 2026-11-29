@@ -201,6 +201,9 @@ try:
           'DB: role and app.mode are gone after COMMIT')
 finally:
     try:
+        psql(f"DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id = '{order}')")
+        psql(f"DELETE FROM order_split_shares WHERE order_id = '{order}'")
+        psql(f"DELETE FROM order_splits WHERE order_id = '{order}'")
         psql(f"DELETE FROM orders WHERE id = '{order}'")  # cascades to items and vouchers
     except RuntimeError:
         pass

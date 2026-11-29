@@ -481,6 +481,9 @@ def cleanup(c):
         psql('payment_db', f'DELETE FROM escrow_items WHERE order_id IN ({ids})')
         psql('payment_db', f'DELETE FROM payment_intents WHERE order_id IN ({ids})')
         psql('package_booking_db', f'DELETE FROM vouchers WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id IN ({ids}))')
+        psql('package_booking_db', f'DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN ({ids}))')
+        psql('package_booking_db', f'DELETE FROM order_split_shares WHERE order_id IN ({ids})')
+        psql('package_booking_db', f'DELETE FROM order_splits WHERE order_id IN ({ids})')
         psql('package_booking_db', f'DELETE FROM orders WHERE id IN ({ids})')  # items cascade
     if orgs:
         psql('payment_db', f'DELETE FROM commission_rates WHERE supplier_organization_id IN ({lit(*orgs)})')

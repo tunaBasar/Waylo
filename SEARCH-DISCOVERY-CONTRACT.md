@@ -67,3 +67,15 @@ the existing `city` parameter keeps working.
 - Hotel search: city required (from `/api/hotels/cities`). Flights: from/to airports (`/api/airports/search`, shown as
   "Ankara Esenboğa (ESB)", the IATA code is sent to the flight search). Bus: from/to cities (from
   `/api/bus-terminals?q=`). Swap button between from and to on flights and bus.
+
+## 8. Favourite hotels (added 03:56, competitor parity: Booking/Airbnb wishlists)
+crm-service (customer data): table `customer_favourite_hotels (customer_id, hotel_id, created_at, PK(customer_id,
+hotel_id))`, at most 200 per customer (422 `FAVOURITES_LIMIT`). Customer endpoints (own data only):
+`GET /api/favourites/hotels` -> `[{ hotelId, createdAt }]` newest first; `PUT /api/favourites/hotels/{hotelId}`
+(idempotent add, 204); `DELETE /api/favourites/hotels/{hotelId}` (idempotent, 204). The hotel id is not validated
+against hotel-service (clients show only hotels the public catalog returns and silently skip unknown ones).
+Gateway: `/api/favourites`, `/api/favourites/**` -> crm-service (authenticated customers). Clients: a heart toggle
+(accessible: "Favorilere ekle" / "Favorilerden çıkar") on hotel cards (hotel results, planner discover cards) and the
+hotel detail header; guests are sent through the existing login gate and the favourite is added after login; a
+"Favorilerim" screen/page (from the profile) lists the favourite hotels with the public hotel data (cover, stars,
+city) and opens the hotel; empty state "Henüz favori oteliniz yok."

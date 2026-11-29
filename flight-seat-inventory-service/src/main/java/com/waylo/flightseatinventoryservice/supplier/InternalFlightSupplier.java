@@ -179,6 +179,9 @@ public class InternalFlightSupplier implements FlightSupplier {
         h.setCabin(seat.getSeatType());
         h.setPassengerFirstName(c.passengerFirstName().trim());
         h.setPassengerLastName(c.passengerLastName().trim());
+        h.setIdentityType(c.identityType());
+        h.setIdentityNumber(c.identityNumber());
+        h.setNationality(c.nationality());
         h.setCurrency(CURRENCY);
         h.setTotalAmount(price);
         h.setDepartureTime(f.departureTime());
@@ -354,7 +357,8 @@ public class InternalFlightSupplier implements FlightSupplier {
         return new FlightHold(h.getId(), CODE, h.getFlightNumber(), h.getAirline(), h.getDepartureAirport(),
                 h.getArrivalAirport(), h.getDepartureTime(), h.getArrivalTime(), h.getCabin(), h.getSeatNumber(),
                 h.getPassengerFirstName(), h.getPassengerLastName(), h.getCurrency(), h.getTotalAmount(),
-                BigDecimal.ZERO.setScale(2), h.getStatus().name(), h.getHoldExpiresAt(), h.getPnr(), h.getTicketNumber());
+                BigDecimal.ZERO.setScale(2), h.getStatus().name(), h.getHoldExpiresAt(), h.getPnr(), h.getTicketNumber(),
+                h.getIdentityType(), h.getIdentityNumber(), h.getNationality());
     }
 
     private static ResourceNotFoundException notFound(UUID id) {

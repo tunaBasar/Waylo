@@ -10,4 +10,7 @@ public interface SplitConsentCodeRepository extends JpaRepository<SplitConsentCo
 
     /** The active code of a share and payer (at most one, unique partial index). */
     Optional<SplitConsentCode> findFirstByShareIdAndPayerIdAndUsedAtIsNull(UUID shareId, UUID payerId);
+
+    /** Requests of a payer for one share since the given instant (rolling-window abuse limit). */
+    long countByShareIdAndPayerIdAndCreatedAtAfter(UUID shareId, UUID payerId, java.time.Instant since);
 }

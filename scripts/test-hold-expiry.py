@@ -18,6 +18,7 @@ import time
 import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
+from passenger_identity import flight_identity  # noqa: E402  valid generated TCKN per flight passenger
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -139,7 +140,8 @@ def main():
     s, r, _ = call('GET', f'/api/flight-offers?from=IST&to=ESB&date={dep:%Y-%m-%d}&adults=1')
     offer = next((o for o in (r.get('data') or []) if o['flightNumber'] == fno), None)
     check('offer found', offer is not None, r)
-    body = {'offerId': offer['offerId'], 'seatNumber': '1A', 'passengerFirstName': 'Race', 'passengerLastName': 'Test'}
+    body = {'offerId': offer['offerId'], 'seatNumber': '1A', 'passengerFirstName': 'Race', 'passengerLastName': 'Test',
+            **flight_identity()}
     start = time.time() + 1.5
 
     def buy(tok):
