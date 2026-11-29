@@ -35,8 +35,9 @@ public class BusPublicController {
     }
 
     @GetMapping("/api/bus-terminals")
-    public ApiResponse<List<TerminalResponse>> terminals() {
-        return ApiResponse.of(settings.salesEnabled() ? service.listTerminals(true) : List.of());
+    public ApiResponse<List<TerminalResponse>> terminals(@RequestParam(value = "q", required = false) String q,
+                                                        @RequestParam(value = "limit", required = false) Integer limit) {
+        return ApiResponse.of(settings.salesEnabled() ? service.searchTerminals(q, limit) : List.of());
     }
 
     @GetMapping("/api/bus-trips")

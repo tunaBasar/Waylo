@@ -132,6 +132,14 @@ def main():
     time.sleep(13)
     partner = login(email, pw)
     admin = login(admin_email, admin_pw)
+    # car holds need an APPROVED driving licence of the principal: set one up through the real API
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('car_order', pathlib.Path(__file__).parent / 'test-car-order.py')
+    car_order = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(car_order)
+    car_order.ensure_driver_licence(partner, admin)
+    payload = partner.split('.')[1]
+    licensed_user = json.loads(__import__('base64').urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))['sub']
 
     def org(name, legal):
         o = data(call('POST', '/api/organizations', {'name': name, 'businessType': 'CAR_RENTAL', 'legalType': legal}, partner))
@@ -251,7 +259,7 @@ def main():
     def hold(key, customer=None, a=A, r=A):
         return call('POST', '/internal/car-holds', {
             'pickupBranchId': a, 'returnBranchId': r, 'category': 'ECONOMY', 'transmission': 'MANUAL',
-            'pickupAt': pickup, 'returnAt': ret, 'driverAge': 30, 'principalUserId': customer or str(uuid.uuid4()),
+            'pickupAt': pickup, 'returnAt': ret, 'driverAge': 30, 'principalUserId': customer or licensed_user,
             'idempotencyKey': key, 'orderCorrelationId': str(uuid.uuid4())}, base=CAR, headers=IH)
 
     s, _, _ = call('POST', '/internal/car-holds', {}, base=CAR)

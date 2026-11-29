@@ -191,8 +191,7 @@ public class OrderServiceImpl implements OrderService {
         String seats = request.passengers().stream().map(p -> String.valueOf(p.seatNo())).sorted().collect(java.util.stream.Collectors.joining(","));
         String key = "bo-" + UUID.nameUUIDFromBytes((actorUserId + ":" + request.tripId() + ":" + request.fromSeq() + ":" + request.toSeq() + ":" + seats)
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        List<BusHoldClient.Passenger> passengers = request.passengers().stream()
-                .map(p -> new BusHoldClient.Passenger(p.seatNo(), p.name().trim(), p.gender(), p.identityNumber())).toList();
+        List<BusHoldClient.Passenger> passengers = BusPassengerIdentity.toHoldPassengers(request.passengers());
         BusHoldClient.HoldDto hold = busHoldClient.hold(new BusHoldClient.HoldRequest(request.tripId(), request.fromSeq(), request.toSeq(),
                 passengers, actorUserId, key, orderId.toString())).data();
         try {
@@ -438,8 +437,7 @@ public class OrderServiceImpl implements OrderService {
                         });
             }
             case BUS -> {
-                List<BusHoldClient.Passenger> passengers = r.passengers().stream()
-                        .map(p -> new BusHoldClient.Passenger(p.seatNo(), p.name().trim(), p.gender(), p.identityNumber())).toList();
+                List<BusHoldClient.Passenger> passengers = BusPassengerIdentity.toHoldPassengers(r.passengers());
                 var hold = busHoldClient.hold(new BusHoldClient.HoldRequest(r.tripId(), r.fromSeq(), r.toSeq(), passengers, user,
                         key, orderId.toString())).data();
                 return new Held(OrderItemVertical.BUS, "OTOBÜS", hold.organizationId(), hold.totalAmount(), hold.currency(),

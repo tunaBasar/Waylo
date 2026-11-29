@@ -54,6 +54,8 @@ def main():
         time.sleep(13)
     c1, c2, partner = (car.login(emails[k], pws[k]) for k in ('c1', 'c2', 'p'))
     admin = car.login(admin_email, admin_pw)
+    car.ensure_driver_licence(c1, admin)
+    car.ensure_driver_licence(c2, admin)
 
     print('\n=== setup ===')
     org_id, branch, _v, _p, _r, pickup_at, return_at = car._setup_org(admin, partner, emails['p'])

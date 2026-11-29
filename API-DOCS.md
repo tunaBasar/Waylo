@@ -120,6 +120,9 @@ ISO 8601 UTC format: `"2026-10-11T12:00:00Z"`
 ```
 
 #### `GET /api/airports/{id}` - Get Airport by ID
+#### `GET /api/airports/search?q=&limit=` - Airport typeahead (public)
+Matches IATA code, city and name ignoring case and Turkish letters (`esenboga`, `Izmir`, `ist`). Rank: 0 exact (an exact IATA code ranks first), 1 prefix, 2 word prefix, 3 contains (3+ chars); ties alphabetical. `q` is required, 1..50 chars after trim, else `400 INVALID_QUERY`. `limit` default 10, clamped to 1..20. Response `ApiResponse<List<AirportResponse>>`. Reference data: every Turkish civil airport with scheduled service (migration `V4__turkish_airports.sql`, country `Türkiye`).
+
 #### `GET /api/airports/iata/{iataCode}` - Get Airport by IATA Code
 #### `GET /api/airports` - List All Airports
 #### `PUT /api/airports/{id}` - Update Airport
@@ -336,6 +339,9 @@ Response `data`: one offer (same fields). Errors: 404 for an unknown offer; the 
 #### `GET /api/hotels/{id}` - Get Hotel
 #### `GET /api/hotels` - List All Hotels
 
+#### `GET /api/hotels/cities?q=&limit=` - City typeahead (public)
+Cities of the publicly visible hotels (the set `/api/hotels/search` can return), one row per folded city key (case/Turkish letters ignored). `q` optional (blank: all cities by `hotelCount` desc then name), max 50 chars else `400 INVALID_QUERY`; ranking 0 exact, 1 prefix, 2 word prefix, 3 contains (3+ chars), ties alphabetical. `limit` default 10, clamped 1..50. `city`/`country` are the most frequent stored spelling (tie: the one with Turkish characters, then alphabetical). Response `ApiResponse<List<CitySuggestion>>`, `CitySuggestion { city, country, hotelCount }`.
+
 #### `GET /api/hotels/search` - Search Hotels
 
 | Param | Type | Required | Description |
@@ -343,6 +349,13 @@ Response `data`: one offer (same fields). Errors: 404 for an unknown offer; the 
 | `city` | String | No | Filter by city |
 | `country` | String | No | Filter by country |
 | `minStars` | Integer | No | Minimum star rating |
+
+#### `GET /api/hotels/discover?city=&adults=&from=&days=&page=&size=&sort=&minStars=` - Hotels with free rooms soon (public)
+Guided planner step 2. Candidates = the public hotels `/api/hotels/search?city=&minStars=` returns (same Turkish-letter folding). A hotel is listed only if at least one night in `[from, from + days)` is bookable as a 1-night stay for 1 room and `adults` guests, with exactly the rules of `GET /api/hotels/{hotelId}/availability` (active room type that fits, inventory row not stop-sell with `available >= 1`, active rate plan with an occupancy-resolved rate). `city` required (blank: `400 CITY_REQUIRED`); `adults` default 2, 1..10 (`400 INVALID_GUESTS`); `from` default today (Europe/Istanbul), past or `days` outside 1..90 (default 30): `400 INVALID_DATES`; `page` default 0, `size` default 10 (1..50), `sort` `price` (default, fromPrice asc) / `rating` (averageScore desc, no reviews last) / `stars` (starRating desc), ties by name; bad page/size/sort: `400 BAD_REQUEST`.
+Response `ApiResponse<List<HotelDiscoveryItem>>` + header `X-Total-Count` (matching hotels before paging). `HotelDiscoveryItem` = all public `HotelResponse` fields (incl. `averageScore`, `reviewCount`, `coverMediaId`) + `fromPrice { amount, currency }` (lowest 1-night total in the window, any rate plan), `fromDate` (that night), `availableNights` (bookable nights in the window).
+
+#### `GET /api/hotels/{id}/calendar?from=&days=&adults=&rooms=&childrenAges=` - Night calendar (public)
+Publicly visible hotels only (`404` otherwise). One entry per night of `[from, from + days)`: `CalendarDay { date, available, price { amount, currency } | null }`, where `available`/`price` mean a 1-night stay starting that night is bookable at that lowest total (for `rooms` rooms, i.e. what `/availability` for that night returns as the cheapest offer `totalAmount`). `from` default today (Europe/Istanbul, past: `400 INVALID_DATES`), `days` default 60 (1..120, `400 INVALID_DATES`), `adults` default 2 (1..20), `rooms` default 1 (1..10), `childrenAges` up to 10 ages 0..17 (guest errors: `400 INVALID_GUESTS`). The availability model has no stay restrictions (min stay, closed to arrival) yet, so no such fields are returned. Clients load exact offers for the chosen stay with `/availability`; longer-stay prices are not the sum of calendar prices.
 
 #### `PUT /api/hotels/{id}` - Update Hotel
 #### `DELETE /api/hotels/{id}` - Delete Hotel (204)
@@ -555,7 +568,7 @@ Individual partners (LegalType=INDIVIDUAL) are **rejected by default** when crea
 
 ### Public: Branches and Offers
 
-#### `GET /api/car-branches?city=` - List Sellable Branches (Public)
+#### `GET /api/car-branches?city=&q=` - List Sellable Branches (Public)
 
 No auth. Returns only active branches (and only branches from partners whose organization has at least one
 sellable vehicle — `sellable=true`). Returns public fields only (no `active`, `createdAt`, `updatedAt`).
@@ -563,6 +576,7 @@ sellable vehicle — `sellable=true`). Returns public fields only (no `active`, 
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
 | `city` | String | No | Filter by city (case-insensitive) |
+| `q` | String | No | Typeahead text matched against branch city and name, ignoring case, Turkish letters and diacritics (`ist` finds `İstanbul`, `esenboga` finds `Esenboğa`). Ranked: exact, prefix, word prefix, contains (3+ chars); ties by city then name. Blank = old behaviour (no filtering, ordered by city, name) |
 
 Response: `List<PublicBranchResponse>` — `{id, organizationId, name, city, address, openTime, closeTime}`.
 
@@ -822,6 +836,50 @@ Returns all vehicles across all organizations with enrichment.
 Response: `List<AdminVehicleResponse>` — `{id, organizationId, homeBranchId, plateNumber, brand, model, year,
 category, transmission, fuelType, seatCount, active, organizationName, homeBranchName, sellable, missingDocuments}`.
 
+### Driving Licence (DRIVER-LICENCE-CONTRACT.md)
+
+A car can only be rented with an admin APPROVED driving licence. One record per user; no licence number is stored.
+Images are JPEG/PNG only (magic bytes), max 10 MB each, stored like car documents.
+
+#### `GET /api/driver-licence` - Own Licence (Customer)
+
+Authenticated. Response: `{status (PENDING|APPROVED|REJECTED), fullName, licenceClass, birthDate, issueDate,
+expiryDate, rejectReason, reviewedAt, createdAt}`. 404 `DRIVER_LICENCE_NOT_FOUND` if none.
+
+#### `POST /api/driver-licence` - Upload / Replace Licence (Customer)
+
+`multipart/form-data`: `front`, `back` (files), `fullName`, `licenceClass` (B|BE), `birthDate`, `issueDate`,
+`expiryDate` (ISO dates). Replaces an existing record and deletes its old files; status becomes PENDING and the
+previous review is cleared. Response: same as GET.
+Errors: 400 `INVALID_LICENCE` (field message: age >= 18 today, issueDate on/after the 18th birthday and not in the
+future, expiryDate after today and after issueDate, class B/BE, fullName 1..200), 400 `EMPTY_FILE`,
+413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE` (not JPEG/PNG).
+
+#### `GET /api/driver-licence/files/{front|back}` - Own Licence Image (Customer)
+
+Returns the raw image. 404 `DRIVER_LICENCE_NOT_FOUND`.
+
+#### `DELETE /api/driver-licence` - Delete Licence (Customer, KVKK)
+
+Removes the record and both files. Future rentals need a new upload. 404 `DRIVER_LICENCE_NOT_FOUND`.
+
+#### `GET /api/admin/driver-licences?status=` - List Licences (Admin)
+
+`status` optional (PENDING|APPROVED|REJECTED); with a status the list is oldest first, without it newest first.
+Response: `List<{id, userId, status, fullName, licenceClass, birthDate, issueDate, expiryDate, rejectReason,
+reviewedBy, reviewedAt, createdAt}>`.
+
+#### `GET /api/admin/driver-licences/{id}/files/{front|back}` - Licence Image (Admin)
+
+#### `POST /api/admin/driver-licences/{id}/approve` - Approve Licence (Admin)
+
+Sets APPROVED and audits `reviewedBy` / `reviewedAt`. 409 `DRIVER_LICENCE_ALREADY_REVIEWED` if already APPROVED.
+
+#### `POST /api/admin/driver-licences/{id}/reject` - Reject Licence (Admin)
+
+Body `{"reason": "..."}` (required, 3..500 chars, trimmed). Sets REJECTED with the reason, audited like approve.
+409 `DRIVER_LICENCE_ALREADY_REVIEWED` if already REJECTED.
+
 ### Internal: Car Holds
 
 Called by package-booking-service directly (not through gateway). Requires a signed `X-Service-Token`.
@@ -851,6 +909,13 @@ Response: `{holdId, organizationId, pickupBranchId, returnBranchId, category, tr
 pickupAt, returnAt, chargeableDays, currency, totalAmount, depositAmount, kmLimitPerDay, status, expiresAt}`.
 
 The hold TTL is configured via `car.holdTtlMinutes` (default 15 minutes).
+
+Licence gate (after the rate lookup, 422 BusinessRule, in this order) on the licence of `principalUserId`:
+`DRIVER_LICENCE_REQUIRED` (no record), `DRIVER_LICENCE_PENDING`, `DRIVER_LICENCE_REJECTED`,
+`DRIVER_LICENCE_EXPIRED` (expiry before the return date; expiry on the return day is accepted),
+`DRIVER_LICENCE_CLASS` (not B/BE), `DRIVER_LICENCE_TOO_NEW` (full years issue date -> pickup date < rate
+`minLicenseYears`), `DRIVER_TOO_YOUNG` (age at pickup from the licence birth date < rate `minDriverAge`). The
+request `driverAge` is no longer used for the check; the rental stores the age computed from the licence.
 
 #### `POST /internal/car-holds/{id}/confirm` - Confirm Hold (Internal)
 
@@ -884,7 +949,7 @@ items:[{id, orderId, vertical: "CAR", supplierOrganizationId, productRef: pickup
 description: "ExampleModel (TurkishCategory, TurkishTransmission), X gun", unitAmount, quantity, currency,
 pickupAt, returnAt}], createdAt, updatedAt}}`
 
-Errors: 401 no identity, 403 ADMIN_CANNOT_PURCHASE, 409 HOLD_CONFLICT (car-rental-service returned 409, e.g. NO_VEHICLE_AVAILABLE for the slot), 422 BUSINESS_RULE_VIOLATION (car-rental-service 422: ROUTE_NOT_OFFERED, DRIVER_TOO_YOUNG, OUTSIDE_BRANCH_HOURS, INVALID_TIME, NO_RATE, INDIVIDUAL_PARTNERS_DISABLED, PARTNER_NOT_SELLABLE). Same request from the same user within the hold TTL returns the same hold (idempotent).
+Errors: 401 no identity, 403 ADMIN_CANNOT_PURCHASE, 409 HOLD_CONFLICT (car-rental-service returned 409, e.g. NO_VEHICLE_AVAILABLE for the slot), 422 BUSINESS_RULE_VIOLATION (car-rental-service 422: ROUTE_NOT_OFFERED, DRIVER_TOO_YOUNG, OUTSIDE_BRANCH_HOURS, INVALID_TIME, NO_RATE, INDIVIDUAL_PARTNERS_DISABLED, PARTNER_NOT_SELLABLE, DRIVER_LICENCE_REQUIRED, DRIVER_LICENCE_PENDING, DRIVER_LICENCE_REJECTED, DRIVER_LICENCE_EXPIRED, DRIVER_LICENCE_CLASS, DRIVER_LICENCE_TOO_NEW; the car code and message are passed through unchanged). Same request from the same user within the hold TTL returns the same hold (idempotent).
 503 if car-rental-service is unavailable.
 
 #### `GET /api/orders/{id}` - Get own order (403 if not owner)
@@ -1016,7 +1081,11 @@ Platform ADMIN gets 403 `ADMIN_CANNOT_PURCHASE`. Body (`FlightOrderCreateRequest
 #### `POST /api/orders/bus` - Create bus order (customer, 201)
 
 ADMIN gets 403. Body (`BusOrderCreateRequest`): `tripId` (required UUID), `fromSeq` (int, >=0), `toSeq` (int, >=1), `passengers` (required, 1..5 of
-`{seatNo (int >=1), name (required, 2..150), gender (required, FEMALE|MALE), identityNumber (optional, max 20)}`), `promoCode` (optional, max 50).
+`{seatNo (int >=1), name (required, 2..150), gender (required, FEMALE|MALE), identityType (required, TCKN|PASSPORT),
+identityNumber (required, max 30), nationality (ISO 3166-1 alpha-2, required for PASSPORT, never TR)}`), `promoCode` (optional, max 50).
+Passenger identity (U-ETDS): TCKN = 11 digits, first digit not 0, both check digits valid; PASSPORT = 5..20 characters A-Z 0-9 (upper-cased, spaces removed).
+Errors (400): `INVALID_IDENTITY` (message names passenger index and seat, never the value), `DUPLICATE_IDENTITY` (same identity twice in one booking).
+The same rules apply to BUS items of `POST /api/orders/package`. The identity is checked here before the bus hold and again by bus-service.
 
 #### `POST /api/orders/package` - Create multi-item order (customer, 201)
 
@@ -1675,7 +1744,12 @@ Body `{role}` (required, `USER | ADMIN`). Response `data`: `{id, email, fullName
 
 Response `data`: a `Map<String, Boolean>` of sales flags.
 
-#### `GET /api/bus-terminals` - List terminals (public)
+#### `GET /api/bus-terminals?q=&limit=` - List terminals (public)
+
+Without `q` returns all active terminals (ordered by city, name), unchanged. With `q` (typeahead): terminals whose city or
+name match the text ignoring case, Turkish letters and diacritics (`İst` finds `İstanbul`, `esenboga` finds `Esenboğa`),
+ranked exact, prefix, word prefix, contains (3+ chars), ties by city then name. `limit` applies only with `q`: default 20,
+clamped to 1..50. Empty list while bus sales are closed. Clients build the city list from the distinct terminal cities.
 
 Response `data`: `[{id, city, name, active}]`.
 
@@ -1694,11 +1768,13 @@ seats: [{seatNo, available, occupantGender}]}`. 404 when sales are disabled or t
 #### `GET /api/bus-bookings/me` - My bus bookings (customer)
 
 Response `data`: list of `BookingResponse`: `{id, organizationId, customerId, tripId, fromSeq, toSeq, currency, totalAmount, status,
-holdExpiresAt, boardingAt, tickets: [{id, seatNo, passengerName, gender, price, status}], createdAt}`.
+holdExpiresAt, boardingAt, tickets: [{id, seatNo, passengerName, gender, price, status, identityType, identityNumber, nationality}], createdAt}`.
+Customer views mask the identity: `identityNumber` is `*******1234` (TCKN) or `****5678` (passport), `nationality` is the ISO code (null for TCKN).
+Tickets created before identities existed have all three fields null.
 
 #### `GET /api/bus-bookings/{id}` - Get bus booking (customer / ADMIN)
 
-Customers see their own bookings only (403 or 404 otherwise); `X-User-Role=ADMIN` may read any. Response: `BookingResponse`.
+Customers see their own bookings only (403 or 404 otherwise); `X-User-Role=ADMIN` may read any, with the full `identityNumber`. Response: `BookingResponse`.
 
 Bus orders are created through `POST /api/orders/bus` (see Package Booking, section 5a).
 
@@ -1750,7 +1826,8 @@ Binary body with the stored content type.
 
 #### `GET /api/bus-partner/organizations/{orgId}/bookings` - List bookings of the organization (partner)
 
-Response: list of `BookingResponse`.
+Response: list of `BookingResponse`. This is the partner manifest: tickets carry the full `identityType`, `identityNumber` and `nationality`
+required for U-ETDS reporting (the web partner panel offers a "U-ETDS CSV" download built from it).
 
 #### `GET /api/bus-partner/organizations/{orgId}/status` - Sellability status (partner)
 

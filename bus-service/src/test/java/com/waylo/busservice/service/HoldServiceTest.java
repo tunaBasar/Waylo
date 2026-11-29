@@ -156,7 +156,21 @@ class HoldServiceTest {
         return new HoldRequest(trip.id, from, to, List.of(ps), UUID.randomUUID(), key, "corr");
     }
 
-    private PassengerItem p(int seat, Gender g) { return new PassengerItem(seat, "Ayse Yilmaz", g, null); }
+    private PassengerItem p(int seat, Gender g) { return new PassengerItem(seat, "Ayse Yilmaz", g, "TCKN", tckn(seat), null); }
+
+    /** Valid TCKN derived from the seat number (the check digits come from the algorithm). */
+    static String tckn(int seed) {
+        int[] d = new int[11];
+        d[0] = 1;
+        for (int i = 1; i < 9; i++) d[i] = (seed * (i + 3) + i) % 10;
+        d[9] = Math.floorMod((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7]), 10);
+        int sum = 0;
+        for (int i = 0; i < 10; i++) sum += d[i];
+        d[10] = sum % 10;
+        StringBuilder sb = new StringBuilder();
+        for (int x : d) sb.append(x);
+        return sb.toString();
+    }
 
     /** Runs hold() the way a transaction would: trip lock held until the call returns. */
     private HoldDto tx(HoldRequest r) {

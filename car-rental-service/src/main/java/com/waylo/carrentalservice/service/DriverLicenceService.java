@@ -1,0 +1,222 @@
+package com.waylo.carrentalservice.service;
+
+import com.waylo.carrentalservice.config.CarSettings;
+import com.waylo.carrentalservice.domain.DriverLicence;
+import com.waylo.carrentalservice.domain.LicenceStatus;
+import com.waylo.carrentalservice.dto.LicenceDtos.AdminLicenceResponse;
+import com.waylo.carrentalservice.dto.LicenceDtos.LicenceResponse;
+import com.waylo.carrentalservice.exception.ApiException;
+import com.waylo.carrentalservice.exception.ConflictException;
+import com.waylo.carrentalservice.repository.DriverLicenceRepository;
+import com.waylo.carrentalservice.rules.DocumentFiles;
+import com.waylo.carrentalservice.rules.LicenceRules;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** Customer driving licence upload and admin review (DRIVER-LICENCE-CONTRACT.md section 1). */
+@Service
+public class DriverLicenceService {
+
+    private final DriverLicenceRepository licences;
+    private final Clock clock;
+    private final Path baseDir;
+
+    public DriverLicenceService(DriverLicenceRepository licences, Clock clock,
+                                @Value("${waylo.car.documents-dir:/data/car-documents}") String baseDir) {
+        this.licences = licences;
+        this.clock = clock;
+        this.baseDir = Path.of(baseDir).resolve("driver-licences");
+    }
+
+    @Transactional(readOnly = true)
+    public LicenceResponse mine(UUID userId) {
+        return LicenceResponse.of(own(userId));
+    }
+
+    @Transactional
+    public LicenceResponse upload(UUID userId, MultipartFile front, MultipartFile back, String fullName,
+                                  String licenceClass, LocalDate birthDate, LocalDate issueDate, LocalDate expiryDate) {
+        LicenceRules.validateUpload(fullName, licenceClass, birthDate, issueDate, expiryDate,
+                LocalDate.now(clock.withZone(CarSettings.ZONE)));
+        byte[] frontBytes = read(front);
+        byte[] backBytes = read(back);
+        String frontType = imageType(frontBytes);
+        String backType = imageType(backBytes);
+
+        DriverLicence l = licences.findByUserId(userId).orElse(null);
+        List<String> oldKeys = new ArrayList<>();
+        if (l == null) {
+            l = new DriverLicence();
+            l.id = UUID.randomUUID();
+            l.userId = userId;
+        } else {
+            oldKeys.add(l.frontStorageKey);
+            oldKeys.add(l.backStorageKey);
+        }
+        l.fullName = fullName.trim();
+        l.licenceClass = licenceClass;
+        l.birthDate = birthDate;
+        l.issueDate = issueDate;
+        l.expiryDate = expiryDate;
+        l.frontStorageKey = write(frontBytes);
+        l.frontContentType = frontType;
+        l.backStorageKey = write(backBytes);
+        l.backContentType = backType;
+        l.status = LicenceStatus.PENDING;
+        l.rejectReason = null;
+        l.reviewedBy = null;
+        l.reviewedAt = null;
+        DriverLicence saved = licences.save(l);
+        oldKeys.forEach(this::deleteQuietly);
+        return LicenceResponse.of(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public DocumentService.StoredFile ownFile(UUID userId, String side) {
+        return file(own(userId), side);
+    }
+
+    @Transactional
+    public void delete(UUID userId) {
+        DriverLicence l = own(userId);
+        licences.delete(l);
+        deleteQuietly(l.frontStorageKey);
+        deleteQuietly(l.backStorageKey);
+    }
+
+    // ---- admin ----
+
+    @Transactional(readOnly = true)
+    public List<AdminLicenceResponse> adminList(LicenceStatus status) {
+        List<DriverLicence> raw = status == null ? licences.findAllByOrderByCreatedAtDesc()
+                : licences.findByStatusOrderByCreatedAt(status);
+        return raw.stream().map(AdminLicenceResponse::of).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DocumentService.StoredFile adminFile(UUID id, String side) {
+        return file(byId(id), side);
+    }
+
+    @Transactional
+    public AdminLicenceResponse approve(UUID adminId, UUID id) {
+        DriverLicence l = reviewable(id, LicenceStatus.APPROVED);
+        l.status = LicenceStatus.APPROVED;
+        l.rejectReason = null;
+        stamp(l, adminId);
+        return AdminLicenceResponse.of(licences.save(l));
+    }
+
+    @Transactional
+    public AdminLicenceResponse reject(UUID adminId, UUID id, String reason) {
+        String trimmed = reason == null ? "" : reason.trim();
+        if (trimmed.length() < 3 || trimmed.length() > 500) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "reason must be 3 to 500 characters");
+        }
+        DriverLicence l = reviewable(id, LicenceStatus.REJECTED);
+        l.status = LicenceStatus.REJECTED;
+        l.rejectReason = trimmed;
+        stamp(l, adminId);
+        return AdminLicenceResponse.of(licences.save(l));
+    }
+
+    private DriverLicence reviewable(UUID id, LicenceStatus target) {
+        DriverLicence l = byId(id);
+        if (l.status == target) {
+            throw new ConflictException("DRIVER_LICENCE_ALREADY_REVIEWED", "Driving licence was already reviewed");
+        }
+        return l;
+    }
+
+    private void stamp(DriverLicence l, UUID adminId) {
+        l.reviewedBy = adminId;
+        l.reviewedAt = clock.instant();
+    }
+
+    private DriverLicence own(UUID userId) {
+        return licences.findByUserId(userId).orElseThrow(DriverLicenceService::notFound);
+    }
+
+    private DriverLicence byId(UUID id) {
+        return licences.findById(id).orElseThrow(DriverLicenceService::notFound);
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "DRIVER_LICENCE_NOT_FOUND", "Driving licence not found");
+    }
+
+    private DocumentService.StoredFile file(DriverLicence l, String side) {
+        String key;
+        String type;
+        if ("front".equals(side)) {
+            key = l.frontStorageKey;
+            type = l.frontContentType;
+        } else if ("back".equals(side)) {
+            key = l.backStorageKey;
+            type = l.backContentType;
+        } else {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "side must be front or back");
+        }
+        try {
+            String ext = "image/png".equals(type) ? ".png" : ".jpg";
+            return new DocumentService.StoredFile(Files.readAllBytes(baseDir.resolve(key)), type, "ehliyet-" + side + ext);
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "DRIVER_LICENCE_NOT_FOUND", "Driving licence file is not available");
+        }
+    }
+
+    private static byte[] read(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_FILE", "Uploaded file is empty");
+        }
+        if (file.getSize() > DocumentFiles.MAX_BYTES) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "File exceeds the 10 MB limit");
+        }
+        try {
+            return file.getBytes();
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "UNREADABLE_FILE", "Uploaded file could not be read");
+        }
+    }
+
+    private static String imageType(byte[] content) {
+        String type = DocumentFiles.detectContentType(content);
+        if (!"image/jpeg".equals(type) && !"image/png".equals(type)) {
+            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_FILE_TYPE",
+                    "Only JPEG and PNG images are accepted");
+        }
+        return type;
+    }
+
+    private String write(byte[] content) {
+        String key = UUID.randomUUID().toString();
+        try {
+            Files.createDirectories(baseDir);
+            Files.write(baseDir.resolve(key), content);
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STORAGE_UNAVAILABLE", "Document storage is unavailable");
+        }
+        return key;
+    }
+
+    private void deleteQuietly(String key) {
+        if (key == null) return;
+        try {
+            Files.deleteIfExists(baseDir.resolve(key));
+        } catch (IOException ignored) {
+            // orphan file only; never log file content or keys of personal documents
+        }
+    }
+}

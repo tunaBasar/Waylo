@@ -38,7 +38,8 @@ public class CarRentalAccessFilter extends OncePerRequestFilter {
                 send(response, 401, "UNAUTHORIZED", "Unauthorized internal request", path);
                 return;
             }
-        } else if (under(path, "/api/partner") || under(path, "/api/admin") || under(path, "/api/rentals")) {
+        } else if (under(path, "/api/partner") || under(path, "/api/admin") || under(path, "/api/rentals")
+                || under(path, "/api/driver-licence")) {
             if (!validUser(request.getHeader("X-User-Id"))) {
                 send(response, 401, "UNAUTHORIZED", "Missing or invalid X-User-Id header", path);
                 return;

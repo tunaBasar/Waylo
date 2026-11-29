@@ -12,7 +12,7 @@ public class BusHoldFeignConfig {
     @Bean public ErrorDecoder busHoldErrorDecoder() { return (methodKey, response) -> {
         int status = response.status(); String code = status == 409 ? "HOLD_CONFLICT" : "BUSINESS_RULE_VIOLATION"; String message = "Bus service rejected the request";
         try { String body = response.body() == null ? "" : new String(response.body().asInputStream().readAllBytes(), StandardCharsets.UTF_8); JsonNode n = MAPPER.readTree(body); if (n.hasNonNull("error")) code = n.get("error").asString(); if (n.hasNonNull("message")) message = n.get("message").asString(); } catch (Exception ignored) { }
-        if (status == 409 || status == 422) return new BusRejectedException(status, code, message);
+        if (status == 400 || status == 409 || status == 422) return new BusRejectedException(status, code, message);
         return new RuntimeException("Bus service returned HTTP " + status);
     }; }
 }

@@ -124,6 +124,7 @@ def main():
     partner_token = login(partner_email, pw_partner)
     cust_token = login(cust_email, pw_cust)
     admin_token = login(admin_email, admin_pw)
+    car.ensure_driver_licence(cust_token, admin_token)
 
     print('\n=== CHECK 1: setup org + PLATFORM campaign and code ===')
     org_id, branch, _vehicle, pickup_dt, return_dt, _ps, _rs = car._setup_org(admin_token, partner_token, partner_email)

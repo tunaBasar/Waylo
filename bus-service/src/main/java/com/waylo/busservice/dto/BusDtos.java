@@ -50,7 +50,8 @@ public final class BusDtos {
     public record RejectRequest(@NotBlank @Size(max = 500) String reason) { }
 
     public record PassengerItem(@Min(1) int seatNo, @NotBlank @Size(min = 2, max = 150) String name,
-                                @NotNull Gender gender, @Size(max = 20) String identityNumber) { }
+                                @NotNull Gender gender, @NotBlank @Size(max = 10) String identityType,
+                                @NotBlank @Size(max = 30) String identityNumber, @Size(max = 2) String nationality) { }
 
     public record HoldRequest(@NotNull UUID tripId, @Min(0) int fromSeq, @Min(1) int toSeq,
                               @NotNull @Size(min = 1, max = 5) List<@Valid PassengerItem> passengers,
@@ -122,8 +123,9 @@ public final class BusDtos {
 
     public record PartnerStatus(boolean sellable, List<DocumentType> missingOrgDocuments, boolean salesEnabled) { }
 
+    /** identityNumber is masked for customers and full for the partner manifest and admin. */
     public record TicketResponse(UUID id, int seatNo, String passengerName, Gender gender, BigDecimal price,
-                                 BookingStatus status) { }
+                                 BookingStatus status, String identityType, String identityNumber, String nationality) { }
 
     public record BookingResponse(UUID id, UUID organizationId, UUID customerId, UUID tripId, int fromSeq, int toSeq,
                                   String currency, BigDecimal totalAmount, BookingStatus status,

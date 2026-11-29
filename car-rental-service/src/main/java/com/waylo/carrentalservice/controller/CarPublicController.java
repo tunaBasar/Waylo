@@ -23,8 +23,9 @@ public class CarPublicController {
     }
 
     @GetMapping("/api/car-branches")
-    public ApiResponse<List<PublicBranchResponse>> branches(@RequestParam(value = "city", required = false) String city) {
-        return ApiResponse.of(offers.sellableBranches(city));
+    public ApiResponse<List<PublicBranchResponse>> branches(@RequestParam(value = "city", required = false) String city,
+                                                           @RequestParam(value = "q", required = false) String q) {
+        return ApiResponse.of(offers.sellableBranches(city, q));
     }
 
     @GetMapping("/api/car-offers")

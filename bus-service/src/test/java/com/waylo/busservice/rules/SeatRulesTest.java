@@ -32,7 +32,7 @@ class SeatRulesTest {
         return t;
     }
 
-    private PassengerItem p(int seat, Gender g) { return new PassengerItem(seat, "Ali Veli", g, null); }
+    private PassengerItem p(int seat, Gender g) { return new PassengerItem(seat, "Ali Veli", g, "TCKN", "10000000146", null); }
 
     @Test
     void segmentsAreHalfOpen() {

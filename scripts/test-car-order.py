@@ -15,6 +15,7 @@ Checks:
 
 Credentials never printed. Unique emails per run. Only deletes own fixture data.
 """
+import base64
 import json
 import pathlib
 import secrets
@@ -113,6 +114,39 @@ def register(email, password):
     if s not in (200, 201):
         sys.exit(f'register {email} failed ({s})')
     created_emails.append(email)
+
+
+# Smallest JPEG header the car service accepts (magic bytes FF D8 FF); generated, no real photo.
+_LICENCE_JPEG = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9'
+
+
+def ensure_driver_licence(cust_token, admin_token):
+    """Idempotent: the customer ends with an APPROVED class B licence (car holds require one)."""
+    s, b, _ = call('GET', '/api/driver-licence', token=cust_token)
+    if s == 200 and (data(b) or {}).get('status') == 'APPROVED':
+        return
+    boundary = '----l' + uuid.uuid4().hex
+    fields = {'fullName': 'Test User', 'licenceClass': 'B', 'birthDate': '1990-01-15',
+              'issueDate': '2010-01-15', 'expiryDate': '2045-01-15'}
+    parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+             for k, v in fields.items()]
+    for side in ('front', 'back'):
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{side}"; filename="{side}.jpg"\r\n'
+                     f'Content-Type: image/jpeg\r\n\r\n'.encode() + _LICENCE_JPEG + b'\r\n')
+    parts.append(f'--{boundary}--\r\n'.encode())
+    s, b, _ = call('POST', '/api/driver-licence', token=cust_token, raw=b''.join(parts),
+                   headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
+    if s != 200:
+        sys.exit(f'driver licence upload failed ({s}): {err(b)}')
+    s, b, _ = call('GET', '/api/admin/driver-licences?status=PENDING', token=admin_token)
+    payload = cust_token.split('.')[1]
+    user_id = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))['sub']
+    pending = [x for x in (data(b) or []) if x.get('userId') == user_id]
+    if s != 200 or not pending:
+        sys.exit(f'pending driver licence not found for approval ({s})')
+    s, b, _ = call('POST', f"/api/admin/driver-licences/{pending[0]['id']}/approve", token=admin_token)
+    if s != 200:
+        sys.exit(f'driver licence approval failed ({s}): {err(b)}')
 
 
 def cleanup():
@@ -325,6 +359,8 @@ def main():
     cust2_token = login(customer2_email, pw_cust2)
     other_token = login(other_email, pw_other)
     admin_token = login(admin_email, admin_pw)
+    ensure_driver_licence(cust_token, admin_token)
+    ensure_driver_licence(cust2_token, admin_token)
 
     # ---- CHECK 1: Setup ----
     print('\n=== CHECK 1: Setup sellable CAR_RENTAL COMPANY org ===')

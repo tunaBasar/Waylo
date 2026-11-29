@@ -108,8 +108,16 @@ def hold(trip, frm, to, passengers, key=None, user=None):
         'orderCorrelationId': 'bus-test'}, base=BUS, headers=service_token.headers('package-booking-service', 'bus-service'))
 
 
+def tckn(seed):
+    """Valid TCKN (official checksum algorithm) derived from a number, unique per seed."""
+    d = [1] + [int(c) for c in str(seed).zfill(8)[-8:]]
+    d.append(((sum(d[0:9:2]) * 7) - sum(d[1:9:2])) % 10)
+    d.append(sum(d) % 10)
+    return ''.join(str(x) for x in d)
+
+
 def pax(seat, gender='MALE'):
-    return {'seatNo': seat, 'name': 'Test Yolcu', 'gender': gender}
+    return {'seatNo': seat, 'name': 'Test Yolcu', 'gender': gender, 'identityType': 'TCKN', 'identityNumber': tckn(seat)}
 
 
 def cleanup_orders():
@@ -313,12 +321,20 @@ def main():
     check('BUS commission rate created', s in (200, 201), s)
 
     def passengers(*seats):
-        return [{'seatNo': n, 'name': 'Yolcu ' + str(n), 'gender': g} for n, g in seats]
+        return [{'seatNo': n, 'name': 'Yolcu ' + str(n), 'gender': g, 'identityType': 'TCKN', 'identityNumber': tckn(n)} for n, g in seats]
     body = {'tripId': trip, 'fromSeq': 0, 'toSeq': 2, 'passengers': passengers((21, 'MALE'), (22, 'FEMALE'))}
     s, r = call('POST', '/api/orders/bus', body, cust)
-    check('customer bus order 201', s == 201, (s, r))
-    order = data((s, r)) or {}
-    order_ids.append(order.get('id'))
+    first_s, first_r = s, r
+    order = data((first_s, first_r)) or {}
+    check('customer bus order 201', first_s == 201, (first_s, first_r))
+    if order.get('id'):
+        order_ids.append(order['id'])
+    bad = [dict(x, identityNumber=x['identityNumber'][:10] + str((int(x['identityNumber'][10]) + 1) % 10)) for x in passengers((23, 'MALE'))]
+    s, r = call('POST', '/api/orders/bus', dict(body, passengers=bad), cust)
+    check('bus order with invalid TCKN checksum is 400 INVALID_IDENTITY', s == 400 and err((s, r)) == 'INVALID_IDENTITY', (s, r))
+    twice = [dict(x, seatNo=n) for n, x in ((23, passengers((23, 'MALE'))[0]), (24, passengers((23, 'MALE'))[0]))]
+    s, r = call('POST', '/api/orders/bus', dict(body, passengers=twice), cust)
+    check('bus order with the same identity twice is 400 DUPLICATE_IDENTITY', s == 400 and err((s, r)) == 'DUPLICATE_IDENTITY', (s, r))
     item = (order.get('items') or [{}])[0]
     check('order PENDING, BUS item, total 1000 from the hold', order.get('status') == 'PENDING' and item.get('vertical') == 'BUS'
           and float(order.get('totalAmount', 0)) == 1000 and float(item.get('unitAmount', 0)) == 1000, order)
@@ -330,6 +346,8 @@ def main():
     s, r = call('POST', '/api/orders/bus', dict(body, passengers=passengers((8, 'FEMALE'))), partner)
     check('gender rule via order: female next to male seat 7 is 422', s == 422 and err((s, r)) == 'SEAT_GENDER_CONFLICT', (s, r))
 
+    if not order.get('id'):
+        sys.exit('customer bus order failed, cannot continue')
     oid_order = order['id']
     s, r = call('POST', f'/api/payments/orders/{oid_order}/intent', None, cust)
     check('payment intent created', s in (200, 201), s)
@@ -367,7 +385,8 @@ def main():
     # cancel before payment releases the seats
     s, r = call('POST', '/api/orders/bus', dict(body, passengers=passengers((30, 'MALE'))), cust)
     o2 = data((s, r)) or {}
-    order_ids.append(o2.get('id'))
+    if o2.get('id'):
+        order_ids.append(o2['id'])
     check('second order PENDING', s == 201, (s, r))
     check('seat 30 held by the pending order', hold(trip, 0, 2, [pax(30)])[0] == 409)
     s, r = call('POST', f"/api/orders/{o2['id']}/cancel", None, cust)

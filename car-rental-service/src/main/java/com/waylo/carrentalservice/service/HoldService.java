@@ -12,6 +12,7 @@ import com.waylo.carrentalservice.exception.ConflictException;
 import com.waylo.carrentalservice.exception.ResourceNotFoundException;
 import com.waylo.carrentalservice.repository.*;
 import com.waylo.carrentalservice.rules.Availability;
+import com.waylo.carrentalservice.rules.LicenceRules;
 import com.waylo.carrentalservice.rules.RentalRules;
 import com.waylo.carrentalservice.rules.Sellability;
 import org.springframework.stereotype.Service;
@@ -37,10 +38,11 @@ public class HoldService {
     private final OneWayRouteRepository routes;
     private final CarDocumentRepository documents;
     private final RentalRepository rentals;
+    private final DriverLicenceRepository licences;
 
     public HoldService(AuthGateway auth, CarSettings settings, Clock clock, BranchRepository branches,
                        VehicleRepository vehicles, CategoryRateRepository rates, OneWayRouteRepository routes,
-                       CarDocumentRepository documents, RentalRepository rentals) {
+                       CarDocumentRepository documents, RentalRepository rentals, DriverLicenceRepository licences) {
         this.auth = auth;
         this.settings = settings;
         this.clock = clock;
@@ -50,6 +52,7 @@ public class HoldService {
         this.routes = routes;
         this.documents = documents;
         this.rentals = rentals;
+        this.licences = licences;
     }
 
     @Transactional
@@ -92,9 +95,10 @@ public class HoldService {
         }
         CategoryRate rate = rates.findByBranchIdAndCategoryAndTransmission(pickup.id, req.category(), req.transmission())
                 .orElseThrow(() -> new BusinessRuleException("NO_RATE", "No rate for this category at the pickup branch"));
-        if (req.driverAge() < rate.minDriverAge) {
-            throw new BusinessRuleException("DRIVER_TOO_YOUNG", "Minimum driver age is " + rate.minDriverAge);
-        }
+        // the self-declared search age is no longer trusted: the approved licence decides (DRIVER-LICENCE-CONTRACT.md)
+        LocalDate pickupDate = req.pickupAt().toLocalDate();
+        DriverLicence licence = licences.findByUserId(req.principalUserId()).orElse(null);
+        LicenceRules.checkForRental(licence, rate.minLicenseYears, rate.minDriverAge, pickupDate, returnDate);
         if (routeCurrency != null && !routeCurrency.equals(rate.currency)) {
             throw new BusinessRuleException("ROUTE_NOT_OFFERED", "One-way route currency does not match the rate");
         }
@@ -139,7 +143,7 @@ public class HoldService {
         r.currency = rate.currency;
         r.depositAmount = rate.depositAmount;
         r.kmLimitPerDay = rate.kmLimitPerDay;
-        r.driverAge = req.driverAge();
+        r.driverAge = LicenceRules.fullYears(licence.birthDate, pickupDate);
         r.status = RentalStatus.HELD;
         r.holdExpiresAt = now.plusSeconds(settings.holdTtlMinutes() * 60L);
         r.idempotencyKey = req.idempotencyKey();

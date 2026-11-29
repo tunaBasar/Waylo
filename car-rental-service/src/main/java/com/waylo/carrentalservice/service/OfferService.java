@@ -11,6 +11,7 @@ import com.waylo.carrentalservice.repository.*;
 import com.waylo.carrentalservice.rules.Availability;
 import com.waylo.carrentalservice.rules.RentalRules;
 import com.waylo.carrentalservice.rules.Sellability;
+import com.waylo.carrentalservice.util.PlaceSearch;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,12 +51,22 @@ public class OfferService {
     }
 
     @Transactional(readOnly = true)
-    public List<PublicBranchResponse> sellableBranches(String city) {
+    public List<PublicBranchResponse> sellableBranches(String city, String q) {
         LocalDate today = LocalDate.now(clock.withZone(CarSettings.ZONE));
         Map<UUID, Boolean> orgOk = new HashMap<>();
-        return branches.findActive(city == null || city.isBlank() ? null : city.trim()).stream()
+        List<Branch> sellable = branches.findActive(city == null || city.isBlank() ? null : city.trim()).stream()
                 .filter(b -> orgOk.computeIfAbsent(b.organizationId, id -> orgSellable(id, today)))
-                .map(PublicBranchResponse::of).toList();
+                .toList();
+        if (PlaceSearch.fold(q) == null) {
+            return sellable.stream().map(PublicBranchResponse::of).toList();
+        }
+        return sellable.stream()
+                .map(b -> Map.entry(PlaceSearch.bestRank(q, List.of(b.city, b.name)), b))
+                .filter(e -> e.getKey() != PlaceSearch.NO_MATCH)
+                .sorted(Comparator.<Map.Entry<Integer, Branch>>comparingInt(Map.Entry::getKey)
+                        .thenComparing(e -> Objects.toString(PlaceSearch.fold(e.getValue().city), ""))
+                        .thenComparing(e -> Objects.toString(PlaceSearch.fold(e.getValue().name), "")))
+                .map(e -> PublicBranchResponse.of(e.getValue())).toList();
     }
 
     @Transactional(readOnly = true)

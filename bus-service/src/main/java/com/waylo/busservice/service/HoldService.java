@@ -10,6 +10,7 @@ import com.waylo.busservice.exception.BusinessRuleException;
 import com.waylo.busservice.exception.ConflictException;
 import com.waylo.busservice.exception.ResourceNotFoundException;
 import com.waylo.busservice.repository.*;
+import com.waylo.busservice.rules.PassengerIdentity;
 import com.waylo.busservice.rules.SeatRules;
 import com.waylo.busservice.rules.Sellability;
 import org.springframework.stereotype.Service;
@@ -66,6 +67,8 @@ public class HoldService {
             throw new BusinessRuleException("INVALID_SEGMENT", "toSeq must be greater than fromSeq");
         }
 
+        List<PassengerIdentity.Identity> identities = PassengerIdentity.validateAll(req.passengers());
+
         Trip trip = trips.lockById(req.tripId())
                 .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + req.tripId()));
         // re-check the key now that we hold the trip lock: a concurrent same-key hold has committed by now
@@ -117,7 +120,9 @@ public class HoldService {
         b.orderCorrelationId = req.orderCorrelationId();
         bookings.saveAndFlush(b);
         List<Ticket> created = new ArrayList<>();
-        for (PassengerItem p : req.passengers()) {
+        for (int i = 0; i < req.passengers().size(); i++) {
+            PassengerItem p = req.passengers().get(i);
+            PassengerIdentity.Identity id = identities.get(i);
             Ticket t = new Ticket();
             t.id = UUID.randomUUID();
             t.bookingId = b.id;
@@ -127,7 +132,9 @@ public class HoldService {
             t.toSeq = req.toSeq();
             t.passengerName = p.name().trim();
             t.gender = p.gender();
-            t.identityNumber = p.identityNumber();
+            t.identityType = id.type();
+            t.identityNumber = id.number();
+            t.nationality = id.nationality();
             t.price = SeatRules.money(fare.price);
             t.status = BookingStatus.HELD;
             t.holdExpiresAt = expires;
@@ -186,23 +193,23 @@ public class HoldService {
     public List<BookingResponse> mine(UUID userId) {
         List<Booking> list = bookings.findByCustomerIdOrderByCreatedAtDesc(userId).stream()
                 .filter(b -> b.status != BookingStatus.EXPIRED).toList();
-        return toResponses(list);
+        return toResponses(list, false);
     }
 
     @Transactional(readOnly = true)
     public BookingResponse get(UUID id, UUID userId, boolean admin) {
         Booking b = bookings.findById(id).orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + id));
         if (!admin && !b.customerId.equals(userId)) throw new ResourceNotFoundException("Booking not found: " + id);
-        return toResponses(List.of(b)).get(0);
+        return toResponses(List.of(b), admin).get(0);
     }
 
-    private List<BookingResponse> toResponses(List<Booking> list) {
+    private List<BookingResponse> toResponses(List<Booking> list, boolean fullIdentity) {
         if (list.isEmpty()) return List.of();
         Map<UUID, List<Ticket>> byBooking = tickets.findByBookingIdIn(list.stream().map(b -> b.id).toList()).stream()
                 .collect(Collectors.groupingBy(t -> t.bookingId));
         Map<UUID, Trip> tripMap = trips.findAllById(list.stream().map(b -> b.tripId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(t -> t.id, t -> t));
-        return list.stream().map(b -> BusService.bookingResponse(b, byBooking.getOrDefault(b.id, List.of()), tripMap.get(b.tripId))).toList();
+        return list.stream().map(b -> BusService.bookingResponse(b, byBooking.getOrDefault(b.id, List.of()), tripMap.get(b.tripId), fullIdentity)).toList();
     }
 
     private HoldDto toDto(Booking b) { return toDto(b, tickets.findByBookingId(b.id)); }

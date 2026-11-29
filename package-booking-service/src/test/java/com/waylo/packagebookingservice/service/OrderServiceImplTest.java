@@ -113,8 +113,8 @@ class OrderServiceImplTest {
 
     private com.waylo.packagebookingservice.dto.BusOrderCreateRequest busRequest() {
         return new com.waylo.packagebookingservice.dto.BusOrderCreateRequest(UUID.randomUUID(), 0, 2, List.of(
-                new com.waylo.packagebookingservice.dto.BusOrderCreateRequest.Passenger(5, "Ali Veli", "MALE", null),
-                new com.waylo.packagebookingservice.dto.BusOrderCreateRequest.Passenger(6, "Ayse Veli", "FEMALE", null)), null);
+                new com.waylo.packagebookingservice.dto.BusOrderCreateRequest.Passenger(5, "Ali Veli", "MALE", "TCKN", "10000000146", null),
+                new com.waylo.packagebookingservice.dto.BusOrderCreateRequest.Passenger(6, "Ayse Veli", "FEMALE", "PASSPORT", "ab 123456", "de")), null);
     }
 
     private com.waylo.packagebookingservice.client.BusHoldClient.HoldDto busHold(UUID holdId) {

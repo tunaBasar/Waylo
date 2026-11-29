@@ -32,6 +32,8 @@ class HoldServiceTest {
     private final OneWayRouteRepository routes = mock(OneWayRouteRepository.class);
     private final CarDocumentRepository documents = mock(CarDocumentRepository.class);
     private final RentalRepository rentals = mock(RentalRepository.class);
+    private final DriverLicenceRepository licences = mock(DriverLicenceRepository.class);
+    private DriverLicence licence;
     private final Clock clock = Clock.fixed(Instant.parse("2027-02-01T00:00:00Z"), ZoneOffset.UTC);
 
     private final UUID orgId = UUID.randomUUID();
@@ -53,7 +55,7 @@ class HoldServiceTest {
         vehicle.homeBranchId = branch.id;
         vehicle.brand = "Fiat";
         vehicle.model = "Egea";
-        service = new HoldService(auth, new CarSettings(false, 15), clock, branches, vehicles, rates, routes, documents, rentals);
+        service = new HoldService(auth, new CarSettings(false, 15), clock, branches, vehicles, rates, routes, documents, rentals, licences);
 
         when(branches.findById(branch.id)).thenReturn(Optional.of(branch));
         when(auth.lookupOrEmpty(orgId)).thenReturn(Optional.of(new OrgInfo(orgId, "Acme", "ACTIVE", "CAR_RENTAL", "COMPANY")));
@@ -76,6 +78,14 @@ class HoldServiceTest {
         rate.depositAmount = new BigDecimal("500.00");
         rate.currency = "TRY";
         rate.minDriverAge = 21;
+        rate.minLicenseYears = 2;
+        licence = new DriverLicence();
+        licence.status = LicenceStatus.APPROVED;
+        licence.licenceClass = "B";
+        licence.birthDate = LocalDate.of(1990, 5, 5);
+        licence.issueDate = LocalDate.of(2010, 5, 5);
+        licence.expiryDate = LocalDate.of(2035, 1, 1);
+        when(licences.findByUserId(any())).thenAnswer(i -> Optional.ofNullable(licence));
         when(rates.findByBranchIdAndCategoryAndTransmission(any(), any(), any())).thenReturn(Optional.of(rate));
         when(vehicles.lockCandidates(any(), any(), any())).thenReturn(List.of(vehicle));
         when(rentals.findBlocking(any(), any())).thenReturn(List.of());
@@ -144,8 +154,97 @@ class HoldServiceTest {
     @Test
     void hold_driverTooYoung_is422() {
         sellableSetup();
-        assertThatThrownBy(() -> service.hold(request("k3", 19)))
+        licence.birthDate = LocalDate.of(2006, 2, 11); // 20 at pickup 2027-02-10, min 21
+        licence.issueDate = LocalDate.of(2024, 3, 1);
+        assertThatThrownBy(() -> service.hold(request("k3", 30)))
                 .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.getRuleCode()).isEqualTo("DRIVER_TOO_YOUNG"));
+    }
+
+    private void assertGate(String code) {
+        assertThatThrownBy(() -> service.hold(request("gate", 30)))
+                .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.getRuleCode()).isEqualTo(code));
+        verify(rentals, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void hold_noLicence_isRequired() {
+        sellableSetup();
+        licence = null;
+        assertGate("DRIVER_LICENCE_REQUIRED");
+    }
+
+    @Test
+    void hold_pendingLicence_isPending() {
+        sellableSetup();
+        licence.status = LicenceStatus.PENDING;
+        assertGate("DRIVER_LICENCE_PENDING");
+    }
+
+    @Test
+    void hold_rejectedLicence_isRejected() {
+        sellableSetup();
+        licence.status = LicenceStatus.REJECTED;
+        licence.rejectReason = "Fotograf okunmuyor";
+        assertGate("DRIVER_LICENCE_REJECTED");
+    }
+
+    @Test
+    void hold_rejectedWinsOverExpired_orderIsKept() {
+        sellableSetup();
+        licence.status = LicenceStatus.REJECTED;
+        licence.expiryDate = LocalDate.of(2020, 1, 1);
+        assertGate("DRIVER_LICENCE_REJECTED");
+    }
+
+    @Test
+    void hold_licenceExpiresDayBeforeReturn_isExpired() {
+        sellableSetup();
+        licence.expiryDate = LocalDate.of(2027, 2, 10); // return is 2027-02-11
+        assertGate("DRIVER_LICENCE_EXPIRED");
+    }
+
+    @Test
+    void hold_licenceExpiresOnReturnDay_isAccepted() {
+        sellableSetup();
+        licence.expiryDate = LocalDate.of(2027, 2, 11);
+        assertThat(service.hold(request("exp-eq", 30)).status()).isEqualTo(RentalStatus.HELD);
+    }
+
+    @Test
+    void hold_wrongClass_isClass() {
+        sellableSetup();
+        licence.licenceClass = "A";
+        assertGate("DRIVER_LICENCE_CLASS");
+    }
+
+    @Test
+    void hold_licenceOneDayShortOfMinYears_isTooNew() {
+        sellableSetup();
+        licence.issueDate = LocalDate.of(2025, 2, 11); // 1 year 364 days at pickup 2027-02-10, min 2
+        assertGate("DRIVER_LICENCE_TOO_NEW");
+    }
+
+    @Test
+    void hold_licenceExactlyMinYears_isAccepted() {
+        sellableSetup();
+        licence.issueDate = LocalDate.of(2025, 2, 10);
+        assertThat(service.hold(request("years-eq", 30)).status()).isEqualTo(RentalStatus.HELD);
+    }
+
+    @Test
+    void hold_birthdayOnPickupDay_isOldEnough() {
+        sellableSetup();
+        licence.birthDate = LocalDate.of(2006, 2, 10); // turns 21 on pickup day
+        licence.issueDate = LocalDate.of(2024, 3, 1);
+        HoldDto dto = service.hold(request("bday", 18));
+        assertThat(dto.status()).isEqualTo(RentalStatus.HELD);
+    }
+
+    @Test
+    void hold_selfDeclaredAgeIsIgnored_licenceAgeIsStored() {
+        sellableSetup();
+        service.hold(request("age", 99));
+        verify(rentals).saveAndFlush(argThat(r -> r.driverAge == 36));
     }
 
     @Test

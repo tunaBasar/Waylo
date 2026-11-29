@@ -128,6 +128,7 @@ public class GlobalExceptionHandler {
         else if (c instanceof CarRejectedException e) r = handleCarRejected(e, request);
         else if (c instanceof FlightRejectedException e) r = handleFlightRejected(e, request);
         else if (c instanceof BusRejectedException e) r = handleBusRejected(e, request);
+        else if (c instanceof InvalidIdentityException e) r = handleInvalidIdentity(e, request);
         else if (c instanceof BusinessRuleException e) r = handleBusinessRule(e, request);
         else if (c instanceof PricingUnavailableException e) r = handlePricingUnavailable(e, request);
         else if (c instanceof GuestNameInvalidException e) r = handleGuestNameInvalid(e, request);
@@ -221,9 +222,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusRejectedException.class)
     public ResponseEntity<ErrorResponse> handleBusRejected(BusRejectedException ex, HttpServletRequest request) {
-        HttpStatus status = ex.getBusStatus() == 409 ? HttpStatus.CONFLICT : HttpStatus.UNPROCESSABLE_ENTITY;
+        HttpStatus status = ex.getBusStatus() == 409 ? HttpStatus.CONFLICT
+                : ex.getBusStatus() == 400 ? HttpStatus.BAD_REQUEST : HttpStatus.UNPROCESSABLE_ENTITY;
         var response = new ErrorResponse(status.value(), ex.getCode(), ex.getMessage(), request.getRequestURI());
         return ResponseEntity.status(status).body(response);
+    }
+
+    @ExceptionHandler(InvalidIdentityException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidIdentity(InvalidIdentityException ex, HttpServletRequest request) {
+        var response = new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ex.getCode(), ex.getMessage(), request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(CarRejectedException.class)

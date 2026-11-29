@@ -13,7 +13,7 @@ public interface BusHoldClient {
     @PostMapping Envelope<HoldDto> hold(@RequestBody HoldRequest request);
     @PostMapping("/{holdId}/confirm") Envelope<HoldDto> confirm(@PathVariable UUID holdId);
     @PostMapping("/{holdId}/release") Envelope<HoldDto> release(@PathVariable UUID holdId);
-    record Passenger(int seatNo, String name, String gender, String identityNumber) {}
+    record Passenger(int seatNo, String name, String gender, String identityType, String identityNumber, String nationality) {}
     record HoldRequest(UUID tripId, int fromSeq, int toSeq, List<Passenger> passengers, UUID principalUserId, String idempotencyKey, String orderCorrelationId) {}
     record Envelope<T>(boolean success, T data, String message) {}
     record HoldDto(UUID holdId, UUID organizationId, UUID tripId, int fromSeq, int toSeq, UUID fromTerminalId, UUID toTerminalId, String fromCity, String toCity, String fromTerminalName, String toTerminalName, String companyName, LocalDateTime boardingAt, LocalDateTime arrivalAt, List<Integer> seatNos, String currency, BigDecimal totalAmount, String status, Instant expiresAt) {}

@@ -45,6 +45,7 @@ def main():
         psql('auth_db', f"UPDATE users SET email_verified = true WHERE email = '{e}'")
         time.sleep(13)
     cust, partner, admin = car.login(ce, pc), car.login(pe, pp), car.login(admin_email, admin_pw)
+    car.ensure_driver_licence(cust, admin)
 
     print('\n=== setup ===')
     org_id, branch, _v, _p, _r, pickup_at, return_at = car._setup_org(admin, partner, pe)

@@ -58,6 +58,7 @@ def main():
         psql('auth_db', f"UPDATE users SET email_verified = true WHERE email = '{e}'")
         time.sleep(13)
     cust, partner, admin = car.login(ce, pc), car.login(pe, pp), car.login(admin_email, admin_pw)
+    car.ensure_driver_licence(cust, admin)
     cust_id = psql('auth_db', f"SELECT id FROM users WHERE email='{ce}'")
     for _ in range(20):
         if psql('crm_db', f"SELECT count(*) FROM customers WHERE id='{cust_id}'") == '1':

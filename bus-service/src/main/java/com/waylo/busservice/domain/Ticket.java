@@ -19,6 +19,8 @@ public class Ticket extends Audited {
     @Column(name = "passenger_name", nullable = false) public String passengerName;
     @Enumerated(EnumType.STRING) @Column(nullable = false) public Gender gender;
     @Column(name = "identity_number") public String identityNumber;
+    @Column(name = "identity_type") public String identityType;
+    @Column(name = "nationality") public String nationality;
     @Column(nullable = false) public BigDecimal price;
     @Enumerated(EnumType.STRING) @Column(nullable = false) public BookingStatus status;
     @Column(name = "hold_expires_at", nullable = false) public Instant holdExpiresAt;

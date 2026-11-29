@@ -10,9 +10,11 @@ import com.waylo.busservice.exception.BusinessRuleException;
 import com.waylo.busservice.exception.DuplicateResourceException;
 import com.waylo.busservice.exception.ResourceNotFoundException;
 import com.waylo.busservice.repository.*;
+import com.waylo.busservice.rules.PassengerIdentity;
 import com.waylo.busservice.rules.SeatRules;
 import com.waylo.busservice.rules.Sellability;
 import com.waylo.busservice.rules.TripRules;
+import com.waylo.busservice.util.PlaceSearch;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +27,9 @@ import java.util.stream.Collectors;
 /** Partner side management: buses, trips, status, bookings, plus admin terminals. */
 @Service
 public class BusService {
+
+    static final int DEFAULT_TERMINAL_LIMIT = 20;
+    static final int MAX_TERMINAL_LIMIT = 50;
 
     private final AuthGateway auth;
     private final Clock clock;
@@ -61,6 +66,23 @@ public class BusService {
     public List<TerminalResponse> listTerminals(boolean onlyActive) {
         return (onlyActive ? terminals.findByActiveTrueOrderByCityAscNameAsc() : terminals.findAllByOrderByCityAscNameAsc())
                 .stream().map(TerminalResponse::of).toList();
+    }
+
+    /** Active terminals matching q on city or name (folded), ordered by rank, city, name. Blank q = all active. */
+    @Transactional(readOnly = true)
+    public List<TerminalResponse> searchTerminals(String q, Integer limit) {
+        if (PlaceSearch.fold(q) == null) {
+            return listTerminals(true);
+        }
+        int max = limit == null ? DEFAULT_TERMINAL_LIMIT : Math.max(1, Math.min(MAX_TERMINAL_LIMIT, limit));
+        return terminals.findByActiveTrueOrderByCityAscNameAsc().stream()
+                .map(t -> Map.entry(PlaceSearch.bestRank(q, List.of(t.city, t.name)), t))
+                .filter(e -> e.getKey() != PlaceSearch.NO_MATCH)
+                .sorted(Comparator.<Map.Entry<Integer, Terminal>>comparingInt(Map.Entry::getKey)
+                        .thenComparing(e -> Objects.toString(PlaceSearch.fold(e.getValue().city), ""))
+                        .thenComparing(e -> Objects.toString(PlaceSearch.fold(e.getValue().name), "")))
+                .limit(max)
+                .map(e -> TerminalResponse.of(e.getValue())).toList();
     }
 
     @Transactional
@@ -310,12 +332,15 @@ public class BusService {
                 .collect(Collectors.groupingBy(t -> t.bookingId));
         Map<UUID, Trip> tripMap = trips.findAllById(list.stream().map(b -> b.tripId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(t -> t.id, t -> t));
-        return list.stream().map(b -> bookingResponse(b, byBooking.getOrDefault(b.id, List.of()), tripMap.get(b.tripId))).toList();
+        return list.stream().map(b -> bookingResponse(b, byBooking.getOrDefault(b.id, List.of()), tripMap.get(b.tripId), true)).toList();
     }
 
-    static BookingResponse bookingResponse(Booking b, List<Ticket> ts, Trip trip) {
+    /** fullIdentity: partner manifest and admin see the whole identity, customers a masked one. */
+    static BookingResponse bookingResponse(Booking b, List<Ticket> ts, Trip trip, boolean fullIdentity) {
         List<TicketResponse> tr = ts.stream().sorted(Comparator.comparingInt(t -> t.seatNo))
-                .map(t -> new TicketResponse(t.id, t.seatNo, t.passengerName, t.gender, t.price, t.status)).toList();
+                .map(t -> new TicketResponse(t.id, t.seatNo, t.passengerName, t.gender, t.price, t.status, t.identityType,
+                        fullIdentity ? t.identityNumber : PassengerIdentity.mask(t.identityType, t.identityNumber),
+                        t.nationality)).toList();
         return new BookingResponse(b.id, b.organizationId, b.customerId, b.tripId, b.fromSeq, b.toSeq, b.currency,
                 b.totalAmount, b.status, b.holdExpiresAt, trip == null ? null : BusDtos.local(trip.departureAt),
                 tr, b.createdAt);
