@@ -181,3 +181,22 @@ prefill, plus the guests on the hotel page) and run the search from the query on
 chips and recent-search chips go through the same path. The bus page gets the recent searches of section 12 (bus:
 `{fromCity, toCity, date}`, chip "Ankara → İzmir · 6 Ara", web ASCII style "Ankara -> Izmir" is not needed: keep the
 city names as they are, only the arrow may be "->"), added to the existing web recent-searches module.
+
+## 15. Client "today" is the Europe/Istanbul day (added 08:07, night shift D38)
+
+Found live with a browser in America/Los_Angeles (device date 28.11 while Istanbul is already 29.11): the web planner
+sent `from=2026-11-28` and showed the raw backend text "from cannot be in the past", and the flight strip was hidden
+(calendar 400). The backend validates business dates against today in Europe/Istanbul (discover, hotel calendar, flight
+and bus calendars, searches); the clients used the device date. Any device behind Istanbul time hits this near
+midnight (a student in Germany 23:00-24:00, everyone in the Americas in their afternoon and evening).
+Rules for both clients:
+- One helper gives today as the Istanbul calendar day (fixed UTC+3, Turkey has no DST since 2016; mobile already does
+  this in planWindow and format.ts): web `todayIso()` in frontend/src/lib/hotel-stay.ts returns the Istanbul day (all its
+  customer callers then agree), mobile a new `istanbulTodayIso()` next to isoDate in src/features/dates.ts.
+- Every API-bound "today" in the customer flows uses it: planner windows and the hotel calendar start, the strip start
+  (`stripStart(selected, today)`) on the flights and bus results and on the planner legs, the minimum date of the web
+  flight and bus date inputs, and the web hotel search defaults.
+- The web planner maps an `INVALID_DATES` / `INVALID_DATE_RANGE` answer to Turkish text instead of showing the server
+  message ("Secilen tarih gecmiste kaldi. Lutfen tarihi yenileyin." in the ASCII style of the file).
+- Tests: the helper at 20:59Z and 21:00Z (the Istanbul day turns over at 21:00 UTC), with a device time zone behind and
+  ahead of Istanbul where the test setup allows it.
