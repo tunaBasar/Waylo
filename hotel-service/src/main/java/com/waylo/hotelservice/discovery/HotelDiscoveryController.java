@@ -1,0 +1,59 @@
+package com.waylo.hotelservice.discovery;
+
+import com.waylo.hotelservice.discovery.DiscoveryDtos.CalendarDay;
+import com.waylo.hotelservice.discovery.DiscoveryDtos.DiscoveryPage;
+import com.waylo.hotelservice.discovery.DiscoveryDtos.HotelDiscoveryItem;
+import com.waylo.hotelservice.dto.ApiResponse;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/** Public guided-planner endpoints: city discovery and per-hotel night calendar. */
+@RestController
+@RequestMapping("/api/hotels")
+public class HotelDiscoveryController {
+
+    private final HotelDiscoveryService discoveryService;
+
+    public HotelDiscoveryController(HotelDiscoveryService discoveryService) {
+        this.discoveryService = discoveryService;
+    }
+
+    /** Hotels of a city with at least one bookable night in [from, from + days); total in X-Total-Count. */
+    @GetMapping("/discover")
+    public ResponseEntity<ApiResponse<List<HotelDiscoveryItem>>> discover(
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) Integer adults,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) Integer days,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) Integer minStars) {
+        DiscoveryPage result = discoveryService.discover(city, adults, from, days, page, size, sort, minStars);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(result.total()))
+                .body(ApiResponse.of(result.items()));
+    }
+
+    /** One entry per night: bookable as a 1-night stay and its lowest total. */
+    @GetMapping("/{id}/calendar")
+    public ResponseEntity<ApiResponse<List<CalendarDay>>> calendar(
+            @PathVariable UUID id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) Integer days,
+            @RequestParam(required = false) Integer adults,
+            @RequestParam(required = false) Integer rooms,
+            @RequestParam(required = false) List<Integer> childrenAges) {
+        return ResponseEntity.ok(ApiResponse.of(
+                discoveryService.calendar(id, from, days, adults, rooms, childrenAges)));
+    }
+}
