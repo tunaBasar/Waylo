@@ -296,6 +296,15 @@ Web (müşteri `/support` ve sipariş sayfası, partner `/partner/support`, admi
 - `spring-cloud-starter-gateway` -> `spring-cloud-starter-gateway-server-webflux`
 - Jackson 3 varsayılan JSON kütüphanesi.
 
+### 12. İş tarihi ve hatalı girdi kuralları
+- Backend tarih kurallarını (geçmiş tarih, takvim başlangıcı, satış penceresi) Europe/Istanbul gününe göre uygular.
+  İstemciler de "bugün"ü aynı şekilde hesaplar (sabit UTC+3, Türkiye 2016'dan beri yaz saati kullanmıyor): web
+  `todayIso()`, mobil `istanbulTodayIso()`. Cihaz tarihi API'ye gönderilen tarih için kullanılmaz
+  (SEARCH-DISCOVERY-CONTRACT.md bölüm 15, D38).
+- Bir servis, bağımlı olduğu servisten gelen 4xx'i 503'e çevirmez: istemci hatası 400 (kodlu) ya da boş sonuçtur,
+  503 yalnız 5xx, zaman aşımı ve bağlantı hatasıdır (FLIGHT-SUPPLIER-CONTRACT.md bölüm 9, D37). Kodlar
+  `Locale.ROOT` ile büyük harfe çevrilir (Türkçe yerel ayarda "ist" asla "İST" olmaz).
+
 ## Çalıştırma
 
 Dizüstü bilgisayarda bütün yığını aynı anda çalıştırmak ağırdır. İşe göre küçük setler kullanılır:
