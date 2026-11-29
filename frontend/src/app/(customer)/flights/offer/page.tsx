@@ -74,7 +74,8 @@ function OfferContent() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!offer) return;
-    if (authLoading || !user) { router.push(currentLoginUrl()); return; }
+    if (authLoading) return; // F78: session not read yet, never bounce a member through /login
+    if (!user) { router.push(currentLoginUrl()); return; }
     if (!isValidPassengerName(firstName) || !isValidPassengerName(lastName)) {
       setError('Ad ve soyad yalnizca harf icermeli, kimlikteki gibi yazin.');
       return;

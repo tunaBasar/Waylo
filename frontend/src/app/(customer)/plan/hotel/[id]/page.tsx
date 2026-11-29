@@ -29,7 +29,7 @@ export default function PlanHotelPage() {
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { plan, loaded, setPlan } = usePlan();
   const cart = useCartItems();
   const [today] = useState(todayIso);
@@ -104,6 +104,7 @@ export default function PlanHotelPage() {
   }
 
   function lock(offer: AvailableOffer) {
+    if (authLoading) return;
     if (!user) { router.push(currentLoginUrl()); return; }
     if (!hotel || !stay) return;
     setQuoting(true);

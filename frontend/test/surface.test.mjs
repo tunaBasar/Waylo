@@ -52,8 +52,8 @@ test('post-login redirect', () => {
 });
 
 test('public browse paths for guests', () => {
-  for (const p of ['/', '/hotels', '/hotels/abc', '/flights', '/vehicles', '/bus']) assert.equal(m.isPublicBrowsePath(p), true, p);
-  for (const p of ['/cart', '/orders', '/quotes/1', '/support', '/rentals', '/profile', '/settings', '/flights/offer', '/partner', '/admin', '/hotelsx']) {
+  for (const p of ['/', '/hotels', '/hotels/abc', '/flights', '/vehicles', '/bus', '/plan', '/plan/hotel/abc', '/plan/transport', '/plan/car']) assert.equal(m.isPublicBrowsePath(p), true, p);
+  for (const p of ['/cart', '/orders', '/quotes/1', '/support', '/rentals', '/profile', '/settings', '/flights/offer', '/partner', '/admin', '/hotelsx', '/plans', '/planner-not-a-route']) {
     assert.equal(m.isPublicBrowsePath(p), false, p);
   }
 });

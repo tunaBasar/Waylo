@@ -111,7 +111,8 @@ export default function CartPage() {
   /* eslint-enable react-hooks/set-state-in-effect */
 
   async function buy() {
-    if (authLoading || !user) { router.push('/login'); return; }
+    if (authLoading) return; // F78: session not read yet, never bounce a member through /login
+    if (!user) { router.push('/login'); return; }
     if (buyInFlight.current) return;
     buyInFlight.current = true;
     setBusy(true);

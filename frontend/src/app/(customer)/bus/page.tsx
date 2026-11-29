@@ -180,7 +180,8 @@ function BusContent() {
 
   async function buy() {
     if (!selected || !ready) return;
-    if (authLoading || !user) { router.push(currentLoginUrl()); return; }
+    if (authLoading) return; // F78: session not read yet, never bounce a member through /login
+    if (!user) { router.push(currentLoginUrl()); return; }
     setBuying(true); setError('');
     try {
       const res = await customerBusApi.order({

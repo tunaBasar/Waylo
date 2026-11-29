@@ -1,14 +1,18 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { clearCart } from './cart';
 import { clearAllRecent } from './recent-searches';
 import { clearRecentHotels } from './recent-hotels';
 import { isPublicBrowsePath, loginUrl, postLoginTarget } from './surface';
 import { AuthError, verifyEmailSentPath } from './email-verification';
+import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+
+// useLayoutEffect warns during SSR; on the server nothing runs after render anyway.
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 interface User {
   id: string;
@@ -77,16 +81,20 @@ async function authFetch<T>(endpoint: string, options?: RequestInit): Promise<Ap
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window === 'undefined') return null;
-    const storedUser = localStorage.getItem('waylo_user');
-    if (!storedUser) return null;
-    try { return JSON.parse(storedUser) as User; } catch { return null; }
-  });
-  const [token, setToken] = useState<string | null>(() => typeof window === 'undefined' ? null : localStorage.getItem('waylo_token'));
-  const [loading] = useState(false);
+  // F78: the first client render must equal the server render (nobody known, loading). The stored
+  // session is read once after mount, before paint, and applied in one update.
+  const [session, setSession] = useState<SessionState<User>>(INITIAL_SESSION);
+  const { user, token, loading } = session;
   const router = useRouter();
   const pathname = usePathname();
+
+  useIsomorphicLayoutEffect(() => {
+    let storage: Storage | null = null;
+    try { storage = window.localStorage; } catch { storage = null; }
+    const stored = readStoredSession(storage);
+    // A login/applyAuthResponse that already ran wins over the stored snapshot.
+    setSession(prev => (prev.loading ? stored : prev));
+  }, []);
 
   useEffect(() => {
     const handleSessionExpired = () => router.replace('/login');
@@ -115,8 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('waylo_user', JSON.stringify(userData));
     localStorage.setItem('waylo_token', authData.token);
     localStorage.setItem('waylo_refresh', authData.refreshToken);
-    setUser(userData);
-    setToken(authData.token);
+    setSession({ user: userData, token: authData.token, loading: false });
   }, []);
 
   const login = useCallback(async (email: string, password: string, next?: string | null) => {
@@ -158,8 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearAllRecent(); // shared devices: recent searches go with the session
     clearRecentHotels(); // and the recently viewed hotels
     clearCart(); // before waylo_user goes away: the cart is keyed by it
-    setUser(null);
-    setToken(null);
+    setSession({ user: null, token: null, loading: false });
     localStorage.removeItem('waylo_user');
     localStorage.removeItem('waylo_token');
     localStorage.removeItem('waylo_refresh');
@@ -204,12 +210,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateUser = useCallback((patch: Partial<User>) => {
-    setUser(prev => {
-      const next = prev ? { ...prev, ...patch } : null;
+    setSession(prev => {
+      const next = prev.user ? { ...prev.user, ...patch } : null;
       if (next) {
         localStorage.setItem('waylo_user', JSON.stringify(next));
       }
-      return next;
+      return { ...prev, user: next };
     });
   }, []);
 

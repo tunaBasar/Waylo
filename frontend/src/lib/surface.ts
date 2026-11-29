@@ -46,7 +46,8 @@ export function isPublicBrowsePath(pathname: string): boolean {
     || under(pathname, '/hotels')
     || pathname === '/flights'
     || pathname === '/vehicles'
-    || pathname === '/bus';
+    || pathname === '/bus'
+    || under(pathname, '/plan');
 }
 
 /** /login URL that returns to `current` (path plus query) after login. */

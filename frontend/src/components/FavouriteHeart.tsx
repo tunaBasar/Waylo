@@ -13,7 +13,7 @@ import {
  * sends them through the login gate and the favourite is added when they are back signed in.
  */
 export function useFavourites() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
   const userId = user?.id ?? null;
   const [ids, setIds] = useState<string[]>([]);
@@ -39,6 +39,7 @@ export function useFavourites() {
   }, [userId]);
 
   const toggle = useCallback(async (hotelId: string) => {
+    if (loading) return; // F78: session not read yet, never bounce a member through /login
     if (!userId) {
       rememberPendingFavourite(localStorage, hotelId);
       router.push(currentLoginUrl());
@@ -53,7 +54,7 @@ export function useFavourites() {
       const code = (e as { code?: string | null }).code;
       window.alert(code === 'FAVOURITES_LIMIT' ? FAVOURITES_LIMIT_MESSAGE : 'Favori guncellenemedi. Tekrar deneyin.');
     }
-  }, [userId, router, ids]);
+  }, [userId, loading, router, ids]);
 
   return { favouriteIds: ids, toggle };
 }

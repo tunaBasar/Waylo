@@ -161,7 +161,8 @@ function VehiclesContent() {
   }
 
   async function bookOffer(offer: CarOffer) {
-    if (authLoading || !user) {
+    if (authLoading) return; // F78: session not read yet, never bounce a member through /login
+    if (!user) {
       router.push(currentLoginUrl());
       return;
     }
