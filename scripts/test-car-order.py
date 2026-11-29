@@ -35,6 +35,7 @@ results = []
 created_orgs = []
 order_ids = []
 created_emails = []
+licensed = {}  # user id -> token of every customer whose licence this run uploaded (KVKK cleanup)
 cust_token = None  # customer token, kept so cleanup() can delete the driving licence (KVKK)
 
 
@@ -126,6 +127,9 @@ def ensure_driver_licence(cust_token, admin_token):
     s, b, _ = call('GET', '/api/driver-licence', token=cust_token)
     if s == 200 and (data(b) or {}).get('status') == 'APPROVED':
         return
+    payload = cust_token.split('.')[1]
+    user_id = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))['sub']
+    licensed[user_id] = cust_token
     boundary = '----l' + uuid.uuid4().hex
     fields = {'fullName': 'Test User', 'licenceClass': 'B', 'birthDate': '1990-01-15',
               'issueDate': '2010-01-15', 'expiryDate': '2045-01-15'}
@@ -140,8 +144,6 @@ def ensure_driver_licence(cust_token, admin_token):
     if s != 200:
         sys.exit(f'driver licence upload failed ({s}): {err(b)}')
     s, b, _ = call('GET', '/api/admin/driver-licences?status=PENDING', token=admin_token)
-    payload = cust_token.split('.')[1]
-    user_id = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))['sub']
     pending = [x for x in (data(b) or []) if x.get('userId') == user_id]
     if s != 200 or not pending:
         sys.exit(f'pending driver licence not found for approval ({s})')
@@ -150,11 +152,33 @@ def ensure_driver_licence(cust_token, admin_token):
         sys.exit(f'driver licence approval failed ({s}): {err(b)}')
 
 
+def cleanup_licences(tokens=None):
+    """Delete every licence uploaded by ensure_driver_licence: KVKK endpoint first, SQL (files + row) as fallback."""
+    tokens = licensed if tokens is None else tokens
+    for uid, tok in list(tokens.items()):
+        try:
+            call('DELETE', '/api/driver-licence', token=tok)
+        except Exception:
+            pass
+        try:
+            if not all(c in '0123456789abcdef-' for c in uid):
+                continue
+            keys = psql('car_rental_db', f"SELECT front_storage_key || ' ' || back_storage_key FROM driver_licences "
+                                         f"WHERE user_id = '{uid}'").split()
+            for k in keys:
+                if k and all(c in '0123456789abcdef-' for c in k):
+                    subprocess.run(['docker', 'exec', 'waylo-car-rental-service', 'rm', '-f', '/data/car-documents/driver-licences/' + k],
+                                   capture_output=True)
+            psql('car_rental_db', f"DELETE FROM driver_licences WHERE user_id = '{uid}'")
+        except Exception:
+            pass
+    tokens.clear()
+
+
 def cleanup():
     """Remove all fixture data created during this run."""
-    if cust_token:
-        # KVKK delete of the fresh customer's licence (row and files); failures ignored, user may be gone.
-        call('DELETE', '/api/driver-licence', token=cust_token)
+    # KVKK delete of the throw-away customers' licences (before their users are removed); failures ignored.
+    cleanup_licences()
     org_ids = ','.join("'" + o + "'" for o in created_orgs) if created_orgs else ''
     if created_orgs:
         # Clean up car-rental document files

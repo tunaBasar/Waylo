@@ -30,6 +30,7 @@ PDF = b'%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\
 results = []
 created_orgs = []
 emails = []
+licence_cleanup = []  # [car_order module] once the licence helper is loaded
 
 
 def env_value(key):
@@ -99,6 +100,8 @@ def login(email, password):
 
 
 def cleanup():
+    for m in licence_cleanup:
+        m.cleanup_licences()  # KVKK delete of the licence uploaded for the partner, SQL fallback
     if not created_orgs:
         pass
     ids = ','.join("'" + o + "'" for o in created_orgs)
@@ -137,6 +140,7 @@ def main():
     spec = importlib.util.spec_from_file_location('car_order', pathlib.Path(__file__).parent / 'test-car-order.py')
     car_order = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(car_order)
+    licence_cleanup.append(car_order)
     car_order.ensure_driver_licence(partner, admin)
     payload = partner.split('.')[1]
     licensed_user = json.loads(__import__('base64').urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))['sub']
