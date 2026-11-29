@@ -16,6 +16,7 @@ import type { AvailableSeat, FlightOffer } from '@/lib/flight';
 import {
   NATIONALITIES, filterNationalities, identityError, identityPayload, type IdentityType,
 } from '@/lib/identity';
+import { istanbulDay } from '@/lib/plan';
 import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
@@ -204,6 +205,7 @@ function OfferContent() {
                     return {
                       vertical: 'FLIGHT', label: `${offer.flightNumber} ${firstName.trim()} ${lastName.trim()}`, amount: offer.totalAmount,
                       currency: offer.currency, expiresAt: offer.expiresAt,
+                      trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin },
                       request: { offerId: offer.offerId, ...(seat ? { seatNumber: seat } : {}), passengerFirstName: firstName.trim(), passengerLastName: lastName.trim(), ...identityPayload({ identityType, identityNumber, nationality }) },
                     };
                   }} />

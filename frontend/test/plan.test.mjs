@@ -173,3 +173,35 @@ test('budget: maxPrice in discover query, plan url, parsing, texts', () => {
   assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 2, maxPrice: 3000 })).maxPrice, 3000);
   assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 2, maxPrice: 7 })).maxPrice, undefined);
 });
+
+test('istanbulDay: local Istanbul day of an instant', () => {
+  assert.equal(m.istanbulDay('2026-12-11T21:30:00Z'), '2026-12-12');
+  assert.equal(m.istanbulDay('2026-12-12T11:45:00+03:00'), '2026-12-12');
+  assert.equal(m.istanbulDay('2026-12-12T11:45:00'), '2026-12-12');
+});
+
+test('offersInCart: matches flight number and departure day, old items without trip never match', () => {
+  const offers = [
+    { offerId: 'a', flightNumber: 'WD5335', departureTime: '2026-12-12T08:45:00Z' },
+    { offerId: 'b', flightNumber: 'WD5335', departureTime: '2026-12-13T08:45:00Z' },
+    { offerId: 'c', flightNumber: 'WD9', departureTime: '2026-12-12T08:45:00Z' },
+  ];
+  const withTrip = { id: '1', vertical: 'FLIGHT', label: 'x', amount: 1, currency: 'TRY', request: { offerId: 'old' }, trip: { flightNumber: 'WD5335', departureDate: '2026-12-12' } };
+  const old = { id: '2', vertical: 'FLIGHT', label: 'y', amount: 1, currency: 'TRY', request: { offerId: 'c' } };
+  assert.deepEqual(m.offersInCart([withTrip, old], offers).map(o => o.offerId), ['a']);
+  assert.deepEqual(m.offersInCart([old], offers), []);
+  assert.deepEqual(m.offersInCart([], offers), []);
+});
+
+test('offersInCart/legCartEntries: cabin separates rows, one header entry per cart item, legacy item without cabin matches both', () => {
+  const offers = [
+    { offerId: 'e', flightNumber: 'WD5335', departureTime: '2026-12-12T08:45:00Z', cabin: 'ECONOMY' },
+    { offerId: 'b', flightNumber: 'WD5335', departureTime: '2026-12-12T08:45:00Z', cabin: 'BUSINESS' },
+  ];
+  const mk = (id, cabin) => ({ id, vertical: 'FLIGHT', label: 'x', amount: 1, currency: 'TRY', request: {}, trip: { flightNumber: 'WD5335', departureDate: '2026-12-12', ...(cabin ? { cabin } : {}) } });
+  assert.deepEqual(m.offersInCart([mk('1', 'ECONOMY')], offers).map(o => o.offerId), ['e']);
+  assert.deepEqual(m.legCartEntries([mk('1', 'ECONOMY')], offers).map(e => e.cabin), ['ECONOMY']);
+  assert.equal(m.legCartEntries([mk('1', 'ECONOMY'), mk('2', 'BUSINESS')], offers).length, 2);
+  assert.deepEqual(m.offersInCart([mk('3')], offers).map(o => o.offerId), ['e', 'b']);
+  assert.equal(m.legCartEntries([mk('3')], offers).length, 1);
+});

@@ -274,6 +274,35 @@ export const hotelInCart = (items: CartItem[], hotelName: string) =>
 export const flightInCart = (items: CartItem[], offerId: string) =>
   items.some(i => i.vertical === 'FLIGHT' && i.request.offerId === offerId);
 
+/** Local Europe/Istanbul day (YYYY-MM-DD) of an instant (fixed UTC+3); offsetless times are taken as local. */
+export function istanbulDay(iso: string): string {
+  if (!/(Z|[+-]\d{2}:?\d{2})$/.test(iso)) return iso.slice(0, 10);
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? iso.slice(0, 10) : new Date(t + 3 * 3600_000).toISOString().slice(0, 10);
+}
+
+type TripOffer = { flightNumber: string; departureTime: string; cabin?: string };
+
+const tripMatches = (i: CartItem, o: TripOffer) => i.vertical === 'FLIGHT' && !!i.trip
+  && i.trip.flightNumber === o.flightNumber && i.trip.departureDate === istanbulDay(o.departureTime)
+  && (!i.trip.cabin || i.trip.cabin === o.cabin);
+
+/** Offers of a flight leg that a cart flight item (display trip) already covers: flight number, departure day and cabin
+ *  (old items without a cabin match by flight number and day only). */
+export function offersInCart<T extends TripOffer>(items: CartItem[], offers: T[]): T[] {
+  return offers.filter(o => items.some(i => tripMatches(i, o)));
+}
+
+/** Leg header entries: one per matching cart item (not per offer), with the first matching offer's time. */
+export function legCartEntries<T extends TripOffer>(items: CartItem[], offers: T[]): { flightNumber: string; departureTime: string; cabin?: string }[] {
+  const out: { flightNumber: string; departureTime: string; cabin?: string }[] = [];
+  for (const i of items) {
+    const o = offers.find(x => tripMatches(i, x));
+    if (o) out.push({ flightNumber: o.flightNumber, departureTime: o.departureTime, cabin: i.trip?.cabin ?? o.cabin });
+  }
+  return out;
+}
+
 /** The bus page labels items "{fromCity} - {toCity} koltuk ..." (bus/page.tsx). */
 export const busInCart = (items: CartItem[], fromCity: string, toCity: string) =>
   items.some(i => i.vertical === 'BUS' && foldPlace(i.label).startsWith(`${foldPlace(fromCity)} - ${foldPlace(toCity)} `));

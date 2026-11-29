@@ -11,7 +11,7 @@ import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
-  airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, legQuery, planApi, shiftDate, stayText,
+  airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, legCartEntries, legQuery, offersInCart, planApi, shiftDate, stayText,
   type PlanAirport, type PlanTransport,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../usePlan';
@@ -71,6 +71,8 @@ function FlightLeg({ title, from, to, initialDate, today, cart }: { title: strin
     return () => { alive = false; };
   }, [from, to, date, key]);
   const cur = res && res.key === key ? res : null;
+  const inCart = cur ? offersInCart(cart, cur.offers) : [];
+  const entries = cur ? legCartEntries(cart, cur.offers) : [];
   return (
     <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -78,6 +80,7 @@ function FlightLeg({ title, from, to, initialDate, today, cart }: { title: strin
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
       <LegStrip kind="flight" from={from} to={to} date={date} today={today} onSelect={setDate} />
+      {entries.length > 0 && <p className="text-xs font-semibold text-primary">Sepette: {entries.map(e => `${e.flightNumber} ${time(e.departureTime)}${e.cabin ? ` ${CABIN_LABEL[e.cabin] ?? e.cabin}` : ''}`).join(', ')}</p>}
       {!cur && <p className="text-sm text-on-surface-variant">Ucuslar araniyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun ucus bulunamadi</p>}
@@ -89,7 +92,7 @@ function FlightLeg({ title, from, to, initialDate, today, cart }: { title: strin
           </div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-bold text-primary">{money(o.totalAmount, o.currency)}</span>
-            {flightInCart(cart, o.offerId)
+            {flightInCart(cart, o.offerId) || inCart.includes(o)
               ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">Sepette</span>
               : <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">Sec</Link>}
           </div>

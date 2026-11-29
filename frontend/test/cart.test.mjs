@@ -167,3 +167,11 @@ test('flight item: withIdentities sets request fields, nationality only for pass
   const pp = withIdentities(tc, [{ identityType: 'PASSPORT', identityNumber: 'U1234567', nationality: 'DE' }]);
   assert.equal(pp.request.nationality, 'DE');
 });
+
+test('toPackageRequest never contains the display-only trip of a flight item', async () => {
+  const { toPackageRequest } = await mod();
+  const flight = { ...item('f', 'FLIGHT', { offerId: 'o1', passengerFirstName: 'Ali' }), trip: { flightNumber: 'WD5335', departureDate: '2026-12-12' } };
+  const r = toPackageRequest([flight]);
+  assert.deepEqual(r, { items: [{ vertical: 'FLIGHT', offerId: 'o1', passengerFirstName: 'Ali' }] });
+  assert.equal(JSON.stringify(r).includes('trip'), false);
+});

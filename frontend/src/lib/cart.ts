@@ -16,6 +16,8 @@ export interface CartItem {
   expiresAt?: string | null;
   /** bus item restored from storage without identity numbers: the cart asks for them again (memory only) */
   identityPending?: boolean;
+  /** flight items: display-only trip identity for the planner ("Sepette"), never part of `request`, never sent */
+  trip?: { flightNumber: string; departureDate: string; cabin?: string };
   /** fields of the single-order endpoint of the vertical, flat */
   request: Record<string, unknown>;
 }
