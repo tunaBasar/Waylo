@@ -30,7 +30,7 @@ public class FlightOfferController {
             @RequestParam String from, @RequestParam String to,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(defaultValue = "1") int adults) {
-        return ApiResponse.of(supplier.searchOffers(new OfferSearch(from.trim().toUpperCase(), to.trim().toUpperCase(), date, adults)));
+        return ApiResponse.of(supplier.searchOffers(new OfferSearch(from, to, date, adults)));
     }
 
     /** Low-fare date strip, see SEARCH-DISCOVERY-CONTRACT.md section 10. */
@@ -40,7 +40,7 @@ public class FlightOfferController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
             @RequestParam(defaultValue = "7") int days,
             @RequestParam(defaultValue = "1") int adults) {
-        return ApiResponse.of(fareCalendar.calendar(from.trim().toUpperCase(), to.trim().toUpperCase(), start, days, adults));
+        return ApiResponse.of(fareCalendar.calendar(from, to, start, days, adults));
     }
 
     @GetMapping("/{offerId}")

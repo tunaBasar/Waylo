@@ -83,7 +83,8 @@ Endpoints:
 | 401 | `UNAUTHORIZED` | `/internal/**` without a valid signed `X-Service-Token` (fails closed) |
 | 403 | `ADMIN_CANNOT_PURCHASE` | admin creating a flight order (package-booking) |
 | 422 | `SUPPLIER_BALANCE_INSUFFICIENT` | supplier balance below net fare (payment-service) |
-| 503 | `SERVICE_UNAVAILABLE` | flight-service down |
+| 400 | `INVALID_AIRPORT`, `SAME_AIRPORT`, `INVALID_FLIGHT_SEARCH` | offer search / calendar input (section 9) |
+| 503 | `SERVICE_UNAVAILABLE` | flight-service down (5xx, timeout, connection failure only) |
 
 `INVALID_OFFER` means the offer id is unreadable or its signature is wrong.
 
@@ -123,3 +124,23 @@ Schema (flight-seat-inventory-service `V4__seat_holds_supplier.sql`): table `sea
 - Gateway: `/api/flight-offers/**` (GET public) to the seat service, `/api/admin/supplier-accounts/**` to payment-service. `/internal/**` is never routed.
 - Frontend: `/flights` (search over `/api/flight-offers`), `/flights/offer?id=` (countdown, passenger form, optional seat), `/admin/supplier-balance`.
 - The external-supplier ticketing payout (`/internal/supplier-payouts`) exists and is tested, but nothing calls it until a paid adapter exists.
+
+## 9. Search input errors are client errors, never 503 (added 07:50, night shift D37)
+
+Found by a live edge probe: `GET /api/flight-offers` answered 503 `SERVICE_UNAVAILABLE` (and logged ERROR "Dependency
+unavailable") for an empty `from`, a malformed code (`XX`, `ISTA`, `I'T`), an unknown airport (`XXX`) and the same
+airport on both sides (`IST`/`ist`); `GET /api/flight-offers/calendar` did the same for the same airport. flight-service
+answers these with 400/404 and flight-seat-inventory wrapped every `FeignException` as "Flight service unavailable".
+Rules, for both the offer search and the calendar (flight-seat-inventory only, one shared validation):
+- `from`/`to` are trimmed and upper-cased (Locale.ROOT); missing or not exactly 3 letters A-Z -> 400 `INVALID_AIRPORT`
+  ("from and to must be 3-letter IATA codes", the calendar's existing code and message).
+- Equal after normalising -> 400 `SAME_AIRPORT` ("from and to must differ"). Checked before any call to flight-service.
+- A well-formed but unknown airport (flight-service 404) -> the offer search returns 200 with an empty list, the same
+  answer the calendar already gives (every day empty). An unknown airport is "no flights", not an outage.
+- Any other 4xx from flight-service on these two reads (unexpected after the checks above) -> 400 `INVALID_FLIGHT_SEARCH`
+  ("Flight search parameters are invalid"), logged at WARN. Only 5xx, timeouts and connection failures stay 503
+  `SERVICE_UNAVAILABLE` at ERROR.
+- Offer re-pricing, holds, seats and tickets keep their current mapping (offer ids are signed, inputs already checked).
+- Error table (section 4) gains: 400 `INVALID_AIRPORT`, 400 `SAME_AIRPORT`, 400 `INVALID_FLIGHT_SEARCH`.
+Clients already block the same airport (web and mobile forms, the planner shows legs only when origin != destination),
+so no client change is needed; web `flightErrorMessage` and mobile fall back to their generic search error text.

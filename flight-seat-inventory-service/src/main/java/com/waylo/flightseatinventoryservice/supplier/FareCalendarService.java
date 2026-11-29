@@ -26,7 +26,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * Low-fare date strip (SEARCH-DISCOVERY-CONTRACT.md section 10): per day the cheapest per-passenger price that
@@ -37,7 +36,6 @@ public class FareCalendarService {
 
     static final ZoneId BUSINESS_ZONE = ZoneId.of("Europe/Istanbul");
     static final int MAX_DAYS = 31;
-    private static final Pattern IATA = Pattern.compile("^[A-Z]{3}$");
 
     private final InternalFlightSupplier supplier;
     private final FlightClient flightClient;
@@ -57,9 +55,9 @@ public class FareCalendarService {
     /** {@code from}/{@code to} are expected trimmed and upper-cased by the caller (same as the offer search). */
     @Transactional(readOnly = true)
     public List<FareDay> calendar(String from, String to, LocalDate start, int days, int adults) {
-        if (from == null || to == null || !IATA.matcher(from).matches() || !IATA.matcher(to).matches()) {
-            throw new BadRequestException("INVALID_AIRPORT", "from and to must be 3-letter IATA codes");
-        }
+        AirportPair pair = AirportPair.of(from, to);
+        from = pair.from();
+        to = pair.to();
         if (start == null || days < 1 || days > MAX_DAYS) {
             throw new BadRequestException("INVALID_DATE_RANGE", "start is required and days must be 1.." + MAX_DAYS);
         }
@@ -123,8 +121,10 @@ public class FareCalendarService {
         try {
             ApiResponse<List<FlightSummary>> r = flightClient.searchWindow(from, to, departureFrom.toString(), departureTo.toString());
             return r == null || r.data() == null ? List.of() : r.data();
+        } catch (FeignException.NotFound e) {
+            return List.of();
         } catch (FeignException e) {
-            throw new ServiceUnavailableException("Flight service unavailable", e);
+            throw InternalFlightSupplier.searchFailure(e);
         }
     }
 }

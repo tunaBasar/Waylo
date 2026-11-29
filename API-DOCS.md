@@ -286,17 +286,20 @@ Response `data`: `{flightNumber, created}`. Errors: 400 validation, 403 not ADMI
 `from`, `to` (airport codes) and `date` (ISO date) are required, `adults` defaults to 1. Response `data`: list of
 `{offerId, supplier, flightNumber, airline, departureAirport, arrivalAirport, departureTime, arrivalTime, cabin, currency,
 totalAmount, availableSeats, expiresAt}`. Offers are short-lived; use `offerId` in `POST /api/orders/flight`.
+`from`/`to` are trimmed and upper-cased: 400 `INVALID_AIRPORT` unless both are 3 letters, 400 `SAME_AIRPORT` if equal,
+400 `INVALID_FLIGHT_SEARCH` for any other flight-service 4xx. A well-formed but unknown airport gives 200 with `[]`.
+503 `SERVICE_UNAVAILABLE` only when flight-service is down or times out.
 
 #### `GET /api/flight-offers/calendar?from=&to=&start=&days=&adults=` - Low-fare date strip (public)
 
-`from`, `to`: IATA codes (trimmed, upper-cased; 400 `INVALID_AIRPORT` unless 3 letters). `start` required ISO date,
+`from`, `to`: IATA codes (trimmed, upper-cased; 400 `INVALID_AIRPORT` unless 3 letters, 400 `SAME_AIRPORT` if equal). `start` required ISO date,
 `days` 1..31 (default 7); `start` before today (Europe/Istanbul) or a bad `days` gives 400 `INVALID_DATE_RANGE`.
 `adults` defaults to 1 (other values: 422 `PASSENGER_COUNT_UNSUPPORTED`, same as the offer search). Response `data`:
 one entry per day of `[start, start + days)` in date order, `{date, minPrice, currency, flights}`; `minPrice` is the
 lowest `totalAmount` that `GET /api/flight-offers` returns for that date, `flights` the number of sellable flights with a
 free seat; a day without offers has `minPrice: null, currency: null, flights: 0`. Days are taken in the departure
-airport's time zone (same as the flight-service date search); an unknown departure airport gives only empty days.
-503 `SERVICE_UNAVAILABLE` when flight-service fails.
+airport's time zone (same as the flight-service date search); an unknown departure or arrival airport gives only empty days.
+503 `SERVICE_UNAVAILABLE` only when flight-service fails (outage or timeout); other flight-service 4xx: 400 `INVALID_FLIGHT_SEARCH`.
 
 #### `GET /api/flight-offers/{offerId}` - Re-price an offer (public)
 

@@ -6,6 +6,7 @@ import com.waylo.flightseatinventoryservice.domain.HoldStatus;
 import com.waylo.flightseatinventoryservice.domain.SeatHold;
 import com.waylo.flightseatinventoryservice.dto.ApiResponse;
 import com.waylo.flightseatinventoryservice.dto.FlightSummary;
+import com.waylo.flightseatinventoryservice.exception.BadRequestException;
 import com.waylo.flightseatinventoryservice.exception.BusinessRuleException;
 import com.waylo.flightseatinventoryservice.exception.ConflictException;
 import com.waylo.flightseatinventoryservice.exception.ResourceNotFoundException;
@@ -77,14 +78,17 @@ public class InternalFlightSupplier implements FlightSupplier {
     @Override
     @Transactional(readOnly = true)
     public List<FlightOffer> searchOffers(OfferSearch search) {
+        AirportPair pair = AirportPair.of(search.from(), search.to());
         requireSupportedAdults(search.adults());
         Instant now = clock.instant();
         List<FlightSummary> flights;
         try {
-            ApiResponse<List<FlightSummary>> r = flightClient.search(search.from(), search.to(), search.date().toString());
+            ApiResponse<List<FlightSummary>> r = flightClient.search(pair.from(), pair.to(), search.date().toString());
             flights = r == null || r.data() == null ? List.of() : r.data();
+        } catch (FeignException.NotFound e) {
+            return List.of(); // unknown airport: no flights
         } catch (FeignException e) {
-            throw new ServiceUnavailableException("Flight service unavailable", e);
+            throw searchFailure(e);
         }
         List<FlightOffer> offers = new ArrayList<>();
         for (FlightSummary f : flights) {
@@ -95,6 +99,14 @@ public class InternalFlightSupplier implements FlightSupplier {
         }
         offers.sort(Comparator.comparing(FlightOffer::departureTime).thenComparing(FlightOffer::totalAmount));
         return offers;
+    }
+
+    /** Other 4xx from flight-service on a search is a bad request, everything else an outage. */
+    static RuntimeException searchFailure(FeignException e) {
+        if (e.status() >= 400 && e.status() < 500) {
+            return new BadRequestException("INVALID_FLIGHT_SEARCH", "Flight search parameters are invalid");
+        }
+        return new ServiceUnavailableException("Flight service unavailable", e);
     }
 
     @Override

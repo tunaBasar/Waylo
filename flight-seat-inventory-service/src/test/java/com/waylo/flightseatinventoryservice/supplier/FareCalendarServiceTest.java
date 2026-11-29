@@ -236,4 +236,68 @@ class FareCalendarServiceTest {
         BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> calendar.calendar("IST", "ADB", TODAY, 7, 2));
         assertEquals("PASSENGER_COUNT_UNSUPPORTED", e.getRuleCode());
     }
+
+    static feign.FeignException feign(int status) {
+        feign.Request req = feign.Request.create(feign.Request.HttpMethod.GET, "http://flight-service/x",
+                java.util.Map.of(), null, java.nio.charset.StandardCharsets.UTF_8, null);
+        return feign.FeignException.errorStatus("FlightClient#searchWindow", feign.Response.builder().status(status)
+                .reason("x").request(req).headers(java.util.Map.of()).build());
+    }
+
+    private String calendarCode(String from, String to) {
+        return assertThrows(BadRequestException.class, () -> calendar.calendar(from, to, TODAY, 3, 1)).getCode();
+    }
+
+    @Test
+    void malformedAirportsAreInvalidAirportWithoutCallingFlightService() {
+        for (String bad : new String[]{"", "XX", "ISTA", "I'T"}) {
+            assertEquals("INVALID_AIRPORT", calendarCode(bad, "ADB"));
+        }
+        verifyNoInteractions(airportClient);
+        verify(flightClient, never()).searchWindow(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void sameAirportIsRejectedBeforeAnyCall() {
+        clearInvocations(airportClient);
+        assertEquals("SAME_AIRPORT", calendarCode("IST", "IST"));
+        assertEquals("SAME_AIRPORT", calendarCode(" ist ", "IST"));
+        verifyNoInteractions(airportClient);
+        verify(flightClient, never()).searchWindow(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void lowerCaseCodesAreSearchedUpperCaseEvenInTurkishLocale() {
+        java.util.Locale original = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(new java.util.Locale("tr", "TR"));
+            calendar.calendar("ist", "adb", TODAY, 2, 1);
+            verify(flightClient).searchWindow(eq("IST"), eq("ADB"), anyString(), anyString());
+        } finally {
+            java.util.Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    void unknownArrivalAirportGivesEmptyDays() {
+        when(flightClient.searchWindow(anyString(), eq("XXX"), anyString(), anyString())).thenThrow(feign(404));
+        List<FareDay> days = calendar.calendar("IST", "XXX", TODAY, 2, 1);
+        assertEquals(2, days.size());
+        assertTrue(days.stream().allMatch(d -> d.minPrice() == null && d.flights() == 0));
+    }
+
+    @Test
+    void otherClientErrorOnWindowSearchIsInvalidFlightSearch() {
+        when(flightClient.searchWindow(anyString(), eq("ADB"), anyString(), anyString())).thenThrow(feign(400));
+        assertEquals("INVALID_FLIGHT_SEARCH", calendarCode("IST", "ADB"));
+    }
+
+    @Test
+    void windowSearchOutagesStayServiceUnavailable() {
+        for (int status : new int[]{503, 500}) {
+            doThrow(feign(status)).when(flightClient).searchWindow(anyString(), eq("ADB"), anyString(), anyString());
+            assertThrows(com.waylo.flightseatinventoryservice.exception.ServiceUnavailableException.class,
+                    () -> calendar.calendar("IST", "ADB", TODAY, 2, 1));
+        }
+    }
 }

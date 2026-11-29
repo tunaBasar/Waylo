@@ -310,4 +310,68 @@ class InternalFlightSupplierTest {
         h.setHoldExpiresAt(NOW.plusSeconds(600));
         return h;
     }
+
+    static feign.FeignException feign(int status) {
+        feign.Request req = feign.Request.create(feign.Request.HttpMethod.GET, "http://flight-service/x",
+                Map.of(), null, java.nio.charset.StandardCharsets.UTF_8, null);
+        return feign.FeignException.errorStatus("FlightClient#search", feign.Response.builder().status(status)
+                .reason("x").request(req).headers(Map.of()).build());
+    }
+
+    private com.waylo.flightseatinventoryservice.exception.BadRequestException searchBad(String from, String to) {
+        return assertThrows(com.waylo.flightseatinventoryservice.exception.BadRequestException.class,
+                () -> supplier.searchOffers(new OfferSearch(from, to, LocalDate.parse("2026-11-04"), 1)));
+    }
+
+    @Test
+    void searchRejectsMalformedAirportsWithoutCallingFlightService() {
+        for (String bad : new String[]{"", "XX", "ISTA", "I'T"}) {
+            assertEquals("INVALID_AIRPORT", searchBad(bad, "ESB").getCode());
+        }
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void searchRejectsSameAirport() {
+        assertEquals("SAME_AIRPORT", searchBad("IST", "IST").getCode());
+        assertEquals("SAME_AIRPORT", searchBad(" ist ", "IST").getCode());
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void searchUpperCasesWithRootLocale() {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(new Locale("tr", "TR"));
+            when(client.search("IST", "AYT", "2026-11-04")).thenReturn(ApiResponse.of(List.of()));
+            assertTrue(supplier.searchOffers(new OfferSearch("ist", "ayt", LocalDate.parse("2026-11-04"), 1)).isEmpty());
+            verify(client).search("IST", "AYT", "2026-11-04");
+        } finally {
+            Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    void unknownAirportIsAnEmptyList() {
+        when(client.search("IST", "XXX", "2026-11-04")).thenThrow(feign(404));
+        assertTrue(supplier.searchOffers(new OfferSearch("IST", "XXX", LocalDate.parse("2026-11-04"), 1)).isEmpty());
+    }
+
+    @Test
+    void otherClientErrorIsInvalidFlightSearch() {
+        when(client.search("IST", "ESB", "2026-11-04")).thenThrow(feign(400));
+        assertEquals("INVALID_FLIGHT_SEARCH", searchBad("IST", "ESB").getCode());
+    }
+
+    @Test
+    void upstreamOutagesStayServiceUnavailable() {
+        feign.Request req = feign.Request.create(feign.Request.HttpMethod.GET, "http://flight-service/x",
+                Map.of(), null, java.nio.charset.StandardCharsets.UTF_8, null);
+        for (RuntimeException e : new RuntimeException[]{feign(503), feign(500),
+                new feign.RetryableException(-1, "down", feign.Request.HttpMethod.GET, (Long) null, req)}) {
+            doThrow(e).when(client).search("IST", "ESB", "2026-11-04");
+            assertThrows(com.waylo.flightseatinventoryservice.exception.ServiceUnavailableException.class,
+                    () -> supplier.searchOffers(new OfferSearch("IST", "ESB", LocalDate.parse("2026-11-04"), 1)));
+        }
+    }
 }
