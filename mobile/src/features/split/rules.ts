@@ -1,0 +1,72 @@
+import type { ShareStatus, SplitStatus, SplitView } from '@/api';
+
+/** Same rule as the backend: equal shares rounded down to the kuruş, the remainder goes to the owner. */
+export function sharePreview(totalAmount: number, participantCount: number): { owner: number; each: number; people: number } | null {
+  if (!Number.isFinite(totalAmount) || totalAmount <= 0) return null;
+  if (!Number.isInteger(participantCount) || participantCount < 1 || participantCount > 9) return null;
+  const people = participantCount + 1;
+  const cents = Math.round(totalAmount * 100);
+  const eachCents = Math.floor(cents / people);
+  const ownerCents = cents - eachCents * participantCount;
+  return { owner: ownerCents / 100, each: eachCents / 100, people };
+}
+
+/** Remaining time as "23 sa 59 dk" / "12 dk" / "45 sn". Null when expired or invalid. */
+export function deadlineText(until: string | null | undefined, now: number): string | null {
+  if (!until) return null;
+  const t = Date.parse(until);
+  if (Number.isNaN(t) || t <= now) return null;
+  const sec = Math.ceil((t - now) / 1000);
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (h > 0) return `${h} sa ${m} dk`;
+  if (m > 0) return `${m} dk ${sec % 60} sn`;
+  return `${sec} sn`;
+}
+
+export const SHARE_STATUS_TR: Record<ShareStatus, string> = {
+  INVITED: 'Davet edildi', ACCEPTED: 'Kabul etti', DECLINED: 'Reddetti', PAID: 'Ödendi', REFUNDED: 'İade edildi',
+};
+export const SPLIT_STATUS_TR: Record<SplitStatus, string> = {
+  OPEN: 'Ödemeler bekleniyor', COMPLETED: 'Herkes ödedi', EXPIRED: 'Süre doldu, sipariş iptal edildi', CANCELLED: 'Bölüşme iptal edildi',
+};
+export const shareStatusText = (s: string) => SHARE_STATUS_TR[s as ShareStatus] ?? s;
+export const splitStatusText = (s: string) => SPLIT_STATUS_TR[s as SplitStatus] ?? s;
+export const shareTone = (s: string): 'success' | 'warning' | 'error' | 'neutral' =>
+  s === 'PAID' ? 'success' : s === 'DECLINED' ? 'error' : s === 'INVITED' || s === 'ACCEPTED' ? 'warning' : 'neutral';
+
+export const CONSENT_CODE_RE = /^\d{6}$/;
+export const isConsentCode = (c: string) => CONSENT_CODE_RE.test(c.trim());
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const isEmail = (e: string) => EMAIL_RE.test(e.trim());
+
+/** Neutral confirmation: identical whether or not the e-mail belongs to an account. */
+export const FRIEND_REQUEST_SENT = 'İstek gönderildi. Bu e-posta ile bir hesap varsa kişiye bildirim iletildi.';
+
+const SPLIT_ERRORS: Record<string, string> = {
+  SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşın olmalı.',
+  SPLIT_HOLD_UNAVAILABLE: 'Bu sipariş için süre uzatılamadı, hesap bölüşülemiyor.',
+  CONSENT_CODE_INVALID: 'Kod hatalı ya da süresi dolmuş.',
+  SPLIT_EXISTS: 'Bu sipariş zaten bölüşülüyor.',
+  SPLIT_NOT_OPEN: 'Bölüşme artık açık değil.',
+  SHARE_STATE_INVALID: 'Bu pay için bu işlem şu an yapılamaz.',
+  SHARE_ALREADY_PAID: 'Bu pay zaten ödendi.',
+  SPLIT_PARTICIPANTS_INVALID: 'Katılımcı seçimi geçersiz: 1 ile 9 arkadaş seç.',
+  ORDER_NOT_SPLITTABLE: 'Bu sipariş bölüşülemez. Ödemesi başlamamış bir sipariş olmalı.',
+  CONSENT_CODE_REQUIRED: 'Başkasının payını ödemek için onay kodu gerekir.',
+  CONSENT_NOT_NEEDED: 'Kendi payın için onay kodu gerekmez.',
+  FRIENDS_UNAVAILABLE: 'Arkadaş listesi şu an kontrol edilemiyor, biraz sonra tekrar dene.',
+  FRIEND_REQUEST_LIMIT: 'Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.',
+  CONSENT_REQUEST_LIMIT: 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.',
+  ORDER_IS_SPLIT: 'Bu sipariş bölüştürüldü, herkes kendi payını öder.',
+};
+
+export function splitErrorMessage(e: { status?: number; code?: string | null; message?: string }): string {
+  if (e.code && SPLIT_ERRORS[e.code]) return SPLIT_ERRORS[e.code];
+  if (e.status === 0) return 'Sunucuya bağlanılamıyor.';
+  return e.message || 'İşlem başarısız.';
+}
+
+/** Shares the owner may reassign. */
+export const declinedShares = (v: SplitView) => v.shares.filter((s) => s.status === 'DECLINED');

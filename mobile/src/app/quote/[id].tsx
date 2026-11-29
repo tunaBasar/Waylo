@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ApiError, type Quote } from '@/api';
 import { hotelsApi } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
+import { usePlan } from '@/features/plan/PlanContext';
+import { hotelInCart } from '@/features/plan/plan';
 import { AsyncView, Button, ErrorBanner, Field } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { CountdownBanner } from '@/components/CountdownBanner';
@@ -24,6 +26,7 @@ export default function QuoteScreen() {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const cart = useCart();
+  const { plan } = usePlan();
   const state = useAsync(() => hotelsApi.getQuote(id), [id]);
   const [promo, setPromo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -76,6 +79,10 @@ export default function QuoteScreen() {
                   </View>
                 </View>
                 {added ? <Text accessibilityRole="alert" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{added}</Text> : null}
+                {/* Plan mode: the planner's hotel and stay are in the cart, the next step is transport. */}
+                {plan?.hotel?.id === q.hotelId && plan.checkIn === q.checkIn && plan.checkOut === q.checkOut && hotelInCart(cart.items, q) ? (
+                  <Button title="Devam: ulaşım" onPress={() => router.push('/plan/transport' as Href)} />
+                ) : null}
               </>
             )}
           </>

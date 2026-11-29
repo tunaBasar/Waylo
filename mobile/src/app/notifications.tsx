@@ -1,5 +1,7 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
 import { notificationsApi, type AppNotification } from '@/features/notifications/api';
+import { notificationHref, notificationTarget } from '@/features/notifications/target';
 import { useAsync } from '@/features/useAsync';
 import { AsyncView } from '@/components/ui';
 import { StackScreen, useAccountStyles, Icon, Section } from '@/features/account/AccountUi';
@@ -7,21 +9,27 @@ import { StackScreen, useAccountStyles, Icon, Section } from '@/features/account
 export default function Notifications() {
   const state = useAsync(() => notificationsApi.mine(), []);
   const accountStyles = useAccountStyles();
+  const router = useRouter();
   return (
     <StackScreen title="Bildirimler">
       <AsyncView<AppNotification[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bildiriminiz yok.">
-        {(list) => list.map((n) => (
+        {(list) => list.map((n) => {
+          const target = notificationTarget(n);
+          const href = target ? notificationHref(target) : null;
+          return (
           <Section key={n.id}>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
+            <Pressable accessibilityRole={href ? 'button' : 'text'} accessibilityLabel={n.subject || n.type} disabled={!href}
+              onPress={() => { if (href) router.push(href as Href); }} style={{ flexDirection: 'row', gap: 12, minHeight: 44 }}>
               <Icon name="bell-outline" />
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={accountStyles.strong}>{n.subject || n.type}</Text>
                 <Text style={accountStyles.body}>{n.body}</Text>
                 <Text style={accountStyles.meta}>{new Date(n.createdAt).toLocaleString('tr-TR')}</Text>
               </View>
-            </View>
+            </Pressable>
           </Section>
-        ))}
+          );
+        })}
       </AsyncView>
     </StackScreen>
   );

@@ -9,6 +9,8 @@ import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import * as Linking from 'expo-linking';
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import { CartProvider } from '@/features/cart/CartContext';
+import { FavouritesProvider } from '@/features/favourites/FavouritesContext';
+import { PlanProvider } from '@/features/plan/PlanContext';
 import { NetworkProvider, OfflineBanner } from '@/features/network/NetworkContext';
 import { rememberOrderLink } from '@/features/deeplinks';
 
@@ -41,11 +43,18 @@ function Routes() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="hotel/[id]" options={{ title: 'Otel' }} />
       <Stack.Screen name="flight/[id]" options={{ title: 'Uçuş teklifi' }} />
+      <Stack.Screen name="plan/hotel/[id]" options={{ title: 'Otel' }} />
+      <Stack.Screen name="plan/transport" options={{ title: 'Ulaşım' }} />
+      <Stack.Screen name="plan/car" options={{ title: 'Araç kiralama' }} />
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="quote/[id]" options={{ title: 'Teklif' }} />
         <Stack.Screen name="cart" options={{ title: 'Sepet' }} />
         <Stack.Screen name="order/[id]" options={{ title: 'Sipariş' }} />
         <Stack.Screen name="reviews" options={{ title: 'Yorumlar' }} />
+        <Stack.Screen name="friends" options={{ title: 'Arkadaşlarım' }} />
+        <Stack.Screen name="split-invitations" options={{ title: 'Bölüşme davetleri' }} />
+        <Stack.Screen name="favourites" options={{ title: 'Favorilerim' }} />
+        <Stack.Screen name="licence" options={{ title: 'Ehliyetim' }} />
         <Stack.Screen name="notifications" options={{ title: 'Bildirimler' }} />
         <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />
         <Stack.Screen name="support/index" options={{ title: 'Destek taleplerim' }} />
@@ -86,10 +95,14 @@ function Shell() {
       <NetworkProvider>
         <AuthProvider>
           <CartProvider>
+            <FavouritesProvider>
             <View style={{ flex: 1, backgroundColor: color.surface }}>
               <OfflineBanner />
-              <Routes />
+              <PlanProvider>
+                <Routes />
+              </PlanProvider>
             </View>
+            </FavouritesProvider>
           </CartProvider>
         </AuthProvider>
       </NetworkProvider>

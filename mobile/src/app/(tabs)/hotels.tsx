@@ -4,12 +4,16 @@ import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { API_URL } from '@/config';
 import { Stack, useRouter } from 'expo-router';
+import { PlaceField } from '@/components/PlaceField';
+import { hotelCitySuggestions } from '@/features/places/api';
+import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import type { Hotel, StayQuery } from '@/api';
 import { hotelCoverUrl, hotelsApi, stayQueryString } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
-import { AsyncView, Button, ErrorBanner, Field } from '@/components/ui';
+import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
+import { AsyncView, Button, ErrorBanner } from '@/components/ui';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
@@ -18,6 +22,11 @@ import { DateField } from '@/components/DateField';
 import { Stepper } from '@/components/Stepper';
 import { addDays, fmtDate, isoDate, parseIsoDate, validateStayDates } from '@/features/dates';
 import { MAX_ADULTS_PER_ROOM, MAX_CHILD_AGE, MAX_CHILDREN, MAX_ROOMS, clampInt, resizeChildren } from '@/features/hotels/guests';
+import { RecentSearches } from '@/components/RecentSearches';
+import { chipLabel, chipText, type HotelRecent } from '@/features/recent/helpers';
+import { useRecent } from '@/features/recent/useRecent';
+import { recentHotelLabel } from '@/features/recentHotels/helpers';
+import { useRecentHotels } from '@/features/recentHotels/useRecentHotels';
 import { scoreText } from '@/features/reviews/api';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -34,6 +43,8 @@ export default function Hotels() {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const [city, setCity] = useState('');
+  const [citySel, setCitySel] = useState<Suggestion | null>(null);
+  const [cityError, setCityError] = useState<string | undefined>(undefined);
   const [checkIn, setCheckIn] = useState(() => addDays(new Date(), 7));
   const [checkOut, setCheckOut] = useState(() => addDays(new Date(), 9));
   const [rooms, setRooms] = useState(1);
@@ -44,15 +55,32 @@ export default function Hotels() {
   const [query, setQuery] = useState<StayQuery | null>(null);
   const [searchCity, setSearchCity] = useState('');
   const [collapsed, setCollapsed] = useState(false);
-  const state = useAsync(() => (query ? hotelsApi.search(query, searchCity || undefined) : Promise.resolve([] as Hotel[])), [query, searchCity], query !== null);
+  const state = useAsync(() => (query ? hotelsApi.search(query, searchCity) : Promise.resolve([] as Hotel[])), [query, searchCity], query !== null);
 
-  const search = () => {
-    const err = validateStayDates(isoDate(checkIn), isoDate(checkOut));
+  const recent = useRecent('hotel');
+  const recentHotels = useRecentHotels();
+  const runSearch = (cityValue: string, cin: Date, cout: Date, nRooms: number, nAdults: number, nAges: number[]) => {
+    const err = validateStayDates(isoDate(cin), isoDate(cout));
     setFormError(err);
     if (err) return;
-    setSearchCity(city.trim());
-    setQuery({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages });
+    setSearchCity(cityValue);
+    setQuery({ checkIn: isoDate(cin), checkOut: isoDate(cout), rooms: nRooms, adults: nAdults, childrenAges: nAges });
     setCollapsed(true);
+    recent.add({ city: cityValue, checkIn: isoDate(cin), checkOut: isoDate(cout), rooms: nRooms, adults: nAdults, childrenAges: nAges });
+  };
+  const search = async () => {
+    const picked = await resolvePlace(city, citySel, hotelCitySuggestions);
+    if (!picked) { setCityError('Şehir seçin'); return; }
+    setCitySel(picked); setCityError(undefined);
+    runSearch(picked.value, checkIn, checkOut, rooms, adults, ages);
+  };
+  const pickRecent = (e: HotelRecent) => {
+    const cin = parseIsoDate(e.checkIn);
+    const cout = parseIsoDate(e.checkOut);
+    if (!cin || !cout) return;
+    setCity(e.city); setCitySel({ key: e.city, title: e.city, value: e.city }); setCityError(undefined);
+    setCheckIn(cin); setCheckOut(cout); setRooms(e.rooms); setAdults(e.adults); setAges(e.childrenAges);
+    runSearch(e.city, cin, cout, e.rooms, e.adults, e.childrenAges);
   };
   const login = () => { setReturnTo('/hotels'); router.navigate('/(auth)/login'); };
   const showForm = !(query && collapsed);
@@ -79,7 +107,10 @@ export default function Hotels() {
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Üye olmadan otel, uçuş, araç ve otobüs seferlerini arayabilirsiniz.</Text>
             </View>
             <View style={s.card}>
-              <Field label="Şehir (isteğe bağlı)" value={city} onChangeText={setCity} />
+              <PlaceField label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}
+                fetchSuggestions={hotelCitySuggestions}
+                onChangeText={(t) => { setCity(t); setCitySel(null); setCityError(undefined); }}
+                onSelect={(sg) => { setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />
               <View style={s.row}>
                 <View style={s.half}>
                   <DateField label="Giriş" value={checkIn} minimumDate={new Date()} onChange={(d) => {
@@ -109,6 +140,25 @@ export default function Hotels() {
               <ErrorBanner message={formError} />
               <Button title="Ara" onPress={search} />
             </View>
+            <RecentSearches items={recent.items} text={(e) => chipText('hotel', e)} label={(e) => chipLabel('hotel', e)} onPick={pickRecent} onClear={recent.clear} />
+            {recentHotels.length > 0 ? (
+              <View style={s.recentHotels}>
+                <Text accessibilityRole="header" style={[type.labelSm, { color: color.onSurfaceVariant }]}>Son baktığın oteller</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.recentHotelsRow}>
+                  {recentHotels.map((e) => (
+                    <Pressable key={e.hotelId} accessibilityRole="button" accessibilityLabel={recentHotelLabel(e)} onPress={() => router.push(`/hotel/${e.hotelId}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} style={s.recentHotelCard}>
+                      {e.coverUrl ? (
+                        <Image source={{ uri: e.coverUrl }} accessibilityLabel={e.name} contentFit="cover" style={s.recentHotelCover} />
+                      ) : (
+                        <PhotoFallback style={s.recentHotelCover} />
+                      )}
+                      <Text numberOfLines={1} style={[type.labelLg, { color: color.onSurface }]}>{e.name}</Text>
+                      <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{e.city}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
           </>
         ) : null}
         {query && !showForm && (
@@ -121,7 +171,8 @@ export default function Hotels() {
                   const score = scoreText(h.averageScore, h.reviewCount);
                   const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
                   return (
-                    <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.city}`} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} style={s.result}>
+                    <View key={h.id}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.city}`} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} style={s.result}>
                       {cover ? (
                         <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} />
                       ) : (
@@ -141,8 +192,11 @@ export default function Hotels() {
                         <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${h.country}`}</Text>
                       </View>
                     </Pressable>
+                    <HeartButton hotelId={h.id} returnTo="/hotels" floating />
+                    </View>
                   );
                 })}
+                <FavouriteError />
               </>
             )}
           </AsyncView>
@@ -158,6 +212,10 @@ const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
   card: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, padding: space.lg, gap: space.md },
   row: { flexDirection: 'row', gap: space.md },
   half: { flex: 1 },
+  recentHotels: { gap: space.xs },
+  recentHotelsRow: { gap: space.md },
+  recentHotelCard: { width: 144, minHeight: MIN_TOUCH, gap: 2 },
+  recentHotelCover: { width: 144, height: 96, borderRadius: radius.md },
   guests: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.surfaceLowest, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, paddingHorizontal: space.md },
   steppers: { gap: space.md },
   result: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, overflow: 'hidden', minHeight: MIN_TOUCH },

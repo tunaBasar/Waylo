@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, setSessionExpiredListener, type AuthData, type Profile } from '@/api';
 import { clearCart } from '@/features/cart/storage';
+import { clearRecentSearches } from '@/features/recent/storage';
+import { clearRecentHotels } from '@/features/recentHotels/storage';
 import { clearOrdersSnapshot } from '@/features/orders/cache';
 import { defaultPushDeps, registerForPush, unregisterFromPush } from '@/features/push/registration';
 
@@ -8,9 +10,14 @@ interface AuthState {
   user: Profile | null;
   /** true while the stored session is being validated on app start */
   loading: boolean;
-  login(email: string, password: string): Promise<void>;
+  /**
+   * Sign in. `leaveAuthScreens` runs after the credentials are accepted but BEFORE the user is published, so the
+   * login screen can take itself off the stack while it is still allowed; the auth guard then has nothing to evict.
+   */
+  login(email: string, password: string, leaveAuthScreens?: () => void): Promise<void>;
   register(d: { firstName: string; lastName: string; email: string; password: string }): Promise<{ email: string }>;
-  logout(): Promise<void>;
+  /** `leaveProtectedScreens` runs before the user is cleared (same idea as login), so the guard has nothing to evict. */
+  logout(leaveProtectedScreens?: () => void): Promise<void>;
   forgotPassword(email: string): Promise<void>;
   refreshProfile(): Promise<void>;
   /** Store a fresh token pair (after password change the server revokes other sessions). */
@@ -44,23 +51,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { alive = false; setSessionExpiredListener(null); };
   }, [refreshProfile]);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, leaveAuthScreens?: () => void) => {
     const d = await api.publicPost<AuthData>('/api/auth/login', { email, password });
     await api.tokens.set({ token: d.token, refreshToken: d.refreshToken });
-    await refreshProfile();
+    let profile: Profile;
+    try { profile = await api.get<Profile>('/api/me'); }
+    catch (e) { await api.tokens.clear(); throw e; }
+    if (leaveAuthScreens) {
+      leaveAuthScreens();
+      // let the navigator commit the pop before the guard flips
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    setUser(profile);
     void registerForPush(defaultPushDeps);
-  }, [refreshProfile]);
+  }, []);
 
   const register = useCallback(async (body: { firstName: string; lastName: string; email: string; password: string }) =>
     api.publicPost<{ email: string }>('/api/auth/register', body), []);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (leaveProtectedScreens?: () => void) => {
     await unregisterFromPush(defaultPushDeps); // needs the session, so before tokens are cleared
     const t = await api.tokens.get();
     if (t) api.publicPost('/api/auth/logout', { refreshToken: t.refreshToken }).catch(() => {});
     await api.tokens.clear();
     await clearOrdersSnapshot();
     await clearCart(user?.id);
+    await clearRecentSearches();
+    await clearRecentHotels();
+    if (leaveProtectedScreens) {
+      leaveProtectedScreens();
+      // let the navigator commit before the guard flips
+      await new Promise((r) => setTimeout(r, 0));
+    }
     setUser(null);
   }, [user?.id]);
 

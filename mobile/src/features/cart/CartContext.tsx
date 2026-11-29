@@ -3,6 +3,8 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { loadCart, saveCart } from './storage';
 import type { CartItem } from '@/api';
 import { isValidGuestName } from './guest';
+import { withIdentities } from './identity';
+import type { IdentityInput } from '@/features/bus/identity';
 
 const MAX_ITEMS = 10;
 
@@ -11,6 +13,8 @@ interface CartState {
   /** false when duplicate or cart full */
   add(item: Omit<CartItem, 'id'>): boolean;
   remove(id: string): void;
+  /** Memory-only: sets the passenger identities of a bus item (never persisted). */
+  setIdentities(id: string, inputs: IdentityInput[]): void;
   clear(): void;
 }
 
@@ -49,8 +53,9 @@ function CartScope({ userId, children }: { userId: string | null; children: Reac
     return ok;
   }, []);
   const remove = useCallback((id: string) => setItems((c) => c.filter((i) => i.id !== id)), []);
+  const setIdentities = useCallback((id: string, inputs: IdentityInput[]) => setItems((c) => c.map((i) => (i.id === id ? withIdentities(i, inputs) : i))), []);
   const clear = useCallback(() => setItems([]), []);
-  const value = useMemo(() => ({ items, add, remove, clear }), [items, add, remove, clear]);
+  const value = useMemo(() => ({ items, add, remove, setIdentities, clear }), [items, add, remove, setIdentities, clear]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -1,0 +1,37 @@
+import { api, ApiError, type Friend, type ConsentRequest, type FriendRequests, type ShareIntent, type SplitInvitation, type SplitView } from '@/api';
+
+const e = encodeURIComponent;
+const sp = (orderId: string) => `/api/orders/${e(orderId)}/split`;
+const sh = (orderId: string, shareId: string) => `${sp(orderId)}/shares/${e(shareId)}`;
+
+export const friendsApi = {
+  request: (email: string) => api.post<unknown>('/api/friends/requests', { email: email.trim() }),
+  list: () => api.get<Friend[]>('/api/friends'),
+  requests: () => api.get<FriendRequests>('/api/friends/requests'),
+  accept: (id: string) => api.post(`/api/friends/requests/${e(id)}/accept`, {}),
+  decline: (id: string) => api.post(`/api/friends/requests/${e(id)}/decline`, {}),
+  remove: (userId: string) => api.del(`/api/friends/${e(userId)}`),
+};
+
+export const splitApi = {
+  start: (orderId: string, participantIds: string[]) => api.post<SplitView>(sp(orderId), { participantIds }),
+  /** Null when the order is not split (404). */
+  async get(orderId: string): Promise<SplitView | null> {
+    try { return await api.get<SplitView>(sp(orderId)); }
+    catch (err) { if (err instanceof ApiError && err.status === 404) return null; throw err; }
+  },
+  invitations: () => api.get<SplitInvitation[]>('/api/split-invitations'),
+  accept: (orderId: string, shareId: string) => api.post(`${sh(orderId, shareId)}/accept`, {}),
+  decline: (orderId: string, shareId: string) => api.post(`${sh(orderId, shareId)}/decline`, {}),
+  reassign: (orderId: string, shareId: string, participantId: string) => api.post(`${sh(orderId, shareId)}/reassign`, { participantId }),
+  cancel: (orderId: string) => api.post(`${sp(orderId)}/cancel`, {}),
+  requestConsent: (orderId: string, shareId: string) => api.post<ConsentRequest>(`${sh(orderId, shareId)}/consent-requests`, {}),
+  paymentIntent: (orderId: string, shareId: string, consentCode?: string) =>
+    api.post<ShareIntent>(`${sh(orderId, shareId)}/payment-intent`, consentCode ? { consentCode: consentCode.trim() } : {}),
+};
+
+/** Creates the share intent and confirms it with the TEST provider (same sandbox as the whole-order payment). */
+export async function payShareSandbox(orderId: string, shareId: string, consentCode?: string): Promise<void> {
+  const intent = await splitApi.paymentIntent(orderId, shareId, consentCode);
+  await api.post(`/api/payments/intents/${e(intent.intentId)}/confirm`, { paymentToken: 'TEST_OK' });
+}

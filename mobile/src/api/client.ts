@@ -21,7 +21,10 @@ export interface ApiClientOptions {
 export interface ApiClient {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
+  /** Authenticated multipart POST (the runtime sets the boundary Content-Type). */
+  postForm<T>(path: string, form: FormData): Promise<T>;
   patch<T>(path: string, body?: unknown): Promise<T>;
+  put<T>(path: string, body?: unknown): Promise<T>;
   del<T>(path: string, body?: unknown): Promise<T>;
   /** Unauthenticated envelope call (login/register/...), returns data. */
   publicPost<T>(path: string, body?: unknown): Promise<T>;
@@ -47,7 +50,8 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
   let refreshPromise: Promise<boolean> | null = null;
 
   async function send(path: string, method: string, body: unknown, auth: boolean): Promise<Response> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    const headers: Record<string, string> = isForm ? {} : { 'Content-Type': 'application/json' };
     if (auth) {
       const t = await opts.tokens.get();
       if (t) headers.Authorization = `Bearer ${t.token}`;
@@ -56,7 +60,7 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
       return await doFetch(`${opts.baseUrl}${path}`, {
         method,
         headers,
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined ? {} : { body: isForm ? (body as FormData) : JSON.stringify(body) }),
       });
     } catch {
       throw new ApiError('Sunucuya bağlanılamıyor. Bağlantınızı kontrol edin.', 0, 'NETWORK');
@@ -115,7 +119,9 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
     refresh,
     get: (p) => request(p, 'GET'),
     post: (p, b) => request(p, 'POST', b ?? {}),
+    postForm: (p, f) => request(p, 'POST', f),
     patch: (p, b) => request(p, 'PATCH', b ?? {}),
+    put: (p, b) => request(p, 'PUT', b ?? {}),
     del: (p, b) => request(p, 'DELETE', b),
     publicPost: async (p, b) => parse(await send(p, 'POST', b ?? {}, false)),
     publicGet: async (p) => parse(await send(p, 'GET', undefined, false)),

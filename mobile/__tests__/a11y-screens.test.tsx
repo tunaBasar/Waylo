@@ -7,6 +7,7 @@ jest.mock('expo-router', () => {
   const { Text } = require('react-native');
   return {
     useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+    usePathname: () => '/profile',
     useFocusEffect: jest.fn(),
     Stack: { Screen: () => null },
     useLocalSearchParams: () => ({ id: 'o1', token: 't1' }),

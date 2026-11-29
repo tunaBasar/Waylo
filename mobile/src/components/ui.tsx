@@ -4,10 +4,8 @@ import type { ReactNode } from 'react';
 import type { AsyncState } from '@/features/useAsync';
 import { space } from '@/theme/tokens';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
-import { lightTheme, type Theme } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
 
-/** @deprecated light-only snapshot; use useTheme().color. */
-export const colors = { primary: lightTheme.color.primary, bg: lightTheme.color.background, card: lightTheme.color.surfaceLowest, text: lightTheme.color.onSurface, muted: lightTheme.color.onSurfaceVariant, error: lightTheme.color.error, errorBg: lightTheme.color.errorContainer, ok: lightTheme.color.success };
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const s = useStyles(makeStyles);

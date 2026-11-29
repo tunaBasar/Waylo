@@ -35,6 +35,7 @@ function OrderList({ orders }: { orders: Order[] }) {
           </View>
           {sum.title ? <Text style={[type.titleMd, { color: color.onSurface }]} numberOfLines={2}>{sum.title}</Text> : null}
           {sum.count ? <Muted>{sum.count}</Muted> : null}
+          {o.shared ? <StatusPill tone="neutral" text={o.ownerDisplayName ? `Paylaşılan · ${o.ownerDisplayName}` : 'Paylaşılan'} /> : null}
           {o.status === 'EXPIRED' ? <Muted>Ödeme süresi doldu, ödeme yapılamaz.</Muted> : null}
           <Price amount={o.totalAmount} currency={o.currency} />
         </Card>

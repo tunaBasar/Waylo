@@ -127,6 +127,9 @@ export interface CarOffer {
   depositAmount: number;
 }
 
+export interface AirportSuggestion { iataCode: string; name: string; city: string; country?: string }
+export interface CitySuggestion { city: string; country?: string; hotelCount: number }
+
 export interface Terminal {
   id: string;
   city: string;
@@ -137,7 +140,7 @@ export type SeatLayout = 'TWO_PLUS_TWO' | 'TWO_PLUS_ONE';
 export type Gender = 'FEMALE' | 'MALE';
 export interface SeatState { seatNo: number; available: boolean; occupantGender: Gender | null }
 export interface SeatMap { tripId: string; layout: SeatLayout; rowCount: number; fromSeq: number; toSeq: number; seats: SeatState[] }
-export interface PassengerInput { seatNo: number; name: string; gender: Gender }
+export interface PassengerInput { seatNo: number; name: string; gender: Gender; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string }
 
 export interface TripOffer {
   tripId: string;
@@ -180,6 +183,11 @@ export interface Order {
   createdAt: string;
   holdExpiresAt?: string | null;
   items?: OrderItem[];
+  /** Split bill: true when the caller is a participant (not the owner) of this order. */
+  shared?: boolean;
+  /** True once the order is split; the split view is fetched only then. */
+  split?: boolean;
+  ownerDisplayName?: string | null;
 }
 
 export interface Voucher {
@@ -215,4 +223,66 @@ export interface CartItem {
   amount: number | null;
   currency: string | null;
   request: Record<string, unknown>;
+  /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */
+  identityPending?: boolean;
 }
+
+export interface MoneyAmount { amount: number; currency: string }
+
+/** GET /api/hotels/discover row: the public hotel fields + the cheapest bookable night in the window. */
+export interface HotelDiscoveryItem extends Hotel {
+  fromPrice: MoneyAmount;
+  fromDate: string;
+  availableNights: number;
+}
+
+/** GET /api/hotels/{id}/calendar: a 1-night stay starting that night is bookable at `price`. */
+export interface CalendarDay {
+  date: string;
+  available: boolean;
+  price: MoneyAmount | null;
+}
+
+/** Split bill (SPLIT-BILL-CONTRACT.md). */
+export interface Friend { userId: string; displayName: string }
+export interface FriendRequestRow { id: string; displayName: string; createdAt: string }
+export interface FriendRequests { incoming: FriendRequestRow[]; outgoing: FriendRequestRow[] }
+
+export type ShareStatus = 'INVITED' | 'ACCEPTED' | 'DECLINED' | 'PAID' | 'REFUNDED';
+export type SplitStatus = 'OPEN' | 'COMPLETED' | 'EXPIRED' | 'CANCELLED';
+export interface SplitShare {
+  shareId: string;
+  participantId: string;
+  displayName: string;
+  amount: number;
+  currency: string;
+  status: ShareStatus;
+  paidByDisplayName: string | null;
+  paidAt: string | null;
+}
+export interface SplitView {
+  orderId: string;
+  status: SplitStatus;
+  ownerId: string;
+  ownerDisplayName: string | null;
+  deadlineAt: string;
+  myShareId: string | null;
+  currency: string;
+  totalAmount: number;
+  shares: SplitShare[];
+}
+export interface SplitInvitation {
+  orderId: string;
+  ownerDisplayName: string;
+  items: string[];
+  totalAmount: number;
+  currency: string;
+  myShareId: string;
+  myShareAmount: number;
+  myShareStatus: ShareStatus;
+  /** Split status (OPEN ...), not the share status. */
+  status: SplitStatus;
+  deadlineAt: string;
+}
+export interface ConsentRequest { shareId: string; expiresAt: string }
+export interface ShareIntent { intentId: string; amount: number; currency: string }

@@ -56,3 +56,16 @@ export function parseCarsReturn(p: Record<string, string | string[] | undefined>
   return { pickupBranchId, returnBranchId, ...(pickupAt ? { pickupAt } : {}), ...(returnAt ? { returnAt } : {}), ...(age >= 18 && age <= 99 ? { driverAge: age } : {}) };
 }
 
+
+type Params = Record<string, string | string[] | undefined>;
+const sig = (p: Params, keys: string[]) => keys.map((k) => `${k}=${one(p[k]) ?? ''}`).join('&');
+
+/**
+ * Identity of a VALID return state in the route params (null when there is none). The screens compare it with the
+ * last one they applied, so a return push that arrives after mount (the tab screen is re-created around login) is
+ * applied exactly once and never overrides what the user types afterwards.
+ */
+export const busReturnSignature = (p: Params, now: Date = new Date()): string | null =>
+  (parseBusReturn(p, now) ? sig(p, ['from', 'to', 'date', 'trip']) : null);
+export const carsReturnSignature = (p: Params, now: Date = new Date()): string | null =>
+  (parseCarsReturn(p, now) ? sig(p, ['pickup', 'ret', 'pickupAt', 'returnAt', 'age']) : null);

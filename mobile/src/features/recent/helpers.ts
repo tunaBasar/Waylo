@@ -1,0 +1,120 @@
+/** Recent searches (SEARCH-DISCOVERY-CONTRACT.md section 12): pure helpers. Never holds names, identities, prices or tokens. */
+
+export type HotelRecent = { city: string; checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges: number[] };
+export type FlightRecent = { from: string; to: string; fromLabel: string; toLabel: string; date: string };
+export type CarRecent = { pickupBranchId: string; returnBranchId: string; pickupLabel: string; returnLabel: string; pickupAt: string; returnAt: string };
+
+export type BusRecent = { fromCity: string; toCity: string; date: string };
+
+export type RecentStore = { hotel: HotelRecent[]; flight: FlightRecent[]; car: CarRecent[]; bus: BusRecent[] };
+export type RecentKind = keyof RecentStore;
+
+export const MAX_RECENT = 5;
+export const emptyRecent = (): RecentStore => ({ hotel: [], flight: [], car: [], bus: [] });
+
+const MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const MONTHS_LONG = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+type Ymd = { y: number; m: number; d: number };
+function ymd(iso: string): Ymd | null {
+  const mt = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!mt) return null;
+  const m = Number(mt[2]);
+  const d = Number(mt[3]);
+  return m >= 1 && m <= 12 && d >= 1 && d <= 31 ? { y: Number(mt[1]), m, d } : null;
+}
+const hhmm = (iso: string) => (/T(\d{2}:\d{2})/.exec(iso)?.[1] ?? '');
+
+function day(iso: string, months: string[]): string {
+  const v = ymd(iso);
+  return v ? `${v.d} ${months[v.m - 1]}` : iso;
+}
+/** "6-8 Ara", or "28 Kas-2 Ara" across months. */
+function range(a: string, b: string, months: string[]): string {
+  const x = ymd(a);
+  const z = ymd(b);
+  if (!x || !z) return `${day(a, months)}-${day(b, months)}`;
+  return x.m === z.m && x.y === z.y ? `${x.d}-${z.d} ${months[z.m - 1]}` : `${day(a, months)}-${day(b, months)}`;
+}
+const adultsText = (n: number) => `${n} yetişkin`;
+
+export function chipText(kind: 'hotel', e: HotelRecent): string;
+export function chipText(kind: 'flight', e: FlightRecent): string;
+export function chipText(kind: 'car', e: CarRecent): string;
+export function chipText(kind: 'bus', e: BusRecent): string;
+export function chipText(kind: RecentKind, e: HotelRecent | FlightRecent | CarRecent | BusRecent): string {
+  if (kind === 'hotel') { const h = e as HotelRecent; return `${h.city} · ${range(h.checkIn, h.checkOut, MONTHS_SHORT)} · ${adultsText(h.adults)}`; }
+  if (kind === 'flight') { const f = e as FlightRecent; return `${f.from} → ${f.to} · ${day(f.date, MONTHS_SHORT)}`; }
+  if (kind === 'bus') { const b = e as BusRecent; return `${b.fromCity} → ${b.toCity} · ${day(b.date, MONTHS_SHORT)}`; }
+  const c = e as CarRecent;
+  return `${c.pickupLabel} · ${day(c.pickupAt, MONTHS_SHORT)} ${hhmm(c.pickupAt)}`.trim();
+}
+
+export function chipLabel(kind: 'hotel', e: HotelRecent): string;
+export function chipLabel(kind: 'flight', e: FlightRecent): string;
+export function chipLabel(kind: 'car', e: CarRecent): string;
+export function chipLabel(kind: 'bus', e: BusRecent): string;
+export function chipLabel(kind: RecentKind, e: HotelRecent | FlightRecent | CarRecent | BusRecent): string {
+  if (kind === 'hotel') { const h = e as HotelRecent; return `Son arama: ${h.city}, ${range(h.checkIn, h.checkOut, MONTHS_LONG)}, ${adultsText(h.adults)}`; }
+  if (kind === 'flight') { const f = e as FlightRecent; return `Son arama: ${f.fromLabel} - ${f.toLabel}, ${day(f.date, MONTHS_LONG)}`; }
+  if (kind === 'bus') { const b = e as BusRecent; return `Son arama: ${b.fromCity} - ${b.toCity}, ${day(b.date, MONTHS_LONG)}`; }
+  const c = e as CarRecent;
+  return `Son arama: ${c.pickupLabel}, ${day(c.pickupAt, MONTHS_LONG)} ${hhmm(c.pickupAt)}`.trim();
+}
+
+const keyOf: { [K in RecentKind]: (e: RecentStore[K][number]) => string } = {
+  hotel: (e) => JSON.stringify([e.city, e.checkIn, e.checkOut, e.rooms, e.adults, e.childrenAges]),
+  flight: (e) => JSON.stringify([e.from, e.to, e.date]),
+  car: (e) => JSON.stringify([e.pickupBranchId, e.returnBranchId, e.pickupAt, e.returnAt]),
+  bus: (e) => JSON.stringify([e.fromCity, e.toCity, e.date]),
+};
+
+/** Newest first, same search moves to the front, at most MAX_RECENT. */
+export function addRecent<K extends RecentKind>(kind: K, list: RecentStore[K], entry: RecentStore[K][number]): RecentStore[K] {
+  const key = keyOf[kind] as (e: RecentStore[K][number]) => string;
+  const k = key(entry);
+  return [entry, ...list.filter((e) => key(e) !== k)].slice(0, MAX_RECENT) as RecentStore[K];
+}
+
+const firstDate = (kind: RecentKind, e: HotelRecent | FlightRecent | CarRecent | BusRecent): string =>
+  kind === 'hotel' ? (e as HotelRecent).checkIn : kind === 'flight' ? (e as FlightRecent).date : kind === 'bus' ? (e as BusRecent).date : (e as CarRecent).pickupAt;
+
+/** Drops entries whose first date is before `todayIso` (yyyy-mm-dd). */
+export function dropPast<K extends RecentKind>(kind: K, list: RecentStore[K], todayIso: string): RecentStore[K] {
+  return (list as (HotelRecent | FlightRecent | CarRecent | BusRecent)[]).filter((e) => firstDate(kind, e).slice(0, 10) >= todayIso) as RecentStore[K];
+}
+
+const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+function hotel(v: unknown): HotelRecent | null {
+  if (!isRec(v) || !str(v.city) || !str(v.checkIn) || !str(v.checkOut) || !int(v.rooms) || !int(v.adults)) return null;
+  if (!Array.isArray(v.childrenAges) || !v.childrenAges.every(int)) return null;
+  return { city: v.city, checkIn: v.checkIn, checkOut: v.checkOut, rooms: v.rooms, adults: v.adults, childrenAges: v.childrenAges as number[] };
+}
+function flight(v: unknown): FlightRecent | null {
+  if (!isRec(v) || !str(v.from) || !str(v.to) || !str(v.fromLabel) || !str(v.toLabel) || !str(v.date)) return null;
+  return { from: v.from, to: v.to, fromLabel: v.fromLabel, toLabel: v.toLabel, date: v.date };
+}
+function car(v: unknown): CarRecent | null {
+  if (!isRec(v) || !str(v.pickupBranchId) || !str(v.returnBranchId) || !str(v.pickupLabel) || !str(v.returnLabel) || !str(v.pickupAt) || !str(v.returnAt)) return null;
+  return { pickupBranchId: v.pickupBranchId, returnBranchId: v.returnBranchId, pickupLabel: v.pickupLabel, returnLabel: v.returnLabel, pickupAt: v.pickupAt, returnAt: v.returnAt };
+}
+function bus(v: unknown): BusRecent | null {
+  if (!isRec(v) || !str(v.fromCity) || !str(v.toCity) || !str(v.date)) return null;
+  return { fromCity: v.fromCity, toCity: v.toCity, date: v.date };
+}
+function keep<T>(v: unknown, f: (x: unknown) => T | null): T[] {
+  return Array.isArray(v) ? v.map(f).filter((x): x is T => x !== null).slice(0, MAX_RECENT) : [];
+}
+
+/** Malformed storage is treated as empty; bad entries are skipped. */
+export function parseRecent(raw: string | null | undefined): RecentStore {
+  if (!raw) return emptyRecent();
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (!isRec(v) || Array.isArray(v)) return emptyRecent();
+    return { hotel: keep(v.hotel, hotel), flight: keep(v.flight, flight), car: keep(v.car, car), bus: keep(v.bus, bus) };
+  } catch { return emptyRecent(); }
+}

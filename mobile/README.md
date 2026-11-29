@@ -17,6 +17,9 @@ Backend must be reachable through the API gateway (`./boot.sh start`, gateway on
 - Physical device: use your computer's LAN IP, e.g.
   `EXPO_PUBLIC_API_URL=http://192.168.1.20:8080 npm start`
 
+`EXPO_PUBLIC_WEB_URL` (optional, e.g. `https://waylo.example.com`) is the public web app used for shared hotel links
+(`{WEB_URL}/hotels/{id}`). When it is not set the hotel share button is hidden.
+
 Web preview (`npm run web`) is a browser, so the gateway CORS allow-list must include the dev origin
 (the gateway default `WAYLO_CORS_ORIGINS` now includes `http://localhost:3000` and `http://localhost:8081`). Native builds are not affected by CORS.
 

@@ -1,4 +1,5 @@
 import { ApiError, type Gender, type SeatLayout, type SeatState } from '@/api';
+import { duplicateIdentityIndex, identityError, identityPayload, type IdentityInput } from '@/features/bus/identity';
 
 export const GENDER_LABEL: Record<Gender, string> = { FEMALE: 'Kadın', MALE: 'Erkek' };
 export const MAX_SEATS = 5;
@@ -45,6 +46,8 @@ const ERROR_TEXT: Record<string, string> = {
   PARTNER_NOT_SELLABLE: 'Bu firmanın seferi şu an satışa kapalı.',
   INVALID_SEAT: 'Geçersiz koltuk.',
   SEGMENT_NOT_OFFERED: 'Bu güzergah için fiyat yok.',
+  INVALID_IDENTITY: 'Yolcu kimlik bilgileri geçersiz. T.C. kimlik no veya pasaport ve uyruk bilgisini kontrol edin.',
+  DUPLICATE_IDENTITY: 'Aynı kimlik bilgisi bir biletlemede iki kez kullanılamaz.',
   ADMIN_CANNOT_PURCHASE: 'Platform yöneticisi hesabı ile satın alma yapılamaz.',
 };
 
@@ -54,7 +57,11 @@ export function busErrorMessage(err: unknown, fallback: string): string {
   return (err instanceof Error && err.message) || fallback;
 }
 
-export interface Picked { seatNo: number; name: string; gender: Gender }
+/** Identity fields are personal data: kept in memory (and the login-detour draft) only. */
+export interface Picked extends IdentityInput { seatNo: number; name: string; gender: Gender }
+
+export const newPassenger = (seatNo: number, gender: Gender): Picked =>
+  ({ seatNo, name: '', gender, identityType: 'TCKN', identityNumber: '', nationality: '' });
 
 export function conflictSeats(layout: SeatLayout, seats: SeatState[], picked: Picked[]): Set<number> {
   const nos = picked.map((p) => p.seatNo);
@@ -62,9 +69,10 @@ export function conflictSeats(layout: SeatLayout, seats: SeatState[], picked: Pi
 }
 
 export const passengersReady = (picked: Picked[], conflicts: Set<number>) =>
-  picked.length > 0 && picked.every((p) => p.name.trim().length >= 2) && conflicts.size === 0;
+  picked.length > 0 && picked.every((p) => p.name.trim().length >= 2 && identityError(p) === null)
+  && duplicateIdentityIndex(picked) < 0 && conflicts.size === 0;
 
 /** Request of the BUS cart item, same wire shape as the web. */
 export function busCartRequest(o: { tripId: string; fromSeq: number; toSeq: number }, picked: Picked[]) {
-  return { tripId: o.tripId, fromSeq: o.fromSeq, toSeq: o.toSeq, passengers: picked.map((p) => ({ seatNo: p.seatNo, name: p.name.trim(), gender: p.gender })) };
+  return { tripId: o.tripId, fromSeq: o.fromSeq, toSeq: o.toSeq, passengers: picked.map((p) => ({ seatNo: p.seatNo, name: p.name.trim(), gender: p.gender, ...identityPayload(p) })) };
 }

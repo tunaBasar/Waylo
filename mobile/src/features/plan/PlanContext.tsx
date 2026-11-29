@@ -1,0 +1,55 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+
+export type PlanTransport = 'FLIGHT' | 'BUS' | 'CAR' | 'SELF';
+export interface PlanHotel { id: string; name: string; city: string }
+export interface Plan {
+  city: string;
+  adults: number;
+  /** First day of the discover window: the hotel calendar starts here. */
+  from?: string;
+  /** Nightly budget cap of the discover search (null/absent = no limit). */
+  maxPrice?: number | null;
+  hotel?: PlanHotel;
+  checkIn?: string;
+  checkOut?: string;
+  transport?: PlanTransport;
+}
+
+interface PlanState {
+  plan: Plan | null;
+  startPlan(city: string, adults: number, from?: string, maxPrice?: number | null): void;
+  /** Also starts a plan in the hotel city when none is active (a hotel screen opened directly). */
+  setStay(stay: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number }): void;
+  setTransport(t: PlanTransport): void;
+  clearPlan(): void;
+}
+
+const noop = () => {};
+/** Without a provider (unit tests of single screens) there is simply no active plan. */
+const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noop, setTransport: noop, clearPlan: noop });
+
+/** In-memory only (never persisted, holds no personal data): survives the login detour, not an app restart. */
+export function PlanProvider({ children }: { children: ReactNode }) {
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const startPlan = useCallback((city: string, adults: number, from?: string, maxPrice?: number | null) => {
+    setPlan((cur) => (cur && cur.city === city && cur.adults === adults && cur.from === from && (cur.maxPrice ?? null) === (maxPrice ?? null) ? cur : { city, adults, from, maxPrice: maxPrice ?? null }));
+  }, []);
+  const setStay = useCallback((s: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number }) => {
+    setPlan((cur) => ({
+      ...(cur ?? { city: s.hotel.city, adults: s.adults ?? 2 }),
+      ...(s.adults ? { adults: s.adults } : {}),
+      hotel: s.hotel, checkIn: s.checkIn, checkOut: s.checkOut,
+    }));
+  }, []);
+  const setTransport = useCallback((t: PlanTransport) => setPlan((cur) => (cur ? { ...cur, transport: t } : cur)), []);
+  const clearPlan = useCallback(() => setPlan(null), []);
+  const value = useMemo(() => ({ plan, startPlan, setStay, setTransport, clearPlan }), [plan, startPlan, setStay, setTransport, clearPlan]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export const usePlan = (): PlanState => useContext(Ctx);
+
+/** The plan has a hotel and dates (the transport and car steps need them). */
+export function activeStay(plan: Plan | null): (Plan & { hotel: PlanHotel; checkIn: string; checkOut: string }) | null {
+  return plan && plan.hotel && plan.checkIn && plan.checkOut ? { ...plan, hotel: plan.hotel, checkIn: plan.checkIn, checkOut: plan.checkOut } : null;
+}

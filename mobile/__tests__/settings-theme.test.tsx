@@ -6,6 +6,7 @@ import { ThemeProvider } from '../src/theme/ThemeContext';
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  usePathname: () => '/settings',
   Stack: { Screen: () => null },
 }));
 jest.mock('../src/features/auth/AuthContext', () => ({

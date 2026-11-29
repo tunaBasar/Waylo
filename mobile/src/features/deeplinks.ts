@@ -30,3 +30,14 @@ export const peekPendingOrderLink = (): string | null => pendingOrder;
 export function orderLinkOpened(id: string) {
   if (pendingOrder === `/order/${id}`) pendingOrder = null;
 }
+
+export type PendingOrderAction = 'none' | 'login' | 'open';
+/**
+ * What the tab layout does with an order deep link that arrived while signed out: once auth has loaded, a guest is
+ * sent to login exactly once per link (backing out leaves them a guest), a signed-in user gets the order opened.
+ */
+export function pendingOrderAction(s: { user: boolean; loading: boolean; pending: string | null; alreadyPrompted: string | null }): PendingOrderAction {
+  if (s.loading || !s.pending) return 'none';
+  if (s.user) return 'open';
+  return s.alreadyPrompted === s.pending ? 'none' : 'login';
+}

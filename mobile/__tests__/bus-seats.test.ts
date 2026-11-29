@@ -1,5 +1,13 @@
 import { ApiError, type SeatState } from '@/api';
-import { busCartRequest, busErrorMessage, conflictSeats, neighborSeat, passengersReady, seatBlockedByGender, seatRows, seatsPerRow } from '@/features/bus/seats';
+import { busCartRequest, newPassenger, busErrorMessage, conflictSeats, neighborSeat, passengersReady, seatBlockedByGender, seatRows, seatsPerRow } from '@/features/bus/seats';
+
+/** Valid TCKN from nine digits with the official algorithm. */
+const tckn = (nine: string) => {
+  const d = nine.split('').map(Number);
+  d.push((((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10 + 10) % 10);
+  d.push(d.reduce((a, b) => a + b, 0) % 10);
+  return d.join('');
+};
 
 const seat = (seatNo: number, available = true, occupantGender: SeatState['occupantGender'] = null): SeatState => ({ seatNo, available, occupantGender });
 
@@ -24,18 +32,22 @@ describe('bus seat helpers', () => {
     expect(seatBlockedByGender('TWO_PLUS_TWO', seats, 1, 'MALE', [])).toBe(true);
     expect(seatBlockedByGender('TWO_PLUS_TWO', seats, 1, 'FEMALE', [])).toBe(false);
     expect(seatBlockedByGender('TWO_PLUS_TWO', seats, 3, 'MALE', [])).toBe(false);
-    const picked = [{ seatNo: 1, name: 'Ali Veli', gender: 'MALE' as const }];
+    const picked = [{ ...newPassenger(1, 'MALE'), name: 'Ali Veli', identityNumber: tckn('123456789') }];
     expect([...conflictSeats('TWO_PLUS_TWO', seats, picked)]).toEqual([1]);
     expect(passengersReady(picked, conflictSeats('TWO_PLUS_TWO', seats, picked))).toBe(false);
   });
   it('passengersReady needs names', () => {
     expect(passengersReady([], new Set())).toBe(false);
-    expect(passengersReady([{ seatNo: 1, name: 'A', gender: 'MALE' }], new Set())).toBe(false);
-    expect(passengersReady([{ seatNo: 1, name: 'Ay', gender: 'MALE' }], new Set())).toBe(true);
+    const ok = { ...newPassenger(1, 'MALE'), identityNumber: tckn('123456789') };
+    expect(passengersReady([{ ...ok, name: 'A' }], new Set())).toBe(false);
+    expect(passengersReady([{ ...ok, name: 'Ay' }], new Set())).toBe(true);
+    expect(passengersReady([{ ...ok, name: 'Ay', identityNumber: '123' }], new Set())).toBe(false);
+    const other = { ...newPassenger(2, 'MALE'), name: 'Ali', identityNumber: tckn('123456789') };
+    expect(passengersReady([{ ...ok, name: 'Ay' }, other], new Set())).toBe(false);
   });
   it('cart request matches the web shape', () => {
-    expect(busCartRequest({ tripId: 't', fromSeq: 0, toSeq: 2 }, [{ seatNo: 4, name: ' Ayse Y ', gender: 'FEMALE' }]))
-      .toEqual({ tripId: 't', fromSeq: 0, toSeq: 2, passengers: [{ seatNo: 4, name: 'Ayse Y', gender: 'FEMALE' }] });
+    expect(busCartRequest({ tripId: 't', fromSeq: 0, toSeq: 2 }, [{ ...newPassenger(4, 'FEMALE'), name: ' Ayse Y ', identityNumber: tckn('123456789') }]))
+      .toEqual({ tripId: 't', fromSeq: 0, toSeq: 2, passengers: [{ seatNo: 4, name: 'Ayse Y', gender: 'FEMALE', identityType: 'TCKN', identityNumber: tckn('123456789') }] });
   });
   it('error texts', () => {
     expect(busErrorMessage(new ApiError('x', 409, 'SEAT_TAKEN'), 'f')).toMatch(/az önce satıldı/);

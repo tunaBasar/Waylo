@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Stack, useRouter, type Href } from 'expo-router';
+import type { AirportSuggestion, FlightOffer, Terminal } from '@/api';
+import { flightsApi } from '@/features/flights/api';
+import { busApi } from '@/features/bus/api';
+import { isoDate } from '@/features/dates';
+import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
+import { FareStrip } from '@/components/FareStrip';
+import { airportSuggestions, airportTitle, busCitySuggestions } from '@/features/places/api';
+import type { Suggestion } from '@/features/places/fold';
+import { buildBusReturn } from '@/features/returnState';
+import { useCart } from '@/features/cart/CartContext';
+import { useAsync } from '@/features/useAsync';
+import { activeStay, usePlan, type PlanTransport } from '@/features/plan/PlanContext';
+import { planApi } from '@/features/plan/api';
+import { airportsForCity, busCityFor, ddMM, flightInCart, flightQuery, nightsBetween, shiftDate } from '@/features/plan/plan';
+import { fmtLocal } from '@/features/format';
+import { PlaceField } from '@/components/PlaceField';
+import { AppHeader } from '@/components/AppHeader';
+import { Price } from '@/components/Price';
+import { AsyncView, Button, Muted } from '@/components/ui';
+import { MIN_TOUCH, space } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
+import { useStyles, useTheme } from '@/theme/ThemeContext';
+
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+const OPTIONS: { key: PlanTransport; label: string; icon: IconName }[] = [
+  { key: 'FLIGHT', label: 'Uçak', icon: 'airplane' },
+  { key: 'BUS', label: 'Otobüs', icon: 'bus' },
+  { key: 'CAR', label: 'Araç kirala', icon: 'car' },
+  { key: 'SELF', label: 'Kendim gideceğim', icon: 'map-marker-path' },
+];
+
+/** Planner step 4: how the traveller gets to the hotel city and back. */
+export default function PlanTransportScreen() {
+  const router = useRouter();
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const { plan, setTransport } = usePlan();
+  const stay = activeStay(plan);
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/plan' as Href));
+
+  if (!stay) {
+    return (
+      <View style={s.root}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <AppHeader title="Ulaşım" onBack={back} />
+        <View style={s.content}>
+          <Muted>Önce bir otel ve tarih seçin.</Muted>
+          <Button title="Tatil planına başla" onPress={() => router.replace('/plan' as Href)} />
+        </View>
+      </View>
+    );
+  }
+  const choose = (t: PlanTransport) => {
+    setTransport(t);
+    if (t === 'CAR' || t === 'SELF') router.push('/plan/car' as Href);
+  };
+
+  return (
+    <View style={s.root}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title="Ulaşım" subtitle={`${stay.hotel.name} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}`} onBack={back} />
+      <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <View style={s.card}>
+          <Text style={[type.titleMd, { color: color.onSurface }]}>{stay.hotel.name}</Text>
+          <Text style={[type.monoMd, { color: color.onSurfaceVariant }]}>
+            {`${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)} · ${nightsBetween(stay.checkIn, stay.checkOut)} gece · ${stay.adults} yetişkin`}
+          </Text>
+        </View>
+        <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Ne ile yolculuk yapmak istersiniz?</Text>
+        <View style={s.options}>
+          {OPTIONS.map((o) => {
+            const on = plan?.transport === o.key;
+            return (
+              <Pressable key={o.key} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: on }} onPress={() => choose(o.key)}
+                style={[s.option, on && s.optionOn]}>
+                <MaterialCommunityIcons name={o.icon} size={28} color={on ? color.onPrimary : color.primary} accessibilityElementsHidden importantForAccessibility="no" />
+                <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface, textAlign: 'center' }]}>{o.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {plan?.transport === 'FLIGHT' ? <FlightPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} /> : null}
+        {plan?.transport === 'BUS' ? <BusPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} /> : null}
+        <Button title="Devam" onPress={() => router.push('/plan/car' as Href)} />
+      </ScrollView>
+    </View>
+  );
+}
+
+function FlightPart({ city, checkIn, checkOut }: { city: string; checkIn: string; checkOut: string }) {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const [origin, setOrigin] = useState('');
+  const [originSel, setOriginSel] = useState<Suggestion | null>(null);
+  const [destText, setDestText] = useState('');
+  const [destSel, setDestSel] = useState<Suggestion | null>(null);
+  const [destCode, setDestCode] = useState<string | null>(null);
+  const airports = useAsync(() => planApi.airports(city).then((list) => airportsForCity(list, city)), [city]);
+  const list = airports.data ?? [];
+  const dest = list.length === 1 ? list[0].iataCode : list.length > 1 ? destCode : destSel?.value ?? null;
+  const from = originSel?.value ?? null;
+  return (
+    <View style={s.card}>
+      <PlaceField label="Nereden?" placeholder="Şehir veya havalimanı" required value={origin} selected={originSel}
+        fetchSuggestions={airportSuggestions}
+        onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
+        onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
+      <AsyncView<AirportSuggestion[]> state={airports} emptyText="Havalimanı bilgisi alınamadı.">
+        {(found) => found.length === 1 ? (
+          <Text style={[type.bodyMd, { color: color.onSurface }]}>{`Nereye: ${airportTitle(found[0])}`}</Text>
+        ) : found.length > 1 ? (
+          <>
+            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Nereye?</Text>
+            <View style={s.chips}>
+              {found.map((a) => {
+                const on = destCode === a.iataCode;
+                return (
+                  <Pressable key={a.iataCode} accessibilityRole="button" accessibilityLabel={airportTitle(a)} accessibilityState={{ selected: on }}
+                    onPress={() => setDestCode(a.iataCode)} style={[s.chip, on && s.chipOn]}>
+                    <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{airportTitle(a)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : (
+          <PlaceField label="Nereye?" placeholder="Şehir veya havalimanı" required value={destText} selected={destSel}
+            fetchSuggestions={airportSuggestions}
+            onChangeText={(t) => { setDestText(t); setDestSel(null); }}
+            onSelect={(sg) => { setDestText(sg.title); setDestSel(sg); }} />
+        )}
+      </AsyncView>
+      {from && dest ? (
+        <>
+          <FlightSection title="Gidiş" from={from} to={dest} initialDate={checkIn} />
+          <FlightSection title="Dönüş" from={dest} to={from} initialDate={checkOut} />
+        </>
+      ) : <Muted>Uçuşları görmek için kalkış ve varış havalimanını seçin.</Muted>}
+    </View>
+  );
+}
+
+function FlightSection({ title, from, to, initialDate }: { title: string; from: string; to: string; initialDate: string }) {
+  const router = useRouter();
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const { items } = useCart();
+  const [date, setDate] = useState(initialDate);
+  const flights = useAsync(() => flightsApi.search(flightQuery(from, to, date)), [from, to, date]);
+  const prev = shiftDate(date, -1);
+  // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 10), centred on this leg's date, hidden on error.
+  const strip = useAsync(() => {
+    const start = stripStart(date, isoDate(new Date()));
+    return start ? flightsApi.calendar({ from, to, start, days: FARE_STRIP_DAYS }) : Promise.resolve(null);
+  }, [from, to, date]);
+  const inCart = (flights.data ?? []).some((o) => flightInCart(items, o.offerId));
+  return (
+    <View style={{ gap: space.sm }}>
+      <View style={s.rowBetween}>
+        <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>{`${title} · ${ddMM(date)}`}</Text>
+        {inCart ? <Text style={[type.labelLg, { color: color.success }]}>Sepette</Text> : null}
+      </View>
+      {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} /> : null}
+      <View style={s.rowBetween}>
+        <View style={{ flex: 1 }}><Button kind="secondary" title="Önceki gün" disabled={!prev} onPress={() => { if (prev) setDate(prev); }} /></View>
+        <View style={{ flex: 1 }}><Button kind="secondary" title="Sonraki gün" onPress={() => { const n = shiftDate(date, 1); if (n) setDate(n); }} /></View>
+      </View>
+      <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText="Bu tarihte uçuş bulunamadı.">
+        {(list) => list.map((o) => {
+          const here = flightInCart(items, o.offerId);
+          return (
+            <Pressable key={o.offerId} accessibilityRole="button"
+              accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${here ? ', sepette' : ''}`}
+              onPress={() => router.push(`/flight/${o.offerId}`)} style={s.flight}>
+              <View style={{ flex: 1, gap: space.xs }}>
+                <Text style={[type.titleMd, { color: color.onSurface }]}>{`${o.airline} ${o.flightNumber}`}</Text>
+                <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${o.departureAirport} ${fmtLocal(o.departureTime)} → ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`}</Text>
+                {here ? <Text style={[type.labelLg, { color: color.success }]}>Sepette</Text> : null}
+              </View>
+              <Price amount={o.totalAmount} currency={o.currency} />
+            </Pressable>
+          );
+        })}
+      </AsyncView>
+    </View>
+  );
+}
+
+function BusPart({ city, checkIn, checkOut }: { city: string; checkIn: string; checkOut: string }) {
+  const s = useStyles(makeStyles);
+  const [origin, setOrigin] = useState('');
+  const [originSel, setOriginSel] = useState<Suggestion | null>(null);
+  const terminals = useAsync(() => planApi.terminals(city), [city]);
+  const from = originSel?.value ?? null;
+  return (
+    <View style={s.card}>
+      <AsyncView<Terminal[]> state={terminals} emptyText="Bu şehre otobüs seferi yok.">
+        {(list) => {
+          const to = busCityFor(list, city);
+          if (!to) return <Muted>Bu şehre otobüs seferi yok.</Muted>;
+          return (
+            <>
+              <PlaceField label="Nereden?" placeholder="Şehir yazın, örn. Ankara" required value={origin} selected={originSel}
+                fetchSuggestions={busCitySuggestions}
+                onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
+                onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
+              <Muted>{`Nereye: ${to}`}</Muted>
+              <BusLeg title="Gidiş" from={from} to={to} initialDate={checkIn} primary />
+              <BusLeg title="Dönüş" from={to} to={from} initialDate={checkOut} />
+            </>
+          );
+        }}
+      </AsyncView>
+    </View>
+  );
+}
+
+/** One bus leg: low-fare strip (section 11) above a button that opens the bus search for the chosen day. */
+function BusLeg({ title, from, to, initialDate, primary }: { title: string; from: string | null; to: string | null; initialDate: string; primary?: boolean }) {
+  const router = useRouter();
+  const [date, setDate] = useState(initialDate);
+  const strip = useAsync(() => {
+    const start = stripStart(date, isoDate(new Date()));
+    return from && to && start ? busApi.calendar(from, to, start, FARE_STRIP_DAYS) : Promise.resolve(null);
+  }, [from, to, date]);
+  return (
+    <View style={{ gap: space.sm }}>
+      {from && to && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} emptyText="Sefer yok" /> : null}
+      <Button kind={primary ? undefined : 'secondary'} title={`${title} · ${ddMM(date)}`} disabled={!from || !to} onPress={() => { if (from && to) router.navigate(buildBusReturn({ from, to, date }) as Href); }} />
+    </View>
+  );
+}
+
+const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: color.surface },
+  content: { padding: space.xl, gap: space.md },
+  card: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, padding: space.lg, gap: space.md },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  option: { flexBasis: '47%', flexGrow: 1, minHeight: 88, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', gap: space.xs, padding: space.md, backgroundColor: card.backgroundColor, borderWidth: card.borderWidth || 1, borderColor: card.borderColor },
+  optionOn: { backgroundColor: color.primary, borderColor: color.primary },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chip: { minHeight: MIN_TOUCH, paddingHorizontal: space.md, borderRadius: radius.full, justifyContent: 'center', backgroundColor: color.surfaceContainer, borderWidth: 1, borderColor: color.outlineVariant },
+  chipOn: { backgroundColor: color.primary, borderColor: color.primary },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  flight: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLowest },
+});

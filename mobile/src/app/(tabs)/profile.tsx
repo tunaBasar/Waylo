@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Stack, useRouter, type Href } from 'expo-router';
+import { Stack, usePathname, useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
+import { leaveForPlanner, logoutExit } from '@/features/auth/gate';
 import { Button, ErrorBanner, Field, Screen } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { StatusPill } from '@/components/StatusPill';
 import { useAccountStyles, Hint, NavRow, Section, SuccessNote } from '@/features/account/AccountUi';
+import { useLicence } from '@/features/licence/useLicence';
+import { profileRowText } from '@/features/licence/rules';
 import { profileApi, validateName, validatePasswordChange, PASSWORD_HINT } from '@/features/profile/api';
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const pathname = usePathname();
   const accountStyles = useAccountStyles();
   const { user, logout, refreshProfile, applyAuth } = useAuth();
   const [first, setFirst] = useState('');
@@ -20,6 +24,7 @@ export default function ProfileScreen() {
   const [conf, setConf] = useState('');
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const licence = useLicence();
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (user) { setFirst(user.firstName); setLast(user.lastName); } }, [user]);
 
@@ -71,12 +76,16 @@ export default function ProfileScreen() {
           <Button title="Şifreyi güncelle" disabled={busy} onPress={savePassword} />
         </Section>
         <Section>
+          <NavRow icon="card-account-details-outline" label={licence.loading || licence.error ? 'Ehliyetim' : `Ehliyetim: ${profileRowText(licence.data)}`} onPress={() => router.push('/licence' as Href)} />
+          <NavRow icon="heart-outline" label="Favorilerim" onPress={() => router.push('/favourites' as Href)} />
           <NavRow icon="star-outline" label="Yorum yazabileceğim konaklamalar" onPress={() => router.push('/reviews')} />
+          <NavRow icon="account-multiple-outline" label="Arkadaşlarım" onPress={() => router.push('/friends' as Href)} />
+          <NavRow icon="receipt-text-outline" label="Bölüşme davetleri" onPress={() => router.push('/split-invitations' as Href)} />
           <NavRow icon="bell-outline" label="Bildirimler" onPress={() => router.push('/notifications')} />
           <NavRow icon="lifebuoy" label="Destek taleplerim" onPress={() => router.push('/support' as Href)} />
           <NavRow icon="cog-outline" label="Ayarlar" onPress={() => router.push('/settings')} last />
         </Section>
-        <Button kind="danger" title="Çıkış yap" onPress={() => { void logout(); }} />
+        <Button kind="danger" title="Çıkış yap" onPress={() => { void logout(logoutExit(pathname) === 'home' ? () => leaveForPlanner(router) : undefined); }} />
       </Screen>
     </View>
   );

@@ -1,4 +1,4 @@
-import { gateDecision, needsLogin, peekReturnTo, setReturnTo, takeReturnTo } from '@/features/auth/gate';
+import { gateDecision, logoutExit, needsLogin, peekReturnTo, returnStep, setReturnTo, takeReturnTo } from '@/features/auth/gate';
 
 describe('auth gate', () => {
   it('guests browse the catalog, account pages need login', () => {
@@ -28,5 +28,66 @@ describe('auth gate', () => {
     expect(peekReturnTo()).toBeNull();
     setReturnTo('//evil.example');
     expect(peekReturnTo()).toBeNull();
+  });
+});
+
+import { loginExit } from '@/features/auth/gate';
+
+describe('loginExit', () => {
+  it('login pushed over the catalog pops back to the existing tabs entry', () => {
+    expect(loginExit(true)).toEqual({ kind: 'dismissAll' });
+  });
+  it('cold-opened login (nothing below) is replaced by the catalog', () => {
+    expect(loginExit(false)).toEqual({ kind: 'replace', href: '/hotels' });
+  });
+});
+
+describe('returnStep', () => {
+  it('skips when there is no target', () => {
+    expect(returnStep(null, '/hotels')).toBe('skip');
+  });
+  it('skips when the user already moved on to a stacked screen', () => {
+    expect(returnStep('/hotels', '/hotel/h1')).toBe('skip');
+    expect(returnStep('/cars', '/cart')).toBe('skip');
+  });
+  it('skips when already on the target tab without a query', () => {
+    expect(returnStep('/hotels', '/hotels')).toBe('skip');
+  });
+  it('pushes a different tab target while on a tab', () => {
+    expect(returnStep('/orders', '/hotels')).toBe('push');
+    expect(returnStep('/hotels', '/')).toBe('push');
+  });
+  it('pushes the bus query target while on /bus', () => {
+    expect(returnStep('/bus?from=Ankara&to=Izmir', '/bus')).toBe('push');
+  });
+});
+
+describe('logoutExit', () => {
+  it('leaves protected screens for home, stays on guest screens', () => {
+    expect(logoutExit('/profile')).toBe('home');
+    expect(logoutExit('/orders')).toBe('home');
+    expect(logoutExit('/bus')).toBe('stay');
+    expect(logoutExit('/')).toBe('stay');
+    expect(logoutExit(null)).toBe('stay');
+  });
+});
+
+import { leaveForPlanner } from '@/features/auth/gate';
+
+describe('leaveForPlanner', () => {
+  const mk = (canDismiss: boolean) => ({ canDismiss: jest.fn(() => canDismiss), dismissAll: jest.fn(), navigate: jest.fn() });
+  it('dismisses stacked screens first, then switches to the planner tab', () => {
+    const r = mk(true);
+    leaveForPlanner(r);
+    expect(r.dismissAll).toHaveBeenCalledTimes(1);
+    expect(r.navigate).toHaveBeenCalledWith('/(tabs)/plan');
+    expect(r.dismissAll.mock.invocationCallOrder[0]).toBeLessThan(r.navigate.mock.invocationCallOrder[0]);
+  });
+  it('only switches tab when nothing is stacked, never to "/"', () => {
+    const r = mk(false);
+    leaveForPlanner(r);
+    expect(r.dismissAll).not.toHaveBeenCalled();
+    expect(r.navigate).toHaveBeenCalledTimes(1);
+    expect(r.navigate).not.toHaveBeenCalledWith('/');
   });
 });

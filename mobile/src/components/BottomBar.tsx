@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { barItemForRoute, isSearchRoute, type BarItem, type SearchRoute } from '@/components/bottomBarMap';
+import { barItemForRoute, initialLastSearch, isSearchRoute, searchTarget, type BarItem, type SearchRoute } from '@/components/bottomBarMap';
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -23,8 +23,8 @@ export function BottomBar({ state, emitter, navigateToTab, cartCount, onCart }: 
   const insets = useSafeAreaInsets();
   const { color, type, floatingBottomBar } = useTheme();
   const s = useStyles(makeStyles);
-  const [lastSearch, setLastSearch] = useState<SearchRoute>('hotels');
   const current = state.routes[state.index]?.name ?? '';
+  const [lastSearch, setLastSearch] = useState<SearchRoute>(() => initialLastSearch(current));
   const [seen, setSeen] = useState(current);
   // remember the last used search mode (derived during render, no effect)
   if (seen !== current) {
@@ -35,7 +35,7 @@ export function BottomBar({ state, emitter, navigateToTab, cartCount, onCart }: 
 
   const press = (key: BarItem) => {
     if (key === 'cart') { onCart(); return; }
-    const target = key === 'search' ? (isSearchRoute(current) ? current : lastSearch) : key;
+    const target = key === 'search' ? searchTarget(current, lastSearch) : key;
     const route = state.routes.find((r) => r.name === target);
     if (!route) return;
     const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

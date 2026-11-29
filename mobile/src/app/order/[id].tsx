@@ -6,6 +6,8 @@ import { ApiError, type CancellationPreview, type Order, type OrderItem, type Vo
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
 import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
+import { splitApi } from '@/features/split/api';
+import { SplitPanel, StartSplit } from '@/features/split/SplitPanel';
 import { orderLinkOpened } from '@/features/deeplinks';
 import { AsyncView, Button, Card, ErrorBanner, Muted, Screen, TestBanner } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
@@ -103,6 +105,8 @@ export default function OrderDetail() {
   useEffect(() => { if (id && loaded) orderLinkOpened(id); }, [id, loaded]);
   const checkins = useAsync(() => checkinApi.mine(), [id]);
   const vouchers = useAsync(() => ordersApi.vouchers(id), [id]);
+  const isSplit = state.data?.split === true;
+  const split = useAsync(() => splitApi.get(id), [id], isSplit);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [preview, setPreview] = useState<CancellationPreview | null>(null);
@@ -158,7 +162,9 @@ export default function OrderDetail() {
               {o.status === 'PENDING' && o.holdExpiresAt ? <Muted>{`Ödeme son zamanı: ${fmtLocal(o.holdExpiresAt)}`}</Muted> : null}
             </Card>
             <ErrorBanner message={msg} />
-            {o.status === 'PENDING' && (
+            {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} onChanged={() => { state.reload(); split.reload(); }} /> : null}
+            {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /> : null}
+            {o.status === 'PENDING' && !split.data && !o.shared && (
               <>
                 <TestBanner />
                 <Button title={busy ? 'İşleniyor...' : 'Öde (TEST ÖDEME)'} disabled={busy || !online} onPress={() => pay('TEST_OK')} />

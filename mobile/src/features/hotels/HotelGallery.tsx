@@ -55,6 +55,11 @@ export function HotelGallery({ hotelId, photos }: { hotelId: string; photos: Hot
           <Text style={[type.monoSm, { color: color.surface }]}>{`${index + 1} / ${photos.length}`}</Text>
         </View>
       </View>
+      {photos[index]?.credit ? (
+        <Text numberOfLines={1} style={[type.labelSm, { color: color.onSurfaceVariant }]}>
+          {`Fotoğraf: ${photos[index].credit.replace(/^Fotoğraf:\s*/i, '')}`}
+        </Text>
+      ) : null}
       {photos.length > 1 ? (
         <FlatList
           data={photos}

@@ -1,0 +1,74 @@
+import { useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import type { Hotel } from '@/api';
+import { API_URL } from '@/config';
+import { hotelCoverUrl, hotelsApi, stayQueryString } from '@/features/hotels/api';
+import { useAsync } from '@/features/useAsync';
+import { addDays, isoDate } from '@/features/dates';
+import { useFavourites } from '@/features/favourites/FavouritesContext';
+import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
+import { EmptyNote, StackScreen } from '@/features/account/AccountUi';
+import { AsyncView } from '@/components/ui';
+import { PhotoFallback } from '@/components/PhotoFallback';
+import { space } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
+import { useStyles, useTheme } from '@/theme/ThemeContext';
+
+/** Public hotel data of the favourite ids, newest favourite first. Hotels the catalog no longer returns are skipped. */
+async function loadHotels(ids: string[]): Promise<Hotel[]> {
+  const rows = await Promise.all(ids.map((id) => hotelsApi.get(id).catch(() => null)));
+  return rows.filter((h): h is Hotel => h !== null);
+}
+
+export default function Favourites() {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const router = useRouter();
+  const fav = useFavourites();
+  const key = fav.ids.join(',');
+  // Only reload when the loaded id set grows or the first load finishes: an un-favourited card just disappears.
+  const state = useAsync(() => loadHotels(fav.ids), [fav.loading, fav.ids.length === 0], !fav.loading);
+  const stay = useMemo(() => stayQueryString({ checkIn: isoDate(addDays(new Date(), 7)), checkOut: isoDate(addDays(new Date(), 9)), rooms: 1, adults: 2, childrenAges: [] }), []);
+  const shown = state.data ? state.data.filter((h) => key.split(',').includes(h.id)) : null;
+  return (
+    <StackScreen title="Favorilerim">
+      <FavouriteError />
+      {fav.loading ? <AsyncView<Hotel[]> state={{ ...state, loading: true }} emptyText="">{() => null}</AsyncView> : fav.ids.length === 0 ? (
+        <EmptyNote icon="heart-outline" text="Henüz favori oteliniz yok." />
+      ) : (
+        <AsyncView<Hotel[]> state={{ ...state, data: shown }} isEmpty={(d) => d.length === 0} emptyText="Henüz favori oteliniz yok.">
+          {(hotels) => hotels.map((h) => {
+            const cover = hotelCoverUrl(API_URL, h);
+            const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
+            return (
+              <View key={h.id}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.city}`} onPress={() => router.push(`/hotel/${h.id}?${stay}`)} style={s.card}>
+                  {cover ? <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} /> : <PhotoFallback style={s.cover} />}
+                  <View style={s.body}>
+                    <View accessible accessibilityLabel={`${stars} yıldız`} style={s.stars}>
+                      <MaterialCommunityIcons name="star" size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
+                      <Text style={[type.labelLg, { color: color.primary }]}>{`${stars} yıldız`}</Text>
+                    </View>
+                    <Text numberOfLines={2} style={[type.headlineMd, { color: color.onSurface, paddingEnd: space.xxl }]}>{h.name}</Text>
+                    <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{h.city}</Text>
+                  </View>
+                </Pressable>
+                <HeartButton hotelId={h.id} returnTo="/favourites" floating />
+              </View>
+            );
+          })}
+        </AsyncView>
+      )}
+    </StackScreen>
+  );
+}
+
+const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
+  card: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, overflow: 'hidden' },
+  cover: { width: '100%', height: 160, backgroundColor: color.surfaceLow },
+  body: { padding: space.lg, gap: space.xs },
+  stars: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+});

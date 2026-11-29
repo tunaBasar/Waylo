@@ -1,5 +1,6 @@
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
+import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -7,9 +8,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Availability } from '@/api';
 import { getHotelOrNotPublic, hotelsApi, type HotelResult } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
+import { useRecordHotelView } from '@/features/recentHotels/useRecentHotels';
 import { HotelGallery } from '@/features/hotels/HotelGallery';
 import { AsyncView, Button, ErrorBanner, Muted, Title } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
+import { ShareHotelButton } from '@/features/share/ShareHotelButton';
 import { PhotoFallback } from '@/components/PhotoFallback';
 import { Price } from '@/components/Price';
 import { fmtDate, parseIsoDate } from '@/features/dates';
@@ -44,6 +47,7 @@ export default function HotelDetail() {
   const stay = { checkIn: p.checkIn, checkOut: p.checkOut, rooms: Number(p.rooms) || 1, adults: Number(p.adults) || 1, childrenAges: ages };
   const hotel = useAsync(() => getHotelOrNotPublic(p.id), [p.id]);
   const notPublic = hotel.data?.kind === 'notPublic';
+  useRecordHotelView(hotel.data?.kind === 'ok' ? hotel.data.hotel : null);
   const avail = useAsync(() => hotelsApi.availability(p.id, stay), [p.id, p.checkIn, p.checkOut], !notPublic && !hotel.loading);
   const reviews = useAsync(() => reviewsApi.list(p.id), [p.id], !notPublic && !hotel.loading);
   const photos = useAsync(() => hotelsApi.photos(p.id), [p.id], hotel.data?.kind === 'ok');
@@ -91,7 +95,12 @@ export default function HotelDetail() {
                   <MaterialCommunityIcons key={i} name="star" size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
                 ))}
               </View>
-              <Title>{h.name}</Title>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+                <View style={{ flex: 1 }}><Title>{h.name}</Title></View>
+                <ShareHotelButton hotel={h} />
+                <HeartButton hotelId={h.id} returnTo={`/hotel/${p.id}?${new URLSearchParams({ checkIn: p.checkIn ?? '', checkOut: p.checkOut ?? '', rooms: String(stay.rooms), adults: String(stay.adults) })}`} />
+              </View>
+              <FavouriteError />
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.address}, ${h.city}`}</Text>
               {scoreText(h.averageScore, h.reviewCount) ? <Text style={[type.monoMd, { color: color.onSurface }]}>{scoreText(h.averageScore, h.reviewCount)}</Text> : null}
             </View>

@@ -26,6 +26,7 @@ export function checkoutErrorMessage(err: { status?: number; code?: string | nul
   if (err.code === 'ADMIN_CANNOT_PURCHASE') return 'Platform yöneticisi hesabı ile satın alma yapılamaz.';
   if (err.code === 'COMMISSION_RATE_MISSING') return 'Bu ürün için satış henüz açık değil.';
   if (err.code === 'HOTEL_NOT_BOOKABLE') return 'Bu otel şu anda rezervasyona açık değil.';
+  if (err.code === 'ORDER_IS_SPLIT') return 'Bu sipariş bölüştürüldü, herkes kendi payını öder.';
   if (err.status === 0) return 'Sunucuya bağlanılamıyor. Fiyat ve stok için internet gerekir.';
   if (err.status === 409) return 'Müsaitlik kalmadı.';
   if (err.status === 422) return 'Teklifin süresi dolmuş olabilir.';

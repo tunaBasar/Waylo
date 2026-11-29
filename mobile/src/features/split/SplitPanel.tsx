@@ -1,0 +1,202 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { ApiError, type Order, type SplitShare, type SplitView } from '@/api';
+import type { Theme } from '@/theme/theme';
+import { space } from '@/theme/theme';
+import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useAuth } from '@/features/auth/AuthContext';
+import { useAsync } from '@/features/useAsync';
+import { useOnline } from '@/features/network/NetworkContext';
+import { Card, ErrorBanner, Field, Muted, TestBanner } from '@/components/ui';
+import { StatusPill } from '@/components/StatusPill';
+import { money } from '@/features/format';
+import { friendsApi, payShareSandbox, splitApi } from './api';
+import { RowButton } from './SplitUi';
+import { deadlineText, isConsentCode, sharePreview, shareStatusText, shareTone, splitErrorMessage, splitStatusText } from './rules';
+
+const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? splitErrorMessage(e) : fallback);
+
+/** Owner of an unpaid order: choose friends, see the equal shares, start the split. */
+export function StartSplit({ order, onStarted }: { order: Order; onStarted: () => void }) {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const online = useOnline();
+  const [open, setOpen] = useState(false);
+  const friends = useAsync(() => friendsApi.list(), [], open);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const preview = sharePreview(order.totalAmount, picked.length);
+
+  if (!open) return <RowButton tone="neutral" title="Hesabı bölüştür" onPress={() => setOpen(true)} />;
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < 9 ? [...p, id] : p));
+  async function confirm() {
+    if (picked.length === 0) return;
+    setBusy(true); setMsg(null);
+    try { await splitApi.start(order.id, picked); onStarted(); }
+    catch (e) { setMsg(errText(e, 'Hesap bölüşülemedi')); }
+    finally { setBusy(false); }
+  }
+  const list = friends.data ?? [];
+  return (
+    <Card>
+      <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Hesabı bölüştür</Text>
+      <Muted>Arkadaşlarını seç. Herkes eşit pay öder, kuruş farkı sana eklenir.</Muted>
+      <ErrorBanner message={friends.error} />
+      {!friends.loading && !friends.error && list.length === 0 ? <Muted>Henüz arkadaşın yok. Profilden “Arkadaşlarım” sayfasına git.</Muted> : null}
+      <View style={s.wrap}>
+        {list.map((f) => {
+          const on = picked.includes(f.userId);
+          return (
+            <RowButton key={f.userId} tone={on ? 'primary' : 'neutral'} title={on ? `✓ ${f.displayName}` : f.displayName}
+              label={`${f.displayName}, ${on ? 'seçili' : 'seçili değil'}`} onPress={() => toggle(f.userId)} />
+          );
+        })}
+      </View>
+      {preview ? (
+        <>
+          <Text style={[type.bodyLg, { color: color.onSurface }]}>{`${preview.people} kişi: her arkadaş ${money(preview.each, order.currency)}, senin payın ${money(preview.owner, order.currency)}`}</Text>
+          <Muted>Herkesin ödemesi için 24 saat süre var. Süre dolarsa sipariş iptal edilir ve ödenenler iade edilir.</Muted>
+        </>
+      ) : null}
+      <ErrorBanner message={msg} />
+      <View style={s.wrap}>
+        <RowButton title={busy ? 'İşleniyor...' : 'Bölüşmeyi başlat'} disabled={busy || !online || picked.length === 0} onPress={confirm} />
+        <RowButton tone="neutral" title="Vazgeç" onPress={() => setOpen(false)} />
+      </View>
+    </Card>
+  );
+}
+
+function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy, setMsg }: {
+  order: Order; share: SplitShare; split: SplitView; mine: boolean; isOwner: boolean; onChanged: () => void;
+  busy: boolean; setBusy: (b: boolean) => void; setMsg: (m: string | null) => void;
+}) {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const online = useOnline();
+  const { user } = useAuth();
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [reassign, setReassign] = useState(false);
+  const friends = useAsync(() => friendsApi.list(), [], reassign);
+  const open = split.status === 'OPEN';
+  const payable = open && (share.status === 'ACCEPTED' || (!mine && share.status === 'INVITED'));
+
+  async function run(fn: () => Promise<unknown>, fallback: string) {
+    setBusy(true); setMsg(null);
+    try { await fn(); onChanged(); }
+    catch (e) { setMsg(errText(e, fallback)); }
+    finally { setBusy(false); }
+  }
+  const who = mine ? `${share.displayName} (sen)` : share.displayName;
+  return (
+    <View style={s.share}>
+      <View style={s.top}>
+        <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{who}</Text>
+        <Text style={[type.monoMd, { color: color.onSurface }]}>{money(share.amount, share.currency)}</Text>
+      </View>
+      <View style={s.top}>
+        <StatusPill tone={shareTone(share.status)} text={shareStatusText(share.status)} />
+        {share.status === 'PAID' && share.paidByDisplayName && share.paidByDisplayName !== share.displayName ? <Muted>{`Ödeyen: ${share.paidByDisplayName}`}</Muted> : null}
+      </View>
+      <View style={s.wrap}>
+        {mine && open && share.status === 'INVITED' ? (
+          <>
+            <RowButton title="Kabul et" label="Payı kabul et" disabled={busy} onPress={() => run(() => splitApi.accept(order.id, share.shareId), 'Kabul edilemedi')} />
+            <RowButton tone="neutral" title="Reddet" label="Payı reddet" disabled={busy} onPress={() => run(() => splitApi.decline(order.id, share.shareId), 'Reddedilemedi')} />
+          </>
+        ) : null}
+        {mine && open && share.status === 'ACCEPTED' ? (
+          <RowButton title="Payımı öde" disabled={busy || !online} onPress={() => run(() => payShareSandbox(order.id, share.shareId), 'Ödeme başarısız')} />
+        ) : null}
+        {!mine && payable && !codeSent ? (
+          <RowButton tone="neutral" title="Başkasının payını öde" label={`${share.displayName} payını öde`} disabled={busy || !online}
+            onPress={() => run(async () => { await splitApi.requestConsent(order.id, share.shareId); setCodeSent(true); }, 'Kod istenemedi')} />
+        ) : null}
+        {isOwner && open && share.status === 'DECLINED' && !reassign ? <RowButton tone="neutral" title="Yeniden ata" label={`${share.displayName} payını yeniden ata`} onPress={() => setReassign(true)} /> : null}
+      </View>
+      {!mine && payable && codeSent ? (
+        <View style={s.code}>
+          <Muted>{`Kod ${share.displayName} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğren.`}</Muted>
+          <Field label="6 haneli kod" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
+          <View style={s.wrap}>
+            <RowButton title="Öde" label="Kodla payı öde" disabled={busy || !online || !isConsentCode(code)}
+              onPress={() => run(async () => { await payShareSandbox(order.id, share.shareId, code); setCodeSent(false); setCode(''); }, 'Ödeme başarısız')} />
+            <RowButton tone="neutral" title="Vazgeç" onPress={() => { setCodeSent(false); setCode(''); }} />
+          </View>
+        </View>
+      ) : null}
+      {reassign ? (
+        <View style={s.code}>
+          <Muted>Payı kime atayalım?</Muted>
+          <View style={s.wrap}>
+            {user ? <RowButton tone="neutral" title="Ben öderim" disabled={busy} onPress={() => run(async () => { await splitApi.reassign(order.id, share.shareId, user.id); setReassign(false); }, 'Atanamadı')} /> : null}
+            {(friends.data ?? []).map((f) => (
+              <RowButton key={f.userId} tone="neutral" title={f.displayName} label={`Payı ${f.displayName} kişisine ata`} disabled={busy}
+                onPress={() => run(async () => { await splitApi.reassign(order.id, share.shareId, f.userId); setReassign(false); }, 'Atanamadı')} />
+            ))}
+            <RowButton tone="neutral" title="Vazgeç" onPress={() => setReassign(false)} />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Split panel on an order that is being split (or was). */
+export function SplitPanel({ order, split, isOwner, onChanged }: { order: Order; split: SplitView; isOwner: boolean; onChanged: () => void }) {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const online = useOnline();
+  const [now, setNow] = useState(() => Date.now());
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const open = split.status === 'OPEN';
+  useEffect(() => {
+    if (!open) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [open]);
+  const deadline = split.deadlineAt;
+  const left = deadlineText(deadline, now);
+  const hasMine = split.shares.some((x) => x.shareId === split.myShareId);
+
+  async function cancel() {
+    setBusy(true); setMsg(null);
+    try { await splitApi.cancel(order.id); setConfirmCancel(false); onChanged(); }
+    catch (e) { setMsg(errText(e, 'İptal edilemedi')); }
+    finally { setBusy(false); }
+  }
+  return (
+    <Card>
+      <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Hesap bölüşülüyor</Text>
+      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{splitStatusText(split.status)}</Text>
+      {open && order.ownerDisplayName && !isOwner ? <Muted>{`Sipariş sahibi: ${order.ownerDisplayName}`}</Muted> : null}
+      {open ? <Text accessibilityLiveRegion="polite" style={[type.labelLg, { color: left ? color.onSurface : color.error }]}>{left ? `Kalan süre: ${left}` : 'Süre doldu, sipariş kısa süre içinde iptal edilir.'}</Text> : null}
+      {open && hasMine ? <TestBanner /> : null}
+      <ErrorBanner message={msg} />
+      {split.shares.map((sh) => (
+        <ShareRow key={sh.shareId} order={order} share={sh} split={split} mine={sh.shareId === split.myShareId} isOwner={isOwner}
+          onChanged={onChanged} busy={busy} setBusy={setBusy} setMsg={setMsg} />
+      ))}
+      {isOwner && open ? (
+        confirmCancel ? (
+          <View style={s.wrap}>
+            <RowButton tone="danger" title="Bölüşmeyi ve siparişi iptal et" disabled={busy || !online} onPress={cancel} />
+            <RowButton tone="neutral" title="Vazgeç" onPress={() => setConfirmCancel(false)} />
+          </View>
+        ) : <RowButton tone="danger" title="Bölüşmeyi iptal et" disabled={busy} onPress={() => setConfirmCancel(true)} />
+      ) : null}
+      {isOwner && open ? <Muted>İptal edersen sipariş iptal olur ve ödenen paylar iade edilir.</Muted> : null}
+    </Card>
+  );
+}
+
+const makeStyles = ({ color }: Theme) => StyleSheet.create({
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
+  share: { gap: space.sm, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: color.outlineVariant },
+  code: { gap: space.sm },
+});

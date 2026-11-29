@@ -17,7 +17,7 @@ export type ThemeColor = {
   seatFemaleBg: string; seatFemaleFg: string; seatMaleBg: string; seatMaleFg: string;
 };
 
-export type ThemeFont = { display: string; body: string; bodyBold: string; mono: string; monoSemi: string };
+export type ThemeFont = { display: string; body: string; bodyBold: string; label: string; mono: string; monoSemi: string };
 export type TypeKey = 'displayLgMobile' | 'headlineLg' | 'headlineMd' | 'titleMd' | 'bodyLg' | 'bodyMd' | 'labelLg' | 'labelSm' | 'monoMd' | 'monoSm';
 export type ThemeRadius = { sm: number; md: number; lg: number; xl: number; full: number };
 
@@ -73,10 +73,12 @@ const darkColor: ThemeColor = {
 
 const lightFont: ThemeFont = {
   display: 'CrimsonPro_600SemiBold', body: 'Carlito_400Regular', bodyBold: 'Carlito_700Bold',
-  mono: 'SourceCodePro_500Medium', monoSemi: 'SourceCodePro_600SemiBold',
+  label: 'Carlito_700Bold', mono: 'SourceCodePro_500Medium', monoSemi: 'SourceCodePro_600SemiBold',
 };
 const darkFont: ThemeFont = {
   display: 'AlegreyaSans_700Bold', body: 'Alegreya_400Regular', bodyBold: 'AlegreyaSans_700Bold',
+  // Fira Sans 600: space 0.244 em (Alegreya Sans 700 only 0.151 em made labels look glued).
+  label: 'FiraSans_600SemiBold',
   mono: 'SourceCodePro_500Medium', monoSemi: 'SourceCodePro_600SemiBold',
 };
 
@@ -91,8 +93,8 @@ export const lightTheme: Theme = {
     titleMd: t(lightFont.bodyBold, 16, 22),
     bodyLg: t(lightFont.body, 16, 24),
     bodyMd: t(lightFont.body, 14, 20),
-    labelLg: t(lightFont.bodyBold, 14, 20),
-    labelSm: t(lightFont.bodyBold, 12, 16),
+    labelLg: t(lightFont.label, 14, 20),
+    labelSm: t(lightFont.label, 12, 16),
     monoMd: t(lightFont.monoSemi, 14, 20, 0, tab),
     monoSm: t(lightFont.mono, 12, 16, 0, tab),
   },
@@ -112,8 +114,8 @@ export const darkTheme: Theme = {
     titleMd: t(darkFont.bodyBold, 16, 22),
     bodyLg: t(darkFont.body, 16, 24),
     bodyMd: t(darkFont.body, 15, 21),
-    labelLg: t(darkFont.bodyBold, 14, 20, 0.2),
-    labelSm: t(darkFont.bodyBold, 12, 16, 0.3),
+    labelLg: t(darkFont.label, 14, 20, 0.1),
+    labelSm: t(darkFont.label, 12, 16, 0.2),
     monoMd: t(darkFont.monoSemi, 14, 20, 0, tab),
     monoSm: t(darkFont.mono, 12, 16, 0.1, tab),
   },

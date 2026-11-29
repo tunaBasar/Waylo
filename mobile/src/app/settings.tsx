@@ -1,6 +1,8 @@
+import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthContext';
+import { leaveForPlanner, logoutExit } from '@/features/auth/gate';
 import { api, ApiError } from '@/api';
 import { Button, ErrorBanner, Field } from '@/components/ui';
 import { Hint, Icon, Section, StackScreen } from '@/features/account/AccountUi';
@@ -21,6 +23,8 @@ const makeStyles = ({ color, radius }: Theme) => StyleSheet.create({
 
 export default function Settings() {
   const { clearSession, logout } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const { preference, setPreference } = useThemePreference();
@@ -73,7 +77,7 @@ export default function Settings() {
         })}
       </Section>
       <Hint>Adınızı ve şifrenizi Profil sekmesinden değiştirebilirsiniz.</Hint>
-      <Button kind="secondary" title="Çıkış yap" onPress={() => { void logout(); }} />
+      <Button kind="secondary" title="Çıkış yap" onPress={() => { void logout(logoutExit(pathname) === 'home' ? () => leaveForPlanner(router) : undefined); }} />
       <Section title="E-posta adresini değiştir">
         {pendingEmail ? (
           <>

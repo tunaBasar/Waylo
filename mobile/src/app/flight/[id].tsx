@@ -9,6 +9,8 @@ import { flightsApi } from '@/features/flights/api';
 import { useAsync } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
 import { AsyncView, Button, Card, Field, Muted, Screen } from '@/components/ui';
+import { IdentityFields } from '@/features/bus/IdentityFields';
+import { identityError, identityPayload, type IdentityInput } from '@/features/bus/identity';
 import { Price } from '@/components/Price';
 import { fmtLocal } from '@/features/format';
 import { AppHeader } from '@/components/AppHeader';
@@ -26,6 +28,7 @@ export default function FlightOfferScreen() {
   const state = useAsync(() => flightsApi.offer(id), [id]);
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
+  const [identity, setIdentity] = useState<IdentityInput>({ identityType: 'TCKN', identityNumber: '', nationality: '' });
   const [msg, setMsg] = useState<string | null>(null);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/hotels'));
   return (
@@ -54,11 +57,12 @@ export default function FlightOfferScreen() {
               <Text style={s.title}>Yolcu</Text>
               <Field label="Yolcu adı" value={first} onChangeText={setFirst} autoCapitalize="words" />
               <Field label="Yolcu soyadı" value={last} onChangeText={setLast} autoCapitalize="words" />
-              <Button title="Sepete ekle" disabled={!first.trim() || !last.trim()} onPress={() => {
+              <IdentityFields value={identity} duplicate={false} onChange={(patch) => setIdentity((cur) => ({ ...cur, ...patch }))} />
+              <Button title="Sepete ekle" disabled={!first.trim() || !last.trim() || identityError(identity) !== null} onPress={() => {
                 if (!user) { setReturnTo(`/flight/${id}`); router.navigate('/(auth)/login'); return; }
                 const ok = cart.add({
                   vertical: 'FLIGHT', label: `${o.flightNumber} ${first.trim()} ${last.trim()}`, amount: o.totalAmount, currency: o.currency,
-                  request: { offerId: o.offerId, passengerFirstName: first.trim(), passengerLastName: last.trim() },
+                  request: { offerId: o.offerId, passengerFirstName: first.trim(), passengerLastName: last.trim(), ...identityPayload(identity) },
                 });
                 setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
               }} />

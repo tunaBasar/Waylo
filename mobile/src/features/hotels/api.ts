@@ -1,4 +1,41 @@
-import { api, type Availability, type Hotel, type Quote, type StayQuery } from '@/api';
+import { api, ApiError, type ApiEnvelope, type Availability, type CalendarDay, type Hotel, type HotelDiscoveryItem, type Quote, type StayQuery } from '@/api';
+import { SERVICE_UNAVAILABLE_MESSAGE } from '@/api/client';
+import { API_URL } from '@/config';
+
+export type DiscoverSort = 'price' | 'rating' | 'stars';
+export interface DiscoverQuery { city: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number }
+export interface DiscoverPage { items: HotelDiscoveryItem[]; total: number | null }
+
+export function discoverQueryString(q: DiscoverQuery): string {
+  const params = new URLSearchParams({ city: q.city, adults: String(q.adults), page: String(q.page), size: String(q.size), sort: q.sort });
+  if (q.from) params.set('from', q.from);
+  if (q.days) params.set('days', String(q.days));
+  if (q.maxPrice) params.set('maxPrice', String(q.maxPrice));
+  return params.toString();
+}
+
+export function calendarQueryString(q: { from: string; days: number; adults: number }): string {
+  return new URLSearchParams({ from: q.from, days: String(q.days), adults: String(q.adults), rooms: '1' }).toString();
+}
+
+/** X-Total-Count as a number, null when absent or malformed (the header may not be exposed cross-origin). */
+export function totalFromHeader(v: string | null | undefined): number | null {
+  if (!v || !/^\d{1,9}$/.test(v.trim())) return null;
+  return Number(v.trim());
+}
+
+/** Public discover call: needs the X-Total-Count header, which the shared client does not expose. */
+export async function discoverHotels(q: DiscoverQuery, fetchImpl: typeof fetch = (...a) => fetch(...a)): Promise<DiscoverPage> {
+  let res: Response;
+  try { res = await fetchImpl(`${API_URL.replace(/\/+$/, '')}/api/hotels/discover?${discoverQueryString(q)}`); }
+  catch { throw new ApiError('Sunucuya bağlanılamıyor. Bağlantınızı kontrol edin.', 0, 'NETWORK'); }
+  const body = (await res.json().catch(() => null)) as (Partial<ApiEnvelope<HotelDiscoveryItem[]>> & { error?: string }) | null;
+  if (!res.ok || !body || body.success === false) {
+    if ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message) throw new ApiError(SERVICE_UNAVAILABLE_MESSAGE, res.status, 'SERVICE_UNAVAILABLE');
+    throw new ApiError(body?.message || `HTTP ${res.status}`, res.status, body?.code ?? body?.error ?? null);
+  }
+  return { items: body.data ?? [], total: totalFromHeader(res.headers.get('X-Total-Count')) };
+}
 
 export function stayQueryString(q: StayQuery): string {
   const p = new URLSearchParams({ checkIn: q.checkIn, checkOut: q.checkOut, rooms: String(q.rooms), adults: String(q.adults) });
@@ -17,7 +54,7 @@ export async function getHotelOrNotPublic(id: string): Promise<HotelResult> {
   }
 }
 
-export type HotelPhoto = { id: string; caption: string | null; sortOrder: number; width: number; height: number };
+export type HotelPhoto = { id: string; caption: string | null; sortOrder: number; width: number; height: number; credit?: string | null };
 
 export function photoUrl(baseUrl: string, hotelId: string, mediaId: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/api/hotels/${encodeURIComponent(hotelId)}/media/${encodeURIComponent(mediaId)}`;
@@ -41,6 +78,8 @@ export const hotelsApi = {
   availability: (id: string, q: StayQuery) =>
     api.get<Availability>(`/api/hotels/${encodeURIComponent(id)}/availability?${stayQueryString(q)}`),
   createQuote: (body: { hotelId: string; roomTypeId: string; ratePlanId: string } & StayQuery) => api.post<Quote>('/api/quotes', body),
+  calendar: (id: string, q: { from: string; days: number; adults: number }) =>
+    api.get<CalendarDay[]>(`/api/hotels/${encodeURIComponent(id)}/calendar?${calendarQueryString(q)}`),
   getQuote: (id: string) => api.get<Quote>(`/api/quotes/${encodeURIComponent(id)}`),
   orderFromQuote: (quoteId: string, promoCode?: string) =>
     api.post<{ id: string }>('/api/orders/hotel', { quoteId, notes: null, ...(promoCode ? { promoCode } : {}) }),

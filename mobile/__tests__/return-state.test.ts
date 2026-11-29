@@ -33,10 +33,10 @@ test('cars return ignores invalid values and past times', () => {
 });
 test('bus draft is taken once and copied', () => {
   clearBusDrafts();
-  const picked = [{ seatNo: 3, name: 'Ali Veli', gender: 'MALE' as const }];
+  const picked = [{ seatNo: 3, name: 'Ali Veli', gender: 'MALE' as const, identityType: 'TCKN' as const, identityNumber: '10000000146', nationality: '' }];
   saveBusDraft('k', picked);
   picked[0].name = 'changed';
-  expect(takeBusDraft('k')).toEqual([{ seatNo: 3, name: 'Ali Veli', gender: 'MALE' }]);
+  expect(takeBusDraft('k')).toEqual([{ seatNo: 3, name: 'Ali Veli', gender: 'MALE', identityType: 'TCKN', identityNumber: '10000000146', nationality: '' }]);
   expect(takeBusDraft('k')).toBeNull();
   saveBusDraft('e', []);
   expect(takeBusDraft('e')).toBeNull();

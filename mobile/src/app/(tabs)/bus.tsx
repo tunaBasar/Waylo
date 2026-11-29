@@ -5,16 +5,27 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Gender, SeatMap, TripOffer } from '@/api';
 import { busApi } from '@/features/bus/api';
-import { busCartRequest, busErrorMessage, conflictSeats, GENDER_LABEL, GENDER_RULE_TEXT, MAX_SEATS, passengersReady, seatRows, type Picked } from '@/features/bus/seats';
+import { busCartRequest, busErrorMessage, conflictSeats, GENDER_LABEL, GENDER_RULE_TEXT, MAX_SEATS, newPassenger, passengersReady, seatRows, type Picked } from '@/features/bus/seats';
+import { IdentityFields } from '@/features/bus/IdentityFields';
+import { duplicateIdentityIndex } from '@/features/bus/identity';
 import { saveBusDraft, takeBusDraft } from '@/features/bus/draft';
-import { buildBusReturn, busTripKey, parseBusReturn } from '@/features/returnState';
+import { buildBusReturn, busReturnSignature, busTripKey, parseBusReturn } from '@/features/returnState';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
 import { useCart } from '@/features/cart/CartContext';
 import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, ErrorBanner, Field, Muted, Screen } from '@/components/ui';
+import { PlaceField, SwapButton } from '@/components/PlaceField';
+import { busCitySuggestions } from '@/features/places/api';
+import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
+import { FareStrip } from '@/components/FareStrip';
+import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
+import { RecentSearches } from '@/components/RecentSearches';
+import { chipLabel, chipText, type BusRecent } from '@/features/recent/helpers';
+import { useRecent } from '@/features/recent/useRecent';
+import { PlanReturnBanner } from '@/features/plan/PlanReturnBanner';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
@@ -93,7 +104,7 @@ function SeatPicker({ offer, search, onBar, register }: {
     setErr(null); setMsg(null);
     if (picked.some((p) => p.seatNo === seatNo)) { setPicked(picked.filter((p) => p.seatNo !== seatNo)); return; }
     if (picked.length >= MAX_SEATS) { setErr('Tek seferde en fazla 5 koltuk seçilebilir.'); return; }
-    setPicked([...picked, { seatNo, name: '', gender: defaultGender }]);
+    setPicked([...picked, newPassenger(seatNo, defaultGender)]);
   }
   const patch = (seatNo: number, d: Partial<Picked>) => setPicked(picked.map((p) => (p.seatNo === seatNo ? { ...p, ...d } : p)));
 
@@ -179,7 +190,7 @@ function SeatPicker({ offer, search, onBar, register }: {
           </View>
           <Text accessibilityRole="header" style={s.section}>{`Yolcu bilgileri (${picked.length} / ${MAX_SEATS} koltuk)`}</Text>
           {picked.length === 0 ? <Muted>Haritadan koltuk seçin.</Muted> : null}
-          {picked.map((p) => (
+          {picked.map((p, idx) => (
             <View key={p.seatNo} style={s.card}>
               <View style={s.passHead}>
                 <Text style={s.seatTitle}>{`Koltuk ${p.seatNo}`}</Text>
@@ -188,6 +199,7 @@ function SeatPicker({ offer, search, onBar, register }: {
               <Field label="Ad soyad" value={p.name} onChangeText={(t) => patch(p.seatNo, { name: t })} maxLength={150} />
               <GenderToggle value={p.gender} onChange={(g) => patch(p.seatNo, { gender: g })} />
               {conflicts.has(p.seatNo) ? <Text accessibilityRole="alert" style={s.conflict}>Yan koltukta farklı cinsiyet var</Text> : null}
+              <IdentityFields value={p} onChange={(d) => patch(p.seatNo, d)} duplicate={duplicateIdentityIndex(picked) === idx} />
             </View>
           ))}
           <ErrorBanner message={err} />
@@ -226,10 +238,33 @@ export default function Bus() {
   const insets = useSafeAreaInsets();
   const status = useAsync(() => busApi.salesStatus(), []);
   const params = useLocalSearchParams<{ from?: string; to?: string; date?: string; trip?: string }>();
-  // State restored after the login detour (see features/returnState.ts). Read once on mount.
+  // State restored after the login detour (see features/returnState.ts): on mount, and again below for a later push.
   const [restored] = useState(() => parseBusReturn(params));
   const [from, setFrom] = useState(restored?.from ?? '');
   const [to, setTo] = useState(restored?.to ?? '');
+  const [fromSel, setFromSel] = useState<Suggestion | null>(null);
+  const [toSel, setToSel] = useState<Suggestion | null>(null);
+  const [fromError, setFromError] = useState<string | undefined>(undefined);
+  const [toError, setToError] = useState<string | undefined>(undefined);
+  const recent = useRecent('bus');
+  const swap = () => { setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
+  const searchTrips = async () => {
+    const [f, t] = await Promise.all([resolvePlace(from, fromSel, busCitySuggestions), resolvePlace(to, toSel, busCitySuggestions)]);
+    setFromError(f ? undefined : 'Şehir seçin'); setToError(t ? undefined : 'Şehir seçin');
+    if (!f || !t) return;
+    setFromSel(f); setToSel(t);
+    setSelected(null); setQ({ from: f.value, to: t.value, date: isoDate(date) });
+    recent.add({ fromCity: f.value, toCity: t.value, date: isoDate(date) });
+  };
+  const pickRecent = (e: BusRecent) => {
+    const d = parseIsoDate(e.date);
+    if (!d) return;
+    setFrom(e.fromCity); setTo(e.toCity); setDate(d);
+    setFromSel({ key: e.fromCity, title: e.fromCity, value: e.fromCity }); setToSel({ key: e.toCity, title: e.toCity, value: e.toCity });
+    setFromError(undefined); setToError(undefined);
+    setSelected(null); setQ({ from: e.fromCity, to: e.toCity, date: e.date });
+    recent.add(e);
+  };
   const [date, setDate] = useState(() => (restored ? parseIsoDate(restored.date) : null) ?? addDays(new Date(), 7));
   const [q, setQ] = useState<TripQ | null>(restored ? { from: restored.from, to: restored.to, date: restored.date } : null);
   const [selected, setSelected] = useState<string | null>(restored?.trip ? busTripKey(restored.trip) : null);
@@ -243,6 +278,33 @@ export default function Bus() {
     () => (q ? busApi.search(q.from, q.to, q.date) : Promise.resolve([] as TripOffer[]))
       .catch((e: unknown) => { throw new Error(busErrorMessage(e, 'Seferler yüklenemedi.')); }),
     [q], q !== null && status.data?.enabled === true);
+  // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 11): loads in parallel with the trips, hidden on error.
+  const strip = useAsync(() => {
+    const start = q ? stripStart(q.date, isoDate(new Date())) : null;
+    return q && start ? busApi.calendar(q.from, q.to, start, FARE_STRIP_DAYS) : Promise.resolve(null);
+  }, [q], q !== null && status.data?.enabled === true);
+  // A chip re-runs the search for that day exactly like the form: same q state (login return state reads q).
+  const pickDay = (iso: string) => {
+    const d = parseIsoDate(iso);
+    if (!q || !d) return;
+    setDate(d); setSelected(null); setQ({ ...q, date: iso });
+  };
+  // The tab screen is re-created around login and the saved return target is pushed ~300 ms later, i.e. after mount:
+  // apply a valid return state whenever the params carry a NEW one (adjust-state-during-render, no effect loop). The
+  // applied signature is kept, so it runs once per return push and never overrides what the user types afterwards.
+  // The seat/passenger draft (G6) is still restored by SeatPicker once `selected` opens that trip.
+  const paramSig = busReturnSignature(params);
+  const [appliedSig, setAppliedSig] = useState(paramSig);
+  if (paramSig !== null && paramSig !== appliedSig) {
+    setAppliedSig(paramSig);
+    const r = parseBusReturn(params);
+    if (r) {
+      setFrom(r.from); setTo(r.to); setFromSel(null); setToSel(null); setFromError(undefined); setToError(undefined);
+      setDate(parseIsoDate(r.date) ?? addDays(new Date(), 7));
+      setQ({ from: r.from, to: r.to, date: r.date });
+      setSelected(r.trip ? busTripKey(r.trip) : null);
+    }
+  }
   const showBar = bar !== null && selected !== null;
   const list = trips.data ?? [];
   const open = selected !== null && q ? list.find((t) => `${t.tripId}-${t.fromSeq}-${t.toSeq}` === selected) : undefined;
@@ -257,6 +319,7 @@ export default function Bus() {
         <>
           <AppHeader title="Waylo" right={user ? undefined : <GuestLoginPill onPress={() => { setReturnTo(q ? buildBusReturn({ from: q.from, to: q.to, date: q.date }) : '/bus'); router.navigate('/(auth)/login'); }} />} />
           <ModeTabs active="bus" />
+          <PlanReturnBanner />
         </>
       )}
       <View style={{ flex: 1 }}>
@@ -268,11 +331,20 @@ export default function Bus() {
             {(st) => !st.enabled ? <Muted>Otobüs satışı şu an kapalı.</Muted> : (
               <>
                 <Card>
-                  <Field label="Nereden (şehir)" value={from} onChangeText={setFrom} autoCapitalize="words" />
-                  <Field label="Nereye (şehir)" value={to} onChangeText={setTo} autoCapitalize="words" />
+                  <PlaceField label="Nereden" placeholder="Şehir yazın, örn. Ankara" required value={from} selected={fromSel} error={fromError}
+                    fetchSuggestions={busCitySuggestions}
+                    onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
+                    onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />
+                  <SwapButton onPress={swap} />
+                  <PlaceField label="Nereye" placeholder="Şehir yazın, örn. İzmir" required value={to} selected={toSel} error={toError}
+                    fetchSuggestions={busCitySuggestions}
+                    onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
+                    onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
                   <DateField label="Tarih" value={date} minimumDate={new Date()} onChange={setDate} />
-                  <Button title="Ara" disabled={!from || !to} onPress={() => { setSelected(null); setQ({ from: from.trim(), to: to.trim(), date: isoDate(date) }); }} />
+                  <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
                 </Card>
+                <RecentSearches items={recent.items} text={(e) => chipText('bus', e)} label={(e) => chipLabel('bus', e)} onPick={pickRecent} onClear={recent.clear} />
+                {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} emptyText="Sefer yok" /> : null}
                 {q && (
                   <AsyncView<TripOffer[]> state={trips} isEmpty={(d) => d.length === 0} emptyText="Sefer bulunamadı.">
                     {(items) => items.map((t) => {

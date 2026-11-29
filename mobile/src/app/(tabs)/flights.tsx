@@ -7,13 +7,21 @@ import type { FlightOffer } from '@/api';
 import { flightsApi } from '@/features/flights/api';
 import { useAsync } from '@/features/useAsync';
 import { useAuth } from '@/features/auth/AuthContext';
-import { AsyncView, Button, Card, ErrorBanner, Field, Screen } from '@/components/ui';
+import { AsyncView, Button, Card, ErrorBanner, Screen } from '@/components/ui';
+import { PlaceField, SwapButton } from '@/components/PlaceField';
+import { airportSuggestions } from '@/features/places/api';
+import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
 import { Price } from '@/components/Price';
 import { DateField } from '@/components/DateField';
-import { addDays, isoDate } from '@/features/dates';
+import { addDays, isoDate, parseIsoDate } from '@/features/dates';
 import { fmtLocal } from '@/features/format';
+import { FareStrip } from '@/components/FareStrip';
+import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
+import { RecentSearches } from '@/components/RecentSearches';
+import { chipLabel, chipText, type FlightRecent } from '@/features/recent/helpers';
+import { useRecent } from '@/features/recent/useRecent';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -26,10 +34,43 @@ export default function Flights() {
   const { user } = useAuth();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [fromSel, setFromSel] = useState<Suggestion | null>(null);
+  const [toSel, setToSel] = useState<Suggestion | null>(null);
+  const [fromError, setFromError] = useState<string | undefined>(undefined);
+  const [toError, setToError] = useState<string | undefined>(undefined);
+  const recent = useRecent('flight');
+  const swap = () => { setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
+  const search = async () => {
+    const [f, t] = await Promise.all([resolvePlace(from, fromSel, airportSuggestions), resolvePlace(to, toSel, airportSuggestions)]);
+    setFromError(f ? undefined : 'Havalimanı seçin'); setToError(t ? undefined : 'Havalimanı seçin');
+    if (!f || !t) return;
+    setFromSel(f); setToSel(t);
+    if (f.value === t.value) { setFormError('Kalkış ve varış aynı olamaz.'); return; }
+    setFormError(null); setQ({ from: f.value, to: t.value, date: isoDate(date) });
+    recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: isoDate(date) });
+  };
+  const pickRecent = (e: FlightRecent) => {
+    const d = parseIsoDate(e.date);
+    if (!d) return;
+    setFrom(e.fromLabel); setTo(e.toLabel); setDate(d);
+    setFromSel({ key: e.from, title: e.fromLabel, value: e.from }); setToSel({ key: e.to, title: e.toLabel, value: e.to });
+    setFromError(undefined); setToError(undefined); setFormError(null);
+    setQ({ from: e.from, to: e.to, date: e.date });
+    recent.add(e);
+  };
   const [date, setDate] = useState(() => addDays(new Date(), 7));
   const [formError, setFormError] = useState<string | null>(null);
   const [q, setQ] = useState<{ from: string; to: string; date: string } | null>(null);
   const state = useAsync(() => (q ? flightsApi.search(q) : Promise.resolve([] as FlightOffer[])), [q], q !== null);
+  const strip = useAsync(() => {
+    const start = q ? stripStart(q.date, isoDate(new Date())) : null;
+    return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS }) : Promise.resolve(null);
+  }, [q], q !== null);
+  const pickDay = (iso: string) => {
+    const d = parseIsoDate(iso);
+    if (!q || !d) return;
+    setDate(d); setQ({ ...q, date: iso });
+  };
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -37,15 +78,21 @@ export default function Flights() {
       <ModeTabs active="flights" />
       <Screen>
         <Card>
-          <Field label="Nereden (IATA, örn. IST)" value={from} onChangeText={(v) => setFrom(v.toUpperCase())} maxLength={3} />
-          <Field label="Nereye (IATA)" value={to} onChangeText={(v) => setTo(v.toUpperCase())} maxLength={3} />
+          <PlaceField label="Nereden" placeholder="Şehir veya havalimanı" required value={from} selected={fromSel} error={fromError}
+            fetchSuggestions={airportSuggestions}
+            onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
+            onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />
+          <SwapButton onPress={swap} />
+          <PlaceField label="Nereye" placeholder="Şehir veya havalimanı" required value={to} selected={toSel} error={toError}
+            fetchSuggestions={airportSuggestions}
+            onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
+            onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
           <DateField label="Tarih" value={date} minimumDate={new Date()} onChange={setDate} />
           <ErrorBanner message={formError} />
-          <Button title="Ara" disabled={from.length !== 3 || to.length !== 3} onPress={() => {
-            if (from === to) { setFormError('Kalkış ve varış aynı olamaz.'); return; }
-            setFormError(null); setQ({ from, to, date: isoDate(date) });
-          }} />
+          <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={search} />
         </Card>
+        <RecentSearches items={recent.items} text={(e) => chipText('flight', e)} label={(e) => chipLabel('flight', e)} onPick={pickRecent} onClear={recent.clear} />
+        {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
         {q && (
           <AsyncView<FlightOffer[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarih için uçuş bulunamadı.">
             {(offers) => offers.map((o) => (
