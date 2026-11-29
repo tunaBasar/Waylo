@@ -1,0 +1,253 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ApiError } from '@/lib/api';
+import { todayIso } from '@/lib/hotel-stay';
+import { PlaceTypeahead } from '@/components/PlaceTypeahead';
+import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, type PlaceOption } from '@/lib/places';
+import { CABIN_LABEL, flightErrorMessage, searchFlightOffers, type FlightOffer } from '@/lib/flight';
+import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
+import {
+  airportsForCity, busCityFor, busInCart, ddMM, flightInCart, legQuery, planApi, shiftDate, stayText,
+  type PlanAirport, type PlanTransport,
+} from '@/lib/plan';
+import { useCartItems, usePlan } from '../usePlan';
+import type { CartItem } from '@/lib/cart';
+
+const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
+  { key: 'FLIGHT', label: 'Ucak', icon: 'flight' },
+  { key: 'BUS', label: 'Otobus', icon: 'directions_bus' },
+  { key: 'CAR', label: 'Arac kirala', icon: 'directions_car' },
+  { key: 'SELF', label: 'Kendim gidecegim', icon: 'hiking' },
+];
+const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const money = (v: number, c: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: c }).format(v);
+
+function DayShift({ date, today, onChange }: { date: string; today: string; onChange: (d: string) => void }) {
+  const prev = shiftDate(date, -1, today);
+  return (
+    <span className="flex gap-2">
+      <button type="button" disabled={!prev} onClick={() => prev && onChange(prev)}
+        className="min-h-11 rounded-lg border border-outline-variant px-3 text-xs font-medium text-primary disabled:opacity-40">Onceki gun</button>
+      <button type="button" onClick={() => onChange(shiftDate(date, 1, today) ?? date)}
+        className="min-h-11 rounded-lg border border-outline-variant px-3 text-xs font-medium text-primary">Sonraki gun</button>
+    </span>
+  );
+}
+
+function FlightLeg({ title, from, to, initialDate, today, cart }: { title: string; from: string; to: string; initialDate: string; today: string; cart: CartItem[] }) {
+  const [date, setDate] = useState(initialDate);
+  const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string | null } | null>(null);
+  const key = `${from}|${to}|${date}`;
+  useEffect(() => {
+    let alive = true;
+    searchFlightOffers({ from, to, date })
+      .then(r => { if (alive) setRes({ key, offers: r.data ?? [], error: null }); })
+      .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage((err as ApiError).code, 'Ucus aramasi yapilamadi.') }); });
+    return () => { alive = false; };
+  }, [from, to, date, key]);
+  const cur = res && res.key === key ? res : null;
+  return (
+    <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="font-mono text-xs text-on-surface-variant">{from} - {to}</span></h4>
+        <DayShift date={date} today={today} onChange={setDate} />
+      </div>
+      {!cur && <p className="text-sm text-on-surface-variant">Ucuslar araniyor...</p>}
+      {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
+      {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun ucus bulunamadi</p>}
+      {cur?.offers.map(o => (
+        <div key={o.offerId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
+          <div>
+            <p className="text-sm font-semibold text-on-surface">{time(o.departureTime)} - {time(o.arrivalTime)} · {o.flightNumber}</p>
+            <p className="text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin} · {o.availableSeats} koltuk kaldi</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold text-primary">{money(o.totalAmount, o.currency)}</span>
+            {flightInCart(cart, o.offerId)
+              ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">Sepette</span>
+              : <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">Sec</Link>}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function BusLeg({ title, from, to, initialDate, today, cart }: { title: string; from: string; to: string; initialDate: string; today: string; cart: CartItem[] }) {
+  const [date, setDate] = useState(initialDate);
+  const [res, setRes] = useState<{ key: string; trips: TripOffer[]; error: string | null } | null>(null);
+  const key = `${from}|${to}|${date}`;
+  useEffect(() => {
+    let alive = true;
+    customerBusApi.search(from, to, date)
+      .then(r => { if (alive) setRes({ key, trips: r.data ?? [], error: null }); })
+      .catch((err: unknown) => { if (alive) setRes({ key, trips: [], error: err instanceof Error ? err.message : 'Sefer aramasi yapilamadi.' }); });
+    return () => { alive = false; };
+  }, [from, to, date, key]);
+  const cur = res && res.key === key ? res : null;
+  return (
+    <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="text-xs text-on-surface-variant">{from} - {to}</span></h4>
+        <DayShift date={date} today={today} onChange={setDate} />
+      </div>
+      {busInCart(cart, from, to) && <p className="text-xs font-semibold text-primary">Sepette</p>}
+      {!cur && <p className="text-sm text-on-surface-variant">Seferler araniyor...</p>}
+      {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
+      {cur && !cur.error && cur.trips.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte sefer bulunamadi</p>}
+      {cur?.trips.map(t => (
+        <div key={`${t.tripId}-${t.fromSeq}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
+          <div>
+            <p className="text-sm font-semibold text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)} · {t.companyName ?? t.code}</p>
+            <p className="text-xs text-on-surface-variant">{t.availableSeats} bos koltuk</p>
+          </div>
+          <span className="text-sm font-bold text-primary">{formatMoney(t.price, t.currency)}</span>
+        </div>
+      ))}
+      <Link href={`/bus?${legQuery(from, to, date)}`} className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">
+        Koltuk secimi (otobus aramasi)
+      </Link>
+    </section>
+  );
+}
+
+export default function PlanTransportPage() {
+  const { plan, loaded, setPlan } = usePlan();
+  const cart = useCartItems();
+  const [today] = useState(todayIso);
+  const city = plan?.hotel?.city ?? '';
+
+  const [originText, setOriginText] = useState('');
+  const [originSel, setOriginSel] = useState<PlaceOption | null>(null);
+  const [origin, setOrigin] = useState<string | null>(null);
+  const [originError, setOriginError] = useState<string | null>(null);
+  const [airports, setAirports] = useState<{ city: string; list: PlanAirport[] } | null>(null);
+  const [destSel, setDestSel] = useState<string | null>(null);
+  const [destText, setDestText] = useState('');
+  const [destTyped, setDestTyped] = useState<PlaceOption | null>(null);
+  const [busCity, setBusCity] = useState<{ city: string; value: string | null } | null>(null);
+
+  const mode = plan?.transport;
+  useEffect(() => {
+    if (!city || mode !== 'FLIGHT') return;
+    let alive = true;
+    planApi.airports(city)
+      .then(r => { if (alive) setAirports({ city, list: airportsForCity(r.data ?? [], city) }); })
+      .catch(() => { if (alive) setAirports({ city, list: [] }); });
+    return () => { alive = false; };
+  }, [city, mode]);
+  useEffect(() => {
+    if (!city || mode !== 'BUS') return;
+    let alive = true;
+    planApi.terminals(city)
+      .then(r => { if (alive) setBusCity({ city, value: busCityFor(r.data ?? [], city) }); })
+      .catch(() => { if (alive) setBusCity({ city, value: null }); });
+    return () => { alive = false; };
+  }, [city, mode]);
+
+  if (!loaded) return null;
+  if (!plan?.hotel || !plan.checkIn || !plan.checkOut) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-sm text-on-surface-variant">Once bir otel ve tarih secin.</p>
+        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Tatil planina basla</Link>
+      </div>
+    );
+  }
+  const { checkIn, checkOut, hotel } = plan;
+
+  function choose(t: PlanTransport) {
+    if (!plan) return;
+    setPlan({ ...plan, transport: t });
+    setOrigin(null); setOriginText(''); setOriginSel(null); setOriginError(null);
+  }
+
+  async function confirmOrigin() {
+    const fetcher = mode === 'FLIGHT' ? fetchAirportOptions : fetchBusCityOptions;
+    const pick = await resolvePlace(originText, originSel, fetcher);
+    if (!pick) { setOriginError('Listeden bir yer secin.'); return; }
+    setOriginError(null);
+    setOrigin(pick.value);
+  }
+
+  const cityAirports = airports && airports.city === city ? airports.list : null;
+  const dest = cityAirports?.length === 1 ? cityAirports[0].iataCode : (destSel ?? destTyped?.value ?? null);
+  const busDest = busCity && busCity.city === city ? busCity : null;
+
+  return (
+    <div className="space-y-space-md">
+      <Link href={`/plan/hotel/${encodeURIComponent(hotel.id)}`} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otele don
+      </Link>
+      <div className="rounded-xl bg-surface-container-low p-4 shadow-sm">
+        <p className="text-sm font-semibold text-on-surface">{hotel.name} · {hotel.city}</p>
+        <p className="font-mono text-xs text-on-surface-variant">{stayText(checkIn, checkOut)}</p>
+      </div>
+      <h2 className="text-xl font-semibold tracking-tight text-on-surface">Ne ile yolculuk yapmak istersiniz?</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="group" aria-label="Ulasim secimi">
+        {OPTIONS.map(o => (
+          <button key={o.key} type="button" aria-pressed={mode === o.key} onClick={() => choose(o.key)}
+            className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl p-3 text-sm font-medium shadow-sm ${mode === o.key ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface'}`}>
+            <span className="material-symbols-outlined text-[28px]" aria-hidden="true">{o.icon}</span>
+            {o.label}
+          </button>
+        ))}
+      </div>
+
+      {(mode === 'FLIGHT' || mode === 'BUS') && (
+        <div className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto]">
+          <PlaceTypeahead key={mode} label="Nereden?" text={originText} onTextChange={setOriginText} onSelect={setOriginSel}
+            fetchOptions={mode === 'FLIGHT' ? fetchAirportOptions : fetchBusCityOptions}
+            placeholder={mode === 'FLIGHT' ? 'Havalimani veya sehir' : 'Sehir'} error={originError} />
+          <div className="flex items-end">
+            <button type="button" onClick={() => void confirmOrigin()} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">Seferleri goster</button>
+          </div>
+          {mode === 'FLIGHT' && cityAirports && cityAirports.length > 1 && (
+            <div className="md:col-span-2">
+              <span className="mb-1 block text-xs font-medium text-on-surface-variant">Nereye?</span>
+              <div className="flex flex-wrap gap-2">
+                {cityAirports.map(a => (
+                  <button key={a.iataCode} type="button" aria-pressed={destSel === a.iataCode} onClick={() => setDestSel(a.iataCode)}
+                    className={`min-h-11 rounded-full px-4 text-sm ${destSel === a.iataCode ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface'}`}>
+                    {airportOption(a).label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {mode === 'FLIGHT' && cityAirports?.length === 1 && (
+            <p className="text-xs text-on-surface-variant md:col-span-2">Nereye: {airportOption(cityAirports[0]).label}</p>
+          )}
+          {mode === 'FLIGHT' && cityAirports?.length === 0 && (
+            <div className="md:col-span-2">
+              <PlaceTypeahead label="Nereye?" text={destText} onTextChange={setDestText} onSelect={setDestTyped} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
+            </div>
+          )}
+          {mode === 'BUS' && busDest && !busDest.value && <p className="text-sm text-error md:col-span-2">Bu sehre otobus seferi yok.</p>}
+        </div>
+      )}
+
+      {mode === 'FLIGHT' && origin && dest && origin !== dest && (
+        <div className="grid gap-space-sm lg:grid-cols-2">
+          <FlightLeg key={`go-${origin}-${dest}`} title="Gidis" from={origin} to={dest} initialDate={checkIn} today={today} cart={cart} />
+          <FlightLeg key={`back-${origin}-${dest}`} title="Donus" from={dest} to={origin} initialDate={checkOut} today={today} cart={cart} />
+        </div>
+      )}
+      {mode === 'BUS' && origin && busDest?.value && (
+        <div className="grid gap-space-sm lg:grid-cols-2">
+          <BusLeg key={`go-${origin}`} title="Gidis" from={origin} to={busDest.value} initialDate={checkIn} today={today} cart={cart} />
+          <BusLeg key={`back-${origin}`} title="Donus" from={busDest.value} to={origin} initialDate={checkOut} today={today} cart={cart} />
+        </div>
+      )}
+
+      {mode && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Link href="/cart" className="flex min-h-11 items-center rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary">Sepete git</Link>
+          <Link href="/plan/car" className="flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-on-primary">Devam</Link>
+        </div>
+      )}
+    </div>
+  );
+}

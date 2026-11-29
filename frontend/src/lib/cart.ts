@@ -14,6 +14,8 @@ export interface CartItem {
   currency: string | null;
   /** ISO time after which the offer/quote is no longer valid, when known */
   expiresAt?: string | null;
+  /** bus item restored from storage without identity numbers: the cart asks for them again (memory only) */
+  identityPending?: boolean;
   /** fields of the single-order endpoint of the vertical, flat */
   request: Record<string, unknown>;
 }
@@ -110,17 +112,86 @@ export function currentUserId(): string | null {
   }
 }
 
+type Row = Record<string, unknown>;
+
+function busPassengers(item: CartItem): Row[] | null {
+  const p = item.request.passengers;
+  if (item.vertical !== 'BUS' || !Array.isArray(p)) return null;
+  return p.filter((x): x is Row => !!x && typeof x === 'object');
+}
+
+/**
+ * Identity numbers are personal data (PASSENGER-IDENTITY-CONTRACT): never persisted. Copy of the cart safe to store,
+ * no bus passenger carries identityNumber. Input is not mutated.
+ */
+export function stripIdentities(items: CartItem[]): CartItem[] {
+  return items.map(item => {
+    const list = busPassengers(item);
+    if (!list) return item;
+    const passengers = list.map(p => { const { identityNumber: _drop, ...rest } = p; void _drop; return rest; });
+    return { ...item, request: { ...item.request, passengers } };
+  });
+}
+
+/** True when a BUS item has a passenger without an identity number. */
+export function needsIdentity(item: CartItem): boolean {
+  const list = busPassengers(item);
+  if (!list) return false;
+  return list.length === 0 || list.some(p => typeof p.identityNumber !== 'string' || p.identityNumber.trim() === '');
+}
+
+/** Item with the passenger identity fields (by index) replaced; nationality only for passports. */
+export function withIdentities(item: CartItem,
+  inputs: { identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string | null }[]): CartItem {
+  const list = busPassengers(item);
+  if (!list) return item;
+  const passengers = list.map((p, i) => {
+    const { identityType: _t, identityNumber: _n, nationality: _c, ...rest } = p;
+    void _t; void _n; void _c;
+    const inp = inputs[i];
+    if (!inp) return rest;
+    return inp.identityType === 'TCKN'
+      ? { ...rest, identityType: 'TCKN', identityNumber: inp.identityNumber }
+      : { ...rest, identityType: 'PASSPORT', identityNumber: inp.identityNumber, nationality: inp.nationality ?? '' };
+  });
+  return { ...item, request: { ...item.request, passengers } };
+}
+
+/** Session memory (lost on reload): full bus items with identities, and ids restored without them. */
+const memoryItems = new Map<string, CartItem>();
+const pendingIds = new Set<string>();
+
+/** Test hook: forgets the session memory. */
+export function resetCartMemory(): void {
+  memoryItems.clear();
+  pendingIds.clear();
+}
+
+/** Stored items back to a usable cart: session identities restored by id, the others marked as pending. */
+export function restoreIdentities(stored: CartItem[]): CartItem[] {
+  return stored.map(item => {
+    if (item.vertical !== 'BUS') return item;
+    const mem = memoryItems.get(item.id);
+    if (mem) return pendingIds.has(item.id) ? { ...mem, identityPending: true } : mem;
+    const stripped = stripIdentities([item])[0];
+    if (needsIdentity(stripped)) pendingIds.add(item.id);
+    return pendingIds.has(item.id) ? { ...stripped, identityPending: true } : stripped;
+  });
+}
+
 export function loadCart(userId: string | null = currentUserId()): CartItem[] {
   if (typeof window === 'undefined') return [];
   window.localStorage.removeItem(LEGACY_CART_KEY);
   const key = cartKey(userId);
-  return key ? parseCart(window.localStorage.getItem(key)) : [];
+  return key ? restoreIdentities(parseCart(window.localStorage.getItem(key))) : [];
 }
 
 export function saveCart(items: CartItem[], userId: string | null = currentUserId()): void {
   const key = cartKey(userId);
   if (!key) return;
-  window.localStorage.setItem(key, JSON.stringify(items));
+  memoryItems.clear();
+  for (const i of items) if (i.vertical === 'BUS') memoryItems.set(i.id, i);
+  window.localStorage.setItem(key, JSON.stringify(stripIdentities(items)));
   window.dispatchEvent(new Event('waylo-cart'));
 }
 
@@ -130,6 +201,7 @@ export function clearCart(userId: string | null = currentUserId()): void {
   window.localStorage.removeItem(LEGACY_CART_KEY);
   const key = cartKey(userId);
   if (key) window.localStorage.removeItem(key);
+  resetCartMemory();
 }
 
 export function addToCart(item: Omit<CartItem, 'id'>): boolean {

@@ -1,7 +1,7 @@
 'use client';
 
 import { currentLoginUrl } from '@/lib/surface';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
@@ -11,6 +11,7 @@ import type { PlaceOption } from '@/lib/places';
 import {
   NATIONALITIES, duplicateIdentityIndex, filterNationalities, identityError, identityPayload, type IdentityType,
 } from '@/lib/identity';
+import { AddToCartButton } from '@/components/AddToCartButton';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import {
@@ -62,25 +63,44 @@ export default function BusPage() {
     setFromSel(toSel); setToSel(fromSel);
   }
 
-  async function search(e: FormEvent) {
-    e.preventDefault();
+  const runSearch = useCallback(async (fText: string, tText: string, day: string, fSel: PlaceOption | null, tSel: PlaceOption | null) => {
     setError(''); setSelected(null); setSeatMap(null); setPicked([]);
-    const [fromPick, toPick] = await Promise.all([resolvePlace(fromText, fromSel, fetchBusCityOptions), resolvePlace(toText, toSel, fetchBusCityOptions)]);
+    const [fromPick, toPick] = await Promise.all([resolvePlace(fText, fSel, fetchBusCityOptions), resolvePlace(tText, tSel, fetchBusCityOptions)]);
     const fromCity = fromPick?.value ?? '', toCity = toPick?.value ?? '';
-    if (!fromCity || !toCity || fromCity === toCity || !date) {
+    if (!fromCity || !toCity || fromCity === toCity || !day) {
       setError('Kalkis, varis ve tarih secin.');
       return;
     }
     setSearching(true);
     try {
-      const res = await customerBusApi.search(fromCity, toCity, date);
+      const res = await customerBusApi.search(fromCity, toCity, day);
       setOffers(res.data ?? []);
     } catch (err) {
       setError(busErrorMessage(err, 'Seferler yuklenemedi.'));
     } finally {
       setSearching(false);
     }
+  }, []);
+
+  function search(e: FormEvent) {
+    e.preventDefault();
+    void runSearch(fromText, toText, date, fromSel, toSel);
   }
+
+  // The planner links here with ?from=&to=&date=: prefill the fields and search once when sales are open.
+  const urlSearched = useRef(false);
+  useEffect(() => {
+    if (enabled !== true || urlSearched.current) return;
+    urlSearched.current = true;
+    const q = new URLSearchParams(window.location.search);
+    const f = (q.get('from') ?? '').trim(), t = (q.get('to') ?? '').trim(), d = (q.get('date') ?? '').trim();
+    if (!f && !t && !d) return;
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+    queueMicrotask(() => {
+      setFromText(f); setToText(t); setDate(day);
+      if (f && t && day) void runSearch(f, t, day, null, null);
+    });
+  }, [enabled, runSearch]);
 
   async function choose(o: TripOffer) {
     setSelected(o); setPicked([]); setError('');
@@ -276,6 +296,14 @@ export default function BusPage() {
               <button onClick={buy} disabled={!ready || buying}
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
                 {buying ? 'Isleniyor' : 'Satin al'}</button>
+              <AddToCartButton disabled={!ready || buying} build={() => ({
+                vertical: 'BUS', label: `${selected.fromCity ?? ''} - ${selected.toCity ?? ''} koltuk ${picked.map(p => p.seatNo).join(', ')}`,
+                amount: total, currency: selected.currency,
+                request: {
+                  tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
+                  passengers: picked.map(p => ({ seatNo: p.seatNo, name: p.name.trim(), gender: p.gender, ...identityPayload(p) })),
+                },
+              })} />
             </div>
           </div>
         </div>

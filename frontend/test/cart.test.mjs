@@ -106,3 +106,41 @@ test('legacy key is removed and not adopted', async () => {
   assert.equal(store.has('waylo_cart.u1'), false);
   delete globalThis.window;
 });
+
+const bus = () => item('b1', 'BUS', { tripId: 't', passengers: [
+  { seatNo: 1, name: 'Ali', gender: 'MALE', identityType: 'TCKN', identityNumber: '10000000146' },
+  { seatNo: 2, name: 'Ayse', gender: 'FEMALE', identityType: 'PASSPORT', identityNumber: 'U1234567', nationality: 'DE' },
+] });
+
+test('stripIdentities removes identityNumber from bus passengers without mutating', async () => {
+  const { stripIdentities } = await mod();
+  const b = bus();
+  const car = item('c', 'CAR', { identityNumber: 'keep' });
+  const out = stripIdentities([b, car]);
+  assert.ok(out[0].request.passengers.every(p => !('identityNumber' in p)));
+  assert.equal(out[0].request.passengers[1].nationality, 'DE');
+  assert.equal(out[1], car);
+  assert.equal(b.request.passengers[0].identityNumber, '10000000146');
+  assert.ok(!JSON.stringify(out).includes('10000000146'));
+  assert.ok(!JSON.stringify(out).includes('U1234567'));
+});
+
+test('needsIdentity: stripped bus item yes, full bus item and other verticals no', async () => {
+  const { needsIdentity, stripIdentities } = await mod();
+  assert.equal(needsIdentity(stripIdentities([bus()])[0]), true);
+  assert.equal(needsIdentity(bus()), false);
+  assert.equal(needsIdentity(item('c', 'CAR', {})), false);
+  assert.equal(needsIdentity(item('b', 'BUS', { passengers: [] })), true);
+});
+
+test('withIdentities sets identity fields by index, nationality only for passports', async () => {
+  const { withIdentities, stripIdentities, needsIdentity } = await mod();
+  const stripped = stripIdentities([bus()])[0];
+  const out = withIdentities(stripped, [
+    { identityType: 'TCKN', identityNumber: '10000000146', nationality: 'DE' },
+    { identityType: 'PASSPORT', identityNumber: 'U1234567', nationality: 'DE' },
+  ]);
+  assert.equal(needsIdentity(out), false);
+  assert.equal('nationality' in out.request.passengers[0], false);
+  assert.equal(out.request.passengers[1].nationality, 'DE');
+});

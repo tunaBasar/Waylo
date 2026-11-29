@@ -1,0 +1,318 @@
+/**
+ * Web trip planner (TRIP-PLANNER-CONTRACT.md section 6): API calls on top, pure helpers below, sessionStorage
+ * wrappers at the bottom. The plan holds no personal data (city, adults, hotel id/name/city, dates, transport).
+ */
+import { api } from './api';
+import { foldPlace } from './places';
+import type { CartItem } from './cart';
+
+export interface Money { amount: number; currency: string }
+export interface CalendarDay { date: string; available: boolean; price: Money | null }
+export type PlanSort = 'price' | 'rating' | 'stars';
+export interface DiscoverItem {
+  id: string;
+  name: string;
+  city: string;
+  country?: string | null;
+  starRating: number;
+  averageScore?: number | null;
+  reviewCount?: number | null;
+  coverMediaId?: string | null;
+  fromPrice: Money | null;
+  fromDate: string | null;
+  availableNights: number;
+}
+export interface PlanAirport { iataCode: string; name: string; city: string }
+export interface PlanTerminal { city: string }
+export interface PlanBranch { id: string; name: string; city: string }
+
+export const PLAN_DISCOVER_DAYS = 30;
+export const PLAN_CALENDAR_DAYS = 60;
+export const PLAN_PAGE_SIZE = 10;
+export const PLAN_MIN_ADULTS = 1;
+export const PLAN_MAX_ADULTS = 10;
+export const RANGE_UNAVAILABLE_TEXT = 'Sectiginiz aralikta musait olmayan gece var.';
+export const RANGE_ORDER_TEXT = 'Cikis tarihi giris tarihinden sonra olmali.';
+
+const enc = encodeURIComponent;
+
+// ── Query builders ──────────────────────────────────────────────────────────
+
+export function discoverQuery(p: { city: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number }): string {
+  return new URLSearchParams({
+    city: p.city.trim(), adults: String(p.adults), from: p.from, days: String(p.days ?? PLAN_DISCOVER_DAYS),
+    page: String(p.page), size: String(p.size ?? PLAN_PAGE_SIZE), sort: p.sort,
+  }).toString();
+}
+
+export function calendarQuery(p: { from: string; adults: number; days?: number }): string {
+  return new URLSearchParams({ from: p.from, days: String(p.days ?? PLAN_CALENDAR_DAYS), adults: String(p.adults), rooms: '1' }).toString();
+}
+
+/** Results page of step 1: `/plan?city=..&adults=..&from=..`. */
+export function planUrl(city: string, adults: number, from: string): string {
+  return `/plan?${new URLSearchParams({ city: city.trim(), adults: String(adults), from }).toString()}`;
+}
+
+/** "Ne zaman?" chips of step 1: each a 30-day discover window starting `offset` days after today. */
+export const PLAN_WINDOWS = [
+  { offset: 0, label: 'Onumuzdeki 30 gun' },
+  { offset: 30, label: '1-2 ay sonra' },
+  { offset: 60, label: '2-3 ay sonra' },
+] as const;
+
+/** Window start from the query: a valid ISO date not before today, else today. */
+export function parseFrom(v: string | null | undefined, today: string): string {
+  return v && ISO.test(v) && v >= today ? v : today;
+}
+
+/** Results subtitle text of the window starting at `from`. */
+export function windowText(from: string, today: string): string {
+  const w = PLAN_WINDOWS.find(x => addDays(today, x.offset) === from);
+  return w ? w.label : `${ddMMyyyy(from)} itibariyle 30 gun`;
+}
+
+/** Query of the existing flight / bus searches. */
+export const legQuery = (from: string, to: string, date: string) => new URLSearchParams({ from, to, date }).toString();
+
+export const planApi = {
+  discover: (q: Parameters<typeof discoverQuery>[0]) => api.getWithTotal<DiscoverItem>(`/api/hotels/discover?${discoverQuery(q)}`),
+  calendar: (hotelId: string, q: Parameters<typeof calendarQuery>[0]) =>
+    api.get<CalendarDay[]>(`/api/hotels/${enc(hotelId)}/calendar?${calendarQuery(q)}`),
+  airports: (city: string) => api.get<PlanAirport[]>(`/api/airports/search?${new URLSearchParams({ q: city.trim().slice(0, 50), limit: '20' })}`),
+  terminals: (city: string) => api.get<PlanTerminal[]>(`/api/bus-terminals?${new URLSearchParams({ q: city.trim(), limit: '50' })}`),
+  branches: (city: string) => api.get<PlanBranch[]>(`/api/car-branches?${new URLSearchParams({ q: city.trim() })}`),
+};
+
+// ── Dates (ISO yyyy-mm-dd, UTC calendar arithmetic) ─────────────────────────
+
+const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MONTHS = ['Ocak', 'Subat', 'Mart', 'Nisan', 'Mayis', 'Haziran', 'Temmuz', 'Agustos', 'Eylul', 'Ekim', 'Kasim', 'Aralik'];
+const p2 = (n: number) => String(n).padStart(2, '0');
+
+function parts(iso: string): [number, number, number] | null {
+  const m = ISO.exec(iso);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+export function addDays(iso: string, n: number): string {
+  const p = parts(iso);
+  if (!p) return iso;
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
+  return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
+}
+
+export function nightsBetween(checkIn: string, checkOut: string): number {
+  const a = parts(checkIn), b = parts(checkOut);
+  if (!a || !b) return 0;
+  return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86_400_000);
+}
+
+/** "12 Aralik". */
+export function dayMonthText(iso: string): string {
+  const p = parts(iso);
+  return p ? `${p[2]} ${MONTHS[p[1] - 1]}` : iso;
+}
+export function ddMM(iso: string): string {
+  const p = parts(iso);
+  return p ? `${p2(p[2])}.${p2(p[1])}` : iso;
+}
+export function ddMMyyyy(iso: string): string {
+  const p = parts(iso);
+  return p ? `${p2(p[2])}.${p2(p[1])}.${p[0]}` : iso;
+}
+
+/** "dd.MM.yyyy - dd.MM.yyyy · N gece". */
+export function stayText(checkIn: string, checkOut: string): string {
+  return `${ddMMyyyy(checkIn)} - ${ddMMyyyy(checkOut)} · ${nightsBetween(checkIn, checkOut)} gece`;
+}
+
+/** Moves a date by n days, null when that would be before today. */
+export function shiftDate(iso: string, n: number, today: string): string | null {
+  const next = addDays(iso, n);
+  return next < today ? null : next;
+}
+
+// ── Prices and calendar ─────────────────────────────────────────────────────
+
+/** "1.250" (rounded, dot thousands separator, no currency). */
+export function compactPrice(amount: number): string {
+  const n = Math.round(amount);
+  const digits = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return n < 0 ? `-${digits}` : digits;
+}
+
+export const currencyText = (c: string) => (c === 'TRY' ? 'TL' : c);
+
+/** Screen reader text of a day cell: "12 Aralik, 1.250 TL" or "12 Aralik, dolu". */
+export function dayCellLabel(day: CalendarDay): string {
+  const base = dayMonthText(day.date);
+  if (!day.available) return `${base}, dolu`;
+  return day.price ? `${base}, ${compactPrice(day.price.amount)} ${currencyText(day.price.currency)}` : base;
+}
+
+/** Null when every night of [checkIn, checkOut) is an available calendar day, else the field error. */
+export function rangeError(days: CalendarDay[], checkIn: string, checkOut: string): string | null {
+  const n = nightsBetween(checkIn, checkOut);
+  if (!parts(checkIn) || n < 1) return RANGE_ORDER_TEXT;
+  const byDate = new Map(days.map(d => [d.date, d]));
+  for (let i = 0; i < n; i++) {
+    if (!byDate.get(addDays(checkIn, i))?.available) return RANGE_UNAVAILABLE_TEXT;
+  }
+  return null;
+}
+
+export interface StayRange { checkIn: string | null; checkOut: string | null }
+
+/** Available nights can be clicked; while a check-out is being picked, every later day too (check-out day may be full). */
+export function isDayClickable(day: CalendarDay, range: StayRange): boolean {
+  if (day.available) return true;
+  return !!range.checkIn && !range.checkOut && day.date > range.checkIn;
+}
+
+/** First click = check-in, second (later) click = check-out; a click on the same/earlier day or after a full range restarts. */
+export function clickDay(range: StayRange, day: CalendarDay, days: CalendarDay[]): { range: StayRange; error: string | null } {
+  if (range.checkIn && !range.checkOut && day.date > range.checkIn) {
+    const err = rangeError(days, range.checkIn, day.date);
+    return err ? { range, error: err } : { range: { checkIn: range.checkIn, checkOut: day.date }, error: null };
+  }
+  if (!day.available) return { range, error: null };
+  return { range: { checkIn: day.date, checkOut: null }, error: null };
+}
+
+export function inRange(date: string, range: StayRange): boolean {
+  if (!range.checkIn) return false;
+  if (!range.checkOut) return date === range.checkIn;
+  return date >= range.checkIn && date <= range.checkOut;
+}
+
+export interface CalendarMonth { key: string; title: string; cells: (CalendarDay | null)[] }
+
+/** Days grouped by month, padded at the start so Monday is the first column (null = blank cell). */
+export function monthGrid(days: CalendarDay[]): CalendarMonth[] {
+  const out: CalendarMonth[] = [];
+  for (const day of days) {
+    const p = parts(day.date);
+    if (!p) continue;
+    const key = `${p[0]}-${p2(p[1])}`;
+    let m = out[out.length - 1];
+    if (!m || m.key !== key) {
+      const weekday = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+      m = { key, title: `${MONTHS[p[1] - 1]} ${p[0]}`, cells: Array.from({ length: (weekday + 6) % 7 }, () => null) };
+      out.push(m);
+    }
+    m.cells.push(day);
+  }
+  return out;
+}
+
+export const dayNumber = (iso: string) => parts(iso)?.[2] ?? 0;
+
+// ── Places of the hotel city ────────────────────────────────────────────────
+
+export function airportsForCity(airports: PlanAirport[], city: string): PlanAirport[] {
+  const c = foldPlace(city);
+  return c ? airports.filter(a => foldPlace(a.city) === c) : [];
+}
+
+/** The terminal city spelling equal to the hotel city (folded), or null when buses do not go there. */
+export function busCityFor(terminals: PlanTerminal[], city: string): string | null {
+  const c = foldPlace(city);
+  return (c && terminals.find(t => foldPlace(t.city) === c)?.city) || null;
+}
+
+export function branchesForCity(branches: PlanBranch[], city: string): PlanBranch[] {
+  const c = foldPlace(city);
+  return c ? branches.filter(b => foldPlace(b.city) === c) : [];
+}
+
+/** Car rental of the stay: pickup on the check-in day 12:00, return on the check-out day 10:00 (local, editable). */
+export function carTimes(checkIn: string, checkOut: string) {
+  return { pickupDate: checkIn, pickupTime: '12:00', returnDate: checkOut, returnTime: '10:00' };
+}
+
+export function clampAdults(value: unknown): number {
+  const n = typeof value === 'number' ? value : parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(n)) return 2;
+  return Math.min(PLAN_MAX_ADULTS, Math.max(PLAN_MIN_ADULTS, Math.round(n)));
+}
+
+export function parseSort(v: string | null | undefined): PlanSort {
+  return v === 'rating' || v === 'stars' ? v : 'price';
+}
+
+// ── Cart progress (derived from the cart, never from callbacks) ─────────────
+
+/** The quote page labels hotel items "{hotel name} - {room type}" (quotes/[id]/page.tsx). */
+export const hotelInCart = (items: CartItem[], hotelName: string) =>
+  !!hotelName && items.some(i => i.vertical === 'HOTEL' && i.label.startsWith(`${hotelName} - `));
+
+export const flightInCart = (items: CartItem[], offerId: string) =>
+  items.some(i => i.vertical === 'FLIGHT' && i.request.offerId === offerId);
+
+/** The bus page labels items "{fromCity} - {toCity} koltuk ..." (bus/page.tsx). */
+export const busInCart = (items: CartItem[], fromCity: string, toCity: string) =>
+  items.some(i => i.vertical === 'BUS' && foldPlace(i.label).startsWith(`${foldPlace(fromCity)} - ${foldPlace(toCity)} `));
+
+/** A car picked up on the check-in day and returned on the check-out day. */
+export const carInCart = (items: CartItem[], checkIn: string, checkOut: string) => items.some(i => i.vertical === 'CAR'
+  && typeof i.request.pickupAt === 'string' && i.request.pickupAt.startsWith(checkIn)
+  && typeof i.request.returnAt === 'string' && i.request.returnAt.startsWith(checkOut));
+
+export interface PlanProgress { hotel: boolean; flights: number; car: boolean }
+
+export function planProgress(items: CartItem[], plan: PlanState | null, flightIds: string[] = []): PlanProgress {
+  const stay = plan?.checkIn && plan.checkOut ? { checkIn: plan.checkIn, checkOut: plan.checkOut } : null;
+  return {
+    hotel: plan?.hotel ? hotelInCart(items, plan.hotel.name) : false,
+    flights: flightIds.filter(id => flightInCart(items, id)).length,
+    car: stay ? carInCart(items, stay.checkIn, stay.checkOut) : false,
+  };
+}
+
+// ── Plan state (sessionStorage) ─────────────────────────────────────────────
+
+export type PlanTransport = 'FLIGHT' | 'BUS' | 'CAR' | 'SELF';
+export interface PlanHotel { id: string; name: string; city: string }
+export interface PlanState {
+  city: string;
+  adults: number;
+  /** discover window start (ISO), the hotel calendar starts here too */
+  from?: string;
+  hotel?: PlanHotel;
+  checkIn?: string;
+  checkOut?: string;
+  transport?: PlanTransport;
+}
+
+export const PLAN_KEY = 'waylo_plan';
+const TRANSPORTS: PlanTransport[] = ['FLIGHT', 'BUS', 'CAR', 'SELF'];
+const str = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+
+/** Stored text back to a plan; anything malformed is dropped field by field (null when there is no city). */
+export function parsePlan(raw: string | null): PlanState | null {
+  if (!raw) return null;
+  let o: Record<string, unknown>;
+  try { o = JSON.parse(raw); } catch { return null; }
+  if (!o || typeof o !== 'object' || !str(o.city)) return null;
+  const plan: PlanState = { city: o.city, adults: clampAdults(o.adults) };
+  if (str(o.from) && ISO.test(o.from)) plan.from = o.from;
+  const h = o.hotel as Record<string, unknown> | undefined;
+  if (h && str(h.id) && str(h.name) && str(h.city)) plan.hotel = { id: h.id, name: h.name, city: h.city };
+  if (str(o.checkIn) && str(o.checkOut) && ISO.test(o.checkIn) && ISO.test(o.checkOut) && o.checkOut > o.checkIn) {
+    plan.checkIn = o.checkIn;
+    plan.checkOut = o.checkOut;
+  }
+  if (TRANSPORTS.includes(o.transport as PlanTransport)) plan.transport = o.transport as PlanTransport;
+  return plan;
+}
+
+export function loadPlan(): PlanState | null {
+  if (typeof window === 'undefined') return null;
+  return parsePlan(window.sessionStorage.getItem(PLAN_KEY));
+}
+
+export function savePlan(plan: PlanState): void {
+  if (typeof window === 'undefined') return;
+  window.sessionStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+}

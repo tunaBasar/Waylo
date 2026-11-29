@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+const toUrl = code => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+const transpile = src => ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+const apiStub = 'const api = { get: async (url) => globalThis.__apiGet(url), getWithTotal: async (url) => globalThis.__apiGetWithTotal(url) };\n';
+const stripApi = src => apiStub + src.replace(/import \{[^}]+\} from '\.\/api';\n?/, '');
+
+const placesSrc = await readFile(new URL('../src/lib/places.ts', import.meta.url), 'utf8');
+const placesUrl = toUrl(transpile(stripApi(placesSrc)));
+const planSrc = await readFile(new URL('../src/lib/plan.ts', import.meta.url), 'utf8');
+const m = await import(toUrl(transpile(stripApi(planSrc).replace("from './places'", `from '${placesUrl}'`))));
+
+const day = (date, amount) => ({ date, available: amount != null, price: amount == null ? null : { amount, currency: 'TRY' } });
+
+test('compactPrice rounds and uses dot thousands separators', () => {
+  assert.equal(m.compactPrice(1250), '1.250');
+  assert.equal(m.compactPrice(999.6), '1.000');
+  assert.equal(m.compactPrice(85), '85');
+  assert.equal(m.compactPrice(1234567), '1.234.567');
+});
+
+test('dayCellLabel: price with TL, full days "dolu"', () => {
+  assert.equal(m.dayCellLabel(day('2026-12-12', 1250)), '12 Aralik, 1.250 TL');
+  assert.equal(m.dayCellLabel(day('2026-12-12', null)), '12 Aralik, dolu');
+  assert.equal(m.dayCellLabel({ date: '2026-02-03', available: true, price: { amount: 10, currency: 'EUR' } }), '3 Subat, 10 EUR');
+});
+
+test('rangeError: every night of the range must be available', () => {
+  const days = [day('2026-12-01', 100), day('2026-12-02', 100), day('2026-12-03', null), day('2026-12-04', 100)];
+  assert.equal(m.rangeError(days, '2026-12-01', '2026-12-03'), null); // check-out day may be full
+  assert.equal(m.rangeError(days, '2026-12-01', '2026-12-04'), m.RANGE_UNAVAILABLE_TEXT);
+  assert.equal(m.rangeError(days, '2026-12-04', '2026-12-06'), m.RANGE_UNAVAILABLE_TEXT); // outside the calendar
+  assert.equal(m.rangeError(days, '2026-12-02', '2026-12-02'), m.RANGE_ORDER_TEXT);
+  assert.equal(m.RANGE_UNAVAILABLE_TEXT, 'Sectiginiz aralikta musait olmayan gece var.');
+});
+
+test('clickDay: first click check-in, later click check-out, bad range keeps it with the error', () => {
+  const days = [day('2026-12-01', 100), day('2026-12-02', 100), day('2026-12-03', null), day('2026-12-04', 100)];
+  let r = m.clickDay({ checkIn: null, checkOut: null }, days[0], days);
+  assert.deepEqual(r, { range: { checkIn: '2026-12-01', checkOut: null }, error: null });
+  r = m.clickDay(r.range, days[2], days);
+  assert.deepEqual(r.range, { checkIn: '2026-12-01', checkOut: '2026-12-03' });
+  const bad = m.clickDay({ checkIn: '2026-12-01', checkOut: null }, days[3], days);
+  assert.deepEqual(bad, { range: { checkIn: '2026-12-01', checkOut: null }, error: m.RANGE_UNAVAILABLE_TEXT });
+  // after a full range, a click restarts; a full day cannot be a check-in
+  assert.deepEqual(m.clickDay(r.range, days[1], days).range, { checkIn: '2026-12-02', checkOut: null });
+  assert.deepEqual(m.clickDay({ checkIn: null, checkOut: null }, days[2], days).range, { checkIn: null, checkOut: null });
+  assert.equal(m.isDayClickable(days[2], { checkIn: null, checkOut: null }), false);
+  assert.equal(m.isDayClickable(days[2], { checkIn: '2026-12-01', checkOut: null }), true);
+  assert.equal(m.inRange('2026-12-02', r.range), true);
+  assert.equal(m.inRange('2026-12-04', r.range), false);
+});
+
+test('monthGrid pads to Monday and splits months', () => {
+  // 2026-11-29 is a Sunday, 2026-12-01 a Tuesday
+  const grid = m.monthGrid([day('2026-11-29', 1), day('2026-11-30', 1), day('2026-12-01', 1)]);
+  assert.equal(grid.length, 2);
+  assert.equal(grid[0].title, 'Kasim 2026');
+  assert.equal(grid[0].cells.filter(c => c === null).length, 6);
+  assert.equal(grid[0].cells.length, 8);
+  assert.equal(grid[1].title, 'Aralik 2026');
+  assert.equal(grid[1].cells.filter(c => c === null).length, 1);
+  assert.equal(m.dayNumber('2026-12-01'), 1);
+});
+
+test('date texts and shifting', () => {
+  assert.equal(m.ddMM('2026-01-05'), '05.01');
+  assert.equal(m.stayText('2026-12-30', '2027-01-02'), '30.12.2026 - 02.01.2027 · 3 gece');
+  assert.equal(m.addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(m.shiftDate('2026-12-10', -1, '2026-12-10'), null);
+  assert.equal(m.shiftDate('2026-12-10', 1, '2026-12-10'), '2026-12-11');
+});
+
+test('query builders follow the contract', () => {
+  const q = new URLSearchParams(m.discoverQuery({ city: ' İzmir ', adults: 2, from: '2026-11-29', page: 1, sort: 'rating' }));
+  assert.deepEqual(Object.fromEntries(q), { city: 'İzmir', adults: '2', from: '2026-11-29', days: '30', page: '1', size: '10', sort: 'rating' });
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(m.calendarQuery({ from: '2026-11-29', adults: 3 }))),
+    { from: '2026-11-29', days: '60', adults: '3', rooms: '1' });
+  assert.equal(m.planUrl('Muğla', 4, '2026-12-29'), `/plan?city=${encodeURIComponent('Muğla')}&adults=4&from=2026-12-29`);
+  assert.equal(m.parseFrom('2026-12-29', '2026-11-29'), '2026-12-29');
+  assert.equal(m.parseFrom('2026-11-01', '2026-11-29'), '2026-11-29');
+  assert.equal(m.parseFrom('bad', '2026-11-29'), '2026-11-29');
+  assert.equal(m.windowText('2026-11-29', '2026-11-29'), 'Onumuzdeki 30 gun');
+  assert.equal(m.windowText('2026-12-29', '2026-11-29'), '1-2 ay sonra');
+  assert.equal(m.windowText('2027-01-28', '2026-11-29'), '2-3 ay sonra');
+  assert.equal(m.windowText('2026-12-01', '2026-11-29'), '01.12.2026 itibariyle 30 gun');
+  assert.equal(m.legQuery('ESB', 'ADB', '2026-12-01'), 'from=ESB&to=ADB&date=2026-12-01');
+  assert.equal(m.parseSort('stars'), 'stars');
+  assert.equal(m.parseSort('x'), 'price');
+  assert.equal(m.clampAdults('12'), 10);
+  assert.equal(m.clampAdults('0'), 1);
+  assert.equal(m.clampAdults(undefined), 2);
+});
+
+test('planApi calls the contract URLs and discover reads the total', async () => {
+  const urls = [];
+  globalThis.__apiGet = async url => { urls.push(url); return { data: [] }; };
+  globalThis.__apiGetWithTotal = async url => { urls.push(url); return { body: { data: [] }, total: 7 }; };
+  const res = await m.planApi.discover({ city: 'Antalya', adults: 2, from: '2026-11-29', page: 0, sort: 'price' });
+  assert.equal(res.total, 7);
+  await m.planApi.calendar('h 1', { from: '2026-11-29', adults: 2 });
+  await m.planApi.airports('İzmir');
+  await m.planApi.terminals('İzmir');
+  await m.planApi.branches('İzmir');
+  assert.ok(urls[0].startsWith('/api/hotels/discover?city=Antalya&'));
+  assert.ok(urls[1].startsWith('/api/hotels/h%201/calendar?from=2026-11-29'));
+  assert.ok(urls[2].startsWith('/api/airports/search?q='));
+  assert.ok(urls[3].startsWith('/api/bus-terminals?q='));
+  assert.ok(urls[4].startsWith('/api/car-branches?q='));
+});
+
+test('places of the hotel city match with Turkish folding', () => {
+  const airports = [{ iataCode: 'ADB', name: 'İzmir Adnan Menderes', city: 'İzmir' }, { iataCode: 'ESB', name: 'Esenboğa', city: 'Ankara' }];
+  assert.deepEqual(m.airportsForCity(airports, 'izmir').map(a => a.iataCode), ['ADB']);
+  assert.equal(m.busCityFor([{ city: 'Ankara' }, { city: 'İzmir' }], 'IZMIR'), 'İzmir');
+  assert.equal(m.busCityFor([{ city: 'Ankara' }], 'Muğla'), null);
+  assert.deepEqual(m.branchesForCity([{ id: 'a', name: 'A', city: 'Muğla' }, { id: 'b', name: 'B', city: 'Bodrum' }], 'mugla').map(b => b.id), ['a']);
+  assert.deepEqual(m.carTimes('2026-12-01', '2026-12-04'), { pickupDate: '2026-12-01', pickupTime: '12:00', returnDate: '2026-12-04', returnTime: '10:00' });
+});
+
+test('cart progress is derived from the cart items', () => {
+  const plan = { city: 'İzmir', adults: 2, hotel: { id: 'h', name: 'Deniz Otel', city: 'İzmir' }, checkIn: '2026-12-01', checkOut: '2026-12-04' };
+  const items = [
+    { id: '1', vertical: 'HOTEL', label: 'Deniz Otel - Double', amount: 1, currency: 'TRY', request: { quoteId: 'q' } },
+    { id: '2', vertical: 'FLIGHT', label: 'TK1', amount: 1, currency: 'TRY', request: { offerId: 'f1' } },
+    { id: '3', vertical: 'CAR', label: 'Egea', amount: 1, currency: 'TRY', request: { pickupAt: '2026-12-01T12:00:00', returnAt: '2026-12-04T10:00:00' } },
+    { id: '4', vertical: 'BUS', label: 'Ankara - İzmir koltuk 3', amount: 1, currency: 'TRY', request: {} },
+  ];
+  assert.deepEqual(m.planProgress(items, plan, ['f1', 'f2']), { hotel: true, flights: 1, car: true });
+  assert.deepEqual(m.planProgress([], plan, ['f1']), { hotel: false, flights: 0, car: false });
+  assert.deepEqual(m.planProgress(items, null), { hotel: false, flights: 0, car: false });
+  assert.equal(m.busInCart(items, 'ankara', 'izmir'), true);
+  assert.equal(m.busInCart(items, 'İzmir', 'Ankara'), false);
+  assert.equal(m.carInCart(items, '2026-12-02', '2026-12-04'), false);
+});
+
+test('parsePlan keeps valid fields and drops malformed ones', () => {
+  const full = { city: 'İzmir', adults: 3, hotel: { id: 'h', name: 'N', city: 'İzmir' }, from: '2026-11-29', checkIn: '2026-12-01', checkOut: '2026-12-03', transport: 'BUS' };
+  assert.deepEqual(m.parsePlan(JSON.stringify(full)), full);
+  assert.deepEqual(m.parsePlan(JSON.stringify({ city: 'A', adults: 50, hotel: { id: 'h' }, checkIn: '2026-12-03', checkOut: '2026-12-01', transport: 'BOAT' })),
+    { city: 'A', adults: 10 });
+  assert.equal(m.parsePlan(null), null);
+  assert.equal(m.parsePlan('{bad'), null);
+  assert.equal(m.parsePlan(JSON.stringify({ adults: 2 })), null);
+});

@@ -18,7 +18,7 @@ import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
 import { scoreLabel } from '@/lib/reviews';
 
-interface PublicPhoto { id: string; caption: string | null; sortOrder: number; width: number; height: number }
+interface PublicPhoto { id: string; caption: string | null; sortOrder: number; width: number; height: number; credit?: string | null }
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 function ErrorState({ message }: { message: string }) {
@@ -412,9 +412,16 @@ function HotelsDetailContent() {
       {photos.length > 0 && hotel && (
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3" data-testid="hotel-photos">
           {photos.map(p => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={p.id} src={`${API_BASE}/api/hotels/${hotel.id}/media/${p.id}`} alt={p.caption ?? hotel.name}
-              loading="lazy" className="h-40 w-full rounded-xl object-cover" />
+            <figure key={p.id} className="m-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${API_BASE}/api/hotels/${hotel.id}/media/${p.id}`} alt={p.caption ?? hotel.name}
+                loading="lazy" className="h-40 w-full rounded-xl object-cover" />
+              {p.credit && (
+                <figcaption className="mt-1 truncate text-xs text-on-surface-variant" title={p.credit} data-testid="hotel-photo-credit">
+                  Fotograf: {p.credit.replace(/^Fotoğraf:\s*/i, '').replace(/^Fotograf:\s*/i, '')}
+                </figcaption>
+              )}
+            </figure>
           ))}
         </div>
       )}

@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+async function load(name) {
+  const source = (await readFile(new URL(`../src/lib/${name}.ts`, import.meta.url), 'utf8')).replace(/^import .*\.\/api.*$/m, 'const api = {};');
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+}
+const split = await load('split');
+const friends = await load('friends');
+
+test('equalShares rounds down to kurus and gives the remainder to the owner', () => {
+  assert.deepEqual(split.equalShares(100, 2), [33.34, 33.33, 33.33]);
+  assert.deepEqual(split.equalShares(90, 2), [30, 30, 30]);
+  assert.deepEqual(split.equalShares(0.1, 2), [0.04, 0.03, 0.03]);
+  assert.deepEqual(split.equalShares(100, 0), []);
+  const s = split.equalShares(1234.57, 4);
+  assert.equal(Math.round(s.reduce((a, b) => a + b, 0) * 100), 123457);
+});
+
+test('deadlineCountdown', () => {
+  const now = Date.parse('2026-11-29T10:00:00Z');
+  assert.equal(split.deadlineCountdown('2026-11-29T13:12:00Z', now), '3 sa 12 dk kaldi');
+  assert.equal(split.deadlineCountdown('2026-11-29T10:12:00Z', now), '12 dk kaldi');
+  assert.equal(split.deadlineCountdown('2026-11-29T09:59:00Z', now), 'Sure doldu');
+});
+
+test('labels, consent code and offer rules', () => {
+  assert.equal(split.shareStatusLabel('PAID'), 'Odendi');
+  assert.equal(split.shareStatusLabel('X'), 'X');
+  assert.equal(split.splitStatusLabel('OPEN'), 'Odemeler suruyor');
+  assert.equal(split.isValidConsentCode('123456'), true);
+  assert.equal(split.isValidConsentCode('12345'), false);
+  assert.equal(split.isValidConsentCode('12345a'), false);
+  assert.equal(split.canOfferSplit({ status: 'PENDING' }, true), true);
+  assert.equal(split.canOfferSplit({ status: 'PENDING', shared: true }, false), false);
+  assert.equal(split.canOfferSplit({ status: 'CONFIRMED' }, true), false);
+});
+
+test('friend email check and neutral text', () => {
+  assert.equal(friends.isLikelyEmail(' a@b.co '), true);
+  assert.equal(friends.isLikelyEmail('abc'), false);
+  assert.match(friends.FRIEND_REQUEST_NEUTRAL_TEXT, /varsa/);
+});
+
+test('every backend split error code has a Turkish message', () => {
+  const codes = ['SPLIT_NOT_FRIENDS', 'SPLIT_HOLD_UNAVAILABLE', 'CONSENT_CODE_INVALID', 'SPLIT_EXISTS', 'SPLIT_NOT_OPEN', 'SHARE_STATE_INVALID',
+    'SHARE_ALREADY_PAID', 'SPLIT_PARTICIPANTS_INVALID', 'ORDER_NOT_SPLITTABLE', 'CONSENT_CODE_REQUIRED', 'CONSENT_NOT_NEEDED', 'FRIENDS_UNAVAILABLE'];
+  for (const code of codes) assert.notEqual(split.splitErrorText({ code, message: 'english' }), 'english');
+  assert.equal(split.splitErrorText({ code: 'X', message: 'boom' }), 'boom');
+});

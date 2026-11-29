@@ -9,6 +9,8 @@ import { formatCurrency } from '@/lib/utils';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { fetchAirportOptions, fetchCityOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
+import { PLAN_MAX_ADULTS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, planUrl, savePlan } from '@/lib/plan';
+import { todayIso } from '@/lib/hotel-stay';
 
 interface OrderSummary {
   id: string;
@@ -44,6 +46,21 @@ export default function CustomerHome() {
   const [dropoff, setDropoff] = useState('');
   const [location, setLocation] = useState('');
   const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [planCity, setPlanCity] = useState('');
+  const [planCitySel, setPlanCitySel] = useState<PlaceOption | null>(null);
+  const [planAdults, setPlanAdults] = useState(2);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [planOffset, setPlanOffset] = useState<number>(0);
+
+  async function startPlan(event: FormEvent) {
+    event.preventDefault();
+    const pick = await resolvePlace(planCity, planCitySel, fetchCityOptions);
+    if (!pick) { setPlanError('Listeden bir sehir secin.'); return; }
+    setPlanError(null);
+    const from = addDays(todayIso(), planOffset);
+    savePlan({ city: pick.value, adults: planAdults, from });
+    router.push(planUrl(pick.value, planAdults, from));
+  }
 
   useEffect(() => {
     if (!user) return;
@@ -80,11 +97,53 @@ export default function CustomerHome() {
 
   return (
     <div className="space-y-space-md">
+      <section className="bg-surface-container-low p-space-md rounded-xl shadow-sm" aria-labelledby="planner-title">
+        <h2 id="planner-title" className="text-xl font-semibold text-on-surface tracking-tight">Hadi, tatil yapmak istedigin sehri sec</h2>
+        <p className="text-sm text-on-surface-variant mt-0.5">Bos odasi olan oteller, sonra ulasim ve arac: hepsi tek sepette.</p>
+        <form onSubmit={startPlan} className="mt-space-sm grid gap-3 sm:grid-cols-[1fr_auto]">
+          <PlaceTypeahead label="Tatil sehri" text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
+            placeholder="Sehir yazin ve listeden secin" labelClassName={label} inputClassName={field} error={planError} />
+          <div>
+            <span className={label} id="planner-adults">Yetiskin</span>
+            <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
+              <button type="button" aria-label="Yetiskin azalt" disabled={planAdults <= PLAN_MIN_ADULTS}
+                onClick={() => setPlanAdults(a => Math.max(PLAN_MIN_ADULTS, a - 1))}
+                className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-container-lowest text-primary shadow-sm disabled:opacity-40">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+              </button>
+              <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
+              <button type="button" aria-label="Yetiskin artir" disabled={planAdults >= PLAN_MAX_ADULTS}
+                onClick={() => setPlanAdults(a => Math.min(PLAN_MAX_ADULTS, a + 1))}
+                className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-container-lowest text-primary shadow-sm disabled:opacity-40">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+          <div className="sm:col-span-2">
+            <span className={label} id="planner-when">Ne zaman?</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-labelledby="planner-when">
+              {PLAN_WINDOWS.map(w => (
+                <button key={w.offset} type="button" aria-pressed={planOffset === w.offset} onClick={() => setPlanOffset(w.offset)}
+                  className={`min-h-11 rounded-full px-4 text-sm font-medium shadow-sm ${planOffset === w.offset ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface'}`}>
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-end sm:col-span-2 sm:justify-end">
+            <button className="flex h-11 w-full sm:w-auto items-center justify-center gap-1 rounded-lg bg-primary px-4 text-sm font-medium text-on-primary shadow-sm active:scale-95 transition-all">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
+              Otelleri goster
+            </button>
+          </div>
+        </form>
+      </section>
+
       <section className="bg-surface-container-low p-space-md rounded-xl shadow-sm">
         <h2 className="text-xl font-semibold text-on-surface tracking-tight">
           Seyahatini planla{user?.firstName ? `, ${user.firstName}` : ''}
         </h2>
-        <p className="text-sm text-on-surface-variant mt-0.5">Otel, ucus ve arac kiralama icin arama yap.</p>
+        <p className="text-sm text-on-surface-variant mt-0.5">Sadece otel, ucus veya arac aramak icin.</p>
 
         <div className="mt-space-sm flex gap-1 rounded-xl bg-surface-container p-1" role="tablist">
           {tabs.map(t => (

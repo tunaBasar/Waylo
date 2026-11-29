@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { useState, useEffect } from 'react';
@@ -189,6 +190,14 @@ export default function ProfilePage() {
             {profile.emailVerified ? 'Dogrulandi' : 'Dogrulanmadi'}
           </span>
         </div>
+      </div>
+
+      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
+        <h4 className="text-sm font-semibold text-on-surface">Arkadaslarim</h4>
+        <span className="flex gap-3 text-xs font-medium text-primary">
+          <Link href="/friends">Arkadaslar</Link>
+          <Link href="/split-invitations">Bolusme davetleri</Link>
+        </span>
       </div>
 
       {loyalty && loyalty.loyaltyPoints != null && (

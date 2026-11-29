@@ -11,6 +11,8 @@ import { orderPolicyText, refundText } from '@/lib/cancellation';
 import { checkinWindow, checkinDoneText } from '@/lib/checkin';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 import { ReviewForm } from '@/components/ReviewForm';
+import { SplitCreate, SplitPanel } from './SplitPanel';
+import { splitApi, type SplitView } from '@/lib/split';
 import { Field, inputClass } from '@/components/partner/ui';
 import { supportApi, validateNewCase, SUBJECT_MAX, BODY_MAX } from '@/lib/support';
 
@@ -48,6 +50,8 @@ interface Order {
   totalAmount: number;
   createdAt: string;
   holdExpiresAt?: string | null;
+  shared?: boolean | null;
+  ownerDisplayName?: string | null;
   items?: OrderItem[];
 }
 
@@ -390,6 +394,17 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
     api.get<FlightCheckin[]>('/api/checkins/me').then(r => setCheckins(r.data)).catch(() => setCheckins(null));
   }, []);
 
+  // undefined = loading, null = this order is not split
+  const [split, setSplit] = useState<SplitView | null | undefined>(undefined);
+  const wantsSplit = !!order.shared || order.status === 'PENDING';
+  const loadSplit = useCallback(() => {
+    if (!wantsSplit) return;
+    splitApi.get(order.id).then(r => setSplit(r.data ?? null)).catch(() => setSplit(null));
+  }, [order.id, wantsSplit]);
+  useEffect(() => { loadSplit(); }, [loadSplit]);
+  const refreshAll = () => { loadSplit(); onChanged(); };
+  const isOwner = !order.shared;
+
   useEffect(() => {
     if (order.status !== 'CONFIRMED' || !order.items?.some(i => i.vertical === 'FLIGHT')) return;
     loadCheckins();
@@ -405,7 +420,11 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
   return (
     <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm" data-testid="order-card" data-order-id={order.id}>
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-on-surface">#{order.id}</span>
+        <span className="text-sm font-semibold text-on-surface">#{order.id}
+          {order.shared && order.ownerDisplayName && (
+            <span className="ml-2 rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold text-on-secondary-container" data-testid="shared-badge">Paylasilan · {order.ownerDisplayName}</span>
+          )}
+        </span>
         <span className="text-xs text-on-surface-variant">{statusLabel(order.status)}</span>
       </div>
       <p className="mt-2 text-lg font-bold text-primary">{new Intl.NumberFormat('tr-TR', { style: 'currency', currency: order.currency }).format(order.totalAmount)}</p>
@@ -455,8 +474,12 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         </p>
       )}
       <p className="text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString('tr-TR')}</p>
-      {order.status === 'PENDING' && <PayPanel order={order} onPaid={onChanged} />}
-      {(order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && <CancelPanel order={order} onChanged={onChanged} />}
+      {split && <SplitPanel orderId={order.id} split={split} isOwner={isOwner} onChanged={refreshAll} />}
+      {order.status === 'PENDING' && isOwner && split === null && (
+        <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} onCreated={refreshAll} />
+      )}
+      {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
+      {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && <CancelPanel order={order} onChanged={onChanged} />}
       <SupportCasePanel order={order} />
       {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Odeme modu dogrulanamadi.</p>}
       {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} testMode={testMode} onLoaded={setVouchers} />}

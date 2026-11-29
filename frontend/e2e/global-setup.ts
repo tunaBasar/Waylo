@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import globalTeardown from './global-teardown';
-import { adminAccount, createUser, isoDate, login, must, api, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
+import { waitForPublicVisible, adminAccount, createUser, isoDate, login, must, api, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
 
 const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
 
@@ -76,4 +76,9 @@ export default async function globalSetup() {
     orgIds: [hotelOrg, carOrg], emails: [customer.email, hotelPartner.email, carPartner.email], orderIds: [],
   };
   saveState(state);
+  // hotel-service lists the new hotel only after its active-organization cache (30 s TTL) refreshes.
+  await waitForPublicVisible([
+    { path: `/api/hotels/cities?q=${encodeURIComponent(hotelCity)}`, needle: hotelCity },
+    { path: `/api/hotels/discover?city=${encodeURIComponent(hotelCity)}&from=${nights[0]}&days=30`, needle: hotelName },
+  ]);
 }

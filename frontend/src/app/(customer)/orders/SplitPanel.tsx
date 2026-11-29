@@ -1,0 +1,183 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { friendsApi, type Friend } from '@/lib/friends';
+import {
+  MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitErrorText, deadlineCountdown, equalShares, isValidConsentCode,
+  shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
+} from '@/lib/split';
+
+const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+const btn = 'rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary disabled:opacity-50';
+const btn2 = 'rounded-xl bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface disabled:opacity-50';
+const input = 'rounded-xl bg-surface-container-low px-3 py-2 text-sm text-on-surface';
+
+/** "Hesabi bolustur" for an unpaid order of the owner: friend picker, share preview, 24 h note, confirm. */
+export function SplitCreate({ orderId, total, currency, onCreated }: { orderId: string; total: number; currency: string; onCreated: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [friends, setFriends] = useState<Friend[] | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const start = () => {
+    setOpen(true);
+    setMsg(null);
+    friendsApi.list().then(r => setFriends(r.data ?? [])).catch((err: unknown) => setMsg(err instanceof ApiError ? splitErrorText(err) : 'Arkadaslar yuklenemedi'));
+  };
+  const toggle = (id: string) => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : p.length >= MAX_SPLIT_PARTICIPANTS ? p : [...p, id]);
+  const shares = equalShares(total, picked.length);
+
+  const confirm = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await splitApi.create(orderId, picked);
+      setOpen(false);
+      setPicked([]);
+      onCreated();
+    } catch (err) {
+      setMsg(err instanceof ApiError ? splitErrorText(err) : 'Hesap bolusulemedi');
+    } finally { setBusy(false); }
+  };
+
+  if (!open) {
+    return <button type="button" onClick={start} data-testid="split-open" className={`mt-3 ${btn2}`}>Hesabi bolustur</button>;
+  }
+  return (
+    <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="split-create">
+      <p className="text-sm font-semibold text-on-surface">Hesabi bolustur</p>
+      {friends === null ? (
+        !msg && <p className="text-xs text-on-surface-variant">Yukleniyor...</p>
+      ) : friends.length === 0 ? (
+        <p className="text-xs text-on-surface-variant">Bolusmek icin once Arkadaslarim sayfasindan arkadas ekleyin.</p>
+      ) : friends.map(f => (
+        <label key={f.userId} className="flex items-center gap-2 text-sm text-on-surface">
+          <input type="checkbox" checked={picked.includes(f.userId)} onChange={() => toggle(f.userId)} />
+          {f.displayName}
+        </label>
+      ))}
+      {picked.length > 0 && (
+        <p className="text-xs text-on-surface-variant" data-testid="split-preview">
+          Kisi basi pay: {money(shares[shares.length - 1] ?? 0, currency)}
+          {shares[0] !== shares[shares.length - 1] && ` (senin payin ${money(shares[0], currency)}, kurus farki sende)`}
+        </p>
+      )}
+      <p className="text-xs text-on-surface-variant">{SPLIT_DEADLINE_NOTE}</p>
+      <div className="flex gap-2">
+        <button type="button" disabled={busy || picked.length === 0} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>Bolusmeyi baslat</button>
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className={btn2}>Vazgec</button>
+      </div>
+      {msg && <p className="text-xs text-error">{msg}</p>}
+    </div>
+  );
+}
+
+/** Shares with status, live countdown and the pay / consent / reassign / cancel actions. */
+export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: string; split: SplitView; isOwner: boolean; onChanged: () => void }) {
+  const { user } = useAuth();
+  const [now, setNow] = useState(() => Date.now());
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [consentFor, setConsentFor] = useState<string | null>(null);
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [reassignFor, setReassignFor] = useState<string | null>(null);
+
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
+  const open = split.status === 'OPEN';
+
+  const run = async (fn: () => Promise<unknown>, fail: string, after?: () => void) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setMsg(null);
+    try { await fn(); after?.(); onChanged(); } catch (err) { setMsg(err instanceof ApiError ? splitErrorText(err) : fail); } finally { setBusy(false); inFlight.current = false; }
+  };
+
+  const payShare = (share: SplitShare, consentCode?: string) => run(async () => {
+    const intent = (await splitApi.shareIntent(orderId, share.shareId, consentCode)).data;
+    const confirmed = (await splitApi.confirm(intent.intentId)).data;
+    if (confirmed.status === 'FAILED') throw new ApiError('Odeme basarisiz oldu. Tekrar deneyebilirsiniz.', 402, null);
+  }, 'Odeme basarisiz', () => { setConsentFor(null); setCodeSent(false); setCode(''); });
+
+  const openReassign = (shareId: string) => {
+    setReassignFor(shareId);
+    friendsApi.list().then(r => setFriends(r.data ?? [])).catch(() => setFriends([]));
+  };
+
+  return (
+    <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="split-panel">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold text-on-surface">Bolusulen hesap</p>
+        <span className="text-xs text-on-surface-variant">{splitStatusLabel(split.status)}</span>
+      </div>
+      {open && <p className="text-xs font-medium text-error" data-testid="split-countdown">{deadlineCountdown(split.deadlineAt, now)}</p>}
+      {split.shares.map(s => {
+        const mine = s.shareId === split.myShareId;
+        return (
+          <div key={s.shareId} className="rounded-lg bg-surface-container-lowest p-2 space-y-1" data-testid="split-share">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-on-surface">{mine ? 'Sen' : s.displayName} · {money(s.amount, s.currency)}</span>
+              <span className="text-xs text-on-surface-variant">{shareStatusLabel(s.status)}</span>
+            </div>
+            {s.status === 'PAID' && s.paidByDisplayName && s.paidByDisplayName !== s.displayName && (
+              <p className="text-xs text-on-surface-variant">Odeyen: {s.paidByDisplayName}</p>
+            )}
+            {open && (
+              <div className="flex flex-wrap gap-2">
+                {mine && s.status === 'ACCEPTED' && (
+                  <button type="button" disabled={busy} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}>Payimi ode (TEST ODEME)</button>
+                )}
+                {!mine && (s.status === 'ACCEPTED' || s.status === 'INVITED') && (
+                  <button type="button" disabled={busy} onClick={() => { setConsentFor(s.shareId); setCodeSent(false); setCode(''); setMsg(null); }}
+                    data-testid="split-pay-other" className={btn2}>Baskasinin payini ode</button>
+                )}
+                {isOwner && s.status === 'DECLINED' && (
+                  <button type="button" disabled={busy} onClick={() => openReassign(s.shareId)} data-testid="split-reassign-open" className={btn2}>Payi baska birine ver</button>
+                )}
+              </div>
+            )}
+            {consentFor === s.shareId && (
+              <div className="space-y-1" data-testid="split-consent">
+                {!codeSent ? (
+                  <>
+                    <p className="text-xs text-on-surface-variant">{s.displayName} kisisine 6 haneli onay kodu gonderilir. Kodu ondan isteyin.</p>
+                    <button type="button" disabled={busy} className={btn}
+                      onClick={() => void run(() => splitApi.requestConsent(orderId, s.shareId), 'Kod istenemedi', () => setCodeSent(true))}>Kod iste</button>
+                  </>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="6 haneli kod" data-testid="split-code" className={`w-32 ${input}`} />
+                    <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>Ode (TEST ODEME)</button>
+                  </div>
+                )}
+                <button type="button" onClick={() => setConsentFor(null)} className="text-xs text-primary underline">Vazgec</button>
+              </div>
+            )}
+            {reassignFor === s.shareId && (
+              <div className="flex flex-wrap gap-2" data-testid="split-reassign">
+                {user && <button type="button" disabled={busy} className={btn2}
+                  onClick={() => void run(() => splitApi.reassign(orderId, s.shareId, String(user.id)), 'Atanamadi', () => setReassignFor(null))}>Ben odeyeyim</button>}
+                {friends.map(f => (
+                  <button key={f.userId} type="button" disabled={busy} className={btn2}
+                    onClick={() => void run(() => splitApi.reassign(orderId, s.shareId, f.userId), 'Atanamadi', () => setReassignFor(null))}>{f.displayName}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {open && isOwner && (
+        <button type="button" disabled={busy} data-testid="split-cancel" className={`${btn2} text-error`}
+          onClick={() => void run(() => splitApi.cancel(orderId), 'Iptal edilemedi')}>Bolusmeyi ve siparisi iptal et</button>
+      )}
+      {msg && <p className="text-xs text-error">{msg}</p>}
+    </div>
+  );
+}

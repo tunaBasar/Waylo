@@ -193,3 +193,23 @@ export async function uploadApprovedLicence(customer: Account, adminToken: strin
   if (!mine) throw new Error('licence not in the admin pending list');
   await must('POST', `/api/admin/driver-licences/${mine.id}/approve`, undefined, adminToken);
 }
+
+/**
+ * Polls public GET endpoints every 2 s until each response body mentions its needle (hotel-service hides hotels of
+ * organizations its 30 s ActiveOrganizationIdsCache does not list as ACTIVE yet), at most 60 s, then throws.
+ */
+export async function waitForPublicVisible(checks: { path: string; needle: string }[], timeoutMs = 60_000) {
+  const deadline = Date.now() + timeoutMs;
+  let pending = checks;
+  for (;;) {
+    const next: typeof checks = [];
+    for (const c of pending) {
+      const r = await api('GET', c.path);
+      if (!(r.status === 200 && JSON.stringify(r.data ?? null).includes(c.needle))) next.push(c);
+    }
+    pending = next;
+    if (!pending.length) return;
+    if (Date.now() > deadline) throw new Error(`e2e fixture not publicly visible after ${timeoutMs / 1000}s: ${pending.map(c => `${c.path} (missing ${c.needle})`).join(', ')}`);
+    await sleep(2000);
+  }
+}
