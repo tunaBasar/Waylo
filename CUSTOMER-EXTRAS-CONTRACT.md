@@ -23,3 +23,14 @@ centred on the check-in date, return strip on the check-out date, same chip comp
 selected day visible, hidden on error). Picking a chip changes that leg's date exactly like the existing day-shift
 buttons do (keep them for keyboard and screen reader users, or drop them only if the strip covers the same range).
 The bus leg gets the section 11 strip the same way. Mobile planner transport screen and web `/plan/transport`.
+
+## 3. Passenger 1 prefilled from the account (06:45)
+On the flight offer screens (web `/flights/offer`, mobile `/flight/[id]`) and the bus passenger form, the first
+passenger's first and last name are prefilled from the signed-in customer's profile when the fields are still empty
+(the customer can change them; nothing is prefilled for guests). Identity numbers are never prefilled or stored (D17).
+Pure helper (which profile fields, when to prefill) with tests.
+
+## 4. Country names in Turkish (06:45)
+Customer-facing hotel locations show the country in Turkish: "Turkey", "TR", "Türkiye" and "Turkiye" display as
+"Türkiye" on mobile and "Turkiye" on web (each app's text style); other values are shown unchanged. One small display
+helper per client, used wherever a hotel's "city, country" line is rendered; tests for the helper. Data is not changed.
