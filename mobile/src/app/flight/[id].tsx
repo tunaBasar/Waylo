@@ -9,6 +9,7 @@ import type { FlightOffer } from '@/api';
 import { flightsApi } from '@/features/flights/api';
 import { useAsync } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
+import { tripOf } from '@/features/plan/legCart';
 import { AsyncView, Button, Card, Field, Muted, Screen } from '@/components/ui';
 import { IdentityFields } from '@/features/bus/IdentityFields';
 import { identityError, identityPayload, type IdentityInput } from '@/features/bus/identity';
@@ -64,9 +65,11 @@ export default function FlightOfferScreen() {
               <IdentityFields value={identity} duplicate={false} onChange={(patch) => setIdentity((cur) => ({ ...cur, ...patch }))} />
               <Button title="Sepete ekle" disabled={!first.trim() || !last.trim() || identityError(identity) !== null} onPress={() => {
                 if (!user) { setReturnTo(`/flight/${id}`); router.navigate('/(auth)/login'); return; }
+                const trip = tripOf(o);
                 const ok = cart.add({
                   vertical: 'FLIGHT', label: `${o.flightNumber} ${first.trim()} ${last.trim()}`, amount: o.totalAmount, currency: o.currency,
                   request: { offerId: o.offerId, passengerFirstName: first.trim(), passengerLastName: last.trim(), ...identityPayload(identity) },
+                  ...(trip ? { trip } : {}),
                 });
                 setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
               }} />

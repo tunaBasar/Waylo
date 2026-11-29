@@ -15,7 +15,8 @@ import { useCart } from '@/features/cart/CartContext';
 import { useAsync } from '@/features/useAsync';
 import { activeStay, usePlan, type PlanTransport } from '@/features/plan/PlanContext';
 import { planApi } from '@/features/plan/api';
-import { airportsForCity, busCityFor, ddMM, flightInCart, flightQuery, nightsBetween, shiftDate } from '@/features/plan/plan';
+import { airportsForCity, busCityFor, ddMM, flightQuery, nightsBetween, shiftDate } from '@/features/plan/plan';
+import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { fmtLocal } from '@/features/format';
 import { PlaceField } from '@/components/PlaceField';
 import { AppHeader } from '@/components/AppHeader';
@@ -157,12 +158,12 @@ function FlightSection({ title, from, to, initialDate }: { title: string; from: 
     const start = stripStart(date, isoDate(new Date()));
     return start ? flightsApi.calendar({ from, to, start, days: FARE_STRIP_DAYS }) : Promise.resolve(null);
   }, [from, to, date]);
-  const inCart = (flights.data ?? []).some((o) => flightInCart(items, o.offerId));
+  const inCart = legInCart(items, flights.data ?? []);
   return (
     <View style={{ gap: space.sm }}>
       <View style={s.rowBetween}>
         <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>{`${title} · ${ddMM(date)}`}</Text>
-        {inCart ? <Text style={[type.labelLg, { color: color.success }]}>Sepette</Text> : null}
+        {inCart ? <Text accessibilityLabel={inCart.text} style={[type.labelLg, { color: color.success }]}>{`✓ ${inCart.text}`}</Text> : null}
       </View>
       {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} /> : null}
       <View style={s.rowBetween}>
@@ -171,7 +172,7 @@ function FlightSection({ title, from, to, initialDate }: { title: string; from: 
       </View>
       <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText="Bu tarihte uçuş bulunamadı.">
         {(list) => list.map((o) => {
-          const here = flightInCart(items, o.offerId);
+          const here = offerInCart(items, o);
           return (
             <Pressable key={o.offerId} accessibilityRole="button"
               accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${here ? ', sepette' : ''}`}

@@ -215,6 +215,9 @@ export interface PaymentIntent {
 
 export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS';
 
+/** Display-only trip tag of a flight cart item (never sent to the server). departureDate is the departure's local day, YYYY-MM-DD. */
+export interface CartTrip { flightNumber: string; departureDate: string; cabin?: string }
+
 /** Request fields of POST /api/orders/package items, flat. The server re-prices everything. */
 export interface CartItem {
   id: string;
@@ -223,6 +226,8 @@ export interface CartItem {
   amount: number | null;
   currency: string | null;
   request: Record<string, unknown>;
+  /** Flight items added from an offer: lets the planner show the leg as in the cart. Old items lack it. */
+  trip?: CartTrip;
   /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */
   identityPending?: boolean;
 }

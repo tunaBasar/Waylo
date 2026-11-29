@@ -1,0 +1,45 @@
+/** Which offers of a planner flight leg are already in the cart (display only, CUSTOMER-EXTRAS-CONTRACT.md section 5). */
+import type { CartItem, CartTrip } from '@/api';
+import { fmtLocal } from '@/features/format';
+
+/** The departure's local day (YYYY-MM-DD) and time (HH:mm), as the customer sees it via fmtLocal. */
+export function localDayTime(iso: string): { day: string; time: string } | null {
+  const m = fmtLocal(iso).match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}:\d{2})$/);
+  return m ? { day: `${m[3]}-${m[2]}-${m[1]}`, time: m[4] } : null;
+}
+
+export function tripOf(departure: { flightNumber: string; departureTime: string; cabin?: string }): CartTrip | null {
+  const d = localDayTime(departure.departureTime);
+  if (!d) return null;
+  return { flightNumber: departure.flightNumber, departureDate: d.day, ...(departure.cabin ? { cabin: departure.cabin } : {}) };
+}
+
+interface LegOffer { offerId: string; flightNumber: string; departureTime: string; cabin?: string }
+
+const cabinLabel = (c: string): string => (c === 'ECONOMY' ? 'Ekonomi' : c === 'BUSINESS' ? 'Business' : c);
+
+/** Same offer id, or same flight number + day + cabin (old items without a cabin match by flight number and day only). */
+const sameTrip = (i: CartItem, o: LegOffer): boolean => {
+  if (i.vertical !== 'FLIGHT') return false;
+  if (i.request.offerId === o.offerId) return true;
+  const t = tripOf(o);
+  if (!t || !i.trip) return false;
+  if (i.trip.flightNumber !== t.flightNumber || i.trip.departureDate !== t.departureDate) return false;
+  return !i.trip.cabin || !o.cabin || i.trip.cabin === o.cabin;
+};
+
+/** True when this offer is in the cart. */
+export const offerInCart = (items: CartItem[], offer: LegOffer): boolean => items.some((i) => sameTrip(i, offer));
+
+/** "Sepette: WD5335 11:45 Ekonomi", one entry per matching cart item (not per matching offer). Null when none. */
+export function legInCart(items: CartItem[], offers: LegOffer[]): { text: string } | null {
+  const parts: string[] = [];
+  for (const i of items) {
+    const offer = offers.find((o) => sameTrip(i, o));
+    if (!offer) continue;
+    const d = localDayTime(offer.departureTime);
+    const cabin = i.trip?.cabin ?? offer.cabin;
+    parts.push(`${offer.flightNumber}${d ? ` ${d.time}` : ''}${cabin ? ` ${cabinLabel(cabin)}` : ''}`);
+  }
+  return parts.length ? { text: `Sepette: ${parts.join(', ')}` } : null;
+}
