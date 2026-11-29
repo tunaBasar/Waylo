@@ -1,3 +1,4 @@
+import { countryLabel } from '@/features/places/country';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -189,7 +190,7 @@ export default function Hotels() {
                           ) : null}
                         </View>
                         <Text numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{h.name}</Text>
-                        <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${h.country}`}</Text>
+                        <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${countryLabel(h.country)}`}</Text>
                       </View>
                     </Pressable>
                     <HeartButton hotelId={h.id} returnTo="/hotels" floating />

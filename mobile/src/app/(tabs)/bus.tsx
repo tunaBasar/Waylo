@@ -11,6 +11,7 @@ import { duplicateIdentityIndex } from '@/features/bus/identity';
 import { saveBusDraft, takeBusDraft } from '@/features/bus/draft';
 import { buildBusReturn, busReturnSignature, busTripKey, parseBusReturn } from '@/features/returnState';
 import { useAuth } from '@/features/auth/AuthContext';
+import { passengerPrefill } from '@/features/auth/prefill';
 import { setReturnTo } from '@/features/auth/gate';
 import { useCart } from '@/features/cart/CartContext';
 import { useAsync } from '@/features/useAsync';
@@ -104,7 +105,10 @@ function SeatPicker({ offer, search, onBar, register }: {
     setErr(null); setMsg(null);
     if (picked.some((p) => p.seatNo === seatNo)) { setPicked(picked.filter((p) => p.seatNo !== seatNo)); return; }
     if (picked.length >= MAX_SEATS) { setErr('Tek seferde en fazla 5 koltuk seçilebilir.'); return; }
-    setPicked([...picked, newPassenger(seatNo, defaultGender)]);
+    const fresh = newPassenger(seatNo, defaultGender);
+    // Passenger 1 only, and only when its name is still empty: prefill from the account (name only, never identity).
+    if (picked.length === 0) fresh.name = passengerPrefill(user).full;
+    setPicked([...picked, fresh]);
   }
   const patch = (seatNo: number, d: Partial<Picked>) => setPicked(picked.map((p) => (p.seatNo === seatNo ? { ...p, ...d } : p)));
 
