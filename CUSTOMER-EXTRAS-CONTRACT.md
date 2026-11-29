@@ -34,3 +34,14 @@ Pure helper (which profile fields, when to prefill) with tests.
 Customer-facing hotel locations show the country in Turkish: "Turkey", "TR", "Türkiye" and "Turkiye" display as
 "Türkiye" on mobile and "Turkiye" on web (each app's text style); other values are shown unchanged. One small display
 helper per client, used wherever a hotel's "city, country" line is rendered; tests for the helper. Data is not changed.
+
+## 5. Planner legs show what is already in the cart (07:18)
+Found in the live planner walks: after adding the outbound and return flights, the transport step looks unchanged, so
+the customer cannot tell which legs are done. Flight cart items get an optional display-only field
+`trip: { flightNumber, departureDate, cabin }` (cabin = the offer's ECONOMY/BUSINESS, optional on old items; matching is flight number + day + cabin, the header lists each matching cart item once, e.g. "Sepette: WD5335 11:45 Ekonomi"; date = the departure's local day, YYYY-MM-DD) when they are added from a flight
+offer (web flight offer page, mobile flight screen); old cart items without it keep working. On the planner transport
+step (web `/plan/transport`, mobile planner transport screen) an offer whose flight number and departure day match a
+cart item shows "Sepette" instead of / next to its select button, and the leg header shows a check mark with
+"Sepette: WD5335 11:45" (web ASCII: "Sepette"). The bus leg keeps the existing trip-id matching. Pure helpers (match a
+leg's offers against the cart) with tests. Nothing else in the cart or the order request changes (the field is not
+sent to the server).
