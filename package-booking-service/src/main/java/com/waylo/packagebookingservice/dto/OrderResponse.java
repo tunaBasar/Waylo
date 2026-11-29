@@ -19,5 +19,21 @@ public record OrderResponse(
         List<OrderItemResponse> items,
         Instant createdAt,
         Instant updatedAt,
-        Instant holdExpiresAt
-) {}
+        Instant holdExpiresAt,
+        /** true when the caller sees this order as a split participant, not as its owner. */
+        boolean shared,
+        /** Owner's display name for shared orders (crm), null otherwise. */
+        String ownerDisplayName
+) {
+    public OrderResponse(UUID id, UUID customerId, OrderStatus status, String currency, UUID quoteId, BigDecimal totalAmount,
+                         String notes, Long version, List<OrderItemResponse> items, Instant createdAt, Instant updatedAt,
+                         Instant holdExpiresAt) {
+        this(id, customerId, status, currency, quoteId, totalAmount, notes, version, items, createdAt, updatedAt, holdExpiresAt,
+                false, null);
+    }
+
+    public OrderResponse asShared(String ownerName) {
+        return new OrderResponse(id, customerId, status, currency, quoteId, totalAmount, notes, version, items, createdAt,
+                updatedAt, holdExpiresAt, true, ownerName);
+    }
+}

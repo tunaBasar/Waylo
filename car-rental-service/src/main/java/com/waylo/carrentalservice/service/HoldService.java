@@ -172,6 +172,28 @@ public class HoldService {
         return toDto(r);
     }
 
+    /** Extends a live HELD hold to {@code until} (split bill). Never shortens; at most 24 h 5 min after creation. */
+    @Transactional
+    public HoldDto extend(UUID id, Instant until) {
+        Rental r = rentals.findById(id).orElseThrow(() -> new ResourceNotFoundException("Hold not found: " + id));
+        Instant now = clock.instant();
+        if (r.status != RentalStatus.HELD || !r.holdExpiresAt.isAfter(now)) {
+            throw new ConflictException("HOLD_NOT_EXTENDABLE", "Only a live held hold can be extended");
+        }
+        if (until == null || !until.isAfter(now)) {
+            throw new ConflictException("HOLD_NOT_EXTENDABLE", "The new expiry must be in the future");
+        }
+        Instant created = r.createdAt != null ? r.createdAt : now;
+        if (until.isAfter(created.plus(java.time.Duration.ofHours(24).plusMinutes(5)))) {
+            throw new ConflictException("HOLD_EXTENSION_TOO_LONG", "A hold can be extended to at most 24 hours after creation");
+        }
+        if (until.isAfter(r.holdExpiresAt)) {
+            r.holdExpiresAt = until;
+            rentals.save(r);
+        }
+        return toDto(r);
+    }
+
     /** Marks HELD rentals whose TTL passed as EXPIRED. Returns the number expired. */
     @Transactional
     public int expireOverdue() {

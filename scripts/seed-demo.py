@@ -62,13 +62,13 @@ DRY = False
 
 # name, city, country, address, stars, description, base price per night for 2 guests (TRY)
 DEMO_HOTELS = [
-    ('Waylo Grand Istanbul', 'Istanbul', 'Turkey', 'Beyoglu, Istiklal Caddesi 42', 5, 'Bogaz manzarali luks otel, spa ve havuzlu', 4200),
-    ('Waylo Sultanahmet Suites', 'Istanbul', 'Turkey', 'Sultanahmet, Divanyolu 18', 4, 'Tarihi yarimadada butik suit otel', 2600),
+    ('Waylo Grand Istanbul', 'İstanbul', 'Turkey', 'Beyoglu, Istiklal Caddesi 42', 5, 'Bogaz manzarali luks otel, spa ve havuzlu', 4200),
+    ('Waylo Sultanahmet Suites', 'İstanbul', 'Turkey', 'Sultanahmet, Divanyolu 18', 4, 'Tarihi yarimadada butik suit otel', 2600),
     ('Waylo Boutique Antalya', 'Antalya', 'Turkey', 'Kaleici, Hesapci Sokak 8', 4, "Tarihi Kaleici'de butik otel", 2300),
     ('Waylo Resort Bodrum', 'Bodrum', 'Turkey', 'Torba Mahallesi, Sahil Yolu 15', 5, 'Ege kiyisinda her sey dahil resort', 5200),
     ('Waylo Ankara Business', 'Ankara', 'Turkey', 'Kizilay, Ataturk Bulvari 120', 4, 'Sehir merkezinde is oteli', 1700),
-    ('Waylo Kordon Izmir', 'Izmir', 'Turkey', 'Alsancak, Kordon Boyu 55', 3, "Kordon'da ekonomik konaklama", 1300),
-    ('Waylo Cave Suites Kapadokya', 'Nevsehir', 'Turkey', 'Goreme, Muze Yolu 3', 5, 'Peri bacalari manzarali magara otel', 3800),
+    ('Waylo Kordon Izmir', 'İzmir', 'Turkey', 'Alsancak, Kordon Boyu 55', 3, "Kordon'da ekonomik konaklama", 1300),
+    ('Waylo Cave Suites Kapadokya', 'Nevşehir', 'Turkey', 'Goreme, Muze Yolu 3', 5, 'Peri bacalari manzarali magara otel', 3800),
     ('Waylo Lodge Uzungol', 'Trabzon', 'Turkey', 'Uzungol Mahallesi, Gol Kenari 1', 3, 'Gol kenarinda huzurlu dagevi', 1500),
 ]
 ROOM_TYPES = [  # code, name, maxAdults, maxChildren, maxOccupancy, price multiplier
@@ -225,6 +225,41 @@ def publish(hotel_id, partner, admin):
     return s == 200
 
 
+def rename_city(h, city, country, addr, stars, desc, org, partner, admin):
+    """Idempotent: bring an existing seed hotel to the Turkish city spelling through the real partner API.
+    A PUBLISHED hotel cannot be edited directly (PUT -> CONTENT_REQUIRES_REVISION): the change goes through a content
+    revision (PATCH /content, POST publication-requests CONTENT_CHANGE) and is approved as admin, so the hotel stays public."""
+    hid = h['id']
+    if h.get('city') == city:
+        return False
+    if DRY:
+        print(f'  [dry] {h["name"]}: sehir {h.get("city")} -> {city}')
+        return True
+    if h.get('publicationStatus') != 'PUBLISHED':
+        s, b = call('PUT', f'/api/hotels/{hid}', {'name': h['name'], 'city': city, 'country': country, 'address': addr,
+                                                 'starRating': stars, 'description': desc, 'organizationId': org}, partner)
+        print(f'  {h["name"]}: sehir {h.get("city")} -> {city}' + ('' if s == 200 else f' [!] {s} {str(b)[:120]}'))
+        return s == 200
+    c = must('GET', f'/api/hotels/{hid}/content', token=partner) or {}
+    rev = c.get('revision')
+    ver = rev['version'] if rev else c.get('contentVersion', 0)
+    s, b = call('PATCH', f'/api/hotels/{hid}/content', {'expectedVersion': ver, 'content': {'city': city}}, partner)
+    if s != 200:
+        print(f'  [!] {h["name"]}: icerik revizyonu {s} {str(b)[:120]}')
+        return False
+    rev = b['data']
+    s, b = call('POST', f'/api/hotels/{hid}/publication-requests',
+                {'note': 'demo seed: sehir yazimi', 'revisionId': rev['id'], 'expectedVersion': rev['version']}, partner)
+    if s not in (200, 201):
+        print(f'  [!] {h["name"]}: yayin istegi {s} {str(b)[:120]}')
+        return False
+    req = b['data']
+    s, _ = call('POST', f'/api/admin/hotel-publications/{req["id"]}/decisions',
+                {'decision': 'APPROVE', 'expectedVersion': req.get('version', 0)}, admin)
+    print(f'  {h["name"]}: sehir {h.get("city")} -> {city}' + ('' if s == 200 else f' [!] onay {s}'))
+    return s == 200
+
+
 def ensure_commission(vertical, org, rate, admin):
     """Without a commission rate the order can be created but payment fails (COMMISSION_RATE_MISSING)."""
     rates = call('GET', '/api/admin/commission-rates', token=admin)[1].get('data') or []
@@ -284,10 +319,12 @@ def seed_hotels(admin):
     if not DRY:
         partner = login(*partner_creds())  # fresh token after org creation
     existing = {h['name']: h for h in (call('GET', f'/api/hotels?organizationId={org}', token=partner)[1].get('data') or [])}
-    new_h = inv_rules = rate_rules = 0
+    new_h = inv_rules = rate_rules = renamed = 0
     total = {'created': 0, 'updated': 0, 'skippedExisting': 0, 'skippedManual': 0, 'skippedPast': 0}
     for name, city, country, addr, stars, desc, base in DEMO_HOTELS:
         h = existing.get(name)
+        if h and h.get('city') != city and rename_city(h, city, country, addr, stars, desc, org, partner, admin):
+            renamed += 1
         if not h:
             new_h += 1
             if DRY:
@@ -352,6 +389,8 @@ def seed_hotels(admin):
                      {'decision': 'REINSTATE', 'reason': 'demo seed reinstate'}, admin)
             else:
                 publish(hid, partner, admin)
+    if renamed:
+        print(f'  sehir adi duzeltildi: {renamed} otel')
     print(f'hotels : {"[dry] " if DRY else ""}+{new_h} otel, {inv_rules} stok kurali, {rate_rules} fiyat kurali yazildi/guncellendi ({HOTEL_DAYS} gun, {today} baslangic)')
     if not DRY:
         print(f'  sifirla+uygula: {total["created"]} olusturuldu, {total["updated"]} guncellendi, {total["skippedExisting"]} mevcut atlandi, '
@@ -458,7 +497,7 @@ def plan_photos(items):
     return plan
 
 
-def seed_photos(admin):
+def seed_photos(admin, reseed=False):
     mf = MEDIA_DIR / 'manifest.json'
     if not mf.exists():
         print('photos : atlandi (scripts/demo-media/hotels/manifest.json yok; once fetch_hotel_photos.py calistirin)')
@@ -487,6 +526,17 @@ def seed_photos(admin):
             continue
         hid = h['id']
         mine = call('GET', f'/api/hotels/{hid}/media/mine', token=partner)[1].get('data') or []
+        if reseed:
+            old = [x for x in mine if x.get('rightsSource') == 'LICENSED']
+            if DRY:
+                print(f'  [dry] {name}: {len(old)} lisansli foto silinip yeniden yuklenecek')
+            else:
+                for x in old:  # an approved photo of a published hotel can only be deleted after the admin rejects it
+                    if x.get('reviewStatus') == 'APPROVED':
+                        call('POST', f'/api/admin/hotel-media/{x["id"]}/decisions',
+                             {'decision': 'REJECT', 'reason': 'demo seed: not guncelleniyor'}, admin)
+                    call('DELETE', f'/api/hotels/{hid}/media/{x["id"]}', token=partner)
+                mine = call('GET', f'/api/hotels/{hid}/media/mine', token=partner)[1].get('data') or []
         if any(x.get('reviewStatus') == 'APPROVED' for x in mine):
             skipped += 1
             continue
@@ -500,7 +550,7 @@ def seed_photos(admin):
             continue
         ids = [x['id'] for x in pending]
         for e in chosen[len(pending):]:
-            note = f'Wikimedia Commons: {e["commonsTitle"]}, {e["author"]}, {e["license"]}, {e["sourceUrl"]}'[:500]
+            note = f'Fotoğraf: {str(e["author"]).strip()[:80]} · {e["license"]} · Wikimedia Commons'
             s, b = upload_file(f'/api/hotels/{hid}/media', hid, MEDIA_DIR / e['file'],
                                {'caption': name, 'rightsSource': 'LICENSED', 'rightsNote': note}, partner)
             if s not in (200, 201):
@@ -664,6 +714,7 @@ def main():
     ap = argparse.ArgumentParser(description='Rolling demo seed')
     ap.add_argument('--dry-run', action='store_true', help='print what would be created, no writes')
     ap.add_argument('--only', choices=('hotels', 'photos', 'flights', 'cars'))
+    ap.add_argument('--reseed-photos', action='store_true', help='delete the seed org LICENSED photos and upload/approve them again')
     ap.add_argument('--hide-others', action='store_true', help='SUSPEND other published hotels (opt-in)')
     args = ap.parse_args()
     DRY = args.dry_run
@@ -677,7 +728,7 @@ def main():
         seed_hotels(admin)
         admin = must('POST', '/api/auth/login', {'email': email, 'password': pw})['token']
     if 'photos' in todo:
-        seed_photos(admin)
+        seed_photos(admin, args.reseed_photos)
     if args.hide_others:
         demo_org = psql('auth_db', f"SELECT id FROM organizations WHERE name = '{HOTEL_ORG}' LIMIT 1") or None
         hide_other_hotels(admin, demo_org)

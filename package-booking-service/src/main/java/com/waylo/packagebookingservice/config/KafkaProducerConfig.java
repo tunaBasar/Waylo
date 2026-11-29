@@ -33,7 +33,12 @@ public class KafkaProducerConfig {
           + "orderPaid:com.waylo.packagebookingservice.event.OrderPaidEvent,"
           + "orderCancelled:com.waylo.packagebookingservice.event.OrderCancelledEvent,"
           + "orderItemRedeemed:com.waylo.packagebookingservice.event.OrderItemRedeemedEvent,"
-          + "orderExpired:com.waylo.packagebookingservice.event.OrderExpiredEvent";
+          + "orderExpired:com.waylo.packagebookingservice.event.OrderExpiredEvent,"
+          + "splitInvited:com.waylo.packagebookingservice.event.SplitInvitedEvent,"
+          + "splitShareDeclined:com.waylo.packagebookingservice.event.SplitShareDeclinedEvent,"
+          + "splitConsentCode:com.waylo.packagebookingservice.event.SplitConsentCodeEvent,"
+          + "splitCompleted:com.waylo.packagebookingservice.event.SplitCompletedEvent,"
+          + "splitExpired:com.waylo.packagebookingservice.event.SplitExpiredEvent";
 
     @Bean
     public ProducerFactory<String, Object> producerFactory() {

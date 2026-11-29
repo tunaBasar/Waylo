@@ -61,6 +61,8 @@ public class OrderEventListener {
                     handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl));
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
                     handle(e, "Siparişiniz iptal edildi", refundBody(e));
+                } else if (e.getEventType() != null && e.getEventType().startsWith("SPLIT_")) {
+                    handleSplit(e);
                 }
             }
         } catch (RuntimeException ex) {
@@ -82,6 +84,27 @@ public class OrderEventListener {
         notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(),
                 NotificationType.PUSH, e.getCustomerId().toString(), subject, body.split("\n", 2)[0]));
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
+    }
+
+    /** One notification set (e-mail + push/in-app) per recipient; dedupe per event and recipient. */
+    private void handleSplit(OrderEvent e) {
+        String[] text = SplitTexts.build(e, appBaseUrl);
+        if (text == null) return;
+        java.util.List<UUID> recipients = e.getRecipientIds() != null && !e.getRecipientIds().isEmpty()
+                ? e.getRecipientIds()
+                : java.util.List.of(e.getRecipientId() != null ? e.getRecipientId() : e.getCustomerId());
+        boolean single = recipients.size() == 1 && (e.getRecipientIds() == null || e.getRecipientIds().isEmpty());
+        for (UUID rid : recipients) {
+            if (rid == null) continue;
+            String key = single ? e.getEventId() : UUID.nameUUIDFromBytes((e.getEventId() + ":" + rid).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+            if (processedEventRepository.existsByEventIdAndConsumerGroup(key, GROUP)) continue;
+            String email = lookupEmail(rid);
+            if (email != null) {
+                notificationService.send(new NotificationRequest(rid, e.getOrderId(), NotificationType.EMAIL, email, text[0], text[1]));
+            }
+            notificationService.send(new NotificationRequest(rid, e.getOrderId(), NotificationType.PUSH, rid.toString(), text[0], text[1].split("\n", 2)[0]));
+            processedEventRepository.save(new ProcessedEvent(key, GROUP));
+        }
     }
 
     private static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");

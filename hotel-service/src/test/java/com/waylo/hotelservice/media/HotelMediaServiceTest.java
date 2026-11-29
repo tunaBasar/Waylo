@@ -338,6 +338,41 @@ class HotelMediaServiceTest {
         verify(media, never()).findCovers(any());
     }
 
+    // ---- admin list order and public credit
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void adminList_pendingIsOldestFirst_decidedTabsLatestDecisionFirst() {
+        var captor = ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        when(media.findAll(any(org.springframework.data.jpa.domain.Specification.class), captor.capture()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+        service.adminList("PENDING", null, 0, 20);
+        assertThat(captor.getValue().getSort().getOrderFor("createdAt").isAscending()).isTrue();
+        service.adminList("APPROVED", null, 0, 20);
+        var approved = captor.getValue().getSort();
+        assertThat(approved.getOrderFor("reviewedAt").isDescending()).isTrue();
+        assertThat(approved.getOrderFor("reviewedAt").getNullHandling())
+                .isEqualTo(org.springframework.data.domain.Sort.NullHandling.NULLS_LAST);
+        assertThat(approved.getOrderFor("updatedAt").isDescending()).isTrue();
+        service.adminList("REJECTED", null, 0, 20);
+        assertThat(captor.getValue().getSort().getOrderFor("reviewedAt").isDescending()).isTrue();
+    }
+
+    @Test
+    void publicCredit_onlyForApprovedLicensedWithNote_cappedAt200() {
+        HotelMedia m = stored(HotelMedia.ScanStatus.CLEAN, HotelMedia.ReviewStatus.APPROVED);
+        m.setRightsSource("LICENSED");
+        m.setRightsNote("Fotoğraf: Ali · CC BY-SA 4.0 · Wikimedia Commons");
+        assertThat(MediaDtos.PublicMedia.of(m).credit()).isEqualTo("Fotoğraf: Ali · CC BY-SA 4.0 · Wikimedia Commons");
+        m.setRightsNote("x".repeat(300));
+        assertThat(MediaDtos.PublicMedia.of(m).credit()).hasSize(200);
+        m.setRightsSource("OWNED");
+        assertThat(MediaDtos.PublicMedia.of(m).credit()).isNull();
+        m.setRightsSource("LICENSED");
+        m.setReviewStatus(HotelMedia.ReviewStatus.PENDING);
+        assertThat(MediaDtos.PublicMedia.of(m).credit()).isNull();
+    }
+
     private static HotelMediaRepository.CoverRow cover(UUID hotel, UUID mediaId) {
         return new HotelMediaRepository.CoverRow() {
             public UUID getHotelId() { return hotel; }

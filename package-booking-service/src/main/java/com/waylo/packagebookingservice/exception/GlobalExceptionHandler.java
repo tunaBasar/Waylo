@@ -105,6 +105,13 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT.value(), "ORDER_EXPIRED", ex.getMessage(), request.getRequestURI()));
     }
 
+    @ExceptionHandler(SplitException.class)
+    public ResponseEntity<ErrorResponse> handleSplit(SplitException ex, HttpServletRequest request) {
+        log.warn("Split rule [{}]: {}", ex.getCode(), ex.getMessage());
+        return ResponseEntity.status(ex.getStatus()).body(new ErrorResponse(ex.getStatus(), ex.getCode(), ex.getMessage(),
+                request.getRequestURI()));
+    }
+
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ErrorResponse> handleBusinessRule(BusinessRuleException ex,
                                                              HttpServletRequest request) {

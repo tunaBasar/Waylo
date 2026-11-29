@@ -12,7 +12,15 @@ import java.util.UUID;
 
 public interface PaymentIntentRepository extends JpaRepository<PaymentIntent, UUID> {
 
-    Optional<PaymentIntent> findByOrderId(UUID orderId);
+    /** The single-payer intent of the order (share intents of a split order are excluded). */
+    @Query("select p from PaymentIntent p where p.orderId = :orderId and p.shareId is null")
+    Optional<PaymentIntent> findByOrderId(@Param("orderId") UUID orderId);
+
+    /** Split bill: every share intent of the order (any payer, any status). */
+    java.util.List<PaymentIntent> findByOrderIdAndShareIdIsNotNull(UUID orderId);
+
+    /** Split bill: the intents of one share (one per payer). */
+    java.util.List<PaymentIntent> findByShareId(UUID shareId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from PaymentIntent p where p.id = :id")
@@ -23,11 +31,24 @@ public interface PaymentIntentRepository extends JpaRepository<PaymentIntent, UU
      * already sent to manual review. Oldest first.
      */
     @Query("select p.id from PaymentIntent p where p.status = com.waylo.paymentservice.domain.PaymentIntentStatus.AUTHORIZED "
-            + "and p.providerPaymentId is not null and p.updatedAt < :cutoff "
+            + "and p.providerPaymentId is not null and p.updatedAt < :cutoff and p.shareId is null "
             + "and not exists (select 1 from EscrowItem e where e.paymentIntentId = p.id) "
             + "and not exists (select 1 from PaymentReconciliation r where r.paymentIntentId = p.id "
             + "and r.status = com.waylo.paymentservice.domain.ReconciliationStatus.MANUAL_REVIEW) "
             + "order by p.updatedAt")
     java.util.List<UUID> findAuthorizedWithoutEscrow(@Param("cutoff") java.time.Instant cutoff,
                                                      org.springframework.data.domain.Pageable pageable);
+
+    /**
+     * Split bill: AUTHORIZED share intents older than the cutoff whose order has no escrow yet (escrow of a split order is
+     * funded once every share is captured) and that were not sent to manual review. Oldest first.
+     */
+    @Query("select p.id from PaymentIntent p where p.status = com.waylo.paymentservice.domain.PaymentIntentStatus.AUTHORIZED "
+            + "and p.shareId is not null and p.providerPaymentId is not null and p.updatedAt < :cutoff "
+            + "and not exists (select 1 from EscrowItem e where e.orderId = p.orderId) "
+            + "and not exists (select 1 from PaymentReconciliation r where r.paymentIntentId = p.id "
+            + "and r.status = com.waylo.paymentservice.domain.ReconciliationStatus.MANUAL_REVIEW) "
+            + "order by p.updatedAt")
+    java.util.List<UUID> findAuthorizedSharesWithoutEscrow(@Param("cutoff") java.time.Instant cutoff,
+                                                           org.springframework.data.domain.Pageable pageable);
 }

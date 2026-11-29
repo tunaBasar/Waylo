@@ -87,9 +87,15 @@ public class EscrowService {
             throw new BusinessRuleException("ESCROW_ALREADY_RELEASED", "Escrow item was already released to the supplier, it cannot be refunded here");
         }
         PaymentIntent intent = lockIntent(item);
-        provider.refundItem(new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
-                item.getChargedAmount(), item.getCurrency()));
-        ledgerService.recordRefund(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(), intent.getId(), description);
+        if (intent.getShareId() != null) {
+            // split bill: back to every payer pro rata to the captured shares, ledger per intent
+            SplitShares.refundItem(item, SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(item.getOrderId())),
+                    provider, ledgerService, description);
+        } else {
+            provider.refundItem(new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+                    item.getChargedAmount(), item.getCurrency()));
+            ledgerService.recordRefund(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(), intent.getId(), description);
+        }
         item.setStatus(EscrowStatus.REFUNDED);
         item.setSettlementReason("CANCEL_REFUND");
         item.setRefundedAt(Instant.now());
@@ -175,6 +181,14 @@ public class EscrowService {
     }
 
     private void refreshIntentStatus(PaymentIntent intent) {
+        if (intent.getShareId() != null) {
+            // split bill: the order's items are funded by all captured share intents together
+            List<PaymentIntent> funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(intent.getOrderId()));
+            SplitShares.applyStatus(funders, deriveStatus(escrowRepository.findByOrderId(intent.getOrderId()).stream()
+                    .map(EscrowItem::getStatus).toList()));
+            funders.forEach(intentRepository::saveAndFlush);
+            return;
+        }
         List<EscrowStatus> statuses = escrowRepository.findByPaymentIntentId(intent.getId()).stream()
                 .map(EscrowItem::getStatus).toList();
         intent.setStatus(deriveStatus(statuses));

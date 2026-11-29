@@ -173,6 +173,32 @@ public class HoldService {
         return toDto(b);
     }
 
+    /** Extends a live HELD hold to {@code until} (split bill). Never shortens; at most 24 h 5 min after creation. */
+    @Transactional
+    public HoldDto extend(UUID id, Instant until) {
+        Booking b = bookings.findById(id).orElseThrow(() -> new ResourceNotFoundException("Hold not found: " + id));
+        Instant now = clock.instant();
+        if (b.status != BookingStatus.HELD || !b.holdExpiresAt.isAfter(now)) {
+            throw new ConflictException("HOLD_NOT_EXTENDABLE", "Only a live held hold can be extended");
+        }
+        if (until == null || !until.isAfter(now)) {
+            throw new ConflictException("HOLD_NOT_EXTENDABLE", "The new expiry must be in the future");
+        }
+        Instant created = b.createdAt != null ? b.createdAt : now;
+        if (until.isAfter(created.plus(java.time.Duration.ofHours(24).plusMinutes(5)))) {
+            throw new ConflictException("HOLD_EXTENSION_TOO_LONG", "A hold can be extended to at most 24 hours after creation");
+        }
+        if (until.isAfter(b.holdExpiresAt)) {
+            b.holdExpiresAt = until;
+            bookings.save(b);
+            List<Ticket> ts = tickets.findByBookingId(id);
+            ts.forEach(t -> t.holdExpiresAt = until);
+            tickets.saveAll(ts);
+            return toDto(b, ts);
+        }
+        return toDto(b);
+    }
+
     /** Marks HELD bookings whose TTL passed as EXPIRED. Returns the number expired. */
     @Transactional
     public int expireOverdue() {

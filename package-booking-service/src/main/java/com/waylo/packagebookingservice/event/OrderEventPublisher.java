@@ -40,6 +40,12 @@ public class OrderEventPublisher {
         BusinessMetrics.increment("waylo.orders", "event", "expired");
     }
 
+    /** Split bill events (never logs the payload: SPLIT_CONSENT_CODE carries the one-time code). */
+    public void publishSplit(SplitEvent event) {
+        log.info("Queueing {} for order {}", event.getEventType(), event.getOrderId());
+        outbox.write("ORDER", event.getOrderId().toString(), KafkaTopics.ORDER_EVENTS, event.getOrderId().toString(), event);
+    }
+
     public void publishOrderItemRedeemed(OrderItemRedeemedEvent event) {
         log.info("Queueing OrderItemRedeemedEvent: {}", event.getOrderId());
         outbox.write("ORDER", event.getOrderId().toString(), KafkaTopics.ORDER_EVENTS, event.getOrderId().toString(), event);

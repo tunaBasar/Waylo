@@ -211,6 +211,36 @@ class InternalFlightSupplierTest {
     }
 
     @Test
+    void extendHoldMovesHoldAndSeatExpiryAndNeverShortens() {
+        SeatHold h = heldHold();
+        h.setCreatedAt(NOW);
+        seat.setAvailable(false);
+        seat.setReservationId(h.getId().toString());
+        seat.setHoldExpiresAt(h.getHoldExpiresAt());
+        when(holds.findByIdForUpdate(h.getId())).thenReturn(Optional.of(h));
+        when(seats.findByIdForUpdate(seat.getId())).thenReturn(Optional.of(seat));
+        Instant until = NOW.plus(Duration.ofHours(24));
+        assertEquals(until, supplier.extendHold(h.getId(), until).expiresAt());
+        assertEquals(until, seat.getHoldExpiresAt());
+        assertEquals(until, supplier.extendHold(h.getId(), NOW.plus(Duration.ofHours(2))).expiresAt());
+        assertEquals(until, h.getHoldExpiresAt());
+    }
+
+    @Test
+    void extendHoldRejectsTooLongPastAndNonHeld() {
+        SeatHold h = heldHold();
+        h.setCreatedAt(NOW);
+        when(holds.findByIdForUpdate(h.getId())).thenReturn(Optional.of(h));
+        assertEquals("HOLD_EXTENSION_TOO_LONG", assertThrows(ConflictException.class,
+                () -> supplier.extendHold(h.getId(), NOW.plus(Duration.ofHours(24).plusMinutes(6)))).getCode());
+        assertEquals("HOLD_NOT_EXTENDABLE", assertThrows(ConflictException.class,
+                () -> supplier.extendHold(h.getId(), NOW.minusSeconds(1))).getCode());
+        h.setStatus(HoldStatus.CONFIRMED);
+        assertEquals("HOLD_NOT_EXTENDABLE", assertThrows(ConflictException.class,
+                () -> supplier.extendHold(h.getId(), NOW.plusSeconds(3600))).getCode());
+    }
+
+    @Test
     void expireHoldsFreesSeats() {
         SeatHold h = heldHold();
         h.setHoldExpiresAt(NOW.minusSeconds(5));

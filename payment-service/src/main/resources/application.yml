@@ -41,6 +41,9 @@ waylo:
     routes:
       - path: /internal/escrow-items
         callers: [package-booking-service]
+      # Split bill share intents (SPLIT-BILL-CONTRACT.md section 3)
+      - path: /internal/payments
+        callers: [package-booking-service]
       # No in-code caller yet (FLIGHT-SUPPLIER-CONTRACT.md); allowed for the future paid-supplier adapter
       # (waylo.flight.paid-supplier in flight-seat-inventory-service). User-reviewable, see STATUS.md.
       - path: /internal/supplier-payouts

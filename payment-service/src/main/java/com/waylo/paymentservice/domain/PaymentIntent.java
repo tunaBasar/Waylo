@@ -14,7 +14,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** One per Order. The amount is copied from the order (package-booking), never from the client. */
+/**
+ * One per Order. The amount is copied from the order (package-booking), never from the client.
+ * Split bill (V11): a share intent has shareId set and customerId = payer; it pays one share of a split order.
+ */
 @Entity
 @Table(name = "payment_intents")
 public class PaymentIntent {
@@ -23,8 +26,12 @@ public class PaymentIntent {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "order_id", nullable = false, updatable = false, unique = true)
+    @Column(name = "order_id", nullable = false, updatable = false)
     private UUID orderId;
+
+    /** Split bill share (package-booking order_split_shares.id); null for the single-payer intent of an order. */
+    @Column(name = "share_id", updatable = false)
+    private UUID shareId;
 
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
@@ -69,6 +76,8 @@ public class PaymentIntent {
     public void setId(UUID id) { this.id = id; }
     public UUID getOrderId() { return orderId; }
     public void setOrderId(UUID orderId) { this.orderId = orderId; }
+    public UUID getShareId() { return shareId; }
+    public void setShareId(UUID shareId) { this.shareId = shareId; }
     public UUID getCustomerId() { return customerId; }
     public void setCustomerId(UUID customerId) { this.customerId = customerId; }
     public BigDecimal getAmount() { return amount; }

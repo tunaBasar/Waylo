@@ -216,11 +216,19 @@ public class HotelMediaService {
             return cb.and(p.toArray(new Predicate[0]));
         };
         var result = media.findAll(spec, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
-                Sort.by("createdAt").ascending()));
+                adminSort(st)));
         Map<UUID, String> names = hotels.findAllById(result.getContent().stream().map(HotelMedia::getHotelId).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(Hotel::getId, Hotel::getName));
         List<AdminMediaView> items = result.getContent().stream().map(m -> adminView(m, names.get(m.getHotelId()))).toList();
         return new AdminMediaPage(items, result.getNumber(), result.getSize(), result.getTotalElements());
+    }
+
+    /** PENDING (and the mixed list) is a FIFO queue, decided tabs show the latest decision first. */
+    static Sort adminSort(HotelMedia.ReviewStatus status) {
+        if (status == HotelMedia.ReviewStatus.APPROVED || status == HotelMedia.ReviewStatus.REJECTED) {
+            return Sort.by(Sort.Order.desc("reviewedAt").nullsLast(), Sort.Order.desc("updatedAt"), Sort.Order.desc("createdAt"));
+        }
+        return Sort.by("createdAt").ascending();
     }
 
     @Transactional(readOnly = true)

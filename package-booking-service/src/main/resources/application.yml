@@ -46,6 +46,11 @@ waylo:
       - path: /api/bookings
         callers: [package-booking-saga-orchestrator]
         required: false
+  split:
+    # Split bill (SPLIT-BILL-CONTRACT.md section 2): time every participant has to pay; holds are extended to it.
+    deadline-minutes: ${SPLIT_DEADLINE_MINUTES:1440}
+    expiry:
+      interval-ms: ${SPLIT_EXPIRY_INTERVAL_MS:30000}
   flight:
     # Platform seller organization that owns internal flight items (QR scan + payout). Required to sell flights.
     seller-organization-id: ${FLIGHT_SELLER_ORGANIZATION_ID:}

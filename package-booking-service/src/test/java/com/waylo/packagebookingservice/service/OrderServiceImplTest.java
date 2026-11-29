@@ -78,7 +78,7 @@ class OrderServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new OrderServiceImpl(orderRepository, orderItemRepository, eventPublisher, hotelHoldClient, carHoldClient, busHoldClient, flightHoldClient, SELLER.toString(), paymentEscrowClient, voucherService, new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "NON_REFUNDABLE", "", "FREE_UNTIL", "24"));
+        service = new OrderServiceImpl(orderRepository, orderItemRepository, eventPublisher, hotelHoldClient, carHoldClient, busHoldClient, flightHoldClient, SELLER.toString(), paymentEscrowClient, voucherService, new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "NON_REFUNDABLE", "", "FREE_UNTIL", "24"), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitShareRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.client.CrmClient.class));
     }
 
     private OrderItemCreateRequest validItem(String currency) {
@@ -239,7 +239,7 @@ class OrderServiceImplTest {
     @Test
     void createFlight_noSellerConfigured_422() {
         OrderServiceImpl noSeller = new OrderServiceImpl(orderRepository, orderItemRepository, eventPublisher, hotelHoldClient,
-                carHoldClient, busHoldClient, flightHoldClient, "", paymentEscrowClient, voucherService, new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "NON_REFUNDABLE", "", "FREE_UNTIL", "24"));
+                carHoldClient, busHoldClient, flightHoldClient, "", paymentEscrowClient, voucherService, new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "NON_REFUNDABLE", "", "FREE_UNTIL", "24"), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitShareRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.client.CrmClient.class));
         assertThatThrownBy(() -> noSeller.createFlightOrder(customerId, flightRequest()))
                 .isInstanceOf(BusinessRuleException.class);
         verifyNoInteractions(flightHoldClient);

@@ -48,6 +48,14 @@ public class HotelHoldController {
         return ResponseEntity.ok(ApiResponse.of(response, "Hold released"));
     }
 
+    @PostMapping("/hotel-holds/{holdId}/extend")
+    public ResponseEntity<ApiResponse<HotelHoldResponse>> extend(@PathVariable UUID holdId,
+                                                                 @Valid @RequestBody ExtendRequest request) {
+        return ResponseEntity.ok(ApiResponse.of(hotelHoldService.extend(holdId, request.until()), "Hold extended"));
+    }
+
+    public record ExtendRequest(@jakarta.validation.constraints.NotNull java.time.Instant until) { }
+
     @GetMapping("/hotel-holds/{holdId}")
     public ResponseEntity<ApiResponse<HotelHoldResponse>> getById(@PathVariable UUID holdId) {
         return ResponseEntity.ok(ApiResponse.of(hotelHoldService.findById(holdId)));

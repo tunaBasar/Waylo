@@ -29,6 +29,12 @@ public interface HotelHoldService {
     HotelHoldResponse release(UUID holdId);
 
     /**
+     * Extend a live HELD hold to {@code until}: must be in the future and at most 24 h 5 min after the hold was
+     * created; never shortens. Other states or limits: 409 HOLD_NOT_EXTENDABLE / HOLD_EXTENSION_TOO_LONG.
+     */
+    HotelHoldResponse extend(UUID holdId, java.time.Instant until);
+
+    /**
      * Expire all HELD holds whose expiresAt <= now.
      * Returns the number of holds expired.
      */

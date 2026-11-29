@@ -13,6 +13,8 @@ public interface FlightHoldClient {
     @PostMapping Envelope<HoldDto> hold(@RequestBody HoldRequest request);
     @PostMapping("/{holdId}/confirm") Envelope<HoldDto> confirm(@PathVariable("holdId") UUID holdId);
     @PostMapping("/{holdId}/release") Envelope<HoldDto> release(@PathVariable("holdId") UUID holdId);
+    @PostMapping("/{holdId}/extend") Envelope<Object> extend(@PathVariable("holdId") UUID holdId, @RequestBody ExtendRequest request);
+    record ExtendRequest(Instant until) {}
 
     record HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
                        UUID principalUserId, String idempotencyKey, String orderCorrelationId) {}

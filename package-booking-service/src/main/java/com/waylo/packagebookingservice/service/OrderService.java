@@ -51,4 +51,7 @@ public interface OrderService {
      * releases holds and the pricing reservation, writes ORDER_EXPIRED. Returns false when nothing was done (idempotent).
      */
     boolean expireIfStale(UUID orderId, java.time.Instant cutoff);
+
+    /** Split ended unpaid (expired or cancelled by the owner): PENDING order -> CANCELLED, holds and pricing released. No-op otherwise. */
+    void cancelForSplit(UUID orderId);
 }

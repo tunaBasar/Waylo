@@ -6,7 +6,12 @@ import java.util.UUID;
 
 /** Payment-service view of an order. Amounts are authoritative: payment never trusts client amounts. */
 public record InternalOrderResponse(UUID id, UUID customerId, String status, String currency, BigDecimal totalAmount,
-                                    List<Item> items, List<UUID> refundItemIds) {
+                                    List<Item> items, List<UUID> refundItemIds, boolean split) {
+    public InternalOrderResponse(UUID id, UUID customerId, String status, String currency, BigDecimal totalAmount,
+                                 List<Item> items, List<UUID> refundItemIds) {
+        this(id, customerId, status, currency, totalAmount, items, refundItemIds, false);
+    }
+
     /** amount = net (unit amount x quantity, what the customer pays). grossAmount = supplier price, commission base. */
     public record Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                        BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy) {}

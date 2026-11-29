@@ -267,6 +267,33 @@ public class InternalFlightSupplier implements FlightSupplier {
         return toHold(holds.saveAndFlush(h));
     }
 
+    /** Extends a live HELD hold (and its seat) to {@code until}. Never shortens; at most 24 h 5 min after creation. */
+    @Transactional
+    public FlightHold extendHold(UUID holdId, Instant until) {
+        SeatHold h = holds.findByIdForUpdate(holdId).orElseThrow(() -> notFound(holdId));
+        Instant now = clock.instant();
+        if (h.getStatus() != HoldStatus.HELD || !h.getHoldExpiresAt().isAfter(now)) {
+            throw new ConflictException("HOLD_NOT_EXTENDABLE", "Only a live held hold can be extended");
+        }
+        if (until == null || !until.isAfter(now)) {
+            throw new ConflictException("HOLD_NOT_EXTENDABLE", "The new expiry must be in the future");
+        }
+        if (until.isAfter(h.getCreatedAt().plus(Duration.ofHours(24).plusMinutes(5)))) {
+            throw new ConflictException("HOLD_EXTENSION_TOO_LONG", "A hold can be extended to at most 24 hours after creation");
+        }
+        if (until.isAfter(h.getHoldExpiresAt())) {
+            seats.findByIdForUpdate(h.getSeatId()).ifPresent(seat -> {
+                if (h.getId().toString().equals(seat.getReservationId())) {
+                    seat.setHoldExpiresAt(until);
+                    seats.saveAndFlush(seat);
+                }
+            });
+            h.setHoldExpiresAt(until);
+            return toHold(holds.saveAndFlush(h));
+        }
+        return toHold(h);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public RefundQuote refundQuote(UUID holdId) {

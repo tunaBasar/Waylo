@@ -25,6 +25,12 @@ public interface HotelHoldClient {
     @PostMapping("/{holdId}/release")
     Envelope<HoldDto> release(@PathVariable("holdId") UUID holdId);
 
+    /** SPLIT-BILL-CONTRACT.md section 4: HELD hold expiry becomes until (never shortens). 409 for other states. */
+    @PostMapping("/{holdId}/extend")
+    Envelope<Object> extend(@PathVariable("holdId") UUID holdId, @RequestBody ExtendRequest request);
+
+    record ExtendRequest(Instant until) {}
+
     record HoldRequest(UUID quoteId, String idempotencyKey, UUID principalUserId, UUID orderCorrelationId) {}
 
     record Envelope<T>(boolean success, T data, String message) {}

@@ -63,6 +63,9 @@ public class OrderServiceImpl implements OrderService {
     private final VoucherService voucherService;
     private final PricingApplier pricingApplier;
     private final CancellationPolicyResolver policyResolver;
+    private final com.waylo.packagebookingservice.repository.OrderSplitRepository splitRepository;
+    private final com.waylo.packagebookingservice.repository.OrderSplitShareRepository shareRepository;
+    private final com.waylo.packagebookingservice.client.CrmClient crmClient;
 
     public OrderServiceImpl(OrderRepository orderRepository,
                              OrderItemRepository orderItemRepository,
@@ -75,7 +78,13 @@ public class OrderServiceImpl implements OrderService {
                              PaymentEscrowClient paymentEscrowClient,
                              VoucherService voucherService,
                              PricingApplier pricingApplier,
-                             CancellationPolicyResolver policyResolver) {
+                             CancellationPolicyResolver policyResolver,
+                             com.waylo.packagebookingservice.repository.OrderSplitRepository splitRepository,
+                             com.waylo.packagebookingservice.repository.OrderSplitShareRepository shareRepository,
+                             com.waylo.packagebookingservice.client.CrmClient crmClient) {
+        this.splitRepository = splitRepository;
+        this.shareRepository = shareRepository;
+        this.crmClient = crmClient;
         this.policyResolver = policyResolver;
         this.pricingApplier = pricingApplier;
         this.voucherService = voucherService;
@@ -541,8 +550,35 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse getById(UUID actorUserId, UUID orderId) {
         requireIdentity(actorUserId);
         Order order = findOrThrow(orderId);
-        requireOwner(actorUserId, order);
-        return toResponse(order, orderItemRepository.findByOrderId(order.getId()));
+        if (order.getCustomerId().equals(actorUserId)) return toResponse(order, orderItemRepository.findByOrderId(order.getId()));
+        requireOwnerOrSplitParticipant(actorUserId, order);
+        return toResponse(order, orderItemRepository.findByOrderId(order.getId()))
+                .asShared(ownerNames(List.of(order.getCustomerId())).get(order.getCustomerId()));
+    }
+
+    /** SPLIT-BILL-CONTRACT.md section 2: a participant with an ACCEPTED or PAID share may read the order and its vouchers. */
+    private void requireOwnerOrSplitParticipant(UUID actorUserId, Order order) {
+        if (order.getCustomerId().equals(actorUserId)) return;
+        if (!shareRepository.existsByOrderIdAndParticipantIdAndStatusIn(order.getId(), actorUserId, SplitService.visibleStatuses())) {
+            requireOwner(actorUserId, order);
+        }
+    }
+
+    /** Best effort crm display names (null values when crm is down). */
+    private java.util.Map<UUID, String> ownerNames(java.util.Collection<UUID> ids) {
+        java.util.Map<UUID, String> out = new java.util.HashMap<>();
+        if (ids.isEmpty()) return out;
+        try {
+            var env = crmClient.displayNames(ids.stream().map(UUID::toString).distinct().collect(java.util.stream.Collectors.joining(",")));
+            if (env != null && env.data() != null) env.data().forEach((k, v) -> out.put(UUID.fromString(k), v));
+        } catch (RuntimeException e) {
+            log.warn("Display names unavailable: {}", e.getMessage());
+        }
+        return out;
+    }
+
+    private boolean splitOpen(UUID orderId) {
+        return splitRepository.existsByOrderIdAndStatus(orderId, com.waylo.packagebookingservice.domain.SplitStatus.OPEN);
     }
 
     @Override
@@ -550,7 +586,7 @@ public class OrderServiceImpl implements OrderService {
     public List<VoucherResponse> getVouchers(UUID actorUserId, UUID orderId) {
         requireIdentity(actorUserId);
         Order order = findOrThrow(orderId);
-        requireOwner(actorUserId, order);
+        requireOwnerOrSplitParticipant(actorUserId, order);
         return voucherService.listForOrder(orderId);
     }
 
@@ -558,9 +594,18 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public List<OrderResponse> listOwn(UUID actorUserId) {
         requireIdentity(actorUserId);
-        return orderRepository.findByCustomerIdOrderByCreatedAtDesc(actorUserId).stream()
+        List<OrderResponse> out = new java.util.ArrayList<>(orderRepository.findByCustomerIdOrderByCreatedAtDesc(actorUserId).stream()
                 .map(order -> toResponse(order, orderItemRepository.findByOrderId(order.getId())))
-                .toList();
+                .toList());
+        java.util.Set<UUID> sharedIds = shareRepository.findByParticipantIdAndStatusIn(actorUserId, SplitService.visibleStatuses()).stream()
+                .map(com.waylo.packagebookingservice.domain.OrderSplitShare::getOrderId).collect(java.util.stream.Collectors.toSet());
+        List<Order> shared = sharedIds.isEmpty() ? List.of() : orderRepository.findAllById(sharedIds).stream()
+                .filter(o -> !o.getCustomerId().equals(actorUserId)).toList();
+        if (shared.isEmpty()) return out;
+        java.util.Map<UUID, String> names = ownerNames(shared.stream().map(Order::getCustomerId).collect(java.util.stream.Collectors.toSet()));
+        for (Order o : shared) out.add(toResponse(o, orderItemRepository.findByOrderId(o.getId())).asShared(names.get(o.getCustomerId())));
+        out.sort(java.util.Comparator.comparing(OrderResponse::createdAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        return out;
     }
 
     private static PaymentEscrowClient.PolicyDto policyOf(OrderItem item) {
@@ -623,6 +668,9 @@ public class OrderServiceImpl implements OrderService {
         }
         if (order.getStatus() == OrderStatus.EXPIRED) {
             throw new BusinessRuleException("TERMINAL_STATE", "Order expired before payment");
+        }
+        if (splitOpen(orderId)) {
+            throw new BusinessRuleException("SPLIT_OPEN", "Order is being split, cancel it with POST /api/orders/{id}/split/cancel");
         }
 
         if (expectedVersion != null && !expectedVersion.equals(order.getVersion())) {
@@ -694,7 +742,9 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public InternalOrderResponse getInternal(UUID orderId) {
         Order order = findOrThrow(orderId);
-        return toInternal(order, orderItemRepository.findByOrderId(orderId));
+        InternalOrderResponse r = toInternal(order, orderItemRepository.findByOrderId(orderId));
+        return new InternalOrderResponse(r.id(), r.customerId(), r.status(), r.currency(), r.totalAmount(), r.items(),
+                r.refundItemIds(), splitOpen(orderId));
     }
 
     @Override
@@ -720,6 +770,9 @@ public class OrderServiceImpl implements OrderService {
         }
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new BusinessRuleException("ORDER_NOT_PAYABLE", "Order is " + order.getStatus() + ", it cannot be marked paid");
+        }
+        if (splitOpen(orderId)) {
+            throw new BusinessRuleException("ORDER_SPLIT", "Order is split, every share is paid separately");
         }
         // Hold confirm is idempotent. Single item: a rejection propagates (422) and payment-service cancels the provider
         // payment and rolls back. Package (N > 1): a failed item is refunded alone and the rest is kept
@@ -752,7 +805,8 @@ public class OrderServiceImpl implements OrderService {
     public boolean expireIfStale(UUID orderId, java.time.Instant cutoff) {
         Order order = orderRepository.findByIdForUpdateSkipLocked(orderId).orElse(null);
         if (order == null || order.getStatus() != OrderStatus.PENDING
-                || order.getHoldExpiresAt() == null || !order.getHoldExpiresAt().isBefore(cutoff)) {
+                || order.getHoldExpiresAt() == null || !order.getHoldExpiresAt().isBefore(cutoff)
+                || splitOpen(orderId)) { // an open split is ended by SplitExpiryJob, which also refunds paid shares
             return false;
         }
         for (OrderItem item : orderItemRepository.findByOrderId(orderId)) {
@@ -766,6 +820,20 @@ public class OrderServiceImpl implements OrderService {
         eventPublisher.publishOrderExpired(new OrderExpiredEvent(order.getId(), order.getCustomerId(), order.getCurrency(), order.getTotalAmount()));
         log.info("Order {} expired: holds ran out unpaid", orderId);
         return true;
+    }
+
+    @Override
+    public void cancelForSplit(UUID orderId) {
+        Order order = findOrThrow(orderId);
+        if (order.getStatus() != OrderStatus.PENDING) return;
+        for (OrderItem item : orderItemRepository.findByOrderId(orderId)) {
+            if (item.getFulfillmentRef() != null && item.getCancelOutcome() == null) {
+                releaseHoldQuietly(item.getVertical(), item.getFulfillmentRef());
+            }
+        }
+        pricingApplier.release(orderId);
+        order.setStatus(OrderStatus.CANCELLED);
+        orderRepository.saveAndFlush(order);
     }
 
     /** Customer facing summary of the confirmed items. No voucher code or QR payload is ever put on the bus. */

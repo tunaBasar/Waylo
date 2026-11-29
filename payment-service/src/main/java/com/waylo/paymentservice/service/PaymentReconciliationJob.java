@@ -88,7 +88,59 @@ public class PaymentReconciliationJob {
                 log.warn("Reconciling intent {} failed, will retry: {}", id, e.getMessage());
             }
         }
+        for (UUID id : intents.findAuthorizedSharesWithoutEscrow(cutoff, PageRequest.of(0, batchSize))) {
+            try {
+                if (Boolean.TRUE.equals(tx.execute(s -> reconcileShare(id, cutoff)))) done++;
+            } catch (RuntimeException e) {
+                log.warn("Reconciling share intent {} failed, will retry: {}", id, e.getMessage());
+            }
+        }
         return done;
+    }
+
+    /**
+     * Split bill share intent captured but its order has no escrow yet. PENDING: the other shares are still being paid,
+     * nothing to do. CONFIRMED: fund the escrow through {@link PaymentIntentService#repairSplitEscrow} (same code as capture).
+     * CANCELLED / EXPIRED / FAILED: the split ended unpaid, refund this share in full. Anything else: MANUAL_REVIEW.
+     */
+    private boolean reconcileShare(UUID intentId, Instant cutoff) {
+        PaymentIntent intent = intents.findByIdForUpdate(intentId).orElse(null);
+        if (intent == null || intent.getShareId() == null || intent.getStatus() != PaymentIntentStatus.AUTHORIZED
+                || intent.getProviderPaymentId() == null || !intent.getUpdatedAt().isBefore(cutoff)) {
+            return false;
+        }
+        OrderClient.OrderDto order;
+        try {
+            order = orderClient.getOrder(intent.getOrderId()).data();
+        } catch (ResourceNotFoundException e) {
+            order = null;
+        }
+        String orderStatus = order == null ? null : order.status();
+        if ("PENDING".equals(orderStatus)) return false;
+        PaymentIntentStatus before = intent.getStatus();
+        Instant now = clock.instant();
+        if ("CONFIRMED".equals(orderStatus)) {
+            PaymentIntentService.SplitRepair r = intentService.repairSplitEscrow(intent.getOrderId(), order);
+            if (r == PaymentIntentService.SplitRepair.ALREADY_FUNDED) return false;
+            if (r == PaymentIntentService.SplitRepair.FUNDED) {
+                reconciliations.save(new PaymentReconciliation(intent, before, orderStatus, ReconciliationStatus.ESCROW_REPAIRED,
+                        "split order confirmed but escrow and ledger were missing, funded from every captured share", now));
+                return true;
+            }
+            log.warn("Split order {} is CONFIRMED but its captured shares do not cover the total: manual review", intent.getOrderId());
+            reconciliations.save(new PaymentReconciliation(intent, before, orderStatus, ReconciliationStatus.MANUAL_REVIEW,
+                    "split order confirmed but captured shares do not cover the order total, needs a person", now));
+        } else if ("CANCELLED".equals(orderStatus) || "EXPIRED".equals(orderStatus) || "FAILED".equals(orderStatus)) {
+            intentService.refundShareInFull(intent);
+            reconciliations.save(new PaymentReconciliation(intent, before, orderStatus, ReconciliationStatus.PROVIDER_CANCELLED,
+                    "split order is " + orderStatus + ", share payment refunded in full", now));
+        } else {
+            log.warn("Share intent {} (order {}) is AUTHORIZED without escrow and the order is {}: manual review",
+                    intent.getId(), intent.getOrderId(), orderStatus == null ? "unknown" : orderStatus);
+            reconciliations.save(new PaymentReconciliation(intent, before, orderStatus, ReconciliationStatus.MANUAL_REVIEW,
+                    "split order is " + (orderStatus == null ? "unknown" : orderStatus) + ", needs a person", now));
+        }
+        return true;
     }
 
     private boolean reconcileOne(UUID intentId, Instant cutoff) {

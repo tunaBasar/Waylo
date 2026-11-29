@@ -336,4 +336,56 @@ class HoldServiceTest {
         assertThat(service.expireOverdue()).isEqualTo(1);
         assertThat(r.status).isEqualTo(RentalStatus.EXPIRED);
     }
+
+    private Rental heldRental(RentalStatus status, Instant expires) {
+        Rental r = new Rental();
+        r.id = UUID.randomUUID();
+        r.vehicleId = vehicle.id;
+        r.pickupAt = Instant.parse("2027-02-10T07:00:00Z");
+        r.returnAt = Instant.parse("2027-02-11T07:00:00Z");
+        r.status = status;
+        r.holdExpiresAt = expires;
+        r.createdAt = clock.instant();
+        r.totalAmount = BigDecimal.TEN;
+        when(rentals.findById(r.id)).thenReturn(Optional.of(r));
+        return r;
+    }
+
+    @Test
+    void extend_movesExpiryAndPersists() {
+        Rental r = heldRental(RentalStatus.HELD, clock.instant().plusSeconds(900));
+        Instant until = clock.instant().plus(Duration.ofHours(24));
+        HoldDto dto = service.extend(r.id, until);
+        assertThat(dto.expiresAt()).isEqualTo(until);
+        verify(rentals).save(r);
+    }
+
+    @Test
+    void extend_neverShortens() {
+        Instant current = clock.instant().plus(Duration.ofHours(24));
+        Rental r = heldRental(RentalStatus.HELD, current);
+        HoldDto dto = service.extend(r.id, clock.instant().plus(Duration.ofHours(2)));
+        assertThat(dto.expiresAt()).isEqualTo(current);
+        verify(rentals, never()).save(any());
+    }
+
+    @Test
+    void extend_tooLong_is409() {
+        Rental r = heldRental(RentalStatus.HELD, clock.instant().plusSeconds(900));
+        assertThatThrownBy(() -> service.extend(r.id, clock.instant().plus(Duration.ofHours(24).plusMinutes(6))))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("24 hours");
+    }
+
+    @Test
+    void extend_pastUntilOrNotHeld_is409() {
+        Rental held = heldRental(RentalStatus.HELD, clock.instant().plusSeconds(900));
+        assertThatThrownBy(() -> service.extend(held.id, clock.instant().minusSeconds(1)))
+                .isInstanceOf(ConflictException.class);
+        Rental confirmed = heldRental(RentalStatus.CONFIRMED, clock.instant().plusSeconds(900));
+        assertThatThrownBy(() -> service.extend(confirmed.id, clock.instant().plusSeconds(3600)))
+                .isInstanceOf(ConflictException.class);
+        Rental expired = heldRental(RentalStatus.HELD, clock.instant().minusSeconds(1));
+        assertThatThrownBy(() -> service.extend(expired.id, clock.instant().plusSeconds(3600)))
+                .isInstanceOf(ConflictException.class);
+    }
 }

@@ -1302,4 +1302,37 @@ class HotelHoldServiceImplTest {
                 .thenReturn(List.of(createInventory(CHECK_IN, 1, 0, false), createInventory(CHECK_IN.plusDays(1), 1, 0, false)));
         assertThat(service.release(holdId2).status()).isEqualTo(HoldStatus.RELEASED);
     }
+
+    @Test
+    void extend_movesExpiryAndNeverShortens() {
+        UUID id = UUID.randomUUID();
+        HotelHold hold = createHeldHold(id, QUOTE_ID);
+        when(holdRepository.findByIdForUpdate(id)).thenReturn(Optional.of(hold));
+        when(holdRepository.save(hold)).thenReturn(hold);
+        Instant until = FIXED_CLOCK.instant().plus(java.time.Duration.ofHours(24));
+
+        assertThat(service.extend(id, until).expiresAt()).isEqualTo(until);
+        assertThat(hold.getExpiresAt()).isEqualTo(until);
+        assertThat(service.extend(id, FIXED_CLOCK.instant().plus(java.time.Duration.ofHours(2))).expiresAt())
+                .isEqualTo(until);
+        verify(holdRepository, org.mockito.Mockito.times(1)).save(hold);
+    }
+
+    @Test
+    void extend_rejectsTooLongPastAndNonHeldHolds() {
+        UUID id = UUID.randomUUID();
+        HotelHold hold = createHeldHold(id, QUOTE_ID);
+        when(holdRepository.findByIdForUpdate(id)).thenReturn(Optional.of(hold));
+
+        assertThatThrownBy(() -> service.extend(id,
+                FIXED_CLOCK.instant().plus(java.time.Duration.ofHours(24).plusMinutes(6))))
+                .isInstanceOf(com.waylo.hotelservice.exception.ConflictException.class)
+                .hasMessageContaining("24 hours");
+        assertThatThrownBy(() -> service.extend(id, FIXED_CLOCK.instant().minusSeconds(1)))
+                .isInstanceOf(com.waylo.hotelservice.exception.ConflictException.class);
+        hold.setStatus(HoldStatus.CONFIRMED);
+        assertThatThrownBy(() -> service.extend(id, FIXED_CLOCK.instant().plusSeconds(3600)))
+                .isInstanceOf(com.waylo.hotelservice.exception.ConflictException.class);
+        verify(holdRepository, never()).save(any());
+    }
 }

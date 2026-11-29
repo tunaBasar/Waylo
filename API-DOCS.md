@@ -921,6 +921,18 @@ request `driverAge` is no longer used for the check; the rental stores the age c
 
 Converts the hold into a confirmed rental. Returns 422 if expired or already released.
 
+#### `POST /internal/{hotel|car|bus|flight}-holds/{holdId}/extend` - Extend Hold (Internal)
+
+Used by the split-bill flow (SPLIT-BILL-CONTRACT.md section 4); same `X-Service-Token` as the other internal hold calls.
+Paths: `/internal/hotel-holds/{holdId}/extend` (hotel-service), `/internal/car-holds/{id}/extend` (car-rental-service),
+`/internal/bus-holds/{id}/extend` (bus-service), `/internal/flight-holds/{id}/extend` (flight-seat-inventory-service).
+Body: `{ "until": "2026-11-30T10:00:00Z" }`. A HELD, not yet expired hold gets `until` as its new expiry (the expiry
+jobs and seat/vehicle/room blocking use the stored value). `until` must be in the future and at most 24 h 5 min after
+the hold was created. Idempotent: an `until` earlier than the current expiry leaves the expiry unchanged. Response: the
+normal hold response of that service with the new expiry (`expiresAt` / `holdExpiresAt`).
+Errors: 404 unknown hold, 409 `HOLD_NOT_EXTENDABLE` (not HELD, already expired, or `until` not in the future),
+409 `HOLD_EXTENSION_TOO_LONG` (more than 24 h 5 min after creation).
+
 #### `POST /internal/car-holds/{id}/release` - Release Hold (Internal)
 
 Cancels the hold and frees the reserved vehicle.
@@ -1284,6 +1296,27 @@ failureCode, createdAt, updatedAt}` (`testMode` is true when the provider is `TE
 #### `POST /api/payments/intents/{id}/confirm` - Confirm payment intent (customer)
 
 Body `{paymentToken}` (required, non-blank). Response: `IntentResponse`.
+
+Split bill share intent (SPLIT-BILL-CONTRACT.md section 3): only its payer may confirm (others 403). Capture calls package-booking
+`POST /internal/orders/{id}/split/shares/{shareId}/paid {intentId, payerId}` instead of the whole-order paid call; the order's escrow
+is funded when every share is captured. Errors: 409 `SHARE_ALREADY_PAID` (another payer paid this share), 422 `ORDER_NOT_PAYABLE`.
+`POST /api/payments/orders/{orderId}/intent` on a split order is 409 `ORDER_IS_SPLIT`.
+
+#### `POST /internal/payments/orders/{orderId}/share-intents` - Create share intent (package-booking-service only, 201)
+
+Service token, caller `package-booking-service`. Body: `shareId`, `payerId` (UUIDs, required), `amount` (required, positive, 2
+decimals), `currency` (required, 3 uppercase letters). Creates a TEST-provider intent bound to (order, share, payer); idempotent per
+(share, payer); a new payer cancels other payers' unpaid intents of the share. Response `data`: `{intentId, orderId, shareId, payerId,
+amount, currency, status, provider, testMode}`. Errors: 409 `SHARE_ALREADY_PAID`, 409 `SHARE_INTENT_CONFLICT` (other order or other
+amount), 422 `ORDER_NOT_PAYABLE` (order not PENDING), `CURRENCY_MISMATCH`, `SHARE_AMOUNT_INVALID` (above the order total), and the
+commission/pricing errors of a normal intent.
+
+#### `POST /internal/payments/orders/{orderId}/share-intents/refund` - Refund every share before confirmation (package-booking-service only)
+
+No body. Split expired or cancelled: every captured share intent is refunded in full (provider payment voided, `REFUNDED`), unpaid ones
+become `CANCELLED`. Idempotent. Response `data`: list of share intents as above. 422 `SPLIT_ALREADY_FUNDED` once the order is
+confirmed: then cancel items through `/internal/escrow-items/{orderItemId}/cancel|refund`, which refunds every payer pro rata to the
+captured shares (rounded down to kuruş, remainder to the largest share), one ledger refund group per intent.
 
 #### `GET /api/payments/orders/{orderId}` - Payment state of an order (customer)
 
@@ -1964,7 +1997,7 @@ Partner (`HOTEL_MANAGE` on the hotel):
 | DELETE | `/api/hotels/{id}/media/{mediaId}` | 204 (soft delete: the review history stays, the file is removed, the photo disappears everywhere); 409 `MEDIA_LIVE` for an approved photo of a published hotel |
 | GET | `/api/hotels/{id}/media/{mediaId}/file` | own file, `Cache-Control: no-store` |
 
-Public (no token): `GET /api/hotels/{id}/media` -> `[{id, caption, sortOrder, width, height}]` and
+Public (no token): `GET /api/hotels/{id}/media` -> `[{id, caption, sortOrder, width, height, credit}]` (`credit`: the `rightsNote` text, max 200 characters, only for an APPROVED photo whose `rightsSource` is `LICENSED`, else null) and
 `GET /api/hotels/{id}/media/{mediaId}` -> image bytes, both only for scan CLEAN + review APPROVED photos of a public hotel
 (else 404), `Cache-Control: public, max-age=300`, `X-Content-Type-Options: nosniff`.
 
@@ -2026,6 +2059,7 @@ Read from `waylo.service-auth.routes` as currently on disk (uncommitted working 
 | flight-seat-inventory-service | `/internal/flight-holds` | package-booking-service |
 | pricing-service | `/internal/pricing` | package-booking-service |
 | payment-service | `/internal/escrow-items` | package-booking-service |
+| payment-service | `/internal/payments` | package-booking-service |
 | payment-service | `/internal/supplier-payouts` | flight-seat-inventory-service (no in-code caller yet) |
 | payment-service | `/internal/supplier-credits` | flight-seat-inventory-service (no in-code caller yet) |
 | package-booking-service | `/internal/orders/items` | hotel-service, checkin-service |
@@ -2067,6 +2101,8 @@ A caller listed for a prefix may call every endpoint under it. Routes are matche
 | `POST /internal/escrow-items/{orderItemId}/cancel` | payment-service | package-booking-service |
 | `POST /internal/escrow-items/{orderItemId}/no-show` | payment-service | package-booking-service |
 | `POST /internal/escrow-items/{orderItemId}/refund` | payment-service | package-booking-service |
+| `POST /internal/payments/orders/{orderId}/share-intents` | payment-service | package-booking-service |
+| `POST /internal/payments/orders/{orderId}/share-intents/refund` | payment-service | package-booking-service |
 | `POST /internal/supplier-payouts` | payment-service | flight-seat-inventory-service |
 | `POST /internal/supplier-credits` | payment-service | flight-seat-inventory-service |
 | `GET /internal/orders/items/{orderItemId}` | package-booking-service | hotel-service, checkin-service |
@@ -2116,6 +2152,8 @@ and were not re-expanded here.
 
 | Topic | Event | Producer | Consumers |
 |-------|-------|----------|-----------|
+| `friend-events` | `FriendEvent` (`friendEvent`, FRIEND_REQUESTED / FRIEND_ACCEPTED, fields `recipientId`, `actorId`, `actorDisplayName`) | crm-service (outbox) | notification-service (in-app/push + e-mail) |
+| `order-events` (split bill) | `OrderEvent` tokens `splitInvited`, `splitShareDeclined`, `splitConsentCode`, `splitCompleted`, `splitExpired` (eventType SPLIT_*; fields `recipientId` or `recipientIds`, `ownerDisplayName`, `payerDisplayName`, `participantDisplayName`, `shareAmount`, `currency`, `deadlineAt`, `consentCode`, `refundAmount`) | package-booking-service | notification-service (in-app/push + e-mail; the consent code only goes to that user) |
 | `flight-events` | `FlightCreatedEvent` | flight-service | flight-seat-inventory-service |
 | `flight-events` | `FlightCancelledEvent` | flight-service | package-booking-service, notification-service |
 | `booking-events` | `BookingCreatedEvent` | package-booking-service | saga-orchestrator, notification-service, crm-service |
@@ -2190,6 +2228,72 @@ open http://localhost:5050  # admin@waylo.com / admin
   `GET /api/admin/users?email=x` still returns the single-user `{success,message,data:{...same fields}}` (404 if missing).
 - **Rate limits (gateway, per client IP, per minute)**: login 10, register 5, forgot-password 3, resend-verification 3,
   refresh 30. Exceeding returns 429. Fails open if Redis is down.
+
+### 16.9 Friends for split bills (crm-service)
+
+Customer endpoints (gateway `/api/friends`, `/api/friends/**`, own data only, `X-User-Id` required). Other users are shown as first name + last initial ("Ece K."), e-mails are never returned.
+
+| Method | Path | Notes |
+|--------|------|-------|
+| POST | `/api/friends/requests` | Body `{ "email": "..." }`. Always `202` with the same body whether or not the e-mail belongs to an account (no account enumeration). Creates a PENDING request when the customer exists, is not the caller and no row exists for the pair; a DECLINED request older than 7 days can be sent again. Publishes `FRIEND_REQUESTED` to the addressee. |
+| GET | `/api/friends` | Accepted friends `[{ userId, displayName }]`. |
+| GET | `/api/friends/requests` | `{ incoming: [{ id, displayName, createdAt }], outgoing: [...] }` (PENDING only). |
+| POST | `/api/friends/requests/{id}/accept` | Addressee only, else 404. Publishes `FRIEND_ACCEPTED` to the requester. |
+| POST | `/api/friends/requests/{id}/decline` | Addressee only, else 404. |
+| DELETE | `/api/friends/{userId}` | Either side removes an accepted friendship, else 404. |
+
+Internal (verified `X-Service-Token`, caller package-booking-service; customers and admins get 401):
+
+| Method | Path | Response |
+|--------|------|----------|
+| GET | `/internal/friends/check?userId=&others=a,b,c` | `{ allFriends, notFriends: [ids] }` (max 200 ids) |
+| GET | `/internal/customers/display-names?ids=a,b` | `{ "<id>": "Ece K." }` (unknown ids are omitted) |
+
+### 16.9b Split bill orders (package-booking-service, SPLIT-BILL-CONTRACT.md section 2, V14)
+
+Customer endpoints (`X-User-Id` required, `ApiResponse` envelope). Gateway: `/api/orders/**` and `/api/split-invitations`.
+Shares are equal, rounded down to kurus, the remainder goes to the owner's share. Deadline = order `createdAt` + `waylo.split.deadline-minutes`
+(env `SPLIT_DEADLINE_MINUTES`, default 1440; a split whose deadline would be less than 1 minute away is 422 `ORDER_NOT_SPLITTABLE`);
+every item hold is extended to it and `holdExpiresAt` of the order becomes it.
+The expiry job runs every `waylo.split.expiry.interval-ms` (env `SPLIT_EXPIRY_INTERVAL_MS`, default 30000).
+
+| Method | Path | Who | Notes |
+|--------|------|-----|-------|
+| POST | `/api/orders/{id}/split` | owner | Body `{ participantIds: [1..9 uuids] }` -> 201 split view. 422 `SPLIT_PARTICIPANTS_INVALID` (empty, >9, duplicates, owner), 422 `ORDER_NOT_SPLITTABLE` (not PENDING or holds already expired), 409 `SPLIT_EXISTS`, 422 `SPLIT_NOT_FRIENDS`, 409 `SPLIT_HOLD_UNAVAILABLE` (a vertical refused the extension, order unchanged), 503 `FRIENDS_UNAVAILABLE`. Publishes `splitInvited` per participant. |
+| GET | `/api/orders/{id}/split` | owner or share holder | Split view. 404 when the order is not split. |
+| POST | `/api/orders/{id}/split/shares/{shareId}/accept` | share participant | INVITED -> ACCEPTED (idempotent). |
+| POST | `/api/orders/{id}/split/shares/{shareId}/decline` | share participant (not the owner) | INVITED/ACCEPTED -> DECLINED, publishes `splitShareDeclined` to the owner. |
+| POST | `/api/orders/{id}/split/shares/{shareId}/reassign` | owner | Body `{ participantId }`, DECLINED share only: another accepted friend -> INVITED (+ `splitInvited`), the owner -> ACCEPTED. 422 `SPLIT_PARTICIPANTS_INVALID` (already has a share), 422 `SPLIT_NOT_FRIENDS`. |
+| POST | `/api/orders/{id}/split/cancel` | owner | Split CANCELLED, order CANCELLED, holds released, every PAID share refunded in full. |
+| POST | `/api/orders/{id}/split/shares/{shareId}/consent-requests` | owner or share holder, not the share's participant | 202 `{ shareId, expiresAt }`. Sends a 6 digit one-time code (10 min, 5 attempts, replaces the caller's previous code for that share) ONLY to the share's participant (`splitConsentCode`). The code is never returned or logged. 422 `CONSENT_NOT_NEEDED` for your own share. |
+| POST | `/api/orders/{id}/split/shares/{shareId}/payment-intent` | own ACCEPTED share, or someone else's with `{ consentCode }` | 201 `{ intentId, amount, currency }`; confirm with `POST /api/payments/intents/{intentId}/confirm`. 422 `CONSENT_CODE_REQUIRED`, 422 `CONSENT_CODE_INVALID` (wrong, expired, used or 5 attempts, attempts are counted), 409 `SHARE_ALREADY_PAID`. |
+| GET | `/api/split-invitations` | any customer | Caller's shares in OPEN splits of other people's orders, by deadline. |
+
+State errors on any action: 409 `SPLIT_NOT_OPEN` (split not OPEN or deadline passed), 409 `SHARE_STATE_INVALID`, 403 `FORBIDDEN`, 404 `NOT_FOUND`.
+
+Response shapes:
+- Split view: `{ orderId, status (OPEN|COMPLETED|EXPIRED|CANCELLED), ownerId, ownerDisplayName, deadlineAt, myShareId, currency, totalAmount, shares: [{ shareId, participantId, displayName, amount, currency, status (INVITED|ACCEPTED|DECLINED|PAID|REFUNDED), paidByDisplayName, paidAt }] }`.
+- Invitation: `{ orderId, ownerDisplayName, items: [one-line descriptions], totalAmount, currency, myShareId, myShareAmount, myShareStatus, status, deadlineAt }`.
+- Display names come from crm-service and are `null` when it is unavailable.
+
+Internal (service token, caller payment-service): `POST /internal/orders/{id}/split/shares/{shareId}/paid { intentId, payerId }`
+-> split view, idempotent (an already PAID share is a no-op). When every share is PAID the split becomes COMPLETED and the normal
+order paid path runs (holds confirmed, vouchers issued, `ORDER_PAID`), then `splitCompleted` goes to everyone. A capture after the
+split ended -> 409 `ORDER_EXPIRED` (refund it). While a split is OPEN the whole-order `POST /internal/orders/{id}/paid` returns 422
+`ORDER_SPLIT`, `GET /internal/orders/{id}` carries `split: true`, and the customer `POST /api/orders/{id}/cancel` returns 422 `SPLIT_OPEN`.
+
+Expiry: OPEN splits past the deadline -> EXPIRED, order CANCELLED, holds released, PAID shares refunded in full (one
+`POST /internal/payments/orders/{orderId}/share-intents/refund` per order; owner split cancel uses the same call), `splitExpired`
+per person with that person's `refundAmount`. The pending order expiry job skips orders with an OPEN split.
+
+Visibility: participants with an ACCEPTED or PAID share may `GET /api/orders/{id}` and `GET /api/orders/{id}/vouchers`; the order
+then has `shared: true` and `ownerDisplayName`. `GET /api/orders` lists those orders too (`shared: true`). Every `OrderResponse`
+now carries `shared` (false for own orders) and `ownerDisplayName` (null for own orders). Only the owner may cancel.
+
+Events (order-events, tokens `splitInvited`, `splitShareDeclined`, `splitConsentCode`, `splitCompleted`, `splitExpired`): fields
+`eventId, eventType, occurredAt, orderId, ownerId, ownerDisplayName, recipientId, recipientIds, participantDisplayName, shareId,
+shareAmount, currency, totalAmount, deadlineAt, refundAmount`; `splitConsentCode` adds `payerId, payerDisplayName, consentCode,
+codeExpiresAt`. `splitCompleted` and `splitExpired` are published once per person (recipientId set, recipientIds = [recipientId]) so nobody is notified twice.
 
 ### 16.8 Support cases (crm-service, RM-36)
 

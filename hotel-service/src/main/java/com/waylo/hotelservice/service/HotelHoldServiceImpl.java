@@ -7,6 +7,7 @@ import com.waylo.hotelservice.domain.HotelQuote;
 import com.waylo.hotelservice.dto.HotelHoldRequest;
 import com.waylo.hotelservice.dto.HotelHoldResponse;
 import com.waylo.hotelservice.exception.BusinessRuleException;
+import com.waylo.hotelservice.exception.ConflictException;
 import com.waylo.hotelservice.exception.ResourceNotFoundException;
 import com.waylo.hotelservice.repository.DailyInventoryRepository;
 import com.waylo.hotelservice.repository.HotelHoldRepository;
@@ -342,6 +343,31 @@ public class HotelHoldServiceImpl implements HotelHoldService {
 
         log.info("Hold released: id={}, wasConfirmed={}", saved.getId(), wasConfirmed);
         return toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public HotelHoldResponse extend(UUID holdId, Instant until) {
+        HotelHold hold = holdRepository.findByIdForUpdate(holdId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hold", "id", holdId));
+        Instant now = Instant.now(clock);
+        if (hold.getStatus() != HoldStatus.HELD || !now.isBefore(hold.getExpiresAt())) {
+            throw new ConflictException("HOLD_NOT_EXTENDABLE", "Only a live held hold can be extended");
+        }
+        if (until == null || !until.isAfter(now)) {
+            throw new ConflictException("HOLD_NOT_EXTENDABLE", "The new expiry must be in the future");
+        }
+        Instant created = hold.getCreatedAt() != null ? hold.getCreatedAt() : now;
+        if (until.isAfter(created.plus(java.time.Duration.ofHours(24).plusMinutes(5)))) {
+            throw new ConflictException("HOLD_EXTENSION_TOO_LONG",
+                    "A hold can be extended to at most 24 hours after creation");
+        }
+        if (until.isAfter(hold.getExpiresAt())) {
+            hold.setExpiresAt(until);
+            hold = holdRepository.save(hold);
+            log.info("Hold extended: id={}, expiresAt={}", holdId, until);
+        }
+        return toResponse(hold);
     }
 
     @Override

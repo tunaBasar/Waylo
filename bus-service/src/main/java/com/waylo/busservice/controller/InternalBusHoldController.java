@@ -23,6 +23,13 @@ public class InternalBusHoldController {
     @PostMapping("/{id}/confirm")
     public ApiResponse<HoldDto> confirm(@PathVariable UUID id) { return ApiResponse.of(holds.confirm(id)); }
 
+    @PostMapping("/{id}/extend")
+    public ApiResponse<HoldDto> extend(@PathVariable UUID id, @Valid @RequestBody ExtendRequest req) {
+        return ApiResponse.of(holds.extend(id, req.until()));
+    }
+
+    public record ExtendRequest(@jakarta.validation.constraints.NotNull java.time.Instant until) { }
+
     @PostMapping("/{id}/release")
     public ApiResponse<HoldDto> release(@PathVariable UUID id) { return ApiResponse.of(holds.release(id)); }
 }

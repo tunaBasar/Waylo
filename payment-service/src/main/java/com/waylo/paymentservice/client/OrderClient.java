@@ -4,6 +4,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,13 +22,31 @@ public interface OrderClient {
     @PostMapping("/{orderId}/paid")
     Envelope<OrderDto> markPaid(@PathVariable("orderId") UUID orderId);
 
+    /**
+     * Split bill (SPLIT-BILL-CONTRACT.md section 2): one share was captured. Idempotent. When every share is PAID package-booking
+     * runs the normal order paid path; refundItemIds (if present in the response) are items whose hold confirm failed.
+     */
+    @PostMapping("/{orderId}/split/shares/{shareId}/paid")
+    Envelope<OrderDto> markSharePaid(@PathVariable("orderId") UUID orderId, @PathVariable("shareId") UUID shareId,
+                                     @RequestBody SharePaidRequest body);
+
+    record SharePaidRequest(UUID intentId, UUID payerId) {}
+
     record Envelope<T>(boolean success, T data, String message) {}
 
     record OrderDto(UUID id, UUID customerId, String status, String currency, BigDecimal totalAmount,
-                    List<OrderItemDto> items, List<UUID> refundItemIds) {
+                    List<OrderItemDto> items, List<UUID> refundItemIds, Boolean split) {
         public OrderDto(UUID id, UUID customerId, String status, String currency, BigDecimal totalAmount, List<OrderItemDto> items) {
-            this(id, customerId, status, currency, totalAmount, items, List.of());
+            this(id, customerId, status, currency, totalAmount, items, List.of(), null);
         }
+
+        public OrderDto(UUID id, UUID customerId, String status, String currency, BigDecimal totalAmount,
+                        List<OrderItemDto> items, List<UUID> refundItemIds) {
+            this(id, customerId, status, currency, totalAmount, items, refundItemIds, null);
+        }
+
+        /** package-booking InternalOrderResponse.split: true while the order has a split (SPLIT-BILL-CONTRACT.md section 2). */
+        public boolean isSplit() { return Boolean.TRUE.equals(split); }
     }
 
     /** amount is the item subtotal = net, what the customer pays. grossAmount is the supplier price (commission base). vertical is the package-booking vertical name. */

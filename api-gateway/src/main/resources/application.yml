@@ -81,7 +81,7 @@ spring:
             - id: package-booking-service
               uri: lb://package-booking-service
               predicates:
-                - Path=/api/bookings/**,/api/orders/**,/api/admin/orders,/api/partner/organizations/*/order-items,/api/partner/organizations/*/order-items/*/check-out,/api/partner/organizations/*/vouchers/redeem
+                - Path=/api/bookings/**,/api/orders/**,/api/admin/orders,/api/partner/organizations/*/order-items,/api/partner/organizations/*/order-items/*/check-out,/api/partner/organizations/*/vouchers/redeem,/api/split-invitations,/api/split-invitations/**
             - id: pricing-service
               uri: lb://pricing-service
               predicates:
@@ -93,7 +93,7 @@ spring:
             - id: crm-service
               uri: lb://crm-service
               predicates:
-                - Path=/api/customers/**,/api/me/support-cases,/api/me/support-cases/**,/api/partner/organizations/*/support-cases,/api/partner/organizations/*/support-cases/**,/api/admin/support-cases,/api/admin/support-cases/**,/api/support/**
+                - Path=/api/customers/**,/api/friends,/api/friends/**,/api/me/support-cases,/api/me/support-cases/**,/api/partner/organizations/*/support-cases,/api/partner/organizations/*/support-cases/**,/api/admin/support-cases,/api/admin/support-cases/**,/api/support/**
             - id: checkin-service
               uri: lb://checkin-service
               predicates:

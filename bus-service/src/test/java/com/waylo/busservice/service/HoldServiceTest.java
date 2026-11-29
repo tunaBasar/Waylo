@@ -260,6 +260,29 @@ class HoldServiceTest {
     }
 
     @Test
+    void extendMovesBookingAndTicketExpiryAndNeverShortens() {
+        HoldDto h = tx(req("k", 0, 2, p(1, Gender.MALE)));
+        Instant until = clock.instant().plus(Duration.ofHours(24));
+        assertThat(service.extend(h.holdId(), until).expiresAt()).isEqualTo(until);
+        assertThat(byId.get(h.holdId()).holdExpiresAt).isEqualTo(until);
+        assertThat(ticketStore).allMatch(t -> t.holdExpiresAt.equals(until));
+        assertThat(service.extend(h.holdId(), clock.instant().plus(Duration.ofHours(2))).expiresAt()).isEqualTo(until);
+        assertThat(byId.get(h.holdId()).holdExpiresAt).isEqualTo(until);
+    }
+
+    @Test
+    void extendRejectsTooLongPastAndNonHeldHolds() {
+        HoldDto h = tx(req("k", 0, 2, p(1, Gender.MALE)));
+        assertThatThrownBy(() -> service.extend(h.holdId(), clock.instant().plus(Duration.ofHours(24).plusMinutes(6))))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("24 hours");
+        assertThatThrownBy(() -> service.extend(h.holdId(), clock.instant().minusSeconds(1)))
+                .isInstanceOf(ConflictException.class);
+        service.confirm(h.holdId());
+        assertThatThrownBy(() -> service.extend(h.holdId(), clock.instant().plusSeconds(3600)))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
     void parallelHoldsOnOneSeatYieldExactlyOneSuccess() throws Exception {
         int n = 16;
         ExecutorService pool = Executors.newFixedThreadPool(n);

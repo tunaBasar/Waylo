@@ -34,6 +34,13 @@ public class InternalFlightHoldController {
     @PostMapping("/{id}/release")
     public ApiResponse<FlightHold> release(@PathVariable UUID id) { return ApiResponse.of(supplier.cancel(id)); }
 
+    @PostMapping("/{id}/extend")
+    public ApiResponse<FlightHold> extend(@PathVariable UUID id, @Valid @RequestBody ExtendRequest r) {
+        return ApiResponse.of(supplier.extendHold(id, r.until()));
+    }
+
+    public record ExtendRequest(@jakarta.validation.constraints.NotNull java.time.Instant until) { }
+
     @GetMapping("/{id}/refund-quote")
     public ApiResponse<RefundQuote> refundQuote(@PathVariable UUID id) { return ApiResponse.of(supplier.refundQuote(id)); }
 }

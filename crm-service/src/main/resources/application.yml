@@ -47,6 +47,10 @@ waylo:
       - path: /api/customers
         callers: [notification-service]
         required: false
+      - path: /internal/friends
+        callers: [package-booking-service]
+      - path: /internal/customers
+        callers: [package-booking-service]
   crm:
     loyalty:
       points-per-try: ${CRM_LOYALTY_POINTS_PER_TRY:0}

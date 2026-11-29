@@ -66,7 +66,7 @@ class PendingOrderExpiryJobTest {
     void setUp() {
         service = new OrderServiceImpl(orderRepository, orderItemRepository, eventPublisher, hotelHoldClient, carHoldClient,
                 busHoldClient, flightHoldClient, UUID.randomUUID().toString(), paymentEscrowClient, voucherService,
-                new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "NON_REFUNDABLE", "", "FREE_UNTIL", "24"));
+                new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "NON_REFUNDABLE", "", "FREE_UNTIL", "24"), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitShareRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.client.CrmClient.class));
         job = new PendingOrderExpiryJob(orderRepository, service, Clock.fixed(NOW, ZoneOffset.UTC), 100, 120);
     }
 

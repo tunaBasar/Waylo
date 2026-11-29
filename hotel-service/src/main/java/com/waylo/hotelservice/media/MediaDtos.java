@@ -20,9 +20,20 @@ public final class MediaDtos {
     }
 
     /** Public view: ids and captions only. The bytes come from GET /api/hotels/{id}/media/{mediaId}. */
-    public record PublicMedia(UUID id, String caption, int sortOrder, int width, int height) {
+    public record PublicMedia(UUID id, String caption, int sortOrder, int width, int height, String credit) {
         static PublicMedia of(HotelMedia m) {
-            return new PublicMedia(m.getId(), m.getCaption(), m.getSortOrder(), m.getWidth(), m.getHeight());
+            return new PublicMedia(m.getId(), m.getCaption(), m.getSortOrder(), m.getWidth(), m.getHeight(), credit(m));
+        }
+
+        /** Only an approved LICENSED photo carries a credit line (the rights note, max 200 characters). */
+        static String credit(HotelMedia m) {
+            String note = m.getRightsNote();
+            if (m.getReviewStatus() != HotelMedia.ReviewStatus.APPROVED || !"LICENSED".equals(m.getRightsSource())
+                    || note == null || note.isBlank()) {
+                return null;
+            }
+            String t = note.trim();
+            return t.length() > 200 ? t.substring(0, 200) : t;
         }
     }
 

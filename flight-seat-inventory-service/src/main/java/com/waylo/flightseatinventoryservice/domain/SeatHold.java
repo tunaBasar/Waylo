@@ -134,4 +134,6 @@ public class SeatHold {
     public String getTicketNumber() { return ticketNumber; }
     public void setTicketNumber(String v) { this.ticketNumber = v; }
     public long getVersion() { return version; }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant v) { this.createdAt = v; }
 }
