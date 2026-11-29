@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePlan } from '../plan/usePlan';
 import { useAuth } from '@/lib/auth';
+import { passengerPrefill } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
 import { fetchBusCityOptions, resolvePlace } from '@/lib/places';
@@ -163,7 +164,8 @@ function BusContent() {
     setPicked(p => {
       if (p.some(x => x.seatNo === seatNo)) return p.filter(x => x.seatNo !== seatNo);
       if (p.length >= 5) { setError('Tek seferde en fazla 5 koltuk secilebilir.'); return p; }
-      return [...p, { seatNo, name: '', gender: defaultGender, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' }];
+      const pre = p.length === 0 ? passengerPrefill(user, authLoading) : null;
+      return [...p, { seatNo, name: pre ? `${pre.firstName} ${pre.lastName}`.trim() : '', gender: defaultGender, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' }];
     });
   }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { cityCountryLine } from '@/lib/country';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -72,7 +73,7 @@ export default function FavouritesPage() {
                   <div className="space-y-1 p-4">
                     <span className="text-sm text-warning" aria-label={`${h.starRating} yildiz`}>{'★'.repeat(h.starRating)}</span>
                     <h3 className="text-base font-semibold text-on-surface">{h.name}</h3>
-                    <p className="text-xs text-on-surface-variant">{[h.city, h.country].filter(Boolean).join(', ')}</p>
+                    <p className="text-xs text-on-surface-variant">{cityCountryLine(h.city, h.country)}</p>
                   </div>
                 </Link>
               </li>

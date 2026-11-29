@@ -1,5 +1,6 @@
 'use client';
 
+import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -415,7 +416,7 @@ function HotelsContent() {
                       <h3 className="text-lg font-bold text-white">{hotel.name}</h3>
                       <div className="flex items-center gap-1 text-white/80 text-xs">
                         <span className="material-symbols-outlined text-[14px]">location_on</span>
-                        <span>{[hotel.city, hotel.country].filter(Boolean).join(', ')}</span>
+                        <span>{cityCountryLine(hotel.city, hotel.country)}</span>
                       </div>
                     </div>
                   </div>

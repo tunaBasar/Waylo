@@ -1,5 +1,6 @@
 'use client';
 
+import { cityCountryLine } from '@/lib/country';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -148,7 +149,7 @@ export default function PlanHotelPage() {
         <div className="p-4">
           <h2 className="text-xl font-semibold text-on-surface">{hotel.name}</h2>
           <p className="mt-1 text-xs text-on-surface-variant">
-            <span className="text-warning">{'★'.repeat(hotel.starRating)}</span> {[hotel.city, hotel.country].filter(Boolean).join(', ')}
+            <span className="text-warning">{'★'.repeat(hotel.starRating)}</span> {cityCountryLine(hotel.city, hotel.country)}
           </p>
           <ShareButton hotel={hotel} className="mt-2" />
           <Link href={`/hotels/${encodeURIComponent(hotel.id)}`} className="mt-2 inline-block text-xs font-medium text-primary hover:underline">

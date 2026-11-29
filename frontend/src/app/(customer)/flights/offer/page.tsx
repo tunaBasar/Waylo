@@ -6,6 +6,7 @@ import { FormEvent, Suspense, useId, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
+import { passengerPrefill, shownValue } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
 import {
   CABIN_LABEL, flightErrorMessage, formatCountdown, getAvailableSeats, getFlightOffer, isValidPassengerName,
@@ -33,8 +34,11 @@ function OfferContent() {
   const [offer, setOffer] = useState<FlightOffer | null>(null);
   const [seats, setSeats] = useState<AvailableSeat[]>([]);
   const [seat, setSeat] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
+  const [typedFirst, setFirstName] = useState<string | null>(null);
+  const [typedLast, setLastName] = useState<string | null>(null);
+  const prefill = passengerPrefill(user, authLoading);
+  const firstName = shownValue(typedFirst, prefill?.firstName ?? '');
+  const lastName = shownValue(typedLast, prefill?.lastName ?? '');
   // Identity values are personal data: component state only, never persisted.
   const [identityType, setIdentityType] = useState<IdentityType>('TCKN');
   const [identityNumber, setIdentityNumber] = useState('');

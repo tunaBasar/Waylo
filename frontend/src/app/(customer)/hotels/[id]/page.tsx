@@ -1,5 +1,6 @@
 'use client';
 
+import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { currentLoginUrl } from '@/lib/surface';
 import { useRouter, useSearchParams, useParams } from 'next/navigation';
@@ -447,7 +448,7 @@ function HotelsDetailContent() {
                 </span>
               )}
               <span className="text-xs text-on-surface-variant">
-                {[hotel.city, hotel.country].filter(Boolean).join(', ')}
+                {cityCountryLine(hotel.city, hotel.country)}
               </span>
             </div>
           </div>
