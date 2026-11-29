@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
-import { partnerCarApi, type Rental, RENTAL_STATUS_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
+import { partnerCarApi, type Rental, formatDriverLicence, RENTAL_STATUS_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
 import { Card, EmptyState, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
 
 export default function RentalsPage() {
@@ -121,6 +121,12 @@ function RentalCard({ rental, branches }: {
           <span>{formatMoney(rental.depositAmount, rental.currency)}</span>
         </div>
       </div>
+      {(rental.status === 'HELD' || rental.status === 'CONFIRMED') && (
+        <p className="text-sm text-on-surface-variant mt-2">
+          {formatDriverLicence(rental.driverLicence)}
+          {rental.driverLicence?.fullName ? ` - ${rental.driverLicence.fullName}` : ''}
+        </p>
+      )}
     </Card>
   );
 }

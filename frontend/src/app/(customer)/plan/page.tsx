@@ -9,7 +9,7 @@ import { hotelCoverUrl } from '@/lib/hotel-media';
 import { scoreLabel } from '@/lib/reviews';
 import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
-  PLAN_PAGE_SIZE, clampAdults, ddMM, parseFrom, parseSort, planApi, savePlan, windowText,
+  PLAN_PAGE_SIZE, budgetText, clampAdults, ddMM, emptyText, parseFrom, parseMaxPrice, parseSort, planApi, savePlan, windowText,
   type DiscoverItem, type PlanSort,
 } from '@/lib/plan';
 
@@ -27,34 +27,35 @@ function PlanResults() {
   const adults = clampAdults(params.get('adults'));
   const [today] = useState(todayIso);
   const from = parseFrom(params.get('from'), today);
+  const maxPrice = parseMaxPrice(params.get('maxPrice'));
   const [sort, setSort] = useState<PlanSort>(parseSort(params.get('sort')));
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const key = `${city}|${adults}|${from}|${sort}`;
+  const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}`;
 
   useEffect(() => {
     if (!city) return;
     let alive = true;
-    planApi.discover({ city, adults, from, page: 0, sort })
+    planApi.discover({ city, adults, from, page: 0, sort, maxPrice })
       .then(res => { if (alive) setResults({ key, items: res.body?.data ?? [], total: res.total, page: 0, error: null }); })
       .catch((err: unknown) => {
         if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof Error ? err.message : 'Oteller yuklenemedi.' });
       });
     return () => { alive = false; };
-  }, [city, adults, from, sort, key]);
+  }, [city, adults, from, sort, maxPrice, key]);
 
   function more() {
     if (!results) return;
     const next = results.page + 1;
     setLoadingMore(true);
-    planApi.discover({ city, adults, from, page: next, sort })
+    planApi.discover({ city, adults, from, page: next, sort, maxPrice })
       .then(res => setResults(r => (r && r.key === key ? { ...r, items: [...r.items, ...(res.body?.data ?? [])], total: res.total ?? r.total, page: next } : r)))
       .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof Error ? err.message : 'Oteller yuklenemedi.' } : r)))
       .finally(() => setLoadingMore(false));
   }
 
   function pick(h: DiscoverItem) {
-    savePlan({ city, adults, from, hotel: { id: h.id, name: h.name, city: h.city } });
+    savePlan({ city, adults, from, ...(maxPrice ? { maxPrice } : {}), hotel: { id: h.id, name: h.name, city: h.city } });
   }
 
   if (!city) {
@@ -76,7 +77,7 @@ function PlanResults() {
       </Link>
       <div>
         <h2 className="text-xl font-semibold tracking-tight text-on-surface">{city} otelleri</h2>
-        <p className="mt-0.5 font-mono text-xs text-on-surface-variant">{windowText(from, today)} · {adults} yetiskin</p>
+        <p className="mt-0.5 font-mono text-xs text-on-surface-variant">{windowText(from, today)} · {adults} yetiskin{budgetText(maxPrice)}</p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Siralama">
         {SORTS.map(s => (
@@ -92,7 +93,7 @@ function PlanResults() {
       {current && !current.error && current.items.length === 0 && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">hotel</span>
-          <p className="text-sm text-on-surface-variant">Bu donemde bu sehirde bos oda bulunamadi.</p>
+          <p className="text-sm text-on-surface-variant">{emptyText(maxPrice)}</p>
         </div>
       )}
       {current && current.items.length > 0 && (

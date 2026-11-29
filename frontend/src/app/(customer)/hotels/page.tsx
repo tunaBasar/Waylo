@@ -1,12 +1,14 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
+import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
+import type { HotelRecent } from '@/lib/recent-searches';
 import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { cityOption, fetchCityOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
@@ -17,12 +19,24 @@ import {
   addDaysIso,
   validateStay,
   stayQueryString,
+  parseStayQuery,
   type StayQuery,
   hotelStayApi,
 } from '@/lib/hotel-stay';
 
+/** Search state in the URL (SEARCH-DISCOVERY-CONTRACT.md section 14): city + stay keys + minStars. */
+function searchUrlQuery(city: string, query: StayQuery, minStars: number | ''): string {
+  const p = new URLSearchParams(stayQueryString(query));
+  p.set('city', city);
+  if (minStars) p.set('minStars', String(minStars));
+  return p.toString();
+}
+
 function HotelsContent() {
-  const initialCity = useSearchParams().get('city') ?? '';
+  const router = useRouter();
+  const params = useSearchParams();
+  const initialCity = params.get('city') ?? '';
+  const ranKey = useRef('');
   const { favouriteIds, toggle: toggleFavourite } = useFavourites();
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +60,7 @@ function HotelsContent() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [activeQuery, setActiveQuery] = useState<StayQuery | null>(null);
+  const recent = useRecentSearches('hotel');
 
   // Load all hotels on mount
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -58,38 +73,9 @@ function HotelsContent() {
   const loadHotels = () => { setLoading(true); fetchHotels(); };
   useEffect(() => { fetchHotels(); }, [fetchHotels]);
 
-  const clearSearch = () => {
-    setSearchActive(false);
-    setSearchResults([]);
-    setSearchError(null);
-    setFormError(null);
-    setActiveQuery(null);
-  };
-
-  const doSearch = async () => {
-    setFormError(null);
-    setSearchError(null);
-    setCityError(null);
-    const cityPick = await resolvePlace(formCity, citySel, fetchCityOptions);
-    if (!cityPick) {
-      setCityError('Sehir secin');
-      return;
-    }
-    const cityName = cityPick.value;
-    const query: StayQuery = {
-      checkIn: formCheckIn,
-      checkOut: formCheckOut,
-      rooms: formRooms,
-      adults: formAdults,
-      childrenAges: formChildrenAges,
-    };
-    const err = validateStay(query);
-    if (err) {
-      setFormError(err);
-      return;
-    }
+  const runRequest = useCallback((cityName: string, query: StayQuery, minStars: number | '') => {
     setSearchLoading(true);
-    hotelStayApi.search(query, formMinStars ? { city: cityName, minStars: Number(formMinStars) } : { city: cityName })
+    hotelStayApi.search(query, minStars ? { city: cityName, minStars: Number(minStars) } : { city: cityName })
       .then(res => {
         setSearchResults(res.data);
         setSearchActive(true);
@@ -99,6 +85,88 @@ function HotelsContent() {
         setSearchError(e instanceof Error ? e.message : 'Arama sirasinda hata olustu.');
       })
       .finally(() => setSearchLoading(false));
+  }, []);
+
+  // Run the search from the URL on load, back/forward and after the login return.
+  const paramsText = params.toString();
+  useEffect(() => {
+    const p = new URLSearchParams(paramsText);
+    const city = (p.get('city') ?? '').trim();
+    const query = parseStayQuery(p);
+    if (!city || !query) return;
+    const stars = Number(p.get('minStars'));
+    const minStars = stars >= 3 && stars <= 5 ? stars : '';
+    const key = searchUrlQuery(city, query, minStars);
+    if (key === ranKey.current) return;
+    ranKey.current = key;
+    queueMicrotask(() => {
+      setFormCity(city);
+      setCitySel(cityOption(city));
+      setFormCheckIn(query.checkIn);
+      setFormCheckOut(query.checkOut);
+      setFormRooms(query.rooms);
+      setFormAdults(query.adults);
+      setFormChildren(query.childrenAges.length);
+      setFormChildrenAges(query.childrenAges);
+      setFormMinStars(minStars);
+      setFormError(null);
+      setSearchError(null);
+      const err = validateStay(query);
+      if (err) { setFormError(err); return; }
+      runRequest(city, query, minStars);
+    });
+  }, [paramsText, runRequest]);
+
+  const clearSearch = () => {
+    ranKey.current = '';
+    router.replace('/hotels');
+    setSearchActive(false);
+    setSearchResults([]);
+    setSearchError(null);
+    setFormError(null);
+    setActiveQuery(null);
+  };
+
+  const pickRecent = (e: HotelRecent) => {
+    setFormCity(e.city);
+    setCitySel(cityOption(e.city));
+    setFormCheckIn(e.checkIn);
+    setFormCheckOut(e.checkOut);
+    setFormRooms(e.rooms);
+    setFormAdults(e.adults);
+    setFormChildren(e.childrenAges.length);
+    setFormChildrenAges(e.childrenAges);
+    void doSearch(e);
+  };
+
+  const doSearch = async (fromRecent?: HotelRecent) => {
+    setFormError(null);
+    setSearchError(null);
+    setCityError(null);
+    const cityPick = fromRecent ? cityOption(fromRecent.city) : await resolvePlace(formCity, citySel, fetchCityOptions);
+    if (!cityPick) {
+      setCityError('Sehir secin');
+      return;
+    }
+    const cityName = cityPick.value;
+    const query: StayQuery = fromRecent
+      ? { checkIn: fromRecent.checkIn, checkOut: fromRecent.checkOut, rooms: fromRecent.rooms, adults: fromRecent.adults, childrenAges: fromRecent.childrenAges }
+      : {
+        checkIn: formCheckIn,
+        checkOut: formCheckOut,
+        rooms: formRooms,
+        adults: formAdults,
+        childrenAges: formChildrenAges,
+      };
+    const err = validateStay(query);
+    if (err) {
+      setFormError(err);
+      return;
+    }
+    recent.save({ city: cityName, ...query, childrenAges: [...query.childrenAges] });
+    ranKey.current = searchUrlQuery(cityName, query, formMinStars);
+    router.push(`/hotels?${ranKey.current}`);
+    runRequest(cityName, query, formMinStars);
   };
 
   // Build header label from the validated active query
@@ -186,7 +254,7 @@ function HotelsContent() {
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div className="flex items-end">
-            <button onClick={doSearch} disabled={searchLoading}
+            <button onClick={() => void doSearch()} disabled={searchLoading}
               className="w-full px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-medium shadow-sm hover:bg-primary-container active:scale-95 transition-all flex items-center justify-center gap-1 disabled:opacity-50">
               {searchLoading ? (
                 <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
@@ -237,6 +305,8 @@ function HotelsContent() {
           </button>
         )}
       </div>
+
+      <RecentSearches kind="hotel" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
 
       {/* Search */}
       <div className="relative w-full">

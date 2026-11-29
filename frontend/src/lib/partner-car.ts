@@ -296,6 +296,36 @@ export interface Rental {
   holdExpiresAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;
+  /** Licence summary of the renter (HELD/CONFIRMED only), null when none. No photos, no birth date. */
+  driverLicence?: DriverLicenceSummary | null;
+}
+
+export interface DriverLicenceSummary {
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  licenceClass: string;
+  expiryDate: IsoDate;
+  fullName: string | null;
+  verifiedAt: string | null;
+}
+
+/** Partner line: "Ehliyet: Onayli, B sinifi, gecerlilik 15.01.2045 (dogrulandi 29.11.2026)". */
+export function formatDriverLicence(l: DriverLicenceSummary | null | undefined): string {
+  if (!l) return 'Ehliyet bilgisi yok';
+  const status = l.status === 'APPROVED' ? 'Onayli' : l.status === 'PENDING' ? 'Onay bekliyor' : 'Reddedildi';
+  const dmy = (iso: string) => {
+    const [y, m, d] = iso.slice(0, 10).split('-');
+    return `${d}.${m}.${y}`;
+  };
+  // verifiedAt is an Instant: show its calendar day in Istanbul time, not the UTC date.
+  const istanbulDay = (instant: string) => {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric',
+    }).formatToParts(new Date(instant));
+    const get = (type: string) => parts.find(p => p.type === type)?.value ?? '';
+    return `${get('day')}.${get('month')}.${get('year')}`;
+  };
+  const verified = l.verifiedAt ? ` (dogrulandi ${istanbulDay(l.verifiedAt)})` : '';
+  return `Ehliyet: ${status}, ${l.licenceClass} sinifi, gecerlilik ${dmy(l.expiryDate)}${verified}`;
 }
 
 // ── Status ───────────────────────────────────────────────────────────────────

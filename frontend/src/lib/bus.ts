@@ -4,6 +4,7 @@
  */
 import { api, ApiError, SALES_CLOSED_MESSAGE } from './api';
 import type { IdentityType } from './identity';
+import type { FareDay } from './flight-fares';
 
 export type SeatLayout = 'TWO_PLUS_TWO' | 'TWO_PLUS_ONE';
 export type Gender = 'FEMALE' | 'MALE';
@@ -160,6 +161,8 @@ export const customerBusApi = {
   terminals: () => api.get<Terminal[]>('/api/bus-terminals'),
   search: (fromCity: string, toCity: string, date: string) =>
     api.get<TripOffer[]>(`/api/bus-trips?fromCity=${enc(fromCity)}&toCity=${enc(toCity)}&date=${enc(date)}`),
+  calendar: (fromCity: string, toCity: string, start: string, days = 7) =>
+    api.get<FareDay[]>(`/api/bus-trips/calendar?fromCity=${enc(fromCity)}&toCity=${enc(toCity)}&start=${enc(start)}&days=${days}`),
   seats: (tripId: string, fromSeq: number, toSeq: number) =>
     api.get<SeatMap>(`/api/bus-trips/${enc(tripId)}/seats?fromSeq=${fromSeq}&toSeq=${toSeq}`),
   order: (body: BusOrderRequest) => api.post<{ id: string }>('/api/orders/bus', body),

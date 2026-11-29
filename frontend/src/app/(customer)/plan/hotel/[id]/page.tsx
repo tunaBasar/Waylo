@@ -17,6 +17,7 @@ import {
   planUrl, stayText, type CalendarDay, type StayRange,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../../usePlan';
+import { recordRecentHotel } from '@/lib/recent-hotels';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const WEEKDAYS = ['Pt', 'Sa', 'Ca', 'Pe', 'Cu', 'Ct', 'Pz'];
@@ -51,7 +52,11 @@ export default function PlanHotelPage() {
     if (!id) return;
     let alive = true;
     api.get<Hotel>(`/api/hotels/${encodeURIComponent(id)}`)
-      .then(res => { if (alive) setHotel(res.data); })
+      .then(res => {
+        if (!alive) return;
+        setHotel(res.data);
+        recordRecentHotel({ id: res.data.id, name: res.data.name, city: res.data.city, coverUrl: hotelCoverUrl(API_BASE, res.data) });
+      })
       .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel su anda yayinda degil.' : 'Otel yuklenemedi.'); });
     return () => { alive = false; };
   }, [id]);
@@ -126,7 +131,7 @@ export default function PlanHotelPage() {
   if (!hotel) return <p className="py-16 text-center text-sm text-on-surface-variant">Yukleniyor...</p>;
 
   const cover = hotelCoverUrl(API_BASE, hotel);
-  const back = plan ? planUrl(plan.city, plan.adults, from) : '/';
+  const back = plan ? planUrl(plan.city, plan.adults, from, plan.maxPrice) : '/';
 
   return (
     <div className="space-y-space-md">

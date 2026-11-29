@@ -19,6 +19,8 @@ import { guestNameOrUndefined } from '@/lib/guest';
 import { isValidGuestName } from '@/lib/cart';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
+import { hotelInCart } from '@/lib/plan';
+import { useCartItems, usePlan } from '../../plan/usePlan';
 
 function ErrorState({ message }: { message: string }) {
   return (
@@ -104,6 +106,8 @@ function QuoteContent() {
   const id = params?.id as string;
   const router = useRouter();
   const { user } = useAuth();
+  const { plan } = usePlan();
+  const cartItems = useCartItems();
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(true);
@@ -325,6 +329,11 @@ function QuoteContent() {
               },
             })} />
           </div>
+          {plan?.hotel && hotelName && hotelInCart(cartItems, plan.hotel.name) && plan.hotel.name === hotelName && (
+            <div className="mt-3 flex justify-center">
+              <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Devam: ulasim</Link>
+            </div>
+          )}
         </div>
       )}
 

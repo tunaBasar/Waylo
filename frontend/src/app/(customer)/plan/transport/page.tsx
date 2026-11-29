@@ -9,7 +9,7 @@ import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, 
 import { CABIN_LABEL, flightErrorMessage, searchFlightOffers, type FlightOffer } from '@/lib/flight';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
-  airportsForCity, busCityFor, busInCart, ddMM, flightInCart, legQuery, planApi, shiftDate, stayText,
+  airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, legQuery, planApi, shiftDate, stayText,
   type PlanAirport, type PlanTransport,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../usePlan';
@@ -93,7 +93,7 @@ function BusLeg({ title, from, to, initialDate, today, cart }: { title: string; 
         <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
-      {busInCart(cart, from, to) && <p className="text-xs font-semibold text-primary">Sepette</p>}
+      {cur && busLegInCart(cart, from, to, cur.trips.map(t => t.tripId)) && <p className="text-xs font-semibold text-primary">Sepette</p>}
       {!cur && <p className="text-sm text-on-surface-variant">Seferler araniyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.trips.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte sefer bulunamadi</p>}

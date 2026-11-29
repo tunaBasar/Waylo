@@ -18,6 +18,8 @@ import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
 import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { scoreLabel } from '@/lib/reviews';
+import { recordRecentHotel } from '@/lib/recent-hotels';
+import { hotelCoverUrl } from '@/lib/hotel-media';
 
 interface PublicPhoto { id: string; caption: string | null; sortOrder: number; width: number; height: number; credit?: string | null }
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -305,6 +307,7 @@ function HotelsDetailContent() {
     setNotPublished(false);
     api.get<Hotel>(`/api/hotels/${id}`).then(res => {
       setHotel(res.data);
+      recordRecentHotel({ id: res.data.id, name: res.data.name, city: res.data.city, coverUrl: hotelCoverUrl(API_BASE, res.data) });
       setHotelLoading(false);
     }).catch((err: unknown) => {
       if (err instanceof ApiError && err.status === 404) setNotPublished(true);

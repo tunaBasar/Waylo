@@ -8,7 +8,12 @@ import { ApiError } from '@/lib/api';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
 import { fetchAirportOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
-import { CABIN_LABEL, flightErrorMessage, searchFlightOffers } from '@/lib/flight';
+import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
+import type { FlightRecent } from '@/lib/recent-searches';
+import { FareStrip } from '@/components/FareStrip';
+import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
+import type { FareDay } from '@/lib/flight-fares';
+import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers } from '@/lib/flight';
 import type { FlightOffer } from '@/lib/flight';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
@@ -27,6 +32,9 @@ function FlightsContent() {
   const [offers, setOffers] = useState<FlightOffer[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fares, setFares] = useState<FareDay[] | null>(null);
+  const [faresLoading, setFaresLoading] = useState(false);
+  const recent = useRecentSearches('flight');
 
   async function run(f: string, t: string, d: string) {
     setLoading(true);
@@ -47,6 +55,22 @@ function FlightsContent() {
     if (f && t && d) void Promise.resolve().then(() => run(f, t, d));
   }, [params]);
 
+  useEffect(() => {
+    const f = params.get('from'), t = params.get('to'), d = params.get('date');
+    const start = d ? stripStart(d, new Date().toLocaleDateString('sv-SE')) : null;
+    if (!f || !t || !start) return;
+    let alive = true;
+    void Promise.resolve().then(() => {
+      if (!alive) return;
+      setFaresLoading(true);
+      return getFlightCalendar({ from: f, to: t, start, days: FARE_STRIP_DAYS })
+        .then(res => { if (alive) setFares(res.data); })
+        .catch(() => { if (alive) setFares(null); })
+        .finally(() => { if (alive) setFaresLoading(false); });
+    });
+    return () => { alive = false; };
+  }, [params]);
+
   function swap() {
     setFromText(toText); setToText(fromText);
     setFromSel(toSel); setToSel(fromSel);
@@ -58,7 +82,17 @@ function FlightsContent() {
     const from = fromPick?.value ?? '', to = toPick?.value ?? '';
     if (!from || !to || !date) { setError('Kalkis, varis ve tarih secin.'); return; }
     if (from === to) { setError('Kalkis ve varis ayni olamaz.'); return; }
+    recent.save({ from, to, fromLabel: fromPick?.label ?? from, toLabel: toPick?.label ?? to, date });
     router.push(`/flights?${new URLSearchParams({ from, to, date })}`);
+  }
+
+  function pickRecent(e: FlightRecent) {
+    setFromText(e.fromLabel); setToText(e.toLabel);
+    setFromSel({ key: e.from, label: e.fromLabel, value: e.from });
+    setToSel({ key: e.to, label: e.toLabel, value: e.to });
+    setDate(e.date);
+    recent.save(e);
+    router.push(`/flights?${new URLSearchParams({ from: e.from, to: e.to, date: e.date })}`);
   }
 
   return (
@@ -77,8 +111,13 @@ function FlightsContent() {
           <button className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-container">Ucus Ara</button>
         </div>
       </form>
+      <RecentSearches kind="flight" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
       <p className="text-xs text-on-surface-variant">1 yolcu icin arama yapilir.</p>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {initialFrom && initialTo && date && (faresLoading || fares) && (
+        <FareStrip days={faresLoading ? null : fares} selected={params.get('date') ?? ''}
+          onSelect={d => router.push(`/flights?${new URLSearchParams({ from: initialFrom, to: initialTo, date: d })}`)} />
+      )}
       {loading ? (
         <p className="py-12 text-center text-sm text-on-surface-variant">Teklifler araniyor...</p>
       ) : offers && offers.length === 0 ? (

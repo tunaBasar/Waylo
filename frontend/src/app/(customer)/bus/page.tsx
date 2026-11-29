@@ -1,8 +1,8 @@
 'use client';
 
 import { currentLoginUrl } from '@/lib/surface';
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
@@ -11,6 +11,11 @@ import type { PlaceOption } from '@/lib/places';
 import {
   NATIONALITIES, duplicateIdentityIndex, filterNationalities, identityError, identityPayload, type IdentityType,
 } from '@/lib/identity';
+import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
+import type { BusRecent } from '@/lib/recent-searches';
+import { FareStrip } from '@/components/FareStrip';
+import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
+import type { FareDay } from '@/lib/flight-fares';
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
@@ -26,8 +31,12 @@ interface Picked {
   identityType: IdentityType; identityNumber: string; nationality: string; nationalityQuery: string;
 }
 
-export default function BusPage() {
+function BusContent() {
   const router = useRouter();
+  const params = useSearchParams();
+  const recent = useRecentSearches('bus');
+  const saveRecent = recent.save;
+  const ranKey = useRef('');
   const { user, loading: authLoading } = useAuth();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [fromText, setFromText] = useState('');
@@ -44,6 +53,10 @@ export default function BusPage() {
   const [picked, setPicked] = useState<Picked[]>([]);
   const [defaultGender, setDefaultGender] = useState<Gender>('MALE');
   const [buying, setBuying] = useState(false);
+  const [fares, setFares] = useState<FareDay[] | null>(null);
+  const [faresLoading, setFaresLoading] = useState(false);
+  const [searched, setSearched] = useState<{ from: string; to: string; date: string } | null>(null);
+  const faresSeq = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -63,7 +76,7 @@ export default function BusPage() {
     setFromSel(toSel); setToSel(fromSel);
   }
 
-  const runSearch = useCallback(async (fText: string, tText: string, day: string, fSel: PlaceOption | null, tSel: PlaceOption | null) => {
+  const runSearch = useCallback(async (fText: string, tText: string, day: string, fSel: PlaceOption | null, tSel: PlaceOption | null, fromUrl = false) => {
     setError(''); setSelected(null); setSeatMap(null); setPicked([]);
     const [fromPick, toPick] = await Promise.all([resolvePlace(fText, fSel, fetchBusCityOptions), resolvePlace(tText, tSel, fetchBusCityOptions)]);
     const fromCity = fromPick?.value ?? '', toCity = toPick?.value ?? '';
@@ -71,7 +84,28 @@ export default function BusPage() {
       setError('Kalkis, varis ve tarih secin.');
       return;
     }
+    // Search state in the URL (SEARCH-DISCOVERY-CONTRACT.md section 14); a run that came from the URL does not push again.
+    const key = `${fromCity}|${toCity}|${day}`;
+    if (!fromUrl) {
+      saveRecent({ fromCity, toCity, date: day });
+      if (key !== ranKey.current) {
+        ranKey.current = key;
+        router.push(`/bus?${new URLSearchParams({ from: fromCity, to: toCity, date: day })}`);
+      }
+    }
     setSearching(true);
+    // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 11): loads in parallel with the trips, hidden on error.
+    const seq = ++faresSeq.current;
+    const start = stripStart(day, new Date().toLocaleDateString('sv-SE'));
+    setSearched({ from: fromCity, to: toCity, date: day });
+    setFares(null);
+    if (start) {
+      setFaresLoading(true);
+      customerBusApi.calendar(fromCity, toCity, start, FARE_STRIP_DAYS)
+        .then(r => { if (seq === faresSeq.current) setFares(r.data); })
+        .catch(() => { if (seq === faresSeq.current) setFares(null); })
+        .finally(() => { if (seq === faresSeq.current) setFaresLoading(false); });
+    } else setFaresLoading(false);
     try {
       const res = await customerBusApi.search(fromCity, toCity, day);
       setOffers(res.data ?? []);
@@ -80,27 +114,35 @@ export default function BusPage() {
     } finally {
       setSearching(false);
     }
-  }, []);
+  }, [router, saveRecent]);
 
   function search(e: FormEvent) {
     e.preventDefault();
     void runSearch(fromText, toText, date, fromSel, toSel);
   }
 
-  // The planner links here with ?from=&to=&date=: prefill the fields and search once when sales are open.
-  const urlSearched = useRef(false);
+  // The URL holds the search (?from=&to=&date=, also used by the planner): prefill and search when sales are open,
+  // on load, on back/forward and after the login return.
+  const paramsText = params.toString();
   useEffect(() => {
-    if (enabled !== true || urlSearched.current) return;
-    urlSearched.current = true;
-    const q = new URLSearchParams(window.location.search);
+    if (enabled !== true) return;
+    const q = new URLSearchParams(paramsText);
     const f = (q.get('from') ?? '').trim(), t = (q.get('to') ?? '').trim(), d = (q.get('date') ?? '').trim();
     if (!f && !t && !d) return;
     const day = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+    const key = `${f}|${t}|${day}`;
+    if (key === ranKey.current) return;
+    ranKey.current = key;
     queueMicrotask(() => {
-      setFromText(f); setToText(t); setDate(day);
-      if (f && t && day) void runSearch(f, t, day, null, null);
+      setFromText(f); setToText(t); setDate(day); setFromSel(null); setToSel(null);
+      if (f && t && day) void runSearch(f, t, day, null, null, true);
     });
-  }, [enabled, runSearch]);
+  }, [enabled, paramsText, runSearch]);
+
+  function pickRecent(e: BusRecent) {
+    setFromText(e.fromCity); setToText(e.toCity); setDate(e.date); setFromSel(null); setToSel(null);
+    void runSearch(e.fromCity, e.toCity, e.date, null, null);
+  }
 
   async function choose(o: TripOffer) {
     setSelected(o); setPicked([]); setError('');
@@ -182,8 +224,13 @@ export default function BusPage() {
         <button type="submit" disabled={searching} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
           {searching ? 'Araniyor' : 'Sefer ara'}</button>
       </form>
+      <RecentSearches kind="bus" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
+      {searched && (faresLoading || fares) && (
+        <FareStrip days={faresLoading ? null : fares} selected={searched.date} emptyText="Sefer yok"
+          onSelect={d => { setDate(d); void runSearch(searched.from, searched.to, d, null, null); }} />
+      )}
       {offers && offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarih icin sefer bulunamadi.</p>}
       <div className="space-y-2">
         {offers?.map(o => (
@@ -310,4 +357,8 @@ export default function BusPage() {
       )}
     </div>
   );
+}
+
+export default function BusPage() {
+  return <Suspense fallback={null}><BusContent /></Suspense>;
 }

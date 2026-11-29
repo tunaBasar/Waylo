@@ -129,12 +129,22 @@ test('cart progress is derived from the cart items', () => {
     { id: '3', vertical: 'CAR', label: 'Egea', amount: 1, currency: 'TRY', request: { pickupAt: '2026-12-01T12:00:00', returnAt: '2026-12-04T10:00:00' } },
     { id: '4', vertical: 'BUS', label: 'Ankara - İzmir koltuk 3', amount: 1, currency: 'TRY', request: {} },
   ];
-  assert.deepEqual(m.planProgress(items, plan, ['f1', 'f2']), { hotel: true, flights: 1, car: true });
-  assert.deepEqual(m.planProgress([], plan, ['f1']), { hotel: false, flights: 0, car: false });
-  assert.deepEqual(m.planProgress(items, null), { hotel: false, flights: 0, car: false });
+  assert.deepEqual(m.planProgress(items, plan, ['f1', 'f2']), { hotel: true, flights: 1, buses: 0, car: true });
+  assert.deepEqual(m.planProgress([], plan, ['f1']), { hotel: false, flights: 0, buses: 0, car: false });
+  assert.deepEqual(m.planProgress(items, null), { hotel: false, flights: 0, buses: 0, car: false });
   assert.equal(m.busInCart(items, 'ankara', 'izmir'), true);
   assert.equal(m.busInCart(items, 'İzmir', 'Ankara'), false);
   assert.equal(m.carInCart(items, '2026-12-02', '2026-12-04'), false);
+});
+
+test('bus legs match by route and the trip ids listed for the leg date', () => {
+  const items = [{ id: '4', vertical: 'BUS', label: 'Ankara - İzmir koltuk 3', amount: 1, currency: 'TRY', request: { tripId: 't1' } }];
+  assert.equal(m.busLegInCart(items, 'ankara', 'izmir', ['t0', 't1']), true);
+  assert.equal(m.busLegInCart(items, 'ankara', 'izmir', ['t2']), false);
+  assert.equal(m.busLegInCart(items, 'İzmir', 'Ankara', ['t1']), false);
+  const plan = { city: 'İzmir', adults: 2 };
+  const legs = [{ from: 'Ankara', to: 'İzmir', tripIds: ['t1'] }, { from: 'İzmir', to: 'Ankara', tripIds: ['t9'] }];
+  assert.equal(m.planProgress(items, plan, [], legs).buses, 1);
 });
 
 test('parsePlan keeps valid fields and drops malformed ones', () => {
@@ -145,4 +155,21 @@ test('parsePlan keeps valid fields and drops malformed ones', () => {
   assert.equal(m.parsePlan(null), null);
   assert.equal(m.parsePlan('{bad'), null);
   assert.equal(m.parsePlan(JSON.stringify({ adults: 2 })), null);
+});
+
+test('budget: maxPrice in discover query, plan url, parsing, texts', () => {
+  const q = new URLSearchParams(m.discoverQuery({ city: 'Antalya', adults: 2, from: '2026-11-29', page: 0, sort: 'price', maxPrice: 3000 }));
+  assert.equal(q.get('maxPrice'), '3000');
+  assert.equal(new URLSearchParams(m.discoverQuery({ city: 'Antalya', adults: 2, from: '2026-11-29', page: 0, sort: 'price', maxPrice: null })).has('maxPrice'), false);
+  assert.equal(m.planUrl('Muğla', 4, '2026-12-29', 1500), `/plan?city=${encodeURIComponent('Muğla')}&adults=4&from=2026-12-29&maxPrice=1500`);
+  assert.equal(m.parseMaxPrice('5000'), 5000);
+  assert.equal(m.parseMaxPrice('4000'), null);
+  assert.equal(m.parseMaxPrice(null), null);
+  assert.deepEqual(m.PLAN_BUDGETS.map(b => b.label), ['Fark etmez', "1.500 TL'ye kadar", "3.000 TL'ye kadar", "5.000 TL'ye kadar"]);
+  assert.equal(m.budgetText(3000), ' · en fazla 3.000 TL/gece');
+  assert.equal(m.budgetText(null), '');
+  assert.equal(m.emptyText(1500), m.EMPTY_BUDGET_TEXT);
+  assert.equal(m.emptyText(null), m.EMPTY_TEXT);
+  assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 2, maxPrice: 3000 })).maxPrice, 3000);
+  assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 2, maxPrice: 7 })).maxPrice, undefined);
 });

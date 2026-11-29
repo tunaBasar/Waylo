@@ -2,6 +2,7 @@
  * Flight offers, orders and supplier balance (FLIGHT-SUPPLIER-CONTRACT.md).
  * Pure helpers live at the bottom so tests can import them without the api dependency.
  */
+import type { FareDay } from './flight-fares';
 import { api, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE } from './api';
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -85,6 +86,11 @@ const enc = encodeURIComponent;
 export function searchFlightOffers(params: { from: string; to: string; date: string }): Promise<{ data: FlightOffer[] }> {
   const qs = new URLSearchParams({ from: params.from, to: params.to, date: params.date, adults: '1' }).toString();
   return api.get<FlightOffer[]>(`/api/flight-offers?${qs}`);
+}
+
+export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number }): Promise<{ data: FareDay[] }> {
+  const qs = new URLSearchParams({ from: params.from, to: params.to, start: params.start, days: String(params.days ?? 7), adults: '1' }).toString();
+  return api.get<FareDay[]>(`/api/flight-offers/calendar?${qs}`);
 }
 
 export function getFlightOffer(offerId: string): Promise<{ data: FlightOffer }> {

@@ -14,6 +14,8 @@ import {
 import type { Branch, CarOffer } from '@/lib/car';
 import Link from 'next/link';
 import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
+import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
+import type { CarRecent } from '@/lib/recent-searches';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 
@@ -46,6 +48,7 @@ function VehiclesContent() {
   const [licenceErr, setLicenceErr] = useState(false);
   const [promoCode, setPromoCode] = useState('');
   const [renting, setRenting] = useState<string | null>(null);
+  const recent = useRecentSearches('car');
 
   // Load branches
   useEffect(() => {
@@ -91,18 +94,37 @@ function VehiclesContent() {
     setError('');
   }
 
-  async function searchOffers(event?: FormEvent<HTMLFormElement>) {
+  function pickRecent(e: CarRecent) {
+    const [pd, pt = '09:00'] = e.pickupAt.split('T');
+    const [rd, rt = '09:00'] = e.returnAt.split('T');
+    setCity('');
+    setPickupBranchId(e.pickupBranchId);
+    setReturnBranchId(e.returnBranchId);
+    setPickupDate(pd);
+    setPickupTime(pt.slice(0, 5));
+    setReturnDate(rd);
+    setReturnTime(rt.slice(0, 5));
+    void searchOffers(undefined, e);
+  }
+
+  async function searchOffers(event?: FormEvent<HTMLFormElement>, fromRecent?: CarRecent) {
     event?.preventDefault();
-    if (!pickupBranchId || !returnBranchId) {
+    const q_pickupBranchId = fromRecent?.pickupBranchId ?? pickupBranchId;
+    const q_returnBranchId = fromRecent?.returnBranchId ?? returnBranchId;
+    const q_pickupDate = fromRecent ? fromRecent.pickupAt.slice(0, 10) : pickupDate;
+    const q_returnDate = fromRecent ? fromRecent.returnAt.slice(0, 10) : returnDate;
+    const q_pickupTime = fromRecent ? fromRecent.pickupAt.slice(11, 16) : pickupTime;
+    const q_returnTime = fromRecent ? fromRecent.returnAt.slice(11, 16) : returnTime;
+    if (!q_pickupBranchId || !q_returnBranchId) {
       setError('Giden ve donus subelerini secin.');
       return;
     }
-    if (!pickupDate || !returnDate) {
+    if (!q_pickupDate || !q_returnDate) {
       setError('Tarihleri secin.');
       return;
     }
-    const pickupAt = toLocalDateTime(pickupDate, pickupTime);
-    const returnAt = toLocalDateTime(returnDate, returnTime);
+    const pickupAt = toLocalDateTime(q_pickupDate, q_pickupTime);
+    const returnAt = toLocalDateTime(q_returnDate, q_returnTime);
     if (new Date(returnAt) <= new Date(pickupAt)) {
       setError('Donus tarihi giden tarihinden sonra olamali.');
       return;
@@ -121,8 +143,13 @@ function VehiclesContent() {
     setLoadingOffers(true);
     setError('');
     setMessage('');
+    recent.save(fromRecent ?? {
+      pickupBranchId: q_pickupBranchId, returnBranchId: q_returnBranchId, pickupAt, returnAt,
+      pickupLabel: branches.find(b => b.id === q_pickupBranchId)?.name ?? q_pickupBranchId,
+      returnLabel: branches.find(b => b.id === q_returnBranchId)?.name ?? q_returnBranchId,
+    });
     try {
-      const res = await getCarOffers({ pickupBranchId, returnBranchId, pickupAt, returnAt, driverAge: age });
+      const res = await getCarOffers({ pickupBranchId: q_pickupBranchId, returnBranchId: q_returnBranchId, pickupAt, returnAt, driverAge: age });
       setOffers(res.data);
       setSearched(true);
     } catch (cause) {
@@ -255,6 +282,8 @@ function VehiclesContent() {
           </button>
         </div>
       </form>
+
+      <RecentSearches kind="car" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
 
       {/* Status messages */}
       {(error || message) && (

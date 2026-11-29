@@ -1,0 +1,179 @@
+// Recent searches (SEARCH-DISCOVERY-CONTRACT.md section 12): client-only, newest first, max 5 per vertical.
+// Never stores passenger names, identity numbers, prices or tokens.
+
+export const RECENT_KEY = 'waylo.recentSearches.v1';
+export const RECENT_MAX = 5;
+
+export interface HotelRecent { city: string; checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges: number[] }
+export interface FlightRecent { from: string; to: string; fromLabel: string; toLabel: string; date: string }
+export interface CarRecent { pickupBranchId: string; returnBranchId: string; pickupLabel: string; returnLabel: string; pickupAt: string; returnAt: string }
+
+export interface BusRecent { fromCity: string; toCity: string; date: string }
+
+export interface RecentMap { hotel: HotelRecent; flight: FlightRecent; car: CarRecent; bus: BusRecent }
+export type RecentKind = keyof RecentMap;
+export type RecentStore = { [K in RecentKind]: RecentMap[K][] };
+
+const MONTHS_SHORT = ['Oca', 'Sub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Agu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const MONTHS_LONG = ['Ocak', 'Subat', 'Mart', 'Nisan', 'Mayis', 'Haziran', 'Temmuz', 'Agustos', 'Eylul', 'Ekim', 'Kasim', 'Aralik'];
+
+const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isIsoDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v);
+
+const validators: { [K in RecentKind]: (v: unknown) => v is RecentMap[K] } = {
+  hotel: (v): v is HotelRecent => {
+    const e = v as HotelRecent | null;
+    return !!e && typeof e === 'object' && isStr(e.city) && isIsoDate(e.checkIn) && isIsoDate(e.checkOut)
+      && isNum(e.rooms) && isNum(e.adults) && Array.isArray(e.childrenAges) && e.childrenAges.every(isNum);
+  },
+  flight: (v): v is FlightRecent => {
+    const e = v as FlightRecent | null;
+    return !!e && typeof e === 'object' && isStr(e.from) && isStr(e.to) && isStr(e.fromLabel) && isStr(e.toLabel) && isIsoDate(e.date);
+  },
+  car: (v): v is CarRecent => {
+    const e = v as CarRecent | null;
+    return !!e && typeof e === 'object' && isStr(e.pickupBranchId) && isStr(e.returnBranchId)
+      && isStr(e.pickupLabel) && isStr(e.returnLabel) && isIsoDate(e.pickupAt) && isIsoDate(e.returnAt);
+  },
+  bus: (v): v is BusRecent => {
+    const e = v as BusRecent | null;
+    return !!e && typeof e === 'object' && isStr(e.fromCity) && isStr(e.toCity) && isIsoDate(e.date);
+  },
+};
+
+/** First date of an entry as yyyy-mm-dd. */
+export function firstDate<K extends RecentKind>(kind: K, entry: RecentMap[K]): string {
+  const e = entry as unknown as Record<string, string>;
+  const raw = kind === 'hotel' ? e.checkIn : kind === 'flight' || kind === 'bus' ? e.date : e.pickupAt;
+  return raw.slice(0, 10);
+}
+
+export function emptyRecent(): RecentStore {
+  return { hotel: [], flight: [], car: [], bus: [] };
+}
+
+/** Drops entries whose first date is before today (today = yyyy-mm-dd). */
+export function dropPast<K extends RecentKind>(kind: K, list: RecentMap[K][], today: string): RecentMap[K][] {
+  return list.filter(e => firstDate(kind, e) >= today);
+}
+
+/** Malformed storage is treated as empty; malformed entries are skipped. */
+export function parseRecent(raw: string | null | undefined, today: string): RecentStore {
+  const out = emptyRecent();
+  if (!raw) return out;
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return out; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return out;
+  const obj = data as Record<string, unknown>;
+  (Object.keys(validators) as RecentKind[]).forEach(kind => {
+    const list = obj[kind];
+    if (!Array.isArray(list)) return;
+    const valid = list.filter(validators[kind]) as never[];
+    (out[kind] as unknown[]) = dropPast(kind, valid, today).slice(0, RECENT_MAX);
+  });
+  return out;
+}
+
+const sameSearch = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Puts the entry first; the same search is moved to the front instead of duplicated; at most 5. */
+export function addRecent<K extends RecentKind>(list: RecentMap[K][], entry: RecentMap[K]): RecentMap[K][] {
+  return [entry, ...list.filter(e => !sameSearch(e, entry))].slice(0, RECENT_MAX);
+}
+
+const parts = (iso: string) => ({ y: Number(iso.slice(0, 4)), m: Number(iso.slice(5, 7)) - 1, d: Number(iso.slice(8, 10)) });
+
+function dayMonth(iso: string, long: boolean): string {
+  const p = parts(iso);
+  return `${p.d} ${(long ? MONTHS_LONG : MONTHS_SHORT)[p.m] ?? ''}`;
+}
+
+function range(from: string, to: string, long: boolean): string {
+  const a = parts(from), b = parts(to);
+  if (from.slice(0, 10) === to.slice(0, 10)) return dayMonth(from, long);
+  if (a.m === b.m && a.y === b.y) return `${a.d}-${dayMonth(to, long)}`;
+  return `${dayMonth(from, long)}-${dayMonth(to, long)}`;
+}
+
+const timeOf = (iso: string) => iso.slice(11, 16);
+const withTime = (iso: string, long: boolean) => `${dayMonth(iso, long)}${timeOf(iso) ? ` ${timeOf(iso)}` : ''}`;
+const adultsText = (n: number) => `${n} yetiskin`;
+
+export function chipText<K extends RecentKind>(kind: K, entry: RecentMap[K]): string {
+  if (kind === 'hotel') {
+    const e = entry as HotelRecent;
+    return `${e.city} \u00b7 ${range(e.checkIn, e.checkOut, false)} \u00b7 ${adultsText(e.adults)}`;
+  }
+  if (kind === 'flight') {
+    const e = entry as FlightRecent;
+    return `${e.from} \u2192 ${e.to} \u00b7 ${dayMonth(e.date, false)}`;
+  }
+  if (kind === 'bus') {
+    const e = entry as BusRecent;
+    return `${e.fromCity} -> ${e.toCity} \u00b7 ${dayMonth(e.date, false)}`;
+  }
+  const e = entry as CarRecent;
+  return `${e.pickupLabel} \u00b7 ${withTime(e.pickupAt, false)}`;
+}
+
+export function chipLabel<K extends RecentKind>(kind: K, entry: RecentMap[K]): string {
+  if (kind === 'hotel') {
+    const e = entry as HotelRecent;
+    return `Son arama: ${e.city}, ${range(e.checkIn, e.checkOut, true)}, ${adultsText(e.adults)}`;
+  }
+  if (kind === 'flight') {
+    const e = entry as FlightRecent;
+    return `Son arama: ${e.fromLabel} - ${e.toLabel}, ${dayMonth(e.date, true)}`;
+  }
+  if (kind === 'bus') {
+    const e = entry as BusRecent;
+    return `Son arama: ${e.fromCity} - ${e.toCity}, ${dayMonth(e.date, true)}`;
+  }
+  const e = entry as CarRecent;
+  return `Son arama: ${e.pickupLabel}, ${withTime(e.pickupAt, true)}`;
+}
+
+// ---- localStorage access, guarded for SSR and blocked storage ----
+
+const todayLocal = () => new Date().toLocaleDateString('sv-SE');
+
+function storage(): Storage | null {
+  try { return typeof window === 'undefined' ? null : window.localStorage; } catch { return null; }
+}
+
+export function loadRecent<K extends RecentKind>(kind: K): RecentMap[K][] {
+  const s = storage();
+  if (!s) return [];
+  try { return parseRecent(s.getItem(RECENT_KEY), todayLocal())[kind]; } catch { return []; }
+}
+
+function writeStore(store: RecentStore) {
+  try { storage()?.setItem(RECENT_KEY, JSON.stringify(store)); } catch { /* storage full or blocked: recent searches are best effort */ }
+}
+
+function readStore(): RecentStore {
+  try { return parseRecent(storage()?.getItem(RECENT_KEY), todayLocal()); } catch { return emptyRecent(); }
+}
+
+/** Saves the entry and returns the new list for that vertical. */
+export function saveRecent<K extends RecentKind>(kind: K, entry: RecentMap[K]): RecentMap[K][] {
+  if (!storage()) return [];
+  const store = readStore();
+  const next = addRecent<K>(store[kind] as RecentMap[K][], entry);
+  (store[kind] as unknown[]) = next;
+  writeStore(store);
+  return next;
+}
+
+export function clearRecent(kind: RecentKind): void {
+  if (!storage()) return;
+  const store = readStore();
+  store[kind] = [];
+  writeStore(store);
+}
+
+/** Logout: shared devices must not keep the previous user's searches. */
+export function clearAllRecent(): void {
+  try { storage()?.removeItem(RECENT_KEY); } catch { /* blocked storage: nothing to clear */ }
+}

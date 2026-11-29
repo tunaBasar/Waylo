@@ -3,6 +3,8 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { clearCart } from './cart';
+import { clearAllRecent } from './recent-searches';
+import { clearRecentHotels } from './recent-hotels';
 import { isPublicBrowsePath, loginUrl, postLoginTarget } from './surface';
 import { AuthError, verifyEmailSentPath } from './email-verification';
 
@@ -153,6 +155,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ refreshToken }),
       }).catch(() => {}); // best-effort server-side logout: the local session is cleared right below regardless, nothing to show
     }
+    clearAllRecent(); // shared devices: recent searches go with the session
+    clearRecentHotels(); // and the recently viewed hotels
     clearCart(); // before waylo_user goes away: the cart is keyed by it
     setUser(null);
     setToken(null);

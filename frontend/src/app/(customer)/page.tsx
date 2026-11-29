@@ -9,8 +9,9 @@ import { formatCurrency } from '@/lib/utils';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { fetchAirportOptions, fetchCityOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
-import { PLAN_MAX_ADULTS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, planUrl, savePlan } from '@/lib/plan';
+import { PLAN_MAX_ADULTS, PLAN_BUDGETS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, planUrl, savePlan } from '@/lib/plan';
 import { todayIso } from '@/lib/hotel-stay';
+import { RecentHotels } from '@/components/RecentHotels';
 
 interface OrderSummary {
   id: string;
@@ -51,6 +52,7 @@ export default function CustomerHome() {
   const [planAdults, setPlanAdults] = useState(2);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planOffset, setPlanOffset] = useState<number>(0);
+  const [planBudget, setPlanBudget] = useState<number | null>(null);
 
   async function startPlan(event: FormEvent) {
     event.preventDefault();
@@ -58,8 +60,8 @@ export default function CustomerHome() {
     if (!pick) { setPlanError('Listeden bir sehir secin.'); return; }
     setPlanError(null);
     const from = addDays(todayIso(), planOffset);
-    savePlan({ city: pick.value, adults: planAdults, from });
-    router.push(planUrl(pick.value, planAdults, from));
+    savePlan({ city: pick.value, adults: planAdults, from, ...(planBudget ? { maxPrice: planBudget } : {}) });
+    router.push(planUrl(pick.value, planAdults, from, planBudget));
   }
 
   useEffect(() => {
@@ -130,6 +132,17 @@ export default function CustomerHome() {
               ))}
             </div>
           </div>
+          <div className="sm:col-span-2">
+            <span className={label} id="planner-budget">Butce (gecelik)</span>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="planner-budget">
+              {PLAN_BUDGETS.map(b => (
+                <button key={b.label} type="button" role="radio" aria-checked={planBudget === b.value} onClick={() => setPlanBudget(b.value)}
+                  className={`min-h-11 rounded-full px-4 text-sm font-medium shadow-sm ${planBudget === b.value ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface'}`}>
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="flex items-end sm:col-span-2 sm:justify-end">
             <button className="flex h-11 w-full sm:w-auto items-center justify-center gap-1 rounded-lg bg-primary px-4 text-sm font-medium text-on-primary shadow-sm active:scale-95 transition-all">
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
@@ -138,6 +151,8 @@ export default function CustomerHome() {
           </div>
         </form>
       </section>
+
+      <RecentHotels />
 
       <section className="bg-surface-container-low p-space-md rounded-xl shadow-sm">
         <h2 className="text-xl font-semibold text-on-surface tracking-tight">

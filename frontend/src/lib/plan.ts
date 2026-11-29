@@ -38,11 +38,13 @@ const enc = encodeURIComponent;
 
 // ── Query builders ──────────────────────────────────────────────────────────
 
-export function discoverQuery(p: { city: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number }): string {
-  return new URLSearchParams({
+export function discoverQuery(p: { city: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null }): string {
+  const params = new URLSearchParams({
     city: p.city.trim(), adults: String(p.adults), from: p.from, days: String(p.days ?? PLAN_DISCOVER_DAYS),
     page: String(p.page), size: String(p.size ?? PLAN_PAGE_SIZE), sort: p.sort,
-  }).toString();
+  });
+  if (p.maxPrice) params.set('maxPrice', String(p.maxPrice));
+  return params.toString();
 }
 
 export function calendarQuery(p: { from: string; adults: number; days?: number }): string {
@@ -50,9 +52,31 @@ export function calendarQuery(p: { from: string; adults: number; days?: number }
 }
 
 /** Results page of step 1: `/plan?city=..&adults=..&from=..`. */
-export function planUrl(city: string, adults: number, from: string): string {
-  return `/plan?${new URLSearchParams({ city: city.trim(), adults: String(adults), from }).toString()}`;
+export function planUrl(city: string, adults: number, from: string, maxPrice?: number | null): string {
+  const params = new URLSearchParams({ city: city.trim(), adults: String(adults), from });
+  if (maxPrice) params.set('maxPrice', String(maxPrice));
+  return `/plan?${params.toString()}`;
 }
+
+/** "Butce (gecelik)" radios of step 1: the nightly cap sent to discover as maxPrice (null = Fark etmez). */
+export const PLAN_BUDGETS = [
+  { value: null, label: 'Fark etmez' },
+  { value: 1500, label: "1.500 TL'ye kadar" },
+  { value: 3000, label: "3.000 TL'ye kadar" },
+  { value: 5000, label: "5.000 TL'ye kadar" },
+] as const;
+
+/** maxPrice from the query: only one of the offered caps, else null (no filter). */
+export function parseMaxPrice(v: string | number | null | undefined): number | null {
+  const n = typeof v === 'number' ? v : Number(v);
+  return PLAN_BUDGETS.some(b => b.value !== null && b.value === n) ? n : null;
+}
+
+/** " · en fazla 3.000 TL/gece" for the results subtitle, empty without a budget. */
+export const budgetText = (maxPrice: number | null | undefined): string => (maxPrice ? ` · en fazla ${compactPrice(maxPrice)} TL/gece` : '');
+export const EMPTY_TEXT = 'Bu donemde bu sehirde bos oda bulunamadi.';
+export const EMPTY_BUDGET_TEXT = 'Bu butceyle sectiginiz donemde bos oda bulunamadi.';
+export const emptyText = (maxPrice: number | null | undefined): string => (maxPrice ? EMPTY_BUDGET_TEXT : EMPTY_TEXT);
 
 /** "Ne zaman?" chips of step 1: each a 30-day discover window starting `offset` days after today. */
 export const PLAN_WINDOWS = [
@@ -254,18 +278,31 @@ export const flightInCart = (items: CartItem[], offerId: string) =>
 export const busInCart = (items: CartItem[], fromCity: string, toCity: string) =>
   items.some(i => i.vertical === 'BUS' && foldPlace(i.label).startsWith(`${foldPlace(fromCity)} - ${foldPlace(toCity)} `));
 
+/**
+ * One bus leg of the planner. A bus cart item carries no date (only tripId/fromSeq/toSeq in the request and the label
+ * "{from} - {to} koltuk ..."), so the leg counts when the route matches and its tripId is one of the trips the
+ * transport page listed for that leg's date.
+ */
+export const busLegInCart = (items: CartItem[], fromCity: string, toCity: string, tripIds: string[]) =>
+  items.some(i => i.vertical === 'BUS' && typeof i.request.tripId === 'string' && tripIds.includes(i.request.tripId)
+    && foldPlace(i.label).startsWith(`${foldPlace(fromCity)} - ${foldPlace(toCity)} `));
+
 /** A car picked up on the check-in day and returned on the check-out day. */
 export const carInCart = (items: CartItem[], checkIn: string, checkOut: string) => items.some(i => i.vertical === 'CAR'
   && typeof i.request.pickupAt === 'string' && i.request.pickupAt.startsWith(checkIn)
   && typeof i.request.returnAt === 'string' && i.request.returnAt.startsWith(checkOut));
 
-export interface PlanProgress { hotel: boolean; flights: number; car: boolean }
+export interface PlanProgress { hotel: boolean; flights: number; buses: number; car: boolean }
 
-export function planProgress(items: CartItem[], plan: PlanState | null, flightIds: string[] = []): PlanProgress {
+/** `busLegs`: the outbound/return legs with the trip ids listed for them (see busLegInCart). */
+export interface BusLegTrips { from: string; to: string; tripIds: string[] }
+
+export function planProgress(items: CartItem[], plan: PlanState | null, flightIds: string[] = [], busLegs: BusLegTrips[] = []): PlanProgress {
   const stay = plan?.checkIn && plan.checkOut ? { checkIn: plan.checkIn, checkOut: plan.checkOut } : null;
   return {
     hotel: plan?.hotel ? hotelInCart(items, plan.hotel.name) : false,
     flights: flightIds.filter(id => flightInCart(items, id)).length,
+    buses: busLegs.filter(l => busLegInCart(items, l.from, l.to, l.tripIds)).length,
     car: stay ? carInCart(items, stay.checkIn, stay.checkOut) : false,
   };
 }
@@ -279,6 +316,8 @@ export interface PlanState {
   adults: number;
   /** discover window start (ISO), the hotel calendar starts here too */
   from?: string;
+  /** nightly budget cap of the discover search (absent = no limit) */
+  maxPrice?: number;
   hotel?: PlanHotel;
   checkIn?: string;
   checkOut?: string;
@@ -297,6 +336,8 @@ export function parsePlan(raw: string | null): PlanState | null {
   if (!o || typeof o !== 'object' || !str(o.city)) return null;
   const plan: PlanState = { city: o.city, adults: clampAdults(o.adults) };
   if (str(o.from) && ISO.test(o.from)) plan.from = o.from;
+  const cap = parseMaxPrice(o.maxPrice as number | undefined);
+  if (cap) plan.maxPrice = cap;
   const h = o.hotel as Record<string, unknown> | undefined;
   if (h && str(h.id) && str(h.name) && str(h.city)) plan.hotel = { id: h.id, name: h.name, city: h.city };
   if (str(o.checkIn) && str(o.checkOut) && ISO.test(o.checkIn) && ISO.test(o.checkOut) && o.checkOut > o.checkIn) {
