@@ -6,7 +6,9 @@ import { ApiError } from '@/lib/api';
 import { todayIso } from '@/lib/hotel-stay';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, type PlaceOption } from '@/lib/places';
-import { CABIN_LABEL, flightErrorMessage, searchFlightOffers, type FlightOffer } from '@/lib/flight';
+import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer } from '@/lib/flight';
+import { FareStrip } from '@/components/FareStrip';
+import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
   airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, legQuery, planApi, shiftDate, stayText,
@@ -36,6 +38,27 @@ function DayShift({ date, today, onChange }: { date: string; today: string; onCh
   );
 }
 
+function LegStrip({ kind, from, to, date, today, onSelect }: { kind: 'flight' | 'bus'; from: string; to: string; date: string; today: string; onSelect: (d: string) => void }) {
+  const start = stripStart(date, today);
+  const key = `${kind}|${from}|${to}|${start}`;
+  const [res, setRes] = useState<{ key: string; days: FareDay[] | null } | null>(null);
+  useEffect(() => {
+    if (!start) return;
+    let alive = true;
+    const req = kind === 'flight'
+      ? getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS })
+      : customerBusApi.calendar(from, to, start, FARE_STRIP_DAYS);
+    req
+      .then(r => { if (alive) setRes({ key, days: r.data }); })
+      .catch(() => { if (alive) setRes({ key, days: null }); });
+    return () => { alive = false; };
+  }, [kind, from, to, start, key]);
+  if (!start) return null;
+  const cur = res && res.key === key ? res : null;
+  if (cur && !cur.days) return null;
+  return <FareStrip days={cur ? cur.days : null} selected={date} onSelect={onSelect} emptyText={kind === 'bus' ? 'Sefer yok' : undefined} />;
+}
+
 function FlightLeg({ title, from, to, initialDate, today, cart }: { title: string; from: string; to: string; initialDate: string; today: string; cart: CartItem[] }) {
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string | null } | null>(null);
@@ -54,6 +77,7 @@ function FlightLeg({ title, from, to, initialDate, today, cart }: { title: strin
         <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="font-mono text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
+      <LegStrip kind="flight" from={from} to={to} date={date} today={today} onSelect={setDate} />
       {!cur && <p className="text-sm text-on-surface-variant">Ucuslar araniyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun ucus bulunamadi</p>}
@@ -93,6 +117,7 @@ function BusLeg({ title, from, to, initialDate, today, cart }: { title: string; 
         <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
+      <LegStrip kind="bus" from={from} to={to} date={date} today={today} onSelect={setDate} />
       {cur && busLegInCart(cart, from, to, cur.trips.map(t => t.tripId)) && <p className="text-xs font-semibold text-primary">Sepette</p>}
       {!cur && <p className="text-sm text-on-surface-variant">Seferler araniyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}

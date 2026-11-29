@@ -68,6 +68,17 @@ export default async function globalTeardown(force = false) {
   psql('auth_db', `DELETE FROM organization_memberships WHERE organization_id IN (${orgs})`);
   psql('auth_db', `DELETE FROM organizations WHERE id IN (${orgs})`);
   const emails = q(s.emails);
+  // Driving licences of the tracked users (16-licence-approval): files on the car-rental volume and rows, before the users go.
+  try {
+    const licenceUserIds = psql('auth_db', `SELECT id::text FROM users WHERE lower(email) IN (${q(s.emails.map(e => e.toLowerCase()))})`).split(/\s+/).filter(x => /^[0-9a-f-]{36}$/.test(x)).map(x => `'${x}'`).join(',');
+    if (licenceUserIds) {
+      const licenceKeys = psql('car_rental_db', `SELECT front_storage_key FROM driver_licences WHERE user_id IN (${licenceUserIds}) UNION ALL SELECT back_storage_key FROM driver_licences WHERE user_id IN (${licenceUserIds})`).split(/\s+/);
+      for (const k of licenceKeys) {
+        if (/^[0-9a-f-]+$/.test(k)) execFileSync('docker', ['exec', 'waylo-car-rental-service', 'rm', '-f', `/data/car-documents/driver-licences/${k}`]);
+      }
+      psql('car_rental_db', `DELETE FROM driver_licences WHERE user_id IN (${licenceUserIds})`);
+    }
+  } catch { /* licence rows or service already gone */ }
   // Support cases of the fixture users (09-support). Messages are append-only, so the row trigger is lifted briefly.
   const custIds = `SELECT id::text FROM users WHERE email IN (${emails})`;
   const crmCustomers = psql('auth_db', custIds).split(/\s+/).filter(x => /^[0-9a-f-]{36}$/.test(x)).map(x => `'${x}'`).join(',');

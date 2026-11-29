@@ -16,6 +16,7 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
+import { ShareButton } from '@/components/ShareButton';
 import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { scoreLabel } from '@/lib/reviews';
 import { recordRecentHotel } from '@/lib/recent-hotels';
@@ -435,6 +436,7 @@ function HotelsDetailContent() {
       <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
         <div className="flex items-start justify-between gap-4 mb-3">
           <FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} onToggle={toggleFavourite} className="order-last shrink-0" />
+          <ShareButton hotel={hotel} className="order-last shrink-0" />
           <div>
             <h2 className="text-xl font-semibold text-on-surface">{hotel.name}</h2>
             <div className="flex items-center gap-2 mt-1">

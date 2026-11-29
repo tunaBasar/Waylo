@@ -48,12 +48,13 @@ export function stripStart(selected: string, today: string): string | null {
   return toIso(from < now ? now : from);
 }
 
-/** Cheapest day marker only counts when at least two days have a price (ties all get it). */
+/** Cheapest day marker only counts when at least two days have a price (a tie at the minimum marks nothing). */
 export function cheapestDates(days: FareDay[]): Set<string> {
   const priced = days.filter(d => d.minPrice !== null);
   if (priced.length < 2) return new Set();
   const min = Math.min(...priced.map(d => d.minPrice as number));
-  return new Set(priced.filter(d => d.minPrice === min).map(d => d.date));
+  const lowest = priced.filter(d => d.minPrice === min);
+  return lowest.length === 1 ? new Set([lowest[0].date]) : new Set();
 }
 
 export function fareChips(days: FareDay[], selected: string, emptyWord = 'Ucus yok'): FareChip[] {

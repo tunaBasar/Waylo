@@ -10,6 +10,7 @@ import { formatCurrency } from '@/lib/utils';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
+import { ShareButton } from '@/components/ShareButton';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
 import {
@@ -148,6 +149,7 @@ export default function PlanHotelPage() {
           <p className="mt-1 text-xs text-on-surface-variant">
             <span className="text-warning">{'★'.repeat(hotel.starRating)}</span> {[hotel.city, hotel.country].filter(Boolean).join(', ')}
           </p>
+          <ShareButton hotel={hotel} className="mt-2" />
           <Link href={`/hotels/${encodeURIComponent(hotel.id)}`} className="mt-2 inline-block text-xs font-medium text-primary hover:underline">
             Otel detaylari ve yorumlar
           </Link>

@@ -25,9 +25,10 @@ test('price formatting is compact with dot thousands', () => {
   assert.equal(stripPrice(1234567), '1.234.567');
 });
 
-test('cheapest mark needs two priced days and keeps ties', () => {
+test('cheapest mark needs two priced days and a unique minimum', () => {
   assert.equal(cheapestDates([day('2026-12-01', 900), day('2026-12-02', null)]).size, 0);
-  assert.deepEqual([...cheapestDates([day('2026-12-01', 900), day('2026-12-02', 700), day('2026-12-03', 700), day('2026-12-04', null)])], ['2026-12-02', '2026-12-03']);
+  assert.deepEqual([...cheapestDates([day('2026-12-01', 900), day('2026-12-02', 700), day('2026-12-03', 700), day('2026-12-04', null)])], []);
+  assert.deepEqual([...cheapestDates([day('2026-12-01', 900), day('2026-12-02', 700), day('2026-12-03', 800), day('2026-12-04', null)])], ['2026-12-02']);
 });
 
 test('chips: ASCII texts, labels, selected and sold out day', () => {
