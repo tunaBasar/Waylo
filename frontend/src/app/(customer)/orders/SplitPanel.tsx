@@ -153,7 +153,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
                     <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
-                      placeholder="6 haneli kod" data-testid="split-code" className={`w-32 ${input}`} />
+                      placeholder="6 haneli kod" aria-label="Onay kodu" data-testid="split-code" className={`w-32 ${input}`} />
                     <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>Ode (TEST ODEME)</button>
                   </div>
                 )}

@@ -2,7 +2,9 @@
 
 import { currentLoginUrl } from '@/lib/surface';
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { usePlan } from '../plan/usePlan';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
@@ -33,6 +35,8 @@ interface Picked {
 
 function BusContent() {
   const router = useRouter();
+  const { plan } = usePlan();
+  const [addedToCart, setAddedToCart] = useState(false);
   const params = useSearchParams();
   const recent = useRecentSearches('bus');
   const saveRecent = recent.save;
@@ -294,9 +298,9 @@ function BusContent() {
               return (
               <div key={p.seatNo} className="flex flex-wrap items-center gap-2">
                 <span className="w-16 text-sm text-on-surface">Koltuk {p.seatNo}</span>
-                <input value={p.name} onChange={e => setPassenger(p.seatNo, { name: e.target.value })} placeholder="Ad soyad" maxLength={150}
+                <input value={p.name} onChange={e => setPassenger(p.seatNo, { name: e.target.value })} placeholder="Ad soyad" aria-label={`Koltuk ${p.seatNo} ad soyad`} maxLength={150}
                   className="flex-1 min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                <select value={p.gender} onChange={e => setPassenger(p.seatNo, { gender: e.target.value as Gender })}
+                <select value={p.gender} aria-label={`Koltuk ${p.seatNo} cinsiyet`} onChange={e => setPassenger(p.seatNo, { gender: e.target.value as Gender })}
                   className="rounded-lg bg-surface-container px-2 py-2 text-sm">
                   {(['MALE', 'FEMALE'] as Gender[]).map(g => <option key={g} value={g}>{GENDER_LABEL[g]}</option>)}
                 </select>
@@ -344,7 +348,7 @@ function BusContent() {
               <button onClick={buy} disabled={!ready || buying}
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
                 {buying ? 'Isleniyor' : 'Satin al'}</button>
-              <AddToCartButton disabled={!ready || buying} build={() => ({
+              <AddToCartButton disabled={!ready || buying} onAdded={() => setAddedToCart(true)} build={() => ({
                 vertical: 'BUS', label: `${selected.fromCity ?? ''} - ${selected.toCity ?? ''} koltuk ${picked.map(p => p.seatNo).join(', ')}`,
                 amount: total, currency: selected.currency,
                 request: {
@@ -353,6 +357,9 @@ function BusContent() {
                 },
               })} />
             </div>
+            {addedToCart && plan?.hotel && plan.transport === 'BUS' && (
+              <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana don: ulasim</Link>
+            )}
           </div>
         </div>
       )}

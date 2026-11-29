@@ -52,7 +52,7 @@ export default function FriendsPage() {
       <div className="rounded-2xl bg-surface-container-lowest p-4 shadow-sm space-y-2">
         <h3 className="text-sm font-semibold text-on-surface">E-posta ile arkadas ekle</h3>
         <div className="flex gap-2">
-          <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ornek@eposta.com" data-testid="friend-email"
+          <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ornek@eposta.com" aria-label="Arkadas e-postasi" data-testid="friend-email"
             className="min-w-0 flex-1 rounded-xl bg-surface-container-low px-3 py-2 text-sm text-on-surface" />
           <button type="button" disabled={busy} onClick={() => void add()} data-testid="friend-add" className={btn}>Istek gonder</button>
         </div>

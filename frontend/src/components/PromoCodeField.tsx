@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { normalizePromoCode, pricingApi, totalDiscount, type PreviewResponse, type PricingVertical } from '@/lib/pricing';
 
@@ -40,12 +40,13 @@ export function PromoCodeField({ vertical, supplierOrganizationId, grossAmount, 
     }
   }
 
+  const inputId = useId();
   const discount = preview ? totalDiscount(preview.discountLines) : 0;
   return (
     <div className="space-y-1">
-      <label className="block text-xs font-medium text-on-surface-variant">Promosyon kodu</label>
+      <label htmlFor={inputId} className="block text-xs font-medium text-on-surface-variant">Promosyon kodu</label>
       <div className="flex gap-2">
-        <input value={code} onChange={e => { onCodeChange(e.target.value); setPreview(null); setMessage(''); }}
+        <input id={inputId} value={code} onChange={e => { onCodeChange(e.target.value); setPreview(null); setMessage(''); }}
           maxLength={50} placeholder="Kod (opsiyonel)"
           className="flex-1 rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <button type="button" onClick={apply} disabled={busy || !normalizePromoCode(code)}

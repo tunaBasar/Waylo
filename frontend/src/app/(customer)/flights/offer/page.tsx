@@ -2,7 +2,7 @@
 
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { currentLoginUrl } from '@/lib/surface';
-import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useId, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -15,6 +15,7 @@ import type { AvailableSeat, FlightOffer } from '@/lib/flight';
 import {
   NATIONALITIES, filterNationalities, identityError, identityPayload, type IdentityType,
 } from '@/lib/identity';
+import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 
@@ -26,6 +27,9 @@ function OfferContent() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const offerId = params.get('id') ?? '';
+  const uid = useId();
+  const { plan } = usePlan();
+  const [added, setAdded] = useState(false);
   const [offer, setOffer] = useState<FlightOffer | null>(null);
   const [seats, setSeats] = useState<AvailableSeat[]>([]);
   const [seat, setSeat] = useState('');
@@ -128,12 +132,12 @@ function OfferContent() {
           ) : (
             <form onSubmit={submit} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-on-surface-variant">Ad (kimlikteki gibi)</label>
-                <input value={firstName} onChange={e => setFirstName(e.target.value)} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                <label htmlFor={`${uid}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">Ad (kimlikteki gibi)</label>
+                <input id={`${uid}-first`} value={firstName} onChange={e => setFirstName(e.target.value)} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-on-surface-variant">Soyad (kimlikteki gibi)</label>
-                <input value={lastName} onChange={e => setLastName(e.target.value)} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                <label htmlFor={`${uid}-last`} className="mb-1 block text-xs font-medium text-on-surface-variant">Soyad (kimlikteki gibi)</label>
+                <input id={`${uid}-last`} value={lastName} onChange={e => setLastName(e.target.value)} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
               </div>
               <div className="md:col-span-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -171,8 +175,8 @@ function OfferContent() {
               </div>
               {seats.length > 0 && (
                 <div className="md:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-on-surface-variant">Koltuk (istege bagli)</label>
-                  <select value={seat} onChange={e => setSeat(e.target.value)} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
+                  <label htmlFor={`${uid}-seat`} className="mb-1 block text-xs font-medium text-on-surface-variant">Koltuk (istege bagli)</label>
+                  <select id={`${uid}-seat`} value={seat} onChange={e => setSeat(e.target.value)} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
                     <option value="">Otomatik ata</option>
                     {seats.map(s => <option key={s.seatNumber} value={s.seatNumber}>{s.seatNumber} · {money(s.price, offer.currency)}</option>)}
                   </select>
@@ -186,7 +190,7 @@ function OfferContent() {
                   {busy ? 'Siparis olusturuluyor...' : 'Siparis Olustur ve Ode'}
                 </button>
                 <div className="mt-2">
-                  <AddToCartButton disabled={busy} build={() => {
+                  <AddToCartButton disabled={busy} onAdded={() => setAdded(true)} build={() => {
                     if (!isValidPassengerName(firstName) || !isValidPassengerName(lastName)) {
                       setError('Ad ve soyad yalnizca harf icermeli, kimlikteki gibi yazin.');
                       return null;
@@ -200,6 +204,11 @@ function OfferContent() {
                     };
                   }} />
                 </div>
+                {added && plan?.hotel && plan.transport === 'FLIGHT' && (
+                  <div className="mt-3">
+                    <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana don: ulasim</Link>
+                  </div>
+                )}
                 <p className="mt-2 text-xs text-on-surface-variant">Siparisten sonra odemeyi Siparislerim sayfasindan yaparsiniz.</p>
               </div>
             </form>
