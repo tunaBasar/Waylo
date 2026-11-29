@@ -100,10 +100,14 @@ describe('query builders', () => {
     expect(carTimes({ checkIn: 'x', checkOut: '2026-12-13' })).toBeNull();
   });
   it('shiftDate never goes before today', () => {
-    const today = new Date(2026, 11, 10);
+    const today = new Date('2026-12-10T09:00:00Z');
     expect(shiftDate('2026-12-10', 1, today)).toBe('2026-12-11');
     expect(shiftDate('2026-12-11', -1, today)).toBe('2026-12-10');
     expect(shiftDate('2026-12-10', -1, today)).toBeNull();
+  });
+  it('shiftDate follows the Istanbul day turnover at 21:00Z', () => {
+    expect(shiftDate('2026-11-29', -1, new Date('2026-11-28T20:59:00Z'))).toBe('2026-11-28');
+    expect(shiftDate('2026-11-29', -1, new Date('2026-11-28T21:00:00Z'))).toBeNull();
   });
 });
 

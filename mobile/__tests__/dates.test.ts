@@ -1,4 +1,4 @@
-import { addDays, isoDate, isoLocalDateTime, parseIsoDate, validateRentalTimes, validateStayDates } from '@/features/dates';
+import { addDays, isoDate, istanbulTodayIso, isoLocalDateTime, parseIsoDate, validateRentalTimes, validateStayDates } from '@/features/dates';
 import { resizeChildren } from '@/features/hotels/guests';
 import { checkinWindow } from '@/features/checkin/api';
 
@@ -30,4 +30,9 @@ test('checkin window', () => {
   expect(checkinWindow(dep, t - 3600_000).open).toBe(true);
   expect(checkinWindow(dep, t - 3000_000).open).toBe(false);
   expect(checkinWindow(dep, t - 5 * 3600_000, 'AMADEUS').open).toBe(false);
+});
+
+test('istanbulTodayIso turns over at 21:00Z', () => {
+  expect(istanbulTodayIso(new Date('2026-11-28T20:59:00Z'))).toBe('2026-11-28');
+  expect(istanbulTodayIso(new Date('2026-11-28T21:00:00Z'))).toBe('2026-11-29');
 });

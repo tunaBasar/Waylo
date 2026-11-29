@@ -13,7 +13,7 @@ import { usePlan } from '@/features/plan/PlanContext';
 import {
   compactPrice, dayCellLabel, isDayTappable, monthGrid, nightsBetween, PLAN_CALENDAR_DAYS, PLAN_MAX_ADULTS, tapDay, type StayRange,
 } from '@/features/plan/plan';
-import { fmtDate, isoDate, parseIsoDate } from '@/features/dates';
+import { fmtDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { money, offerPolicyText, offerSubtitle } from '@/features/format';
 import { checkoutErrorMessage } from '@/features/orders/api';
 import { emptyReasonText } from '@/app/hotel/[id]';
@@ -40,7 +40,7 @@ export default function PlanHotel() {
   const p = useLocalSearchParams<{ id: string; adults?: string; checkIn?: string; checkOut?: string }>();
   const paramAdults = Number(p.adults);
   const adults = plan?.adults ?? (paramAdults >= 1 && paramAdults <= PLAN_MAX_ADULTS ? paramAdults : 2);
-  const [today] = useState(() => isoDate(new Date()));
+  const [today] = useState(() => istanbulTodayIso());
   const calendarFrom = plan?.from && plan.from >= today ? plan.from : today;
   const hotel = useAsync(() => getHotelOrNotPublic(p.id), [p.id]);
   const isOk = hotel.data?.kind === 'ok';

@@ -5,7 +5,7 @@ import { Stack, useRouter, type Href } from 'expo-router';
 import type { AirportSuggestion, FlightOffer, Terminal } from '@/api';
 import { flightsApi } from '@/features/flights/api';
 import { busApi } from '@/features/bus/api';
-import { isoDate } from '@/features/dates';
+import { istanbulTodayIso } from '@/features/dates';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
 import { FareStrip } from '@/components/FareStrip';
 import { airportSuggestions, airportTitle, busCitySuggestions } from '@/features/places/api';
@@ -155,7 +155,7 @@ function FlightSection({ title, from, to, initialDate }: { title: string; from: 
   const prev = shiftDate(date, -1);
   // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 10), centred on this leg's date, hidden on error.
   const strip = useAsync(() => {
-    const start = stripStart(date, isoDate(new Date()));
+    const start = stripStart(date, istanbulTodayIso());
     return start ? flightsApi.calendar({ from, to, start, days: FARE_STRIP_DAYS }) : Promise.resolve(null);
   }, [from, to, date]);
   const inCart = legInCart(items, flights.data ?? []);
@@ -225,7 +225,7 @@ function BusLeg({ title, from, to, initialDate, primary }: { title: string; from
   const router = useRouter();
   const [date, setDate] = useState(initialDate);
   const strip = useAsync(() => {
-    const start = stripStart(date, isoDate(new Date()));
+    const start = stripStart(date, istanbulTodayIso());
     return from && to && start ? busApi.calendar(from, to, start, FARE_STRIP_DAYS) : Promise.resolve(null);
   }, [from, to, date]);
   return (

@@ -4,6 +4,9 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 export const isoDate = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 export const isoLocalDateTime = (d: Date) => `${isoDate(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}:00`;
 
+/** Today's calendar day in Europe/Istanbul (fixed UTC+3, no DST), the day the backend validates against. */
+export const istanbulTodayIso = (now: Date = new Date()) => new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
+
 export function addDays(base: Date, n: number): Date {
   const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + n, base.getHours(), base.getMinutes());
   return d;

@@ -1,6 +1,6 @@
 /** Trip planner pure helpers (unit tested). No personal data, no I/O. */
 import type { AirportSuggestion, CalendarDay, CartItem } from '@/api';
-import { addDays, isoDate, parseIsoDate } from '@/features/dates';
+import { addDays, isoDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fold } from '@/features/places/fold';
 
 export const PLAN_DISCOVER_DAYS = 30;
@@ -159,12 +159,13 @@ export function carTimes(stay: PlanStay): { pickupAt: Date; returnAt: Date } | n
   return { pickupAt: new Date(a.getFullYear(), a.getMonth(), a.getDate(), 12, 0), returnAt: new Date(b.getFullYear(), b.getMonth(), b.getDate(), 10, 0) };
 }
 
-/** Moves an ISO date by n days, never before `today` (returns null then). */
+/** Moves an ISO date by n days, never before the Istanbul day of `today` (returns null then). */
 export function shiftDate(iso: string, n: number, today: Date = new Date()): string | null {
   const d = parseIsoDate(iso);
   if (!d) return null;
   const next = addDays(d, n);
-  return next < new Date(today.getFullYear(), today.getMonth(), today.getDate()) ? null : isoDate(next);
+  const nextIso = isoDate(next);
+  return nextIso < istanbulTodayIso(today) ? null : nextIso;
 }
 
 /** The hotel cart label ends with "checkIn - checkOut" (see quote/[id].tsx). */

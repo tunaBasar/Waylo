@@ -15,7 +15,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
 import { Price } from '@/components/Price';
 import { DateField } from '@/components/DateField';
-import { addDays, isoDate, parseIsoDate } from '@/features/dates';
+import { addDays, isoDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fmtLocal } from '@/features/format';
 import { FareStrip } from '@/components/FareStrip';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
@@ -63,7 +63,7 @@ export default function Flights() {
   const [q, setQ] = useState<{ from: string; to: string; date: string } | null>(null);
   const state = useAsync(() => (q ? flightsApi.search(q) : Promise.resolve([] as FlightOffer[])), [q], q !== null);
   const strip = useAsync(() => {
-    const start = q ? stripStart(q.date, isoDate(new Date())) : null;
+    const start = q ? stripStart(q.date, istanbulTodayIso()) : null;
     return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS }) : Promise.resolve(null);
   }, [q], q !== null);
   const pickDay = (iso: string) => {

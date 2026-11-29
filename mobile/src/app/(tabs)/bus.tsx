@@ -34,7 +34,7 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { DateField } from '@/components/DateField';
-import { addDays, isoDate, parseIsoDate } from '@/features/dates';
+import { addDays, isoDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fmtLocal, money } from '@/features/format';
 
 const GENDERS: Gender[] = ['FEMALE', 'MALE'];
@@ -284,7 +284,7 @@ export default function Bus() {
     [q], q !== null && status.data?.enabled === true);
   // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 11): loads in parallel with the trips, hidden on error.
   const strip = useAsync(() => {
-    const start = q ? stripStart(q.date, isoDate(new Date())) : null;
+    const start = q ? stripStart(q.date, istanbulTodayIso()) : null;
     return q && start ? busApi.calendar(q.from, q.to, start, FARE_STRIP_DAYS) : Promise.resolve(null);
   }, [q], q !== null && status.data?.enabled === true);
   // A chip re-runs the search for that day exactly like the form: same q state (login return state reads q).
