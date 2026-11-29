@@ -3,6 +3,7 @@
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { useState, useEffect } from 'react';
+import { LicenceSection } from './LicenceSection';
 
 type AuthData = Parameters<ReturnType<typeof useAuth>['applyAuthResponse']>[0];
 
@@ -258,6 +259,8 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+
+      <LicenceSection />
 
       {/* Password change card */}
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">

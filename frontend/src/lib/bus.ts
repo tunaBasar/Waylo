@@ -3,6 +3,7 @@
  * Field names mirror bus-service DTOs (see BUS-CONTRACT.md). Partner paths use /api/bus-partner.
  */
 import { api, ApiError, SALES_CLOSED_MESSAGE } from './api';
+import type { IdentityType } from './identity';
 
 export type SeatLayout = 'TWO_PLUS_TWO' | 'TWO_PLUS_ONE';
 export type Gender = 'FEMALE' | 'MALE';
@@ -91,7 +92,11 @@ export function tripBadge(tripStatus: string, companySellable: boolean | null, b
   }
   return { label: 'Satista', tone: 'success', hint: null };
 }
-export interface Ticket { id: string; seatNo: number; passengerName: string; gender: Gender; price: number; status: BookingStatus }
+/** identityNumber: full on the partner manifest, masked ("*******1234") on customer views; legacy tickets have none. */
+export interface Ticket {
+  id: string; seatNo: number; passengerName: string; gender: Gender; price: number; status: BookingStatus;
+  identityType?: IdentityType | null; identityNumber?: string | null; nationality?: string | null;
+}
 export interface BusBooking {
   id: string; organizationId: string; tripId: string; fromSeq: number; toSeq: number; currency: string;
   totalAmount: number; status: BookingStatus; boardingAt: string | null; tickets: Ticket[]; createdAt: string | null;
@@ -103,7 +108,9 @@ export interface TripOffer {
 }
 export interface SeatState { seatNo: number; available: boolean; occupantGender: Gender | null }
 export interface SeatMap { tripId: string; layout: SeatLayout; rowCount: number; fromSeq: number; toSeq: number; seats: SeatState[] }
-export interface PassengerInput { seatNo: number; name: string; gender: Gender; identityNumber?: string }
+export interface PassengerInput {
+  seatNo: number; name: string; gender: Gender; identityType: IdentityType; identityNumber: string; nationality?: string;
+}
 export interface BusOrderRequest { tripId: string; fromSeq: number; toSeq: number; passengers: PassengerInput[]; promoCode?: string }
 
 const enc = encodeURIComponent;
@@ -286,6 +293,8 @@ const ERROR_TEXT: Record<string, string> = {
   SEGMENT_NOT_OFFERED: 'Bu guzergah icin fiyat yok.',
   ADMIN_CANNOT_PURCHASE: 'Platform yoneticisi hesabi ile satin alma yapilamaz.',
   COMMISSION_RATE_MISSING: SALES_CLOSED_MESSAGE,
+  INVALID_IDENTITY: 'Yolcu kimlik bilgileri gecersiz. T.C. kimlik no veya pasaport ve uyruk bilgisini kontrol edin.',
+  DUPLICATE_IDENTITY: 'Ayni kimlik bilgisi bir biletleme icinde iki kez kullanilamaz.',
   SCHEDULE_CODE_TAKEN: 'Bu plan kodu zaten kullaniliyor. Baska bir kod secin.',
   INVALID_SCHEDULE: 'Plan bilgileri gecersiz: gun secimi, tarih araligi, kac gun ileri ve durak saatlerini kontrol edin.',
 };

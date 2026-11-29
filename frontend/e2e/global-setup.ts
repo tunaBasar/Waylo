@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import globalTeardown from './global-teardown';
-import { adminAccount, createUser, isoDate, login, must, api, saveState, stateExists, type State } from './helpers';
+import { adminAccount, createUser, isoDate, login, must, api, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
 
 const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
 
@@ -66,6 +66,9 @@ export default async function globalSetup() {
   const status = await must('GET', `${P}/status`, undefined, cp);
   if (!status?.sellable) throw new Error('car org not sellable');
   await must('POST', '/api/admin/commission-rates', { vertical: 'CAR', supplierOrganizationId: carOrg, rate: 0.1 }, admin.token);
+
+  // Car orders are blocked without an approved driving licence.
+  await uploadApprovedLicence(customer, admin.token);
 
   const state: State = {
     customer, hotelPartner, carPartner, hotelOrgId: hotelOrg, carOrgId: carOrg, hotelId, hotelName, hotelCity, roomName, planName,

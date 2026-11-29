@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { loadState, psql, removeState, stateExists } from './helpers';
+import { api, loadState, login, psql, removeState, stateExists } from './helpers';
 
 /** Removes everything the suite created (only rows tied to its own orgs, orders and users). */
 export default async function globalTeardown(force = false) {
   if (!stateExists() || (process.env.E2E_KEEP && force !== true)) return;
   const s = loadState();
+  // The fixture customer's licence (row and files) goes through the KVKK delete endpoint while the login still works.
+  try { await api('DELETE', '/api/driver-licence', undefined, (await login(s.customer)).token); } catch { /* user or service already gone */ }
   const q = (a: string[]) => a.map(x => `'${x}'`).join(',');
   const orgs = q(s.orgIds);
   psql('payment_db', `DELETE FROM commission_rates WHERE supplier_organization_id IN (${orgs})`);

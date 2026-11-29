@@ -16,6 +16,7 @@ const nav: NavItem[] = [
   { href: '/admin/payouts', label: 'Ödemeler (payout)', icon: 'account_balance' },
   { href: '/admin/vehicles', label: 'Araclar', icon: 'directions_car' },
   { href: '/admin/car-documents', label: 'Arac Belgeleri', icon: 'assignment_turned_in' },
+  { href: '/admin/driver-licences', label: 'Ehliyetler', icon: 'badge' },
   { href: '/admin/bus-documents', label: 'Otobus Belgeleri', icon: 'assignment_turned_in' },
   { href: '/admin/bus-terminals', label: 'Otobus Duraklari', icon: 'directions_bus' },
   { href: '/admin/bookings', label: 'Siparisler', icon: 'confirmation_number' },

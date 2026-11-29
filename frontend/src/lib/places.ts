@@ -1,0 +1,77 @@
+import { api } from './api';
+
+/** One selectable place in a typeahead list. `value` is what the search uses (city name or IATA code). */
+export interface PlaceOption { key: string; label: string; value: string }
+
+export const MAX_PLACE_ROWS = 8;
+export const PLACE_DEBOUNCE_MS = 250;
+
+const TR_MAP: Record<string, string> = { 'İ': 'i', 'I': 'i', 'ı': 'i', 'Ş': 's', 'ş': 's', 'Ğ': 'g', 'ğ': 'g', 'Ü': 'u', 'ü': 'u', 'Ö': 'o', 'ö': 'o', 'Ç': 'c', 'ç': 'c' };
+
+/** Same folding as hotel-service PlaceNames: trim, Turkish letters to ASCII, lower case, strip diacritics. */
+export function foldPlace(text: string | null | undefined): string {
+  if (!text) return '';
+  const mapped = text.trim().replace(/[İIıŞşĞğÜüÖöÇç]/g, ch => TR_MAP[ch] ?? ch);
+  return mapped.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/** The option whose label or value equals the typed text after folding, or null. */
+export function pickExact(text: string, options: PlaceOption[]): PlaceOption | null {
+  const t = foldPlace(text);
+  if (!t) return null;
+  return options.find(o => foldPlace(o.label) === t || foldPlace(o.value) === t) ?? null;
+}
+
+/** Distinct options by folded value, first spelling wins, order kept. */
+export function distinctPlaces(options: PlaceOption[]): PlaceOption[] {
+  const seen = new Set<string>();
+  return options.filter(o => {
+    const k = foldPlace(o.value);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+export function airportOption(a: { iataCode: string; name: string }): PlaceOption {
+  return { key: a.iataCode, label: `${a.name} (${a.iataCode})`, value: a.iataCode };
+}
+
+export function cityOption(city: string): PlaceOption {
+  return { key: foldPlace(city), label: city, value: city };
+}
+
+const enc = encodeURIComponent;
+
+export type PlaceFetcher = (q: string) => Promise<PlaceOption[]>;
+
+export const fetchCityOptions: PlaceFetcher = async q => {
+  const res = await api.get<Array<{ city: string }>>(`/api/hotels/cities?q=${enc(q.trim())}&limit=10`);
+  return distinctPlaces((res.data ?? []).map(c => cityOption(c.city)));
+};
+
+export const fetchAirportOptions: PlaceFetcher = async q => {
+  const res = await api.get<Array<{ iataCode: string; name: string }>>(`/api/airports/search?q=${enc(q.trim().slice(0, 50))}&limit=10`);
+  return (res.data ?? []).map(airportOption);
+};
+
+export const fetchBusCityOptions: PlaceFetcher = async q => {
+  const res = await api.get<Array<{ city: string }>>(`/api/bus-terminals?q=${enc(q.trim())}&limit=50`);
+  return distinctPlaces((res.data ?? []).map(t => cityOption(t.city)));
+};
+
+export const fetchBranchOptions: PlaceFetcher = async q => {
+  const res = await api.get<Array<{ id: string; name: string; city: string }>>(`/api/car-branches?q=${enc(q.trim())}`);
+  return (res.data ?? []).map(b => ({ key: b.id, label: `${b.name} (${b.city})`, value: b.id }));
+};
+
+/** Selected option if any, else an exact folded match among fresh suggestions (used on submit), else null. */
+export async function resolvePlace(text: string, selected: PlaceOption | null, fetcher: PlaceFetcher): Promise<PlaceOption | null> {
+  if (selected && foldPlace(selected.label) === foldPlace(text)) return selected;
+  if (!text.trim()) return null;
+  try {
+    return pickExact(text, await fetcher(text));
+  } catch {
+    return null;
+  }
+}

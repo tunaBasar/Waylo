@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+// licence.ts imports the api client for its endpoints: strip that import, only the pure helpers are tested.
+const source = (await readFile(new URL('../src/lib/licence.ts', import.meta.url), 'utf8')).replace(/^import .*$/m, 'const api = {};');
+const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+const L = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+
+const TODAY = new Date(2026, 10, 29);
+const ok = { fullName: 'Ayse Yilmaz', licenceClass: 'B', birthDate: '1990-05-10', issueDate: '2015-06-01', expiryDate: '2035-06-01' };
+
+test('validateLicenceForm accepts a valid form and mirrors the backend rules', () => {
+  assert.equal(L.validateLicenceForm(ok, TODAY), null);
+  assert.match(L.validateLicenceForm({ ...ok, fullName: 'A' }, TODAY), /Ad soyad/);
+  assert.match(L.validateLicenceForm({ ...ok, licenceClass: 'C' }, TODAY), /B veya BE/);
+  assert.match(L.validateLicenceForm({ ...ok, birthDate: '' }, TODAY), /tarih/);
+  assert.match(L.validateLicenceForm({ ...ok, birthDate: '2008-11-30', issueDate: '2026-01-01' }, TODAY), /18 yasinda/);
+  assert.equal(L.validateLicenceForm({ ...ok, birthDate: '2008-11-29', issueDate: '2026-11-29' }, TODAY), null);
+  assert.match(L.validateLicenceForm({ ...ok, issueDate: '2026-11-30' }, TODAY), /gelecekte/);
+  assert.match(L.validateLicenceForm({ ...ok, issueDate: '2008-05-09' }, TODAY), /18. dogum/);
+  assert.match(L.validateLicenceForm({ ...ok, expiryDate: '2026-11-29' }, TODAY), /bugunden sonra/);
+  assert.match(L.validateLicenceForm({ ...ok, issueDate: '2026-11-29', expiryDate: '2026-11-29' }, TODAY), /bugunden sonra/);
+});
+
+test('validateLicenceFiles needs both JPEG/PNG images', () => {
+  const jpg = { name: 'a.jpg', type: 'image/jpeg' };
+  assert.match(L.validateLicenceFiles(null, jpg), /on yuz/);
+  assert.match(L.validateLicenceFiles(jpg, null), /arka yuz/);
+  assert.match(L.validateLicenceFiles(jpg, { name: 'b.pdf', type: 'application/pdf' }), /JPEG veya PNG/);
+  assert.equal(L.validateLicenceFiles(jpg, { name: 'b.PNG', type: '' }), null);
+});
+
+test('licenceErrorMessage maps every code to the contract text', () => {
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REQUIRED'), 'Arac kiralamak icin onayli ehliyet gerekir. Ehliyetinizi yukleyin.');
+  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_PENDING'), /inceleniyor/);
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'Ehliyetiniz onaylanmadı: Bulanık. Yeniden yükleyin.'), 'Ehliyetiniz onaylanmadi: Bulanık. Yeniden yukleyin.');
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'x'), 'Ehliyetiniz onaylanmadi. Yeniden yukleyin.');
+  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_EXPIRED'), /donus tarihinden once/);
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_CLASS'), 'Bu arac icin B sinifi ehliyet gerekir.');
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_TOO_NEW', 'en az 3 yıllık ehliyet'), 'Bu arac sinifi icin ehliyetiniz en az 3 yillik olmali.');
+  assert.equal(L.licenceErrorMessage('DRIVER_TOO_YOUNG', 'Sofor en az 21'), 'Sofor en az 21');
+  assert.equal(L.licenceErrorMessage('OTHER', 'x'), null);
+  assert.equal(L.isLicenceCode('DRIVER_LICENCE_CLASS'), true);
+  assert.equal(L.isLicenceCode('NO_VEHICLE_AVAILABLE'), false);
+});
+
+test('sortLicencesForAdmin: pending first, newest first, input untouched', () => {
+  const list = [
+    { id: 'a', status: 'APPROVED', createdAt: '2026-11-29T10:00:00' },
+    { id: 'b', status: 'PENDING', createdAt: '2026-11-28T10:00:00' },
+    { id: 'c', status: 'PENDING', createdAt: '2026-11-29T09:00:00' },
+  ];
+  const copy = JSON.stringify(list);
+  assert.deepEqual(L.sortLicencesForAdmin(list).map(x => x.id), ['c', 'b', 'a']);
+  assert.equal(JSON.stringify(list), copy);
+});

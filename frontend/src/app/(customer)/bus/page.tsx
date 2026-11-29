@@ -1,11 +1,16 @@
 'use client';
 
-import { AddToCartButton } from '@/components/AddToCartButton';
 import { currentLoginUrl } from '@/lib/surface';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
+import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
+import { fetchBusCityOptions, resolvePlace } from '@/lib/places';
+import type { PlaceOption } from '@/lib/places';
+import {
+  NATIONALITIES, duplicateIdentityIndex, filterNationalities, identityError, identityPayload, type IdentityType,
+} from '@/lib/identity';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import {
@@ -14,15 +19,20 @@ import {
   type Gender, type SeatMap, type TripOffer,
 } from '@/lib/bus';
 
-interface Picked { seatNo: number; name: string; gender: Gender }
+/** Identity values are personal data: component state only, never persisted. */
+interface Picked {
+  seatNo: number; name: string; gender: Gender;
+  identityType: IdentityType; identityNumber: string; nationality: string; nationalityQuery: string;
+}
 
 export default function BusPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [cities, setCities] = useState<string[]>([]);
-  const [fromCity, setFromCity] = useState('');
-  const [toCity, setToCity] = useState('');
+  const [fromText, setFromText] = useState('');
+  const [toText, setToText] = useState('');
+  const [fromSel, setFromSel] = useState<PlaceOption | null>(null);
+  const [toSel, setToSel] = useState<PlaceOption | null>(null);
   const [date, setDate] = useState('');
   const [offers, setOffers] = useState<TripOffer[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -40,10 +50,6 @@ export default function BusPage() {
       .then(res => {
         if (!alive) return;
         setEnabled(res.data.enabled);
-        if (!res.data.enabled) return;
-        return customerBusApi.terminals().then(t => {
-          if (alive) setCities(Array.from(new Set((t.data ?? []).map(x => x.city))).sort((a, b) => a.localeCompare(b, 'tr')));
-        });
       })
       .catch(() => { if (alive) { setEnabled(false); setError('Otobus servisine ulasilamadi.'); } });
     return () => { alive = false; };
@@ -51,9 +57,16 @@ export default function BusPage() {
 
   const minDate = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
+  function swap() {
+    setFromText(toText); setToText(fromText);
+    setFromSel(toSel); setToSel(fromSel);
+  }
+
   async function search(e: FormEvent) {
     e.preventDefault();
     setError(''); setSelected(null); setSeatMap(null); setPicked([]);
+    const [fromPick, toPick] = await Promise.all([resolvePlace(fromText, fromSel, fetchBusCityOptions), resolvePlace(toText, toSel, fetchBusCityOptions)]);
+    const fromCity = fromPick?.value ?? '', toCity = toPick?.value ?? '';
     if (!fromCity || !toCity || fromCity === toCity || !date) {
       setError('Kalkis, varis ve tarih secin.');
       return;
@@ -84,7 +97,7 @@ export default function BusPage() {
     setPicked(p => {
       if (p.some(x => x.seatNo === seatNo)) return p.filter(x => x.seatNo !== seatNo);
       if (p.length >= 5) { setError('Tek seferde en fazla 5 koltuk secilebilir.'); return p; }
-      return [...p, { seatNo, name: '', gender: defaultGender }];
+      return [...p, { seatNo, name: '', gender: defaultGender, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' }];
     });
   }
 
@@ -98,7 +111,10 @@ export default function BusPage() {
     return new Set(picked.filter(p => seatBlockedByGender(seatMap.layout, seatMap.seats, p.seatNo, p.gender, nos)).map(p => p.seatNo));
   }, [picked, seatMap]);
 
-  const ready = picked.length > 0 && picked.every(p => p.name.trim().length >= 2) && conflicts.size === 0;
+  const identities = picked.map(p => ({ identityType: p.identityType, identityNumber: p.identityNumber, nationality: p.nationality }));
+  const duplicateAt = duplicateIdentityIndex(identities);
+  const ready = picked.length > 0 && picked.every(p => p.name.trim().length >= 2) && conflicts.size === 0
+    && identities.every(i => identityError(i) === null) && duplicateAt < 0;
 
   async function buy() {
     if (!selected || !ready) return;
@@ -107,7 +123,7 @@ export default function BusPage() {
     try {
       const res = await customerBusApi.order({
         tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
-        passengers: picked.map(p => ({ seatNo: p.seatNo, name: p.name.trim(), gender: p.gender })),
+        passengers: picked.map(p => ({ seatNo: p.seatNo, name: p.name.trim(), gender: p.gender, ...identityPayload(p) })),
         ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
@@ -136,14 +152,11 @@ export default function BusPage() {
     <div className="space-y-space-lg">
       <h1 className="text-xl font-semibold text-on-surface tracking-tight">Otobus bileti</h1>
       <form onSubmit={search} className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1"><span className="text-[11px] text-on-surface-variant">Nereden</span>
-          <select value={fromCity} onChange={e => setFromCity(e.target.value)} className="block rounded-lg bg-surface-container px-3 py-2 text-sm">
-            <option value="">Secin</option>{cities.map(c => <option key={c} value={c}>{c}</option>)}
-          </select></label>
-        <label className="space-y-1"><span className="text-[11px] text-on-surface-variant">Nereye</span>
-          <select value={toCity} onChange={e => setToCity(e.target.value)} className="block rounded-lg bg-surface-container px-3 py-2 text-sm">
-            <option value="">Secin</option>{cities.map(c => <option key={c} value={c}>{c}</option>)}
-          </select></label>
+        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder="Sehir"
+          labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
+        <SwapPlacesButton onClick={swap} />
+        <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder="Sehir"
+          labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <label className="space-y-1"><span className="text-[11px] text-on-surface-variant">Tarih</span>
           <input type="date" min={minDate} value={date} onChange={e => setDate(e.target.value)} className="block rounded-lg bg-surface-container px-3 py-2 text-sm" /></label>
         <button type="submit" disabled={searching} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
@@ -208,7 +221,9 @@ export default function BusPage() {
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
             <h2 className="font-semibold text-on-surface">Yolcular</h2>
             {picked.length === 0 && <p className="text-sm text-on-surface-variant">Haritadan koltuk secin.</p>}
-            {picked.map(p => (
+            {picked.map((p, idx) => {
+              const idErr = p.identityNumber.trim() ? identityError(p) : null;
+              return (
               <div key={p.seatNo} className="flex flex-wrap items-center gap-2">
                 <span className="w-16 text-sm text-on-surface">Koltuk {p.seatNo}</span>
                 <input value={p.name} onChange={e => setPassenger(p.seatNo, { name: e.target.value })} placeholder="Ad soyad" maxLength={150}
@@ -218,8 +233,42 @@ export default function BusPage() {
                   {(['MALE', 'FEMALE'] as Gender[]).map(g => <option key={g} value={g}>{GENDER_LABEL[g]}</option>)}
                 </select>
                 {conflicts.has(p.seatNo) && <span className="text-xs text-error">Yan koltukta farkli cinsiyet var</span>}
+                <div className="w-full flex flex-wrap items-center gap-2 pl-16">
+                  {p.identityType === 'TCKN' ? (
+                    <input value={p.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
+                      aria-label={`Koltuk ${p.seatNo} T.C. Kimlik No`}
+                      onChange={e => setPassenger(p.seatNo, { identityNumber: e.target.value.replace(/\D/g, '') })}
+                      className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                  ) : (
+                    <>
+                      <input value={p.identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No"
+                        aria-label={`Koltuk ${p.seatNo} Pasaport No`}
+                        onChange={e => setPassenger(p.seatNo, { identityNumber: e.target.value })}
+                        className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                      <input value={p.nationalityQuery} list={`nat-${p.seatNo}`} placeholder="Uyruk ara" autoComplete="off"
+                        aria-label={`Koltuk ${p.seatNo} Uyruk`}
+                        onChange={e => {
+                          const q = e.target.value;
+                          const hit = filterNationalities(q).find(n => n.name.toLocaleLowerCase('en') === q.trim().toLocaleLowerCase('en'));
+                          setPassenger(p.seatNo, { nationalityQuery: q, nationality: hit ? hit.code : '' });
+                        }}
+                        className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                      <datalist id={`nat-${p.seatNo}`}>
+                        {(p.nationalityQuery ? filterNationalities(p.nationalityQuery) : NATIONALITIES).map(n => <option key={n.code} value={n.name} />)}
+                      </datalist>
+                    </>
+                  )}
+                  <label className="flex items-center gap-1 text-xs text-on-surface-variant">
+                    <input type="checkbox" checked={p.identityType === 'PASSPORT'}
+                      onChange={e => setPassenger(p.seatNo, { identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' })} />
+                    T.C. vatandasi degilim
+                  </label>
+                </div>
+                {idErr && <p className="w-full pl-16 text-xs text-error">{idErr}</p>}
+                {duplicateAt === idx && <p className="w-full pl-16 text-xs text-error">Ayni kimlik bilgisi baska bir yolcuda var.</p>}
               </div>
-            ))}
+              );
+            })}
             <PromoCodeField vertical="OTOBÜS" supplierOrganizationId={selected.organizationId} grossAmount={total}
               currency={selected.currency} code={promoCode} onCodeChange={setPromoCode} />
             <div className="flex items-center justify-between pt-2">
@@ -227,14 +276,6 @@ export default function BusPage() {
               <button onClick={buy} disabled={!ready || buying}
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
                 {buying ? 'Isleniyor' : 'Satin al'}</button>
-              <AddToCartButton disabled={!ready || buying} build={() => ({
-                vertical: 'BUS', label: `${selected.fromCity ?? ''} - ${selected.toCity ?? ''} koltuk ${picked.map(p => p.seatNo).join(', ')}`,
-                amount: total, currency: selected.currency,
-                request: {
-                  tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
-                  passengers: picked.map(p => ({ seatNo: p.seatNo, name: p.name.trim(), gender: p.gender })),
-                },
-              })} />
             </div>
           </div>
         </div>

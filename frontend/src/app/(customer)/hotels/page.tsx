@@ -6,6 +6,9 @@ import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { hotelCoverUrl } from '@/lib/hotel-media';
+import { PlaceTypeahead } from '@/components/PlaceTypeahead';
+import { cityOption, fetchCityOptions, resolvePlace } from '@/lib/places';
+import type { PlaceOption } from '@/lib/places';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 import {
@@ -26,6 +29,8 @@ function HotelsContent() {
 
   // Search form state
   const [formCity, setFormCity] = useState(initialCity);
+  const [citySel, setCitySel] = useState<PlaceOption | null>(initialCity ? cityOption(initialCity) : null);
+  const [cityError, setCityError] = useState<string | null>(null);
   const [formCheckIn, setFormCheckIn] = useState(() => todayIso());
   const [formCheckOut, setFormCheckOut] = useState(() => addDaysIso(todayIso(), 1));
   const [formRooms, setFormRooms] = useState(1);
@@ -59,9 +64,16 @@ function HotelsContent() {
     setActiveQuery(null);
   };
 
-  const doSearch = () => {
+  const doSearch = async () => {
     setFormError(null);
     setSearchError(null);
+    setCityError(null);
+    const cityPick = await resolvePlace(formCity, citySel, fetchCityOptions);
+    if (!cityPick) {
+      setCityError('Sehir secin');
+      return;
+    }
+    const cityName = cityPick.value;
     const query: StayQuery = {
       checkIn: formCheckIn,
       checkOut: formCheckOut,
@@ -75,7 +87,7 @@ function HotelsContent() {
       return;
     }
     setSearchLoading(true);
-    hotelStayApi.search(query, formMinStars ? { city: formCity || undefined, minStars: Number(formMinStars) } : (formCity ? { city: formCity } : {}))
+    hotelStayApi.search(query, formMinStars ? { city: cityName, minStars: Number(formMinStars) } : { city: cityName })
       .then(res => {
         setSearchResults(res.data);
         setSearchActive(true);
@@ -132,12 +144,10 @@ function HotelsContent() {
       {/* Search Form */}
       <div className="bg-surface-container-low p-4 rounded-xl">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div>
-            <label className="text-xs text-on-surface-variant mb-1 block">Sehir</label>
-            <input type="text" value={formCity} onChange={e => setFormCity(e.target.value)}
-              className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all"
-              placeholder="Sehir girin" />
-          </div>
+          <PlaceTypeahead label="Sehir" text={formCity} onTextChange={setFormCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+            placeholder="Sehir girin" error={cityError}
+            labelClassName="text-xs text-on-surface-variant mb-1 block"
+            inputClassName="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           <div>
             <label className="text-xs text-on-surface-variant mb-1 block">Giris</label>
             <input type="date" value={formCheckIn} onChange={e => setFormCheckIn(e.target.value)}

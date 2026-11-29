@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
+import { PlaceTypeahead } from '@/components/PlaceTypeahead';
+import { fetchAirportOptions, fetchCityOptions, resolvePlace } from '@/lib/places';
+import type { PlaceOption } from '@/lib/places';
 
 interface OrderSummary {
   id: string;
@@ -33,6 +36,9 @@ export default function CustomerHome() {
   const [city, setCity] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [citySel, setCitySel] = useState<PlaceOption | null>(null);
+  const [fromSel, setFromSel] = useState<PlaceOption | null>(null);
+  const [toSel, setToSel] = useState<PlaceOption | null>(null);
   const [date, setDate] = useState('');
   const [pickup, setPickup] = useState('');
   const [dropoff, setDropoff] = useState('');
@@ -50,13 +56,17 @@ export default function CustomerHome() {
     return () => { cancelled = true; };
   }, [user]);
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const params = new URLSearchParams();
-    if (tab === 'hotels' && city.trim()) params.set('city', city.trim());
+    if (tab === 'hotels' && city.trim()) {
+      const pick = await resolvePlace(city, citySel, fetchCityOptions);
+      params.set('city', (pick?.value ?? city).trim());
+    }
     if (tab === 'flights') {
-      if (from) params.set('from', from.toUpperCase());
-      if (to) params.set('to', to.toUpperCase());
+      const [fromPick, toPick] = await Promise.all([resolvePlace(from, fromSel, fetchAirportOptions), resolvePlace(to, toSel, fetchAirportOptions)]);
+      if (fromPick) params.set('from', fromPick.value);
+      if (toPick) params.set('to', toPick.value);
       if (date) params.set('date', date);
     }
     if (tab === 'vehicles') {
@@ -90,18 +100,17 @@ export default function CustomerHome() {
 
         <form onSubmit={submit} className="mt-space-sm grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {tab === 'hotels' && (
-            <label className="lg:col-span-3"><span className={label}>Sehir</span>
-              <input value={city} onChange={e => setCity(e.target.value)} placeholder="Sehir girin" className={field} />
-            </label>
+            <div className="lg:col-span-3">
+              <PlaceTypeahead label="Sehir" text={city} onTextChange={setCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+                placeholder="Sehir girin" labelClassName={label} inputClassName={field} />
+            </div>
           )}
           {tab === 'flights' && (
             <>
-              <label><span className={label}>Kalkis (IATA)</span>
-                <input value={from} onChange={e => setFrom(e.target.value.toUpperCase())} maxLength={3} placeholder="IST" className={`${field} uppercase`} />
-              </label>
-              <label><span className={label}>Varis (IATA)</span>
-                <input value={to} onChange={e => setTo(e.target.value.toUpperCase())} maxLength={3} placeholder="ESB" className={`${field} uppercase`} />
-              </label>
+              <PlaceTypeahead label="Kalkis" text={from} onTextChange={setFrom} onSelect={setFromSel} fetchOptions={fetchAirportOptions}
+                placeholder="Havalimani veya sehir" labelClassName={label} inputClassName={field} />
+              <PlaceTypeahead label="Varis" text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={fetchAirportOptions}
+                placeholder="Havalimani veya sehir" labelClassName={label} inputClassName={field} />
               <label><span className={label}>Tarih</span>
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} className={field} />
               </label>

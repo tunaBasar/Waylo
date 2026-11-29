@@ -171,3 +171,25 @@ export function pngBuffer(w: number, h: number): Buffer {
     chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0)),
   ]);
 }
+
+/** 1x1 JPEG (magic bytes FF D8 FF are all the backend sniffs), used as the licence photo of the fixture customer. */
+const TINY_JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+
+/** Uploads a valid driving licence for the customer through the real API and has the admin approve it (car orders need it). */
+export async function uploadApprovedLicence(customer: Account, adminToken: string) {
+  const t = await login(customer);
+  const form = new FormData();
+  form.set('front', new Blob([TINY_JPEG], { type: 'image/jpeg' }), 'front.jpg');
+  form.set('back', new Blob([TINY_JPEG], { type: 'image/jpeg' }), 'back.jpg');
+  form.set('fullName', 'Musteri E2E');
+  form.set('licenceClass', 'B');
+  form.set('birthDate', '1985-03-15');
+  form.set('issueDate', '2010-06-01');
+  form.set('expiryDate', isoDate(3650));
+  const up = await api('POST', '/api/driver-licence', undefined, t.token, form);
+  if (up.status !== 200 && up.status !== 201) throw new Error(`licence upload -> ${up.status}`);
+  const pending = await must<Loose[]>('GET', '/api/admin/driver-licences?status=PENDING', undefined, adminToken);
+  const mine = pending.find(l => l.userId === t.userId);
+  if (!mine) throw new Error('licence not in the admin pending list');
+  await must('POST', `/api/admin/driver-licences/${mine.id}/approve`, undefined, adminToken);
+}

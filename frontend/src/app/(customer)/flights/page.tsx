@@ -4,8 +4,10 @@ import { addDaysIso } from '@/lib/hotel-stay';
 import { FormEvent, Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { api, ApiError } from '@/lib/api';
-import type { Airport } from '@/lib/types';
+import { ApiError } from '@/lib/api';
+import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
+import { fetchAirportOptions, resolvePlace } from '@/lib/places';
+import type { PlaceOption } from '@/lib/places';
 import { CABIN_LABEL, flightErrorMessage, searchFlightOffers } from '@/lib/flight';
 import type { FlightOffer } from '@/lib/flight';
 
@@ -15,17 +17,16 @@ const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { 
 function FlightsContent() {
   const params = useSearchParams();
   const router = useRouter();
-  const [airports, setAirports] = useState<Airport[]>([]);
-  const [from, setFrom] = useState(params.get('from') ?? '');
-  const [to, setTo] = useState(params.get('to') ?? '');
+  const initialFrom = params.get('from') ?? '';
+  const initialTo = params.get('to') ?? '';
+  const [fromText, setFromText] = useState(initialFrom);
+  const [toText, setToText] = useState(initialTo);
+  const [fromSel, setFromSel] = useState<PlaceOption | null>(initialFrom ? { key: initialFrom, label: initialFrom, value: initialFrom } : null);
+  const [toSel, setToSel] = useState<PlaceOption | null>(initialTo ? { key: initialTo, label: initialTo, value: initialTo } : null);
   const [date, setDate] = useState(params.get('date') ?? '');
   const [offers, setOffers] = useState<FlightOffer[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    api.get<Airport[]>('/api/airports').then(res => setAirports(res.data)).catch(() => setError('Havalimanlari yuklenemedi.'));
-  }, []);
 
   async function run(f: string, t: string, d: string) {
     setLoading(true);
@@ -46,31 +47,27 @@ function FlightsContent() {
     if (f && t && d) void Promise.resolve().then(() => run(f, t, d));
   }, [params]);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function swap() {
+    setFromText(toText); setToText(fromText);
+    setFromSel(toSel); setToSel(fromSel);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const [fromPick, toPick] = await Promise.all([resolvePlace(fromText, fromSel, fetchAirportOptions), resolvePlace(toText, toSel, fetchAirportOptions)]);
+    const from = fromPick?.value ?? '', to = toPick?.value ?? '';
     if (!from || !to || !date) { setError('Kalkis, varis ve tarih secin.'); return; }
     if (from === to) { setError('Kalkis ve varis ayni olamaz.'); return; }
     router.push(`/flights?${new URLSearchParams({ from, to, date })}`);
   }
 
-  const options = airports.map(a => <option key={a.iataCode} value={a.iataCode}>{a.city} ({a.iataCode}) {a.name}</option>);
-
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ucus Ara</h2>
-      <form onSubmit={submit} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-4">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant">Nereden</label>
-          <select value={from} onChange={e => setFrom(e.target.value)} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            <option value="">Secin</option>{options}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant">Nereye</label>
-          <select value={to} onChange={e => setTo(e.target.value)} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            <option value="">Secin</option>{options}
-          </select>
-        </div>
+      <form onSubmit={submit} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto_1fr_1fr_auto]">
+        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
+        <SwapPlacesButton onClick={swap} />
+        <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
         <div>
           <label className="mb-1 block text-xs font-medium text-on-surface-variant">Tarih</label>
           <input type="date" value={date} onChange={e => setDate(e.target.value)} min={new Date().toISOString().slice(0, 10)}
@@ -88,8 +85,8 @@ function FlightsContent() {
         <div className="py-12 text-center">
           <span className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
           <p className="text-sm text-on-surface-variant">Bu tarihte uygun ucus bulunamadi</p>
-          {from && to && date && (
-            <button type="button" onClick={() => router.push(`/flights?${new URLSearchParams({ from, to, date: addDaysIso(date, 1) })}`)}
+          {initialFrom && initialTo && date && (
+            <button type="button" onClick={() => router.push(`/flights?${new URLSearchParams({ from: initialFrom, to: initialTo, date: addDaysIso(date, 1) })}`)}
               className="mt-3 rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-primary">
               Sonraki gun ara
             </button>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
 import {
   hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, type CartItem,
 } from '@/lib/cart';
@@ -25,6 +26,7 @@ export default function CartPage() {
   const [busy, setBusy] = useState(false);
   const buyInFlight = useRef(false);
   const [error, setError] = useState('');
+  const [licenceErr, setLicenceErr] = useState(false);
 
   const refresh = useCallback(() => setItems(loadCart()), []);
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -42,6 +44,7 @@ export default function CartPage() {
     buyInFlight.current = true;
     setBusy(true);
     setError('');
+    setLicenceErr(false);
     try {
       const res = await api.post<{ id: string }>('/api/orders/package',
         toPackageRequest(items, promo.trim() ? normalizePromoCode(promo) : undefined, { firstName: user.firstName, lastName: user.lastName }));
@@ -52,9 +55,10 @@ export default function CartPage() {
         let which: string | null = null;
         const m = /^Item (\d+):/.exec(err.message);
         if (m) which = itemIndexMessage(Number(m[1]), items);
-        const base = err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
+        setLicenceErr(isLicenceCode(err.code));
+        const base = licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
           : promoErrorMessage(err.code) ?? (err.status === 409 ? 'Musaitlik kalmadi'
-            : err.status === 422 ? 'Teklifin suresi dolmus olabilir' : err.status === 503 ? 'Bir servis su an yanit vermiyor, tekrar deneyin' : 'Sepet satin alinamadi');
+            : err.status === 422 ? 'Teklifin suresi dolmus olabilir' : err.status === 503 ? 'Bir servis su an yanit vermiyor, tekrar deneyin' : 'Sepet satin alinamadi'));
         setError(which ? `${which}: ${base}. Hicbir ayirma yapilmadi.` : base);
       } else {
         setError('Sepet satin alinamadi');
@@ -103,7 +107,7 @@ export default function CartPage() {
               <p key={cur} className="text-sm text-on-surface">Toplam (indirim oncesi): <span className="font-semibold">{money(amt, cur)}</span></p>
             ))}
             <p className="text-xs text-on-surface-variant">Kesin fiyat satin alirken tedarikcilerden alinir. Tek odeme yapilir, her kalemin ayri QR kodu olur.</p>
-            {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+            {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</p>}
             <button onClick={buy} disabled={busy || mixed}
               className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
               {busy ? 'Isleniyor...' : 'Sepeti satin al'}

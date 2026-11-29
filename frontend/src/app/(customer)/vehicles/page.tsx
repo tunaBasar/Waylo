@@ -12,6 +12,8 @@ import {
   CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL,
 } from '@/lib/car';
 import type { Branch, CarOffer } from '@/lib/car';
+import Link from 'next/link';
+import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 
@@ -41,6 +43,7 @@ function VehiclesContent() {
   const [minPickupDate] = useState(() => new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10));
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [licenceErr, setLicenceErr] = useState(false);
   const [promoCode, setPromoCode] = useState('');
   const [renting, setRenting] = useState<string | null>(null);
 
@@ -141,6 +144,7 @@ function VehiclesContent() {
 
     setRenting(`${offer.category}-${offer.transmission}`);
     setError('');
+    setLicenceErr(false);
     setMessage('');
     try {
       const res = await postCarOrder({
@@ -156,7 +160,8 @@ function VehiclesContent() {
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
       const apiError = cause as ApiError;
-      setError(promoErrorMessage(apiError.code) ?? errorToMessage(apiError.code, 'Arac kiralanamadi.'));
+      setLicenceErr(isLicenceCode(apiError.code));
+      setError(licenceErrorMessage(apiError.code, apiError.message) ?? promoErrorMessage(apiError.code) ?? errorToMessage(apiError.code, 'Arac kiralanamadi.'));
     } finally {
       setRenting(null);
     }
@@ -255,6 +260,7 @@ function VehiclesContent() {
       {(error || message) && (
         <p className={`rounded-lg px-3 py-2 text-sm ${error ? 'bg-error-container text-on-error-container' : 'bg-secondary-container text-on-secondary-container'}`}>
           {error || message}
+          {error && licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}
         </p>
       )}
 

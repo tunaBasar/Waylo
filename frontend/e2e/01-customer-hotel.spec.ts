@@ -8,6 +8,7 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   // search
   await page.goto('/hotels');
   await page.getByPlaceholder('Sehir girin').fill(s.hotelCity);
+  await page.getByRole('option', { name: s.hotelCity, exact: true }).click(); // typeahead: pick the city from the list
   const dates = page.locator('input[type=date]');
   await dates.nth(0).fill(s.checkIn);
   await dates.nth(1).fill(s.checkOut);
