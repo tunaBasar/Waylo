@@ -200,3 +200,109 @@ Rules for both clients:
   message ("Secilen tarih gecmiste kaldi. Lutfen tarihi yenileyin." in the ASCII style of the file).
 - Tests: the helper at 20:59Z and 21:00Z (the Istanbul day turns over at 21:00 UTC), with a device time zone behind and
   ahead of Istanbul where the test setup allows it.
+
+## 16. Turkish spelling of province names (added 30.11, user approval 09:57 for B7, D43)
+
+The 22 legacy hotels (no organization), the Waylo Seed Organization and two partner organizations store cities in ASCII
+("Istanbul", "Izmir", "Nevsehir", "Mugla"), the renamed demo hotels in Turkish ("İstanbul", "İzmir", "Nevşehir"); bus
+terminals and car branches use "Istanbul" too. Search folds Turkish letters, so both spellings are found, but lists and
+cards show both. The user approved renaming to the Turkish spelling without touching publication approval.
+- One list of the 81 province names in their Turkish spelling (Adana, Adıyaman, Afyonkarahisar, Ağrı, ... İstanbul,
+  İzmir, ... Şanlıurfa, Şırnak, Düzce; "Hakkari" without a circumflex) per service as a small static helper
+  `TurkishProvinces.canonical(String)`: when the folded input (the service's existing PlaceNames-style fold: trim, Turkish
+  letters to ASCII, lower case with Locale.ROOT, diacritics stripped) equals the folded form of a province, return the
+  Turkish spelling, else return the trimmed input unchanged (districts such as Bodrum or Göreme stay as typed).
+- hotel-service: applied wherever a hotel's city is written (create, partner edit / content revision, and when a revision
+  is applied), plus a new Flyway migration that rewrites existing `hotels.city` values whose folded form is a province
+  (pure SQL folding with translate/lower; no publication status, revision or audit row changes).
+- bus-service (`terminals.city`) and car-rental-service (`branches.city`): the same helper on create/update and a new
+  migration for existing rows.
+- API responses are unchanged apart from the spelling. Tests: the helper (ASCII, upper case, already Turkish, districts,
+  blank, null) and the write paths; the migrations are checked live by the architect.
+- City filters fold Turkish letters everywhere (added 10:27): the bus trip search (`fromCity` / `toCity` against the
+  terminal city) and the car branch filter (`/api/car-branches?city=`) compare the folded forms like the hotel search,
+  so "Nevsehir", "nevşehir" and "NEVŞEHİR" find "Nevşehir". The seed scripts use the Turkish spelling and match existing
+  terminals by the folded city and name, so re-running them after the migration stays idempotent.
+
+## 17. Photo credits on every public hotel photo (added 30.11, user approval 09:57 for B4, D45)
+
+28 of the demo hotel photos come from Wikimedia Commons, most under CC BY-SA, which needs the author and licence next
+to the photo. The gallery of the hotel page already shows the media `credit` (the `rightsNote` of an APPROVED LICENSED
+photo). Cards that show a cover photo do not. The user accepted a credit caption under each photo plus CREDITS.md.
+- hotel-service: every public hotel response that carries `coverMediaId` (hotel detail, list, search, discover) also
+  carries `coverCredit`: the credit of that media by the same rule as `PublicMedia.credit` (null for OWNED or
+  PARTNER_ATTESTED photos and when there is no cover). One lookup per page of results, no N+1.
+- Web and mobile: every card or hero that shows a cover photo shows `Fotoğraf: <author> · <licence> · Wikimedia
+  Commons` (the credit text, with the "Fotoğraf:" prefix not doubled) in a small single line under the photo,
+  truncated with the full text available (web `title`, mobile `accessibilityLabel`/full text on long press is not
+  needed: numberOfLines 1 is enough). Places: web hotel search and discover cards, the planner hotel cards and hotel
+  hero, recently viewed hotels; mobile hotels tab cards, planner cards and hero, recently viewed hotels. The existing
+  gallery captions stay.
+- Data: the Commons "Artist" field sometimes holds a sentence ("This Photo was taken by Wolfgang Moroder . Feel free
+  to use my photos, but please mention me as the author ..."). The photo generator keeps a small override map from
+  such texts to the author's name ("Wolfgang Moroder"), `manifest.json` and `scripts/demo-media/hotels/CREDITS.md` are
+  regenerated or corrected for those entries, and `scripts/seed-demo.py` builds the note from the cleaned author. The
+  architect fixes the existing rows of the local database once.
+- A root `CREDITS.md` lists the third-party assets the apps ship or show: the demo hotel photos (licences summarised,
+  pointing to `scripts/demo-media/hotels/CREDITS.md` for the per-file list) and the bundled fonts and icon sets with
+  their licences, taken from the actual packages (no guessed licences).
+
+## 18. Price alerts for flight and bus routes (added 30.11 11:35, D46; Hopper, Skyscanner and Enuygun "fiyat alarmı")
+
+Students book when the price is low. A customer watches one route on one date and is told when the lowest price drops.
+
+### 18.1 Data and API (crm-service, next to favourites, section 8)
+- New migration (next free crm version): table `price_alerts`: id uuid pk, customer_id uuid not null, vertical varchar(8)
+  (FLIGHT | BUS), origin varchar(64), destination varchar(64) (flights: IATA codes upper case; buses: the city as
+  typed, trimmed), origin_key / destination_key varchar(64) (folded: trim, Turkish letters to ASCII, lower case),
+  travel_date date not null, adults int not null default 1, currency char(3), baseline_price numeric(12,2),
+  last_price numeric(12,2), last_notified_price numeric(12,2), status varchar(12) not null (ACTIVE | EXPIRED),
+  last_checked_at timestamptz, created_at / updated_at timestamptz not null; unique (customer_id, vertical, origin_key,
+  destination_key, travel_date, adults).
+- Gateway routes `/api/price-alerts` and `/api/price-alerts/**` to crm-service, customers only (the favourites access
+  rule: identity from the gateway headers, other roles 403, anonymous 401).
+- `GET /api/price-alerts`: own alerts, ACTIVE first (travel date ascending), then EXPIRED of the last 30 days; fields
+  {id, vertical, origin, destination, travelDate, adults, currency, baselinePrice, lastPrice, lastNotifiedPrice,
+  status, lastCheckedAt, createdAt}.
+- `POST /api/price-alerts` {vertical, origin, destination, travelDate, adults?}: 201 with the alert; the same key again
+  returns 200 with the existing alert (an EXPIRED one is not revived: 400). 400 `PRICE_ALERT_INVALID`: unknown vertical,
+  blank or equal (folded) places, flights adults outside 1..9, buses adults other than 1 (missing = 1), travel date
+  before today (Europe/Istanbul) or more than 330 days ahead. 422 `PRICE_ALERT_LIMIT` with 10 ACTIVE alerts. On create
+  the current minimum is read once (best effort, failure = null) and stored as baseline_price and last_price.
+- `DELETE /api/price-alerts/{id}`: 204; another customer's id 404.
+
+### 18.2 Checking job (crm-service)
+- `@Scheduled` every 30 minutes (`waylo.price-alerts.check-ms`, initial delay 2 minutes), at most 200 alerts per run,
+  oldest `last_checked_at` first (nulls first). Alerts whose travel date is before today (Istanbul) become EXPIRED.
+- Current minimum per passenger, the same number the results show: flights `GET /api/flight-offers/calendar?from=&to=
+  &start=<travelDate>&days=1&adults=<n>` (flight-seat-inventory-service), buses `GET /api/bus-trips/calendar?fromCity=
+  &toCity=&start=<travelDate>&days=1` (bus-service), through Feign by service name like crm's other clients. A 5xx or a
+  timeout skips the alert in this run; a 4xx only updates last_checked_at.
+- No baseline yet and a price exists: baseline_price = last_price = price, no notification.
+- Drop: reference = last_notified_price, else baseline_price. When price <= reference - max(reference x 5 %, 25.00)
+  write an outbox event and set last_notified_price = price. last_price = the current minimum (null when nothing is on
+  sale) on every successful check. Nothing else notifies (no rise, no "sold out" message).
+- Outbox event, topic `price-alert-events`, key customerId: {eventId, eventType PRICE_DROPPED, customerId, alertId,
+  vertical, origin, destination, travelDate, adults, oldPrice (the reference), newPrice, currency, occurredAt}.
+
+### 18.3 Notification (notification-service)
+- A listener on `price-alert-events` like FriendEventListener (idempotent by eventId, errors go to retry and DLT): one
+  PUSH notification row, which also shows in the in-app list. Subject "Fiyat düştü: IST → AYT, 12 Aralık" (buses: the
+  city names); body "En düşük fiyat kişi başı 1.650,00 TL'den 1.480,00 TL'ye indi." plus the web search link on its
+  own line (`{app-base-url}/flights?from=IST&to=AYT&date=2026-12-12&adults=2`, buses `/bus?fromCity=..&toCity=..&date=..`).
+  No e-mail.
+
+### 18.4 Clients
+- Web (ASCII Turkish like the other pages): under the results of /flights and /bus (only after a search ran) a button
+  "Fiyat alarmi kur" for exactly that search (flights with its adults). Logged in: POST; texts "Fiyat alarmi kuruldu.
+  Fiyat duserse bildirim gelir." / "Bu arama icin alarminiz zaten var." / the limit text "En fazla 10 aktif fiyat
+  alarminiz olabilir." / errors. Guest: login, then back to the same search (the existing return pattern). A page
+  /price-alerts "Fiyat alarmlarim" in the customer menu: route, date, passengers, "Ilk fiyat" and "Simdi" (or
+  "Satista yok"), status ("Aktif", "Suresi doldu"), "Aramayi ac" (the search URL) and "Sil".
+- Mobile (correct Turkish): the same button under the results of the flights and bus tabs (guest: login and back) and
+  a "Fiyat alarmlarım" screen opened from the account (Hesap) tab with the same rows; deleting asks nothing, it is
+  undoable by creating the alarm again.
+- Tests: crm (create, idempotent repeat, each validation, limit, delete, foreign 404, list order; job: baseline,
+  drop below and above the threshold, the second drop measured from last_notified_price, expiry, 5xx skip, event
+  payload), notification (subject and body texts, idempotency), web node tests and mobile jest for the pure helpers
+  (alert from a search, texts, list row formatting).

@@ -283,9 +283,12 @@ Response `data`: `{flightNumber, created}`. Errors: 400 validation, 403 not ADMI
 
 #### `GET /api/flight-offers?from=&to=&date=&adults=` - Search flight offers (public)
 
-`from`, `to` (airport codes) and `date` (ISO date) are required, `adults` defaults to 1. Response `data`: list of
+`from`, `to` (airport codes) and `date` (ISO date) are required, `adults` defaults to 1 (1..9, otherwise 422
+`PASSENGER_COUNT_UNSUPPORTED` "adults must be between 1 and 9"). Response `data`: list of
 `{offerId, supplier, flightNumber, airline, departureAirport, arrivalAirport, departureTime, arrivalTime, cabin, currency,
-totalAmount, availableSeats, expiresAt}`. Offers are short-lived; use `offerId` in `POST /api/orders/flight`.
+totalAmount, availableSeats, expiresAt, adults, groupTotal}`. Offers are short-lived; use `offerId` in `POST /api/orders/flight`.
+A cabin is offered only with at least `adults` free seats; `totalAmount` is the per-passenger price (the `adults`-th
+cheapest free seat of the cabin), `groupTotal` = `totalAmount` x `adults`, `availableSeats` the cabin's free seats.
 `from`/`to` are trimmed and upper-cased: 400 `INVALID_AIRPORT` unless both are 3 letters, 400 `SAME_AIRPORT` if equal,
 400 `INVALID_FLIGHT_SEARCH` for any other flight-service 4xx. A well-formed but unknown airport gives 200 with `[]`.
 503 `SERVICE_UNAVAILABLE` only when flight-service is down or times out.
@@ -294,15 +297,17 @@ totalAmount, availableSeats, expiresAt}`. Offers are short-lived; use `offerId` 
 
 `from`, `to`: IATA codes (trimmed, upper-cased; 400 `INVALID_AIRPORT` unless 3 letters, 400 `SAME_AIRPORT` if equal). `start` required ISO date,
 `days` 1..31 (default 7); `start` before today (Europe/Istanbul) or a bad `days` gives 400 `INVALID_DATE_RANGE`.
-`adults` defaults to 1 (other values: 422 `PASSENGER_COUNT_UNSUPPORTED`, same as the offer search). Response `data`:
+`adults` defaults to 1 (1..9, otherwise 422 `PASSENGER_COUNT_UNSUPPORTED`, same as the offer search; prices and `flights` follow the same `adults` rule). Response `data`:
 one entry per day of `[start, start + days)` in date order, `{date, minPrice, currency, flights}`; `minPrice` is the
 lowest `totalAmount` that `GET /api/flight-offers` returns for that date, `flights` the number of sellable flights with a
 free seat; a day without offers has `minPrice: null, currency: null, flights: 0`. Days are taken in the departure
 airport's time zone (same as the flight-service date search); an unknown departure or arrival airport gives only empty days.
 503 `SERVICE_UNAVAILABLE` only when flight-service fails (outage or timeout); other flight-service 4xx: 400 `INVALID_FLIGHT_SEARCH`.
 
-#### `GET /api/flight-offers/{offerId}` - Re-price an offer (public)
+#### `GET /api/flight-offers/{offerId}?adults=` - Re-price an offer (public)
 
+`adults` optional, default 1 (1..9, otherwise 422 `PASSENGER_COUNT_UNSUPPORTED`). 409 `NO_SEAT_AVAILABLE` when the cabin has
+fewer than `adults` free seats, 409 `FARE_CHANGED` when the per-passenger price differs from the signed one.
 Response `data`: one offer (same fields). Errors: 404 for an unknown offer; the exact failure for an expired offer was not verified in source.
 
 
@@ -315,6 +320,8 @@ Response `data`: one offer (same fields). Errors: 404 for an unknown offer; the 
 ### Hotels
 
 #### `POST /api/hotels` - Create Hotel
+
+Province names in `city` are stored in Turkish spelling ("Istanbul" is saved as "İstanbul"); districts and foreign cities stay as typed.
 
 ```json
 // Request
@@ -367,7 +374,7 @@ Cities of the publicly visible hotels (the set `/api/hotels/search` can return),
 #### `GET /api/hotels/discover?city=&adults=&from=&days=&page=&size=&sort=&minStars=&maxPrice=` - Hotels with free rooms soon (public)
 Guided planner step 2. Candidates = the public hotels `/api/hotels/search?city=&minStars=` returns (same Turkish-letter folding). A hotel is listed only if at least one night in `[from, from + days)` is bookable as a 1-night stay for 1 room and `adults` guests, with exactly the rules of `GET /api/hotels/{hotelId}/availability` (active room type that fits, inventory row not stop-sell with `available >= 1`, active rate plan with an occupancy-resolved rate). `city` required (blank: `400 CITY_REQUIRED`); `adults` default 2, 1..10 (`400 INVALID_GUESTS`); `from` default today (Europe/Istanbul), past or `days` outside 1..90 (default 30): `400 INVALID_DATES`; `page` default 0, `size` default 10 (1..50), `sort` `price` (default, fromPrice asc) / `rating` (averageScore desc, no reviews last) / `stars` (starRating desc), ties by name; bad page/size/sort: `400 BAD_REQUEST`.
 Optional `maxPrice` (decimal > 0, hotel currency; `<= 0` or not a number: `400 INVALID_PRICE`): only hotels whose `fromPrice.amount <= maxPrice` are listed (boundary included); `fromDate` / `availableNights` keep their meaning (cheapest night in the window).
-Response `ApiResponse<List<HotelDiscoveryItem>>` + header `X-Total-Count` (matching hotels after the `maxPrice` filter, before paging). `HotelDiscoveryItem` = all public `HotelResponse` fields (incl. `averageScore`, `reviewCount`, `coverMediaId`) + `fromPrice { amount, currency }` (lowest 1-night total in the window, any rate plan), `fromDate` (that night), `availableNights` (bookable nights in the window).
+Response `ApiResponse<List<HotelDiscoveryItem>>` + header `X-Total-Count` (matching hotels after the `maxPrice` filter, before paging). `HotelDiscoveryItem` = all public `HotelResponse` fields (incl. `averageScore`, `reviewCount`, `coverMediaId`, `coverCredit`) + `fromPrice { amount, currency }` (lowest 1-night total in the window, any rate plan), `fromDate` (that night), `availableNights` (bookable nights in the window).
 
 #### `GET /api/hotels/{id}/calendar?from=&days=&adults=&rooms=&childrenAges=` - Night calendar (public)
 Publicly visible hotels only (`404` otherwise). One entry per night of `[from, from + days)`: `CalendarDay { date, available, price { amount, currency } | null }`, where `available`/`price` mean a 1-night stay starting that night is bookable at that lowest total (for `rooms` rooms, i.e. what `/availability` for that night returns as the cheapest offer `totalAmount`). `from` default today (Europe/Istanbul, past: `400 INVALID_DATES`), `days` default 60 (1..120, `400 INVALID_DATES`), `adults` default 2 (1..20), `rooms` default 1 (1..10), `childrenAges` up to 10 ages 0..17 (guest errors: `400 INVALID_GUESTS`). The availability model has no stay restrictions (min stay, closed to arrival) yet, so no such fields are returned. Clients load exact offers for the chosen stay with `/availability`; longer-stay prices are not the sum of calendar prices.
@@ -641,7 +648,7 @@ All partner endpoints are at `/api/partner/organizations/{orgId}`. The caller's 
 
 ##### `POST /api/partner/organizations/{orgId}/branches` - Create Branch (Partner)
 
-Creates a new branch for the organization. 201 Created.
+Creates a new branch for the organization. 201 Created. Province names in `city` are stored in Turkish spelling ("Istanbul" is saved as "İstanbul").
 
 ```json
 // Request
@@ -1136,6 +1143,13 @@ FLIGHT `offerId, seatNumber, passengerFirstName, passengerLastName`; BUS `tripId
 Only the fields that belong to the item's vertical are read. Which of them are mandatory per vertical is enforced in the service, not by annotations, so
 the failure mode of a missing field was not documented precisely.
 
+Several passengers (FLIGHT-SUPPLIER-CONTRACT.md section 10.2): a FLIGHT item may send `flightPassengers` (1..9 of `{firstName, lastName,
+identityType, identityNumber, nationality, seatNumber?}`, same rules as the flat fields) instead of the flat passenger fields; both
+together: 400 `BAD_REQUEST` "Use either flightPassengers or the single passenger fields". The item becomes one order item and one
+hold per passenger, in list order; any failure releases every hold, the error keeps the cart `itemIndex` and names "passenger k".
+Before any hold: 400 `DUPLICATE_IDENTITY` (same identity number twice in one item, or on two FLIGHT items with the same `offerId`),
+400 `DUPLICATE_SEAT` (same seat twice in one item). `POST /api/orders/flight` stays single-passenger.
+
 `OrderResponse`: `{id, customerId, status, currency, quoteId, totalAmount, notes, version, items: [OrderItemResponse], createdAt, updatedAt, holdExpiresAt}`.
 `OrderItemResponse` includes `{id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity, subtotal,
 currency, createdAt, pickupAt, returnAt, flight: {flightNumber, departureAt, seatNumber, passengerFirstName, passengerLastName, pnr, ticketNumber, supplier},
@@ -1340,6 +1354,12 @@ decimals), `currency` (required, 3 uppercase letters). Creates a TEST-provider i
 amount, currency, status, provider, testMode}`. Errors: 409 `SHARE_ALREADY_PAID`, 409 `SHARE_INTENT_CONFLICT` (other order or other
 amount), 422 `ORDER_NOT_PAYABLE` (order not PENDING), `CURRENCY_MISMATCH`, `SHARE_AMOUNT_INVALID` (above the order total), and the
 commission/pricing errors of a normal intent.
+
+`offset` (optional, >= 0, 2 decimals; SPLIT-BILL-CONTRACT.md section 7): sum of the amounts of the shares before this one in the
+canonical order (createdAt, then id), so the share covers `[offset, offset + amount)` of the order total. A share intent with an offset
+is authorized with its exact part of every order item (one provider item per non-zero part) and is later released and refunded per
+item on its own provider payment; without an offset the legacy pro rata behaviour applies. On confirm, 422 `SHARE_OFFSET_INVALID`
+unless `0 <= offset` and `offset + amount <= order total`.
 
 #### `POST /internal/payments/orders/{orderId}/share-intents/refund` - Refund every share before confirmation (package-booking-service only)
 
@@ -1925,7 +1945,7 @@ Response: list of `{bus: BusResponse, organizationName}`.
 #### `POST /api/admin/bus-terminals` - Create terminal (ADMIN, 201)
 #### `PUT /api/admin/bus-terminals/{id}` - Update terminal (ADMIN)
 
-Body (`TerminalRequest`): `city` (required, max 100), `name` (required, max 150), `active` (Boolean, optional). Response: `TerminalResponse`.
+Body (`TerminalRequest`): `city` (required, max 100), `name` (required, max 150), `active` (Boolean, optional). Response: `TerminalResponse`. Province names in `city` are stored in Turkish spelling ("Istanbul" is saved as "İstanbul").
 
 ---
 
@@ -2040,7 +2060,7 @@ Public (no token): `GET /api/hotels/{id}/media` -> `[{id, caption, sortOrder, wi
 `GET /api/hotels/{id}/media/{mediaId}` -> image bytes, both only for scan CLEAN + review APPROVED photos of a public hotel
 (else 404), `Cache-Control: public, max-age=300`, `X-Content-Type-Options: nosniff`.
 
-`GET /api/hotels/search` results carry `coverMediaId` (UUID or null): the first CLEAN + APPROVED photo (sortOrder, then createdAt) of a PUBLISHED hotel, served from `GET /api/hotels/{id}/media/{coverMediaId}`.
+`GET /api/hotels/search` results carry `coverMediaId` (UUID or null) and `coverCredit` (string or null, same rule as the gallery `credit`, taken from the same media row: only for an APPROVED photo whose `rightsSource` is `LICENSED`, max 200 characters, else null; clients show it as a one-line caption under the cover photo). `GET /api/hotels`, `GET /api/hotels/{id}` and `GET /api/hotels/discover` carry both too. The cover is the first CLEAN + APPROVED photo (sortOrder, then createdAt) of a PUBLISHED hotel, served from `GET /api/hotels/{id}/media/{coverMediaId}`; one query per page of results.
 
 Admin (`ADMIN`): `GET /api/admin/hotel-media?status=&page=&size=`, `GET /api/admin/hotel-media/{mediaId}/file`,
 `POST /api/admin/hotel-media/{mediaId}/decisions` `{decision: APPROVE | REJECT, reason}` (reason required for REJECT;
