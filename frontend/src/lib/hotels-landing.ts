@@ -37,6 +37,18 @@ export function stayPriceText(o: Pick<CheapestOffer, 'nights' | 'totalAmount' | 
   return `${o.nights} gece, toplam ${landingMoney(o.totalAmount, o.currency)}`;
 }
 
+/** "10.12.2026" from an ISO "2026-12-10" by string split only (no Date). Non-ISO input is returned unchanged. */
+export function isoDateTr(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+}
+
+/** "4,0 / 5 (1 degerlendirme)" for a card, or null when there are no reviews. */
+export function cardScoreText(averageScore: number | null | undefined, reviewCount: number | null | undefined): string | null {
+  if (averageScore == null || !reviewCount || reviewCount <= 0) return null;
+  return `${averageScore.toFixed(1).replace('.', ',')} / 5 (${reviewCount} degerlendirme)`;
+}
+
 /** Meal plan label and policy text under the price; labels and policy function are passed in. */
 export function offerBadgeTexts(
   o: CheapestOffer,

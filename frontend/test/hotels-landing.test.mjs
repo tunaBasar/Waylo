@@ -23,6 +23,20 @@ test('from price line', () => {
   assert.equal(m.landingFromText(null), null);
 });
 
+test('isoDateTr converts ISO dates to dd.MM.yyyy by string split', () => {
+  assert.equal(m.isoDateTr('2026-12-10'), '10.12.2026');
+  assert.equal(m.isoDateTr('2027-01-02'), '02.01.2027');
+  assert.equal(m.isoDateTr('not-a-date'), 'not-a-date');
+});
+
+test('card score text uses one decimal with comma and review count', () => {
+  assert.equal(m.cardScoreText(4, 1), '4,0 / 5 (1 degerlendirme)');
+  assert.equal(m.cardScoreText(4.25, 12), '4,3 / 5 (12 degerlendirme)');
+  assert.equal(m.cardScoreText(4.5, 0), null);
+  assert.equal(m.cardScoreText(null, 3), null);
+  assert.equal(m.cardScoreText(undefined, undefined), null);
+});
+
 test('stay price line and badges', () => {
   const o = { totalAmount: 5200, currency: 'TRY', nights: 2, mealPlan: 'BREAKFAST', cancellationPolicy: 'NON_REFUNDABLE' };
   assert.equal(m.stayPriceText(o), `2 gece, toplam ${money(5200)}`);

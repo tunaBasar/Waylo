@@ -10,7 +10,7 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import type { DiscoverItem } from '@/lib/plan';
 import {
-  LANDING_EMPTY_TEXT, LANDING_OCCUPANCY_TEXT, landingDiscoverQuery, landingFromText, landingMoney, offerBadgeTexts,
+  LANDING_EMPTY_TEXT, LANDING_OCCUPANCY_TEXT, cardScoreText, isoDateTr, landingDiscoverQuery, landingFromText, landingMoney, offerBadgeTexts,
   type CheapestOffer,
 } from '@/lib/hotels-landing';
 
@@ -190,7 +190,7 @@ function HotelsContent() {
 
   // Build header label from the validated active query
   const headerLabel = searchActive && activeQuery
-    ? `${activeQuery.checkIn} - ${activeQuery.checkOut} tarih araliginda musait tesis`
+    ? `${isoDateTr(activeQuery.checkIn)} - ${isoDateTr(activeQuery.checkOut)} tarih araliginda musait tesis`
     : 'Oteller';
 
   // Client-side filter on top of whichever list is shown
@@ -428,6 +428,11 @@ function HotelsContent() {
                       <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface flex items-center gap-0.5">
                         ★ {hotel.starRating}
                       </span>
+                      {cardScoreText(hotel.averageScore, hotel.reviewCount) && (
+                        <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface">
+                          {cardScoreText(hotel.averageScore, hotel.reviewCount)}
+                        </span>
+                      )}
                     </div>
 
                     {/* Hotel name overlay */}
