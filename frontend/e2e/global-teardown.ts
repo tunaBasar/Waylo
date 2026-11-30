@@ -14,10 +14,15 @@ export default async function globalTeardown(force = false) {
   const ids = orders ? orders.split(',').map(x => `'${x}'`).join(',') : (s.orderIds.length ? q(s.orderIds) : '');
   if (ids) {
     psql('payment_db', 'ALTER TABLE ledger_entries DISABLE TRIGGER trg_ledger_entries_no_update_delete');
-    psql('payment_db', `DELETE FROM ledger_entries WHERE order_id IN (${ids})`);
-    psql('payment_db', `DELETE FROM escrow_items WHERE order_id IN (${ids})`);
-    psql('payment_db', `DELETE FROM payment_intents WHERE order_id IN (${ids})`);
-    psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete');
+    try {
+      psql('payment_db', `DELETE FROM ledger_entries WHERE order_id IN (${ids})`);
+      psql('payment_db', `DELETE FROM escrow_items WHERE order_id IN (${ids})`);
+      // split-bill share payments (spec 17) hold allocation rows that reference the intents
+      psql('payment_db', `DELETE FROM share_item_allocations WHERE payment_intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
+      psql('payment_db', `DELETE FROM payment_intents WHERE order_id IN (${ids})`);
+    } finally {
+      psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete');
+    }
     psql('package_booking_db', `DELETE FROM vouchers WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id IN (${ids}))`);
     psql('package_booking_db', `DELETE FROM order_items WHERE order_id IN (${ids})`);
     psql('package_booking_db', `DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN (${ids}))`);

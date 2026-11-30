@@ -125,10 +125,13 @@ def cleanup_orders():
         return
     ids = ','.join("'" + o + "'" for o in order_ids)
     psql('payment_db', 'ALTER TABLE ledger_entries DISABLE TRIGGER trg_ledger_entries_no_update_delete')
-    psql('payment_db', f'DELETE FROM ledger_entries WHERE order_id IN ({ids})')
-    psql('payment_db', f'DELETE FROM escrow_items WHERE order_id IN ({ids})')
-    psql('payment_db', f'DELETE FROM payment_intents WHERE order_id IN ({ids})')
-    psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete')
+    try:
+        psql('payment_db', f'DELETE FROM ledger_entries WHERE order_id IN ({ids})')
+        psql('payment_db', f'DELETE FROM escrow_items WHERE order_id IN ({ids})')
+        psql('payment_db', f'DELETE FROM share_item_allocations WHERE payment_intent_id IN (SELECT id FROM payment_intents WHERE order_id IN ({ids}))')
+        psql('payment_db', f'DELETE FROM payment_intents WHERE order_id IN ({ids})')
+    finally:
+        psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete')
     psql('package_booking_db', f'DELETE FROM vouchers WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id IN ({ids}))')
     psql('package_booking_db', f'DELETE FROM order_items WHERE order_id IN ({ids})')
     psql('package_booking_db', f'DELETE FROM split_consent_codes WHERE share_id IN (SELECT id FROM order_split_shares WHERE order_id IN ({ids}))')

@@ -29,6 +29,8 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   await heart.click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
   await expect(heart).toHaveAttribute('aria-label', 'Favorilerden cikar');
+  // the optimistic flip precedes the PUT: wait until the write has finished before leaving the page
+  await expect(heart).not.toHaveAttribute('aria-busy', 'true');
 
   await page.goto('/favourites');
   const card = page.getByTestId('favourite-hotel-card').filter({ hasText: s.hotelName });
@@ -38,7 +40,9 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
 
   const remove = page.getByTestId('favourite-heart');
   await expect(remove).toHaveAttribute('aria-pressed', 'true');
+  const removed = page.waitForResponse(r => r.url().includes('/api/favourites/hotels/') && r.request().method() === 'DELETE');
   await remove.click();
+  expect((await removed).ok()).toBe(true);
   await expect(page.getByTestId('favourite-hotel-card')).toHaveCount(0);
   await expect(page.getByText('Henuz favori oteliniz yok.')).toBeVisible();
 
