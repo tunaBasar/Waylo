@@ -3,11 +3,16 @@ import { SERVICE_UNAVAILABLE_MESSAGE } from '@/api/client';
 import { API_URL } from '@/config';
 
 export type DiscoverSort = 'price' | 'rating' | 'stars';
-export interface DiscoverQuery { city: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number }
+export interface DiscoverQuery { city?: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number }
 export interface DiscoverPage { items: HotelDiscoveryItem[]; total: number | null }
 
 export function discoverQueryString(q: DiscoverQuery): string {
-  const params = new URLSearchParams({ city: q.city, adults: String(q.adults), page: String(q.page), size: String(q.size), sort: q.sort });
+  const params = new URLSearchParams();
+  if (q.city) params.set('city', q.city);
+  params.set('adults', String(q.adults));
+  params.set('page', String(q.page));
+  params.set('size', String(q.size));
+  params.set('sort', q.sort);
   if (q.from) params.set('from', q.from);
   if (q.days) params.set('days', String(q.days));
   if (q.maxPrice) params.set('maxPrice', String(q.maxPrice));

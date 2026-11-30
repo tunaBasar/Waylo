@@ -1,6 +1,6 @@
 import { countryLabel } from '@/features/places/country';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { API_URL } from '@/config';
@@ -9,7 +9,8 @@ import { PlaceField } from '@/components/PlaceField';
 import { hotelCitySuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import type { Hotel, StayQuery } from '@/api';
-import { hotelCoverUrl, hotelsApi, stayQueryString } from '@/features/hotels/api';
+import { discoverHotels, hotelCoverUrl, hotelsApi, stayQueryString } from '@/features/hotels/api';
+import { LANDING_QUERY, LANDING_STAY_TEXT, landingCardLabel, landingPriceText } from '@/features/hotels/landing';
 import { useAsync } from '@/features/useAsync';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
@@ -60,6 +61,8 @@ export default function Hotels() {
   const [collapsed, setCollapsed] = useState(false);
   const state = useAsync(() => (query ? hotelsApi.search(query, searchCity) : Promise.resolve([] as Hotel[])), [query, searchCity], query !== null);
 
+  const landing = useAsync(() => discoverHotels(LANDING_QUERY), []);
+  const landingItems = landing.data?.items ?? [];
   const recent = useRecent('hotel');
   const recentHotels = useRecentHotels();
   const runSearch = (cityValue: string, cin: Date, cout: Date, nRooms: number, nAdults: number, nAges: number[]) => {
@@ -163,6 +166,33 @@ export default function Hotels() {
                 </ScrollView>
               </View>
             ) : null}
+            {landing.loading ? (
+              <ActivityIndicator accessibilityLabel="Satıştaki oteller yükleniyor" color={color.onSurfaceVariant} />
+            ) : !landing.error && landingItems.length > 0 ? (
+              <View style={s.landing}>
+                <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Satıştaki oteller</Text>
+                {landingItems.map((h) => {
+                  const cover = hotelCoverUrl(API_URL, h);
+                  const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
+                  return (
+                    <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={landingCardLabel(h)} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} style={s.result}>
+                      {cover ? (
+                        <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} />
+                      ) : (
+                        <PhotoFallback style={s.cover} />
+                      )}
+                      {cover ? <CoverCredit credit={h.coverCredit} /> : null}
+                      <View style={s.resultBody}>
+                        <Text numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{h.name}</Text>
+                        <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${stars} yıldız`}</Text>
+                        <Text style={[type.bodyMd, { color: color.onSurface, fontWeight: '700' }]}>{landingPriceText(h.fromPrice)}</Text>
+                        <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{LANDING_STAY_TEXT}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
           </>
         ) : null}
         {query && !showForm && (
@@ -225,6 +255,7 @@ const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
   row: { flexDirection: 'row', gap: space.md },
   half: { flex: 1 },
   recentHotels: { gap: space.xs },
+  landing: { gap: space.md },
   recentHotelsRow: { gap: space.md },
   recentHotelCard: { width: 144, minHeight: MIN_TOUCH, gap: 2 },
   recentHotelCover: { width: 144, height: 96, borderRadius: radius.md },

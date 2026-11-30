@@ -346,7 +346,8 @@ never be sold.
   "2 kisi, 1 gece" line instead of "Fiyat icin tarih secin". The header count is `X-Total-Count`.
 - The text filter and star chips keep filtering the loaded list on the client. Load error: the existing error and
   retry. Empty: "Su an satista otel yok."
-- Mobile has no list before a search (the planner already uses discover), so nothing changes there.
+- Mobile has no list before a search (the planner already uses discover), so nothing changes there. (Changed at
+  13:10, see 20.5.)
 
 ### 20.4 Tests
 - hotel-service: an org-less PUBLISHED hotel is missing from the unscoped list, `search`, `isPublic` and discover; the
@@ -355,6 +356,17 @@ never be sold.
 - web node test: the landing discover query string (no city, adults 2, days 30, size 50, sort price).
 - Live (architect): `GET /api/hotels` lists no org-less hotel; discover without a city lists the bookable demo hotels;
   the `/hotels` landing shows prices and no hotel that search could never return; `test-public-projection.py` passes.
+
+### 20.5 Mobile hotel search screen before a search (added 30.11 13:10, parity with 20.3)
+- Under the search form and below the recent searches / recently viewed sections, a section "Satıştaki oteller"
+  lists up to 10 hotels of `GET /api/hotels/discover?adults=2&days=30&size=10&sort=price` (no city): cover photo and
+  credit, name, city, stars, "Gecelik ₺1.300,00'den başlayan" and a small "2 kişi, 1 gece".
+- Tapping a card opens the hotel page with the dates and guests currently in the form (as the recently viewed cards
+  do). Each card is one button named "<name>, <city>, gecelik <price>'den başlayan".
+- Loading shows a quiet spinner; an error or an empty answer hides the section (no banner, the form keeps working).
+  The section is not shown while search results are on screen.
+- `discoverQueryString` takes an optional city (the planner's query string stays byte-identical). Jest: the query
+  without a city and the card label/price texts.
 
 ## 21. Price of the stay on dated hotel search results (added 30.11 12:45, D49)
 Booking, Enuygun and Obilet show the price for the chosen dates on every result. Waylo showed no price: web said
@@ -379,6 +391,10 @@ computed once per hotel (no second pass). The order of results is unchanged.
   gösterilir" part goes).
 - Money is formatted with the existing money helpers of each client (tr-TR). A result without `cheapestOffer` (old
   server) shows the card as today.
+- Web polish found in the live walk (12:55): the dated header shows the dates as `dd.MM.yyyy` ("10.12.2026 - 12.12.2026
+  tarih araliginda musait tesis", not ISO; a pure string transform, never through `Date`), and every web hotel card
+  (landing and dated) shows the review score like the hotel page and the mobile cards, "4,0 / 5 (1 degerlendirme)",
+  when `reviewCount > 0`.
 
 ### 21.3 Tests
 - hotel-service: the cheapest of several offers is chosen (two room types, two rate plans), ties, children ages and
