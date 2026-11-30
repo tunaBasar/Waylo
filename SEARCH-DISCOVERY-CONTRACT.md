@@ -536,9 +536,23 @@ wins over `/api/hotels/{id}` like `/api/hotels/cities`. API-DOCS gets one entry.
 - Tests: web node test and mobile jest for the pure fallback decision (city hit, province hit, nothing, same name).
 - Live (architect): plan a stay at Kaya Taş Konak (Göreme) on web and mobile; the flight leg offers NAV with the note.
 
-### 24.3 Later (not started): nearest airports across provinces
-The province fallback misses towns whose usual airport is in a neighbouring province (Kuşadası and Didim fly via İzmir
-ADB or Bodrum BJV, Kaş via Dalaman DLM or Antalya AYT, Ürgüp also via Kayseri ASR). Next step: an optional list of
-nearest airport codes per town in `TouristTowns` (factual, from the airports' own service areas), returned by
-`/api/hotels/area` as `airports: [...]`, used before the province fallback.
+### 24.3 Nearest airports across provinces (spec ready 30.11 15:55, not started)
+The province fallback leaves towns without a flight leg when their province has no airport in flight-service (V4 has
+none for Aydın, Bartın, Sakarya, Bolu), and it offers a farther airport where the usual one is in a neighbouring
+province. Hotels in these towns get an explicit list of the airports travellers actually use, checked against V4.
+- hotel-service `TouristTowns`: an optional ordered list of IATA codes per town (first = usual choice): Kuşadası
+  ADB, BJV; Didim BJV, ADB; Kaş DLM, AYT; Kalkan DLM, AYT; Göreme, Ürgüp, Uçhisar, Avanos, Ortahisar, Mustafapaşa
+  NAV, ASR; Amasra ONQ; Sapanca SAW, KCO. Abant gets none (no airport is a sensible choice, the bus leg covers it).
+  Towns whose own name or province already finds the right airport (Bodrum BJV, Alanya GZP, Fethiye DLM, Çeşme ADB,
+  Pamukkale DNZ, Uzungöl TZX, Ayder RZV, Ayvalık EDO/BZI, Uludağ YEI) get no list.
+- `GET /api/hotels/area` adds `airports: string[]` (empty when none). API-DOCS entry updated.
+- Planner, web and mobile: decision order for the flight leg is (1) airports of the hotel city, (2) `area.airports`,
+  looked up one by one with the existing `/api/airports/search?q=<code>` call and kept in the given order, with the
+  note "Kuşadası için en yakın havalimanları gösteriliyor." (web ASCII: "Kusadasi icin en yakin havalimanlari
+  gosteriliyor."), (3) the province fallback of 24.2. Bus legs are unchanged.
+- Tests: a hotel-service unit test pins every listed code to a copy of the V4 code list (a typo cannot pass) and
+  checks the order; controller test for Kuşadası (ADB, BJV), Bodrum ([]), unknown ([]); web node and mobile jest for
+  the decision order (city hit, nearest list, province, nothing).
+- Live (architect): `/api/hotels/area?city=Kuşadası`; planner transport step for an injected Kuşadası stay on web
+  and mobile shows ADB first with the note.
 
