@@ -3,6 +3,8 @@ package com.waylo.hotelservice.service;
 import com.waylo.hotelservice.dto.CitySuggestion;
 import com.waylo.hotelservice.dto.HotelResponse;
 import com.waylo.hotelservice.util.PlaceNames;
+import com.waylo.hotelservice.util.TouristTowns;
+import com.waylo.hotelservice.util.TurkishProvinces;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -49,13 +51,60 @@ public class HotelCityService {
             List<HotelResponse> hotels = entry.getValue();
             String city = mostFrequent(hotels.stream().map(HotelResponse::city).toList());
             String country = mostFrequent(hotels.stream().map(HotelResponse::country).toList());
-            rows.add(new Row(new CitySuggestion(city, country, hotels.size()), rank, entry.getKey()));
+            int count = hotels.size() + townHotels(groups, entry.getKey()).size();
+            rows.add(new Row(new CitySuggestion(city, country, count), rank, entry.getKey()));
+        }
+
+        // Extra rows: provinces that have public hotels only in their towns.
+        for (String province : TurkishProvinces.NAMES) {
+            String provinceKey = PlaceNames.normalizeForSearch(province);
+            if (groups.containsKey(provinceKey)) {
+                continue;
+            }
+            List<HotelResponse> townHotels = townHotels(groups, provinceKey);
+            addExtra(rows, province, townHotels, provinceKey, key, (s, r) -> new Row(s, r, provinceKey));
+        }
+        // Extra row: the Kapadokya region.
+        String regionKey = PlaceNames.normalizeForSearch(TouristTowns.REGION_NAME);
+        if (!groups.containsKey(regionKey)) {
+            List<HotelResponse> regionHotels = new ArrayList<>();
+            for (Map.Entry<String, List<HotelResponse>> entry : groups.entrySet()) {
+                if (TouristTowns.isInRegion(entry.getKey())) {
+                    regionHotels.addAll(entry.getValue());
+                }
+            }
+            addExtra(rows, TouristTowns.REGION_NAME, regionHotels, regionKey, key, (s, r) -> new Row(s, r, regionKey));
         }
 
         Comparator<Row> order = key == null
                 ? Comparator.<Row>comparingInt(r -> -r.suggestion().hotelCount()).thenComparing(Row::sortKey)
                 : Comparator.<Row>comparingInt(Row::rank).thenComparing(Row::sortKey);
         return rows.stream().sorted(order).limit(max).map(Row::suggestion).toList();
+    }
+
+    /** Hotels stored under a known tourist town of the given (folded) province. */
+    private static List<HotelResponse> townHotels(Map<String, List<HotelResponse>> groups, String provinceKey) {
+        List<HotelResponse> result = new ArrayList<>();
+        for (Map.Entry<String, List<HotelResponse>> entry : groups.entrySet()) {
+            String province = TouristTowns.provinceOfTown(entry.getKey());
+            if (province != null && PlaceNames.normalizeForSearch(province).equals(provinceKey)) {
+                result.addAll(entry.getValue());
+            }
+        }
+        return result;
+    }
+
+    private static <R> void addExtra(List<R> rows, String display, List<HotelResponse> hotels, String ownKey,
+                                     String query, java.util.function.BiFunction<CitySuggestion, Integer, R> make) {
+        if (hotels.isEmpty()) {
+            return;
+        }
+        int rank = query == null ? 0 : rank(ownKey, query);
+        if (rank == NO_MATCH) {
+            return;
+        }
+        String country = mostFrequent(hotels.stream().map(HotelResponse::country).toList());
+        rows.add(make.apply(new CitySuggestion(display, country, hotels.size()), rank));
     }
 
     private static int rank(String folded, String key) {

@@ -167,6 +167,26 @@ class HotelServiceImplTest {
     }
 
     @Test
+    void search_provinceAndRegionFindTownHotels() {
+        Hotel bodrum = buildHotel(UUID.randomUUID(), "Resort", "Bodrum", "Turkey");
+        Hotel goreme = buildHotel(UUID.randomUUID(), "Konak", "G\u00f6reme", "Turkey");
+        Hotel nevsehir = buildHotel(UUID.randomUUID(), "Cave", "Nev\u015fehir", "Turkey");
+        HotelResponse rb = buildResponse(bodrum.getId());
+        HotelResponse rg = buildResponse(goreme.getId());
+        HotelResponse rn = buildResponse(nevsehir.getId());
+        when(hotelRepository.findAll()).thenReturn(List.of(bodrum, goreme, nevsehir));
+        when(hotelMapper.toResponse(bodrum)).thenReturn(rb);
+        when(hotelMapper.toResponse(goreme)).thenReturn(rg);
+        when(hotelMapper.toResponse(nevsehir)).thenReturn(rn);
+
+        assertThat(hotelService.search("Mugla", null, null)).containsExactly(rb);
+        assertThat(hotelService.search("Kapadokya", null, null)).containsExactlyInAnyOrder(rg, rn);
+        assertThat(hotelService.search("Nevsehir", null, null)).containsExactlyInAnyOrder(rg, rn);
+        assertThat(hotelService.search("Bodrum", null, null)).containsExactly(rb);
+        assertThat(hotelService.search("G\u00f6reme", null, null)).containsExactly(rg);
+    }
+
+    @Test
     void search_countryOnly() {
         Hotel hotel = buildHotel(testId, "Grand Hotel", "Istanbul", "Turkey");
         HotelResponse response = buildResponse(testId);

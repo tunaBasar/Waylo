@@ -94,4 +94,56 @@ class HotelCityServiceTest {
         assertThat(service.suggest(null, null)).hasSize(10);
         assertThat(service.suggest(null, 1000)).hasSize(50);
     }
+
+    private void only(HotelResponse... list) {
+        when(hotelService.search(null, null, null)).thenReturn(List.of(list));
+    }
+
+    @Test
+    void provinceRowCountsTownHotels() {
+        only(hotel("Nevşehir", "Türkiye"), hotel("Göreme", "Türkiye"));
+        List<CitySuggestion> rows = service.suggest("nevsehir", null);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).city()).isEqualTo("Nevşehir");
+        assertThat(rows.get(0).hotelCount()).isEqualTo(2);
+    }
+
+    @Test
+    void extraProvinceRowOnlyWhenOnlyTownsHaveHotels() {
+        only(hotel("Bodrum", "Türkiye"));
+        List<CitySuggestion> rows = service.suggest("Muğ", null);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).city()).isEqualTo("Muğla");
+        assertThat(rows.get(0).country()).isEqualTo("Türkiye");
+        assertThat(rows.get(0).hotelCount()).isEqualTo(1);
+        assertThat(cities("Bodrum", null)).containsExactly("Bodrum");
+    }
+
+    @Test
+    void noExtraRowsWithoutPublicHotelsInTheArea() {
+        only(hotel("Ankara", "Türkiye"), hotel("Atlantis", "Türkiye"));
+        assertThat(cities("Kap", null)).isEmpty();
+        assertThat(cities("Muğ", null)).isEmpty();
+        assertThat(cities(null, 50)).containsExactlyInAnyOrder("Ankara", "Atlantis");
+    }
+
+    @Test
+    void regionRowAppearsWithMostFrequentCountryAndRanksByOwnName() {
+        only(hotel("Nevşehir", "Türkiye"), hotel("Göreme", "Türkiye"), hotel("Ürgüp", "Turkey"),
+                hotel("Kaş", "Türkiye"));
+        List<CitySuggestion> rows = service.suggest("Kap", null);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).city()).isEqualTo("Kapadokya");
+        assertThat(rows.get(0).country()).isEqualTo("Türkiye");
+        assertThat(rows.get(0).hotelCount()).isEqualTo(3);
+        assertThat(cities("ka", null)).containsExactly("Kapadokya", "Kaş");
+    }
+
+    @Test
+    void noDuplicateRowsForProvinceWithOwnHotels() {
+        only(hotel("Muğla", "Türkiye"), hotel("Bodrum", "Türkiye"));
+        List<CitySuggestion> rows = service.suggest("mugla", null);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).hotelCount()).isEqualTo(2);
+    }
 }

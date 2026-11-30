@@ -402,3 +402,42 @@ computed once per hotel (no second pass). The order of results is unchanged.
 - web node test and mobile jest: the card price line ("2 gece, toplam ...") and the badge texts from a `cheapestOffer`.
 - Live (architect): for one demo hotel and stay, `cheapestOffer.totalAmount` equals the cheapest offer of
   `/api/hotels/{id}/availability`; web and mobile result cards show it.
+
+## 22. Provinces and tourist regions find the hotels of their towns (added 30.11 13:20, D50)
+Students search "Kapadokya", "Muğla" or "Bodrum"; Enuygun, Booking and Obilet hotels accept a province or a region and
+list the towns in it. Waylo matched only the exact stored city: "Muğla" found nothing although Waylo Resort Bodrum is in
+Muğla, "Nevşehir" missed Kaya Taş Konak in Göreme, and "Kapadokya" was not offered at all.
+
+### 22.1 Data (hotel-service, `util/TouristTowns`, static and factual)
+Folded town name -> province (Turkish spelling), only well-known tourist towns whose province is unambiguous:
+- Muğla: Bodrum, Marmaris, Fethiye, Ölüdeniz, Göcek, Dalyan, Datça, Dalaman, Köyceğiz, Ortaca, Milas.
+- Antalya: Alanya, Manavgat, Side, Kaş, Kalkan, Belek, Serik, Konyaaltı, Lara, Olympos, Çıralı, Finike, Demre.
+- Nevşehir: Göreme, Ürgüp, Uçhisar, Avanos, Ortahisar, Mustafapaşa.
+- İzmir: Çeşme, Alaçatı, Urla, Seferihisar, Foça, Dikili, Selçuk, Şirince.
+- Aydın: Kuşadası, Didim. Balıkesir: Ayvalık, Cunda. Çanakkale: Bozcaada, Gökçeada, Assos.
+- Trabzon: Uzungöl. Denizli: Pamukkale. Sakarya: Sapanca. Bolu: Abant. Bartın: Amasra. Rize: Ayder. Bursa: Uludağ.
+Left out on purpose because the name is also a district of another province: Kemer (Burdur), Akyaka (Kars), Edremit
+(Van), and Akçay (several places).
+One region alias: "Kapadokya" (also "Cappadocia") = the Nevşehir province and its towns above.
+
+### 22.2 Matching
+`PlaceNames.matches(stored, query)` keeps its meaning (exact folded match). A new area match is used for the hotel
+`city` filter of `GET /api/hotels/search` (both variants) and `GET /api/hotels/discover`: a hotel matches the query when
+its folded city equals the folded query, or the query is a province and the hotel's city is that province or one of
+its towns, or the query is the Kapadokya alias and the hotel's city is Nevşehir or one of its towns. Never the other
+way round ("Bodrum" does not match a hotel stored as "Muğla"). `country` keeps the exact match.
+
+### 22.3 City typeahead (`GET /api/hotels/cities`)
+Rows stay one per folded stored city, but a province row counts the hotels of its towns too ("Nevşehir, 2 otel" with
+Göreme), and extra rows are added when public hotels exist in them: a province that has hotels only in its towns
+("Muğla, 1 otel") and the region "Kapadokya" (country: the most frequent country of its hotels). Ranking, limit and
+query rules are unchanged (extra rows are ranked by their own name). The response shape does not change, so web and
+mobile need no change: picking "Kapadokya" sends `city=Kapadokya`.
+
+### 22.4 Tests
+- hotel-service: town -> province, region alias (both spellings, folded), no reverse match, province row counts towns,
+  extra province and region rows only when they have public hotels, ranking of an extra row, unknown towns unchanged.
+- Live (architect): typeahead "Kap" -> "Kapadokya", "Muğ" -> "Muğla"; dated search and discover for Kapadokya return
+  the Nevşehir and Göreme hotels, Muğla returns the Bodrum hotel, Bodrum still returns only Bodrum; web and mobile pick
+  "Kapadokya" from the list and get both hotels.
+

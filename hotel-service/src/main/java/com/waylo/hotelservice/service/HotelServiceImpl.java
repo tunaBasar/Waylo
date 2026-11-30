@@ -9,6 +9,7 @@ import com.waylo.hotelservice.dto.HotelResponse;
 import com.waylo.hotelservice.exception.ResourceNotFoundException;
 import com.waylo.hotelservice.repository.HotelRepository;
 import com.waylo.hotelservice.util.PlaceNames;
+import com.waylo.hotelservice.util.TouristTowns;
 import com.waylo.hotelservice.util.TurkishProvinces;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,7 +81,7 @@ public class HotelServiceImpl implements HotelService {
     @Transactional(readOnly = true)
     public List<HotelResponse> search(String city, String country, Integer minStars) {
         Stream<Hotel> stream = hotelRepository.findAll().stream()
-                .filter(h -> PlaceNames.matches(h.getCity(), city))
+                .filter(h -> TouristTowns.matchesArea(h.getCity(), city))
                 .filter(h -> PlaceNames.matches(h.getCountry(), country));
         List<Hotel> visible = filterPublic(stream.toList());
         Stream<Hotel> result = visible.stream();
