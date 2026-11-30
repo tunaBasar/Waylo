@@ -17,6 +17,7 @@ import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, groupTotalText, MAX
 import type { FlightOffer } from '@/lib/flight';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromFlightSearch } from '@/lib/price-alerts';
+import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -164,8 +165,11 @@ function FlightsContent() {
               </div>
               <div className="mt-3 flex items-center justify-between">
                 <div><p className="text-xl font-bold text-on-surface">{time(o.departureTime)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
-                <div className="mx-4 h-px flex-1 bg-primary-fixed" />
-                <div className="text-right"><p className="text-xl font-bold text-on-surface">{time(o.arrivalTime)}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
+                <div className="mx-4 flex-1 text-center">
+                  <div className="h-px bg-primary-fixed" />
+                  <p className="mt-1 text-xs text-on-surface-variant">{durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasiz</p>
+                </div>
+                <div className="text-right"><p className="text-xl font-bold text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gun" aria-label="ertesi gun" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
               </div>
               <div className="mt-3 flex items-center justify-between">
                 <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldi</p>

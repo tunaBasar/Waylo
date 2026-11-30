@@ -451,3 +451,25 @@ mobile need no change: picking "Kapadokya" sends `city=Kapadokya`.
   the Nevşehir and Göreme hotels, Muğla returns the Bodrum hotel, Bodrum still returns only Bodrum; web and mobile pick
   "Kapadokya" from the list and get both hotels.
 
+## 23. Travel time and next-day arrival on flight and bus results (added 30.11 14:10)
+Found in the 14:00 tour: the bus card says "22:30 - 05:00" with nothing telling that 05:00 is the next morning, and no
+result card shows how long the trip takes. Obilet and Enuygun show the duration ("6 sa 30 dk") and mark a next-day
+arrival ("+1") on every card. Client only; the data is already in the responses.
+
+### 23.1 Pure helpers (one per client, unit tested)
+- `travelMinutes(dep, arr)`: whole minutes between departure and arrival. Flight times are instants
+  (`2026-12-08T08:45:00Z`); bus times are Istanbul wall-clock times without an offset (`2026-12-08T22:30:00`): parse
+  both strings the same way (append `Z` when there is no offset), so the device time zone never changes the result.
+- `durationText(min)`: "45 dk", "1 sa", "1 sa 25 dk", "6 sa 30 dk" (mobile); the web writes the same ASCII text.
+- `arrivalDayOffset(dep, arr)`: whole days between the Istanbul calendar dates of departure and arrival (flights:
+  convert the instants to Europe/Istanbul; bus: compare the date parts as they are). 0 means same day.
+
+### 23.2 Cards
+- Web `/flights` result card: between the two times, under the line, "1 sa 25 dk · Aktarmasiz" (every offer is one
+  flight number between two airports). When the arrival is on a later Istanbul day, a small "+1" next to the arrival
+  time (title/aria "ertesi gun").
+- Web `/bus` result card: "22:30 - 05:00 +1" with the same marker, and "6 sa 30 dk" after it.
+- Mobile flights and bus tab result cards: the same in correct Turkish ("1 sa 25 dk · Aktarmasız", "+1" with the
+  accessible text "ertesi gün"); the card's accessibilityLabel includes the duration and "ertesi gün varış" when +1.
+- Not changed now: planner legs, the flight offer page and order screens (later, same helpers).
+

@@ -6,6 +6,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Gender, SeatMap, TripOffer } from '@/api';
 import { busApi } from '@/features/bus/api';
 import { busCartRequest, busErrorMessage, conflictSeats, GENDER_LABEL, GENDER_RULE_TEXT, MAX_SEATS, newPassenger, passengersReady, seatRows, type Picked } from '@/features/bus/seats';
+import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
 import { IdentityFields } from '@/features/bus/IdentityFields';
 import { duplicateIdentityIndex } from '@/features/bus/identity';
 import { saveBusDraft, takeBusDraft } from '@/features/bus/draft';
@@ -365,7 +366,7 @@ export default function Bus() {
                             <Text style={s.title}>{t.companyName ?? `${t.fromCity} → ${t.toCity}`}</Text>
                             <Price amount={t.price} currency={t.currency} />
                           </View>
-                          <Text style={s.mono}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
+                          <Text style={s.mono} accessibilityLabel={`${hhmm(t.departureAt)} ile ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' ertesi gün varış' : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}, ${dmy(t.departureAt)}`}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' +1' : ''} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
                           {t.companyName ? <Text style={s.body}>{`${t.fromCity} → ${t.toCity}`}</Text> : null}
                           <Text style={s.muted}>{`${t.availableSeats} boş koltuk`}</Text>
                           <Button kind="secondary" title="Koltuk seç" onPress={() => setSelected(key)} />

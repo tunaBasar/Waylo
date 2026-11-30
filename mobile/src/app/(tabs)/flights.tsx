@@ -11,6 +11,7 @@ import { AsyncView, Button, Card, ErrorBanner, Screen } from '@/components/ui';
 import { PlaceField, SwapButton } from '@/components/PlaceField';
 import { airportSuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
+import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
 import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
 import { Price } from '@/components/Price';
@@ -105,7 +106,7 @@ export default function Flights() {
         {q && (
           <AsyncView<FlightOffer[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarih için uçuş bulunamadı.">
             {(offers) => offers.map((o) => (
-              <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`} onPress={() => router.push(`/flight/${o.offerId}?adults=${qAdults}`)}>
+              <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`} onPress={() => router.push(`/flight/${o.offerId}?adults=${qAdults}`)}>
                 <Card>
                   <View style={s.rowBetween}>
                     <Text style={s.title}>{`${o.airline} ${o.flightNumber}`}</Text>
@@ -114,8 +115,9 @@ export default function Flights() {
                   <View style={s.route}>
                     <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
                     <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                    <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`}</Text>
+                    <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' +1' : ''}`}</Text>
                   </View>
+                  <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
                   <Text style={s.muted}>{`${o.cabin} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
                   {totalsText(o, qAdults) ? <Text style={s.title}>{totalsText(o, qAdults)}</Text> : null}
                 </Card>

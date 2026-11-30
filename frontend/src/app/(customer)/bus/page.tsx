@@ -24,6 +24,7 @@ import type { FareDay } from '@/lib/flight-fares';
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromBusSearch } from '@/lib/price-alerts';
+import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import {
@@ -254,7 +255,7 @@ function BusContent() {
               <p className="font-semibold text-on-surface">{o.companyName ?? 'Otobus firmasi'}</p>
               <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
             </div>
-            <p className="text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}</p>
+            <p className="text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title="ertesi gun" aria-label="ertesi gun" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt))}</p>
             <p className="text-xs text-on-surface-variant">{o.availableSeats} bos koltuk</p>
             <p className="font-semibold text-on-surface">{formatMoney(o.price, o.currency)}</p>
             <button onClick={() => choose(o)} className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">Koltuk sec</button>
