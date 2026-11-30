@@ -37,7 +37,8 @@ the existing `city` parameter keeps working.
 
 ## 5. Hotel discovery (hotel-service)
 `GET /api/hotels/discover?city={text}&adults={n}&from={date}&days={n}&page={p}&size={s}&sort={price|rating|stars}&minStars={n}`
-- `city` required (400 `CITY_REQUIRED` when blank), matched like `/api/hotels/search`.
+- `city` optional since 30.11 (section 20.2): blank or missing means every public hotel. Before that it was required
+  (400 `CITY_REQUIRED`). Matched like `/api/hotels/search`.
 - `adults` default 2 (1..10, 400 `INVALID_GUESTS`), `from` default today in Europe/Istanbul (past: 400 `INVALID_DATES`),
   `days` default 30 (1..90), `page` default 0, `size` default 10 (1..50), `sort` default `price`.
 - A hotel is listed only if at least one night in `[from, from + days)` is bookable for 1 room and `adults` guests:
@@ -316,3 +317,72 @@ today's Istanbul date, a phone behind could pick yesterday and got empty results
 bus, hotels check-in; check-out stays check-in + 1), the initial dates of those tabs, `validateStayDates`, the planner's
 "Ne zaman?" windows (`planWindow`) and `shiftDate`. Date-time pickers of car rental keep the instant "now" (an instant
 is the same everywhere). Jest tests run with a fixed clock for a device 5 hours ahead and 8 hours behind Istanbul.
+
+## 20. The public hotel catalogue lists only hotels that can be sold (added 30.11 12:45, D48)
+Found live 30.11 12:36: web `/hotels` before a search said "34 Tesis" and listed, first of all, legacy rows from the
+first seed (11 Oct, before organisations existed: "Waylo Grand Hotel", "Grand Waylo Hotel", three "Waylo Grand
+Istanbul", "London Bridge Suites", "Le Parisien Hotel", "Dubai Marina Resort", ...). None of them can be booked:
+`AvailabilityService` never offers a hotel without an organisation and they have no room types. Test fixtures with only
+past stock were listed too. Every card said "Fiyat icin tarih secin", so a guest could pick dates for a hotel that can
+never be sold.
+
+### 20.1 Public projection (hotel-service)
+- `HotelServiceImpl.filterPublic` keeps only PUBLISHED + active hotels whose organisation is ACTIVE. Hotels with
+  `organization_id IS NULL` are no longer public (the legacy pass-through is removed). When the active organisation
+  lookup fails, the result is empty (fail closed, as for organisation hotels today).
+- This changes every public read that uses the projection: unscoped `GET /api/hotels`, both `/search` variants,
+  `/cities`, `/discover`, `GET /api/hotels/{id}` for non members (`isPublic`), the calendar and the anonymous child
+  reads. Member and ADMIN reads, holds, confirm, release and existing orders are unchanged (they never used it).
+- No data is changed or deleted. HOTEL-PUBLICATION-CONTRACT section 3.4 gets the same rule.
+
+### 20.2 Discover without a city
+`GET /api/hotels/discover`: `city` optional. Missing or blank means every public hotel; everything else is unchanged
+(window, `adults`, `sort`, `minStars`, `maxPrice`, paging, `X-Total-Count`). `CITY_REQUIRED` is no longer returned.
+
+### 20.3 Web `/hotels` before a search
+- Without a search in the URL the list comes from `GET /api/hotels/discover?adults=2&days=30&size=50&sort=price`
+  (no city) instead of `GET /api/hotels`: only hotels with a bookable night in the next 30 days.
+- Each card keeps photo, credit, stars, score and heart, and shows "Gecelik <fromPrice>'den baslayan" with a small
+  "2 kisi, 1 gece" line instead of "Fiyat icin tarih secin". The header count is `X-Total-Count`.
+- The text filter and star chips keep filtering the loaded list on the client. Load error: the existing error and
+  retry. Empty: "Su an satista otel yok."
+- Mobile has no list before a search (the planner already uses discover), so nothing changes there.
+
+### 20.4 Tests
+- hotel-service: an org-less PUBLISHED hotel is missing from the unscoped list, `search`, `isPublic` and discover; the
+  auth-down fallback returns an empty list; discover without a city returns hotels of two cities and pages them;
+  tests that expected legacy hotels to be public are rewritten to the new rule (not deleted).
+- web node test: the landing discover query string (no city, adults 2, days 30, size 50, sort price).
+- Live (architect): `GET /api/hotels` lists no org-less hotel; discover without a city lists the bookable demo hotels;
+  the `/hotels` landing shows prices and no hotel that search could never return; `test-public-projection.py` passes.
+
+## 21. Price of the stay on dated hotel search results (added 30.11 12:45, D49)
+Booking, Enuygun and Obilet show the price for the chosen dates on every result. Waylo showed no price: web said
+"Musaitlik ve fiyatlari gor", mobile "Oda fiyatlari otel detayinda gosterilir". The dated search already computes the
+availability of each hotel to filter the list, so the cheapest offer is known at no extra cost.
+
+### 21.1 API (hotel-service)
+`GET /api/hotels/search` with `checkIn` and `checkOut`: every result additionally carries
+`cheapestOffer { totalAmount, currency, nights, roomTypeName, ratePlanName, mealPlan, cancellationPolicy,
+freeCancellationDaysBefore }`. It is the offer with the lowest `totalAmount` in that hotel's
+`AvailabilityService.getAvailability(...)` result for exactly the requested stay (rooms, adults, children ages),
+ties broken by the availability order. So the amount equals the cheapest option on the hotel page for the same query.
+The undated variant, the unscoped list and discover carry no `cheapestOffer` (absent or null). Availability is still
+computed once per hotel (no second pass). The order of results is unchanged.
+
+### 21.2 Clients
+- Web `/hotels` search results: "<nights> gece, toplam <totalAmount>" (bold amount) and, under it, the meal plan label
+  (`MEAL_PLAN_LABEL`) and the policy text of `offerPolicyText(cancellationPolicy, freeCancellationDaysBefore, checkIn)`
+  ("... gun sonuna kadar ucretsiz iptal" or "Iade edilmez"). "Musaitlik ve fiyatlari gor" stays as the small line.
+- Mobile hotels tab results: the same, in correct Turkish ("2 gece, toplam ₺5.200,00", `mealPlanText`, the mobile
+  offer policy helper). The header line becomes "<n> tesis listeleniyor" (the "Oda fiyatları otel detayında
+  gösterilir" part goes).
+- Money is formatted with the existing money helpers of each client (tr-TR). A result without `cheapestOffer` (old
+  server) shows the card as today.
+
+### 21.3 Tests
+- hotel-service: the cheapest of several offers is chosen (two room types, two rate plans), ties, children ages and
+  rooms passed through, the undated variant has no `cheapestOffer`, availability is called once per hotel.
+- web node test and mobile jest: the card price line ("2 gece, toplam ...") and the badge texts from a `cheapestOffer`.
+- Live (architect): for one demo hotel and stay, `cheapestOffer.totalAmount` equals the cheapest offer of
+  `/api/hotels/{id}/availability`; web and mobile result cards show it.

@@ -1,11 +1,15 @@
 package com.waylo.hotelservice.service;
 
+import com.waylo.hotelservice.dto.AvailableOfferResponse;
 import com.waylo.hotelservice.dto.HotelResponse;
+import com.waylo.hotelservice.dto.HotelSearchItem;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** Public catalog search enriched with whole-stay sellability, without changing its response shape. */
@@ -21,7 +25,18 @@ public class HotelSearchService {
         this.clock = clock;
     }
 
+    /** A sellable hotel with the cheapest offer of the requested stay. */
+    public record Hit(HotelResponse hotel, HotelSearchItem.CheapestOffer cheapestOffer) {}
+
     public List<HotelResponse> search(String city, String country, Integer minStars,
+                                      LocalDate checkIn, LocalDate checkOut,
+                                      int rooms, int adults, List<Integer> childrenAges) {
+        return searchWithOffers(city, country, minStars, checkIn, checkOut, rooms, adults, childrenAges).stream()
+                .map(Hit::hotel)
+                .toList();
+    }
+
+    public List<Hit> searchWithOffers(String city, String country, Integer minStars,
                                       LocalDate checkIn, LocalDate checkOut,
                                       int rooms, int adults, List<Integer> childrenAges) {
         // Validate before querying candidates, including when the public catalog is empty.
@@ -41,9 +56,18 @@ public class HotelSearchService {
                 || ages.stream().anyMatch(age -> age < 0 || age > 17)) {
             throw new IllegalArgumentException("Invalid room count, adults or children ages");
         }
-        return hotels.search(city, country, minStars).stream()
-                .filter(hotel -> !availability.getAvailability(hotel.id(), checkIn, checkOut, rooms, adults, ages)
-                        .offers().isEmpty())
-                .toList();
+        List<Hit> hits = new ArrayList<>();
+        for (HotelResponse hotel : hotels.search(city, country, minStars)) {
+            List<AvailableOfferResponse> offers = availability
+                    .getAvailability(hotel.id(), checkIn, checkOut, rooms, adults, ages).offers();
+            if (offers.isEmpty()) {
+                continue;
+            }
+            AvailableOfferResponse cheapest = offers.stream()
+                    .min(Comparator.comparing(AvailableOfferResponse::totalAmount, Comparator.nullsLast(Comparator.naturalOrder())))
+                    .orElseThrow();
+            hits.add(new Hit(hotel, HotelSearchItem.CheapestOffer.of(cheapest)));
+        }
+        return hits;
     }
 }

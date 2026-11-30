@@ -279,6 +279,9 @@ Also: the scheduler/Kafka threads default to SERVICE mode (unchanged), so no job
 Introduce one predicate in `HotelServiceImpl.filterPublic` (replace `Hotel::isActive` stage) and one in `QuoteServiceImpl`/`AvailabilityServiceImpl`:
 `publication_status == PUBLISHED && active && org clause` (sec. 1.2).
 
+Since 30.11 (SEARCH-DISCOVERY-CONTRACT 20.1, D48) the org clause has no legacy exception: a hotel with
+`organization_id IS NULL` is never public (it was listed but could never be sold). Fail closed returns an empty list.
+
 | Endpoint | Today | After V10 |
 |---|---|---|
 | `GET /api/hotels` (unscoped list) | active + org ACTIVE | + PUBLISHED |

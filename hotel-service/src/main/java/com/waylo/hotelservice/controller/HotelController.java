@@ -3,6 +3,7 @@ package com.waylo.hotelservice.controller;
 import com.waylo.hotelservice.dto.ApiResponse;
 import com.waylo.hotelservice.dto.HotelRequest;
 import com.waylo.hotelservice.dto.HotelResponse;
+import com.waylo.hotelservice.dto.HotelSearchItem;
 import com.waylo.hotelservice.exception.ResourceNotFoundException;
 import com.waylo.hotelservice.media.HotelMediaService;
 import com.waylo.hotelservice.publication.HotelPublicationService;
@@ -89,7 +90,7 @@ public class HotelController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<ApiResponse<List<HotelResponse>>> search(
+    public ResponseEntity<? extends ApiResponse<?>> search(
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String country,
             @RequestParam(required = false) Integer minStars,
@@ -101,8 +102,15 @@ public class HotelController {
         if (checkIn == null && checkOut == null) {
             return ResponseEntity.ok(ApiResponse.of(withCovers(reviewService.enrich(hotelService.search(city, country, minStars)))));
         }
-        return ResponseEntity.ok(ApiResponse.of(withCovers(reviewService.enrich(hotelSearchService.search(
-                city, country, minStars, checkIn, checkOut, rooms, adults, childrenAges)))));
+        List<HotelSearchService.Hit> hits = hotelSearchService.searchWithOffers(
+                city, country, minStars, checkIn, checkOut, rooms, adults, childrenAges);
+        List<HotelResponse> enriched = withCovers(reviewService.enrich(
+                hits.stream().map(HotelSearchService.Hit::hotel).toList()));
+        List<HotelSearchItem> items = new java.util.ArrayList<>();
+        for (int i = 0; i < enriched.size(); i++) {
+            items.add(HotelSearchItem.of(enriched.get(i), hits.get(i).cheapestOffer()));
+        }
+        return ResponseEntity.ok(ApiResponse.of(items));
     }
 
     private List<HotelResponse> withCovers(List<HotelResponse> hotels) {

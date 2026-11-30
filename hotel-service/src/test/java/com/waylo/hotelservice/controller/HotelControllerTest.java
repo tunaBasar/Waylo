@@ -233,7 +233,7 @@ class HotelControllerTest {
         HotelResponse response = buildResponse(hotelId);
         when(hotelService.search("Istanbul", "Turkey", 4)).thenReturn(List.of(response));
 
-        ResponseEntity<ApiResponse<List<HotelResponse>>> result = controller.search("Istanbul", "Turkey", 4, null, null, 1, 1, null);
+        ResponseEntity<?> result = controller.search("Istanbul", "Turkey", 4, null, null, 1, 1, null);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(result.getBody()).isNotNull();
@@ -266,7 +266,9 @@ class HotelControllerTest {
         when(mediaService.covers(java.util.Set.of(withPhoto.id(), without.id()))).thenReturn(java.util.Map.of(hotelId,
                 new com.waylo.hotelservice.media.HotelMediaService.Cover(cover, null)));
 
-        List<HotelResponse> body = controller.search("Istanbul", "Turkey", 4, null, null, 1, 1, null).getBody().data();
+        @SuppressWarnings("unchecked")
+        List<HotelResponse> body = ((ApiResponse<List<HotelResponse>>) controller
+                .search("Istanbul", "Turkey", 4, null, null, 1, 1, null).getBody()).data();
 
         assertThat(body.get(0).coverMediaId()).isEqualTo(cover);
         assertThat(body.get(0).coverCredit()).isNull();

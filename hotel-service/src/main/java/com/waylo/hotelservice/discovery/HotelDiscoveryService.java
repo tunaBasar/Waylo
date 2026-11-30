@@ -62,9 +62,6 @@ public class HotelDiscoveryService {
     public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
                                   Integer pageParam, Integer sizeParam, String sortParam, Integer minStars,
                                   String maxPriceParam) {
-        if (city == null || city.isBlank()) {
-            throw new DiscoveryValidationException("CITY_REQUIRED", "city is required");
-        }
         int adults = adultsParam == null ? 2 : adultsParam;
         if (adults < 1 || adults > 10) {
             throw new DiscoveryValidationException("INVALID_GUESTS", "adults must be between 1 and 10");

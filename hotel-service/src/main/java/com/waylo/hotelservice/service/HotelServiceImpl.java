@@ -62,8 +62,8 @@ public class HotelServiceImpl implements HotelService {
 
     /**
      * Public, unauthenticated browse projection: excludes inactive hotels and hotels whose
-     * organization is not ACTIVE (PENDING/SUSPENDED), while legacy hotels with no owning
-     * organization remain visible (read-only elsewhere, not hidden here). See filterPublic().
+     * organization is not ACTIVE (PENDING/SUSPENDED), and hotels with no owning
+     * organization. See filterPublic().
      */
     @Override
     @Transactional(readOnly = true)
@@ -155,46 +155,32 @@ public class HotelServiceImpl implements HotelService {
     }
 
     /**
-     * Filters a candidate list down to the public projection: active hotels only, and for
-     * hotels with a non-null organizationId, only those whose organization is currently ACTIVE.
-     * Legacy hotels (organizationId == null) pass through unfiltered by organization status.
-     * Fails closed on auth-service unavailability: organization-owned hotels are hidden rather
-     * than shown, so a transient outage degrades to "legacy hotels only" instead of leaking
-     * hotels of a possibly-suspended organization.
+     * Public projection: PUBLISHED + active hotels whose organization is ACTIVE. Hotels without an
+     * organization are never public. Fails closed (empty) when the active organization lookup fails.
      */
     private List<Hotel> filterPublic(List<Hotel> hotels) {
-        List<Hotel> activeOnly = hotels.stream()
+        List<Hotel> orgOwned = hotels.stream()
                 .filter(h -> h.getPublicationStatus() == PublicationStatus.PUBLISHED && h.isActive())
+                .filter(h -> h.getOrganizationId() != null)
                 .toList();
-
-        List<Hotel> legacy = new ArrayList<>();
-        List<Hotel> orgOwned = new ArrayList<>();
-        for (Hotel hotel : activeOnly) {
-            if (hotel.getOrganizationId() == null) {
-                legacy.add(hotel);
-            } else {
-                orgOwned.add(hotel);
-            }
-        }
-
         if (orgOwned.isEmpty()) {
-            return legacy;
+            return List.of();
         }
 
         List<UUID> activeOrgIdList;
         try {
             activeOrgIdList = activeOrganizations.get();
         } catch (RuntimeException e) {
-            log.warn("Failed to fetch active organization ids for public hotel projection, hiding organization-owned hotels: {}", e.getMessage());
+            log.warn("Failed to fetch active organization ids for public hotel projection, hiding all hotels: {}", e.getMessage());
             activeOrgIdList = null;
         }
 
         if (activeOrgIdList == null) {
-            return legacy;
+            return List.of();
         }
 
         Set<UUID> activeOrgIds = new HashSet<>(activeOrgIdList);
-        List<Hotel> result = new ArrayList<>(legacy);
+        List<Hotel> result = new ArrayList<>();
         for (Hotel hotel : orgOwned) {
             if (activeOrgIds.contains(hotel.getOrganizationId())) {
                 result.add(hotel);

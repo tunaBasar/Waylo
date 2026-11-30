@@ -423,18 +423,18 @@ class HotelServiceImplTest {
     }
 
     @Test
-    void getAll_includesLegacyHotelWithoutOrganization() {
+    void getAll_excludesLegacyHotelWithoutOrganization() {
         Hotel legacy = buildHotel(testId, "Legacy Hotel", "Istanbul", "Turkey");
         legacy.setOrganizationId(null);
         HotelResponse response = buildResponse(testId);
 
         when(hotelRepository.findAll()).thenReturn(List.of(legacy));
-        when(hotelMapper.toResponse(legacy)).thenReturn(response);
 
         List<HotelResponse> result = hotelService.getAll();
 
-        assertThat(result).hasSize(1);
-        // Legacy hotel visible without ever calling the organization lookup (short-circuit when all-legacy)
+        assertThat(result).isEmpty();
+        verify(hotelMapper, never()).toResponse(legacy);
+        // no organization-owned candidate: the lookup is skipped
         verify(authAccessClient, never()).activeOrganizationIds();
     }
 
@@ -447,12 +447,12 @@ class HotelServiceImplTest {
 
         when(authAccessClient.activeOrganizationIds()).thenThrow(new RuntimeException("auth-service down"));
         when(hotelRepository.findAll()).thenReturn(List.of(orgOwned, legacy));
-        when(hotelMapper.toResponse(legacy)).thenReturn(legacyResponse);
 
         List<HotelResponse> result = hotelService.getAll();
 
-        assertThat(result).hasSize(1);
+        assertThat(result).isEmpty();
         verify(hotelMapper, never()).toResponse(orgOwned);
+        verify(hotelMapper, never()).toResponse(legacy);
     }
 
     @Test
@@ -537,7 +537,7 @@ class HotelServiceImplTest {
     }
 
     @Test
-    void publishedButInactive_orOrgNotActive_hidden_legacyPublishedShown_legacyDraftHidden() {
+    void publishedButInactive_orOrgNotActive_hidden_legacyPublishedAlsoHidden_legacyDraftHidden() {
         Hotel inactive = buildHotel(UUID.randomUUID(), "inactive", "Istanbul", "Turkey");
         inactive.setActive(false);
         Hotel otherOrg = buildHotel(UUID.randomUUID(), "otherorg", "Istanbul", "Turkey");
@@ -553,11 +553,11 @@ class HotelServiceImplTest {
             return new HotelResponse(h.getId(), null, h.getName(), "Istanbul", "Turkey", "a", 4, "d", null, null, true, 0, null, null);
         });
 
-        assertThat(hotelService.getAll()).extracting(HotelResponse::name).containsExactly("legacy");
+        assertThat(hotelService.getAll()).isEmpty();
 
-        // auth down: org-owned PUBLISHED hidden, legacy PUBLISHED still shown
+        // auth down: everything hidden (fail closed)
         when(authAccessClient.activeOrganizationIds()).thenThrow(new RuntimeException("down"));
-        assertThat(hotelService.getAll()).extracting(HotelResponse::name).containsExactly("legacy");
+        assertThat(hotelService.getAll()).isEmpty();
     }
 
     @Test

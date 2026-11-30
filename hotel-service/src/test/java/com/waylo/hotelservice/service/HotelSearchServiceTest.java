@@ -49,6 +49,35 @@ class HotelSearchServiceTest {
     }
 
     @Test
+    void cheapestOfferChosenTiesByOrderAndAvailabilityCalledOncePerHotel() {
+        var h = hotel(UUID.randomUUID());
+        when(hotels.search(null, null, null)).thenReturn(List.of(h));
+        var dear = offer("Dear", "RP1", "500.00");
+        var cheapFirst = offer("Cheap", "RP2", "300.00");
+        var cheapTie = offer("Tie", "RP3", "300.00");
+        when(availability.getAvailability(h.id(), checkIn, checkOut, 2, 3, List.of(5)))
+                .thenReturn(new AvailabilityResponse(h.id(), checkIn, checkOut, 2, 2, 3, List.of(5), 4,
+                        List.of(dear, cheapFirst, cheapTie)));
+
+        var hits = service.searchWithOffers(null, null, null, checkIn, checkOut, 2, 3, List.of(5));
+
+        assertThat(hits).hasSize(1);
+        assertThat(hits.get(0).cheapestOffer().roomTypeName()).isEqualTo("Cheap");
+        assertThat(hits.get(0).cheapestOffer().totalAmount()).isEqualByComparingTo("300.00");
+        verify(availability, times(1)).getAvailability(h.id(), checkIn, checkOut, 2, 3, List.of(5));
+    }
+
+    private AvailableOfferResponse offer(String roomType, String ratePlan, String amount) {
+        var o = mock(AvailableOfferResponse.class);
+        when(o.roomTypeName()).thenReturn(roomType);
+        when(o.ratePlanName()).thenReturn(ratePlan);
+        when(o.totalAmount()).thenReturn(new BigDecimal(amount));
+        when(o.nights()).thenReturn(2);
+        when(o.currency()).thenReturn("TRY");
+        return o;
+    }
+
+    @Test
     void invalidStaysRejectedBeforeEmptyCatalogCanHideValidationErrors() {
         for (LocalDate end : List.of(checkIn, checkIn.minusDays(1), checkIn.plusDays(31))) {
             assertThatThrownBy(() -> service.search(null, null, null, checkIn, end, 1, 1, List.of()))

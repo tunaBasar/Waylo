@@ -168,12 +168,14 @@ class HotelDiscoveryServiceTest {
     // ---- validation -------------------------------------------------------------------------------------
 
     @Test
-    void discoverRejectsBlankCity() {
-        assertThatThrownBy(() -> service.discover("  ", null, null, null, null, null, null, null))
-                .isInstanceOf(DiscoveryValidationException.class)
-                .extracting("code").isEqualTo("CITY_REQUIRED");
-        assertThatThrownBy(() -> service.discover(null, null, null, null, null, null, null, null))
-                .extracting("code").isEqualTo("CITY_REQUIRED");
+    void discoverWithoutCityMeansEveryPublicHotel() {
+        HotelResponse a = hotel("A", 4, UUID.randomUUID());
+        when(hotelService.search(null, null, null)).thenReturn(List.of(a));
+        when(hotelService.search("  ", null, null)).thenReturn(List.of(a));
+        sellable(a, TODAY, "100.00");
+
+        assertThat(service.discover(null, null, null, null, null, null, null, null).total()).isEqualTo(1);
+        assertThat(service.discover("  ", null, null, null, null, null, null, null).total()).isEqualTo(1);
     }
 
     @Test
