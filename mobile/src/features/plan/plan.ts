@@ -1,6 +1,6 @@
 /** Trip planner pure helpers (unit tested). No personal data, no I/O. */
 import type { AirportSuggestion, CalendarDay, CartItem } from '@/api';
-import { addDays, isoDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
+import { addDays, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fold } from '@/features/places/fold';
 import { planFlightAdults } from '@/features/flights/passengers';
 
@@ -17,8 +17,7 @@ export interface PlanWindow { from: string; days: number }
 /** Discover window of a choice: starts today (Istanbul, UTC+3, no DST) + offset, always 30 days long. */
 export function planWindow(choice: PlanWindowChoice, today: Date = new Date()): PlanWindow {
   const offset = PLAN_WINDOWS.find((w) => w.key === choice)?.offsetDays ?? 0;
-  const ist = new Date(today.getTime() + 3 * 3_600_000);
-  const from = new Date(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + offset);
+  const from = addDays(istanbulToday(today), offset);
   return { from: isoDate(from), days: PLAN_DISCOVER_DAYS };
 }
 

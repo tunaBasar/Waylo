@@ -37,7 +37,7 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { DateField } from '@/components/DateField';
-import { addDays, isoDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
+import { addDays, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fmtLocal, money } from '@/features/format';
 
 const GENDERS: Gender[] = ['FEMALE', 'MALE'];
@@ -274,7 +274,7 @@ export default function Bus() {
     setSelected(null); setQ({ from: e.fromCity, to: e.toCity, date: e.date });
     recent.add(e);
   };
-  const [date, setDate] = useState(() => (restored ? parseIsoDate(restored.date) : null) ?? addDays(new Date(), 7));
+  const [date, setDate] = useState(() => (restored ? parseIsoDate(restored.date) : null) ?? addDays(istanbulToday(), 7));
   const [q, setQ] = useState<TripQ | null>(restored ? { from: restored.from, to: restored.to, date: restored.date } : null);
   const [selected, setSelected] = useState<string | null>(restored?.trip ? busTripKey(restored.trip) : null);
   const [bar, setBar] = useState<Bar | null>(null);
@@ -309,7 +309,7 @@ export default function Bus() {
     const r = parseBusReturn(params);
     if (r) {
       setFrom(r.from); setTo(r.to); setFromSel(null); setToSel(null); setFromError(undefined); setToError(undefined);
-      setDate(parseIsoDate(r.date) ?? addDays(new Date(), 7));
+      setDate(parseIsoDate(r.date) ?? addDays(istanbulToday(), 7));
       setQ({ from: r.from, to: r.to, date: r.date });
       setSelected(r.trip ? busTripKey(r.trip) : null);
     }
@@ -350,7 +350,7 @@ export default function Bus() {
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
                     onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
-                  <DateField label="Tarih" value={date} minimumDate={new Date()} onChange={setDate} />
+                  <DateField label="Tarih" value={date} minimumDate={istanbulToday()} onChange={setDate} />
                   <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
                 </Card>
                 <RecentSearches items={recent.items} text={(e) => chipText('bus', e)} label={(e) => chipLabel('bus', e)} onPick={pickRecent} onClear={recent.clear} />

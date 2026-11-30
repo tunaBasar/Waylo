@@ -7,8 +7,8 @@ import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { CoverCredit } from '@/components/CoverCredit';
-import { FAVOURITES_EMPTY_TEXT, favouriteHotels, favouritesApi } from '@/lib/favourites';
-import { FavouriteHeart } from '@/components/FavouriteHeart';
+import { FAVOURITES_EMPTY_TEXT, FAVOURITE_FAILED_MESSAGE, favouriteHotels, favouritesApi } from '@/lib/favourites';
+import { FavouriteError, FavouriteHeart } from '@/components/FavouriteHeart';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -16,6 +16,7 @@ export default function FavouritesPage() {
   const [hotels, setHotels] = useState<Hotel[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyIds, setBusyIds] = useState<string[]>([]);
+  const [writeError, setWriteError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -39,9 +40,10 @@ export default function FavouritesPage() {
     setBusyIds(b => [...b, hotelId]);
     try {
       await favouritesApi.remove(hotelId);
+      setWriteError(null);
     } catch {
       setHotels(before);
-      window.alert('Favori guncellenemedi. Tekrar deneyin.');
+      setWriteError(FAVOURITE_FAILED_MESSAGE);
     } finally {
       setBusyIds(b => b.filter(x => x !== hotelId));
     }
@@ -51,6 +53,7 @@ export default function FavouritesPage() {
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold tracking-tight text-on-surface">Favorilerim</h2>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      <FavouriteError message={writeError} onClose={() => setWriteError(null)} />
       {!error && !hotels && <p className="py-12 text-center text-sm text-on-surface-variant">Favoriler yukleniyor...</p>}
       {hotels && hotels.length === 0 && (
         <div className="py-12 text-center">

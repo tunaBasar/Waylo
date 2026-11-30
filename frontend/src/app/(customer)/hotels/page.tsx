@@ -11,7 +11,7 @@ import { CoverCredit } from '@/components/CoverCredit';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { HotelRecent } from '@/lib/recent-searches';
-import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
+import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { cityOption, fetchCityOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
 
@@ -40,7 +40,7 @@ function HotelsContent() {
   const params = useSearchParams();
   const initialCity = params.get('city') ?? '';
   const ranKey = useRef('');
-  const { favouriteIds, busyIds, toggle: toggleFavourite } = useFavourites();
+  const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -203,6 +203,7 @@ function HotelsContent() {
   return (
     <div className="space-y-space-md">
       {/* Header */}
+      <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex items-center justify-between gap-space-sm">
         <div className="flex items-center gap-space-xs min-w-0">
           <h2 className="text-xl font-semibold text-on-surface tracking-tight">{headerLabel}</h2>

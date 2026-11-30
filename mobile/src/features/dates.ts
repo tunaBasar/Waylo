@@ -7,6 +7,12 @@ export const isoLocalDateTime = (d: Date) => `${isoDate(d)}T${p2(d.getHours())}:
 /** Today's calendar day in Europe/Istanbul (fixed UTC+3, no DST), the day the backend validates against. */
 export const istanbulTodayIso = (now: Date = new Date()) => new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
 
+/** Istanbul today as a local-midnight Date (what date-only pickers need as minimumDate), independent of the device timezone. */
+export function istanbulToday(now: Date = new Date()): Date {
+  const [y, m, d] = istanbulTodayIso(now).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
 export function addDays(base: Date, n: number): Date {
   const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + n, base.getHours(), base.getMinutes());
   return d;
@@ -24,7 +30,7 @@ export const fmtDate = (d: Date) => `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.
 export const fmtTime = (d: Date) => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
 
 /** Returns an error message or null. Dates are ISO yyyy-mm-dd, `today` injectable for tests. */
-export function validateStayDates(checkIn: string, checkOut: string, today: Date = new Date()): string | null {
+export function validateStayDates(checkIn: string, checkOut: string, today: Date = istanbulToday()): string | null {
   const a = parseIsoDate(checkIn);
   const b = parseIsoDate(checkOut);
   if (!a || !b) return 'Geçerli tarih seçin.';

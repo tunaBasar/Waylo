@@ -7,7 +7,7 @@ import type { Hotel } from '@/api';
 import { API_URL } from '@/config';
 import { hotelCoverUrl, hotelsApi, stayQueryString } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
-import { addDays, isoDate } from '@/features/dates';
+import { addDays, isoDate, istanbulToday } from '@/features/dates';
 import { useFavourites } from '@/features/favourites/FavouritesContext';
 import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
 import { EmptyNote, StackScreen } from '@/features/account/AccountUi';
@@ -32,7 +32,7 @@ export default function Favourites() {
   const key = fav.ids.join(',');
   // Only reload when the loaded id set grows or the first load finishes: an un-favourited card just disappears.
   const state = useAsync(() => loadHotels(fav.ids), [fav.loading, fav.ids.length === 0], !fav.loading);
-  const stay = useMemo(() => stayQueryString({ checkIn: isoDate(addDays(new Date(), 7)), checkOut: isoDate(addDays(new Date(), 9)), rooms: 1, adults: 2, childrenAges: [] }), []);
+  const stay = useMemo(() => stayQueryString({ checkIn: isoDate(addDays(istanbulToday(), 7)), checkOut: isoDate(addDays(istanbulToday(), 9)), rooms: 1, adults: 2, childrenAges: [] }), []);
   const shown = state.data ? state.data.filter((h) => key.split(',').includes(h.id)) : null;
   return (
     <StackScreen title="Favorilerim">

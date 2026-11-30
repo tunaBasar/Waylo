@@ -18,7 +18,7 @@ import { offerPolicyText } from '@/lib/cancellation';
 import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
 import { ShareButton } from '@/components/ShareButton';
-import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
+import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { scoreLabel } from '@/lib/reviews';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { hotelCoverUrl } from '@/lib/hotel-media';
@@ -286,7 +286,7 @@ function HotelsDetailContent() {
   const searchParams = useSearchParams();
 
   const { user: authUser } = useAuth();
-  const { favouriteIds, busyIds, toggle: toggleFavourite } = useFavourites();
+  const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [hotelLoading, setHotelLoading] = useState(true);
@@ -440,6 +440,7 @@ function HotelsDetailContent() {
       )}
 
       {/* Hotel info */}
+      <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
         <div className="flex items-start justify-between gap-4 mb-3">
           <FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite} className="order-last shrink-0" />

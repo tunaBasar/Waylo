@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
 import {
-  FAVOURITES_LIMIT_MESSAGE, favouriteLabel, favouritesApi, rememberPendingFavourite, takePendingFavourite, withFavourite,
+  favouriteErrorText, favouriteLabel, favouritesApi, rememberPendingFavourite, takePendingFavourite, withFavourite,
 } from '@/lib/favourites';
 
 /**
@@ -18,6 +18,8 @@ export function useFavourites() {
   const userId = user?.id ?? null;
   const [ids, setIds] = useState<string[]>([]);
   const [busyIds, setBusyIds] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const clearError = useCallback(() => setError(null), []);
 
   useEffect(() => {
     if (!userId) return;
@@ -51,16 +53,27 @@ export function useFavourites() {
     setBusyIds(b => [...b, hotelId]);
     try {
       if (add) await favouritesApi.add(hotelId); else await favouritesApi.remove(hotelId);
+      setError(null);
     } catch (e) {
       setIds(withFavourite(ids, hotelId, !add));
-      const code = (e as { code?: string | null }).code;
-      window.alert(code === 'FAVOURITES_LIMIT' ? FAVOURITES_LIMIT_MESSAGE : 'Favori guncellenemedi. Tekrar deneyin.');
+      setError(favouriteErrorText((e as { code?: string | null }).code));
     } finally {
       setBusyIds(b => { const i = b.indexOf(hotelId); return i < 0 ? b : [...b.slice(0, i), ...b.slice(i + 1)]; });
     }
   }, [userId, loading, router, ids]);
 
-  return { favouriteIds: ids, busyIds, toggle };
+  return { favouriteIds: ids, busyIds, toggle, error, clearError };
+}
+
+/** Inline, accessible failure message of a favourite write, with a dismiss button. Renders nothing without a message. */
+export function FavouriteError({ message, onClose }: { message: string | null; onClose: () => void }) {
+  if (!message) return null;
+  return (
+    <p role="alert" data-testid="favourite-error" className="flex items-center justify-between gap-3 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
+      <span>{message}</span>
+      <button type="button" onClick={onClose} className="shrink-0 rounded px-2 py-1 text-xs font-medium underline">Kapat</button>
+    </p>
+  );
 }
 
 interface HeartProps {

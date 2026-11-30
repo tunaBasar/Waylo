@@ -307,3 +307,12 @@ Students book when the price is low. A customer watches one route on one date an
   drop below and above the threshold, the second drop measured from last_notified_price, expiry, 5xx skip, event
   payload), notification (subject and body texts, idempotency), web node tests and mobile jest for the pure helpers
   (alert from a search, texts, list row formatting).
+
+## 19. Mobile date pickers use the Istanbul day (added 30.11 12:00, extends section 15 / D38)
+Section 15 moved the clients' "today" to the Europe/Istanbul day but left the mobile date pickers and
+`validateStayDates` on the device day: a phone ahead of Istanbul (e.g. in the Gulf at 22:00 Istanbul time) could not pick
+today's Istanbul date, a phone behind could pick yesterday and got empty results. Mobile now uses one helper
+`istanbulToday(): Date` (local midnight of `istanbulTodayIso()`) for: the minimum of every date-only picker (flights,
+bus, hotels check-in; check-out stays check-in + 1), the initial dates of those tabs, `validateStayDates`, the planner's
+"Ne zaman?" windows (`planWindow`) and `shiftDate`. Date-time pickers of car rental keep the instant "now" (an instant
+is the same everywhere). Jest tests run with a fixed clock for a device 5 hours ahead and 8 hours behind Istanbul.

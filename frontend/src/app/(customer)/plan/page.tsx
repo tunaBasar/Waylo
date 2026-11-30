@@ -9,7 +9,7 @@ import { formatCurrency } from '@/lib/utils';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { CoverCredit } from '@/components/CoverCredit';
 import { scoreLabel } from '@/lib/reviews';
-import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
+import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
   PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, parseFrom, parseMaxPrice, parseSort, planApi, savePlan, windowText,
   type DiscoverItem, type PlanSort,
@@ -24,7 +24,7 @@ interface Results { key: string; items: DiscoverItem[]; total: number | null; pa
 
 function PlanResults() {
   const params = useSearchParams();
-  const { favouriteIds, busyIds, toggle: toggleFavourite } = useFavourites();
+  const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
   const city = (params.get('city') ?? '').trim();
   const adults = clampAdults(params.get('adults'));
   const [today] = useState(todayIso);
@@ -81,6 +81,7 @@ function PlanResults() {
         <h2 className="text-xl font-semibold tracking-tight text-on-surface">{city} otelleri</h2>
         <p className="mt-0.5 font-mono text-xs text-on-surface-variant">{windowText(from, today)} · {adults} yetiskin{budgetText(maxPrice)}</p>
       </div>
+      <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Siralama">
         {SORTS.map(s => (
           <button key={s.key} type="button" aria-pressed={sort === s.key} onClick={() => setSort(s.key)}

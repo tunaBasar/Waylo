@@ -22,7 +22,7 @@ import { PhotoFallback } from '@/components/PhotoFallback';
 import { CoverCredit } from '@/components/CoverCredit';
 import { DateField } from '@/components/DateField';
 import { Stepper } from '@/components/Stepper';
-import { addDays, fmtDate, isoDate, parseIsoDate, validateStayDates } from '@/features/dates';
+import { addDays, fmtDate, isoDate, istanbulToday, parseIsoDate, validateStayDates } from '@/features/dates';
 import { MAX_ADULTS_PER_ROOM, MAX_CHILD_AGE, MAX_CHILDREN, MAX_ROOMS, clampInt, resizeChildren } from '@/features/hotels/guests';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type HotelRecent } from '@/features/recent/helpers';
@@ -47,8 +47,8 @@ export default function Hotels() {
   const [city, setCity] = useState('');
   const [citySel, setCitySel] = useState<Suggestion | null>(null);
   const [cityError, setCityError] = useState<string | undefined>(undefined);
-  const [checkIn, setCheckIn] = useState(() => addDays(new Date(), 7));
-  const [checkOut, setCheckOut] = useState(() => addDays(new Date(), 9));
+  const [checkIn, setCheckIn] = useState(() => addDays(istanbulToday(), 7));
+  const [checkOut, setCheckOut] = useState(() => addDays(istanbulToday(), 9));
   const [rooms, setRooms] = useState(1);
   const [adults, setAdults] = useState(2);
   const [ages, setAges] = useState<number[]>([]);
@@ -115,7 +115,7 @@ export default function Hotels() {
                 onSelect={(sg) => { setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />
               <View style={s.row}>
                 <View style={s.half}>
-                  <DateField label="Giriş" value={checkIn} minimumDate={new Date()} onChange={(d) => {
+                  <DateField label="Giriş" value={checkIn} minimumDate={istanbulToday()} onChange={(d) => {
                     setCheckIn(d);
                     if (checkOut <= d) setCheckOut(addDays(d, 1));
                   }} />

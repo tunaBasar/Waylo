@@ -15,7 +15,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
 import { Price } from '@/components/Price';
 import { DateField } from '@/components/DateField';
-import { addDays, isoDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
+import { addDays, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fmtLocal } from '@/features/format';
 import { FareStrip } from '@/components/FareStrip';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
@@ -64,7 +64,7 @@ export default function Flights() {
     setQ({ from: e.from, to: e.to, date: e.date, adults: n });
     recent.add(e);
   };
-  const [date, setDate] = useState(() => addDays(new Date(), 7));
+  const [date, setDate] = useState(() => addDays(istanbulToday(), 7));
   const [formError, setFormError] = useState<string | null>(null);
   const [adults, setAdults] = useState(1);
   const [q, setQ] = useState<{ from: string; to: string; date: string; adults: number } | null>(null);
@@ -95,7 +95,7 @@ export default function Flights() {
             fetchSuggestions={airportSuggestions}
             onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
             onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
-          <DateField label="Tarih" value={date} minimumDate={new Date()} onChange={setDate} />
+          <DateField label="Tarih" value={date} minimumDate={istanbulToday()} onChange={setDate} />
           <PassengerStepper value={adults} onChange={setAdults} />
           <ErrorBanner message={formError} />
           <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={search} />
