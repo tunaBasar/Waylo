@@ -11,7 +11,7 @@ import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
-  airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, legCartEntries, legQuery, offersInCart, planApi, shiftDate, stayText,
+  airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, offersInCart, planApi, shiftDate, stayText,
   type PlanAirport, type PlanTransport,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../usePlan';
@@ -38,38 +38,38 @@ function DayShift({ date, today, onChange }: { date: string; today: string; onCh
   );
 }
 
-function LegStrip({ kind, from, to, date, today, onSelect }: { kind: 'flight' | 'bus'; from: string; to: string; date: string; today: string; onSelect: (d: string) => void }) {
+function LegStrip({ kind, from, to, date, today, adults, onSelect }: { kind: 'flight' | 'bus'; from: string; to: string; date: string; today: string; adults: number; onSelect: (d: string) => void }) {
   const start = stripStart(date, today);
-  const key = `${kind}|${from}|${to}|${start}`;
+  const key = `${kind}|${from}|${to}|${start}|${adults}`;
   const [res, setRes] = useState<{ key: string; days: FareDay[] | null } | null>(null);
   useEffect(() => {
     if (!start) return;
     let alive = true;
     const req = kind === 'flight'
-      ? getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS })
+      ? getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS, adults })
       : customerBusApi.calendar(from, to, start, FARE_STRIP_DAYS);
     req
       .then(r => { if (alive) setRes({ key, days: r.data }); })
       .catch(() => { if (alive) setRes({ key, days: null }); });
     return () => { alive = false; };
-  }, [kind, from, to, start, key]);
+  }, [kind, from, to, start, key, adults]);
   if (!start) return null;
   const cur = res && res.key === key ? res : null;
   if (cur && !cur.days) return null;
   return <FareStrip days={cur ? cur.days : null} selected={date} onSelect={onSelect} emptyText={kind === 'bus' ? 'Sefer yok' : undefined} />;
 }
 
-function FlightLeg({ title, from, to, initialDate, today, cart }: { title: string; from: string; to: string; initialDate: string; today: string; cart: CartItem[] }) {
+function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[] }) {
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string | null } | null>(null);
-  const key = `${from}|${to}|${date}`;
+  const key = `${from}|${to}|${date}|${adults}`;
   useEffect(() => {
     let alive = true;
-    searchFlightOffers({ from, to, date })
+    searchFlightOffers({ from, to, date, adults })
       .then(r => { if (alive) setRes({ key, offers: r.data ?? [], error: null }); })
       .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage((err as ApiError).code, 'Ucus aramasi yapilamadi.') }); });
     return () => { alive = false; };
-  }, [from, to, date, key]);
+  }, [from, to, date, adults, key]);
   const cur = res && res.key === key ? res : null;
   const inCart = cur ? offersInCart(cart, cur.offers) : [];
   const entries = cur ? legCartEntries(cart, cur.offers) : [];
@@ -79,8 +79,8 @@ function FlightLeg({ title, from, to, initialDate, today, cart }: { title: strin
         <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="font-mono text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
-      <LegStrip kind="flight" from={from} to={to} date={date} today={today} onSelect={setDate} />
-      {entries.length > 0 && <p className="text-xs font-semibold text-primary">Sepette: {entries.map(e => `${e.flightNumber} ${time(e.departureTime)}${e.cabin ? ` ${CABIN_LABEL[e.cabin] ?? e.cabin}` : ''}`).join(', ')}</p>}
+      <LegStrip kind="flight" from={from} to={to} date={date} today={today} adults={adults} onSelect={setDate} />
+      {entries.length > 0 && <p className="text-xs font-semibold text-primary">Sepette: {entries.map(e => legEntryText(e, time(e.departureTime), e.cabin ? CABIN_LABEL[e.cabin] : undefined)).join(', ')}</p>}
       {!cur && <p className="text-sm text-on-surface-variant">Ucuslar araniyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun ucus bulunamadi</p>}
@@ -91,10 +91,10 @@ function FlightLeg({ title, from, to, initialDate, today, cart }: { title: strin
             <p className="text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin} · {o.availableSeats} koltuk kaldi</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-primary">{money(o.totalAmount, o.currency)}</span>
+            <span className="text-sm font-bold text-primary">{money(o.totalAmount, o.currency)}{adults > 1 ? ' kisi basi' : ''}</span>
             {flightInCart(cart, o.offerId) || inCart.includes(o)
               ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">Sepette</span>
-              : <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">Sec</Link>}
+              : <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${adults}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">Sec</Link>}
           </div>
         </div>
       ))}
@@ -102,7 +102,7 @@ function FlightLeg({ title, from, to, initialDate, today, cart }: { title: strin
   );
 }
 
-function BusLeg({ title, from, to, initialDate, today, cart }: { title: string; from: string; to: string; initialDate: string; today: string; cart: CartItem[] }) {
+function BusLeg({ title, from, to, initialDate, today, adults, cart }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[] }) {
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; trips: TripOffer[]; error: string | null } | null>(null);
   const key = `${from}|${to}|${date}`;
@@ -120,7 +120,7 @@ function BusLeg({ title, from, to, initialDate, today, cart }: { title: string; 
         <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
-      <LegStrip kind="bus" from={from} to={to} date={date} today={today} onSelect={setDate} />
+      <LegStrip kind="bus" from={from} to={to} date={date} today={today} adults={adults} onSelect={setDate} />
       {cur && busLegInCart(cart, from, to, cur.trips.map(t => t.tripId)) && <p className="text-xs font-semibold text-primary">Sepette</p>}
       {!cur && <p className="text-sm text-on-surface-variant">Seferler araniyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
@@ -134,7 +134,7 @@ function BusLeg({ title, from, to, initialDate, today, cart }: { title: string; 
           <span className="text-sm font-bold text-primary">{formatMoney(t.price, t.currency)}</span>
         </div>
       ))}
-      <Link href={`/bus?${legQuery(from, to, date)}`} className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">
+      <Link href={`/bus?${legQuery(from, to, date, adults)}`} className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">
         Koltuk secimi (otobus aramasi)
       </Link>
     </section>
@@ -259,14 +259,15 @@ export default function PlanTransportPage() {
 
       {mode === 'FLIGHT' && origin && dest && origin !== dest && (
         <div className="grid gap-space-sm lg:grid-cols-2">
-          <FlightLeg key={`go-${origin}-${dest}`} title="Gidis" from={origin} to={dest} initialDate={checkIn} today={today} cart={cart} />
-          <FlightLeg key={`back-${origin}-${dest}`} title="Donus" from={dest} to={origin} initialDate={checkOut} today={today} cart={cart} />
+          <FlightLeg key={`go-${origin}-${dest}`} title="Gidis" from={origin} to={dest} initialDate={checkIn} today={today} adults={flightLegAdults(plan.adults)} cart={cart} />
+          <FlightLeg key={`back-${origin}-${dest}`} title="Donus" from={dest} to={origin} initialDate={checkOut} today={today} adults={flightLegAdults(plan.adults)} cart={cart} />
         </div>
       )}
+      {mode === 'FLIGHT' && plan.adults > 9 && <p className="text-xs text-on-surface-variant">{FLIGHT_LEG_LIMIT_NOTE}</p>}
       {mode === 'BUS' && origin && busDest?.value && (
         <div className="grid gap-space-sm lg:grid-cols-2">
-          <BusLeg key={`go-${origin}`} title="Gidis" from={origin} to={busDest.value} initialDate={checkIn} today={today} cart={cart} />
-          <BusLeg key={`back-${origin}`} title="Donus" from={busDest.value} to={origin} initialDate={checkOut} today={today} cart={cart} />
+          <BusLeg key={`go-${origin}`} title="Gidis" from={origin} to={busDest.value} initialDate={checkIn} today={today} adults={plan.adults} cart={cart} />
+          <BusLeg key={`back-${origin}`} title="Donus" from={busDest.value} to={origin} initialDate={checkOut} today={today} adults={plan.adults} cart={cart} />
         </div>
       )}
 

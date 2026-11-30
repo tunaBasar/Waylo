@@ -27,6 +27,7 @@ import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type BusRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
 import { PlanReturnBanner } from '@/features/plan/PlanReturnBanner';
+import { busAdultsHint, parseAdultsParam } from '@/features/plan/plan';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
@@ -241,7 +242,9 @@ export default function Bus() {
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const status = useAsync(() => busApi.salesStatus(), []);
-  const params = useLocalSearchParams<{ from?: string; to?: string; date?: string; trip?: string }>();
+  const params = useLocalSearchParams<{ from?: string; to?: string; date?: string; trip?: string; adults?: string }>();
+  // Planner trips carry the passenger count: a hint only, the seat count is not enforced.
+  const planAdults = parseAdultsParam(params.adults);
   // State restored after the login detour (see features/returnState.ts): on mount, and again below for a later push.
   const [restored] = useState(() => parseBusReturn(params));
   const [from, setFrom] = useState(restored?.from ?? '');
@@ -321,13 +324,14 @@ export default function Bus() {
           onBack={() => setSelected(null)} />
       ) : (
         <>
-          <AppHeader title="Waylo" right={user ? undefined : <GuestLoginPill onPress={() => { setReturnTo(q ? buildBusReturn({ from: q.from, to: q.to, date: q.date }) : '/bus'); router.navigate('/(auth)/login'); }} />} />
+          <AppHeader title="Waylo" right={user ? undefined : <GuestLoginPill onPress={() => { setReturnTo(q ? buildBusReturn({ from: q.from, to: q.to, date: q.date, adults: planAdults }) : '/bus'); router.navigate('/(auth)/login'); }} />} />
           <ModeTabs active="bus" />
           <PlanReturnBanner />
         </>
       )}
       <View style={{ flex: 1 }}>
         <Screen>
+          {planAdults !== null ? <Muted>{busAdultsHint(planAdults)}</Muted> : null}
           {open && q ? (
             <SeatPicker offer={open} search={{ from: q.from, to: q.to, date: q.date }} onBar={onBar} register={register} />
           ) : (

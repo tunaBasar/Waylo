@@ -175,3 +175,63 @@ test('toPackageRequest never contains the display-only trip of a flight item', a
   assert.deepEqual(r, { items: [{ vertical: 'FLIGHT', offerId: 'o1', passengerFirstName: 'Ali' }] });
   assert.equal(JSON.stringify(r).includes('trip'), false);
 });
+
+const group = (n = 2) => item('g1', 'FLIGHT', {
+  offerId: 'o1',
+  flightPassengers: Array.from({ length: n }, (_, i) => ({ firstName: `A${i}`, lastName: 'Veli', identityType: i === 1 ? 'PASSPORT' : 'TCKN', identityNumber: i === 1 ? 'U1234567' : '10000000146', ...(i === 1 ? { nationality: 'DE' } : {}), ...(i === 0 ? { seatNumber: '3A' } : {}) })),
+});
+
+test('group flight: cartPassengerRows, stripIdentities strips every passenger, other fields stay', async () => {
+  const { cartPassengerRows, stripIdentities, needsIdentity } = await mod();
+  const g = group();
+  assert.equal(cartPassengerRows(g).length, 2);
+  const out = stripIdentities([g])[0];
+  for (const p of out.request.flightPassengers) assert.equal('identityNumber' in p, false);
+  assert.equal(out.request.flightPassengers[0].seatNumber, '3A');
+  assert.equal(out.request.flightPassengers[1].nationality, 'DE');
+  assert.equal(out.request.offerId, 'o1');
+  assert.equal(g.request.flightPassengers[0].identityNumber, '10000000146');
+  assert.equal(needsIdentity(g), false);
+  assert.equal(needsIdentity(out), true);
+  assert.equal(needsIdentity(item('e', 'FLIGHT', { offerId: 'o', flightPassengers: [] })), true);
+});
+
+test('group flight: withIdentities works per passenger and keeps names and seats', async () => {
+  const { withIdentities, stripIdentities, needsIdentity } = await mod();
+  const stripped = stripIdentities([group()])[0];
+  const full = withIdentities(stripped, [
+    { identityType: 'TCKN', identityNumber: '10000000146', nationality: 'DE' },
+    { identityType: 'PASSPORT', identityNumber: 'U7654321', nationality: 'DE' },
+  ]);
+  assert.equal(needsIdentity(full), false);
+  assert.equal(full.request.flightPassengers[0].firstName, 'A0');
+  assert.equal(full.request.flightPassengers[0].seatNumber, '3A');
+  assert.equal('nationality' in full.request.flightPassengers[0], false);
+  assert.equal(full.request.flightPassengers[1].nationality, 'DE');
+  const half = withIdentities(stripped, [{ identityType: 'TCKN', identityNumber: '10000000146' }]);
+  assert.equal(needsIdentity(half), true);
+  assert.equal('flightPassengers' in half.request, true);
+  assert.equal('passengers' in half.request, false);
+});
+
+test('legacy flat flight item still works (one passenger on the request)', async () => {
+  const { cartPassengerRows, flightItemPassengers, stripIdentities, needsIdentity } = await mod();
+  const f = flight();
+  assert.equal(cartPassengerRows(f).length, 1);
+  assert.equal(flightItemPassengers(f), 1);
+  assert.equal(flightItemPassengers(group(3)), 3);
+  const out = stripIdentities([f])[0];
+  assert.equal('flightPassengers' in out.request, false);
+  assert.equal(needsIdentity(out), true);
+});
+
+test('toPackageRequest of a group flight item sends flightPassengers without trip', async () => {
+  const { toPackageRequest } = await mod();
+  const g = { ...group(), trip: { flightNumber: 'WD5335', departureDate: '2026-12-12', cabin: 'ECONOMY', passengers: 2 } };
+  const r = toPackageRequest([g], 'YAZ10');
+  assert.equal(r.items[0].vertical, 'FLIGHT');
+  assert.equal(r.items[0].flightPassengers.length, 2);
+  assert.equal(r.promoCode, 'YAZ10');
+  assert.equal(JSON.stringify(r).includes('trip'), false);
+  assert.equal(JSON.stringify(r).includes('WD5335'), false);
+});

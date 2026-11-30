@@ -5,6 +5,7 @@ import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePlan } from '../plan/usePlan';
+import { busPlanHint } from '@/lib/plan';
 import { useAuth } from '@/lib/auth';
 import { passengerPrefill } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
@@ -96,7 +97,8 @@ function BusContent() {
       saveRecent({ fromCity, toCity, date: day });
       if (key !== ranKey.current) {
         ranKey.current = key;
-        router.push(`/bus?${new URLSearchParams({ from: fromCity, to: toCity, date: day })}`);
+        const planAdults = new URLSearchParams(window.location.search).get('adults');
+        router.push(`/bus?${new URLSearchParams({ from: fromCity, to: toCity, date: day, ...(busPlanHint(planAdults) && planAdults ? { adults: planAdults } : {}) })}`);
       }
     }
     setSearching(true);
@@ -218,9 +220,11 @@ function BusContent() {
   }
 
   const total = selected ? picked.length * selected.price : 0;
+  const planHint = busPlanHint(params.get('adults'));
   return (
     <div className="space-y-space-lg">
       <h1 className="text-xl font-semibold text-on-surface tracking-tight">Otobus bileti</h1>
+      {planHint && <p className="text-sm text-on-surface-variant">{planHint}</p>}
       <form onSubmit={search} className="flex flex-wrap items-end gap-3">
         <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder="Sehir"
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />

@@ -39,6 +39,8 @@ export interface Hotel {
   averageScore?: number | null;
   reviewCount?: number | null;
   coverMediaId?: string | null;
+  /** Credit line of the cover photo (null for photos that need none). */
+  coverCredit?: string | null;
 }
 
 export interface StayQuery {
@@ -103,6 +105,10 @@ export interface FlightOffer {
   totalAmount: number;
   availableSeats: number;
   expiresAt: string;
+  /** Passengers the offer was priced for (1..9). totalAmount stays the per-passenger price. */
+  adults?: number;
+  /** totalAmount x adults. */
+  groupTotal?: number;
 }
 
 export interface Branch {
@@ -216,7 +222,7 @@ export interface PaymentIntent {
 export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS';
 
 /** Display-only trip tag of a flight cart item (never sent to the server). departureDate is the departure's local day, YYYY-MM-DD. */
-export interface CartTrip { flightNumber: string; departureDate: string; cabin?: string }
+export interface CartTrip { flightNumber: string; departureDate: string; cabin?: string; /** Passengers of the booking; old items lack it (= 1). */ passengers?: number }
 
 /** Request fields of POST /api/orders/package items, flat. The server re-prices everything. */
 export interface CartItem {

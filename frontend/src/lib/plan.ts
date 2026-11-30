@@ -18,6 +18,7 @@ export interface DiscoverItem {
   averageScore?: number | null;
   reviewCount?: number | null;
   coverMediaId?: string | null;
+  coverCredit?: string | null;
   fromPrice: Money | null;
   fromDate: string | null;
   availableNights: number;
@@ -103,8 +104,20 @@ export function windowText(from: string, today: string): string {
   return w ? w.label : `${ddMMyyyy(from)} itibariyle 30 gun`;
 }
 
-/** Query of the existing flight / bus searches. */
-export const legQuery = (from: string, to: string, date: string) => new URLSearchParams({ from, to, date }).toString();
+/** Query of the existing flight / bus searches; `adults` (plan passengers) is added when given. */
+export const legQuery = (from: string, to: string, date: string, adults?: number) =>
+  new URLSearchParams({ from, to, date, ...(adults ? { adults: String(adults) } : {}) }).toString();
+
+/** Flights sell 1..9 passengers per booking. */
+export const PLAN_FLIGHT_MAX_ADULTS = 9;
+export const flightLegAdults = (planAdults: number) => Math.min(Math.max(1, Math.floor(planAdults) || 1), PLAN_FLIGHT_MAX_ADULTS);
+export const FLIGHT_LEG_LIMIT_NOTE = 'Ucak ayagi en fazla 9 yolcu icin aranir.';
+
+/** Bus page hint when the planner passes `adults`: null for a missing/invalid value. */
+export function busPlanHint(raw: string | null | undefined): string | null {
+  const n = raw && /^\d{1,2}$/.test(raw.trim()) ? Number(raw) : 0;
+  return n >= 1 ? `Planinizda ${n} yolcu var: ${n} koltuk secin.` : null;
+}
 
 export const planApi = {
   discover: (q: Parameters<typeof discoverQuery>[0]) => api.getWithTotal<DiscoverItem>(`/api/hotels/discover?${discoverQuery(q)}`),
@@ -300,14 +313,22 @@ export function offersInCart<T extends TripOffer>(items: CartItem[], offers: T[]
   return offers.filter(o => items.some(i => tripMatches(i, o)));
 }
 
-/** Leg header entries: one per matching cart item (not per offer), with the first matching offer's time. */
-export function legCartEntries<T extends TripOffer>(items: CartItem[], offers: T[]): { flightNumber: string; departureTime: string; cabin?: string }[] {
-  const out: { flightNumber: string; departureTime: string; cabin?: string }[] = [];
+export type LegCartEntry = { flightNumber: string; departureTime: string; cabin?: string; passengers: number };
+
+/** Leg header entries: one per matching cart item (not per offer), with the first matching offer's time and the passenger count (old items = 1). */
+export function legCartEntries<T extends TripOffer>(items: CartItem[], offers: T[]): LegCartEntry[] {
+  const out: LegCartEntry[] = [];
   for (const i of items) {
     const o = offers.find(x => tripMatches(i, x));
-    if (o) out.push({ flightNumber: o.flightNumber, departureTime: o.departureTime, cabin: i.trip?.cabin ?? o.cabin });
+    const n = i.trip?.passengers;
+    if (o) out.push({ flightNumber: o.flightNumber, departureTime: o.departureTime, cabin: i.trip?.cabin ?? o.cabin, passengers: typeof n === 'number' && n >= 1 ? Math.floor(n) : 1 });
   }
   return out;
+}
+
+/** One "Sepette" entry: "WD5335 11:45 Ekonomi, 2 yolcu" (no count for 1 passenger). */
+export function legEntryText(e: LegCartEntry, clock: string, cabinLabel?: string): string {
+  return `${e.flightNumber} ${clock}${e.cabin ? ` ${cabinLabel ?? e.cabin}` : ''}${e.passengers > 1 ? `, ${e.passengers} yolcu` : ''}`;
 }
 
 /** The bus page labels items "{fromCity} - {toCity} koltuk ..." (bus/page.tsx). */

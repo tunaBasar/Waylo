@@ -66,3 +66,42 @@ test('newIdempotencyKey is unique-ish and prefixed', () => {
   assert.match(a, /^topup-/);
   assert.notEqual(a, b);
 });
+
+test('parseAdults clamps to 1..9, junk and missing mean 1', () => {
+  assert.equal(m.parseAdults(null), 1);
+  assert.equal(m.parseAdults(undefined), 1);
+  assert.equal(m.parseAdults(''), 1);
+  assert.equal(m.parseAdults('abc'), 1);
+  assert.equal(m.parseAdults('-3'), 1);
+  assert.equal(m.parseAdults('0'), 1);
+  assert.equal(m.parseAdults('2'), 2);
+  assert.equal(m.parseAdults(' 5 '), 5);
+  assert.equal(m.parseAdults('9'), 9);
+  assert.equal(m.parseAdults('10'), 9);
+  assert.equal(m.parseAdults('99'), 9);
+  assert.equal(m.parseAdults(3.9), 3);
+  assert.equal(m.parseAdults(NaN), 1);
+  assert.equal(m.MAX_FLIGHT_ADULTS, 9);
+});
+
+test('groupTotalText only for 2+ passengers; flightCartLabel', () => {
+  assert.equal(m.groupTotalText(1, 1650, 'TRY'), '');
+  const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(3300);
+  assert.equal(m.groupTotalText(2, 3300, 'TRY'), `2 yolcu: ${money}`);
+  assert.equal(m.flightCartLabel({ flightNumber: 'WD5335', departureAirport: 'IST', arrivalAirport: 'AYT' }, 2), 'WD5335 IST -> AYT, 2 yolcu');
+});
+
+test('seatsUpToPrice and seatTakenByOther', () => {
+  const seats = [{ seatNumber: '1A', price: 1500 }, { seatNumber: '2A', price: 1650 }, { seatNumber: '3A', price: 1800 }];
+  assert.deepEqual(m.seatsUpToPrice(seats, 1650).map(s => s.seatNumber), ['1A', '2A']);
+  assert.equal(m.seatTakenByOther(['1A', ''], 1, '1A'), true);
+  assert.equal(m.seatTakenByOther(['1A', ''], 0, '1A'), false);
+  assert.equal(m.seatTakenByOther(['', ''], 1, '1A'), false);
+});
+
+test('group flight error texts', () => {
+  assert.equal(m.flightErrorMessage('PASSENGER_COUNT_UNSUPPORTED', 'x'), 'En fazla 9 yolcu secilebilir.');
+  assert.equal(m.flightErrorMessage('DUPLICATE_IDENTITY', 'x'), 'Ayni kimlik numarasi birden fazla yolcuda kullanilamaz.');
+  assert.equal(m.flightErrorMessage('DUPLICATE_SEAT', 'x'), 'Ayni koltuk iki yolcuya secilemez.');
+  assert.equal(m.flightErrorMessage('NO_SEAT_AVAILABLE', 'x'), 'Bu kabinde yeterli bos koltuk kalmadi.');
+});

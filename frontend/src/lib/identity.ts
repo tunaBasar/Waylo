@@ -71,6 +71,7 @@ export function identityPayload(i: IdentityInput):
 export function duplicateIdentityIndex(list: IdentityInput[]): number {
   const seen = new Set<string>();
   for (let i = 0; i < list.length; i++) {
+    if (!list[i].identityNumber.trim()) continue; // an untyped number is not an identity yet
     const p = identityPayload(list[i]);
     const key = `${p.identityType}:${p.identityNumber}`;
     if (seen.has(key)) return i;

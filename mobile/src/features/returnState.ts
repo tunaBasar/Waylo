@@ -9,8 +9,8 @@ export interface BusReturn { from: string; to: string; date: string; trip?: { tr
 
 export const busTripKey = (t: { tripId: string; fromSeq: number; toSeq: number }) => `${t.tripId}-${t.fromSeq}-${t.toSeq}`;
 
-export function buildBusReturn(s: { from: string; to: string; date: string; tripKey?: string | null }): string {
-  const qs = `from=${enc(s.from)}&to=${enc(s.to)}&date=${enc(s.date)}${s.tripKey ? `&trip=${enc(s.tripKey)}` : ''}`;
+export function buildBusReturn(s: { from: string; to: string; date: string; tripKey?: string | null; adults?: number | null }): string {
+  const qs = `from=${enc(s.from)}&to=${enc(s.to)}&date=${enc(s.date)}${s.tripKey ? `&trip=${enc(s.tripKey)}` : ''}${s.adults ? `&adults=${s.adults}` : ''}`;
   return `/bus?${qs}`;
 }
 

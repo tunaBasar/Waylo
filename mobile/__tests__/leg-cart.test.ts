@@ -1,6 +1,7 @@
 import type { CartItem } from '@/api';
 import { legInCart, localDayTime, offerInCart, tripOf } from '@/features/plan/legCart';
 import { toPackageRequest } from '@/features/cart/CartContext';
+import { checkoutErrorMessage } from '@/features/orders/api';
 
 const o = (offerId: string, flightNumber: string, departureTime: string, cabin?: string) => ({ offerId, flightNumber, departureTime, ...(cabin ? { cabin } : {}) });
 const item = (over: Partial<CartItem>): CartItem => ({ id: '1', vertical: 'FLIGHT', label: 'x', amount: 1, currency: 'TRY', request: { offerId: 'old' }, ...over });
@@ -43,5 +44,33 @@ describe('legCart', () => {
     const body = toPackageRequest([item({ trip: { flightNumber: 'WD5335', departureDate: '2026-12-05' } })]);
     expect(JSON.stringify(body)).not.toContain('trip');
     expect(JSON.stringify(body)).not.toContain('WD5335');
+  });
+});
+
+describe('legCart with passenger counts', () => {
+  const t = '2026-12-05T11:45:00';
+  const group = (passengers?: number) => item({ trip: { flightNumber: 'WD5335', departureDate: '2026-12-05', cabin: 'ECONOMY', ...(passengers ? { passengers } : {}) } });
+  it('tripOf carries the count only when given', () => {
+    expect(tripOf(o('a', 'WD5335', t, 'ECONOMY'), 2)).toEqual({ flightNumber: 'WD5335', departureDate: '2026-12-05', cabin: 'ECONOMY', passengers: 2 });
+    expect(tripOf(o('a', 'WD5335', t))?.passengers).toBeUndefined();
+  });
+  it('shows the count for groups, old trips without it mean one passenger', () => {
+    const rows = [o('x', 'WD5335', t, 'ECONOMY')];
+    expect(legInCart([group(2)], rows)?.text).toBe('Sepette: WD5335 11:45 Ekonomi, 2 yolcu');
+    expect(legInCart([group(1)], rows)?.text).toBe('Sepette: WD5335 11:45 Ekonomi');
+    expect(legInCart([group()], rows)?.text).toBe('Sepette: WD5335 11:45 Ekonomi');
+    expect(offerInCart([group(3)], rows[0])).toBe(true);
+  });
+  it('the order request never contains trip or passenger counts, flight passengers are sent as is', () => {
+    const flightPassengers = [{ firstName: 'Ali', lastName: 'Veli', identityType: 'TCKN', identityNumber: '10000000146' }];
+    const body = toPackageRequest([item({ request: { offerId: 'o1', flightPassengers }, trip: { flightNumber: 'WD5335', departureDate: '2026-12-05', passengers: 2 } })]);
+    expect(body.items[0]).toEqual({ vertical: 'FLIGHT', offerId: 'o1', flightPassengers });
+    expect(JSON.stringify(body)).not.toContain('trip');
+    expect(JSON.stringify(body)).not.toContain('WD5335');
+  });
+  it('checkout maps the new flight error codes', () => {
+    expect(checkoutErrorMessage({ status: 400, code: 'DUPLICATE_IDENTITY', message: 'x' })).toBe('Aynı kimlik numarası birden fazla yolcuda kullanılamaz.');
+    expect(checkoutErrorMessage({ status: 409, code: 'NO_SEAT_AVAILABLE' })).toBe('Bu kabinde yeterli boş koltuk kalmadı.');
+    expect(checkoutErrorMessage({ status: 409 })).toBe('Müsaitlik kalmadı.');
   });
 });

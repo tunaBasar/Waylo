@@ -45,6 +45,17 @@ test('chip texts and labels', () => {
   assert.equal(m.chipLabel('car', car), 'Son arama: Antalya Havalimani, 6 Aralik 10:00');
 });
 
+test('flight recent: adults optional, old entries mean 1, chip shows count above 1', () => {
+  const out = m.parseRecent(JSON.stringify({ flight: [flight, { ...flight, to: 'AYT', adults: 3 }, { ...flight, to: 'BJV', adults: 99 }, { ...flight, to: 'ESB', adults: 'x' }] }), '2026-11-29').flight;
+  assert.deepEqual(out.map(e => e.adults), [1, 3, 9, 1]);
+  assert.equal(m.flightRecentAdults(flight), 1);
+  assert.equal(m.chipText('flight', flight), 'IST \u2192 ADB \u00b7 6 Ara');
+  assert.equal(m.chipText('flight', { ...flight, adults: 2 }), 'IST \u2192 ADB \u00b7 6 Ara \u00b7 2 yolcu');
+  assert.equal(m.chipLabel('flight', { ...flight, adults: 2 }), 'Son arama: Istanbul Havalimani - Izmir Adnan Menderes, 6 Aralik, 2 yolcu');
+  assert.equal(m.addRecent([{ ...flight, adults: 1 }], { ...flight, adults: 1 }).length, 1);
+  assert.equal(m.addRecent([{ ...flight, adults: 1 }], { ...flight, adults: 2 }).length, 2);
+});
+
 test('bus kind: validation, past drop, dedupe, chip texts', () => {
   const bus = { fromCity: 'Ankara', toCity: 'Izmir', date: '2026-12-06' };
   const raw = JSON.stringify({ bus: [bus, { fromCity: 'A' }, { ...bus, date: '2026-01-01' }] });

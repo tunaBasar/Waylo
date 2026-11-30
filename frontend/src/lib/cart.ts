@@ -17,7 +17,7 @@ export interface CartItem {
   /** bus item restored from storage without identity numbers: the cart asks for them again (memory only) */
   identityPending?: boolean;
   /** flight items: display-only trip identity for the planner ("Sepette"), never part of `request`, never sent */
-  trip?: { flightNumber: string; departureDate: string; cabin?: string };
+  trip?: { flightNumber: string; departureDate: string; cabin?: string; /** passenger count, missing in old items = 1 */ passengers?: number };
   /** fields of the single-order endpoint of the vertical, flat */
   request: Record<string, unknown>;
 }
@@ -116,11 +116,29 @@ export function currentUserId(): string | null {
 
 type Row = Record<string, unknown>;
 
+/** Request key that holds the passenger rows: bus `passengers`, group flight `flightPassengers`. Old flat flight items: none. */
+function passengerKey(item: CartItem): 'passengers' | 'flightPassengers' | null {
+  if (item.vertical === 'BUS') return 'passengers';
+  if (item.vertical === 'FLIGHT' && Array.isArray(item.request.flightPassengers)) return 'flightPassengers';
+  return null;
+}
+
 function busPassengers(item: CartItem): Row[] | null {
-  if (item.vertical === 'FLIGHT') return [item.request]; // one passenger, identity fields on the request
-  const p = item.request.passengers;
-  if (item.vertical !== 'BUS' || !Array.isArray(p)) return null;
+  if (item.vertical === 'FLIGHT' && !passengerKey(item)) return [item.request]; // old flat item: one passenger, identity fields on the request
+  const key = passengerKey(item);
+  const p = key ? item.request[key] : null;
+  if (!key || !Array.isArray(p)) return null;
   return p.filter((x): x is Row => !!x && typeof x === 'object');
+}
+
+/** Passenger rows of a BUS / FLIGHT item (empty for other verticals). */
+export function cartPassengerRows(item: CartItem): Row[] {
+  return busPassengers(item) ?? [];
+}
+
+/** Passenger count shown for a flight cart item: group rows, old flat items = 1. */
+export function flightItemPassengers(item: CartItem): number {
+  return item.vertical === 'FLIGHT' ? Math.max(1, cartPassengerRows(item).length) : 0;
 }
 
 /**
@@ -131,9 +149,10 @@ export function stripIdentities(items: CartItem[]): CartItem[] {
   return items.map(item => {
     const list = busPassengers(item);
     if (!list) return item;
-    if (item.vertical === 'FLIGHT') { const { identityNumber: _fd, ...rest } = item.request; void _fd; return { ...item, request: rest }; }
+    if (item.vertical === 'FLIGHT' && !passengerKey(item)) { const { identityNumber: _fd, ...rest } = item.request; void _fd; return { ...item, request: rest }; }
+    const key = passengerKey(item) ?? 'passengers';
     const passengers = list.map(p => { const { identityNumber: _drop, ...rest } = p; void _drop; return rest; });
-    return { ...item, request: { ...item.request, passengers } };
+    return { ...item, request: { ...item.request, [key]: passengers } };
   });
 }
 
@@ -149,7 +168,7 @@ export function withIdentities(item: CartItem,
   inputs: { identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string | null }[]): CartItem {
   const list = busPassengers(item);
   if (!list) return item;
-  if (item.vertical === 'FLIGHT') {
+  if (item.vertical === 'FLIGHT' && !passengerKey(item)) {
     const { identityType: _ft, identityNumber: _fn, nationality: _fc, ...rest } = item.request;
     void _ft; void _fn; void _fc;
     const inp = inputs[0];
@@ -167,7 +186,7 @@ export function withIdentities(item: CartItem,
       ? { ...rest, identityType: 'TCKN', identityNumber: inp.identityNumber }
       : { ...rest, identityType: 'PASSPORT', identityNumber: inp.identityNumber, nationality: inp.nationality ?? '' };
   });
-  return { ...item, request: { ...item.request, passengers } };
+  return { ...item, request: { ...item.request, [passengerKey(item) ?? 'passengers']: passengers } };
 }
 
 /** Session memory (lost on reload): full bus items with identities, and ids restored without them. */

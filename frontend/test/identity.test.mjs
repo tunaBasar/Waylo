@@ -69,3 +69,13 @@ test('manifest CSV: header, seat order, quoting and formula guard', () => {
   assert.equal(lines[1], '1,"Veli, Ali",TCKN,12345678950,,FEMALE,850.50');
   assert.equal(lines[2], "2,'=cmd,PASSPORT,AB12345,DE,MALE,850.00");
 });
+
+test('duplicateIdentityIndex ignores blank numbers, still flags typed repeats', () => {
+  const t = tckn('123456789');
+  const blank = { identityType: 'TCKN', identityNumber: '   ', nationality: '' };
+  const typed = { identityType: 'TCKN', identityNumber: t, nationality: '' };
+  assert.equal(m.duplicateIdentityIndex([blank, { ...blank, identityNumber: '' }]), -1);
+  assert.equal(m.duplicateIdentityIndex([blank, typed]), -1);
+  assert.equal(m.duplicateIdentityIndex([typed, blank, { ...typed }]), 2);
+  assert.equal(m.duplicateIdentityIndex([typed, { identityType: 'PASSPORT', identityNumber: t, nationality: 'DE' }]), -1);
+});

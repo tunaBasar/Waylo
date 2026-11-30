@@ -213,3 +213,26 @@ test('planErrorText maps past-date codes to Turkish text, keeps other messages',
   assert.equal(m.planErrorText('OTHER', 'server says no'), 'server says no');
   assert.equal(m.planErrorText(null, 'plain'), 'plain');
 });
+
+test('legQuery carries adults, flightLegAdults caps at 9, busPlanHint', () => {
+  assert.equal(m.legQuery('ESB', 'ADB', '2026-12-01', 2), 'from=ESB&to=ADB&date=2026-12-01&adults=2');
+  assert.equal(m.flightLegAdults(2), 2);
+  assert.equal(m.flightLegAdults(12), 9);
+  assert.equal(m.flightLegAdults(0), 1);
+  assert.equal(m.FLIGHT_LEG_LIMIT_NOTE, 'Ucak ayagi en fazla 9 yolcu icin aranir.');
+  assert.equal(m.busPlanHint('3'), 'Planinizda 3 yolcu var: 3 koltuk secin.');
+  assert.equal(m.busPlanHint(null), null);
+  assert.equal(m.busPlanHint('0'), null);
+  assert.equal(m.busPlanHint('abc'), null);
+});
+
+test('legCartEntries carry the passenger count, legEntryText shows it only above 1', () => {
+  const offers = [{ offerId: 'e', flightNumber: 'WD5335', departureTime: '2026-12-12T08:45:00Z', cabin: 'ECONOMY' }];
+  const mk = (id, passengers) => ({ id, vertical: 'FLIGHT', label: 'x', amount: 1, currency: 'TRY', request: {}, trip: { flightNumber: 'WD5335', departureDate: '2026-12-12', cabin: 'ECONOMY', ...(passengers ? { passengers } : {}) } });
+  const two = m.legCartEntries([mk('1', 2)], offers)[0];
+  assert.equal(two.passengers, 2);
+  assert.equal(m.legEntryText(two, '11:45', 'Ekonomi'), 'WD5335 11:45 Ekonomi, 2 yolcu');
+  const old = m.legCartEntries([mk('2')], offers)[0];
+  assert.equal(old.passengers, 1);
+  assert.equal(m.legEntryText(old, '11:45', 'Ekonomi'), 'WD5335 11:45 Ekonomi');
+});

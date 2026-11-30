@@ -7,11 +7,21 @@ import { duplicateIdentityIndex, identityError, type IdentityInput, type Identit
  */
 type Row = Record<string, unknown>;
 
+/** Key of the passenger list on the request: bus `passengers`, flight groups `flightPassengers` (legacy flight items are flat). */
+export function groupKey(item: CartItem): 'passengers' | 'flightPassengers' | null {
+  if (item.vertical === 'BUS') return 'passengers';
+  if (item.vertical === 'FLIGHT' && Array.isArray(item.request.flightPassengers)) return 'flightPassengers';
+  return null;
+}
+
 function passengersOf(item: CartItem): Row[] | null {
-  if (item.vertical === 'FLIGHT') return [item.request];
-  if (item.vertical !== 'BUS') return null;
-  const p = item.request.passengers;
-  return Array.isArray(p) ? p.filter((x): x is Row => !!x && typeof x === 'object') : null;
+  const key = groupKey(item);
+  if (key) {
+    const p = item.request[key];
+    return Array.isArray(p) ? p.filter((x): x is Row => !!x && typeof x === 'object') : null;
+  }
+  if (item.vertical === 'FLIGHT') return [item.request]; // old flat item: one passenger on the request itself
+  return null;
 }
 
 /** Copy of the cart safe to persist: no bus passenger carries identityNumber. Input is not mutated. */
@@ -19,9 +29,10 @@ export function stripIdentities(items: CartItem[]): CartItem[] {
   return items.map((item) => {
     const list = passengersOf(item);
     if (!list) return item;
-    if (item.vertical === 'FLIGHT') { const { identityNumber: _drop, ...rest } = item.request; return { ...item, request: rest }; }
+    if (item.vertical === 'FLIGHT' && !groupKey(item)) { const { identityNumber: _drop, ...rest } = item.request; return { ...item, request: rest }; }
+    const key = groupKey(item) ?? 'passengers';
     const passengers = list.map((p) => { const { identityNumber: _drop, ...rest } = p; return rest; });
-    return { ...item, request: { ...item.request, passengers } };
+    return { ...item, request: { ...item.request, [key]: passengers } };
   });
 }
 
@@ -45,7 +56,7 @@ export function identityInputs(item: CartItem): IdentityInput[] {
 export function withIdentities(item: CartItem, inputs: IdentityInput[]): CartItem {
   const list = passengersOf(item);
   if (!list) return item;
-  if (item.vertical === 'FLIGHT') {
+  if (item.vertical === 'FLIGHT' && !groupKey(item)) {
     const { identityType: _t, identityNumber: _n, nationality: _c, ...rest } = item.request;
     const inp = inputs[0];
     if (!inp) return { ...item, request: rest };
@@ -61,7 +72,7 @@ export function withIdentities(item: CartItem, inputs: IdentityInput[]): CartIte
       ? { ...rest, identityType: 'TCKN', identityNumber: inp.identityNumber }
       : { ...rest, identityType: 'PASSPORT', identityNumber: inp.identityNumber, nationality: inp.nationality };
   });
-  return { ...item, request: { ...item.request, passengers } };
+  return { ...item, request: { ...item.request, [groupKey(item) ?? 'passengers']: passengers } };
 }
 
 /** All bus items valid for checkout: every passenger identity valid and not repeated within the item. */

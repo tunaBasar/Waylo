@@ -18,9 +18,14 @@ export interface FlightOffer {
   arrivalTime: string;
   cabin: string;
   currency: string;
+  /** per-passenger price */
   totalAmount: number;
   availableSeats: number;
   expiresAt: string;
+  /** passengers the price was computed for (1..9) */
+  adults: number;
+  /** totalAmount x adults */
+  groupTotal: number;
 }
 
 export interface FlightOrderRequest {
@@ -33,6 +38,16 @@ export interface FlightOrderRequest {
   identityNumber: string;
   nationality?: string;
   promoCode?: string;
+}
+
+/** One passenger of a group booking (FLIGHT-SUPPLIER-CONTRACT.md 10.2); identity is personal data, never persisted. */
+export interface FlightPassengerInput {
+  firstName: string;
+  lastName: string;
+  identityType: 'TCKN' | 'PASSPORT';
+  identityNumber: string;
+  nationality?: string;
+  seatNumber?: string;
 }
 
 export interface FlightOrderResponse {
@@ -83,18 +98,18 @@ export interface SupplierLedgerPage {
 
 const enc = encodeURIComponent;
 
-export function searchFlightOffers(params: { from: string; to: string; date: string }): Promise<{ data: FlightOffer[] }> {
-  const qs = new URLSearchParams({ from: params.from, to: params.to, date: params.date, adults: '1' }).toString();
+export function searchFlightOffers(params: { from: string; to: string; date: string; adults?: number }): Promise<{ data: FlightOffer[] }> {
+  const qs = new URLSearchParams({ from: params.from, to: params.to, date: params.date, adults: String(parseAdults(params.adults)) }).toString();
   return api.get<FlightOffer[]>(`/api/flight-offers?${qs}`);
 }
 
-export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number }): Promise<{ data: FareDay[] }> {
-  const qs = new URLSearchParams({ from: params.from, to: params.to, start: params.start, days: String(params.days ?? 7), adults: '1' }).toString();
+export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number; adults?: number }): Promise<{ data: FareDay[] }> {
+  const qs = new URLSearchParams({ from: params.from, to: params.to, start: params.start, days: String(params.days ?? 7), adults: String(parseAdults(params.adults)) }).toString();
   return api.get<FareDay[]>(`/api/flight-offers/calendar?${qs}`);
 }
 
-export function getFlightOffer(offerId: string): Promise<{ data: FlightOffer }> {
-  return api.get<FlightOffer>(`/api/flight-offers/${enc(offerId)}`);
+export function getFlightOffer(offerId: string, adults = 1): Promise<{ data: FlightOffer }> {
+  return api.get<FlightOffer>(`/api/flight-offers/${enc(offerId)}?adults=${parseAdults(adults)}`);
 }
 
 export function getAvailableSeats(flightNumber: string): Promise<{ data: AvailableSeat[] }> {
@@ -103,6 +118,14 @@ export function getAvailableSeats(flightNumber: string): Promise<{ data: Availab
 
 export function postFlightOrder(body: FlightOrderRequest): Promise<{ data: FlightOrderResponse }> {
   return api.post<FlightOrderResponse>('/api/orders/flight', body);
+}
+
+/** 2+ passengers: package order with one FLIGHT item. */
+export function postFlightGroupOrder(offerId: string, flightPassengers: FlightPassengerInput[], promoCode?: string): Promise<{ data: FlightOrderResponse }> {
+  return api.post<FlightOrderResponse>('/api/orders/package', {
+    items: [{ vertical: 'FLIGHT', offerId, flightPassengers }],
+    ...(promoCode ? { promoCode } : {}),
+  });
 }
 
 export function getSupplierAccounts(): Promise<{ data: SupplierAccount[] }> {
@@ -133,12 +156,17 @@ export const LEDGER_TYPE_LABEL: Record<string, string> = {
   ADJUSTMENT: 'Duzeltme',
 };
 
+export const DUPLICATE_IDENTITY_MESSAGE = 'Ayni kimlik numarasi birden fazla yolcuda kullanilamaz.';
+
 const ERROR_MESSAGES: Record<string, string> = {
   COMMISSION_RATE_MISSING: SALES_CLOSED_MESSAGE,
   OFFER_EXPIRED: 'Teklifin suresi doldu, lutfen yeniden arama yapin.',
   INVALID_OFFER: 'Teklif gecersiz, lutfen yeniden arama yapin.',
   FARE_CHANGED: 'Ucret degisti, lutfen yeniden arama yapin.',
-  NO_SEAT_AVAILABLE: 'Bu kabinde bos koltuk kalmadi.',
+  NO_SEAT_AVAILABLE: 'Bu kabinde yeterli bos koltuk kalmadi.',
+  PASSENGER_COUNT_UNSUPPORTED: 'En fazla 9 yolcu secilebilir.',
+  DUPLICATE_IDENTITY: DUPLICATE_IDENTITY_MESSAGE,
+  DUPLICATE_SEAT: 'Ayni koltuk iki yolcuya secilemez.',
   SEAT_ALREADY_RESERVED: 'Secilen koltuk baska bir yolcu tarafindan alindi, baska koltuk secin.',
   SEAT_CABIN_MISMATCH: 'Secilen koltuk bu teklifin kabininde degil.',
   FLIGHT_NOT_BOOKABLE: 'Bu ucus satisa kapali.',
@@ -157,6 +185,37 @@ export function flightErrorMessage(code: string | null | undefined, fallback: st
 /** Offer codes after which the customer must search again. */
 export function mustSearchAgain(code: string | null | undefined): boolean {
   return code === 'OFFER_EXPIRED' || code === 'INVALID_OFFER' || code === 'FARE_CHANGED';
+}
+
+export const MAX_FLIGHT_ADULTS = 9;
+
+/** Passenger count from a URL param / number: integer clamped to 1..9, junk or missing = 1. */
+export function parseAdults(raw: unknown): number {
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && /^\s*\d+\s*$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(MAX_FLIGHT_ADULTS, Math.max(1, Math.floor(n)));
+}
+
+const moneyText = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+
+/** "2 yolcu: 3.300,00 TRY" for the group total; empty for a single passenger. */
+export function groupTotalText(adults: number, groupTotal: number, currency: string): string {
+  return adults > 1 ? `${adults} yolcu: ${moneyText(groupTotal, currency)}` : '';
+}
+
+/** Cart label of a flight booking: "WD5335 IST -> AYT, 2 yolcu". */
+export function flightCartLabel(o: { flightNumber: string; departureAirport: string; arrivalAirport: string }, adults: number): string {
+  return `${o.flightNumber} ${o.departureAirport} -> ${o.arrivalAirport}, ${adults} yolcu`;
+}
+
+/** Seats a passenger may pick: priced at most the per-passenger price. */
+export function seatsUpToPrice(seats: AvailableSeat[], maxPrice: number): AvailableSeat[] {
+  return seats.filter(s => s.price <= maxPrice);
+}
+
+/** A seat chosen for another passenger (index) is not selectable. */
+export function seatTakenByOther(chosen: string[], index: number, seatNumber: string): boolean {
+  return chosen.some((s, i) => i !== index && s !== '' && s === seatNumber);
 }
 
 /** Seconds left until an ISO instant, never negative. */

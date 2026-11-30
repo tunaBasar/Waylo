@@ -1,10 +1,19 @@
-import { api, type FlightOffer } from '@/api';
+import { api, ApiError, type FlightOffer } from '@/api';
 import type { FareDay } from './fareStrip';
+import { clampAdults, flightErrorText } from './passengers';
+
+/** Known flight error codes become Turkish texts; everything else keeps the server message. */
+function mapFlightError(e: unknown): never {
+  const text = e instanceof ApiError ? flightErrorText(e.code) : null;
+  if (text && e instanceof ApiError) throw new ApiError(text, e.status, e.code);
+  throw e;
+}
 
 export const flightsApi = {
-  search: (p: { from: string; to: string; date: string }) =>
-    api.get<FlightOffer[]>(`/api/flight-offers?${new URLSearchParams({ ...p, adults: '1' }).toString()}`),
-  calendar: (p: { from: string; to: string; start: string; days?: number }) =>
-    api.get<FareDay[]>(`/api/flight-offers/calendar?${new URLSearchParams({ from: p.from, to: p.to, start: p.start, days: String(p.days ?? 7), adults: '1' }).toString()}`),
-  offer: (id: string) => api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}`),
+  search: (p: { from: string; to: string; date: string; adults?: number }) =>
+    api.get<FlightOffer[]>(`/api/flight-offers?${new URLSearchParams({ from: p.from, to: p.to, date: p.date, adults: String(clampAdults(p.adults)) }).toString()}`).catch(mapFlightError),
+  calendar: (p: { from: string; to: string; start: string; days?: number; adults?: number }) =>
+    api.get<FareDay[]>(`/api/flight-offers/calendar?${new URLSearchParams({ from: p.from, to: p.to, start: p.start, days: String(p.days ?? 7), adults: String(clampAdults(p.adults)) }).toString()}`).catch(mapFlightError),
+  offer: (id: string, adults?: number) =>
+    api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}?adults=${clampAdults(adults)}`).catch(mapFlightError),
 };

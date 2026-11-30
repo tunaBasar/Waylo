@@ -16,6 +16,7 @@ import { useAsync } from '@/features/useAsync';
 import { activeStay, usePlan, type PlanTransport } from '@/features/plan/PlanContext';
 import { planApi } from '@/features/plan/api';
 import { airportsForCity, busCityFor, ddMM, flightQuery, nightsBetween, shiftDate } from '@/features/plan/plan';
+import { planFlightLimitNote, totalsText } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { fmtLocal } from '@/features/format';
 import { PlaceField } from '@/components/PlaceField';
@@ -84,15 +85,15 @@ export default function PlanTransportScreen() {
             );
           })}
         </View>
-        {plan?.transport === 'FLIGHT' ? <FlightPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} /> : null}
-        {plan?.transport === 'BUS' ? <BusPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} /> : null}
+        {plan?.transport === 'FLIGHT' ? <FlightPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults} /> : null}
+        {plan?.transport === 'BUS' ? <BusPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults} /> : null}
         <Button title="Devam" onPress={() => router.push('/plan/car' as Href)} />
       </ScrollView>
     </View>
   );
 }
 
-function FlightPart({ city, checkIn, checkOut }: { city: string; checkIn: string; checkOut: string }) {
+function FlightPart({ city, checkIn, checkOut, adults }: { city: string; checkIn: string; checkOut: string; adults: number }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const [origin, setOrigin] = useState('');
@@ -104,8 +105,10 @@ function FlightPart({ city, checkIn, checkOut }: { city: string; checkIn: string
   const list = airports.data ?? [];
   const dest = list.length === 1 ? list[0].iataCode : list.length > 1 ? destCode : destSel?.value ?? null;
   const from = originSel?.value ?? null;
+  const limitNote = planFlightLimitNote(adults);
   return (
     <View style={s.card}>
+      {limitNote ? <Muted>{limitNote}</Muted> : null}
       <PlaceField label="Nereden?" placeholder="Şehir veya havalimanı" required value={origin} selected={originSel}
         fetchSuggestions={airportSuggestions}
         onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
@@ -137,27 +140,28 @@ function FlightPart({ city, checkIn, checkOut }: { city: string; checkIn: string
       </AsyncView>
       {from && dest ? (
         <>
-          <FlightSection title="Gidiş" from={from} to={dest} initialDate={checkIn} />
-          <FlightSection title="Dönüş" from={dest} to={from} initialDate={checkOut} />
+          <FlightSection title="Gidiş" from={from} to={dest} initialDate={checkIn} adults={adults} />
+          <FlightSection title="Dönüş" from={dest} to={from} initialDate={checkOut} adults={adults} />
         </>
       ) : <Muted>Uçuşları görmek için kalkış ve varış havalimanını seçin.</Muted>}
     </View>
   );
 }
 
-function FlightSection({ title, from, to, initialDate }: { title: string; from: string; to: string; initialDate: string }) {
+function FlightSection({ title, from, to, initialDate, adults }: { title: string; from: string; to: string; initialDate: string; adults: number }) {
   const router = useRouter();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const { items } = useCart();
   const [date, setDate] = useState(initialDate);
-  const flights = useAsync(() => flightsApi.search(flightQuery(from, to, date)), [from, to, date]);
+  const query = flightQuery(from, to, date, adults);
+  const flights = useAsync(() => flightsApi.search(query), [from, to, date, query.adults]);
   const prev = shiftDate(date, -1);
   // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 10), centred on this leg's date, hidden on error.
   const strip = useAsync(() => {
     const start = stripStart(date, istanbulTodayIso());
-    return start ? flightsApi.calendar({ from, to, start, days: FARE_STRIP_DAYS }) : Promise.resolve(null);
-  }, [from, to, date]);
+    return start ? flightsApi.calendar({ from, to, start, days: FARE_STRIP_DAYS, adults: query.adults }) : Promise.resolve(null);
+  }, [from, to, date, query.adults]);
   const inCart = legInCart(items, flights.data ?? []);
   return (
     <View style={{ gap: space.sm }}>
@@ -176,13 +180,16 @@ function FlightSection({ title, from, to, initialDate }: { title: string; from: 
           return (
             <Pressable key={o.offerId} accessibilityRole="button"
               accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${here ? ', sepette' : ''}`}
-              onPress={() => router.push(`/flight/${o.offerId}`)} style={s.flight}>
+              onPress={() => router.push(`/flight/${o.offerId}?adults=${query.adults}`)} style={s.flight}>
               <View style={{ flex: 1, gap: space.xs }}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{`${o.airline} ${o.flightNumber}`}</Text>
                 <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${o.departureAirport} ${fmtLocal(o.departureTime)} → ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`}</Text>
                 {here ? <Text style={[type.labelLg, { color: color.success }]}>Sepette</Text> : null}
               </View>
-              <Price amount={o.totalAmount} currency={o.currency} />
+              <View style={{ alignItems: 'flex-end' }}>
+                <Price amount={o.totalAmount} currency={o.currency} />
+                <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{query.adults > 1 ? `kişi başı · ${totalsText(o, query.adults)}` : 'kişi başı'}</Text>
+              </View>
             </Pressable>
           );
         })}
@@ -191,7 +198,7 @@ function FlightSection({ title, from, to, initialDate }: { title: string; from: 
   );
 }
 
-function BusPart({ city, checkIn, checkOut }: { city: string; checkIn: string; checkOut: string }) {
+function BusPart({ city, checkIn, checkOut, adults }: { city: string; checkIn: string; checkOut: string; adults: number }) {
   const s = useStyles(makeStyles);
   const [origin, setOrigin] = useState('');
   const [originSel, setOriginSel] = useState<Suggestion | null>(null);
@@ -210,8 +217,8 @@ function BusPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
                 onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
                 onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
               <Muted>{`Nereye: ${to}`}</Muted>
-              <BusLeg title="Gidiş" from={from} to={to} initialDate={checkIn} primary />
-              <BusLeg title="Dönüş" from={to} to={from} initialDate={checkOut} />
+              <BusLeg title="Gidiş" from={from} to={to} initialDate={checkIn} adults={adults} primary />
+              <BusLeg title="Dönüş" from={to} to={from} initialDate={checkOut} adults={adults} />
             </>
           );
         }}
@@ -221,7 +228,7 @@ function BusPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
 }
 
 /** One bus leg: low-fare strip (section 11) above a button that opens the bus search for the chosen day. */
-function BusLeg({ title, from, to, initialDate, primary }: { title: string; from: string | null; to: string | null; initialDate: string; primary?: boolean }) {
+function BusLeg({ title, from, to, initialDate, adults, primary }: { title: string; from: string | null; to: string | null; initialDate: string; adults: number; primary?: boolean }) {
   const router = useRouter();
   const [date, setDate] = useState(initialDate);
   const strip = useAsync(() => {
@@ -231,7 +238,7 @@ function BusLeg({ title, from, to, initialDate, primary }: { title: string; from
   return (
     <View style={{ gap: space.sm }}>
       {from && to && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} emptyText="Sefer yok" /> : null}
-      <Button kind={primary ? undefined : 'secondary'} title={`${title} · ${ddMM(date)}`} disabled={!from || !to} onPress={() => { if (from && to) router.navigate(buildBusReturn({ from, to, date }) as Href); }} />
+      <Button kind={primary ? undefined : 'secondary'} title={`${title} · ${ddMM(date)}`} disabled={!from || !to} onPress={() => { if (from && to) router.navigate(buildBusReturn({ from, to, date, adults }) as Href); }} />
     </View>
   );
 }

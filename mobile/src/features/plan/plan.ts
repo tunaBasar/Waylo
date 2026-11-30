@@ -2,6 +2,7 @@
 import type { AirportSuggestion, CalendarDay, CartItem } from '@/api';
 import { addDays, isoDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fold } from '@/features/places/fold';
+import { planFlightAdults } from '@/features/flights/passengers';
 
 export const PLAN_DISCOVER_DAYS = 30;
 export const PLAN_CALENDAR_DAYS = 60;
@@ -147,7 +148,19 @@ export function busCityFor(terminals: { city: string }[], city: string): string 
   return (c && terminals.find((t) => fold(t.city) === c)?.city) || null;
 }
 
-export const flightQuery = (from: string, to: string, date: string) => ({ from, to, date });
+/** Flight leg search: adults = min(plan adults, 9) (a flight takes 1 to 9 passengers). */
+export const flightQuery = (from: string, to: string, date: string, planAdults = 1) => ({ from, to, date, adults: planFlightAdults(planAdults) });
+
+/** Passenger count carried by the planner's bus link (`adults` param): 1 to 99, anything else is no hint. */
+export function parseAdultsParam(v: string | string[] | undefined): number | null {
+  const raw = Array.isArray(v) ? v[0] : v;
+  if (!raw || !/^\d{1,2}$/.test(raw)) return null;
+  const n = Number(raw);
+  return n >= 1 ? n : null;
+}
+
+/** Hint on the bus tab for a planner trip (not enforced). */
+export const busAdultsHint = (n: number): string => `Planınızda ${n} yolcu var: ${n} koltuk seçin.`;
 
 export interface PlanStay { checkIn: string; checkOut: string }
 

@@ -1,7 +1,7 @@
 /** Recent searches (SEARCH-DISCOVERY-CONTRACT.md section 12): pure helpers. Never holds names, identities, prices or tokens. */
 
 export type HotelRecent = { city: string; checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges: number[] };
-export type FlightRecent = { from: string; to: string; fromLabel: string; toLabel: string; date: string };
+export type FlightRecent = { from: string; to: string; fromLabel: string; toLabel: string; date: string; /** Passengers 2..9; absent (old entries) means 1. */ adults?: number };
 export type CarRecent = { pickupBranchId: string; returnBranchId: string; pickupLabel: string; returnLabel: string; pickupAt: string; returnAt: string };
 
 export type BusRecent = { fromCity: string; toCity: string; date: string };
@@ -44,7 +44,7 @@ export function chipText(kind: 'car', e: CarRecent): string;
 export function chipText(kind: 'bus', e: BusRecent): string;
 export function chipText(kind: RecentKind, e: HotelRecent | FlightRecent | CarRecent | BusRecent): string {
   if (kind === 'hotel') { const h = e as HotelRecent; return `${h.city} · ${range(h.checkIn, h.checkOut, MONTHS_SHORT)} · ${adultsText(h.adults)}`; }
-  if (kind === 'flight') { const f = e as FlightRecent; return `${f.from} → ${f.to} · ${day(f.date, MONTHS_SHORT)}`; }
+  if (kind === 'flight') { const f = e as FlightRecent; return `${f.from} → ${f.to} · ${day(f.date, MONTHS_SHORT)}${(f.adults ?? 1) > 1 ? ` · ${f.adults} yolcu` : ''}`; }
   if (kind === 'bus') { const b = e as BusRecent; return `${b.fromCity} → ${b.toCity} · ${day(b.date, MONTHS_SHORT)}`; }
   const c = e as CarRecent;
   return `${c.pickupLabel} · ${day(c.pickupAt, MONTHS_SHORT)} ${hhmm(c.pickupAt)}`.trim();
@@ -56,7 +56,7 @@ export function chipLabel(kind: 'car', e: CarRecent): string;
 export function chipLabel(kind: 'bus', e: BusRecent): string;
 export function chipLabel(kind: RecentKind, e: HotelRecent | FlightRecent | CarRecent | BusRecent): string {
   if (kind === 'hotel') { const h = e as HotelRecent; return `Son arama: ${h.city}, ${range(h.checkIn, h.checkOut, MONTHS_LONG)}, ${adultsText(h.adults)}`; }
-  if (kind === 'flight') { const f = e as FlightRecent; return `Son arama: ${f.fromLabel} - ${f.toLabel}, ${day(f.date, MONTHS_LONG)}`; }
+  if (kind === 'flight') { const f = e as FlightRecent; return `Son arama: ${f.fromLabel} - ${f.toLabel}, ${day(f.date, MONTHS_LONG)}${(f.adults ?? 1) > 1 ? `, ${f.adults} yolcu` : ''}`; }
   if (kind === 'bus') { const b = e as BusRecent; return `Son arama: ${b.fromCity} - ${b.toCity}, ${day(b.date, MONTHS_LONG)}`; }
   const c = e as CarRecent;
   return `Son arama: ${c.pickupLabel}, ${day(c.pickupAt, MONTHS_LONG)} ${hhmm(c.pickupAt)}`.trim();
@@ -64,7 +64,7 @@ export function chipLabel(kind: RecentKind, e: HotelRecent | FlightRecent | CarR
 
 const keyOf: { [K in RecentKind]: (e: RecentStore[K][number]) => string } = {
   hotel: (e) => JSON.stringify([e.city, e.checkIn, e.checkOut, e.rooms, e.adults, e.childrenAges]),
-  flight: (e) => JSON.stringify([e.from, e.to, e.date]),
+  flight: (e) => JSON.stringify([e.from, e.to, e.date, e.adults ?? 1]),
   car: (e) => JSON.stringify([e.pickupBranchId, e.returnBranchId, e.pickupAt, e.returnAt]),
   bus: (e) => JSON.stringify([e.fromCity, e.toCity, e.date]),
 };
@@ -95,7 +95,7 @@ function hotel(v: unknown): HotelRecent | null {
 }
 function flight(v: unknown): FlightRecent | null {
   if (!isRec(v) || !str(v.from) || !str(v.to) || !str(v.fromLabel) || !str(v.toLabel) || !str(v.date)) return null;
-  return { from: v.from, to: v.to, fromLabel: v.fromLabel, toLabel: v.toLabel, date: v.date };
+  return { from: v.from, to: v.to, fromLabel: v.fromLabel, toLabel: v.toLabel, date: v.date, ...(int(v.adults) && v.adults >= 2 && v.adults <= 9 ? { adults: v.adults } : {}) };
 }
 function car(v: unknown): CarRecent | null {
   if (!isRec(v) || !str(v.pickupBranchId) || !str(v.returnBranchId) || !str(v.pickupLabel) || !str(v.returnLabel) || !str(v.pickupAt) || !str(v.returnAt)) return null;

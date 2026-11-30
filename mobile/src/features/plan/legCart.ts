@@ -1,6 +1,7 @@
 /** Which offers of a planner flight leg are already in the cart (display only, CUSTOMER-EXTRAS-CONTRACT.md section 5). */
 import type { CartItem, CartTrip } from '@/api';
 import { fmtLocal } from '@/features/format';
+import { passengerCountText, tripPassengers } from '@/features/flights/passengers';
 
 /** The departure's local day (YYYY-MM-DD) and time (HH:mm), as the customer sees it via fmtLocal. */
 export function localDayTime(iso: string): { day: string; time: string } | null {
@@ -8,10 +9,10 @@ export function localDayTime(iso: string): { day: string; time: string } | null 
   return m ? { day: `${m[3]}-${m[2]}-${m[1]}`, time: m[4] } : null;
 }
 
-export function tripOf(departure: { flightNumber: string; departureTime: string; cabin?: string }): CartTrip | null {
+export function tripOf(departure: { flightNumber: string; departureTime: string; cabin?: string }, passengers?: number): CartTrip | null {
   const d = localDayTime(departure.departureTime);
   if (!d) return null;
-  return { flightNumber: departure.flightNumber, departureDate: d.day, ...(departure.cabin ? { cabin: departure.cabin } : {}) };
+  return { flightNumber: departure.flightNumber, departureDate: d.day, ...(departure.cabin ? { cabin: departure.cabin } : {}), ...(passengers ? { passengers } : {}) };
 }
 
 interface LegOffer { offerId: string; flightNumber: string; departureTime: string; cabin?: string }
@@ -31,7 +32,7 @@ const sameTrip = (i: CartItem, o: LegOffer): boolean => {
 /** True when this offer is in the cart. */
 export const offerInCart = (items: CartItem[], offer: LegOffer): boolean => items.some((i) => sameTrip(i, offer));
 
-/** "Sepette: WD5335 11:45 Ekonomi", one entry per matching cart item (not per matching offer). Null when none. */
+/** "Sepette: WD5335 11:45 Ekonomi" (", 2 yolcu" for a group, old trips without a count mean 1), one entry per matching cart item. Null when none. */
 export function legInCart(items: CartItem[], offers: LegOffer[]): { text: string } | null {
   const parts: string[] = [];
   for (const i of items) {
@@ -39,7 +40,8 @@ export function legInCart(items: CartItem[], offers: LegOffer[]): { text: string
     if (!offer) continue;
     const d = localDayTime(offer.departureTime);
     const cabin = i.trip?.cabin ?? offer.cabin;
-    parts.push(`${offer.flightNumber}${d ? ` ${d.time}` : ''}${cabin ? ` ${cabinLabel(cabin)}` : ''}`);
+    const count = tripPassengers(i.trip);
+    parts.push(`${offer.flightNumber}${d ? ` ${d.time}` : ''}${cabin ? ` ${cabinLabel(cabin)}` : ''}${count > 1 ? `, ${passengerCountText(count)}` : ''}`);
   }
   return parts.length ? { text: `Sepette: ${parts.join(', ')}` } : null;
 }

@@ -9,20 +9,25 @@ import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
 import { fetchAirportOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
-import type { FlightRecent } from '@/lib/recent-searches';
+import { flightRecentAdults, type FlightRecent } from '@/lib/recent-searches';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
-import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers } from '@/lib/flight';
+import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, groupTotalText, MAX_FLIGHT_ADULTS, parseAdults, searchFlightOffers } from '@/lib/flight';
 import type { FlightOffer } from '@/lib/flight';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+const searchQuery = (from: string, to: string, date: string, adults: number) =>
+  new URLSearchParams({ from, to, date, ...(adults > 1 ? { adults: String(adults) } : {}) });
 
 function FlightsContent() {
   const dateId = useId();
+  const adultsId = useId();
   const params = useSearchParams();
   const router = useRouter();
+  const urlAdults = parseAdults(params.get('adults'));
+  const [adults, setAdults] = useState(urlAdults);
   const initialFrom = params.get('from') ?? '';
   const initialTo = params.get('to') ?? '';
   const [fromText, setFromText] = useState(initialFrom);
@@ -37,11 +42,11 @@ function FlightsContent() {
   const [faresLoading, setFaresLoading] = useState(false);
   const recent = useRecentSearches('flight');
 
-  async function run(f: string, t: string, d: string) {
+  async function run(f: string, t: string, d: string, n: number) {
     setLoading(true);
     setError('');
     try {
-      const res = await searchFlightOffers({ from: f, to: t, date: d });
+      const res = await searchFlightOffers({ from: f, to: t, date: d, adults: n });
       setOffers(res.data);
     } catch (cause) {
       setOffers(null);
@@ -53,7 +58,7 @@ function FlightsContent() {
 
   useEffect(() => {
     const f = params.get('from'), t = params.get('to'), d = params.get('date');
-    if (f && t && d) void Promise.resolve().then(() => run(f, t, d));
+    if (f && t && d) void Promise.resolve().then(() => run(f, t, d, parseAdults(params.get('adults'))));
   }, [params]);
 
   useEffect(() => {
@@ -64,7 +69,7 @@ function FlightsContent() {
     void Promise.resolve().then(() => {
       if (!alive) return;
       setFaresLoading(true);
-      return getFlightCalendar({ from: f, to: t, start, days: FARE_STRIP_DAYS })
+      return getFlightCalendar({ from: f, to: t, start, days: FARE_STRIP_DAYS, adults: parseAdults(params.get('adults')) })
         .then(res => { if (alive) setFares(res.data); })
         .catch(() => { if (alive) setFares(null); })
         .finally(() => { if (alive) setFaresLoading(false); });
@@ -83,8 +88,8 @@ function FlightsContent() {
     const from = fromPick?.value ?? '', to = toPick?.value ?? '';
     if (!from || !to || !date) { setError('Kalkis, varis ve tarih secin.'); return; }
     if (from === to) { setError('Kalkis ve varis ayni olamaz.'); return; }
-    recent.save({ from, to, fromLabel: fromPick?.label ?? from, toLabel: toPick?.label ?? to, date });
-    router.push(`/flights?${new URLSearchParams({ from, to, date })}`);
+    recent.save({ from, to, fromLabel: fromPick?.label ?? from, toLabel: toPick?.label ?? to, date, adults });
+    router.push(`/flights?${searchQuery(from, to, date, adults)}`);
   }
 
   function pickRecent(e: FlightRecent) {
@@ -92,14 +97,16 @@ function FlightsContent() {
     setFromSel({ key: e.from, label: e.fromLabel, value: e.from });
     setToSel({ key: e.to, label: e.toLabel, value: e.to });
     setDate(e.date);
-    recent.save(e);
-    router.push(`/flights?${new URLSearchParams({ from: e.from, to: e.to, date: e.date })}`);
+    const n = flightRecentAdults(e);
+    setAdults(n);
+    recent.save({ ...e, adults: n });
+    router.push(`/flights?${searchQuery(e.from, e.to, e.date, n)}`);
   }
 
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ucus Ara</h2>
-      <form onSubmit={submit} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto_1fr_1fr_auto]">
+      <form onSubmit={submit} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto_1fr_1fr_auto_auto]">
         <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
@@ -108,16 +115,22 @@ function FlightsContent() {
           <input id={dateId} type="date" value={date} onChange={e => setDate(e.target.value)} min={todayIso()}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
         </div>
+        <div>
+          <label htmlFor={adultsId} className="mb-1 block text-xs font-medium text-on-surface-variant">Yolcu</label>
+          <select id={adultsId} value={adults} onChange={e => setAdults(parseAdults(e.target.value))}
+            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
+            {Array.from({ length: MAX_FLIGHT_ADULTS }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
         <div className="flex items-end">
           <button className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-container">Ucus Ara</button>
         </div>
       </form>
       <RecentSearches kind="flight" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
-      <p className="text-xs text-on-surface-variant">1 yolcu icin arama yapilir.</p>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {initialFrom && initialTo && date && (faresLoading || fares) && (
         <FareStrip days={faresLoading ? null : fares} selected={params.get('date') ?? ''}
-          onSelect={d => router.push(`/flights?${new URLSearchParams({ from: initialFrom, to: initialTo, date: d })}`)} />
+          onSelect={d => router.push(`/flights?${searchQuery(initialFrom, initialTo, d, urlAdults)}`)} />
       )}
       {loading ? (
         <p className="py-12 text-center text-sm text-on-surface-variant">Teklifler araniyor...</p>
@@ -126,7 +139,7 @@ function FlightsContent() {
           <span className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
           <p className="text-sm text-on-surface-variant">Bu tarihte uygun ucus bulunamadi</p>
           {initialFrom && initialTo && date && (
-            <button type="button" onClick={() => router.push(`/flights?${new URLSearchParams({ from: initialFrom, to: initialTo, date: addDaysIso(date, 1) })}`)}
+            <button type="button" onClick={() => router.push(`/flights?${searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults)}`)}
               className="mt-3 rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-primary">
               Sonraki gun ara
             </button>
@@ -141,7 +154,11 @@ function FlightsContent() {
                   <span className="text-lg font-bold text-on-surface">{o.flightNumber}</span>
                   <span className="ml-1.5 text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin}</span>
                 </div>
-                <p className="text-lg font-bold text-primary">{money(o.totalAmount, o.currency)}</p>
+                <div className="text-right">
+                  <p className="text-lg font-bold text-primary">{money(o.totalAmount, o.currency)}</p>
+                  <p className="text-xs text-on-surface-variant">kisi basi</p>
+                  {o.adults > 1 && <p className="text-xs font-semibold text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency)}</p>}
+                </div>
               </div>
               <div className="mt-3 flex items-center justify-between">
                 <div><p className="text-xl font-bold text-on-surface">{time(o.departureTime)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
@@ -150,7 +167,7 @@ function FlightsContent() {
               </div>
               <div className="mt-3 flex items-center justify-between">
                 <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldi</p>
-                <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}`} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Sec</Link>
+                <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${urlAdults}`} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Sec</Link>
               </div>
             </div>
           ))}

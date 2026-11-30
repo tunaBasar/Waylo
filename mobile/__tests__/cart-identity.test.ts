@@ -100,3 +100,67 @@ test('flight item: withIdentities sets request fields and identitiesReady valida
   const bad = withIdentities(ok, [{ identityType: 'PASSPORT', identityNumber: 'U1234567', nationality: '' }]);
   expect(identitiesReady([bad])).toBe(false);
 });
+
+const group: CartItem = {
+  id: 'g1', vertical: 'FLIGHT', label: 'WD5335 IST → AYT, 2 yolcu', amount: 3300, currency: 'TRY',
+  trip: { flightNumber: 'WD5335', departureDate: '2026-12-05', passengers: 2 },
+  request: { offerId: 'o1', flightPassengers: [
+    { firstName: 'Ali', lastName: 'Veli', identityType: 'TCKN', identityNumber: '10000000146' },
+    { firstName: 'Ayşe', lastName: 'Veli', identityType: 'PASSPORT', identityNumber: 'U1234567', nationality: 'DE' },
+  ] },
+};
+
+test('flight group: strip drops every identityNumber, keeps names, type and nationality, input untouched', async () => {
+  const out = stripIdentities([group])[0];
+  const ps = out.request.flightPassengers as Record<string, unknown>[];
+  expect(ps.every((p) => !('identityNumber' in p))).toBe(true);
+  expect(ps.map((p) => p.firstName)).toEqual(['Ali', 'Ayşe']);
+  expect(ps[1]).toMatchObject({ identityType: 'PASSPORT', nationality: 'DE' });
+  expect(out.request.offerId).toBe('o1');
+  expect(out.trip).toEqual(group.trip);
+  expect((group.request.flightPassengers as Record<string, unknown>[])[0].identityNumber).toBe('10000000146');
+  await saveCart('u1', [group]);
+  const raw = (await AsyncStorage.getItem(cartKey('u1'))) ?? '';
+  expect(raw).not.toContain('10000000146');
+  expect(raw).not.toContain('U1234567');
+});
+
+test('flight group: in memory it needs nothing, restored from storage it is pending until every passenger is re-entered', async () => {
+  expect(needsIdentity(group)).toBe(false);
+  expect(identitiesReady([group])).toBe(true);
+  await saveCart('u1', [group]);
+  const [g] = await loadCart('u1');
+  expect(needsIdentity(g)).toBe(true);
+  expect(g.identityPending).toBe(true);
+  expect(identitiesReady([g])).toBe(false);
+  const first = withIdentities(g, [
+    { identityType: 'TCKN', identityNumber: '10000000146', nationality: '' },
+    { identityType: 'PASSPORT', identityNumber: '', nationality: '' },
+  ]);
+  expect(identitiesReady([first])).toBe(false);
+  const ok = withIdentities(g, [
+    { identityType: 'TCKN', identityNumber: '10000000146', nationality: '' },
+    { identityType: 'PASSPORT', identityNumber: 'U1234567', nationality: 'DE' },
+  ]);
+  expect(identitiesReady([ok])).toBe(true);
+  const ps = ok.request.flightPassengers as Record<string, unknown>[];
+  expect(ps[0]).toMatchObject({ firstName: 'Ali', identityNumber: '10000000146' });
+  expect('nationality' in ps[0]).toBe(false);
+  expect(ps[1]).toMatchObject({ lastName: 'Veli', nationality: 'DE' });
+  expect('passengerFirstName' in ok.request).toBe(false);
+  const dup = withIdentities(g, [
+    { identityType: 'TCKN', identityNumber: '10000000146', nationality: '' },
+    { identityType: 'TCKN', identityNumber: '10000000146', nationality: '' },
+  ]);
+  expect(identitiesReady([dup])).toBe(false);
+});
+
+test('legacy flat flight item next to a group: both keep working', async () => {
+  await saveCart('u1', [flight, group]);
+  const [f, g] = await loadCart('u1');
+  expect(f.request.passengerFirstName).toBe('Ali');
+  expect('flightPassengers' in f.request).toBe(false);
+  expect(needsIdentity(f)).toBe(true);
+  expect(needsIdentity(g)).toBe(true);
+  expect(identitiesReady([withIdentities(f, [{ identityType: 'TCKN', identityNumber: '10000000146', nationality: '' }]), group])).toBe(true);
+});

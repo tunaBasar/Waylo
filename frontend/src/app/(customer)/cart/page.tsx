@@ -7,7 +7,7 @@ import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
 import {
-  hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, withIdentities, type CartItem,
+  hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, withIdentities, cartPassengerRows, type CartItem,
 } from '@/lib/cart';
 import {
   NATIONALITIES, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
@@ -19,9 +19,7 @@ const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Arac', FLI
 const IDENTITY_NOTE = 'Guvenliginiz icin kimlik numaralari cihazda saklanmaz. Lutfen yeniden girin.';
 
 function identityInputs(item: CartItem): (IdentityInput & { nationality: string })[] {
-  const list = item.vertical === 'FLIGHT' ? [item.request as Record<string, unknown>]
-    : Array.isArray(item.request.passengers) ? (item.request.passengers as Record<string, unknown>[]) : [];
-  return list.map(p => ({
+  return cartPassengerRows(item).map(p => ({
     identityType: (p.identityType === 'PASSPORT' ? 'PASSPORT' : 'TCKN') as IdentityType,
     identityNumber: typeof p.identityNumber === 'string' ? p.identityNumber : '',
     nationality: typeof p.nationality === 'string' ? p.nationality : '',
@@ -38,8 +36,7 @@ function itemIdentitiesOk(item: CartItem): boolean {
 function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: IdentityInput[]) => void }) {
   const inputs = identityInputs(item);
   const flight = item.vertical === 'FLIGHT';
-  const raw = flight ? [item.request as Record<string, unknown>]
-    : Array.isArray(item.request.passengers) ? (item.request.passengers as Record<string, unknown>[]) : [];
+  const raw = cartPassengerRows(item);
   const dup = duplicateIdentityIndex(inputs);
   const patch = (idx: number, p: Partial<IdentityInput>) => onChange(inputs.map((x, j) => (j === idx ? { ...x, ...p } : x)));
   return (
@@ -47,7 +44,8 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
       <p className="text-xs text-on-surface-variant">{IDENTITY_NOTE}</p>
       {inputs.map((p, idx) => {
         const err = p.identityNumber.trim() ? identityError(p) : null;
-        const label = flight ? `${String(raw[idx]?.passengerFirstName ?? '')} ${String(raw[idx]?.passengerLastName ?? '')}`.trim() || 'Yolcu'
+        const flightName = (r: Record<string, unknown> | undefined) => `${String(r?.firstName ?? r?.passengerFirstName ?? '')} ${String(r?.lastName ?? r?.passengerLastName ?? '')}`.trim();
+        const label = flight ? flightName(raw[idx]) || `${idx + 1}. yolcu`
           : `${typeof raw[idx]?.name === 'string' ? raw[idx].name as string : 'Yolcu'} (koltuk ${String(raw[idx]?.seatNo ?? idx + 1)})`;
         return (
           <div key={idx} className="flex flex-wrap items-center gap-2">
@@ -85,9 +83,7 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
   );
 }
 
-function money(amount: number, currency: string) {
-  return `${amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${currency}`;
-}
+const money = (amount: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
 
 export default function CartPage() {
   const router = useRouter();

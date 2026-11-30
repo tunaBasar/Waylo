@@ -15,6 +15,16 @@ describe('recent searches helpers', () => {
     expect(chipText('car', c)).toBe('Antalya Havalimanı · 6 Ara 10:00');
     expect(chipLabel('car', c)).toContain('Son arama: Antalya Havalimanı, 6 Aralık 10:00');
   });
+  it('flight adults: old entries mean 1, group shown in chip, separate entries, parsed back', () => {
+    const two = { ...f, adults: 2 };
+    expect(chipText('flight', two)).toBe('IST → ADB · 6 Ara · 2 yolcu');
+    expect(chipLabel('flight', two)).toBe('Son arama: İstanbul - İzmir, 6 Aralık, 2 yolcu');
+    expect(chipLabel('flight', f)).toBe('Son arama: İstanbul - İzmir, 6 Aralık');
+    expect(addRecent('flight', [f], { ...f, adults: 1 })).toHaveLength(1);
+    expect(addRecent('flight', [f], two)).toHaveLength(2);
+    const raw = JSON.stringify({ flight: [f, two, { ...f, to: 'AYT', adults: 12 }, { ...f, to: 'ESB', adults: 'x' }] });
+    expect(parseRecent(raw).flight).toEqual([f, two, { ...f, to: 'AYT' }, { ...f, to: 'ESB' }]);
+  });
   it('bus chip, label, dedupe and past drop', () => {
     expect(chipText('bus', b)).toBe('Ankara → İzmir · 6 Ara');
     expect(chipLabel('bus', b)).toBe('Son arama: Ankara - İzmir, 6 Aralık');

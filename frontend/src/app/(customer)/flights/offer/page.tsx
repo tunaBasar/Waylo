@@ -9,12 +9,13 @@ import { useAuth } from '@/lib/auth';
 import { passengerPrefill, shownValue } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
 import {
-  CABIN_LABEL, flightErrorMessage, formatCountdown, getAvailableSeats, getFlightOffer, isValidPassengerName,
-  mustSearchAgain, postFlightOrder, secondsLeft, seatsForCabin,
+  CABIN_LABEL, DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAvailableSeats, getFlightOffer,
+  groupTotalText, isValidPassengerName, mustSearchAgain, parseAdults, postFlightGroupOrder, postFlightOrder, secondsLeft,
+  seatsForCabin, seatsUpToPrice, seatTakenByOther,
 } from '@/lib/flight';
-import type { AvailableSeat, FlightOffer } from '@/lib/flight';
+import type { AvailableSeat, FlightOffer, FlightPassengerInput } from '@/lib/flight';
 import {
-  NATIONALITIES, filterNationalities, identityError, identityPayload, type IdentityType,
+  NATIONALITIES, duplicateIdentityIndex, filterNationalities, identityError, identityPayload, type IdentityType,
 } from '@/lib/identity';
 import { istanbulDay } from '@/lib/plan';
 import { usePlan } from '../../plan/usePlan';
@@ -23,28 +24,108 @@ import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+const NAME_ERROR = 'Ad ve soyad yalnizca harf icermeli, kimlikteki gibi yazin.';
+
+/** Form state of one passenger. Names are null until edited (passenger 1 shows the account prefill meanwhile). Identity values are personal data: component state only, never persisted. */
+interface Pax {
+  first: string | null;
+  last: string | null;
+  identityType: IdentityType;
+  identityNumber: string;
+  nationality: string;
+  nationalityQuery: string;
+  seat: string;
+}
+const EMPTY_PAX: Pax = { first: null, last: null, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '', seat: '' };
+
+function PassengerCard({ index, pax, firstName, lastName, seats, currency, chosenSeats, onChange }: {
+  index: number; pax: Pax; firstName: string; lastName: string; seats: AvailableSeat[]; currency: string; chosenSeats: string[];
+  onChange: (patch: Partial<Pax>) => void;
+}) {
+  const uid = useId();
+  const idErr = pax.identityNumber.trim() ? identityError(pax) : null;
+  return (
+    <fieldset className="grid gap-3 rounded-lg border border-outline-variant p-3 md:grid-cols-2">
+      <legend className="px-1 text-sm font-semibold text-on-surface">{index + 1}. yolcu</legend>
+      <div>
+        <label htmlFor={`${uid}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">Ad (kimlikteki gibi)</label>
+        <input id={`${uid}-first`} value={firstName} onChange={e => onChange({ first: e.target.value })} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label htmlFor={`${uid}-last`} className="mb-1 block text-xs font-medium text-on-surface-variant">Soyad (kimlikteki gibi)</label>
+        <input id={`${uid}-last`} value={lastName} onChange={e => onChange({ last: e.target.value })} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+      </div>
+      <div className="md:col-span-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {pax.identityType === 'TCKN' ? (
+            <>
+              <label htmlFor={`${uid}-id`} className="sr-only">{index + 1}. yolcu T.C. Kimlik No</label>
+              <input id={`${uid}-id`} value={pax.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
+                onChange={e => onChange({ identityNumber: e.target.value.replace(/\D/g, '') })}
+                className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+            </>
+          ) : (
+            <>
+              <label htmlFor={`${uid}-id`} className="sr-only">{index + 1}. yolcu Pasaport No</label>
+              <input id={`${uid}-id`} value={pax.identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No"
+                onChange={e => onChange({ identityNumber: e.target.value })}
+                className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+              <label htmlFor={`${uid}-nat`} className="sr-only">{index + 1}. yolcu Uyruk</label>
+              <input id={`${uid}-nat`} value={pax.nationalityQuery} list={`${uid}-natlist`} placeholder="Uyruk ara" autoComplete="off"
+                onChange={e => {
+                  const q = e.target.value;
+                  const hit = filterNationalities(q).find(n => n.name.toLocaleLowerCase('en') === q.trim().toLocaleLowerCase('en'));
+                  onChange({ nationalityQuery: q, nationality: hit ? hit.code : '' });
+                }}
+                className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+              <datalist id={`${uid}-natlist`}>
+                {(pax.nationalityQuery ? filterNationalities(pax.nationalityQuery) : NATIONALITIES).map(n => <option key={n.code} value={n.name} />)}
+              </datalist>
+            </>
+          )}
+          <label htmlFor={`${uid}-foreign`} className="flex items-center gap-1 text-xs text-on-surface-variant">
+            <input id={`${uid}-foreign`} type="checkbox" checked={pax.identityType === 'PASSPORT'}
+              onChange={e => onChange({ identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' })} />
+            T.C. vatandasi degilim
+          </label>
+        </div>
+        {idErr && <p className="mt-1 text-xs text-error">{idErr}</p>}
+      </div>
+      {seats.length > 0 && (
+        <div className="md:col-span-2">
+          <label htmlFor={`${uid}-seat`} className="mb-1 block text-xs font-medium text-on-surface-variant">Koltuk (istege bagli)</label>
+          <select id={`${uid}-seat`} value={pax.seat} onChange={e => onChange({ seat: e.target.value })} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
+            <option value="">Otomatik ata</option>
+            {seats.map(s => (
+              <option key={s.seatNumber} value={s.seatNumber} disabled={seatTakenByOther(chosenSeats, index, s.seatNumber)}>
+                {s.seatNumber} · {money(s.price, currency)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+    </fieldset>
+  );
+}
 
 function OfferContent() {
   const params = useSearchParams();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const offerId = params.get('id') ?? '';
-  const uid = useId();
+  const adults = parseAdults(params.get('adults'));
   const { plan } = usePlan();
   const [added, setAdded] = useState(false);
   const [offer, setOffer] = useState<FlightOffer | null>(null);
   const [seats, setSeats] = useState<AvailableSeat[]>([]);
-  const [seat, setSeat] = useState('');
-  const [typedFirst, setFirstName] = useState<string | null>(null);
-  const [typedLast, setLastName] = useState<string | null>(null);
+  const [pax, setPax] = useState<Pax[]>([]);
   const prefill = passengerPrefill(user, authLoading);
-  const firstName = shownValue(typedFirst, prefill?.firstName ?? '');
-  const lastName = shownValue(typedLast, prefill?.lastName ?? '');
-  // Identity values are personal data: component state only, never persisted.
-  const [identityType, setIdentityType] = useState<IdentityType>('TCKN');
-  const [identityNumber, setIdentityNumber] = useState('');
-  const [nationality, setNationality] = useState('');
-  const [nationalityQuery, setNationalityQuery] = useState('');
+  const list = Array.from({ length: adults }, (_, i) => pax[i] ?? EMPTY_PAX);
+  const firstOf = (i: number) => shownValue(list[i].first, i === 0 ? prefill?.firstName ?? '' : '');
+  const lastOf = (i: number) => shownValue(list[i].last, i === 0 ? prefill?.lastName ?? '' : '');
+  function patchPax(i: number, patch: Partial<Pax>) {
+    setPax(prev => Array.from({ length: adults }, (_, k) => (k === i ? { ...(prev[k] ?? EMPTY_PAX), ...patch } : (prev[k] ?? EMPTY_PAX))));
+  }
   const [error, setError] = useState('');
   const [promoCode, setPromoCode] = useState('');
   const [expired, setExpired] = useState(false);
@@ -54,13 +135,13 @@ function OfferContent() {
   useEffect(() => {
     if (!offerId) return;
     let alive = true;
-    getFlightOffer(offerId)
+    getFlightOffer(offerId, adults)
       .then(async res => {
         if (!alive) return;
         setOffer(res.data);
         try {
           const s = await getAvailableSeats(res.data.flightNumber);
-          if (alive) setSeats(seatsForCabin(s.data, res.data.cabin));
+          if (alive) setSeats(seatsUpToPrice(seatsForCabin(s.data, res.data.cabin), res.data.totalAmount));
         } catch { /* seat choice is optional */ }
       })
       .catch(cause => {
@@ -70,7 +151,7 @@ function OfferContent() {
         setError(flightErrorMessage(code, 'Teklif yuklenemedi.'));
       });
     return () => { alive = false; };
-  }, [offerId]);
+  }, [offerId, adults]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -79,29 +160,47 @@ function OfferContent() {
 
   const left = useMemo(() => (offer ? secondsLeft(offer.expiresAt, now) : 0), [offer, now]);
   const timedOut = offer != null && left === 0;
+  const chosenSeats = list.map(p => p.seat);
+
+  /** Validated passengers for the order, or an error text. */
+  function collectPassengers(): { passengers: FlightPassengerInput[] } | { error: string } {
+    const out: FlightPassengerInput[] = [];
+    for (let i = 0; i < adults; i++) {
+      const p = list[i];
+      const first = firstOf(i), last = lastOf(i);
+      const who = adults > 1 ? `${i + 1}. yolcu: ` : '';
+      if (!isValidPassengerName(first) || !isValidPassengerName(last)) return { error: `${who}${NAME_ERROR}` };
+      const idErr = identityError(p);
+      if (idErr) return { error: `${who}${idErr}` };
+      out.push({ firstName: first.trim(), lastName: last.trim(), ...identityPayload(p), ...(p.seat ? { seatNumber: p.seat } : {}) });
+    }
+    if (duplicateIdentityIndex(list) >= 0) return { error: DUPLICATE_IDENTITY_MESSAGE };
+    return { passengers: out };
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!offer) return;
     if (authLoading) return; // F78: session not read yet, never bounce a member through /login
     if (!user) { router.push(currentLoginUrl()); return; }
-    if (!isValidPassengerName(firstName) || !isValidPassengerName(lastName)) {
-      setError('Ad ve soyad yalnizca harf icermeli, kimlikteki gibi yazin.');
-      return;
-    }
-    const idErr = identityError({ identityType, identityNumber, nationality });
-    if (idErr) { setError(idErr); return; }
+    const got = collectPassengers();
+    if ('error' in got) { setError(got.error); return; }
     setBusy(true);
     setError('');
     try {
-      const res = await postFlightOrder({
-        offerId: offer.offerId,
-        seatNumber: seat || undefined,
-        passengerFirstName: firstName.trim(),
-        passengerLastName: lastName.trim(),
-        ...identityPayload({ identityType, identityNumber, nationality }),
-        ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
-      });
+      const promo = promoCode.trim() ? normalizePromoCode(promoCode) : undefined;
+      const res = adults === 1
+        ? await postFlightOrder({
+          offerId: offer.offerId,
+          seatNumber: got.passengers[0].seatNumber,
+          passengerFirstName: got.passengers[0].firstName,
+          passengerLastName: got.passengers[0].lastName,
+          identityType: got.passengers[0].identityType,
+          identityNumber: got.passengers[0].identityNumber,
+          ...(got.passengers[0].nationality ? { nationality: got.passengers[0].nationality } : {}),
+          ...(promo ? { promoCode: promo } : {}),
+        })
+        : await postFlightGroupOrder(offer.offerId, got.passengers, promo);
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
       const code = (cause as ApiError).code;
@@ -124,10 +223,14 @@ function OfferContent() {
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-lg font-bold text-on-surface">{offer.flightNumber} · {offer.departureAirport} - {offer.arrivalAirport}</p>
-              <p className="text-lg font-bold text-primary">{money(offer.totalAmount, offer.currency)}</p>
+              <div className="text-right">
+                <p className="text-lg font-bold text-primary">{money(offer.totalAmount, offer.currency)}</p>
+                <p className="text-xs text-on-surface-variant">kisi basi</p>
+              </div>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {CABIN_LABEL[offer.cabin] ?? offer.cabin}</p>
             <p className="mt-1 text-xs text-on-surface-variant">Kalkis {dateTime(offer.departureTime)} · Varis {dateTime(offer.arrivalTime)}</p>
+            {adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency)}</p>}
             <p className={`mt-2 text-xs font-medium ${timedOut ? 'text-error' : 'text-on-surface-variant'}`}>
               {timedOut ? 'Teklifin suresi doldu' : `Teklif ${formatCountdown(left)} daha gecerli`}
             </p>
@@ -135,78 +238,28 @@ function OfferContent() {
           {timedOut ? (
             <Link href="/flights" className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>
           ) : (
-            <form onSubmit={submit} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-2">
+            <form onSubmit={submit} className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
+              {list.map((p, i) => (
+                <PassengerCard key={i} index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} seats={seats}
+                  currency={offer.currency} chosenSeats={chosenSeats} onChange={patch => patchPax(i, patch)} />
+              ))}
               <div>
-                <label htmlFor={`${uid}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">Ad (kimlikteki gibi)</label>
-                <input id={`${uid}-first`} value={firstName} onChange={e => setFirstName(e.target.value)} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                <PromoCodeField vertical="UÇUŞ" grossAmount={offer.groupTotal} currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />
               </div>
               <div>
-                <label htmlFor={`${uid}-last`} className="mb-1 block text-xs font-medium text-on-surface-variant">Soyad (kimlikteki gibi)</label>
-                <input id={`${uid}-last`} value={lastName} onChange={e => setLastName(e.target.value)} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
-              </div>
-              <div className="md:col-span-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  {identityType === 'TCKN' ? (
-                    <input value={identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
-                      aria-label="T.C. Kimlik No" onChange={e => setIdentityNumber(e.target.value.replace(/\D/g, ''))}
-                      className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                  ) : (
-                    <>
-                      <input value={identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No" aria-label="Pasaport No"
-                        onChange={e => setIdentityNumber(e.target.value)}
-                        className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                      <input value={nationalityQuery} list="flight-nat" placeholder="Uyruk ara" autoComplete="off" aria-label="Uyruk"
-                        onChange={e => {
-                          const q = e.target.value;
-                          const hit = filterNationalities(q).find(n => n.name.toLocaleLowerCase('en') === q.trim().toLocaleLowerCase('en'));
-                          setNationalityQuery(q);
-                          setNationality(hit ? hit.code : '');
-                        }}
-                        className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                      <datalist id="flight-nat">
-                        {(nationalityQuery ? filterNationalities(nationalityQuery) : NATIONALITIES).map(n => <option key={n.code} value={n.name} />)}
-                      </datalist>
-                    </>
-                  )}
-                  <label className="flex items-center gap-1 text-xs text-on-surface-variant">
-                    <input type="checkbox" checked={identityType === 'PASSPORT'}
-                      onChange={e => { setIdentityType(e.target.checked ? 'PASSPORT' : 'TCKN'); setIdentityNumber(''); setNationality(''); setNationalityQuery(''); }} />
-                    T.C. vatandasi degilim
-                  </label>
-                </div>
-                {identityNumber.trim() && identityError({ identityType, identityNumber, nationality }) && (
-                  <p className="mt-1 text-xs text-error">{identityError({ identityType, identityNumber, nationality })}</p>
-                )}
-              </div>
-              {seats.length > 0 && (
-                <div className="md:col-span-2">
-                  <label htmlFor={`${uid}-seat`} className="mb-1 block text-xs font-medium text-on-surface-variant">Koltuk (istege bagli)</label>
-                  <select id={`${uid}-seat`} value={seat} onChange={e => setSeat(e.target.value)} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-                    <option value="">Otomatik ata</option>
-                    {seats.map(s => <option key={s.seatNumber} value={s.seatNumber}>{s.seatNumber} · {money(s.price, offer.currency)}</option>)}
-                  </select>
-                </div>
-              )}
-              <div className="md:col-span-2">
-                <PromoCodeField vertical="UÇUŞ" grossAmount={offer.totalAmount} currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />
-              </div>
-              <div className="md:col-span-2">
+                <p className="mb-2 text-sm font-semibold text-on-surface">Toplam: {money(offer.groupTotal, offer.currency)}</p>
                 <button disabled={busy} className="w-full rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary disabled:opacity-60">
                   {busy ? 'Siparis olusturuluyor...' : 'Siparis Olustur ve Ode'}
                 </button>
                 <div className="mt-2">
                   <AddToCartButton disabled={busy} onAdded={() => setAdded(true)} build={() => {
-                    if (!isValidPassengerName(firstName) || !isValidPassengerName(lastName)) {
-                      setError('Ad ve soyad yalnizca harf icermeli, kimlikteki gibi yazin.');
-                      return null;
-                    }
-                    const idErr = identityError({ identityType, identityNumber, nationality });
-                    if (idErr) { setError(idErr); return null; }
+                    const got = collectPassengers();
+                    if ('error' in got) { setError(got.error); return null; }
                     return {
-                      vertical: 'FLIGHT', label: `${offer.flightNumber} ${firstName.trim()} ${lastName.trim()}`, amount: offer.totalAmount,
+                      vertical: 'FLIGHT', label: flightCartLabel(offer, adults), amount: offer.groupTotal,
                       currency: offer.currency, expiresAt: offer.expiresAt,
-                      trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin },
-                      request: { offerId: offer.offerId, ...(seat ? { seatNumber: seat } : {}), passengerFirstName: firstName.trim(), passengerLastName: lastName.trim(), ...identityPayload({ identityType, identityNumber, nationality }) },
+                      trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: adults },
+                      request: { offerId: offer.offerId, flightPassengers: got.passengers },
                     };
                   }} />
                 </div>

@@ -19,6 +19,8 @@ import { addDays, isoDate, istanbulTodayIso, parseIsoDate } from '@/features/dat
 import { fmtLocal } from '@/features/format';
 import { FareStrip } from '@/components/FareStrip';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
+import { clampAdults, totalsText } from '@/features/flights/passengers';
+import { PassengerStepper } from '@/components/PassengerStepper';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type FlightRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
@@ -46,8 +48,8 @@ export default function Flights() {
     if (!f || !t) return;
     setFromSel(f); setToSel(t);
     if (f.value === t.value) { setFormError('Kalkış ve varış aynı olamaz.'); return; }
-    setFormError(null); setQ({ from: f.value, to: t.value, date: isoDate(date) });
-    recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: isoDate(date) });
+    setFormError(null); setQ({ from: f.value, to: t.value, date: isoDate(date), adults });
+    recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: isoDate(date), ...(adults > 1 ? { adults } : {}) });
   };
   const pickRecent = (e: FlightRecent) => {
     const d = parseIsoDate(e.date);
@@ -55,16 +57,20 @@ export default function Flights() {
     setFrom(e.fromLabel); setTo(e.toLabel); setDate(d);
     setFromSel({ key: e.from, title: e.fromLabel, value: e.from }); setToSel({ key: e.to, title: e.toLabel, value: e.to });
     setFromError(undefined); setToError(undefined); setFormError(null);
-    setQ({ from: e.from, to: e.to, date: e.date });
+    const n = clampAdults(e.adults);
+    setAdults(n);
+    setQ({ from: e.from, to: e.to, date: e.date, adults: n });
     recent.add(e);
   };
   const [date, setDate] = useState(() => addDays(new Date(), 7));
   const [formError, setFormError] = useState<string | null>(null);
-  const [q, setQ] = useState<{ from: string; to: string; date: string } | null>(null);
+  const [adults, setAdults] = useState(1);
+  const [q, setQ] = useState<{ from: string; to: string; date: string; adults: number } | null>(null);
+  const qAdults = q ? q.adults : 1;
   const state = useAsync(() => (q ? flightsApi.search(q) : Promise.resolve([] as FlightOffer[])), [q], q !== null);
   const strip = useAsync(() => {
     const start = q ? stripStart(q.date, istanbulTodayIso()) : null;
-    return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS }) : Promise.resolve(null);
+    return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS, adults: q.adults }) : Promise.resolve(null);
   }, [q], q !== null);
   const pickDay = (iso: string) => {
     const d = parseIsoDate(iso);
@@ -88,6 +94,7 @@ export default function Flights() {
             onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
             onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
           <DateField label="Tarih" value={date} minimumDate={new Date()} onChange={setDate} />
+          <PassengerStepper value={adults} onChange={setAdults} />
           <ErrorBanner message={formError} />
           <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={search} />
         </Card>
@@ -96,7 +103,7 @@ export default function Flights() {
         {q && (
           <AsyncView<FlightOffer[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarih için uçuş bulunamadı.">
             {(offers) => offers.map((o) => (
-              <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`} onPress={() => router.push(`/flight/${o.offerId}`)}>
+              <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`} onPress={() => router.push(`/flight/${o.offerId}?adults=${qAdults}`)}>
                 <Card>
                   <View style={s.rowBetween}>
                     <Text style={s.title}>{`${o.airline} ${o.flightNumber}`}</Text>
@@ -107,7 +114,8 @@ export default function Flights() {
                     <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                     <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`}</Text>
                   </View>
-                  <Text style={s.muted}>{`${o.cabin} · ${o.availableSeats} boş koltuk`}</Text>
+                  <Text style={s.muted}>{`${o.cabin} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
+                  {totalsText(o, qAdults) ? <Text style={s.title}>{totalsText(o, qAdults)}</Text> : null}
                 </Card>
               </Pressable>
             ))}
