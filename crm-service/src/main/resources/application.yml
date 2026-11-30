@@ -33,6 +33,17 @@ spring:
     redis:
       host: localhost
       port: 6379
+  # Price alert fare lookups (SEARCH-DISCOVERY-CONTRACT.md 18.2): fail fast, a timeout only skips the alert in this run.
+  cloud:
+    openfeign:
+      client:
+        config:
+          crmFlightFareClient:
+            connect-timeout: 2000
+            read-timeout: 3000
+          crmBusFareClient:
+            connect-timeout: 2000
+            read-timeout: 3000
 
 eureka:
   client:

@@ -1,0 +1,146 @@
+package com.waylo.crmservice.service;
+
+import com.waylo.crmservice.domain.PriceAlert;
+import com.waylo.crmservice.dto.PriceAlertDtos.CreateResult;
+import com.waylo.crmservice.dto.PriceAlertDtos.PriceAlertRequest;
+import com.waylo.crmservice.dto.PriceAlertDtos.PriceAlertResponse;
+import com.waylo.crmservice.exception.BusinessRuleException;
+import com.waylo.crmservice.exception.InvalidRequestException;
+import com.waylo.crmservice.exception.ResourceNotFoundException;
+import com.waylo.crmservice.repository.PriceAlertRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+/** Price alerts, own data only (SEARCH-DISCOVERY-CONTRACT.md section 18.1). The caller's id comes from the gateway. */
+@Service
+public class PriceAlertService {
+
+    public static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
+    static final int MAX_ACTIVE = 10;
+    static final int MAX_DAYS_AHEAD = 330;
+    static final int EXPIRED_VISIBLE_DAYS = 30;
+    static final String INVALID = "PRICE_ALERT_INVALID";
+
+    private final PriceAlertRepository alerts;
+    private final FareLookup fares;
+
+    public PriceAlertService(PriceAlertRepository alerts, FareLookup fares) {
+        this.alerts = alerts;
+        this.fares = fares;
+    }
+
+    /** ACTIVE first (travel date ascending), then EXPIRED whose travel date is within the last 30 days (newest first). */
+    @Transactional(readOnly = true)
+    public List<PriceAlertResponse> list(UUID customerId) {
+        LocalDate today = LocalDate.now(ISTANBUL);
+        List<PriceAlert> all = alerts.findByCustomerId(customerId);
+        Stream<PriceAlert> active = all.stream().filter(a -> a.getStatus() == PriceAlert.Status.ACTIVE)
+                .sorted(Comparator.comparing(PriceAlert::getTravelDate).thenComparing(PriceAlert::getCreatedAt));
+        Stream<PriceAlert> expired = all.stream().filter(a -> a.getStatus() == PriceAlert.Status.EXPIRED)
+                .filter(a -> !a.getTravelDate().isBefore(today.minusDays(EXPIRED_VISIBLE_DAYS)))
+                .sorted(Comparator.comparing(PriceAlert::getTravelDate).reversed());
+        return Stream.concat(active, expired).map(PriceAlertResponse::of).toList();
+    }
+
+    /** Idempotent create: the same key returns the existing ACTIVE alert (created = false). */
+    @Transactional
+    public CreateResult create(UUID customerId, PriceAlertRequest req) {
+        if (req == null) throw invalid("Istek govdesi eksik.");
+        PriceAlert.Vertical vertical = vertical(req.vertical());
+        String origin = place(vertical, req.origin());
+        String destination = place(vertical, req.destination());
+        String originKey = PlaceKeys.fold(origin);
+        String destinationKey = PlaceKeys.fold(destination);
+        if (originKey.equals(destinationKey)) throw invalid("Kalkis ve varis ayni olamaz.");
+        int adults = adults(vertical, req.adults());
+        LocalDate travelDate = travelDate(req.travelDate());
+
+        Optional<PriceAlert> existing = alerts.findByCustomerIdAndVerticalAndOriginKeyAndDestinationKeyAndTravelDateAndAdults(
+                customerId, vertical, originKey, destinationKey, travelDate, adults);
+        if (existing.isPresent()) {
+            if (existing.get().getStatus() != PriceAlert.Status.ACTIVE) throw invalid("Bu alarmin suresi doldu.");
+            return new CreateResult(PriceAlertResponse.of(existing.get()), false);
+        }
+        if (alerts.countByCustomerIdAndStatus(customerId, PriceAlert.Status.ACTIVE) >= MAX_ACTIVE) {
+            throw new BusinessRuleException("PRICE_ALERT_LIMIT", "En fazla " + MAX_ACTIVE + " aktif fiyat alarminiz olabilir.");
+        }
+        PriceAlert alert = new PriceAlert(customerId, vertical, origin, destination, originKey, destinationKey,
+                travelDate, adults, Instant.now());
+        // Best effort: a failed or rejected lookup leaves the baseline null (the job sets it later).
+        FareLookup.Quote q = fares.current(vertical, origin, destination, travelDate, adults);
+        if (q.kind() == FareLookup.Kind.OK && q.minPrice() != null) {
+            alert.setBaselinePrice(q.minPrice());
+            alert.setLastPrice(q.minPrice());
+            alert.setCurrency(q.currency());
+        }
+        if (q.kind() == FareLookup.Kind.OK) alert.setLastCheckedAt(Instant.now());
+        return new CreateResult(PriceAlertResponse.of(alerts.save(alert)), true);
+    }
+
+    /** Own alerts only: another customer's id is 404. */
+    @Transactional
+    public void delete(UUID customerId, UUID id) {
+        if (alerts.deleteByIdAndCustomerId(id, customerId) == 0) {
+            throw new ResourceNotFoundException("Price alert", "id", id);
+        }
+    }
+
+    private static PriceAlert.Vertical vertical(String v) {
+        if (v == null) throw invalid("vertical zorunlu (FLIGHT veya BUS).");
+        try {
+            return PriceAlert.Vertical.valueOf(v.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw invalid("Bilinmeyen vertical: FLIGHT veya BUS olmali.");
+        }
+    }
+
+    /** Flights: IATA code, trimmed and upper case (3 letters). Buses: the city as typed, trimmed (at most 64). */
+    private static String place(PriceAlert.Vertical vertical, String raw) {
+        if (raw == null || raw.isBlank()) throw invalid("Kalkis ve varis zorunlu.");
+        String v = raw.trim();
+        if (vertical == PriceAlert.Vertical.FLIGHT) {
+            v = v.toUpperCase(Locale.ROOT);
+            if (!v.matches("[A-Z]{3}")) throw invalid("Havalimani kodu 3 harf olmali.");
+        } else if (v.length() > 64) {
+            throw invalid("Sehir adi en fazla 64 karakter olabilir.");
+        }
+        return v;
+    }
+
+    private static int adults(PriceAlert.Vertical vertical, Integer adults) {
+        int n = adults == null ? 1 : adults;
+        if (vertical == PriceAlert.Vertical.FLIGHT && (n < 1 || n > 9)) throw invalid("Yolcu sayisi 1 ile 9 arasinda olmali.");
+        if (vertical == PriceAlert.Vertical.BUS && n != 1) throw invalid("Otobus alarmlari tek yolcu icindir.");
+        return n;
+    }
+
+    private static LocalDate travelDate(String raw) {
+        if (raw == null || raw.isBlank()) throw invalid("travelDate zorunlu.");
+        LocalDate d;
+        try {
+            d = LocalDate.parse(raw.trim());
+        } catch (DateTimeParseException e) {
+            throw invalid("travelDate gecersiz (YYYY-MM-DD).");
+        }
+        LocalDate today = LocalDate.now(ISTANBUL);
+        if (d.isBefore(today) || d.isAfter(today.plusDays(MAX_DAYS_AHEAD))) {
+            throw invalid("Tarih bugun ile " + MAX_DAYS_AHEAD + " gun sonrasi arasinda olmali.");
+        }
+        return d;
+    }
+
+    private static InvalidRequestException invalid(String message) {
+        return new InvalidRequestException(INVALID, message);
+    }
+}

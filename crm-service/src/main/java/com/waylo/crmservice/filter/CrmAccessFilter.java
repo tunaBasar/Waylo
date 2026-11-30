@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
  * ADMIN: everything. Any other authenticated user: only GET /api/customers/me. Service-to-service
  * (notification-service e-mail lookup): GET with a verified X-Service-Token (service-auth-common). Everything else: 401/403.
  * /api/friends/** and /api/favourites/**: any authenticated customer (X-User-Id). /internal/**: services only (verified X-Service-Token).
+ * /api/price-alerts/**: customers only (role USER): anonymous 401, other roles 403.
  */
 @Component
 public class CrmAccessFilter extends OncePerRequestFilter {
@@ -23,7 +24,7 @@ public class CrmAccessFilter extends OncePerRequestFilter {
     @Override
     public boolean shouldNotFilter(HttpServletRequest request) {
         String p = request.getRequestURI();
-        return !(p.startsWith("/api/customers") || p.startsWith("/api/loyalty") || isDltPath(p) || isFriendsPath(p) || isFavouritesPath(p) || isInternalPath(p));
+        return !(p.startsWith("/api/customers") || p.startsWith("/api/loyalty") || isDltPath(p) || isFriendsPath(p) || isFavouritesPath(p) || isPriceAlertsPath(p) || isInternalPath(p));
     }
 
     @Override
@@ -45,6 +46,17 @@ public class CrmAccessFilter extends OncePerRequestFilter {
                 deny(response, 401, "Authentication required");
             } else {
                 chain.doFilter(request, response);
+            }
+            return;
+        }
+        if (isPriceAlertsPath(request.getRequestURI())) {
+            String uid = request.getHeader("X-User-Id");
+            if (uid == null || uid.isBlank()) {
+                deny(response, 401, "Authentication required");
+            } else if ("USER".equals(request.getHeader("X-User-Role"))) {
+                chain.doFilter(request, response);
+            } else {
+                deny(response, 403, "Customer role required");
             }
             return;
         }
@@ -87,6 +99,10 @@ public class CrmAccessFilter extends OncePerRequestFilter {
 
     private static boolean isFavouritesPath(String p) {
         return p.equals("/api/favourites") || p.startsWith("/api/favourites/");
+    }
+
+    private static boolean isPriceAlertsPath(String p) {
+        return p.equals("/api/price-alerts") || p.startsWith("/api/price-alerts/");
     }
 
     private static boolean isInternalPath(String p) {

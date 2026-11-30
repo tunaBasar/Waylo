@@ -2322,6 +2322,20 @@ Customer endpoints (gateway `/api/favourites`, `/api/favourites/**`, own data on
 | PUT | `/api/favourites/hotels/{hotelId}` | Idempotent add, `204`. A new favourite beyond the limit is 422 `FAVOURITES_LIMIT`. |
 | DELETE | `/api/favourites/hotels/{hotelId}` | Idempotent remove, `204`. |
 
+### 16.9a2 Price alerts (crm-service, SEARCH-DISCOVERY-CONTRACT.md section 18, V7)
+
+Customer endpoints (gateway `/api/price-alerts`, `/api/price-alerts/**`, own data only): anonymous 401, roles other than `USER` 403.
+Alert fields: `{ id, vertical (FLIGHT|BUS), origin, destination, travelDate, adults, currency, baselinePrice, lastPrice, lastNotifiedPrice, status (ACTIVE|EXPIRED), lastCheckedAt, createdAt }`. Prices are per passenger; `lastPrice` null = nothing on sale at the last check.
+
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/api/price-alerts` | `ApiResponse` of alerts: ACTIVE first (travel date ascending), then EXPIRED with a travel date in the last 30 days (newest first). |
+| POST | `/api/price-alerts` | Body `{ vertical, origin, destination, travelDate: "2026-12-12", adults? }`. Flights: IATA codes (trimmed, upper-cased), adults 1..9; buses: city as typed (trimmed, matched case/Turkish-letter insensitive), adults must be 1 (missing = 1). `201` + alert; the same search again `200` + the existing alert. 400 `PRICE_ALERT_INVALID`: unknown vertical, blank or equal places, bad adults, travel date before today (Europe/Istanbul) or more than 330 days ahead, bad date, or the same search as an EXPIRED alert. 422 `PRICE_ALERT_LIMIT` with 10 ACTIVE alerts. The current minimum is read once (best effort) as `baselinePrice` / `lastPrice`. |
+| DELETE | `/api/price-alerts/{id}` | `204`; unknown or another customer's id `404`. |
+
+Checking job: every 30 minutes (`waylo.price-alerts.check-ms`, initial delay `waylo.price-alerts.initial-delay-ms`), up to 200 ACTIVE alerts, never or oldest checked first, via the flight / bus fare calendars (`days=1`). Past travel date -> EXPIRED. 5xx / timeout: skipped, unchanged. 4xx: only `lastCheckedAt`. Drop when `price <= reference - max(reference x 5 %, 25.00)` (reference = `lastNotifiedPrice`, else `baselinePrice`).
+Event (outbox, topic `price-alert-events`, key customerId, type token `priceAlertEvent`): `{ eventId, eventType: "PRICE_DROPPED", customerId, alertId, vertical, origin, destination, travelDate, adults, oldPrice, newPrice, currency, occurredAt, source }`. notification-service sends one PUSH (in-app list): "Fiyat düştü: IST → AYT, 12 Aralık" / "En düşük fiyat kişi başı 1.650,00 TL'den 1.480,00 TL'ye indi." plus the search link; no e-mail.
+
 ### 16.9b Split bill orders (package-booking-service, SPLIT-BILL-CONTRACT.md section 2, V14)
 
 Customer endpoints (`X-User-Id` required, `ApiResponse` envelope). Gateway: `/api/orders/**` and `/api/split-invitations`.

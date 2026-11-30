@@ -19,7 +19,8 @@ public class KafkaProducerConfig {
     /** Type tokens for the __TypeId__ header; must match the consumers' TYPE_MAPPINGS (notification-service). */
     public static final String TYPE_MAPPINGS =
             "supportCaseUpdated:com.waylo.crmservice.event.SupportCaseUpdatedEvent,"
-          + "friendEvent:com.waylo.crmservice.event.FriendEvent";
+          + "friendEvent:com.waylo.crmservice.event.FriendEvent,"
+          + "priceAlertEvent:com.waylo.crmservice.event.PriceAlertEvent";
 
     @Value("${spring.kafka.bootstrap-servers}")
     private String bootstrapServers;

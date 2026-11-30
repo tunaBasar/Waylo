@@ -289,7 +289,8 @@ Students book when the price is low. A customer watches one route on one date an
 - A listener on `price-alert-events` like FriendEventListener (idempotent by eventId, errors go to retry and DLT): one
   PUSH notification row, which also shows in the in-app list. Subject "Fiyat düştü: IST → AYT, 12 Aralık" (buses: the
   city names); body "En düşük fiyat kişi başı 1.650,00 TL'den 1.480,00 TL'ye indi." plus the web search link on its
-  own line (`{app-base-url}/flights?from=IST&to=AYT&date=2026-12-12&adults=2`, buses `/bus?fromCity=..&toCity=..&date=..`).
+  own line (`{app-base-url}/flights?from=IST&to=AYT&date=2026-12-12&adults=2`, buses `/bus?from=..&to=..&date=..`,
+  the keys the web bus page reads).
   No e-mail.
 
 ### 18.4 Clients
