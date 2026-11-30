@@ -10,10 +10,24 @@ export default async function globalSetup() {
   if (process.env.E2E_KEEP && stateExists()) return;
   // A fixture left behind by an interrupted or kept run is removed before creating a new one.
   if (stateExists()) await globalTeardown(true);
+  try {
+    await createFixture();
+  } catch (e) {
+    // Remove whatever was created (partial state) so the next run starts clean, then fail the run.
+    try { await globalTeardown(true); } catch (t) { console.error('e2e setup cleanup failed', t); }
+    throw e;
+  }
+}
+
+async function createFixture() {
+  const partial: Partial<State> = { orgIds: [], emails: [], orderIds: [] };
+  const persist = () => saveState(partial as State);
   const suffix = randomBytes(3).toString('hex');
   const customer = await createUser('cust', 'Musteri');
   const hotelPartner = await createUser('hotel', 'Otelci');
   const carPartner = await createUser('car', 'Filocu');
+  Object.assign(partial, { customer, hotelPartner, carPartner, emails: [customer.email, hotelPartner.email, carPartner.email] });
+  persist();
   const admin = await login(adminAccount());
   const hp = (await login(hotelPartner)).token;
   const cp = (await login(carPartner)).token;
@@ -21,7 +35,9 @@ export default async function globalSetup() {
   const hotelCity = `E2ECity${suffix}`;
   const hotelName = `E2E Hotel ${suffix}`;
   const hotelOrg = (await must('POST', '/api/organizations', { name: `e2e-hotel-org-${suffix}`, businessType: 'HOTEL', legalType: 'COMPANY' }, hp)).id;
+  partial.hotelOrgId = hotelOrg; partial.orgIds = [hotelOrg]; persist();
   const hotelId = (await must('POST', '/api/hotels', { name: hotelName, city: hotelCity, country: 'TR', address: 'E2E only', starRating: 4, organizationId: hotelOrg }, hp)).id;
+  partial.hotelId = hotelId; persist();
   await must('POST', `/api/admin/organizations/${hotelOrg}/approve`, undefined, admin.token);
   const roomName = `E2E Double ${suffix}`;
   const planName = `E2E Flex ${suffix}`;
@@ -39,6 +55,7 @@ export default async function globalSetup() {
 
   const carCity = `E2ECar${suffix}`;
   const carOrg = (await must('POST', '/api/organizations', { name: `e2e-car-org-${suffix}`, businessType: 'CAR_RENTAL', legalType: 'COMPANY' }, cp)).id;
+  partial.carOrgId = carOrg; partial.orgIds = [hotelOrg, carOrg]; persist();
   await must('POST', `/api/admin/organizations/${carOrg}/approve`, undefined, admin.token);
   const P = `/api/partner/organizations/${carOrg}`;
   const br = { city: carCity, address: 'E2E cad. 1', phone: '+905550000000', openTime: '00:00:00', closeTime: '23:59:00' };
@@ -46,7 +63,15 @@ export default async function globalSetup() {
   const carBranchBName = `E2E Sube B ${suffix}`;
   const branchA = (await must('POST', `${P}/branches`, { ...br, name: carBranchAName }, cp)).id;
   const branchB = (await must('POST', `${P}/branches`, { ...br, name: carBranchBName }, cp)).id;
-  const vehicle = (await must('POST', `${P}/vehicles`, { homeBranchId: branchA, plateNumber: `34 E2E${100 + Math.floor(Math.random() * 900)}`, brand: 'Fiat', model: 'Egea', year: 2024, category: 'ECONOMY', transmission: 'MANUAL', fuelType: 'DIESEL', seatCount: 5 }, cp)).id;
+  let vehicle = '';
+  for (let attempt = 1; ; attempt++) {
+    const plateNumber = `34 E2E${1000 + Math.floor(Math.random() * 9000)}`;
+    const r = await api('POST', `${P}/vehicles`, { homeBranchId: branchA, plateNumber, brand: 'Fiat', model: 'Egea', year: 2024, category: 'ECONOMY', transmission: 'MANUAL', fuelType: 'DIESEL', seatCount: 5 }, cp);
+    if (r.status === 409 && attempt < 5) continue;
+    if (r.status < 200 || r.status >= 300) throw new Error(`vehicle create -> ${r.status} (attempt ${attempt})`);
+    vehicle = r.data.id;
+    break;
+  }
   await must('PUT', `${P}/rates`, { items: [branchA, branchB].map(b => ({ branchId: b, category: 'ECONOMY', transmission: 'MANUAL', currency: 'TRY', dailyRate: 1500, depositAmount: 5000, kmLimitPerDay: 300, extraKmFee: 5, minDriverAge: 21, minLicenseYears: 2 })) }, cp);
   await must('PUT', `${P}/one-way-routes`, { routes: [{ fromBranchId: branchA, toBranchId: branchB, fee: 400, currency: 'TRY' }, { fromBranchId: branchB, toBranchId: branchA, fee: 400, currency: 'TRY' }] }, cp);
   const far = isoDate(400);

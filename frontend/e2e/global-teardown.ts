@@ -6,12 +6,20 @@ export default async function globalTeardown(force = false) {
   if (!stateExists() || (process.env.E2E_KEEP && force !== true)) return;
   const s = loadState();
   // The fixture customer's licence (row and files) goes through the KVKK delete endpoint while the login still works.
-  try { await api('DELETE', '/api/driver-licence', undefined, (await login(s.customer)).token); } catch { /* user or service already gone */ }
-  const q = (a: string[]) => a.map(x => `'${x}'`).join(',');
+  // A partial state (setup failed midway) may lack orgs, emails, hotel or customer: those deletes match nothing
+  // (a never-used placeholder) instead of sending an empty IN ().
+  if (s.customer) {
+    try { await api('DELETE', '/api/driver-licence', undefined, (await login(s.customer)).token); } catch { /* user or service already gone */ }
+  }
+  const NIL = '00000000-0000-0000-0000-000000000000';
+  const q = (a: string[] | undefined, none = NIL) => (a && a.length ? a : [none]).map(x => `'${x}'`).join(',');
   const orgs = q(s.orgIds);
+  const hotelId = s.hotelId || NIL;
+  const orderIds = s.orderIds ?? [];
+  const emailList = (s.emails ?? []).length ? s.emails : ['no-such-user@e2e.invalid'];
   psql('payment_db', `DELETE FROM commission_rates WHERE supplier_organization_id IN (${orgs})`);
   const orders = psql('package_booking_db', `SELECT string_agg(DISTINCT order_id::text, ',') FROM order_items WHERE supplier_organization_id IN (${orgs})`);
-  const ids = orders ? orders.split(',').map(x => `'${x}'`).join(',') : (s.orderIds.length ? q(s.orderIds) : '');
+  const ids = orders ? orders.split(',').map(x => `'${x}'`).join(',') : (orderIds.length ? q(orderIds) : '');
   if (ids) {
     psql('payment_db', 'ALTER TABLE ledger_entries DISABLE TRIGGER trg_ledger_entries_no_update_delete');
     try {
@@ -39,7 +47,7 @@ export default async function globalTeardown(force = false) {
   }
   // Hotel photos uploaded by 06-partner-payouts-media (rows, decisions and the files on the hotel-service volume).
   // Also covers photos of hotels created by 11-media-request (all hotels of the fixture orgs).
-  const mediaHotels = `SELECT id FROM hotels WHERE organization_id IN (${orgs}) OR id='${s.hotelId}'`;
+  const mediaHotels = `SELECT id FROM hotels WHERE organization_id IN (${orgs}) OR id='${hotelId}'`;
   const mediaKeys = psql('hotel_db', `SELECT storage_key FROM hotel_media WHERE hotel_id IN (${mediaHotels})`).split(/\s+/);
   psql('hotel_db', `DO $$ BEGIN IF to_regclass('hotel_publication_request_media') IS NOT NULL THEN DELETE FROM hotel_publication_request_media WHERE hotel_id IN (${mediaHotels}); END IF; END $$`);
   psql('hotel_db', `DELETE FROM hotel_media_decisions WHERE hotel_id IN (${mediaHotels})`);
@@ -54,7 +62,7 @@ export default async function globalTeardown(force = false) {
   psql('payment_db', `DELETE FROM partner_bank_accounts WHERE organization_id IN (${orgs})`);
   psql('payment_db', `DELETE FROM payout_wallets WHERE organization_id IN (${orgs})`);
   // Every hotel of the fixture orgs (the main fixture hotel and the review-queue hotel of 04-admin), children first.
-  const hotels = `SELECT id FROM hotels WHERE organization_id IN (${orgs}) OR id='${s.hotelId}'`;
+  const hotels = `SELECT id FROM hotels WHERE organization_id IN (${orgs}) OR id='${hotelId}'`;
   psql('hotel_db', `DELETE FROM hotel_review_moderation_events WHERE review_id IN (SELECT id FROM hotel_reviews WHERE hotel_id IN (${hotels}))`);
   psql('hotel_db', `DELETE FROM hotel_reviews WHERE hotel_id IN (${hotels})`);
   for (const t of ['hotel_holds', 'hotel_quotes', 'inventory_adjustments', 'daily_rates', 'daily_inventory', 'rate_plans', 'room_types']) {
@@ -68,14 +76,14 @@ export default async function globalTeardown(force = false) {
   psql('hotel_db', `UPDATE hotel_publication_requests SET revision_id=NULL WHERE hotel_id IN (${hotels})`);
   psql('hotel_db', `DELETE FROM hotel_publication_requests WHERE hotel_id IN (${hotels})`);
   psql('hotel_db', `DELETE FROM hotel_content_revisions WHERE hotel_id IN (${hotels})`);
-  psql('hotel_db', `DELETE FROM hotels WHERE organization_id IN (${orgs}) OR id='${s.hotelId}'`);
+  psql('hotel_db', `DELETE FROM hotels WHERE organization_id IN (${orgs}) OR id='${hotelId}'`);
   psql('auth_db', `DELETE FROM role_assignments WHERE organization_id IN (${orgs})`);
   psql('auth_db', `DELETE FROM organization_memberships WHERE organization_id IN (${orgs})`);
   psql('auth_db', `DELETE FROM organizations WHERE id IN (${orgs})`);
-  const emails = q(s.emails);
+  const emails = q(emailList);
   // Driving licences of the tracked users (16-licence-approval): files on the car-rental volume and rows, before the users go.
   try {
-    const licenceUserIds = psql('auth_db', `SELECT id::text FROM users WHERE lower(email) IN (${q(s.emails.map(e => e.toLowerCase()))})`).split(/\s+/).filter(x => /^[0-9a-f-]{36}$/.test(x)).map(x => `'${x}'`).join(',');
+    const licenceUserIds = psql('auth_db', `SELECT id::text FROM users WHERE lower(email) IN (${q(emailList.map(e => e.toLowerCase()))})`).split(/\s+/).filter(x => /^[0-9a-f-]{36}$/.test(x)).map(x => `'${x}'`).join(',');
     if (licenceUserIds) {
       const licenceKeys = psql('car_rental_db', `SELECT front_storage_key FROM driver_licences WHERE user_id IN (${licenceUserIds}) UNION ALL SELECT back_storage_key FROM driver_licences WHERE user_id IN (${licenceUserIds})`).split(/\s+/);
       for (const k of licenceKeys) {
