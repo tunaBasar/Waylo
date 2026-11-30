@@ -9,6 +9,7 @@ import { canOfferCancel } from '@/lib/order-actions';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
 import { orderPolicyText, refundText } from '@/lib/cancellation';
 import { checkinWindow, checkinDoneText } from '@/lib/checkin';
+import { orderStatusText } from '@/lib/order-status';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 import { ReviewForm } from '@/components/ReviewForm';
 import { SplitCreate, SplitPanel } from './SplitPanel';
@@ -107,17 +108,6 @@ const VOUCHER_STATUS_TR: Record<Voucher['status'], string> = {
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
-
-const STATUS_TR: Record<string, string> = {
-  PENDING: 'Odeme bekleniyor',
-  CONFIRMED: 'Onaylandi',
-  CANCELLED: 'Iptal edildi',
-  EXPIRED: 'Suresi doldu',
-};
-
-function statusLabel(status: string): string {
-  return STATUS_TR[status] ?? status;
-}
 
 // ── Components ────────────────────────────────────────────────────────────────
 
@@ -426,7 +416,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
             <span className="ml-2 rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold text-on-secondary-container" data-testid="shared-badge">Paylasilan · {order.ownerDisplayName}</span>
           )}
         </span>
-        <span className="text-xs text-on-surface-variant">{statusLabel(order.status)}</span>
+        <span className="text-xs text-on-surface-variant">{orderStatusText(order.status)}</span>
       </div>
       <p className="mt-2 text-lg font-bold text-primary">{new Intl.NumberFormat('tr-TR', { style: 'currency', currency: order.currency }).format(order.totalAmount)}</p>
       {order.items && order.items.map(item => (

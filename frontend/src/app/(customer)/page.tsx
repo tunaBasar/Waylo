@@ -12,6 +12,7 @@ import type { PlaceOption } from '@/lib/places';
 import { PLAN_MAX_ADULTS, PLAN_BUDGETS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, planUrl, savePlan } from '@/lib/plan';
 import { todayIso } from '@/lib/hotel-stay';
 import { RecentHotels } from '@/components/RecentHotels';
+import { orderStatusText } from '@/lib/order-status';
 
 interface OrderSummary {
   id: string;
@@ -226,7 +227,7 @@ export default function CustomerHome() {
               <div key={o.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-space-md">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-semibold text-on-surface-variant">#{o.id.slice(0, 8)}</span>
-                  <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant">{o.status}</span>
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant">{orderStatusText(o.status)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-on-surface-variant">{new Date(o.createdAt).toLocaleDateString('tr-TR')}</span>
