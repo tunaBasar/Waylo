@@ -9,6 +9,7 @@ import com.waylo.hotelservice.dto.HotelResponse;
 import com.waylo.hotelservice.exception.ResourceNotFoundException;
 import com.waylo.hotelservice.repository.HotelRepository;
 import com.waylo.hotelservice.util.PlaceNames;
+import com.waylo.hotelservice.util.TurkishProvinces;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,7 @@ public class HotelServiceImpl implements HotelService {
     @Override
     public HotelResponse create(HotelRequest request) {
         Hotel hotel = hotelMapper.toEntity(request);
+        hotel.setCity(TurkishProvinces.canonical(hotel.getCity()));
         hotel = hotelRepository.save(hotel);
         return hotelMapper.toResponse(hotel);
     }
@@ -92,6 +94,7 @@ public class HotelServiceImpl implements HotelService {
     public HotelResponse update(UUID id, HotelRequest request) {
         Hotel hotel = findHotelOrThrow(id);
         hotelMapper.updateEntity(request, hotel);
+        hotel.setCity(TurkishProvinces.canonical(hotel.getCity()));
         // Only DRAFT/REJECTED hotels reach here (controller gate): live content edited in place.
         hotel.setContentVersion(hotel.getContentVersion() + 1);
         hotel = hotelRepository.save(hotel);

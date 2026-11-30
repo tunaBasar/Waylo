@@ -54,7 +54,9 @@ public class OfferService {
     public List<PublicBranchResponse> sellableBranches(String city, String q) {
         LocalDate today = LocalDate.now(clock.withZone(CarSettings.ZONE));
         Map<UUID, Boolean> orgOk = new HashMap<>();
-        List<Branch> sellable = branches.findActive(city == null || city.isBlank() ? null : city.trim()).stream()
+        String wantedCity = PlaceSearch.fold(city);
+        List<Branch> sellable = branches.findActive().stream()
+                .filter(b -> wantedCity == null || wantedCity.equals(PlaceSearch.fold(b.city)))
                 .filter(b -> orgOk.computeIfAbsent(b.organizationId, id -> orgSellable(id, today)))
                 .toList();
         if (PlaceSearch.fold(q) == null) {

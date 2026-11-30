@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import com.waylo.busservice.repository.*;
 import com.waylo.busservice.rules.SeatRules;
 import com.waylo.busservice.rules.Sellability;
+import com.waylo.busservice.util.PlaceSearch;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -142,9 +143,11 @@ public class OfferService {
     }
 
     private static int indexOfCity(List<TripStop> ss, Map<UUID, Terminal> tm, String city, int start) {
+        String wanted = PlaceSearch.fold(city);
+        if (wanted == null) return -1;
         for (int i = start; i < ss.size(); i++) {
             Terminal t = tm.get(ss.get(i).terminalId);
-            if (t != null && t.city.equalsIgnoreCase(city.trim())) return i;
+            if (t != null && wanted.equals(PlaceSearch.fold(t.city))) return i;
         }
         return -1;
     }

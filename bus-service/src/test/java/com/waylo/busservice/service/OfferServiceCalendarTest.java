@@ -168,6 +168,22 @@ class OfferServiceCalendarTest {
     }
 
     @Test
+    void cityFilterFoldsTurkishLetters() {
+        UUID nevsehir = UUID.randomUUID();
+        when(terminals.findAll()).thenReturn(List.of(terminal(istanbul, "İstanbul"), terminal(ankara, "Ankara"),
+                terminal(nevsehir, "Nevşehir")));
+        trip(mainBus, "150.00", stop(nevsehir, "2027-02-02T06:00:00Z"), stop(ankara, "2027-02-02T09:00:00Z"));
+        trip(mainBus, "250.00", stop(istanbul, "2027-02-02T10:00:00Z"), stop(ankara, "2027-02-02T16:00:00Z"));
+        LocalDate day = today.plusDays(1);
+        assertThat(service(true).search("Nevsehir", "Ankara", day)).hasSize(1);
+        assertThat(service(true).search("NEVŞEHİR", "Ankara", day)).hasSize(1);
+        assertThat(service(true).search("nevşehir", "ankara", day)).hasSize(1);
+        assertThat(service(true).search("istanbul", "Ankara", day)).hasSize(1);
+        assertThat(service(true).search("İstanbul", "Ankara", day)).hasSize(1);
+        assertThat(service(true).search("Izmir", "Ankara", day)).isEmpty();
+    }
+
+    @Test
     void blankCityIsInvalidCity() {
         assertCode(() -> service(true).calendar(" ", "İzmir", today, 7), "INVALID_CITY");
         assertCode(() -> service(true).calendar("Ankara", null, today, 7), "INVALID_CITY");

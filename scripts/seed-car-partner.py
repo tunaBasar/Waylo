@@ -116,7 +116,7 @@ def main():
     if must('GET', P + '/branches', token=partner):
         print('  [SKIP] subeler zaten var')
         return
-    sites = [('Istanbul Havalimani', 'Istanbul'), ('Sabiha Gokcen', 'Istanbul'), ('Antalya Havalimani', 'Antalya')]
+    sites = [('Istanbul Havalimani', 'İstanbul'), ('Sabiha Gokcen', 'İstanbul'), ('Antalya Havalimani', 'Antalya')]
     branch = {}
     for name, city in sites:
         branch[name] = must('POST', P + '/branches', {'name': name, 'city': city, 'address': name + ' Gelen Yolcu Salonu',

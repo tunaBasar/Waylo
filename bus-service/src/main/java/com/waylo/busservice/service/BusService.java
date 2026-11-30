@@ -15,6 +15,7 @@ import com.waylo.busservice.rules.SeatRules;
 import com.waylo.busservice.rules.Sellability;
 import com.waylo.busservice.rules.TripRules;
 import com.waylo.busservice.util.PlaceSearch;
+import com.waylo.busservice.util.TurkishProvinces;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -87,7 +88,7 @@ public class BusService {
 
     @Transactional
     public TerminalResponse createTerminal(TerminalRequest req) {
-        terminals.findByCityIgnoreCaseAndNameIgnoreCase(req.city().trim(), req.name().trim()).ifPresent(t -> {
+        terminals.findByCityIgnoreCaseAndNameIgnoreCase(TurkishProvinces.canonical(req.city()), req.name().trim()).ifPresent(t -> {
             throw new DuplicateResourceException("Terminal", "name", req.name());
         });
         Terminal t = new Terminal();
@@ -104,7 +105,7 @@ public class BusService {
     }
 
     private static void apply(Terminal t, TerminalRequest req) {
-        t.city = req.city().trim();
+        t.city = TurkishProvinces.canonical(req.city());
         t.name = req.name().trim();
         t.active = req.active() == null || req.active();
     }

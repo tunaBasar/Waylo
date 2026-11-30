@@ -10,6 +10,7 @@ import com.waylo.carrentalservice.exception.DuplicateResourceException;
 import com.waylo.carrentalservice.exception.ResourceNotFoundException;
 import com.waylo.carrentalservice.repository.*;
 import com.waylo.carrentalservice.rules.Sellability;
+import com.waylo.carrentalservice.util.TurkishProvinces;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -82,7 +83,7 @@ public class FleetService {
             throw new BusinessRuleException("INVALID_HOURS", "closeTime must be after openTime");
         }
         b.name = req.name().trim();
-        b.city = req.city().trim();
+        b.city = TurkishProvinces.canonical(req.city());
         b.address = req.address().trim();
         b.phone = req.phone() == null || req.phone().isBlank() ? null : req.phone().trim();
         b.openTime = req.openTime();

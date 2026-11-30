@@ -15,8 +15,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 class OfferServiceBranchSearchTest {
@@ -36,7 +34,7 @@ class OfferServiceBranchSearchTest {
         LocalDate far = LocalDate.of(2030, 1, 1);
         when(documents.findByOrganizationIdAndVehicleIdIsNull(orgId)).thenReturn(List.of(
                 doc(DocumentType.RENTAL_AUTHORIZATION, far), doc(DocumentType.TAX_CERTIFICATE, null)));
-        when(branches.findActive(any())).thenReturn(List.of(
+        when(branches.findActive()).thenReturn(List.of(
                 b("Ankara", "Esenboğa Havalimanı"), b("Ankara", "Kızılay"), b("İstanbul", "Esenler"),
                 b("İstanbul", "Sabiha Gökçen Havalimanı"), b("İzmir", "Adnan Menderes Havalimanı")));
     }
@@ -68,13 +66,20 @@ class OfferServiceBranchSearchTest {
         List<PublicBranchResponse> all = service.sellableBranches(null, "   ");
         assertThat(all).extracting(PublicBranchResponse::name).containsExactly(
                 "Esenboğa Havalimanı", "Kızılay", "Esenler", "Sabiha Gökçen Havalimanı", "Adnan Menderes Havalimanı");
-        verify(branches, times(2)).findActive(isNull());
+        verify(branches, times(2)).findActive();
     }
 
     @Test
-    void cityParameterStillPassedToRepository() {
-        service.sellableBranches(" Ankara ", null);
-        verify(branches).findActive("Ankara");
+    void cityFilterFoldsTurkishLetters() {
+        when(branches.findActive()).thenReturn(List.of(b("Antalya", "Havalimanı"), b("İstanbul", "Esenler"),
+                b("Nevşehir", "Kapadokya Havalimanı")));
+        assertThat(service.sellableBranches("Nevsehir", null)).extracting(PublicBranchResponse::city)
+                .containsExactly("Nevşehir");
+        assertThat(service.sellableBranches(" NEVŞEHİR ", null)).hasSize(1);
+        assertThat(service.sellableBranches("ISTANBUL", null)).extracting(PublicBranchResponse::city)
+                .containsExactly("İstanbul");
+        assertThat(service.sellableBranches("  ", null)).hasSize(3);
+        assertThat(service.sellableBranches("Izmir", null)).isEmpty();
     }
 
     @Test

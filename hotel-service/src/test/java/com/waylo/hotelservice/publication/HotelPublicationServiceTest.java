@@ -605,7 +605,7 @@ class HotelPublicationServiceTest {
 
         RevisionView view = service.patchContent(partnerId, hotelId, new PatchContentRequest(0L, Map.of("city", "Izmir")));
 
-        assertThat(view.content()).containsEntry("city", "Izmir").containsEntry("description", "new text");
+        assertThat(view.content()).containsEntry("city", "İzmir").containsEntry("description", "new text"); // province names are stored in Turkish spelling (SEARCH-DISCOVERY-CONTRACT 16)
         verify(revisionRepository, never()).maxRevisionNo(any());
     }
 

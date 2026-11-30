@@ -27,7 +27,13 @@ PDF = b'%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\
 ORG_NAME = 'Waylo Otobus Isletmesi'
 SCHEDULE_CODE = 'DEMO-IST-ANK'
 WEEKDAYS = ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')
-STOPS = [('Istanbul', 'Esenler Otogari'), ('Bolu', 'Bolu Otogari'), ('Ankara', 'ASTI Otogari')]
+STOPS = [('İstanbul', 'Esenler Otogarı'), ('Bolu', 'Bolu Otogari'), ('Ankara', 'ASTI Otogari')]
+
+
+def fold(s):
+    """Turkish-letter-insensitive key: i/İ/ı -> i, ş -> s, ğ -> g, ü -> u, ö -> o, ç -> c, lower case."""
+    s = (s or '').strip().replace('İ', 'i').replace('I', 'i').replace('ı', 'i')
+    return s.lower().translate(str.maketrans('şğüöç', 'sguoc'))
 
 
 def env(key):
@@ -127,9 +133,9 @@ def main():
     P = f'/api/bus-partner/organizations/{org}'
     buses = [b['id'] for b in (must('GET', P + '/buses', token=partner) or [])]
     term = {}
-    existing = {(t['city'], t['name']): t['id'] for t in must('GET', '/api/admin/bus-terminals', token=admin)}
+    existing = {(fold(t['city']), fold(t['name'])): t['id'] for t in must('GET', '/api/admin/bus-terminals', token=admin)}
     for city, name in STOPS:
-        term[city] = existing.get((city, name)) or must('POST', '/api/admin/bus-terminals', {'city': city, 'name': name}, admin)['id']
+        term[city] = existing.get((fold(city), fold(name))) or must('POST', '/api/admin/bus-terminals', {'city': city, 'name': name}, admin)['id']
     docs = []
     if buses:
         print('  [SKIP] otobusler zaten var')
@@ -154,7 +160,7 @@ def main():
         must('POST', P + '/trip-schedules', {
             'busId': buses[0], 'code': SCHEDULE_CODE, 'currency': 'TRY', 'weekdays': list(WEEKDAYS),
             'departureTime': '22:30', 'validFrom': str(datetime.date.today()), 'validTo': None, 'horizonDays': 30,
-            'stops': [{'terminalId': term['Istanbul'], 'arrivalOffsetMinutes': 0, 'departureOffsetMinutes': 0},
+            'stops': [{'terminalId': term['İstanbul'], 'arrivalOffsetMinutes': 0, 'departureOffsetMinutes': 0},
                       {'terminalId': term['Bolu'], 'arrivalOffsetMinutes': 180, 'departureOffsetMinutes': 200},
                       {'terminalId': term['Ankara'], 'arrivalOffsetMinutes': 390, 'departureOffsetMinutes': 390}],
             'fares': [{'fromSeq': 0, 'toSeq': 2, 'price': 750}, {'fromSeq': 0, 'toSeq': 1, 'price': 400}, {'fromSeq': 1, 'toSeq': 2, 'price': 450}]}, partner)

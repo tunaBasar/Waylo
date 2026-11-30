@@ -22,6 +22,7 @@ import com.waylo.hotelservice.repository.DailyRateRepository;
 import com.waylo.hotelservice.repository.HotelRepository;
 import com.waylo.hotelservice.repository.HotelRoomTypeRepository;
 import com.waylo.hotelservice.repository.RatePlanRepository;
+import com.waylo.hotelservice.util.TurkishProvinces;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -602,7 +603,7 @@ public class HotelPublicationService {
 
     private static void applyContent(Hotel h, Map<String, Object> c) {
         h.setName((String) c.get("name"));
-        h.setCity((String) c.get("city"));
+        h.setCity(TurkishProvinces.canonical((String) c.get("city")));
         h.setCountry((String) c.get("country"));
         h.setAddress((String) c.get("address"));
         h.setStarRating(((Number) c.get("starRating")).intValue());
@@ -651,7 +652,8 @@ public class HotelPublicationService {
                 throw PublicationException.validation("Unknown content field: " + k);
             }
             switch (k) {
-                case "name", "city", "country" -> out.put(k, text(k, v, 1, 255, false));
+                case "name", "country" -> out.put(k, text(k, v, 1, 255, false));
+                case "city" -> out.put(k, TurkishProvinces.canonical(text(k, v, 1, 255, false)));
                 case "address" -> out.put(k, text(k, v, 1, 500, false));
                 case "description" -> out.put(k, text(k, v, 0, 5000, true));
                 case "starRating" -> {
