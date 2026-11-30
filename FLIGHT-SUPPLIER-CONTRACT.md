@@ -144,3 +144,88 @@ Rules, for both the offer search and the calendar (flight-seat-inventory only, o
 - Error table (section 4) gains: 400 `INVALID_AIRPORT`, 400 `SAME_AIRPORT`, 400 `INVALID_FLIGHT_SEARCH`.
 Clients already block the same airport (web and mobile forms, the planner shows legs only when origin != destination),
 so no client change is needed; web `flightErrorMessage` and mobile fall back to their generic search error text.
+
+## 10. Several passengers per flight booking (added 30.11, user approval 09:57, D39-D41)
+
+Today a flight can be sold to one passenger only (`adults` must be 1), so a planner trip for 2 adults gets one flight
+ticket. This section allows 1 to 9 passengers per flight booking. Each passenger still becomes one order item with its own
+hold, ticket, PNR, voucher QR, check-in and escrow item, so check-in, cancellation, payment, split bill and notifications
+keep working per passenger without change.
+
+### 10.1 Offers, re-pricing and calendar (flight-seat-inventory-service)
+- `adults` (default 1) is accepted from 1 to 9 on `GET /api/flight-offers`, `GET /api/flight-offers/calendar` and, new,
+  `GET /api/flight-offers/{offerId}?adults=`. Outside 1..9: 422 `PASSENGER_COUNT_UNSUPPORTED` ("adults must be between 1
+  and 9"). One shared check replaces `requireSupportedAdults`.
+- A cabin is offered only when it has at least `adults` free seats.
+- Group fare: the per-passenger price is the price of the `adults`-th cheapest free seat of the cabin. When all seats of a
+  cabin cost the same (every schedule today) this is the cabin minimum, and for `adults=1` it is exactly today's price.
+  Every passenger of the booking pays this per-passenger price.
+- `FlightOffer` gains `adults` (int) and `groupTotal` (= `totalAmount` x `adults`, scale 2). `totalAmount` stays the
+  per-passenger price, `availableSeats` stays the free-seat count of the cabin.
+- The offer id format does not change: it signs the per-passenger price, so the same offer id serves every hold of the
+  group.
+- One shared helper (`cabinFares(free, adults)`) computes the cabins and prices for the offer list, the re-pricing and the
+  calendar, so the calendar keeps exact parity with the list for every `adults` value: `minPrice` = lowest per-passenger
+  price of the day, `flights` = flights with at least one cabin that has `adults` free seats.
+- Re-pricing with `adults=N`: fewer than N free seats in the cabin -> 409 `NO_SEAT_AVAILABLE`; per-passenger price differs
+  from the signed price -> 409 `FARE_CHANGED` (as today); otherwise the offer with `adults` and `groupTotal`.
+- Hold (internal API unchanged, one passenger per hold): the seat (the chosen one, or the cheapest free one) must cost at
+  most the signed per-passenger price, otherwise 409 `FARE_CHANGED` (as today when the price went up); the hold is
+  charged the signed per-passenger price. Equal-priced cabins behave exactly as today.
+
+### 10.2 Orders (package-booking-service)
+- A FLIGHT item of `POST /api/orders/package` gains `flightPassengers`: 1 to 9 entries of `{firstName, lastName,
+  identityType, identityNumber, nationality, seatNumber}` with the rules of the single passenger fields today (names as on
+  the ID: letters, space, apostrophe, hyphen, max 80; identity through the existing `PassengerIdentity` rules; seat
+  optional). An item uses either `flightPassengers` or the old flat fields (`passengerFirstName`, `passengerLastName`,
+  `identityType`, `identityNumber`, `nationality`, `seatNumber`), never both: 400 `BAD_REQUEST` "Use either
+  flightPassengers or the single passenger fields". Old carts keep sending the flat fields and keep working.
+- The item expands into one order item per passenger, in list order, each with its own hold (idempotency key per item and
+  passenger). All or nothing: any failure releases every hold of the order (the existing rollback) and the error keeps the
+  cart item index (`PackageItemFailedException`), with "passenger k" in the message.
+- Checked before any hold is taken: every passenger identity; the same identity number twice in one item -> 400
+  `DUPLICATE_IDENTITY`; the same seat number twice in one item -> 400 `DUPLICATE_SEAT`; the same identity number on two
+  FLIGHT items with the same offer id -> 400 `DUPLICATE_IDENTITY`.
+- Pricing, escrow, vouchers, check-in and cancellation work per order item as today (a promo code still applies once
+  per order, on the first item that accepts it). Order item descriptions stay as today; the passenger name is in the
+  item's flight details.
+- `POST /api/orders/flight` stays single-passenger; groups use the package endpoint. API-DOCS.md and
+  PACKAGE-ORDER-CONTRACT.md document `flightPassengers` and the new codes.
+
+### 10.3 Clients (web and mobile)
+- Flight search (web `/flights`, mobile flights tab): "Yolcu" count 1-9 (web select, mobile stepper with 44 pt buttons
+  labelled "Yolcu sayısını azalt" / "Yolcu sayısını artır"), default 1, in the web URL (`adults`) and in recent flight
+  searches (old entries mean 1). Results show the per-passenger price ("kişi başı") and, when `adults` > 1, the total
+  ("2 yolcu: 3.300 TL"). The fare strip passes `adults`.
+- Offer screen (web `/flights/offer?id=&adults=`, mobile `/flight/[id]` with an `adults` param): re-price with `adults`,
+  one card per passenger ("1. yolcu", "2. yolcu", ...), passenger 1 prefilled from the account as today
+  (CUSTOMER-EXTRAS-CONTRACT.md section 3, never identity numbers), the others empty; identity fields per passenger with
+  the existing validators and the "T.C. vatandaşı değilim" switch. Web seat select per passenger, optional, listing only
+  seats priced at most the per-passenger price, a seat taken by one passenger disabled for the others. The client blocks
+  duplicate identity numbers before sending. The total is shown.
+- Cart: one cart item per flight booking. New items always use `request: { offerId, flightPassengers: [...] }` (also for
+  1 passenger), amount = `groupTotal`, label like "WD5335 IST → AYT, 2 yolcu" (web ASCII style). The display-only `trip`
+  field gains `passengers` (count). Identity numbers are stripped on persist per passenger and asked again per passenger
+  (the bus re-entry UI pattern). Old persisted flat flight items keep working.
+- Web direct purchase on the offer page: 1 passenger keeps `POST /api/orders/flight`; 2+ passengers send
+  `POST /api/orders/package` with one FLIGHT item (`flightPassengers`) and the promo code, then go where the single
+  purchase goes today.
+- Planner transport step: flight legs search with `adults = min(plan adults, 9)` and show "Uçak ayağı en fazla 9 yolcu için
+  aranır." when the plan has more; offer links carry `adults`; the "Sepette" header shows the count ("Sepette: WD5335
+  11:45 Ekonomi, 2 yolcu"). The bus leg link carries `adults`; the bus page shows "Planınızda N yolcu var: N koltuk
+  seçin." when `adults` is present (a hint, not enforced).
+- Error texts (web in its ASCII style): `PASSENGER_COUNT_UNSUPPORTED` "En fazla 9 yolcu seçilebilir.",
+  `DUPLICATE_IDENTITY` "Aynı kimlik numarası birden fazla yolcuda kullanılamaz.", `DUPLICATE_SEAT` "Aynı koltuk iki
+  yolcuya seçilemez.", `NO_SEAT_AVAILABLE` "Bu kabinde yeterli boş koltuk kalmadı."
+- Order screens show the passenger name on every flight item.
+
+### 10.4 Tests
+- flight-seat-inventory: group fare helper (equal prices, mixed prices, fewer free seats than `adults`), list and calendar
+  parity for `adults` 1..3, re-pricing with `adults`, hold of a cheaper seat charged the signed price, a dearer seat
+  `FARE_CHANGED`, `adults` 0 and 10 -> 422.
+- package-booking: 3 passengers -> 3 order items and 3 holds with distinct keys; rollback when the hold of passenger 2
+  fails; `DUPLICATE_IDENTITY` (same item, two items with the same offer id), `DUPLICATE_SEAT`; both forms -> 400; a flat
+  item behaves exactly as today.
+- web node tests and mobile jest for the pure helpers (passenger list validation, totals, cart labels, strip and re-entry
+  of identity numbers, legacy flat items).
+- Live (architect): the flight scripts keep passing; a 2-passenger booking from the planner on web and mobile.

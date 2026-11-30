@@ -311,6 +311,87 @@ class InternalFlightSupplierTest {
         return h;
     }
 
+    // ---------- several passengers (section 10.1) ----------
+
+    @Test
+    void groupFareEqualPricesIsCabinPriceForAnyAdults() {
+        List<FlightSeat> free = List.of(seat("1A", "150.00"), seat("1B", "150.00"), seat("1C", "150.00"));
+        for (int adults = 1; adults <= 3; adults++) {
+            InternalFlightSupplier.CabinFare f = InternalFlightSupplier.cabinFares(free, adults).get("ECONOMY");
+            assertEquals(new BigDecimal("150.00"), f.price());
+            assertEquals(3, f.available());
+        }
+    }
+
+    @Test
+    void groupFareMixedPricesIsTheNthCheapestSeat() {
+        List<FlightSeat> free = List.of(seat("1C", "175"), seat("1A", "150.00"), seat("1B", "150.00"));
+        assertEquals(new BigDecimal("150.00"), InternalFlightSupplier.cabinFares(free, 1).get("ECONOMY").price());
+        assertEquals(new BigDecimal("150.00"), InternalFlightSupplier.cabinFares(free, 2).get("ECONOMY").price());
+        assertEquals(new BigDecimal("175.00"), InternalFlightSupplier.cabinFares(free, 3).get("ECONOMY").price());
+    }
+
+    @Test
+    void groupFareOmitsCabinWithFewerFreeSeatsThanAdults() {
+        FlightSeat business = seat("2A", "900.00");
+        business.setSeatType("BUSINESS");
+        List<FlightSeat> free = List.of(seat("1A", "150.00"), seat("1B", "150.00"), business);
+        Map<String, InternalFlightSupplier.CabinFare> fares = InternalFlightSupplier.cabinFares(free, 2);
+        assertEquals(Set.of("ECONOMY"), fares.keySet());
+        assertTrue(InternalFlightSupplier.cabinFares(free, 3).isEmpty());
+    }
+
+    @Test
+    void searchWithAdultsCarriesAdultsAndGroupTotal() {
+        when(client.search("IST", "ESB", "2026-11-04")).thenReturn(ApiResponse.of(List.of(flight(NOW.plus(Duration.ofDays(3)), "SCHEDULED"))));
+        when(seats.findAvailable("TK100", NOW)).thenReturn(List.of(seat("1A", "150.00"), seat("1B", "150.00"), seat("1C", "175.00")));
+        FlightOffer o = supplier.searchOffers(new OfferSearch("IST", "ESB", LocalDate.parse("2026-11-04"), 3)).get(0);
+        assertEquals(3, o.adults());
+        assertEquals(new BigDecimal("175.00"), o.totalAmount());
+        assertEquals(new BigDecimal("525.00"), o.groupTotal());
+        assertEquals(3, o.availableSeats());
+        assertTrue(supplier.searchOffers(new OfferSearch("IST", "ESB", LocalDate.parse("2026-11-04"), 4)).isEmpty());
+    }
+
+    @Test
+    void repricingWithAdults() {
+        when(seats.findAvailable("TK100", NOW)).thenReturn(List.of(seat("1A", "150.00"), seat("1B", "150.00"), seat("1C", "175.00")));
+        FlightOffer two = supplier.getOffer(offer("150.00"), 2);
+        assertEquals(2, two.adults());
+        assertEquals(new BigDecimal("300.00"), two.groupTotal());
+        assertEquals(1, supplier.getOffer(offer("150.00")).adults());
+        assertEquals("FARE_CHANGED", assertThrows(ConflictException.class, () -> supplier.getOffer(offer("150.00"), 3)).getCode());
+        assertEquals(new BigDecimal("525.00"), supplier.getOffer(offer("175.00"), 3).groupTotal());
+        assertEquals("NO_SEAT_AVAILABLE", assertThrows(ConflictException.class, () -> supplier.getOffer(offer("175.00"), 4)).getCode());
+    }
+
+    @Test
+    void holdOfCheaperSeatIsChargedTheSignedPrice() {
+        FlightHold h = supplier.hold(cmd(offer("175.00"), "12A", "k1")); // seat costs 150.00
+        assertEquals(new BigDecimal("175.00"), h.totalAmount());
+        assertEquals("HELD", h.status());
+    }
+
+    @Test
+    void holdOfDearerSeatIsFareChanged() {
+        FlightSeat dear = seat("12B", "175.00");
+        when(seats.lockCheapestFree("TK100", "ECONOMY", NOW)).thenReturn(Optional.of(dear));
+        assertEquals("FARE_CHANGED", assertThrows(ConflictException.class,
+                () -> supplier.hold(cmd(offer("150.00"), null, "k1"))).getCode());
+        assertTrue(dear.isAvailable());
+    }
+
+    @Test
+    void adultsOutsideOneToNineIsUnsupported() {
+        for (int adults : new int[]{0, 10}) {
+            assertEquals("PASSENGER_COUNT_UNSUPPORTED", assertThrows(BusinessRuleException.class,
+                    () -> supplier.searchOffers(new OfferSearch("IST", "ESB", LocalDate.parse("2026-11-04"), adults))).getRuleCode());
+            assertEquals("PASSENGER_COUNT_UNSUPPORTED", assertThrows(BusinessRuleException.class,
+                    () -> supplier.getOffer(offer("150.00"), adults)).getRuleCode());
+        }
+        verify(client, never()).search(anyString(), anyString(), anyString());
+    }
+
     static feign.FeignException feign(int status) {
         feign.Request req = feign.Request.create(feign.Request.HttpMethod.GET, "http://flight-service/x",
                 Map.of(), null, java.nio.charset.StandardCharsets.UTF_8, null);

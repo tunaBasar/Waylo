@@ -146,7 +146,7 @@ public class GlobalExceptionHandler {
         var body = new java.util.LinkedHashMap<String, Object>();
         body.put("status", b.status());
         body.put("error", b.error());
-        body.put("message", "Item " + ex.getItemIndex() + ": " + b.message());
+        body.put("message", "Item " + ex.getItemIndex() + ": " + (ex.getPart() == null ? "" : ex.getPart() + ": ") + b.message());
         body.put("path", b.path());
         body.put("timestamp", b.timestamp());
         body.put("itemIndex", ex.getItemIndex());

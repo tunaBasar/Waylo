@@ -44,7 +44,8 @@ public class FlightOfferController {
     }
 
     @GetMapping("/{offerId}")
-    public ApiResponse<FlightOffer> get(@PathVariable String offerId) {
-        return ApiResponse.of(supplier.getOffer(offerId));
+    public ApiResponse<FlightOffer> get(@PathVariable String offerId,
+                                        @RequestParam(defaultValue = "1") int adults) {
+        return ApiResponse.of(supplier.getOffer(offerId, adults));
     }
 }

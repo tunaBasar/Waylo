@@ -27,5 +27,7 @@ public record PackageOrderCreateRequest(
             String identityType, String identityNumber, String nationality,
             UUID tripId, Integer fromSeq, Integer toSeq,
             @Valid List<BusOrderCreateRequest.Passenger> passengers,
-            String guestFirstName, String guestLastName) {}
+            String guestFirstName, String guestLastName,
+            /** FLIGHT only: 1..9 passengers, one order item and hold each; never together with the flat passenger fields. */
+            @Size(min = 1, max = 9) List<@NotNull @Valid FlightPassenger> flightPassengers) {}
 }

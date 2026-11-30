@@ -232,9 +232,41 @@ class FareCalendarServiceTest {
     }
 
     @Test
-    void onlyOneAdultIsSupported() {
-        BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> calendar.calendar("IST", "ADB", TODAY, 7, 2));
-        assertEquals("PASSENGER_COUNT_UNSUPPORTED", e.getRuleCode());
+    void adultsOutsideOneToNineIsUnsupported() {
+        for (int adults : new int[]{0, 10}) {
+            BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> calendar.calendar("IST", "ADB", TODAY, 7, adults));
+            assertEquals("PASSENGER_COUNT_UNSUPPORTED", e.getRuleCode());
+        }
+    }
+
+    @Test
+    void everyDayMatchesSearchOffersForOneToThreeAdults() {
+        richFixture();
+        // group fixture: day 6 has a mixed-price cabin 150/150/175 and a 2-seat business cabin
+        flight("TK050", "2026-11-06T12:00:00Z", "SCHEDULED");
+        seat("TK050", "1A", "ECONOMY", "150.00");
+        seat("TK050", "1B", "ECONOMY", "150.00");
+        seat("TK050", "1C", "ECONOMY", "175.00");
+        seat("TK050", "2A", "BUSINESS", "100.00");
+        seat("TK050", "2B", "BUSINESS", "120.00");
+        for (int adults = 1; adults <= 3; adults++) {
+            List<FareDay> days = calendar.calendar("IST", "ADB", TODAY, 7, adults);
+            for (FareDay day : days) {
+                List<FlightOffer> offers = supplier.searchOffers(new OfferSearch("IST", "ADB", day.date(), adults));
+                BigDecimal expectedMin = offers.stream().map(FlightOffer::totalAmount).min(Comparator.naturalOrder()).orElse(null);
+                long expectedFlights = offers.stream().map(FlightOffer::flightNumber).distinct().count();
+                assertEquals(expectedMin, day.minPrice(), "minPrice on " + day.date() + " adults " + adults);
+                assertEquals(expectedFlights, day.flights(), "flights on " + day.date() + " adults " + adults);
+            }
+        }
+        // spot checks so the parity is not vacuous
+        assertEquals(new BigDecimal("100.00"), calendar.calendar("IST", "ADB", TODAY, 7, 1).get(5).minPrice());
+        assertEquals(new BigDecimal("120.00"), calendar.calendar("IST", "ADB", TODAY, 7, 2).get(5).minPrice());
+        assertEquals(new BigDecimal("175.00"), calendar.calendar("IST", "ADB", TODAY, 7, 3).get(5).minPrice());
+        // day 2 (TK010 two economy seats, TK011 one seat): only TK010 is left for two adults
+        FareDay day2 = calendar.calendar("IST", "ADB", TODAY, 7, 2).get(1);
+        assertEquals(new BigDecimal("260.00"), day2.minPrice());
+        assertEquals(1, day2.flights());
     }
 
     static feign.FeignException feign(int status) {

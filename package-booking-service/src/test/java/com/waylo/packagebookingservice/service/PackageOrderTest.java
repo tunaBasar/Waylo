@@ -82,13 +82,13 @@ class PackageOrderTest {
 
     private PackageOrderCreateRequest.Item hotelItem() {
         return new PackageOrderCreateRequest.Item(OrderItemVertical.HOTEL, UUID.randomUUID(), null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private PackageOrderCreateRequest.Item carItem() {
         return new PackageOrderCreateRequest.Item(OrderItemVertical.CAR, null, UUID.randomUUID(), UUID.randomUUID(), "ECONOMY",
                 "AUTOMATIC", LocalDateTime.of(2026, 12, 1, 10, 0), LocalDateTime.of(2026, 12, 3, 10, 0), 30,
-                null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private void stubSaves() {
@@ -217,7 +217,7 @@ class PackageOrderTest {
 
     private PackageOrderCreateRequest.Item flightItem(String type, String number, String nationality) {
         return new PackageOrderCreateRequest.Item(OrderItemVertical.FLIGHT, null, null, null, null, null, null, null, null,
-                "offer", "12A", "Ali", "Yilmaz", type, number, nationality, null, null, null, null, null, null);
+                "offer", "12A", "Ali", "Yilmaz", type, number, nationality, null, null, null, null, null, null, null);
     }
 
     @Test
@@ -230,6 +230,154 @@ class PackageOrderTest {
                     assertThat(e.getCause().getMessage()).startsWith("Item 2").doesNotContain("AB12345");
                 });
         verifyNoInteractions(hotelHoldClient, flightHoldClient);
+    }
+
+    // ---- several passengers per FLIGHT item (FLIGHT-SUPPLIER-CONTRACT.md section 10.2) ----
+
+    private static com.waylo.packagebookingservice.dto.FlightPassenger passenger(String first, String number, String seat) {
+        return new com.waylo.packagebookingservice.dto.FlightPassenger(first, "Yilmaz", "PASSPORT", number, "DE", seat);
+    }
+
+    private PackageOrderCreateRequest.Item groupItem(String offerId, com.waylo.packagebookingservice.dto.FlightPassenger... ps) {
+        return new PackageOrderCreateRequest.Item(OrderItemVertical.FLIGHT, null, null, null, null, null, null, null, null,
+                offerId, null, null, null, null, null, null, null, null, null, null, null, null, List.of(ps));
+    }
+
+    private FlightHoldClient.Envelope<FlightHoldClient.HoldDto> flightHold(FlightHoldClient.HoldRequest r) {
+        return new FlightHoldClient.Envelope<>(true, new FlightHoldClient.HoldDto(UUID.randomUUID(), "INTERNAL", "TK100", "THY",
+                "IST", "ESB", Instant.parse("2026-12-01T10:00:00Z"), Instant.parse("2026-12-01T11:00:00Z"), "ECONOMY",
+                r.seatNumber() == null ? "1A" : r.seatNumber(), r.passengerFirstName(), r.passengerLastName(), "TRY",
+                new BigDecimal("150.00"), BigDecimal.ZERO, "HELD", hotelExpiry, null, null, r.identityType(),
+                r.identityNumber(), r.nationality()), null);
+    }
+
+    private PackageItemFailedException failure(PackageOrderCreateRequest.Item... items) {
+        Throwable t = org.assertj.core.api.Assertions.catchThrowable(() ->
+                service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(items), null, null)));
+        assertThat(t).isInstanceOf(PackageItemFailedException.class);
+        return (PackageItemFailedException) t;
+    }
+
+    private static String code(PackageItemFailedException e) {
+        return ((com.waylo.packagebookingservice.exception.InvalidIdentityException) e.getCause()).getCode();
+    }
+
+    @Test
+    void threePassengers_threeHoldsWithDistinctKeys_threeOrderItemsInListOrder() {
+        when(flightHoldClient.hold(any())).thenAnswer(inv -> flightHold(inv.getArgument(0)));
+        stubSaves();
+
+        var r = service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(groupItem("offer",
+                passenger("Ali", "AB11111", "3A"), passenger("Ayse", "AB22222", null), passenger("Can", "AB33333", "3c"))), null, null));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient, times(3)).hold(captor.capture());
+        var reqs = captor.getAllValues();
+        assertThat(reqs).extracting(FlightHoldClient.HoldRequest::passengerFirstName).containsExactly("Ali", "Ayse", "Can");
+        assertThat(reqs).extracting(FlightHoldClient.HoldRequest::seatNumber).containsExactly("3A", null, "3C");
+        assertThat(reqs).extracting(FlightHoldClient.HoldRequest::offerId).containsOnly("offer");
+        assertThat(reqs).extracting(FlightHoldClient.HoldRequest::idempotencyKey).doesNotHaveDuplicates().allMatch(k -> k.startsWith("pk-"));
+        assertThat(r.items()).hasSize(3);
+        assertThat(r.items()).extracting(i -> i.vertical()).containsOnly(OrderItemVertical.FLIGHT);
+        assertThat(r.totalAmount()).isEqualByComparingTo("450.00");
+        verify(flightHoldClient, never()).release(any());
+    }
+
+    @Test
+    void holdOfPassengerTwoFails_firstReleased_cartIndexReported() {
+        UUID h = UUID.randomUUID();
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hotelHold(h), null));
+        List<UUID> taken = new ArrayList<>();
+        when(flightHoldClient.hold(any())).thenAnswer(inv -> {
+            FlightHoldClient.HoldRequest req = inv.getArgument(0);
+            if ("Ayse".equals(req.passengerFirstName())) {
+                throw new com.waylo.packagebookingservice.exception.FlightRejectedException(409, "NO_SEAT_AVAILABLE", "none");
+            }
+            var env = flightHold(req);
+            taken.add(env.data().holdId());
+            return env;
+        });
+
+        PackageItemFailedException e = failure(hotelItem(), groupItem("offer",
+                passenger("Ali", "AB11111", null), passenger("Ayse", "AB22222", null), passenger("Can", "AB33333", null)));
+
+        assertThat(e.getItemIndex()).isEqualTo(1);
+        assertThat(e.getPart()).isEqualTo("passenger 2");
+        assertThat(e.getMessage()).contains("passenger 2");
+        assertThat(taken).hasSize(1);
+        verify(flightHoldClient).release(taken.get(0));
+        verify(hotelHoldClient).release(h);
+        verify(flightHoldClient, times(2)).hold(any()); // passenger 3 never held
+        verifyNoInteractions(orderRepository);
+    }
+
+    @Test
+    void duplicateIdentityInOneItem_rejectedBeforeAnyHold() {
+        PackageItemFailedException e = failure(hotelItem(), groupItem("offer",
+                passenger("Ali", "AB11111", null), passenger("Ayse", "ab11111", null)));
+        assertThat(e.getItemIndex()).isEqualTo(1);
+        assertThat(code(e)).isEqualTo("DUPLICATE_IDENTITY");
+        assertThat(e.getCause().getMessage()).contains("passenger 2").doesNotContain("AB11111");
+        verifyNoInteractions(hotelHoldClient, flightHoldClient);
+    }
+
+    @Test
+    void duplicateIdentityOnTwoItemsWithTheSameOffer_rejected() {
+        PackageItemFailedException e = failure(groupItem("offer", passenger("Ali", "AB11111", null)),
+                groupItem("offer", passenger("Veli", "AB11111", null)));
+        assertThat(e.getItemIndex()).isEqualTo(1);
+        assertThat(code(e)).isEqualTo("DUPLICATE_IDENTITY");
+        verifyNoInteractions(flightHoldClient);
+    }
+
+    @Test
+    void sameIdentityOnDifferentOffers_allowed() {
+        when(flightHoldClient.hold(any())).thenAnswer(inv -> flightHold(inv.getArgument(0)));
+        stubSaves();
+        var r = service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(
+                groupItem("outbound", passenger("Ali", "AB11111", null)),
+                groupItem("return", passenger("Ali", "AB11111", null))), null, null));
+        assertThat(r.items()).hasSize(2);
+    }
+
+    @Test
+    void duplicateSeatInOneItem_rejected() {
+        PackageItemFailedException e = failure(groupItem("offer",
+                passenger("Ali", "AB11111", "3A"), passenger("Ayse", "AB22222", " 3a ")));
+        assertThat(e.getItemIndex()).isEqualTo(0);
+        assertThat(code(e)).isEqualTo("DUPLICATE_SEAT");
+        verifyNoInteractions(flightHoldClient);
+    }
+
+    @Test
+    void bothPassengerForms_badRequest() {
+        var both = new PackageOrderCreateRequest.Item(OrderItemVertical.FLIGHT, null, null, null, null, null, null, null, null,
+                "offer", null, "Ali", null, null, null, null, null, null, null, null, null, null,
+                List.of(passenger("Ali", "AB11111", null)));
+        PackageItemFailedException e = failure(hotelItem(), both);
+        assertThat(e.getItemIndex()).isEqualTo(1);
+        assertThat(e.getCause()).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Use either flightPassengers or the single passenger fields");
+        verifyNoInteractions(hotelHoldClient, flightHoldClient);
+    }
+
+    @Test
+    void flatFlightItem_unchanged_oneHoldWithTheItemKey() {
+        when(flightHoldClient.hold(any())).thenAnswer(inv -> flightHold(inv.getArgument(0)));
+        stubSaves();
+
+        var r = service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(flightItem("PASSPORT", "AB12345", "DE")), null, null));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient).hold(captor.capture());
+        var req = captor.getValue();
+        assertThat(req.seatNumber()).isEqualTo("12A");
+        assertThat(req.passengerFirstName()).isEqualTo("Ali");
+        assertThat(req.identityNumber()).isEqualTo("AB12345");
+        String expectedKey = "pk-" + UUID.nameUUIDFromBytes((req.orderCorrelationId() + ":0")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(req.idempotencyKey()).isEqualTo(expectedKey);
+        assertThat(r.items()).hasSize(1);
     }
 
     @Test

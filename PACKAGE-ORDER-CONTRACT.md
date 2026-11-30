@@ -15,6 +15,7 @@ CAR    pickupBranchId, returnBranchId, category, transmission, pickupAt, returnA
 FLIGHT offerId, seatNumber?, passengerFirstName, passengerLastName
 BUS    tripId, fromSeq, toSeq, passengers[{seatNo,name,gender,identityNumber?}]
 ```
+FLIGHT alternatively takes `flightPassengers` (1..9 of `{firstName, lastName, identityType, identityNumber, nationality, seatNumber?}`), never together with the flat passenger fields (400 `BAD_REQUEST`). Each passenger becomes its own hold and order item, in list order (FLIGHT-SUPPLIER-CONTRACT.md section 10.2); failures keep the cart item index and name "passenger k". Checked before any hold: 400 `DUPLICATE_IDENTITY` (same identity number twice in one item or on two FLIGHT items with the same offerId), 400 `DUPLICATE_SEAT` (same seat twice in one item).
 Customer only (ADMIN gets 403 `ADMIN_CANNOT_PURCHASE`), prices always come from the holds, never from the client. All item fields are validated before any hold is taken.
 
 - Holds are taken item by item, in request order.

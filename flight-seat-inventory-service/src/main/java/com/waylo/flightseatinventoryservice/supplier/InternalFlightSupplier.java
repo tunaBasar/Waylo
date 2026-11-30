@@ -79,7 +79,7 @@ public class InternalFlightSupplier implements FlightSupplier {
     @Transactional(readOnly = true)
     public List<FlightOffer> searchOffers(OfferSearch search) {
         AirportPair pair = AirportPair.of(search.from(), search.to());
-        requireSupportedAdults(search.adults());
+        requireAdults(search.adults());
         Instant now = clock.instant();
         List<FlightSummary> flights;
         try {
@@ -93,8 +93,8 @@ public class InternalFlightSupplier implements FlightSupplier {
         List<FlightOffer> offers = new ArrayList<>();
         for (FlightSummary f : flights) {
             if (!sellable(f, now)) continue;
-            for (Map.Entry<String, CabinFare> e : cabinFares(seats.findAvailable(f.flightNumber(), now)).entrySet()) {
-                offers.add(toOffer(f, e.getKey(), e.getValue().price(), e.getValue().available(), now));
+            for (Map.Entry<String, CabinFare> e : cabinFares(seats.findAvailable(f.flightNumber(), now), search.adults()).entrySet()) {
+                offers.add(toOffer(f, e.getKey(), e.getValue().price(), e.getValue().available(), search.adults(), now));
             }
         }
         offers.sort(Comparator.comparing(FlightOffer::departureTime).thenComparing(FlightOffer::totalAmount));
@@ -112,27 +112,35 @@ public class InternalFlightSupplier implements FlightSupplier {
     @Override
     @Transactional(readOnly = true)
     public FlightOffer getOffer(String offerId) {
+        return getOffer(offerId, 1);
+    }
+
+    /** Re-prices an offer for {@code adults} passengers (FLIGHT-SUPPLIER-CONTRACT.md section 10.1). */
+    @Transactional(readOnly = true)
+    public FlightOffer getOffer(String offerId, int adults) {
+        requireAdults(adults);
         Instant now = clock.instant();
         OfferCodec.Decoded d = offerCodec.decode(offerId, now);
         FlightSummary f = loadFlight(d.flightNumber());
         assertSellable(f, now);
         List<FlightSeat> free = seats.findAvailable(d.flightNumber(), now).stream()
                 .filter(s -> s.getSeatType().equals(d.cabin())).toList();
-        if (free.isEmpty()) {
+        CabinFare fare = cabinFares(free, adults).get(d.cabin());
+        if (fare == null) {
             throw new ConflictException("NO_SEAT_AVAILABLE", "No seat left in this cabin");
         }
-        BigDecimal min = money(free.stream().map(FlightSeat::getPrice).min(Comparator.naturalOrder()).orElseThrow());
-        if (min.compareTo(d.price()) != 0) {
-            throw new ConflictException("FARE_CHANGED", "Fare changed to " + min + " " + CURRENCY);
+        if (fare.price().compareTo(d.price()) != 0) {
+            throw new ConflictException("FARE_CHANGED", "Fare changed to " + fare.price() + " " + CURRENCY);
         }
-        return toOffer(f, d.cabin(), min, free.size(), now);
+        return toOffer(f, d.cabin(), fare.price(), fare.available(), adults, now);
     }
 
-    private FlightOffer toOffer(FlightSummary f, String cabin, BigDecimal price, int available, Instant now) {
+    private FlightOffer toOffer(FlightSummary f, String cabin, BigDecimal price, int available, int adults, Instant now) {
         Instant expires = now.plus(Duration.ofMinutes(offerTtlMinutes));
         String id = offerCodec.encode(f.flightNumber(), cabin, price, CURRENCY, expires);
         return new FlightOffer(id, CODE, f.flightNumber(), f.airline(), f.departureAirportCode(),
-                f.arrivalAirportCode(), f.departureTime(), f.arrivalTime(), cabin, CURRENCY, price, available, expires);
+                f.arrivalAirportCode(), f.departureTime(), f.arrivalTime(), cabin, CURRENCY, price, available, expires,
+                adults, money(price.multiply(BigDecimal.valueOf(adults))));
     }
 
     // ---------- hold ----------
@@ -161,10 +169,12 @@ public class InternalFlightSupplier implements FlightSupplier {
         }
         holds.flush();
 
-        BigDecimal price = money(seat.getPrice());
-        if (price.compareTo(offer.price()) != 0) {
-            throw new ConflictException("FARE_CHANGED", "Fare changed to " + price + " " + CURRENCY);
+        // group fare: a seat may be cheaper than the signed per-passenger price, never dearer; the hold is charged the signed price
+        BigDecimal seatPrice = money(seat.getPrice());
+        if (seatPrice.compareTo(offer.price()) > 0) {
+            throw new ConflictException("FARE_CHANGED", "Fare changed to " + seatPrice + " " + CURRENCY);
         }
+        BigDecimal price = money(offer.price());
         String reservationId = UUID.randomUUID().toString();
         Instant expires = now.plus(Duration.ofMinutes(holdTtlMinutes));
         seat.setAvailable(false);
@@ -335,26 +345,35 @@ public class InternalFlightSupplier implements FlightSupplier {
 
     // ---------- helpers ----------
 
-    /** Cheapest rounded price and free seat count of one cabin. */
+    /** Per-passenger group fare (rounded) and free seat count of one cabin. */
     record CabinFare(BigDecimal price, int available) {}
 
-    /** Groups the free seats of one flight by cabin (sorted by cabin): the offer rule shared with the fare calendar. */
-    static Map<String, CabinFare> cabinFares(List<FlightSeat> free) {
+    /**
+     * Groups the free seats of one flight by cabin (sorted by cabin): the offer rule shared with the re-pricing and the
+     * fare calendar. A cabin is present only with at least {@code adults} free seats; its price is the
+     * {@code adults}-th cheapest free seat price.
+     */
+    static Map<String, CabinFare> cabinFares(List<FlightSeat> free, int adults) {
         Map<String, List<FlightSeat>> byCabin = new TreeMap<>();
         for (FlightSeat s : free) {
             byCabin.computeIfAbsent(s.getSeatType(), k -> new ArrayList<>()).add(s);
         }
         Map<String, CabinFare> fares = new TreeMap<>();
         for (Map.Entry<String, List<FlightSeat>> e : byCabin.entrySet()) {
-            BigDecimal min = e.getValue().stream().map(FlightSeat::getPrice).min(Comparator.naturalOrder()).orElseThrow();
-            fares.put(e.getKey(), new CabinFare(money(min), e.getValue().size()));
+            if (e.getValue().size() < adults) continue;
+            BigDecimal nth = e.getValue().stream().map(FlightSeat::getPrice).sorted(Comparator.naturalOrder())
+                    .skip(adults - 1L).findFirst().orElseThrow();
+            fares.put(e.getKey(), new CabinFare(money(nth), e.getValue().size()));
         }
         return fares;
     }
 
-    static void requireSupportedAdults(int adults) {
-        if (adults != 1) {
-            throw new BusinessRuleException("PASSENGER_COUNT_UNSUPPORTED", "Only one passenger per order is supported");
+    static final int MAX_ADULTS = 9;
+
+    /** The one passenger-count rule of the offer search, the re-pricing and the calendar. */
+    static void requireAdults(int adults) {
+        if (adults < 1 || adults > MAX_ADULTS) {
+            throw new BusinessRuleException("PASSENGER_COUNT_UNSUPPORTED", "adults must be between 1 and " + MAX_ADULTS);
         }
     }
 

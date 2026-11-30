@@ -65,7 +65,7 @@ public class FareCalendarService {
         if (start.isBefore(LocalDate.ofInstant(now, BUSINESS_ZONE))) {
             throw new BadRequestException("INVALID_DATE_RANGE", "start must not be before today");
         }
-        InternalFlightSupplier.requireSupportedAdults(adults);
+        InternalFlightSupplier.requireAdults(adults);
 
         LocalDate end = start.plusDays(days);
         Map<LocalDate, BigDecimal> minByDay = new HashMap<>();
@@ -84,7 +84,7 @@ public class FareCalendarService {
                 }
             }
             for (FlightSummary f : sellable) {
-                Map<String, CabinFare> fares = InternalFlightSupplier.cabinFares(freeByFlight.getOrDefault(f.flightNumber(), List.of()));
+                Map<String, CabinFare> fares = InternalFlightSupplier.cabinFares(freeByFlight.getOrDefault(f.flightNumber(), List.of()), adults);
                 if (fares.isEmpty()) continue;
                 LocalDate day = f.departureTime().atZone(zone).toLocalDate();
                 if (day.isBefore(start) || !day.isBefore(end)) continue;

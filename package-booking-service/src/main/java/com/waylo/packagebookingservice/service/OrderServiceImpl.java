@@ -312,23 +312,57 @@ public class OrderServiceImpl implements OrderService {
     // ---- package (cart) order: PACKAGE-ORDER-CONTRACT.md ----
 
     /** One taken hold plus what is needed to price it and to write its order item. */
-    private record Held(OrderItemVertical vertical, String pricingName, UUID supplierOrganizationId, BigDecimal gross,
+    private record Held(int itemIndex, OrderItemVertical vertical, String pricingName, UUID supplierOrganizationId, BigDecimal gross,
                         String currency, java.time.Instant expiresAt, UUID holdId, java.util.function.Consumer<OrderItem> fill) {}
 
     @Override
     public OrderResponse createPackageOrder(UUID actorUserId, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest request) {
         requireIdentity(actorUserId);
         var items = request.items();
+        java.util.Map<String, java.util.Set<String>> identitiesByOffer = new java.util.HashMap<>();
         for (int i = 0; i < items.size(); i++) {
-            String missing = missingField(items.get(i));
+            var it = items.get(i);
+            if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null && hasFlatPassenger(it)) {
+                throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i,
+                        new IllegalArgumentException("Use either flightPassengers or the single passenger fields"));
+            }
+            String missing = missingField(it);
             if (missing != null) {
                 throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i,
-                        new IllegalArgumentException("Missing field for " + items.get(i).vertical() + ": " + missing));
+                        new IllegalArgumentException("Missing field for " + it.vertical() + ": " + missing));
             }
-            if (items.get(i).vertical() == OrderItemVertical.FLIGHT) {
-                try { // reject a bad flight identity before any hold is taken
-                    PassengerIdentity.normalize("Item " + (i + 1) + " (flight passenger): ", items.get(i).identityType(),
-                            items.get(i).identityNumber(), items.get(i).nationality());
+            if (it.vertical() == OrderItemVertical.FLIGHT) {
+                try { // reject a bad flight identity, a duplicate identity or seat before any hold is taken
+                    var seen = identitiesByOffer.computeIfAbsent(it.offerId().trim(), k -> new java.util.HashSet<>());
+                    if (it.flightPassengers() == null) {
+                        PassengerIdentity.Identity id = PassengerIdentity.normalize("Item " + (i + 1) + " (flight passenger): ",
+                                it.identityType(), it.identityNumber(), it.nationality());
+                        if (!seen.add(id.number())) {
+                            throw new com.waylo.packagebookingservice.exception.InvalidIdentityException("DUPLICATE_IDENTITY", "Item " + (i + 1)
+                                    + " (flight passenger): the same identity number is already used on this flight");
+                        }
+                    } else {
+                        java.util.Set<String> inItem = new java.util.HashSet<>();
+                        java.util.Set<String> seats = new java.util.HashSet<>();
+                        for (int k = 0; k < it.flightPassengers().size(); k++) {
+                            var p = it.flightPassengers().get(k);
+                            String who = "Item " + (i + 1) + " passenger " + (k + 1) + ": ";
+                            PassengerIdentity.Identity id = PassengerIdentity.normalize(who, p.identityType(),
+                                    p.identityNumber(), p.nationality());
+                            if (!inItem.add(id.number())) {
+                                throw new com.waylo.packagebookingservice.exception.InvalidIdentityException("DUPLICATE_IDENTITY",
+                                        who + "the same identity number appears twice in this booking");
+                            }
+                            if (!seen.add(id.number())) {
+                                throw new com.waylo.packagebookingservice.exception.InvalidIdentityException("DUPLICATE_IDENTITY",
+                                        who + "the same identity number is already used on this flight");
+                            }
+                            if (!blank(p.seatNumber()) && !seats.add(p.seatNumber().trim().toUpperCase())) {
+                                throw new com.waylo.packagebookingservice.exception.InvalidIdentityException("DUPLICATE_SEAT",
+                                        who + "seat " + p.seatNumber().trim().toUpperCase() + " is chosen twice");
+                            }
+                        }
+                    }
                 } catch (RuntimeException e) {
                     throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, e);
                 }
@@ -338,8 +372,20 @@ public class OrderServiceImpl implements OrderService {
         List<Held> holds = new java.util.ArrayList<>();
         try {
             for (int i = 0; i < items.size(); i++) {
+                var it = items.get(i);
+                if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null) {
+                    // one hold and one order item per passenger, in list order
+                    for (int k = 0; k < it.flightPassengers().size(); k++) {
+                        try {
+                            holds.add(takeFlightPassengerHold(actorUserId, orderId, i, k, it.offerId(), it.flightPassengers().get(k)));
+                        } catch (RuntimeException e) {
+                            throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, "passenger " + (k + 1), e);
+                        }
+                    }
+                    continue;
+                }
                 try {
-                    holds.add(takeHold(actorUserId, orderId, i, items.get(i)));
+                    holds.add(takeHold(actorUserId, orderId, i, it));
                 } catch (RuntimeException e) {
                     throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, e);
                 }
@@ -347,7 +393,7 @@ public class OrderServiceImpl implements OrderService {
             String currency = holds.get(0).currency();
             for (int i = 1; i < holds.size(); i++) {
                 if (!currency.equals(holds.get(i).currency())) {
-                    throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, new BusinessRuleException(
+                    throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(holds.get(i).itemIndex(), new BusinessRuleException(
                             "CURRENCY_MISMATCH", "Item currency " + holds.get(i).currency() + " does not match " + currency));
                 }
             }
@@ -400,13 +446,13 @@ public class OrderServiceImpl implements OrderService {
                 out.add(p);
             } catch (BusinessRuleException e) {
                 if (promo == null || !"PROMO_CODE_INVALID".equals(e.getRuleCode())) {
-                    throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, e);
+                    throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(h.itemIndex(), e);
                 }
                 if (firstInvalid == null) firstInvalid = e;
                 out.add(pricingApplier.price(h.pricingName(), h.supplierOrganizationId(), h.gross(),
                         h.currency(), customerId, null, orderId));
             } catch (com.waylo.packagebookingservice.exception.PricingUnavailableException e) {
-                throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, e);
+                throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(h.itemIndex(), e);
             }
         }
         if (promo != null) {
@@ -422,7 +468,8 @@ public class OrderServiceImpl implements OrderService {
                     : blank(i.category()) ? "category" : blank(i.transmission()) ? "transmission"
                     : i.pickupAt() == null ? "pickupAt" : i.returnAt() == null ? "returnAt"
                     : i.driverAge() == null ? "driverAge" : null;
-            case FLIGHT -> blank(i.offerId()) ? "offerId" : blank(i.passengerFirstName()) ? "passengerFirstName"
+            case FLIGHT -> blank(i.offerId()) ? "offerId" : i.flightPassengers() != null ? null
+                    : blank(i.passengerFirstName()) ? "passengerFirstName"
                     : blank(i.passengerLastName()) ? "passengerLastName" : null;
             case BUS -> i.tripId() == null ? "tripId" : i.fromSeq() == null ? "fromSeq" : i.toSeq() == null ? "toSeq"
                     : i.passengers() == null || i.passengers().isEmpty() ? "passengers" : null;
@@ -431,6 +478,39 @@ public class OrderServiceImpl implements OrderService {
 
     private static boolean blank(String s) { return s == null || s.isBlank(); }
 
+    private static boolean hasFlatPassenger(com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item i) {
+        return !blank(i.passengerFirstName()) || !blank(i.passengerLastName()) || !blank(i.identityType())
+                || !blank(i.identityNumber()) || !blank(i.nationality()) || !blank(i.seatNumber());
+    }
+
+    /** Hold for passenger {@code k} of a FLIGHT item with flightPassengers; key per item and passenger. */
+    private Held takeFlightPassengerHold(UUID user, UUID orderId, int index, int k, String offerId,
+                                         com.waylo.packagebookingservice.dto.FlightPassenger p) {
+        String key = "pk-" + UUID.nameUUIDFromBytes((orderId + ":" + index + ":p" + k).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String seat = blank(p.seatNumber()) ? null : p.seatNumber().trim().toUpperCase();
+        PassengerIdentity.Identity identity = PassengerIdentity.normalize("Item " + (index + 1) + " passenger " + (k + 1) + ": ",
+                p.identityType(), p.identityNumber(), p.nationality());
+        return flightHeld(user, orderId, index, key, offerId, seat, p.firstName().trim(), p.lastName().trim(), identity);
+    }
+
+    private Held flightHeld(UUID user, UUID orderId, int index, String key, String offerId, String seat, String firstName,
+                            String lastName, PassengerIdentity.Identity identity) {
+        if (flightSellerOrganizationId == null) {
+            throw new BusinessRuleException("FLIGHT_SELLER_NOT_CONFIGURED",
+                    "Flight sales are not open: no seller organization is configured");
+        }
+        var hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(offerId, seat, firstName, lastName, user, key,
+                orderId.toString(), identity.type(), identity.number(), identity.nationality())).data();
+        return new Held(index, OrderItemVertical.FLIGHT, "UÇUŞ", flightSellerOrganizationId, hold.totalAmount(), hold.currency(),
+                hold.expiresAt(), hold.holdId(), item -> {
+                    item.setProductRef(UUID.nameUUIDFromBytes(("flight:" + hold.flightNumber()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                    item.setDescription(flightDescription(hold));
+                    applyFlight(item, hold);
+                    applyIdentity(item, identity);
+                    policyResolver.applyConfigured(item);
+                });
+    }
+
     private Held takeHold(UUID user, UUID orderId, int index, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item r) {
         String key = "pk-" + UUID.nameUUIDFromBytes((orderId + ":" + index).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         switch (r.vertical()) {
@@ -438,7 +518,7 @@ public class OrderServiceImpl implements OrderService {
                 String guestFirst = guestName(r.guestFirstName(), "guestFirstName");
                 String guestLast = guestName(r.guestLastName(), "guestLastName");
                 var hold = hotelHoldClient.hold(new HotelHoldClient.HoldRequest(r.quoteId(), key, user, orderId)).data();
-                return new Held(OrderItemVertical.HOTEL, "OTEL", hold.organizationId(), hold.totalAmount(), hold.currency(),
+                return new Held(index, OrderItemVertical.HOTEL, "OTEL", hold.organizationId(), hold.totalAmount(), hold.currency(),
                         hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.roomTypeId());
                             item.setDescription(hotelDescription(hold));
@@ -451,7 +531,7 @@ public class OrderServiceImpl implements OrderService {
             case CAR -> {
                 var hold = carHoldClient.hold(new CarHoldClient.HoldRequest(r.pickupBranchId(), r.returnBranchId(), r.category(),
                         r.transmission(), r.pickupAt(), r.returnAt(), r.driverAge(), user, key, orderId)).data();
-                return new Held(OrderItemVertical.CAR, "ARAÇ", hold.organizationId(), hold.totalAmount(), hold.currency(),
+                return new Held(index, OrderItemVertical.CAR, "ARAÇ", hold.organizationId(), hold.totalAmount(), hold.currency(),
                         hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.pickupBranchId());
                             String transmission = "AUTOMATIC".equalsIgnoreCase(hold.transmission()) ? "Otomatik" : "Manuel";
@@ -466,7 +546,7 @@ public class OrderServiceImpl implements OrderService {
                 List<BusHoldClient.Passenger> passengers = BusPassengerIdentity.toHoldPassengers(r.passengers());
                 var hold = busHoldClient.hold(new BusHoldClient.HoldRequest(r.tripId(), r.fromSeq(), r.toSeq(), passengers, user,
                         key, orderId.toString())).data();
-                return new Held(OrderItemVertical.BUS, "OTOBÜS", hold.organizationId(), hold.totalAmount(), hold.currency(),
+                return new Held(index, OrderItemVertical.BUS, "OTOBÜS", hold.organizationId(), hold.totalAmount(), hold.currency(),
                         hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.tripId());
                             item.setDescription(busDescription(hold));
@@ -483,17 +563,8 @@ public class OrderServiceImpl implements OrderService {
                 String seat = blank(r.seatNumber()) ? null : r.seatNumber().trim().toUpperCase();
                 PassengerIdentity.Identity identity = PassengerIdentity.normalize("Item " + (index + 1) + " (flight passenger): ",
                         r.identityType(), r.identityNumber(), r.nationality());
-                var hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(r.offerId(), seat, r.passengerFirstName().trim(),
-                        r.passengerLastName().trim(), user, key, orderId.toString(), identity.type(), identity.number(),
-                        identity.nationality())).data();
-                return new Held(OrderItemVertical.FLIGHT, "UÇUŞ", flightSellerOrganizationId, hold.totalAmount(), hold.currency(),
-                        hold.expiresAt(), hold.holdId(), item -> {
-                            item.setProductRef(UUID.nameUUIDFromBytes(("flight:" + hold.flightNumber()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                            item.setDescription(flightDescription(hold));
-                            applyFlight(item, hold);
-                            applyIdentity(item, identity);
-                            policyResolver.applyConfigured(item);
-                        });
+                return flightHeld(user, orderId, index, key, r.offerId(), seat, r.passengerFirstName().trim(),
+                        r.passengerLastName().trim(), identity);
             }
         }
         throw new IllegalStateException("unreachable");

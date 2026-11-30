@@ -13,11 +13,11 @@ public final class SupplierDtos {
     /** One day of the low-fare strip; minPrice/currency null and flights 0 when the day has no sellable offer. */
     public record FareDay(LocalDate date, java.math.BigDecimal minPrice, String currency, int flights) {}
 
-    /** totalAmount is per passenger, what the customer pays. */
+    /** totalAmount is per passenger, what each passenger pays; groupTotal = totalAmount x adults. */
     public record FlightOffer(String offerId, String supplier, String flightNumber, String airline,
                               String departureAirport, String arrivalAirport, Instant departureTime,
                               Instant arrivalTime, String cabin, String currency, BigDecimal totalAmount,
-                              int availableSeats, Instant expiresAt) {}
+                              int availableSeats, Instant expiresAt, int adults, BigDecimal groupTotal) {}
 
     public record HoldCommand(String offerId, String seatNumber, String passengerFirstName,
                               String passengerLastName, UUID principalUserId, String idempotencyKey,
