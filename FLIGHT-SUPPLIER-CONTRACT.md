@@ -237,3 +237,25 @@ per-passenger price (a dearer seat would be refused at hold time with FARE_CHANG
 passenger card with "Otomatik" as the default; a seat chosen by one passenger is disabled for the others; the cart
 request carries `seatNumber` only for passengers who chose one. On a failed seat list the cards work without seats
 (no error banner). Tests: the pure filters and the "taken by another passenger" rule.
+
+## 11. Round trip search "Gidiş-dönüş" (spec written 30.11 15:05 for the next session, not started)
+Obilet, Enuygun and Skyscanner open their flight search on "Gidiş-dönüş". Waylo's /flights (web) and the flights tab
+(mobile) are one-way only; return legs exist only inside the planner (transport step: "Gidis" and "Donus" legs with
+their own fare strips, offers marked "Sepette"). This reuses that pattern; no backend change.
+- Search form: a two-option switch "Tek yön" / "Gidiş-dönüş" (default Tek yön to keep today's links), a "Dönüş"
+  date shown only for Gidiş-dönüş, not before the departure date (client "today" rules of section 15 of
+  SEARCH-DISCOVERY), the passenger count shared by both legs. Web URL: `trip=round&returnDate=YYYY-MM-DD` next to the
+  existing `from`, `to`, `date`, `adults`; recent searches store the return date (old entries mean one-way).
+- Results in round-trip mode: two sections "Gidiş: IST → AYT, 8 Aralık" and "Dönüş: AYT → IST, 12 Aralık", each with
+  its own 7-day fare strip (section 10 parity rules) and offer cards (travel time, +1, kişi başı and group total as
+  today). The planner's leg components are the model: an offer already in the cart for that leg shows "Sepette".
+- Choosing an offer opens the existing offer page with `adults` (passenger cards, identity, seats); after "Sepete
+  ekle" the back link returns to the same round-trip results. Each leg is its own cart item and order item set
+  (section 10.2); there is no combined fare and no promise that both legs are booked together.
+- Summary bar under the two sections when both legs are in the cart: "Gidiş ve dönüş sepette: <sum>" with a link to
+  the cart.
+- Price alert (SEARCH-DISCOVERY 18) stays per leg (the button under each section).
+- Tests: web node tests and mobile jest for the URL/recent-search round trip, return-date validation, the leg
+  titles and the "both in cart" summary; live: a 2-passenger IST-AYT round trip on web and mobile, both legs paid in
+  one order.
+
