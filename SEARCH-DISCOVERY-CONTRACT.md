@@ -377,6 +377,8 @@ never be sold.
   The section is not shown while search results are on screen.
 - `discoverQueryString` takes an optional city (the planner's query string stays byte-identical). Jest: the query
   without a city and the card label/price texts.
+- Added 15:05 (parity with the result cards): each card also shows the review score chip (`scoreText`, only with
+  reviews) and the favourite heart (`HeartButton`, `returnTo="/hotels"`, floating like the result cards).
 
 ## 21. Price of the stay on dated hotel search results (added 30.11 12:45, D49)
 Booking, Enuygun and Obilet show the price for the chosen dates on every result. Waylo showed no price: web said

@@ -173,9 +173,11 @@ export default function Hotels() {
                 <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Satıştaki oteller</Text>
                 {landingItems.map((h) => {
                   const cover = hotelCoverUrl(API_URL, h);
+                  const score = scoreText(h.averageScore, h.reviewCount);
                   const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
                   return (
-                    <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={landingCardLabel(h)} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} style={s.result}>
+                    <View key={h.id}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={landingCardLabel(h)} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} style={s.result}>
                       {cover ? (
                         <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} />
                       ) : (
@@ -184,11 +186,18 @@ export default function Hotels() {
                       {cover ? <CoverCredit credit={h.coverCredit} /> : null}
                       <View style={s.resultBody}>
                         <Text numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{h.name}</Text>
-                        <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${stars} yıldız`}</Text>
+                        <View style={s.metaRow}>
+                          <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${stars} yıldız`}</Text>
+                          {score ? (
+                            <View style={s.chip}><Text style={[type.monoSm, { color: color.onSurface }]}>{score}</Text></View>
+                          ) : null}
+                        </View>
                         <Text style={[type.bodyMd, { color: color.onSurface, fontWeight: '700' }]}>{landingPriceText(h.fromPrice)}</Text>
                         <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{LANDING_STAY_TEXT}</Text>
                       </View>
                     </Pressable>
+                    <HeartButton hotelId={h.id} returnTo="/hotels" floating />
+                    </View>
                   );
                 })}
               </View>
