@@ -21,6 +21,7 @@ import { istanbulDay } from '@/lib/plan';
 import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
+import { durationText, travelMinutes } from '@/lib/travel-time';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -229,7 +230,7 @@ function OfferContent() {
               </div>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {CABIN_LABEL[offer.cabin] ?? offer.cabin}</p>
-            <p className="mt-1 text-xs text-on-surface-variant">Kalkis {dateTime(offer.departureTime)} · Varis {dateTime(offer.arrivalTime)}</p>
+            <p className="mt-1 text-xs text-on-surface-variant">Kalkis {dateTime(offer.departureTime)} · Varis {dateTime(offer.arrivalTime)} · {durationText(travelMinutes(offer.departureTime, offer.arrivalTime))} · Aktarmasiz</p>
             {adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency)}</p>}
             <p className={`mt-2 text-xs font-medium ${timedOut ? 'text-error' : 'text-on-surface-variant'}`}>
               {timedOut ? 'Teklifin suresi doldu' : `Teklif ${formatCountdown(left)} daha gecerli`}

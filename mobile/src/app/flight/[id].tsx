@@ -19,6 +19,7 @@ import {
 import { allowedSeats, seatChipLabel, seatsFor, seatTakenByOther, type AvailableSeat } from '@/features/flights/seats';
 import { Price } from '@/components/Price';
 import { fmtLocal, money } from '@/features/format';
+import { durationText, travelMinutes } from '@/features/travelTime';
 import { AppHeader } from '@/components/AppHeader';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -109,6 +110,7 @@ export default function FlightOfferScreen() {
                 <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                 <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`}</Text>
               </View>
+              <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
               <Text style={s.muted}>{`${o.cabin} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
               {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
             </Card>

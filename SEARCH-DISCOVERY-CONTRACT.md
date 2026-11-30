@@ -483,6 +483,11 @@ arrival ("+1") on every card. Client only; the data is already in the responses.
   " · 1 sa 25 dk" and the accessibilityLabel the duration, using `features/travelTime.ts`. Mobile bus legs open the
   bus tab, which already shows both (23.2).
 
+### 23.4 Flight offer screens (added 30.11 15:05)
+- Web `/flights/offer`: the line "Kalkis <date time> · Varis <date time>" gets " · 1 sa 25 dk · Aktarmasiz" (dates are
+  shown, so no "+1" marker is needed).
+- Mobile `/flight/[id]`: under the departure/arrival rows, a line "1 sa 25 dk · Aktarmasız" (same helpers).
+
 ## 24. Planner transport for hotels in tourist towns (added 30.11 14:25, D52)
 The planner's transport step looks airports and bus terminals up by the hotel's city. A hotel stored under a town
 (Kaya Taş Konak in Göreme) gets "no airport" although Nevşehir Kapadokya (NAV) serves it; the same holds for Fethiye
@@ -503,4 +508,10 @@ wins over `/api/hotels/{id}` like `/api/hotels/cities`. API-DOCS gets one entry.
 - Area lookup failures are silent (the step behaves as today).
 - Tests: web node test and mobile jest for the pure fallback decision (city hit, province hit, nothing, same name).
 - Live (architect): plan a stay at Kaya Taş Konak (Göreme) on web and mobile; the flight leg offers NAV with the note.
+
+### 24.3 Later (not started): nearest airports across provinces
+The province fallback misses towns whose usual airport is in a neighbouring province (Kuşadası and Didim fly via İzmir
+ADB or Bodrum BJV, Kaş via Dalaman DLM or Antalya AYT, Ürgüp also via Kayseri ASR). Next step: an optional list of
+nearest airport codes per town in `TouristTowns` (factual, from the airports' own service areas), returned by
+`/api/hotels/area` as `airports: [...]`, used before the province fallback.
 
