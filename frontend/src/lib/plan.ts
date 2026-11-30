@@ -46,11 +46,15 @@ const enc = encodeURIComponent;
 
 // ── Query builders ──────────────────────────────────────────────────────────
 
-export function discoverQuery(p: { city: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null }): string {
-  const params = new URLSearchParams({
-    city: p.city.trim(), adults: String(p.adults), from: p.from, days: String(p.days ?? PLAN_DISCOVER_DAYS),
-    page: String(p.page), size: String(p.size ?? PLAN_PAGE_SIZE), sort: p.sort,
-  });
+export function discoverQuery(p: { city?: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null }): string {
+  const params = new URLSearchParams();
+  if (p.city && p.city.trim()) params.set('city', p.city.trim());
+  params.set('adults', String(p.adults));
+  params.set('from', p.from);
+  params.set('days', String(p.days ?? PLAN_DISCOVER_DAYS));
+  params.set('page', String(p.page));
+  params.set('size', String(p.size ?? PLAN_PAGE_SIZE));
+  params.set('sort', p.sort);
   if (p.maxPrice) params.set('maxPrice', String(p.maxPrice));
   return params.toString();
 }

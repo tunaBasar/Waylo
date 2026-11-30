@@ -6,6 +6,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
+import { MEAL_PLAN_LABEL } from '@/lib/partner';
+import { offerPolicyText } from '@/lib/cancellation';
+import type { DiscoverItem } from '@/lib/plan';
+import {
+  LANDING_EMPTY_TEXT, LANDING_OCCUPANCY_TEXT, landingDiscoverQuery, landingFromText, landingMoney, offerBadgeTexts,
+  type CheapestOffer,
+} from '@/lib/hotels-landing';
+
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { CoverCredit } from '@/components/CoverCredit';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
@@ -26,6 +34,8 @@ import {
   hotelStayApi,
 } from '@/lib/hotel-stay';
 
+type CardHotel = Hotel & { fromPrice?: { amount: number; currency: string } | null; cheapestOffer?: CheapestOffer | null };
+
 /** Search state in the URL (SEARCH-DISCOVERY-CONTRACT.md section 14): city + stay keys + minStars. */
 function searchUrlQuery(city: string, query: StayQuery, minStars: number | ''): string {
   const p = new URLSearchParams(stayQueryString(query));
@@ -41,7 +51,8 @@ function HotelsContent() {
   const initialCity = params.get('city') ?? '';
   const ranKey = useRef('');
   const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
-  const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [hotels, setHotels] = useState<CardHotel[]>([]);
+  const [landingTotal, setLandingTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [starFilter, setStarFilter] = useState<number | null>(null);
@@ -58,7 +69,7 @@ function HotelsContent() {
   const [formChildrenAges, setFormChildrenAges] = useState<number[]>([]);
   const [formMinStars, setFormMinStars] = useState<number | ''>('');
   const [formError, setFormError] = useState<string | null>(null);
-  const [searchResults, setSearchResults] = useState<Hotel[]>([]);
+  const [searchResults, setSearchResults] = useState<CardHotel[]>([]);
   const [searchActive, setSearchActive] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -68,8 +79,13 @@ function HotelsContent() {
   // Load all hotels on mount
   const [loadError, setLoadError] = useState<string | null>(null);
   const fetchHotels = useCallback(() => {
-    api.get<Hotel[]>('/api/hotels')
-      .then(res => { setHotels(res.data); setLoadError(null); })
+    api.getWithTotal<DiscoverItem>(`/api/hotels/discover?${landingDiscoverQuery()}`)
+      .then(res => {
+        const items = (res.body?.data ?? []) as unknown as CardHotel[];
+        setHotels(items);
+        setLandingTotal(res.total ?? items.length);
+        setLoadError(null);
+      })
       .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : 'Oteller yuklenemedi'))
       .finally(() => setLoading(false));
   }, []);
@@ -198,7 +214,7 @@ function HotelsContent() {
     });
   };
 
-  const headerCount = searchActive ? `${list.length} Tesis` : loadError ? null : `${hotels.length} Tesis`;
+  const headerCount = searchActive ? `${list.length} Tesis` : loadError ? null : `${landingTotal ?? hotels.length} Tesis`;
 
   return (
     <div className="space-y-space-md">
@@ -377,7 +393,7 @@ function HotelsContent() {
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
           <span className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
-          <p className="text-on-surface-variant text-sm">Otel bulunamadi</p>
+          <p className="text-on-surface-variant text-sm">{searchActive || search || starFilter !== null ? 'Otel bulunamadi' : LANDING_EMPTY_TEXT}</p>
         </div>
       ) : (
         <div className="space-y-space-md">
@@ -429,7 +445,21 @@ function HotelsContent() {
                   <div className="p-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        {!searchActive && <p className="text-sm font-medium text-primary">Fiyat icin tarih secin</p>}
+                        {!searchActive && landingFromText(hotel.fromPrice) && (
+                          <>
+                            <p className="text-sm font-medium text-primary">{landingFromText(hotel.fromPrice)}</p>
+                            <p className="text-xs text-on-surface-variant">{LANDING_OCCUPANCY_TEXT}</p>
+                          </>
+                        )}
+                        {searchActive && hotel.cheapestOffer && activeQuery && (() => {
+                          const b = offerBadgeTexts(hotel.cheapestOffer, activeQuery.checkIn, MEAL_PLAN_LABEL, offerPolicyText);
+                          return (
+                            <div className="mb-1">
+                              <p className="text-sm text-on-surface">{hotel.cheapestOffer.nights} gece, toplam <span className="font-bold">{landingMoney(hotel.cheapestOffer.totalAmount, hotel.cheapestOffer.currency)}</span></p>
+                              <p className="text-xs text-on-surface-variant">{[b.meal, b.policy].filter(Boolean).join(' · ')}</p>
+                            </div>
+                          );
+                        })()}
                         <p className="text-xs text-on-surface-variant">Musaitlik ve fiyatlari gor</p>
                       </div>
                       <span className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-medium shadow-sm flex items-center gap-1">

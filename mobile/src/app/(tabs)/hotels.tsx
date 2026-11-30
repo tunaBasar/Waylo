@@ -29,6 +29,7 @@ import { chipLabel, chipText, type HotelRecent } from '@/features/recent/helpers
 import { useRecent } from '@/features/recent/useRecent';
 import { recentHotelLabel } from '@/features/recentHotels/helpers';
 import { useRecentHotels } from '@/features/recentHotels/useRecentHotels';
+import { resultPriceInfo } from '@/features/hotels/resultPrice';
 import { scoreText } from '@/features/reviews/api';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -168,14 +169,15 @@ export default function Hotels() {
           <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarihlerde uygun otel bulunamadı.">
             {(hotels) => (
               <>
-                <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{`${hotels.length} tesis listeleniyor · Oda fiyatları otel detayında gösterilir`}</Text>
+                <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{`${hotels.length} tesis listeleniyor`}</Text>
                 {hotels.map((h) => {
                   const cover = hotelCoverUrl(API_URL, h);
                   const score = scoreText(h.averageScore, h.reviewCount);
                   const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
+                  const price = resultPriceInfo(h.cheapestOffer, query.checkIn);
                   return (
                     <View key={h.id}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.city}`} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} style={s.result}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={price ? `${h.name}, ${h.city}, ${price.line}, ${price.badges.join(', ')}` : `${h.name}, ${h.city}`} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} style={s.result}>
                       {cover ? (
                         <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} />
                       ) : (
@@ -194,6 +196,12 @@ export default function Hotels() {
                         </View>
                         <Text numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{h.name}</Text>
                         <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${countryLabel(h.country)}`}</Text>
+                        {price ? (
+                          <View style={{ gap: 2 }}>
+                            <Text style={[type.bodyMd, { color: color.onSurface }]}>{price.lead} <Text style={{ fontWeight: '700' }}>{price.amount}</Text></Text>
+                            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{price.badges.join(' · ')}</Text>
+                          </View>
+                        ) : null}
                       </View>
                     </Pressable>
                     <HeartButton hotelId={h.id} returnTo="/hotels" floating />

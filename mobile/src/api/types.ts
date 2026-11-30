@@ -41,6 +41,19 @@ export interface Hotel {
   coverMediaId?: string | null;
   /** Credit line of the cover photo (null for photos that need none). */
   coverCredit?: string | null;
+  /** Cheapest offer for the searched stay (dated search only; absent on old servers). */
+  cheapestOffer?: CheapestOffer | null;
+}
+
+export interface CheapestOffer {
+  totalAmount: number;
+  currency: string;
+  nights: number;
+  roomTypeName?: string | null;
+  ratePlanName?: string | null;
+  mealPlan?: string | null;
+  cancellationPolicy?: string | null;
+  freeCancellationDaysBefore?: number | null;
 }
 
 export interface StayQuery {
