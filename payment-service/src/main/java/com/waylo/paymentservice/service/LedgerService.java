@@ -59,6 +59,8 @@ public class LedgerService {
         if (platformCost != null && platformCost.signum() > 0) legs.add(Leg.debit(LedgerAccount.PLATFORM_DISCOUNT_COST, platformCost));
         legs.add(Leg.credit(LedgerAccount.SUPPLIER_PAYABLE, supplier));
         if (commission.signum() > 0) legs.add(Leg.credit(LedgerAccount.PLATFORM_COMMISSION, commission));
+        // split bill allocation rows (SPLIT-BILL-CONTRACT.md 7.1) with a platform-funded discount can carry a -0.01 commission part
+        if (commission.signum() < 0) legs.add(Leg.debit(LedgerAccount.PLATFORM_COMMISSION, commission.negate()));
         write(orderId, orderItemId, currency, correlationId, description, legs);
     }
 

@@ -420,7 +420,8 @@ public class SplitService {
             verifyCode(shareId, userId, consentCode.trim());
         }
         var env = paymentShareClient.createShareIntent(orderId,
-                new PaymentShareClient.ShareIntentRequest(shareId, userId, share.getAmount(), share.getCurrency()));
+                new PaymentShareClient.ShareIntentRequest(shareId, userId, share.getAmount(), share.getCurrency(),
+                        shareOffset(shares, shareId)));
         PaymentShareClient.ShareIntentDto dto = env == null ? null : env.data();
         if (dto == null || dto.resolvedId() == null) {
             throw new com.waylo.packagebookingservice.exception.PaymentUnavailableException("Payment service returned no intent");
@@ -431,6 +432,24 @@ public class SplitService {
         shareRepository.save(share);
         return new ShareIntentResponse(dto.resolvedId(), dto.amount() != null ? dto.amount() : share.getAmount(),
                 dto.currency() != null ? dto.currency() : share.getCurrency());
+    }
+
+    /**
+     * SPLIT-BILL-CONTRACT.md 7.1: sum of the amounts of the shares before {@code shareId} in the canonical order (createdAt,
+     * then id as a string), scale 2. The shares tile the order total, so share k covers [offset, offset + amount).
+     */
+    static BigDecimal shareOffset(List<OrderSplitShare> shares, UUID shareId) {
+        List<OrderSplitShare> ordered = shares.stream()
+                .sorted(java.util.Comparator.comparing(OrderSplitShare::getCreatedAt,
+                                java.util.Comparator.nullsFirst(java.util.Comparator.<Instant>naturalOrder()))
+                        .thenComparing(s -> s.getId().toString()))
+                .toList();
+        BigDecimal offset = BigDecimal.ZERO.setScale(2);
+        for (OrderSplitShare s : ordered) {
+            if (s.getId().equals(shareId)) return offset;
+            offset = offset.add(s.getAmount());
+        }
+        throw new IllegalStateException("Share " + shareId + " is not a share of this split");
     }
 
     private void verifyCode(UUID shareId, UUID payerId, String code) {

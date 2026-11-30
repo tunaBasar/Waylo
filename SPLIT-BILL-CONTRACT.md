@@ -86,3 +86,68 @@ Friends screen (add by e-mail, incoming/outgoing requests, list, remove); on an 
 friends, preview of equal shares and the 24 h deadline, confirm); split panel on the order (shares with status, live
 deadline countdown, "Payımı öde", "Başkasının payını öde" -> request code -> enter code -> pay, owner: reassign or
 cancel); invitations list ("Bölüşme davetleri") with accept/decline; orders list marks shared orders. No invented data.
+
+## 7. Escrow per share payment (added 30.11, user approval 09:57, D42)
+
+Today, when every share of a split order is paid, the order's escrow items point at one "anchor" intent (the largest
+share) and carry no provider item reference: `fundSplitIfComplete` passes no item refs, a release calls the provider once
+on the anchor payment for the whole supplier amount, and a refund sends each payer's part with the anchor's (missing)
+item reference. The TEST provider accepts this; a real marketplace provider (iyzico) settles every payment's basket items
+separately, so each share payment must be released and refunded on its own items. Besides, the allocation sent to the
+provider at authorize time (each share split over the items, rounded per share) and the ledger captures (each item split
+over the shares, rounded per item) can differ by a kuruş.
+
+### 7.1 One exact allocation, used everywhere
+- Canonical order of the shares: `createdAt`, then `id`. Share k covers the range [offset_k, offset_k + amount_k) of the
+  order total, where offset_k is the sum of the amounts of the shares before it. The shares tile the total exactly.
+- Canonical order of the order items: ascending `orderItemId` (string order). Item j covers [I_(j-1), I_j) with I_0 = 0.
+- allocation(k, j) = length of the intersection of the two ranges. These are exact 2-decimal amounts, no rounding: every
+  share's allocations add up to its amount and every item's allocations add up to its charged amount.
+- Supplier part of an allocation by the cumulative floor rule: for a point x inside item j,
+  S_j(x) = floor_to_kurus(supplier_j x (x - I_(j-1)) / amount_j), with S_j(I_j) = supplier_j exactly; the supplier part of
+  [a, b) is S_j(b) - S_j(a). The same rule splits a platform-funded discount (platform cost). Commission part = allocation
+  + platform cost part - supplier part. Every share computes its own parts from its own range only, and the parts of each
+  item add up exactly to the item's values.
+- This single allocation is what the provider receives at authorize time (one `ItemAllocation` per non-zero part, gross =
+  allocation, sub-merchant price = supplier part), what the ledger captures per intent, and what release and refund use.
+
+### 7.2 Changes
+- package-booking: the share intent request (`POST /internal/payments/orders/{orderId}/share-intents`) gains `offset`
+  (sum of the amounts of the shares before this share in the canonical order, scale 2). Nothing else changes there.
+- payment-service, new Flyway migration (next free version): `payment_intents.share_offset` (nullable) and table
+  `share_item_allocations` (id, payment_intent_id, order_id, order_item_id, amount, supplier_amount, platform_cost,
+  provider_item_ref, status HELD | RELEASED | REFUNDED, settled_at, created_at; unique (payment_intent_id,
+  order_item_id)). Validation: 0 <= offset and offset + amount <= order total, else 422 `SHARE_OFFSET_INVALID`.
+- Confirming a share intent: the provider gets the share's allocations (7.1); on success one allocation row per non-zero
+  part is stored with the provider item ref returned for that item.
+- Funding (all shares captured): escrow items are created as today (anchor intent kept for aggregates and status); the
+  ledger capture of every item is booked per allocation row (correlation = that row's intent).
+- Release of an escrow item of a split order: one `releaseItem` per allocation row (its intent's provider payment id,
+  its provider item ref, its supplier part and commission part) and one ledger release group per row (correlation = its
+  intent); rows RELEASED. Payout and partner earnings keep reading the escrow item totals.
+- Full refund of an escrow item of a split order (cancellation with FULL_REFUND, items that failed at confirmation): one
+  `refundItem` per allocation row (its payment, its item ref, its amount) and one ledger refund group per row; rows
+  REFUNDED.
+- Refund of an unfunded split (deadline expiry): unchanged (each captured payment voided); its rows become REFUNDED.
+- Share intents created before this change (no offset) keep today's behaviour; single-payer orders are byte-for-byte
+  unchanged. The reconciliation view keeps working and every ledger group balances.
+
+### 7.3 Tests
+- Allocation math: equal shares with a remainder, shares not aligned with items, one item, many items, a 0.01 share; row
+  and column sums exact; supplier parts never negative and summing to the item supplier amount; platform cost split.
+- Provider calls per allocation with the right payment ids, item refs and amounts on confirm, release and refund; ledger
+  per intent balanced; back-compat without offset; single payer unchanged; package-booking sends the right offset.
+- Live (architect): live_split.py plus allocation rows checked in payment_db after pay, release and refund.
+
+### 7.4 Edge cases as implemented (10:31, D44)
+- Platform-funded discounts: the supplier part of a row can exceed its amount plus platform cost part by one kuruş, so a
+  row's commission part can be -0.01 (the item's parts still add up exactly). The ledger books a negative commission part
+  as a debit on PLATFORM_COMMISSION, so every group stays balanced.
+- Rows are used for an item only when its HELD rows are complete: every row belongs to a captured share payment of the
+  order and together they cover the item amount. Otherwise, for example a split whose first share intents were created
+  before this change without an offset, the item keeps the pro rata path of section 3. A share intent created without
+  an offset gets one when package-booking asks for it again before it is paid.
+- A failed paid-call or funding after the authorization rolls the rows back with the local transaction, and the
+  provider payment is cancelled as before, so a retry can store its rows again.
+- Supplier parts use the commission rate at the time of each share payment. If an admin changes the rate while a split
+  is open, the rows can differ from the escrow item's supplier amount, and the reconciliation view shows the difference.

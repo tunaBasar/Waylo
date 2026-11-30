@@ -55,6 +55,7 @@ class PaymentReconciliationJobTest {
     @Mock LedgerEntryRepository ledgerRepo;
     @Mock PaymentReconciliationRepository reconciliations;
     @Mock OrderClient orderClient;
+    @Mock com.waylo.paymentservice.repository.ShareItemAllocationRepository allocations;
     @Mock PlatformTransactionManager txManager;
 
     final List<PaymentIntent> intentStore = new ArrayList<>();
@@ -101,7 +102,7 @@ class PaymentReconciliationJobTest {
         lenient().when(rates.findFirstByVerticalAndSupplierOrganizationIdIsNullAndValidFromLessThanEqualOrderByValidFromDescCreatedAtDesc(any(), any()))
                 .thenReturn(Optional.of(rate));
         intentService = new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates),
-                new LedgerService(ledgerRepo), orderClient, provider);
+                new LedgerService(ledgerRepo), orderClient, provider, allocations);
         job = new PaymentReconciliationJob(intents, reconciliations, intentService, orderClient, provider,
                 Clock.fixed(now, ZoneOffset.UTC), txManager, 5, 50);
     }

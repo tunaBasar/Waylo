@@ -1,12 +1,16 @@
 package com.waylo.paymentservice.service;
 
 import com.waylo.paymentservice.domain.EscrowItem;
+import com.waylo.paymentservice.domain.EscrowStatus;
 import com.waylo.paymentservice.domain.PaymentIntent;
 import com.waylo.paymentservice.domain.PaymentIntentStatus;
+import com.waylo.paymentservice.domain.ShareItemAllocation;
 import com.waylo.paymentservice.provider.PaymentProvider;
+import com.waylo.paymentservice.repository.ShareItemAllocationRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -91,5 +95,58 @@ final class SplitShares {
     /** Sets every funder's status from the escrow items of the order (they share the items). */
     static void applyStatus(List<PaymentIntent> funders, PaymentIntentStatus derived) {
         for (PaymentIntent p : funders) p.setStatus(derived);
+    }
+
+    // ---- SPLIT-BILL-CONTRACT.md section 7: per share allocation rows ----
+
+    /**
+     * The HELD allocation rows of one order item when they are complete: every row belongs to a funder and together they
+     * cover exactly {@code itemAmount}. Sorted by intent id. Empty otherwise (legacy share intents without offset, or a mix):
+     * the caller then keeps the pro rata path.
+     */
+    static List<ShareItemAllocation> rowsCovering(List<ShareItemAllocation> rows, BigDecimal itemAmount, List<PaymentIntent> funders) {
+        List<ShareItemAllocation> held = rows.stream().filter(r -> r.getStatus() == EscrowStatus.HELD)
+                .sorted(Comparator.comparing(r -> r.getPaymentIntentId().toString())).toList();
+        if (held.isEmpty()) return List.of();
+        boolean allFunders = held.stream().allMatch(r -> funders.stream().anyMatch(f -> f.getId().equals(r.getPaymentIntentId())));
+        BigDecimal sum = held.stream().map(ShareItemAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return allFunders && sum.compareTo(itemAmount) == 0 ? held : List.of();
+    }
+
+    static PaymentIntent funderOf(ShareItemAllocation row, List<PaymentIntent> funders) {
+        return funders.stream().filter(f -> f.getId().equals(row.getPaymentIntentId())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Allocation " + row.getId() + " has no captured intent"));
+    }
+
+    /** Sets the status (and settled_at) of every HELD row; settled rows are left alone. */
+    static void markRows(List<ShareItemAllocation> rows, EscrowStatus status, Instant now, ShareItemAllocationRepository repository) {
+        for (ShareItemAllocation r : rows) {
+            if (r.getStatus() != EscrowStatus.HELD) continue;
+            r.setStatus(status);
+            r.setSettledAt(now);
+            repository.save(r);
+        }
+    }
+
+    /**
+     * Refunds a HELD escrow item of a split order. With complete allocation rows (7.2): one provider refund per row (its
+     * intent's payment, its item ref, its amount) and one ledger refund group per row (correlation = its intent), rows
+     * REFUNDED. Without: the legacy pro rata {@link #refundItem(EscrowItem, List, PaymentProvider, LedgerService, String)}.
+     */
+    static void refundItem(EscrowItem item, List<PaymentIntent> funders, ShareItemAllocationRepository repository,
+                           PaymentProvider provider, LedgerService ledger, String description) {
+        List<ShareItemAllocation> rows = rowsCovering(
+                repository.findByOrderIdAndOrderItemId(item.getOrderId(), item.getOrderItemId()), item.getChargedAmount(), funders);
+        if (rows.isEmpty()) {
+            refundItem(item, funders, provider, ledger, description);
+            return;
+        }
+        for (ShareItemAllocation row : rows) {
+            PaymentIntent payer = funderOf(row, funders);
+            provider.refundItem(new PaymentProvider.RefundRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
+                    row.getAmount(), item.getCurrency()));
+            ledger.recordRefund(item.getOrderId(), item.getOrderItemId(), row.getAmount(), item.getCurrency(), payer.getId(), description);
+        }
+        markRows(rows, EscrowStatus.REFUNDED, Instant.now(), repository);
     }
 }

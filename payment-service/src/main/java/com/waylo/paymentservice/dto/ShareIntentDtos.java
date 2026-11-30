@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -15,10 +16,15 @@ public final class ShareIntentDtos {
 
     private ShareIntentDtos() {}
 
-    /** amount/currency are the share as package-booking computed it; payerId is who will confirm (pay) the intent. */
+    /**
+     * amount/currency are the share as package-booking computed it; payerId is who will confirm (pay) the intent. offset
+     * (optional, SPLIT-BILL-CONTRACT.md 7.1) = sum of the shares before this one in the canonical order; without it the
+     * share keeps the legacy pro rata allocation.
+     */
     public record ShareIntentRequest(@NotNull UUID shareId, @NotNull UUID payerId,
                                      @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal amount,
-                                     @NotNull @Pattern(regexp = "^[A-Z]{3}$") String currency) {}
+                                     @NotNull @Pattern(regexp = "^[A-Z]{3}$") String currency,
+                                     @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal offset) {}
 
     /** intentId is confirmed by the payer with POST /api/payments/intents/{intentId}/confirm. */
     public record ShareIntentResponse(UUID intentId, UUID orderId, UUID shareId, UUID payerId, BigDecimal amount, String currency,

@@ -4,6 +4,7 @@ import com.waylo.paymentservice.domain.EscrowItem;
 import com.waylo.paymentservice.domain.EscrowStatus;
 import com.waylo.paymentservice.domain.PaymentIntent;
 import com.waylo.paymentservice.domain.PaymentIntentStatus;
+import com.waylo.paymentservice.domain.ShareItemAllocation;
 import com.waylo.paymentservice.domain.SupplierPayoutAccount;
 import com.waylo.paymentservice.dto.CancellationDtos.CancellationResult;
 import com.waylo.paymentservice.dto.CancellationDtos.PolicyRequest;
@@ -13,6 +14,7 @@ import com.waylo.paymentservice.exception.ResourceNotFoundException;
 import com.waylo.paymentservice.provider.PaymentProvider;
 import com.waylo.paymentservice.repository.EscrowItemRepository;
 import com.waylo.paymentservice.repository.PaymentIntentRepository;
+import com.waylo.paymentservice.repository.ShareItemAllocationRepository;
 import com.waylo.paymentservice.repository.SupplierPayoutAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,17 +36,20 @@ public class EscrowService {
     private final SupplierPayoutAccountRepository payoutAccountRepository;
     private final LedgerService ledgerService;
     private final PaymentProvider provider;
+    private final ShareItemAllocationRepository allocationRepository;
 
     public EscrowService(EscrowItemRepository escrowRepository,
                          PaymentIntentRepository intentRepository,
                          SupplierPayoutAccountRepository payoutAccountRepository,
                          LedgerService ledgerService,
-                         PaymentProvider provider) {
+                         PaymentProvider provider,
+                         ShareItemAllocationRepository allocationRepository) {
         this.escrowRepository = escrowRepository;
         this.intentRepository = intentRepository;
         this.payoutAccountRepository = payoutAccountRepository;
         this.ledgerService = ledgerService;
         this.provider = provider;
+        this.allocationRepository = allocationRepository;
     }
 
     @Transactional
@@ -63,11 +68,30 @@ public class EscrowService {
                 .map(SupplierPayoutAccount::getSubMerchantKey)
                 .orElse("TEST-SUBMERCHANT-" + item.getSupplierOrganizationId());
 
-        provider.releaseItem(new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
-                subMerchantKey, item.getSupplierAmount(), item.getCommissionAmount(), item.getCurrency()));
-        BigDecimal platformCost = "PLATFORM".equals(item.getDiscountFundedBy()) ? item.getDiscountAmount() : BigDecimal.ZERO;
-        ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getSupplierAmount(),
-                item.getCommissionAmount(), platformCost, item.getCurrency(), intent.getId(), description);
+        List<ShareItemAllocation> rows = List.of();
+        List<PaymentIntent> funders = List.of();
+        if (intent.getShareId() != null) {
+            funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(item.getOrderId()));
+            rows = SplitShares.rowsCovering(allocationRepository.findByOrderIdAndOrderItemId(item.getOrderId(), item.getOrderItemId()),
+                    item.getChargedAmount(), funders);
+        }
+        if (!rows.isEmpty()) {
+            // SPLIT-BILL-CONTRACT.md 7.2: every share payment releases its own part of the item, ledger group per row
+            for (ShareItemAllocation row : rows) {
+                PaymentIntent payer = SplitShares.funderOf(row, funders);
+                provider.releaseItem(new PaymentProvider.ReleaseRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
+                        subMerchantKey, row.getSupplierAmount(), row.commissionAmount(), item.getCurrency()));
+                ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), row.getAmount(), row.getSupplierAmount(),
+                        row.commissionAmount(), row.getPlatformCost(), item.getCurrency(), payer.getId(), description);
+            }
+            SplitShares.markRows(rows, EscrowStatus.RELEASED, Instant.now(), allocationRepository);
+        } else {
+            provider.releaseItem(new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+                    subMerchantKey, item.getSupplierAmount(), item.getCommissionAmount(), item.getCurrency()));
+            BigDecimal platformCost = "PLATFORM".equals(item.getDiscountFundedBy()) ? item.getDiscountAmount() : BigDecimal.ZERO;
+            ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getSupplierAmount(),
+                    item.getCommissionAmount(), platformCost, item.getCurrency(), intent.getId(), description);
+        }
         item.setStatus(EscrowStatus.RELEASED);
         item.setSettlementReason(reason);
         item.setReleasedAt(Instant.now());
@@ -90,7 +114,7 @@ public class EscrowService {
         if (intent.getShareId() != null) {
             // split bill: back to every payer pro rata to the captured shares, ledger per intent
             SplitShares.refundItem(item, SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(item.getOrderId())),
-                    provider, ledgerService, description);
+                    allocationRepository, provider, ledgerService, description);
         } else {
             provider.refundItem(new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
                     item.getChargedAmount(), item.getCurrency()));

@@ -247,6 +247,9 @@ class SplitServiceTest {
         ownerShare = share(owner, "33.34", SplitShareStatus.ACCEPTED);
         shareA = share(friendA, "33.33", SplitShareStatus.INVITED);
         shareB = share(friendB, "33.33", SplitShareStatus.INVITED);
+        ownerShare.setCreatedAt(NOW);
+        shareA.setCreatedAt(NOW.plusMillis(1));
+        shareB.setCreatedAt(NOW.plusMillis(2));
         when(splitRepository.findById(orderId)).thenReturn(Optional.of(split));
         when(splitRepository.findByIdForUpdate(orderId)).thenReturn(Optional.of(split));
         when(splitRepository.findByIdForUpdateSkipLocked(orderId)).thenReturn(Optional.of(split));
@@ -363,7 +366,8 @@ class SplitServiceTest {
         SplitDtos.ShareIntentResponse r = service.createPaymentIntent(owner, orderId, ownerShare.getId(), null);
         assertThat(r.intentId()).isEqualTo(intent);
         verify(paymentShareClient).createShareIntent(orderId,
-                new PaymentShareClient.ShareIntentRequest(ownerShare.getId(), owner, new BigDecimal("33.34"), "TRY"));
+                new PaymentShareClient.ShareIntentRequest(ownerShare.getId(), owner, new BigDecimal("33.34"), "TRY",
+                        new BigDecimal("0.00")));
         assertThat(ownerShare.getPayerId()).isEqualTo(owner);
         assertThat(ownerShare.getPaymentIntentId()).isEqualTo(intent);
 
@@ -371,6 +375,39 @@ class SplitServiceTest {
         shareA.setStatus(SplitShareStatus.PAID);
         assertCode(() -> service.createPaymentIntent(friendA, orderId, shareA.getId(), null), "SHARE_ALREADY_PAID");
         assertThatThrownBy(() -> service.createPaymentIntent(stranger, orderId, shareB.getId(), "123456")).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void payOwnShare_participantSendsOffsetOfTheSharesBefore() {
+        existingSplit();
+        shareB.setStatus(SplitShareStatus.ACCEPTED);
+        when(paymentShareClient.createShareIntent(eq(orderId), any()))
+                .thenReturn(new PaymentShareClient.Envelope<>(true, new PaymentShareClient.ShareIntentDto(UUID.randomUUID(), null, null, null), null));
+        service.createPaymentIntent(friendB, orderId, shareB.getId(), null);
+        verify(paymentShareClient).createShareIntent(orderId,
+                new PaymentShareClient.ShareIntentRequest(shareB.getId(), friendB, new BigDecimal("33.33"), "TRY",
+                        new BigDecimal("66.67")));
+    }
+
+    @Test
+    void shareOffset_equalCreatedAt_ordersById_andTilesTheTotal() {
+        OrderSplitShare a = new OrderSplitShare();
+        a.setId(UUID.fromString("00000000-0000-0000-0000-00000000000b"));
+        a.setAmount(new BigDecimal("33.34")); // owner, remainder
+        a.setCreatedAt(NOW);
+        OrderSplitShare b = new OrderSplitShare();
+        b.setId(UUID.fromString("00000000-0000-0000-0000-00000000000a"));
+        b.setAmount(new BigDecimal("33.33"));
+        b.setCreatedAt(NOW);
+        OrderSplitShare c = new OrderSplitShare();
+        c.setId(UUID.fromString("00000000-0000-0000-0000-00000000000c"));
+        c.setAmount(new BigDecimal("33.33"));
+        c.setCreatedAt(NOW);
+        List<OrderSplitShare> shares = List.of(a, b, c);
+        assertThat(SplitService.shareOffset(shares, b.getId())).isEqualTo(new BigDecimal("0.00"));
+        assertThat(SplitService.shareOffset(shares, a.getId())).isEqualTo(new BigDecimal("33.33"));
+        assertThat(SplitService.shareOffset(shares, c.getId())).isEqualTo(new BigDecimal("66.67"));
+        assertThat(SplitService.shareOffset(shares, c.getId()).add(c.getAmount())).isEqualByComparingTo("100.00");
     }
 
     @Test
@@ -470,7 +507,8 @@ class SplitServiceTest {
         assertThat(row.getUsedAt()).isEqualTo(NOW);
         assertThat(shareA.getPayerId()).isEqualTo(owner);
         verify(paymentShareClient).createShareIntent(orderId,
-                new PaymentShareClient.ShareIntentRequest(shareA.getId(), owner, new BigDecimal("33.33"), "TRY"));
+                new PaymentShareClient.ShareIntentRequest(shareA.getId(), owner, new BigDecimal("33.33"), "TRY",
+                        new BigDecimal("33.34")));
 
         assertCode(() -> service.createPaymentIntent(owner, orderId, shareA.getId(), code), "CONSENT_CODE_INVALID");
     }

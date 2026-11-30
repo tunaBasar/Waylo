@@ -44,6 +44,7 @@ class PaymentFlowTest {
     @Mock CommissionRateRepository rates;
     @Mock LedgerEntryRepository ledgerRepo;
     @Mock OrderClient orderClient;
+    @Mock com.waylo.paymentservice.repository.ShareItemAllocationRepository allocations;
 
     final List<PaymentIntent> intentStore = new ArrayList<>();
     final List<EscrowItem> escrowStore = new ArrayList<>();
@@ -83,12 +84,12 @@ class PaymentFlowTest {
                 .thenAnswer(i -> i.getArgument(0).toString().equals("HOTEL") ? Optional.of(rate("0.1000")) : Optional.empty());
         ledger = new LedgerService(ledgerRepo);
         intentService = new IntentServiceFactory().create();
-        escrowService = new EscrowService(escrows, intents, payoutAccounts, ledger, provider);
+        escrowService = new EscrowService(escrows, intents, payoutAccounts, ledger, provider, allocations);
     }
 
     class IntentServiceFactory {
         PaymentIntentService create() {
-            return new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates), ledger, orderClient, provider);
+            return new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates), ledger, orderClient, provider, allocations);
         }
     }
 

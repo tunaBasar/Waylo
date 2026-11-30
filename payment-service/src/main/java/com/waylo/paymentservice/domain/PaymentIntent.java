@@ -33,6 +33,10 @@ public class PaymentIntent {
     @Column(name = "share_id", updatable = false)
     private UUID shareId;
 
+    /** Split bill (V12): start of this share in the order total (SPLIT-BILL-CONTRACT.md 7.1); null = legacy / single payer. */
+    @Column(name = "share_offset", precision = 12, scale = 2)
+    private BigDecimal shareOffset;
+
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
 
@@ -78,6 +82,8 @@ public class PaymentIntent {
     public void setOrderId(UUID orderId) { this.orderId = orderId; }
     public UUID getShareId() { return shareId; }
     public void setShareId(UUID shareId) { this.shareId = shareId; }
+    public BigDecimal getShareOffset() { return shareOffset; }
+    public void setShareOffset(BigDecimal shareOffset) { this.shareOffset = shareOffset; }
     public UUID getCustomerId() { return customerId; }
     public void setCustomerId(UUID customerId) { this.customerId = customerId; }
     public BigDecimal getAmount() { return amount; }

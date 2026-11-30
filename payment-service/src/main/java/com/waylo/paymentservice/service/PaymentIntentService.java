@@ -6,6 +6,7 @@ import com.waylo.paymentservice.domain.EscrowStatus;
 import com.waylo.paymentservice.domain.PaymentIntent;
 import com.waylo.paymentservice.domain.PaymentIntentStatus;
 import com.waylo.paymentservice.domain.PayoutAccountStatus;
+import com.waylo.paymentservice.domain.ShareItemAllocation;
 import com.waylo.paymentservice.domain.ReleaseTrigger;
 import com.waylo.paymentservice.domain.SupplierPayoutAccount;
 import com.waylo.paymentservice.domain.Vertical;
@@ -22,6 +23,7 @@ import com.waylo.paymentservice.exception.ResourceNotFoundException;
 import com.waylo.paymentservice.provider.PaymentProvider;
 import com.waylo.paymentservice.repository.EscrowItemRepository;
 import com.waylo.paymentservice.repository.PaymentIntentRepository;
+import com.waylo.paymentservice.repository.ShareItemAllocationRepository;
 import com.waylo.paymentservice.repository.SupplierPayoutAccountRepository;
 import com.waylo.observability.BusinessMetrics;
 import org.slf4j.Logger;
@@ -50,6 +52,7 @@ public class PaymentIntentService {
     private final LedgerService ledgerService;
     private final OrderClient orderClient;
     private final PaymentProvider provider;
+    private final ShareItemAllocationRepository allocationRepository;
 
     public PaymentIntentService(PaymentIntentRepository intentRepository,
                                 EscrowItemRepository escrowRepository,
@@ -57,7 +60,8 @@ public class PaymentIntentService {
                                 CommissionService commissionService,
                                 LedgerService ledgerService,
                                 OrderClient orderClient,
-                                PaymentProvider provider) {
+                                PaymentProvider provider,
+                                ShareItemAllocationRepository allocationRepository) {
         this.intentRepository = intentRepository;
         this.escrowRepository = escrowRepository;
         this.payoutAccountRepository = payoutAccountRepository;
@@ -65,6 +69,7 @@ public class PaymentIntentService {
         this.ledgerService = ledgerService;
         this.orderClient = orderClient;
         this.provider = provider;
+        this.allocationRepository = allocationRepository;
     }
 
     /** One planned escrow item: validated order item plus its commission snapshot. */
@@ -220,6 +225,17 @@ public class PaymentIntentService {
                     ledgerService.recordCapture(intent.getOrderId(), p.item().orderItemId(), p.item().amount(),
                             p.item().currency(), intent.getId());
                 } else {
+                    List<ShareItemAllocation> rows = SplitShares.rowsCovering(
+                            allocationRepository.findByOrderIdAndOrderItemId(intent.getOrderId(), p.item().orderItemId()),
+                            p.item().amount(), funders);
+                    if (!rows.isEmpty()) {
+                        // 7.2: capture booked per allocation row, correlation = that row's intent
+                        for (ShareItemAllocation row : rows) {
+                            ledgerService.recordCapture(intent.getOrderId(), p.item().orderItemId(), row.getAmount(),
+                                    p.item().currency(), row.getPaymentIntentId());
+                        }
+                        continue;
+                    }
                     List<BigDecimal> parts = SplitShares.partsOf(p.item().amount(), funders);
                     for (int i = 0; i < funders.size(); i++) {
                         if (parts.get(i).signum() <= 0) continue;
@@ -259,7 +275,7 @@ public class PaymentIntentService {
             if (e.getStatus() != EscrowStatus.HELD) continue;
             if (intent.getShareId() != null) {
                 SplitShares.refundItem(e, SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(intent.getOrderId())),
-                        provider, ledgerService, "refund to customer (hold confirm failed)");
+                        allocationRepository, provider, ledgerService, "refund to customer (hold confirm failed)");
             } else {
                 provider.refundItem(new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), e.getProviderItemRef(),
                         e.getChargedAmount(), e.getCurrency()));
@@ -312,6 +328,10 @@ public class PaymentIntentService {
             if (existing.getAmount().compareTo(r.amount()) != 0 || !existing.getCurrency().equals(r.currency())) {
                 throw new ConflictException("SHARE_INTENT_CONFLICT", "A share intent with another amount exists");
             }
+            if (r.offset() != null && (existing.getShareOffset() == null || existing.getShareOffset().compareTo(r.offset()) != 0)) {
+                existing.setShareOffset(r.offset());
+                intentRepository.saveAndFlush(existing);
+            }
             return ShareIntentDtos.ShareIntentResponse.from(existing);
         }
 
@@ -346,6 +366,7 @@ public class PaymentIntentService {
         }
         intent.setAmount(r.amount());
         intent.setCurrency(r.currency());
+        intent.setShareOffset(r.offset());
         intent.setStatus(PaymentIntentStatus.REQUIRES_PAYMENT);
         intent.setFailureCode(null);
         return ShareIntentDtos.ShareIntentResponse.from(intentRepository.saveAndFlush(intent));
@@ -366,13 +387,24 @@ public class PaymentIntentService {
         if (paidByOther) throw new ConflictException("SHARE_ALREADY_PAID", "This share is already paid");
         List<Plan> plans = plan(order);
 
-        List<BigDecimal> parts = SplitShares.proRata(intent.getAmount(), plans.stream().map(p -> p.item().amount()).toList());
         List<PaymentProvider.ItemAllocation> allocations = new ArrayList<>();
-        for (int i = 0; i < plans.size(); i++) {
-            Plan p = plans.get(i);
-            BigDecimal part = parts.get(i);
-            allocations.add(new PaymentProvider.ItemAllocation(p.item().orderItemId(), subMerchantKey(p.item().supplierOrganizationId()),
-                    part, p.split().supplier().multiply(part).divide(p.item().amount(), 2, java.math.RoundingMode.DOWN)));
+        List<ShareAllocation.Part> exact = null;
+        if (intent.getShareOffset() != null) {
+            // SPLIT-BILL-CONTRACT.md 7.1: the one exact allocation of this share's range over the items
+            exact = exactAllocation(intent, order, plans);
+            for (ShareAllocation.Part part : exact) {
+                Plan p = plans.stream().filter(x -> x.item().orderItemId().equals(part.orderItemId())).findFirst().orElseThrow();
+                allocations.add(new PaymentProvider.ItemAllocation(part.orderItemId(),
+                        subMerchantKey(p.item().supplierOrganizationId()), part.amount(), part.supplier()));
+            }
+        } else {
+            List<BigDecimal> parts = SplitShares.proRata(intent.getAmount(), plans.stream().map(p -> p.item().amount()).toList());
+            for (int i = 0; i < plans.size(); i++) {
+                Plan p = plans.get(i);
+                BigDecimal part = parts.get(i);
+                allocations.add(new PaymentProvider.ItemAllocation(p.item().orderItemId(), subMerchantKey(p.item().supplierOrganizationId()),
+                        part, p.split().supplier().multiply(part).divide(p.item().amount(), 2, java.math.RoundingMode.DOWN)));
+            }
         }
         PaymentProvider.AuthorizeResult result = provider.authorize(new PaymentProvider.AuthorizeRequest(
                 intent.getId(), intent.getOrderId(), userId, intent.getAmount(), intent.getCurrency(), paymentToken,
@@ -391,6 +423,7 @@ public class PaymentIntentService {
         intentRepository.saveAndFlush(intent);
 
         try {
+            if (exact != null) storeAllocations(intent, exact, result.itemRefs());
             OrderClient.Envelope<OrderClient.OrderDto> paid = orderClient.markSharePaid(intent.getOrderId(), intent.getShareId(),
                     new OrderClient.SharePaidRequest(intent.getId(), userId));
             fundSplitIfComplete(intent.getOrderId(), order, paid == null || paid.data() == null ? null : paid.data().refundItemIds());
@@ -405,6 +438,41 @@ public class PaymentIntentService {
         }
         BusinessMetrics.increment("waylo.payments", "outcome", "confirmed");
         return IntentResponse.from(intent);
+    }
+
+    /**
+     * 7.1 allocation of a share intent with an offset. 422 SHARE_OFFSET_INVALID unless 0 <= offset and offset + amount <= total.
+     * Item values are the ones plan(order) computes for the escrow items: charged amount, supplier amount, platform cost.
+     */
+    private static List<ShareAllocation.Part> exactAllocation(PaymentIntent intent, OrderClient.OrderDto order, List<Plan> plans) {
+        BigDecimal offset = intent.getShareOffset();
+        if (offset.signum() < 0 || offset.stripTrailingZeros().scale() > 2
+                || offset.add(intent.getAmount()).compareTo(order.totalAmount()) > 0) {
+            throw new BusinessRuleException("SHARE_OFFSET_INVALID", "Share offset " + offset + " plus amount " + intent.getAmount()
+                    + " is outside the order total " + order.totalAmount());
+        }
+        List<ShareAllocation.Item> items = plans.stream().map(p -> new ShareAllocation.Item(p.item().orderItemId(),
+                p.item().amount(), p.split().supplier(), p.split().platformCost())).toList();
+        return ShareAllocation.allocate(offset, intent.getAmount(), items);
+    }
+
+    /** One HELD allocation row per non-zero part, with the provider item ref returned for that item. */
+    private void storeAllocations(PaymentIntent intent, List<ShareAllocation.Part> parts, java.util.Map<UUID, String> itemRefs) {
+        Instant now = Instant.now();
+        for (ShareAllocation.Part part : parts) {
+            ShareItemAllocation row = new ShareItemAllocation();
+            row.setId(UUID.randomUUID());
+            row.setPaymentIntentId(intent.getId());
+            row.setOrderId(intent.getOrderId());
+            row.setOrderItemId(part.orderItemId());
+            row.setAmount(part.amount());
+            row.setSupplierAmount(part.supplier());
+            row.setPlatformCost(part.platformCost());
+            row.setProviderItemRef(itemRefs == null ? null : itemRefs.get(part.orderItemId()));
+            row.setStatus(EscrowStatus.HELD);
+            row.setCreatedAt(now);
+            allocationRepository.save(row);
+        }
     }
 
     /** Funds the order's escrow when the captured share intents cover the order total. Returns true when it funded now. */
@@ -454,6 +522,8 @@ public class PaymentIntentService {
             case AUTHORIZED -> {
                 provider.cancel(p.getProviderPaymentId());
                 p.setStatus(PaymentIntentStatus.REFUNDED);
+                SplitShares.markRows(allocationRepository.findByPaymentIntentId(p.getId()), EscrowStatus.REFUNDED, Instant.now(),
+                        allocationRepository);
                 BusinessMetrics.increment("waylo.payment.refunds");
             }
             case REQUIRES_PAYMENT, FAILED -> p.setStatus(PaymentIntentStatus.CANCELLED);

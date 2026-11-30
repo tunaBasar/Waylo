@@ -20,7 +20,8 @@ public interface PaymentShareClient {
     @PostMapping("/orders/{orderId}/share-intents/refund")
     Envelope<java.util.List<ShareIntentDto>> refundShareIntents(@PathVariable("orderId") UUID orderId);
 
-    record ShareIntentRequest(UUID shareId, UUID payerId, BigDecimal amount, String currency) {}
+    /** offset: sum of the shares before this one in the canonical order (SPLIT-BILL-CONTRACT.md 7.1), scale 2. */
+    record ShareIntentRequest(UUID shareId, UUID payerId, BigDecimal amount, String currency, BigDecimal offset) {}
 
     /** Only the fields package-booking needs; payment-service may return more. id is accepted as an alias of intentId. */
     record ShareIntentDto(UUID intentId, UUID id, BigDecimal amount, String currency) {

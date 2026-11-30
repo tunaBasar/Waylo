@@ -8,6 +8,7 @@ import com.waylo.paymentservice.domain.LedgerAccount;
 import com.waylo.paymentservice.domain.LedgerEntry;
 import com.waylo.paymentservice.domain.PaymentIntent;
 import com.waylo.paymentservice.domain.PaymentIntentStatus;
+import com.waylo.paymentservice.domain.ShareItemAllocation;
 import com.waylo.paymentservice.dto.CancellationDtos.PolicyRequest;
 import com.waylo.paymentservice.dto.IntentResponse;
 import com.waylo.paymentservice.dto.ShareIntentDtos.ShareIntentRequest;
@@ -21,6 +22,7 @@ import com.waylo.paymentservice.repository.CommissionRateRepository;
 import com.waylo.paymentservice.repository.EscrowItemRepository;
 import com.waylo.paymentservice.repository.LedgerEntryRepository;
 import com.waylo.paymentservice.repository.PaymentIntentRepository;
+import com.waylo.paymentservice.repository.ShareItemAllocationRepository;
 import com.waylo.paymentservice.repository.SupplierPayoutAccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,10 +55,12 @@ class SplitPaymentTest {
     @Mock CommissionRateRepository rates;
     @Mock LedgerEntryRepository ledgerRepo;
     @Mock OrderClient orderClient;
+    @Mock ShareItemAllocationRepository allocations;
 
     final List<PaymentIntent> intentStore = new ArrayList<>();
     final List<EscrowItem> escrowStore = new ArrayList<>();
     final List<LedgerEntry> ledgerStore = new ArrayList<>();
+    final List<ShareItemAllocation> allocationStore = new ArrayList<>();
 
     PaymentProvider provider = spy(new TestPaymentProvider());
     PaymentIntentService intentService;
@@ -97,13 +101,23 @@ class SplitPaymentTest {
         lenient().when(ledgerRepo.findByOrderIdOrderByOccurredAtAscEntryIdAsc(any())).thenAnswer(i -> ledgerStore.stream()
                 .filter(e -> e.getOrderId().equals(i.getArgument(0))).toList());
         lenient().when(payoutAccounts.findByOrganizationId(any())).thenReturn(Optional.empty());
+        lenient().when(allocations.save(any())).thenAnswer(i -> {
+            ShareItemAllocation a = i.getArgument(0);
+            if (!allocationStore.contains(a)) allocationStore.add(a);
+            return a;
+        });
+        lenient().when(allocations.findByPaymentIntentId(any())).thenAnswer(i -> allocationStore.stream()
+                .filter(a -> a.getPaymentIntentId().equals(i.getArgument(0))).toList());
+        lenient().when(allocations.findByOrderIdAndOrderItemId(any(), any())).thenAnswer(i -> allocationStore.stream()
+                .filter(a -> a.getOrderId().equals(i.getArgument(0)) && a.getOrderItemId().equals(i.getArgument(1))).toList());
         lenient().when(rates.findFirstByVerticalAndSupplierOrganizationIdAndValidFromLessThanEqualOrderByValidFromDescCreatedAtDesc(any(), any(), any()))
                 .thenReturn(Optional.empty());
         lenient().when(rates.findFirstByVerticalAndSupplierOrganizationIdIsNullAndValidFromLessThanEqualOrderByValidFromDescCreatedAtDesc(any(), any()))
                 .thenAnswer(i -> Optional.of(rate("0.1000")));
         LedgerService ledger = new LedgerService(ledgerRepo);
-        intentService = new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates), ledger, orderClient, provider);
-        escrowService = new EscrowService(escrows, intents, payoutAccounts, ledger, provider);
+        intentService = new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates), ledger, orderClient, provider,
+                allocations);
+        escrowService = new EscrowService(escrows, intents, payoutAccounts, ledger, provider, allocations);
     }
 
     static CommissionRate rate(String r) {
@@ -129,7 +143,13 @@ class SplitPaymentTest {
     }
 
     ShareIntentResponse shareIntent(UUID shareId, UUID payer, String amount) {
-        return intentService.createShareIntent(orderId, new ShareIntentRequest(shareId, payer, new BigDecimal(amount), "TRY"));
+        return intentService.createShareIntent(orderId, new ShareIntentRequest(shareId, payer, new BigDecimal(amount), "TRY", null));
+    }
+
+    /** Share intent with the 7.1 offset, as package-booking sends it today. */
+    ShareIntentResponse shareIntentAt(UUID shareId, UUID payer, String amount, String offset) {
+        return intentService.createShareIntent(orderId,
+                new ShareIntentRequest(shareId, payer, new BigDecimal(amount), "TRY", new BigDecimal(offset)));
     }
 
     IntentResponse pay(ShareIntentResponse s) {
@@ -187,7 +207,7 @@ class SplitPaymentTest {
         assertThatThrownBy(() -> shareIntent(shareFriend, friend, "50.00"))
                 .isInstanceOfSatisfying(ConflictException.class, e -> assertThat(e.getCode()).isEqualTo("SHARE_INTENT_CONFLICT"));
         assertThatThrownBy(() -> intentService.createShareIntent(UUID.randomUUID(),
-                new ShareIntentRequest(shareFriend, friend, new BigDecimal("33.33"), "TRY")))
+                new ShareIntentRequest(shareFriend, friend, new BigDecimal("33.33"), "TRY", null)))
                 .isInstanceOfSatisfying(ConflictException.class, e -> assertThat(e.getCode()).isEqualTo("SHARE_INTENT_CONFLICT"));
     }
 
@@ -418,5 +438,216 @@ class SplitPaymentTest {
         assertThat(uneven.stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("0.05");
         assertThat(uneven).containsExactly(new BigDecimal("0.04"), new BigDecimal("0.01"));
         assertThatThrownBy(() -> SplitShares.proRata(BigDecimal.ONE, List.of())).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // ---- section 7: one exact allocation per share payment ----
+
+    /** 100.00 split in three with offsets: 33.34 @ 0.00 (owner) + 33.33 @ 33.34 + 33.33 @ 66.67, every share paid. */
+    void fullyPaidThreeWayWithOffsets(String... itemAmounts) {
+        givenOrder(order("PENDING", itemAmounts));
+        pay(shareIntentAt(shareOwner, owner, "33.34", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "33.33", "33.34"));
+        pay(shareIntentAt(shareFriend2, friend2, "33.33", "66.67"));
+    }
+
+    /** The item values plan(order) computes for order("PENDING", "60.00", "40.00") at 10 %: supplier 54.00 / 36.00. */
+    List<ShareAllocation.Item> items6040() {
+        return List.of(new ShareAllocation.Item(itemId, new BigDecimal("60.00"), new BigDecimal("54.00"), BigDecimal.ZERO),
+                new ShareAllocation.Item(item2Id, new BigDecimal("40.00"), new BigDecimal("36.00"), BigDecimal.ZERO));
+    }
+
+    PaymentIntent intentById(UUID id) {
+        return intentStore.stream().filter(p -> p.getId().equals(id)).findFirst().orElseThrow();
+    }
+
+    List<ShareItemAllocation> rowsOf(UUID orderItemId) {
+        return allocationStore.stream().filter(a -> a.getOrderItemId().equals(orderItemId)).toList();
+    }
+
+    @Test
+    void confirmWithOffset_sendsTheExactAllocation_andStoresOneRowPerPartWithItsRef() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        List<PaymentProvider.AuthorizeResult> results = new ArrayList<>();
+        doAnswer(inv -> {
+            PaymentProvider.AuthorizeResult r = (PaymentProvider.AuthorizeResult) inv.callRealMethod();
+            results.add(r);
+            return r;
+        }).when(provider).authorize(any());
+        ShareIntentResponse s = shareIntentAt(shareFriend, friend, "33.33", "33.34");
+        assertThat(intentById(s.intentId()).getShareOffset()).isEqualByComparingTo("33.34");
+        pay(s);
+
+        List<ShareAllocation.Part> expected = ShareAllocation.allocate(new BigDecimal("33.34"), new BigDecimal("33.33"), items6040());
+        assertThat(expected).hasSize(2); // [33.34, 66.67) crosses the boundary of the first canonical item
+        ArgumentCaptor<PaymentProvider.AuthorizeRequest> auth = ArgumentCaptor.forClass(PaymentProvider.AuthorizeRequest.class);
+        verify(provider).authorize(auth.capture());
+        assertThat(auth.getValue().amount()).isEqualByComparingTo("33.33");
+        assertThat(auth.getValue().items()).containsExactlyElementsOf(expected.stream().map(p -> new PaymentProvider.ItemAllocation(
+                p.orderItemId(), "TEST-SUBMERCHANT-" + supplier, p.amount(), p.supplier())).toList());
+
+        Map<UUID, String> refs = results.get(0).itemRefs();
+        assertThat(allocationStore).hasSize(2).allSatisfy(row -> {
+            ShareAllocation.Part p = expected.stream().filter(x -> x.orderItemId().equals(row.getOrderItemId())).findFirst().orElseThrow();
+            assertThat(row.getPaymentIntentId()).isEqualTo(s.intentId());
+            assertThat(row.getOrderId()).isEqualTo(orderId);
+            assertThat(row.getAmount()).isEqualTo(p.amount());
+            assertThat(row.getSupplierAmount()).isEqualTo(p.supplier());
+            assertThat(row.getPlatformCost()).isEqualByComparingTo("0");
+            assertThat(row.getProviderItemRef()).isNotNull().isEqualTo(refs.get(row.getOrderItemId()));
+            assertThat(row.getStatus()).isEqualTo(EscrowStatus.HELD);
+            assertThat(row.getCreatedAt()).isNotNull();
+        });
+    }
+
+    @Test
+    void offsetOutsideTheTotal_is422_andNothingIsAuthorized() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        ShareIntentResponse s = shareIntentAt(shareFriend, friend, "33.33", "66.68");
+        assertThatThrownBy(() -> pay(s))
+                .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.getRuleCode()).isEqualTo("SHARE_OFFSET_INVALID"));
+        verify(provider, never()).authorize(any());
+        assertThat(allocationStore).isEmpty();
+    }
+
+    @Test
+    void funding_withRows_booksTheCaptureOfEveryItemPerRow() {
+        fullyPaidThreeWayWithOffsets("60.00", "40.00");
+        assertThat(allocationStore).hasSize(4);
+        assertThat(escrowStore).hasSize(2).allSatisfy(e -> {
+            assertThat(e.getPaymentIntentId()).isEqualTo(intentOf(owner)); // anchor kept, as today
+            assertThat(e.getProviderItemRef()).isNull();
+        });
+        List<LedgerEntry> captures = ledgerStore.stream()
+                .filter(l -> l.getAccount() == LedgerAccount.CUSTOMER_FUNDS_HELD && l.getCreditAmount().signum() > 0).toList();
+        assertThat(captures).hasSize(allocationStore.size());
+        for (ShareItemAllocation row : allocationStore) {
+            assertThat(captures).anySatisfy(c -> {
+                assertThat(c.getCorrelationId()).isEqualTo(row.getPaymentIntentId());
+                assertThat(c.getOrderItemId()).isEqualTo(row.getOrderItemId());
+                assertThat(c.getCreditAmount()).isEqualByComparingTo(row.getAmount());
+            });
+        }
+        for (UUID payer : List.of(owner, friend, friend2)) {
+            BigDecimal paid = intentById(intentOf(payer)).getAmount();
+            assertThat(captures.stream().filter(c -> c.getCorrelationId().equals(intentOf(payer)))
+                    .map(LedgerEntry::getCreditAmount).reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo(paid);
+        }
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void release_withRows_releasesEverySharePaymentOnItsOwnItemRef() {
+        fullyPaidThreeWayWithOffsets("60.00", "40.00");
+        escrowService.release(itemId);
+        List<ShareItemAllocation> rows = rowsOf(itemId);
+        ArgumentCaptor<PaymentProvider.ReleaseRequest> rel = ArgumentCaptor.forClass(PaymentProvider.ReleaseRequest.class);
+        verify(provider, times(rows.size())).releaseItem(rel.capture());
+        assertThat(rel.getAllValues()).containsExactlyInAnyOrderElementsOf(rows.stream().map(r -> new PaymentProvider.ReleaseRequest(
+                intentById(r.getPaymentIntentId()).getProviderPaymentId(), r.getProviderItemRef(), "TEST-SUBMERCHANT-" + supplier,
+                r.getSupplierAmount(), r.commissionAmount(), "TRY")).toList());
+        assertThat(rows).allSatisfy(r -> {
+            assertThat(r.getStatus()).isEqualTo(EscrowStatus.RELEASED);
+            assertThat(r.getSettledAt()).isNotNull();
+        });
+        assertThat(rowsOf(item2Id)).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.HELD));
+
+        EscrowItem e = escrowStore.stream().filter(x -> x.getOrderItemId().equals(itemId)).findFirst().orElseThrow();
+        assertThat(e.getStatus()).isEqualTo(EscrowStatus.RELEASED);
+        assertThat(e.getSupplierAmount()).isEqualByComparingTo("54.00");
+        List<LedgerEntry> payable = ledgerStore.stream().filter(l -> l.getAccount() == LedgerAccount.SUPPLIER_PAYABLE).toList();
+        assertThat(payable).hasSize(rows.size());
+        for (ShareItemAllocation r : rows) {
+            assertThat(payable).anySatisfy(l -> {
+                assertThat(l.getCorrelationId()).isEqualTo(r.getPaymentIntentId());
+                assertThat(l.getCreditAmount()).isEqualByComparingTo(r.getSupplierAmount());
+            });
+        }
+        assertThat(payable.stream().map(LedgerEntry::getCreditAmount).reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("54.00");
+        assertLedgerBalanced();
+        escrowService.release(itemId); // idempotent
+        verify(provider, times(rows.size())).releaseItem(any());
+    }
+
+    @Test
+    void refund_withRows_refundsEverySharePaymentOnItsOwnItemRef() {
+        fullyPaidThreeWayWithOffsets("60.00", "40.00");
+        escrowService.refund(item2Id);
+        List<ShareItemAllocation> rows = rowsOf(item2Id);
+        ArgumentCaptor<PaymentProvider.RefundRequest> ref = ArgumentCaptor.forClass(PaymentProvider.RefundRequest.class);
+        verify(provider, times(rows.size())).refundItem(ref.capture());
+        assertThat(ref.getAllValues()).containsExactlyInAnyOrderElementsOf(rows.stream().map(r -> new PaymentProvider.RefundRequest(
+                intentById(r.getPaymentIntentId()).getProviderPaymentId(), r.getProviderItemRef(), r.getAmount(), "TRY")).toList());
+        Map<UUID, BigDecimal> refunds = refundsByIntent();
+        assertThat(refunds).hasSize(rows.size());
+        rows.forEach(r -> assertThat(refunds.get(r.getPaymentIntentId())).isEqualByComparingTo(r.getAmount()));
+        assertThat(refunds.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("40.00");
+        assertThat(rows).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.REFUNDED));
+        assertThat(rowsOf(itemId)).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.HELD));
+        assertLedgerBalanced();
+        escrowService.refund(item2Id); // idempotent
+        verify(provider, times(rows.size())).refundItem(any());
+    }
+
+    @Test
+    void itemFailedAtConfirmation_withRows_refundsPerRow() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        when(orderClient.markSharePaid(eq(orderId), eq(shareFriend2), any())).thenReturn(new OrderClient.Envelope<>(true,
+                new OrderClient.OrderDto(orderId, owner, "CONFIRMED", "TRY", new BigDecimal("100.00"), List.of(), List.of(item2Id)), null));
+        pay(shareIntentAt(shareOwner, owner, "33.34", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "33.33", "33.34"));
+        pay(shareIntentAt(shareFriend2, friend2, "33.33", "66.67"));
+        List<ShareItemAllocation> rows = rowsOf(item2Id);
+        ArgumentCaptor<PaymentProvider.RefundRequest> ref = ArgumentCaptor.forClass(PaymentProvider.RefundRequest.class);
+        verify(provider, times(rows.size())).refundItem(ref.capture());
+        assertThat(ref.getAllValues()).containsExactlyInAnyOrderElementsOf(rows.stream().map(r -> new PaymentProvider.RefundRequest(
+                intentById(r.getPaymentIntentId()).getProviderPaymentId(), r.getProviderItemRef(), r.getAmount(), "TRY")).toList());
+        assertThat(rows).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.REFUNDED));
+        assertThat(escrowStore.stream().filter(e -> e.getOrderItemId().equals(item2Id)).findFirst().orElseThrow().getStatus())
+                .isEqualTo(EscrowStatus.REFUNDED);
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void unfundedRefund_marksTheRefundedIntentsRows() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        pay(shareIntentAt(shareOwner, owner, "33.34", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "33.33", "33.34"));
+        shareIntentAt(shareFriend2, friend2, "33.33", "66.67"); // never paid
+        assertThat(allocationStore).hasSize(3);
+        intentService.refundShareIntents(orderId);
+        verify(provider, times(2)).cancel(any());
+        verify(provider, never()).refundItem(any());
+        assertThat(allocationStore).allSatisfy(r -> {
+            assertThat(r.getStatus()).isEqualTo(EscrowStatus.REFUNDED);
+            assertThat(r.getSettledAt()).isNotNull();
+        });
+        assertThat(ledgerStore).isEmpty();
+    }
+
+    @Test
+    void withoutOffset_keepsTheProRataPath_andStoresNoRows() {
+        fullyPaidThreeWay("60.00", "40.00");
+        assertThat(allocationStore).isEmpty();
+        verify(allocations, never()).save(any());
+        escrowService.release(itemId);
+        ArgumentCaptor<PaymentProvider.ReleaseRequest> rel = ArgumentCaptor.forClass(PaymentProvider.ReleaseRequest.class);
+        verify(provider, times(1)).releaseItem(rel.capture());
+        assertThat(rel.getValue().providerPaymentId()).isEqualTo(intentById(intentOf(owner)).getProviderPaymentId());
+        assertThat(rel.getValue().subMerchantAmount()).isEqualByComparingTo("54.00");
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void singlePayer_neverTouchesShareAllocations() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        when(orderClient.markPaid(orderId)).thenReturn(new OrderClient.Envelope<>(true, null, null));
+        IntentResponse whole = intentService.createIntent(owner, "CUSTOMER", orderId);
+        intentService.confirm(owner, "CUSTOMER", whole.id(), "TEST_OK");
+        escrowService.release(itemId);
+        escrowService.refund(item2Id);
+        verifyNoInteractions(allocations);
+        verify(provider, times(1)).releaseItem(any());
+        verify(provider, times(1)).refundItem(any());
+        assertLedgerBalanced();
     }
 }
