@@ -25,6 +25,8 @@ import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type FlightRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
+import { PriceAlertButton } from '@/features/priceAlerts/PriceAlertButton';
+import { flightAlertRequest } from '@/features/priceAlerts/helpers';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -121,6 +123,7 @@ export default function Flights() {
             ))}
           </AsyncView>
         )}
+        {q ? <PriceAlertButton request={flightAlertRequest(q)} returnPath="/flights" /> : null}
       </Screen>
     </View>
   );

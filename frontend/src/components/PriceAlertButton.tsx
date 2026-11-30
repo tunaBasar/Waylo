@@ -1,0 +1,49 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth';
+import { currentLoginUrl } from '@/lib/surface';
+import {
+  PRICE_ALERT_BUTTON_LABEL, createResultText, priceAlertsApi,
+  type PriceAlertRequest,
+} from '@/lib/price-alerts';
+
+/**
+ * "Fiyat alarmi kur" for exactly the search that is shown. Guests go through login and come back to the same
+ * search (nothing is posted before login); members get the result text in a live region.
+ */
+export function PriceAlertButton({ request }: { request: PriceAlertRequest }) {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState('');
+  const [failed, setFailed] = useState(false);
+
+  async function click() {
+    if (loading || busy) return;
+    if (!user) { router.push(currentLoginUrl()); return; }
+    setBusy(true);
+    try {
+      const res = await priceAlertsApi.create(request);
+      setFailed(false);
+      setText(createResultText(res.status));
+    } catch (e) {
+      setFailed(true);
+      setText(createResultText((e as { code?: string | null }).code ?? null));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" onClick={() => void click()} disabled={busy} aria-busy={busy} data-testid="price-alert-button"
+        className="flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary disabled:opacity-50">
+        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+        {PRICE_ALERT_BUTTON_LABEL}
+      </button>
+      <p aria-live="polite" className={`text-sm ${failed ? 'text-error' : 'text-on-surface-variant'}`}>{text}</p>
+    </div>
+  );
+}

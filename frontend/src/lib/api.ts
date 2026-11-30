@@ -188,6 +188,11 @@ export const api = {
     const total = header === null || header.trim() === '' ? NaN : Number(header);
     return { body, total: Number.isFinite(total) ? total : null };
   },
+  /** POST that also returns the HTTP status (201 created vs 200 already existing). Same auth, refresh and errors as post(). */
+  postWithStatus: async <T>(path: string, body: unknown): Promise<{ status: number; body: ApiResponse<T> }> => {
+    const res = await send(path, { method: 'POST', body: JSON.stringify(body) });
+    return { status: res.status, body: await parseBody<ApiResponse<T>>(res) };
+  },
   post: <T>(path: string, body: unknown, headers?: Record<string, string>) =>
     request<ApiResponse<T>>(path, { method: 'POST', body: JSON.stringify(body), ...(headers ? { headers } : {}) }),
   /**

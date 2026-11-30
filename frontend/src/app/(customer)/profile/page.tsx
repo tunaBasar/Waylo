@@ -206,6 +206,11 @@ export default function ProfilePage() {
         <Link href="/favourites" className="text-xs font-medium text-primary">Favorilerim</Link>
       </div>
 
+      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
+        <h4 className="text-sm font-semibold text-on-surface">Fiyat alarmlarim</h4>
+        <Link href="/price-alerts" className="text-xs font-medium text-primary">Alarmlarim</Link>
+      </div>
+
       {loyalty && loyalty.loyaltyPoints != null && (
         <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
           <h4 className="text-sm font-semibold text-on-surface">Sadakat Puani</h4>

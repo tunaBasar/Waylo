@@ -78,6 +78,7 @@ export default function ProfileScreen() {
         <Section>
           <NavRow icon="card-account-details-outline" label={licence.loading || licence.error ? 'Ehliyetim' : `Ehliyetim: ${profileRowText(licence.data)}`} onPress={() => router.push('/licence' as Href)} />
           <NavRow icon="heart-outline" label="Favorilerim" onPress={() => router.push('/favourites' as Href)} />
+          <NavRow icon="bell-ring-outline" label="Fiyat alarmlarım" onPress={() => router.push('/price-alerts' as Href)} />
           <NavRow icon="star-outline" label="Yorum yazabileceğim konaklamalar" onPress={() => router.push('/reviews')} />
           <NavRow icon="account-multiple-outline" label="Arkadaşlarım" onPress={() => router.push('/friends' as Href)} />
           <NavRow icon="receipt-text-outline" label="Bölüşme davetleri" onPress={() => router.push('/split-invitations' as Href)} />

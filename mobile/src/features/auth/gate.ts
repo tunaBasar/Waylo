@@ -2,7 +2,7 @@ import type { Href } from 'expo-router';
 
 /** Auth gate rules. Pure, so they can be unit tested without the router. */
 
-const LOGIN_REQUIRED_PREFIXES = ['/orders', '/profile', '/cart', '/order', '/quote', '/reviews', '/notifications', '/settings', '/support', '/licence'];
+const LOGIN_REQUIRED_PREFIXES = ['/orders', '/profile', '/cart', '/order', '/quote', '/reviews', '/notifications', '/settings', '/support', '/licence', '/price-alerts'];
 
 /** Paths that need an account. Catalog browsing (hotels, flights, cars, bus, hotel and flight detail) is open to guests. */
 export function needsLogin(path: string | null | undefined): boolean {

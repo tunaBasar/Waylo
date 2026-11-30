@@ -22,6 +22,8 @@ import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
 import { AddToCartButton } from '@/components/AddToCartButton';
+import { PriceAlertButton } from '@/components/PriceAlertButton';
+import { alertRequestFromBusSearch } from '@/lib/price-alerts';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import {
@@ -259,6 +261,9 @@ function BusContent() {
           </div>
         ))}
       </div>
+      {searched && offers && !searching && (
+        <PriceAlertButton request={alertRequestFromBusSearch({ fromCity: searched.from, toCity: searched.to, date: searched.date })} />
+      )}
 
       {selected && seatMap && (
         <div className="grid gap-6 lg:grid-cols-2">

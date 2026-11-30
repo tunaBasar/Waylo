@@ -31,6 +31,8 @@ import { busAdultsHint, parseAdultsParam } from '@/features/plan/plan';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
+import { PriceAlertButton } from '@/features/priceAlerts/PriceAlertButton';
+import { busAlertRequest } from '@/features/priceAlerts/helpers';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -372,6 +374,7 @@ export default function Bus() {
                     })}
                   </AsyncView>
                 )}
+                {q ? <PriceAlertButton request={busAlertRequest({ fromCity: q.from, toCity: q.to, date: q.date })} returnPath={buildBusReturn({ from: q.from, to: q.to, date: q.date, adults: planAdults })} /> : null}
               </>
             )}
           </AsyncView>

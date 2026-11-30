@@ -15,6 +15,8 @@ import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
 import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, groupTotalText, MAX_FLIGHT_ADULTS, parseAdults, searchFlightOffers } from '@/lib/flight';
 import type { FlightOffer } from '@/lib/flight';
+import { PriceAlertButton } from '@/components/PriceAlertButton';
+import { alertRequestFromFlightSearch } from '@/lib/price-alerts';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -172,6 +174,11 @@ function FlightsContent() {
             </div>
           ))}
         </div>
+      )}
+      {!loading && offers && params.get('from') && params.get('to') && params.get('date') && (
+        <PriceAlertButton request={alertRequestFromFlightSearch({
+          from: params.get('from') ?? '', to: params.get('to') ?? '', date: params.get('date') ?? '', adults: urlAdults,
+        })} />
       )}
     </div>
   );

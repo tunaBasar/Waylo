@@ -17,6 +17,7 @@ const baseNav: NavItem[] = [
   { href: '/orders', label: 'Siparislerim', icon: 'receipt_long' },
   { href: '/friends', label: 'Arkadaslarim', icon: 'group' },
   { href: '/split-invitations', label: 'Bolusme davetleri', icon: 'call_split' },
+  { href: '/price-alerts', label: 'Fiyat alarmlarim', icon: 'notifications' },
   { href: '/support', label: 'Destek', icon: 'support_agent' },
   { href: '/rentals', label: 'Kiralamalarim', icon: 'car_rental' },
   { href: '/profile', label: 'Profil', icon: 'person' },
