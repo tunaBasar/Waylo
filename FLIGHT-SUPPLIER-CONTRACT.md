@@ -229,3 +229,11 @@ keep working per passenger without change.
 - web node tests and mobile jest for the pure helpers (passenger list validation, totals, cart labels, strip and re-entry
   of identity numbers, legacy flat items).
 - Live (architect): the flight scripts keep passing; a 2-passenger booking from the planner on web and mobile.
+
+### 10.5 Seat choice per passenger on mobile (added 30.11 12:10, parity with the web offer page)
+The mobile flight screen offers the same optional seat per passenger as the web: the seats come from
+`GET /api/seat-inventory/seats/{flightNumber}/available`, filtered to the offer's cabin and to seats priced at most the
+per-passenger price (a dearer seat would be refused at hold time with FARE_CHANGED); "Koltuk (isteğe bağlı)" per
+passenger card with "Otomatik" as the default; a seat chosen by one passenger is disabled for the others; the cart
+request carries `seatNumber` only for passengers who chose one. On a failed seat list the cards work without seats
+(no error banner). Tests: the pure filters and the "taken by another passenger" rule.

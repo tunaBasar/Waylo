@@ -89,8 +89,11 @@ export function passengersValid(list: FlightPassengerForm[]): boolean {
 }
 
 /** Wire passengers of the package request (POST /api/orders/package, FLIGHT item). */
-export function flightPassengersRequest(list: FlightPassengerForm[]): Record<string, string>[] {
-  return list.map((p) => ({ firstName: p.firstName.trim(), lastName: p.lastName.trim(), ...identityPayload(p) }));
+export function flightPassengersRequest(list: FlightPassengerForm[], seats: string[] = []): Record<string, string>[] {
+  return list.map((p, i) => {
+    const seat = (seats[i] ?? '').trim();
+    return { firstName: p.firstName.trim(), lastName: p.lastName.trim(), ...identityPayload(p), ...(seat !== '' ? { seatNumber: seat } : {}) };
+  });
 }
 
 /** Server error codes of flight offers and orders in Turkish. */
