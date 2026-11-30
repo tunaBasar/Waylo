@@ -338,6 +338,43 @@ class HotelMediaServiceTest {
         verify(media, never()).findCovers(any());
     }
 
+    @Test
+    void covers_creditOnlyForLicensedApprovedCover_otherSourcesAndNoCoverGiveNull() {
+        UUID licensed = UUID.randomUUID();
+        UUID owned = UUID.randomUUID();
+        UUID attested = UUID.randomUUID();
+        UUID noPhotos = UUID.randomUUID();
+        UUID m1 = UUID.randomUUID();
+        java.util.Set<UUID> ids = java.util.Set.of(licensed, owned, attested, noPhotos);
+        when(media.findCovers(ids)).thenReturn(List.of(
+                cover(licensed, m1, "LICENSED", " Fotoğraf: Ada · CC BY-SA 3.0 "),
+                cover(owned, UUID.randomUUID(), "OWNED", "my own note"),
+                cover(attested, UUID.randomUUID(), "PARTNER_ATTESTED", "attested")));
+
+        var covers = service.covers(ids);
+
+        assertThat(covers.get(licensed)).isEqualTo(new HotelMediaService.Cover(m1, "Fotoğraf: Ada · CC BY-SA 3.0"));
+        assertThat(covers.get(owned).credit()).isNull();
+        assertThat(covers.get(attested).credit()).isNull();
+        assertThat(covers.get(noPhotos)).isNull();
+        verify(media, org.mockito.Mockito.times(1)).findCovers(any());
+    }
+
+    @Test
+    void covers_licensedWithoutNoteHasNoCredit_andNotApprovedRuleIsNull() {
+        UUID h = UUID.randomUUID();
+        when(media.findCovers(java.util.Set.of(h))).thenReturn(List.of(cover(h, UUID.randomUUID(), "LICENSED", "  ")));
+        assertThat(service.covers(java.util.Set.of(h)).get(h).credit()).isNull();
+        assertThat(MediaDtos.PublicMedia.credit(HotelMedia.ReviewStatus.PENDING, "LICENSED", "note")).isNull();
+        assertThat(MediaDtos.PublicMedia.credit(HotelMedia.ReviewStatus.REJECTED, "LICENSED", "note")).isNull();
+    }
+
+    @Test
+    void covers_emptyInputSkipsTheQuery() {
+        assertThat(service.covers(java.util.Set.of())).isEmpty();
+        verify(media, never()).findCovers(any());
+    }
+
     // ---- admin list order and public credit
 
     @Test
@@ -374,9 +411,15 @@ class HotelMediaServiceTest {
     }
 
     private static HotelMediaRepository.CoverRow cover(UUID hotel, UUID mediaId) {
+        return cover(hotel, mediaId, "OWNED", null);
+    }
+
+    private static HotelMediaRepository.CoverRow cover(UUID hotel, UUID mediaId, String source, String note) {
         return new HotelMediaRepository.CoverRow() {
             public UUID getHotelId() { return hotel; }
             public UUID getMediaId() { return mediaId; }
+            public String getRightsSource() { return source; }
+            public String getRightsNote() { return note; }
         };
     }
 }

@@ -25,7 +25,8 @@ public interface HotelMediaRepository extends JpaRepository<HotelMedia, UUID>, J
 
     /** One row per hotel: the first CLEAN + APPROVED photo (sort_order, created_at, id) of PUBLISHED hotels only. */
     @Query(value = """
-            SELECT DISTINCT ON (m.hotel_id) m.hotel_id AS hotelId, m.id AS mediaId
+            SELECT DISTINCT ON (m.hotel_id) m.hotel_id AS hotelId, m.id AS mediaId,
+                   m.rights_source AS rightsSource, m.rights_note AS rightsNote
               FROM hotel_media m
               JOIN hotels h ON h.id = m.hotel_id
              WHERE m.hotel_id IN (:hotelIds)
@@ -41,5 +42,9 @@ public interface HotelMediaRepository extends JpaRepository<HotelMedia, UUID>, J
         UUID getHotelId();
 
         UUID getMediaId();
+
+        String getRightsSource();
+
+        String getRightsNote();
     }
 }

@@ -32,6 +32,10 @@ OUT = pathlib.Path(__file__).resolve().parent / 'hotels'
 MAX_BYTES = 400 * 1024
 MIN_WIDTH = 1200
 SLEEP = 1.0
+# Some Commons "Artist" fields hold a sentence instead of a name. Exact text or a prefix of it -> the clean author.
+AUTHOR_OVERRIDES = {
+    'This Photo was taken by Wolfgang Moroder': 'Wolfgang Moroder',
+}
 TERMS = ['hotel room', 'hotel bedroom', 'hotel lobby', 'hotel exterior', 'hotel swimming pool', 'boutique hotel',
          'hotel breakfast', 'Cappadocia cave hotel', 'Istanbul hotel', 'Bodrum hotel', 'Antalya resort',
          'Trabzon hotel', 'Izmir hotel', 'Ankara hotel', 'hotel terrace view', 'hotel restaurant']
@@ -54,6 +58,15 @@ def http_get(url, binary=False):
 def meta(info, key):
     v = (info.get('extmetadata') or {}).get(key) or {}
     return str(v.get('value') or '').strip()
+
+
+def clean_author(author):
+    """Maps a known "Artist" sentence (exact or prefix match) to the author's name, else returns it unchanged."""
+    a = (author or '').strip()
+    for text, name in AUTHOR_OVERRIDES.items():
+        if a == text or a.startswith(text):
+            return name
+    return a
 
 
 def plain(text):
@@ -103,7 +116,7 @@ def search(term):
         lic = classify(info)
         if not lic or not info.get('thumburl'):
             continue
-        author = plain(meta(info, 'Artist'))
+        author = clean_author(plain(meta(info, 'Artist')))
         if not author:
             continue
         out.append({'title': p['title'], 'rank': lic[0], 'license': lic[1], 'licenseUrl': plain(meta(info, 'LicenseUrl')),
@@ -172,7 +185,7 @@ def run_curated(args, entries, have):
                 print(f'  [!] atlandi (bulunamadi/jpeg degil): {title}')
                 continue
             lic = classify(info)
-            author = plain(meta(info, 'Artist'))[:200]
+            author = clean_author(plain(meta(info, 'Artist')))[:200]
             if not lic or not author:
                 print(f'  [!] atlandi (lisans/yazar gecersiz): {title}')
                 continue
@@ -205,6 +218,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     mf = OUT / 'manifest.json'
     entries = json.loads(mf.read_text(encoding='utf-8')) if mf.exists() else []
+    for e in entries:  # older manifests may still hold a Commons sentence as the author
+        e['author'] = clean_author(e.get('author'))
     have = {e['commonsTitle'] for e in entries if (OUT / e['file']).exists()}
     entries = [e for e in entries if (OUT / e['file']).exists()]
     for term in (TERMS if args.search else []):

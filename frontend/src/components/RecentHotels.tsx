@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { loadRecentHotels } from '@/lib/recent-hotels';
 import type { RecentHotel } from '@/lib/recent-hotels';
+import { CoverCredit } from '@/components/CoverCredit';
 
 /** Read after mount so server and client markup match. Renders nothing when empty. */
 export function RecentHotels() {
@@ -25,6 +26,7 @@ export function RecentHotels() {
                 <span className="material-symbols-outlined">hotel</span>
               </div>
             )}
+            {h.coverUrl && <CoverCredit credit={h.coverCredit} className="px-2 pt-1 text-[11px]" />}
             <div className="p-2">
               <p className="truncate text-sm font-medium text-on-surface">{h.name}</p>
               <p className="truncate text-xs text-on-surface-variant">{h.city}</p>

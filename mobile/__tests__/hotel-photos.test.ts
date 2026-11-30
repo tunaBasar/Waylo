@@ -1,4 +1,18 @@
-import { hotelCoverUrl, photoAspect, photoUrl } from '@/features/hotels/api';
+import { creditLine, hotelCoverUrl, photoAspect, photoUrl } from '@/features/hotels/api';
+
+describe('creditLine', () => {
+  it('prefixes once with the Turkish word', () => {
+    expect(creditLine('Fotoğraf: Ada · CC BY-SA 3.0 · Wikimedia Commons')).toBe('Fotoğraf: Ada · CC BY-SA 3.0 · Wikimedia Commons');
+    expect(creditLine('Fotograf: Ada · CC BY 2.0')).toBe('Fotoğraf: Ada · CC BY 2.0');
+    expect(creditLine('  Ada · CC BY 2.0 ')).toBe('Fotoğraf: Ada · CC BY 2.0');
+  });
+  it('is null without a credit', () => {
+    expect(creditLine(null)).toBeNull();
+    expect(creditLine(undefined)).toBeNull();
+    expect(creditLine('   ')).toBeNull();
+    expect(creditLine('Fotoğraf:')).toBeNull();
+  });
+});
 
 describe('photoUrl', () => {
   it('builds the media url', () => {

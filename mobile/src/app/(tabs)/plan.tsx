@@ -20,6 +20,7 @@ import { money } from '@/features/format';
 import { AppHeader } from '@/components/AppHeader';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { PhotoFallback } from '@/components/PhotoFallback';
+import { CoverCredit } from '@/components/CoverCredit';
 import { Stepper } from '@/components/Stepper';
 import { Button, ErrorBanner, Muted } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -178,6 +179,7 @@ function DiscoverCard({ h, onPress }: { h: HotelDiscoveryItem; onPress: () => vo
     <View>
     <Pressable accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.city}, gecelik ${from}'den başlayan`} onPress={onPress} style={s.result}>
       {cover ? <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} /> : <PhotoFallback style={s.cover} />}
+      {cover ? <CoverCredit credit={h.coverCredit} /> : null}
       <View style={s.resultBody}>
         <View style={s.metaRow}>
           <View accessible accessibilityLabel={`${stars} yıldız`} style={s.starBox}>

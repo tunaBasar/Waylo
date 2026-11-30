@@ -497,6 +497,16 @@ def plan_photos(items):
     return plan
 
 
+def note_author(author, limit=80):
+    """Author for the credit note: whitespace collapsed; when longer than limit cut at the last space (never mid-word) + '…'."""
+    a = re.sub(r'\s+', ' ', str(author or '')).strip()
+    if len(a) <= limit:
+        return a
+    cut = a[:limit]
+    sp = cut.rfind(' ')
+    return (cut[:sp] if sp > 0 else cut).rstrip(' ,;.') + '…'
+
+
 def seed_photos(admin, reseed=False):
     mf = MEDIA_DIR / 'manifest.json'
     if not mf.exists():
@@ -550,7 +560,7 @@ def seed_photos(admin, reseed=False):
             continue
         ids = [x['id'] for x in pending]
         for e in chosen[len(pending):]:
-            note = f'Fotoğraf: {str(e["author"]).strip()[:80]} · {e["license"]} · Wikimedia Commons'
+            note = f'Fotoğraf: {note_author(e["author"])} · {e["license"]} · Wikimedia Commons'
             s, b = upload_file(f'/api/hotels/{hid}/media', hid, MEDIA_DIR / e['file'],
                                {'caption': name, 'rightsSource': 'LICENSED', 'rightsNote': note}, partner)
             if s not in (200, 201):

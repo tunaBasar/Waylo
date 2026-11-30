@@ -39,15 +39,26 @@ public final class DiscoveryDtos {
             String publicationStatus,
             long contentVersion,
             UUID coverMediaId,
+            String coverCredit,
             Money fromPrice,
             LocalDate fromDate,
             int availableNights
     ) {
+        /** Without a cover credit (the credit is filled together with the cover for a page of results). */
+        public HotelDiscoveryItem(UUID id, UUID organizationId, String name, String city, String country, String address,
+                                  int starRating, String description, BigDecimal latitude, BigDecimal longitude,
+                                  boolean active, int roomCount, Instant createdAt, Instant updatedAt,
+                                  Double averageScore, long reviewCount, String publicationStatus, long contentVersion,
+                                  UUID coverMediaId, Money fromPrice, LocalDate fromDate, int availableNights) {
+            this(id, organizationId, name, city, country, address, starRating, description, latitude, longitude, active,
+                    roomCount, createdAt, updatedAt, averageScore, reviewCount, publicationStatus, contentVersion,
+                    coverMediaId, null, fromPrice, fromDate, availableNights);
+        }
         static HotelDiscoveryItem of(HotelResponse h, Money fromPrice, LocalDate fromDate, int availableNights) {
             return new HotelDiscoveryItem(h.id(), h.organizationId(), h.name(), h.city(), h.country(), h.address(),
                     h.starRating(), h.description(), h.latitude(), h.longitude(), h.active(), h.roomCount(),
                     h.createdAt(), h.updatedAt(), h.averageScore(), h.reviewCount(), h.publicationStatus(),
-                    h.contentVersion(), h.coverMediaId(), fromPrice, fromDate, availableNights);
+                    h.contentVersion(), h.coverMediaId(), h.coverCredit(), fromPrice, fromDate, availableNights);
         }
     }
 

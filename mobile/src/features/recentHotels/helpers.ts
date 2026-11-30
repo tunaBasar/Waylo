@@ -1,7 +1,11 @@
 /** Recently viewed hotels: device only, no prices, nothing personal. */
 export const MAX_RECENT_HOTELS = 10;
 
-export type RecentHotel = { hotelId: string; name: string; city: string; coverUrl: string | null; viewedAt: string };
+export type RecentHotel = {
+  hotelId: string; name: string; city: string; coverUrl: string | null; viewedAt: string;
+  /** Photo credit of the cover; entries stored before credits existed have none. */
+  coverCredit?: string | null;
+};
 
 /** Puts the view at the front, drops an older entry of the same hotel and keeps at most 10. */
 export function addRecentHotel(list: RecentHotel[], entry: RecentHotel): RecentHotel[] {
@@ -28,6 +32,7 @@ export function parseRecentHotels(raw: string | null | undefined): RecentHotel[]
       city: o.city,
       coverUrl: typeof o.coverUrl === 'string' && o.coverUrl ? o.coverUrl : null,
       viewedAt: typeof o.viewedAt === 'string' ? o.viewedAt : '',
+      ...(typeof o.coverCredit === 'string' && o.coverCredit ? { coverCredit: o.coverCredit } : {}),
     });
     if (out.length >= MAX_RECENT_HOTELS) break;
   }

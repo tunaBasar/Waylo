@@ -129,8 +129,8 @@ public class HotelDiscoveryService {
         long total = items.size();
         int start = (int) Math.min((long) page * size, total);
         List<HotelDiscoveryItem> slice = items.subList(start, (int) Math.min(start + (long) size, total));
-        Map<UUID, UUID> covers = slice.isEmpty() ? Map.of()
-                : mediaService.coverIds(slice.stream().map(HotelDiscoveryItem::id).collect(Collectors.toSet()));
+        Map<UUID, HotelMediaService.Cover> covers = slice.isEmpty() ? Map.of()
+                : mediaService.covers(slice.stream().map(HotelDiscoveryItem::id).collect(Collectors.toSet()));
         List<HotelDiscoveryItem> withCovers = slice.stream().map(it -> withCover(it, covers.get(it.id()))).toList();
         return new DiscoveryPage(withCovers, total);
     }
@@ -209,11 +209,12 @@ public class HotelDiscoveryService {
         };
     }
 
-    private static HotelDiscoveryItem withCover(HotelDiscoveryItem h, UUID cover) {
+    private static HotelDiscoveryItem withCover(HotelDiscoveryItem h, HotelMediaService.Cover cover) {
         return new HotelDiscoveryItem(h.id(), h.organizationId(), h.name(), h.city(), h.country(), h.address(),
                 h.starRating(), h.description(), h.latitude(), h.longitude(), h.active(), h.roomCount(),
                 h.createdAt(), h.updatedAt(), h.averageScore(), h.reviewCount(), h.publicationStatus(),
-                h.contentVersion(), cover, h.fromPrice(), h.fromDate(), h.availableNights());
+                h.contentVersion(), cover == null ? null : cover.mediaId(), cover == null ? null : cover.credit(),
+                h.fromPrice(), h.fromDate(), h.availableNights());
     }
 
     private record Window(Money best, LocalDate bestDate, int nights) {}

@@ -17,7 +17,7 @@ export function useRecentHotels(): RecentHotel[] {
   return items;
 }
 
-type Loaded = { id: string; name: string; city: string; coverMediaId?: string | null };
+type Loaded = { id: string; name: string; city: string; coverMediaId?: string | null; coverCredit?: string | null };
 
 /** Records a view once the hotel has loaded (pass null while loading or not public). */
 export function useRecordHotelView(hotel: Loaded | null): void {
@@ -25,8 +25,12 @@ export function useRecordHotelView(hotel: Loaded | null): void {
   const name = hotel?.name ?? '';
   const city = hotel?.city ?? '';
   const cover = hotel?.coverMediaId ?? null;
+  const credit = hotel?.coverCredit ?? null;
   useEffect(() => {
     if (!id || !name) return;
-    void saveRecentHotel({ hotelId: id, name, city, coverUrl: hotelCoverUrl(API_URL, { id, coverMediaId: cover }), viewedAt: new Date().toISOString() });
-  }, [id, name, city, cover]);
+    void saveRecentHotel({
+      hotelId: id, name, city, coverUrl: hotelCoverUrl(API_URL, { id, coverMediaId: cover }), viewedAt: new Date().toISOString(),
+      ...(credit ? { coverCredit: credit } : {}),
+    });
+  }, [id, name, city, cover, credit]);
 }

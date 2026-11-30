@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { hotelCoverUrl } from '@/lib/hotel-media';
+import { CoverCredit } from '@/components/CoverCredit';
 import { FAVOURITES_EMPTY_TEXT, favouriteHotels, favouritesApi } from '@/lib/favourites';
 import { FavouriteHeart } from '@/components/FavouriteHeart';
 
@@ -14,6 +15,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 export default function FavouritesPage() {
   const [hotels, setHotels] = useState<Hotel[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busyIds, setBusyIds] = useState<string[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -34,11 +36,14 @@ export default function FavouritesPage() {
   async function unfavourite(hotelId: string) {
     const before = hotels;
     setHotels(h => (h ? h.filter(x => x.id !== hotelId) : h));
+    setBusyIds(b => [...b, hotelId]);
     try {
       await favouritesApi.remove(hotelId);
     } catch {
       setHotels(before);
       window.alert('Favori guncellenemedi. Tekrar deneyin.');
+    } finally {
+      setBusyIds(b => b.filter(x => x !== hotelId));
     }
   }
 
@@ -59,7 +64,7 @@ export default function FavouritesPage() {
             const cover = hotelCoverUrl(API_BASE, h);
             return (
               <li key={h.id} className="relative">
-                <FavouriteHeart hotelId={h.id} favourite onToggle={unfavourite} className="absolute right-2 top-2 z-10" />
+                <FavouriteHeart hotelId={h.id} favourite busy={busyIds.includes(h.id)} onToggle={unfavourite} className="absolute right-2 top-2 z-10" />
                 <Link href={`/hotels/${encodeURIComponent(h.id)}`} data-testid="favourite-hotel-card"
                   className="block overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-shadow hover:shadow-md">
                   {cover ? (
@@ -70,6 +75,7 @@ export default function FavouritesPage() {
                       <span className="material-symbols-outlined text-5xl text-outline" aria-hidden="true">hotel</span>
                     </div>
                   )}
+                  {cover && <CoverCredit credit={h.coverCredit} className="px-4 pt-1" />}
                   <div className="space-y-1 p-4">
                     <span className="text-sm text-warning" aria-label={`${h.starRating} yildiz`}>{'★'.repeat(h.starRating)}</span>
                     <h3 className="text-base font-semibold text-on-surface">{h.name}</h3>

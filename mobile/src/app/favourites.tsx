@@ -13,6 +13,7 @@ import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
 import { EmptyNote, StackScreen } from '@/features/account/AccountUi';
 import { AsyncView } from '@/components/ui';
 import { PhotoFallback } from '@/components/PhotoFallback';
+import { CoverCredit } from '@/components/CoverCredit';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -47,6 +48,7 @@ export default function Favourites() {
               <View key={h.id}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.city}`} onPress={() => router.push(`/hotel/${h.id}?${stay}`)} style={s.card}>
                   {cover ? <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} /> : <PhotoFallback style={s.cover} />}
+                  {cover ? <CoverCredit credit={h.coverCredit} /> : null}
                   <View style={s.body}>
                     <View accessible accessibilityLabel={`${stars} yıldız`} style={s.stars}>
                       <MaterialCommunityIcons name="star" size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />

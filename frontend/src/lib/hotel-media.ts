@@ -6,3 +6,12 @@ export function hotelCoverUrl(
   if (!hotel.coverMediaId) return null;
   return `${apiBase.replace(/\/+$/, '')}/api/hotels/${encodeURIComponent(hotel.id)}/media/${encodeURIComponent(hotel.coverMediaId)}`;
 }
+
+/**
+ * One-line photo credit under a photo: "Fotograf: <credit>" without doubling a "Fotoğraf:" / "Fotograf:"
+ * prefix the credit already has. Null when there is no credit (OWNED photos, old stored entries).
+ */
+export function creditText(credit: string | null | undefined): string | null {
+  const t = (credit ?? '').trim().replace(/^Foto[gğ]raf:\s*/i, '').trim();
+  return t ? `Fotograf: ${t}` : null;
+}

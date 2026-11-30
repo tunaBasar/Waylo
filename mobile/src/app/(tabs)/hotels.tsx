@@ -19,6 +19,7 @@ import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
 import { PhotoFallback } from '@/components/PhotoFallback';
+import { CoverCredit } from '@/components/CoverCredit';
 import { DateField } from '@/components/DateField';
 import { Stepper } from '@/components/Stepper';
 import { addDays, fmtDate, isoDate, parseIsoDate, validateStayDates } from '@/features/dates';
@@ -153,6 +154,7 @@ export default function Hotels() {
                       ) : (
                         <PhotoFallback style={s.recentHotelCover} />
                       )}
+                      {e.coverUrl ? <CoverCredit credit={e.coverCredit} padded={false} /> : null}
                       <Text numberOfLines={1} style={[type.labelLg, { color: color.onSurface }]}>{e.name}</Text>
                       <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{e.city}</Text>
                     </Pressable>
@@ -179,6 +181,7 @@ export default function Hotels() {
                       ) : (
                         <PhotoFallback style={s.cover} />
                       )}
+                      {cover ? <CoverCredit credit={h.coverCredit} /> : null}
                       <View style={s.resultBody}>
                         <View style={s.metaRow}>
                           <View accessible accessibilityLabel={`${stars} yıldız`} style={s.starBox}>

@@ -7,6 +7,7 @@ import { todayIso } from '@/lib/hotel-stay';
 import { ApiError } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import { hotelCoverUrl } from '@/lib/hotel-media';
+import { CoverCredit } from '@/components/CoverCredit';
 import { scoreLabel } from '@/lib/reviews';
 import { FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
@@ -23,7 +24,7 @@ interface Results { key: string; items: DiscoverItem[]; total: number | null; pa
 
 function PlanResults() {
   const params = useSearchParams();
-  const { favouriteIds, toggle: toggleFavourite } = useFavourites();
+  const { favouriteIds, busyIds, toggle: toggleFavourite } = useFavourites();
   const city = (params.get('city') ?? '').trim();
   const adults = clampAdults(params.get('adults'));
   const [today] = useState(todayIso);
@@ -104,7 +105,7 @@ function PlanResults() {
             const score = h.reviewCount ? scoreLabel(h.averageScore) : null;
             return (
               <li key={h.id} className="relative">
-                <FavouriteHeart hotelId={h.id} favourite={favouriteIds.includes(h.id)} onToggle={toggleFavourite} className="absolute right-2 top-2 z-10" />
+                <FavouriteHeart hotelId={h.id} favourite={favouriteIds.includes(h.id)} busy={busyIds.includes(h.id)} onToggle={toggleFavourite} className="absolute right-2 top-2 z-10" />
                 <Link href={`/plan/hotel/${encodeURIComponent(h.id)}`} onClick={() => pick(h)} data-testid="plan-hotel-card"
                   className="block overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-shadow hover:shadow-md">
                   {cover ? (
@@ -115,6 +116,7 @@ function PlanResults() {
                       <span className="material-symbols-outlined text-5xl text-outline" aria-hidden="true">hotel</span>
                     </div>
                   )}
+                  {cover && <CoverCredit credit={h.coverCredit} className="px-4 pt-1" />}
                   <div className="space-y-1 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm text-warning" aria-label={`${h.starRating} yildiz`}>{'★'.repeat(h.starRating)}</span>

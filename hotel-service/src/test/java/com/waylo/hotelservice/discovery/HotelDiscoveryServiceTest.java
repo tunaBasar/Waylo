@@ -92,7 +92,7 @@ class HotelDiscoveryServiceTest {
     void setUp() {
         service = new HotelDiscoveryService(hotelService, repository, resolver, reviewService, mediaService, CLOCK);
         when(reviewService.enrich(anyList())).thenAnswer(inv -> inv.getArgument(0));
-        when(mediaService.coverIds(any())).thenReturn(Map.of());
+        when(mediaService.covers(any())).thenReturn(Map.of());
     }
 
     // ---- fixtures ---------------------------------------------------------------------------------------
@@ -236,7 +236,7 @@ class HotelDiscoveryServiceTest {
         assertThat(page.items()).isEmpty();
         assertThat(page.total()).isZero();
         verify(hotelService).search("istanbul", null, 4);
-        verify(mediaService, never()).coverIds(any());
+        verify(mediaService, never()).covers(any());
     }
 
     @Test
@@ -352,14 +352,17 @@ class HotelDiscoveryServiceTest {
         }
         when(hotelService.search("istanbul", null, null)).thenReturn(hotels);
         UUID cover = UUID.randomUUID();
-        when(mediaService.coverIds(Set.of(hotels.get(2).id(), hotels.get(3).id())))
-                .thenReturn(Map.of(hotels.get(2).id(), cover));
+        when(mediaService.covers(Set.of(hotels.get(2).id(), hotels.get(3).id())))
+                .thenReturn(Map.of(hotels.get(2).id(), new HotelMediaService.Cover(cover, "Fotoğraf: Ada · CC BY-SA 3.0")));
 
         DiscoveryPage page = service.discover("istanbul", 2, null, 30, 1, 2, "price", null);
         assertThat(page.total()).isEqualTo(5);
         assertThat(page.items()).extracting(HotelDiscoveryItem::name).containsExactly("H2", "H3");
         assertThat(page.items().get(0).coverMediaId()).isEqualTo(cover);
+        assertThat(page.items().get(0).coverCredit()).isEqualTo("Fotoğraf: Ada · CC BY-SA 3.0");
         assertThat(page.items().get(1).coverMediaId()).isNull();
+        assertThat(page.items().get(1).coverCredit()).isNull();
+        verify(mediaService, org.mockito.Mockito.times(1)).covers(any());
 
         assertThat(service.discover("istanbul", 2, null, 30, 9, 2, "price", null).items()).isEmpty();
     }

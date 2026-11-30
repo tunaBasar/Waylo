@@ -180,6 +180,20 @@ public class HotelMediaService {
                 .collect(Collectors.toMap(HotelMediaRepository.CoverRow::getHotelId, HotelMediaRepository.CoverRow::getMediaId, (a, b) -> a));
     }
 
+    /** A hotel's cover photo id and its public credit (null unless an approved LICENSED photo with a note). */
+    public record Cover(UUID mediaId, String credit) { }
+
+    /** Cover id and credit per hotel from the same row, ONE query; hotels without a servable photo are absent. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Cover> covers(Set<UUID> hotelIds) {
+        if (hotelIds == null || hotelIds.isEmpty()) return Map.of();
+        return media.findCovers(hotelIds).stream()
+                .collect(Collectors.toMap(HotelMediaRepository.CoverRow::getHotelId,
+                        r -> new Cover(r.getMediaId(), PublicMedia.credit(HotelMedia.ReviewStatus.APPROVED,
+                                r.getRightsSource(), r.getRightsNote())),
+                        (a, b) -> a));
+    }
+
     @Transactional(readOnly = true)
     public List<PublicMedia> publicList(UUID hotelId, boolean hotelPublic) {
         if (!hotelPublic) return List.of();

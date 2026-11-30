@@ -16,8 +16,8 @@ Source: Wikimedia Commons. Each file keeps its author, license and source page. 
 
 ## lobby
 
-- `belmond-grand-hotel-europe-saint-petersburg-sitting-room-2.jpg`: "File:Belmond Grand Hotel Europe Saint Petersburg sitting room 2.jpg" by This Photo was taken by Wolfgang Moroder . Feel free to use my photos, but please mention me as the author and send me a message . This image is not in the public domain . Please respect the copyright, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), https://commons.wikimedia.org/wiki/File:Belmond_Grand_Hotel_Europe_Saint_Petersburg_sitting_room_2.jpg
-- `belmond-grand-hotel-europe-saint-petersburg-sitting-room-stairways.jpg`: "File:Belmond Grand Hotel Europe Saint Petersburg sitting room stairways.jpg" by This Photo was taken by Wolfgang Moroder . Feel free to use my photos, but please mention me as the author and send me a message . This image is not in the public domain . Please respect the copyright, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), https://commons.wikimedia.org/wiki/File:Belmond_Grand_Hotel_Europe_Saint_Petersburg_sitting_room_stairways.jpg
+- `belmond-grand-hotel-europe-saint-petersburg-sitting-room-2.jpg`: "File:Belmond Grand Hotel Europe Saint Petersburg sitting room 2.jpg" by Wolfgang Moroder, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), https://commons.wikimedia.org/wiki/File:Belmond_Grand_Hotel_Europe_Saint_Petersburg_sitting_room_2.jpg
+- `belmond-grand-hotel-europe-saint-petersburg-sitting-room-stairways.jpg`: "File:Belmond Grand Hotel Europe Saint Petersburg sitting room stairways.jpg" by Wolfgang Moroder, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0), https://commons.wikimedia.org/wiki/File:Belmond_Grand_Hotel_Europe_Saint_Petersburg_sitting_room_stairways.jpg
 
 ## pool
 

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { hotelCoverUrl } from '@/lib/hotel-media';
+import { CoverCredit } from '@/components/CoverCredit';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { HotelRecent } from '@/lib/recent-searches';
@@ -39,7 +40,7 @@ function HotelsContent() {
   const params = useSearchParams();
   const initialCity = params.get('city') ?? '';
   const ranKey = useRef('');
-  const { favouriteIds, toggle: toggleFavourite } = useFavourites();
+  const { favouriteIds, busyIds, toggle: toggleFavourite } = useFavourites();
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -390,7 +391,7 @@ function HotelsContent() {
             const href = `/hotels/${hotel.id}?${stayQueryString(query)}`;
             return (
               <div key={hotel.id} className="relative">
-              <FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} onToggle={toggleFavourite} className="absolute right-3 top-3 z-10" />
+              <FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite} className="absolute right-3 top-3 z-10" />
               <Link href={href} passHref>
                 <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
                   {/* Hotel Image */}
@@ -423,6 +424,7 @@ function HotelsContent() {
                   </div>
 
                   {/* Hotel Details */}
+                  {hotelCoverUrl(API_BASE, hotel) && <CoverCredit credit={hotel.coverCredit} className="px-4 pt-2" />}
                   <div className="p-4">
                     <div className="flex items-center justify-between">
                       <div>

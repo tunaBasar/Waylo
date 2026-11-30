@@ -9,6 +9,7 @@ import type { Hotel } from '@/lib/types';
 import { emptyReasonText, hotelStayApi, todayIso, type AvailableOffer, type EmptyReason, type StayQuery } from '@/lib/hotel-stay';
 import { formatCurrency } from '@/lib/utils';
 import { hotelCoverUrl } from '@/lib/hotel-media';
+import { CoverCredit } from '@/components/CoverCredit';
 import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import { ShareButton } from '@/components/ShareButton';
@@ -57,7 +58,7 @@ export default function PlanHotelPage() {
       .then(res => {
         if (!alive) return;
         setHotel(res.data);
-        recordRecentHotel({ id: res.data.id, name: res.data.name, city: res.data.city, coverUrl: hotelCoverUrl(API_BASE, res.data) });
+        recordRecentHotel({ id: res.data.id, name: res.data.name, city: res.data.city, coverUrl: hotelCoverUrl(API_BASE, res.data), coverCredit: res.data.coverCredit });
       })
       .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel su anda yayinda degil.' : 'Otel yuklenemedi.'); });
     return () => { alive = false; };
@@ -146,6 +147,7 @@ export default function PlanHotelPage() {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt={hotel.name} className="h-56 w-full object-cover" />
         )}
+        {cover && <CoverCredit credit={hotel.coverCredit} className="px-4 pt-1" />}
         <div className="p-4">
           <h2 className="text-xl font-semibold text-on-surface">{hotel.name}</h2>
           <p className="mt-1 text-xs text-on-surface-variant">

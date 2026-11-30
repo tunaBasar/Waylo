@@ -246,12 +246,15 @@ class HotelControllerTest {
         HotelResponse without = buildResponse(UUID.randomUUID());
         UUID cover = UUID.randomUUID();
         when(hotelService.getAll()).thenReturn(List.of(withPhoto, without));
-        when(mediaService.coverIds(java.util.Set.of(withPhoto.id(), without.id()))).thenReturn(java.util.Map.of(hotelId, cover));
+        when(mediaService.covers(java.util.Set.of(withPhoto.id(), without.id()))).thenReturn(java.util.Map.of(hotelId,
+                new com.waylo.hotelservice.media.HotelMediaService.Cover(cover, "Credit A")));
 
         List<HotelResponse> body = controller.getAll(null, null, null).getBody().data();
 
         assertThat(body.get(0).coverMediaId()).isEqualTo(cover);
+        assertThat(body.get(0).coverCredit()).isEqualTo("Credit A");
         assertThat(body.get(1).coverMediaId()).isNull();
+        assertThat(body.get(1).coverCredit()).isNull();
     }
 
     @Test
@@ -260,11 +263,13 @@ class HotelControllerTest {
         HotelResponse without = buildResponse(UUID.randomUUID());
         UUID cover = UUID.randomUUID();
         when(hotelService.search("Istanbul", "Turkey", 4)).thenReturn(List.of(withPhoto, without));
-        when(mediaService.coverIds(java.util.Set.of(withPhoto.id(), without.id()))).thenReturn(java.util.Map.of(hotelId, cover));
+        when(mediaService.covers(java.util.Set.of(withPhoto.id(), without.id()))).thenReturn(java.util.Map.of(hotelId,
+                new com.waylo.hotelservice.media.HotelMediaService.Cover(cover, null)));
 
         List<HotelResponse> body = controller.search("Istanbul", "Turkey", 4, null, null, 1, 1, null).getBody().data();
 
         assertThat(body.get(0).coverMediaId()).isEqualTo(cover);
+        assertThat(body.get(0).coverCredit()).isNull();
         assertThat(body.get(1).coverMediaId()).isNull();
     }
 

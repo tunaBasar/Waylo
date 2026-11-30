@@ -17,6 +17,7 @@ export function useFavourites() {
   const router = useRouter();
   const userId = user?.id ?? null;
   const [ids, setIds] = useState<string[]>([]);
+  const [busyIds, setBusyIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (!userId) return;
@@ -47,29 +48,34 @@ export function useFavourites() {
     }
     const add = !ids.includes(hotelId);
     setIds(withFavourite(ids, hotelId, add));
+    setBusyIds(b => [...b, hotelId]);
     try {
       if (add) await favouritesApi.add(hotelId); else await favouritesApi.remove(hotelId);
     } catch (e) {
       setIds(withFavourite(ids, hotelId, !add));
       const code = (e as { code?: string | null }).code;
       window.alert(code === 'FAVOURITES_LIMIT' ? FAVOURITES_LIMIT_MESSAGE : 'Favori guncellenemedi. Tekrar deneyin.');
+    } finally {
+      setBusyIds(b => { const i = b.indexOf(hotelId); return i < 0 ? b : [...b.slice(0, i), ...b.slice(i + 1)]; });
     }
   }, [userId, loading, router, ids]);
 
-  return { favouriteIds: ids, toggle };
+  return { favouriteIds: ids, busyIds, toggle };
 }
 
 interface HeartProps {
   hotelId: string;
   favourite: boolean;
+  /** A write for this hotel is still in flight (aria-busy). */
+  busy?: boolean;
   onToggle: (hotelId: string) => void;
   className?: string;
 }
 
 /** Heart toggle for a hotel. Place it next to (not inside) a link: it stops the click from opening the hotel. */
-export function FavouriteHeart({ hotelId, favourite, onToggle, className = '' }: HeartProps) {
+export function FavouriteHeart({ hotelId, favourite, busy = false, onToggle, className = '' }: HeartProps) {
   return (
-    <button type="button" aria-pressed={favourite} aria-label={favouriteLabel(favourite)} data-testid="favourite-heart"
+    <button type="button" aria-pressed={favourite} aria-busy={busy} aria-label={favouriteLabel(favourite)} data-testid="favourite-heart"
       onClick={e => { e.preventDefault(); e.stopPropagation(); onToggle(hotelId); }}
       className={`flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-lowest/90 shadow-sm ${favourite ? 'text-error' : 'text-on-surface-variant'} ${className}`}>
       <span className="material-symbols-outlined text-[22px]" aria-hidden="true"

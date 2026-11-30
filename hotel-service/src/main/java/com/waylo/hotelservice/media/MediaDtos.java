@@ -27,8 +27,12 @@ public final class MediaDtos {
 
         /** Only an approved LICENSED photo carries a credit line (the rights note, max 200 characters). */
         static String credit(HotelMedia m) {
-            String note = m.getRightsNote();
-            if (m.getReviewStatus() != HotelMedia.ReviewStatus.APPROVED || !"LICENSED".equals(m.getRightsSource())
+            return credit(m.getReviewStatus(), m.getRightsSource(), m.getRightsNote());
+        }
+
+        /** The same rule on raw columns (the cover query reads them without loading the entity). */
+        static String credit(HotelMedia.ReviewStatus review, String rightsSource, String note) {
+            if (review != HotelMedia.ReviewStatus.APPROVED || !"LICENSED".equals(rightsSource)
                     || note == null || note.isBlank()) {
                 return null;
             }

@@ -68,7 +68,7 @@ public class HotelController {
             // Unpublished hotels are invisible to everyone but the owning organization's members and ADMIN.
             throw new ResourceNotFoundException("Hotel", "id", id);
         }
-        return ResponseEntity.ok(ApiResponse.of(reviewService.enrich(response)));
+        return ResponseEntity.ok(ApiResponse.of(withCovers(List.of(reviewService.enrich(response))).get(0)));
     }
 
     @GetMapping
@@ -106,9 +106,12 @@ public class HotelController {
     }
 
     private List<HotelResponse> withCovers(List<HotelResponse> hotels) {
-        java.util.Map<UUID, UUID> covers = mediaService.coverIds(
+        java.util.Map<UUID, HotelMediaService.Cover> covers = mediaService.covers(
                 hotels.stream().map(HotelResponse::id).collect(java.util.stream.Collectors.toSet()));
-        return hotels.stream().map(h -> h.withCover(covers.get(h.id()))).toList();
+        return hotels.stream().map(h -> {
+            HotelMediaService.Cover c = covers.get(h.id());
+            return c == null ? h.withCover(null, null) : h.withCover(c.mediaId(), c.credit());
+        }).toList();
     }
 
     @PutMapping("/{id}")

@@ -27,6 +27,12 @@ describe('recent hotels helpers', () => {
     expect(l[0].coverUrl).toBe('http://x/p.jpg');
     expect(l[1].coverUrl).toBeNull();
   });
+  it('parse: keeps the cover credit, old entries have none', () => {
+    const raw = JSON.stringify([e(1, { coverCredit: 'Fotoğraf: Ada · CC BY 2.0' }), e(2)]);
+    const l = parseRecentHotels(raw);
+    expect(l[0].coverCredit).toBe('Fotoğraf: Ada · CC BY 2.0');
+    expect(l[1].coverCredit).toBeUndefined();
+  });
   it('parse: caps at 10', () => {
     const raw = JSON.stringify(Array.from({ length: 15 }, (_, i) => e(i)));
     expect(parseRecentHotels(raw)).toHaveLength(10);

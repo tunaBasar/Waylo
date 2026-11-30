@@ -53,6 +53,7 @@ export interface Hotel {
   updatedAt: string;
   averageScore?: number | null;
   coverMediaId?: string | null;
+  coverCredit?: string | null;
   reviewCount?: number;
 }
 

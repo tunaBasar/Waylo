@@ -65,6 +65,12 @@ export function hotelCoverUrl(baseUrl: string, hotel: { id: string; coverMediaId
   return hotel.coverMediaId ? photoUrl(baseUrl, hotel.id, hotel.coverMediaId) : null;
 }
 
+/** One-line photo credit "Fotoğraf: …" without doubling the prefix; null without a credit. */
+export function creditLine(credit: string | null | undefined): string | null {
+  const t = (credit ?? '').trim().replace(/^Foto[gğ]raf:\s*/i, '').trim();
+  return t ? `Fotoğraf: ${t}` : null;
+}
+
 /** width / height, falling back to 4:3 when either is missing or not positive. */
 export function photoAspect(width: number, height: number): number {
   return width > 0 && height > 0 ? width / height : 4 / 3;

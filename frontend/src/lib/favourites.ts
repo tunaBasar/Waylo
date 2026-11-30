@@ -14,10 +14,37 @@ export const PENDING_FAVOURITE_KEY = 'waylo_pending_favourite';
 
 const enc = encodeURIComponent;
 
+/**
+ * Tracks writes that are still in flight so a read started afterwards can wait for them
+ * (the heart flips optimistically; opening the favourites list right away must still see the write).
+ */
+export function createInflightTracker() {
+  const pending = new Set<Promise<unknown>>();
+  return {
+    /** Registers the promise until it settles and returns it unchanged. */
+    track<T>(p: Promise<T>): Promise<T> {
+      pending.add(p);
+      const done = () => { pending.delete(p); };
+      p.then(done, done);
+      return p;
+    },
+    /** Resolves once every write registered so far has settled (failures included). */
+    async settled(): Promise<void> {
+      if (pending.size > 0) await Promise.allSettled([...pending]);
+    },
+    get size() { return pending.size; },
+  };
+}
+
+const writes = createInflightTracker();
+
 export const favouritesApi = {
-  list: () => api.get<FavouriteHotel[]>('/api/favourites/hotels'),
-  add: (hotelId: string) => api.put<unknown>(`/api/favourites/hotels/${enc(hotelId)}`, {}),
-  remove: (hotelId: string) => api.del(`/api/favourites/hotels/${enc(hotelId)}`),
+  list: async () => {
+    await writes.settled();
+    return api.get<FavouriteHotel[]>('/api/favourites/hotels');
+  },
+  add: (hotelId: string) => writes.track(api.put<unknown>(`/api/favourites/hotels/${enc(hotelId)}`, {})),
+  remove: (hotelId: string) => writes.track(api.del(`/api/favourites/hotels/${enc(hotelId)}`)),
 };
 
 /** aria-label of the heart: describes the action the click performs. */
