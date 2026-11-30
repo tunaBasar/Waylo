@@ -2423,7 +2423,7 @@ decision covers the content and the photo set (HOTEL-PUBLICATION-CONTRACT.md sec
 
 Rules and timetables open future dates automatically; hand-made entries always win. Every generator is idempotent,
 never creates past departures and runs after a save, on "apply" and daily (03:10 hotel, 03:20 bus, 03:30 flight,
-Europe/Istanbul; `waylo.automation.enabled`, `waylo.automation.cron`). Runs return
+Europe/Istanbul; `waylo.automation.enabled`, `waylo.automation.cron`; plus one catch-up run `waylo.automation.startup-delay-ms`, default 60000, after every start). Runs return
 `{created, updated, skippedExisting, skippedManual, skippedPast}` (hotel adds `inventoryCreated`, `ratesCreated`,
 `skippedUnpriced`).
 

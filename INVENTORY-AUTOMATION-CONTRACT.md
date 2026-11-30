@@ -19,6 +19,11 @@ out. Manual edits always win over generated data.
   - Every day, on a cron in zone Europe/Istanbul. Properties: `waylo.automation.enabled` (default `true`) and `waylo.automation.cron`. Defaults: hotel `0 10 3 * * *`, bus `0 20 3 * * *`, flight `0 30 3 * * *`.
   - Immediately after a rule or schedule is created, updated or activated, for that rule or schedule only.
   - On the "apply now" endpoint.
+  - Once after every start (added 30.11, D47): a catch-up run of the same daily job about 60 s after the application
+    is ready, off the startup thread, when `waylo.automation.enabled` is true (property
+    `waylo.automation.startup-delay-ms`, default 60000). A day whose 03:xx run was missed while the service was down
+    (found 30.11: the first manual apply of the day created 8 flights) is generated at the next start; the run is
+    idempotent, so a start after a normal night changes nothing.
   - Generation never runs inside the transaction that saves the rule: the controller (or a non-transactional facade) calls save first, then apply.
   - Scheduler threads have no TenantContext, so they run in SERVICE mode (RLS).
 - **Result:** every run returns or logs a summary record `{created, updated, skippedExisting, skippedManual, skippedPast}`. Fields that do not apply to a vertical are 0.
