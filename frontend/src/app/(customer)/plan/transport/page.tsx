@@ -17,6 +17,7 @@ import {
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../usePlan';
 import type { CartItem } from '@/lib/cart';
+import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
 
 const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
   { key: 'FLIGHT', label: 'Ucak', icon: 'flight' },
@@ -88,7 +89,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { titl
       {cur?.offers.map(o => (
         <div key={o.offerId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
           <div>
-            <p className="text-sm font-semibold text-on-surface">{time(o.departureTime)} - {time(o.arrivalTime)} · {o.flightNumber}</p>
+            <p className="text-sm font-semibold text-on-surface">{time(o.departureTime)} - {time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gun" aria-label="ertesi gun" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>} · {durationText(travelMinutes(o.departureTime, o.arrivalTime))} · {o.flightNumber}</p>
             <p className="text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin} · {o.availableSeats} koltuk kaldi</p>
           </div>
           <div className="flex items-center gap-2">
@@ -129,7 +130,7 @@ function BusLeg({ title, from, to, initialDate, today, adults, cart }: { title: 
       {cur?.trips.map(t => (
         <div key={`${t.tripId}-${t.fromSeq}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
           <div>
-            <p className="text-sm font-semibold text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)} · {t.companyName ?? t.code}</p>
+            <p className="text-sm font-semibold text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)}{arrivalDayOffset(t.departureAt, t.arrivalAt) > 0 && <sup title="ertesi gun" aria-label="ertesi gun" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(t.departureAt, t.arrivalAt)}</sup>} · {durationText(travelMinutes(t.departureAt, t.arrivalAt))} · {t.companyName ?? t.code}</p>
             <p className="text-xs text-on-surface-variant">{t.availableSeats} bos koltuk</p>
           </div>
           <span className="text-sm font-bold text-primary">{formatMoney(t.price, t.currency)}</span>

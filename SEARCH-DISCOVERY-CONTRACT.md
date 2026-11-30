@@ -473,6 +473,14 @@ arrival ("+1") on every card. Client only; the data is already in the responses.
   accessible text "ertesi gün"); the card's accessibilityLabel includes the duration and "ertesi gün varış" when +1.
 - Not changed now: planner legs, the flight offer page and order screens (later, same helpers).
 
+### 23.3 Planner legs (added 30.11 14:42)
+- Web `plan/transport`: the flight leg line "11:45 - 13:10 · WD5342" and the bus leg line "22:30 - 05:00 · <company>"
+  get the same "+1" marker (title and aria-label "ertesi gun") after the arrival time and " · 1 sa 25 dk" (duration)
+  before the flight number / company, using `lib/travel-time.ts`.
+- Mobile `plan/transport` flight leg: the line "IST 08.12 11:45 → AYT 08.12 13:10" (dates already shown) gets
+  " · 1 sa 25 dk" and the accessibilityLabel the duration, using `features/travelTime.ts`. Mobile bus legs open the
+  bus tab, which already shows both (23.2).
+
 ## 24. Planner transport for hotels in tourist towns (added 30.11 14:25, D52)
 The planner's transport step looks airports and bus terminals up by the hotel's city. A hotel stored under a town
 (Kaya Taş Konak in Göreme) gets "no airport" although Nevşehir Kapadokya (NAV) serves it; the same holds for Fethiye

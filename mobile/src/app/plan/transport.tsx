@@ -19,6 +19,7 @@ import { airportFallbackNote, airportsForCity, busCityFor, busFallbackNote, ddMM
 import { planFlightLimitNote, totalsText } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { fmtLocal } from '@/features/format';
+import { durationText, travelMinutes } from '@/features/travelTime';
 import { PlaceField } from '@/components/PlaceField';
 import { AppHeader } from '@/components/AppHeader';
 import { Price } from '@/components/Price';
@@ -195,11 +196,11 @@ function FlightSection({ title, from, to, initialDate, adults }: { title: string
           const here = offerInCart(items, o);
           return (
             <Pressable key={o.offerId} accessibilityRole="button"
-              accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${here ? ', sepette' : ''}`}
+              accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}${here ? ', sepette' : ''}`}
               onPress={() => router.push(`/flight/${o.offerId}?adults=${query.adults}`)} style={s.flight}>
               <View style={{ flex: 1, gap: space.xs }}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{`${o.airline} ${o.flightNumber}`}</Text>
-                <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${o.departureAirport} ${fmtLocal(o.departureTime)} → ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`}</Text>
+                <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${o.departureAirport} ${fmtLocal(o.departureTime)} → ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)} · ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}`}</Text>
                 {here ? <Text style={[type.labelLg, { color: color.success }]}>Sepette</Text> : null}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
