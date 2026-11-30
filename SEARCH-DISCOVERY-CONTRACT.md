@@ -473,3 +473,24 @@ arrival ("+1") on every card. Client only; the data is already in the responses.
   accessible text "ertesi gün"); the card's accessibilityLabel includes the duration and "ertesi gün varış" when +1.
 - Not changed now: planner legs, the flight offer page and order screens (later, same helpers).
 
+## 24. Planner transport for hotels in tourist towns (added 30.11 14:25, D52)
+The planner's transport step looks airports and bus terminals up by the hotel's city. A hotel stored under a town
+(Kaya Taş Konak in Göreme) gets "no airport" although Nevşehir Kapadokya (NAV) serves it; the same holds for Fethiye
+(DLM in Muğla), Ürgüp or Çeşme (ADB in İzmir).
+
+### 24.1 API (hotel-service)
+`GET /api/hotels/area?city={text}` (public) -> `ApiResponse<{ city, province }>`: `province` is the Turkish province
+spelling when the folded city is a province (`TurkishProvinces`) or a known tourist town (`TouristTowns`, section 22),
+otherwise null. Blank city -> 400 `CITY_REQUIRED`; longer than 50 characters -> 400 `INVALID_QUERY`. The literal path
+wins over `/api/hotels/{id}` like `/api/hotels/cities`. API-DOCS gets one entry.
+
+### 24.2 Planner (web `plan/transport`, mobile `plan/transport`)
+- Flight leg: when `airportsForCity(list, hotelCity)` is empty, ask `/api/hotels/area?city=<hotel city>`; when its
+  province differs from the hotel city, search airports for the province and use `airportsForCity(list, province)`.
+  When that finds airports, a small note under the destination: web "Goreme icin Nevsehir havalimanlari gosteriliyor.",
+  mobile "Göreme için Nevşehir havalimanları gösteriliyor." Everything after that (legs, fares, cart) is unchanged.
+- Bus leg: the same fallback with `busCityFor(terminals, province)` and the note "... Nevşehir otogarları ...". 
+- Area lookup failures are silent (the step behaves as today).
+- Tests: web node test and mobile jest for the pure fallback decision (city hit, province hit, nothing, same name).
+- Live (architect): plan a stay at Kaya Taş Konak (Göreme) on web and mobile; the flight leg offers NAV with the note.
+

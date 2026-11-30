@@ -147,6 +147,16 @@ export function busCityFor(terminals: { city: string }[], city: string): string 
   return (c && terminals.find((t) => fold(t.city) === c)?.city) || null;
 }
 
+/** The province to retry a lookup with: only when known and different from the city (folded). */
+export function fallbackPlace(city: string, province: string | null | undefined): string | null {
+  const p = province?.trim();
+  if (!p) return null;
+  return fold(p) && fold(p) !== fold(city) ? p : null;
+}
+
+export const airportFallbackNote = (city: string, province: string): string => `${city} için ${province} havalimanları gösteriliyor.`;
+export const busFallbackNote = (city: string, province: string): string => `${city} için ${province} otogarları gösteriliyor.`;
+
 /** Flight leg search: adults = min(plan adults, 9) (a flight takes 1 to 9 passengers). */
 export const flightQuery = (from: string, to: string, date: string, planAdults = 1) => ({ from, to, date, adults: planFlightAdults(planAdults) });
 

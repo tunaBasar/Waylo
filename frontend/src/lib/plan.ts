@@ -128,6 +128,7 @@ export const planApi = {
   calendar: (hotelId: string, q: Parameters<typeof calendarQuery>[0]) =>
     api.get<CalendarDay[]>(`/api/hotels/${enc(hotelId)}/calendar?${calendarQuery(q)}`),
   airports: (city: string) => api.get<PlanAirport[]>(`/api/airports/search?${new URLSearchParams({ q: city.trim().slice(0, 50), limit: '20' })}`),
+  area: (city: string) => api.get<{ city: string; province: string | null }>(`/api/hotels/area?${new URLSearchParams({ city: city.trim() })}`),
   terminals: (city: string) => api.get<PlanTerminal[]>(`/api/bus-terminals?${new URLSearchParams({ q: city.trim(), limit: '50' })}`),
   branches: (city: string) => api.get<PlanBranch[]>(`/api/car-branches?${new URLSearchParams({ q: city.trim() })}`),
 };

@@ -364,6 +364,9 @@ Public projection: PUBLISHED, active, organisation ACTIVE. Hotels without an org
 #### `GET /api/hotels/cities?q=&limit=` - City typeahead (public)
 Cities of the publicly visible hotels (the set `/api/hotels/search` can return), one row per folded city key (case/Turkish letters ignored). Since 30.11 (D50, SEARCH-DISCOVERY-CONTRACT 22) a province row also counts the hotels of its tourist towns (Göreme in Nevşehir, Bodrum in Muğla), and a province with hotels only in its towns ("Muğla") or the region "Kapadokya" gets its own row; the `city` filter of `/api/hotels/search` and `/api/hotels/discover` accepts those names and returns the hotels of the towns. `q` optional (blank: all cities by `hotelCount` desc then name), max 50 chars else `400 INVALID_QUERY`; ranking 0 exact, 1 prefix, 2 word prefix, 3 contains (3+ chars), ties alphabetical. `limit` default 10, clamped 1..50. `city`/`country` are the most frequent stored spelling (tie: the one with Turkish characters, then alphabetical). Response `ApiResponse<List<CitySuggestion>>`, `CitySuggestion { city, country, hotelCount }`.
 
+#### `GET /api/hotels/area?city=` - Province of a city or tourist town (public)
+Resolves a typed place to its province (SEARCH-DISCOVERY-CONTRACT 24.1, D52). `city` is required (blank or missing: `400 CITY_REQUIRED`), max 50 chars after trimming else `400 INVALID_QUERY`. A province name in any case or Turkish-letter folding ("istanbul") returns its Turkish spelling ("İstanbul"), a known tourist town returns its province (Göreme gives Nevşehir, Bodrum gives Muğla), anything else returns `province: null`. Response `ApiResponse<AreaResponse>`, `AreaResponse { city, province }` where `city` is the trimmed input.
+
 #### `GET /api/hotels/search` - Search Hotels
 
 | Param | Type | Required | Description |

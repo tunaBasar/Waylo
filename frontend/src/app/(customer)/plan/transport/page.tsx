@@ -9,6 +9,7 @@ import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, 
 import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer } from '@/lib/flight';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
+import { airportFallbackNote, fallbackPlace, terminalFallbackNote } from '@/lib/plan-area';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
   airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, offersInCart, planApi, shiftDate, stayText,
@@ -151,26 +152,52 @@ export default function PlanTransportPage() {
   const [originSel, setOriginSel] = useState<PlaceOption | null>(null);
   const [origin, setOrigin] = useState<string | null>(null);
   const [originError, setOriginError] = useState<string | null>(null);
-  const [airports, setAirports] = useState<{ city: string; list: PlanAirport[] } | null>(null);
+  const [airports, setAirports] = useState<{ city: string; list: PlanAirport[]; province?: string } | null>(null);
   const [destSel, setDestSel] = useState<string | null>(null);
   const [destText, setDestText] = useState('');
   const [destTyped, setDestTyped] = useState<PlaceOption | null>(null);
-  const [busCity, setBusCity] = useState<{ city: string; value: string | null } | null>(null);
+  const [busCity, setBusCity] = useState<{ city: string; value: string | null; province?: string } | null>(null);
 
   const mode = plan?.transport;
   useEffect(() => {
     if (!city || mode !== 'FLIGHT') return;
     let alive = true;
-    planApi.airports(city)
-      .then(r => { if (alive) setAirports({ city, list: airportsForCity(r.data ?? [], city) }); })
+    const run = async () => {
+      const r = await planApi.airports(city);
+      const list = airportsForCity(r.data ?? [], city);
+      if (list.length > 0) return { list };
+      try {
+        const province = fallbackPlace(city, (await planApi.area(city)).data?.province);
+        if (province) {
+          const pl = airportsForCity((await planApi.airports(province)).data ?? [], province);
+          if (pl.length > 0) return { list: pl, province };
+        }
+      } catch { /* silent */ }
+      return { list };
+    };
+    run()
+      .then(x => { if (alive) setAirports({ city, ...x }); })
       .catch(() => { if (alive) setAirports({ city, list: [] }); });
     return () => { alive = false; };
   }, [city, mode]);
   useEffect(() => {
     if (!city || mode !== 'BUS') return;
     let alive = true;
-    planApi.terminals(city)
-      .then(r => { if (alive) setBusCity({ city, value: busCityFor(r.data ?? [], city) }); })
+    const run = async () => {
+      const r = await planApi.terminals(city);
+      const value = busCityFor(r.data ?? [], city);
+      if (value) return { value };
+      try {
+        const province = fallbackPlace(city, (await planApi.area(city)).data?.province);
+        if (province) {
+          const pv = busCityFor((await planApi.terminals(province)).data ?? [], province);
+          if (pv) return { value: pv, province };
+        }
+      } catch { /* silent */ }
+      return { value };
+    };
+    run()
+      .then(x => { if (alive) setBusCity({ city, ...x }); })
       .catch(() => { if (alive) setBusCity({ city, value: null }); });
     return () => { alive = false; };
   }, [city, mode]);
@@ -232,6 +259,12 @@ export default function PlanTransportPage() {
           <div className="flex items-end">
             <button type="button" onClick={() => void confirmOrigin()} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">Seferleri goster</button>
           </div>
+          {mode === 'FLIGHT' && airports && airports.city === city && airports.province && cityAirports && cityAirports.length > 0 && (
+            <p className="text-xs text-on-surface-variant md:col-span-2">{airportFallbackNote(city, airports.province)}</p>
+          )}
+          {mode === 'BUS' && busDest?.value && busDest.province && (
+            <p className="text-xs text-on-surface-variant md:col-span-2">{terminalFallbackNote(city, busDest.province)}</p>
+          )}
           {mode === 'FLIGHT' && cityAirports && cityAirports.length > 1 && (
             <div className="md:col-span-2">
               <span className="mb-1 block text-xs font-medium text-on-surface-variant">Nereye?</span>
