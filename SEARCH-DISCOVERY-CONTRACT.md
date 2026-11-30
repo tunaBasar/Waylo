@@ -224,6 +224,16 @@ cards show both. The user approved renaming to the Turkish spelling without touc
   terminal city) and the car branch filter (`/api/car-branches?city=`) compare the folded forms like the hotel search,
   so "Nevsehir", "nevşehir" and "NEVŞEHİR" find "Nevşehir". The seed scripts use the Turkish spelling and match existing
   terminals by the folded city and name, so re-running them after the migration stays idempotent.
+- Airports (flight-service, added 30.11 13:30, same B7 approval): V4 inserted the 55 Turkish airports in Turkish but
+  kept older rows (`ON CONFLICT DO NOTHING`) and renamed only exact old seed values, so local rows such as SAW
+  ("Sabiha Gokcen Airport", "Istanbul", "Turkey") and DLM ("Dalaman Havalimani", "Mugla", "Turkey") stayed in ASCII
+  and show in the airport typeahead. A new migration gives every row whose `iata_code` is in the V4 list and whose name
+  has no Turkish letter (ASCII only) or whose country is "Turkey" the V4 values (name, city, `Türkiye`); rows already in
+  Turkish, foreign airports and codes outside the list are untouched. Flights and orders refer to airports by IATA code,
+  so nothing else moves.
+  Test: the architect checks live that the 5 local ASCII rows (SAW, TZX, DLM, GZT, VAN) read like V4 (for example
+  "İstanbul Sabiha Gökçen Havalimanı, İstanbul" and "Muğla Dalaman Havalimanı, Muğla"), that the other Turkish rows
+  and the foreign rows did not change, and that a second start is a no-op (Flyway runs it once).
 
 ## 17. Photo credits on every public hotel photo (added 30.11, user approval 09:57 for B4, D45)
 
