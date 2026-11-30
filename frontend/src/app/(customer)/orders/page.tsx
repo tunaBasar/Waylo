@@ -10,6 +10,7 @@ import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
 import { orderPolicyText, refundText } from '@/lib/cancellation';
 import { checkinWindow, checkinDoneText } from '@/lib/checkin';
 import { orderStatusText } from '@/lib/order-status';
+import { orderTravelText } from '@/lib/travel-time';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 import { ReviewForm } from '@/components/ReviewForm';
 import { SplitCreate, SplitPanel } from './SplitPanel';
@@ -40,7 +41,7 @@ interface OrderItem {
   refundAmount?: number | null;
   pickupAt: string | null;
   returnAt: string | null;
-  flight?: { departureAt?: string | null; supplier?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null } | null;
+  flight?: { departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null } | null;
 }
 
 interface Order {
@@ -437,6 +438,9 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           {item.vertical === 'FLIGHT' && item.flight && (
             <>
               <p>Yolcu: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>
+              {orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight') && (
+                <p data-testid="item-travel-time">{orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight')}</p>
+              )}
               {item.flight.pnr && item.flight.ticketNumber && <p>PNR: {item.flight.pnr} · E-bilet: {item.flight.ticketNumber}</p>}
               {order.status === 'CONFIRMED' && (
                 <FlightCheckinPanel item={item} checkin={checkins?.find(c => c.orderItemId === item.id)} unknown={checkins === null} onDone={loadCheckins} />
@@ -451,6 +455,9 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           ))}
           {item.vertical === 'CAR' && item.pickupAt && item.returnAt && (
             <p>Alis: {formatOffsetDateTime(item.pickupAt)} - Teslim: {formatOffsetDateTime(item.returnAt)}</p>
+          )}
+          {item.vertical === 'BUS' && orderTravelText(item.pickupAt, item.returnAt, 'bus') && (
+            <p data-testid="item-travel-time">{orderTravelText(item.pickupAt, item.returnAt, 'bus')}</p>
           )}
         </div>
       ))}

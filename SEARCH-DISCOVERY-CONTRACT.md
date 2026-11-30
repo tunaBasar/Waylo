@@ -488,6 +488,33 @@ arrival ("+1") on every card. Client only; the data is already in the responses.
   shown, so no "+1" marker is needed).
 - Mobile `/flight/[id]`: under the departure/arrival rows, a line "1 sa 25 dk · Aktarmasız" (same helpers).
 
+### 23.5 Order screens (added 30.11 15:50, D53)
+The order detail lists each item by its description ("WD5342 IST-AYT, 08.12.2026 11:45, koltuk 3A", "İstanbul -
+Ankara, 08.12.2026 22:30, koltuk 12"): no arrival time, no duration. Bus items already carry `pickupAt` (boarding)
+and `returnAt` (arrival), both Istanbul wall-clock strings; flight items carry only `flight.departureAt`.
+- package-booking-service: new migration `V16__flight_item_arrival.sql` adds `order_items.arrival_at TIMESTAMPTZ`
+  (nullable). `applyFlight` stores the flight hold's `arrivalTime`, so every flight item (single flight order, each
+  passenger of a multi-passenger order, cart/package items) gets it. `FlightItemDetails` gains `arrivalAt` right after
+  `departureAt`. Items created before the migration keep null and show no line (no backfill: the flight data lives in
+  flight-service). API-DOCS: the order item `flight: {...}` field list gets `arrivalAt`.
+- Pure helper in both clients, next to the 23.1 helpers (`lib/travel-time.ts`, `features/travelTime.ts`):
+  `orderTravelText(dep, arr, kind)` with kind `'flight' | 'bus'`. Arrival clock "HH:mm": a string with an offset is an
+  instant shown in Istanbul time (+3 h, no DST); a string without an offset is wall-clock and keeps its own HH:mm.
+  Text: `Varış <HH:mm>[ (ertesi gün)] · <duration>[ · Aktarmasız]` (the last part for flights only; "(ertesi gün)"
+  when `arrivalDayOffset` > 0, the mobile helper called with `istanbul = false` for buses). Web writes ASCII:
+  "Varis 05:00 (ertesi gun) · 6 sa 30 dk", "Varis 13:10 · 1 sa 25 dk · Aktarmasiz". Returns null when a time is
+  missing or unparsable or the duration is not positive.
+- Web `/orders` order cards: a FLIGHT item shows `<p data-testid="item-travel-time">` with the text after its "Yolcu:"
+  line (from `flight.departureAt` / `flight.arrivalAt`); a BUS item shows the same element from `pickupAt` /
+  `returnAt`. Mobile `/order/[id]`: a `Muted` line with the text right under the item's description line, same
+  sources. Nothing is shown when the helper returns null.
+- Tests: backend: a flight order item and a cart flight item store the hold's arrival and the order response carries
+  `flight.arrivalAt`. Web node and mobile jest: overnight bus 22:30 -> 05:00 next day ("Varış 05:00 (ertesi gün) ·
+  6 sa 30 dk"), daytime flight 08:45Z -> 10:10Z ("Varış 13:10 · 1 sa 25 dk · Aktarmasız"), flight 20:30Z -> 21:40Z
+  ("Varış 00:40 (ertesi gün) · 1 sa 10 dk · Aktarmasız"), missing arrival -> null.
+- Live: a new flight order's response has `flight.arrivalAt` after `departureAt`; web /orders and the mobile order
+  detail show the line for that flight item and for a bus item.
+
 ## 24. Planner transport for hotels in tourist towns (added 30.11 14:25, D52)
 The planner's transport step looks airports and bus terminals up by the hotel's city. A hotel stored under a town
 (Kaya Taş Konak in Göreme) gets "no airport" although Nevşehir Kapadokya (NAV) serves it; the same holds for Fethiye

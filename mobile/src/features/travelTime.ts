@@ -25,6 +25,26 @@ function dayNumber(ms: number): number {
   return Math.floor(ms / 86400000);
 }
 
+/** Istanbul arrival clock HH:mm: instants shift to UTC+3, wall-clock strings are taken as written. */
+function arrivalClock(arr: string): string {
+  if (!HAS_OFFSET.test(arr)) return arr.slice(11, 16);
+  const shifted = new Date(parse(arr) + TR_OFFSET_MS);
+  const hh = String(shifted.getUTCHours()).padStart(2, '0');
+  const mm = String(shifted.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+/** Order card line such as 'Varış 13:10 · 1 sa 25 dk · Aktarmasız'; null when the times are missing, unparsable or not increasing. */
+export function orderTravelText(dep: string | null | undefined, arr: string | null | undefined, kind: 'flight' | 'bus'): string | null {
+  if (!dep || !arr) return null;
+  if (Number.isNaN(parse(dep)) || Number.isNaN(parse(arr))) return null;
+  const minutes = travelMinutes(dep, arr);
+  if (minutes <= 0) return null;
+  const nextDay = arrivalDayOffset(dep, arr, kind === 'flight') > 0 ? ' (ertesi gün)' : '';
+  const direct = kind === 'flight' ? ' · Aktarmasız' : '';
+  return `Varış ${arrivalClock(arr)}${nextDay} · ${durationText(minutes)}${direct}`;
+}
+
 /** Whole days between the Istanbul calendar dates. `istanbul` true for instants (flights), false for bus wall-clock strings. */
 export function arrivalDayOffset(dep: string, arr: string, istanbul = true): number {
   const d = parse(dep);

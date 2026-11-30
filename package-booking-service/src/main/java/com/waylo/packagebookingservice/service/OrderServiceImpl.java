@@ -288,6 +288,7 @@ public class OrderServiceImpl implements OrderService {
     private static void applyFlight(OrderItem item, FlightHoldClient.HoldDto hold) {
         item.setFlightNumber(hold.flightNumber());
         item.setDepartureAt(hold.departureTime());
+        item.setArrivalAt(hold.arrivalTime());
         item.setSeatNumber(hold.seatNumber());
         item.setPassengerFirstName(hold.passengerFirstName());
         item.setPassengerLastName(hold.passengerLastName());
@@ -1100,7 +1101,7 @@ public class OrderServiceImpl implements OrderService {
                 item.getPickupAt(),
                 item.getReturnAt(),
                 item.getVertical() == OrderItemVertical.FLIGHT
-                        ? new FlightItemDetails(item.getFlightNumber(), item.getDepartureAt(), item.getSeatNumber(),
+                        ? new FlightItemDetails(item.getFlightNumber(), item.getDepartureAt(), item.getArrivalAt(), item.getSeatNumber(),
                                 item.getPassengerFirstName(), item.getPassengerLastName(), item.getPnr(),
                                 item.getTicketNumber(), item.getSupplier(), item.getPassengerIdentityType(),
                                 PassengerIdentity.mask(item.getPassengerIdentityType(), item.getPassengerIdentityNumber()),

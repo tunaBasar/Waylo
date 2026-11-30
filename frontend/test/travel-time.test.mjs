@@ -34,3 +34,29 @@ test('flight 23:30 Istanbul arriving 00:40 Istanbul is +1', () => {
 test('flight 21:00Z to 22:00Z is 0 (both next day in Istanbul)', () => {
   assert.equal(m.arrivalDayOffset('2026-12-08T21:00:00Z', '2026-12-08T22:00:00Z'), 0);
 });
+
+test('orderTravelText bus overnight with next-day marker', () => {
+  assert.equal(
+    m.orderTravelText('2026-12-08T22:30:00', '2026-12-09T05:00:00', 'bus'),
+    'Varis 05:00 (ertesi gun) · 6 sa 30 dk',
+  );
+});
+
+test('orderTravelText flight same day, nonstop', () => {
+  assert.equal(
+    m.orderTravelText('2026-12-08T08:45:00Z', '2026-12-08T10:10:00Z', 'flight'),
+    'Varis 13:10 · 1 sa 25 dk · Aktarmasiz',
+  );
+});
+
+test('orderTravelText flight crossing Istanbul midnight', () => {
+  assert.equal(
+    m.orderTravelText('2026-12-08T20:30:00Z', '2026-12-08T21:40:00Z', 'flight'),
+    'Varis 00:40 (ertesi gun) · 1 sa 10 dk · Aktarmasiz',
+  );
+});
+
+test('orderTravelText returns null for missing or invalid times', () => {
+  assert.equal(m.orderTravelText('2026-12-08T08:45:00Z', null, 'flight'), null);
+  assert.equal(m.orderTravelText('2026-12-08T10:10:00Z', '2026-12-08T08:45:00Z', 'flight'), null);
+});

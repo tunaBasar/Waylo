@@ -279,6 +279,7 @@ class PackageOrderTest {
         assertThat(reqs).extracting(FlightHoldClient.HoldRequest::idempotencyKey).doesNotHaveDuplicates().allMatch(k -> k.startsWith("pk-"));
         assertThat(r.items()).hasSize(3);
         assertThat(r.items()).extracting(i -> i.vertical()).containsOnly(OrderItemVertical.FLIGHT);
+        assertThat(r.items()).extracting(i -> i.flight().arrivalAt()).containsOnly(Instant.parse("2026-12-01T11:00:00Z"));
         assertThat(r.totalAmount()).isEqualByComparingTo("450.00");
         verify(flightHoldClient, never()).release(any());
     }

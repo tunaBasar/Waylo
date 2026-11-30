@@ -29,3 +29,29 @@ function dayNumber(s: string): number {
 export function arrivalDayOffset(dep: string, arr: string): number {
   return dayNumber(arr) - dayNumber(dep);
 }
+
+/** Arrival HH:mm in Istanbul time, read from the offset-aware instant or from the wall clock string. */
+function arrivalClock(arr: string): string {
+  if (HAS_OFFSET.test(arr)) {
+    const d = new Date(Date.parse(arr) + ISTANBUL_SHIFT_MS);
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+  return arr.slice(11, 16);
+}
+
+/** Order card line such as "Varis 13:10 · 1 sa 25 dk · Aktarmasiz"; null when the times are missing or unusable. */
+export function orderTravelText(
+  dep: string | null | undefined,
+  arr: string | null | undefined,
+  kind: 'flight' | 'bus',
+): string | null {
+  if (!dep || !arr) return null;
+  if (Number.isNaN(parse(dep)) || Number.isNaN(parse(arr))) return null;
+  const min = travelMinutes(dep, arr);
+  if (min <= 0) return null;
+  const nextDay = arrivalDayOffset(dep, arr) > 0 ? ' (ertesi gun)' : '';
+  const stops = kind === 'flight' ? ' · Aktarmasiz' : '';
+  return `Varis ${arrivalClock(arr)}${nextDay} · ${durationText(min)}${stops}`;
+}

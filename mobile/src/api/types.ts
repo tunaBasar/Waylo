@@ -188,8 +188,10 @@ export interface OrderItem {
   freeCancellationUntil?: string | null;
   cancelOutcome?: string | null;
   refundAmount?: number | null;
+  pickupAt?: string | null;
+  returnAt?: string | null;
   flight?: {
-    departureAt?: string | null; supplier?: string | null; flightNumber: string;
+    departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; flightNumber: string;
     passengerFirstName: string; passengerLastName: string; seatNumber: string | null; pnr: string | null; ticketNumber: string | null;
   } | null;
 }

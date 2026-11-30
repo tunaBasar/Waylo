@@ -74,6 +74,7 @@ public class OrderItem {
 
     @Column(name = "flight_number", length = 10) private String flightNumber;
     @Column(name = "departure_at") private Instant departureAt;
+    @Column(name = "arrival_at") private Instant arrivalAt;
     @Column(name = "seat_number", length = 5) private String seatNumber;
     @Column(name = "passenger_first_name", length = 80) private String passengerFirstName;
     @Column(name = "passenger_last_name", length = 80) private String passengerLastName;
@@ -168,6 +169,8 @@ public class OrderItem {
     public void setFlightNumber(String v) { this.flightNumber = v; }
     public Instant getDepartureAt() { return departureAt; }
     public void setDepartureAt(Instant v) { this.departureAt = v; }
+    public Instant getArrivalAt() { return arrivalAt; }
+    public void setArrivalAt(Instant v) { this.arrivalAt = v; }
     public String getSeatNumber() { return seatNumber; }
     public void setSeatNumber(String v) { this.seatNumber = v; }
     public Integer getAdults() { return adults; }

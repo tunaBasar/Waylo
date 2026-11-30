@@ -223,6 +223,7 @@ class OrderServiceImplTest {
         assertThat(item.fulfillmentRef()).isEqualTo(holdId);
         assertThat(item.description()).startsWith("TK100 IST-ESB, 10.11.2026 09:30").endsWith("koltuk 12A");
         assertThat(item.flight().passengerLastName()).isEqualTo("Yilmaz");
+        assertThat(item.flight().arrivalAt()).isEqualTo(Instant.parse("2026-11-10T07:30:00Z"));
         assertThat(item.flight().pnr()).isNull();
         assertThat(item.flight().identityType()).isEqualTo("TCKN");
         assertThat(item.flight().identityNumber()).isEqualTo("*******" + TCKN.substring(7));
