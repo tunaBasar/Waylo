@@ -1,0 +1,75 @@
+import Link from 'next/link';
+import { APPROVAL_SEQUENCE, BUSINESS_TYPE_INFO } from '@/lib/org-application';
+
+export const metadata = { title: 'Waylo İşletme: otelini, filonu veya firmanı listele' };
+
+const CTA = 'inline-flex min-h-12 items-center rounded-xl bg-primary px-7 text-base font-bold text-on-primary';
+
+export default function BusinessLandingPage() {
+  return (
+    <main>
+      <section className="mx-auto max-w-5xl px-5 pb-16 pt-14 sm:px-10 sm:pt-20">
+        <h1 className="max-w-[18ch] font-display text-5xl leading-[1.02] tracking-tight text-on-surface sm:text-7xl">
+          İşletmeni Waylo&apos;da listele.
+        </h1>
+        <p className="mt-6 max-w-[48ch] text-lg text-on-surface-variant">
+          Waylo otel, otobüs ve araç kiralamayı tek planda sunar. Otelini, araç filonu veya otobüs firmanı başvuruyla ekle;
+          belgelerin onaylanınca ilanlarını yayına alırsın.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-5">
+          <Link href="/isletme/basvuru" className={CTA}>İşletme başvurusu yap</Link>
+          <Link href="/isletme#belgeler" className="text-base font-bold text-on-surface underline-offset-4 hover:underline">Gerekli belgelere bak</Link>
+        </div>
+      </section>
+
+      <section id="belgeler" className="border-y border-outline-variant bg-surface-container-lowest">
+        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-10">
+          <h2 className="max-w-[20ch] font-display text-4xl leading-tight text-on-surface sm:text-5xl">Üç tür işletme listelenebilir</h2>
+          <div className="mt-10 grid gap-0 border-t border-outline-variant md:grid-cols-3">
+            {BUSINESS_TYPE_INFO.map((t, i) => (
+              <article key={t.type} className={`py-7 md:pr-7 ${i > 0 ? 'border-t border-outline-variant md:border-l md:border-t-0 md:pl-7' : ''}`}>
+                <h3 className="font-display text-3xl text-on-surface">{t.title}</h3>
+                <p className="mt-2 text-on-surface-variant">{t.blurb}</p>
+                <p className="mt-5 text-sm font-bold text-on-surface">Onaydan sonra eklersin</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface">
+                  {t.lists.map(l => <li key={l}>{l}</li>)}
+                </ul>
+                <p className="mt-5 text-sm font-bold text-on-surface">İstenen belgeler</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface">
+                  {t.documents.map(d => <li key={d}>{d}</li>)}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="nasil-isler" className="mx-auto max-w-5xl px-5 py-16 sm:px-10">
+        <h2 className="font-display text-4xl leading-tight text-on-surface sm:text-5xl">Başvurudan yayına</h2>
+        <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {APPROVAL_SEQUENCE.map((s, i) => (
+            <li key={s.title}>
+              <span className="block font-mono text-4xl font-semibold tabular-nums text-primary" aria-hidden="true">{i + 1}</span>
+              <h3 className="mt-2 font-display text-2xl text-on-surface">{s.title}</h3>
+              <p className="mt-1 text-sm text-on-surface-variant">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-10 flex max-w-prose gap-3 rounded-xl bg-secondary-container px-5 py-4 text-sm text-on-secondary-container">
+          <span className="material-symbols-outlined shrink-0" aria-hidden="true">info</span>
+          <span>İşletme onayı oteli yayınlamaz, otel yayın onayı ayrı verilir. Oteller için vergi levhası ve her tesisin turizm işletmesi belgesi onaylanmadan yayın talebi gönderilemez.</span>
+        </p>
+      </section>
+
+      <section className="bg-inverse-surface text-inverse-on-surface">
+        <div className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-5 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-10">
+          <div>
+            <h2 className="font-display text-4xl leading-tight sm:text-5xl">Belgelerin hazırsa başvurabilirsin.</h2>
+            <p className="mt-2 max-w-[46ch] text-inverse-on-surface/80">Başvurun incelendikten sonra sonucu ve varsa eksik belgeleri işletme panelinde görürsün.</p>
+          </div>
+          <Link href="/isletme/basvuru" className={CTA}>İşletme başvurusu yap</Link>
+        </div>
+      </section>
+    </main>
+  );
+}

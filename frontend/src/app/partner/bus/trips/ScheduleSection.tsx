@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 /** "Haftalik sefer planlari": weekly timetables the backend turns into trips every day. */
 import { useEffect, useState } from 'react';
 import { useSingleFlight } from '@/lib/use-single-flight';
@@ -65,7 +67,7 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
           busId, code: code.trim(), currency: 'TRY', weekdays: days, departureTime: time, validFrom,
           validTo: validTo || null, horizonDays: horizon, stops: offsets, fares,
         });
-        toast.success(`Plan kaydedildi, ${r.data?.summary.created ?? 0} sefer olusturuldu.`);
+        toast.success(`Plan kaydedildi, ${r.data?.summary.created ?? 0} sefer oluşturuldu.`);
         onDone(true);
       } catch (err) {
         setError(busErrorMessage(err, 'Kaydedilemedi'));
@@ -80,7 +82,7 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
     <Card className="p-4">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Otobus">
+          <Field label="Otobüs">
             <select className={inputClass} value={busId} onChange={e => setBusId(e.target.value)}>
               {buses.map(b => <option key={b.id} value={b.id}>{b.plateNumber} ({b.seatCount} koltuk)</option>)}
             </select>
@@ -88,7 +90,7 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
           <Field label="Plan kodu"><input className={inputClass} value={code} maxLength={40} onChange={e => setCode(e.target.value)} /></Field>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-on-surface">Hangi gunler</p>
+          <p className="text-sm font-medium text-on-surface">Hangi günler</p>
           <div className="flex flex-wrap gap-3">
             {WEEKDAYS.map(d => (
               <label key={d.value} className="flex items-center gap-1 text-sm text-on-surface">
@@ -97,32 +99,32 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
             ))}
           </div>
         </div>
-        <Field label="Kalkis saati"><input className={inputClass} type="time" value={time} onChange={e => setTime(e.target.value)} /></Field>
+        <Field label="Kalkış saati"><input className={inputClass} type="time" value={time} onChange={e => setTime(e.target.value)} /></Field>
         <div className="space-y-2">
           <p className="text-sm font-medium text-on-surface">Duraklar (ertesi gune sarkan saatleri isaretleyin)</p>
           {stops.map((s, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto] items-end">
               <Field label={`Durak ${i + 1}`}>
                 <select className={inputClass} value={s.terminalId} onChange={e => setStop(i, { terminalId: e.target.value })}>
-                  <option value="">Secin</option>
+                  <option value="">Seçin</option>
                   {terminals.map(t => <option key={t.id} value={t.id}>{t.city} - {t.name}</option>)}
                 </select>
               </Field>
-              {i === 0 ? <p className="text-xs text-on-surface-variant sm:col-span-2">Ilk durak: kalkis saati yukaridaki saattir.</p> : (
+              {i === 0 ? <p className="text-xs text-on-surface-variant sm:col-span-2">İlk durak: kalkış saati yukarıdaki saattir.</p> : (
                 <>
-                  <Field label="Varis">
+                  <Field label="Varış">
                     <span className="flex items-center gap-2">
                       <input className={inputClass} type="time" value={s.arrival}
                         onChange={e => setStop(i, { arrival: e.target.value, departure: s.departure || e.target.value })} />
                       <label className="text-xs whitespace-nowrap"><input type="checkbox" checked={s.arrivalNextDay}
-                        onChange={e => setStop(i, { arrivalNextDay: e.target.checked })} /> +1 gun</label>
+                        onChange={e => setStop(i, { arrivalNextDay: e.target.checked })} /> +1 gün</label>
                     </span>
                   </Field>
-                  <Field label="Kalkis">
+                  <Field label="Kalkış">
                     <span className="flex items-center gap-2">
                       <input className={inputClass} type="time" value={s.departure} onChange={e => setStop(i, { departure: e.target.value })} />
                       <label className="text-xs whitespace-nowrap"><input type="checkbox" checked={s.departureNextDay}
-                        onChange={e => setStop(i, { departureNextDay: e.target.checked })} /> +1 gun</label>
+                        onChange={e => setStop(i, { departureNextDay: e.target.checked })} /> +1 gün</label>
                     </span>
                   </Field>
                 </>
@@ -146,20 +148,20 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Gecerli baslangic"><input className={inputClass} type="date" value={validFrom} onChange={e => setValidFrom(e.target.value)} /></Field>
-          <Field label="Gecerli bitis (istege bagli)"><input className={inputClass} type="date" value={validTo} onChange={e => setValidTo(e.target.value)} /></Field>
-          <Field label="Kac gun ileri">
+          <Field label="Geçerli başlangıç"><DateField ariaLabel="Geçerli başlangıç" value={validFrom} onChange={setValidFrom} /></Field>
+          <Field label="Geçerli bitiş (isteğe bağlı)"><DateField ariaLabel="Geçerli bitiş (isteğe bağlı)" value={validTo} onChange={setValidTo} min={validFrom || undefined} /></Field>
+          <Field label="Kaç gün ileri">
             <select className={inputClass} value={horizon} onChange={e => setHorizon(Number(e.target.value))}>
-              {HORIZONS.map(h => <option key={h} value={h}>{h} gun</option>)}
+              {HORIZONS.map(h => <option key={h} value={h}>{h} gün</option>)}
             </select>
           </Field>
         </div>
         {error && <p className="text-sm text-error">{error}</p>}
         <div className="flex gap-2">
           <Button type="submit" icon="check" disabled={saving || !busId || !code.trim() || !time || days.length === 0 || !validFrom || !stopsOk}>
-            {saving ? 'Kaydediliyor' : 'Plani olustur'}
+            {saving ? 'Kaydediliyor' : 'Planı oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -180,7 +182,7 @@ export default function ScheduleSection({ organizationId, buses, terminals, canC
     let alive = true;
     partnerBusApi.schedules(organizationId)
       .then(r => { if (alive) { setSchedules(r.data ?? []); setLoadError(''); } })
-      .catch(e => { if (alive) setLoadError(busErrorMessage(e, 'Planlar yuklenemedi')); });
+      .catch(e => { if (alive) setLoadError(busErrorMessage(e, 'Planlar yüklenemedi')); });
     return () => { alive = false; };
   }, [organizationId, version]);
 
@@ -192,7 +194,7 @@ export default function ScheduleSection({ organizationId, buses, terminals, canC
         await partnerBusApi.setScheduleActive(organizationId, s.id, !s.active);
         reload();
       } catch (e) {
-        toast.error(busErrorMessage(e, 'Guncellenemedi'));
+        toast.error(busErrorMessage(e, 'Güncellenemedi'));
       }
     });
   }
@@ -201,10 +203,10 @@ export default function ScheduleSection({ organizationId, buses, terminals, canC
     await flight('apply-schedules', async () => {
       try {
         const r = await partnerBusApi.applySchedules(organizationId);
-        toast.success(`${r.data?.created ?? 0} yeni sefer olusturuldu.`);
+        toast.success(`${r.data?.created ?? 0} yeni sefer oluşturuldu.`);
         reload();
       } catch (e) {
-        toast.error(busErrorMessage(e, 'Seferler olusturulamadi'));
+        toast.error(busErrorMessage(e, 'Seferler oluşturulamadı'));
       }
     });
   }
@@ -212,8 +214,8 @@ export default function ScheduleSection({ organizationId, buses, terminals, canC
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold text-on-surface flex-1">Haftalik sefer planlari</h2>
-        {!showForm && schedules && schedules.length > 0 && <Button variant="ghost" icon="sync" onClick={applyNow}>Simdi uygula</Button>}
+        <h2 className="text-lg font-semibold text-on-surface flex-1">Haftalık sefer planları</h2>
+        {!showForm && schedules && schedules.length > 0 && <Button variant="ghost" icon="sync" onClick={applyNow}>Şimdi uygula</Button>}
         {!showForm && <Button icon="add" disabled={!canCreate} onClick={() => setShowForm(true)}>Plan ekle</Button>}
       </div>
       {showForm && (
@@ -222,7 +224,7 @@ export default function ScheduleSection({ organizationId, buses, terminals, canC
       )}
       {loadError && <p className="text-sm text-error">{loadError}</p>}
       {schedules && schedules.length === 0 && !showForm && (
-        <p className="text-sm text-on-surface-variant">Henuz plan yok. Plan ekleyin, seferler her gun otomatik acilsin.</p>
+        <p className="text-sm text-on-surface-variant">Henüz plan yok. Plan ekleyin, seferler her gün otomatik acilsin.</p>
       )}
       {schedules?.map(s => (
         <Card key={s.id} className="p-4 space-y-1">

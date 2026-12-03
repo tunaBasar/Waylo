@@ -38,19 +38,19 @@ export default function BusBookingsPage() {
     if (!organizationId) return;
     Promise.all([partnerBusApi.bookings(organizationId), partnerBusApi.trips(organizationId)])
       .then(([b, t]) => { if (alive) { setBookings(b.data ?? []); setTrips(t.data ?? []); setError(null); } })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yuklenemedi'); })
+      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [organizationId]);
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Biletler" subtitle="Satilan biletler ve yolcu listesi. Biniste QR Okut ekranini kullanin." />
+      <PageHeader title="Biletler" subtitle="Satilan biletler ve yolcu listesi. Binişte QR Okut ekranını kullanın." />
       {bookings.length === 0 ? (
-        <EmptyState icon="confirmation_number" title="Henuz bilet yok" description="Odemesi tamamlanan biletler burada gorunur." />
+        <EmptyState icon="confirmation_number" title="Henüz bilet yok" description="Ödemesi tamamlanan biletler burada görünür." />
       ) : (
         <div className="space-y-3">
           {bookings.map(b => {
@@ -64,11 +64,11 @@ export default function BusBookingsPage() {
                     {trip ? `${trip.code}: ` : ''}{from?.city ?? '?'} - {to?.city ?? '?'}
                     <span className="text-on-surface-variant font-normal"> {formatTripTime(b.boardingAt)}</span>
                   </p>
-                  <span className="text-sm text-on-surface">{formatMoney(b.totalAmount, b.currency)}</span>
+                  <span className="num text-sm text-on-surface">{formatMoney(b.totalAmount, b.currency)}</span>
                   <StatusPill tone={b.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[b.status]}</StatusPill>
                   {b.status === 'CONFIRMED' && (
                     <button type="button" onClick={() => downloadManifest(trip, b.tripId, bookings)}
-                      aria-label="Seferin U-ETDS CSV dosyasini indir"
+                      aria-label="Seferin U-ETDS CSV dosyasını indir"
                       className="rounded-lg border border-outline-variant px-3 py-1 text-xs font-medium text-primary">U-ETDS CSV</button>
                   )}
                 </div>

@@ -28,7 +28,7 @@ export default function SupplierBalancePage() {
       setAccounts(res.data);
       setSelected(prev => prev || res.data[0]?.supplier || '');
     } catch (cause) {
-      setError(flightErrorMessage((cause as ApiError).code, 'Bakiyeler yuklenemedi.'));
+      setError(flightErrorMessage((cause as ApiError).code, 'Bakiyeler yüklenemedi.'));
     }
   }, []);
 
@@ -44,38 +44,38 @@ export default function SupplierBalancePage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = Number(amount);
-    if (!supplier.trim() || !(value > 0) || !reference.trim()) { setError('Tedarikci, tutar ve referans zorunlu.'); return; }
+    if (!supplier.trim() || !(value > 0) || !reference.trim()) { setError('Tedarikçi, tutar ve referans zorunlu.'); return; }
     setBusy(true);
     setError('');
     setMessage('');
     try {
       const res = await topUpSupplier(supplier.trim().toUpperCase(), { amount: value, currency, reference: reference.trim(), idempotencyKey: keyRef.current });
       keyRef.current = newIdempotencyKey();
-      setMessage(`Bakiye yuklendi, yeni bakiye ${money(res.data.balance, res.data.currency)}.`);
+      setMessage(`Bakiye yüklendi, yeni bakiye ${money(res.data.balance, res.data.currency)}.`);
       setAmount('');
       setReference('');
       setSelected(res.data.supplier);
       await loadAccounts();
     } catch (cause) {
-      setError(flightErrorMessage((cause as ApiError).code, 'Bakiye yuklenemedi.'));
+      setError(flightErrorMessage((cause as ApiError).code, 'Bakiye yüklenemedi.'));
     } finally {
       setBusy(false);
     }
   }
 
   if (user?.role !== 'ADMIN') {
-    return <div className="py-12 text-center"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span><p className="text-sm text-on-surface-variant">Bu sayfa yalnizca yoneticiler icindir</p></div>;
+    return <div className="py-12 text-center"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span><p className="text-sm text-on-surface-variant">Bu sayfa yalnızca yöneticiler içindir</p></div>;
   }
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Tedarikci Bakiyesi</h2>
-      <p className="text-xs text-on-surface-variant">Bakiye yalnizca burada elle yuklenir. Bilet kesiminde tedarikci bakiyesi yetersizse bilet kesilmez ve siparis iade edilir.</p>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Tedarikçi Bakiyesi</h2>
+      <p className="text-xs text-on-surface-variant">Bakiye yalnızca burada elle yüklenir. Bilet kesiminde tedarikçi bakiyesi yetersizse bilet kesilmez ve sipariş iade edilir.</p>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-      {message && <p className="rounded-lg bg-secondary-container px-3 py-2 text-sm text-on-secondary-container">{message}</p>}
+      {message && <p className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{message}</p>}
 
       {accounts && accounts.length === 0 ? (
-        <p className="rounded-xl bg-surface-container-lowest p-4 text-sm text-on-surface-variant shadow-sm">Tedarikci bakiyesi yok. Asagidan ilk yuklemeyi yapin.</p>
+        <p className="rounded-xl bg-surface-container-lowest p-4 text-sm text-on-surface-variant shadow-sm">Tedarikçi bakiyesi yok. Aşağıdan ilk yüklemeyi yapın.</p>
       ) : (
         <div className="grid gap-3 md:grid-cols-3">
           {(accounts ?? []).map(a => (
@@ -89,11 +89,11 @@ export default function SupplierBalancePage() {
       )}
 
       <form onSubmit={submit} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-5">
-        <input value={supplier} onChange={e => setSupplier(e.target.value)} placeholder="Tedarikci kodu" maxLength={30} className="rounded-lg bg-surface-container px-3 py-2 text-sm uppercase" />
+        <input value={supplier} onChange={e => setSupplier(e.target.value)} placeholder="Tedarikçi kodu" maxLength={30} className="rounded-lg bg-surface-container px-3 py-2 text-sm uppercase" />
         <input value={amount} onChange={e => setAmount(e.target.value)} type="number" min="0.01" step="0.01" placeholder="Tutar" className="rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <input value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} maxLength={3} placeholder="EUR" className="rounded-lg bg-surface-container px-3 py-2 text-sm uppercase" />
         <input value={reference} onChange={e => setReference(e.target.value)} maxLength={200} placeholder="Referans (havale no)" className="rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <button disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60">{busy ? 'Yukleniyor...' : 'Bakiye Yukle'}</button>
+        <button disabled={busy} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60">{busy ? 'Yukleniyor...' : 'Bakiye Yükle'}</button>
       </form>
 
       {selected && (

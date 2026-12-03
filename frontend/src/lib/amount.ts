@@ -1,4 +1,4 @@
-export const AMOUNT_ERROR = 'Gecersiz tutar. Ornek: 2.400 veya 2400,50';
+export const AMOUNT_ERROR = 'Geçersiz tutar. Örnek: 2.400 veya 2400,50';
 
 /**
  * Parses a money amount typed the Turkish way. A comma is always the decimal separator, dots followed by exactly

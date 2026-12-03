@@ -160,7 +160,7 @@ export const DUPLICATE_IDENTITY_MESSAGE = 'Ayni kimlik numarasi birden fazla yol
 
 const ERROR_MESSAGES: Record<string, string> = {
   COMMISSION_RATE_MISSING: SALES_CLOSED_MESSAGE,
-  OFFER_EXPIRED: 'Teklifin suresi doldu, lutfen yeniden arama yapin.',
+  OFFER_EXPIRED: 'Teklifin süresi doldu, lütfen yeniden arama yapın.',
   INVALID_OFFER: 'Teklif gecersiz, lutfen yeniden arama yapin.',
   FARE_CHANGED: 'Ucret degisti, lutfen yeniden arama yapin.',
   NO_SEAT_AVAILABLE: 'Bu kabinde yeterli bos koltuk kalmadi.',

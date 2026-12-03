@@ -119,17 +119,17 @@ test('orgDocumentTypesFor undefined', () => {
 // ── documentTypeLabel ────────────────────────────────────────────────────────
 
 test('documentTypeLabel all values', () => {
-  assert.strictEqual(m.documentTypeLabel('RENTAL_AUTHORIZATION'), 'Arac kiralama yetki belgesi');
+  assert.strictEqual(m.documentTypeLabel('RENTAL_AUTHORIZATION'), 'Araç kiralama yetki belgesi');
   assert.strictEqual(m.documentTypeLabel('TAX_CERTIFICATE'), 'Vergi levhasi');
-  assert.strictEqual(m.documentTypeLabel('IDENTITY_DOCUMENT'), 'Nufus cuzdani / kimlik');
-  assert.strictEqual(m.documentTypeLabel('VEHICLE_REGISTRATION'), 'Arac ruhsati');
-  assert.strictEqual(m.documentTypeLabel('RENTAL_INSURANCE'), 'Arac kiralama sigortasi (kasko)');
-  assert.strictEqual(m.documentTypeLabel('TRAFFIC_INSURANCE'), 'Zorunlu trafik sigortasi');
+  assert.strictEqual(m.documentTypeLabel('IDENTITY_DOCUMENT'), 'Nüfus cüzdanı / kimlik');
+  assert.strictEqual(m.documentTypeLabel('VEHICLE_REGISTRATION'), 'Araç ruhsati');
+  assert.strictEqual(m.documentTypeLabel('RENTAL_INSURANCE'), 'Araç kiralama sigortası (kasko)');
+  assert.strictEqual(m.documentTypeLabel('TRAFFIC_INSURANCE'), 'Zorunlu trafik sigortası');
 });
 
 test('missingOrgDocumentsText uses Turkish labels, never the raw enum (F63)', () => {
   const t = m.missingOrgDocumentsText(['IDENTITY_DOCUMENT']);
-  assert.strictEqual(t, 'Eksik isletme belgeleri: Nufus cuzdani / kimlik. Belgeler sayfasindan yukleyin.');
+  assert.strictEqual(t, 'Eksik işletme belgeleri: Nüfus cüzdanı / kimlik. Belgeler sayfasindan yukleyin.');
   assert.ok(!t.includes('IDENTITY_DOCUMENT'));
   assert.match(m.missingOrgDocumentsText(['RENTAL_AUTHORIZATION', 'TAX_CERTIFICATE']), /yetki belgesi, Vergi levhasi/);
   // an unknown future type still shows something instead of crashing
@@ -276,7 +276,7 @@ test('validateRateItem rejects dailyRate <= 0', () => {
     minDriverAge: 21, minLicenseYears: 2,
   };
   const errs = m.validateRateItem(item);
-  assert.ok(Object.values(errs).some(e => e.includes('Gunluk fiyat')));
+  assert.ok(Object.values(errs).some(e => e.includes('Günlük fiyat')));
 });
 
 test('validateRateItem rejects negative depositAmount', () => {
@@ -315,7 +315,7 @@ test('validateRateItem rejects minDriverAge < 18', () => {
     minDriverAge: 17, minLicenseYears: 2,
   };
   const errs = m.validateRateItem(item);
-  assert.ok(Object.values(errs).some(e => e.includes('Min surucu yasi')));
+  assert.ok(Object.values(errs).some(e => e.includes('Min sürücü yaşı')));
 });
 
 test('validateRateItem rejects minDriverAge > 99', () => {
@@ -325,7 +325,7 @@ test('validateRateItem rejects minDriverAge > 99', () => {
     minDriverAge: 100, minLicenseYears: 2,
   };
   const errs = m.validateRateItem(item);
-  assert.ok(Object.values(errs).some(e => e.includes('Min surucu yasi')));
+  assert.ok(Object.values(errs).some(e => e.includes('Min sürücü yaşı')));
 });
 
 test('validateRateItem rejects minLicenseYears > 50', () => {
@@ -335,7 +335,7 @@ test('validateRateItem rejects minLicenseYears > 50', () => {
     minDriverAge: 21, minLicenseYears: 51,
   };
   const errs = m.validateRateItem(item);
-  assert.ok(Object.values(errs).some(e => e.includes('Min ehliyet yili')));
+  assert.ok(Object.values(errs).some(e => e.includes('Min ehliyet yılı')));
 });
 
 test('validateRateItem rejects negative extraKmFee', () => {
@@ -345,7 +345,7 @@ test('validateRateItem rejects negative extraKmFee', () => {
     minDriverAge: 21, minLicenseYears: 2,
   };
   const errs = m.validateRateItem(item);
-  assert.ok(Object.values(errs).some(e => e.includes('Ek km ucreti')));
+  assert.ok(Object.values(errs).some(e => e.includes('Ek km ücreti')));
 });
 
 test('validateRateItem allows boundary minDriverAge 18 and 99', () => {
@@ -376,5 +376,5 @@ test('formatLocalDate is Turkish dd.MM.yyyy; queue empty texts name the filter (
   assert.strictEqual(m.formatLocalDate(null), '');
   assert.strictEqual(m.formatLocalDate('not-a-date'), 'not-a-date');
   assert.strictEqual(m.documentQueueEmptyText('PENDING'), 'Onay bekleyen belge yok.');
-  assert.strictEqual(m.documentQueueEmptyText('ALL'), 'Henuz belge yuklenmemis.');
+  assert.strictEqual(m.documentQueueEmptyText('ALL'), 'Henüz belge yüklenmemiş.');
 });

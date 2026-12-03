@@ -57,7 +57,7 @@ export default function RedeemPage() {
     if (busyRef.current) return;
     setResult(null);
     if (!organizationId) {
-      setError('Once bir isletme secin.');
+      setError('Önce bir işletme seçin.');
       return;
     }
     if (!parseVoucherPayload(raw)) {
@@ -111,7 +111,7 @@ export default function RedeemPage() {
       };
       void tick();
     } catch {
-      setError('Kameraya erisilemedi. Kodu asagiya yapistirabilirsiniz.');
+      setError('Kameraya erişilemedi. Kodu aşağıya yapıştırabilirsiniz.');
       stopCamera();
     }
   }, [redeem, stopCamera]);
@@ -122,16 +122,16 @@ export default function RedeemPage() {
 
       {cameraSupported ? (
         <div className="space-y-2">
-          <video ref={videoRef} className={scanning ? 'w-full rounded-xl bg-black' : 'hidden'} muted playsInline />
+          <video ref={videoRef} className={scanning ? 'w-full rounded-xl bg-inverse-surface' : 'hidden'} muted playsInline />
           {scanning ? (
             <button onClick={stopCamera} className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold">Kamerayi kapat</button>
           ) : (
             <button onClick={() => void startCamera()} disabled={busy || !organizationId}
-              className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Kamerayla okut</button>
+              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Kamerayla okut</button>
           )}
         </div>
       ) : (
-        <p className="text-xs text-on-surface-variant">Bu tarayici kamera ile QR okumayi desteklemiyor, kodu yapistirin.</p>
+        <p className="text-xs text-on-surface-variant">Bu tarayıcı kamera ile QR okumayı desteklemiyor, kodu yapıştırın.</p>
       )}
 
       <form className="space-y-2" onSubmit={e => { e.preventDefault(); void redeem(manual); }}>
@@ -141,7 +141,7 @@ export default function RedeemPage() {
             className="w-full rounded-xl bg-surface-container-lowest px-3 py-2 text-sm font-mono" />
         </label>
         <button type="submit" disabled={busy || !manual.trim() || !organizationId}
-          className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">
+          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">
           {busy ? 'Kontrol ediliyor...' : 'Kuponu kullan'}
         </button>
       </form>
@@ -151,14 +151,14 @@ export default function RedeemPage() {
       )}
       {result && (
         <div role="status" className="rounded-xl bg-tertiary-container p-4 text-on-tertiary-container space-y-1">
-          <p className="font-semibold">Kupon kullanildi</p>
+          <p className="font-semibold">Kupon kullanıldı</p>
           <p className="text-sm">{displayItemText(result.description)}</p>
           {guestLine(result.guestFirstName, result.guestLastName, result.adults, result.childrenCount) && (
             <p className="text-sm">{guestLine(result.guestFirstName, result.guestLastName, result.adults, result.childrenCount)}</p>
           )}
           {result.amountReleased != null && (
             <p className="text-lg font-bold">
-              {new Intl.NumberFormat('tr-TR', { style: 'currency', currency: result.currency }).format(result.amountReleased)} isletmeye aktarildi
+              {new Intl.NumberFormat('tr-TR', { style: 'currency', currency: result.currency }).format(result.amountReleased)} işletmeye aktarıldı
             </p>
           )}
           <p className="text-xs">{new Date(result.redeemedAt).toLocaleString('tr-TR')}</p>

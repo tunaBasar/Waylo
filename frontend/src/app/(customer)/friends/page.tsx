@@ -19,7 +19,7 @@ export default function FriendsPage() {
   const load = useCallback(() => {
     Promise.all([friendsApi.list(), friendsApi.requests()])
       .then(([f, r]) => { setFriends(f.data ?? []); setRequests(r.data ?? { incoming: [], outgoing: [] }); setError(null); })
-      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Arkadaslar yuklenemedi'));
+      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Arkadaşlar yüklenemedi'));
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -30,7 +30,7 @@ export default function FriendsPage() {
   };
 
   const add = async () => {
-    if (!isLikelyEmail(email)) { setNote('Gecerli bir e-posta girin.'); return; }
+    if (!isLikelyEmail(email)) { setNote('Geçerli bir e-posta girin.'); return; }
     setBusy(true);
     setError(null);
     try {
@@ -40,21 +40,21 @@ export default function FriendsPage() {
       load();
     } catch (err) {
       setNote(null);
-      setError(err instanceof ApiError ? splitErrorText(err) : 'Istek gonderilemedi');
+      setError(err instanceof ApiError ? splitErrorText(err) : 'İstek gönderilemedi');
     } finally { setBusy(false); }
   };
 
   return (
     <div className="space-y-space-md max-w-lg mx-auto">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Arkadaslarim</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Arkadaşlarım</h2>
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
 
       <div className="rounded-2xl bg-surface-container-lowest p-4 shadow-sm space-y-2">
-        <h3 className="text-sm font-semibold text-on-surface">E-posta ile arkadas ekle</h3>
+        <h3 className="text-sm font-semibold text-on-surface">E-posta ile arkadaş ekle</h3>
         <div className="flex gap-2">
-          <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ornek@eposta.com" aria-label="Arkadas e-postasi" data-testid="friend-email"
+          <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ornek@eposta.com" aria-label="Arkadaş e-postasi" data-testid="friend-email"
             className="min-w-0 flex-1 rounded-xl bg-surface-container-low px-3 py-2 text-sm text-on-surface" />
-          <button type="button" disabled={busy} onClick={() => void add()} data-testid="friend-add" className={btn}>Istek gonder</button>
+          <button type="button" disabled={busy} onClick={() => void add()} data-testid="friend-add" className={btn}>İstek gönder</button>
         </div>
         {note && <p className="text-xs text-on-surface-variant" data-testid="friend-note">{note}</p>}
       </div>
@@ -76,27 +76,27 @@ export default function FriendsPage() {
 
       {requests && requests.outgoing.length > 0 && (
         <div className="rounded-2xl bg-surface-container-lowest p-4 shadow-sm space-y-2" data-testid="friend-outgoing">
-          <h3 className="text-sm font-semibold text-on-surface">Gonderilen istekler</h3>
+          <h3 className="text-sm font-semibold text-on-surface">Gönderilen istekler</h3>
           {requests.outgoing.map(r => (
             <div key={r.id} className="flex items-center justify-between gap-2">
               <span className="text-sm text-on-surface">{r.displayName}</span>
-              <span className="text-xs text-on-surface-variant">Yanit bekleniyor</span>
+              <span className="text-xs text-on-surface-variant">Yanıt bekleniyor</span>
             </div>
           ))}
         </div>
       )}
 
       <div className="rounded-2xl bg-surface-container-lowest p-4 shadow-sm space-y-2" data-testid="friend-list">
-        <h3 className="text-sm font-semibold text-on-surface">Arkadaslar</h3>
+        <h3 className="text-sm font-semibold text-on-surface">Arkadaşlar</h3>
         {friends === null ? (
-          !error && <p className="text-sm text-on-surface-variant">Yukleniyor...</p>
+          !error && <p className="text-sm text-on-surface-variant">Yükleniyor...</p>
         ) : friends.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">Henuz arkadasiniz yok.</p>
+          <p className="text-sm text-on-surface-variant">Henüz arkadaşınız yok.</p>
         ) : friends.map(f => (
           <div key={f.userId} className="flex items-center justify-between gap-2">
             <span className="text-sm text-on-surface">{f.displayName}</span>
             <button type="button" disabled={busy} className={btn2}
-              onClick={() => void run(() => friendsApi.remove(f.userId), 'Arkadas silinemedi')}>Sil</button>
+              onClick={() => void run(() => friendsApi.remove(f.userId), 'Arkadaş silinemedi')}>Sil</button>
           </div>
         ))}
       </div>

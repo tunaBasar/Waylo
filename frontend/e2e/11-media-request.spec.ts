@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminAccount, api, isoDate, loadState, login, must, pngBuffer, signIn } from './helpers';
+import { adminAccount, api, ensureHotelDocuments, isoDate, loadState, login, must, pngBuffer, signIn } from './helpers';
 
 // Media phase 3: a PENDING photo rides along with the publication request and one admin decision approves both.
 // The teardown removes every hotel of the fixture org, its request media rows and the stored files.
@@ -13,6 +13,7 @@ test('publication request carries a photo, admin approves request and photo in t
   const night = isoDate(40);
   await must('PUT', `/api/hotels/${hotel.id}/inventory`, { items: [{ roomTypeId: room.id, stayDate: night, allotment: 1, expectedVersion: null }], reason: 'e2e media fixture' }, hp);
   await must('PUT', `/api/hotels/${hotel.id}/rates`, { items: [{ roomTypeId: room.id, ratePlanId: plan.id, stayDate: night, occupancy: 2, currency: 'TRY', amount: 900 }] }, hp);
+  await ensureHotelDocuments(s.hotelOrgId, hotel.id, hp, (await login(adminAccount())).token);
 
   const form = new FormData();
   form.set('file', new Blob([new Uint8Array(pngBuffer(800, 600))], { type: 'image/png' }), 'e2e-foto.png');
@@ -26,11 +27,11 @@ test('publication request carries a photo, admin approves request and photo in t
   await page.goto('/partner');
   await page.getByRole('button', { name: new RegExp(name) }).first().click();
   const list = page.getByTestId('publication-media-checklist');
-  await expect(list).toContainText('Bu talebe eklenecek fotograflar');
+  await expect(list).toContainText('Bu talebe eklenecek fotoğraflar');
   await expect(list.getByTestId('publication-media-check')).toHaveCount(1);
   await expect(list.getByTestId('publication-media-check')).toBeChecked();
-  await page.getByRole('button', { name: /Yayin icin gonder$/ }).click();
-  await expect(page.getByText('Otel incelemeye gonderildi')).toBeVisible();
+  await page.getByRole('button', { name: /Yayın için gönder$/ }).click();
+  await expect(page.getByText('Otel incelemeye gönderildi')).toBeVisible();
 
   const hist = await api<{ id: string; mediaCount: number }[]>('GET', `/api/hotels/${hotel.id}/publication-requests`, undefined, hp);
   expect(hist.status).toBe(200);
@@ -40,9 +41,9 @@ test('publication request carries a photo, admin approves request and photo in t
   await signIn(context, adminAccount());
   await page.goto('/admin/hotel-publications');
   await page.getByRole('button', { name: new RegExp(name) }).click();
-  await expect(page.getByTestId('request-photos')).toContainText('Fotograflar (1)');
-  await page.getByRole('button', { name: /Onayla ve yayinla$/ }).click();
-  await expect(page.getByText('Otel yayinlandi')).toBeVisible();
+  await expect(page.getByTestId('request-photos')).toContainText('Fotoğraflar (1)');
+  await page.getByRole('button', { name: /Onayla ve yayınla$/ }).click();
+  await expect(page.getByText('Otel yayınlandı')).toBeVisible();
 
   const mine = await api<{ id: string; reviewStatus: string }[]>('GET', `/api/hotels/${hotel.id}/media/mine`, undefined, hp);
   expect(mine.data.find(m => m.id === mediaId)?.reviewStatus).toBe('APPROVED');
@@ -62,9 +63,9 @@ test('photo uploaded on the partner page appears in the publication checklist wi
   await expect(page.getByTestId('publication-media-checklist')).toHaveCount(0);
 
   await page.locator('input[type=file]').setInputFiles({ name: 'e2e-canli.png', mimeType: 'image/png', buffer: pngBuffer(800, 600) });
-  await expect(page.getByText('Fotograf yuklendi, incelemeye alindi')).toBeVisible();
+  await expect(page.getByText('Fotoğraf yüklendi, incelemeye alındı')).toBeVisible();
 
   const list = page.getByTestId('publication-media-checklist');
   await expect(list.getByTestId('publication-media-check')).toHaveCount(1);
-  await expect(page.getByTestId('publication-readiness')).toContainText('Fotograf: 1 (incelemede 1)');
+  await expect(page.getByTestId('publication-readiness')).toContainText('Fotoğraf: 1 (incelemede 1)');
 });

@@ -1,5 +1,9 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
+import { FileDrop } from '@/components/FileDrop';
+import { IMAGE_JPG_PNG_ACCEPT } from '@/lib/file-drop';
 import { useCallback, useEffect, useState } from 'react';
 import {
   driverLicenceApi, statusLabel, validateLicenceFiles, validateLicenceForm, LICENCE_KVKK_NOTE,
@@ -30,7 +34,7 @@ export function LicenceSection() {
       setLicence(await driverLicenceApi.get());
       setLoadError('');
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Ehliyet bilgisi yuklenemedi');
+      setLoadError(e instanceof Error ? e.message : 'Ehliyet bilgisi yüklenemedi');
     } finally {
       setLoaded(true);
     }
@@ -50,10 +54,10 @@ export function LicenceSection() {
       await driverLicenceApi.upload(form, front, back);
       setFront(null);
       setBack(null);
-      setMsg('Ehliyetiniz yuklendi ve incelemeye alindi.');
+      setMsg('Ehliyetiniz yüklendi ve incelemeye alındı.');
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Ehliyet yuklenemedi');
+      setError(e instanceof Error ? e.message : 'Ehliyet yüklenemedi');
     } finally {
       setBusy(false);
     }
@@ -74,24 +78,24 @@ export function LicenceSection() {
     }
   }
 
-  const tone = licence?.status === 'APPROVED' ? 'bg-success text-on-success' : licence?.status === 'REJECTED' ? 'bg-error text-on-error' : 'bg-tertiary-container text-on-tertiary-container';
+  const tone = licence?.status === 'APPROVED' ? 'bg-success text-on-success' : licence?.status === 'REJECTED' ? 'bg-error text-on-error' : 'bg-warning-container text-on-warning-container';
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm(f => ({ ...f, [k]: e.target.value }));
 
   return (
     <div id="ehliyet" className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 space-y-3">
       <h4 className="text-sm font-semibold text-on-surface">Ehliyet</h4>
-      {!loaded && <p className="text-xs text-on-surface-variant">Yukleniyor...</p>}
+      {!loaded && <p className="text-xs text-on-surface-variant">Yükleniyor...</p>}
       {loadError && <p className="text-xs text-error">{loadError}</p>}
       {licence && (
         <div className="space-y-1">
           <span className={`inline-block text-[10px] font-bold uppercase px-3 py-1 rounded-full ${tone}`}>{statusLabel(licence.status)}</span>
-          <p className="text-sm text-on-surface">{licence.fullName} · {licence.licenceClass} sinifi</p>
-          <p className="text-xs text-on-surface-variant">Gecerlilik: {fmt(licence.expiryDate)}</p>
+          <p className="text-sm text-on-surface">{licence.fullName} · {licence.licenceClass} sınıfı</p>
+          <p className="text-xs text-on-surface-variant">Geçerlilik: {fmt(licence.expiryDate)}</p>
           {licence.status === 'REJECTED' && licence.rejectReason && <p className="text-xs text-error">Ehliyetiniz onaylanmadi: {licence.rejectReason}</p>}
-          {licence.status === 'PENDING' && <p className="text-xs text-on-surface-variant">Ehliyetiniz inceleniyor. Onaydan sonra arac kiralayabilirsiniz.</p>}
+          {licence.status === 'PENDING' && <p className="text-xs text-on-surface-variant">Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.</p>}
         </div>
       )}
-      {loaded && !licence && !loadError && <p className="text-xs text-on-surface-variant">Arac kiralamak icin onayli ehliyet gerekir. Ehliyetinizi yukleyin.</p>}
+      {loaded && !licence && !loadError && <p className="text-xs text-on-surface-variant">Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.</p>}
 
       <div className="space-y-3">
         <p className="text-xs font-medium text-on-surface">{licence ? 'Yeniden yukle' : 'Ehliyet bilgileri'}</p>
@@ -100,38 +104,35 @@ export function LicenceSection() {
           <input id="lic-name" value={form.fullName} onChange={set('fullName')} maxLength={200} className={INPUT} />
         </div>
         <div className="space-y-1">
-          <label htmlFor="lic-class" className="text-xs text-on-surface-variant">Sinif</label>
+          <label htmlFor="lic-class" className="text-xs text-on-surface-variant">Sınıf</label>
           <select id="lic-class" value={form.licenceClass} onChange={set('licenceClass')} className={INPUT}>
             <option value="B">B</option>
             <option value="BE">BE</option>
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="lic-birth" className="text-xs text-on-surface-variant">Dogum tarihi</label>
-          <input id="lic-birth" type="date" value={form.birthDate} onChange={set('birthDate')} className={INPUT} />
+          <DateField label="Doğum tarihi" id="lic-birth" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <label htmlFor="lic-issue" className="text-xs text-on-surface-variant">Verilis tarihi</label>
-          <input id="lic-issue" type="date" value={form.issueDate} onChange={set('issueDate')} className={INPUT} />
+          <DateField label="Veriliş tarihi" id="lic-issue" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <label htmlFor="lic-expiry" className="text-xs text-on-surface-variant">Gecerlilik tarihi</label>
-          <input id="lic-expiry" type="date" value={form.expiryDate} onChange={set('expiryDate')} className={INPUT} />
+          <DateField label="Geçerlilik tarihi" id="lic-expiry" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <label htmlFor="lic-front" className="text-xs text-on-surface-variant">On yuz fotografi (JPEG veya PNG)</label>
-          <input id="lic-front" type="file" accept="image/jpeg,image/png" onChange={e => setFront(e.target.files?.[0] ?? null)} className="block w-full text-xs text-on-surface-variant" />
+          <span className="text-xs text-on-surface-variant">Ön yüz</span>
+          <FileDrop label="Ön yüz" value={front} onChange={setFront} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
         </div>
         <div className="space-y-1">
-          <label htmlFor="lic-back" className="text-xs text-on-surface-variant">Arka yuz fotografi (JPEG veya PNG)</label>
-          <input id="lic-back" type="file" accept="image/jpeg,image/png" onChange={e => setBack(e.target.files?.[0] ?? null)} className="block w-full text-xs text-on-surface-variant" />
+          <span className="text-xs text-on-surface-variant">Arka yüz</span>
+          <FileDrop label="Arka yüz" value={back} onChange={setBack} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
         </div>
         <p className="text-xs text-on-surface-variant">{LICENCE_KVKK_NOTE}</p>
         {error && <p className="text-xs text-error" role="alert">{error}</p>}
         {msg && <p className="text-xs text-success">{msg}</p>}
         <button onClick={submit} disabled={busy}
-          className="w-full py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
-          {busy ? 'Yukleniyor...' : licence ? 'Yeniden yukle' : 'Ehliyeti yukle'}
+          className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
+          {busy ? 'Yukleniyor...' : licence ? 'Yeniden yukle' : 'Ehliyeti yükle'}
         </button>
         {licence && (
           <button onClick={remove} disabled={busy}

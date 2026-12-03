@@ -3,7 +3,7 @@
 export interface ShareData { title: string; text: string; url: string }
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'manual';
 
-export const COPIED_MESSAGE = 'Baglanti kopyalandi';
+export const COPIED_MESSAGE = 'Bağlantı kopyalandı';
 export const COPIED_VISIBLE_MS = 4000;
 
 /** Stable public hotel page: no dates, no personal data. */

@@ -1,28 +1,30 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 import { useEffect, useState } from 'react';
 import { adminApi, type AdminOrder, type AdminOrderPage } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
 import { displayItemText } from '@/lib/order-text';
 
 const statusConfig: Record<string, { label: string; class: string }> = {
-  CONFIRMED: { label: 'Onaylandi', class: 'bg-secondary-container text-on-secondary-container' },
-  PENDING: { label: 'Beklemede', class: 'bg-primary-fixed text-primary' },
-  CANCELLED: { label: 'Iptal', class: 'bg-error-container text-on-error-container' },
-  FAILED: { label: 'Basarisiz', class: 'bg-error-container text-on-error-container' },
+  CONFIRMED: { label: 'Onaylandı', class: 'bg-success-container text-on-success-container' },
+  PENDING: { label: 'Beklemede', class: 'bg-warning-container text-on-warning-container' },
+  CANCELLED: { label: 'İptal', class: 'bg-error-container text-on-error-container' },
+  FAILED: { label: 'Başarısız', class: 'bg-error-container text-on-error-container' },
   EXPIRED: { label: 'Süresi doldu', class: 'bg-surface-container text-on-surface-variant' },
 };
 const paymentLabel: Record<string, string> = {
-  UNPAID: 'Odenmedi', PAID: 'Odendi', PARTIALLY_REFUNDED: 'Kismi iade', REFUNDED: 'Iade edildi',
+  UNPAID: 'Ödenmedi', PAID: 'Ödendi', PARTIALLY_REFUNDED: 'Kismi iade', REFUNDED: 'İade edildi',
 };
-const verticalLabel: Record<string, string> = { HOTEL: 'Otel', CAR: 'Arac', FLIGHT: 'Ucus', BUS: 'Otobus' };
+const verticalLabel: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 const PAGE_SIZE = 20;
 
 function AdminOnly() {
   return (
     <div className="text-center py-12">
       <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
-      <p className="text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>
+      <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
 }
@@ -60,28 +62,28 @@ export default function BookingsPage() {
   return (
     <div className="space-y-space-md">
       <div className="flex items-center gap-space-xs">
-        <h2 className="text-xl font-semibold text-on-surface tracking-tight">Siparisler</h2>
+        <h2 className="text-xl font-semibold text-on-surface tracking-tight">Siparişler</h2>
         {data && <span className="bg-primary-fixed text-primary text-xs font-semibold px-2.5 py-0.5 rounded-full">{data.total}</span>}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <select aria-label="Durum" value={status} onChange={e => { setStatus(e.target.value); setPage(0); }} className={sel}>
-          <option value="">Tum durumlar</option>
+          <option value="">Tüm durumlar</option>
           {Object.entries(statusConfig).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
         </select>
         <select aria-label="Dikey" value={vertical} onChange={e => { setVertical(e.target.value); setPage(0); }} className={sel}>
-          <option value="">Tum dikeyler</option>
+          <option value="">Tüm dikeyler</option>
           {Object.entries(verticalLabel).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
-        <input aria-label="Baslangic" type="date" value={from} onChange={e => { setFrom(e.target.value); setPage(0); }} className={sel} />
-        <input aria-label="Bitis" type="date" value={to} onChange={e => { setTo(e.target.value); setPage(0); }} className={sel} />
+        <DateField ariaLabel="Başlangıç" value={from} onChange={v => { setFrom(v); setPage(0); }} className="min-w-[10rem]" />
+        <DateField ariaLabel="Bitiş" value={to} onChange={v => { setTo(v); setPage(0); }} min={from || undefined} className="min-w-[10rem]" />
       </div>
 
-      {failed && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Siparisler yuklenemedi</p>}
+      {failed && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Siparişler yüklenemedi</p>}
       {loading ? (
-        <p className="text-sm text-on-surface-variant">Yukleniyor...</p>
+        <p className="text-sm text-on-surface-variant">Yükleniyor...</p>
       ) : orders.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">inventory_2</span><p className="text-on-surface-variant text-sm">Siparis bulunamadi</p></div>
+        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">inventory_2</span><p className="text-on-surface-variant text-sm">Sipariş bulunamadı</p></div>
       ) : (
         <div className="space-y-space-sm">
           {orders.map(o => {
@@ -91,7 +93,7 @@ export default function BookingsPage() {
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <p className="text-sm font-bold text-on-surface" title={o.id}>#{o.id.slice(0, 8)}</p>
-                    <p className="text-[10px] text-on-surface-variant">{new Date(o.createdAt).toLocaleString('tr-TR')} · Musteri {o.customerId.slice(0, 8)}</p>
+                    <p className="text-[10px] text-on-surface-variant">{new Date(o.createdAt).toLocaleString('tr-TR')} · Müşteri {o.customerId.slice(0, 8)}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-surface-container text-on-surface-variant">{paymentLabel[o.paymentState] ?? o.paymentState}</span>
@@ -114,7 +116,7 @@ export default function BookingsPage() {
       )}
 
       <div className="flex items-center justify-between">
-        <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="rounded-lg px-3 py-1.5 text-sm bg-surface-container-lowest shadow-sm disabled:opacity-50">Onceki</button>
+        <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="rounded-lg px-3 py-1.5 text-sm bg-surface-container-lowest shadow-sm disabled:opacity-50">Önceki</button>
         <span className="text-xs text-on-surface-variant">Sayfa {page + 1} / {pages}</span>
         <button disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)} className="rounded-lg px-3 py-1.5 text-sm bg-surface-container-lowest shadow-sm disabled:opacity-50">Sonraki</button>
       </div>

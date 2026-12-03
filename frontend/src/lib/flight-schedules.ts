@@ -111,10 +111,10 @@ export function flightNumberPreview(code: string, isoDate: string): string | nul
 }
 
 const ERROR_TEXTS: Record<string, string> = {
-  SCHEDULE_CODE_TAKEN: 'Bu plan kodu zaten kullaniliyor.',
+  SCHEDULE_CODE_TAKEN: 'Bu plan kodu zaten kullanılıyor.',
   INVALID_SCHEDULE: 'Plan bilgileri gecersiz. Kod, gunler, saat, sure ve tarihleri kontrol edin.',
   INVALID_CABINS: 'Kabin bilgileri gecersiz. Satir araliklari cakismamali, harfler A-K arasinda ve tekrarsiz olmali.',
-  SAME_AIRPORT: 'Kalkis ve varis havalimani ayni olamaz.',
+  SAME_AIRPORT: 'Kalkış ve varış havalimanı aynı olamaz.',
   NOT_FOUND: 'Kayit veya havalimani bulunamadi.',
   CONCURRENT_MODIFICATION: 'Plan baska biri tarafindan degistirildi. Sayfayi yenileyip tekrar deneyin.',
   FORBIDDEN: 'Bu islem icin yonetici yetkisi gerekir.',

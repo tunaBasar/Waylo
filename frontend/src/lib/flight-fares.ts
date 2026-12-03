@@ -57,7 +57,7 @@ export function cheapestDates(days: FareDay[]): Set<string> {
   return lowest.length === 1 ? new Set([lowest[0].date]) : new Set();
 }
 
-export function fareChips(days: FareDay[], selected: string, emptyWord = 'Ucus yok'): FareChip[] {
+export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş yok'): FareChip[] {
   const cheapest = cheapestDates(days);
   const chips: FareChip[] = [];
   for (const d of days) {

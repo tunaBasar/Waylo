@@ -20,10 +20,10 @@ export const BUS_BUS_DOC_TYPES: BusDocType[] = ['VEHICLE_REGISTRATION', 'VEHICLE
 export const BUS_DOC_LABEL: Record<BusDocType, string> = {
   TRANSPORT_AUTHORIZATION: 'Yetki belgesi (D1)',
   TAX_CERTIFICATE: 'Vergi levhasi',
-  VEHICLE_REGISTRATION: 'Arac ruhsati',
-  VEHICLE_CARD: 'Tasit karti',
-  TRAFFIC_INSURANCE: 'Zorunlu trafik sigortasi',
-  SEAT_ACCIDENT_INSURANCE: 'Zorunlu koltuk ferdi kaza sigortasi',
+  VEHICLE_REGISTRATION: 'Araç ruhsati',
+  VEHICLE_CARD: 'Taşıt kartı',
+  TRAFFIC_INSURANCE: 'Zorunlu trafik sigortası',
+  SEAT_ACCIDENT_INSURANCE: 'Zorunlu koltuk ferdi kaza sigortası',
 };
 
 /** Banner text for missing company documents (F70): Turkish labels, never the raw enum. */
@@ -33,9 +33,9 @@ export function missingBusDocumentsText(types: string[]): string {
 }
 
 export const LAYOUT_LABEL: Record<SeatLayout, string> = { TWO_PLUS_TWO: '2+2', TWO_PLUS_ONE: '2+1' };
-export const GENDER_LABEL: Record<Gender, string> = { FEMALE: 'Kadin', MALE: 'Erkek' };
+export const GENDER_LABEL: Record<Gender, string> = { FEMALE: 'Kadın', MALE: 'Erkek' };
 export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
-  HELD: 'Rezerve', CONFIRMED: 'Onayli', CANCELLED: 'Iptal', EXPIRED: 'Suresi doldu',
+  HELD: 'Rezerve', CONFIRMED: 'Onaylı', CANCELLED: 'İptal', EXPIRED: 'Süresi doldu',
 };
 
 export interface Terminal { id: string; city: string; name: string; active: boolean }
@@ -84,14 +84,14 @@ export interface BusPartnerStatus { sellable: boolean; missingOrgDocuments: BusD
  */
 export function tripBadge(tripStatus: string, companySellable: boolean | null, busSellable: boolean | null):
   { label: string; tone: 'success' | 'warning' | 'neutral'; hint: string | null } {
-  if (tripStatus !== 'PUBLISHED') return { label: 'Iptal', tone: 'neutral', hint: null };
+  if (tripStatus !== 'PUBLISHED') return { label: 'İptal', tone: 'neutral', hint: null };
   if (companySellable === false) {
-    return { label: 'Satista degil', tone: 'warning', hint: 'Firma onayi ve firma belgeleri tamamlanmadan sefer musterilere gosterilmez.' };
+    return { label: 'Satışta değil', tone: 'warning', hint: 'Firma onayı ve firma belgeleri tamamlanmadan sefer müşterilere gösterilmez.' };
   }
   if (busSellable === false) {
-    return { label: 'Satista degil', tone: 'warning', hint: 'Otobusun belgeleri eksik veya onay bekliyor.' };
+    return { label: 'Satışta değil', tone: 'warning', hint: 'Otobüsün belgeleri eksik veya onay bekliyor.' };
   }
-  return { label: 'Satista', tone: 'success', hint: null };
+  return { label: 'Satışta', tone: 'success', hint: null };
 }
 /** identityNumber: full on the partner manifest, masked ("*******1234") on customer views; legacy tickets have none. */
 export interface Ticket {
@@ -276,44 +276,44 @@ export function validateFares(stopCount: number, fares: TripFareInput[]): string
   const seen = new Set<string>();
   let full = false;
   for (const f of fares) {
-    if (!(f.price > 0)) return 'Fiyat 0dan buyuk olmali.';
-    if (f.fromSeq >= f.toSeq || f.toSeq > stopCount - 1) return `Gecersiz fiyat araligi ${f.fromSeq}->${f.toSeq}.`;
+    if (!(f.price > 0)) return 'Fiyat 0dan büyük olmalı.';
+    if (f.fromSeq >= f.toSeq || f.toSeq > stopCount - 1) return `Geçersiz fiyat aralığı ${f.fromSeq}->${f.toSeq}.`;
     const k = `${f.fromSeq}>${f.toSeq}`;
     if (seen.has(k)) return `Tekrar eden fiyat ${k}.`;
     seen.add(k);
     if (f.fromSeq === 0 && f.toSeq === stopCount - 1) full = true;
   }
-  return full ? null : 'Tum guzergah icin fiyat gerekli.';
+  return full ? null : 'Tüm güzergah için fiyat gerekli.';
 }
 
 const ERROR_TEXT: Record<string, string> = {
-  BUS_SALES_DISABLED: 'Otobus bileti satisi henuz acik degil.',
-  SEAT_TAKEN: 'Secilen koltuk az once satildi. Baska koltuk secin.',
-  SEAT_GENDER_CONFLICT: 'Yan koltukta farkli cinsiyetten yolcu var. Baska koltuk secin.',
-  SALES_CLOSED: 'Bu sefer icin bilet satisi kapandi.',
-  PARTNER_NOT_SELLABLE: 'Bu firmanin seferi su an satisa kapali.',
-  INVALID_SEAT: 'Gecersiz koltuk.',
-  SEGMENT_NOT_OFFERED: 'Bu guzergah icin fiyat yok.',
-  ADMIN_CANNOT_PURCHASE: 'Platform yoneticisi hesabi ile satin alma yapilamaz.',
+  BUS_SALES_DISABLED: 'Otobüs bileti satışı henüz açık değil.',
+  SEAT_TAKEN: 'Seçilen koltuk az önce satıldı. Başka koltuk seçin.',
+  SEAT_GENDER_CONFLICT: 'Yan koltukta farklı cinsiyetten yolcu var. Başka koltuk seçin.',
+  SALES_CLOSED: 'Bu sefer için bilet satışı kapandı.',
+  PARTNER_NOT_SELLABLE: 'Bu firmanın seferi su an satışa kapalı.',
+  INVALID_SEAT: 'Geçersiz koltuk.',
+  SEGMENT_NOT_OFFERED: 'Bu güzergah için fiyat yok.',
+  ADMIN_CANNOT_PURCHASE: 'Platform yöneticisi hesabı ile satın alma yapılamaz.',
   COMMISSION_RATE_MISSING: SALES_CLOSED_MESSAGE,
-  INVALID_IDENTITY: 'Yolcu kimlik bilgileri gecersiz. T.C. kimlik no veya pasaport ve uyruk bilgisini kontrol edin.',
-  DUPLICATE_IDENTITY: 'Ayni kimlik bilgisi bir biletleme icinde iki kez kullanilamaz.',
-  SCHEDULE_CODE_TAKEN: 'Bu plan kodu zaten kullaniliyor. Baska bir kod secin.',
-  INVALID_SCHEDULE: 'Plan bilgileri gecersiz: gun secimi, tarih araligi, kac gun ileri ve durak saatlerini kontrol edin.',
+  INVALID_IDENTITY: 'Yolcu kimlik bilgileri geçersiz. T.C. kimlik no veya pasaport ve uyruk bilgisini kontrol edin.',
+  DUPLICATE_IDENTITY: 'Aynı kimlik bilgisi bir biletleme içinde iki kez kullanılamaz.',
+  SCHEDULE_CODE_TAKEN: 'Bu plan kodu zaten kullanılıyor. Başka bir kod seçin.',
+  INVALID_SCHEDULE: 'Plan bilgileri geçersiz: gün seçimi, tarih aralığı, kaç gün ileri ve durak saatlerini kontrol edin.',
 };
 
 /** Trip rule errors share INVALID_STOPS / INVALID_FARES; the backend text tells which rule failed (F71). */
 const TRIP_RULE_TEXT: [RegExp, string][] = [
-  [/Stop times must increase/i, 'Durak saatleri guzergah boyunca ileri gitmeli: bir durak bir onceki duraktan once olamaz. Gece seferlerinde ertesi gunun tarihini secin.'],
-  [/Departure is before arrival/i, 'Bir durakta kalkis saati varis saatinden once olamaz.'],
-  [/first departure must be in the future/i, 'Ilk kalkis gelecekte olmali.'],
-  [/at least two stops/i, 'Sefer en az iki duraktan olusmali.'],
-  [/terminal cannot appear twice/i, 'Ayni durak bir seferde iki kez kullanilamaz.'],
-  [/fare for the full route is required/i, 'Tum guzergah (ilk duraktan son duraga) icin fiyat zorunlu.'],
-  [/Duplicate fare/i, 'Ayni durak ikilisi icin birden fazla fiyat girilmis.'],
-  [/published trips/i, 'Yayinda seferi olan otobusun koltuk duzeni degistirilemez.'],
-  [/Bus is not active/i, 'Otobus pasif, once etkinlestirin.'],
-  [/Unknown or inactive terminal/i, 'Durak bulunamadi veya pasif.'],
+  [/Stop times must increase/i, 'Durak saatleri güzergah boyunca ileri gitmeli: bir durak bir önceki duraktan önce olamaz. Gece seferlerinde ertesi gunun tarihini seçin.'],
+  [/Departure is before arrival/i, 'Bir durakta kalkış saati varış saatinden önce olamaz.'],
+  [/first departure must be in the future/i, 'İlk kalkış gelecekte olmalı.'],
+  [/at least two stops/i, 'Sefer en az iki duraktan oluşmalı.'],
+  [/terminal cannot appear twice/i, 'Aynı durak bir seferde iki kez kullanılamaz.'],
+  [/fare for the full route is required/i, 'Tüm güzergah (ilk duraktan son durağa) için fiyat zorunlu.'],
+  [/Duplicate fare/i, 'Aynı durak ikilisi için birden fazla fiyat girilmiş.'],
+  [/published trips/i, 'Yayında seferi olan otobüsün koltuk düzeni değiştirilemez.'],
+  [/Bus is not active/i, 'Otobüs pasif, önce etkinleştirin.'],
+  [/Unknown or inactive terminal/i, 'Durak bulunamadı veya pasif.'],
 ];
 
 export function busErrorMessage(err: unknown, fallback: string): string {

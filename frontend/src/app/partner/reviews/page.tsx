@@ -20,7 +20,7 @@ function ReviewRow({ review, orgId, onSaved }: { review: HotelReview; orgId: str
       await reviewApi.respond(orgId, review.id, text.trim());
       onSaved();
     } catch (e) {
-      setError(partnerErrorMessage(e, 'Yanit kaydedilemedi'));
+      setError(partnerErrorMessage(e, 'Yanıt kaydedilemedi'));
     } finally {
       setBusy(false);
     }
@@ -36,10 +36,10 @@ function ReviewRow({ review, orgId, onSaved }: { review: HotelReview; orgId: str
         </div>
       </div>
       {review.text && <p className="text-sm text-on-surface">{review.text}</p>}
-      <textarea className={inputClass} rows={2} maxLength={2000} value={text} onChange={e => setText(e.target.value)} placeholder="Isletme yaniti" />
+      <textarea className={inputClass} rows={2} maxLength={2000} value={text} onChange={e => setText(e.target.value)} placeholder="İşletme yanıtı" />
       <div className="flex items-center gap-3">
-        <Button disabled={busy || !text.trim()} onClick={() => void save()}>{review.partnerResponse ? 'Yaniti guncelle' : 'Yanitla'}</Button>
-        {review.respondedAt && <span className="text-xs text-on-surface-variant">Yanit: {new Date(review.respondedAt).toLocaleDateString('tr-TR')}</span>}
+        <Button disabled={busy || !text.trim()} onClick={() => void save()}>{review.partnerResponse ? 'Yaniti guncelle' : 'Yanıtla'}</Button>
+        {review.respondedAt && <span className="text-xs text-on-surface-variant">Yanıt: {new Date(review.respondedAt).toLocaleDateString('tr-TR')}</span>}
       </div>
       {error && <p className="text-xs text-error">{error}</p>}
     </Card>
@@ -57,7 +57,7 @@ export default function PartnerReviewsPage() {
     if (!organizationId) return;
     reviewApi.partnerList(organizationId, page, PAGE_SIZE)
       .then(r => { setData(r.data); setError(null); })
-      .catch(e => setError(partnerErrorMessage(e, 'Degerlendirmeler yuklenemedi')))
+      .catch(e => setError(partnerErrorMessage(e, 'Değerlendirmeler yüklenemedi')))
       .finally(() => setLoading(false));
   }, [organizationId, page]);
 
@@ -68,15 +68,15 @@ export default function PartnerReviewsPage() {
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Degerlendirmeler" subtitle="Konaklayan misafirlerin dogrulanmis yorumlari. Puan degistirilemez, yalnizca yanitlanabilir." />
+      <PageHeader title="Değerlendirmeler" subtitle="Konaklayan misafirlerin doğrulanmış yorumları. Puan değiştirilemez, yalnızca yanıtlanabilir." />
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
       {data && data.items.length === 0 && !error && (
-        <EmptyState icon="reviews" title="Henuz degerlendirme yok" />
+        <EmptyState icon="reviews" title="Henüz değerlendirme yok" />
       )}
       {data?.items.map(r => organizationId && <ReviewRow key={r.id} review={r} orgId={organizationId} onSaved={load} />)}
       {data && totalPages > 1 && (
         <div className="flex items-center gap-2 text-sm">
-          <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Onceki</Button>
+          <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
           <span>{page + 1} / {totalPages}</span>
           <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
         </div>

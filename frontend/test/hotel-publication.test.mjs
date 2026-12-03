@@ -16,7 +16,7 @@ async function mod() {
 test('status labels cover all publication statuses', async () => {
   const m = await mod();
   assert.equal(m.PUBLICATION_STATUS_LABEL.DRAFT, 'Taslak');
-  assert.equal(m.PUBLICATION_STATUS_LABEL.PUBLISHED, 'Yayinda');
+  assert.equal(m.PUBLICATION_STATUS_LABEL.PUBLISHED, 'Yayında');
   assert.equal(Object.keys(m.PUBLICATION_STATUS_LABEL).length, 7);
   assert.equal(m.PUBLICATION_STATUS_TONE.PUBLISHED, 'success');
 });

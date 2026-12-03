@@ -22,6 +22,7 @@ import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import { durationText, travelMinutes } from '@/lib/travel-time';
+import { safeBack } from '@/lib/flight-round';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -115,6 +116,7 @@ function OfferContent() {
   const { user, loading: authLoading } = useAuth();
   const offerId = params.get('id') ?? '';
   const adults = parseAdults(params.get('adults'));
+  const backHref = safeBack(params.get('back'));
   const { plan } = usePlan();
   const [added, setAdded] = useState(false);
   const [offer, setOffer] = useState<FlightOffer | null>(null);
@@ -218,7 +220,7 @@ function OfferContent() {
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Yolcu Bilgileri</h2>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-      {expired && <Link href="/flights" className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>}
+      {expired && <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>}
       {offer && (
         <>
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
@@ -237,7 +239,7 @@ function OfferContent() {
             </p>
           </div>
           {timedOut ? (
-            <Link href="/flights" className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>
+            <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>
           ) : (
             <form onSubmit={submit} className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
               {list.map((p, i) => (
@@ -267,6 +269,11 @@ function OfferContent() {
                 {added && plan?.hotel && plan.transport === 'FLIGHT' && (
                   <div className="mt-3">
                     <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana don: ulasim</Link>
+                  </div>
+                )}
+                {added && backHref && (
+                  <div className="mt-3">
+                    <Link href={backHref} data-testid="back-to-results" className="inline-flex min-h-11 items-center rounded-xl border border-outline-variant px-5 text-sm font-medium text-primary">Sonuçlara dön</Link>
                   </div>
                 )}
                 <p className="mt-2 text-xs text-on-surface-variant">Siparisten sonra odemeyi Siparislerim sayfasindan yaparsiniz.</p>

@@ -6,11 +6,11 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
 
   // discover as a guest (no login needed, D33)
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Hadi, tatil yapmak istedigin sehri sec' })).toBeVisible();
-  await page.getByRole('combobox', { name: 'Tatil sehri' }).fill(s.hotelCity);
+  await expect(page.getByRole('heading', { name: 'Hadi, tatil yapmak istediğin şehri sec' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Tatil şehri' }).fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click(); // typeahead: pick the city from the list
   await page.getByRole('button', { name: '1-2 ay sonra' }).click(); // the fixture stock is around day 50
-  await page.getByRole('button', { name: 'Otelleri goster' }).click();
+  await page.getByRole('button', { name: 'Otelleri göster' }).click();
   await page.waitForURL(/\/plan\?/);
   expect(page.url()).not.toContain('/login');
   const card = page.getByTestId('plan-hotel-card').filter({ hasText: s.hotelName });
@@ -34,7 +34,7 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
   await expectNoRawIcons(page);
 
   // first account action as a guest: Fiyati sabitle sends to the login form
-  await page.getByRole('button', { name: 'Fiyati sabitle' }).first().click();
+  await page.getByRole('button', { name: 'Fiyatı sabitle' }).first().click();
   await page.waitForURL(/\/login\?.*next=/);
   await page.locator('input[type="email"]').fill(s.customer.email);
   await page.locator('input[type="password"]').fill(s.customer.password);
@@ -47,36 +47,36 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
   await expect(page.getByText(s.roomName).first()).toBeVisible();
 
   // quote -> cart
-  await page.getByRole('button', { name: 'Fiyati sabitle' }).first().click();
+  await page.getByRole('button', { name: 'Fiyatı sabitle' }).first().click();
   await page.waitForURL(/\/quotes\//);
   await expect(page.getByText(/Teklif #/)).toBeVisible();
   await expect(page.getByText(/2\.500,00/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Sepete ekle' }).click();
-  const next = page.getByRole('link', { name: /Devam: ulasim/ });
+  await page.getByRole('button', { name: 'Sepete ekle', exact: true }).click();
+  const next = page.getByRole('button', { name: /^Uçak/ });
   await expect(next.first()).toBeVisible();
   await expectNoRawIcons(page);
 
   // transport: the traveller gets there on their own
   await next.first().click();
   await page.waitForURL(/\/plan\/transport/);
-  await page.getByRole('button', { name: /Kendim gidecegim/ }).click();
-  await expect(page.getByRole('button', { name: /Kendim gidecegim/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /Kendim gideceğim/ }).click();
+  await expect(page.getByRole('button', { name: /Kendim gideceğim/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: 'Devam', exact: true }).click();
   await page.waitForURL(/\/plan\/car/);
-  await expect(page.getByRole('heading', { name: 'Arac kiralamak ister misiniz?' })).toBeVisible();
-  await page.getByRole('link', { name: 'Hayir, sepete git' }).click();
+  await expect(page.getByRole('heading', { name: /^Araç kirala/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Sepete git' }).click();
 
   // cart -> order -> sandbox payment
   await page.waitForURL(/\/cart/);
   await expect(page.locator('li', { hasText: s.roomName })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Sepeti satin al' }).click();
+  await page.getByRole('button', { name: 'Sepeti satın al' }).click();
   await page.waitForURL(/\/orders\?created=/);
   const orderId = new URL(page.url()).searchParams.get('created')!;
   patchState({ orderIds: [...loadState().orderIds, orderId] }); // cleaned up by global-teardown
   const order = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
-  await expect(order).toContainText('Odeme bekleniyor');
-  await order.getByRole('button', { name: 'Odeme yap (TEST ODEME)' }).click();
-  await expect(order).toContainText('Onaylandi');
+  await expect(order).toContainText('Ödeme bekleniyor');
+  await order.getByRole('button', { name: 'Ödeme yap (TEST ODEME)' }).click();
+  await expect(order).toContainText('Onaylandı');
   await expect(order).toContainText(s.hotelName);
   await expect(order.getByAltText('Kupon QR kodu')).toBeVisible();
   await expectNoRawIcons(page);

@@ -34,7 +34,7 @@ function AdminOnly() {
   return (
     <div className="text-center py-12">
       <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
-      <p className="text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>
+      <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
 }
@@ -52,7 +52,7 @@ export default function AdminVehiclesPage() {
       .then(res => setVehicles(res.data))
       .catch((cause) => {
         const apiError = cause as ApiError;
-        setError(apiError.message || 'Araclar yuklenemedi.');
+        setError(apiError.message || 'Araçlar yüklenemedi.');
       })
       .finally(() => setLoading(false));
   }, [isAdmin]);
@@ -65,7 +65,7 @@ export default function AdminVehiclesPage() {
     <div className="space-y-space-md">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-space-xs">
-          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Arac Yonetimi</h2>
+          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Yönetimi</h2>
           <span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{vehicles.length}</span>
         </div>
       </div>
@@ -74,7 +74,7 @@ export default function AdminVehiclesPage() {
       <div className="grid grid-cols-3 gap-space-xs">
         <div className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
           <p className="text-lg font-bold text-on-surface">{vehicles.length}</p>
-          <p className="text-[10px] text-on-surface-variant">Toplam Arac</p>
+          <p className="text-[10px] text-on-surface-variant">Toplam Araç</p>
         </div>
         <div className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
           <p className="text-lg font-bold text-on-surface">{counts.sellable}</p>
@@ -95,7 +95,7 @@ export default function AdminVehiclesPage() {
       {loading ? (
         <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-1/2"/></div>)}</div>
       ) : vehicles.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">directions_car</span><p className="text-on-surface-variant text-sm">Arac bulunamadi</p></div>
+        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">directions_car</span><p className="text-on-surface-variant text-sm">Araç bulunamadı</p></div>
       ) : (
         <div className="space-y-space-sm">
           {vehicles.map(vehicle => (
@@ -109,7 +109,7 @@ export default function AdminVehiclesPage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {adminSellability(vehicle) === 'SELLABLE' && (
-                    <span className="text-[10px] font-bold text-on-secondary-container bg-secondary-container px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-bold text-on-success-container bg-success-container px-2 py-0.5 rounded-full">
                       Kiralanabilir
                     </span>
                   )}
@@ -125,7 +125,7 @@ export default function AdminVehiclesPage() {
                   )}
                   <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
                     vehicle.active
-                      ? 'bg-secondary-container text-on-secondary-container'
+                      ? 'bg-success-container text-on-success-container'
                       : 'bg-surface-container text-on-surface-variant'
                   }`}>
                     {vehicle.active ? 'Aktif' : 'Pasif'}
@@ -164,9 +164,9 @@ export default function AdminVehiclesPage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-on-surface-variant">
                 <p>Tip: <span className="text-on-surface">{CATEGORY_LABEL[vehicle.category] || vehicle.category}</span></p>
                 <p>Vites: <span className="text-on-surface">{TRANSMISSION_LABEL[vehicle.transmission] || vehicle.transmission}</span></p>
-                <p>Yakit: <span className="text-on-surface">{FUEL_LABEL[vehicle.fuelType] || vehicle.fuelType}</span></p>
+                <p>Yakıt: <span className="text-on-surface">{FUEL_LABEL[vehicle.fuelType] || vehicle.fuelType}</span></p>
                 <p>Koltuk: <span className="text-on-surface">{vehicle.seatCount}</span></p>
-                <p>Yil: <span className="text-on-surface">{vehicle.year}</span></p>
+                <p>Yıl: <span className="text-on-surface">{vehicle.year}</span></p>
               </div>
             </div>
           ))}

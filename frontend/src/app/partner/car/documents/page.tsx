@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 /**
  * Documents management page for CAR_RENTAL partner orgs.
  *
@@ -10,6 +12,7 @@
  *
  * Document types limited by legalType and org/vehicle level.
  */
+import { FileDrop } from '@/components/FileDrop';
 import { useEffect, useRef, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import { useToast } from '@/components/Toast';
@@ -64,7 +67,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
       });
       onDone(true);
     } catch (err) {
-      toast.error(partnerErrorMessage(err, 'Belge yuklenemedi'));
+      toast.error(partnerErrorMessage(err, 'Belge yüklenemedi'));
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -87,12 +90,11 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
             maxLength={100} autoFocus />
         </Field>
 
-        <Field label="Gecerlilik bitis" hint={needsDate ? 'Gerekli' : 'Istege bagli'} error={needsDate && !validUntil ? 'Bu belge icin gecerlilik tarihi gerekli' : undefined}>
-          <input className={inputClass} type="date" value={validUntil}
-            onChange={e => setValidUntil(e.target.value)} />
+        <Field label="Geçerlilik bitiş" hint={needsDate ? 'Gerekli' : 'İsteğe bağlı'} error={needsDate && !validUntil ? 'Bu belge icin gecerlilik tarihi gerekli' : undefined}>
+          <DateField ariaLabel="Geçerlilik bitiş" value={validUntil} onChange={setValidUntil} />
         </Field>
 
-        <Field label="Arac">
+        <Field label="Araç">
           <select className={inputClass} value={vehicleId}
             onChange={e => setVehicleId(e.target.value)} disabled={isOrgLevel}>
             <option value="">{isOrgLevel ? 'Belge sube seviyesinde' : 'Belge yok'}</option>
@@ -102,19 +104,16 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
           </select>
         </Field>
 
-        <Field label="Dosya" error={!file ? 'Dosya gerekli' : undefined}>
-          <input className={inputClass} type="file" onChange={e => {
-            const f = e.target.files?.[0];
-            if (f) setFile(f);
-          }} />
-          {file && <span className="text-xs text-outline mt-1">{file.name} ({(file.size / 1024).toFixed(0)} KB)</span>}
-        </Field>
+        <div className="space-y-1">
+          <span className="text-xs font-medium text-on-surface-variant">Dosya</span>
+          <FileDrop label="Dosya" value={file} onChange={setFile} disabled={saving} error={!file ? 'Dosya gerekli' : null} />
+        </div>
 
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="upload_file" disabled={saving || !file || !documentNumber.trim() || (needsDate && !validUntil)}>
-            {saving ? 'Yukleniyor' : 'Yukle'}
+            {saving ? 'Yukleniyor' : 'Yükle'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -172,7 +171,7 @@ function DocumentRow({ doc, organizationId, vehicleName }: {
       </span>
       {validText && (
         <span className="text-xs text-outline whitespace-nowrap">
-          Gecerlilik: {validText}
+          Geçerlilik: {validText}
         </span>
       )}
       <StatusPill tone={
@@ -190,7 +189,7 @@ function DocumentRow({ doc, organizationId, vehicleName }: {
             Red nedeni: {doc.rejectReason}
           </span>
         )}
-        <Button variant="ghost" icon="download" onClick={handleDownload}>Indir</Button>
+        <Button variant="ghost" icon="download" onClick={handleDownload}>İndir</Button>
       </div>
     </Card>
   );
@@ -209,7 +208,7 @@ export default function DocumentsPage() {
     if (!organizationId) return;
     partnerCarApi.documents(organizationId)
       .then(res => { setDocuments(res.data ?? []); setError(null); })
-      .catch(e => { setError(e instanceof Error ? e.message : 'Yuklenemedi'); });
+      .catch(e => { setError(e instanceof Error ? e.message : 'Yüklenemedi'); });
   };
 
   useEffect(() => {
@@ -222,7 +221,7 @@ export default function DocumentsPage() {
           setError(null);
         }
       })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yuklenemedi'); })
+      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [organizationId]);
@@ -233,19 +232,19 @@ export default function DocumentsPage() {
   }, [organizationId]);
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
       <PageHeader
         title="Belgeler"
-        subtitle="Organizasyon ve arac belgeleri"
+        subtitle="Organizasyon ve araç belgeleri"
         actions={!showForm && (
-          <Button icon="upload_file" onClick={() => setShowForm(true)}>Belge yukle</Button>
+          <Button icon="upload_file" onClick={() => setShowForm(true)}>Belge yükle</Button>
         )}
       />
 
-      {showForm && vehiclesFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Arac listesi yuklenemedi, araca bagli belge secenegi gorunmeyebilir.</p>}
+      {showForm && vehiclesFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Araç listesi yüklenemedi, araca bağlı belge seçeneği görünmeyebilir.</p>}
       {showForm && (
         <UploadForm
           organizationId={organizationId!}
@@ -257,9 +256,9 @@ export default function DocumentsPage() {
 
       {documents.length === 0 ? (
         !showForm && (
-          <EmptyState icon="description" title="Henuz belge yok"
-            description="Belge yukleyerek baslayin."
-            action={<Button icon="upload_file" onClick={() => setShowForm(true)}>Belge yukle</Button>} />
+          <EmptyState icon="description" title="Henüz belge yok"
+            description="Belge yükleyerek başlayın."
+            action={<Button icon="upload_file" onClick={() => setShowForm(true)}>Belge yükle</Button>} />
         )
       ) : (
         <div className="space-y-2">

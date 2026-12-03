@@ -16,30 +16,30 @@ test('validateLicenceForm accepts a valid form and mirrors the backend rules', (
   assert.match(L.validateLicenceForm({ ...ok, fullName: 'A' }, TODAY), /Ad soyad/);
   assert.match(L.validateLicenceForm({ ...ok, licenceClass: 'C' }, TODAY), /B veya BE/);
   assert.match(L.validateLicenceForm({ ...ok, birthDate: '' }, TODAY), /tarih/);
-  assert.match(L.validateLicenceForm({ ...ok, birthDate: '2008-11-30', issueDate: '2026-01-01' }, TODAY), /18 yasinda/);
+  assert.match(L.validateLicenceForm({ ...ok, birthDate: '2008-11-30', issueDate: '2026-01-01' }, TODAY), /18 yaşında/);
   assert.equal(L.validateLicenceForm({ ...ok, birthDate: '2008-11-29', issueDate: '2026-11-29' }, TODAY), null);
   assert.match(L.validateLicenceForm({ ...ok, issueDate: '2026-11-30' }, TODAY), /gelecekte/);
-  assert.match(L.validateLicenceForm({ ...ok, issueDate: '2008-05-09' }, TODAY), /18. dogum/);
-  assert.match(L.validateLicenceForm({ ...ok, expiryDate: '2026-11-29' }, TODAY), /bugunden sonra/);
-  assert.match(L.validateLicenceForm({ ...ok, issueDate: '2026-11-29', expiryDate: '2026-11-29' }, TODAY), /bugunden sonra/);
+  assert.match(L.validateLicenceForm({ ...ok, issueDate: '2008-05-09' }, TODAY), /18. doğum/);
+  assert.match(L.validateLicenceForm({ ...ok, expiryDate: '2026-11-29' }, TODAY), /bugünden sonra/);
+  assert.match(L.validateLicenceForm({ ...ok, issueDate: '2026-11-29', expiryDate: '2026-11-29' }, TODAY), /bugünden sonra/);
 });
 
 test('validateLicenceFiles needs both JPEG/PNG images', () => {
   const jpg = { name: 'a.jpg', type: 'image/jpeg' };
-  assert.match(L.validateLicenceFiles(null, jpg), /on yuz/);
-  assert.match(L.validateLicenceFiles(jpg, null), /arka yuz/);
+  assert.match(L.validateLicenceFiles(null, jpg), /on yüz/);
+  assert.match(L.validateLicenceFiles(jpg, null), /arka yüz/);
   assert.match(L.validateLicenceFiles(jpg, { name: 'b.pdf', type: 'application/pdf' }), /JPEG veya PNG/);
   assert.equal(L.validateLicenceFiles(jpg, { name: 'b.PNG', type: '' }), null);
 });
 
 test('licenceErrorMessage maps every code to the contract text', () => {
-  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REQUIRED'), 'Arac kiralamak icin onayli ehliyet gerekir. Ehliyetinizi yukleyin.');
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REQUIRED'), 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.');
   assert.match(L.licenceErrorMessage('DRIVER_LICENCE_PENDING'), /inceleniyor/);
   assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'Ehliyetiniz onaylanmadı: Bulanık. Yeniden yükleyin.'), 'Ehliyetiniz onaylanmadi: Bulanık. Yeniden yukleyin.');
-  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'x'), 'Ehliyetiniz onaylanmadi. Yeniden yukleyin.');
-  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_EXPIRED'), /donus tarihinden once/);
-  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_CLASS'), 'Bu arac icin B sinifi ehliyet gerekir.');
-  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_TOO_NEW', 'en az 3 yıllık ehliyet'), 'Bu arac sinifi icin ehliyetiniz en az 3 yillik olmali.');
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_REJECTED', 'x'), 'Ehliyetiniz onaylanmadi. Yeniden yükleyin.');
+  assert.match(L.licenceErrorMessage('DRIVER_LICENCE_EXPIRED'), /dönüş tarihinden önce/);
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_CLASS'), 'Bu araç için B sınıfı ehliyet gerekir.');
+  assert.equal(L.licenceErrorMessage('DRIVER_LICENCE_TOO_NEW', 'en az 3 yıllık ehliyet'), 'Bu araç sınıfı için ehliyetiniz en az 3 yıllık olmalı.');
   assert.equal(L.licenceErrorMessage('DRIVER_TOO_YOUNG', 'Sofor en az 21'), 'Sofor en az 21');
   assert.equal(L.licenceErrorMessage('OTHER', 'x'), null);
   assert.equal(L.isLicenceCode('DRIVER_LICENCE_CLASS'), true);

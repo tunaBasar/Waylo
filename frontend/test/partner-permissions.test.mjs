@@ -49,9 +49,9 @@ test('sectionErrorMessage maps 403 to Turkish text with the role', async () => {
   const E = globalThis.__ApiError;
   const forbidden = new E('Not allowed to perform this action', 403, null);
   assert.equal(m.sectionErrorMessage(forbidden, staff.roles, 'x'),
-    'Bu bolum icin yetkiniz yok (rolunuz: Otel personeli). Isletme sahibinden yetki isteyin.');
-  assert.equal(m.sectionErrorMessage(forbidden, undefined, 'x'), 'Bu bolum icin yetkiniz yok. Isletme sahibinden yetki isteyin.');
-  assert.equal(m.partnerErrorMessage(forbidden, 'x'), 'Bu islem icin yetkiniz yok.');
+    'Bu bolum için yetkiniz yok (rolunuz: Otel personeli). İşletme sahibinden yetki isteyin.');
+  assert.equal(m.sectionErrorMessage(forbidden, undefined, 'x'), 'Bu bolum için yetkiniz yok. İşletme sahibinden yetki isteyin.');
+  assert.equal(m.partnerErrorMessage(forbidden, 'x'), 'Bu işlem için yetkiniz yok.');
   assert.equal(m.sectionErrorMessage(new E('Boom', 500, null), staff.roles, 'x'), 'Boom');
   assert.equal(m.sectionErrorMessage('weird', staff.roles, 'fallback'), 'fallback');
 });

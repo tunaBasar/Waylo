@@ -111,8 +111,8 @@ test('gateway 502/503/504 without a backend message gets the Turkish service-una
 
 test('a 503 that carries a backend message keeps that message and code', async () => {
   await withBrowser(async ({ api, ApiError }) => {
-    globalThis.fetch = async () => json({ success: false, error: 'PAYMENT_SERVICE_UNAVAILABLE', message: 'Odeme servisi su an kullanilamiyor' }, 503);
-    await assert.rejects(api.get('/api/example'), e => e instanceof ApiError && e.code === 'PAYMENT_SERVICE_UNAVAILABLE' && e.message === 'Odeme servisi su an kullanilamiyor');
+    globalThis.fetch = async () => json({ success: false, error: 'PAYMENT_SERVICE_UNAVAILABLE', message: 'Ödeme servisi su an kullanılamıyor' }, 503);
+    await assert.rejects(api.get('/api/example'), e => e instanceof ApiError && e.code === 'PAYMENT_SERVICE_UNAVAILABLE' && e.message === 'Ödeme servisi su an kullanılamıyor');
   });
 });
 
@@ -258,7 +258,7 @@ test('2xx with success=false throws with the backend code', async () => {
     globalThis.fetch = async () => json({ success: false, message: 'Olmadi', error: 'SOME_CODE' });
     await assert.rejects(() => api.get('/api/example'), err => err.status === 200 && err.code === 'SOME_CODE' && err.message === 'Olmadi');
     globalThis.fetch = async () => json({ success: false });
-    await assert.rejects(() => api.post('/api/example', {}), err => err.code === 'UNSUCCESSFUL' && err.message === 'Islem tamamlanamadi');
+    await assert.rejects(() => api.post('/api/example', {}), err => err.code === 'UNSUCCESSFUL' && err.message === 'İşlem tamamlanamadı');
   });
 });
 

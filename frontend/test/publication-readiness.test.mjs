@@ -9,9 +9,9 @@ const { readinessLines } = await import(`data:text/javascript;base64,${Buffer.fr
 
 test('readiness lines count live photos and pending ones', () => {
   const photos = [{ reviewStatus: 'PENDING' }, { reviewStatus: 'APPROVED' }, { reviewStatus: 'PENDING', deleted: true }];
-  assert.deepEqual(readinessLines(2, 1, photos), ['Oda tipi: 2', 'Fiyat plani: 1', 'Fotograf: 2 (incelemede 1)']);
+  assert.deepEqual(readinessLines(2, 1, photos), ['Oda tipi: 2', 'Fiyat planı: 1', 'Fotoğraf: 2 (incelemede 1)']);
 });
 
 test('unknown room/plan counts are omitted', () => {
-  assert.deepEqual(readinessLines(null, null, []), ['Fotograf: 0 (incelemede 0)']);
+  assert.deepEqual(readinessLines(null, null, []), ['Fotoğraf: 0 (incelemede 0)']);
 });

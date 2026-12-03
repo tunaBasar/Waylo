@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import globalTeardown from './global-teardown';
-import { waitForPublicVisible, adminAccount, createUser, isoDate, login, must, api, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
+import { waitForPublicVisible, adminAccount, createUser, ensureHotelDocuments, isoDate, login, must, api, saveState, stateExists, uploadApprovedLicence, type State } from './helpers';
 
 const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
 
@@ -49,6 +49,7 @@ async function createFixture() {
   const amounts = [1000, 1500];
   await must('PUT', `/api/hotels/${hotelId}/rates`, { items: nights.map((n, i) => ({ roomTypeId: room.id, ratePlanId: plan.id, stayDate: n, occupancy: 2, currency: 'TRY', amount: amounts[i] })) }, hp);
   // Hotels start as DRAFT: submit and publish (needs the org ACTIVE and room type, plan, inventory and rates in place).
+  await ensureHotelDocuments(hotelOrg, hotelId, hp, admin.token);
   const pubReq = await must('POST', `/api/hotels/${hotelId}/publication-requests`, {}, hp);
   await must('POST', `/api/admin/hotel-publications/${pubReq.id}/decisions`, { decision: 'APPROVE_AND_PUBLISH', expectedVersion: pubReq.version }, admin.token);
   await must('POST', '/api/admin/commission-rates', { vertical: 'HOTEL', supplierOrganizationId: hotelOrg, rate: 0.125 }, admin.token);

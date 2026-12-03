@@ -109,7 +109,7 @@ function RatePlanForm({
           freeCancellationDaysBefore: form.cancellationPolicy === 'NON_REFUNDABLE' ? null : form.freeCancellationDaysBefore,
           expectedVersion: initial.version,
         });
-        toast.success('Fiyat plani guncellendi');
+        toast.success('Fiyat planı güncellendi');
       } else {
         const createBody = {
           code: normalizeCode(form.code),
@@ -120,11 +120,11 @@ function RatePlanForm({
           freeCancellationDaysBefore: form.cancellationPolicy === 'NON_REFUNDABLE' ? null : form.freeCancellationDaysBefore,
         };
         await partnerApi.createRatePlan(hotelId, createBody);
-        toast.success('Fiyat plani eklendi');
+        toast.success('Fiyat planı eklendi');
       }
       onDone(true);
     } catch (err) {
-      toast.error(partnerErrorMessage(err, 'Islem basarisiz'));
+      toast.error(partnerErrorMessage(err, 'İşlem başarısız'));
       // On a version conflict the form holds stale data: close it and show the fresh list.
       if (isEdit && isVersionConflict(err)) onDone(true);
     } finally {
@@ -160,7 +160,7 @@ function RatePlanForm({
             ))}
           </select>
         </Field>
-        <Field label="Iptal kosulu">
+        <Field label="İptal koşulu">
           <select className={inputClass} value={form.cancellationPolicy} onChange={set('cancellationPolicy')}>
             {(Object.keys(CANCELLATION_POLICY_LABEL) as CancellationPolicy[]).map(k => (
               <option key={k} value={k}>{CANCELLATION_POLICY_LABEL[k]}</option>
@@ -168,7 +168,7 @@ function RatePlanForm({
           </select>
         </Field>
         {form.cancellationPolicy === 'FREE_CANCELLATION' && (
-          <Field label="Ucretsiz iptal gun oncesinde" error={daysError}>
+          <Field label="Ücretsiz iptal gün öncesinde" error={daysError}>
             <input
               type="number"
               className={inputClass}
@@ -181,15 +181,15 @@ function RatePlanForm({
           </Field>
         )}
         <div className="sm:col-span-2">
-          <Field label="Aciklama" hint="Istege bagli">
+          <Field label="Açıklama" hint="İsteğe bağlı">
             <textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} />
           </Field>
         </div>
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving || !codeValid || !form.name.trim()}>
-            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Olustur'}
+            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -235,9 +235,9 @@ export default function RatePlansPage() {
         status: newStatus,
         expectedVersion: plan.version,
       });
-      toast.success(newStatus === 'ACTIVE' ? 'Fiyat plani aktif' : 'Fiyat plani pasif');
+      toast.success(newStatus === 'ACTIVE' ? 'Fiyat plani aktif' : 'Fiyat planı pasif');
     } catch (err) {
-      toast.error(partnerErrorMessage(err, 'Islem basarisiz'));
+      toast.error(partnerErrorMessage(err, 'İşlem başarısız'));
     } finally {
       toggling.current = false;
       await load(hotelId);
@@ -246,27 +246,27 @@ export default function RatePlansPage() {
 
   const cancellationText = (plan: RatePlan): string => {
     if (plan.cancellationPolicy === 'NON_REFUNDABLE') {
-      return 'Iade edilemez';
+      return 'İade edilemez';
     }
     const x = plan.freeCancellationDaysBefore ?? 0;
     if (x === 0) {
-      return 'Giris gunune kadar ucretsiz iptal';
+      return 'Giriş gününe kadar ücretsiz iptal';
     }
-    return `Girise ${x} gun kalaya kadar ucretsiz iptal`;
+    return `Girişe ${x} gün kalaya kadar ücretsiz iptal`;
   };
 
   if (workspaceLoading) return <LoadingRows />;
   if (!hotelId) return <NeedsHotel />;
   if (loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Yuklenemedi')} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Yüklenemedi')} />;
 
   return (
     <div className="space-y-space-lg">
       <PageHeader
-        title="Fiyat planlari"
-        subtitle="Pansiyon tipi ve iptal kosullari"
+        title="Fiyat planları"
+        subtitle="Pansiyon tipi ve iptal koşulları"
         actions={!showForm && !editing && (
-          <Button icon="add" onClick={() => setShowForm(true)}>Yeni fiyat plani</Button>
+          <Button icon="add" onClick={() => setShowForm(true)}>Yeni fiyat planı</Button>
         )}
       />
       {showForm && (
@@ -280,9 +280,9 @@ export default function RatePlansPage() {
         !showForm && !editing && (
           <EmptyState
             icon="sell"
-            title="Bu otelde fiyat plani yok"
-            description="Ornek: Kahvalti dahil, ucretsiz iptal."
-            action={<Button icon="add" onClick={() => setShowForm(true)}>Fiyat plani ekle</Button>}
+            title="Bu otelde fiyat planı yok"
+            description="Örnek: Kahvaltı dahil, ücretsiz iptal."
+            action={<Button icon="add" onClick={() => setShowForm(true)}>Fiyat planı ekle</Button>}
           />
         )
       ) : (
@@ -304,7 +304,7 @@ export default function RatePlansPage() {
               <p className="mt-2 text-xs text-on-surface-variant">{cancellationText(plan)}</p>
               {plan.description && <p className="mt-1 text-xs text-on-surface-variant">{plan.description}</p>}
               <div className="mt-3 flex gap-1.5">
-                <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(plan); }}>Duzenle</Button>
+                <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(plan); }}>Düzenle</Button>
                 <Button
                   variant="ghost"
                   onClick={() => toggleStatus(plan)}

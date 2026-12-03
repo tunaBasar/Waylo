@@ -114,9 +114,9 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
             {o.label}
           </li>
         ))}
-        {status === 'loading' && <li role="presentation" className="px-3 py-2 text-on-surface-variant">Araniyor...</li>}
-        {status === 'error' && <li role="presentation" className="px-3 py-2 text-error">Liste yuklenemedi</li>}
-        {status === 'done' && options.length === 0 && <li role="presentation" className="px-3 py-2 text-on-surface-variant">Sonuc yok</li>}
+        {status === 'loading' && <li role="presentation" className="px-3 py-2 text-on-surface-variant">Aranıyor...</li>}
+        {status === 'error' && <li role="presentation" className="px-3 py-2 text-error">Liste yüklenemedi</li>}
+        {status === 'done' && options.length === 0 && <li role="presentation" className="px-3 py-2 text-on-surface-variant">Sonuç yok</li>}
       </ul>
       {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
@@ -126,7 +126,7 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
 /** Swap button placed between two place fields. */
 export function SwapPlacesButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label="Yerleri degistir" title="Yerleri degistir"
+    <button type="button" onClick={onClick} aria-label="Yerleri değiştir" title="Yerleri değiştir"
       className="flex h-10 w-10 items-center justify-center self-end rounded-lg bg-surface-container text-primary">
       <span className="material-symbols-outlined text-[20px]" aria-hidden="true">swap_horiz</span>
     </button>

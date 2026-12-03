@@ -3,8 +3,8 @@
  * Pure helpers, no imports, so node tests can load this file directly.
  */
 
-export const LANDING_EMPTY_TEXT = 'Su an satista otel yok.';
-export const LANDING_OCCUPANCY_TEXT = '2 kisi, 1 gece';
+export const LANDING_EMPTY_TEXT = 'Su an satışta otel yok.';
+export const LANDING_OCCUPANCY_TEXT = '2 kişi, 1 gece';
 
 /** Query of the landing list: no city, 2 adults, next 30 days, 50 cards, cheapest first. */
 export function landingDiscoverQuery(): string {
@@ -18,7 +18,7 @@ export function landingMoney(amount: number, currency = 'TRY'): string {
 
 /** "Gecelik 1.250,00 TL'den baslayan" or null without a price. */
 export function landingFromText(fromPrice: { amount: number; currency: string } | null | undefined): string | null {
-  return fromPrice ? `Gecelik ${landingMoney(fromPrice.amount, fromPrice.currency)}'den baslayan` : null;
+  return fromPrice ? `Gecelik ${landingMoney(fromPrice.amount, fromPrice.currency)}'den başlayan` : null;
 }
 
 export interface CheapestOffer {
@@ -46,7 +46,7 @@ export function isoDateTr(iso: string): string {
 /** "4,0 / 5 (1 degerlendirme)" for a card, or null when there are no reviews. */
 export function cardScoreText(averageScore: number | null | undefined, reviewCount: number | null | undefined): string | null {
   if (averageScore == null || !reviewCount || reviewCount <= 0) return null;
-  return `${averageScore.toFixed(1).replace('.', ',')} / 5 (${reviewCount} degerlendirme)`;
+  return `${averageScore.toFixed(1).replace('.', ',')} / 5 (${reviewCount} değerlendirme)`;
 }
 
 /** Meal plan label and policy text under the price; labels and policy function are passed in. */

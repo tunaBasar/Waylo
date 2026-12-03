@@ -8,18 +8,19 @@ import {
   VERTICAL_TR, hasIdenticalOverride, keepTypedPercent, parseCommissionPercent, prefillPercent, verticalOf, type RateRow,
 } from '@/lib/commission';
 import { adminApi, type AdminOrganization, type OrgStatus } from '@/lib/admin';
+import { submissionLabel } from '@/lib/org-application';
 import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
 
 const STATUSES: Array<{ key: OrgStatus; label: string }> = [
   { key: 'PENDING', label: 'Onay bekleyen' },
   { key: 'ACTIVE', label: 'Aktif' },
-  { key: 'SUSPENDED', label: 'Askiya alinmis' },
-  { key: 'ARCHIVED', label: 'Arsiv' },
+  { key: 'SUSPENDED', label: 'Askıya alınmış' },
+  { key: 'ARCHIVED', label: 'Arşiv' },
 ];
 const TONE: Record<OrgStatus, 'success' | 'warning' | 'error' | 'neutral'> = { ACTIVE: 'success', PENDING: 'warning', SUSPENDED: 'error', ARCHIVED: 'neutral' };
 
-const BUSINESS_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR_RENTAL: 'Arac kiralama', BUS: 'Otobus firmasi' };
-const LEGAL_LABEL: Record<string, string> = { COMPANY: 'Sirket', INDIVIDUAL: 'Sahis' };
+const BUSINESS_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR_RENTAL: 'Araç kiralama', BUS: 'Otobüs firması' };
+const LEGAL_LABEL: Record<string, string> = { COMPANY: 'Şirket', INDIVIDUAL: 'Şahıs' };
 
 function fmtDateTime(iso: string): string {
   const d = new Date(iso);
@@ -33,7 +34,7 @@ function orgDetails(o: AdminOrganization): string {
   const parts: string[] = [];
   if (o.businessType) parts.push(BUSINESS_LABEL[o.businessType] ?? o.businessType);
   if (o.legalType) parts.push(LEGAL_LABEL[o.legalType] ?? o.legalType);
-  if (o.createdAt) parts.push(`Basvuru: ${fmtDateTime(o.createdAt)}`);
+  if (o.createdAt) parts.push(`Başvuru: ${fmtDateTime(o.createdAt)}`);
   if (o.ownerName || o.ownerEmail) parts.push(`Sahip: ${[o.ownerName, o.ownerEmail].filter(Boolean).join(' · ')}`);
   return parts.join(' · ');
 }
@@ -59,7 +60,7 @@ export default function AdminOrganizationsPage() {
       setOrgs((await adminApi.organizations(s)).data ?? []);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Isletmeler yuklenemedi');
+      setError(e instanceof Error ? e.message : 'İşletmeler yüklenemedi');
     } finally {
       setLoading(false);
     }
@@ -82,7 +83,7 @@ export default function AdminOrganizationsPage() {
         setReason('');
         await load(status);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Islem basarisiz');
+        toast.error(e instanceof Error ? e.message : 'İşlem başarısız');
       } finally {
         setBusy(null);
       }
@@ -103,7 +104,7 @@ export default function AdminOrganizationsPage() {
       setPercent(current => keepTypedPercent(current, suggestion));
     } catch {
       setRateRows([]);
-      setApproveError('Mevcut komisyon oranlari yuklenemedi, oran alani otomatik doldurulmadi.');
+      setApproveError('Mevcut komisyon oranları yüklenemedi, oran alanı otomatik doldurulmadı.');
     }
   }
 
@@ -111,8 +112,8 @@ export default function AdminOrganizationsPage() {
     if (busy) return;
     const vertical = verticalOf(o.businessType);
     const fraction = parseCommissionPercent(percent);
-    if (!vertical) { setApproveError('Isletme tipi bilinmiyor, komisyon orani belirlenemiyor.'); return; }
-    if (fraction == null) { setApproveError('Komisyon orani 0 ile 50 arasinda olmali. Ornek: 10 veya 12,5'); return; }
+    if (!vertical) { setApproveError('İşletme tipi bilinmiyor, komisyon oranı belirlenemiyor.'); return; }
+    if (fraction == null) { setApproveError('Komisyon oranı 0 ile 50 arasında olmalı. Örnek: 10 veya 12,5'); return; }
     await flight(`org-approve:${o.id}`, async () => {
       setBusy(o.id);
       setApproveError(null);
@@ -121,19 +122,19 @@ export default function AdminOrganizationsPage() {
           try {
             await api.post('/api/admin/commission-rates', { vertical, supplierOrganizationId: o.id, rate: fraction });
           } catch (e) {
-            setApproveError(`Komisyon orani kaydedilemedi, isletme onaylanmadi: ${e instanceof Error ? e.message : 'hata'}`);
+            setApproveError(`Komisyon oranı kaydedilemedi, işletme onaylanmadi: ${e instanceof Error ? e.message : 'hata'}`);
             return;
           }
         }
         try {
           await adminApi.approveOrganization(o.id);
         } catch (e) {
-          setApproveError(`Komisyon orani kaydedildi ancak onay basarisiz: ${e instanceof Error ? e.message : 'hata'}. Tekrar Onayla deneyebilirsiniz.`);
+          setApproveError(`Komisyon oranı kaydedildi ancak onay başarısız: ${e instanceof Error ? e.message : 'hata'}. Tekrar Onayla deneyebilirsiniz.`);
           const rows = (await api.get<RateRow[]>('/api/admin/commission-rates').catch(() => null))?.data;
           if (rows) setRateRows(rows);
           return;
         }
-        toast.success('Isletme onaylandi');
+        toast.success('İşletme onaylandı');
         setApproving(null);
         await load(status);
       } finally {
@@ -144,8 +145,8 @@ export default function AdminOrganizationsPage() {
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Isletmeler" subtitle="Partner isletme basvurularini onaylayin veya askiya alin." />
-      <p className="text-xs text-on-surface-variant">Isletme onayi oteli yayinlamaz, otel yayin onayi ayri verilir.</p>
+      <PageHeader title="İşletmeler" subtitle="Partner işletme başvurularını onaylayın veya askıya alin." />
+      <p className="text-xs text-on-surface-variant">İşletme onayı oteli yayinlamaz, otel yayın onayı ayrı verilir.</p>
       <div className="flex flex-wrap gap-1.5">
         {STATUSES.map(s => (
           <button key={s.key} onClick={() => setStatus(s.key)}
@@ -154,8 +155,8 @@ export default function AdminOrganizationsPage() {
           </button>
         ))}
       </div>
-      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yuklenemedi" description={error} />
-        : orgs.length === 0 ? <EmptyState icon="domain" title="Bu durumda isletme yok" />
+      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
+        : orgs.length === 0 ? <EmptyState icon="domain" title="Bu durumda işletme yok" />
         : (
           <div className="space-y-2">
             {orgs.map(o => (
@@ -164,6 +165,10 @@ export default function AdminOrganizationsPage() {
                   <div className="min-w-0">
                     <p className="font-semibold text-on-surface truncate">{o.name}</p>
                     <p className="text-xs text-on-surface-variant" data-testid="org-details">{orgDetails(o)}</p>
+                    <p className="text-xs text-on-surface-variant" data-testid="org-application">
+                      {[o.contactName, o.contactTitle, o.contactPhone].filter(Boolean).join(' · ') || 'Yetkili bilgisi yok'}
+                      {' · '}<span className={o.submittedAt ? 'font-semibold text-on-surface' : ''}>{submissionLabel(o.submittedAt)}</span>
+                    </p>
                     <p className="text-[10px] text-outline" title={o.id}>{o.id}</p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -174,31 +179,31 @@ export default function AdminOrganizationsPage() {
                     )}
                     {(o.status === 'PENDING' || o.status === 'ACTIVE') && (
                       <Button variant="danger" icon="block" disabled={busy === o.id}
-                        onClick={() => { setSuspending(suspending === o.id ? null : o.id); setReason(''); }}>Askiya al</Button>
+                        onClick={() => { setSuspending(suspending === o.id ? null : o.id); setReason(''); }}>Askıya al</Button>
                     )}
                   </div>
                 </div>
                 {approving === o.id && (
                   <form className="flex flex-wrap items-end gap-3" data-testid="approve-form" onSubmit={e => { e.preventDefault(); void confirmApprove(o); }}>
                     <div className="min-w-[220px]">
-                      <Field label={`Komisyon orani (%) - ${verticalOf(o.businessType) ? VERTICAL_TR[verticalOf(o.businessType)!] : 'tip bilinmiyor'}`}
-                        hint="Bu isletmeye ozel oran kaydedilir, sonra isletme onaylanir.">
-                        <input className={inputClass} inputMode="decimal" value={percent} autoFocus placeholder="Ornek: 10"
+                      <Field label={`Komisyon oranı (%) - ${verticalOf(o.businessType) ? VERTICAL_TR[verticalOf(o.businessType)!] : 'tip bilinmiyor'}`}
+                        hint="Bu işletmeye özel oran kaydedilir, sonra işletme onaylanır.">
+                        <input className={inputClass} inputMode="decimal" value={percent} autoFocus placeholder="Örnek: 10"
                           onChange={e => setPercent(e.target.value)} />
                       </Field>
                     </div>
                     <Button type="submit" icon="check" disabled={busy === o.id || !percent.trim()}>Kaydet ve onayla</Button>
-                    <Button type="button" variant="ghost" onClick={() => setApproving(null)}>Vazgec</Button>
+                    <Button type="button" variant="ghost" onClick={() => setApproving(null)}>Vazgeç</Button>
                     {approveError && <p className="basis-full text-xs text-error">{approveError}</p>}
                   </form>
                 )}
                 {suspending === o.id && (
                   <form className="flex flex-wrap items-end gap-3" onSubmit={e => {
                     e.preventDefault();
-                    if (reason.trim()) void run(o.id, () => adminApi.suspendOrganization(o.id, reason.trim()), 'Isletme askiya alindi', `org-suspend:${o.id}`);
+                    if (reason.trim()) void run(o.id, () => adminApi.suspendOrganization(o.id, reason.trim()), 'İşletme askıya alındı', `org-suspend:${o.id}`);
                   }}>
                     <div className="flex-1 min-w-[220px]">
-                      <Field label="Askiya alma nedeni">
+                      <Field label="Askıya alma nedeni">
                         <input className={inputClass} value={reason} maxLength={500} autoFocus onChange={e => setReason(e.target.value)} />
                       </Field>
                     </div>

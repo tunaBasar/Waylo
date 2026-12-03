@@ -55,6 +55,12 @@ export default async function globalTeardown(force = false) {
   for (const k of mediaKeys) {
     if (/^[0-9a-f-]+$/.test(k)) execFileSync('docker', ['exec', 'waylo-hotel-service', 'rm', '-f', `/data/hotel-media/${k}`]);
   }
+  // Hotel documents (PARTNER-ONBOARDING-CONTRACT 3): records without ON DELETE CASCADE, so they go before the hotels, with their stored files.
+  const docKeys = psql('hotel_db', `SELECT storage_key FROM hotel_documents WHERE organization_id IN (${orgs}) OR hotel_id IN (${mediaHotels})`).split(/\s+/);
+  psql('hotel_db', `DELETE FROM hotel_documents WHERE organization_id IN (${orgs}) OR hotel_id IN (${mediaHotels})`);
+  for (const k of docKeys) {
+    if (/^[0-9a-f-]+$/.test(k)) execFileSync('docker', ['exec', 'waylo-hotel-service', 'rm', '-f', `/data/hotel-documents/${k}`]);
+  }
   // Bank account and wallet rows of the fixture orgs (06-partner-payouts-media). The change log is append-only, so its trigger is lifted briefly.
   psql('payment_db', 'ALTER TABLE partner_bank_account_changes DISABLE TRIGGER trg_bank_changes_row');
   psql('payment_db', `DELETE FROM partner_bank_account_changes WHERE organization_id IN (${orgs})`);

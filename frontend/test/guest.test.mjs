@@ -8,10 +8,10 @@ const { outputText } = ts.transpileModule(source, { compilerOptions: { target: t
 const { guestLine, guestNameOrUndefined } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 test('name with adults and children', () => {
-  assert.equal(guestLine('Ali', 'Yilmaz', 2, 1), 'Misafir: Ali Yilmaz · 2 yetiskin, 1 cocuk');
+  assert.equal(guestLine('Ali', 'Yilmaz', 2, 1), 'Misafir: Ali Yilmaz · 2 yetişkin, 1 çocuk');
 });
 test('no children, no name', () => {
-  assert.equal(guestLine(null, null, 2, 0), 'Misafir: 2 yetiskin');
+  assert.equal(guestLine(null, null, 2, 0), 'Misafir: 2 yetişkin');
   assert.equal(guestLine('Ali', null, null, null), 'Misafir: Ali');
 });
 test('nothing known gives empty line', () => {

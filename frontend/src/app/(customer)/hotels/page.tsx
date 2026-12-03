@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -86,7 +88,7 @@ function HotelsContent() {
         setLandingTotal(res.total ?? items.length);
         setLoadError(null);
       })
-      .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : 'Oteller yuklenemedi'))
+      .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : 'Oteller yüklenemedi'))
       .finally(() => setLoading(false));
   }, []);
   const loadHotels = () => { setLoading(true); fetchHotels(); };
@@ -101,7 +103,7 @@ function HotelsContent() {
         setActiveQuery(query);
       })
       .catch(e => {
-        setSearchError(e instanceof Error ? e.message : 'Arama sirasinda hata olustu.');
+        setSearchError(e instanceof Error ? e.message : 'Arama sırasında hata oluştu.');
       })
       .finally(() => setSearchLoading(false));
   }, []);
@@ -164,7 +166,7 @@ function HotelsContent() {
     setCityError(null);
     const cityPick = fromRecent ? cityOption(fromRecent.city) : await resolvePlace(formCity, citySel, fetchCityOptions);
     if (!cityPick) {
-      setCityError('Sehir secin');
+      setCityError('Şehir seçin');
       return;
     }
     const cityName = cityPick.value;
@@ -190,7 +192,7 @@ function HotelsContent() {
 
   // Build header label from the validated active query
   const headerLabel = searchActive && activeQuery
-    ? `${isoDateTr(activeQuery.checkIn)} - ${isoDateTr(activeQuery.checkOut)} tarih araliginda musait tesis`
+    ? `${isoDateTr(activeQuery.checkIn)} - ${isoDateTr(activeQuery.checkOut)} tarih aralığında müsait tesis`
     : 'Oteller';
 
   // Client-side filter on top of whichever list is shown
@@ -234,25 +236,21 @@ function HotelsContent() {
       {/* Search Form */}
       <div className="bg-surface-container-low p-4 rounded-xl">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <PlaceTypeahead label="Sehir" text={formCity} onTextChange={setFormCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
-            placeholder="Sehir girin" error={cityError}
+          <PlaceTypeahead label="Şehir" text={formCity} onTextChange={setFormCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+            placeholder="Şehir girin" error={cityError}
             labelClassName="text-xs text-on-surface-variant mb-1 block"
             inputClassName="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           <div>
-            <label htmlFor={`${uid}-ci`} className="text-xs text-on-surface-variant mb-1 block">Giris</label>
-            <input type="date" id={`${uid}-ci`} value={formCheckIn} onChange={e => setFormCheckIn(e.target.value)}
-              className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
+            <DateField label="Giriş" id={`${uid}-ci`} value={formCheckIn} onChange={setFormCheckIn} />
           </div>
           <div>
-            <label htmlFor={`${uid}-co`} className="text-xs text-on-surface-variant mb-1 block">Cikis</label>
-            <input type="date" id={`${uid}-co`} value={formCheckOut} onChange={e => setFormCheckOut(e.target.value)}
-              className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
+            <DateField label="Çıkış" id={`${uid}-co`} value={formCheckOut} onChange={setFormCheckOut} min={formCheckIn || undefined} />
           </div>
           <div>
             <label htmlFor={`${uid}-st`} className="text-xs text-on-surface-variant mb-1 block">Yildiz (minimum)</label>
             <select id={`${uid}-st`} value={formMinStars} onChange={e => setFormMinStars(e.target.value === '' ? '' : Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all">
-              <option value="">Tumu</option>
+              <option value="">Tümü</option>
               <option value="3">3+</option>
               <option value="4">4+</option>
               <option value="5">5</option>
@@ -264,18 +262,18 @@ function HotelsContent() {
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <label htmlFor={`${uid}-ad`} className="text-xs text-on-surface-variant mb-1 block">Yetiskin</label>
+            <label htmlFor={`${uid}-ad`} className="text-xs text-on-surface-variant mb-1 block">Yetişkin</label>
             <input type="number" min={1} max={20} id={`${uid}-ad`} value={formAdults} onChange={e => setFormAdults(Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <label htmlFor={`${uid}-ch`} className="text-xs text-on-surface-variant mb-1 block">Cocuk</label>
+            <label htmlFor={`${uid}-ch`} className="text-xs text-on-surface-variant mb-1 block">Çocuk</label>
             <input type="number" min={0} max={10} id={`${uid}-ch`} value={formChildren} onChange={e => setFormChildren(Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div className="flex items-end">
             <button onClick={() => void doSearch()} disabled={searchLoading}
-              className="w-full px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-medium shadow-sm hover:bg-primary-container active:scale-95 transition-all flex items-center justify-center gap-1 disabled:opacity-50">
+              className="w-full px-4 py-2 min-h-11 rounded-lg bg-primary text-on-primary text-sm font-medium shadow-sm hover:bg-primary-container active:scale-95 transition-all flex items-center justify-center gap-1 disabled:opacity-50">
               {searchLoading ? (
                 <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
               ) : (
@@ -291,8 +289,8 @@ function HotelsContent() {
           <div className="mt-3 flex flex-wrap gap-2">
             {displayChildrenAges.map((age, idx) => (
               <div key={idx} className="flex items-center gap-1">
-                <span className="text-xs text-on-surface-variant">Cocuk {idx + 1}:</span>
-                <select aria-label={`Cocuk ${idx + 1} yas`} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
+                <span className="text-xs text-on-surface-variant">Çocuk {idx + 1}:</span>
+                <select aria-label={`Çocuk ${idx + 1} yas`} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
                   className="bg-surface-container-lowest text-on-surface px-2 py-1 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all">
                   {Array.from({ length: 18 }, (_, i) => (
                     <option key={i} value={i}>{i} yas</option>
@@ -331,14 +329,14 @@ function HotelsContent() {
       {/* Search */}
       <div className="relative w-full">
         <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
-        <input aria-label="Otel adi veya sehir ara" value={search} onChange={e => setSearch(e.target.value)}
+        <input aria-label="Otel adı veya şehir ara" value={search} onChange={e => setSearch(e.target.value)}
           className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline pl-10 pr-10 py-2.5 rounded-xl text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all"
-          placeholder="Otel adi veya sehir ara..." />
+          placeholder="Otel adı veya şehir ara..." />
       </div>
 
       {/* Star Filters */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-        <span className="text-xs text-on-surface-variant whitespace-nowrap">Yildiz:</span>
+        <span className="text-xs text-on-surface-variant whitespace-nowrap">Yıldız:</span>
         {[5, 4, 3].map(star => (
           <button key={star} onClick={() => setStarFilter(starFilter === star ? null : star)}
             className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0 ${
@@ -346,7 +344,7 @@ function HotelsContent() {
                 ? 'bg-primary-container text-on-primary-container'
                 : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container shadow-sm'
             }`}>
-            {'★'.repeat(star)} {star} Yildiz
+            {'★'.repeat(star)} {star} Yıldız
           </button>
         ))}
         <button onClick={() => setStarFilter(null)}
@@ -355,7 +353,7 @@ function HotelsContent() {
               ? 'bg-primary text-on-primary'
               : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container shadow-sm'
           }`}>
-          Tumu
+          Tümü
         </button>
       </div>
 
@@ -388,7 +386,7 @@ function HotelsContent() {
         <div className="text-center py-12" data-testid="load-error">
           <span className="material-symbols-outlined text-error text-5xl mb-3 block">error</span>
           <p className="text-error text-sm mb-3">{loadError}</p>
-          <button onClick={loadHotels} className="px-4 py-2 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button>
+          <button onClick={loadHotels} className="px-4 py-2 min-h-11 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
@@ -452,7 +450,7 @@ function HotelsContent() {
                       <div>
                         {!searchActive && landingFromText(hotel.fromPrice) && (
                           <>
-                            <p className="text-sm font-medium text-primary">{landingFromText(hotel.fromPrice)}</p>
+                            <p className="num text-sm text-primary">{landingFromText(hotel.fromPrice)}</p>
                             <p className="text-xs text-on-surface-variant">{LANDING_OCCUPANCY_TEXT}</p>
                           </>
                         )}
@@ -460,12 +458,12 @@ function HotelsContent() {
                           const b = offerBadgeTexts(hotel.cheapestOffer, activeQuery.checkIn, MEAL_PLAN_LABEL, offerPolicyText);
                           return (
                             <div className="mb-1">
-                              <p className="text-sm text-on-surface">{hotel.cheapestOffer.nights} gece, toplam <span className="font-bold">{landingMoney(hotel.cheapestOffer.totalAmount, hotel.cheapestOffer.currency)}</span></p>
+                              <p className="text-sm text-on-surface">{hotel.cheapestOffer.nights} gece, toplam <span className="num-strong">{landingMoney(hotel.cheapestOffer.totalAmount, hotel.cheapestOffer.currency)}</span></p>
                               <p className="text-xs text-on-surface-variant">{[b.meal, b.policy].filter(Boolean).join(' · ')}</p>
                             </div>
                           );
                         })()}
-                        <p className="text-xs text-on-surface-variant">Musaitlik ve fiyatlari gor</p>
+                        <p className="text-xs text-on-surface-variant">Müsaitlik ve fiyatlari gör</p>
                       </div>
                       <span className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-medium shadow-sm flex items-center gap-1">
                         Detaylar <span className="material-symbols-outlined text-[14px]">chevron_right</span>

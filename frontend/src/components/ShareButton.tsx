@@ -23,11 +23,11 @@ export function ShareButton({ hotel, className = '' }: { hotel: { id: string; na
     <div className={className}>
       <button type="button" onClick={onClick}
         className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/10">
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">share</span> Paylas
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">share</span> Paylaş
       </button>
       <p role="status" aria-live="polite" className="text-xs text-on-surface-variant">{status}</p>
       {manualUrl && (
-        <input readOnly value={manualUrl} aria-label="Otel baglantisi" onFocus={e => e.currentTarget.select()}
+        <input readOnly value={manualUrl} aria-label="Otel bağlantısı" onFocus={e => e.currentTarget.select()}
           className="mt-1 w-full rounded-lg border border-outline/30 bg-surface-container-lowest px-2 py-1 text-xs text-on-surface" />
       )}
     </div>

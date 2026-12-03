@@ -89,7 +89,7 @@ function RateRow({
 
           {numberField('dailyRate', 'Günlük fiyat', '', '0.01')}
           {numberField('depositAmount', 'Garanti', '', '0')}
-          {numberField('kmLimitPerDay', 'Günlük KM sınırı', 'Sinirsiz', '0')}
+          {numberField('kmLimitPerDay', 'Günlük KM sınırı', 'Sınırsız', '0')}
           {numberField('extraKmFee', 'Ek KM ücreti', 'Boş', '0')}
           {numberField('minDriverAge', 'Min. sürücü yaşı', '', '18')}
           {numberField('minLicenseYears', 'Min. ehliyet yılı', '', '0')}
@@ -128,7 +128,7 @@ function RateRow({
 
         {numberField('dailyRate', 'Günlük fiyat', '', '0.01')}
         {numberField('depositAmount', 'Garanti', '', '0')}
-        {numberField('kmLimitPerDay', 'Günlük KM sınırı', 'Sinirsiz', '0')}
+        {numberField('kmLimitPerDay', 'Günlük KM sınırı', 'Sınırsız', '0')}
         {numberField('extraKmFee', 'Ek KM ücreti', 'Boş', '0')}
         {numberField('minDriverAge', 'Min. sürücü yaşı', '', '18')}
         {numberField('minLicenseYears', 'Min. ehliyet yılı', '', '0')}

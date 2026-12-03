@@ -35,7 +35,7 @@ export default function OneWayPage() {
         setBranches(branchesRes.data ?? []);
         setError(null);
       }
-    }).catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yuklenemedi'); })
+    }).catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [organizationId]);
@@ -51,7 +51,7 @@ export default function OneWayPage() {
       setRoutes(res.data);
       setUncommitted([]);
     } catch (err) {
-      toast.error(partnerErrorMessage(err, 'Tek yon rotalar kaydedilemedi'));
+      toast.error(partnerErrorMessage(err, 'Tek yön rotalar kaydedilemedi'));
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -86,14 +86,14 @@ export default function OneWayPage() {
   const hasUnsaved = uncommitted.length > 0;
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   if (branches.length < 2) {
     return (
       <div className="space-y-space-lg">
-        <PageHeader title="Tek yon" subtitle="Farkli subeler arasi tek yon kiralama yollari" />
-        <EmptyState icon="swap_horiz" title="En az iki sube gerekli"
-          description="Tek yon kiralama yollarini tanimlamak icin en az iki sube olusturun." />
+        <PageHeader title="Tek yön" subtitle="Farklı şubeler arası tek yön kiralama yolları" />
+        <EmptyState icon="swap_horiz" title="En az iki şube gerekli"
+          description="Tek yön kiralama yollarını tanımlamak için en az iki şube oluşturun." />
       </div>
     );
   }
@@ -101,8 +101,8 @@ export default function OneWayPage() {
   return (
     <div className="space-y-space-lg">
       <PageHeader
-        title="Tek yon"
-        subtitle="Farkli subeler arasi tek yon kiralama yollari"
+        title="Tek yön"
+        subtitle="Farklı şubeler arası tek yön kiralama yolları"
         actions={hasUnsaved && (
           <Button icon="check" onClick={save} disabled={saving}>
             {saving ? 'Kaydediliyor' : 'Kaydet'}
@@ -117,7 +117,7 @@ export default function OneWayPage() {
       {/* Existing routes (committed) */}
       {routes.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-on-surface-variant">Kaydedilmis yollar</p>
+          <p className="text-sm font-medium text-on-surface-variant">Kaydedilmiş yollar</p>
           {routes.map(r => (
             <OneWayRow key={r.id} route={r} branches={branches} />
           ))}
@@ -158,7 +158,7 @@ function OneWayEditor({ route, branches, onChange, onRemove }: {
   return (
     <Card className="p-4">
       <div className="grid gap-3 sm:grid-cols-4">
-        <Field label="Kalkis subesi">
+        <Field label="Kalkış şubesi">
           <select className={inputClass} value={route.fromBranchId}
             onChange={e => onChange(route.id, { fromBranchId: e.target.value })}>
             {branches.map(b => (
@@ -167,7 +167,7 @@ function OneWayEditor({ route, branches, onChange, onRemove }: {
           </select>
         </Field>
 
-        <Field label="Varis subesi">
+        <Field label="Varış şubesi">
           <select className={inputClass} value={route.toBranchId}
             onChange={e => onChange(route.id, { toBranchId: e.target.value })}>
             {branches.filter(b => b.id !== route.fromBranchId).map(b => (

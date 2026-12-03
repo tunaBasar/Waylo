@@ -60,7 +60,7 @@ test.describe.serial('partner payouts and hotel photos', () => {
     await expectNoRawIcons(page);
 
     // A kept fixture may already hold a bank account: open the replace form then.
-    const change = page.getByRole('button', { name: 'Degistir' });
+    const change = page.getByRole('button', { name: 'Değiştir' });
     await expect(page.getByLabel('IBAN').or(change)).toBeVisible();
     if (await change.isVisible()) await change.click();
     const holder = page.getByLabel('Hesap sahibi');
@@ -89,7 +89,7 @@ test.describe.serial('partner payouts and hotel photos', () => {
     await expect(page.getByText('IBAN TR ile baslamali')).toHaveCount(0);
     await expect(save).toBeEnabled();
     await save.click();
-    await expect(page.getByText('Banka hesabi kaydedildi')).toBeVisible();
+    await expect(page.getByText('Banka hesabı kaydedildi')).toBeVisible();
     const current = page.getByTestId('bank-account-current');
     await expect(current).toContainText('Onay bekliyor');
     await expect(current).toContainText('E2E Otelcilik A.S.');
@@ -105,7 +105,7 @@ test.describe.serial('partner payouts and hotel photos', () => {
     await page.addInitScript((orgId) => { localStorage.setItem('waylo_partner_org', orgId); }, s.hotelOrgId);
     await page.goto('/partner');
     await page.getByRole('button', { name: new RegExp(s.hotelName) }).first().click();
-    await expect(page.getByRole('heading', { name: 'Fotograflar' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Fotoğraflar' })).toBeVisible();
     const input = page.locator('input[type=file]');
     await expect(input).toBeEnabled();
     await expectNoRawIcons(page);
@@ -114,16 +114,16 @@ test.describe.serial('partner payouts and hotel photos', () => {
     const count = before.data.length;
 
     await input.setInputFiles({ name: 'e2e-oda.png', mimeType: 'image/png', buffer: pngBuffer(800, 600) });
-    await expect(page.getByText('Fotograf yuklendi, incelemeye alindi')).toBeVisible();
+    await expect(page.getByText('Fotoğraf yüklendi, incelemeye alındı')).toBeVisible();
     await expect(page.getByText('800x600').first()).toBeVisible();
-    await expect(page.getByText('Incelemede').first()).toBeVisible();
+    await expect(page.getByText('İncelemede').first()).toBeVisible();
     const mine = await api<{ reviewStatus: string; width: number; height: number }[]>('GET', `/api/hotels/${s.hotelId}/media/mine`, undefined, token);
     expect(mine.data.length).toBe(count + 1);
     expect(mine.data.some(m => m.reviewStatus === 'PENDING' && m.width === 800 && m.height === 600)).toBe(true);
 
     // text pretending to be a jpg: passes the client type check, the server must refuse it
     await input.setInputFiles({ name: 'sahte.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('bu bir fotograf degil, duz metin\n'.repeat(40)) });
-    await expect(page.locator('div.fixed.bottom-4 p').filter({ hasNotText: 'Fotograf yuklendi' }).first()).toBeVisible();
+    await expect(page.locator('div.fixed.bottom-4 p').filter({ hasNotText: 'Fotoğraf yüklendi' }).first()).toBeVisible();
     const final = await api<unknown[]>('GET', `/api/hotels/${s.hotelId}/media/mine`, undefined, token);
     expect(final.data.length, 'the fake jpg was not stored').toBe(count + 1);
   });

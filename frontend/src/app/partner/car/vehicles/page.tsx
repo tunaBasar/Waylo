@@ -90,7 +90,7 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
       }
       onDone(true);
     } catch (err) {
-      toast.error(partnerErrorMessage(err, 'Arac kaydedilemedi'));
+      toast.error(partnerErrorMessage(err, 'Araç kaydedilemedi'));
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -112,7 +112,7 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
           <input className={inputClass} value={plateNumber} onChange={e => setPlateNumber(e.target.value)} maxLength={20} />
         </Field>
 
-        <Field label="Yil">
+        <Field label="Yıl">
           <input className={inputClass} type="number" min={1900} max={2030}
             value={year} onChange={e => setYear(Number(e.target.value))} />
         </Field>
@@ -134,15 +134,15 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
           </select>
         </Field>
 
-        <Field label="Yakit">
+        <Field label="Yakıt">
           <select className={inputClass} value={fuel} onChange={e => setFuel(e.target.value as FuelType)}>
             {FUEL_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </Field>
 
-        <Field label="Sube">
+        <Field label="Şube">
           <select className={inputClass} value={branchIdState} onChange={e => setBranchIdState(e.target.value)}>
-            <option value="">Sube atanmadi</option>
+            <option value="">Şube atanmadi</option>
             {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </Field>
@@ -158,9 +158,9 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
 
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving}>
-            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Olustur'}
+            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -191,7 +191,7 @@ function VehicleRow({ vehicle, organizationId, branches, onSaved }: {
           </p>
           {vehicle.homeBranchId && (
             <p className="text-xs text-outline mt-1">
-              Sube: {branches.find(b => b.id === vehicle.homeBranchId)?.name ?? vehicle.homeBranchId}
+              Şube: {branches.find(b => b.id === vehicle.homeBranchId)?.name ?? vehicle.homeBranchId}
             </p>
           )}
         </div>
@@ -206,7 +206,7 @@ function VehicleRow({ vehicle, organizationId, branches, onSaved }: {
 
       {!editing && (
         <div className="mt-3 flex gap-2">
-          <Button variant="ghost" onClick={() => { setEditing(true); setHasUnsavedChanges(true); }}>Duzenle</Button>
+          <Button variant="ghost" onClick={() => { setEditing(true); setHasUnsavedChanges(true); }}>Düzenle</Button>
           <Button
             variant="ghost"
             onClick={async () => {
@@ -220,7 +220,7 @@ function VehicleRow({ vehicle, organizationId, branches, onSaved }: {
                 }
                 setActive(!active);
               } catch (err) {
-                toast.error(err instanceof Error ? err.message : 'Islem yapilamadi');
+                toast.error(err instanceof Error ? err.message : 'İşlem yapılamadı');
               } finally {
                 inFlight.current = false;
               }
@@ -264,7 +264,7 @@ export default function VehiclesPage() {
           setError(null);
         }
       })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yuklenemedi'); })
+      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [organizationId, reloads]);
@@ -279,15 +279,15 @@ export default function VehiclesPage() {
   }, [organizationId]);
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
       <PageHeader
         title="Filo"
-        subtitle="Arac yonetimi"
+        subtitle="Araç yönetimi"
         actions={!showForm && (
-          <Button icon="add" onClick={() => setShowForm(true)}>Yeni arac</Button>
+          <Button icon="add" onClick={() => setShowForm(true)}>Yeni araç</Button>
         )}
       />
 
@@ -301,9 +301,9 @@ export default function VehiclesPage() {
 
       {items.length === 0 ? (
         !showForm && (
-          <EmptyState icon="directions_car" title="Henuz arac yok"
-            description="Arac kiralama icin arac tanimlayin."
-            action={<Button icon="add" onClick={() => setShowForm(true)}>Arac ekle</Button>} />
+          <EmptyState icon="directions_car" title="Henüz araç yok"
+            description="Araç kiralama için araç tanımlayın."
+            action={<Button icon="add" onClick={() => setShowForm(true)}>Araç ekle</Button>} />
         )
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

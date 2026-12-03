@@ -33,9 +33,9 @@ test('weekday labels and summary keep week order', () => {
 });
 
 test('error texts are Turkish per code with fallbacks', () => {
-  assert.match(scheduleErrorText('SCHEDULE_CODE_TAKEN'), /kullaniliyor/);
+  assert.match(scheduleErrorText('SCHEDULE_CODE_TAKEN'), /kullanılıyor/);
   assert.match(scheduleErrorText('INVALID_CABINS'), /Kabin/);
-  assert.match(scheduleErrorText('SAME_AIRPORT'), /ayni/);
+  assert.match(scheduleErrorText('SAME_AIRPORT'), /aynı/);
   assert.equal(scheduleErrorText('UNKNOWN_X', 'Sunucu mesaji'), 'Sunucu mesaji');
   assert.match(scheduleErrorText(null), /tekrar deneyin/);
 });

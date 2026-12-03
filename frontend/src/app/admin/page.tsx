@@ -13,12 +13,12 @@ interface Stat { key: string; label: string; icon: string; href: string; load: (
 const len = (p: Promise<{ data: unknown[] }>) => p.then(r => r.data.length);
 
 const stats: Stat[] = [
-  { key: 'pending', label: 'Onay bekleyen isletme', icon: 'domain', href: '/admin/organizations', load: () => len(adminApi.organizations('PENDING')) },
-  { key: 'flights', label: 'Yaklasan ucuslar', icon: 'flight', href: '/admin/flights', load: () => adminApi.flights({ upcoming: true, size: 1 }).then(r => r.total) },
-  { key: 'airports', label: 'Havalimanlari', icon: 'flight_takeoff', href: '/admin/airports', load: () => len(adminApi.airports()) },
-  { key: 'vehicles', label: 'Araclar', icon: 'directions_car', href: '/admin/vehicles', load: () => len(api.get<unknown[]>('/api/admin/car-vehicles')) },
+  { key: 'pending', label: 'Onay bekleyen işletme', icon: 'domain', href: '/admin/organizations', load: () => len(adminApi.organizations('PENDING')) },
+  { key: 'flights', label: 'Yaklaşan uçuşlar', icon: 'flight', href: '/admin/flights', load: () => adminApi.flights({ upcoming: true, size: 1 }).then(r => r.total) },
+  { key: 'airports', label: 'Havalimanları', icon: 'flight_takeoff', href: '/admin/airports', load: () => len(adminApi.airports()) },
+  { key: 'vehicles', label: 'Araçlar', icon: 'directions_car', href: '/admin/vehicles', load: () => len(api.get<unknown[]>('/api/admin/car-vehicles')) },
   { key: 'bookings', label: 'Rezervasyonlar', icon: 'confirmation_number', href: '/admin/bookings', load: () => adminApi.orders({ size: 1 }).then(r => r.data.total) },
-  { key: 'customers', label: 'Musteriler', icon: 'group', href: '/admin/customers', load: () => len(api.get<unknown[]>('/api/customers')) },
+  { key: 'customers', label: 'Müşteriler', icon: 'group', href: '/admin/customers', load: () => len(api.get<unknown[]>('/api/customers')) },
 ];
 
 export default function AdminOverview() {
@@ -43,9 +43,9 @@ export default function AdminOverview() {
   return (
     <div className="space-y-space-md">
       <Suspense fallback={null}><Notice /></Suspense>
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Platform genel bakis</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Platform genel bakış</h2>
       {failed.length > 0 && (
-        <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Yuklenemedi: {failed.join(', ')}</p>
+        <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Yüklenemedi: {failed.join(', ')}</p>
       )}
       {loading ? <LoadingRows /> : (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">

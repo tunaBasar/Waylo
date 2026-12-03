@@ -10,7 +10,7 @@ const m = await import(`data:text/javascript;base64,${Buffer.from(outputText).to
 
 test('heart label names the action', () => {
   assert.equal(m.favouriteLabel(false), 'Favorilere ekle');
-  assert.equal(m.favouriteLabel(true), 'Favorilerden cikar');
+  assert.equal(m.favouriteLabel(true), 'Favorilerden çıkar');
 });
 
 test('withFavourite adds once at the front and removes, input untouched', () => {

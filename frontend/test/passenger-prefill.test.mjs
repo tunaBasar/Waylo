@@ -31,14 +31,14 @@ test('shownValue: prefill only while never edited', () => {
 });
 
 test('countryLabel: Turkey variants become Turkiye, others unchanged', () => {
-  for (const v of ['Turkey', 'TR', 'Türkiye', 'Turkiye', ' turkey ']) assert.equal(countryLabel(v), 'Turkiye');
+  for (const v of ['Turkey', 'TR', 'Türkiye', 'Türkiye', ' turkey ']) assert.equal(countryLabel(v), 'Türkiye');
   assert.equal(countryLabel('Germany'), 'Germany');
   assert.equal(countryLabel(null), '');
   assert.equal(countryLabel(undefined), '');
 });
 
 test('cityCountryLine skips empty parts', () => {
-  assert.equal(cityCountryLine('Antalya', 'Turkey'), 'Antalya, Turkiye');
+  assert.equal(cityCountryLine('Antalya', 'Turkey'), 'Antalya, Türkiye');
   assert.equal(cityCountryLine('Antalya', ''), 'Antalya');
-  assert.equal(cityCountryLine(undefined, 'TR'), 'Turkiye');
+  assert.equal(cityCountryLine(undefined, 'TR'), 'Türkiye');
 });

@@ -8,8 +8,8 @@ import { adminBusApi, BUS_DOC_LABEL, type AdminBusDocument, type BusDocStatus } 
 import { documentQueueEmptyText, formatLocalDate } from '@/lib/partner-car';
 
 type Filter = 'ALL' | BusDocStatus;
-const FILTER_LABEL: Record<Filter, string> = { ALL: 'Tumu', PENDING: 'Beklemede', APPROVED: 'Onayli', REJECTED: 'Reddedilen' };
-const STATUS_LABEL: Record<BusDocStatus, string> = { PENDING: 'Beklemede', APPROVED: 'Onayli', REJECTED: 'Reddedildi' };
+const FILTER_LABEL: Record<Filter, string> = { ALL: 'Tümü', PENDING: 'Beklemede', APPROVED: 'Onaylı', REJECTED: 'Reddedilen' };
+const STATUS_LABEL: Record<BusDocStatus, string> = { PENDING: 'Beklemede', APPROVED: 'Onaylı', REJECTED: 'Reddedildi' };
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export default function AdminBusDocumentsPage() {
@@ -28,7 +28,7 @@ export default function AdminBusDocumentsPage() {
     if (!isAdmin) return;
     adminBusApi.documents()
       .then(res => setItems(res.data ?? []))
-      .catch(() => setError('Belgeler yuklenemedi.'))
+      .catch(() => setError('Belgeler yüklenemedi.'))
       .finally(() => setLoading(false));
   }, [isAdmin]);
 
@@ -71,13 +71,13 @@ export default function AdminBusDocumentsPage() {
   }
 
   if (!isAdmin) {
-    return <p className="text-center py-12 text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>;
+    return <p className="text-center py-12 text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>;
   }
   const shown = items.filter(i => filter === 'ALL' || i.document.status === filter);
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Otobus Belge Yonetimi</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Otobüs Belge Yönetimi</h2>
       <div className="flex gap-2">
         {(Object.keys(FILTER_LABEL) as Filter[]).map(f => (
           <button key={f} onClick={() => setFilter(f)}
@@ -87,7 +87,7 @@ export default function AdminBusDocumentsPage() {
         ))}
       </div>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-      {loading ? <p className="text-sm text-on-surface-variant">Yukleniyor</p> : shown.length === 0 ? (
+      {loading ? <p className="text-sm text-on-surface-variant">Yükleniyor</p> : shown.length === 0 ? (
         <p className="text-center py-12 text-on-surface-variant text-sm">{documentQueueEmptyText(filter)}</p>
       ) : (
         <div className="space-y-space-sm">
@@ -112,7 +112,7 @@ export default function AdminBusDocumentsPage() {
                   {d.status === 'PENDING' && (
                     <>
                       <button disabled={busy === d.id} onClick={() => approve(d.id)}
-                        className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-on-secondary disabled:opacity-50">Onayla</button>
+                        className="rounded-lg bg-success px-3 py-1.5 text-xs font-medium text-on-success disabled:opacity-50">Onayla</button>
                       {rejectFor === d.id ? (
                         <>
                           <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Red nedeni" maxLength={500}

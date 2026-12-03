@@ -23,7 +23,7 @@ test('scheduleOffsets: first stop is 0/0, others relative to the departure time'
   assert.deepEqual(r.map(x => [x.arrivalOffsetMinutes, x.departureOffsetMinutes]), [[0, 0], [465, 465]]);
 });
 
-test('scheduleOffsets crossing midnight with +1 gun', () => {
+test('scheduleOffsets crossing midnight with +1 gün', () => {
   const r = m.scheduleOffsets('22:30', [stop('', ''), stop('00:30', '00:45', true, true), stop('06:00', '06:00', true, true)]);
   assert.deepEqual(r.map(x => x.arrivalOffsetMinutes), [0, 120, 450]);
   assert.deepEqual(r.map(x => x.departureOffsetMinutes), [0, 135, 450]);
@@ -45,7 +45,7 @@ test('weekdayLabel uses week order and short Turkish names', () => {
 
 test('schedule error codes map to Turkish text', () => {
   assert.match(m.busErrorMessage(new m.ApiError('m', 422, 'SCHEDULE_CODE_TAKEN'), 'f'), /plan kodu/i);
-  assert.match(m.busErrorMessage(new m.ApiError('m', 422, 'INVALID_SCHEDULE'), 'f'), /gecersiz/i);
+  assert.match(m.busErrorMessage(new m.ApiError('m', 422, 'INVALID_SCHEDULE'), 'f'), /geçersiz/i);
 });
 
 test('sortTripsForPartner: next departure first, then cancelled/past newest first, input untouched', () => {

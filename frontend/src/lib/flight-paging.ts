@@ -30,6 +30,6 @@ export function flightPickerHint(total: number, shown: number): string | null {
 
 /** Problem with an optional departure date range (yyyy-MM-dd from date inputs), or null when usable. */
 export function flightDateRangeProblem(from: string, to: string): string | null {
-  if (from && to && to < from) return 'Bitis tarihi baslangictan once olamaz.';
+  if (from && to && to < from) return 'Bitiş tarihi başlangıçtan önce olamaz.';
   return null;
 }

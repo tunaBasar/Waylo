@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 import { guestLine } from '@/lib/guest';
 import { useEffect, useRef, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
@@ -13,8 +15,8 @@ import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, S
 import { displayItemText } from '@/lib/order-text';
 
 const PAGE_SIZE = 20;
-const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Arac', FLIGHT: 'Ucus', BUS: 'Otobus' };
-const CANCEL_LABEL: Record<string, string> = { REFUND: 'Iade edildi', NO_REFUND: 'Iadesiz iptal' };
+const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
+const CANCEL_LABEL: Record<string, string> = { REFUND: 'İade edildi', NO_REFUND: 'İadesiz iptal' };
 
 function statusTone(s: PartnerOrderStatus): 'success' | 'warning' | 'error' | 'neutral' {
   return s === 'CONFIRMED' ? 'success' : s === 'PENDING' ? 'warning' : 'error';
@@ -44,7 +46,7 @@ export default function PartnerOrdersPage() {
     let alive = true;
     partnerApi.orders(organizationId, { status, from, to, page, size: PAGE_SIZE })
       .then(res => { if (alive) setResult({ key, data: res.data, error: null }); })
-      .catch(e => { if (alive) setResult({ key, data: null, error: partnerErrorMessage(e, 'Siparisler yuklenemedi') }); });
+      .catch(e => { if (alive) setResult({ key, data: null, error: partnerErrorMessage(e, 'Siparişler yüklenemedi') }); });
     return () => { alive = false; };
   }, [organizationId, status, from, to, page, key]);
 
@@ -79,7 +81,7 @@ export default function PartnerOrdersPage() {
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Siparisler" subtitle="Isletmenize ait siparis kalemleri" />
+      <PageHeader title="Siparişler" subtitle="İşletmenize ait sipariş kalemleri" />
 
       <Card className="p-4">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -91,11 +93,11 @@ export default function PartnerOrdersPage() {
               ))}
             </select>
           </Field>
-          <Field label="Baslangic">
-            <input type="date" className={inputClass} value={from} onChange={e => { setFrom(e.target.value); setPage(0); }} />
+          <Field label="Başlangıç">
+            <DateField ariaLabel="Başlangıç" value={from} onChange={v => { setFrom(v); setPage(0); }} />
           </Field>
-          <Field label="Bitis">
-            <input type="date" className={inputClass} value={to} onChange={e => { setTo(e.target.value); setPage(0); }} />
+          <Field label="Bitiş">
+            <DateField ariaLabel="Bitiş" value={to} onChange={v => { setTo(v); setPage(0); }} min={from || undefined} />
           </Field>
         </div>
       </Card>
@@ -103,9 +105,9 @@ export default function PartnerOrdersPage() {
       {actionError && <p role="alert" className="text-sm text-error">{actionError}</p>}
 
       {loading ? <LoadingRows /> : error ? (
-        <EmptyState icon="error" title="Yuklenemedi" description={error} />
+        <EmptyState icon="error" title="Yüklenemedi" description={error} />
       ) : !data || data.items.length === 0 ? (
-        <EmptyState icon="receipt_long" title="Siparis bulunamadi" description="Secili filtrelere uyan siparis yok." />
+        <EmptyState icon="receipt_long" title="Sipariş bulunamadı" description="Seçili filtrelere uyan sipariş yok." />
       ) : (
         <div className="space-y-3">
           {data.items.map(i => {
@@ -117,7 +119,7 @@ export default function PartnerOrdersPage() {
                   <div className="min-w-0">
                     <p className="font-semibold text-on-surface">{displayItemText(i.description)}</p>
                     <p className="text-sm text-on-surface-variant mt-0.5">
-                      {VERTICAL_LABEL[i.vertical] ?? i.vertical} · Siparis tarihi {formatDate(i.orderCreatedAt)}
+                      {VERTICAL_LABEL[i.vertical] ?? i.vertical} · Sipariş tarihi {formatDate(i.orderCreatedAt)}
                     </p>
                     {range && <p className="text-sm text-on-surface-variant">{range}</p>}
                     {i.vertical === 'HOTEL'
@@ -139,12 +141,12 @@ export default function PartnerOrdersPage() {
                 </div>
                 <div className="mt-2 flex justify-between text-sm">
                   <span className="text-outline">Tutar</span>
-                  <span className="font-semibold text-on-surface">{formatMoney(i.amount, i.currency)}</span>
+                  <span className="num-strong text-on-surface">{formatMoney(i.amount, i.currency)}</span>
                 </div>
                 {i.vertical === 'HOTEL' && i.checkedOutAt && (
                   <div className="flex justify-between text-sm">
                     <span className="text-outline">Check-out</span>
-                    <span>{formatDate(i.checkedOutAt)}</span>
+                    <span className="num">{formatDate(i.checkedOutAt)}</span>
                   </div>
                 )}
                 {i.vertical === 'HOTEL' && i.voucherStatus === 'REDEEMED' && !i.checkedOutAt && (
@@ -156,15 +158,15 @@ export default function PartnerOrdersPage() {
                 )}
                 {i.refundAmount != null && i.refundAmount > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-outline">Iade</span>
-                    <span>{formatMoney(i.refundAmount, i.currency)}</span>
+                    <span className="text-outline">İade</span>
+                    <span className="num">{formatMoney(i.refundAmount, i.currency)}</span>
                   </div>
                 )}
               </Card>
             );
           })}
           <div className="flex items-center justify-between">
-            <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Onceki</Button>
+            <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
             <span className="text-sm text-on-surface-variant">Sayfa {page + 1} / {totalPages} ({data.total} kalem)</span>
             <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
           </div>

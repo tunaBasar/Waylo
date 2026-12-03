@@ -31,7 +31,7 @@ test('TCKN: first digit 0, wrong length and non digits are invalid', () => {
   assert.equal(m.isValidTckn(tckn('123456789') + '0'), false);
   assert.equal(m.isValidTckn(tckn('123456789').slice(1)), false);
   assert.equal(m.isValidTckn('1234567890a'), false);
-  assert.equal(m.identityError({ identityType: 'TCKN', identityNumber: '123' }), 'Gecerli bir T.C. kimlik numarasi girin.');
+  assert.equal(m.identityError({ identityType: 'TCKN', identityNumber: '123' }), 'Geçerli bir T.C. kimlik numarası girin.');
   assert.equal(m.identityError({ identityType: 'TCKN', identityNumber: tckn('123456789') }), null);
 });
 
@@ -41,8 +41,8 @@ test('passport: 5-20 alphanumerics, ISO nationality, never TR', () => {
   assert.deepEqual(m.identityPayload(ok), { identityType: 'PASSPORT', identityNumber: 'AB12345', nationality: 'DE' });
   assert.notEqual(m.identityError({ ...ok, identityNumber: 'AB1' }), null);
   assert.notEqual(m.identityError({ ...ok, identityNumber: 'AB-12345' }), null);
-  assert.equal(m.identityError({ ...ok, nationality: 'TR' }), 'Uyruk secin.');
-  assert.equal(m.identityError({ ...ok, nationality: '' }), 'Uyruk secin.');
+  assert.equal(m.identityError({ ...ok, nationality: 'TR' }), 'Uyruk seçin.');
+  assert.equal(m.identityError({ ...ok, nationality: '' }), 'Uyruk seçin.');
   assert.equal(m.NATIONALITIES.some(n => n.code === 'TR'), false);
 });
 
@@ -65,7 +65,7 @@ test('manifest CSV: header, seat order, quoting and formula guard', () => {
     { seatNo: 1, passengerName: 'Veli, Ali', identityType: 'TCKN', identityNumber: '12345678950', nationality: null, gender: 'FEMALE', price: 850.5 },
   ]);
   const lines = csv.replace('\uFEFF', '').trim().split('\r\n');
-  assert.equal(lines[0], 'Koltuk,Ad Soyad,Kimlik Tipi,Kimlik No,Uyruk,Cinsiyet,Ucret');
+  assert.equal(lines[0], 'Koltuk,Ad Soyad,Kimlik Tipi,Kimlik No,Uyruk,Cinsiyet,Ücret');
   assert.equal(lines[1], '1,"Veli, Ali",TCKN,12345678950,,FEMALE,850.50');
   assert.equal(lines[2], "2,'=cmd,PASSPORT,AB12345,DE,MALE,850.00");
 });

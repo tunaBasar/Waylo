@@ -30,7 +30,7 @@ export default function AdminSeatsPage() {
     const timer = setTimeout(() => {
       adminApi.flights({ upcoming: true, size: FLIGHT_MAX_PAGE_SIZE, flightNumber: flightFilter })
         .then(r => { if (!cancelled) { setFlights(r.data); setFlightTotal(r.total); setFlightsError(null); } })
-        .catch(e => { if (!cancelled) setFlightsError(e instanceof Error ? e.message : 'Ucuslar yuklenemedi'); });
+        .catch(e => { if (!cancelled) setFlightsError(e instanceof Error ? e.message : 'Uçuşlar yüklenemedi'); });
     }, flightFilter ? 300 : 0);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [flightFilter, reloadKey]);
@@ -48,24 +48,24 @@ export default function AdminSeatsPage() {
     setSaving(true);
     try {
       const res = await adminApi.createSeatsBulk({ flightNumber, seatType, price: Number(price), fromRow: Number(fromRow), toRow: Number(toRow), letters: cleanLetters });
-      toast.success(`${res.data.created} koltuk olusturuldu`);
+      toast.success(`${res.data.created} koltuk oluşturuldu`);
       setAvailable((await adminApi.availableSeatCount(flightNumber)).data);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Koltuklar olusturulamadi');
+      toast.error(err instanceof Error ? err.message : 'Koltuklar oluşturulamadı');
     } finally { setSaving(false); }
   }
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Koltuklar" subtitle="Bir ucus icin toplu koltuk olusturun." />
+      <PageHeader title="Koltuklar" subtitle="Bir uçuş için toplu koltuk oluşturun." />
       <Card className="p-4">
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Ucus no ara" hint={pickerHint ?? undefined}>
-            <input className={inputClass} value={flightFilter} onChange={e => setFlightFilter(e.target.value)} placeholder="Ornek: WD1" />
+          <Field label="Uçuş no ara" hint={pickerHint ?? undefined}>
+            <input className={inputClass} value={flightFilter} onChange={e => setFlightFilter(e.target.value)} placeholder="Örnek: WD1" />
           </Field>
-          <Field label="Ucus" error={flightsError}>
+          <Field label="Uçuş" error={flightsError}>
             <select className={inputClass} value={flightNumber} onChange={e => { setFlightNumber(e.target.value); setAvailable(null); }}>
-              <option value="">{flightFilter && pickerFlights.length === 0 && !flightsError ? 'Eslesen yaklasan ucus yok' : 'Ucus secin'}</option>
+              <option value="">{flightFilter && pickerFlights.length === 0 && !flightsError ? 'Eslesen yaklasan ucus yok' : 'Uçuş seçin'}</option>
               {pickerFlights.map(f => <option key={f.id} value={f.flightNumber}>{f.flightNumber} {f.departureAirportCode}-{f.arrivalAirportCode} {formatDate(f.departureTime)}</option>)}
             </select>
             {flightsError && <button type="button" className="mt-1 text-xs font-medium text-primary underline" onClick={() => setReloadKey(k => k + 1)}>Tekrar dene</button>}
@@ -76,19 +76,19 @@ export default function AdminSeatsPage() {
             </select>
           </Field>
           <Field label="Fiyat"><input type="number" min={0.01} step="0.01" className={inputClass} value={price} onChange={e => setPrice(e.target.value)} /></Field>
-          <Field label="Baslangic sirasi"><input type="number" min={1} max={999} className={inputClass} value={fromRow} onChange={e => setFromRow(e.target.value)} /></Field>
-          <Field label="Bitis sirasi" error={rows < 1 ? 'Bitis, baslangictan kucuk olamaz' : null}>
+          <Field label="Başlangıç sırası"><input type="number" min={1} max={999} className={inputClass} value={fromRow} onChange={e => setFromRow(e.target.value)} /></Field>
+          <Field label="Bitiş sırası" error={rows < 1 ? 'Bitis, baslangictan kucuk olamaz' : null}>
             <input type="number" min={1} max={999} className={inputClass} value={toRow} onChange={e => setToRow(e.target.value)} />
           </Field>
-          <Field label="Harfler" hint={valid ? `${rows * cleanLetters.length} koltuk olusturulacak` : undefined}>
+          <Field label="Harfler" hint={valid ? `${rows * cleanLetters.length} koltuk oluşturulacak` : undefined}>
             <input className={inputClass} value={letters} onChange={e => setLetters(e.target.value)} />
           </Field>
           <div className="sm:col-span-2 lg:col-span-3">
-            <Button type="submit" icon="add" disabled={!valid || saving}>{saving ? 'Olusturuluyor' : 'Koltuklari olustur'}</Button>
+            <Button type="submit" icon="add" disabled={!valid || saving}>{saving ? 'Olusturuluyor' : 'Koltukları oluştur'}</Button>
           </div>
         </form>
       </Card>
-      {available !== null && <p className="text-sm text-on-surface-variant">{flightNumber} icin musait koltuk sayisi: {available}</p>}
+      {available !== null && <p className="text-sm text-on-surface-variant">{flightNumber} için müsait koltuk sayısı: {available}</p>}
     </div>
   );
 }

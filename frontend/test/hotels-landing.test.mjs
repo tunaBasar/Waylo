@@ -19,7 +19,7 @@ test('landing discover query has no city', () => {
 });
 
 test('from price line', () => {
-  assert.equal(m.landingFromText({ amount: 1250, currency: 'TRY' }), `Gecelik ${money(1250)}'den baslayan`);
+  assert.equal(m.landingFromText({ amount: 1250, currency: 'TRY' }), `Gecelik ${money(1250)}'den başlayan`);
   assert.equal(m.landingFromText(null), null);
 });
 
@@ -30,8 +30,8 @@ test('isoDateTr converts ISO dates to dd.MM.yyyy by string split', () => {
 });
 
 test('card score text uses one decimal with comma and review count', () => {
-  assert.equal(m.cardScoreText(4, 1), '4,0 / 5 (1 degerlendirme)');
-  assert.equal(m.cardScoreText(4.25, 12), '4,3 / 5 (12 degerlendirme)');
+  assert.equal(m.cardScoreText(4, 1), '4,0 / 5 (1 değerlendirme)');
+  assert.equal(m.cardScoreText(4.25, 12), '4,3 / 5 (12 değerlendirme)');
   assert.equal(m.cardScoreText(4.5, 0), null);
   assert.equal(m.cardScoreText(null, 3), null);
   assert.equal(m.cardScoreText(undefined, undefined), null);
@@ -40,6 +40,6 @@ test('card score text uses one decimal with comma and review count', () => {
 test('stay price line and badges', () => {
   const o = { totalAmount: 5200, currency: 'TRY', nights: 2, mealPlan: 'BREAKFAST', cancellationPolicy: 'NON_REFUNDABLE' };
   assert.equal(m.stayPriceText(o), `2 gece, toplam ${money(5200)}`);
-  const b = m.offerBadgeTexts(o, '2026-12-01', { BREAKFAST: 'Kahvalti dahil' }, (p) => (p === 'NON_REFUNDABLE' ? 'Iade edilmez' : 'x'));
-  assert.deepEqual(b, { meal: 'Kahvalti dahil', policy: 'Iade edilmez' });
+  const b = m.offerBadgeTexts(o, '2026-12-01', { BREAKFAST: 'Kahvaltı dahil' }, (p) => (p === 'NON_REFUNDABLE' ? 'İade edilmez' : 'x'));
+  assert.deepEqual(b, { meal: 'Kahvaltı dahil', policy: 'İade edilmez' });
 });

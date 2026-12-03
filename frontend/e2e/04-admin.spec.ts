@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminAccount, api, expectNoRawIcons, isoDate, loadState, login, psql, signIn } from './helpers';
+import { adminAccount, api, ensureHotelDocuments, expectNoRawIcons, isoDate, loadState, login, psql, signIn } from './helpers';
 
 test.beforeEach(async ({ context }) => { await signIn(context, adminAccount()); });
 
@@ -37,9 +37,9 @@ test('admin organizations: approve a pending org', async ({ page }) => {
 test('admin payments page shows data', async ({ page }) => {
   const s = loadState();
   await page.goto('/admin/payments');
-  await expect(page.getByRole('heading', { name: /Odeme|Komisyon|Muhasebe/i }).first()).toBeVisible();
-  await page.getByPlaceholder('Siparis (order) UUID...').fill(s.hotelOrderId!);
-  await page.getByPlaceholder('Siparis (order) UUID...').locator('xpath=following-sibling::button').click();
+  await expect(page.getByRole('heading', { name: /Ödeme|Komisyon|Muhasebe/i }).first()).toBeVisible();
+  await page.getByPlaceholder('Sipariş (order) UUID...').fill(s.hotelOrderId!);
+  await page.getByPlaceholder('Sipariş (order) UUID...').locator('xpath=following-sibling::button').click();
   await expect(page.locator('table tbody tr').first()).toBeVisible();
   await expectNoRawIcons(page);
 });
@@ -60,14 +60,14 @@ test('admin reviews moderation: verified review is listed and can be hidden', as
   expect([201, 409]).toContain(r.status); // 409 when a kept fixture (E2E_KEEP) was already reviewed
 
   await page.goto('/admin/reviews');
-  await expect(page.getByRole('heading', { name: 'Otel Degerlendirmeleri' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Otel Değerlendirmeleri' })).toBeVisible();
   const row = page.locator('div.rounded-xl', { hasText: text });
   await expect(row).toBeVisible();
   await expect(row).toContainText('★★★★');
   await expectNoRawIcons(page);
-  await row.getByPlaceholder('Gerekce (zorunlu)').fill('E2E moderasyon');
+  await row.getByPlaceholder('Gerekçe (zorunlu)').fill('E2E moderasyon');
   await row.getByRole('button', { name: 'Gizle' }).click();
-  await expect(row.getByRole('button', { name: 'Yayinla' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Yayınla' })).toBeVisible();
   const pub = await api<unknown>('GET', `/api/hotels/${s.hotelId}/reviews`);
   expect(JSON.stringify(pub.data)).not.toContain(text);
 });
@@ -75,7 +75,7 @@ test('admin reviews moderation: verified review is listed and can be hidden', as
 test('admin notifications page loads', async ({ page }) => {
   await page.goto('/admin/notifications');
   await expect(page.getByRole('heading', { name: 'Bildirimler' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Tumu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tümü' })).toBeVisible();
   // The page must render what the API returns: the newest notification's recipient is listed.
   const admin = (await login(adminAccount())).token;
   const list = await api<{ recipient: string }[]>('GET', '/api/notifications', undefined, admin);
@@ -98,11 +98,13 @@ test('admin hotel publications page lists the review queue', async ({ page }) =>
   const day = isoDate(60);
   await api('PUT', `/api/hotels/${hotelId}/inventory`, { items: [{ roomTypeId: room.data.id, stayDate: day, allotment: 1, expectedVersion: null }], reason: 'e2e queue' }, hp);
   await api('PUT', `/api/hotels/${hotelId}/rates`, { items: [{ roomTypeId: room.data.id, ratePlanId: plan.data.id, stayDate: day, occupancy: 2, currency: 'TRY', amount: 900 }] }, hp);
+  const adminTok = (await login(adminAccount())).token;
+  await ensureHotelDocuments(s.hotelOrgId, hotelId, hp, adminTok);
   const sub = await api('POST', `/api/hotels/${hotelId}/publication-requests`, {}, hp);
   expect(sub.status).toBe(201);
 
   await page.goto('/admin/hotel-publications');
-  await expect(page.getByRole('heading', { name: 'Otel Yayinlari' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Otel Yayınları' })).toBeVisible();
   await expect(page.getByText(name)).toBeVisible();
   await expectNoRawIcons(page);
   await page.getByText(name).click();

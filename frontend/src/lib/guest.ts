@@ -7,8 +7,8 @@ export function guestLine(
 ): string {
   const name = [firstName, lastName].filter(Boolean).join(' ');
   const counts: string[] = [];
-  if (adults != null && adults > 0) counts.push(`${adults} yetiskin`);
-  if (childrenCount != null && childrenCount > 0) counts.push(`${childrenCount} cocuk`);
+  if (adults != null && adults > 0) counts.push(`${adults} yetişkin`);
+  if (childrenCount != null && childrenCount > 0) counts.push(`${childrenCount} çocuk`);
   const parts = [name, counts.join(', ')].filter(Boolean);
   return parts.length ? `Misafir: ${parts.join(' · ')}` : '';
 }

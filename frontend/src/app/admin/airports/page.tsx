@@ -29,7 +29,7 @@ export default function AdminAirportsPage() {
 
   const load = useCallback(async () => {
     try { setAirports((await adminApi.airports()).data ?? []); setError(null); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Havalimanlari yuklenemedi'); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Havalimanları yüklenemedi'); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function AdminAirportsPage() {
     try {
       if (editing === 'new') await adminApi.createAirport(toRequest(form));
       else await adminApi.updateAirport(editing, toRequest(form));
-      toast.success('Havalimani kaydedildi');
+      toast.success('Havalimanı kaydedildi');
       setEditing(null);
       await load();
     } catch (err) { toast.error(err instanceof Error ? err.message : 'Kaydedilemedi'); }
@@ -63,35 +63,35 @@ export default function AdminAirportsPage() {
 
   async function remove(a: Airport) {
     if (!window.confirm(`${a.iataCode} silinsin mi?`)) return;
-    try { await adminApi.deleteAirport(a.id); toast.success('Havalimani silindi'); await load(); }
+    try { await adminApi.deleteAirport(a.id); toast.success('Havalimanı silindi'); await load(); }
     catch (err) { toast.error(err instanceof Error ? err.message : 'Silinemedi'); }
   }
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Havalimanlari" subtitle={`${airports.length} kayit`}
-        actions={<Button icon="add" onClick={() => { setEditing('new'); setForm(EMPTY); }}>Yeni havalimani</Button>} />
+      <PageHeader title="Havalimanları" subtitle={`${airports.length} kayıt`}
+        actions={<Button icon="add" onClick={() => { setEditing('new'); setForm(EMPTY); }}>Yeni havalimanı</Button>} />
       {editing && (
         <Card className="p-4">
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
             <Field label="IATA kodu"><input className={inputClass} maxLength={3} value={form.iataCode} onChange={set('iataCode')} /></Field>
             <Field label="Ad"><input className={inputClass} value={form.name} onChange={set('name')} /></Field>
-            <Field label="Sehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
-            <Field label="Ulke"><input className={inputClass} value={form.country} onChange={set('country')} /></Field>
-            <Field label="Saat dilimi" hint="Ornek: Europe/Istanbul"><input className={inputClass} value={form.timezone} onChange={set('timezone')} /></Field>
+            <Field label="Şehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
+            <Field label="Ülke"><input className={inputClass} value={form.country} onChange={set('country')} /></Field>
+            <Field label="Saat dilimi" hint="Örnek: Europe/İstanbul"><input className={inputClass} value={form.timezone} onChange={set('timezone')} /></Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Enlem"><input type="number" step="any" min={-90} max={90} className={inputClass} value={form.latitude} onChange={set('latitude')} /></Field>
               <Field label="Boylam"><input type="number" step="any" min={-180} max={180} className={inputClass} value={form.longitude} onChange={set('longitude')} /></Field>
             </div>
             <div className="sm:col-span-2 flex gap-2">
               <Button type="submit" icon="check" disabled={!valid || saving}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
-              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Vazgec</Button>
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Vazgeç</Button>
             </div>
           </form>
         </Card>
       )}
-      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yuklenemedi" description={error} />
-        : airports.length === 0 ? <EmptyState icon="flight_takeoff" title="Havalimani yok" />
+      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
+        : airports.length === 0 ? <EmptyState icon="flight_takeoff" title="Havalimanı yok" />
         : (
           <div className="space-y-2">
             {airports.map(a => (
@@ -101,7 +101,7 @@ export default function AdminAirportsPage() {
                   <p className="text-xs text-on-surface-variant">{[a.city, a.country].filter(Boolean).join(', ')}{a.timezone ? ` · ${a.timezone}` : ''}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="ghost" icon="edit" onClick={() => edit(a)}>Duzenle</Button>
+                  <Button variant="ghost" icon="edit" onClick={() => edit(a)}>Düzenle</Button>
                   <Button variant="danger" icon="delete" onClick={() => void remove(a)}>Sil</Button>
                 </div>
               </Card>

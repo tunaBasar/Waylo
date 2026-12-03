@@ -66,9 +66,9 @@ export function emptyReasonText(r: EmptyReason | null | undefined): string {
   if (!r) return 'Bu tarihlerde uygun oda yok';
   const d = r.date ? ` (${r.date})` : '';
   switch (r.code) {
-    case 'NO_STOCK': return `Bu tarihlerde oda kalmadi${d}`;
-    case 'NO_PRICE_FOR_OCCUPANCY': return `Bu kisi sayisi icin fiyat tanimli degil${d}`;
-    case 'NO_ROOM_TYPE_FOR_GROUP': return 'Bu grup icin uygun oda tipi yok';
+    case 'NO_STOCK': return `Bu tarihlerde oda kalmadı${d}`;
+    case 'NO_PRICE_FOR_OCCUPANCY': return `Bu kişi sayısı için fiyat tanımlı değil${d}`;
+    case 'NO_ROOM_TYPE_FOR_GROUP': return 'Bu grup için uygun oda tipi yok';
   }
 }
 
@@ -149,27 +149,27 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
 export function validateStay(q: StayQuery, today: string = todayIso()): string | null {
   // Validate date format
   const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (!dateRegex.test(q.checkIn)) return 'Giris tarihi gecerli bir tarih formatinda olmali.';
-  if (!dateRegex.test(q.checkOut)) return 'Cikis tarihi gecerli bir tarih formatinda olmali.';
+  if (!dateRegex.test(q.checkIn)) return 'Giriş tarihi geçerli bir tarih formatinda olmalı.';
+  if (!dateRegex.test(q.checkOut)) return 'Çıkış tarihi geçerli bir tarih formatinda olmalı.';
 
   // Validate checkIn >= today
-  if (q.checkIn < today) return 'Giris tarihi bugunden once olamaz.';
+  if (q.checkIn < today) return 'Giriş tarihi bugünden önce olamaz.';
 
   // Validate nights
   const nights = nightsBetween(q.checkIn, q.checkOut);
-  if (nights <= 0) return 'Cikis tarihi giris tarihinden sonra olmalidir.';
-  if (nights > MAX_NIGHTS) return `En fazla ${MAX_NIGHTS} gece secilebilir.`;
+  if (nights <= 0) return 'Çıkış tarihi giriş tarihinden sonra olmalıdır.';
+  if (nights > MAX_NIGHTS) return `En fazla ${MAX_NIGHTS} gece seçilebilir.`;
 
   // Validate rooms
-  if (!Number.isInteger(q.rooms) || q.rooms < 1 || q.rooms > 10) return 'Oda sayisi 1 ile 10 arasinda tam sayi olmalidir.';
+  if (!Number.isInteger(q.rooms) || q.rooms < 1 || q.rooms > 10) return 'Oda sayısı 1 ile 10 arasında tam sayi olmalıdır.';
 
   // Validate adults
-  if (!Number.isInteger(q.adults) || q.adults < 1 || q.adults > 20) return 'Yetiskin sayisi 1 ile 20 arasinda tam sayi olmalidir.';
+  if (!Number.isInteger(q.adults) || q.adults < 1 || q.adults > 20) return 'Yetişkin sayısı 1 ile 20 arasında tam sayi olmalıdır.';
 
   // Validate childrenAges
-  if (q.childrenAges.length > 10) return 'Cocuk sayisi en fazla 10 olabilir.';
+  if (q.childrenAges.length > 10) return 'Çocuk sayısı en fazla 10 olabilir.';
   for (const age of q.childrenAges) {
-    if (!Number.isInteger(age) || age < 0 || age > 17) return 'Cocuk yasleri 0 ile 17 arasinda tam sayi olmalidir.';
+    if (!Number.isInteger(age) || age < 0 || age > 17) return 'Çocuk yasleri 0 ile 17 arasında tam sayi olmalıdır.';
   }
 
   return null;

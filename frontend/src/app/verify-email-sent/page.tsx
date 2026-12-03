@@ -20,10 +20,10 @@ function SentContent() {
     try {
       await resendVerification(email);
       setIsError(false);
-      setInfo('Dogrulama linki tekrar gonderildi.');
+      setInfo('Doğrulama linki tekrar gönderildi.');
     } catch (err) {
       setIsError(true);
-      setInfo(err instanceof Error ? err.message : 'Gonderilemedi');
+      setInfo(err instanceof Error ? err.message : 'Gönderilemedi');
     } finally {
       setSending(false);
     }
@@ -31,18 +31,18 @@ function SentContent() {
 
   return (
     <div className="relative w-full max-w-md mx-4 z-10">
-      <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl shadow-2xl p-8 flex flex-col items-center text-center border border-white/10">
+      <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-8 flex flex-col items-center text-center border border-outline-variant">
         <div className="flex items-center gap-2 mb-6">
           <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
           <span className="text-2xl font-bold text-on-surface">Waylo</span>
         </div>
-        <div className="w-16 h-16 rounded-full bg-tertiary-container flex items-center justify-center mb-4">
-          <span className="material-symbols-outlined text-on-tertiary-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mail</span>
+        <div className="w-16 h-16 rounded-full bg-warning-container flex items-center justify-center mb-4">
+          <span className="material-symbols-outlined text-on-warning-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mail</span>
         </div>
-        <h1 className="text-lg font-semibold text-on-surface">E-postanizi Dogrulayin</h1>
+        <h1 className="text-lg font-semibold text-on-surface">E-postanızı Doğrulayın</h1>
         <p className="text-sm text-on-surface-variant mt-2 mb-6">
-          {email ? <><strong>{email}</strong> adresine bir dogrulama linki gonderdik.</> : 'E-posta adresinize bir dogrulama linki gonderdik.'}
-          {' '}Hesabinizi kullanmak icin linke tiklayin.
+          {email ? <><strong>{email}</strong> adresine bir doğrulama linki gönderdik.</> : 'E-posta adresinize bir doğrulama linki gönderdik.'}
+          {' '}Hesabınızı kullanmak için linke tıklayın.
         </p>
 
         {info && (
@@ -50,11 +50,11 @@ function SentContent() {
         )}
 
         <button type="button" onClick={handleResend} disabled={sending || !email}
-          className="px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-50">
-          Tekrar gonder
+          className="min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-50">
+          Tekrar gönder
         </button>
         <Link href="/login" className="mt-4 text-sm text-primary font-medium hover:text-primary-container transition-colors">
-          Giris sayfasina don
+          Giriş sayfasına don
         </Link>
       </div>
     </div>

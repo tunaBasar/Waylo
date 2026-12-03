@@ -37,24 +37,24 @@ interface LedgerResponse {
 
 const VERTICAL_LABELS: Record<string, string> = {
   HOTEL: 'Otel',
-  CAR: 'Araclar',
-  FLIGHT: 'Ucuslar',
-  BUS: 'Otobus',
+  CAR: 'Araçlar',
+  FLIGHT: 'Uçuşlar',
+  BUS: 'Otobüs',
 };
 
 const ACCOUNT_LABELS: Record<string, string> = {
   ESCROW: 'Escrow',
   REVENUE: 'Gelir',
-  SUPPLIER: 'Isletme',
+  SUPPLIER: 'İşletme',
   COMMISSION: 'Komisyon',
-  REFUND: 'Iade',
+  REFUND: 'İade',
 };
 
 function AdminOnly() {
   return (
     <div className="text-center py-12">
       <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
-      <p className="text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>
+      <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
 }
@@ -86,9 +86,9 @@ const RECON_FILTERS: { value: string; label: string }[] = [
   { value: 'MANUAL_REVIEW', label: 'Manuel inceleme' },
 ];
 const TONE_CLASS: Record<string, string> = {
-  success: 'bg-secondary-container text-on-secondary-container',
+  success: 'bg-success-container text-on-success-container',
   neutral: 'bg-surface-container text-on-surface-variant',
-  warning: 'bg-error-container text-on-error-container',
+  warning: 'bg-warning-container text-on-warning-container',
 };
 
 function ReconciliationSection() {
@@ -217,7 +217,7 @@ export default function PaymentsPage() {
     if (!isAdmin) return;
     api.get<CommissionRate[]>('/api/admin/commission-rates')
       .then(r => { setRates(r.data); setRateLoading(false); })
-      .catch(() => { setRateLoading(false); setRateError('Komisyon oranlari yuklenemedi'); });
+      .catch(() => { setRateLoading(false); setRateError('Komisyon oranları yüklenemedi'); });
   }, [isAdmin]);
 
   const handleCreateRate = async (e: React.FormEvent) => {
@@ -230,7 +230,7 @@ export default function PaymentsPage() {
     setFormSaving(true);
     const rateNum = parseFloat(formRate);
     if (isNaN(rateNum) || rateNum < 0 || rateNum > 100) {
-      setFormError('Komisyon oran 0-100 arasinda olmalidir.');
+      setFormError('Komisyon oran 0-100 arasında olmalıdır.');
       setFormSaving(false);
       savingRef.current = false;
       return;
@@ -277,9 +277,9 @@ export default function PaymentsPage() {
     } catch (err: unknown) {
       if (err instanceof Error && 'status' in err) {
         const e2 = err as { status: number; message: string };
-        setLedgerError(e2.message || 'Hesap hareketleri yuklenemedi');
+        setLedgerError(e2.message || 'Hesap hareketleri yüklenemedi');
       } else {
-        setLedgerError('Hesap hareketleri yuklenemedi');
+        setLedgerError('Hesap hareketleri yüklenemedi');
       }
     } finally {
       setLedgerLoading(false);
@@ -294,13 +294,13 @@ export default function PaymentsPage() {
       <section>
         <h2 className="text-xl font-semibold text-on-surface tracking-tight flex items-center gap-2">
           <span className="material-symbols-outlined text-primary">percent</span>
-          Komisyon oranlari
+          Komisyon oranları
         </h2>
 
         {!rateLoading && !rateError && verticalsWithoutDefault(rates).length > 0 && (
           <p className="mt-2 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="missing-default-rates">
-            Varsayilan komisyon orani olmayan dikeyler: {verticalsWithoutDefault(rates).map(v => VERTICAL_TR[v]).join(', ')}.
-            Ozel orani olmayan isletmeler bu dikeylerde satis yapamaz. Isletmeyi onaylarken oran girilir.
+            Varsayılan komisyon oranı olmayan dikeyler: {verticalsWithoutDefault(rates).map(v => VERTICAL_TR[v]).join(', ')}.
+            Özel oranı olmayan işletmeler bu dikeylerde satış yapamaz. İşletmeyi onaylarken oran girilir.
           </p>
         )}
 
@@ -320,7 +320,7 @@ export default function PaymentsPage() {
             ))}
           </div>
         ) : rates.length === 0 ? (
-          <p className="mt-4 text-on-surface-variant text-sm">Henuz komisyon oran tanimlanmamis</p>
+          <p className="mt-4 text-on-surface-variant text-sm">Henüz komisyon oran tanımlanmamış</p>
         ) : (
           <div className="mt-4 space-y-3">
             {rates.map(r => (
@@ -331,12 +331,12 @@ export default function PaymentsPage() {
                       {VERTICAL_LABELS[r.vertical] || r.vertical}
                       {r.supplierOrganizationId && (
                         <span className="text-xs text-on-surface-variant ml-2">
-                          - Isletme: {r.supplierOrganizationId.slice(0, 8)}...
+                          - İşletme: {r.supplierOrganizationId.slice(0, 8)}...
                         </span>
                       )}
                     </p>
                     <p className="text-[10px] text-on-surface-variant mt-1">
-                      Gecerlilik: {new Date(r.validFrom).toLocaleDateString('tr-TR')}
+                      Geçerlilik: {new Date(r.validFrom).toLocaleDateString('tr-TR')}
                     </p>
                   </div>
                   <span className="text-lg font-bold text-primary">
@@ -360,9 +360,9 @@ export default function PaymentsPage() {
                 className="w-full px-3 py-2 bg-surface-container rounded-lg text-on-surface text-sm focus:outline-none"
               >
                 <option value="HOTEL">Otel</option>
-                <option value="CAR">Araclar</option>
-                <option value="FLIGHT">Ucuslar</option>
-                <option value="BUS">Otobus</option>
+                <option value="CAR">Araçlar</option>
+                <option value="FLIGHT">Uçuşlar</option>
+                <option value="BUS">Otobüs</option>
               </select>
             </div>
             <div>
@@ -371,7 +371,7 @@ export default function PaymentsPage() {
                 type="text"
                 value={formOrgId}
                 onChange={e => setFormOrgId(e.target.value)}
-                placeholder="UUID veya bos birakin"
+                placeholder="UUID veya boş bırakın"
                 className="w-full px-3 py-2 bg-surface-container rounded-lg text-on-surface text-sm placeholder:text-outline focus:outline-none"
               />
             </div>
@@ -384,7 +384,7 @@ export default function PaymentsPage() {
                 max="100"
                 value={formRate}
                 onChange={e => setFormRate(e.target.value)}
-                placeholder="Orn: 15"
+                placeholder="Örn: 15"
                 className="w-full px-3 py-2 bg-surface-container rounded-lg text-on-surface text-sm placeholder:text-outline focus:outline-none"
               />
             </div>
@@ -402,7 +402,7 @@ export default function PaymentsPage() {
             <button
               type="submit"
               disabled={formSaving}
-              className="w-full py-2.5 bg-primary text-on-primary rounded-lg text-sm font-semibold hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-50"
+              className="w-full min-h-11 py-2.5 bg-primary text-on-primary rounded-lg text-sm font-semibold hover:bg-primary-container hover:text-on-primary-container transition-colors disabled:opacity-50"
             >
               {formSaving ? 'Kaydediliyor...' : 'Oran kaydet'}
             </button>
@@ -423,7 +423,7 @@ export default function PaymentsPage() {
             value={ledgerOrderId}
             onChange={e => setLedgerOrderId(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleLookupLedger()}
-            placeholder="Siparis (order) UUID..."
+            placeholder="Sipariş (order) UUID..."
             className="flex-1 px-3 py-2 bg-surface-container-lowest rounded-lg text-on-surface text-sm placeholder:text-outline focus:outline-none"
           />
           <button
@@ -455,12 +455,12 @@ export default function PaymentsPage() {
         {ledgerData && (
           <div className="mt-4 space-y-3">
             <div className="bg-primary-fixed bg-opacity-20 rounded-xl p-4">
-              <p className="text-xs text-on-surface-variant">Siparis</p>
+              <p className="text-xs text-on-surface-variant">Sipariş</p>
               <p className="text-sm font-mono text-on-surface">{ledgerData.orderId}</p>
               <p className="text-xs text-on-surface-variant mt-2">Bakiye: <span className="font-bold text-on-surface">{ledgerData.balance.toFixed(2)}</span> {ledgerData.entries.length > 0 ? ledgerData.entries[0].currency : ''}</p>
             </div>
             {ledgerData.entries.length === 0 ? (
-              <p className="text-on-surface-variant text-sm">Bu siparis icin hesap hareketi bulunamadi</p>
+              <p className="text-on-surface-variant text-sm">Bu sipariş için hesap hareketi bulunamadı</p>
             ) : (
               <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
@@ -469,9 +469,9 @@ export default function PaymentsPage() {
                       <tr className="text-on-surface-variant border-b border-surface-container">
                         <th className="text-left px-3 py-2 font-medium">Zaman</th>
                         <th className="text-left px-3 py-2 font-medium">Hesap</th>
-                        <th className="text-right px-3 py-2 font-medium">Borc</th>
+                        <th className="text-right px-3 py-2 font-medium">Borç</th>
                         <th className="text-right px-3 py-2 font-medium">Alacak</th>
-                        <th className="text-left px-3 py-2 font-medium">Aciklama</th>
+                        <th className="text-left px-3 py-2 font-medium">Açıklama</th>
                       </tr>
                     </thead>
                     <tbody>

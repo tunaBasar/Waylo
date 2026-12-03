@@ -45,8 +45,8 @@ test('toPackageRequest puts the customer as lead guest on hotel items only (F31)
   assert.deepEqual(toPackageRequest([item('a', 'HOTEL', { quoteId: 'q' })], undefined, { firstName: '  ', lastName: null }).items[0],
     { vertical: 'HOTEL', quoteId: 'q' });
   // e2e 2026-11-26: the account "Musteri" / "E2E" made the backend reject the whole purchase; invalid parts are dropped
-  assert.deepEqual(toPackageRequest([item('a', 'HOTEL', { quoteId: 'q' })], undefined, { firstName: 'Musteri', lastName: 'E2E' }).items[0],
-    { vertical: 'HOTEL', quoteId: 'q', guestFirstName: 'Musteri' });
+  assert.deepEqual(toPackageRequest([item('a', 'HOTEL', { quoteId: 'q' })], undefined, { firstName: 'Müşteri', lastName: 'E2E' }).items[0],
+    { vertical: 'HOTEL', quoteId: 'q', guestFirstName: 'Müşteri' });
 });
 
 test('isValidGuestName mirrors the backend rule', async () => {

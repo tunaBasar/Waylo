@@ -32,15 +32,15 @@ export const PLAN_CALENDAR_DAYS = 60;
 export const PLAN_PAGE_SIZE = 10;
 export const PLAN_MIN_ADULTS = 1;
 export const PLAN_MAX_ADULTS = 10;
-export const PAST_DATE_TEXT = 'Secilen tarih gecmiste kaldi. Lutfen tarihi yenileyin.';
+export const PAST_DATE_TEXT = 'Seçilen tarih geçmişte kaldı. Lütfen tarihi yenileyin.';
 
 /** Server error text for the planner: past-date codes get a Turkish text, others keep the server message. */
 export function planErrorText(code: string | null | undefined, message: string): string {
   return code === 'INVALID_DATES' || code === 'INVALID_DATE_RANGE' ? PAST_DATE_TEXT : message;
 }
 
-export const RANGE_UNAVAILABLE_TEXT = 'Sectiginiz aralikta musait olmayan gece var.';
-export const RANGE_ORDER_TEXT = 'Cikis tarihi giris tarihinden sonra olmali.';
+export const RANGE_UNAVAILABLE_TEXT = 'Seçtiğiniz aralıkta müsait olmayan gece var.';
+export const RANGE_ORDER_TEXT = 'Çıkış tarihi giriş tarihinden sonra olmalı.';
 
 const enc = encodeURIComponent;
 
@@ -86,13 +86,13 @@ export function parseMaxPrice(v: string | number | null | undefined): number | n
 
 /** " · en fazla 3.000 TL/gece" for the results subtitle, empty without a budget. */
 export const budgetText = (maxPrice: number | null | undefined): string => (maxPrice ? ` · en fazla ${compactPrice(maxPrice)} TL/gece` : '');
-export const EMPTY_TEXT = 'Bu donemde bu sehirde bos oda bulunamadi.';
-export const EMPTY_BUDGET_TEXT = 'Bu butceyle sectiginiz donemde bos oda bulunamadi.';
+export const EMPTY_TEXT = 'Bu dönemde bu şehirde boş oda bulunamadı.';
+export const EMPTY_BUDGET_TEXT = 'Bu bütçeyle seçtiğiniz dönemde boş oda bulunamadı.';
 export const emptyText = (maxPrice: number | null | undefined): string => (maxPrice ? EMPTY_BUDGET_TEXT : EMPTY_TEXT);
 
 /** "Ne zaman?" chips of step 1: each a 30-day discover window starting `offset` days after today. */
 export const PLAN_WINDOWS = [
-  { offset: 0, label: 'Onumuzdeki 30 gun' },
+  { offset: 0, label: 'Önümüzdeki 30 gün' },
   { offset: 30, label: '1-2 ay sonra' },
   { offset: 60, label: '2-3 ay sonra' },
 ] as const;
@@ -105,7 +105,7 @@ export function parseFrom(v: string | null | undefined, today: string): string {
 /** Results subtitle text of the window starting at `from`. */
 export function windowText(from: string, today: string): string {
   const w = PLAN_WINDOWS.find(x => addDays(today, x.offset) === from);
-  return w ? w.label : `${ddMMyyyy(from)} itibariyle 30 gun`;
+  return w ? w.label : `${ddMMyyyy(from)} itibarıyla 30 gün`;
 }
 
 /** Query of the existing flight / bus searches; `adults` (plan passengers) is added when given. */
@@ -115,12 +115,12 @@ export const legQuery = (from: string, to: string, date: string, adults?: number
 /** Flights sell 1..9 passengers per booking. */
 export const PLAN_FLIGHT_MAX_ADULTS = 9;
 export const flightLegAdults = (planAdults: number) => Math.min(Math.max(1, Math.floor(planAdults) || 1), PLAN_FLIGHT_MAX_ADULTS);
-export const FLIGHT_LEG_LIMIT_NOTE = 'Ucak ayagi en fazla 9 yolcu icin aranir.';
+export const FLIGHT_LEG_LIMIT_NOTE = 'Uçak ayağı en fazla 9 yolcu için aranır.';
 
 /** Bus page hint when the planner passes `adults`: null for a missing/invalid value. */
 export function busPlanHint(raw: string | null | undefined): string | null {
   const n = raw && /^\d{1,2}$/.test(raw.trim()) ? Number(raw) : 0;
-  return n >= 1 ? `Planinizda ${n} yolcu var: ${n} koltuk secin.` : null;
+  return n >= 1 ? `Planınızda ${n} yolcu var: ${n} koltuk seçin.` : null;
 }
 
 export const planApi = {
@@ -136,7 +136,7 @@ export const planApi = {
 // ── Dates (ISO yyyy-mm-dd, UTC calendar arithmetic) ─────────────────────────
 
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
-const MONTHS = ['Ocak', 'Subat', 'Mart', 'Nisan', 'Mayis', 'Haziran', 'Temmuz', 'Agustos', 'Eylul', 'Ekim', 'Kasim', 'Aralik'];
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 function parts(iso: string): [number, number, number] | null {
@@ -316,6 +316,20 @@ const tripMatches = (i: CartItem, o: TripOffer) => i.vertical === 'FLIGHT' && !!
  *  (old items without a cabin match by flight number and day only). */
 export function offersInCart<T extends TripOffer>(items: CartItem[], offers: T[]): T[] {
   return offers.filter(o => items.some(i => tripMatches(i, o)));
+}
+
+/** Display-only total of the cart items that cover an offer of this leg (same match as the planner "Sepette"). Null when none. */
+export function legCartTotal<T extends TripOffer>(items: CartItem[], offers: T[]): { total: number; currency: string } | null {
+  let total = 0;
+  let currency: string | null = null;
+  let found = false;
+  for (const i of items) {
+    if (!offers.some(o => tripMatches(i, o))) continue;
+    found = true;
+    total += i.amount ?? 0;
+    currency = currency ?? i.currency;
+  }
+  return found ? { total, currency: currency ?? 'TRY' } : null;
 }
 
 export type LegCartEntry = { flightNumber: string; departureTime: string; cabin?: string; passengers: number };

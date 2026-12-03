@@ -4,7 +4,7 @@ export type RateVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS';
 export interface RateRow { id: string; vertical: RateVertical; supplierOrganizationId: string | null; rate: number }
 
 export const ALL_VERTICALS: RateVertical[] = ['HOTEL', 'CAR', 'FLIGHT', 'BUS'];
-export const VERTICAL_TR: Record<RateVertical, string> = { HOTEL: 'Otel', CAR: 'Arac', FLIGHT: 'Ucus', BUS: 'Otobus' };
+export const VERTICAL_TR: Record<RateVertical, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
 /** Organization business type -> commission vertical. */
 export function verticalOf(businessType: string | null | undefined): RateVertical | null {

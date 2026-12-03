@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 /**
  * "Otomatik takvim": rolling stock rule per room type and price rules per room type x rate plan.
  * Rules open future dates automatically every night. Days a partner typed by hand ("Elle") are never changed.
@@ -168,7 +170,7 @@ export default function AutomationPage() {
     const draft = draftFor(rt);
     const n = Number(draft.allotment);
     if (draft.allotment === '' || !Number.isInteger(n) || n < 0 || n > 10000) {
-      toast.error('Gunluk oda sayisi 0-10000 arasi tam sayi olmali');
+      toast.error('Günlük oda sayısı 0-10000 arası tam sayi olmalı');
       return;
     }
     await run(`stock:${rt.id}`, async () => {
@@ -207,11 +209,11 @@ export default function AutomationPage() {
     if (parsed.extra == null) e.extra = AMOUNT_ERROR;
     if (parsed.reduced == null) e.reduced = AMOUNT_ERROR;
     if (!Number.isInteger(parsed.baseOcc) || parsed.baseOcc < 1 || parsed.baseOcc > formRoomType.maxOccupancy) {
-      e.baseOcc = `1-${formRoomType.maxOccupancy} arasi olmali`;
+      e.baseOcc = `1-${formRoomType.maxOccupancy} arası olmalı`;
     }
     if (form.season) {
-      if (!form.validFrom || !form.validTo) e.dates = 'Baslangic ve bitis tarihi gerekli';
-      else if (form.validTo < form.validFrom) e.dates = 'Bitis tarihi baslangictan once olamaz';
+      if (!form.validFrom || !form.validTo) e.dates = 'Başlangıç ve bitiş tarihi gerekli';
+      else if (form.validTo < form.validFrom) e.dates = 'Bitiş tarihi başlangıçtan önce olamaz';
     }
     return e;
   }, [form, parsed, formRoomType]);
@@ -252,11 +254,11 @@ export default function AutomationPage() {
   }
 
   async function deleteRule(rule: RateRule) {
-    if (!hotelId || !window.confirm(`"${rule.name}" kurali silinsin mi? Olusturulmus fiyatlar silinmez.`)) return;
+    if (!hotelId || !window.confirm(`"${rule.name}" kurali silinsin mi? Oluşturulmuş fiyatlar silinmez.`)) return;
     await run(`rule:del:${rule.id}`, async () => {
       try {
         await partnerApi.deleteRateRule(hotelId, rule.id);
-        toast.success('Kural silindi. Daha once olusturulan fiyatlar korundu');
+        toast.success('Kural silindi. Daha önce oluşturulan fiyatlar korundu');
       } catch (e) {
         toast.error(automationErrorMessage(e, 'Kural silinemedi'));
       }
@@ -269,9 +271,9 @@ export default function AutomationPage() {
     await run('apply', async () => {
       try {
         const res = await partnerApi.applyAutomation(hotelId);
-        toast.success(res.data ? summaryMessage(res.data) : 'Uygulandi');
+        toast.success(res.data ? summaryMessage(res.data) : 'Uygulandı');
       } catch (e) {
-        toast.error(automationErrorMessage(e, 'Uygulanamadi'));
+        toast.error(automationErrorMessage(e, 'Uygulanamadı'));
       }
       await load(hotelId);
     });
@@ -283,15 +285,15 @@ export default function AutomationPage() {
       toast.error(automationErrorMessage({ code: 'INVALID_DATE_RANGE' }, ''));
       return;
     }
-    const scope = resetRoomType ? roomTypes.find(r => r.id === resetRoomType)?.name ?? 'secili oda tipi' : 'tum oda tipleri';
-    if (!window.confirm(`${trDate(resetFrom)} - ${trDate(resetTo)} araligindaki (${scope}) elle girilen kontenjan, satis kapatma ve fiyatlar kurallara gore yeniden yazilacak. Emin misiniz?`)) return;
+    const scope = resetRoomType ? roomTypes.find(r => r.id === resetRoomType)?.name ?? 'secili oda tipi' : 'tüm oda tipleri';
+    if (!window.confirm(`${trDate(resetFrom)} - ${trDate(resetTo)} aralığındaki (${scope}) elle girilen kontenjan, satış kapatma ve fiyatlar kurallara göre yeniden yazılacak. Emin misiniz?`)) return;
     await run('reset', async () => {
       try {
         const res = await partnerApi.resetAutomation(hotelId, { roomTypeId: resetRoomType || null, from: resetFrom, to: resetTo });
-        toast.success(res.data ? summaryMessage(res.data) : 'Kurala donduruldu');
+        toast.success(res.data ? summaryMessage(res.data) : 'Kurala döndürüldü');
         setResetOpen(false);
       } catch (e) {
-        toast.error(automationErrorMessage(e, 'Kurala dondurulemedi'));
+        toast.error(automationErrorMessage(e, 'Kurala döndürülemedi'));
       }
       await load(hotelId);
     });
@@ -302,20 +304,20 @@ export default function AutomationPage() {
   if (workspaceLoading) return <LoadingRows />;
   if (!hotelId) return <NeedsHotel />;
   if (loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Otomatik takvim yuklenemedi')} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Otomatik takvim yüklenemedi')} />;
   if (roomTypes.length === 0) {
-    return <EmptyState icon="bed" title="Aktif oda tipi yok" description="Otomatik takvim icin once Oda tipleri sayfasindan bir oda tipi tanimlayin." />;
+    return <EmptyState icon="bed" title="Aktif oda tipi yok" description="Otomatik takvim için önce Oda tipleri sayfasından bir oda tipi tanımlayın." />;
   }
 
   return (
     <div className="space-y-space-md">
       <PageHeader
         title="Otomatik takvim"
-        subtitle="Kurallar her gece ileri tarihleri kendiliginden acar. Takvimde elle girdiginiz gunler (Elle) kurallarla degismez."
+        subtitle="Kurallar her gece ileri tarihleri kendiliğinden acar. Takvimde elle girdiğiniz günler (Elle) kurallarla değişmez."
         actions={
           <>
-            <Button variant="ghost" icon="restart_alt" onClick={() => setResetOpen(o => !o)}>Elle degisiklikleri kurala dondur</Button>
-            <Button icon="autorenew" onClick={() => void applyNow()}>Simdi uygula</Button>
+            <Button variant="ghost" icon="restart_alt" onClick={() => setResetOpen(o => !o)}>Elle değişiklikleri kurala döndür</Button>
+            <Button icon="autorenew" onClick={() => void applyNow()}>Şimdi uygula</Button>
           </>
         }
       />
@@ -324,19 +326,19 @@ export default function AutomationPage() {
         <Card className="p-3 flex flex-wrap items-end gap-3">
           <Field label="Oda tipi">
             <select className={inputClass} value={resetRoomType} onChange={e => setResetRoomType(e.target.value)}>
-              <option value="">Tum oda tipleri</option>
+              <option value="">Tüm oda tipleri</option>
               {roomTypes.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </Field>
-          <Field label="Baslangic">
-            <input type="date" className={inputClass} min={today} value={resetFrom} onChange={e => setResetFrom(e.target.value)} />
+          <Field label="Başlangıç">
+            <DateField ariaLabel="Başlangıç" min={today} value={resetFrom} onChange={setResetFrom} />
           </Field>
-          <Field label="Bitis">
-            <input type="date" className={inputClass} min={resetFrom} value={resetTo} onChange={e => setResetTo(e.target.value)} />
+          <Field label="Bitiş">
+            <DateField ariaLabel="Bitiş" min={resetFrom || undefined} value={resetTo} onChange={setResetTo} />
           </Field>
-          <Button variant="danger" icon="restart_alt" onClick={() => void resetToRules()}>Kurala dondur</Button>
+          <Button variant="danger" icon="restart_alt" onClick={() => void resetToRules()}>Kurala döndür</Button>
           <p className="w-full text-xs text-on-surface-variant">
-            Secilen gunlerde elle girilen kontenjan ve fiyatlar kurala gore yeniden yazilir. Odalar servis disi sayisi korunur. En fazla 730 gun.
+            Seçilen günlerde elle girilen kontenjan ve fiyatlar kurala göre yeniden yazılır. Odalar servis disi sayısı korunur. En fazla 730 gün.
           </p>
         </Card>
       )}
@@ -349,20 +351,20 @@ export default function AutomationPage() {
           <Card key={rt.id} className="p-4 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-semibold text-on-surface">{rt.name}</h2>
-              <span className="text-xs text-outline">{rt.code}, en fazla {rt.maxOccupancy} kisi</span>
+              <span className="text-xs text-outline">{rt.code}, en fazla {rt.maxOccupancy} kişi</span>
             </div>
 
             <div className="space-y-2">
               <h3 className="text-sm font-medium text-on-surface">Stok kurali</h3>
               <div className="flex flex-wrap items-end gap-3">
-                <Field label="Gunluk oda sayisi">
-                  <input className={`${inputClass} w-28`} inputMode="numeric" value={draft.allotment} placeholder="Orn. 5"
+                <Field label="Günlük oda sayısı">
+                  <input className={`${inputClass} w-28`} inputMode="numeric" value={draft.allotment} placeholder="Örn. 5"
                     onChange={e => setDraft(rt, { allotment: e.target.value.replace(/\D/g, '') })} />
                 </Field>
-                <Field label="Kac gun ileri acik">
+                <Field label="Kaç gün ileri açık">
                   <select className={`${inputClass} w-32`} value={draft.horizon} onChange={e => setDraft(rt, { horizon: Number(e.target.value) })}>
                     {(HORIZONS.includes(draft.horizon) ? HORIZONS : [...HORIZONS, draft.horizon].sort((a, b) => a - b))
-                      .map(h => <option key={h} value={h}>{h} gun</option>)}
+                      .map(h => <option key={h} value={h}>{h} gün</option>)}
                   </select>
                 </Field>
                 <label className="flex items-center gap-2 pb-2 text-sm">
@@ -372,8 +374,8 @@ export default function AutomationPage() {
                 <Button variant="secondary" icon="save" onClick={() => void saveStock(rt)}>Kaydet</Button>
               </div>
               <p className="text-xs text-on-surface-variant">
-                {cov?.inventoryUntil ? `Stok ${trDate(cov.inventoryUntil)} tarihine kadar acik` : 'Henuz stok acilmadi'}
-                {cov?.ratesUntil ? `, fiyat ${trDate(cov.ratesUntil)} tarihine kadar acik` : ''}
+                {cov?.inventoryUntil ? `Stok ${trDate(cov.inventoryUntil)} tarihine kadar açık` : 'Henüz stok açılmadı'}
+                {cov?.ratesUntil ? `, fiyat ${trDate(cov.ratesUntil)} tarihine kadar açık` : ''}
               </p>
             </div>
 
@@ -383,9 +385,9 @@ export default function AutomationPage() {
                 <Button variant="ghost" icon="add" disabled={ratePlans.length === 0}
                   onClick={() => setForm(emptyForm(rt, ratePlans[0]?.id ?? ''))}>Kural ekle</Button>
               </div>
-              {ratePlans.length === 0 && <p className="text-xs text-on-surface-variant">Fiyat kurali icin Fiyat planlari sayfasindan aktif bir plan ekleyin.</p>}
+              {ratePlans.length === 0 && <p className="text-xs text-on-surface-variant">Fiyat kurali için Fiyat planları sayfasından aktif bir plan ekleyin.</p>}
               {rules.length === 0 ? (
-                <p className="text-sm text-on-surface-variant">Bu oda tipi icin fiyat kurali yok.</p>
+                <p className="text-sm text-on-surface-variant">Bu oda tipi için fiyat kurali yok.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
@@ -401,10 +403,10 @@ export default function AutomationPage() {
                           <td className="py-2 pr-3 font-medium">{r.name} {!r.active && <StatusPill tone="neutral">Pasif</StatusPill>}</td>
                           <td className="py-2 pr-3">{ratePlans.find(p => p.id === r.ratePlanId)?.name ?? '-'}</td>
                           <td className="py-2 pr-3">{r.validFrom && r.validTo ? `${trDate(r.validFrom)} - ${trDate(r.validTo)}` : 'Her zaman'}</td>
-                          <td className="py-2 pr-3">{r.baseOccupancy} kisi: {money(r.baseAmount, r.currency)}</td>
+                          <td className="py-2 pr-3">{r.baseOccupancy} kişi: {money(r.baseAmount, r.currency)}</td>
                           <td className="py-2 pr-3">{r.weekendBaseAmount != null ? money(r.weekendBaseAmount, r.currency) : '-'}</td>
                           <td className="py-2 text-right whitespace-nowrap">
-                            <Button variant="ghost" icon="edit" onClick={() => setForm(formFromRule(r))}>Duzenle</Button>
+                            <Button variant="ghost" icon="edit" onClick={() => setForm(formFromRule(r))}>Düzenle</Button>
                             <Button variant="ghost" icon="delete" onClick={() => void deleteRule(r)}>Sil</Button>
                           </td>
                         </tr>
@@ -418,16 +420,16 @@ export default function AutomationPage() {
                 <div className="rounded-lg border border-outline-variant/60 p-3 space-y-3">
                   <h4 className="text-sm font-semibold">{form.id ? 'Kurali duzenle' : 'Yeni fiyat kurali'}</h4>
                   <div className="grid gap-3 md:grid-cols-3">
-                    <Field label="Kural adi" error={shownErrors.name}>
+                    <Field label="Kural adı" error={shownErrors.name}>
                       <input className={inputClass} maxLength={80} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
                     </Field>
-                    <Field label="Fiyat plani">
+                    <Field label="Fiyat planı">
                       <select className={inputClass} value={form.ratePlanId} disabled={form.id != null}
                         onChange={e => setForm({ ...form, ratePlanId: e.target.value })}>
                         {ratePlans.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                       </select>
                     </Field>
-                    <Field label="Para birimi" hint={hotelCurrency ? 'Otelin para birimi' : 'Ilk fiyattan sonra degistirilemez'}>
+                    <Field label="Para birimi" hint={hotelCurrency ? 'Otelin para birimi' : 'İlk fiyattan sonra değiştirilemez'}>
                       <select className={inputClass} value={effectiveCurrency} disabled={hotelCurrency != null} onChange={e => setCurrency(e.target.value)}>
                         {['TRY', 'EUR', 'USD', 'GBP'].map(c => <option key={c} value={c}>{c}</option>)}
                       </select>
@@ -438,16 +440,16 @@ export default function AutomationPage() {
                     </label>
                     {form.season && (
                       <>
-                        <Field label="Baslangic" error={shownErrors.dates}>
-                          <input type="date" className={inputClass} value={form.validFrom} onChange={e => setForm({ ...form, validFrom: e.target.value })} />
+                        <Field label="Başlangıç" error={shownErrors.dates}>
+                          <DateField ariaLabel="Başlangıç" value={form.validFrom} onChange={v => setForm({ ...form, validFrom: v })} />
                         </Field>
-                        <Field label="Bitis">
-                          <input type="date" className={inputClass} value={form.validTo} onChange={e => setForm({ ...form, validTo: e.target.value })} />
+                        <Field label="Bitiş">
+                          <DateField ariaLabel="Bitiş" value={form.validTo} onChange={v => setForm({ ...form, validTo: v })} min={form.validFrom || undefined} />
                         </Field>
                         <div />
                       </>
                     )}
-                    <Field label="Temel kisi sayisi" error={shownErrors.baseOcc}>
+                    <Field label="Temel kişi sayısı" error={shownErrors.baseOcc}>
                       <input className={inputClass} inputMode="numeric" value={form.baseOccupancy}
                         onChange={e => setForm({ ...form, baseOccupancy: e.target.value.replace(/\D/g, '') })} />
                     </Field>
@@ -455,15 +457,15 @@ export default function AutomationPage() {
                       <input className={inputClass} inputMode="decimal" value={form.baseAmount} placeholder="4.000,00"
                         onChange={e => setForm({ ...form, baseAmount: e.target.value.replace(/[^\d.,]/g, '') })} />
                     </Field>
-                    <Field label="Hafta sonu fiyati (Cuma, Cumartesi)" hint="Bos birakirsaniz temel fiyat kullanilir" error={shownErrors.weekend}>
+                    <Field label="Hafta sonu fiyatı (Cuma, Cumartesi)" hint="Boş bırakırsanız temel fiyat kullanılır" error={shownErrors.weekend}>
                       <input className={inputClass} inputMode="decimal" value={form.weekendBaseAmount}
                         onChange={e => setForm({ ...form, weekendBaseAmount: e.target.value.replace(/[^\d.,]/g, '') })} />
                     </Field>
-                    <Field label="Fazla kisi basina ekle" error={shownErrors.extra}>
+                    <Field label="Fazla kişi başına ekle" error={shownErrors.extra}>
                       <input className={inputClass} inputMode="decimal" value={form.extraPersonAmount}
                         onChange={e => setForm({ ...form, extraPersonAmount: e.target.value.replace(/[^\d.,]/g, '') })} />
                     </Field>
-                    <Field label="Eksik kisi basina indir" error={shownErrors.reduced}>
+                    <Field label="Eksik kişi başına indir" error={shownErrors.reduced}>
                       <input className={inputClass} inputMode="decimal" value={form.reducedPersonAmount}
                         onChange={e => setForm({ ...form, reducedPersonAmount: e.target.value.replace(/[^\d.,]/g, '') })} />
                     </Field>
@@ -477,16 +479,16 @@ export default function AutomationPage() {
                     <div className="text-sm space-y-1" data-testid="derived-prices">
                       <p>
                         {derived.weekend ? 'Hafta ici: ' : ''}
-                        {derived.weekday.prices.map(p => `${p.occupancy} kisi ${money(p.amount, effectiveCurrency)}`).join(' \u00b7 ') || 'Fiyat yok'}
+                        {derived.weekday.prices.map(p => `${p.occupancy} kişi ${money(p.amount, effectiveCurrency)}`).join(' \u00b7 ') || 'Fiyat yok'}
                       </p>
                       {derived.weekend && (
-                        <p>Hafta sonu: {derived.weekend.prices.map(p => `${p.occupancy} kisi ${money(p.amount, effectiveCurrency)}`).join(' \u00b7 ') || 'Fiyat yok'}</p>
+                        <p>Hafta sonu: {derived.weekend.prices.map(p => `${p.occupancy} kişi ${money(p.amount, effectiveCurrency)}`).join(' \u00b7 ') || 'Fiyat yok'}</p>
                       )}
                       {(() => {
                         const missing = [...new Set([...derived.weekday.unpriced, ...(derived.weekend?.unpriced ?? [])])].sort((a, b) => a - b);
                         return missing.length > 0 ? (
                           <p className="text-error" role="alert">
-                            Uyari: {missing.join(', ')} kisilik konaklamalar icin fiyat olusturulmaz (tutar sifir veya negatif).
+                            Uyarı: {missing.join(', ')} kisilik konaklamalar icin fiyat olusturulmaz (tutar sifir veya negatif).
                           </p>
                         ) : null;
                       })()}
@@ -495,7 +497,7 @@ export default function AutomationPage() {
 
                   <div className="flex gap-2">
                     <Button icon="save" disabled={!form.ratePlanId} onClick={() => void saveRule()}>Kaydet ve uygula</Button>
-                    <Button variant="ghost" onClick={() => setForm(null)}>Vazgec</Button>
+                    <Button variant="ghost" onClick={() => setForm(null)}>Vazgeç</Button>
                   </div>
                 </div>
               )}

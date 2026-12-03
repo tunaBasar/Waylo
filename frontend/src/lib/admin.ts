@@ -30,6 +30,7 @@ export interface AdminOrganization {
   id: string; name: string; status: OrgStatus;
   businessType?: 'HOTEL' | 'CAR_RENTAL' | 'BUS' | null; legalType?: 'COMPANY' | 'INDIVIDUAL' | null;
   createdAt?: string | null; ownerName?: string | null; ownerEmail?: string | null;
+  contactName?: string | null; contactTitle?: string | null; contactPhone?: string | null; submittedAt?: string | null;
 }
 export interface AdminUser { id: string; email: string; fullName: string; role: 'USER' | 'ADMIN'; verified: boolean }
 
@@ -154,14 +155,14 @@ export interface PayoutActionSpec { action: AdminPayoutActionKey; label: string;
 export function payoutActionsFor(status: PayoutStatus): { actions: PayoutActionSpec[]; hint: string | null } {
   switch (status) {
     case 'REQUESTED':
-      return { hint: 'Bakiyeyi kontrol edip onaylayin.', actions: [
-        { action: 'approve', label: 'Onayla', variant: 'primary' }, { action: 'cancel', label: 'Iptal', variant: 'ghost' }] };
+      return { hint: 'Bakiyeyi kontrol edip onaylayın.', actions: [
+        { action: 'approve', label: 'Onayla', variant: 'primary' }, { action: 'cancel', label: 'İptal', variant: 'ghost' }] };
     case 'APPROVED':
-      return { hint: "Havaleyi baslatirken Isleme al'a basin.", actions: [
-        { action: 'processing', label: 'Isleme al', variant: 'secondary' }, { action: 'cancel', label: 'Iptal', variant: 'ghost' }] };
+      return { hint: "Havaleyi başlatırken İşleme al'a basin.", actions: [
+        { action: 'processing', label: 'İşleme al', variant: 'secondary' }, { action: 'cancel', label: 'İptal', variant: 'ghost' }] };
     case 'PROCESSING':
-      return { hint: 'Havale yapildiysa Odendi olarak isaretleyin.', actions: [
-        { action: 'paid', label: 'Odendi', variant: 'primary' }, { action: 'failed', label: 'Basarisiz', variant: 'danger' }] };
+      return { hint: 'Havale yapıldıysa Ödendi olarak işaretleyin.', actions: [
+        { action: 'paid', label: 'Ödendi', variant: 'primary' }, { action: 'failed', label: 'Başarısız', variant: 'danger' }] };
     default:
       return { hint: null, actions: [] };
   }
@@ -247,7 +248,7 @@ export const adminMediaApi = {
     const token = typeof window !== 'undefined' ? localStorage.getItem('waylo_token') : null;
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/admin/hotel-media/${enc(mediaId)}/file`,
       { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    if (!res.ok) throw new Error('Fotograf yuklenemedi');
+    if (!res.ok) throw new Error('Fotoğraf yüklenemedi');
     return res.blob();
   },
 };

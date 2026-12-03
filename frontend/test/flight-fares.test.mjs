@@ -31,7 +31,7 @@ test('cheapest mark needs two priced days and a unique minimum', () => {
   assert.deepEqual([...cheapestDates([day('2026-12-01', 900), day('2026-12-02', 700), day('2026-12-03', 800), day('2026-12-04', null)])], ['2026-12-02']);
 });
 
-test('chips: ASCII texts, labels, selected and sold out day', () => {
+test('chips: Turkish texts, labels, selected and sold out day', () => {
   const chips = fareChips([day('2026-12-01', 1250), day('2026-12-02', null), day('2026-12-03', 1000)], '2026-12-01');
   assert.equal(chips[0].title, 'Sal 01.12');
   assert.equal(chips[0].priceText, '1.250 TL');
@@ -39,8 +39,8 @@ test('chips: ASCII texts, labels, selected and sold out day', () => {
   assert.equal(chips[0].selected, true);
   assert.equal(chips[0].cheapest, false);
   assert.equal(chips[1].title, 'Car 02.12');
-  assert.equal(chips[1].priceText, 'Ucus yok');
-  assert.equal(chips[1].label, 'Carsamba 2 Aralik, ucus yok');
+  assert.equal(chips[1].priceText, 'Uçuş yok');
+  assert.equal(chips[1].label, 'Carsamba 2 Aralik, uçuş yok');
   assert.equal(chips[2].cheapest, true);
 });
 

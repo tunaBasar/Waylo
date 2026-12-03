@@ -16,7 +16,7 @@ export default function AdminBusTerminalsPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    adminBusApi.terminals().then(res => setTerminals(res.data ?? [])).catch(() => setError('Duraklar yuklenemedi.'));
+    adminBusApi.terminals().then(res => setTerminals(res.data ?? [])).catch(() => setError('Duraklar yüklenemedi.'));
   }, [isAdmin]);
 
   async function add(e: React.FormEvent) {
@@ -31,17 +31,17 @@ export default function AdminBusTerminalsPage() {
     finally { setSaving(false); }
   }
 
-  if (!isAdmin) return <p className="text-center py-12 text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>;
+  if (!isAdmin) return <p className="text-center py-12 text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>;
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Otobus Duraklari</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Otobüs Duraklari</h2>
       <form onSubmit={add} className="flex flex-wrap gap-2 items-end">
-        <input value={city} onChange={e => setCity(e.target.value)} placeholder="Sehir" maxLength={100}
+        <input value={city} onChange={e => setCity(e.target.value)} placeholder="Şehir" maxLength={100}
           className="rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="Durak adi (orn. Esenler Otogari)" maxLength={150}
+        <input value={name} onChange={e => setName(e.target.value)} placeholder="Durak adı (örn. Esenler Otogarı)" maxLength={150}
           className="rounded-lg bg-surface-container px-3 py-2 text-sm w-72" />
         <button type="submit" disabled={saving || !city.trim() || !name.trim()}
-          className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary disabled:opacity-50">Ekle</button>
+          className="min-h-11 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary disabled:opacity-50">Ekle</button>
       </form>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       <ul className="space-y-1">
@@ -50,7 +50,7 @@ export default function AdminBusTerminalsPage() {
             {t.city} - {t.name}{!t.active && <span className="text-outline"> (pasif)</span>}
           </li>
         ))}
-        {terminals.length === 0 && <li className="text-sm text-on-surface-variant">Henuz durak yok.</li>}
+        {terminals.length === 0 && <li className="text-sm text-on-surface-variant">Henüz durak yok.</li>}
       </ul>
     </div>
   );

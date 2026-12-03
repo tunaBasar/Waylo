@@ -1,6 +1,9 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 /** Company and bus documents of a BUS partner org (upload, review status, download). */
+import { FileDrop } from '@/components/FileDrop';
 import { useEffect, useRef, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import {
@@ -39,7 +42,7 @@ function UploadForm({ organizationId, buses, onDone }: {
       });
       onDone(true);
     } catch (err) {
-      setError(busErrorMessage(err, 'Belge yuklenemedi'));
+      setError(busErrorMessage(err, 'Belge yüklenemedi'));
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -56,23 +59,23 @@ function UploadForm({ organizationId, buses, onDone }: {
         </Field>
         <Field label="Belge no"><input className={inputClass} value={documentNumber} maxLength={100}
           onChange={e => setDocumentNumber(e.target.value)} /></Field>
-        <Field label="Gecerlilik bitis" hint={needsDate ? 'Gerekli' : 'Istege bagli'}>
-          <input className={inputClass} type="date" value={validUntil} onChange={e => setValidUntil(e.target.value)} />
+        <Field label="Geçerlilik bitiş" hint={needsDate ? 'Gerekli' : 'İsteğe bağlı'}>
+          <DateField ariaLabel="Geçerlilik bitiş" value={validUntil} onChange={setValidUntil} />
         </Field>
-        <Field label="Otobus">
+        <Field label="Otobüs">
           <select className={inputClass} value={busId} disabled={!busLevel} onChange={e => setBusId(e.target.value)}>
             <option value="">{busLevel ? 'Otobus secin' : 'Firma belgesi'}</option>
             {busLevel && buses.map(b => <option key={b.id} value={b.id}>{b.plateNumber}</option>)}
           </select>
         </Field>
-        <Field label="Dosya" hint="PDF, JPEG veya PNG, en fazla 10 MB">
-          <input className={inputClass} type="file" accept="application/pdf,image/jpeg,image/png"
-            onChange={e => setFile(e.target.files?.[0] ?? null)} />
-        </Field>
+        <div className="space-y-1">
+          <span className="text-xs font-medium text-on-surface-variant">Dosya</span>
+          <FileDrop label="Dosya" value={file} onChange={setFile} disabled={saving} />
+        </div>
         {error && <p className="sm:col-span-2 text-sm text-error">{error}</p>}
         <div className="sm:col-span-2 flex gap-2">
-          <Button type="submit" icon="upload_file" disabled={saving || !ready}>{saving ? 'Yukleniyor' : 'Yukle'}</Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="submit" icon="upload_file" disabled={saving || !ready}>{saving ? 'Yukleniyor' : 'Yükle'}</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -94,7 +97,7 @@ export default function BusDocumentsPage() {
     if (!organizationId) return;
     Promise.all([partnerBusApi.documents(organizationId), partnerBusApi.buses(organizationId)])
       .then(([d, b]) => { if (alive) { setDocs(d.data ?? []); setBuses(b.data ?? []); setError(null); } })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yuklenemedi'); })
+      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [organizationId, version]);
@@ -115,19 +118,19 @@ export default function BusDocumentsPage() {
   }
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
   const today = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Belgeler" subtitle="Firma ve otobus belgeleri, platform onayindan sonra gecerli olur"
-        actions={!showForm && <Button icon="upload_file" onClick={() => setShowForm(true)}>Belge yukle</Button>} />
+      <PageHeader title="Belgeler" subtitle="Firma ve otobüs belgeleri, platform onayından sonra geçerli olur"
+        actions={!showForm && <Button icon="upload_file" onClick={() => setShowForm(true)}>Belge yükle</Button>} />
       {showForm && organizationId && (
         <UploadForm organizationId={organizationId} buses={buses}
           onDone={saved => { setShowForm(false); if (saved) setVersion(v => v + 1); }} />
       )}
       {docs.length === 0 ? (
-        !showForm && <EmptyState icon="description" title="Henuz belge yok" description="Belge yukleyerek baslayin." />
+        !showForm && <EmptyState icon="description" title="Henüz belge yok" description="Belge yükleyerek başlayın." />
       ) : (
         <div className="space-y-2">
           {docs.map(d => {
@@ -139,12 +142,12 @@ export default function BusDocumentsPage() {
                   {BUS_DOC_LABEL[d.type]}{bus && <span className="text-on-surface-variant"> ({bus.plateNumber})</span>}
                   <span className="text-xs text-outline block">{d.documentNumber}</span>
                 </span>
-                {d.validUntil && <span className="text-xs text-outline">Gecerlilik: {formatTripTime(d.validUntil + 'T00:00').slice(0, 10)}</span>}
+                {d.validUntil && <span className="text-xs text-outline">Geçerlilik: {formatTripTime(d.validUntil + 'T00:00').slice(0, 10)}</span>}
                 <StatusPill tone={expired || d.status === 'REJECTED' ? 'error' : d.status === 'APPROVED' ? 'success' : 'neutral'}>
                   {expired ? 'Suresi doldu' : d.status === 'APPROVED' ? 'Onaylandi' : d.status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor'}
                 </StatusPill>
                 {d.status === 'REJECTED' && d.rejectReason && <span className="text-xs text-error">Red nedeni: {d.rejectReason}</span>}
-                <Button variant="ghost" icon="download" onClick={() => download(d)}>Indir</Button>
+                <Button variant="ghost" icon="download" onClick={() => download(d)}>İndir</Button>
               </Card>
             );
           })}

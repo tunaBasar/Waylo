@@ -43,20 +43,20 @@ export function deriveOccupancyPrices(input: DeriveInput, weekend = false): Deri
 
 /** Turkish text per backend error code of the automation endpoints. */
 export const AUTOMATION_ERROR_TEXT: Record<string, string> = {
-  RULE_OVERLAP: 'Bu oda tipi ve fiyat plani icin tarih araligi baska bir kuralla cakisiyor. Her zaman gecerli kural en fazla bir tane olabilir.',
-  INVALID_DATE_RANGE: 'Tarih araligi gecersiz. Bitis tarihi baslangictan once olamaz, baslangic bugunden once olamaz ve aralik en fazla 730 gun olabilir.',
-  OCCUPANCY_RULE: 'Temel kisi sayisi odanin azami kisi sayisindan buyuk olamaz.',
-  CURRENCY_MISMATCH: 'Para birimi otelin mevcut para birimiyle ayni olmali.',
-  ROOM_TYPE_INACTIVE: 'Bu oda tipi aktif degil.',
-  RATE_PLAN_INACTIVE: 'Bu fiyat plani aktif degil.',
-  CONCURRENT_MODIFICATION: 'Bu kayit siz duzenlerken baska biri tarafindan degistirildi. Guncel bilgiler yuklendi, tekrar deneyin.',
+  RULE_OVERLAP: 'Bu oda tipi ve fiyat planı için tarih aralığı başka bir kuralla çakışıyor. Her zaman geçerli kural en fazla bir tane olabilir.',
+  INVALID_DATE_RANGE: 'Tarih aralığı geçersiz. Bitiş tarihi başlangıçtan önce olamaz, başlangıç bugünden önce olamaz ve aralık en fazla 730 gün olabilir.',
+  OCCUPANCY_RULE: 'Temel kişi sayısı odanın azami kişi sayısından büyük olamaz.',
+  CURRENCY_MISMATCH: 'Para birimi otelin mevcut para birimiyle aynı olmalı.',
+  ROOM_TYPE_INACTIVE: 'Bu oda tipi aktif değil.',
+  RATE_PLAN_INACTIVE: 'Bu fiyat planı aktif değil.',
+  CONCURRENT_MODIFICATION: 'Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Güncel bilgiler yüklendi, tekrar deneyin.',
 };
 
 /** Maps an ApiError-like value (`code`, `status`, `message`) to Turkish; unknown errors keep their message. */
 export function automationErrorMessage(err: unknown, fallback: string): string {
   const e = err as { code?: string | null; status?: number; message?: string } | null | undefined;
   if (e && e.code && AUTOMATION_ERROR_TEXT[e.code]) return AUTOMATION_ERROR_TEXT[e.code];
-  if (e && e.status === 403) return 'Bu islem icin yetkiniz yok.';
+  if (e && e.status === 403) return 'Bu işlem için yetkiniz yok.';
   return (e && e.message) || fallback;
 }
 
@@ -75,10 +75,10 @@ export function summaryMessage(s: AutomationSummaryLike): string {
   const inv = s.inventoryCreated ?? 0;
   const rates = s.ratesCreated ?? 0;
   const parts: string[] = [];
-  if (inv > 0 || rates > 0) parts.push(`${trInt(inv)} gece stok, ${trInt(rates)} fiyat olusturuldu`);
-  if (s.updated > 0) parts.push(`${trInt(s.updated)} kayit guncellendi`);
+  if (inv > 0 || rates > 0) parts.push(`${trInt(inv)} gece stok, ${trInt(rates)} fiyat oluşturuldu`);
+  if (s.updated > 0) parts.push(`${trInt(s.updated)} kayıt güncellendi`);
   if (parts.length === 0) parts.push('Yeni olusturulacak gun yok, her sey guncel');
-  if (s.skippedManual > 0) parts.push(`${trInt(s.skippedManual)} elle degistirilmis gun korundu`);
+  if (s.skippedManual > 0) parts.push(`${trInt(s.skippedManual)} elle değiştirilmiş gün korundu`);
   return parts.join('; ');
 }
 

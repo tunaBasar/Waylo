@@ -53,7 +53,7 @@ test('amount parsing and validation', () => {
   assert.match(m.validatePayoutAmount('99.99', '900.00', '100.00'), /Asgari/);
   assert.match(m.validatePayoutAmount('900.01', '900.00', '100.00'), /bakiye/);
   assert.match(m.validatePayoutAmount('0', '900.00', '100.00'), /sifirdan/);
-  assert.match(m.validatePayoutAmount('x', '900.00', '100.00'), /Gecerli/);
+  assert.match(m.validatePayoutAmount('x', '900.00', '100.00'), /Geçerli/);
 });
 
 test('toAmount accepts numbers and decimal strings', () => {
@@ -70,6 +70,6 @@ test('status and blocked reason labels cover every value', () => {
   for (const s of ['PENDING_VERIFICATION', 'VERIFIED', 'REJECTED', 'DISABLED']) assert.ok(m.BANK_STATUS_LABEL[s]);
   for (const r of ['NO_BANK_ACCOUNT', 'BANK_NOT_VERIFIED', 'BELOW_MINIMUM', 'OPEN_PAYOUT', 'NEGATIVE_BALANCE',
     'CURRENCY_NOT_SUPPORTED', 'NOT_OWNER', 'ORGANIZATION_NOT_ACTIVE']) assert.ok(m.PAYOUT_BLOCKED_LABEL[r]);
-  assert.equal(m.PAYOUT_STATUS_LABEL.PAID, 'Odendi');
+  assert.equal(m.PAYOUT_STATUS_LABEL.PAID, 'Ödendi');
   assert.equal(m.BANK_STATUS_LABEL.PENDING_VERIFICATION, 'Onay bekliyor');
 });

@@ -73,7 +73,7 @@ function RoomTypeForm({
           ...(sizeSqm !== '' ? { sizeSqm: Number(sizeSqm) } : {}),
           expectedVersion: roomType.version,
         });
-        toast.success('Oda tipi guncellendi');
+        toast.success('Oda tipi güncellendi');
       } else {
         await partnerApi.createRoomType(hotelId, {
           code,
@@ -84,11 +84,11 @@ function RoomTypeForm({
           maxOccupancy: occupancy,
           sizeSqm: sizeSqm === '' ? null : Number(sizeSqm),
         });
-        toast.success('Oda tipi olusturuldu');
+        toast.success('Oda tipi oluşturuldu');
       }
       onDone(true);
     } catch (err) {
-      toast.error(partnerErrorMessage(err, isEdit ? 'Guncellenemedi' : 'Olusturulamadi'));
+      toast.error(partnerErrorMessage(err, isEdit ? 'Guncellenemedi' : 'Oluşturulamadı'));
       // On a version conflict the form holds stale data: close it and show the fresh list.
       if (isEdit && isVersionConflict(err)) onDone(true);
     } finally {
@@ -117,8 +117,8 @@ function RoomTypeForm({
         </Field>
 
         <Field
-          label="Oda adi"
-          error={nameValid ? undefined : 'Oda adi gerekli'}
+          label="Oda adı"
+          error={nameValid ? undefined : 'Oda adı gerekli'}
         >
           <input
             className={inputClass}
@@ -129,29 +129,29 @@ function RoomTypeForm({
           />
         </Field>
 
-        <Field label="Yetiskin" error={adultsValid ? undefined : '1-20 arasi'}>
+        <Field label="Yetişkin" error={adultsValid ? undefined : '1-20 arası'}>
           <input className={inputClass} inputMode="numeric" value={maxAdults} onChange={digits(setMaxAdults)} />
         </Field>
 
-        <Field label="Cocuk" error={childrenValid ? undefined : '0-10 arasi'}>
+        <Field label="Çocuk" error={childrenValid ? undefined : '0-10 arası'}>
           <input className={inputClass} inputMode="numeric" value={maxChildren} onChange={digits(setMaxChildren)} />
         </Field>
 
         <Field
           label="Maksimum kapasite"
-          error={!occupancyRangeValid ? '1-30 arasi'
-            : occValid ? undefined : 'Kapasite, yetiskin sayisi ile yetiskin+cocuk toplami arasinda olmali'}
+          error={!occupancyRangeValid ? '1-30 arası'
+            : occValid ? undefined : 'Kapasite, yetişkin sayısı ile yetişkin+çocuk toplamı arasında olmalı'}
         >
           <input className={inputClass} inputMode="numeric" value={maxOccupancy} onChange={digits(setMaxOccupancy)} />
         </Field>
 
-        <Field label="Boyut (m2)" hint={isEdit && roomType?.sizeSqm != null ? 'Istege bagli, kaydedilmis deger silinemez' : 'Istege bagli'}
-          error={sizeValid ? undefined : sizeSqm === '' ? 'Kaydedilmis boyut bos birakilamaz' : '1-2000 arasi'}>
-          <input className={inputClass} inputMode="numeric" value={sizeSqm} onChange={digits(setSizeSqm)} placeholder="Ornek: 28" />
+        <Field label="Boyut (m2)" hint={isEdit && roomType?.sizeSqm != null ? 'Istege bagli, kaydedilmis deger silinemez' : 'İsteğe bağlı'}
+          error={sizeValid ? undefined : sizeSqm === '' ? 'Kaydedilmis boyut bos birakilamaz' : '1-2000 arası'}>
+          <input className={inputClass} inputMode="numeric" value={sizeSqm} onChange={digits(setSizeSqm)} placeholder="Örnek: 28" />
         </Field>
 
         <div className="sm:col-span-2">
-          <Field label="Aciklama" hint="Istege bagli">
+          <Field label="Açıklama" hint="İsteğe bağlı">
             <textarea
               className={inputClass}
               rows={3}
@@ -164,9 +164,9 @@ function RoomTypeForm({
 
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving || !valid}>
-            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Olustur'}
+            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -192,10 +192,10 @@ function StatusToggle({ roomType, hotelId, onUpdated }: {
         status: nextStatus,
         expectedVersion: roomType.version,
       });
-      toast.success(nextStatus === 'ACTIVE' ? 'Oda tipi aktif edildi' : 'Oda tipi pasif yapildi');
+      toast.success(nextStatus === 'ACTIVE' ? 'Oda tipi aktif edildi' : 'Oda tipi pasif yapıldı');
       onUpdated();
     } catch (err) {
-      toast.error(partnerErrorMessage(err, 'Durum guncellenemedi'));
+      toast.error(partnerErrorMessage(err, 'Durum güncellenemedi'));
       onUpdated();
     } finally {
       inFlight.current = false;
@@ -244,13 +244,13 @@ export default function RoomTypesPage() {
   if (workspaceLoading) return <LoadingRows />;
   if (!hotelId) return <NeedsHotel />;
   if (loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Yuklenemedi')} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Yüklenemedi')} />;
 
   return (
     <div className="space-y-space-lg">
       <PageHeader
         title="Oda tipleri"
-        subtitle="Secili otelin satilan oda tipleri"
+        subtitle="Seçili otelin satilan oda tipleri"
         actions={!showForm && !editing && (
           <Button icon="add" onClick={() => setShowForm(true)}>Yeni oda tipi</Button>
         )}
@@ -283,7 +283,7 @@ export default function RoomTypesPage() {
           <EmptyState
             icon="bed"
             title="Bu otelde oda tipi yok"
-            description="Satis yapabilmek icin once oda tiplerini tanimlayin."
+            description="Satış yapabilmek için önce oda tiplerini tanımlayın."
             action={<Button icon="add" onClick={() => setShowForm(true)}>Oda tipi ekle</Button>}
           />
         )
@@ -292,7 +292,7 @@ export default function RoomTypesPage() {
           {items.map(rt => {
             const tone = rt.status === 'ACTIVE' ? ('success' as const) : ('neutral' as const);
             const label = rt.status === 'ACTIVE' ? 'Aktif' : 'Pasif';
-            const capLine = `${rt.maxAdults} yetiskin, ${rt.maxChildren} cocuk, en fazla ${rt.maxOccupancy} kisi`;
+            const capLine = `${rt.maxAdults} yetişkin, ${rt.maxChildren} çocuk, en fazla ${rt.maxOccupancy} kişi`;
 
             return (
               <Card key={rt.id} className="p-4">
@@ -311,7 +311,7 @@ export default function RoomTypesPage() {
                 </div>
 
                 <div className="mt-3 flex gap-2">
-                  <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(rt); }}>Duzenle</Button>
+                  <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(rt); }}>Düzenle</Button>
                   <StatusToggle roomType={rt} hotelId={hotelId} onUpdated={() => void load(hotelId)} />
                 </div>
               </Card>

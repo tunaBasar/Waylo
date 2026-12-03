@@ -53,5 +53,5 @@ export function orderTravelText(
   if (min <= 0) return null;
   const nextDay = arrivalDayOffset(dep, arr) > 0 ? ' (ertesi gun)' : '';
   const stops = kind === 'flight' ? ' · Aktarmasiz' : '';
-  return `Varis ${arrivalClock(arr)}${nextDay} · ${durationText(min)}${stops}`;
+  return `Varış ${arrivalClock(arr)}${nextDay} · ${durationText(min)}${stops}`;
 }

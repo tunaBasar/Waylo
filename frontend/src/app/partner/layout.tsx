@@ -6,12 +6,13 @@ import { usePathname } from 'next/navigation';
 import { PartnerProvider, usePartner } from '@/lib/partner-context';
 import { SurfaceShell, type NavItem } from '@/components/SurfaceShell';
 import { SurfaceGuard } from '@/components/SurfaceGuard';
+import { ApplicationNotice } from '@/components/partner/ApplicationNotice';
 import { inputClass } from '@/components/partner/ui';
 import { missingOrgDocumentsText, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
 import { missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
 
 const UNSAVED_LEAVE_MESSAGE =
-  'Kaydedilmemis degisiklikler kaybolacak. Sayfadan ayrilmak istiyor musunuz?';
+  'Kaydedilmemiş değişiklikler kaybolacak. Sayfadan ayrilmak istiyor musunuz?';
 
 // ── Car status banner ──────────────────────────────────────────────────────────
 
@@ -42,7 +43,7 @@ function CarStatusBanner() {
       {gateClosed && (
         <div className="flex items-start gap-2">
           <span className="material-symbols-outlined text-[20px]">lock</span>
-          <span>Sahis isletmelerin ilanlari yasal duzenleme tamamlanana kadar satisa kapali. Sube, filo ve belgelerinizi simdiden hazirlayabilirsiniz.</span>
+          <span>Şahıs işletmelerin ilanları yasal düzenleme tamamlanana kadar satışa kapalı. Şube, filo ve belgelerinizi şimdiden hazırlayabilirsiniz.</span>
         </div>
       )}
       {/* Missing org documents */}
@@ -56,7 +57,7 @@ function CarStatusBanner() {
       {!status.sellable && status.missingOrgDocuments.length === 0 && (
         <div className="flex items-start gap-2">
           <span className="material-symbols-outlined text-[20px]">directions_car</span>
-          <span>Satisa acik arac yok: Filo sayfasinda eksik arac belgelerini tamamlayin.</span>
+          <span>Satışa açık araç yok: Filo sayfasında eksik araç belgelerini tamamlayın.</span>
         </div>
       )}
     </div>
@@ -85,7 +86,7 @@ function BusStatusBanner() {
       {!status.salesEnabled && (
         <div className="flex items-start gap-2">
           <span className="material-symbols-outlined text-[20px]">lock</span>
-          <span>Otobus bileti satisi yasal onay tamamlanana kadar kapali. Otobus, sefer ve belgelerinizi simdiden hazirlayabilirsiniz.</span>
+          <span>Otobüs bileti satışı yasal onay tamamlanana kadar kapalı. Otobüs, sefer ve belgelerinizi şimdiden hazırlayabilirsiniz.</span>
         </div>
       )}
       {status.missingOrgDocuments.length > 0 && (
@@ -101,13 +102,14 @@ function BusStatusBanner() {
 // ── Hotel nav (unchanged) ─────────────────────────────────────────────────────
 
 const hotelNav: NavItem[] = [
-  { href: '/partner', label: 'Isletmeler', icon: 'business', exact: true },
+  { href: '/partner', label: 'İşletmeler', icon: 'business', exact: true },
   { href: '/partner/room-types', label: 'Oda tipleri', icon: 'bed' },
-  { href: '/partner/rate-plans', label: 'Fiyat planlari', icon: 'sell' },
+  { href: '/partner/rate-plans', label: 'Fiyat planları', icon: 'sell' },
   { href: '/partner/calendar', label: 'Takvim', icon: 'calendar_month' },
+  { href: '/partner/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/automation', label: 'Otomatik takvim', icon: 'autorenew' },
-  { href: '/partner/orders', label: 'Siparisler', icon: 'receipt_long' },
-  { href: '/partner/earnings', label: 'Kazanclar', icon: 'payments' },
+  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long' },
+  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments' },
   { href: '/partner/support', label: 'Destek', icon: 'support_agent' },
   { href: '/partner/reviews', label: 'Yorumlar', icon: 'reviews' },
   { href: '/partner/team', label: 'Ekip', icon: 'group' },
@@ -115,32 +117,33 @@ const hotelNav: NavItem[] = [
 ];
 
 const onboardingNav: NavItem[] = [
-  { href: '/partner', label: 'Isletmeni ekle', icon: 'add_business', exact: true },
-  { href: '/', label: 'Musteri sayfasi', icon: 'home', exact: true },
+  { href: '/partner', label: 'İşletmeler', icon: 'storefront', exact: true },
+  { href: '/isletme/basvuru', label: 'İşletme başvurusu', icon: 'add_business', exact: true },
+  { href: '/', label: 'Müşteri sayfası', icon: 'home', exact: true },
 ];
 
 // ── Car rental nav ─────────────────────────────────────────────────────────────
 
 const carNav: NavItem[] = [
-  { href: '/partner/car/branches', label: 'Subeler', icon: 'location_on' },
+  { href: '/partner/car/branches', label: 'Şubeler', icon: 'location_on' },
   { href: '/partner/car/vehicles', label: 'Filo', icon: 'directions_car' },
   { href: '/partner/car/rates', label: 'Fiyatlar', icon: 'attach_money' },
-  { href: '/partner/car/one-way', label: 'Tek yon', icon: 'swap_horiz' },
+  { href: '/partner/car/one-way', label: 'Tek yön', icon: 'swap_horiz' },
   { href: '/partner/car/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/car/rentals', label: 'Kiralamalar', icon: 'receipt_long' },
-  { href: '/partner/orders', label: 'Siparisler', icon: 'receipt_long' },
-  { href: '/partner/earnings', label: 'Kazanclar', icon: 'payments' },
+  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long' },
+  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments' },
   { href: '/partner/support', label: 'Destek', icon: 'support_agent' },
   { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner' },
 ];
 
 const busNav: NavItem[] = [
-  { href: '/partner/bus/buses', label: 'Otobusler', icon: 'directions_bus' },
+  { href: '/partner/bus/buses', label: 'Otobüsler', icon: 'directions_bus' },
   { href: '/partner/bus/trips', label: 'Seferler', icon: 'route' },
   { href: '/partner/bus/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/bus/bookings', label: 'Biletler', icon: 'confirmation_number' },
-  { href: '/partner/orders', label: 'Siparisler', icon: 'receipt_long' },
-  { href: '/partner/earnings', label: 'Kazanclar', icon: 'payments' },
+  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long' },
+  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments' },
   { href: '/partner/support', label: 'Destek', icon: 'support_agent' },
   { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner' },
 ];
@@ -153,7 +156,7 @@ function WorkspaceBar() {
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-xl bg-error-container text-on-error-container px-4 py-3 text-sm">
         <span className="material-symbols-outlined text-[20px]">error</span>
-        <span className="flex-1 min-w-0">Isletme bilgileri yuklenemedi: {error}</span>
+        <span className="flex-1 min-w-0">İşletme bilgileri yüklenemedi: {error}</span>
         <button onClick={() => void reload()} className="font-semibold underline">Tekrar dene</button>
       </div>
     );
@@ -162,7 +165,7 @@ function WorkspaceBar() {
   return (
     <div className="flex flex-wrap items-end gap-3">
       <label className="space-y-1 min-w-[200px]">
-        <span className="text-[11px] font-medium text-on-surface-variant">Isletme</span>
+        <span className="text-[11px] font-medium text-on-surface-variant">İşletme</span>
         <select className={inputClass} value={organizationId ?? ''} disabled={hasUnsavedChanges}
           onChange={e => selectOrganization(e.target.value)}>
           {memberships.map(m => (
@@ -190,7 +193,7 @@ function WorkspaceBar() {
 
 function PartnerChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { hotelId, hasUnsavedChanges, isCarRentalOrg, isBusOrg } = usePartner();
+  const { hotelId, hasUnsavedChanges, isCarRentalOrg, isBusOrg, membership } = usePartner();
   const leaving = useRef(false);
 
   // ---- link-click guard (existing) ----
@@ -244,6 +247,7 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
     <div className="space-y-space-md">
       <WorkspaceBar />
       {isCarRentalOrg && <CarStatusBanner />}
+      {membership?.organizationStatus === 'PENDING' && <ApplicationNotice membership={membership} />}
       {isBusOrg && <BusStatusBanner />}
       {/* key: switching hotel remounts the page for HOTEL orgs; for CAR_RENTAL, switching org remounts too */}
       <div key={isCarRentalOrg ? 'car' : isBusOrg ? 'bus' : (hotelId ?? 'none')}>{children}</div>
@@ -260,7 +264,7 @@ function PartnerFrame({ children }: { children: React.ReactNode }) {
   // Determine nav and subtitle
   const noOrg = !loading && !error && memberships.length === 0;
   const nav = noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : hotelNavFor(membership, hotelId, hotelNav);
-  const subtitle = membership?.organizationName ?? 'Isletme Paneli';
+  const subtitle = membership?.organizationName ?? 'İşletme Paneli';
 
   return (
     <SurfaceGuard hasMembership={hasMembership}>

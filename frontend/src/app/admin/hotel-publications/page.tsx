@@ -16,15 +16,15 @@ import { RequestPhotos } from './RequestPhotos';
 import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
 
 const TABS: Array<{ key: PublicationRequestStatus; label: string }> = [
-  { key: 'SUBMITTED', label: 'Incelenecek' },
+  { key: 'SUBMITTED', label: 'İncelenecek' },
   { key: 'APPROVED', label: 'Onaylanan' },
   { key: 'REJECTED', label: 'Reddedilen' },
-  { key: 'WITHDRAWN', label: 'Geri cekilen' },
+  { key: 'WITHDRAWN', label: 'Geri çekilen' },
 ];
-const KIND_LABEL = { INITIAL: 'Ilk yayin', CONTENT_CHANGE: 'Icerik degisikligi' } as const;
+const KIND_LABEL = { INITIAL: 'İlk yayın', CONTENT_CHANGE: 'İçerik değişikliği' } as const;
 const FIELD_LABEL: Record<string, string> = {
-  name: 'Otel adi', city: 'Sehir', country: 'Ulke', address: 'Adres', starRating: 'Yildiz (beyan edilen)',
-  description: 'Aciklama', latitude: 'Enlem', longitude: 'Boylam',
+  name: 'Otel adı', city: 'Şehir', country: 'Ülke', address: 'Adres', starRating: 'Yıldız (beyan edilen)',
+  description: 'Açıklama', latitude: 'Enlem', longitude: 'Boylam',
 };
 const MIN_REASON = 5;
 const fmtDate = (s: string) => new Date(s).toLocaleString('tr-TR');
@@ -33,7 +33,7 @@ const show = (v: unknown) => (v === null || v === undefined || v === '' ? '-' : 
 /** 409 responses carry a server message. A stale version needs a reload hint on top. */
 function errorText(e: unknown, fallback: string): string {
   if (e instanceof ApiError && e.status === 409) {
-    if (e.code === 'VERSION_CONFLICT') return 'Kayit baska biri tarafindan degistirildi. Listeyi yenileyip tekrar deneyin.';
+    if (e.code === 'VERSION_CONFLICT') return 'Kayıt başka biri tarafından değiştirildi. Listeyi yenileyip tekrar deneyin.';
     return e.message || fallback;
   }
   return e instanceof Error && e.message ? e.message : fallback;
@@ -54,7 +54,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
       setError(null);
       setConflict(false);
     } catch (e) {
-      setError(errorText(e, 'Detay yuklenemedi'));
+      setError(errorText(e, 'Detay yüklenemedi'));
     }
   }, [requestId]);
 
@@ -76,7 +76,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
       await load();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && e.code === 'VERSION_CONFLICT') setConflict(true);
-      toast.error(errorText(e, 'Islem basarisiz'));
+      toast.error(errorText(e, 'İşlem başarısız'));
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -96,10 +96,10 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
     run(() => adminApi.setHotelPublicationStatus(d.hotelId, { decision, reason: decision === 'PUBLISH' ? null : reason.trim() }), done);
   const hs = d.hotelPublicationStatus;
   const statusActions: Array<{ decision: HotelStatusDecision; label: string; done: string; variant: 'primary' | 'secondary' | 'danger'; needsReason: boolean }> = [
-    ...(hs === 'APPROVED' ? [{ decision: 'PUBLISH' as const, label: 'Yayinla', done: 'Otel yayinlandi', variant: 'primary' as const, needsReason: false }] : []),
-    ...(hs === 'PUBLISHED' ? [{ decision: 'SUSPEND' as const, label: 'Askiya al', done: 'Otel askiya alindi', variant: 'danger' as const, needsReason: true }] : []),
-    ...(hs === 'SUSPENDED' ? [{ decision: 'REINSTATE' as const, label: 'Yeniden ac', done: 'Otel yeniden acildi', variant: 'secondary' as const, needsReason: true }] : []),
-    ...(['DRAFT', 'REJECTED', 'APPROVED', 'SUSPENDED'].includes(hs) ? [{ decision: 'ARCHIVE' as const, label: 'Arsivle', done: 'Otel arsivlendi', variant: 'danger' as const, needsReason: true }] : []),
+    ...(hs === 'APPROVED' ? [{ decision: 'PUBLISH' as const, label: 'Yayınla', done: 'Otel yayınlandı', variant: 'primary' as const, needsReason: false }] : []),
+    ...(hs === 'PUBLISHED' ? [{ decision: 'SUSPEND' as const, label: 'Askıya al', done: 'Otel askıya alındı', variant: 'danger' as const, needsReason: true }] : []),
+    ...(hs === 'SUSPENDED' ? [{ decision: 'REINSTATE' as const, label: 'Yeniden ac', done: 'Otel yeniden açıldı', variant: 'secondary' as const, needsReason: true }] : []),
+    ...(['DRAFT', 'REJECTED', 'APPROVED', 'SUSPENDED'].includes(hs) ? [{ decision: 'ARCHIVE' as const, label: 'Arşivle', done: 'Otel arşivlendi', variant: 'danger' as const, needsReason: true }] : []),
   ];
 
   const rows: Array<{ field: string; from: unknown; to: unknown }> = d.kind === 'CONTENT_CHANGE' ? d.diff : [];
@@ -107,7 +107,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
   return (
     <div className="space-y-4 border-t border-outline-variant/40 pt-3">
       <div>
-        <p className="text-xs font-semibold text-on-surface-variant mb-1">Otelin yayindaki bilgileri</p>
+        <p className="text-xs font-semibold text-on-surface-variant mb-1">Otelin yayındaki bilgileri</p>
         <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
           {(['name', 'city', 'country', 'address', 'starRating', 'description'] as const).map(k => (
             <div key={k}><dt className="inline text-on-surface-variant">{FIELD_LABEL[k]}: </dt><dd className="inline text-on-surface">{show(d.hotel?.[k])}</dd></div>
@@ -117,7 +117,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
 
       {d.kind === 'CONTENT_CHANGE' && (
         <div>
-          <p className="text-xs font-semibold text-on-surface-variant mb-1">Degisiklikler</p>
+          <p className="text-xs font-semibold text-on-surface-variant mb-1">Değişiklikler</p>
           {rows.length === 0 ? <p className="text-sm text-outline">Fark yok</p> : (
             <table className="w-full text-sm">
               <thead><tr className="text-left text-xs text-on-surface-variant"><th className="py-1 pr-3">Alan</th><th className="pr-3">Mevcut</th><th>Yeni</th></tr></thead>
@@ -140,8 +140,8 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
       {d.note && <p className="text-sm"><span className="text-on-surface-variant">Partner notu: </span>{d.note}</p>}
 
       <div>
-        <p className="text-xs font-semibold text-on-surface-variant mb-1">Karar gecmisi</p>
-        {(d.decisions ?? []).length === 0 ? <p className="text-sm text-outline">Henuz karar yok</p> : (
+        <p className="text-xs font-semibold text-on-surface-variant mb-1">Karar geçmişi</p>
+        {(d.decisions ?? []).length === 0 ? <p className="text-sm text-outline">Henüz karar yok</p> : (
           <ul className="space-y-1 text-sm">
             {d.decisions.map((x, i) => (
               <li key={i}>
@@ -155,21 +155,21 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
 
       {conflict && (
         <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
-          Bu talep baska biri tarafindan degistirildi. Guncel hali icin yenileyin.
+          Bu talep başka biri tarafından değiştirildi. Güncel hali için yenileyin.
           <Button variant="ghost" className="ml-2" onClick={() => void load()}>Yenile</Button>
         </p>
       )}
 
       {(open || statusActions.length > 0) && (
         <div className="space-y-3">
-          <Field label={open ? 'Gerekce (reddetmek icin en az 5 karakter)' : 'Gerekce (askiya alma, yeniden acma ve arsivleme icin en az 5 karakter)'}>
+          <Field label={open ? 'Gerekce (reddetmek icin en az 5 karakter)' : 'Gerekçe (askıya alma, yeniden açma ve arşivleme için en az 5 karakter)'}>
             <textarea className={inputClass} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} />
           </Field>
           <div className="flex flex-wrap gap-2">
             {open && (
               <>
-                <Button icon="check" disabled={busy} onClick={() => void decide('APPROVE', 'Talep onaylandi')}>Onayla</Button>
-                <Button icon="publish" variant="secondary" disabled={busy} onClick={() => void decide('APPROVE_AND_PUBLISH', 'Otel yayinlandi')}>Onayla ve yayinla</Button>
+                <Button icon="check" disabled={busy} onClick={() => void decide('APPROVE', 'Talep onaylandı')}>Onayla</Button>
+                <Button icon="publish" variant="secondary" disabled={busy} onClick={() => void decide('APPROVE_AND_PUBLISH', 'Otel yayınlandı')}>Onayla ve yayınla</Button>
                 <Button icon="close" variant="danger" disabled={busy || !reasonOk} onClick={() => void decide('REJECT', 'Talep reddedildi')}>Reddet</Button>
               </>
             )}
@@ -216,7 +216,7 @@ export default function AdminHotelPublicationsPage() {
       setSize(res?.size || 20);
       setError(null);
     } catch (e) {
-      setError(errorText(e, 'Yayin talepleri yuklenemedi'));
+      setError(errorText(e, 'Yayın talepleri yüklenemedi'));
     } finally {
       setLoading(false);
     }
@@ -230,17 +230,17 @@ export default function AdminHotelPublicationsPage() {
   }, [isAdmin, status, page, load]);
 
   if (!isAdmin) {
-    return <EmptyState icon="lock" title="Bu sayfa yalnizca yoneticiler icindir" />;
+    return <EmptyState icon="lock" title="Bu sayfa yalnızca yöneticiler içindir" />;
   }
 
   const pages = Math.max(1, Math.ceil(total / size));
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Otel Yayinlari" subtitle="Partner otellerinin yayin ve icerik degisikligi taleplerini inceleyin." />
+      <PageHeader title="Otel Yayınları" subtitle="Partner otellerinin yayın ve içerik değişikliği taleplerini inceleyin." />
       <div className="flex gap-2">
-        <Button variant={section === 'requests' ? 'primary' : 'ghost'} onClick={() => setSection('requests')}>Yayin talepleri</Button>
-        <Button variant={section === 'media' ? 'primary' : 'ghost'} onClick={() => setSection('media')}>Fotograflar</Button>
+        <Button variant={section === 'requests' ? 'primary' : 'ghost'} onClick={() => setSection('requests')}>Yayın talepleri</Button>
+        <Button variant={section === 'media' ? 'primary' : 'ghost'} onClick={() => setSection('media')}>Fotoğraflar</Button>
       </div>
       {section === 'media' ? <MediaReview /> : (<>
       <div className="flex flex-wrap gap-1.5">
@@ -251,7 +251,7 @@ export default function AdminHotelPublicationsPage() {
           </button>
         ))}
       </div>
-      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yuklenemedi" description={error} />
+      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
         : items.length === 0 ? <EmptyState icon="storefront" title="Bu durumda talep yok" />
         : (
           <div className="space-y-2">
@@ -261,8 +261,8 @@ export default function AdminHotelPublicationsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-semibold text-on-surface truncate">{it.hotelName}</p>
-                      <p className="text-xs text-outline">Isletme: <span title={it.organizationId}>{orgLabel(orgNames, it.organizationId)}</span></p>
-                      <p className="text-xs text-on-surface-variant">{KIND_LABEL[it.kind]} &middot; {fmtDate(it.submittedAt)}{(it.mediaCount ?? 0) > 0 && <> &middot; {it.mediaCount} fotograf</>}</p>
+                      <p className="text-xs text-outline">İşletme: <span title={it.organizationId}>{orgLabel(orgNames, it.organizationId)}</span></p>
+                      <p className="text-xs text-on-surface-variant">{KIND_LABEL[it.kind]} &middot; {fmtDate(it.submittedAt)}{(it.mediaCount ?? 0) > 0 && <> &middot; {it.mediaCount} fotoğraf</>}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusPill tone={PUBLICATION_STATUS_TONE[it.hotelPublicationStatus]}>{PUBLICATION_STATUS_LABEL[it.hotelPublicationStatus]}</StatusPill>
@@ -275,7 +275,7 @@ export default function AdminHotelPublicationsPage() {
             ))}
             {pages > 1 && (
               <div className="flex items-center justify-center gap-3 pt-2">
-                <Button variant="ghost" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Onceki</Button>
+                <Button variant="ghost" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
                 <span className="text-xs text-on-surface-variant">{page + 1} / {pages}</span>
                 <Button variant="ghost" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
               </div>

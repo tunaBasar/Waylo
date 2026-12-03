@@ -39,7 +39,7 @@ export default function CustomerSupportPage() {
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Destek taleplerim</h2>
-      {capFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Destek kapsami bilgisi su an yuklenemedi.</p>}
+      {capFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Destek kapsamı bilgisi su an yüklenemedi.</p>}
       {cap && <p className="rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container" data-testid="support-capabilities">{capabilitiesText(cap)}</p>}
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
       {cases && cases.length === 0 && !error && (

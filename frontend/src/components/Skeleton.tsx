@@ -6,22 +6,22 @@ interface SkeletonProps {
 
 export function Skeleton({ className }: SkeletonProps) {
   return (
-    <div className={cn('animate-pulse bg-gray-200 rounded', className)} />
+    <div className={cn('animate-pulse bg-surface-container-high rounded', className)} />
   );
 }
 
 export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div className="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden">
       {/* Header */}
-      <div className="border-b border-gray-200 px-6 py-3 flex gap-4">
+      <div className="border-b border-outline-variant px-6 py-3 flex gap-4">
         {Array.from({ length: cols }).map((_, i) => (
           <Skeleton key={i} className="h-4 flex-1" />
         ))}
       </div>
       {/* Rows */}
       {Array.from({ length: rows }).map((_, r) => (
-        <div key={r} className="px-6 py-4 flex gap-4 border-b border-gray-100 last:border-0">
+        <div key={r} className="px-6 py-4 flex gap-4 border-b border-outline-variant/50 last:border-0">
           {Array.from({ length: cols }).map((_, c) => (
             <Skeleton key={c} className="h-4 flex-1" />
           ))}
@@ -33,7 +33,7 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
 
 export function CardSkeleton() {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
+    <div className="bg-surface-container-lowest rounded-xl border border-outline-variant p-6">
       <Skeleton className="h-6 w-32 mb-4" />
       <Skeleton className="h-10 w-24 mb-2" />
       <Skeleton className="h-4 w-20" />

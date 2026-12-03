@@ -76,7 +76,7 @@ async function authFetch<T>(endpoint: string, options?: RequestInit): Promise<Ap
     const data: ApiResponse<T> = await res.json();
     return data;
   } catch {
-    return { success: false, message: 'Sunucuya baglanilamiyor. Lutfen daha sonra tekrar deneyin.', data: null };
+    return { success: false, message: 'Sunucuya bağlanılamıyor. Lütfen daha sonra tekrar deneyin.', data: null };
   }
 }
 
@@ -133,7 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (!res.success || !res.data) {
-      throw new AuthError(res.message || 'Giris basarisiz', res.code);
+      throw new AuthError(res.message || 'Giriş başarısız', res.code);
     }
 
     persistAuth(res.data);
@@ -147,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (!res.success || !res.data) {
-      throw new Error(res.message || 'Kayit basarisiz');
+      throw new Error(res.message || 'Kayıt başarısız');
     }
 
     router.push(verifyEmailSentPath(res.data.email));

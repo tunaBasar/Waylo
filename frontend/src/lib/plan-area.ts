@@ -19,9 +19,9 @@ export function fallbackPlace(city: string, province: string | null | undefined)
 }
 
 export function airportFallbackNote(city: string, province: string): string {
-  return `${asciiText(city.trim())} icin ${asciiText(province.trim())} havalimanlari gosteriliyor.`;
+  return `${asciiText(city.trim())} için ${asciiText(province.trim())} havalimanları gösteriliyor.`;
 }
 
 export function terminalFallbackNote(city: string, province: string): string {
-  return `${asciiText(city.trim())} icin ${asciiText(province.trim())} otogarlari gosteriliyor.`;
+  return `${asciiText(city.trim())} için ${asciiText(province.trim())} otogarları gösteriliyor.`;
 }

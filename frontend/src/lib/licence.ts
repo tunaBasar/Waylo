@@ -32,7 +32,7 @@ export interface AdminDriverLicence {
 export interface LicenceForm { fullName: string; licenceClass: string; birthDate: string; issueDate: string; expiryDate: string }
 
 export const LICENCE_PATH = '/profile#ehliyet';
-export const LICENCE_KVKK_NOTE = 'Ehliyet fotograflariniz yalnizca arac kiralama dogrulamasi icin kullanilir.';
+export const LICENCE_KVKK_NOTE = 'Ehliyet fotoğraflarınız yalnızca araç kiralama doğrulaması için kullanılır.';
 
 const LICENCE_CODES = [
   'DRIVER_LICENCE_REQUIRED', 'DRIVER_LICENCE_PENDING', 'DRIVER_LICENCE_REJECTED',
@@ -49,24 +49,24 @@ export function statusLabel(status: LicenceStatus): string {
 
 function rejectedText(reason: string | null | undefined): string {
   const r = (reason ?? '').trim().replace(/[.\s]+$/, '');
-  return r ? `Ehliyetiniz onaylanmadi: ${r}. Yeniden yukleyin.` : 'Ehliyetiniz onaylanmadi. Yeniden yukleyin.';
+  return r ? `Ehliyetiniz onaylanmadi: ${r}. Yeniden yukleyin.` : 'Ehliyetiniz onaylanmadi. Yeniden yükleyin.';
 }
 
 /** Order error code -> contract text (ASCII style), or null when it is not a licence error. TOO_YOUNG keeps the server text. */
 export function licenceErrorMessage(code: string | null | undefined, serverMessage?: string | null): string | null {
   const msg = serverMessage ?? '';
   switch (code) {
-    case 'DRIVER_LICENCE_REQUIRED': return 'Arac kiralamak icin onayli ehliyet gerekir. Ehliyetinizi yukleyin.';
-    case 'DRIVER_LICENCE_PENDING': return 'Ehliyetiniz inceleniyor. Onaydan sonra arac kiralayabilirsiniz.';
+    case 'DRIVER_LICENCE_REQUIRED': return 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
+    case 'DRIVER_LICENCE_PENDING': return 'Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.';
     case 'DRIVER_LICENCE_REJECTED': {
       const m = msg.match(/onaylanmad[ıi]:\s*(.+?)\.?\s*(Yeniden y[üu]kleyin\.?)?$/i);
       return rejectedText(m ? m[1] : null);
     }
-    case 'DRIVER_LICENCE_EXPIRED': return 'Ehliyetinizin gecerlilik tarihi donus tarihinden once bitiyor.';
-    case 'DRIVER_LICENCE_CLASS': return 'Bu arac icin B sinifi ehliyet gerekir.';
+    case 'DRIVER_LICENCE_EXPIRED': return 'Ehliyetinizin geçerlilik tarihi dönüş tarihinden önce bitiyor.';
+    case 'DRIVER_LICENCE_CLASS': return 'Bu araç için B sınıfı ehliyet gerekir.';
     case 'DRIVER_LICENCE_TOO_NEW': {
       const n = msg.match(/(\d+)\s*y[ıi]ll[ıi]k/i)?.[1] ?? msg.match(/\d+/)?.[0];
-      return n ? `Bu arac sinifi icin ehliyetiniz en az ${n} yillik olmali.` : (msg || 'Ehliyetiniz bu arac sinifi icin yeterince eski degil.');
+      return n ? `Bu araç sınıfı için ehliyetiniz en az ${n} yıllık olmalı.` : (msg || 'Ehliyetiniz bu araç sınıfı için yeterince eski değil.');
     }
     case 'DRIVER_TOO_YOUNG': return msg || 'Sofor yas min gerekliligi karsilanmiyor.';
     default: return null;
@@ -85,16 +85,16 @@ const addYears = (d: Date, n: number) => new Date(d.getFullYear() + n, d.getMont
 export function validateLicenceForm(f: LicenceForm, today: Date = new Date()): string | null {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const name = f.fullName.trim();
-  if (name.length < 3) return 'Ad soyadi ehliyetteki gibi girin.';
+  if (name.length < 3) return 'Ad soyadı ehliyetteki gibi girin.';
   if (name.length > 200) return 'Ad soyad en fazla 200 karakter olabilir.';
-  if (f.licenceClass !== 'B' && f.licenceClass !== 'BE') return 'Ehliyet sinifi B veya BE olmali.';
+  if (f.licenceClass !== 'B' && f.licenceClass !== 'BE') return 'Ehliyet sınıfı B veya BE olmalı.';
   const birth = parseIso(f.birthDate), issue = parseIso(f.issueDate), expiry = parseIso(f.expiryDate);
-  if (!birth || !issue || !expiry) return 'Gecerli tarihler girin.';
-  if (addYears(birth, 18) > day) return 'Ehliyet yuklemek icin en az 18 yasinda olmalisiniz.';
-  if (issue > day) return 'Verilis tarihi gelecekte olamaz.';
-  if (issue < addYears(birth, 18)) return 'Verilis tarihi 18. dogum gununden sonra olmali.';
-  if (expiry <= day) return 'Gecerlilik tarihi bugunden sonra olmali.';
-  if (expiry <= issue) return 'Gecerlilik tarihi verilis tarihinden sonra olmali.';
+  if (!birth || !issue || !expiry) return 'Geçerli tarihler girin.';
+  if (addYears(birth, 18) > day) return 'Ehliyet yüklemek için en az 18 yaşında olmalısınız.';
+  if (issue > day) return 'Veriliş tarihi gelecekte olamaz.';
+  if (issue < addYears(birth, 18)) return 'Veriliş tarihi 18. doğum gününden sonra olmalı.';
+  if (expiry <= day) return 'Geçerlilik tarihi bugünden sonra olmalı.';
+  if (expiry <= issue) return 'Geçerlilik tarihi veriliş tarihinden sonra olmalı.';
   return null;
 }
 
@@ -107,9 +107,9 @@ export function isLicenceImage(file: { type?: string; name?: string } | null | u
 }
 
 export function validateLicenceFiles(front: { type?: string; name?: string } | null, back: { type?: string; name?: string } | null): string | null {
-  if (!front) return 'Ehliyetin on yuz fotografini secin.';
-  if (!back) return 'Ehliyetin arka yuz fotografini secin.';
-  if (!isLicenceImage(front) || !isLicenceImage(back)) return 'Yalnizca JPEG veya PNG yukleyebilirsiniz.';
+  if (!front) return 'Ehliyetin on yüz fotoğrafını seçin.';
+  if (!back) return 'Ehliyetin arka yüz fotoğrafını seçin.';
+  if (!isLicenceImage(front) || !isLicenceImage(back)) return 'Yalnızca JPEG veya PNG yükleyebilirsiniz.';
   return null;
 }
 

@@ -1,11 +1,14 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useId, useState } from 'react';
 import { currentLoginUrl } from '@/lib/surface';
 import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
+import { certificateLine, hotelDocumentsApi } from '@/lib/hotel-documents';
 import type { Hotel } from '@/lib/types';
 import {
   todayIso, addDaysIso, validateStay, stayQueryString, parseStayQuery,
@@ -42,7 +45,7 @@ function LoadingState() {
   return (
     <div className="text-center py-16">
       <div className="w-12 h-12 border-3 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-      <p className="text-on-surface-variant text-sm">Yukleniyor...</p>
+      <p className="text-on-surface-variant text-sm">Yükleniyor...</p>
     </div>
   );
 }
@@ -99,24 +102,10 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
         <div>
-          <label htmlFor={`${uid}-ci`} className="block text-xs text-on-surface-variant mb-1">Giris</label>
-          <input
-            id={`${uid}-ci`}
-            type="date"
-            value={checkIn}
-            onChange={e => setCheckIn(e.target.value)}
-            className="w-full bg-surface-container-lowest text-on-surface text-sm rounded-lg px-3 py-2 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
-          />
+          <DateField label="Giriş" id={`${uid}-ci`} value={checkIn} onChange={setCheckIn} />
         </div>
         <div>
-          <label htmlFor={`${uid}-co`} className="block text-xs text-on-surface-variant mb-1">Cikis</label>
-          <input
-            id={`${uid}-co`}
-            type="date"
-            value={checkOut}
-            onChange={e => setCheckOut(e.target.value)}
-            className="w-full bg-surface-container-lowest text-on-surface text-sm rounded-lg px-3 py-2 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
-          />
+          <DateField label="Çıkış" id={`${uid}-co`} value={checkOut} onChange={setCheckOut} min={checkIn || undefined} />
         </div>
         <div>
           <label htmlFor={`${uid}-rm`} className="block text-xs text-on-surface-variant mb-1">Oda</label>
@@ -131,7 +120,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
           />
         </div>
         <div>
-          <label htmlFor={`${uid}-ad`} className="block text-xs text-on-surface-variant mb-1">Yetiskin</label>
+          <label htmlFor={`${uid}-ad`} className="block text-xs text-on-surface-variant mb-1">Yetişkin</label>
           <input
             id={`${uid}-ad`}
             type="number"
@@ -153,15 +142,15 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
               disabled={childrenAges.length >= 10}
               className="text-xs text-primary font-medium hover:underline disabled:opacity-50"
             >
-              + Cocuk ekle
+              + Çocuk ekle
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
             {childrenAges.map((age, index) => (
               <div key={index} className="flex items-center gap-1">
-                <span className="text-xs text-on-surface-variant">Cocuk {index + 1}:</span>
+                <span className="text-xs text-on-surface-variant">Çocuk {index + 1}:</span>
                 <input
-                  aria-label={`Cocuk ${index + 1} yas`}
+                  aria-label={`Çocuk ${index + 1} yas`}
                   type="number"
                   min={0}
                   max={17}
@@ -172,7 +161,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
                 <button
                   onClick={() => removeChild(index)}
                   className="text-on-surface-variant hover:text-on-surface"
-                  aria-label="Cocuk sil"
+                  aria-label="Çocuk sil"
                 >
                   <span className="material-symbols-outlined text-[16px]">close</span>
                 </button>
@@ -189,9 +178,9 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
 
       <button
         onClick={handleSubmit}
-        className="w-full bg-primary text-on-primary text-sm font-medium py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition-all"
+        className="w-full min-h-11 bg-primary text-on-primary text-sm font-medium py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition-all"
       >
-        Musaitlik Ara
+        Müsaitlik Ara
       </button>
     </div>
   );
@@ -219,7 +208,7 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
             <h4 className="text-sm font-semibold text-on-surface">{offer.roomTypeName}</h4>
             <p className="text-xs text-on-surface-variant mt-0.5">{offer.ratePlanName}</p>
           </div>
-          <span className="text-lg font-bold text-primary shrink-0">
+          <span className="num-strong text-lg text-primary shrink-0">
             {formatCurrency(offer.totalAmount, offer.currency)}
           </span>
         </div>
@@ -235,7 +224,7 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
           </span>
           <span className="flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">person</span>
-            En fazla {offer.maxAdults} yetiskin, {offer.maxChildren} cocuk ({offer.maxOccupancy} kisi)
+            En fazla {offer.maxAdults} yetişkin, {offer.maxChildren} cocuk ({offer.maxOccupancy} kisi)
           </span>
           <span className="flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">calendar_today</span>
@@ -259,7 +248,7 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
                 {offer.nightly.map((night, i) => (
                   <div key={i} className="flex justify-between text-xs text-on-surface-variant">
                     <span>{night.stayDate}</span>
-                    <span>{formatCurrency(night.amount, night.currency)}</span>
+                    <span className="num">{formatCurrency(night.amount, night.currency)}</span>
                   </div>
                 ))}
               </div>
@@ -272,7 +261,7 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
           disabled={pending}
           className="w-full bg-secondary text-on-secondary text-sm font-medium py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition-all disabled:opacity-60 disabled:pointer-events-none"
         >
-          {pending ? 'Yukleniyor...' : 'Fiyati sabitle'}
+          {pending ? 'Yukleniyor...' : 'Fiyatı sabitle'}
         </button>
       </div>
     </div>
@@ -305,6 +294,7 @@ function HotelsDetailContent() {
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [notPublished, setNotPublished] = useState(false);
   const [photos, setPhotos] = useState<PublicPhoto[]>([]);
+  const [certNumber, setCertNumber] = useState<string | null>(null);
 
   // Load hotel
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -319,7 +309,7 @@ function HotelsDetailContent() {
       setHotelLoading(false);
     }).catch((err: unknown) => {
       if (err instanceof ApiError && err.status === 404) setNotPublished(true);
-      else setHotelError('Otel bulunamadi');
+      else setHotelError('Otel bulunamadı');
       setHotelLoading(false);
     });
   }, [id]);
@@ -332,6 +322,16 @@ function HotelsDetailContent() {
     api.get<PublicPhoto[]>(`/api/hotels/${hotel.id}/media`).then(res => {
       if (!cancelled) setPhotos(res.data ?? []);
     }).catch(() => { if (!cancelled) setPhotos([]); });
+    return () => { cancelled = true; };
+  }, [hotel]);
+
+  // Ministry tourism certificate number (public, only for a public hotel); the line stays out when there is none
+  useEffect(() => {
+    if (!hotel) return;
+    let cancelled = false;
+    hotelDocumentsApi.certificate(hotel.id).then(res => {
+      if (!cancelled) setCertNumber(res.data?.number ?? null);
+    }).catch(() => { if (!cancelled) setCertNumber(null); });
     return () => { cancelled = true; };
   }, [hotel]);
 
@@ -350,7 +350,7 @@ function HotelsDetailContent() {
       setOfferLoading(false);
     }).catch(err => {
       setLoadedKey(key);
-      setOfferError(err instanceof Error ? err.message : 'Araba sirasinda bir hata olustu');
+      setOfferError(err instanceof Error ? err.message : 'Araba sırasında bir hata oluştu');
       setOfferLoading(false);
     });
   }, [id, searchQuery, hotel]);
@@ -381,9 +381,9 @@ function HotelsDetailContent() {
       if (err instanceof ApiError && err.code === 'ADMIN_CANNOT_PURCHASE') {
         setOfferError(ADMIN_CANNOT_PURCHASE_MESSAGE);
       } else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') {
-        setOfferError('Bu otel su anda rezervasyona acik degil.');
+        setOfferError('Bu otel su anda rezervasyona açık değil.');
       } else if (err instanceof ApiError && (err.status === 409 || err.status === 422)) {
-        setNoticeMessage('Fiyat veya musaitlik degisti, lutfen tekrar arayin');
+        setNoticeMessage('Fiyat veya müsaitlik değişti, lütfen tekrar arayin');
         // Re-run availability to refresh
         if (searchQuery) {
           hotelStayApi.availability(hotel.id, searchQuery).then(r => {
@@ -393,7 +393,7 @@ function HotelsDetailContent() {
           });
         }
       } else {
-        setOfferError(err instanceof Error ? err.message : 'Teklif olusturulurken bir hata olustu');
+        setOfferError(err instanceof Error ? err.message : 'Teklif oluşturulurken bir hata oluştu');
       }
     });
   }, [hotel, searchQuery, router, authUser]);
@@ -411,7 +411,7 @@ function HotelsDetailContent() {
       </div>
     );
   }
-  if (hotelError || !hotel) return <ErrorState message={hotelError ?? 'Otel bulunamadi'} />;
+  if (hotelError || !hotel) return <ErrorState message={hotelError ?? 'Otel bulunamadı'} />;
 
   const stars = '★'.repeat(hotel.starRating);
 
@@ -431,7 +431,7 @@ function HotelsDetailContent() {
                 loading="lazy" className="h-40 w-full rounded-xl object-cover" />
               {p.credit && (
                 <figcaption className="mt-1 truncate text-xs text-on-surface-variant" title={p.credit} data-testid="hotel-photo-credit">
-                  Fotograf: {p.credit.replace(/^Fotoğraf:\s*/i, '').replace(/^Fotograf:\s*/i, '')}
+                  Fotoğraf: {p.credit.replace(/^Fotoğraf:\s*/i, '').replace(/^Fotograf:\s*/i, '')}
                 </figcaption>
               )}
             </figure>
@@ -465,6 +465,12 @@ function HotelsDetailContent() {
             <span className="material-symbols-outlined text-[14px]">location_on</span>
             {hotel.address}
           </div>
+        )}
+        {certificateLine(certNumber) && (
+          <p className="flex items-center gap-1 text-xs text-on-surface-variant mb-3" data-testid="tourism-certificate">
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+            <span className="font-mono tabular-nums">{certificateLine(certNumber)}</span>
+          </p>
         )}
         {hotel.description && (
           <p className="text-sm text-on-surface-variant leading-relaxed">{hotel.description}</p>
@@ -511,10 +517,10 @@ function HotelsDetailContent() {
           {nextCheckIn && (
             <button
               type="button"
-              className="mt-3 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold"
+              className="mt-3 min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold"
               onClick={() => setSearchQuery({ ...searchQuery, ...shiftStay(searchQuery, nextCheckIn) })}
             >
-              {`Su tarihleri goster: ${nextCheckIn}`}
+              {`Su tarihleri göster: ${nextCheckIn}`}
             </button>
           )}
         </div>

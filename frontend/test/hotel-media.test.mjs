@@ -41,7 +41,7 @@ test('moveId moves and clamps', async () => {
 
 test('status labels come from the three review states', async () => {
   const m = await mod();
-  assert.equal(m.MEDIA_STATUS_LABEL.PENDING, 'Incelemede');
+  assert.equal(m.MEDIA_STATUS_LABEL.PENDING, 'İncelemede');
   assert.equal(m.MEDIA_STATUS_TONE.REJECTED, 'error');
   assert.equal(Object.keys(m.MEDIA_STATUS_LABEL).length, 3);
 });

@@ -22,9 +22,9 @@ interface ToastContextType {
 const ToastContext = createContext<ToastContextType | null>(null);
 
 const toastConfig: Record<ToastType, { icon: string; bg: string; iconColor: string }> = {
-  success: { icon: 'check_circle', bg: 'bg-secondary-container text-on-secondary-container', iconColor: 'text-secondary' },
+  success: { icon: 'check_circle', bg: 'bg-success-container text-on-success-container', iconColor: 'text-success' },
   error: { icon: 'error', bg: 'bg-error-container text-on-error-container', iconColor: 'text-error' },
-  warning: { icon: 'warning', bg: 'bg-tertiary-fixed text-on-tertiary-fixed-variant', iconColor: 'text-tertiary' },
+  warning: { icon: 'warning', bg: 'bg-warning-container text-on-warning-container', iconColor: 'text-warning' },
   info: { icon: 'info', bg: 'bg-primary-fixed text-primary', iconColor: 'text-primary' },
 };
 

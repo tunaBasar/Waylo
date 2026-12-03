@@ -37,7 +37,7 @@ test.describe.serial('partner hotel', () => {
     const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('tr-TR', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
     const card = page.locator('div.rounded-xl', { hasText: `${fmt(s.checkIn)} - ${fmt(s.checkOut)}` }).first();
     await expect(card).toContainText('2 gece, 1 oda');
-    await expect(card).toContainText('Onaylandi');
+    await expect(card).toContainText('Onaylandı');
     await expect(card).toContainText('2.500,00');
     await expectNoRawIcons(page);
 
@@ -57,14 +57,14 @@ test.describe.serial('partner hotel', () => {
     const vs = await api<{ payload: string }[]>('GET', `/api/orders/${s.hotelOrderId}/vouchers`, undefined, cust);
     await page.goto('/partner/redeem');
     await expect(page.getByRole('heading', { name: 'QR Okut' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Kamerayla okut' }).or(page.getByText(/kamera ile QR okumayi desteklemiyor/))).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kamerayla okut' }).or(page.getByText(/kamera ile QR okumayı desteklemiyor/))).toBeVisible();
     // The workspace (organization) loads after first paint and remounts the form, so fill until it sticks.
     await expect(async () => {
       await page.getByLabel(/Kupon kodu/).fill(vs.data[0].payload);
       await expect(page.getByRole('button', { name: 'Kuponu kullan' })).toBeEnabled({ timeout: 1_000 });
     }).toPass();
     await page.getByRole('button', { name: 'Kuponu kullan' }).click();
-    await expect(page.getByRole('status')).toContainText('Kupon kullanildi');
+    await expect(page.getByRole('status')).toContainText('Kupon kullanıldı');
     await expectNoRawIcons(page);
     const v = await api<{ status: string }[]>('GET', `/api/orders/${s.hotelOrderId}/vouchers`, undefined, cust);
     expect(v.data[0].status).toBe('REDEEMED');

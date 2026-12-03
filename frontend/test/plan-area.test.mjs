@@ -15,7 +15,7 @@ test('fallbackPlace returns the province only when it differs from the city', ()
   assert.equal(m.fallbackPlace('Kas', '  '), null);
 });
 
-test('note texts are ASCII', () => {
-  assert.equal(m.airportFallbackNote('Çeşme', 'İzmir'), 'Cesme icin Izmir havalimanlari gosteriliyor.');
-  assert.equal(m.terminalFallbackNote('Kaş', 'Antalya'), 'Kas icin Antalya otogarlari gosteriliyor.');
+test('note texts are Turkish', () => {
+  assert.equal(m.airportFallbackNote('Çeşme', 'İzmir'), 'Cesme için Izmir havalimanları gösteriliyor.');
+  assert.equal(m.terminalFallbackNote('Kaş', 'Antalya'), 'Kas için Antalya otogarları gösteriliyor.');
 });

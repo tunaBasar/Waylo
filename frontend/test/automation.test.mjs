@@ -44,11 +44,11 @@ test('automationErrorMessage: every contract code has a Turkish text', () => {
     assert.ok(AUTOMATION_ERROR_TEXT[code], code);
     assert.equal(automationErrorMessage({ code, message: 'English text' }, 'x'), AUTOMATION_ERROR_TEXT[code]);
   }
-  assert.match(automationErrorMessage({ code: 'CONCURRENT_MODIFICATION', status: 409 }, 'x'), /degistirildi/);
+  assert.match(automationErrorMessage({ code: 'CONCURRENT_MODIFICATION', status: 409 }, 'x'), /değiştirildi/);
 });
 
 test('automationErrorMessage: 403, unknown codes and non-errors', () => {
-  assert.equal(automationErrorMessage({ status: 403, code: 'ACCESS_DENIED', message: 'Not allowed' }, 'x'), 'Bu islem icin yetkiniz yok.');
+  assert.equal(automationErrorMessage({ status: 403, code: 'ACCESS_DENIED', message: 'Not allowed' }, 'x'), 'Bu işlem için yetkiniz yok.');
   assert.equal(automationErrorMessage({ code: 'SOMETHING', message: 'Backend text' }, 'x'), 'Backend text');
   assert.equal(automationErrorMessage(null, 'Yedek'), 'Yedek');
 });
@@ -56,16 +56,16 @@ test('automationErrorMessage: 403, unknown codes and non-errors', () => {
 test('summaryMessage: matches the contract example and handles empty runs', () => {
   assert.equal(
     summaryMessage({ created: 1560, updated: 0, skippedManual: 12, inventoryCreated: 120, ratesCreated: 1440 }),
-    '120 gece stok, 1.440 fiyat olusturuldu; 12 elle degistirilmis gun korundu',
+    '120 gece stok, 1.440 fiyat oluşturuldu; 12 elle değiştirilmiş gün korundu',
   );
   assert.equal(summaryMessage({ created: 0, updated: 0, skippedManual: 0 }), 'Yeni olusturulacak gun yok, her sey guncel');
 });
 
 test('visibleFormErrors: nothing on a fresh form, touched fields only, everything after save', async () => {
   const { visibleFormErrors } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}#v`);
-  const errors = { name: 'Kural adi gerekli', base: 'Gecersiz tutar' };
+  const errors = { name: 'Kural adi gerekli', base: 'Geçersiz tutar' };
   assert.deepEqual(visibleFormErrors(errors, new Set(), false), {});
-  assert.deepEqual(visibleFormErrors(errors, new Set(['base']), false), { base: 'Gecersiz tutar' });
+  assert.deepEqual(visibleFormErrors(errors, new Set(['base']), false), { base: 'Geçersiz tutar' });
   assert.deepEqual(visibleFormErrors(errors, new Set(), true), errors);
   assert.deepEqual(visibleFormErrors({}, new Set(['name']), true), {});
 });

@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { adminApi } from '@/lib/admin';
@@ -126,7 +128,7 @@ export default function AdminFlightSchedulesPage() {
     void single('apply', async () => {
       try {
         const res = await flightSchedulesApi.applyAll();
-        toast.success(`Uygulandi. ${summaryText(res.data)}`.trim());
+        toast.success(`Uygulandı. ${summaryText(res.data)}`.trim());
         await load();
       } catch (err) { toast.error(errText(err)); }
     });
@@ -134,32 +136,32 @@ export default function AdminFlightSchedulesPage() {
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Ucus Planlari" subtitle={`${schedules.length} plan`}
+      <PageHeader title="Uçuş Planları" subtitle={`${schedules.length} plan`}
         actions={<>
-          <Button variant="secondary" icon="play_arrow" onClick={applyNow}>Simdi uygula</Button>
+          <Button variant="secondary" icon="play_arrow" onClick={applyNow}>Şimdi uygula</Button>
           <Button icon="add" onClick={() => { setEditing({ id: null }); setForm(emptyForm()); }}>Yeni plan</Button>
         </>} />
       {editing && (
         <Card className="p-4">
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
-            <Field label="Plan kodu" hint="2 harf + 1-3 rakam, ornek WD1">
+            <Field label="Plan kodu" hint="2 harf + 1-3 rakam, örnek WD1">
               <input className={inputClass} maxLength={5} value={form.code} onChange={setField('code')} />
             </Field>
             <Field label="Havayolu"><input className={inputClass} maxLength={100} value={form.airline} onChange={setField('airline')} /></Field>
-            <Field label="Kalkis havalimani">
+            <Field label="Kalkış havalimanı">
               <select className={inputClass} value={form.from} onChange={setField('from')}>
-                <option value="">Seciniz</option>
+                <option value="">Seçiniz</option>
                 {airports.map(a => <option key={a.id} value={a.iataCode}>{a.iataCode} - {a.city}</option>)}
               </select>
             </Field>
-            <Field label="Varis havalimani">
+            <Field label="Varış havalimanı">
               <select className={inputClass} value={form.to} onChange={setField('to')}>
-                <option value="">Seciniz</option>
+                <option value="">Seçiniz</option>
                 {airports.map(a => <option key={a.id} value={a.iataCode}>{a.iataCode} - {a.city}</option>)}
               </select>
             </Field>
             <div className="sm:col-span-2">
-              <p className="mb-1 text-sm font-medium text-on-surface">Gunler</p>
+              <p className="mb-1 text-sm font-medium text-on-surface">Günler</p>
               <div className="flex flex-wrap gap-2">
                 {WEEKDAYS.map(d => (
                   <label key={d.value} className="inline-flex items-center gap-1.5 text-sm">
@@ -169,29 +171,29 @@ export default function AdminFlightSchedulesPage() {
                 ))}
               </div>
             </div>
-            <Field label="Kalkis saati"><input type="time" className={inputClass} value={form.departureTime} onChange={setField('departureTime')} /></Field>
+            <Field label="Kalkış saati"><input type="time" className={inputClass} value={form.departureTime} onChange={setField('departureTime')} /></Field>
             <Field label="Sure (dakika)" hint="20 - 1200">
               <input type="number" min={20} max={1200} className={inputClass} value={form.durationMinutes} onChange={setField('durationMinutes')} />
             </Field>
-            <Field label="Baslangic tarihi"><input type="date" className={inputClass} value={form.validFrom} onChange={setField('validFrom')} /></Field>
-            <Field label="Bitis tarihi" hint="Bos birakilirsa suresiz">
-              <input type="date" className={inputClass} value={form.validTo} onChange={setField('validTo')} />
+            <Field label="Başlangıç tarihi"><DateField ariaLabel="Başlangıç tarihi" value={form.validFrom} onChange={v => setField('validFrom')({ target: { value: v } } as never)} /></Field>
+            <Field label="Bitiş tarihi" hint="Boş bırakılırsa süresiz">
+              <DateField ariaLabel="Bitiş tarihi" value={form.validTo} onChange={v => setField('validTo')({ target: { value: v } } as never)} min={form.validFrom || undefined} />
             </Field>
-            <Field label="Kac gun ileri" hint="1 - 120">
+            <Field label="Kaç gün ileri" hint="1 - 120">
               <input type="number" min={1} max={120} className={inputClass} value={form.horizonDays} onChange={setField('horizonDays')} />
             </Field>
-            {preview && <p className="self-end text-sm text-on-surface-variant">Ilk ucus numarasi: <span className="font-semibold text-on-surface">{preview}</span></p>}
+            {preview && <p className="self-end text-sm text-on-surface-variant">İlk uçuş numarası: <span className="font-semibold text-on-surface">{preview}</span></p>}
             <div className="sm:col-span-2 space-y-2">
               <p className="text-sm font-medium text-on-surface">Kabinler</p>
               {form.cabins.map((c, i) => (
                 <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-6 items-end">
-                  <Field label="Sinif">
+                  <Field label="Sınıf">
                     <select className={inputClass} value={c.seatType} onChange={e => setCabin(i, 'seatType', e.target.value)}>
                       {SEAT_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                     </select>
                   </Field>
-                  <Field label="Ilk sira"><input type="number" min={1} max={999} className={inputClass} value={c.fromRow} onChange={e => setCabin(i, 'fromRow', e.target.value)} /></Field>
-                  <Field label="Son sira"><input type="number" min={1} max={999} className={inputClass} value={c.toRow} onChange={e => setCabin(i, 'toRow', e.target.value)} /></Field>
+                  <Field label="İlk sıra"><input type="number" min={1} max={999} className={inputClass} value={c.fromRow} onChange={e => setCabin(i, 'fromRow', e.target.value)} /></Field>
+                  <Field label="Son sıra"><input type="number" min={1} max={999} className={inputClass} value={c.toRow} onChange={e => setCabin(i, 'toRow', e.target.value)} /></Field>
                   <Field label="Harfler"><input className={inputClass} maxLength={11} value={c.letters} onChange={e => setCabin(i, 'letters', e.target.value)} /></Field>
                   <Field label="Fiyat (TL)">
                     <input inputMode="decimal" className={inputClass} value={c.price} placeholder="2.400,00"
@@ -199,7 +201,7 @@ export default function AdminFlightSchedulesPage() {
                       onBlur={() => { const n = parseTrAmount(c.price); if (n != null) setCabin(i, 'price', formatTrAmountInput(n)); }} />
                   </Field>
                   <Button type="button" variant="ghost" icon="delete" disabled={form.cabins.length <= 1}
-                    onClick={() => setForm(f => ({ ...f, cabins: f.cabins.filter((_, j) => j !== i) }))}>Kaldir</Button>
+                    onClick={() => setForm(f => ({ ...f, cabins: f.cabins.filter((_, j) => j !== i) }))}>Kaldır</Button>
                 </div>
               ))}
               <Button type="button" variant="ghost" icon="add" disabled={form.cabins.length >= SEAT_TYPES.length}
@@ -209,13 +211,13 @@ export default function AdminFlightSchedulesPage() {
             </div>
             <div className="sm:col-span-2 flex gap-2">
               <Button type="submit" icon="check" disabled={!valid}>Kaydet</Button>
-              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Vazgec</Button>
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Vazgeç</Button>
             </div>
           </form>
         </Card>
       )}
-      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yuklenemedi" description={error} />
-        : schedules.length === 0 ? <EmptyState icon="event_repeat" title="Ucus plani yok" />
+      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
+        : schedules.length === 0 ? <EmptyState icon="event_repeat" title="Uçuş planı yok" />
         : (
           <div className="space-y-2">
             {schedules.map(s => (
@@ -226,18 +228,18 @@ export default function AdminFlightSchedulesPage() {
                       {s.code} <span className="font-normal text-on-surface-variant">{s.departureAirportCode} - {s.arrivalAirportCode} · {s.airline}</span>
                     </p>
                     <p className="text-xs text-on-surface-variant">
-                      {weekdaysSummary(s.weekdays)} · {s.departureTime.slice(0, 5)} · {s.durationMinutes} dk · {s.horizonDays} gun ileri
+                      {weekdaysSummary(s.weekdays)} · {s.departureTime.slice(0, 5)} · {s.durationMinutes} dk · {s.horizonDays} gün ileri
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusPill tone={s.active ? 'success' : 'neutral'}>{s.active ? 'Aktif' : 'Pasif'}</StatusPill>
                     <Button variant="secondary" onClick={() => toggleActive(s)}>{s.active ? 'Pasif yap' : 'Aktif yap'}</Button>
-                    <Button variant="ghost" icon="edit" onClick={() => { setEditing({ id: s.id, version: s.version }); setForm(toForm(s)); }}>Duzenle</Button>
+                    <Button variant="ghost" icon="edit" onClick={() => { setEditing({ id: s.id, version: s.version }); setForm(toForm(s)); }}>Düzenle</Button>
                   </div>
                 </div>
                 {s.nextFlights.length > 0 && (
                   <p className="text-xs text-on-surface-variant">
-                    Siradaki ucuslar: {s.nextFlights.map(n => `${n.flightNumber} (${fmtDeparture(n.departureTime)})`).join(', ')}
+                    Sıradaki uçuşlar: {s.nextFlights.map(n => `${n.flightNumber} (${fmtDeparture(n.departureTime)})`).join(', ')}
                   </p>
                 )}
               </Card>

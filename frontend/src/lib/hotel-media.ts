@@ -8,10 +8,10 @@ export function hotelCoverUrl(
 }
 
 /**
- * One-line photo credit under a photo: "Fotograf: <credit>" without doubling a "Fotoğraf:" / "Fotograf:"
+ * One-line photo credit under a photo: "Fotoğraf: <credit>" without doubling a "Fotoğraf:" / "Fotograf:"
  * prefix the credit already has. Null when there is no credit (OWNED photos, old stored entries).
  */
 export function creditText(credit: string | null | undefined): string | null {
   const t = (credit ?? '').trim().replace(/^Foto[gğ]raf:\s*/i, '').trim();
-  return t ? `Fotograf: ${t}` : null;
+  return t ? `Fotoğraf: ${t}` : null;
 }

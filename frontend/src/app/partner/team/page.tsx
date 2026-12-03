@@ -26,7 +26,7 @@ export default function PartnerTeamPage() {
     let alive = true;
     partnerApi.members(organizationId)
       .then(res => { if (alive) setResult({ key, members: res.data ?? [], error: null }); })
-      .catch(e => { if (alive) setResult({ key, members: [], error: sectionErrorMessage(e, membership?.roles, 'Ekip yuklenemedi') }); });
+      .catch(e => { if (alive) setResult({ key, members: [], error: sectionErrorMessage(e, membership?.roles, 'Ekip yüklenemedi') }); });
     return () => { alive = false; };
   }, [organizationId, key, membership?.roles]);
 
@@ -58,16 +58,16 @@ export default function PartnerTeamPage() {
   }
 
   async function remove(m: TeamMember) {
-    if (!organizationId || !window.confirm(`${m.email} icin ${ROLE_LABEL[m.role]} rolu kaldirilsin mi?`)) return;
+    if (!organizationId || !window.confirm(`${m.email} için ${ROLE_LABEL[m.role]} rolü kaldırılsın mi?`)) return;
     await flight(`team-remove:${m.grantId}`, async () => {
       setBusy(true);
       setNotice(null);
       try {
         await partnerApi.revokeRole(organizationId, m.grantId);
-        setNotice('Rol kaldirildi');
+        setNotice('Rol kaldırıldı');
         await load();
       } catch (err) {
-        setNotice(partnerErrorMessage(err, 'Rol kaldirilamadi'));
+        setNotice(partnerErrorMessage(err, 'Rol kaldırılamadı'));
       } finally {
         setBusy(false);
       }
@@ -75,11 +75,11 @@ export default function PartnerTeamPage() {
   }
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Ekip" subtitle="Isletmenize erisimi olan kisiler" />
+      <PageHeader title="Ekip" subtitle="İşletmenize erişimi olan kişiler" />
       {notice && <div className="rounded-xl bg-surface-container px-4 py-3 text-sm" role="status">{notice}</div>}
 
       {canInvite && (
@@ -105,7 +105,7 @@ export default function PartnerTeamPage() {
       )}
 
       {members.length === 0 ? (
-        <EmptyState icon="group" title="Ekip uyesi yok" description="Bu isletmede henuz rol atanmis kimse yok." />
+        <EmptyState icon="group" title="Ekip üyesi yok" description="Bu işletmede henüz rol atanmış kimse yok." />
       ) : (
         <div className="space-y-3">
           {members.map(m => (
@@ -117,7 +117,7 @@ export default function PartnerTeamPage() {
                   <p className="text-xs text-outline">{ROLE_LABEL[m.role]} · {formatDate(m.createdAt)}</p>
                 </div>
                 {m.role !== 'ORGANIZATION_OWNER' && (
-                  <Button variant="danger" disabled={busy} onClick={() => void remove(m)}>Kaldir</Button>
+                  <Button variant="danger" disabled={busy} onClick={() => void remove(m)}>Kaldır</Button>
                 )}
               </div>
             </Card>

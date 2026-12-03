@@ -7,28 +7,28 @@ export type IdentityType = 'TCKN' | 'PASSPORT';
 
 export interface IdentityInput { identityType: IdentityType; identityNumber: string; nationality?: string | null }
 
-export const TCKN_ERROR = 'Gecerli bir T.C. kimlik numarasi girin.';
-export const PASSPORT_ERROR = 'Gecerli bir pasaport numarasi girin (5-20 harf veya rakam).';
-export const NATIONALITY_ERROR = 'Uyruk secin.';
+export const TCKN_ERROR = 'Geçerli bir T.C. kimlik numarası girin.';
+export const PASSPORT_ERROR = 'Geçerli bir pasaport numarası girin (5-20 harf veya rakam).';
+export const NATIONALITY_ERROR = 'Uyruk seçin.';
 
 /** Common nationalities (Turkiye excluded). code is ISO 3166-1 alpha-2. */
 export const NATIONALITIES: { code: string; name: string }[] = [
-  { code: 'AF', name: 'Afganistan' }, { code: 'DE', name: 'Almanya' }, { code: 'US', name: 'Amerika Birlesik Devletleri' },
-  { code: 'AZ', name: 'Azerbaycan' }, { code: 'BE', name: 'Belcika' }, { code: 'BA', name: 'Bosna Hersek' },
+  { code: 'AF', name: 'Afganistan' }, { code: 'DE', name: 'Almanya' }, { code: 'US', name: 'Amerika Birleşik Devletleri' },
+  { code: 'AZ', name: 'Azerbaycan' }, { code: 'BE', name: 'Belçika' }, { code: 'BA', name: 'Bosna Hersek' },
   { code: 'BG', name: 'Bulgaristan' }, { code: 'CN', name: 'Cin' }, { code: 'DK', name: 'Danimarka' },
-  { code: 'ID', name: 'Endonezya' }, { code: 'FR', name: 'Fransa' }, { code: 'ZA', name: 'Guney Afrika' },
-  { code: 'GE', name: 'Gurcistan' }, { code: 'IN', name: 'Hindistan' }, { code: 'NL', name: 'Hollanda' },
-  { code: 'GB', name: 'Birlesik Krallik' }, { code: 'IR', name: 'Iran' }, { code: 'ES', name: 'Ispanya' },
-  { code: 'SE', name: 'Isvec' }, { code: 'CH', name: 'Isvicre' }, { code: 'IT', name: 'Italya' },
-  { code: 'JP', name: 'Japonya' }, { code: 'KZ', name: 'Kazakistan' }, { code: 'KG', name: 'Kirgizistan' },
-  { code: 'CY', name: 'Kibris' }, { code: 'KR', name: 'Guney Kore' }, { code: 'XK', name: 'Kosova' },
-  { code: 'HU', name: 'Macaristan' }, { code: 'MK', name: 'Kuzey Makedonya' }, { code: 'EG', name: 'Misir' },
-  { code: 'NO', name: 'Norvec' }, { code: 'UZ', name: 'Ozbekistan' }, { code: 'PK', name: 'Pakistan' },
+  { code: 'ID', name: 'Endonezya' }, { code: 'FR', name: 'Fransa' }, { code: 'ZA', name: 'Güney Afrika' },
+  { code: 'GE', name: 'Gürcistan' }, { code: 'IN', name: 'Hindistan' }, { code: 'NL', name: 'Hollanda' },
+  { code: 'GB', name: 'Birleşik Krallık' }, { code: 'IR', name: 'Iran' }, { code: 'ES', name: 'Ispanya' },
+  { code: 'SE', name: 'Isvec' }, { code: 'CH', name: 'İsviçre' }, { code: 'IT', name: 'Italya' },
+  { code: 'JP', name: 'Japonya' }, { code: 'KZ', name: 'Kazakistan' }, { code: 'KG', name: 'Kırgızistan' },
+  { code: 'CY', name: 'Kıbrıs' }, { code: 'KR', name: 'Güney Kore' }, { code: 'XK', name: 'Kosova' },
+  { code: 'HU', name: 'Macaristan' }, { code: 'MK', name: 'Kuzey Makedonya' }, { code: 'EG', name: 'Mısır' },
+  { code: 'NO', name: 'Norveç' }, { code: 'UZ', name: 'Özbekistan' }, { code: 'PK', name: 'Pakistan' },
   { code: 'PL', name: 'Polonya' }, { code: 'RO', name: 'Romanya' }, { code: 'RU', name: 'Rusya' },
-  { code: 'SA', name: 'Suudi Arabistan' }, { code: 'RS', name: 'Sirbistan' }, { code: 'SY', name: 'Suriye' },
-  { code: 'TM', name: 'Turkmenistan' }, { code: 'UA', name: 'Ukrayna' }, { code: 'IQ', name: 'Irak' },
+  { code: 'SA', name: 'Suudi Arabistan' }, { code: 'RS', name: 'Sırbistan' }, { code: 'SY', name: 'Suriye' },
+  { code: 'TM', name: 'Türkmenistan' }, { code: 'UA', name: 'Ukrayna' }, { code: 'IQ', name: 'Irak' },
   { code: 'GR', name: 'Yunanistan' }, { code: 'AT', name: 'Avusturya' }, { code: 'AL', name: 'Arnavutluk' },
-  { code: 'CA', name: 'Kanada' }, { code: 'AU', name: 'Avustralya' }, { code: 'LB', name: 'Lubnan' },
+  { code: 'CA', name: 'Kanada' }, { code: 'AU', name: 'Avustralya' }, { code: 'LB', name: 'Lübnan' },
 ].sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
 /** Filters nationalities by name or code, ignoring case. */
@@ -95,7 +95,7 @@ export interface ManifestRow {
 
 /** U-ETDS CSV of a manifest: seat, name, identity type, identity number, nationality, gender, fare. */
 export function manifestCsv(rows: ManifestRow[]): string {
-  const head = ['Koltuk', 'Ad Soyad', 'Kimlik Tipi', 'Kimlik No', 'Uyruk', 'Cinsiyet', 'Ucret'];
+  const head = ['Koltuk', 'Ad Soyad', 'Kimlik Tipi', 'Kimlik No', 'Uyruk', 'Cinsiyet', 'Ücret'];
   const lines = [head.join(',')];
   for (const r of [...rows].sort((a, b) => a.seatNo - b.seatNo)) {
     lines.push([r.seatNo, r.passengerName, r.identityType ?? '', r.identityNumber ?? '', r.nationality ?? '',

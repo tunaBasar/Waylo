@@ -17,5 +17,5 @@ export function verifyEmailSentPath(email: string): string {
 }
 
 export function verifiedLoginPath(): string {
-  return `/login?message=${encodeURIComponent('E-posta adresiniz dogrulandi. Simdi giris yapabilirsiniz.')}`;
+  return `/login?message=${encodeURIComponent('E-posta adresiniz doğrulandı. Şimdi giriş yapabilirsiniz.')}`;
 }

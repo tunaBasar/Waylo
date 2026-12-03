@@ -22,15 +22,15 @@ test('equalShares rounds down to kurus and gives the remainder to the owner', ()
 
 test('deadlineCountdown', () => {
   const now = Date.parse('2026-11-29T10:00:00Z');
-  assert.equal(split.deadlineCountdown('2026-11-29T13:12:00Z', now), '3 sa 12 dk kaldi');
-  assert.equal(split.deadlineCountdown('2026-11-29T10:12:00Z', now), '12 dk kaldi');
+  assert.equal(split.deadlineCountdown('2026-11-29T13:12:00Z', now), '3 sa 12 dk kaldı');
+  assert.equal(split.deadlineCountdown('2026-11-29T10:12:00Z', now), '12 dk kaldı');
   assert.equal(split.deadlineCountdown('2026-11-29T09:59:00Z', now), 'Sure doldu');
 });
 
 test('labels, consent code and offer rules', () => {
-  assert.equal(split.shareStatusLabel('PAID'), 'Odendi');
+  assert.equal(split.shareStatusLabel('PAID'), 'Ödendi');
   assert.equal(split.shareStatusLabel('X'), 'X');
-  assert.equal(split.splitStatusLabel('OPEN'), 'Odemeler suruyor');
+  assert.equal(split.splitStatusLabel('OPEN'), 'Ödemeler sürüyor');
   assert.equal(split.isValidConsentCode('123456'), true);
   assert.equal(split.isValidConsentCode('12345'), false);
   assert.equal(split.isValidConsentCode('12345a'), false);
@@ -60,7 +60,7 @@ test('orderIsSplit: only an explicit true triggers the split fetch', () => {
 });
 
 test('rate limit and split codes have ASCII client texts', () => {
-  assert.equal(split.splitErrorText({ code: 'FRIEND_REQUEST_LIMIT' }), 'Bugun cok fazla arkadaslik istegi gonderdiniz. Yarin tekrar deneyin.');
-  assert.equal(split.splitErrorText({ code: 'CONSENT_REQUEST_LIMIT' }), 'Cok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.');
-  assert.equal(split.splitErrorText({ code: 'ORDER_IS_SPLIT' }), 'Bu siparis bolusturuldu, herkes kendi payini oder.');
+  assert.equal(split.splitErrorText({ code: 'FRIEND_REQUEST_LIMIT' }), 'Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.');
+  assert.equal(split.splitErrorText({ code: 'CONSENT_REQUEST_LIMIT' }), 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.');
+  assert.equal(split.splitErrorText({ code: 'ORDER_IS_SPLIT' }), 'Bu sipariş bölüştürüldü, herkes kendi payini öder.');
 });

@@ -25,7 +25,7 @@ export function SplitCreate({ orderId, total, currency, onCreated }: { orderId: 
   const start = () => {
     setOpen(true);
     setMsg(null);
-    friendsApi.list().then(r => setFriends(r.data ?? [])).catch((err: unknown) => setMsg(err instanceof ApiError ? splitErrorText(err) : 'Arkadaslar yuklenemedi'));
+    friendsApi.list().then(r => setFriends(r.data ?? [])).catch((err: unknown) => setMsg(err instanceof ApiError ? splitErrorText(err) : 'Arkadaşlar yüklenemedi'));
   };
   const toggle = (id: string) => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : p.length >= MAX_SPLIT_PARTICIPANTS ? p : [...p, id]);
   const shares = equalShares(total, picked.length);
@@ -39,20 +39,20 @@ export function SplitCreate({ orderId, total, currency, onCreated }: { orderId: 
       setPicked([]);
       onCreated();
     } catch (err) {
-      setMsg(err instanceof ApiError ? splitErrorText(err) : 'Hesap bolusulemedi');
+      setMsg(err instanceof ApiError ? splitErrorText(err) : 'Hesap bölüşülemedi');
     } finally { setBusy(false); }
   };
 
   if (!open) {
-    return <button type="button" onClick={start} data-testid="split-open" className={`mt-3 ${btn2}`}>Hesabi bolustur</button>;
+    return <button type="button" onClick={start} data-testid="split-open" className={`mt-3 ${btn2}`}>Hesabı bölüştür</button>;
   }
   return (
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="split-create">
-      <p className="text-sm font-semibold text-on-surface">Hesabi bolustur</p>
+      <p className="text-sm font-semibold text-on-surface">Hesabı bölüştür</p>
       {friends === null ? (
-        !msg && <p className="text-xs text-on-surface-variant">Yukleniyor...</p>
+        !msg && <p className="text-xs text-on-surface-variant">Yükleniyor...</p>
       ) : friends.length === 0 ? (
-        <p className="text-xs text-on-surface-variant">Bolusmek icin once Arkadaslarim sayfasindan arkadas ekleyin.</p>
+        <p className="text-xs text-on-surface-variant">Bölüşmek için önce Arkadaşlarım sayfasından arkadaş ekleyin.</p>
       ) : friends.map(f => (
         <label key={f.userId} className="flex items-center gap-2 text-sm text-on-surface">
           <input type="checkbox" checked={picked.includes(f.userId)} onChange={() => toggle(f.userId)} />
@@ -61,14 +61,14 @@ export function SplitCreate({ orderId, total, currency, onCreated }: { orderId: 
       ))}
       {picked.length > 0 && (
         <p className="text-xs text-on-surface-variant" data-testid="split-preview">
-          Kisi basi pay: {money(shares[shares.length - 1] ?? 0, currency)}
-          {shares[0] !== shares[shares.length - 1] && ` (senin payin ${money(shares[0], currency)}, kurus farki sende)`}
+          Kişi basi pay: {money(shares[shares.length - 1] ?? 0, currency)}
+          {shares[0] !== shares[shares.length - 1] && ` (senin payin ${money(shares[0], currency)}, kuruş farkı sende)`}
         </p>
       )}
       <p className="text-xs text-on-surface-variant">{SPLIT_DEADLINE_NOTE}</p>
       <div className="flex gap-2">
-        <button type="button" disabled={busy || picked.length === 0} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>Bolusmeyi baslat</button>
-        <button type="button" disabled={busy} onClick={() => setOpen(false)} className={btn2}>Vazgec</button>
+        <button type="button" disabled={busy || picked.length === 0} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>Bölüşmeyi baslat</button>
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className={btn2}>Vazgeç</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>
@@ -102,8 +102,8 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
   const payShare = (share: SplitShare, consentCode?: string) => run(async () => {
     const intent = (await splitApi.shareIntent(orderId, share.shareId, consentCode)).data;
     const confirmed = (await splitApi.confirm(intent.intentId)).data;
-    if (confirmed.status === 'FAILED') throw new ApiError('Odeme basarisiz oldu. Tekrar deneyebilirsiniz.', 402, null);
-  }, 'Odeme basarisiz', () => { setConsentFor(null); setCodeSent(false); setCode(''); });
+    if (confirmed.status === 'FAILED') throw new ApiError('Ödeme başarısız oldu. Tekrar deneyebilirsiniz.', 402, null);
+  }, 'Ödeme başarısız', () => { setConsentFor(null); setCodeSent(false); setCode(''); });
 
   const openReassign = (shareId: string) => {
     setReassignFor(shareId);
@@ -113,7 +113,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
   return (
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="split-panel">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-on-surface">Bolusulen hesap</p>
+        <p className="text-sm font-semibold text-on-surface">Bölüşülen hesap</p>
         <span className="text-xs text-on-surface-variant">{splitStatusLabel(split.status)}</span>
       </div>
       {open && <p className="text-xs font-medium text-error" data-testid="split-countdown">{deadlineCountdown(split.deadlineAt, now)}</p>}
@@ -126,7 +126,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
               <span className="text-xs text-on-surface-variant">{shareStatusLabel(s.status)}</span>
             </div>
             {s.status === 'PAID' && s.paidByDisplayName && s.paidByDisplayName !== s.displayName && (
-              <p className="text-xs text-on-surface-variant">Odeyen: {s.paidByDisplayName}</p>
+              <p className="text-xs text-on-surface-variant">Ödeyen: {s.paidByDisplayName}</p>
             )}
             {open && (
               <div className="flex flex-wrap gap-2">
@@ -135,10 +135,10 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
                 )}
                 {!mine && (s.status === 'ACCEPTED' || s.status === 'INVITED') && (
                   <button type="button" disabled={busy} onClick={() => { setConsentFor(s.shareId); setCodeSent(false); setCode(''); setMsg(null); }}
-                    data-testid="split-pay-other" className={btn2}>Baskasinin payini ode</button>
+                    data-testid="split-pay-other" className={btn2}>Başkasının payini öde</button>
                 )}
                 {isOwner && s.status === 'DECLINED' && (
-                  <button type="button" disabled={busy} onClick={() => openReassign(s.shareId)} data-testid="split-reassign-open" className={btn2}>Payi baska birine ver</button>
+                  <button type="button" disabled={busy} onClick={() => openReassign(s.shareId)} data-testid="split-reassign-open" className={btn2}>Payı başka birine ver</button>
                 )}
               </div>
             )}
@@ -146,24 +146,27 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
               <div className="space-y-1" data-testid="split-consent">
                 {!codeSent ? (
                   <>
-                    <p className="text-xs text-on-surface-variant">{s.displayName} kisisine 6 haneli onay kodu gonderilir. Kodu ondan isteyin.</p>
+                    <p className="text-xs text-on-surface-variant">{s.displayName} kişisine 6 haneli onay kodu gönderilir. Kodu ondan isteyin.</p>
                     <button type="button" disabled={busy} className={btn}
                       onClick={() => void run(() => splitApi.requestConsent(orderId, s.shareId), 'Kod istenemedi', () => setCodeSent(true))}>Kod iste</button>
                   </>
                 ) : (
+                  <>
+                  <p className="text-xs text-on-surface-variant" data-testid="split-code-sent">Kod arkadaşının bildirimlerine ve e-postasına gönderildi. Kodu ondan iste.</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="6 haneli kod" aria-label="Onay kodu" data-testid="split-code" className={`w-32 ${input}`} />
                     <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>Ode (TEST ODEME)</button>
                   </div>
+                  </>
                 )}
-                <button type="button" onClick={() => setConsentFor(null)} className="text-xs text-primary underline">Vazgec</button>
+                <button type="button" onClick={() => setConsentFor(null)} className="text-xs text-primary underline">Vazgeç</button>
               </div>
             )}
             {reassignFor === s.shareId && (
               <div className="flex flex-wrap gap-2" data-testid="split-reassign">
                 {user && <button type="button" disabled={busy} className={btn2}
-                  onClick={() => void run(() => splitApi.reassign(orderId, s.shareId, String(user.id)), 'Atanamadi', () => setReassignFor(null))}>Ben odeyeyim</button>}
+                  onClick={() => void run(() => splitApi.reassign(orderId, s.shareId, String(user.id)), 'Atanamadi', () => setReassignFor(null))}>Ben ödeyeyim</button>}
                 {friends.map(f => (
                   <button key={f.userId} type="button" disabled={busy} className={btn2}
                     onClick={() => void run(() => splitApi.reassign(orderId, s.shareId, f.userId), 'Atanamadi', () => setReassignFor(null))}>{f.displayName}</button>
@@ -175,7 +178,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
       })}
       {open && isOwner && (
         <button type="button" disabled={busy} data-testid="split-cancel" className={`${btn2} text-error`}
-          onClick={() => void run(() => splitApi.cancel(orderId), 'Iptal edilemedi')}>Bolusmeyi ve siparisi iptal et</button>
+          onClick={() => void run(() => splitApi.cancel(orderId), 'İptal edilemedi')}>Bölüşmeyi ve siparişi iptal et</button>
       )}
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>

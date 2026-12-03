@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
+import { FileDrop } from '@/components/FileDrop';
+import { PHOTO_ACCEPT } from '@/lib/file-drop';
 import {
   hotelMediaApi, validatePhotoFile, moveId, MEDIA_STATUS_LABEL, MEDIA_STATUS_TONE, HOTEL_PHOTO_MAX_COUNT,
   type HotelMediaItem, type PartnerHotel,
@@ -23,7 +25,7 @@ function Thumb({ hotelId, item }: { hotelId: string; item: HotelMediaItem }) {
   }, [hotelId, item.id]);
   if (!src) return <div className="h-32 w-full rounded-lg bg-surface-container" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={item.caption ?? 'Otel fotografi'} className="h-32 w-full rounded-lg object-cover" />;
+  return <img src={src} alt={item.caption ?? 'Otel fotoğrafı'} className="h-32 w-full rounded-lg object-cover" />;
 }
 
 export function HotelPhotosPanel({ hotel, canManage, onChanged }: { hotel: PartnerHotel; canManage: boolean; onChanged?: () => void }) {
@@ -33,14 +35,13 @@ export function HotelPhotosPanel({ hotel, canManage, onChanged }: { hotel: Partn
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
     try {
       setItems((await hotelMediaApi.list(hotel.id)).data ?? []);
       setLoadError(null);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Fotograflar yuklenemedi');
+      setLoadError(e instanceof Error ? e.message : 'Fotoğraflar yüklenemedi');
     }
   }, [hotel.id]);
 
@@ -61,7 +62,7 @@ export function HotelPhotosPanel({ hotel, canManage, onChanged }: { hotel: Partn
       await refresh();
       onChanged?.();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Islem basarisiz');
+      toast.error(e instanceof Error ? e.message : 'İşlem başarısız');
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -73,14 +74,12 @@ export function HotelPhotosPanel({ hotel, canManage, onChanged }: { hotel: Partn
     const problem = validatePhotoFile(file, items.length);
     if (problem) {
       toast.error(problem);
-      if (fileInput.current) fileInput.current.value = '';
       return;
     }
     void run(async () => {
       await hotelMediaApi.upload(hotel.id, file, caption);
       setCaption('');
-      if (fileInput.current) fileInput.current.value = '';
-    }, 'Fotograf yuklendi, incelemeye alindi');
+    }, 'Fotoğraf yüklendi, incelemeye alındı');
   };
 
   const move = (id: string, delta: number) => {
@@ -93,20 +92,20 @@ export function HotelPhotosPanel({ hotel, canManage, onChanged }: { hotel: Partn
   return (
     <Card className="p-4 space-y-3">
       <div>
-        <h3 className="font-semibold text-on-surface">Fotograflar</h3>
+        <h3 className="font-semibold text-on-surface">Fotoğraflar</h3>
         <p className="text-xs text-on-surface-variant">
-          JPEG, PNG veya WebP, en fazla 5 MB, en az 800x600. En fazla {HOTEL_PHOTO_MAX_COUNT} fotograf. Yayinlanmadan once yonetici onayi gerekir.
+          JPEG, PNG veya WebP, en fazla 5 MB, en az 800x600. En fazla {HOTEL_PHOTO_MAX_COUNT} fotoğraf. Yayınlanmadan önce yönetici onayı gerekir.
         </p>
       </div>
       {loadError && <p className="text-sm text-error">{loadError}</p>}
       <div className="flex flex-wrap items-end gap-2">
-        <Field label="Aciklama (istege bagli)">
+        <Field label="Açıklama (isteğe bağlı)">
           <input className={inputClass} maxLength={200} value={caption} onChange={e => setCaption(e.target.value)} />
         </Field>
-        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
-          onChange={e => onPick(e.target.files?.[0])} className="text-sm" />
+        <FileDrop label="Fotoğraf" value={null} onChange={f => onPick(f ?? undefined)} disabled={busy}
+          accept={PHOTO_ACCEPT} maxBytes={5 * 1024 * 1024} hint="JPG, PNG, WebP, en fazla 5 MB, en az 800x600" className="min-w-[16rem] flex-1" />
       </div>
-      {items.length === 0 && !loadError && <p className="text-xs text-outline">Henuz fotograf yok.</p>}
+      {items.length === 0 && !loadError && <p className="text-xs text-outline">Henüz fotoğraf yok.</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {items.map((it, idx) => (
           <div key={it.id} className="space-y-2 rounded-xl bg-surface-container-lowest p-2">
@@ -116,19 +115,19 @@ export function HotelPhotosPanel({ hotel, canManage, onChanged }: { hotel: Partn
               <span className="text-xs text-outline">{it.width}x{it.height}</span>
             </div>
             {it.reviewStatus === 'REJECTED' && it.reviewReason && (
-              <p className="text-xs text-error">Gerekce: {it.reviewReason}</p>
+              <p className="text-xs text-error">Gerekçe: {it.reviewReason}</p>
             )}
-            <input className={inputClass} maxLength={200} defaultValue={it.caption ?? ''} placeholder="Aciklama"
+            <input className={inputClass} maxLength={200} defaultValue={it.caption ?? ''} placeholder="Açıklama"
               onBlur={e => {
                 if (e.target.value.trim() !== (it.caption ?? '')) {
-                  void run(() => hotelMediaApi.caption(hotel.id, it.id, e.target.value), 'Aciklama kaydedildi');
+                  void run(() => hotelMediaApi.caption(hotel.id, it.id, e.target.value), 'Açıklama kaydedildi');
                 }
               }} />
             <div className="flex gap-1">
-              <Button variant="ghost" disabled={busy || idx === 0} onClick={() => move(it.id, -1)}>Yukari</Button>
-              <Button variant="ghost" disabled={busy || idx === items.length - 1} onClick={() => move(it.id, 1)}>Asagi</Button>
+              <Button variant="ghost" disabled={busy || idx === 0} onClick={() => move(it.id, -1)}>Yukarı</Button>
+              <Button variant="ghost" disabled={busy || idx === items.length - 1} onClick={() => move(it.id, 1)}>Aşağı</Button>
               <Button variant="danger" disabled={busy}
-                onClick={() => void run(() => hotelMediaApi.remove(hotel.id, it.id), 'Fotograf silindi')}>Sil</Button>
+                onClick={() => void run(() => hotelMediaApi.remove(hotel.id, it.id), 'Fotoğraf silindi')}>Sil</Button>
             </div>
           </div>
         ))}

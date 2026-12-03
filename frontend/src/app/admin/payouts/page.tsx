@@ -18,10 +18,10 @@ import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, S
 type Tab = 'REQUESTED' | 'APPROVED' | 'PROCESSING' | 'HISTORY' | 'BANKS';
 const TABS: Array<{ key: Tab; label: string; status?: string }> = [
   { key: 'REQUESTED', label: 'Talep', status: 'REQUESTED' },
-  { key: 'APPROVED', label: 'Onayli', status: 'APPROVED' },
-  { key: 'PROCESSING', label: 'Isleniyor', status: 'PROCESSING' },
-  { key: 'HISTORY', label: 'Gecmis', status: 'PAID,FAILED,CANCELLED' },
-  { key: 'BANKS', label: 'Banka hesaplari' },
+  { key: 'APPROVED', label: 'Onaylı', status: 'APPROVED' },
+  { key: 'PROCESSING', label: 'İşleniyor', status: 'PROCESSING' },
+  { key: 'HISTORY', label: 'Geçmiş', status: 'PAID,FAILED,CANCELLED' },
+  { key: 'BANKS', label: 'Banka hesapları' },
 ];
 
 type Dialog =
@@ -55,7 +55,7 @@ export default function AdminPayoutsPage() {
       }
       setError(null);
     } catch (e) {
-      setError(payoutErrorMessage(e, 'Odemeler yuklenemedi'));
+      setError(payoutErrorMessage(e, 'Ödemeler yüklenemedi'));
     } finally {
       setLoading(false);
     }
@@ -93,11 +93,11 @@ export default function AdminPayoutsPage() {
         await adminApi.payoutAction(p.id, action, { ...body, expectedVersion: p.version });
         setConflict(false);
         setError(null);
-        toast.success('Islem tamamlandi');
+        toast.success('İşlem tamamlandı');
         setDialog(null);
         await load(tab);
       } catch (e) {
-        handleError(e, 'Islem yapilamadi');
+        handleError(e, 'İşlem yapılamadı');
         throw e;
       } finally { setBusy(null); }
     });
@@ -108,15 +108,15 @@ export default function AdminPayoutsPage() {
       setBusy(a.id);
       try {
         if (reject !== undefined) await adminApi.rejectBankAccount(a.id, reject); else await adminApi.verifyBankAccount(a.id);
-        toast.success('Islem tamamlandi');
+        toast.success('İşlem tamamlandı');
         setDialog(null);
         await load('BANKS');
-      } catch (e) { handleError(e, 'Islem yapilamadi'); throw e; } finally { setBusy(null); }
+      } catch (e) { handleError(e, 'İşlem yapılamadı'); throw e; } finally { setBusy(null); }
     });
   }
 
   async function showBalance(orgId: string) {
-    try { setBalance({ orgId, data: (await adminApi.payoutBalance(orgId)).data }); } catch (e) { handleError(e, 'Bakiye yuklenemedi'); }
+    try { setBalance({ orgId, data: (await adminApi.payoutBalance(orgId)).data }); } catch (e) { handleError(e, 'Bakiye yüklenemedi'); }
   }
 
   function runPayoutAction(p: AdminPayout, action: AdminPayoutAction) {
@@ -129,7 +129,7 @@ export default function AdminPayoutsPage() {
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Partner Odemeleri" subtitle="Odeme banka havalesiyle manuel yapilir. Sistem para gondermez, yalnizca kaydi tutar." />
+      <PageHeader title="Partner Ödemeleri" subtitle="Ödeme banka havalesiyle manuel yapılır. Sistem para göndermez, yalnızca kaydı tutar." />
 
       <div className="flex flex-wrap gap-2">
         {TABS.map(t => (
@@ -140,7 +140,7 @@ export default function AdminPayoutsPage() {
 
       {conflict && (
         <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
-          Kayit baska biri tarafindan degistirildi. <button className="underline" onClick={() => { setConflict(false); void load(tab); }}>Listeyi yenile</button> ve tekrar deneyin.
+          Kayıt başka biri tarafından değiştirildi. <button className="underline" onClick={() => { setConflict(false); void load(tab); }}>Listeyi yenile</button> ve tekrar deneyin.
         </p>
       )}
       {error && !conflict && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
@@ -165,7 +165,7 @@ export default function AdminPayoutsPage() {
             ))}
           </div>
         )
-      ) : payouts.length === 0 ? <EmptyState icon="payments" title="Kayit yok" /> : (
+      ) : payouts.length === 0 ? <EmptyState icon="payments" title="Kayıt yok" /> : (
         <div className="space-y-2">
           {payouts.map(p => (
             <Card key={p.id} className="p-4 text-sm">
@@ -177,7 +177,7 @@ export default function AdminPayoutsPage() {
                   {p.bankAccountStatus && <p className="text-xs text-on-surface-variant">Hesap: {BANK_STATUS_LABEL[p.bankAccountStatus]}</p>}
                   {p.status === 'PAID' && p.paymentReference && <p className="text-xs text-on-surface-variant">Referans: {p.paymentReference}</p>}
                   {p.failureReason && <p className="text-xs text-error">Neden: {p.failureReason}</p>}
-                  {p.cancelReason && <p className="text-xs text-on-surface-variant">Iptal nedeni: {p.cancelReason}</p>}
+                  {p.cancelReason && <p className="text-xs text-on-surface-variant">İptal nedeni: {p.cancelReason}</p>}
                 </div>
                 <StatusPill tone={PAYOUT_STATUS_TONE[p.status]}>{PAYOUT_STATUS_LABEL[p.status]}</StatusPill>
               </div>
@@ -199,23 +199,23 @@ export default function AdminPayoutsPage() {
           <div className="mb-2 flex items-center justify-between">
             <p className="font-semibold">{orgName(balance.orgId)} bakiye</p>
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => setDialog({ kind: 'adjust', orgId: balance.orgId })}>Duzeltme</Button>
+              <Button variant="secondary" onClick={() => setDialog({ kind: 'adjust', orgId: balance.orgId })}>Düzeltme</Button>
               <Button variant="ghost" onClick={() => setBalance(null)}>Kapat</Button>
             </div>
           </div>
           <p className={`mb-2 text-xs ${balance.data.reconciles ? 'text-on-surface-variant' : 'text-error'}`}>
-            {balance.data.reconciles ? 'Mutabakat tamam.' : 'Mutabakat tutmuyor, kayitlari kontrol edin.'}
+            {balance.data.reconciles ? 'Mutabakat tamam.' : 'Mutabakat tutmuyor, kayıtları kontrol edin.'}
           </p>
           {balance.data.balances.map(b => (
             <div key={b.currency} className="mb-1 grid gap-1 sm:grid-cols-5">
               <span>{b.currency}</span>
-              <span>Cekilebilir: {formatMoney(toAmount(b.payable), b.currency)}</span>
+              <span>Çekilebilir: {formatMoney(toAmount(b.payable), b.currency)}</span>
               <span>Surecte: {formatMoney(toAmount(b.reserved), b.currency)}</span>
-              <span>Odenen: {formatMoney(toAmount(b.paidTotal), b.currency)}</span>
-              <span>Borc: {formatMoney(toAmount(b.owed), b.currency)}</span>
+              <span>Ödenen: {formatMoney(toAmount(b.paidTotal), b.currency)}</span>
+              <span>Borç: {formatMoney(toAmount(b.owed), b.currency)}</span>
             </div>
           ))}
-          <p className="text-xs text-on-surface-variant">Duzeltme toplami: {toAmount(balance.data.adjustmentsNet).toFixed(2)}</p>
+          <p className="text-xs text-on-surface-variant">Düzeltme toplamı: {toAmount(balance.data.adjustmentsNet).toFixed(2)}</p>
         </Card>
       )}
 
@@ -225,13 +225,13 @@ export default function AdminPayoutsPage() {
           onSubmit={(body) => act(dialog.payout, dialog.kind === 'failed' ? 'failed' : dialog.kind === 'paid' ? 'paid' : 'cancel', body)} />
       )}
       {dialog?.kind === 'reject-bank' && (
-        <ReasonModal title="Banka hesabini reddet" label="Neden" onClose={() => setDialog(null)} busy={busy === dialog.account.id}
+        <ReasonModal title="Banka hesabını reddet" label="Neden" onClose={() => setDialog(null)} busy={busy === dialog.account.id}
           onSubmit={reason => bankAction(dialog.account, reason)} />
       )}
       {dialog?.kind === 'adjust' && (
         <AdjustModal orgId={dialog.orgId} onClose={() => setDialog(null)}
-          onDone={async () => { toast.success('Duzeltme kaydedildi'); setDialog(null); await showBalance(dialog.orgId); }}
-          onError={e => handleError(e, 'Duzeltme kaydedilemedi')} />
+          onDone={async () => { toast.success('Düzeltme kaydedildi'); setDialog(null); await showBalance(dialog.orgId); }}
+          onError={e => handleError(e, 'Düzeltme kaydedilemedi')} />
       )}
     </div>
   );
@@ -243,7 +243,7 @@ function BankIban({ account }: { account: AdminBankAccount }) {
   const [err, setErr] = useState<string | null>(null);
   async function reveal() {
     setErr(null);
-    try { setIban((await adminApi.bankAccountIban(account.id)).data.iban); } catch (e) { setErr(payoutErrorMessage(e, 'IBAN alinamadi')); }
+    try { setIban((await adminApi.bankAccountIban(account.id)).data.iban); } catch (e) { setErr(payoutErrorMessage(e, 'IBAN alınamadı')); }
   }
   return (
     <>
@@ -256,8 +256,8 @@ function BankIban({ account }: { account: AdminBankAccount }) {
 
 function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md space-y-3 rounded-xl bg-surface-container-lowest p-5 shadow-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-md space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
         <div className="flex items-center justify-between"><h3 className="font-semibold text-on-surface">{title}</h3>
           <button aria-label="Kapat" onClick={onClose} className="material-symbols-outlined text-outline">close</button></div>
         {children}
@@ -271,7 +271,7 @@ function ReasonModal({ title, label, onClose, onSubmit, busy }: { title: string;
   const valid = reason.trim().length >= 5 && reason.trim().length <= 500;
   return (
     <Modal title={title} onClose={onClose}>
-      <Field label={label} hint="5 ile 500 karakter. Hesap bilgisi yazmayin."><textarea className={inputClass} rows={3} value={reason} onChange={e => setReason(e.target.value)} /></Field>
+      <Field label={label} hint="5 ile 500 karakter. Hesap bilgisi yazmayın."><textarea className={inputClass} rows={3} value={reason} onChange={e => setReason(e.target.value)} /></Field>
       <Button disabled={!valid || busy} onClick={() => { void onSubmit(reason.trim()).catch(() => undefined); }}>Onayla</Button>
     </Modal>
   );
@@ -292,7 +292,7 @@ function PayoutDialog({ kind, payout, busy, onClose, onSubmit }: {
     try {
       const d = (await adminApi.payoutBankDetails(payout.id)).data;
       setIban({ iban: d.iban, holder: d.accountHolderName });
-    } catch (e) { setRevealError(payoutErrorMessage(e, 'IBAN alinamadi')); }
+    } catch (e) { setRevealError(payoutErrorMessage(e, 'IBAN alınamadı')); }
   }
 
   if (kind !== 'paid') {
@@ -304,8 +304,8 @@ function PayoutDialog({ kind, payout, busy, onClose, onSubmit }: {
   const dateOk = !paidIso || !Number.isNaN(paidIso.getTime());
   const dateProblem = paidAtProblem(paidIso, payout.requestedAt);
   return (
-    <Modal title={`Odendi: ${formatMoney(toAmount(payout.amount), payout.currency)}`} onClose={onClose}>
-      <p className="text-xs text-on-surface-variant">Havaleyi banka uzerinden yaptiktan sonra referansi girin.</p>
+    <Modal title={`Ödendi: ${formatMoney(toAmount(payout.amount), payout.currency)}`} onClose={onClose}>
+      <p className="text-xs text-on-surface-variant">Havaleyi banka üzerinden yaptıktan sonra referansi girin.</p>
       {iban ? (
         <div className="rounded-lg bg-surface-container p-3 text-sm">
           <p className="font-mono">{formatIbanGroups(iban.iban)}</p>
@@ -316,10 +316,10 @@ function PayoutDialog({ kind, payout, busy, onClose, onSubmit }: {
       )}
       {revealError && <p className="text-xs text-error">{revealError}</p>}
       <Field label="Banka referansi" hint="3 ile 100 karakter"><input className={inputClass} value={reference} onChange={e => setReference(e.target.value)} /></Field>
-      <Field label="Odeme tarihi (istege bagli, talep ile simdi arasinda)" error={dateOk ? null : 'Gecersiz tarih'}>
+      <Field label="Ödeme tarihi (isteğe bağlı, talep ile şimdi arasında)" error={dateOk ? null : 'Geçersiz tarih'}>
         <input type="datetime-local" className={inputClass} value={paidAt} onChange={e => setPaidAt(e.target.value)} /></Field>
       <Button disabled={!refOk || !dateOk || busy}
-        onClick={() => { if (dateProblem) { setRevealError(dateProblem); return; } void onSubmit({ reference: reference.trim(), ...(paidIso ? { paidAt: paidIso.toISOString() } : {}) }).catch(() => undefined); }}>Odendi olarak isaretle</Button>
+        onClick={() => { if (dateProblem) { setRevealError(dateProblem); return; } void onSubmit({ reference: reference.trim(), ...(paidIso ? { paidAt: paidIso.toISOString() } : {}) }).catch(() => undefined); }}>Ödendi olarak işaretle</Button>
     </Modal>
   );
 }
@@ -339,11 +339,11 @@ function AdjustModal({ orgId, onClose, onDone, onError }: { orgId: string; onClo
     try {
       await adminApi.payoutAdjustment(orgId, { currency, amount: value, direction, reason: reason.trim(), idempotencyKey: key });
       await onDone();
-    } catch (e) { onError(e instanceof ApiError || e instanceof Error ? e : new Error('Duzeltme kaydedilemedi')); } finally { setBusy(false); }
+    } catch (e) { onError(e instanceof ApiError || e instanceof Error ? e : new Error('Düzeltme kaydedilemedi')); } finally { setBusy(false); }
   }
   return (
-    <Modal title="Bakiye duzeltmesi" onClose={onClose}>
-      <Field label="Yon"><select className={inputClass} value={direction} onChange={e => setDirection(e.target.value as 'DEBIT' | 'CREDIT')}>
+    <Modal title="Bakiye düzeltmesi" onClose={onClose}>
+      <Field label="Yön"><select className={inputClass} value={direction} onChange={e => setDirection(e.target.value as 'DEBIT' | 'CREDIT')}>
         <option value="DEBIT">Borclandir (DEBIT)</option><option value="CREDIT">Alacaklandir (CREDIT)</option></select></Field>
       <Field label="Para birimi"><input className={inputClass} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></Field>
       <Field label="Tutar"><input className={inputClass} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} /></Field>

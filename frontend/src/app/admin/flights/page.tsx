@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { adminApi, type FlightRequest } from '@/lib/admin';
@@ -42,7 +44,7 @@ export default function AdminFlightsPage() {
       const r = await adminApi.flights({ page, size: FLIGHT_PAGE_SIZE, upcoming: !showAll, ...filters });
       setFlights(r.data); setTotal(r.total); setError(null);
     }
-    catch (e) { setError(e instanceof Error ? e.message : 'Ucuslar yuklenemedi'); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Uçuşlar yüklenemedi'); }
     finally { setLoading(false); }
   }, [page, showAll, filters]);
   useEffect(() => {
@@ -90,7 +92,7 @@ export default function AdminFlightsPage() {
     try {
       if (editing === 'new') await adminApi.createFlight(body);
       else await adminApi.updateFlight(editing, body);
-      toast.success('Ucus kaydedildi');
+      toast.success('Uçuş kaydedildi');
       setEditing(null);
       await load();
     } catch (err) { toast.error(err instanceof Error ? err.message : 'Kaydedilemedi'); }
@@ -99,52 +101,52 @@ export default function AdminFlightsPage() {
 
   async function cancel(f: Flight) {
     if (!window.confirm(`${f.flightNumber} iptal edilsin mi?`)) return;
-    try { await adminApi.cancelFlight(f.id); toast.success('Ucus iptal edildi'); await load(); }
-    catch (err) { toast.error(err instanceof Error ? err.message : 'Iptal edilemedi'); }
+    try { await adminApi.cancelFlight(f.id); toast.success('Uçuş iptal edildi'); await load(); }
+    catch (err) { toast.error(err instanceof Error ? err.message : 'İptal edilemedi'); }
   }
 
   async function remove(f: Flight) {
     if (!window.confirm(`${f.flightNumber} silinsin mi?`)) return;
-    try { await adminApi.deleteFlight(f.id); toast.success('Ucus silindi'); await load(); }
+    try { await adminApi.deleteFlight(f.id); toast.success('Uçuş silindi'); await load(); }
     catch (err) { toast.error(err instanceof Error ? err.message : 'Silinemedi'); }
   }
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Ucuslar" subtitle={flightPagingText(total, page, FLIGHT_PAGE_SIZE, flights.length)}
-        actions={<Button icon="add" onClick={() => { setEditing('new'); setForm(EMPTY); }}>Yeni ucus</Button>} />
+      <PageHeader title="Uçuşlar" subtitle={flightPagingText(total, page, FLIGHT_PAGE_SIZE, flights.length)}
+        actions={<Button icon="add" onClick={() => { setEditing('new'); setForm(EMPTY); }}>Yeni uçuş</Button>} />
       {editing && (
         <Card className="p-4">
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
-            <Field label="Ucus no"><input className={inputClass} maxLength={10} value={form.flightNumber} onChange={set('flightNumber')} /></Field>
+            <Field label="Uçuş no"><input className={inputClass} maxLength={10} value={form.flightNumber} onChange={set('flightNumber')} /></Field>
             <Field label="Havayolu"><input className={inputClass} maxLength={100} value={form.airline} onChange={set('airline')} /></Field>
-            <Field label="Kalkis (IATA)"><input className={inputClass} maxLength={3} value={form.departureAirportCode} onChange={set('departureAirportCode')} /></Field>
-            <Field label="Varis (IATA)"><input className={inputClass} maxLength={3} value={form.arrivalAirportCode} onChange={set('arrivalAirportCode')} /></Field>
-            <Field label="Kalkis zamani"><input type="datetime-local" className={inputClass} value={form.departureTime} onChange={set('departureTime')} /></Field>
-            <Field label="Varis zamani" error={form.arrivalTime && !timesOk ? 'Varis, kalkistan sonra olmali' : null}>
+            <Field label="Kalkış (IATA)"><input className={inputClass} maxLength={3} value={form.departureAirportCode} onChange={set('departureAirportCode')} /></Field>
+            <Field label="Varış (IATA)"><input className={inputClass} maxLength={3} value={form.arrivalAirportCode} onChange={set('arrivalAirportCode')} /></Field>
+            <Field label="Kalkış zamanı"><input type="datetime-local" className={inputClass} value={form.departureTime} onChange={set('departureTime')} /></Field>
+            <Field label="Varış zamanı" error={form.arrivalTime && !timesOk ? 'Varis, kalkistan sonra olmali' : null}>
               <input type="datetime-local" className={inputClass} value={form.arrivalTime} onChange={set('arrivalTime')} />
             </Field>
             <div className="sm:col-span-2 flex gap-2">
               <Button type="submit" icon="check" disabled={!valid || saving}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
-              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Vazgec</Button>
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Vazgeç</Button>
             </div>
           </form>
         </Card>
       )}
       <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3" data-testid="flight-filters">
-        <Field label="Ucus no"><input className={inputClass} value={numberInput} onChange={e => setNumberInput(e.target.value)} placeholder="Ornek: WD1" maxLength={10} /></Field>
-        <Field label="Kalkis tarihi (baslangic)"><input type="date" className={inputClass} value={fromInput} onChange={e => setFromInput(e.target.value)} /></Field>
-        <Field label="Kalkis tarihi (bitis)" error={rangeProblem}><input type="date" className={inputClass} value={toInput} onChange={e => setToInput(e.target.value)} /></Field>
+        <Field label="Uçuş no"><input className={inputClass} value={numberInput} onChange={e => setNumberInput(e.target.value)} placeholder="Örnek: WD1" maxLength={10} /></Field>
+        <Field label="Kalkış tarihi (başlangıç)"><DateField ariaLabel="Kalkış tarihi (başlangıç)" value={fromInput} onChange={setFromInput} /></Field>
+        <Field label="Kalkış tarihi (bitiş)" error={rangeProblem}><DateField ariaLabel="Kalkış tarihi (bitiş)" value={toInput} onChange={setToInput} /></Field>
         <Button type="submit" icon="search" disabled={!!rangeProblem}>Ara</Button>
         {filtered && <Button type="button" variant="ghost" onClick={clearFilters}>Temizle</Button>}
       </form>
       <label className="flex items-center gap-2 text-sm text-on-surface-variant">
         <input type="checkbox" checked={showAll} onChange={e => { setShowAll(e.target.checked); setPage(0); setLoading(true); }} />
-        Gecmis ve iptal edilenleri de goster
+        Geçmiş ve iptal edilenleri de göster
       </label>
-      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yuklenemedi" description={error}
+      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error}
           action={<Button variant="secondary" icon="refresh" onClick={() => { setLoading(true); void load(); }}>Tekrar dene</Button>} />
-        : flights.length === 0 ? <EmptyState icon="flight" title={filtered ? 'Aramaya uyan ucus yok' : 'Ucus yok'}
+        : flights.length === 0 ? <EmptyState icon="flight" title={filtered ? 'Aramaya uyan ucus yok' : 'Uçuş yok'}
           description={!showAll ? 'Yalnizca yaklasan ucuslar listeleniyor. Gecmis ve iptal edilenler icin yukaridaki secenegi acin.' : undefined} />
         : (
           <div className="space-y-2">
@@ -153,21 +155,21 @@ export default function AdminFlightsPage() {
                 <div className="min-w-0">
                   <p className="font-semibold text-on-surface">
                     {f.flightNumber} <span className="font-normal text-on-surface-variant">{f.airline}</span>{' '}
-                    <StatusPill tone={f.status === 'SCHEDULED' ? 'success' : 'error'}>{f.status === 'SCHEDULED' ? 'Planlandi' : 'Iptal'}</StatusPill>
+                    <StatusPill tone={f.status === 'SCHEDULED' ? 'success' : 'error'}>{f.status === 'SCHEDULED' ? 'Planlandi' : 'İptal'}</StatusPill>
                   </p>
                   <p className="text-xs text-on-surface-variant">
                     {f.departureAirportCode} → {f.arrivalAirportCode} · {formatDate(f.departureTime)} - {formatDate(f.arrivalTime)}
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="ghost" icon="edit" onClick={() => edit(f)}>Duzenle</Button>
-                  {f.status === 'SCHEDULED' && <Button variant="ghost" icon="block" onClick={() => void cancel(f)}>Iptal et</Button>}
+                  <Button variant="ghost" icon="edit" onClick={() => edit(f)}>Düzenle</Button>
+                  {f.status === 'SCHEDULED' && <Button variant="ghost" icon="block" onClick={() => void cancel(f)}>İptal et</Button>}
                   <Button variant="danger" icon="delete" onClick={() => void remove(f)}>Sil</Button>
                 </div>
               </Card>
             ))}
             <div className="flex items-center justify-between pt-2">
-              <Button variant="ghost" disabled={page === 0} onClick={() => { setPage(p => p - 1); setLoading(true); }}>Onceki</Button>
+              <Button variant="ghost" disabled={page === 0} onClick={() => { setPage(p => p - 1); setLoading(true); }}>Önceki</Button>
               <span className="text-xs text-on-surface-variant">Sayfa {page + 1} / {Math.max(1, Math.ceil(total / FLIGHT_PAGE_SIZE))}</span>
               <Button variant="ghost" disabled={!hasNextFlightPage(total, page, FLIGHT_PAGE_SIZE)} onClick={() => { setPage(p => p + 1); setLoading(true); }}>Sonraki</Button>
             </div>

@@ -9,9 +9,9 @@ export type FundedBy = 'PLATFORM' | 'PARTNER';
 export type DiscountType = 'PERCENTAGE' | 'FIXED';
 
 export const VERTICAL_LABEL: Record<PricingVertical, string> = {
-  OTEL: 'Otel', 'ARAÇ': 'Arac', 'UÇUŞ': 'Ucus', 'OTOBÜS': 'Otobus',
+  OTEL: 'Otel', 'ARAÇ': 'Araç', 'UÇUŞ': 'Uçuş', 'OTOBÜS': 'Otobüs',
 };
-export const FUNDED_BY_LABEL: Record<FundedBy, string> = { PLATFORM: 'Platform', PARTNER: 'Isletme' };
+export const FUNDED_BY_LABEL: Record<FundedBy, string> = { PLATFORM: 'Platform', PARTNER: 'İşletme' };
 
 export interface PreviewRequest {
   vertical: PricingVertical;
@@ -83,12 +83,12 @@ export const pricingApi = {
 /** Turkish customer message for a promo related order error code, or null when the code is not promo related. */
 export function promoErrorMessage(code: string | null | undefined): string | null {
   switch (code) {
-    case 'PROMO_CODE_INVALID': return 'Promosyon kodu gecersiz veya bu urun icin kullanilamaz.';
-    case 'PROMO_CODE_EXPIRED': return 'Promosyon kodunun suresi dolmus.';
-    case 'PROMO_CODE_MAX_USES_REACHED': return 'Promosyon kodunun kullanim hakki dolmus.';
-    case 'MIN_ORDER_NOT_MET': return 'Siparis tutari bu kod icin gereken minimum tutarin altinda.';
-    case 'DISCOUNT_EXCEEDS_PARTNER_SHARE': return 'Bu kod bu siparis icin uygulanamiyor.';
-    case 'PRICING_UNAVAILABLE': return 'Promosyon kodu su an dogrulanamiyor, tekrar deneyin veya kodu kaldirin.';
+    case 'PROMO_CODE_INVALID': return 'Promosyon kodu geçersiz veya bu ürün için kullanılamaz.';
+    case 'PROMO_CODE_EXPIRED': return 'Promosyon kodunun süresi dolmuş.';
+    case 'PROMO_CODE_MAX_USES_REACHED': return 'Promosyon kodunun kullanım hakkı dolmuş.';
+    case 'MIN_ORDER_NOT_MET': return 'Sipariş tutari bu kod için gereken minimum tutarin altında.';
+    case 'DISCOUNT_EXCEEDS_PARTNER_SHARE': return 'Bu kod bu sipariş için uygulanamıyor.';
+    case 'PRICING_UNAVAILABLE': return 'Promosyon kodu su an doğrulanamıyor, tekrar deneyin veya kodu kaldırın.';
     default: return null;
   }
 }

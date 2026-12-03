@@ -1,0 +1,68 @@
+// Round trip search "Gidiş-dönüş" (FLIGHT-SUPPLIER-CONTRACT.md section 11): pure helpers, no I/O.
+// URL: /flights?from=&to=&date=&adults=&trip=round&returnDate=YYYY-MM-DD (one-way links have no trip/returnDate).
+import type { CartItem } from './cart';
+import { legCartTotal } from './plan';
+
+const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export interface FlightSearch { from: string; to: string; date: string; adults: number; returnDate: string | null }
+
+/** "8 Aralık" for yyyy-MM-dd, the raw text when malformed. */
+export function dayMonthLong(iso: string): string {
+  const m = ISO.exec(iso);
+  if (!m) return iso;
+  const mo = Number(m[2]);
+  return mo >= 1 && mo <= 12 ? `${Number(m[3])} ${MONTHS_TR[mo - 1]}` : iso;
+}
+
+/** "Gidiş: IST → AYT, 8 Aralık" / "Dönüş: AYT → IST, 12 Aralık". */
+export function legTitle(leg: 'out' | 'back', from: string, to: string, dateIso: string): string {
+  return `${leg === 'out' ? 'Gidiş' : 'Dönüş'}: ${from} → ${to}, ${dayMonthLong(dateIso)}`;
+}
+
+/** The return day of a URL: only with trip=round and a valid yyyy-MM-dd; anything else is one-way. */
+export function returnDateOf(trip: string | null | undefined, returnDate: string | null | undefined): string | null {
+  return trip === 'round' && returnDate && ISO.test(returnDate) ? returnDate : null;
+}
+
+/** Null when the return date is fine: set, not in the past, not before the departure (same day is allowed). */
+export function returnDateError(departIso: string, returnIso: string | null | undefined, todayIso: string): string | null {
+  if (!returnIso || !ISO.test(returnIso)) return 'Dönüş tarihini seçin.';
+  if (returnIso < todayIso) return 'Geçmiş bir tarih seçilemez.';
+  if (returnIso < departIso) return 'Dönüş tarihi gidiş tarihinden önce olamaz.';
+  return null;
+}
+
+/** Departing later than the chosen return pulls the return day along. */
+export const clampReturn = (departIso: string, returnIso: string): string => (returnIso < departIso ? departIso : returnIso);
+
+/** Query string of the results page. One-way keeps today's links (no trip, no returnDate). */
+export function flightsQuery(s: FlightSearch): URLSearchParams {
+  return new URLSearchParams({
+    from: s.from, to: s.to, date: s.date,
+    ...(s.adults > 1 ? { adults: String(s.adults) } : {}),
+    ...(s.returnDate ? { trip: 'round', returnDate: s.returnDate } : {}),
+  });
+}
+
+/** Offer page link; `back` returns to the same results after "Sepete ekle". */
+export function offerHref(offerId: string, adults: number, back?: string): string {
+  return `/flights/offer?id=${encodeURIComponent(offerId)}&adults=${adults}${back ? `&back=${encodeURIComponent(back)}` : ''}`;
+}
+
+/** Only an internal flight results link is a valid back target (never an arbitrary URL). */
+export function safeBack(back: string | null | undefined): string | null {
+  return back && /^\/flights\?[^#\s]*$/.test(back) ? back : null;
+}
+
+type LegOffer = { flightNumber: string; departureTime: string; cabin?: string };
+
+/** "Gidiş ve dönüş sepette: ₺3.400,00" when both legs have an offer in the cart (same currency), else null. */
+export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOffers: LegOffer[]): string | null {
+  const out = legCartTotal(items, outOffers);
+  const back = legCartTotal(items, backOffers);
+  if (!out || !back || out.currency !== back.currency) return null;
+  const sum = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: out.currency }).format(out.total + back.total);
+  return `Gidiş ve dönüş sepette: ${sum}`;
+}

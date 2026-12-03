@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { adminAccount, createTrackedUser, expectNoRawIcons, isoDate, loadState, psql, signIn, TINY_JPEG } from './helpers';
+import { adminAccount, createTrackedUser, expectNoRawIcons, isoDate, loadState, pickDate, psql, signIn, TINY_JPEG } from './helpers';
 
 // Sources: frontend/src/app/(customer)/profile/LicenceSection.tsx (labels, buttons, status text),
 // frontend/src/lib/licence.ts (statusLabel, licenceErrorMessage), frontend/src/app/admin/driver-licences/page.tsx,
 // frontend/src/app/(customer)/cart/page.tsx (error box), frontend/src/app/(customer)/vehicles/page.tsx.
-const REQUIRED_TEXT = 'Arac kiralamak icin onayli ehliyet gerekir. Ehliyetinizi yukleyin.';
+const REQUIRED_TEXT = 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
 
 test('licence: customer uploads on the profile, admin approves in the UI, customer sees Onaylandi', async ({ page, context, browser }) => {
   const customer = await createTrackedUser('lic', 'Ehliyetli');
@@ -17,17 +17,18 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
   await expect(section.getByRole('heading', { name: 'Ehliyet' })).toBeVisible();
   await expect(section.getByText(REQUIRED_TEXT)).toBeVisible(); // no licence yet
   await section.getByLabel('Ad soyad (ehliyetteki gibi)').fill(fullName);
-  await section.getByLabel('Sinif', { exact: true }).selectOption('B');
-  await section.getByLabel('Dogum tarihi').fill('1985-03-15');
-  await section.getByLabel('Verilis tarihi').fill('2010-06-01');
-  await section.getByLabel('Gecerlilik tarihi').fill(isoDate(3650));
-  await section.getByLabel('On yuz fotografi (JPEG veya PNG)').setInputFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer: TINY_JPEG });
-  await section.getByLabel('Arka yuz fotografi (JPEG veya PNG)').setInputFiles({ name: 'back.jpg', mimeType: 'image/jpeg', buffer: TINY_JPEG });
-  await section.getByRole('button', { name: 'Ehliyeti yukle' }).click();
+  await section.getByLabel('Sınıf', { exact: true }).selectOption('B');
+  await pickDate(page, section.getByLabel('Doğum tarihi'), '1985-03-15');
+  await pickDate(page, section.getByLabel('Veriliş tarihi'), '2010-06-01');
+  await pickDate(page, section.getByLabel('Geçerlilik tarihi'), isoDate(3650));
+  const licenceFiles = section.locator('input[type=file]');
+  await licenceFiles.nth(0).setInputFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer: TINY_JPEG });
+  await licenceFiles.nth(1).setInputFiles({ name: 'back.jpg', mimeType: 'image/jpeg', buffer: TINY_JPEG });
+  await section.getByRole('button', { name: 'Ehliyeti yükle' }).click();
 
-  await expect(section.getByText('Ehliyetiniz yuklendi ve incelemeye alindi.')).toBeVisible();
+  await expect(section.getByText('Ehliyetiniz yüklendi ve incelemeye alındı.')).toBeVisible();
   await expect(section.getByText('Onay bekliyor', { exact: true })).toBeVisible();
-  await expect(section.getByText('Ehliyetiniz inceleniyor. Onaydan sonra arac kiralayabilirsiniz.')).toBeVisible();
+  await expect(section.getByText('Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.')).toBeVisible();
   await expectNoRawIcons(page);
 
   // admin approves in a separate browser context
@@ -40,14 +41,14 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
     const card = admin.locator('div.rounded-xl', { hasText: fullName });
     await expect(card).toHaveCount(1);
     await expect(card.getByText('Onay bekliyor', { exact: true })).toBeVisible();
-    await expect(card.getByAltText('On yuz')).toBeVisible(); // images are fetched with the bearer token
+    await expect(card.getByAltText('On yüz')).toBeVisible(); // images are fetched with the bearer token
     await card.getByRole('button', { name: 'Onayla', exact: true }).click();
-    await expect(card.getByText('Onaylandi', { exact: true })).toBeVisible();
+    await expect(card.getByText('Onaylandı', { exact: true })).toBeVisible();
     await expect(card.getByRole('button', { name: 'Onayla', exact: true })).toHaveCount(0);
   } finally { await adminCtx.close(); }
 
   await page.reload();
-  await expect(page.locator('#ehliyet').getByText('Onaylandi', { exact: true })).toBeVisible();
+  await expect(page.locator('#ehliyet').getByText('Onaylandı', { exact: true })).toBeVisible();
   await expectNoRawIcons(page);
 });
 
@@ -65,16 +66,15 @@ test('licence: a customer without a licence gets the DRIVER_LICENCE_REQUIRED tex
   const [from, to] = done % 2 === 0 ? [s.carBranchAName, s.carBranchBName] : [s.carBranchBName, s.carBranchAName];
   await pickup.selectOption({ label: `${from} (${s.carCity})` });
   await ret.selectOption({ label: `${to} (${s.carCity})` });
-  const dates = page.locator('input[type=date]');
-  await dates.nth(0).fill(isoDate(150));
-  await dates.nth(1).fill(isoDate(152));
+  await pickDate(page, page.getByLabel('Gidiş tarihi'), isoDate(150));
+  await pickDate(page, page.getByLabel('Dönüş tarihi'), isoDate(152));
   await page.getByRole('button', { name: 'Ara', exact: true }).click();
   await expect(page.getByText('Fiat Egea').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Sepete ekle' }).click();
   await page.getByRole('link', { name: /sepeti ac/ }).click();
   await page.waitForURL(/\/cart/);
-  await page.getByRole('button', { name: 'Sepeti satin al' }).click();
+  await page.getByRole('button', { name: 'Sepeti satın al' }).click();
 
   // cart/page.tsx renders licenceErrorMessage(code) plus the "Ehliyetime git" link
   await expect(page.getByText(REQUIRED_TEXT)).toBeVisible();

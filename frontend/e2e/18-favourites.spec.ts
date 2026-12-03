@@ -11,10 +11,10 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
 
   await page.goto('/favourites');
   await expect(page.getByRole('heading', { name: 'Favorilerim' })).toBeVisible();
-  await expect(page.getByText('Henuz favori oteliniz yok.')).toBeVisible();
+  await expect(page.getByText('Henüz favori oteliniz yok.')).toBeVisible();
 
   await page.goto('/hotels');
-  await page.getByPlaceholder('Sehir girin').fill(s.hotelCity);
+  await page.getByPlaceholder('Şehir girin').fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click();
   const dates = page.locator('input[type=date]');
   await dates.nth(0).fill(s.checkIn);
@@ -28,7 +28,7 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   await expect(heart).toHaveAttribute('aria-label', 'Favorilere ekle');
   await heart.click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
-  await expect(heart).toHaveAttribute('aria-label', 'Favorilerden cikar');
+  await expect(heart).toHaveAttribute('aria-label', 'Favorilerden çıkar');
   // the optimistic flip precedes the PUT: wait until the write has finished before leaving the page
   await expect(heart).not.toHaveAttribute('aria-busy', 'true');
 
@@ -44,9 +44,9 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   await remove.click();
   expect((await removed).ok()).toBe(true);
   await expect(page.getByTestId('favourite-hotel-card')).toHaveCount(0);
-  await expect(page.getByText('Henuz favori oteliniz yok.')).toBeVisible();
+  await expect(page.getByText('Henüz favori oteliniz yok.')).toBeVisible();
 
   // persisted server side
   await page.reload();
-  await expect(page.getByText('Henuz favori oteliniz yok.')).toBeVisible();
+  await expect(page.getByText('Henüz favori oteliniz yok.')).toBeVisible();
 });

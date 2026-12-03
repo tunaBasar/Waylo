@@ -20,15 +20,15 @@ export function parseVoucherPayload(raw: string | null | undefined): ParsedVouch
 }
 
 const REDEEM_ERRORS: Record<string, string> = {
-  INVALID_VOUCHER: 'Gecersiz kupon.',
-  WRONG_SUPPLIER: 'Bu kupon bu isletmeye ait degil.',
-  NOT_YET_VALID: 'Kupon henuz gecerli degil.',
-  EXPIRED: 'Kuponun suresi dolmus.',
-  VOID: 'Kupon iptal edilmis.',
-  ALREADY_REDEEMED: 'Bu kupon daha once kullanilmis.',
-  TOO_MANY_ATTEMPTS: 'Cok fazla basarisiz deneme. Bir dakika sonra tekrar deneyin.',
-  FORBIDDEN: 'Bu isletme icin kupon okutma yetkiniz yok.',
-  PAYMENT_SERVICE_UNAVAILABLE: 'Odeme servisi su an kullanilamiyor, kupon kullanilmadi. Tekrar deneyin.',
+  INVALID_VOUCHER: 'Geçersiz kupon.',
+  WRONG_SUPPLIER: 'Bu kupon bu işletmeye ait değil.',
+  NOT_YET_VALID: 'Kupon henüz geçerli değil.',
+  EXPIRED: 'Kuponun süresi dolmuş.',
+  VOID: 'Kupon iptal edilmiş.',
+  ALREADY_REDEEMED: 'Bu kupon daha önce kullanılmış.',
+  TOO_MANY_ATTEMPTS: 'Çok fazla başarısız deneme. Bir dakika sonra tekrar deneyin.',
+  FORBIDDEN: 'Bu işletme için kupon okutma yetkiniz yok.',
+  PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi su an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
 };
 
 /** "2026-11-27T21:00:00Z" -> "28.11.2026 00:00" (Europe/Istanbul, fixed UTC+3). */
@@ -40,10 +40,10 @@ export function fmtIstanbul(iso: string): string | null {
   return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
-export function redeemErrorMessage(code: string | null | undefined, fallback = 'Kupon okutulamadi.', body?: { validFrom?: unknown } | null): string {
+export function redeemErrorMessage(code: string | null | undefined, fallback = 'Kupon okutulamadı.', body?: { validFrom?: unknown } | null): string {
   if (code === 'NOT_YET_VALID' && typeof body?.validFrom === 'string') {
     const when = fmtIstanbul(body.validFrom);
-    if (when) return `Bu kupon ${when} itibariyla gecerli olur.`;
+    if (when) return `Bu kupon ${when} itibarıyla geçerli olur.`;
   }
   return (code && REDEEM_ERRORS[code]) || fallback;
 }

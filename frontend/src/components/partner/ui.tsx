@@ -45,7 +45,7 @@ export function Button({ children, variant = 'primary', icon, className, ...rest
     <button
       {...rest}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
+        'inline-flex min-h-11 items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none',
         styles,
         className,
       )}>
@@ -76,8 +76,8 @@ export const inputClass =
 
 export function StatusPill({ tone, children }: { tone: 'success' | 'warning' | 'error' | 'neutral'; children: React.ReactNode }) {
   const styles = {
-    success: 'bg-secondary-container text-on-secondary-container',
-    warning: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
+    success: 'bg-success-container text-on-success-container',
+    warning: 'bg-warning-container text-on-warning-container',
     error: 'bg-error-container text-on-error-container',
     neutral: 'bg-surface-container-high text-on-surface-variant',
   }[tone];
@@ -115,8 +115,8 @@ export function NeedsHotel() {
   return (
     <EmptyState
       icon="domain_add"
-      title="Once bir otel secin"
-      description="Bu sayfa secili otel icin calisir. Ust kisimdan bir otel secin veya Isletmeler sayfasindan otel ekleyin."
+      title="Önce bir otel seçin"
+      description="Bu sayfa seçili otel için calisir. Ust kısımdan bir otel seçin veya İşletmeler sayfasından otel ekleyin."
     />
   );
 }

@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import path from 'node:path';
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 export const API = process.env.E2E_API_URL || 'http://localhost:8080';
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -175,6 +175,34 @@ export function pngBuffer(w: number, h: number): Buffer {
 /** 1x1 JPEG (magic bytes FF D8 FF are all the backend sniffs), used as the licence photo of the fixture customer. */
 export const TINY_JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
 
+/** Minimal PDF (bytes start with %PDF-, all the backend sniffs) used for the hotel documents of the fixtures. */
+export const TINY_PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n', 'latin1');
+
+/**
+ * Makes the hotel documents APPROVED through the real API (PARTNER-ONBOARDING-CONTRACT 1.5/3): publication requests answer
+ * 409 DOCUMENTS_MISSING otherwise. Uploads the organization's TAX_CERTIFICATE when none is APPROVED and the hotel's
+ * TOURISM_CERTIFICATE, then approves them as admin. Document numbers are visibly test data. Idempotent.
+ */
+export async function ensureHotelDocuments(orgId: string, hotelId: string, ownerToken: string, adminToken: string) {
+  const P = `/api/partner/organizations/${orgId}/hotel-documents`;
+  const status = await must<{ requirements: { type: string; hotelId: string | null; state: string }[] }>('GET', `${P}/status`, undefined, ownerToken);
+  const reqs = status.requirements ?? [];
+  const need: { type: string; number: string; hotel?: string }[] = [];
+  const hex = () => randomBytes(3).toString('hex');
+  if (!reqs.some(r => r.type === 'TAX_CERTIFICATE' && r.state === 'APPROVED')) need.push({ type: 'TAX_CERTIFICATE', number: `TEST-VKN-${hex()}` });
+  if (!reqs.some(r => r.type === 'TOURISM_CERTIFICATE' && r.hotelId === hotelId && r.state === 'APPROVED')) need.push({ type: 'TOURISM_CERTIFICATE', number: `TEST-TB-${hex()}`, hotel: hotelId });
+  for (const n of need) {
+    const form = new FormData();
+    form.set('file', new Blob([TINY_PDF], { type: 'application/pdf' }), 'belge.pdf');
+    form.set('type', n.type);
+    form.set('documentNumber', n.number);
+    if (n.hotel) form.set('hotelId', n.hotel);
+    const up = await api<{ id: string }>('POST', P, undefined, ownerToken, form);
+    if (up.status !== 201) throw new Error(`hotel document upload ${n.type} -> ${up.status}`);
+    await must('POST', `/api/admin/hotel-documents/${up.data.id}/approve`, undefined, adminToken);
+  }
+}
+
 /** Uploads a valid driving licence for the customer through the real API and has the admin approve it (car orders need it). */
 export async function uploadApprovedLicence(customer: Account, adminToken: string) {
   const t = await login(customer);
@@ -224,4 +252,15 @@ export async function createTrackedUser(prefix: string, first: string): Promise<
 /** "Ayse Kaya" -> "Ayse K." (crm FriendService.displayName), the name friends see in the split UI. */
 export function friendDisplayName(first: string, last = 'E2E'): string {
   return `${first} ${last.charAt(0)}.`;
+}
+
+/** Drives components/calendar/DateField: opens the field, picks year and month, clicks the day (yyyy-MM-dd). */
+export async function pickDate(page: Page, field: Locator, iso: string): Promise<void> {
+  await field.click();
+  const dialog = page.getByRole('dialog');
+  const [year, month] = iso.split('-');
+  await dialog.getByLabel('Yıl').selectOption(year);
+  await dialog.getByLabel('Ay', { exact: true }).selectOption(String(Number(month)));
+  await dialog.locator(`[data-cal-day="${iso}"]`).click();
+  await expect(dialog).toHaveCount(0);
 }

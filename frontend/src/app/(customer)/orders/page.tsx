@@ -14,7 +14,7 @@ import { orderTravelText } from '@/lib/travel-time';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 import { ReviewForm } from '@/components/ReviewForm';
 import { SplitCreate, SplitPanel } from './SplitPanel';
-import { orderIsSplit, splitApi, splitErrorText, type SplitView } from '@/lib/split';
+import { expiredSplitReason, orderIsSplit, payTimeLeft, splitApi, splitErrorText, type SplitView } from '@/lib/split';
 import { Field, inputClass } from '@/components/partner/ui';
 import { supportApi, validateNewCase, SUBJECT_MAX, BODY_MAX } from '@/lib/support';
 
@@ -100,9 +100,9 @@ function formatOffsetDateTime(iso: string | null | undefined): string {
 }
 
 const VOUCHER_STATUS_TR: Record<Voucher['status'], string> = {
-  ACTIVE: 'Gecerli',
-  REDEEMED: 'Kullanildi',
-  VOID: 'Iptal edildi',
+  ACTIVE: 'Geçerli',
+  REDEEMED: 'Kullanıldı',
+  VOID: 'İptal edildi',
   NO_SHOW: 'Gelinmedi',
 };
 
@@ -122,7 +122,7 @@ function QrImage({ payload }: { payload: string }) {
     return () => { alive = false; };
   }, [payload]);
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img src={src} alt="Kupon QR kodu" width={220} height={220} className="rounded-lg bg-white" /> : null;
+  return src ? <img src={src} alt="Kupon QR kodu" width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
 }
 
 function VoucherList({ orderId, testMode, onLoaded }: { orderId: string; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
@@ -132,25 +132,25 @@ function VoucherList({ orderId, testMode, onLoaded }: { orderId: string; testMod
   useEffect(() => {
     api.get<Voucher[]>(`/api/orders/${encodeURIComponent(orderId)}/vouchers`)
       .then(r => { setVouchers(r.data); onLoaded?.(r.data); })
-      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Kuponlar yuklenemedi'));
+      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Kuponlar yüklenemedi'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId]);
 
   if (error) return <p className="text-xs text-error">{error}</p>;
-  if (!vouchers) return <p className="text-xs text-on-surface-variant">Kuponlar yukleniyor...</p>;
+  if (!vouchers) return <p className="text-xs text-on-surface-variant">Kuponlar yükleniyor...</p>;
   return (
     <div className="mt-3 space-y-3">
-      {testMode && <p className="rounded-lg bg-tertiary-container p-2 text-xs font-semibold text-on-tertiary-container">TEST ODEME: gercek para cekilmedi.</p>}
+      {testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">TEST ODEME: gercek para çekilmedi.</p>}
       {vouchers.map(v => (
         <div key={v.voucherId} className="rounded-xl bg-surface-container p-3 space-y-2">
           <p className="text-sm font-medium text-on-surface">{displayItemText(v.description)}</p>
           <p className="text-xs text-on-surface-variant">
-            {VOUCHER_STATUS_TR[v.status]} · Gecerlilik: {fmt(v.validFrom)} - {fmt(v.validUntil)}
-            {v.redeemedAt && ` · Kullanim: ${fmt(v.redeemedAt)}`}
+            {VOUCHER_STATUS_TR[v.status]} · Geçerlilik: {fmt(v.validFrom)} - {fmt(v.validUntil)}
+            {v.redeemedAt && ` · Kullanım: ${fmt(v.redeemedAt)}`}
           </p>
           {v.pickupAt && v.returnAt && (
             <p className="text-xs text-on-surface-variant">
-              Gidis: {formatOffsetDateTime(v.pickupAt)} · Donus: {formatOffsetDateTime(v.returnAt)}
+              Gidiş: {formatOffsetDateTime(v.pickupAt)} · Dönüş: {formatOffsetDateTime(v.returnAt)}
             </p>
           )}
           {v.payload && <QrImage payload={v.payload} />}
@@ -187,7 +187,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       }
       onPaid();
     } catch (err) {
-      setMsg(err instanceof ApiError ? splitErrorText(err) : 'Odeme basarisiz');
+      setMsg(err instanceof ApiError ? splitErrorText(err) : 'Ödeme başarısız');
     } finally {
       setBusy(false);
       payInFlight.current = false;
@@ -196,12 +196,12 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
 
   return (
     <div className="mt-3 space-y-2">
-      <p className="rounded-lg bg-tertiary-container p-2 text-xs font-semibold text-on-tertiary-container">TEST ODEME: gercek kart bilgisi istenmez, para cekilmez.</p>
+      <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">TEST ODEME: gercek kart bilgisi istenmez, para çekilmez.</p>
       <div className="flex flex-wrap gap-2">
         <button disabled={busy} onClick={() => void pay('TEST_OK')}
-          className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Odeme yap (TEST ODEME)</button>
+          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Odeme yap (TEST ODEME)</button>
         <button disabled={busy} onClick={() => void pay('TEST_DECLINE')}
-          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">Reddedilen test odemesi</button>
+          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">Reddedilen test ödemesi</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>
@@ -219,7 +219,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     try {
       setPreview((await api.get<CancellationPreview>(`/api/orders/${encodeURIComponent(order.id)}/cancellation-preview`)).data);
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'Iptal bilgisi alinamadi');
+      setMsg(err instanceof ApiError ? err.message : 'İptal bilgisi alınamadı');
     } finally {
       setBusy(false);
     }
@@ -233,7 +233,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
       setPreview(null);
       onChanged();
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'Iptal edilemedi');
+      setMsg(err instanceof ApiError ? err.message : 'İptal edilemedi');
     } finally {
       setBusy(false);
     }
@@ -243,7 +243,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     return (
       <div className="mt-3 space-y-1">
         <button type="button" disabled={busy} onClick={() => void loadPreview()} data-testid="cancel-button"
-          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">Siparisi iptal et</button>
+          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">Siparişi iptal et</button>
         {msg && <p className="text-xs text-error">{msg}</p>}
       </div>
     );
@@ -263,7 +263,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
             className="rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">Iptali onayla</button>
         )}
         <button type="button" disabled={busy} onClick={() => setPreview(null)}
-          className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">Vazgec</button>
+          className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">Vazgeç</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>
@@ -278,13 +278,13 @@ function FlightCheckinPanel({ item, checkin, unknown, onDone }: { item: OrderIte
   const [now] = useState(() => Date.now());
   if (!item.flight) return null;
   if (checkin) {
-    return <p className="font-semibold text-secondary" data-testid="checkin-done">{checkinDoneText(checkin.seatNumber ?? item.flight.seatNumber)}</p>;
+    return <p className="font-semibold text-success" data-testid="checkin-done">{checkinDoneText(checkin.seatNumber ?? item.flight.seatNumber)}</p>;
   }
   // The check-in list could not be loaded: never offer a fresh check-in as if none existed (it may already be done).
   if (unknown) {
     return (
       <div className="mt-1 space-y-1" data-testid="checkin-unknown">
-        <p className="text-xs text-on-surface-variant">Check-in durumu yuklenemedi.</p>
+        <p className="text-xs text-on-surface-variant">Check-in durumu yüklenemedi.</p>
         <button type="button" onClick={onDone} className="text-xs font-medium text-primary underline">Tekrar dene</button>
       </div>
     );
@@ -297,7 +297,7 @@ function FlightCheckinPanel({ item, checkin, unknown, onDone }: { item: OrderIte
       await api.post(`/api/checkins/order-items/${encodeURIComponent(item.id)}`, {});
       onDone();
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'Check-in yapilamadi');
+      setMsg(err instanceof ApiError ? err.message : 'Check-in yapılamadı');
     } finally {
       setBusy(false);
     }
@@ -305,7 +305,7 @@ function FlightCheckinPanel({ item, checkin, unknown, onDone }: { item: OrderIte
   return (
     <div className="mt-1 space-y-1">
       <button type="button" disabled={!win.open || busy} onClick={() => void run()} data-testid="checkin-button"
-        className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Online check-in</button>
+        className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Online check-in</button>
       {!win.open && win.reason && <p className="text-xs text-on-surface-variant" data-testid="checkin-reason">{win.reason}</p>}
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>
@@ -335,7 +335,7 @@ function SupportCasePanel({ order }: { order: Order }) {
       setSubject('');
       setMessage('');
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'Talep olusturulamadi');
+      setMsg(err instanceof ApiError ? err.message : 'Talep oluşturulamadı');
     } finally {
       setBusy(false);
     }
@@ -343,16 +343,16 @@ function SupportCasePanel({ order }: { order: Order }) {
 
   return (
     <div className="mt-3 space-y-2">
-      {done && <p className="text-xs font-semibold text-secondary" data-testid="support-case-success">Destek talebiniz olusturuldu. Yanitlari Destek sayfasindan takip edebilirsiniz.</p>}
+      {done && <p className="text-xs font-semibold text-success" data-testid="support-case-success">Destek talebiniz oluşturuldu. Yanıtları Destek sayfasından takip edebilirsiniz.</p>}
       {!open ? (
         <button type="button" onClick={() => { setOpen(true); setDone(false); }} data-testid="support-case-open"
           className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">Destek talebi ac</button>
       ) : (
         <div className="space-y-2 rounded-xl bg-surface-container p-3" data-testid="support-case-form">
           {(order.items?.length ?? 0) > 0 && (
-            <Field label="Kalem (istege bagli)">
+            <Field label="Kalem (isteğe bağlı)">
               <select className={inputClass} value={itemId} onChange={e => setItemId(e.target.value)} data-testid="support-case-item">
-                <option value="">Tum siparis</option>
+                <option value="">Tüm sipariş</option>
                 {order.items?.map(i => <option key={i.id} value={i.id}>{displayItemText(i.description)}</option>)}
               </select>
             </Field>
@@ -365,9 +365,9 @@ function SupportCasePanel({ order }: { order: Order }) {
           </Field>
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => void submit()} data-testid="support-case-submit"
-              className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Gonder</button>
+              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Gönder</button>
             <button type="button" disabled={busy} onClick={() => setOpen(false)}
-              className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">Vazgec</button>
+              className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">Vazgeç</button>
           </div>
           {msg && <p className="text-xs text-error">{msg}</p>}
         </div>
@@ -396,7 +396,14 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
   useEffect(() => { loadSplit(); }, [loadSplit]);
   const refreshAll = () => { loadSplit(); onChanged(); };
   const isOwner = !order.shared;
-
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (order.status !== 'PENDING' || !order.holdExpiresAt) return;
+    const id = setInterval(() => setNowMs(Date.now()), 15000);
+    return () => clearInterval(id);
+  }, [order.status, order.holdExpiresAt]);
+  const payLeft = payTimeLeft(order.status, order.holdExpiresAt, nowMs);
+  const splitExpiredReason = expiredSplitReason(order.status, order.holdExpiresAt, nowMs);
   useEffect(() => {
     if (order.status !== 'CONFIRMED' || !order.items?.some(i => i.vertical === 'FLIGHT')) return;
     loadCheckins();
@@ -414,7 +421,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-on-surface">#{order.id}
           {order.shared && order.ownerDisplayName && (
-            <span className="ml-2 rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold text-on-secondary-container" data-testid="shared-badge">Paylasilan · {order.ownerDisplayName}</span>
+            <span className="ml-2 rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold text-on-secondary-container" data-testid="shared-badge">Paylaşılan · {order.ownerDisplayName}</span>
           )}
         </span>
         <span className="text-xs text-on-surface-variant">{orderStatusText(order.status)}</span>
@@ -424,15 +431,15 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         <div key={item.id} className="mt-1 text-xs text-on-surface-variant">
           <p>{displayItemText(item.description)}</p>
           {item.discountAmount != null && item.discountAmount > 0 && item.grossAmount != null && item.netAmount != null && (
-            <p data-testid="item-breakdown">
-              Fiyat: {money(item.grossAmount, item.currency)} · Indirim{item.promoCode ? ` (${item.promoCode})` : ''}: -{money(item.discountAmount, item.currency)} · Odenen: {money(item.netAmount, item.currency)}
+            <p data-testid="item-breakdown" className="num">
+              Fiyat: {money(item.grossAmount, item.currency)} · İndirim{item.promoCode ? ` (${item.promoCode})` : ''}: -{money(item.discountAmount, item.currency)} · Ödenen: {money(item.netAmount, item.currency)}
               {item.taxAmount != null && ` · Vergi dahil: ${money(item.taxAmount, item.currency)}`}
             </p>
           )}
-          <p data-testid="item-policy">Iptal kosulu: {orderPolicyText(item.cancellationPolicy, item.cancelFreeHoursBefore, item.freeCancellationUntil)}</p>
+          <p data-testid="item-policy">İptal koşulu: {orderPolicyText(item.cancellationPolicy, item.cancelFreeHoursBefore, item.freeCancellationUntil)}</p>
           {item.cancelOutcome && (
             <p data-testid="item-cancel-outcome">
-              {item.cancelOutcome === 'REFUND' ? `Iade edildi: ${money(item.refundAmount ?? 0, item.currency)}` : item.cancelOutcome === 'NO_SHOW' ? 'Gelinmedi, iade yapilmadi' : 'Iade yapilmadi'}
+              {item.cancelOutcome === 'REFUND' ? `İade edildi: ${money(item.refundAmount ?? 0, item.currency)}` : item.cancelOutcome === 'NO_SHOW' ? 'Gelinmedi, iade yapilmadi' : 'İade yapılmadı'}
             </p>
           )}
           {item.vertical === 'FLIGHT' && item.flight && (
@@ -448,7 +455,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
             </>
           )}
           {item.vertical === 'HOTEL' && reviewedScores[item.id] != null && (
-            <p className="font-semibold text-on-surface" data-testid="review-done">Degerlendirmeniz alindi: {reviewedScores[item.id]}/5</p>
+            <p className="font-semibold text-on-surface" data-testid="review-done">Değerlendirmeniz alındı: {reviewedScores[item.id]}/5</p>
           )}
           {item.vertical === 'HOTEL' && reviewable.filter(r => r.orderItemId === item.id).map(r => (
             <ReviewForm key={r.orderItemId} item={r} onDone={score => { setReviewedScores(m => ({ ...m, [r.orderItemId]: score })); onReviewed(); }} />
@@ -462,24 +469,27 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         </div>
       ))}
       {order.status === 'PENDING' && order.holdExpiresAt && (
-        <p className="text-xs font-medium text-error">
-          {fmt(order.holdExpiresAt)} saate kadar odeme yapin
+        <p className="text-xs font-medium text-error" data-testid="order-pay-left">
+          {payLeft ?? 'Ödeme süresi doldu'} ({fmt(order.holdExpiresAt)} saate kadar odeme yapin)
         </p>
+      )}
+      {order.status === 'PENDING' && isOwner && split === null && splitExpiredReason && (
+        <p className="text-xs text-on-surface-variant" data-testid="split-expired-reason">{splitExpiredReason}</p>
       )}
       {order.status === 'EXPIRED' && (
         <p className="text-xs text-on-surface-variant" data-testid="order-expired-note">
-          Odeme suresi icinde tamamlanmadigi icin rezervasyon tutmalari sona erdi. Odeme yapilamaz, lutfen yeniden arama yapin.
+          Ödeme süresi içinde tamamlanmadığı için rezervasyon tutmaları sona erdi. Ödeme yapılamaz, lütfen yeniden arama yapın.
         </p>
       )}
-      <p className="text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString('tr-TR')}</p>
+      <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString('tr-TR')}</p>
       {split && <SplitPanel orderId={order.id} split={split} isOwner={isOwner} onChanged={refreshAll} />}
-      {order.status === 'PENDING' && isOwner && split === null && (
+      {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} onCreated={refreshAll} />
       )}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
       {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && <CancelPanel order={order} onChanged={onChanged} />}
       <SupportCasePanel order={order} />
-      {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Odeme modu dogrulanamadi.</p>}
+      {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Ödeme modu doğrulanamadı.</p>}
       {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} testMode={testMode} onLoaded={setVouchers} />}
     </div>
   );
@@ -499,7 +509,7 @@ function OrdersContent() {
 
   const load = useCallback(() => {
     api.get<Order[]>('/api/orders').then(response => setOrders(sortOrdersForDisplay(response.data ?? []))).catch((err: unknown) => {
-      setError(err instanceof ApiError ? err.message : 'Siparisler yuklenemedi');
+      setError(err instanceof ApiError ? err.message : 'Siparişler yüklenemedi');
     });
   }, []);
 
@@ -507,15 +517,15 @@ function OrdersContent() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Siparislerim</h2>
-      {showCreatedBanner(createdId, orders) && <p className="rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container">Siparisiniz olusturuldu. 15 dakika icinde odeme yapin.</p>}
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Siparişlerim</h2>
+      {showCreatedBanner(createdId, orders) && <p className="rounded-xl bg-warning-container p-3 text-sm text-on-warning-container">Siparişiniz oluşturuldu. 15 dakika içinde ödeme yapın.</p>}
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
-      {reviewableFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Degerlendirme secenekleri su an yuklenemedi.</p>}
+      {reviewableFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Değerlendirme seçenekleri su an yüklenemedi.</p>}
       {orders.some(o => o.status === 'CONFIRMED' && (o.items ?? []).some(i => i.vertical === 'HOTEL')) && (
         <p className="text-xs text-on-surface-variant" data-testid="review-when-hint">{REVIEW_WHEN_HINT}</p>
       )}
       {orders.length === 0 && !error ? (
-        <p className="text-sm text-on-surface-variant">Siparis bulunamadi</p>
+        <p className="text-sm text-on-surface-variant">Sipariş bulunamadı</p>
       ) : (
         <div className="space-y-3">
           {orders.map(order => <OrderCard key={order.id} order={order} onChanged={load} reviewable={reviewable} onReviewed={loadReviewable} />)}
@@ -526,5 +536,5 @@ function OrdersContent() {
 }
 
 export default function OrdersPage() {
-  return <Suspense fallback={<p className="text-sm text-on-surface-variant">Yukleniyor...</p>}><OrdersContent /></Suspense>;
+  return <Suspense fallback={<p className="text-sm text-on-surface-variant">Yükleniyor...</p>}><OrdersContent /></Suspense>;
 }

@@ -132,13 +132,13 @@ export class ApiError extends Error {
 }
 
 /** Same text as ADMIN_PURCHASE_MESSAGE in surface.ts (duplicated: api.ts must stay import-free for its unit test). */
-export const ADMIN_CANNOT_PURCHASE_MESSAGE = 'Platform yoneticisi hesabi ile satin alma yapilamaz, musteri hesabi kullanin.';
+export const ADMIN_CANNOT_PURCHASE_MESSAGE = 'Platform yöneticisi hesabı ile satın alma yapılamaz, müşteri hesabı kullanın.';
 
 /** Shown for COMMISSION_RATE_MISSING: customers must never see internal commission wording. */
-export const SALES_CLOSED_MESSAGE = 'Bu urun su anda satisa kapali. Lutfen daha sonra tekrar deneyin veya destek ile iletisime gecin.';
+export const SALES_CLOSED_MESSAGE = 'Bu ürün su anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.';
 
 /** Gateway 502/503/504 without a backend message (a service is down or restarting): never show the English reason phrase. */
-export const SERVICE_UNAVAILABLE_MESSAGE = 'Servis su an yanit vermiyor (yeniden basliyor olabilir). Biraz sonra tekrar deneyin.';
+export const SERVICE_UNAVAILABLE_MESSAGE = 'Servis su an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.';
 
 async function toApiError(res: Response): Promise<ApiError> {
   const body = await res.json().catch(() => null) as { message?: string; error?: string } | null;
@@ -161,7 +161,7 @@ async function parseBody<T>(res: Response): Promise<T> {
   // A 2xx envelope with success=false is a failure, never a success.
   if (body && typeof body === 'object' && (body as { success?: unknown }).success === false) {
     const b = body as { message?: string; error?: string } & Record<string, unknown>;
-    throw new ApiError(b.message || 'Islem tamamlanamadi', res.status, b.error ?? 'UNSUCCESSFUL', b);
+    throw new ApiError(b.message || 'İşlem tamamlanamadı', res.status, b.error ?? 'UNSUCCESSFUL', b);
   }
   return body as T;
 }
@@ -171,7 +171,7 @@ async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
   } catch {
-    throw new ApiError('Sunucuya ulasilamadi. Baglantinizi kontrol edip tekrar deneyin.', 0, 'NETWORK');
+    throw new ApiError('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.', 0, 'NETWORK');
   }
 }
 

@@ -43,22 +43,22 @@ export interface SplitInvitation {
 export interface ConsentRequest { shareId: string; expiresAt: string }
 export interface ShareIntent { intentId: string; amount: number; currency: string }
 
-export const SPLIT_DEADLINE_NOTE = 'Herkesin 24 saat icinde payini odemesi gerekir. Odemeyen olursa siparis iptal edilir ve yapilan odemeler iade edilir.';
+export const SPLIT_DEADLINE_NOTE = 'Herkesin 24 saat içinde payini ödemesi gerekir. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.';
 export const MAX_SPLIT_PARTICIPANTS = 9;
 
 const SHARE_STATUS_TR: Record<string, string> = {
   INVITED: 'Davet edildi',
-  ACCEPTED: 'Kabul etti, odeme bekleniyor',
+  ACCEPTED: 'Kabul etti, ödeme bekleniyor',
   DECLINED: 'Reddetti',
-  PAID: 'Odendi',
-  REFUNDED: 'Iade edildi',
+  PAID: 'Ödendi',
+  REFUNDED: 'İade edildi',
 };
 
 const SPLIT_STATUS_TR: Record<string, string> = {
-  OPEN: 'Odemeler suruyor',
-  COMPLETED: 'Herkes odedi',
+  OPEN: 'Ödemeler sürüyor',
+  COMPLETED: 'Herkes ödedi',
   EXPIRED: 'Sure doldu, iade edildi',
-  CANCELLED: 'Iptal edildi',
+  CANCELLED: 'İptal edildi',
 };
 
 export function shareStatusLabel(status: string): string {
@@ -90,29 +90,64 @@ export function deadlineCountdown(deadlineIso: string, nowMs: number): string {
   const totalMin = Math.max(1, Math.ceil(ms / 60000));
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return h > 0 ? `${h} sa ${m} dk kaldi` : `${m} dk kaldi`;
+  return h > 0 ? `${h} sa ${m} dk kaldı` : `${m} dk kaldı`;
 }
 
 const SPLIT_ERRORS_TR: Record<string, string> = {
-  SPLIT_NOT_FRIENDS: 'Secilen kisilerin hepsi arkadasin olmali.',
-  SPLIT_HOLD_UNAVAILABLE: 'Siparisin suresi uzatilamadi, hesap bolusulemiyor.',
-  CONSENT_CODE_INVALID: 'Kod hatali ya da suresi dolmus.',
-  SPLIT_EXISTS: 'Bu siparis zaten bolusuluyor.',
-  SPLIT_NOT_OPEN: 'Bolusme artik acik degil.',
-  SHARE_STATE_INVALID: 'Bu pay icin bu islem su an yapilamaz.',
-  SHARE_ALREADY_PAID: 'Bu pay zaten odendi.',
-  SPLIT_PARTICIPANTS_INVALID: 'Katilimci secimi gecersiz: 1 ile 9 arkadas sec.',
-  ORDER_NOT_SPLITTABLE: 'Bu siparis bolusulemez. Odemesi baslamamis bir siparis olmali.',
-  CONSENT_CODE_REQUIRED: 'Baskasinin payini odemek icin onay kodu gerekir.',
-  CONSENT_NOT_NEEDED: 'Kendi payin icin onay kodu gerekmez.',
-  FRIENDS_UNAVAILABLE: 'Arkadas listesi su an kontrol edilemiyor, biraz sonra tekrar dene.',
-  FRIEND_REQUEST_LIMIT: 'Bugun cok fazla arkadaslik istegi gonderdiniz. Yarin tekrar deneyin.',
-  CONSENT_REQUEST_LIMIT: 'Cok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.',
-  ORDER_IS_SPLIT: 'Bu siparis bolusturuldu, herkes kendi payini oder.',
+  SPLIT_NOT_FRIENDS: 'Seçilen kişilerin hepsi arkadaşın olmalı.',
+  SPLIT_HOLD_UNAVAILABLE: 'Siparişin süresi uzatılamadı, hesap bölüşülemiyor.',
+  CONSENT_CODE_INVALID: 'Kod hatalı ya da süresi dolmuş.',
+  SPLIT_EXISTS: 'Bu sipariş zaten bölüşülüyor.',
+  SPLIT_NOT_OPEN: 'Bölüşme artık açık değil.',
+  SHARE_STATE_INVALID: 'Bu pay için bu işlem su an yapılamaz.',
+  SHARE_ALREADY_PAID: 'Bu pay zaten ödendi.',
+  SPLIT_PARTICIPANTS_INVALID: 'Katılımcı seçimi geçersiz: 1 ile 9 arkadaş sec.',
+  ORDER_NOT_SPLITTABLE: 'Bu sipariş bölüşülemez. Ödemesi baslamamis bir sipariş olmalı.',
+  CONSENT_CODE_REQUIRED: 'Başkasının payini ödemek için onay kodu gerekir.',
+  CONSENT_NOT_NEEDED: 'Kendi payin için onay kodu gerekmez.',
+  FRIENDS_UNAVAILABLE: 'Arkadaş listesi su an kontrol edilemiyor, biraz sonra tekrar dene.',
+  FRIEND_REQUEST_LIMIT: 'Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.',
+  CONSENT_REQUEST_LIMIT: 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.',
+  ORDER_IS_SPLIT: 'Bu sipariş bölüştürüldü, herkes kendi payini öder.',
 };
 
+/** ORDER_NOT_SPLITTABLE reasons (UX-FIXES-CONTRACT 6). */
+export const SPLIT_REASON_TR: Record<string, string> = {
+  HOLD_EXPIRED: 'Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluştur.',
+  NOT_AWAITING_PAYMENT: 'Ödenmiş ya da iptal edilmiş sipariş bölüşülemez.',
+  PAYMENT_STARTED: 'Ödemesi başlamış sipariş bölüşülemez.',
+  WINDOW_PASSED: 'Bölüşme süresi geçti.',
+};
+
+export function splitReasonText(reason: unknown): string | null {
+  return typeof reason === 'string' ? SPLIT_REASON_TR[reason] ?? null : null;
+}
+
+/** "Ödeme için 12 dk" while the order can still be paid, null once the time is up or the order is not payable. */
+export function payTimeLeft(status: string, holdExpiresAt: string | null | undefined, nowMs: number): string | null {
+  if (status !== 'PENDING' || !holdExpiresAt) return null;
+  const t = Date.parse(holdExpiresAt);
+  if (Number.isNaN(t) || t <= nowMs) return null;
+  const min = Math.max(1, Math.ceil((t - nowMs) / 60000));
+  const h = Math.floor(min / 60);
+  return h > 0 ? `Ödeme için ${h} sa ${min % 60} dk` : `Ödeme için ${min} dk`;
+}
+
+/** Reason text when an unpaid order's time ran out (splitting is then hidden), else null. */
+export function expiredSplitReason(status: string, holdExpiresAt: string | null | undefined, nowMs: number): string | null {
+  if (status === 'EXPIRED') return SPLIT_REASON_TR.HOLD_EXPIRED;
+  if (status !== 'PENDING' || !holdExpiresAt) return null;
+  const t = Date.parse(holdExpiresAt);
+  return !Number.isNaN(t) && t <= nowMs ? SPLIT_REASON_TR.HOLD_EXPIRED : null;
+}
+
 /** Clear Turkish text for a backend error code; falls back to the backend message. */
-export function splitErrorText(e: { status?: number; code?: string | null; message?: string }, fallback = 'Islem basarisiz.'): string {
+export function splitErrorText(e: { status?: number; code?: string | null; message?: string; body?: Record<string, unknown> | null }, fallback = 'İşlem başarısız.'): string {
+  if (e.code === 'ORDER_NOT_SPLITTABLE') {
+    const details = e.body?.details as { reason?: unknown } | null | undefined;
+    const reason = splitReasonText(details?.reason);
+    if (reason) return reason;
+  }
   if (e.code && SPLIT_ERRORS_TR[e.code]) return SPLIT_ERRORS_TR[e.code];
   return e.message || fallback;
 }
@@ -122,8 +157,9 @@ export function isValidConsentCode(code: string): boolean {
 }
 
 /** Splitting is offered only to the owner of a payable order that is not split yet. */
-export function canOfferSplit(order: { status: string; shared?: boolean | null; split?: unknown }, isOwner: boolean): boolean {
-  return isOwner && order.status === 'PENDING' && !order.shared && !order.split;
+export function canOfferSplit(order: { status: string; shared?: boolean | null; split?: unknown; holdExpiresAt?: string | null }, isOwner: boolean, nowMs: number = Date.now()): boolean {
+  return isOwner && order.status === 'PENDING' && !order.shared && !order.split
+    && !expiredSplitReason(order.status, order.holdExpiresAt, nowMs);
 }
 
 const enc = encodeURIComponent;

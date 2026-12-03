@@ -26,11 +26,11 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   ECONOMY: 'Ekonomi',
   COMPACT: 'Kompakt',
   MIDSIZE: 'Orta',
-  FULLSIZE: 'Buyuk',
+  FULLSIZE: 'Büyük',
   SUV: 'SUV',
   MINIVAN: 'Minivan',
   VAN: 'Van',
-  LUXURY: 'Luks',
+  LUXURY: 'Lüks',
 };
 
 export const TRANSMISSION_LABEL: Record<Transmission, string> = {
@@ -48,14 +48,14 @@ export const FUEL_LABEL: Record<FuelType, string> = {
 
 export const RENTAL_STATUS_LABEL: Record<RentalStatus, string> = {
   HELD: 'Rezerve edildi',
-  CONFIRMED: 'Onayli',
-  CANCELLED: 'Iptal edildi',
-  EXPIRED: 'Suresi doldu',
+  CONFIRMED: 'Onaylı',
+  CANCELLED: 'İptal edildi',
+  EXPIRED: 'Süresi doldu',
 };
 
 export const DOCUMENT_STATUS_LABEL: Record<DocumentStatus, string> = {
   PENDING: 'Onay bekliyor',
-  APPROVED: 'Onaylandi',
+  APPROVED: 'Onaylandı',
   REJECTED: 'Reddedildi',
 };
 
@@ -72,12 +72,12 @@ export type VehicleDocumentType = 'VEHICLE_REGISTRATION' | 'RENTAL_INSURANCE' | 
 export type DocumentType = OrgDocumentType | VehicleDocumentType;
 
 const DOCUMENT_TYPE_LABEL: Record<DocumentType, string> = {
-  RENTAL_AUTHORIZATION: 'Arac kiralama yetki belgesi',
+  RENTAL_AUTHORIZATION: 'Araç kiralama yetki belgesi',
   TAX_CERTIFICATE: 'Vergi levhasi',
-  IDENTITY_DOCUMENT: 'Nufus cuzdani / kimlik',
-  VEHICLE_REGISTRATION: 'Arac ruhsati',
-  RENTAL_INSURANCE: 'Arac kiralama sigortasi (kasko)',
-  TRAFFIC_INSURANCE: 'Zorunlu trafik sigortasi',
+  IDENTITY_DOCUMENT: 'Nüfus cüzdanı / kimlik',
+  VEHICLE_REGISTRATION: 'Araç ruhsati',
+  RENTAL_INSURANCE: 'Araç kiralama sigortası (kasko)',
+  TRAFFIC_INSURANCE: 'Zorunlu trafik sigortası',
 };
 
 export function documentTypeLabel(t: DocumentType): string {
@@ -92,7 +92,7 @@ export function carDocumentNeedsValidUntil(t: DocumentType): boolean {
 /** Banner text for missing organization documents (F63): Turkish labels, never the raw enum. */
 export function missingOrgDocumentsText(types: string[]): string {
   const labels = types.map(t => DOCUMENT_TYPE_LABEL[t as DocumentType] ?? t);
-  return `Eksik isletme belgeleri: ${labels.join(', ')}. Belgeler sayfasindan yukleyin.`;
+  return `Eksik işletme belgeleri: ${labels.join(', ')}. Belgeler sayfasindan yukleyin.`;
 }
 
 /** Returns the set of valid document types for this legal type at the org level. */
@@ -324,8 +324,8 @@ export function formatDriverLicence(l: DriverLicenceSummary | null | undefined):
     const get = (type: string) => parts.find(p => p.type === type)?.value ?? '';
     return `${get('day')}.${get('month')}.${get('year')}`;
   };
-  const verified = l.verifiedAt ? ` (dogrulandi ${istanbulDay(l.verifiedAt)})` : '';
-  return `Ehliyet: ${status}, ${l.licenceClass} sinifi, gecerlilik ${dmy(l.expiryDate)}${verified}`;
+  const verified = l.verifiedAt ? ` (doğrulandı ${istanbulDay(l.verifiedAt)})` : '';
+  return `Ehliyet: ${status}, ${l.licenceClass} sınıfı, geçerlilik ${dmy(l.expiryDate)}${verified}`;
 }
 
 // ── Status ───────────────────────────────────────────────────────────────────
@@ -433,16 +433,16 @@ export function availableCombinations(branchRates: CategoryRateItem[]): { catego
  */
 export function validateRateItem(item: CategoryRateItem): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!item.category) errors.category = 'Kategori secilmeli';
-  if (!item.transmission) errors.transmission = 'Vites secilmeli';
-  if (item.dailyRate <= 0) errors.dailyRate = 'Gunluk fiyat 0\'dan buyuk olmalidir';
+  if (!item.category) errors.category = 'Kategori seçilmeli';
+  if (!item.transmission) errors.transmission = 'Vites seçilmeli';
+  if (item.dailyRate <= 0) errors.dailyRate = 'Günlük fiyat 0\'dan büyük olmalıdır';
   if (item.depositAmount < 0) errors.depositAmount = 'Garanti miktar negatif olamaz';
-  if (item.kmLimitPerDay !== null && item.kmLimitPerDay < 0) errors.kmLimitPerDay = 'Gunluk km siniri negatif olamaz';
-  if (item.extraKmFee !== null && item.extraKmFee < 0) errors.extraKmFee = 'Ek km ucreti negatif olamaz';
+  if (item.kmLimitPerDay !== null && item.kmLimitPerDay < 0) errors.kmLimitPerDay = 'Günlük km sınırı negatif olamaz';
+  if (item.extraKmFee !== null && item.extraKmFee < 0) errors.extraKmFee = 'Ek km ücreti negatif olamaz';
   if (typeof item.minDriverAge !== 'number' || item.minDriverAge < 18 || item.minDriverAge > 99)
-    errors.minDriverAge = 'Min surucu yasi 18-99 araliginda olmalidir';
+    errors.minDriverAge = 'Min sürücü yaşı 18-99 aralığında olmalıdır';
   if (typeof item.minLicenseYears !== 'number' || item.minLicenseYears < 0 || item.minLicenseYears > 50)
-    errors.minLicenseYears = 'Min ehliyet yili 0-50 araliginda olmalidir';
+    errors.minLicenseYears = 'Min ehliyet yılı 0-50 aralığında olmalıdır';
   return errors;
 }
 
@@ -532,9 +532,9 @@ export function formatLocalDate(iso: string | null | undefined): string {
 export function documentQueueEmptyText(filter: string): string {
   switch (filter) {
     case 'PENDING': return 'Onay bekleyen belge yok.';
-    case 'APPROVED': return 'Onaylanmis belge yok.';
+    case 'APPROVED': return 'Onaylanmış belge yok.';
     case 'REJECTED': return 'Reddedilmis belge yok.';
-    default: return 'Henuz belge yuklenmemis.';
+    default: return 'Henüz belge yüklenmemiş.';
   }
 }
 

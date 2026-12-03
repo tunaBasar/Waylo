@@ -52,7 +52,7 @@ function BranchForm({ branch, organizationId, onDone }: {
           closeTime,
         };
         await partnerCarApi.updateBranch(organizationId, branch.id, body);
-        toast.success('Sube guncellendi');
+        toast.success('Şube güncellendi');
       } else {
         const body: BranchCreateRequest = {
           name: name.trim(),
@@ -63,11 +63,11 @@ function BranchForm({ branch, organizationId, onDone }: {
           closeTime,
         };
         await partnerCarApi.createBranch(organizationId, body);
-        toast.success('Sube olusturuldu');
+        toast.success('Şube oluşturuldu');
       }
       onDone(true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Isletilemedi');
+      toast.error(err instanceof Error ? err.message : 'İşletilemedi');
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -77,11 +77,11 @@ function BranchForm({ branch, organizationId, onDone }: {
   return (
     <Card className="p-4">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Sube adi" error={!nameValid ? 'Sube adi gerekli' : undefined}>
+        <Field label="Şube adı" error={!nameValid ? 'Sube adi gerekli' : undefined}>
           <input className={inputClass} value={name} onChange={e => setName(e.target.value)} maxLength={255} autoFocus={!isEdit} readOnly={isEdit} />
         </Field>
 
-        <Field label="Sehir" error={!cityValid ? 'Sehir gerekli' : undefined}>
+        <Field label="Şehir" error={!cityValid ? 'Sehir gerekli' : undefined}>
           <input className={inputClass} value={city} onChange={e => setCity(e.target.value)} maxLength={120} />
         </Field>
 
@@ -95,19 +95,19 @@ function BranchForm({ branch, organizationId, onDone }: {
           <input className={inputClass} value={phone} onChange={e => setPhone(e.target.value)} maxLength={40} />
         </Field>
 
-        <Field label="Acilis" error={!openValid ? '00:00-23:59 formatinda' : undefined}>
+        <Field label="Açılış" error={!openValid ? '00:00-23:59 formatinda' : undefined}>
           <input className={inputClass} type="time" value={openTime} onChange={e => setOpenTime(e.target.value)} />
         </Field>
 
-        <Field label="Kapanis" error={!closeValid ? '00:00-23:59 formatinda' : undefined}>
+        <Field label="Kapanış" error={!closeValid ? '00:00-23:59 formatinda' : undefined}>
           <input className={inputClass} type="time" value={closeTime} onChange={e => setCloseTime(e.target.value)} />
         </Field>
 
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving || !valid}>
-            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Olustur'}
+            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -133,7 +133,7 @@ export default function BranchesPage() {
           setError(null);
         }
       })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yuklenemedi'); })
+      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [organizationId]);
@@ -142,19 +142,19 @@ export default function BranchesPage() {
     if (!organizationId) return;
     partnerCarApi.branches(organizationId)
       .then(res => { setItems(res.data ?? []); setError(null); })
-      .catch(e => { setError(e instanceof Error ? e.message : 'Yuklenemedi'); });
+      .catch(e => { setError(e instanceof Error ? e.message : 'Yüklenemedi'); });
   };
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
       <PageHeader
-        title="Subeler"
-        subtitle="Arac kiralama subeleri"
+        title="Şubeler"
+        subtitle="Araç kiralama şubeleri"
         actions={!showForm && !editing && (
-          <Button icon="add" onClick={() => setShowForm(true)}>Yeni sube</Button>
+          <Button icon="add" onClick={() => setShowForm(true)}>Yeni şube</Button>
         )}
       />
 
@@ -173,9 +173,9 @@ export default function BranchesPage() {
 
       {items.length === 0 ? (
         !showForm && !editing && (
-          <EmptyState icon="location_on" title="Henuz sube yok"
-            description="Arac alip-basabilmek icin once bir sube tanimlayin."
-            action={<Button icon="add" onClick={() => setShowForm(true)}>Sube ekle</Button>} />
+          <EmptyState icon="location_on" title="Henüz şube yok"
+            description="Araç alıp-basabilmek için önce bir şube tanımlayın."
+            action={<Button icon="add" onClick={() => setShowForm(true)}>Şube ekle</Button>} />
         )
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -194,14 +194,14 @@ export default function BranchesPage() {
                 {formatTime(b.openTime)} - {formatTime(b.closeTime)} (her gun)
               </p>
               <div className="mt-3 flex gap-2">
-                <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(b); }}>Duzenle</Button>
+                <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(b); }}>Düzenle</Button>
                 <Button
                   variant="ghost"
                   onClick={async () => {
                     const next = !b.active;
                     const res = await partnerCarApi.updateBranch(organizationId!, b.id, { active: next });
                     setItems(prev => prev.map(x => x.id === b.id ? res.data : x));
-                    toast.success(next ? 'Sube aktif edildi' : 'Sube pasif yapildi');
+                    toast.success(next ? 'Sube aktif edildi' : 'Şube pasif yapıldı');
                   }}
                 >
                   {b.active ? 'Pasif yap' : 'Aktif yap'}

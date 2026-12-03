@@ -22,18 +22,18 @@ export function HotelReviews({ hotelId }: { hotelId: string }) {
   const pages = Math.max(1, Math.ceil(data.total / PAGE));
   return (
     <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm space-y-3" data-testid="hotel-reviews">
-      <h3 className="text-lg font-semibold text-on-surface">Degerlendirmeler</h3>
+      <h3 className="text-lg font-semibold text-on-surface">Değerlendirmeler</h3>
       <p className="text-sm text-on-surface-variant" data-testid="review-summary">
-        <span className="font-bold text-on-surface">{scoreLabel(data.averageScore)}</span> / 5 · {data.reviewCount} degerlendirme
+        <span className="font-bold text-on-surface">{scoreLabel(data.averageScore)}</span> / 5 · {data.reviewCount} değerlendirme
       </p>
       {data.items.map(r => (
         <div key={r.id} className="border-t border-outline-variant/40 pt-3 space-y-1">
           <p className="text-sm text-warning">{'★'.repeat(r.score)}<span className="text-outline">{'★'.repeat(5 - r.score)}</span></p>
           {r.text && <p className="text-sm text-on-surface">{r.text}</p>}
-          <p className="text-xs text-on-surface-variant">{new Date(r.createdAt).toLocaleDateString('tr-TR')} · Dogrulanmis konaklama</p>
+          <p className="text-xs text-on-surface-variant">{new Date(r.createdAt).toLocaleDateString('tr-TR')} · Doğrulanmış konaklama</p>
           {r.partnerResponse && (
             <div className="rounded-lg bg-surface-container p-2 text-xs text-on-surface">
-              <p className="font-semibold">Isletme yaniti</p>
+              <p className="font-semibold">İşletme yanıtı</p>
               <p>{r.partnerResponse}</p>
             </div>
           )}
@@ -41,7 +41,7 @@ export function HotelReviews({ hotelId }: { hotelId: string }) {
       ))}
       {pages > 1 && (
         <div className="flex items-center gap-2 text-xs">
-          <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} className="rounded-lg bg-surface-container px-3 py-1 disabled:opacity-50">Onceki</button>
+          <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} className="rounded-lg bg-surface-container px-3 py-1 disabled:opacity-50">Önceki</button>
           <span>{page + 1} / {pages}</span>
           <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)} className="rounded-lg bg-surface-container px-3 py-1 disabled:opacity-50">Sonraki</button>
         </div>

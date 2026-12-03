@@ -68,7 +68,7 @@ export function PartnerProvider({ children }: { children: React.ReactNode }) {
       if (next) localStorage.setItem(HOTEL_KEY, next);
       setError(null);
     } catch (e) {
-      if (request === hotelRequest.current) setError(e instanceof Error ? e.message : 'Oteller yuklenemedi');
+      if (request === hotelRequest.current) setError(e instanceof Error ? e.message : 'Oteller yüklenemedi');
     }
   }, []);
 
@@ -85,7 +85,7 @@ export function PartnerProvider({ children }: { children: React.ReactNode }) {
       if (orgId) localStorage.setItem(ORG_KEY, orgId);
       await loadHotels(orgId, preferred?.hotelId);
     } catch (e) {
-      if (request === workspaceRequest.current) setError(e instanceof Error ? e.message : 'Isletme bilgileri yuklenemedi');
+      if (request === workspaceRequest.current) setError(e instanceof Error ? e.message : 'İşletme bilgileri yüklenemedi');
     } finally {
       if (request === workspaceRequest.current) setLoading(false);
     }

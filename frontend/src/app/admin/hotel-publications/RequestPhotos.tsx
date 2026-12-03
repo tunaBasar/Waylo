@@ -23,7 +23,7 @@ function Thumb({ media }: { media: HotelMediaItem }) {
   }, [media.id]);
   if (!src) return <div className="h-28 w-full rounded-lg bg-surface-container" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={media.caption ?? 'Otel fotografi'} className="h-28 w-full rounded-lg object-cover" />;
+  return <img src={src} alt={media.caption ?? 'Otel fotoğrafı'} className="h-28 w-full rounded-lg object-cover" />;
 }
 
 function Photo({ media, onChanged }: { media: HotelMediaItem; onChanged: () => void }) {
@@ -38,11 +38,11 @@ function Photo({ media, onChanged }: { media: HotelMediaItem; onChanged: () => v
     setBusy(true);
     try {
       await adminMediaApi.decide(media.id, { decision: 'REJECT', reason: reason.trim() });
-      toast.success('Fotograf reddedildi');
+      toast.success('Fotoğraf reddedildi');
       setReason('');
       onChanged();
     } catch (e) {
-      toast.error(e instanceof ApiError || e instanceof Error ? e.message : 'Islem basarisiz');
+      toast.error(e instanceof ApiError || e instanceof Error ? e.message : 'İşlem başarısız');
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -56,10 +56,10 @@ function Photo({ media, onChanged }: { media: HotelMediaItem; onChanged: () => v
         <p className="min-w-0 truncate text-xs text-on-surface-variant">{media.caption || `${media.width}x${media.height}`}</p>
         <StatusPill tone={MEDIA_STATUS_TONE[media.reviewStatus]}>{MEDIA_STATUS_LABEL[media.reviewStatus]}</StatusPill>
       </div>
-      {media.reviewStatus === 'REJECTED' && media.reviewReason && <p className="text-xs text-error">Red gerekcesi: {media.reviewReason}</p>}
+      {media.reviewStatus === 'REJECTED' && media.reviewReason && <p className="text-xs text-error">Red gerekçesi: {media.reviewReason}</p>}
       {media.reviewStatus === 'PENDING' && (
         <>
-          <input className={inputClass} maxLength={1000} placeholder="Red gerekcesi (en az 5 karakter)" value={reason} onChange={e => setReason(e.target.value)} />
+          <input className={inputClass} maxLength={1000} placeholder="Red gerekçesi (en az 5 karakter)" value={reason} onChange={e => setReason(e.target.value)} />
           <Button icon="close" variant="danger" disabled={busy || reason.trim().length < MIN_REASON} onClick={() => void reject()}>Reddet</Button>
         </>
       )}
@@ -72,7 +72,7 @@ export function RequestPhotos({ media, onChanged }: { media: HotelMediaItem[]; o
   return (
     <div className="space-y-2" data-testid="request-photos">
       <p className="text-xs font-semibold text-on-surface-variant">Fotograflar ({media.length})</p>
-      <p className="text-xs text-on-surface-variant">Onayla, hala incelemede olan fotograflari da onaylar. Istemediginiz fotografi once tek tek reddedin.</p>
+      <p className="text-xs text-on-surface-variant">Onayla, hala incelemede olan fotoğrafları da onaylar. İstemediğiniz fotoğrafı önce tek tek reddedin.</p>
       <div className="grid gap-2 sm:grid-cols-3">
         {media.map(m => <Photo key={m.id} media={m} onChanged={onChanged} />)}
       </div>

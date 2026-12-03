@@ -23,9 +23,9 @@ test('compactPrice rounds and uses dot thousands separators', () => {
 });
 
 test('dayCellLabel: price with TL, full days "dolu"', () => {
-  assert.equal(m.dayCellLabel(day('2026-12-12', 1250)), '12 Aralik, 1.250 TL');
-  assert.equal(m.dayCellLabel(day('2026-12-12', null)), '12 Aralik, dolu');
-  assert.equal(m.dayCellLabel({ date: '2026-02-03', available: true, price: { amount: 10, currency: 'EUR' } }), '3 Subat, 10 EUR');
+  assert.equal(m.dayCellLabel(day('2026-12-12', 1250)), '12 Aralık, 1.250 TL');
+  assert.equal(m.dayCellLabel(day('2026-12-12', null)), '12 Aralık, dolu');
+  assert.equal(m.dayCellLabel({ date: '2026-02-03', available: true, price: { amount: 10, currency: 'EUR' } }), '3 Şubat, 10 EUR');
 });
 
 test('rangeError: every night of the range must be available', () => {
@@ -34,7 +34,7 @@ test('rangeError: every night of the range must be available', () => {
   assert.equal(m.rangeError(days, '2026-12-01', '2026-12-04'), m.RANGE_UNAVAILABLE_TEXT);
   assert.equal(m.rangeError(days, '2026-12-04', '2026-12-06'), m.RANGE_UNAVAILABLE_TEXT); // outside the calendar
   assert.equal(m.rangeError(days, '2026-12-02', '2026-12-02'), m.RANGE_ORDER_TEXT);
-  assert.equal(m.RANGE_UNAVAILABLE_TEXT, 'Sectiginiz aralikta musait olmayan gece var.');
+  assert.equal(m.RANGE_UNAVAILABLE_TEXT, 'Seçtiğiniz aralıkta müsait olmayan gece var.');
 });
 
 test('clickDay: first click check-in, later click check-out, bad range keeps it with the error', () => {
@@ -58,10 +58,10 @@ test('monthGrid pads to Monday and splits months', () => {
   // 2026-11-29 is a Sunday, 2026-12-01 a Tuesday
   const grid = m.monthGrid([day('2026-11-29', 1), day('2026-11-30', 1), day('2026-12-01', 1)]);
   assert.equal(grid.length, 2);
-  assert.equal(grid[0].title, 'Kasim 2026');
+  assert.equal(grid[0].title, 'Kasım 2026');
   assert.equal(grid[0].cells.filter(c => c === null).length, 6);
   assert.equal(grid[0].cells.length, 8);
-  assert.equal(grid[1].title, 'Aralik 2026');
+  assert.equal(grid[1].title, 'Aralık 2026');
   assert.equal(grid[1].cells.filter(c => c === null).length, 1);
   assert.equal(m.dayNumber('2026-12-01'), 1);
 });
@@ -83,10 +83,10 @@ test('query builders follow the contract', () => {
   assert.equal(m.parseFrom('2026-12-29', '2026-11-29'), '2026-12-29');
   assert.equal(m.parseFrom('2026-11-01', '2026-11-29'), '2026-11-29');
   assert.equal(m.parseFrom('bad', '2026-11-29'), '2026-11-29');
-  assert.equal(m.windowText('2026-11-29', '2026-11-29'), 'Onumuzdeki 30 gun');
+  assert.equal(m.windowText('2026-11-29', '2026-11-29'), 'Önümüzdeki 30 gün');
   assert.equal(m.windowText('2026-12-29', '2026-11-29'), '1-2 ay sonra');
   assert.equal(m.windowText('2027-01-28', '2026-11-29'), '2-3 ay sonra');
-  assert.equal(m.windowText('2026-12-01', '2026-11-29'), '01.12.2026 itibariyle 30 gun');
+  assert.equal(m.windowText('2026-12-01', '2026-11-29'), '01.12.2026 itibarıyla 30 gün');
   assert.equal(m.legQuery('ESB', 'ADB', '2026-12-01'), 'from=ESB&to=ADB&date=2026-12-01');
   assert.equal(m.parseSort('stars'), 'stars');
   assert.equal(m.parseSort('x'), 'price');
@@ -207,7 +207,7 @@ test('offersInCart/legCartEntries: cabin separates rows, one header entry per ca
 });
 
 test('planErrorText maps past-date codes to Turkish text, keeps other messages', () => {
-  const text = 'Secilen tarih gecmiste kaldi. Lutfen tarihi yenileyin.';
+  const text = 'Seçilen tarih geçmişte kaldı. Lütfen tarihi yenileyin.';
   assert.equal(m.planErrorText('INVALID_DATES', 'from cannot be in the past'), text);
   assert.equal(m.planErrorText('INVALID_DATE_RANGE', 'x'), text);
   assert.equal(m.planErrorText('OTHER', 'server says no'), 'server says no');
@@ -219,8 +219,8 @@ test('legQuery carries adults, flightLegAdults caps at 9, busPlanHint', () => {
   assert.equal(m.flightLegAdults(2), 2);
   assert.equal(m.flightLegAdults(12), 9);
   assert.equal(m.flightLegAdults(0), 1);
-  assert.equal(m.FLIGHT_LEG_LIMIT_NOTE, 'Ucak ayagi en fazla 9 yolcu icin aranir.');
-  assert.equal(m.busPlanHint('3'), 'Planinizda 3 yolcu var: 3 koltuk secin.');
+  assert.equal(m.FLIGHT_LEG_LIMIT_NOTE, 'Uçak ayağı en fazla 9 yolcu için aranır.');
+  assert.equal(m.busPlanHint('3'), 'Planınızda 3 yolcu var: 3 koltuk seçin.');
   assert.equal(m.busPlanHint(null), null);
   assert.equal(m.busPlanHint('0'), null);
   assert.equal(m.busPlanHint('abc'), null);

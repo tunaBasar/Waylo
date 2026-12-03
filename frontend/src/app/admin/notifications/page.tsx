@@ -22,7 +22,7 @@ function AdminOnly() {
   return (
     <div className="text-center py-12">
       <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
-      <p className="text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>
+      <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
 }
@@ -44,7 +44,7 @@ export default function NotificationsPage() {
       setNotifs(r.data);
       setLoadError(null);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Bildirimler yuklenemedi');
+      setLoadError(e instanceof Error ? e.message : 'Bildirimler yüklenemedi');
     } finally {
       setLoading(false);
     }
@@ -62,10 +62,10 @@ export default function NotificationsPage() {
     setMessage(null);
     try {
       await api.post(`/api/notifications/${id}/retry`, {});
-      setMessage({ ok: true, text: 'Yeniden deneme baslatildi' });
+      setMessage({ ok: true, text: 'Yeniden deneme başlatıldı' });
       await load();
     } catch (e) {
-      setMessage({ ok: false, text: e instanceof Error ? e.message : 'Yeniden deneme basarisiz' });
+      setMessage({ ok: false, text: e instanceof Error ? e.message : 'Yeniden deneme başarısız' });
     } finally {
       setRetrying(null);
     }
@@ -97,7 +97,7 @@ export default function NotificationsPage() {
       {loadError && <p role="alert" className="text-xs font-medium text-error">{loadError}</p>}
 
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button onClick={() => setTypeFilter(null)} className={`px-3 py-1.5 rounded-full text-xs font-medium shrink-0 transition-colors ${!typeFilter ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>Tumu</button>
+        <button onClick={() => setTypeFilter(null)} className={`px-3 py-1.5 rounded-full text-xs font-medium shrink-0 transition-colors ${!typeFilter ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>Tümü</button>
         {['EMAIL', 'SMS', 'PUSH'].map(t => (
           <button key={t} onClick={() => setTypeFilter(typeFilter === t ? null : t)}
             className={`px-3 py-1.5 rounded-full text-xs font-medium shrink-0 flex items-center gap-1 transition-colors ${typeFilter === t ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>
@@ -109,7 +109,7 @@ export default function NotificationsPage() {
       {loading ? (
         <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-2/3"/></div>)}</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">notifications_off</span><p className="text-on-surface-variant text-sm">Bildirim bulunamadi</p></div>
+        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">notifications_off</span><p className="text-on-surface-variant text-sm">Bildirim bulunamadı</p></div>
       ) : (
         <div className="space-y-space-sm">
           {filtered.map(n => {

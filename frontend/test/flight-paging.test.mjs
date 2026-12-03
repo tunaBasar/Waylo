@@ -33,7 +33,7 @@ test('flightPickerHint asks to narrow only when the server found more than one p
 
 test('flightDateRangeProblem rejects an end date before the start, allows open ranges', async () => {
   const { flightDateRangeProblem } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}#range`);
-  assert.equal(flightDateRangeProblem('2026-12-05', '2026-12-01'), 'Bitis tarihi baslangictan once olamaz.');
+  assert.equal(flightDateRangeProblem('2026-12-05', '2026-12-01'), 'Bitiş tarihi başlangıçtan önce olamaz.');
   assert.equal(flightDateRangeProblem('2026-12-01', '2026-12-01'), null);
   assert.equal(flightDateRangeProblem('2026-12-01', ''), null);
   assert.equal(flightDateRangeProblem('', '2026-12-01'), null);

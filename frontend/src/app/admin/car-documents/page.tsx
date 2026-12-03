@@ -28,24 +28,24 @@ type AdminCarDocument = {
 };
 
 const DOC_TYPE_LABEL: Record<string, string> = {
-  RENTAL_AUTHORIZATION: 'Arac Kiralama Yetki Belgesi',
+  RENTAL_AUTHORIZATION: 'Araç Kiralama Yetki Belgesi',
   TAX_CERTIFICATE: 'Vergi Levhasi',
   IDENTITY_DOCUMENT: 'Kimlik Belgesi',
   VEHICLE_REGISTRATION: 'Araç Ruhsati',
-  RENTAL_INSURANCE: 'Kasko Sigortasi',
-  TRAFFIC_INSURANCE: 'Trafik Sigortasi',
+  RENTAL_INSURANCE: 'Kasko Sigortası',
+  TRAFFIC_INSURANCE: 'Trafik Sigortası',
 };
 
 const DOC_FILTER_LABEL: Record<DocFilter, string> = {
-  ALL: 'Tumu',
+  ALL: 'Tümü',
   PENDING: 'Beklemede',
-  APPROVED: 'Onayli',
+  APPROVED: 'Onaylı',
   REJECTED: 'Reddedilen',
 };
 
 const statusConfig: Record<string, { label: string; class: string; icon: string }> = {
-  PENDING: { label: 'Beklemede', class: 'bg-tertiary-container text-on-tertiary-container', icon: 'schedule' },
-  APPROVED: { label: 'Onayli', class: 'bg-secondary-container text-on-secondary-container', icon: 'check_circle' },
+  PENDING: { label: 'Beklemede', class: 'bg-warning-container text-on-warning-container', icon: 'schedule' },
+  APPROVED: { label: 'Onaylı', class: 'bg-success-container text-on-success-container', icon: 'check_circle' },
   REJECTED: { label: 'Reddedildi', class: 'bg-error-container text-on-error-container', icon: 'cancel' },
 };
 
@@ -53,7 +53,7 @@ function AdminOnly() {
   return (
     <div className="text-center py-12">
       <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
-      <p className="text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>
+      <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
 }
@@ -74,7 +74,7 @@ export default function CarDocumentsPage() {
     if (!isAdmin) return;
     getAdminCarDocuments()
       .then(res => setDocuments(res.data))
-      .catch(() => setError('Belgeler yuklenemedi.'))
+      .catch(() => setError('Belgeler yüklenemedi.'))
       .finally(() => setLoading(false));
   }, [isAdmin]);
 
@@ -140,7 +140,7 @@ export default function CarDocumentsPage() {
     <div className="space-y-space-md">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-space-xs">
-          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Arac Belge Yonetimi</h2>
+          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Belge Yönetimi</h2>
           <span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{documents.length}</span>
         </div>
       </div>
@@ -148,9 +148,9 @@ export default function CarDocumentsPage() {
       {/* Stats row */}
       <div className="grid grid-cols-4 gap-space-xs">
         {[
-          { label: 'Tumu', value: documents.length, icon: 'description', color: 'text-on-surface' },
-          { label: 'Beklemede', value: pendingCount, icon: 'schedule', color: 'text-tertiary' },
-          { label: 'Onayli', value: documents.filter(d => d.status === 'APPROVED').length, icon: 'check_circle', color: 'text-secondary' },
+          { label: 'Tümü', value: documents.length, icon: 'description', color: 'text-on-surface' },
+          { label: 'Beklemede', value: pendingCount, icon: 'schedule', color: 'text-warning' },
+          { label: 'Onaylı', value: documents.filter(d => d.status === 'APPROVED').length, icon: 'check_circle', color: 'text-success' },
           { label: 'Reddedilen', value: documents.filter(d => d.status === 'REJECTED').length, icon: 'cancel', color: 'text-error' },
         ].map(s => (
           <div key={s.label} className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
@@ -226,13 +226,13 @@ export default function CarDocumentsPage() {
                 <div className="grid grid-cols-2 gap-2 text-xs text-on-surface-variant mb-3">
                   <p>Son kullanma: <span className="text-on-surface">{doc.validUntil ? formatLocalDate(doc.validUntil) : '-'}</span></p>
                   {doc.reviewedBy && (
-                    <p>Inceleme: <span className="text-on-surface">{doc.reviewedBy}</span></p>
+                    <p>İnceleme: <span className="text-on-surface">{doc.reviewedBy}</span></p>
                   )}
                   {doc.reviewedAt && (
-                    <p>Inceleme tarihi: <span className="text-on-surface">{new Date(doc.reviewedAt).toLocaleString('tr-TR')}</span></p>
+                    <p>İnceleme tarihi: <span className="text-on-surface">{new Date(doc.reviewedAt).toLocaleString('tr-TR')}</span></p>
                   )}
                   {doc.createdAt && (
-                    <p>Olusturma: <span className="text-on-surface">{new Date(doc.createdAt).toLocaleString('tr-TR')}</span></p>
+                    <p>Oluşturma: <span className="text-on-surface">{new Date(doc.createdAt).toLocaleString('tr-TR')}</span></p>
                   )}
                 </div>
 
@@ -258,7 +258,7 @@ export default function CarDocumentsPage() {
                       <button
                         disabled={rejecting === doc.id}
                         onClick={() => handleApprove(doc.id)}
-                        className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-on-secondary disabled:opacity-50"
+                        className="rounded-lg bg-success px-3 py-1.5 text-xs font-medium text-on-success disabled:opacity-50"
                       >
                         {rejecting === doc.id ? 'Onaylaniyor...' : 'Onayla'}
                       </button>

@@ -17,7 +17,7 @@ import {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const SORTS: Array<{ key: PlanSort; label: string }> = [
-  { key: 'price', label: 'Fiyat' }, { key: 'rating', label: 'Puan' }, { key: 'stars', label: 'Yildiz' },
+  { key: 'price', label: 'Fiyat' }, { key: 'rating', label: 'Puan' }, { key: 'stars', label: 'Yıldız' },
 ];
 
 interface Results { key: string; items: DiscoverItem[]; total: number | null; page: number; error: string | null }
@@ -41,7 +41,7 @@ function PlanResults() {
     planApi.discover({ city, adults, from, page: 0, sort, maxPrice })
       .then(res => { if (alive) setResults({ key, items: res.body?.data ?? [], total: res.total, page: 0, error: null }); })
       .catch((err: unknown) => {
-        if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yuklenemedi.' });
+        if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yüklenemedi.' });
       });
     return () => { alive = false; };
   }, [city, adults, from, sort, maxPrice, key]);
@@ -52,7 +52,7 @@ function PlanResults() {
     setLoadingMore(true);
     planApi.discover({ city, adults, from, page: next, sort, maxPrice })
       .then(res => setResults(r => (r && r.key === key ? { ...r, items: [...r.items, ...(res.body?.data ?? [])], total: res.total ?? r.total, page: next } : r)))
-      .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yuklenemedi.' } : r)))
+      .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yüklenemedi.' } : r)))
       .finally(() => setLoadingMore(false));
   }
 
@@ -63,7 +63,7 @@ function PlanResults() {
   if (!city) {
     return (
       <div className="py-16 text-center">
-        <p className="text-sm text-on-surface-variant">Once bir tatil sehri secin.</p>
+        <p className="text-sm text-on-surface-variant">Önce bir tatil şehri seçin.</p>
         <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Ana sayfaya don</Link>
       </div>
     );
@@ -75,14 +75,14 @@ function PlanResults() {
   return (
     <div className="space-y-space-md">
       <Link href="/" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Sehri degistir
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Şehri değiştir
       </Link>
       <div>
         <h2 className="text-xl font-semibold tracking-tight text-on-surface">{city} otelleri</h2>
-        <p className="mt-0.5 font-mono text-xs text-on-surface-variant">{windowText(from, today)} · {adults} yetiskin{budgetText(maxPrice)}</p>
+        <p className="mt-0.5 font-mono text-xs text-on-surface-variant">{windowText(from, today)} · {adults} yetişkin{budgetText(maxPrice)}</p>
       </div>
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Siralama">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Sıralama">
         {SORTS.map(s => (
           <button key={s.key} type="button" aria-pressed={sort === s.key} onClick={() => setSort(s.key)}
             className={`min-h-11 rounded-full px-4 text-sm font-medium shadow-sm ${sort === s.key ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface'}`}>
@@ -91,7 +91,7 @@ function PlanResults() {
         ))}
       </div>
 
-      {!current && <p className="py-12 text-center text-sm text-on-surface-variant">Oteller yukleniyor...</p>}
+      {!current && <p className="py-12 text-center text-sm text-on-surface-variant">Oteller yükleniyor...</p>}
       {current?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{current.error}</p>}
       {current && !current.error && current.items.length === 0 && (
         <div className="py-12 text-center">
@@ -120,7 +120,7 @@ function PlanResults() {
                   {cover && <CoverCredit credit={h.coverCredit} className="px-4 pt-1" />}
                   <div className="space-y-1 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm text-warning" aria-label={`${h.starRating} yildiz`}>{'★'.repeat(h.starRating)}</span>
+                      <span className="text-sm text-warning" aria-label={`${h.starRating} yıldız`}>{'★'.repeat(h.starRating)}</span>
                       {score && <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-xs font-semibold text-on-surface">{score} / 5</span>}
                     </div>
                     <h3 className="text-base font-semibold text-on-surface">{h.name}</h3>
@@ -129,7 +129,7 @@ function PlanResults() {
                       <p className="text-sm text-on-surface">Gecelik <span className="font-bold text-primary">{formatCurrency(h.fromPrice.amount, h.fromPrice.currency)}</span>&apos;den baslayan</p>
                     )}
                     {h.fromDate && <p className="text-xs text-on-surface-variant">En uygun gece: {ddMM(h.fromDate)}</p>}
-                    <p className="text-xs text-on-surface-variant">{h.availableNights} musait gece</p>
+                    <p className="text-xs text-on-surface-variant">{h.availableNights} müsait gece</p>
                   </div>
                 </Link>
               </li>

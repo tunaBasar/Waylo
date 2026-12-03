@@ -32,7 +32,7 @@ const isActive = (pathname: string, item: NavItem) =>
 export function Spinner() {
   return (
     <div className="min-h-screen flex items-center justify-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
         <div className="flex items-center gap-2.5 px-6 py-5 border-b border-outline-variant">
           <span className="material-symbols-outlined text-primary text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>{icon}</span>
           <div>
-            <span className="text-lg font-bold text-on-surface tracking-tight">{brand}</span>
+            <span className="font-display text-2xl font-semibold text-on-surface tracking-tight">{brand}</span>
             <p className="text-[10px] text-on-surface-variant -mt-0.5">{subtitle}</p>
           </div>
         </div>
@@ -60,10 +60,10 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
             return (
               <Link key={item.href} href={item.href}
                 className={cn(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
+                  'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors border-l-4',
                   active
-                    ? 'bg-primary-fixed text-primary font-semibold'
-                    : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
+                    ? 'bg-primary-fixed text-primary font-bold border-primary'
+                    : 'border-transparent text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
                 )}>
                 <span className={cn('material-symbols-outlined text-[20px]', active && 'text-primary')}
                   style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}>
@@ -91,12 +91,12 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
             <button onClick={() => logout()}
               className="flex items-center gap-2 w-full px-3 py-2 text-sm text-on-surface-variant hover:text-error hover:bg-error-container/50 rounded-xl transition-colors">
               <span className="material-symbols-outlined text-[18px]">logout</span>
-              Cikis Yap
+              Çıkış Yap
             </button>
           ) : (
             <div className="flex flex-col gap-2">
-              <Link href={loginUrl(next)} className="rounded-xl bg-primary px-3 py-2 text-center text-sm font-semibold text-on-primary">Giris Yap</Link>
-              <Link href="/register" className="rounded-xl border border-outline-variant px-3 py-2 text-center text-sm font-medium text-primary">Kayit Ol</Link>
+              <Link href={loginUrl(next)} className="flex min-h-11 items-center justify-center rounded-xl bg-primary px-3 py-2 text-center text-sm font-semibold text-on-primary">Giriş Yap</Link>
+              <Link href="/register" className="rounded-xl border border-outline-variant px-3 py-2 text-center text-sm font-medium text-primary">Kayıt Ol</Link>
             </div>
           )}
         </div>
@@ -105,17 +105,17 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-surface-container-lowest border-b border-outline-variant px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
           <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>{icon}</span>
-          <span className="text-base font-bold text-on-surface">{brand}</span>
+          <span className="font-display text-xl font-semibold text-on-surface">{brand}</span>
         </div>
         {user ? (
-          <button onClick={() => logout()} aria-label="Cikis Yap"
+          <button onClick={() => logout()} aria-label="Çıkış Yap"
             className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
             <span className="text-xs font-bold text-on-primary">{`${user.firstName[0]}${user.lastName[0]}`}</span>
           </button>
         ) : (
           <span className="flex items-center gap-2">
-            <Link href={loginUrl(next)} className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary">Giris Yap</Link>
-            <Link href="/register" className="rounded-full border border-outline-variant px-3 py-1.5 text-xs font-medium text-primary">Kayit Ol</Link>
+            <Link href={loginUrl(next)} className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary">Giriş Yap</Link>
+            <Link href="/register" className="rounded-full border border-outline-variant px-3 py-1.5 text-xs font-medium text-primary">Kayıt Ol</Link>
           </span>
         )}
       </div>
@@ -126,14 +126,14 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
           return (
             <Link key={item.href} href={item.href}
               className={cn(
-                'flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all min-w-[60px] shrink-0 flex-1',
-                active ? 'text-primary' : 'text-on-surface-variant',
+                'flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-colors min-w-[60px] shrink-0 flex-1 border-b-2',
+                active ? 'text-primary font-bold border-primary' : 'text-on-surface-variant border-transparent',
               )}>
               <span className={cn('material-symbols-outlined text-[22px]', active && 'text-primary')}
                 style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}>
                 {item.icon}
               </span>
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <span className="text-[10px]">{item.label}</span>
             </Link>
           );
         })}

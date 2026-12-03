@@ -24,7 +24,7 @@ interface MyLoyalty {
   tier: string | null;
 }
 
-const PASSWORD_HINT = 'Sifre 10-128 karakter olmali, en az bir harf ve bir rakam icermeli ve e-posta ile ayni olmamali';
+const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
 const isStrongPassword = (p: string, email?: string) =>
   p.length >= 10 && p.length <= 128 && /\p{L}/u.test(p) && /\p{N}/u.test(p) && (!email || p.toLowerCase() !== email.trim().toLowerCase());
 
@@ -54,10 +54,10 @@ export default function ProfilePage() {
         if (res.success && res.data) {
           setProfile(res.data);
         } else {
-          setError(res.message || 'Profil yuklenemedi');
+          setError(res.message || 'Profil yüklenemedi');
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Profil yuklenemedi';
+        const msg = err instanceof Error ? err.message : 'Profil yüklenemedi';
         setError(msg);
       } finally {
         setLoading(false);
@@ -80,7 +80,7 @@ export default function ProfilePage() {
       const firstName = form.firstName.trim();
       const lastName = form.lastName.trim();
       if (!firstName || !lastName) {
-        setFormError('Ad ve soyad alanlari zorunludur.');
+        setFormError('Ad ve soyad alanları zorunludur.');
         return;
       }
       if (firstName.length > 100 || lastName.length > 100) {
@@ -92,12 +92,12 @@ export default function ProfilePage() {
         updateUser({ firstName, lastName });
         setProfile(res.data);
         setEditing(false);
-        setSaveMsg('Profil guncellendi.');
+        setSaveMsg('Profil güncellendi.');
       } else {
-        setFormError(res.message || 'Guncellenemedi');
+        setFormError(res.message || 'Güncellenemedi');
       }
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Guncellenemedi');
+      setFormError(err instanceof Error ? err.message : 'Güncellenemedi');
     } finally {
       setSaving(false);
     }
@@ -110,7 +110,7 @@ export default function ProfilePage() {
     try {
       const { currentPassword, newPassword, confirm } = pwdForm;
       if (!currentPassword || !newPassword || !confirm) {
-        setPwdError('Tum alanlar zorunludur.');
+        setPwdError('Tüm alanlar zorunludur.');
         return;
       }
       if (!isStrongPassword(newPassword)) {
@@ -118,11 +118,11 @@ export default function ProfilePage() {
         return;
       }
       if (newPassword !== confirm) {
-        setPwdError('Yeni sifre ve tekrari eslesmiyor.');
+        setPwdError('Yeni şifre ve tekrarı eşleşmiyor.');
         return;
       }
       if (newPassword === currentPassword) {
-        setPwdError('Yeni sifre mevcut sifre ile ayni olamaz.');
+        setPwdError('Yeni şifre mevcut şifre ile aynı olamaz.');
         return;
       }
       const res = await api.post<AuthData>('/api/me/password', { currentPassword, newPassword });
@@ -130,12 +130,12 @@ export default function ProfilePage() {
         // Server revoked every session; keep this one alive with the fresh pair.
         applyAuthResponse(res.data);
         setPwdForm({ currentPassword: '', newPassword: '', confirm: '' });
-        setPwdMsg('Sifre guncellendi. Diger oturumlar kapatildi.');
+        setPwdMsg('Şifre güncellendi. Diğer oturumlar kapatıldı.');
       } else {
-        setPwdError(res.message || 'Sifre guncellenemedi');
+        setPwdError(res.message || 'Şifre güncellenemedi');
       }
     } catch (err: unknown) {
-      setPwdError(err instanceof Error ? err.message : 'Sifre guncellenemedi');
+      setPwdError(err instanceof Error ? err.message : 'Şifre güncellenemedi');
     } finally {
       setPwdSaving(false);
     }
@@ -188,16 +188,16 @@ export default function ProfilePage() {
         <div className="mt-2 flex items-center gap-2">
           <span className="text-[10px] font-bold uppercase px-3 py-1 rounded-full bg-primary-fixed text-primary">{profile.role || '-'}</span>
           <span className={`text-[10px] font-bold uppercase px-3 py-1 rounded-full ${profile.emailVerified ? 'bg-success text-on-success' : 'bg-error text-on-error'}`}>
-            {profile.emailVerified ? 'Dogrulandi' : 'Dogrulanmadi'}
+            {profile.emailVerified ? 'Dogrulandi' : 'Doğrulanmadı'}
           </span>
         </div>
       </div>
 
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-on-surface">Arkadaslarim</h4>
+        <h4 className="text-sm font-semibold text-on-surface">Arkadaşlarım</h4>
         <span className="flex gap-3 text-xs font-medium text-primary">
-          <Link href="/friends">Arkadaslar</Link>
-          <Link href="/split-invitations">Bolusme davetleri</Link>
+          <Link href="/friends">Arkadaşlar</Link>
+          <Link href="/split-invitations">Bölüşme davetleri</Link>
         </span>
       </div>
 
@@ -213,7 +213,7 @@ export default function ProfilePage() {
 
       {loyalty && loyalty.loyaltyPoints != null && (
         <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-on-surface">Sadakat Puani</h4>
+          <h4 className="text-sm font-semibold text-on-surface">Sadakat Puanı</h4>
           <span className="text-sm text-on-surface">{loyalty.loyaltyPoints.toLocaleString('tr-TR')} puan{loyalty.tier ? ` · ${loyalty.tier}` : ''}</span>
         </div>
       )}
@@ -228,7 +228,7 @@ export default function ProfilePage() {
           }}
             className="text-xs text-primary font-medium flex items-center gap-1">
             <span className="material-symbols-outlined text-[16px]">{editing ? 'close' : 'edit'}</span>
-            {editing ? 'Iptal' : 'Duzenle'}
+            {editing ? 'Iptal' : 'Düzenle'}
           </button>
         </div>
 
@@ -254,7 +254,7 @@ export default function ProfilePage() {
             {formError && <p className="text-xs text-error">{formError}</p>}
             {saveMsg && <p className="text-xs text-success">{saveMsg}</p>}
             <button onClick={handleSave} disabled={saving}
-              className="w-full py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
+              className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
               {saving ? 'Kaydediliyor...' : 'Kaydet'}
             </button>
           </div>
@@ -264,7 +264,7 @@ export default function ProfilePage() {
               { icon: 'person', label: 'Ad Soyad', value: fullName },
               { icon: 'mail', label: 'E-posta', value: profile.email },
               { icon: 'shield', label: 'Rol', value: profile.role || '-' },
-              { icon: 'calendar_today', label: 'Katilim', value: joinDate },
+              { icon: 'calendar_today', label: 'Katılım', value: joinDate },
             ].map(item => (
               <div key={item.label} className="flex items-center gap-3 py-2">
                 <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center">
@@ -284,16 +284,16 @@ export default function ProfilePage() {
 
       {/* Password change card */}
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
-        <h4 className="text-sm font-semibold text-on-surface mb-4">Sifre Degistir</h4>
+        <h4 className="text-sm font-semibold text-on-surface mb-4">Şifre Değiştir</h4>
         <div className="space-y-3">
           <div className="space-y-1">
-            <label htmlFor={`${uid}-cp`} className="text-xs text-on-surface-variant">Mevcut Sifre</label>
+            <label htmlFor={`${uid}-cp`} className="text-xs text-on-surface-variant">Mevcut Şifre</label>
             <input id={`${uid}-cp`} type="password" autoComplete="current-password" value={pwdForm.currentPassword}
               onChange={e => setPwdForm(f => ({...f, currentPassword: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
           </div>
           <div className="space-y-1">
-            <label htmlFor={`${uid}-np`} className="text-xs text-on-surface-variant">Yeni Sifre</label>
+            <label htmlFor={`${uid}-np`} className="text-xs text-on-surface-variant">Yeni Şifre</label>
             <input id={`${uid}-np`} type="password" autoComplete="new-password" value={pwdForm.newPassword}
               onChange={e => setPwdForm(f => ({...f, newPassword: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
@@ -308,8 +308,8 @@ export default function ProfilePage() {
           {pwdError && <p className="text-xs text-error">{pwdError}</p>}
           {pwdMsg && <p className="text-xs text-success">{pwdMsg}</p>}
           <button onClick={handlePasswordChange} disabled={pwdSaving}
-            className="w-full py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
-            {pwdSaving ? 'Guncelleniyor...' : 'Sifre Guncelle'}
+            className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
+            {pwdSaving ? 'Guncelleniyor...' : 'Şifre Güncelle'}
           </button>
         </div>
       </div>

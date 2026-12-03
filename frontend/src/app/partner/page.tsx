@@ -17,10 +17,13 @@ import {
   partnerApi, ORGANIZATION_STATUS_LABEL, ROLE_LABEL, PUBLICATION_STATUS_LABEL, PUBLICATION_STATUS_TONE, REVISION_STATUS_LABEL,
   canManageHotel, submitBlockReason, contentDiff, isErrorCode, hotelMediaApi, pendingPhotoIds, publicationMediaErrorMessage, MAX_REQUEST_MEDIA,
   pendingOrganizationHint,
-  type HotelRequest, type OrganizationStatus, type BusinessType, type LegalType, type PartnerHotel,
+  type HotelRequest, type OrganizationStatus, type PartnerHotel,
   type PublicationRequestSummary, type HotelContentView, type HotelContent, type HotelMediaItem,
 } from '@/lib/partner';
+import Link from 'next/link';
 import { HotelPhotosPanel } from './HotelPhotosPanel';
+import { WIZARD_PATH } from '@/lib/org-application';
+import { DOCUMENTS_MISSING_MESSAGE, isDocumentsMissing } from '@/lib/hotel-documents';
 import { readinessLines } from '@/lib/publication-readiness';
 import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
 
@@ -30,66 +33,6 @@ const STATUS_TONE: Record<OrganizationStatus, 'success' | 'warning' | 'error' | 
   SUSPENDED: 'error',
   ARCHIVED: 'neutral',
 };
-
-function NewOrganizationForm({ onDone }: { onDone: () => void }) {
-  const toast = useToast();
-  const { reload } = usePartner();
-  const [name, setName] = useState('');
-  const [businessType, setBusinessType] = useState<BusinessType>('HOTEL');
-  const [legalType, setLegalType] = useState<LegalType>('COMPANY');
-  const [saving, setSaving] = useState(false);
-  const inFlight = useRef(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim() || inFlight.current) return;
-    inFlight.current = true;
-    setSaving(true);
-    try {
-      const res = await partnerApi.createOrganization({ name: name.trim(), businessType, legalType: businessType === 'BUS' ? 'COMPANY' : legalType });
-      toast.success('Isletme olusturuldu. Platform onayindan sonra oteller yayina alinir.');
-      await reload({ organizationId: res.data.id });
-      onDone();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Isletme olusturulamadi');
-    } finally {
-      inFlight.current = false;
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Card className="p-4">
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-        <div className="flex-1 min-w-[220px]">
-          <Field label="Isletme adi">
-            <input className={inputClass} value={name} maxLength={255} autoFocus
-              onChange={e => setName(e.target.value)} placeholder="Ornek: Ege Otelcilik A.S." />
-          </Field>
-        </div>
-        <Field label="Isletme tipi">
-          <select className={inputClass} value={businessType}
-            onChange={e => setBusinessType(e.target.value as BusinessType)}>
-            <option value="HOTEL">Otel</option>
-            <option value="CAR_RENTAL">Araclar</option>
-            <option value="BUS">Otobus firmasi</option>
-          </select>
-        </Field>
-        {businessType !== 'BUS' && (
-          <Field label="Hukuki sekil (sirket veya sahis)">
-            <select className={inputClass} value={legalType}
-              onChange={e => setLegalType(e.target.value as LegalType)}>
-              <option value="COMPANY">Sirket</option>
-              <option value="INDIVIDUAL">Sahis (gercek kisi)</option>
-            </select>
-          </Field>
-        )}
-        <Button type="submit" icon="check" disabled={saving || !name.trim()}>{saving ? 'Kaydediliyor' : 'Olustur'}</Button>
-        <Button type="button" variant="ghost" onClick={onDone}>Vazgec</Button>
-      </form>
-    </Card>
-  );
-}
 
 const EMPTY_HOTEL = { name: '', city: '', country: '', address: '', starRating: 3, description: '' };
 
@@ -119,7 +62,7 @@ function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDo
     };
     try {
       const res = await partnerApi.createHotel(body);
-      toast.success('Otel taslak olarak kaydedildi. Yayin icin gonderip platform onayi alana kadar musterilere gorunmez.');
+      toast.success('Otel taslak olarak kaydedildi. Yayın için gonderip platform onayı alana kadar müşterilere görünmez.');
       await reload({ organizationId, hotelId: res.data.id });
       onDone();
     } catch (err) {
@@ -133,25 +76,25 @@ function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDo
   return (
     <Card className="p-4">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Otel adi"><input className={inputClass} value={form.name} onChange={set('name')} autoFocus /></Field>
-        <Field label="Yildiz">
+        <Field label="Otel adı"><input className={inputClass} value={form.name} onChange={set('name')} autoFocus /></Field>
+        <Field label="Yıldız">
           <select className={inputClass} value={form.starRating} onChange={set('starRating')}>
-            {[1, 2, 3, 4, 5].map(s => <option key={s} value={s}>{s} yildiz</option>)}
+            {[1, 2, 3, 4, 5].map(s => <option key={s} value={s}>{s} yıldız</option>)}
           </select>
         </Field>
-        <Field label="Sehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
-        <Field label="Ulke"><input className={inputClass} value={form.country} onChange={set('country')} /></Field>
+        <Field label="Şehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
+        <Field label="Ülke"><input className={inputClass} value={form.country} onChange={set('country')} /></Field>
         <div className="sm:col-span-2">
           <Field label="Adres"><input className={inputClass} value={form.address} onChange={set('address')} /></Field>
         </div>
         <div className="sm:col-span-2">
-          <Field label="Aciklama" hint="Istege bagli">
+          <Field label="Açıklama" hint="İsteğe bağlı">
             <textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} />
           </Field>
         </div>
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving || !valid}>{saving ? 'Kaydediliyor' : 'Oteli ekle'}</Button>
-          <Button type="button" variant="ghost" onClick={onDone}>Vazgec</Button>
+          <Button type="button" variant="ghost" onClick={onDone}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -160,7 +103,7 @@ function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDo
 
 const MISSING_LABEL: Record<string, string> = {
   ROOM_TYPE: 'Aktif bir oda tipi ekleyin',
-  RATE_PLAN: 'Aktif bir fiyat plani ekleyin',
+  RATE_PLAN: 'Aktif bir fiyat planı ekleyin',
   INVENTORY: 'Kontenjan ve fiyat girin',
 };
 
@@ -201,9 +144,9 @@ function ContentForm({ hotel, view, onSaved, onCancel }: {
     try {
       if (revisionMode && view) {
         const patch = contentDiff(base, next);
-        if (Object.keys(patch).length === 0) { toast.error('Degisiklik yok'); return; }
+        if (Object.keys(patch).length === 0) { toast.error('Değişiklik yok'); return; }
         await partnerApi.patchContent(hotel.id, { expectedVersion: view.revision ? view.revision.version : view.contentVersion, content: patch });
-        toast.success('Degisiklik taslak olarak kaydedildi. Incelemeye gondermeden yayina alinmaz.');
+        toast.success('Değişiklik taslak olarak kaydedildi. İncelemeye göndermeden yayına alınmaz.');
       } else if (hotel.organizationId) {
         await partnerApi.updateHotel(hotel.id, {
           name: next.name, city: next.city, country: next.country, address: next.address, starRating: next.starRating,
@@ -216,9 +159,9 @@ function ContentForm({ hotel, view, onSaved, onCancel }: {
     } catch (err) {
       if (isErrorCode(err, 409, 'VERSION_CONFLICT')) {
         setStale(true);
-        toast.error('Icerik baska biri tarafindan degistirildi. Sayfayi yenileyip tekrar deneyin.');
+        toast.error('İçerik başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.');
       } else if (isErrorCode(err, 409, 'CONTENT_REQUIRES_REVISION')) {
-        toast.error('Yayindaki otelin icerigi degisiklik talebi ile guncellenir. Guncel hali yukleniyor.');
+        toast.error('Yayındaki otelin içeriği değişiklik talebi ile güncellenir. Güncel hali yükleniyor.');
         await onSaved();
         onCancel();
       } else {
@@ -233,22 +176,22 @@ function ContentForm({ hotel, view, onSaved, onCancel }: {
   return (
     <form onSubmit={save} className="grid gap-3 sm:grid-cols-2 border-t border-outline-variant/40 pt-3">
       {revisionMode && (
-        <p className="sm:col-span-2 text-xs text-on-surface-variant">Degisiklikler incelemeden sonra yayinlanir. Su an yayindaki icerik degismez.</p>
+        <p className="sm:col-span-2 text-xs text-on-surface-variant">Değişiklikler incelemeden sonra yayınlanır. Su an yayındaki içerik değişmez.</p>
       )}
-      <Field label="Otel adi"><input className={inputClass} value={form.name} onChange={set('name')} /></Field>
-      <Field label="Yildiz (beyan edilen)">
+      <Field label="Otel adı"><input className={inputClass} value={form.name} onChange={set('name')} /></Field>
+      <Field label="Yıldız (beyan edilen)">
         <select className={inputClass} value={form.starRating} onChange={set('starRating')}>
-          {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} yildiz</option>)}
+          {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} yıldız</option>)}
         </select>
       </Field>
-      <Field label="Sehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
-      <Field label="Ulke"><input className={inputClass} value={form.country} onChange={set('country')} /></Field>
+      <Field label="Şehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
+      <Field label="Ülke"><input className={inputClass} value={form.country} onChange={set('country')} /></Field>
       <div className="sm:col-span-2"><Field label="Adres"><input className={inputClass} value={form.address} onChange={set('address')} /></Field></div>
-      <div className="sm:col-span-2"><Field label="Aciklama"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field></div>
-      {stale && <p className="sm:col-span-2 text-xs text-error">Kayit eskidi. Formu kapatip yeniden acin.</p>}
+      <div className="sm:col-span-2"><Field label="Açıklama"><textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} /></Field></div>
+      {stale && <p className="sm:col-span-2 text-xs text-error">Kayıt eskidi. Formu kapatıp yeniden açın.</p>}
       <div className="sm:col-span-2 flex gap-2">
         <Button type="submit" icon="check" disabled={saving || !valid || stale}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>Vazgec</Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>Vazgeç</Button>
       </div>
     </form>
   );
@@ -264,6 +207,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
   const [view, setView] = useState<HotelContentView | null>(null);
   const [note, setNote] = useState('');
   const [missing, setMissing] = useState<string[]>([]);
+  const [docsMissing, setDocsMissing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -293,7 +237,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
       else setView(null);
       setLoadError(null);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Yayin bilgileri yuklenemedi');
+      setLoadError(e instanceof Error ? e.message : 'Yayın bilgileri yüklenemedi');
     }
   }, [hotel.id, revisionMode, canManage]);
 
@@ -313,15 +257,17 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
     inFlight.current = true;
     setBusy(true);
     setMissing([]);
+    setDocsMissing(false);
     try {
       await action();
       toast.success(done);
       setNote('');
       await reloadAll();
     } catch (err) {
-      const text = err instanceof Error ? err.message : 'Islem basarisiz';
+      const text = err instanceof Error ? err.message : 'İşlem başarısız';
       if (isErrorCode(err, 409, 'HOTEL_INCOMPLETE')) setMissing(Object.keys(MISSING_LABEL).filter(k => text.includes(k)));
-      if (isErrorCode(err, 409, 'VERSION_CONFLICT')) toast.error('Icerik baska biri tarafindan degistirildi. Yayin bilgileri yenilendi, tekrar deneyin.');
+      if (isDocumentsMissing(err)) { setDocsMissing(true); toast.error(DOCUMENTS_MISSING_MESSAGE); }
+      else if (isErrorCode(err, 409, 'VERSION_CONFLICT')) toast.error('İçerik başka biri tarafından değiştirildi. Yayın bilgileri yenilendi, tekrar deneyin.');
       else toast.error(publicationMediaErrorMessage(err, text));
       await refresh();
     } finally {
@@ -341,7 +287,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
   );
   const checklist = pendingIds.length > 0 && (
     <div className="space-y-1" data-testid="publication-media-checklist">
-      <p className="text-xs font-semibold text-on-surface-variant">Bu talebe eklenecek fotograflar</p>
+      <p className="text-xs font-semibold text-on-surface-variant">Bu talebe eklenecek fotoğraflar</p>
       <ul className="space-y-1 text-sm">
         {pendingIds.map(id => {
           const p = photoByStatus.get(id);
@@ -350,13 +296,13 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
               <label className="flex items-center gap-2">
                 <input type="checkbox" data-testid="publication-media-check" checked={!unchecked.has(id)} disabled={busy}
                   onChange={e => setUnchecked(prev => { const n = new Set(prev); if (e.target.checked) n.delete(id); else n.add(id); return n; })} />
-                <span>{p?.caption || `Fotograf ${(p?.sortOrder ?? 0) + 1}`}</span>
+                <span>{p?.caption || `Fotoğraf ${(p?.sortOrder ?? 0) + 1}`}</span>
               </label>
             </li>
           );
         })}
       </ul>
-      <p className="text-xs text-on-surface-variant">Talep onaylandiginda isaretli fotograflar da onaylanir. Isaretsiz fotograflar ayrica incelenir.</p>
+      <p className="text-xs text-on-surface-variant">Talep onaylandığında işaretli fotoğraflar da onaylanır. İşaretsiz fotoğraflar ayrıca incelenir.</p>
     </div>
   );
 
@@ -370,37 +316,43 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
   return (
     <Card className="p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-semibold text-on-surface">Yayin durumu: {hotel.name}</h3>
+        <h3 className="font-semibold text-on-surface">Yayın durumu: {hotel.name}</h3>
         <StatusPill tone={PUBLICATION_STATUS_TONE[status]}>{PUBLICATION_STATUS_LABEL[status]}</StatusPill>
-        {!hotel.active && <StatusPill tone="neutral">Satis duraklatildi</StatusPill>}
+        {!hotel.active && <StatusPill tone="neutral">Satış duraklatıldı</StatusPill>}
       </div>
       {loadError && <p className="text-xs text-error">{loadError}</p>}
-      {!canManage && <p className="text-xs text-on-surface-variant">Yayin islemleri otel yoneticisi veya isletme sahibi tarafindan yapilir.</p>}
+      {!canManage && <p className="text-xs text-on-surface-variant">Yayın işlemleri otel yöneticisi veya işletme sahibi tarafından yapılır.</p>}
 
       {rejection?.decision?.reason && (
-        <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Red gerekcesi: {rejection.decision.reason}</p>
+        <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Red gerekçesi: {rejection.decision.reason}</p>
       )}
       {suspension?.decision?.reason && (
-        <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Askiya alma gerekcesi: {suspension.decision.reason}</p>
+        <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Askıya alma gerekçesi: {suspension.decision.reason}</p>
       )}
-      {status === 'APPROVED' && <p className="text-sm text-on-surface-variant">Otel onaylandi, platformun yayinlamasi bekleniyor.</p>}
-      {status === 'ARCHIVED' && <p className="text-sm text-on-surface-variant">Bu otel arsivlendi ve duzenlenemez.</p>}
+      {status === 'APPROVED' && <p className="text-sm text-on-surface-variant">Otel onaylandı, platformun yayınlaması bekleniyor.</p>}
+      {status === 'ARCHIVED' && <p className="text-sm text-on-surface-variant">Bu otel arşivlendi ve duzenlenemez.</p>}
 
       {(status === 'DRAFT' || status === 'REJECTED') && (
         <div className="space-y-2">
-          <Field label="Not" hint="Istege bagli, incelemeyi yapan yoneticiye iletilir">
+          <Field label="Not" hint="İsteğe bağlı, incelemeyi yapan yöneticiye iletilir">
             <input className={inputClass} value={note} maxLength={1000} onChange={e => setNote(e.target.value)} disabled={!!blocked} />
           </Field>
           {readiness}
           {checklist}
           <div className="flex flex-wrap items-center gap-2">
             <Button icon="send" disabled={busy || !!blocked}
-              onClick={() => void run(() => partnerApi.submitPublication(hotel.id, withMedia(note.trim() ? { note: note.trim() } : {})), 'Otel incelemeye gonderildi')}>
-              Yayin icin gonder
+              onClick={() => void run(() => partnerApi.submitPublication(hotel.id, withMedia(note.trim() ? { note: note.trim() } : {})), 'Otel incelemeye gönderildi')}>
+              Yayın için gönder
             </Button>
-            {canManage && !editing && <Button variant="ghost" icon="edit" onClick={() => setEditing(true)}>Duzenle</Button>}
+            {canManage && !editing && <Button variant="ghost" icon="edit" onClick={() => setEditing(true)}>Düzenle</Button>}
           </div>
           {blocked && <p className="text-xs text-on-surface-variant">{blocked}</p>}
+          {docsMissing && (
+            <p className="text-sm text-error" data-testid="documents-missing">
+              {DOCUMENTS_MISSING_MESSAGE}{' '}
+              <Link href="/partner/documents" className="font-semibold underline">Belgelere git</Link>
+            </p>
+          )}
           {missing.length > 0 && (
             <ul className="list-disc pl-5 text-sm text-error">
               {missing.map(k => <li key={k}>{MISSING_LABEL[k]}</li>)}
@@ -411,34 +363,34 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
 
       {status === 'SUBMITTED' && (
         <div className="space-y-2">
-          <p className="text-sm text-on-surface-variant">Otel platform incelemesinde. Bu sirada duzenleme yapilamaz.</p>
+          <p className="text-sm text-on-surface-variant">Otel platform incelemesinde. Bu sirada düzenleme yapılamaz.</p>
           {canManage && openRequest && (
             <Button variant="secondary" icon="undo" disabled={busy}
-              onClick={() => void run(() => partnerApi.withdrawPublication(hotel.id, openRequest.id), 'Talep geri cekildi')}>Geri cek</Button>
+              onClick={() => void run(() => partnerApi.withdrawPublication(hotel.id, openRequest.id), 'Talep geri çekildi')}>Geri çek</Button>
           )}
         </div>
       )}
 
       {revisionMode && canManage && (
         <div className="space-y-2">
-          <p className="text-xs text-on-surface-variant">Degisiklikler incelemeden sonra yayinlanir.</p>
+          <p className="text-xs text-on-surface-variant">Değişiklikler incelemeden sonra yayınlanır.</p>
           {revision && (
-            <p className="text-sm">Degisiklik taslagi #{revision.revisionNo}: <StatusPill tone={revision.status === 'SUBMITTED' ? 'warning' : 'neutral'}>{REVISION_STATUS_LABEL[revision.status]}</StatusPill></p>
+            <p className="text-sm">Değişiklik taslağı #{revision.revisionNo}: <StatusPill tone={revision.status === 'SUBMITTED' ? 'warning' : 'neutral'}>{REVISION_STATUS_LABEL[revision.status]}</StatusPill></p>
           )}
           {revision?.status === 'DRAFT' && checklist}
           <div className="flex flex-wrap items-center gap-2">
             {!editing && revision?.status !== 'SUBMITTED' && (
-              <Button variant="secondary" icon="edit" disabled={!view} onClick={() => setEditing(true)}>Icerigi duzenle</Button>
+              <Button variant="secondary" icon="edit" disabled={!view} onClick={() => setEditing(true)}>İçeriği düzenle</Button>
             )}
             {revision?.status === 'DRAFT' && (
               <Button icon="send" disabled={busy || !!blocked}
-                onClick={() => void run(() => partnerApi.submitPublication(hotel.id, withMedia({ note: note.trim() || undefined, revisionId: revision.id, expectedVersion: revision.version })), 'Degisiklik incelemeye gonderildi')}>
-                Incelemeye gonder
+                onClick={() => void run(() => partnerApi.submitPublication(hotel.id, withMedia({ note: note.trim() || undefined, revisionId: revision.id, expectedVersion: revision.version })), 'Değişiklik incelemeye gönderildi')}>
+                İncelemeye gönder
               </Button>
             )}
             {openRequest && revision?.status === 'SUBMITTED' && (
               <Button variant="secondary" icon="undo" disabled={busy}
-                onClick={() => void run(() => partnerApi.withdrawPublication(hotel.id, openRequest.id), 'Talep geri cekildi')}>Geri cek</Button>
+                onClick={() => void run(() => partnerApi.withdrawPublication(hotel.id, openRequest.id), 'Talep geri çekildi')}>Geri çek</Button>
             )}
           </div>
         </div>
@@ -451,48 +403,44 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
 
       {requests.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-on-surface-variant mb-1">Talep gecmisi</p>
+          <p className="text-xs font-semibold text-on-surface-variant mb-1">Talep geçmişi</p>
           <ul className="space-y-1 text-sm">
             {requests.map(r => (
               <li key={r.id} className="text-on-surface-variant">
-                {r.kind === 'INITIAL' ? 'Ilk yayin' : 'Icerik degisikligi'} &middot; {new Date(r.submittedAt).toLocaleString('tr-TR')} &middot; {r.status}{r.mediaCount > 0 && <span> &middot; {r.mediaCount} fotograf</span>}
+                {r.kind === 'INITIAL' ? 'Ilk yayin' : 'İçerik değişikliği'} &middot; {new Date(r.submittedAt).toLocaleString('tr-TR')} &middot; {r.status}{r.mediaCount > 0 && <span> &middot; {r.mediaCount} fotoğraf</span>}
                 {r.decision?.reason && <span>: {r.decision.reason}</span>}
               </li>
             ))}
           </ul>
         </div>
       )}
-      {latest === undefined && !loadError && <p className="text-xs text-outline">Henuz yayin talebi yok.</p>}
+      {latest === undefined && !loadError && <p className="text-xs text-outline">Henüz yayın talebi yok.</p>}
     </Card>
   );
 }
 
 export default function PartnerOrganizationsPage() {
   const { loading, error, memberships, membership, organizationId, hotels, hotelId, hotel, selectHotel, isBusOrg, isCarRentalOrg } = usePartner();
-  const [showOrgForm, setShowOrgForm] = useState(false);
   const [showHotelForm, setShowHotelForm] = useState(false);
   const [photosVersion, setPhotosVersion] = useState(0);
 
   const isOwner = membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER') ?? false;
 
   if (loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
       <section className="space-y-space-sm">
         <PageHeader
-          title="Isletmeler"
-          subtitle="Uyesi oldugunuz isletmeler ve rolleriniz"
-          actions={!showOrgForm && <Button icon="add" onClick={() => setShowOrgForm(true)}>Yeni isletme</Button>}
+          title="İşletmeler"
+          subtitle="Üyesi oldugunuz işletmeler ve rolleriniz"
+          actions={<Link href={WIZARD_PATH} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-on-primary">Yeni işletme başvurusu</Link>}
         />
-        {showOrgForm && <NewOrganizationForm onDone={() => setShowOrgForm(false)} />}
         {memberships.length === 0 ? (
-          !showOrgForm && (
-            <EmptyState icon="storefront" title="Henuz bir isletmeniz yok"
-              description="Otellerinizi yonetmek icin once isletmenizi olusturun. Isletme platform tarafindan onaylandiktan sonra otelleriniz musterilere gorunur."
-              action={<Button icon="add" onClick={() => setShowOrgForm(true)}>Isletme olustur</Button>} />
-          )
+          <EmptyState icon="storefront" title="Henüz bir işletmeniz yok"
+            description="İşletmenizi başvuru sihirbazıyla ekleyin: işletme türünü seçin, firma bilgilerinizi girin ve belgelerinizi yükleyin. Başvurunuz Waylo ekibi tarafından incelenir."
+            action={<Link href={WIZARD_PATH} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">İşletme başvurusu yap</Link>} />
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {memberships.map(m => (
@@ -509,9 +457,7 @@ export default function PartnerOrganizationsPage() {
                   ))}
                 </div>
                 {m.organizationStatus === 'PENDING' && (
-                  <p className="mt-3 text-xs text-on-surface-variant">
-                    {pendingOrganizationHint(m.organizationBusinessType)}
-                  </p>
+                  <p className="mt-3 text-xs text-on-surface-variant">{pendingOrganizationHint(m.organizationBusinessType)}</p>
                 )}
               </Card>
             ))}
@@ -521,13 +467,13 @@ export default function PartnerOrganizationsPage() {
 
       {organizationId && isCarRentalOrg && (
         <section className="space-y-space-sm" data-testid="car-next-steps">
-          <PageHeader title="Arac kiralama" subtitle="Satisa acilmak icin sirasiyla tamamlayin" />
+          <PageHeader title="Araç kiralama" subtitle="Satışa açılmak için sırasıyla tamamlayın" />
           <Card className="p-4 text-sm">
             <ol className="list-decimal space-y-1 pl-5 text-on-surface">
-              <li><a className="underline" href="/partner/car/documents">Belgeler</a>: isletme belgelerinizi yukleyin.</li>
-              <li><a className="underline" href="/partner/car/branches">Subeler</a>: araclarin teslim alinacagi subeleri ekleyin.</li>
-              <li><a className="underline" href="/partner/car/vehicles">Filo</a>: araclarinizi ve arac belgelerini ekleyin.</li>
-              <li><a className="underline" href="/partner/car/rates">Fiyatlar</a>: gunluk fiyatlari girin.</li>
+              <li><a className="underline" href="/partner/car/documents">Belgeler</a>: işletme belgelerinizi yükleyin.</li>
+              <li><a className="underline" href="/partner/car/branches">Şubeler</a>: araçların teslim alınacağı şubeleri ekleyin.</li>
+              <li><a className="underline" href="/partner/car/vehicles">Filo</a>: araçlarınızı ve araç belgelerini ekleyin.</li>
+              <li><a className="underline" href="/partner/car/rates">Fiyatlar</a>: günlük fiyatlari girin.</li>
             </ol>
           </Card>
         </section>
@@ -537,14 +483,14 @@ export default function PartnerOrganizationsPage() {
         <section className="space-y-space-sm">
           <PageHeader
             title="Oteller"
-            subtitle={membership ? `${membership.organizationName} isletmesine ait oteller` : undefined}
+            subtitle={membership ? `${membership.organizationName} işletmesine ait oteller` : undefined}
             actions={isOwner && !showHotelForm && <Button icon="add" variant="secondary" onClick={() => setShowHotelForm(true)}>Otel ekle</Button>}
           />
           {showHotelForm && <NewHotelForm organizationId={organizationId} onDone={() => setShowHotelForm(false)} />}
           {hotels.length === 0 ? (
             !showHotelForm && (
-              <EmptyState icon="hotel" title="Bu isletmede otel yok"
-                description={isOwner ? 'Ilk otelinizi ekleyerek baslayin.' : 'Otel eklemek icin isletme sahibi yetkisi gerekir.'} />
+              <EmptyState icon="hotel" title="Bu işletmede otel yok"
+                description={isOwner ? 'Ilk otelinizi ekleyerek baslayin.' : 'Otel eklemek için işletme sahibi yetkisi gerekir.'} />
             )
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -555,7 +501,7 @@ export default function PartnerOrganizationsPage() {
                       <p className="font-semibold text-on-surface truncate">{h.name}</p>
                       <StatusPill tone={PUBLICATION_STATUS_TONE[h.publicationStatus]}>{PUBLICATION_STATUS_LABEL[h.publicationStatus]}</StatusPill>
                     </div>
-                    {!h.active && <div className="mt-1"><StatusPill tone="neutral">Satis duraklatildi</StatusPill></div>}
+                    {!h.active && <div className="mt-1"><StatusPill tone="neutral">Satış duraklatıldı</StatusPill></div>}
                     <p className="text-sm text-on-surface-variant mt-1">{h.city}, {h.country}</p>
                     <p className="text-xs text-outline mt-2">{'★'.repeat(h.starRating)} &middot; {h.address}</p>
                   </Card>

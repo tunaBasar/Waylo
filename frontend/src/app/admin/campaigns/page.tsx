@@ -29,7 +29,7 @@ function CodesPanel({ campaign }: { campaign: Campaign }) {
     try {
       setCodes((await pricingApi.promoCodes(campaign.id)).data);
     } catch (cause) {
-      setError(errorText(cause, 'Kodlar yuklenemedi'));
+      setError(errorText(cause, 'Kodlar yüklenemedi'));
     }
   }, [campaign.id]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -46,7 +46,7 @@ function CodesPanel({ campaign }: { campaign: Campaign }) {
         setMaxUses('');
         await load();
       } catch (cause) {
-        setError(errorText(cause, 'Kod olusturulamadi'));
+        setError(errorText(cause, 'Kod oluşturulamadı'));
       }
     });
   }
@@ -54,19 +54,19 @@ function CodesPanel({ campaign }: { campaign: Campaign }) {
   return (
     <div className="mt-3 space-y-2 rounded-lg bg-surface-container p-3">
       {error && <p className="text-xs text-error">{error}</p>}
-      {codes === null ? <p className="text-xs text-on-surface-variant">Yukleniyor...</p> : codes.length === 0
+      {codes === null ? <p className="text-xs text-on-surface-variant">Yükleniyor...</p> : codes.length === 0
         ? <p className="text-xs text-on-surface-variant">Bu kampanyada kod yok.</p>
         : (
           <ul className="text-xs text-on-surface">
             {codes.map(c => (
-              <li key={c.id}>{c.code} · kullanim {c.usesCount}{c.maxUsesTotal != null ? ` / ${c.maxUsesTotal}` : ''}</li>
+              <li key={c.id}>{c.code} · kullanım {c.usesCount}{c.maxUsesTotal != null ? ` / ${c.maxUsesTotal}` : ''}</li>
             ))}
           </ul>
         )}
       <form onSubmit={add} className="flex flex-wrap gap-2">
         <input value={code} onChange={e => setCode(e.target.value)} placeholder="KOD" required maxLength={50} className={`${inputCls} max-w-[160px]`} />
         <input value={maxUses} onChange={e => setMaxUses(e.target.value)} placeholder="Toplam limit" type="number" min="1" className={`${inputCls} max-w-[140px]`} />
-        <button className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary">Kod ekle</button>
+        <button className="min-h-11 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary">Kod ekle</button>
       </form>
     </div>
   );
@@ -94,7 +94,7 @@ export default function CampaignsPage() {
     try {
       setCampaigns((await pricingApi.campaigns()).data);
     } catch (cause) {
-      setError(errorText(cause, 'Kampanyalar yuklenemedi'));
+      setError(errorText(cause, 'Kampanyalar yüklenemedi'));
     }
     try {
       setTaxRates((await pricingApi.taxRates()).data);
@@ -122,7 +122,7 @@ export default function CampaignsPage() {
         setName(''); setDiscountValue(''); setMaxGlobal(''); setMaxPerUser(''); setMinOrder('');
         await load();
       } catch (cause) {
-        setError(errorText(cause, 'Kampanya olusturulamadi'));
+        setError(errorText(cause, 'Kampanya oluşturulamadı'));
       } finally {
         setBusy(false);
       }
@@ -136,7 +136,7 @@ export default function CampaignsPage() {
         await pricingApi.endCampaign(id);
         await load();
       } catch (cause) {
-        setError(errorText(cause, 'Kampanya sonlandirilamadi'));
+        setError(errorText(cause, 'Kampanya sonlandırılamadı'));
       }
     });
   }
@@ -146,7 +146,7 @@ export default function CampaignsPage() {
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Kampanyalar</h2>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {taxRates !== null && taxRates.length === 0 && (
-        <p className="rounded-lg bg-tertiary-container px-3 py-2 text-sm text-on-tertiary-container">Vergi oranlari tanimli degil. Fiyatlar vergiler dahil gosterilir, fatura dokumu icin oran tanimlayin.</p>
+        <p className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">Vergi oranları tanımlı değil. Fiyatlar vergiler dahil gösterilir, fatura dökümü için oran tanımlayın.</p>
       )}
 
       <form onSubmit={create} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-3">
@@ -157,30 +157,30 @@ export default function CampaignsPage() {
           <select value={vertical} onChange={e => setVertical(e.target.value as PricingVertical)} className={inputCls}>
             {(Object.keys(VERTICAL_LABEL) as PricingVertical[]).map(v => <option key={v} value={v}>{VERTICAL_LABEL[v]}</option>)}
           </select></div>
-        <div><label className="mb-1 block text-xs text-on-surface-variant">Indirim turu</label>
+        <div><label className="mb-1 block text-xs text-on-surface-variant">İndirim türü</label>
           <select value={discountType} onChange={e => setDiscountType(e.target.value as DiscountType)} className={inputCls}>
-            <option value="PERCENTAGE">Yuzde</option><option value="FIXED">Sabit tutar</option>
+            <option value="PERCENTAGE">Yüzde</option><option value="FIXED">Sabit tutar</option>
           </select></div>
-        <div><label className="mb-1 block text-xs text-on-surface-variant">Deger</label>
+        <div><label className="mb-1 block text-xs text-on-surface-variant">Değer</label>
           <input value={discountValue} onChange={e => setDiscountValue(e.target.value)} type="number" step="0.01" min="0.01" required className={inputCls} /></div>
-        <div><label className="mb-1 block text-xs text-on-surface-variant">Baslangic</label>
+        <div><label className="mb-1 block text-xs text-on-surface-variant">Başlangıç</label>
           <input value={startAt} onChange={e => setStartAt(e.target.value)} type="datetime-local" required className={inputCls} /></div>
-        <div><label className="mb-1 block text-xs text-on-surface-variant">Bitis</label>
+        <div><label className="mb-1 block text-xs text-on-surface-variant">Bitiş</label>
           <input value={endAt} onChange={e => setEndAt(e.target.value)} type="datetime-local" required className={inputCls} /></div>
-        <div><label className="mb-1 block text-xs text-on-surface-variant">Toplam kullanim limiti</label>
+        <div><label className="mb-1 block text-xs text-on-surface-variant">Toplam kullanım limiti</label>
           <input value={maxGlobal} onChange={e => setMaxGlobal(e.target.value)} type="number" min="1" className={inputCls} /></div>
-        <div><label className="mb-1 block text-xs text-on-surface-variant">Kullanici basina limit</label>
+        <div><label className="mb-1 block text-xs text-on-surface-variant">Kullanıcı başına limit</label>
           <input value={maxPerUser} onChange={e => setMaxPerUser(e.target.value)} type="number" min="1" className={inputCls} /></div>
         <div><label className="mb-1 block text-xs text-on-surface-variant">Minimum tutar</label>
           <input value={minOrder} onChange={e => setMinOrder(e.target.value)} type="number" step="0.01" min="0" className={inputCls} /></div>
         <div className="md:col-span-3">
-          <button disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60">
-            {busy ? 'Kaydediliyor...' : 'Kampanya olustur'}
+          <button disabled={busy} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60">
+            {busy ? 'Kaydediliyor...' : 'Kampanya oluştur'}
           </button>
         </div>
       </form>
 
-      {campaigns === null ? <p className="text-sm text-on-surface-variant">Yukleniyor...</p> : campaigns.length === 0
+      {campaigns === null ? <p className="text-sm text-on-surface-variant">Yükleniyor...</p> : campaigns.length === 0
         ? <p className="text-sm text-on-surface-variant">Kampanya yok.</p>
         : (
           <div className="space-y-space-sm">
@@ -190,16 +190,16 @@ export default function CampaignsPage() {
                   <div>
                     <p className="text-sm font-semibold text-on-surface">{c.name}</p>
                     <p className="text-xs text-on-surface-variant">
-                      {VERTICAL_LABEL[c.vertical] ?? c.vertical} · {discountLabel(c)} · {c.scopeOrgId ? 'Isletmeye ozel' : 'Tum platform'} · {FUNDED_BY_LABEL[c.fundedBy] ?? c.fundedBy} fonlu
+                      {VERTICAL_LABEL[c.vertical] ?? c.vertical} · {discountLabel(c)} · {c.scopeOrgId ? 'Isletmeye ozel' : 'Tüm platform'} · {FUNDED_BY_LABEL[c.fundedBy] ?? c.fundedBy} fonlu
                     </p>
                     <p className="text-xs text-on-surface-variant">{fmt(c.startAt)} - {fmt(c.endAt)}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`rounded-full px-2 py-1 text-xs font-medium ${campaignActive(c) ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container text-on-surface-variant'}`}>
+                    <span className={`rounded-full px-2 py-1 text-xs font-medium ${campaignActive(c) ? 'bg-success-container text-on-success-container' : 'bg-surface-container text-on-surface-variant'}`}>
                       {campaignActive(c) ? 'Aktif' : 'Pasif'}
                     </span>
                     <button onClick={() => setOpen(open === c.id ? null : c.id)} className="rounded-lg bg-secondary-container px-3 py-1 text-xs font-medium text-on-secondary-container">Kodlar</button>
-                    {campaignActive(c) && <button onClick={() => void end(c.id)} className="rounded-lg bg-error-container px-3 py-1 text-xs font-medium text-on-error-container">Sonlandir</button>}
+                    {campaignActive(c) && <button onClick={() => void end(c.id)} className="rounded-lg bg-error-container px-3 py-1 text-xs font-medium text-on-error-container">Sonlandır</button>}
                   </div>
                 </div>
                 {open === c.id && <CodesPanel campaign={c} />}

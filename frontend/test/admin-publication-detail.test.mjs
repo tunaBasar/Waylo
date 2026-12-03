@@ -79,8 +79,8 @@ test('pendingPhotoIds: only non-deleted PENDING photos, sorted by sortOrder', as
 
 test('publicationMediaErrorMessage maps MEDIA_NOT_FOUND and MEDIA_NOT_PENDING', async () => {
   const { publicationMediaErrorMessage, __ApiError: ApiError } = await partnerMod();
-  assert.match(publicationMediaErrorMessage(new ApiError('x', 404, 'MEDIA_NOT_FOUND'), 'f'), /bulunamadi/);
+  assert.match(publicationMediaErrorMessage(new ApiError('x', 404, 'MEDIA_NOT_FOUND'), 'f'), /bulunamadı/);
   assert.match(publicationMediaErrorMessage(new ApiError('x', 409, 'MEDIA_NOT_PENDING'), 'f'), /incelemede degil/);
-  assert.equal(publicationMediaErrorMessage(new ApiError('baska', 500, 'X'), 'f'), 'baska');
+  assert.equal(publicationMediaErrorMessage(new ApiError('başka', 500, 'X'), 'f'), 'başka');
   assert.equal(publicationMediaErrorMessage('nope', 'f'), 'f');
 });

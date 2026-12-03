@@ -33,8 +33,8 @@ export function PromoCodeField({ vertical, supplierOrganizationId, grossAmount, 
       setPreview(res.data);
     } catch (cause) {
       setMessage(cause instanceof ApiError && cause.status === 422
-        ? 'Kod bu siparis icin gecerli gorunmuyor.'
-        : 'Indirim onizlemesi alinamadi, kod siparis sirasinda dogrulanir.');
+        ? 'Kod bu sipariş için geçerli görünmüyor.'
+        : 'İndirim önizlemesi alınamadı, kod sipariş sırasında doğrulanır.');
     } finally {
       setBusy(false);
     }
@@ -57,11 +57,11 @@ export function PromoCodeField({ vertical, supplierOrganizationId, grossAmount, 
       {message && <p className="text-xs text-error">{message}</p>}
       {preview && discount > 0 && (
         <p className="text-xs text-on-surface-variant">
-          Indirim: <span className="font-medium text-on-surface">-{money(discount, currency)}</span>
-          {' '}· Odenecek: <span className="font-medium text-on-surface">{money(preview.netAmount, currency)}</span> (vergiler dahil)
+          İndirim: <span className="font-medium text-on-surface">-{money(discount, currency)}</span>
+          {' '}· Ödenecek: <span className="font-medium text-on-surface">{money(preview.netAmount, currency)}</span> (vergiler dahil)
         </p>
       )}
-      {preview && discount === 0 && <p className="text-xs text-on-surface-variant">Bu kod icin indirim bulunamadi.</p>}
+      {preview && discount === 0 && <p className="text-xs text-on-surface-variant">Bu kod için indirim bulunamadı.</p>}
     </div>
   );
 }

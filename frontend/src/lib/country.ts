@@ -4,7 +4,7 @@ const TURKEY = new Set(['turkey', 'tr', 'turkiye', 'türkiye']);
 export function countryLabel(country: string | null | undefined): string {
   if (!country) return '';
   const key = country.trim().toLocaleLowerCase('en-US');
-  return TURKEY.has(key) ? 'Turkiye' : country;
+  return TURKEY.has(key) ? 'Türkiye' : country;
 }
 
 /** "city, country" line of a hotel, skipping empty parts. */

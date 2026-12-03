@@ -138,6 +138,70 @@ export function getCarOffers(params: {
   return api.get<CarOffer[]>(`/api/car-offers?${qs}`);
 }
 
+/** Categories that cannot be offered for the searched times (GET /api/car-offers/unavailable, UX-FIXES-CONTRACT 8). */
+export interface CarUnavailable {
+  category: Category;
+  transmission: Transmission;
+  exampleModel: string;
+  seatCount: number;
+  fuelType: FuelType;
+  dailyRate: number;
+  currency: string;
+  reason: 'FULLY_BOOKED' | 'DRIVER_TOO_YOUNG';
+  minDriverAge: number | null;
+  freeFrom: string | null;
+  freeUntil: string | null;
+}
+
+/** "2026-12-05T10:00:00" -> "05.12". */
+export function dayMonth(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}` : '';
+}
+
+/** "2026-12-05T10:00:00" -> "05.12.2026". */
+export function dayMonthYear(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+}
+
+/** Note under an unavailable car card. */
+export function unavailableNote(u: Pick<CarUnavailable, 'reason' | 'minDriverAge' | 'freeFrom' | 'freeUntil'>): string {
+  if (u.reason === 'DRIVER_TOO_YOUNG') return `Sürücü yaşı en az ${u.minDriverAge ?? 18} olmalı.`;
+  if (u.freeFrom && u.freeUntil) return `Bu tarihlerde dolu. ${dayMonth(u.freeFrom)} - ${dayMonth(u.freeUntil)} arası müsait.`;
+  return 'Bu tarihlerde dolu.';
+}
+
+/** The free stretch as form values, or null when there is none. */
+export function freeWindowTimes(u: Pick<CarUnavailable, 'freeFrom' | 'freeUntil'>):
+  { pickupDate: string; pickupTime: string; returnDate: string; returnTime: string } | null {
+  if (!u.freeFrom || !u.freeUntil) return null;
+  return { pickupDate: u.freeFrom.slice(0, 10), pickupTime: u.freeFrom.slice(11, 16), returnDate: u.freeUntil.slice(0, 10), returnTime: u.freeUntil.slice(11, 16) };
+}
+
+/** Fetch the categories that are not offered for the same search parameters. Never throws: this list is an extra. */
+export async function getCarUnavailable(params: {
+  pickupBranchId: string;
+  returnBranchId: string;
+  pickupAt: string;
+  returnAt: string;
+  driverAge: number;
+}): Promise<CarUnavailable[]> {
+  const qs = new URLSearchParams({
+    pickupBranchId: params.pickupBranchId,
+    returnBranchId: params.returnBranchId,
+    pickupAt: params.pickupAt,
+    returnAt: params.returnAt,
+    driverAge: String(params.driverAge),
+  }).toString();
+  try {
+    const r = await api.get<CarUnavailable[]>(`/api/car-offers/unavailable?${qs}`);
+    return r.data ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** Place a car order (POST /api/orders/car). */
 export function postCarOrder(body: CarOrderRequest): Promise<{ data: CarOrderResponse }> {
   return api.post<CarOrderResponse>('/api/orders/car', body);
@@ -165,7 +229,7 @@ export async function getAdminCarDocumentFile(documentId: string): Promise<Blob>
     },
   );
   if (!res.ok) {
-    throw new ApiError('Belge dosyasi yuklenemedi.', res.status, null);
+    throw new ApiError('Belge dosyasi yüklenemedi.', res.status, null);
   }
   return res.blob();
 }
@@ -191,10 +255,10 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   ECONOMY: 'Ekonomi',
   COMPACT: 'Kompakt',
   MIDSIZE: 'Orta',
-  FULLSIZE: 'Buyuk',
+  FULLSIZE: 'Büyük',
   SUV: 'SUV',
   MINIVAN: 'Minivan',
-  LUXURY: 'Luks',
+  LUXURY: 'Lüks',
   VAN: 'Van',
 };
 
@@ -213,15 +277,15 @@ export const FUEL_LABEL: Record<FuelType, string> = {
 
 export const BRANCH_STATUS_LABEL: Record<DocumentStatus, string> = {
   PENDING: 'Onay bekliyor',
-  APPROVED: 'Onaylandi',
+  APPROVED: 'Onaylandı',
   REJECTED: 'Reddedildi',
 };
 
 export const RENTAL_STATUS_LABEL: Record<RentalStatus, string> = {
   HELD: 'Rezerve edildi',
-  CONFIRMED: 'Onayli',
-  CANCELLED: 'Iptal edildi',
-  EXPIRED: 'Suresi doldu',
+  CONFIRMED: 'Onaylı',
+  CANCELLED: 'İptal edildi',
+  EXPIRED: 'Süresi doldu',
 };
 
 // ── Pure helpers (no api import) ─────────────────────────────────────────────
@@ -253,9 +317,9 @@ export const MIN_PICKUP_LEAD_MS = 2 * 3600 * 1000;
  */
 export function pickupLeadError(pickupAt: string, nowMs: number): string | null {
   const t = new Date(pickupAt).getTime();
-  if (Number.isNaN(t)) return 'Gecersiz tarih veya saat formati.';
+  if (Number.isNaN(t)) return 'Geçersiz tarih veya saat formati.';
   if (t < nowMs + MIN_PICKUP_LEAD_MS) {
-    return 'Gidis zamani en az 2 saat sonrasi olmali. Daha ileri bir saat veya tarih secin.';
+    return 'Gidiş zamanı en az 2 saat sonrası olmalı. Daha ileri bir saat veya tarih seçin.';
   }
   return null;
 }
@@ -280,15 +344,15 @@ export function formatLocalDateTime(iso: string | null | undefined): string {
 export function errorToMessage(code: string | null | undefined, fallback: string): string {
   switch (code) {
     case 'NO_VEHICLE_AVAILABLE':
-      return 'Secilen tarihlerde musait arac bulunamadi.';
+      return 'Seçilen tarihlerde müsait araç bulunamadı.';
     case 'DRIVER_TOO_YOUNG':
       return 'Sofor yas min gerekliligi karsilanmiyor.';
     case 'OUTSIDE_BRANCH_HOURS':
-      return 'Secilen saat sube calisma saatleri disinda.';
+      return 'Seçilen saat şube çalışma saatleri dışında.';
     case 'INVALID_TIME':
-      return 'Gecersiz tarih veya saat formati.';
+      return 'Geçersiz tarih veya saat formati.';
     case 'ROUTE_NOT_OFFERED':
-      return 'Giden-donus rotasi icin araç kiralama teklifi bulunmuyor.';
+      return 'Giden-dönüş rotasi için araç kiralama teklifi bulunmuyor.';
     case 'COMMISSION_RATE_MISSING':
       return SALES_CLOSED_MESSAGE;
     case 'ADMIN_CANNOT_PURCHASE':
@@ -343,4 +407,4 @@ export function adminSellabilityCounts(list: { sellable: boolean; sellabilityKno
 
 /** Shown above the admin list when at least one vehicle's status could not be determined. */
 export const SELLABILITY_UNKNOWN_HINT =
-  'Isletme bilgisi su an alinamadi (servis yeniden basliyor olabilir). Bu araclarin satis durumu gecici olarak bilinmiyor; sayfayi biraz sonra yenileyin.';
+  'İşletme bilgisi su an alınamadı (servis yeniden başlıyor olabilir). Bu araçların satış durumu geçici olarak bilinmiyor; sayfayı biraz sonra yenileyin.';

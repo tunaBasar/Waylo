@@ -6,7 +6,7 @@ import ts from 'typescript';
 let sequence = 0;
 async function mod() {
   const source = await readFile(new URL('../src/lib/bus.ts', import.meta.url), 'utf8');
-  const stub = "class ApiError extends Error { constructor(m, s, c) { super(m); this.status = s; this.code = c; } }\nconst api = {};\nconst SALES_CLOSED_MESSAGE = 'Bu urun su anda satisa kapali. Lutfen daha sonra tekrar deneyin veya destek ile iletisime gecin.';\n";
+  const stub = "class ApiError extends Error { constructor(m, s, c) { super(m); this.status = s; this.code = c; } }\nconst api = {};\nconst SALES_CLOSED_MESSAGE = 'Bu ürün su anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.';\n";
   const stripped = stub + source.replace(/import \{[^}]+\} from '\.\/api';\n?/, '');
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
@@ -49,8 +49,8 @@ test('seatBlockedByGender: other gender neighbour blocks, same gender or own boo
 
 test('validateFares requires full route and valid ranges', () => {
   assert.equal(m.validateFares(3, [{ fromSeq: 0, toSeq: 2, price: 500 }]), null);
-  assert.match(m.validateFares(3, [{ fromSeq: 0, toSeq: 1, price: 300 }]), /guzergah/);
-  assert.match(m.validateFares(3, [{ fromSeq: 0, toSeq: 3, price: 1 }]), /Gecersiz/);
+  assert.match(m.validateFares(3, [{ fromSeq: 0, toSeq: 1, price: 300 }]), /güzergah/);
+  assert.match(m.validateFares(3, [{ fromSeq: 0, toSeq: 3, price: 1 }]), /Geçersiz/);
   assert.match(m.validateFares(3, [{ fromSeq: 0, toSeq: 2, price: 5 }, { fromSeq: 0, toSeq: 2, price: 6 }]), /Tekrar/);
   assert.match(m.validateFares(3, [{ fromSeq: 0, toSeq: 2, price: 0 }]), /Fiyat/);
 });
@@ -80,23 +80,23 @@ test('missingBusDocumentsText uses Turkish labels, never the raw enum (F70)', ()
 
 test('busErrorMessage turns the trip rule texts into Turkish (F71)', () => {
   const E = class extends Error { constructor(msg, code) { super(msg); this.code = code; } };
-  assert.match(m.busErrorMessage(new Error('Stop times must increase along the route'), 'fb'), /Durak saatleri guzergah boyunca ileri gitmeli/);
-  assert.match(m.busErrorMessage(new Error('Departure is before arrival at stop 2'), 'fb'), /kalkis saati varis saatinden once olamaz/);
-  assert.match(m.busErrorMessage(new Error('A fare for the full route is required'), 'fb'), /Tum guzergah/);
+  assert.match(m.busErrorMessage(new Error('Stop times must increase along the route'), 'fb'), /Durak saatleri güzergah boyunca ileri gitmeli/);
+  assert.match(m.busErrorMessage(new Error('Departure is before arrival at stop 2'), 'fb'), /kalkış saati varış saatinden önce olamaz/);
+  assert.match(m.busErrorMessage(new Error('A fare for the full route is required'), 'fb'), /Tüm güzergah/);
   assert.equal(m.busErrorMessage(new Error('Something unknown'), 'fb'), 'Something unknown');
   assert.equal(m.busErrorMessage(new Error(''), 'fb'), 'fb');
   void E;
 });
 
 test('tripBadge: a published trip of a company or bus that cannot sell is not shown as on sale (D-BUS-TRIP)', () => {
-  assert.deepEqual(m.tripBadge('CANCELLED', true, true), { label: 'Iptal', tone: 'neutral', hint: null });
-  assert.equal(m.tripBadge('PUBLISHED', true, true).label, 'Satista');
+  assert.deepEqual(m.tripBadge('CANCELLED', true, true), { label: 'İptal', tone: 'neutral', hint: null });
+  assert.equal(m.tripBadge('PUBLISHED', true, true).label, 'Satışta');
   const company = m.tripBadge('PUBLISHED', false, true);
-  assert.equal(company.label, 'Satista degil');
-  assert.match(company.hint, /Firma onayi/);
+  assert.equal(company.label, 'Satışta değil');
+  assert.match(company.hint, /Firma onayı/);
   const bus = m.tripBadge('PUBLISHED', true, false);
-  assert.equal(bus.label, 'Satista degil');
-  assert.match(bus.hint, /Otobusun belgeleri/);
+  assert.equal(bus.label, 'Satışta değil');
+  assert.match(bus.hint, /Otobüsün belgeleri/);
   // unknown (status call failed) does not claim anything negative
-  assert.equal(m.tripBadge('PUBLISHED', null, null).label, 'Satista');
+  assert.equal(m.tripBadge('PUBLISHED', null, null).label, 'Satışta');
 });

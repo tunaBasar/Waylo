@@ -9,7 +9,7 @@ async function mod() {
   const stripped = source
     .replace(/import \{[^}]+\} from '\.\/api';\n?/, '')
     .replace(/ADMIN_CANNOT_PURCHASE_MESSAGE/g, "'admin yasak'")
-    .replace(/SALES_CLOSED_MESSAGE/g, "'satisa kapali'");
+    .replace(/SALES_CLOSED_MESSAGE/g, "'satışa kapalı'");
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });
@@ -18,7 +18,7 @@ async function mod() {
 const m = await mod();
 
 test('flightErrorMessage maps known codes and falls back', () => {
-  assert.match(m.flightErrorMessage('OFFER_EXPIRED', 'x'), /suresi doldu/);
+  assert.match(m.flightErrorMessage('OFFER_EXPIRED', 'x'), /süresi doldu/);
   assert.match(m.flightErrorMessage('SEAT_ALREADY_RESERVED', 'x'), /koltuk/);
   assert.equal(m.flightErrorMessage('SOMETHING_ELSE', 'fallback'), 'fallback');
   assert.equal(m.flightErrorMessage(null, 'fallback'), 'fallback');

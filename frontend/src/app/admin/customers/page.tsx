@@ -6,10 +6,10 @@ import { useAuth } from '@/lib/auth';
 import type { Customer } from '@/lib/types';
 
 const tierConfig: Record<string, { color: string; bg: string }> = {
-  BRONZE: { color: 'text-orange-700', bg: 'bg-orange-100' },
-  SILVER: { color: 'text-gray-600', bg: 'bg-gray-200' },
-  GOLD: { color: 'text-yellow-700', bg: 'bg-yellow-100' },
-  PLATINUM: { color: 'text-indigo-700', bg: 'bg-indigo-100' },
+  BRONZE: { color: 'text-on-warning-container', bg: 'bg-warning-container' },
+  SILVER: { color: 'text-on-surface-variant', bg: 'bg-surface-container-high' },
+  GOLD: { color: 'text-on-primary-fixed-variant', bg: 'bg-primary-fixed' },
+  PLATINUM: { color: 'text-on-secondary-container', bg: 'bg-secondary-container' },
 };
 
 
@@ -17,7 +17,7 @@ function AdminOnly() {
   return (
     <div className="text-center py-12">
       <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
-      <p className="text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>
+      <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
 }
@@ -35,7 +35,7 @@ export default function CustomersPage() {
   const fetchAll = useCallback(() => {
     api.get<Customer[]>('/api/customers')
       .then(r => { setCustomers(r.data); setError(null); })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Musteriler yuklenemedi'))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Müşteriler yüklenemedi'))
       .finally(() => setLoading(false));
   }, []);
   const load = () => { setLoading(true); fetchAll(); };
@@ -57,7 +57,7 @@ export default function CustomersPage() {
     <div className="space-y-space-md">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-space-xs">
-          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Musteriler</h2>
+          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Müşteriler</h2>
           <span className="bg-secondary-container text-on-secondary-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{customers.length}</span>
         </div>
       </div>
@@ -66,11 +66,11 @@ export default function CustomersPage() {
         <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none">search</span>
         <input value={search} onChange={e => setSearch(e.target.value)}
           className="w-full pl-11 pr-4 py-3 bg-transparent rounded-xl text-on-surface text-sm placeholder:text-outline focus:outline-none"
-          placeholder="Isim veya e-posta ara..." />
+          placeholder="İsim veya e-posta ara..." />
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button onClick={() => setTierFilter(null)} className={`px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-colors ${!tierFilter ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>Tumu</button>
+        <button onClick={() => setTierFilter(null)} className={`px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-colors ${!tierFilter ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>Tümü</button>
         {['PLATINUM', 'GOLD', 'SILVER', 'BRONZE'].map(t => (
           <button key={t} onClick={() => setTierFilter(tierFilter === t ? null : t)}
             className={`px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-colors ${tierFilter === t ? (tierConfig[t]?.bg + ' ' + tierConfig[t]?.color) : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>
@@ -84,7 +84,7 @@ export default function CustomersPage() {
       ) : error ? (
         <div className="text-center py-12" data-testid="load-error"><span className="material-symbols-outlined text-error text-5xl mb-3 block">error</span><p className="text-error text-sm mb-3">{error}</p><button onClick={load} className="px-4 py-2 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button></div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">people</span><p className="text-on-surface-variant text-sm">Musteri bulunamadi</p></div>
+        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">people</span><p className="text-on-surface-variant text-sm">Müşteri bulunamadı</p></div>
       ) : (
         <div className="space-y-space-sm">
           {filtered.map(c => {

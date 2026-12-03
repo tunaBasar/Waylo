@@ -30,6 +30,9 @@ export interface CreateOrganizationRequest {
   name: string;
   businessType: BusinessType;
   legalType: LegalType;
+  contactName?: string;
+  contactTitle?: string;
+  contactPhone?: string;
 }
 
 export interface Organization {
@@ -38,6 +41,11 @@ export interface Organization {
   status: OrganizationStatus;
   businessType: BusinessType;
   legalType: LegalType;
+  contactName?: string | null;
+  contactTitle?: string | null;
+  contactPhone?: string | null;
+  /** ISO instant of the submitted business application; null while it is a draft. */
+  submittedAt?: string | null;
 }
 
 export interface RoleGrant {
@@ -56,6 +64,10 @@ export interface Membership {
   organizationLegalType: LegalType;
   status: MembershipStatus;
   roles: RoleGrant[];
+  contactName?: string | null;
+  contactTitle?: string | null;
+  contactPhone?: string | null;
+  submittedAt?: string | null;
 }
 
 export interface RoleGrantRequest {
@@ -631,13 +643,13 @@ export function isVersionConflict(err: unknown): boolean {
 /** Turkish text for a failed team invite: an unknown e-mail (404) gets guidance instead of the raw backend text (F56). */
 export function teamInviteErrorMessage(err: unknown): string {
   if (err instanceof ApiError && err.status === 404) {
-    return 'Bu e-posta ile kayitli bir Waylo hesabi yok. Kisiden once Waylo\'ya kayit olmasini ve e-postasini dogrulamasini isteyin.';
+    return 'Bu e-posta ile kayıtlı bir Waylo hesabı yok. Kişiden önce Waylo\'ya kayıt olmasını ve e-postasını doğrulamasını isteyin.';
   }
   // auth-service RoleGrantService texts are English; the known 409s get Turkish text, anything else passes through.
   if (err instanceof ApiError && err.status === 409) {
-    if (/already exists/i.test(err.message)) return 'Bu kisi bu otelde zaten bu role sahip.';
-    if (/membership is not active/i.test(err.message)) return 'Bu kisinin isletme uyeligi pasif. Once uyeligi yeniden etkinlestirin.';
-    if (/organization is not active/i.test(err.message)) return 'Isletme aktif degil, rol verilemez.';
+    if (/already exists/i.test(err.message)) return 'Bu kişi bu otelde zaten bu role sahip.';
+    if (/membership is not active/i.test(err.message)) return 'Bu kişinin işletme üyeliği pasif. Önce üyeliği yeniden etkinleştirin.';
+    if (/organization is not active/i.test(err.message)) return 'İşletme aktif değil, rol verilemez.';
   }
   return partnerErrorMessage(err, 'Rol verilemedi');
 }
@@ -649,9 +661,9 @@ export function teamInviteErrorMessage(err: unknown): string {
  */
 export function partnerErrorMessage(err: unknown, fallback: string): string {
   if (isVersionConflict(err)) {
-    return 'Bu kayit siz duzenlerken baska biri tarafindan degistirildi. Guncel bilgiler yuklendi, tekrar deneyin.';
+    return 'Bu kayıt siz düzenlerken başka biri tarafından değiştirildi. Güncel bilgiler yüklendi, tekrar deneyin.';
   }
-  if (err instanceof ApiError && err.status === 403) return 'Bu islem icin yetkiniz yok.';
+  if (err instanceof ApiError && err.status === 403) return 'Bu işlem için yetkiniz yok.';
   return (err instanceof Error && err.message) || fallback;
 }
 
@@ -661,20 +673,20 @@ export function sectionErrorMessage(err: unknown, roles: RoleGrant[] | undefined
     const order: PartnerRole[] = ['ORGANIZATION_OWNER', 'HOTEL_OWNER', 'HOTEL_MANAGER', 'HOTEL_STAFF'];
     const top = order.find(r => roles?.some(g => g.role === r));
     return top
-      ? `Bu bolum icin yetkiniz yok (rolunuz: ${ROLE_LABEL[top]}). Isletme sahibinden yetki isteyin.`
-      : 'Bu bolum icin yetkiniz yok. Isletme sahibinden yetki isteyin.';
+      ? `Bu bolum için yetkiniz yok (rolunuz: ${ROLE_LABEL[top]}). İşletme sahibinden yetki isteyin.`
+      : 'Bu bolum için yetkiniz yok. İşletme sahibinden yetki isteyin.';
   }
   return partnerErrorMessage(err, fallback);
 }
 
 export const PUBLICATION_STATUS_LABEL: Record<PublicationStatus, string> = {
   DRAFT: 'Taslak',
-  SUBMITTED: 'Incelemede',
-  APPROVED: 'Onaylandi, yayin bekliyor',
-  PUBLISHED: 'Yayinda',
+  SUBMITTED: 'İncelemede',
+  APPROVED: 'Onaylandı, yayın bekliyor',
+  PUBLISHED: 'Yayında',
   REJECTED: 'Reddedildi',
-  SUSPENDED: 'Askiya alindi',
-  ARCHIVED: 'Arsivlendi',
+  SUSPENDED: 'Askıya alındı',
+  ARCHIVED: 'Arşivlendi',
 };
 
 export const PUBLICATION_STATUS_TONE: Record<PublicationStatus, 'success' | 'warning' | 'error' | 'neutral'> = {
@@ -688,19 +700,19 @@ export const PUBLICATION_STATUS_TONE: Record<PublicationStatus, 'success' | 'war
 };
 
 export const REVISION_STATUS_LABEL: Record<RevisionStatus, string> = {
-  DRAFT: 'Taslak degisiklik',
-  SUBMITTED: 'Incelemede',
-  APPLIED: 'Uygulandi',
+  DRAFT: 'Taslak değişiklik',
+  SUBMITTED: 'İncelemede',
+  APPLIED: 'Uygulandı',
   REJECTED: 'Reddedildi',
-  SUPERSEDED: 'Yenisiyle degisti',
+  SUPERSEDED: 'Yenisiyle değişti',
 };
 
 /** Hint under a PENDING organization card, per business type (F62: a car or bus org must not be told to add hotels). */
 export function pendingOrganizationHint(businessType: BusinessType | null | undefined): string {
-  const base = 'Onay bekleniyor. Platform ekibi isletmenizi inceler.';
-  if (businessType === 'CAR_RENTAL') return `${base} Bu sirada belgelerinizi, subelerinizi ve araclarinizi girebilirsiniz; onaydan once musterilere gosterilmez.`;
-  if (businessType === 'BUS') return `${base} Bu sirada belgelerinizi, otobuslerinizi ve seferlerinizi girebilirsiniz; onaydan once musterilere gosterilmez.`;
-  return `${base} Bu sirada otel ve fiyat girebilirsiniz, ancak onaydan once musterilere gosterilmez.`;
+  const base = 'Onay bekleniyor. Platform ekibi işletmenizi inceler.';
+  if (businessType === 'CAR_RENTAL') return `${base} Bu sirada belgelerinizi, şubelerinizi ve araçlarınızı girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
+  if (businessType === 'BUS') return `${base} Bu sirada belgelerinizi, otobüslerinizi ve seferlerinizi girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
+  return `${base} Bu sirada otel ve fiyat girebilirsiniz, ancak onaydan önce müşterilere gösterilmez.`;
 }
 
 /** HOTEL_MANAGE holders: organization owner, or owner/manager granted on this very hotel (HOTEL_STAFF cannot). */
@@ -712,8 +724,8 @@ export function canManageHotel(roles: RoleGrant[], hotelId: string): boolean {
 
 /** Why the "Yayin icin gonder" button must be disabled, or null when submitting is allowed. */
 export function submitBlockReason(orgStatus: OrganizationStatus | undefined, canManage: boolean): string | null {
-  if (!canManage) return 'Yayin icin gondermek otel yonetim yetkisi gerektirir.';
-  if (orgStatus !== 'ACTIVE') return 'Isletmeniz platform tarafindan onaylanmadan otel yayin icin gonderilemez.';
+  if (!canManage) return 'Yayın için göndermek otel yönetim yetkisi gerektirir.';
+  if (orgStatus !== 'ACTIVE') return 'İşletmeniz platform tarafından onaylanmadan otel yayın için gönderilemez.';
   return null;
 }
 
@@ -733,48 +745,48 @@ export function isErrorCode(err: unknown, status: number, code: string): boolean
 export const ORGANIZATION_STATUS_LABEL: Record<OrganizationStatus, string> = {
   PENDING: 'Onay bekliyor',
   ACTIVE: 'Aktif',
-  SUSPENDED: 'Askida',
-  ARCHIVED: 'Arsivlendi',
+  SUSPENDED: 'Askıda',
+  ARCHIVED: 'Arşivlendi',
 };
 
 export const ROLE_LABEL: Record<PartnerRole, string> = {
-  ORGANIZATION_OWNER: 'Isletme sahibi',
+  ORGANIZATION_OWNER: 'İşletme sahibi',
   HOTEL_OWNER: 'Otel sahibi',
-  HOTEL_MANAGER: 'Otel yoneticisi',
+  HOTEL_MANAGER: 'Otel yöneticisi',
   HOTEL_STAFF: 'Otel personeli',
 };
 
 export const ORDER_STATUS_LABEL: Record<PartnerOrderStatus, string> = {
   PENDING: 'Beklemede',
-  CONFIRMED: 'Onaylandi',
-  CANCELLED: 'Iptal',
-  FAILED: 'Basarisiz',
+  CONFIRMED: 'Onaylandı',
+  CANCELLED: 'İptal',
+  FAILED: 'Başarısız',
 };
 
 export const VOUCHER_STATUS_LABEL: Record<VoucherStatus, string> = {
-  ACTIVE: 'Kullanilmadi',
-  REDEEMED: 'Kullanildi',
-  VOID: 'Gecersiz',
+  ACTIVE: 'Kullanılmadı',
+  REDEEMED: 'Kullanıldı',
+  VOID: 'Geçersiz',
   NO_SHOW: 'Gelmedi',
 };
 
 export const ESCROW_STATE_LABEL: Record<EscrowState, string> = {
   HELD: 'Bekletiliyor',
-  RELEASED: 'Serbest birakildi',
-  REFUNDED: 'Iade edildi',
+  RELEASED: 'Serbest bırakıldı',
+  REFUNDED: 'İade edildi',
 };
 
 export const MEAL_PLAN_LABEL: Record<MealPlan, string> = {
   ROOM_ONLY: 'Sadece oda',
-  BREAKFAST: 'Kahvalti dahil',
+  BREAKFAST: 'Kahvaltı dahil',
   HALF_BOARD: 'Yarim pansiyon',
   FULL_BOARD: 'Tam pansiyon',
   ALL_INCLUSIVE: 'Her sey dahil',
 };
 
 export const CANCELLATION_POLICY_LABEL: Record<CancellationPolicy, string> = {
-  FREE_CANCELLATION: 'Ucretsiz iptal',
-  NON_REFUNDABLE: 'Iade edilemez',
+  FREE_CANCELLATION: 'Ücretsiz iptal',
+  NON_REFUNDABLE: 'İade edilemez',
 };
 
 // ---------- partner payouts (PAYOUT-CONTRACT.md sec. 4, 6) ----------
@@ -845,7 +857,7 @@ export const PAYOUT_STATUS_LABEL: Record<PayoutStatus, string> = {
   REQUESTED: 'Talep edildi',
   APPROVED: 'Onaylandi',
   PROCESSING: 'Isleniyor',
-  PAID: 'Odendi',
+  PAID: 'Ödendi',
   FAILED: 'Basarisiz',
   CANCELLED: 'Iptal edildi',
 };
@@ -916,7 +928,7 @@ export function isPayoutVersionConflict(err: unknown): boolean {
  */
 export function paidAtProblem(paidAt: Date | null, requestedAt: string | null, now: Date = new Date()): string | null {
   if (!paidAt) return null;
-  if (Number.isNaN(paidAt.getTime())) return 'Gecersiz tarih.';
+  if (Number.isNaN(paidAt.getTime())) return 'Geçersiz tarih.';
   if (paidAt.getTime() > now.getTime()) return 'Odeme tarihi gelecekte olamaz.';
   const req = requestedAt ? new Date(requestedAt) : null;
   // datetime-local has minute precision: the request minute itself is allowed.
@@ -993,7 +1005,7 @@ export function parseAmountInput(input: string): number | null {
 /** Client-side amount check for a payout request. Returns a Turkish error or null when acceptable. */
 export function validatePayoutAmount(input: string, payable: Amount, minimum: Amount): string | null {
   const value = parseAmountInput(input);
-  if (value == null) return 'Gecerli bir tutar girin (en fazla 2 ondalik).';
+  if (value == null) return 'Geçerli bir tutar girin (en fazla 2 ondalik).';
   if (value <= 0) return 'Tutar sifirdan buyuk olmali.';
   if (value > 10000000) return 'Tutar en fazla 10.000.000 olabilir.';
   const min = toAmount(minimum);
@@ -1052,7 +1064,7 @@ export interface HotelMediaItem {
 }
 
 export const MEDIA_STATUS_LABEL: Record<MediaReviewStatus, string> = {
-  PENDING: 'Incelemede',
+  PENDING: 'İncelemede',
   APPROVED: 'Onaylandi',
   REJECTED: 'Reddedildi',
 };
@@ -1129,7 +1141,7 @@ export function pendingPhotoIds(items: Array<{ id: string; sortOrder: number; re
 /** Turkish text for the photo related submit errors; other errors fall through to partnerErrorMessage. */
 export function publicationMediaErrorMessage(err: unknown, fallback: string): string {
   if (isErrorCode(err, 404, 'MEDIA_NOT_FOUND')) {
-    return 'Secilen fotograflardan biri bulunamadi. Fotograf listesi yenilendi, tekrar deneyin.';
+    return 'Seçilen fotoğraflardan biri bulunamadı. Fotoğraf listesi yenilendi, tekrar deneyin.';
   }
   if (isErrorCode(err, 409, 'MEDIA_NOT_PENDING')) {
     return 'Secilen fotograflardan biri artik incelemede degil. Fotograf listesi yenilendi, tekrar deneyin.';

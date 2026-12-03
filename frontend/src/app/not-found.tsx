@@ -12,13 +12,13 @@ export default function NotFound() {
         </div>
 
         <h1 className="text-8xl font-bold text-outline/20 mb-4">404</h1>
-        <h2 className="text-2xl font-semibold text-on-surface mb-2">Sayfa Bulunamadi</h2>
+        <h2 className="text-2xl font-semibold text-on-surface mb-2">Sayfa Bulunamadı</h2>
         <p className="text-on-surface-variant text-sm mb-8 max-w-md mx-auto">
-          Aradiginiz sayfa mevcut degil veya tasindi. Ana sayfaya donerek devam edebilirsiniz.
+          Aradığınız sayfa mevcut değil veya taşındı. Ana sayfaya dönerek devam edebilirsiniz.
         </p>
 
         <Link href="/"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg active:scale-[0.98] transition-all text-sm">
+          className="inline-flex min-h-11 items-center gap-2 px-6 py-3 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg active:scale-[0.98] transition-all text-sm">
           <span className="material-symbols-outlined text-[18px]">home</span> Ana Sayfaya Don
         </Link>
       </div>

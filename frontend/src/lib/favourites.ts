@@ -4,11 +4,11 @@ import type { Hotel } from './types';
 /** One favourite as the crm-service returns it (newest first). */
 export interface FavouriteHotel { hotelId: string; createdAt: string }
 
-export const FAVOURITES_EMPTY_TEXT = 'Henuz favori oteliniz yok.';
+export const FAVOURITES_EMPTY_TEXT = 'Henüz favori oteliniz yok.';
 export const FAVOURITE_ADD_LABEL = 'Favorilere ekle';
-export const FAVOURITE_REMOVE_LABEL = 'Favorilerden cikar';
+export const FAVOURITE_REMOVE_LABEL = 'Favorilerden çıkar';
 export const FAVOURITES_LIMIT_MESSAGE = 'En fazla 200 favori otel ekleyebilirsiniz.';
-export const FAVOURITE_FAILED_MESSAGE = 'Favori guncellenemedi. Tekrar deneyin.';
+export const FAVOURITE_FAILED_MESSAGE = 'Favori güncellenemedi. Tekrar deneyin.';
 
 /** Inline text for a failed favourite write (the API code FAVOURITES_LIMIT has its own message). */
 export const favouriteErrorText = (code?: string | null) => (code === 'FAVOURITES_LIMIT' ? FAVOURITES_LIMIT_MESSAGE : FAVOURITE_FAILED_MESSAGE);

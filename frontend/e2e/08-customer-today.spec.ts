@@ -10,7 +10,7 @@ test('orders: review hint is shown for a CONFIRMED hotel order', async ({ page }
   const o = await api('GET', `/api/orders/${s.hotelOrderId}`, undefined, t);
   expect(o.data.status).toBe('CONFIRMED');
   await page.goto('/orders');
-  await expect(page.getByTestId('review-when-hint')).toContainText('cikisiniz (check-out) kaydedildikten sonra degerlendirme yapabilirsiniz');
+  await expect(page.getByTestId('review-when-hint')).toContainText('çıkışınız (check-out) kaydedildikten sonra değerlendirme yapabilirsiniz');
   await expectNoRawIcons(page);
 });
 
@@ -47,9 +47,9 @@ test('orders: an unpaid order past its hold becomes EXPIRED, shows the note and 
   await page.goto('/orders');
   const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
   await expect(card).toBeVisible();
-  await expect(card.getByTestId('order-expired-note')).toContainText('Odeme suresi');
-  await expect(card.getByRole('button', { name: /Odeme yap/ })).toHaveCount(0);
-  await expect(card.getByText('Siparisi iptal et')).toHaveCount(0);
+  await expect(card.getByTestId('order-expired-note')).toContainText('Ödeme süresi');
+  await expect(card.getByRole('button', { name: /Ödeme yap/ })).toHaveCount(0);
+  await expect(card.getByText('Siparişi iptal et')).toHaveCount(0);
   await expectNoRawIcons(page);
 });
 

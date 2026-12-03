@@ -9,8 +9,8 @@
  */
 export type Surface = 'customer' | 'partner' | 'admin';
 
-export const ADMIN_PURCHASE_MESSAGE = 'Platform yoneticisi hesabi ile satin alma yapilamaz, musteri hesabi kullanin.';
-export const PARTNER_REQUIRED_MESSAGE = 'Isletme paneline erisim icin bir isletmeye uye olmaniz gerekir.';
+export const ADMIN_PURCHASE_MESSAGE = 'Platform yöneticisi hesabı ile satın alma yapılamaz, müşteri hesabı kullanın.';
+export const PARTNER_REQUIRED_MESSAGE = 'İşletme paneline erişim için bir işletmeye üye olmaniz gerekir.';
 
 export interface GuardRedirect {
   to: string;
@@ -47,7 +47,8 @@ export function isPublicBrowsePath(pathname: string): boolean {
     || pathname === '/flights'
     || pathname === '/vehicles'
     || pathname === '/bus'
-    || under(pathname, '/plan');
+    || under(pathname, '/plan')
+    || pathname === '/isletme';
 }
 
 /** /login URL that returns to `current` (path plus query) after login. */

@@ -66,7 +66,7 @@ export default function VideoBackground() {
       />
 
       {/* Dark overlay */}
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" />
+      <div className="absolute inset-0 bg-scrim backdrop-blur-[1px]" />
     </>
   );
 }

@@ -16,11 +16,23 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import { useAuth } from '@/lib/auth';
 import { guestNameOrUndefined } from '@/lib/guest';
-import { isValidGuestName } from '@/lib/cart';
+import { addToCart, isValidGuestName } from '@/lib/cart';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
-import { hotelInCart } from '@/lib/plan';
-import { useCartItems, usePlan } from '../../plan/usePlan';
+import { ddMMyyyy, type PlanTransport } from '@/lib/plan';
+import { usePlan } from '../../plan/usePlan';
+import { currentLoginUrl } from '@/lib/surface';
+
+/** "Antalya" -> "Antalya'ya", "Kaş" -> "Kaş'a", "İzmir" -> "İzmir'e" (dative suffix with vowel harmony). */
+function dative(city: string): string {
+  const name = city.trim();
+  const lower = name.toLocaleLowerCase('tr-TR');
+  const vowels = lower.match(/[aeıioöuü]/g);
+  const lastVowel = vowels ? vowels[vowels.length - 1] : 'e';
+  const back = 'aıou'.includes(lastVowel);
+  const endsWithVowel = /[aeıioöuü]$/.test(lower);
+  return `${name}'${endsWithVowel ? 'y' : ''}${back ? 'a' : 'e'}`;
+}
 
 function ErrorState({ message }: { message: string }) {
   return (
@@ -28,7 +40,7 @@ function ErrorState({ message }: { message: string }) {
       <span className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">error</span>
       <p className="text-on-surface-variant text-sm">{message}</p>
       <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere don
+        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
     </div>
   );
@@ -38,7 +50,7 @@ function LoadingState() {
   return (
     <div className="text-center py-16">
       <div className="w-12 h-12 border-3 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-      <p className="text-on-surface-variant text-sm">Yukleniyor...</p>
+      <p className="text-on-surface-variant text-sm">Yükleniyor...</p>
     </div>
   );
 }
@@ -70,7 +82,7 @@ function Countdown({ expiresAt, onExpire }: { expiresAt: string; onExpire: () =>
   const secs = remaining % 60;
 
   return (
-    <span className="font-mono text-base font-semibold text-error">
+    <span className="num-strong text-base">
       {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
     </span>
   );
@@ -80,9 +92,9 @@ function QuoteExpired({ quote }: { quote: Quote }) {
   return (
     <div className="text-center py-8">
       <span className="material-symbols-outlined text-error text-5xl mb-4 block">hourglass_disabled</span>
-      <h3 className="text-lg font-semibold text-on-surface mb-2">Teklifin suresi doldu</h3>
+      <h3 className="text-lg font-semibold text-on-surface mb-2">Teklifin süresi doldu</h3>
       <p className="text-sm text-on-surface-variant mb-4">
-        Bu teklif icin yeni fiyatlar gecerli olmayabilir.
+        Bu teklif için yeni fiyatlar geçerli olmayabilir.
       </p>
       <Link
         href={`/hotels/${quote.hotelId}?${stayQueryString({
@@ -92,7 +104,7 @@ function QuoteExpired({ quote }: { quote: Quote }) {
           adults: quote.adults,
           childrenAges: quote.childrenAges,
         })}`}
-        className="inline-flex items-center gap-1 text-primary text-sm font-medium hover:underline"
+        className="inline-flex min-h-11 items-center gap-1 text-primary text-sm font-medium hover:underline"
       >
         <span className="material-symbols-outlined text-[18px]">search</span>
         Tekrar ara
@@ -101,19 +113,25 @@ function QuoteExpired({ quote }: { quote: Quote }) {
   );
 }
 
+const MODES: Array<{ key: PlanTransport; label: string; icon: string; text: (city: string, date: string) => string; href: string }> = [
+  { key: 'FLIGHT', label: 'Uçak', icon: 'flight', text: (_c, d) => `${d} tarihli seferleri gör, koltuğunu seç.`, href: '/plan/transport' },
+  { key: 'BUS', label: 'Otobüs', icon: 'directions_bus', text: (_c, d) => `${d} seferlerini gör, koltuğunu kendin seç.`, href: '/plan/transport' },
+  { key: 'CAR', label: 'Araç kirala', icon: 'directions_car', text: city => `${dative(city)} teslim al, konaklama boyunca senin.`, href: '/plan/car' },
+];
+
 function QuoteContent() {
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
   const { user } = useAuth();
-  const { plan } = usePlan();
-  const cartItems = useCartItems();
+  const { plan, setPlan } = usePlan();
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(true);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [isExpired, setIsExpired] = useState(false);
   const [hotelName, setHotelName] = useState<string | null>(null);
+  const [hotelCity, setHotelCity] = useState('');
   const [hotelLoading, setHotelLoading] = useState(false);
   const [booking, setBooking] = useState(false);
   const bookingInFlight = useRef(false);
@@ -136,9 +154,9 @@ function QuoteContent() {
       setQuoteLoading(false);
     }).catch((err: unknown) => {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status === 404)) {
-        setQuoteError('Teklif bulunamadi');
+        setQuoteError('Teklif bulunamadı');
       } else {
-        setQuoteError('Teklif yuklenirken bir hata olustu');
+        setQuoteError('Teklif yüklenirken bir hata oluştu');
       }
       setQuoteLoading(false);
     });
@@ -152,6 +170,7 @@ function QuoteContent() {
     setHotelLoading(true);
     api.get<Hotel>(`/api/hotels/${quote.hotelId}`).then(res => {
       setHotelName(res.data.name);
+      setHotelCity(res.data.city ?? '');
     }).catch(() => {
       // Ignore failure - show hotel ID fallback
     }).finally(() => {
@@ -177,15 +196,15 @@ function QuoteContent() {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.code === 'ADMIN_CANNOT_PURCHASE') setBookingError(ADMIN_CANNOT_PURCHASE_MESSAGE);
-        else if (error.code === 'GUEST_NAME_INVALID') setBookingError('Misafir adi veya soyadi gecersiz (sadece harf, bosluk, tire ve kesme isareti)');
-        else if (error.status === 404) setBookingError('Teklif bulunamadi');
-        else if (error.status === 409) setBookingError('Secilen oda icin musaitlik kalmadi veya teklif baska bir islemde kullaniliyor');
+        else if (error.code === 'GUEST_NAME_INVALID') setBookingError('Misafir adı veya soyadı geçersiz (sadece harf, boşluk, tire ve kesme işareti)');
+        else if (error.status === 404) setBookingError('Teklif bulunamadı');
+        else if (error.status === 409) setBookingError('Seçilen oda için müsaitlik kalmadı veya teklif başka bir işlemde kullanılıyor');
         else if (promoErrorMessage(error.code)) setBookingError(promoErrorMessage(error.code));
-        else if (error.status === 422) setBookingError('Teklifin suresi dolmus olabilir. Lutfen yeniden arayin');
-        else if (error.status === 503) setBookingError('Otel servisi su an yanit vermiyor, lutfen biraz sonra tekrar deneyin');
-        else setBookingError('Rezervasyon olusturulamadi');
+        else if (error.status === 422) setBookingError('Teklifin süresi dolmuş olabilir. Lütfen yeniden arayın');
+        else if (error.status === 503) setBookingError('Otel servisi şu an yanıt vermiyor, lütfen biraz sonra tekrar deneyin');
+        else setBookingError('Rezervasyon oluşturulamadı');
       } else {
-        setBookingError('Rezervasyon olusturulamadi');
+        setBookingError('Rezervasyon oluşturulamadı');
       }
     } finally {
       setBooking(false);
@@ -193,152 +212,181 @@ function QuoteContent() {
     }
   };
 
-
   if (quoteLoading) return <LoadingState />;
-  if (quoteError || !quote) return <ErrorState message={quoteError ?? 'Teklif bulunamadi'} />;
+  if (quoteError || !quote) return <ErrorState message={quoteError ?? 'Teklif bulunamadı'} />;
+
+  const expired = quote.expired || isExpired;
+  const perNight = quote.nights > 0 ? quote.totalAmount / quote.nights : quote.totalAmount;
+  // Already planned for this hotel: keep the planner state. Otherwise the hero starts the planner from this quote.
+  const planned = !!plan?.hotel && !!hotelName && plan.hotel.name === hotelName;
+  const city = planned ? (plan?.hotel?.city ?? '') : hotelCity;
+  const showHero = !expired && !!hotelName && !!city;
+
+  const cartItem = () => ({
+    vertical: 'HOTEL' as const, label: `${hotelName || 'Otel'} - ${quote.roomTypeName}`, amount: quote.totalAmount,
+    currency: quote.currency, expiresAt: quote.expiresAt, request: {
+      quoteId: quote.quoteId,
+      ...(isValidGuestName(guestFirst) ? { guestFirstName: guestNameOrUndefined(guestFirst) } : {}),
+      ...(isValidGuestName(guestLast) ? { guestLastName: guestNameOrUndefined(guestLast) } : {}),
+    },
+  });
+
+  function continueIn(next: PlanTransport): boolean {
+    if (!user) { router.push(currentLoginUrl()); return false; }
+    addToCart(cartItem());
+    if (planned && plan) {
+      setPlan({ ...plan, transport: next });
+    } else {
+      setPlan({
+        city, adults: quote!.adults, from: quote!.checkIn,
+        hotel: { id: String(quote!.hotelId), name: hotelName!, city },
+        checkIn: quote!.checkIn, checkOut: quote!.checkOut, transport: next,
+      });
+    }
+    return true;
+  }
+
+  /** Picking a way to travel keeps the hotel in the cart, then continues in the planner. */
+  function chooseMode(mode: PlanTransport, href: string) {
+    if (continueIn(mode)) router.push(href);
+  }
+
+  function hotelOnly() {
+    if (continueIn('SELF')) router.push('/cart');
+  }
 
   return (
     <div className="space-y-space-md">
-      {/* Back link */}
-      <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium hover:underline">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere don
+      <Link href="/hotels" className="inline-flex min-h-11 items-center gap-1 text-primary text-sm font-medium hover:underline">
+        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
 
-      {/* Quote header */}
-      <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold text-on-surface">
-            {hotelLoading ? 'Yukleniyor...' : (hotelName || `Otel #${quote.hotelId}`)}
-          </h2>
-          <span className="text-xs text-on-surface-variant">Teklif #{quote.quoteId}</span>
-        </div>
-
-        {/* Quote status */}
-        <div className="flex items-center gap-3 mb-4">
-          {quote.expired || isExpired ? (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-error-container text-error text-xs font-semibold">
-              <span className="material-symbols-outlined text-[14px]">hourglass_disabled</span>
-              Suresi doldu
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
-              <span className="material-symbols-outlined text-[14px]">schedule</span>
-              Sure: <Countdown expiresAt={quote.expiresAt} onExpire={() => setIsExpired(true)} />
-            </span>
-          )}
-        </div>
-
-        {/* Room & rate plan */}
-        <div className="mb-4">
-          <h3 className="text-sm font-semibold text-on-surface">{quote.roomTypeName}</h3>
-          <p className="text-xs text-on-surface-variant">{quote.ratePlanName}</p>
-        </div>
-
-        {/* Meal plan & cancellation */}
-        <div className="flex flex-wrap gap-3 mb-4 text-xs text-on-surface-variant">
-          <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">restaurant</span>
-            {MEAL_PLAN_LABEL[quote.mealPlan] ?? ''}
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">cancel</span>
-            {(() => {
-              return offerPolicyText(quote.cancellationPolicy, quote.freeCancellationDaysBefore, quote.checkIn);
-            })()}
-          </span>
-        </div>
-
-        {/* Dates & guests */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 text-sm">
-          <div className="bg-surface-container-lowest rounded-lg p-3 text-center">
-            <span className="block text-xs text-on-surface-variant mb-1">Giris</span>
-            <span className="font-semibold text-on-surface">{quote.checkIn}</span>
-          </div>
-          <div className="bg-surface-container-lowest rounded-lg p-3 text-center">
-            <span className="block text-xs text-on-surface-variant mb-1">Cikis</span>
-            <span className="font-semibold text-on-surface">{quote.checkOut}</span>
-          </div>
-          <div className="bg-surface-container-lowest rounded-lg p-3 text-center">
-            <span className="block text-xs text-on-surface-variant mb-1">Gece</span>
-            <span className="font-semibold text-on-surface">{quote.nights}</span>
-          </div>
-          <div className="bg-surface-container-lowest rounded-lg p-3 text-center">
-            <span className="block text-xs text-on-surface-variant mb-1">Misafir</span>
-            <span className="font-semibold text-on-surface">{quote.rooms} oda, {quote.adults} yetiskin</span>
-          </div>
-        </div>
-
-        {/* Children if any */}
-        {quote.childrenAges.length > 0 && (
-          <div className="mb-4">
-            <span className="text-xs text-on-surface-variant">Cocuk yaslari: {quote.childrenAges.map(a => a).join(', ')}</span>
-          </div>
-        )}
-
-        {/* Nightly breakdown */}
-        {quote.nightly.length > 0 && (
-          <div className="mb-4 p-3 rounded-lg bg-surface-container-lowest">
-            <h4 className="text-xs font-semibold text-on-surface mb-2">Gecelik fiyatlari</h4>
-            <div className="space-y-1">
-              {quote.nightly.map((night, i) => (
-                <div key={i} className="flex justify-between text-xs text-on-surface-variant">
-                  <span>{night.stayDate}</span>
-                  <span>{formatCurrency(night.amount, night.currency)}</span>
-                </div>
+      <div className={`grid gap-6 items-start ${showHero ? 'lg:grid-cols-[minmax(0,1fr)_380px]' : 'max-w-xl'}`}>
+        {showHero && (
+          <section aria-labelledby="route-title" className="relative overflow-hidden rounded-3xl bg-primary text-on-primary p-6 sm:p-10">
+            <h2 id="route-title" className="font-display text-3xl sm:text-4xl leading-tight max-w-md">{dative(city)} nasıl gideceksin?</h2>
+            <p className="mt-3 text-base opacity-90">
+              Otelin hazır. Seferleri giriş günün olan <span className="num">{ddMMyyyy(quote.checkIn)}</span> için listeleriz.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              {MODES.map(m => (
+                <button key={m.key} type="button" onClick={() => chooseMode(m.key, m.href)}
+                  className="flex min-h-11 flex-col items-start gap-2 rounded-2xl bg-surface-container-lowest p-4 text-left text-on-surface transition-shadow hover:shadow-lg focus-visible:outline-offset-4">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-fixed text-primary" aria-hidden="true">
+                    <span className="material-symbols-outlined">{m.icon}</span>
+                  </span>
+                  <span className="text-lg font-bold">{m.label}</span>
+                  <span className="text-sm text-on-surface-variant">{m.text(city, ddMMyyyy(quote.checkIn))}</span>
+                </button>
               ))}
             </div>
-          </div>
+            <div className="relative my-6 border-t-2 border-dashed border-on-primary/40" aria-hidden="true">
+              <span className="absolute -left-9 sm:-left-13 -top-3 h-6 w-6 rounded-full bg-surface" />
+              <span className="absolute -right-9 sm:-right-13 -top-3 h-6 w-6 rounded-full bg-surface" />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span className="opacity-90">Ulaşımı sonra da ekleyebilirsin.</span>
+              <button type="button" onClick={hotelOnly} className="min-h-11 font-bold underline underline-offset-4">Sadece oteli sepete ekle</button>
+            </div>
+          </section>
         )}
 
-        {/* Total */}
-        <div className="flex items-center justify-between p-3 rounded-lg bg-primary-container">
-          <span className="text-sm font-semibold text-on-primary-container">Toplam</span>
-          <span className="text-lg font-bold text-on-primary-container">
-            {formatCurrency(quote.totalAmount, quote.currency)}
-          </span>
-        </div>
-      </div>
-
-      {/* Not expired section */}
-      {!quote.expired && !isExpired && (
-        <div className="text-center py-4">
-          <div className="mx-auto mb-4 max-w-sm text-left">
-            <PromoCodeField vertical="OTEL" grossAmount={quote.totalAmount} currency={quote.currency} code={promoCode} onCodeChange={setPromoCode} />
-          </div>
-          <div className="mx-auto mb-4 grid max-w-sm grid-cols-2 gap-3 text-left">
-            <label className="text-xs font-medium text-on-surface-variant">Misafir adi
-              <input value={guestFirst} onChange={e => setGuestFirstEdit(e.target.value)} maxLength={80} autoComplete="given-name"
-                className="mt-1 w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
-            </label>
-            <label className="text-xs font-medium text-on-surface-variant">Misafir soyadi
-              <input value={guestLast} onChange={e => setGuestLastEdit(e.target.value)} maxLength={80} autoComplete="family-name"
-                className="mt-1 w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
-            </label>
-          </div>
-          {bookingError && <p className="text-sm text-error mb-3">{bookingError}</p>}
-          <div className="flex items-center justify-center gap-3">
-            <button onClick={bookQuote} disabled={booking || !user} className="px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-medium disabled:opacity-50">
-              {booking ? 'Rezervasyon olusturuluyor...' : 'Rezervasyon yap'}
-            </button>
-            <AddToCartButton disabled={!user} build={() => ({
-              vertical: 'HOTEL', label: `${hotelName || 'Otel'} - ${quote.roomTypeName}`, amount: quote.totalAmount,
-              currency: quote.currency, expiresAt: quote.expiresAt, request: {
-                quoteId: quote.quoteId,
-                ...(isValidGuestName(guestFirst) ? { guestFirstName: guestNameOrUndefined(guestFirst) } : {}),
-                ...(isValidGuestName(guestLast) ? { guestLastName: guestNameOrUndefined(guestLast) } : {}),
-              },
-            })} />
-          </div>
-          {plan?.hotel && hotelName && hotelInCart(cartItems, plan.hotel.name) && plan.hotel.name === hotelName && (
-            <div className="mt-3 flex justify-center">
-              <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Devam: ulasim</Link>
+        <aside className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 space-y-4 lg:sticky lg:top-4">
+          {expired ? (
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-error-container text-on-error-container text-xs font-bold">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">hourglass_disabled</span>
+              Süresi doldu
+            </span>
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-warning-container px-3 py-2 text-sm font-bold text-on-warning-container">
+              <span className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">timer</span>
+                Fiyat kilitli
+              </span>
+              <Countdown expiresAt={quote.expiresAt} onExpire={() => setIsExpired(true)} />
             </div>
           )}
-        </div>
-      )}
 
-      {/* Expired section */}
-      {(quote.expired || isExpired) && <QuoteExpired quote={quote} />}
+          <div>
+            <h2 className="text-2xl text-on-surface">
+              {hotelLoading ? 'Yükleniyor...' : (hotelName || `Otel #${quote.hotelId}`)}
+            </h2>
+            <p className="mt-1 text-sm text-on-surface-variant">{quote.roomTypeName} · {quote.ratePlanName}</p>
+            <p className="num text-xs text-on-surface-variant mt-1">Teklif #{quote.quoteId}</p>
+          </div>
+
+          <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">
+            <div className="flex justify-between"><dt className="text-on-surface-variant">Giriş</dt><dd className="num-strong">{ddMMyyyy(quote.checkIn)}</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">Çıkış</dt><dd className="num-strong">{ddMMyyyy(quote.checkOut)}</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">Süre</dt><dd className="num">{quote.nights} gece</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">Misafir</dt><dd>{quote.rooms} oda, {quote.adults} yetişkin</dd></div>
+            {quote.childrenAges.length > 0 && (
+              <div className="flex justify-between"><dt className="text-on-surface-variant">Çocuk yaşları</dt><dd className="num">{quote.childrenAges.join(', ')}</dd></div>
+            )}
+          </dl>
+
+          <div className="flex flex-wrap gap-2 text-xs font-bold">
+            {MEAL_PLAN_LABEL[quote.mealPlan] && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-success-container px-3 py-1 text-on-success-container">
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">restaurant</span>
+                {MEAL_PLAN_LABEL[quote.mealPlan]}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-3 py-1 text-on-surface-variant">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">event_busy</span>
+              {offerPolicyText(quote.cancellationPolicy, quote.freeCancellationDaysBefore, quote.checkIn)}
+            </span>
+          </div>
+
+          {quote.nightly.length > 0 && (
+            <details className="text-sm">
+              <summary className="min-h-11 cursor-pointer py-2 text-xs font-bold text-on-surface">Gecelik fiyatlar</summary>
+              <div className="space-y-1">
+                {quote.nightly.map((night, i) => (
+                  <div key={i} className="flex justify-between text-xs text-on-surface-variant">
+                    <span className="num">{ddMMyyyy(night.stayDate)}</span>
+                    <span className="num">{formatCurrency(night.amount, night.currency)}</span>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
+
+          <div className="border-t border-outline-variant pt-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-sm font-bold text-on-surface">Toplam</span>
+              <span className="num-strong text-2xl text-on-surface">{formatCurrency(quote.totalAmount, quote.currency)}</span>
+            </div>
+            {quote.nights > 1 && (
+              <p className="num text-right text-xs text-on-surface-variant">{quote.nights} × {formatCurrency(perNight, quote.currency)}</p>
+            )}
+          </div>
+
+          {expired ? <QuoteExpired quote={quote} /> : (
+            <div className="space-y-3">
+              <PromoCodeField vertical="OTEL" grossAmount={quote.totalAmount} currency={quote.currency} code={promoCode} onCodeChange={setPromoCode} />
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs font-medium text-on-surface-variant">Misafir adı
+                  <input value={guestFirst} onChange={e => setGuestFirstEdit(e.target.value)} maxLength={80} autoComplete="given-name"
+                    className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
+                </label>
+                <label className="text-xs font-medium text-on-surface-variant">Misafir soyadı
+                  <input value={guestLast} onChange={e => setGuestLastEdit(e.target.value)} maxLength={80} autoComplete="family-name"
+                    className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
+                </label>
+              </div>
+              {bookingError && <p className="text-sm text-error" role="alert">{bookingError}</p>}
+              <div className="flex flex-col gap-2">
+                <button onClick={bookQuote} disabled={booking || !user}
+                  className="min-h-11 w-full rounded-lg border border-outline bg-surface-container-lowest px-5 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-container-low disabled:opacity-50">
+                  {booking ? 'Rezervasyon oluşturuluyor...' : 'Rezervasyon yap'}
+                </button>
+                <AddToCartButton disabled={!user} build={cartItem} />
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

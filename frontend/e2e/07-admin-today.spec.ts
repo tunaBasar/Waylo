@@ -13,20 +13,20 @@ test('admin media review: the uploaded photo appears and approving it makes it a
   expect(photo, 'spec 6 must have uploaded a PENDING photo').toBeTruthy();
 
   await page.goto('/admin/hotel-publications');
-  await page.getByRole('button', { name: 'Fotograflar', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Incelemede', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Fotoğraflar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'İncelemede', exact: true })).toBeVisible();
   const card = page.locator('div.rounded-xl', { hasText: s.hotelName }).first();
   await expect(card).toBeVisible();
   await expect(card).toContainText('800x600');
-  await expect(card).toContainText('Incelemede');
+  await expect(card).toContainText('İncelemede');
   await expectNoRawIcons(page);
 
   await card.getByRole('button', { name: /^(check )?Onayla$/ }).click(); // icon ligature is part of the accessible name
   await expect(page.getByText('Fotograf onaylandi')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Onaylandi', exact: true }).click();
+  await page.getByRole('button', { name: 'Onaylandı', exact: true }).click();
   const approved = page.locator('div.rounded-xl', { hasText: s.hotelName }).first();
-  await expect(approved).toContainText('Onaylandi');
+  await expect(approved).toContainText('Onaylandı');
   const after = await api<AdminMediaPage>('GET', `/api/admin/hotel-media?reviewStatus=APPROVED&hotelId=${s.hotelId}&size=50`, undefined, admin);
   expect(after.data.items.some(i => i.media.id === photo!.media.id)).toBe(true);
 });
@@ -54,7 +54,7 @@ test('admin notifications: FAILED and GAVE_UP tabs switch cleanly, retry explana
     const list = await api<{ recipient: string }[]>('GET', `/api/notifications/status/${status}`, undefined, admin);
     expect(list.status).toBe(200);
     if (list.data.length > 0) await expect(page.getByText(list.data[0].recipient, { exact: true }).first()).toBeVisible();
-    else await expect(page.getByText('Bildirim bulunamadi')).toBeVisible();
+    else await expect(page.getByText('Bildirim bulunamadı')).toBeVisible();
     // Next.js keeps an empty route announcer with role=alert on every page: assert there is no error text, not no element
     await expect(page.locator('[role=alert]:not(#__next-route-announcer__)').filter({ hasText: /\S/ })).toHaveCount(0);
     await expect(page.getByText(/otomatik olarak 1 dk/)).toBeVisible();
@@ -74,14 +74,14 @@ test('admin flights: upcoming flights are paged with the server total, search na
   expect(all).toBeGreaterThanOrEqual(upcoming);
 
   await page.goto('/admin');
-  await expect(page.locator('a[href="/admin/flights"]', { hasText: 'Yaklasan ucuslar' }).last()).toContainText(String(upcoming));
+  await expect(page.locator('a[href="/admin/flights"]', { hasText: 'Yaklaşan uçuşlar' }).last()).toContainText(String(upcoming));
 
   await page.goto('/admin/flights');
   const shownFirst = Math.min(upcoming, 50);
-  await expect(page.getByText(upcoming > 0 ? `Toplam ${upcoming} ucus (1-${shownFirst})` : 'Toplam 0 ucus')).toBeVisible();
+  await expect(page.getByText(upcoming > 0 ? `Toplam ${upcoming} uçuş (1-${shownFirst})` : 'Toplam 0 ucus')).toBeVisible();
   if (upcoming > 50) {
     await page.getByRole('button', { name: 'Sonraki' }).click();
-    await expect(page.getByText(`Toplam ${upcoming} ucus (51-`)).toBeVisible();
+    await expect(page.getByText(`Toplam ${upcoming} uçuş (51-`)).toBeVisible();
     await expect(page.getByText(/^Sayfa 2 \/ \d+$/)).toBeVisible();
   }
 
@@ -91,14 +91,14 @@ test('admin flights: upcoming flights are paged with the server total, search na
     const no = first.data[0].flightNumber;
     const matching = await count(`upcoming=true&flightNumber=${encodeURIComponent(no)}`);
     const filters = page.getByTestId('flight-filters');
-    await filters.getByLabel('Ucus no').fill(no.toLowerCase());
+    await filters.getByLabel('Uçuş no').fill(no.toLowerCase());
     await filters.getByRole('button', { name: /Ara$/ }).click();
-    await expect(page.getByText(`Toplam ${matching} ucus (1-${Math.min(matching, 50)})`)).toBeVisible();
+    await expect(page.getByText(`Toplam ${matching} uçuş (1-${Math.min(matching, 50)})`)).toBeVisible();
     await expect(page.getByText(no, { exact: false }).first()).toBeVisible();
     await filters.getByRole('button', { name: 'Temizle' }).click();
   }
 
-  await page.getByLabel('Gecmis ve iptal edilenleri de goster').check();
-  await expect(page.getByText(all > 0 ? `Toplam ${all} ucus (1-${Math.min(all, 50)})` : 'Toplam 0 ucus')).toBeVisible();
+  await page.getByLabel('Geçmiş ve iptal edilenleri de göster').check();
+  await expect(page.getByText(all > 0 ? `Toplam ${all} uçuş (1-${Math.min(all, 50)})` : 'Toplam 0 ucus')).toBeVisible();
   await expectNoRawIcons(page);
 });

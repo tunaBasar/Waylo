@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 import { useCallback, useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import {
@@ -14,7 +16,7 @@ import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
 
-const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Arac', FLIGHT: 'Ucus', BUS: 'Otobus' };
+const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
 function money(value: number | string | null | undefined, currency: string | null | undefined): string {
   if (value == null) return '';
@@ -43,7 +45,7 @@ export default function PartnerEarningsPage() {
     let alive = true;
     partnerApi.earnings(organizationId, { from, to })
       .then(res => { if (alive) setResult({ key, data: res.data, error: null }); })
-      .catch(e => { if (alive) setResult({ key, data: null, error: partnerErrorMessage(e, 'Kazanclar yuklenemedi') }); });
+      .catch(e => { if (alive) setResult({ key, data: null, error: partnerErrorMessage(e, 'Kazançlar yüklenemedi') }); });
     return () => { alive = false; };
   }, [organizationId, from, to, key]);
 
@@ -59,7 +61,7 @@ export default function PartnerEarningsPage() {
       balance: bal.status === 'fulfilled' ? bal.value.data : null,
       payouts: list.status === 'fulfilled' ? list.value.data.items : [],
       bank: bank.status === 'fulfilled' ? bank.value.data : null,
-      error: firstError ? payoutErrorMessage(firstError.reason, 'Odeme bilgileri yuklenemedi') : null,
+      error: firstError ? payoutErrorMessage(firstError.reason, 'Ödeme bilgileri yüklenemedi') : null,
     };
   }, []);
 
@@ -86,17 +88,17 @@ export default function PartnerEarningsPage() {
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Kazanclar" subtitle="Komisyon sonrasi net kazanciniz" />
+      <PageHeader title="Kazançlar" subtitle="Komisyon sonrası net kazancınız" />
 
       {notice && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${notice.tone === 'ok' ? 'bg-secondary-container text-on-secondary-container' : 'bg-error-container text-on-error-container'}`}>{notice.text}</p>
+        <p className={`rounded-lg px-3 py-2 text-sm ${notice.tone === 'ok' ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'}`}>{notice.text}</p>
       )}
 
-      <p className="text-xs text-on-surface-variant">Odemeler platform yoneticisi tarafindan onaylanir. Ödeme banka havalesiyle manuel yapilir, sistem uzerinden otomatik para hareketi olmaz.</p>
+      <p className="text-xs text-on-surface-variant">Ödemeler platform yöneticisi tarafından onaylanır. Ödeme banka havalesiyle manuel yapılır, sistem üzerinden otomatik para hareketi olmaz.</p>
 
       {!ps ? <LoadingRows /> : (
         <>
-          {ps.error && <EmptyState icon="error" title="Odeme bilgileri yuklenemedi" description={ps.error} />}
+          {ps.error && <EmptyState icon="error" title="Ödeme bilgileri yüklenemedi" description={ps.error} />}
           {ps.balance && ps.balance.balances.length > 0 && (
             <div className="space-y-3">
               {ps.balance.balances.map(b => (
@@ -105,7 +107,7 @@ export default function PartnerEarningsPage() {
                   onError={text => setNotice({ tone: 'err', text })} />
               ))}
               {ps.balance.holdbackDays > 0 && (
-                <p className="text-xs text-on-surface-variant">Serbest birakilan tutarlar {ps.balance.holdbackDays} gun sonra cekilebilir olur.</p>
+                <p className="text-xs text-on-surface-variant">Serbest bırakılan tutarlar {ps.balance.holdbackDays} gün sonra çekilebilir olur.</p>
               )}
             </div>
           )}
@@ -115,8 +117,8 @@ export default function PartnerEarningsPage() {
             onError={text => setNotice({ tone: 'err', text })} />
 
           <Card className="p-4">
-            <h3 className="mb-3 font-semibold text-on-surface">Odeme gecmisi</h3>
-            {ps.payouts.length === 0 ? <p className="text-sm text-on-surface-variant">Henuz odeme talebi yok.</p> : (
+            <h3 className="mb-3 font-semibold text-on-surface">Ödeme geçmişi</h3>
+            {ps.payouts.length === 0 ? <p className="text-sm text-on-surface-variant">Henüz ödeme talebi yok.</p> : (
               <div className="space-y-2">
                 {ps.payouts.map(p => (
                   <PayoutRow key={p.id} p={p} owner={isOwner} orgId={organizationId!}
@@ -131,13 +133,13 @@ export default function PartnerEarningsPage() {
 
       <Card className="p-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Baslangic"><input type="date" className={inputClass} value={from} onChange={e => setFrom(e.target.value)} /></Field>
-          <Field label="Bitis"><input type="date" className={inputClass} value={to} onChange={e => setTo(e.target.value)} /></Field>
+          <Field label="Başlangıç"><DateField ariaLabel="Başlangıç" value={from} onChange={setFrom} /></Field>
+          <Field label="Bitiş"><DateField ariaLabel="Bitiş" value={to} onChange={setTo} min={from || undefined} /></Field>
         </div>
       </Card>
 
       {loading ? <LoadingRows /> : error ? (
-        <EmptyState icon="error" title="Yuklenemedi" description={error} />
+        <EmptyState icon="error" title="Yüklenemedi" description={error} />
       ) : !data ? null : (
         <>
           {data.totalsByCurrency.map(t => (
@@ -145,17 +147,17 @@ export default function PartnerEarningsPage() {
               <p className="text-xs font-medium text-on-surface-variant">{t.currency}</p>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Card className="p-4"><p className="text-xs text-on-surface-variant">Bekleyen (tahmini)</p>
-                  <p className="text-xl font-semibold">{money(t.held, t.currency)}</p></Card>
-                <Card className="p-4"><p className="text-xs text-on-surface-variant">Serbest birakilan</p>
-                  <p className="text-xl font-semibold">{money(t.released, t.currency)}</p></Card>
-                <Card className="p-4"><p className="text-xs text-on-surface-variant">Iade edilen</p>
-                  <p className="text-xl font-semibold">{money(t.refunded, t.currency)}</p></Card>
+                  <p className="num-strong text-xl">{money(t.held, t.currency)}</p></Card>
+                <Card className="p-4"><p className="text-xs text-on-surface-variant">Serbest bırakılan</p>
+                  <p className="num-strong text-xl">{money(t.released, t.currency)}</p></Card>
+                <Card className="p-4"><p className="text-xs text-on-surface-variant">İade edilen</p>
+                  <p className="num-strong text-xl">{money(t.refunded, t.currency)}</p></Card>
               </div>
             </div>
           ))}
 
           {data.items.length === 0 ? (
-            <EmptyState icon="payments" title="Kazanc kaydi yok" description="Secili tarih araliginda odenmis siparis yok." />
+            <EmptyState icon="payments" title="Kazanç kaydı yok" description="Seçili tarih aralığında ödenmiş sipariş yok." />
           ) : (
             <div className="space-y-3">
               {data.items.map(r => (
@@ -172,9 +174,9 @@ export default function PartnerEarningsPage() {
                     </StatusPill>
                   </div>
                   <div className="mt-2 grid gap-1 text-sm">
-                    <div className="flex justify-between"><span className="text-outline">Brut</span><span>{money(r.gross, rowCurrency(r))}</span></div>
-                    <div className="flex justify-between"><span className="text-outline">Komisyon</span><span>{money(r.commission, rowCurrency(r))}</span></div>
-                    <div className="flex justify-between font-semibold"><span>Net</span><span>{money(r.partnerNet, rowCurrency(r))}</span></div>
+                    <div className="flex justify-between"><span className="text-outline">Brut</span><span className="num">{money(r.gross, rowCurrency(r))}</span></div>
+                    <div className="flex justify-between"><span className="text-outline">Komisyon</span><span className="num">{money(r.commission, rowCurrency(r))}</span></div>
+                    <div className="flex justify-between font-semibold"><span>Net</span><span className="num-strong">{money(r.partnerNet, rowCurrency(r))}</span></div>
                   </div>
                 </Card>
               ))}
@@ -212,10 +214,10 @@ function BalanceBlock({ b, orgId, owner, onDone, onError }: { b: PayoutCurrencyB
       try {
         await partnerApi.requestPayout(orgId, { currency: cur, amount: parseAmountInput(amount) ?? 0 }, idemKey);
         setOpen(false);
-        await onDone('Odeme talebiniz alindi.');
+        await onDone('Ödeme talebiniz alındı.');
       } catch (e) {
-        setFieldError(payoutErrorMessage(e, 'Odeme talebi olusturulamadi'));
-        onError(payoutErrorMessage(e, 'Odeme talebi olusturulamadi'));
+        setFieldError(payoutErrorMessage(e, 'Ödeme talebi oluşturulamadı'));
+        onError(payoutErrorMessage(e, 'Ödeme talebi oluşturulamadı'));
       } finally { setBusy(false); }
     });
   }
@@ -224,16 +226,16 @@ function BalanceBlock({ b, orgId, owner, onDone, onError }: { b: PayoutCurrencyB
     <Card className="p-4">
       <p className="mb-2 text-xs font-medium text-on-surface-variant">{cur}</p>
       <div className="grid gap-3 sm:grid-cols-4" data-testid={`payout-balance-${cur}`}>
-        <div><p className="text-xs text-on-surface-variant">Cekilebilir bakiye</p><p className="text-xl font-semibold" data-testid="payout-payable">{money(b.payable, cur)}</p></div>
-        <div><p className="text-xs text-on-surface-variant">Beklemede (tahmini)</p><p className="text-xl font-semibold" data-testid="payout-held">{money(b.held, cur)}</p></div>
-        <div><p className="text-xs text-on-surface-variant">Odeme surecinde</p><p className="text-xl font-semibold" data-testid="payout-reserved">{money(b.reserved, cur)}</p></div>
-        <div><p className="text-xs text-on-surface-variant">Odenen toplam</p><p className="text-xl font-semibold" data-testid="payout-paid-total">{money(b.paidTotal, cur)}</p></div>
+        <div><p className="text-xs text-on-surface-variant">Çekilebilir bakiye</p><p className="num-strong text-xl" data-testid="payout-payable">{money(b.payable, cur)}</p></div>
+        <div><p className="text-xs text-on-surface-variant">Beklemede (tahmini)</p><p className="num-strong text-xl" data-testid="payout-held">{money(b.held, cur)}</p></div>
+        <div><p className="text-xs text-on-surface-variant">Ödeme sürecinde</p><p className="num-strong text-xl" data-testid="payout-reserved">{money(b.reserved, cur)}</p></div>
+        <div><p className="text-xs text-on-surface-variant">Ödenen toplam</p><p className="num-strong text-xl" data-testid="payout-paid-total">{money(b.paidTotal, cur)}</p></div>
       </div>
       {toAmount(b.releasedNotYetPayable) > 0 && (
-        <p className="mt-2 text-xs text-on-surface-variant">Bekleme suresinde: {money(b.releasedNotYetPayable, cur)}</p>
+        <p className="mt-2 text-xs text-on-surface-variant">Bekleme süresinde: {money(b.releasedNotYetPayable, cur)}</p>
       )}
       {toAmount(b.owed) > 0 && (
-        <p className="mt-2 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Platforma borcunuz: {money(b.owed, cur)}. Yeni kazanclardan mahsup edilir.</p>
+        <p className="mt-2 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Platforma borcunuz: {money(b.owed, cur)}. Yeni kazançlardan mahsup edilir.</p>
       )}
       <div className="mt-3">
         {b.blockedReason === 'NOT_OWNER' || !owner ? (
@@ -244,9 +246,9 @@ function BalanceBlock({ b, orgId, owner, onDone, onError }: { b: PayoutCurrencyB
               <input className={inputClass} inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setFieldError(null); }} />
             </Field>
             <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" type="button" onClick={() => setAmount(formatTrAmountInput(toAmount(b.payable)))}>Tumunu cek</Button>
-              <Button type="button" disabled={busy} onClick={submit}>Talep gonder</Button>
-              <Button variant="ghost" type="button" onClick={() => setOpen(false)}>Vazgec</Button>
+              <Button variant="ghost" type="button" onClick={() => setAmount(formatTrAmountInput(toAmount(b.payable)))}>Tümünü çek</Button>
+              <Button type="button" disabled={busy} onClick={submit}>Talep gönder</Button>
+              <Button variant="ghost" type="button" onClick={() => setOpen(false)}>Vazgeç</Button>
             </div>
           </div>
         ) : b.canRequest ? (
@@ -267,23 +269,23 @@ function PayoutRow({ p, orgId, owner, onDone, onError }: { p: PartnerPayout } & 
       setBusy(true);
       try {
         await partnerApi.cancelPayout(orgId, p.id);
-        await onDone('Odeme talebi iptal edildi.');
+        await onDone('Ödeme talebi iptal edildi.');
       } catch (e) { onError(payoutErrorMessage(e, 'Talep iptal edilemedi')); } finally { setBusy(false); }
     });
   }
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outline-variant/40 p-3 text-sm">
       <div>
-        <p className="font-semibold text-on-surface">{money(p.amount, p.currency)}</p>
+        <p className="num-strong text-on-surface">{money(p.amount, p.currency)}</p>
         <p className="text-xs text-on-surface-variant">{formatDate(p.requestedAt)} · {p.maskedIban}</p>
-        {p.status === 'PAID' && p.paidAt && <p className="text-xs text-on-surface-variant">Odeme tarihi: {formatDate(p.paidAt)}</p>}
+        {p.status === 'PAID' && p.paidAt && <p className="text-xs text-on-surface-variant">Ödeme tarihi: {formatDate(p.paidAt)}</p>}
         {p.status === 'PAID' && p.paymentReference && <p className="text-xs text-on-surface-variant">Banka referansi: {p.paymentReference}</p>}
         {p.status === 'FAILED' && p.failureReason && <p className="text-xs text-error">Neden: {p.failureReason}</p>}
         {p.status === 'CANCELLED' && p.cancelReason && <p className="text-xs text-on-surface-variant">Neden: {p.cancelReason}</p>}
       </div>
       <div className="flex items-center gap-2">
         <StatusPill tone={PAYOUT_STATUS_TONE[p.status]}>{PAYOUT_STATUS_LABEL[p.status]}</StatusPill>
-        {p.status === 'REQUESTED' && owner && <Button variant="ghost" disabled={busy} onClick={cancel}>Iptal</Button>}
+        {p.status === 'REQUESTED' && owner && <Button variant="ghost" disabled={busy} onClick={cancel}>İptal</Button>}
       </div>
     </div>
   );
@@ -305,8 +307,8 @@ function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBan
       try {
         await partnerApi.saveBankAccount(orgId, { accountHolderName: holder.trim(), iban });
         setIban(''); setHolder(''); setEditing(false);
-        await onDone('Banka hesabi kaydedildi, yonetici onayi bekleniyor.');
-      } catch (e) { onError(payoutErrorMessage(e, 'Banka hesabi kaydedilemedi')); } finally { setBusy(false); }
+        await onDone('Banka hesabı kaydedildi, yönetici onayı bekleniyor.');
+      } catch (e) { onError(payoutErrorMessage(e, 'Banka hesabı kaydedilemedi')); } finally { setBusy(false); }
     });
   }
 
@@ -315,14 +317,14 @@ function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBan
       setBusy(true);
       try {
         await partnerApi.deleteBankAccount(orgId);
-        await onDone('Banka hesabi kaldirildi.');
-      } catch (e) { onError(payoutErrorMessage(e, 'Banka hesabi kaldirilamadi')); } finally { setBusy(false); }
+        await onDone('Banka hesabı kaldırıldı.');
+      } catch (e) { onError(payoutErrorMessage(e, 'Banka hesabı kaldırılamadı')); } finally { setBusy(false); }
     });
   }
 
   return (
     <Card className="p-4">
-      <h3 className="mb-3 font-semibold text-on-surface">Banka hesabi</h3>
+      <h3 className="mb-3 font-semibold text-on-surface">Banka hesabı</h3>
       {bank && bank.status !== 'DISABLED' && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="bank-account-current">
           <div>
@@ -333,21 +335,21 @@ function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBan
           <StatusPill tone={BANK_STATUS_TONE[bank.status]}>{BANK_STATUS_LABEL[bank.status]}</StatusPill>
         </div>
       )}
-      {!bank && !owner && <p className="text-sm text-on-surface-variant">Banka hesabi tanimli degil. Hesabi yalnizca isletme sahibi ekleyebilir.</p>}
+      {!bank && !owner && <p className="text-sm text-on-surface-variant">Banka hesabı tanımlı değil. Hesabı yalnızca işletme sahibi ekleyebilir.</p>}
       {owner && !formOpen && bank && (
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setEditing(true)}>Degistir</Button>
-          <Button variant="ghost" disabled={busy} onClick={remove}>Kaldir</Button>
+          <Button variant="secondary" onClick={() => setEditing(true)}>Değiştir</Button>
+          <Button variant="ghost" disabled={busy} onClick={remove}>Kaldır</Button>
         </div>
       )}
       {owner && formOpen && (
         <div className="space-y-2">
-          <p className="text-xs text-on-surface-variant">Hesap bilgisini degistirmek yeniden onay gerektirir, onaylanana kadar odeme talep edilemez. Mevcut IBAN guvenlik icin gosterilmez.</p>
+          <p className="text-xs text-on-surface-variant">Hesap bilgisini değiştirmek yeniden onay gerektirir, onaylanana kadar ödeme talep edilemez. Mevcut IBAN güvenlik için gösterilmez.</p>
           <Field label="Hesap sahibi"><input className={inputClass} value={holder} onChange={e => setHolder(e.target.value)} /></Field>
           <Field label="IBAN" error={ibanError} hint="TR00 0000 0000 0000 0000 0000 00"><input className={inputClass} autoComplete="off" value={iban} onChange={e => setIban(e.target.value)} /></Field>
           <div className="flex gap-2">
             <Button disabled={busy || holder.trim().length < 2 || !isValidTrIban(iban)} onClick={save}>Kaydet</Button>
-            {bank && <Button variant="ghost" onClick={() => { setEditing(false); setIban(''); }}>Vazgec</Button>}
+            {bank && <Button variant="ghost" onClick={() => { setEditing(false); setIban(''); }}>Vazgeç</Button>}
           </div>
         </div>
       )}

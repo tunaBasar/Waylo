@@ -19,8 +19,8 @@ test('alertRequestFromBusSearch trims cities and sends no adults', () => {
 });
 
 test('createResultText maps 201, 200, limit, invalid and others', () => {
-  assert.equal(m.createResultText(201), 'Fiyat alarmi kuruldu. Fiyat duserse bildirim gelir.');
-  assert.equal(m.createResultText(200), 'Bu arama icin alarminiz zaten var.');
+  assert.equal(m.createResultText(201), 'Fiyat alarmi kuruldu. Fiyat düşerse bildirim gelir.');
+  assert.equal(m.createResultText(200), 'Bu arama için alarminiz zaten var.');
   assert.equal(m.createResultText('PRICE_ALERT_LIMIT'), 'En fazla 10 aktif fiyat alarminiz olabilir.');
   assert.match(m.createResultText('PRICE_ALERT_INVALID'), /kurulamaz/);
   assert.equal(m.createResultText('X'), 'Fiyat alarmi kurulamadi. Tekrar deneyin.');
@@ -29,8 +29,8 @@ test('createResultText maps 201, 200, limit, invalid and others', () => {
 
 test('createStatusFromAlert heuristic is gone, status comes from the response', () => {
   assert.equal(m.createStatusFromAlert, undefined);
-  assert.equal(m.createResultText(201), 'Fiyat alarmi kuruldu. Fiyat duserse bildirim gelir.');
-  assert.equal(m.createResultText(200), 'Bu arama icin alarminiz zaten var.');
+  assert.equal(m.createResultText(201), 'Fiyat alarmi kuruldu. Fiyat düşerse bildirim gelir.');
+  assert.equal(m.createResultText(200), 'Bu arama için alarminiz zaten var.');
 });
 
 test('row formatting: route, date, passengers, prices, status', () => {
@@ -38,12 +38,12 @@ test('row formatting: route, date, passengers, prices, status', () => {
   assert.equal(m.alertDateText('2026-12-12'), '12 Aralık 2026');
   assert.equal(m.alertPassengersText({ vertical: 'FLIGHT', adults: 2 }), '2 yolcu');
   assert.equal(m.alertPassengersText({ vertical: 'BUS', adults: 1 }), null);
-  assert.match(m.alertFirstPriceText({ baselinePrice: 1650, currency: 'TRY' }), /^Ilk fiyat .*1\.650,00/);
+  assert.match(m.alertFirstPriceText({ baselinePrice: 1650, currency: 'TRY' }), /^İlk fiyat .*1\.650,00/);
   assert.equal(m.alertFirstPriceText({ baselinePrice: null, currency: 'TRY' }), null);
-  assert.match(m.alertNowPriceText({ lastPrice: 1480, currency: 'TRY' }), /^Simdi .*1\.480,00/);
+  assert.match(m.alertNowPriceText({ lastPrice: 1480, currency: 'TRY' }), /^Şimdi .*1\.480,00/);
   assert.equal(m.alertNowPriceText({ lastPrice: null, currency: 'TRY' }), 'Satista yok');
   assert.equal(m.alertStatusText('ACTIVE'), 'Aktif');
-  assert.equal(m.alertStatusText('EXPIRED'), 'Suresi doldu');
+  assert.equal(m.alertStatusText('EXPIRED'), 'Süresi doldu');
 });
 
 test('alertSearchUrl: flights add adults only above 1, bus uses from/to/date', () => {

@@ -38,21 +38,21 @@ test('flight 21:00Z to 22:00Z is 0 (both next day in Istanbul)', () => {
 test('orderTravelText bus overnight with next-day marker', () => {
   assert.equal(
     m.orderTravelText('2026-12-08T22:30:00', '2026-12-09T05:00:00', 'bus'),
-    'Varis 05:00 (ertesi gun) · 6 sa 30 dk',
+    'Varış 05:00 (ertesi gun) · 6 sa 30 dk',
   );
 });
 
 test('orderTravelText flight same day, nonstop', () => {
   assert.equal(
     m.orderTravelText('2026-12-08T08:45:00Z', '2026-12-08T10:10:00Z', 'flight'),
-    'Varis 13:10 · 1 sa 25 dk · Aktarmasiz',
+    'Varış 13:10 · 1 sa 25 dk · Aktarmasiz',
   );
 });
 
 test('orderTravelText flight crossing Istanbul midnight', () => {
   assert.equal(
     m.orderTravelText('2026-12-08T20:30:00Z', '2026-12-08T21:40:00Z', 'flight'),
-    'Varis 00:40 (ertesi gun) · 1 sa 10 dk · Aktarmasiz',
+    'Varış 00:40 (ertesi gun) · 1 sa 10 dk · Aktarmasiz',
   );
 });
 

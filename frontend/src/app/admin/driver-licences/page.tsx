@@ -23,7 +23,7 @@ function LicenceImage({ id, side, label }: { id: string; side: 'front' | 'back';
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [id, side]);
-  if (failed) return <p className="text-xs text-error">{label} yuklenemedi.</p>;
+  if (failed) return <p className="text-xs text-error">{label} yüklenemedi.</p>;
   if (!url) return <div className="h-40 rounded-lg bg-surface-container animate-pulse" />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={label} className="w-full max-h-64 object-contain rounded-lg bg-surface-container" />;
@@ -42,7 +42,7 @@ export default function DriverLicencesPage() {
   const load = useCallback(() => {
     driverLicenceApi.adminList()
       .then(res => setItems(sortLicencesForAdmin(res.data ?? [])))
-      .catch(() => setError('Ehliyetler yuklenemedi.'))
+      .catch(() => setError('Ehliyetler yüklenemedi.'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -58,7 +58,7 @@ export default function DriverLicencesPage() {
 
   async function reject(id: string) {
     const reason = (reasons[id] ?? '').trim();
-    if (reason.length < 3 || reason.length > 500) { setError('Red nedeni 3 ile 500 karakter arasinda olmali.'); return; }
+    if (reason.length < 3 || reason.length > 500) { setError('Red nedeni 3 ile 500 karakter arasında olmalı.'); return; }
     await flight(`licence-reject:${id}`, async () => {
       setError('');
       try { await driverLicenceApi.reject(id, reason); setRejecting(null); load(); }
@@ -70,7 +70,7 @@ export default function DriverLicencesPage() {
     return (
       <div className="text-center py-12">
         <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
-        <p className="text-on-surface-variant text-sm">Bu sayfa yalnizca yoneticiler icindir</p>
+        <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
       </div>
     );
   }
@@ -81,7 +81,7 @@ export default function DriverLicencesPage() {
     <div className="space-y-space-md">
       <div className="flex items-center gap-space-xs">
         <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ehliyet Onaylari</h2>
-        <span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{pending} bekleyen</span>
+        <span className="bg-warning-container text-on-warning-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{pending} bekleyen</span>
       </div>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" role="alert">{error}</p>}
       {loading ? (
@@ -89,7 +89,7 @@ export default function DriverLicencesPage() {
       ) : items.length === 0 ? (
         <div className="text-center py-12">
           <span className="material-symbols-outlined text-outline text-5xl mb-3 block">badge</span>
-          <p className="text-on-surface-variant text-sm">Yuklenmis ehliyet yok.</p>
+          <p className="text-on-surface-variant text-sm">Yüklenmiş ehliyet yok.</p>
         </div>
       ) : (
         <div className="space-y-space-sm">
@@ -98,25 +98,25 @@ export default function DriverLicencesPage() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-sm font-bold text-on-surface">{l.fullName}</p>
-                  <p className="text-[10px] text-on-surface-variant">Kullanici: {l.userId}</p>
+                  <p className="text-[10px] text-on-surface-variant">Kullanıcı: {l.userId}</p>
                 </div>
                 <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-surface-container text-on-surface">{statusLabel(l.status)}</span>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs text-on-surface-variant">
-                <p>Sinif: <span className="text-on-surface">{l.licenceClass}</span></p>
-                <p>Dogum: <span className="text-on-surface">{fmt(l.birthDate)}</span></p>
-                <p>Verilis: <span className="text-on-surface">{fmt(l.issueDate)}</span></p>
-                <p>Gecerlilik: <span className="text-on-surface">{fmt(l.expiryDate)}</span></p>
-                <p>Yuklenme: <span className="text-on-surface">{new Date(l.createdAt).toLocaleString('tr-TR')}</span></p>
+                <p>Sınıf: <span className="text-on-surface">{l.licenceClass}</span></p>
+                <p>Doğum: <span className="text-on-surface">{fmt(l.birthDate)}</span></p>
+                <p>Veriliş: <span className="text-on-surface">{fmt(l.issueDate)}</span></p>
+                <p>Geçerlilik: <span className="text-on-surface">{fmt(l.expiryDate)}</span></p>
+                <p>Yüklenme: <span className="text-on-surface">{new Date(l.createdAt).toLocaleString('tr-TR')}</span></p>
               </div>
               {l.status === 'REJECTED' && l.rejectReason && <p className="text-xs text-error">Red nedeni: {l.rejectReason}</p>}
               <div className="grid grid-cols-2 gap-2">
-                <LicenceImage id={l.id} side="front" label="On yuz" />
-                <LicenceImage id={l.id} side="back" label="Arka yuz" />
+                <LicenceImage id={l.id} side="front" label="On yüz" />
+                <LicenceImage id={l.id} side="back" label="Arka yüz" />
               </div>
               {l.status === 'PENDING' && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button onClick={() => approve(l.id)} className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-on-secondary">Onayla</button>
+                  <button onClick={() => approve(l.id)} className="rounded-lg bg-success px-3 py-1.5 text-xs font-medium text-on-success">Onayla</button>
                   {rejecting === l.id ? (
                     <>
                       <input type="text" value={reasons[l.id] ?? ''} maxLength={500} autoFocus aria-label="Red nedeni"

@@ -5,7 +5,7 @@ export interface FriendRequest { id: string; displayName: string; createdAt: str
 export interface FriendRequests { incoming: FriendRequest[]; outgoing: FriendRequest[] }
 
 /** Shown after every add attempt: the backend answers 202 identically, so the UI must not reveal whether the e-mail exists. */
-export const FRIEND_REQUEST_NEUTRAL_TEXT = 'Bu e-posta ile bir hesap varsa arkadaslik istegi gonderildi.';
+export const FRIEND_REQUEST_NEUTRAL_TEXT = 'Bu e-posta ile bir hesap varsa arkadaşlık isteği gönderildi.';
 
 const enc = encodeURIComponent;
 

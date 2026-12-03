@@ -139,7 +139,7 @@ export default function CalendarPage() {
       setRates(rt.data ?? []);
     } catch (e) {
       if (request === gridRequest.current) {
-        const message = e instanceof Error ? e.message : 'Takvim yuklenemedi';
+        const message = e instanceof Error ? e.message : 'Takvim yüklenemedi';
         setGridError(message);
         toast.error(message);
       }
@@ -228,9 +228,9 @@ export default function CalendarPage() {
     if (raw === undefined) return null;
     if (raw === '') return invByDate.get(date) ? 'Bos birakilamaz' : null;
     const n = Number(raw);
-    if (!Number.isInteger(n) || n < 0 || n > 10000) return '0-10000 arasi tam sayi';
+    if (!Number.isInteger(n) || n < 0 || n > 10000) return '0-10000 arası tam sayi';
     const row = invByDate.get(date);
-    if (row && n < row.held + row.confirmed) return `En az ${row.held + row.confirmed} (satilmis)`;
+    if (row && n < row.held + row.confirmed) return `En az ${row.held + row.confirmed} (satılmış)`;
     return null;
   };
 
@@ -289,14 +289,14 @@ export default function CalendarPage() {
     let inventorySaved = false;
     try {
       if (invItems.length) {
-        await partnerApi.updateInventory(hotelId, invItems, 'Takvim ekranindan guncelleme');
+        await partnerApi.updateInventory(hotelId, invItems, 'Takvim ekranından güncelleme');
         inventorySaved = true;
       }
       if (rateItems.length) {
         await partnerApi.updateRates(hotelId, rateItems);
         if (!hotelCurrency) setHotelCurrency(currency);
       }
-      toast.success(`${invItems.length + rateItems.length} gun guncellendi`);
+      toast.success(`${invItems.length + rateItems.length} gün güncellendi`);
       setEdits(NO_EDITS);
       await loadGrid(hotelId, roomType.id, from);
     } catch (e) {
@@ -334,10 +334,10 @@ export default function CalendarPage() {
   if (workspaceLoading) return <LoadingRows />;
   if (!hotelId) return <NeedsHotel />;
   if (catalogLoading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Katalog yuklenemedi')} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Katalog yüklenemedi')} />;
   if (roomTypes.length === 0) {
     return <EmptyState icon="bed" title="Aktif oda tipi yok"
-      description="Takvimi kullanmak icin Oda tipleri sayfasindan en az bir aktif oda tipi tanimlayin." />;
+      description="Takvimi kullanmak için Oda tipleri sayfasından en az bir aktif oda tipi tanımlayın." />;
   }
 
   const gridBlocked = gridLoading || gridError !== null;
@@ -346,11 +346,11 @@ export default function CalendarPage() {
   return (
     <div className="space-y-space-md">
       <PageHeader
-        title="Musaitlik ve fiyat takvimi"
-        subtitle={`Takvim odanin tam kapasitesi (${roomType?.maxOccupancy ?? ''} kisi) icin fiyati gosterir. Daha az kisinin fiyati varsa o uygulanir; yoksa bu fiyat gecerlidir (kisi basi fiyatlar: Otomatik takvim). Para birimi ${currency}`}
+        title="Müsaitlik ve fiyat takvimi"
+        subtitle={`Takvim odanın tam kapasitesi (${roomType?.maxOccupancy ?? ''} kişi) için fiyatı gösterir. Daha az kişinin fiyatı varsa o uygulanır; yoksa bu fiyat geçerlidir (kişi basi fiyatlar: Otomatik takvim). Para birimi ${currency}`}
         actions={
           <>
-            {changeCount > 0 && <StatusPill tone="warning">{changeCount} kaydedilmemis degisiklik</StatusPill>}
+            {changeCount > 0 && <StatusPill tone="warning">{changeCount} kaydedilmemiş değişiklik</StatusPill>}
             <Button variant="ghost" icon="undo" disabled={changeCount === 0 || saving} onClick={() => setEdits(NO_EDITS)}>Geri al</Button>
             <Button icon="save" disabled={changeCount === 0 || hasErrors || saving || gridBlocked} onClick={save}>
               {saving ? 'Kaydediliyor' : 'Kaydet'}
@@ -370,9 +370,9 @@ export default function CalendarPage() {
         <div className="flex items-center gap-1">
           <Button variant="ghost" icon="chevron_left" disabled={!canGoBack || changeCount > 0 || saving || gridLoading}
             onClick={() => setFrom(f => (daysBetween(today, addDays(f, -WINDOW_DAYS)) < -1 ? addDays(today, -1) : addDays(f, -WINDOW_DAYS)))}>
-            Onceki
+            Önceki
           </Button>
-          <Button variant="ghost" disabled={changeCount > 0 || saving || gridLoading || from === today} onClick={() => setFrom(today)}>Bugun</Button>
+          <Button variant="ghost" disabled={changeCount > 0 || saving || gridLoading || from === today} onClick={() => setFrom(today)}>Bugün</Button>
           <Button variant="ghost" disabled={changeCount > 0 || saving || gridLoading || daysBetween(today, to) >= MAX_AHEAD_DAYS}
             onClick={() => setFrom(f => addDays(f, WINDOW_DAYS))}>
             Sonraki<span className="material-symbols-outlined text-[18px]">chevron_right</span>
@@ -380,7 +380,7 @@ export default function CalendarPage() {
         </div>
         <div className="flex items-end gap-2 ml-auto">
           {!hotelCurrency && (
-            <label className="space-y-1" title="Ilk fiyat kaydedildikten sonra otelin para birimi degistirilemez">
+            <label className="space-y-1" title="İlk fiyat kaydedildikten sonra otelin para birimi değiştirilemez">
               <span className="text-[11px] font-medium text-on-surface-variant">Para birimi</span>
               <select className={cn(inputClass, 'w-24')} value={chosenCurrency} disabled={saving || gridLoading} onChange={e => { if (!inFlight.current) setChosenCurrency(e.target.value); }}>
                 {['TRY', 'EUR', 'USD', 'GBP'].map(c => <option key={c} value={c}>{c}</option>)}
@@ -388,20 +388,20 @@ export default function CalendarPage() {
             </label>
           )}
           <label className="space-y-1">
-            <span className="text-[11px] font-medium text-on-surface-variant">Tum gunlere kontenjan</span>
+            <span className="text-[11px] font-medium text-on-surface-variant">Tüm günlere kontenjan</span>
             <input className={cn(inputClass, 'w-24')} inputMode="numeric" value={bulkAllotment} disabled={saving || gridLoading}
-              onChange={e => setBulkAllotment(e.target.value.replace(/\D/g, ''))} placeholder="Orn. 10" />
+              onChange={e => setBulkAllotment(e.target.value.replace(/\D/g, ''))} placeholder="Örn. 10" />
           </label>
           <Button variant="secondary" disabled={bulkAllotment === '' || saving || gridBlocked} onClick={applyBulk}>Uygula</Button>
         </div>
         {changeCount > 0 && (
-          <p className="w-full text-xs text-on-surface-variant">Oda tipi veya tarih degistirmeden once degisiklikleri kaydedin ya da geri alin.</p>
+          <p className="w-full text-xs text-on-surface-variant">Oda tipi veya tarih değiştirmeden önce değişiklikleri kaydedin ya da geri alin.</p>
         )}
       </Card>
 
       {gridError && (
         <Card className="p-3 flex items-center gap-3 text-error">
-          <span className="flex-1 text-sm">{gridError}. Duzenlemeleriniz korunuyor. Devam etmeden once takvimi yeniden yukleyin.</span>
+          <span className="flex-1 text-sm">{gridError}. Düzenlemeleriniz korunuyor. Devam etmeden önce takvimi yeniden yükleyin.</span>
           <Button variant="ghost" onClick={() => { if (hotelId && roomTypeId) void loadGrid(hotelId, roomTypeId, from); }}>Tekrar dene</Button>
         </Card>
       )}
@@ -410,7 +410,7 @@ export default function CalendarPage() {
           <div role="status" data-testid="calendar-missing-prices">
             <span className="font-medium">Bu gecelerde oda var ama fiyat yok: </span>
             {missingPrices.join(', ')}.
-            {' '}Fiyat girilmedigi icin musteriler bu tarihleri goremeyebilir.
+            {' '}Fiyat girilmediği için müşteriler bu tarihleri goremeyebilir.
           </div>
         </Card>
       )}
@@ -436,7 +436,7 @@ export default function CalendarPage() {
             <tr className="border-t border-outline-variant/50">
               <td className="sticky left-0 z-10 bg-surface-container-lowest px-3 py-2">
                 <div className="font-medium text-on-surface">Kontenjan</div>
-                <div className="text-[11px] text-outline">Satilabilir oda sayisi</div>
+                <div className="text-[11px] text-outline">Satılabilir oda sayısı</div>
               </td>
               {dates.map(d => {
                 const err = allotmentError(d);
@@ -455,15 +455,15 @@ export default function CalendarPage() {
                         setEdits(x => ({ ...x, allotment: { ...x.allotment, [d]: v } }));
                       }} />
                     {err ? <div className="text-[10px] text-error mt-0.5 leading-tight">{err}</div>
-                      : row ? <div className="text-[10px] text-outline mt-0.5 text-center">{row.available} bos{row.source === 'MANUAL' && <ManualMark />}</div> : null}
+                      : row ? <div className="text-[10px] text-outline mt-0.5 text-center">{row.available} boş{row.source === 'MANUAL' && <ManualMark />}</div> : null}
                   </td>
                 );
               })}
             </tr>
             <tr className="border-t border-outline-variant/50">
               <td className="sticky left-0 z-10 bg-surface-container-lowest px-3 py-2">
-                <div className="font-medium text-on-surface">Satis durumu</div>
-                <div className="text-[11px] text-outline">Kapali gunler satilmaz</div>
+                <div className="font-medium text-on-surface">Satış durumu</div>
+                <div className="text-[11px] text-outline">Kapalı günler satilmaz</div>
               </td>
               {dates.map(d => {
                 const closed = stopSellValue(d);
@@ -471,7 +471,7 @@ export default function CalendarPage() {
                 return (
                   <td key={d} className="px-1 py-1.5 text-center align-top">
                     <button
-                      type="button" aria-label={`Satisa kapali ${d}`} aria-pressed={closed}
+                      type="button" aria-label={`Satışa kapalı ${d}`} aria-pressed={closed}
                       disabled={!editable(d) || saving || gridBlocked}
                       onClick={() => { if (!inFlight.current && !gridLoading) setEdits(x => ({ ...x, stopSell: { ...x.stopSell, [d]: !closed } })); }}
                       className={cn(
@@ -480,10 +480,10 @@ export default function CalendarPage() {
                         edits.stopSell[d] !== undefined && 'ring-2 ring-primary',
                       )}>
                       {closed
-                        ? <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold"><span className="material-symbols-outlined text-[14px]">block</span>Kapali</span>
-                        : <span className="text-[11px] font-medium">Acik</span>}
+                        ? <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold"><span className="material-symbols-outlined text-[14px]">block</span>Kapalı</span>
+                        : <span className="text-[11px] font-medium">Açık</span>}
                     </button>
-                    {needsAllot && <div className="text-[10px] text-error mt-0.5 leading-tight">Once kontenjan</div>}
+                    {needsAllot && <div className="text-[10px] text-error mt-0.5 leading-tight">Önce kontenjan</div>}
                   </td>
                 );
               })}
@@ -491,7 +491,7 @@ export default function CalendarPage() {
             {activePlans.length === 0 ? (
               <tr className="border-t border-outline-variant/50">
                 <td colSpan={WINDOW_DAYS + 1} className="px-3 py-4 text-sm text-on-surface-variant">
-                  Fiyat girmek icin Fiyat planlari sayfasindan aktif bir plan ekleyin.
+                  Fiyat girmek için Fiyat planları sayfasından aktif bir plan ekleyin.
                 </td>
               </tr>
             ) : activePlans.map(plan => (
@@ -528,11 +528,11 @@ export default function CalendarPage() {
       </Card>
 
       <p className="text-xs text-on-surface-variant">
-        Bos hucreler henuz tanimlanmamis gunlerdir. Bir gunu satisa acmak icin kontenjan ve en az bir fiyat girin.
-        Fiyat silme bu ekranda henuz yok. Fiyatlar 1.250 veya 1250,50 seklinde yazilabilir.
+        Boş hücreler henüz tanımlanmamış günlerdir. Bir günü satışa açmak için kontenjan ve en az bir fiyat girin.
+        Fiyat silme bu ekranda henüz yok. Fiyatlar 1.250 veya 1250,50 seklinde yazılabilir.
       </p>
       <p className="text-xs text-on-surface-variant" data-testid="calendar-manual-legend">
-        <ManualMark /> Elle girilen gunler otomatik kurallarla degismez.
+        <ManualMark /> Elle girilen günler otomatik kurallarla değişmez.
       </p>
     </div>
   );

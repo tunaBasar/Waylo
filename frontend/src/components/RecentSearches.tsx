@@ -26,7 +26,7 @@ export function RecentSearches<K extends RecentKind>({ kind, items, onPick, onCl
     <div className="space-y-1" data-testid="recent-searches">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-on-surface-variant">Son aramalar</span>
-        <button type="button" onClick={onClear} aria-label="Son aramalari temizle"
+        <button type="button" onClick={onClear} aria-label="Son aramaları temizle"
           className="min-h-[44px] px-2 text-xs text-on-surface-variant underline hover:text-on-surface">
           Temizle
         </button>

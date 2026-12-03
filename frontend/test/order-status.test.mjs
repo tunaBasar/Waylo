@@ -8,10 +8,10 @@ const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.
 const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
 
 test('known order statuses map to Turkish labels', () => {
-  assert.equal(m.orderStatusText('PENDING'), 'Odeme bekleniyor');
-  assert.equal(m.orderStatusText('CONFIRMED'), 'Onaylandi');
-  assert.equal(m.orderStatusText('CANCELLED'), 'Iptal edildi');
-  assert.equal(m.orderStatusText('EXPIRED'), 'Suresi doldu');
+  assert.equal(m.orderStatusText('PENDING'), 'Ödeme bekleniyor');
+  assert.equal(m.orderStatusText('CONFIRMED'), 'Onaylandı');
+  assert.equal(m.orderStatusText('CANCELLED'), 'İptal edildi');
+  assert.equal(m.orderStatusText('EXPIRED'), 'Süresi doldu');
 });
 
 test('unknown order status falls back to the raw status', () => {

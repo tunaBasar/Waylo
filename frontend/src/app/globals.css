@@ -1,64 +1,158 @@
 @import "tailwindcss";
 
+/*
+ * Waylo web theme: the mobile identity (mobile/src/theme/theme.ts).
+ * Light = Anadolu Editoryal (paper, terracotta). Dark = Gece Ekspresi (obsidian, amber).
+ * Variable names are the Material 3 names the pages already use; only values change.
+ */
 :root {
-  /* Stitch.ai Material Design 3 Color System */
-  --surface: #faf8ff;
-  --surface-dim: #d2d9f4;
-  --surface-bright: #faf8ff;
+  color-scheme: light dark;
+
+  --background: #faf7f2;
+  --on-background: #241916;
+  --surface: #faf7f2;
+  --surface-bright: #faf7f2;
+  --surface-dim: #d4c6b3;
   --surface-container-lowest: #ffffff;
-  --surface-container-low: #f2f3ff;
-  --surface-container: #eaedff;
-  --surface-container-high: #e2e7ff;
-  --surface-container-highest: #dae2fd;
-  --on-surface: #131b2e;
-  --on-surface-variant: #434655;
-  --inverse-surface: #283044;
-  --inverse-on-surface: #eef0ff;
-  --outline: #737686;
-  --outline-variant: #c3c6d7;
-  --surface-tint: #0053db;
+  --surface-container-low: #f5efe6;
+  --surface-container: #ede5d8;
+  --surface-container-high: #e5dacb;
+  --surface-container-highest: #dccfbd;
+  --on-surface: #241916;
+  --on-surface-variant: #57423d;
+  --outline: #8b716b;
+  --outline-variant: #d9c9be;
+  --inverse-surface: #3a2e2a;
+  --inverse-on-surface: #fbede6;
+  --surface-tint: #973319;
+  --backdrop: #ede5d8;
+  --scrim: rgb(36 25 22 / 0.5);
 
-  --primary: #004ac6;
+  --primary: #973319;
   --on-primary: #ffffff;
-  --primary-container: #2563eb;
-  --on-primary-container: #eeefff;
-  --inverse-primary: #b4c5ff;
-  --primary-fixed: #dbe1ff;
-  --primary-fixed-dim: #b4c5ff;
-  --on-primary-fixed: #00174b;
-  --on-primary-fixed-variant: #003ea8;
+  --primary-container: #b84a2e;
+  --on-primary-container: #ffece8;
+  --inverse-primary: #ffb4a0;
+  --primary-fixed: #fbdcd1;
+  --primary-fixed-dim: #f2b5a2;
+  --on-primary-fixed: #3a0a00;
+  --on-primary-fixed-variant: #7a2510;
 
-  --secondary: #006c4a;
+  --secondary: #466275;
   --on-secondary: #ffffff;
-  --secondary-container: #82f5c1;
-  --on-secondary-container: #00714e;
-  --secondary-fixed: #85f8c4;
-  --secondary-fixed-dim: #68dba9;
-  --on-secondary-fixed: #002114;
-  --on-secondary-fixed-variant: #005137;
+  --secondary-container: #c7e3fa;
+  --on-secondary-container: #173345;
+  --secondary-fixed: #c7e3fa;
+  --secondary-fixed-dim: #a9c8de;
+  --on-secondary-fixed: #0a1e2b;
+  --on-secondary-fixed-variant: #2e4a5c;
 
-  --tertiary: #632ecd;
+  --tertiary: #005e6e;
   --on-tertiary: #ffffff;
-  --tertiary-container: #7d4ce7;
-  --on-tertiary-container: #f6edff;
-  --tertiary-fixed: #e9ddff;
-  --tertiary-fixed-dim: #d0bcff;
-  --on-tertiary-fixed: #23005c;
-  --on-tertiary-fixed-variant: #5516be;
+  --tertiary-container: #d8f6ff;
+  --on-tertiary-container: #003640;
+  --tertiary-fixed: #d8f6ff;
+  --tertiary-fixed-dim: #8dd6e8;
+  --on-tertiary-fixed: #001f26;
+  --on-tertiary-fixed-variant: #004e5c;
+
+  --success: #1b6b44;
+  --on-success: #ffffff;
+  --success-container: #dcf5e7;
+  --on-success-container: #0e3f27;
+
+  --warning: #8c5100;
+  --on-warning: #ffffff;
+  --warning-container: #fff0d6;
+  --on-warning-container: #4d2b00;
 
   --error: #ba1a1a;
   --on-error: #ffffff;
   --error-container: #ffdad6;
-  --on-error-container: #93000a;
+  --on-error-container: #690005;
+}
 
-  --background: #faf8ff;
-  --on-background: #131b2e;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f141b;
+    --on-background: #f1f5f9;
+    --surface: #0f141b;
+    --surface-bright: #253040;
+    --surface-dim: #2f3b4d;
+    --surface-container-lowest: #0b0f15;
+    --surface-container-low: #161d26;
+    --surface-container: #1c2531;
+    --surface-container-high: #253040;
+    --surface-container-highest: #2f3b4d;
+    --on-surface: #f1f5f9;
+    --on-surface-variant: #b6c2d1;
+    --outline: #64748b;
+    --outline-variant: #2b3748;
+    --inverse-surface: #f1f5f9;
+    --inverse-on-surface: #0f141b;
+    --surface-tint: #f59e0b;
+    --backdrop: #0b0f15;
+    --scrim: rgb(0 0 0 / 0.6);
+
+    --primary: #f59e0b;
+    --on-primary: #1a120b;
+    --primary-container: #4d2600;
+    --on-primary-container: #ffdcc3;
+    --inverse-primary: #8c5100;
+    --primary-fixed: #4d2600;
+    --primary-fixed-dim: #6e3900;
+    --on-primary-fixed: #ffdcc3;
+    --on-primary-fixed-variant: #ffc390;
+
+    --secondary: #7bd0ff;
+    --on-secondary: #00354a;
+    --secondary-container: #004c69;
+    --on-secondary-container: #e3f3ff;
+    --secondary-fixed: #004c69;
+    --secondary-fixed-dim: #00354a;
+    --on-secondary-fixed: #e3f3ff;
+    --on-secondary-fixed-variant: #bfe5ff;
+
+    --tertiary: #ffb77d;
+    --on-tertiary: #4d2600;
+    --tertiary-container: #6e3900;
+    --on-tertiary-container: #ffede3;
+    --tertiary-fixed: #6e3900;
+    --tertiary-fixed-dim: #4d2600;
+    --on-tertiary-fixed: #ffede3;
+    --on-tertiary-fixed-variant: #ffd3b0;
+
+    --success: #4ade80;
+    --on-success: #052e16;
+    --success-container: #14532d;
+    --on-success-container: #dcfce7;
+
+    --warning: #fbbf24;
+    --on-warning: #1a120b;
+    --warning-container: #451a03;
+    --on-warning-container: #fef3c7;
+
+    --error: #fca5a5;
+    --on-error: #450a0a;
+    --error-container: #7f1d1d;
+    --on-error-container: #fee2e2;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--on-background);
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: var(--font-body), 'Carlito', 'Lato', system-ui, sans-serif;
+  --font-display: var(--font-display-face), 'Crimson Pro', Georgia, serif;
+  --font-mono: var(--font-mono-face), 'Source Code Pro', ui-monospace, monospace;
+
+  /* Radius (light theme in theme.ts) */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
 
   /* Color tokens */
   --color-surface: var(--surface);
@@ -76,6 +170,7 @@
   --color-outline: var(--outline);
   --color-outline-variant: var(--outline-variant);
   --color-surface-tint: var(--surface-tint);
+  --color-scrim: var(--scrim);
 
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
@@ -105,6 +200,16 @@
   --color-on-tertiary-fixed: var(--on-tertiary-fixed);
   --color-on-tertiary-fixed-variant: var(--on-tertiary-fixed-variant);
 
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+
   --color-error: var(--error);
   --color-on-error: var(--on-error);
   --color-error-container: var(--error-container);
@@ -122,10 +227,51 @@
   --spacing-margin-mobile: 1rem;
 }
 
-body {
-  background: var(--background);
-  color: var(--on-background);
-  font-family: 'Inter', system-ui, sans-serif;
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--on-background);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  h1 { font-size: 1.75rem; line-height: 2.125rem; letter-spacing: -0.015em; }
+  h2 { font-size: 1.5rem; line-height: 1.875rem; }
+  h3 { font-size: 1.25rem; line-height: 1.625rem; }
+
+  /* Visible keyboard focus on every interactive element. */
+  :where(a, button, input, select, textarea, summary, [role='button'], [tabindex]):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--primary-fixed-dim);
+    color: var(--on-surface);
+  }
+}
+
+/* Money, dates, times, durations, flight numbers, PNRs, seat numbers. */
+.num {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.num-strong {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 
 /* Material Symbols sizing helpers */
@@ -140,4 +286,12 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

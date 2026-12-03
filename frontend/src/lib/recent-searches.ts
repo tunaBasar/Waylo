@@ -5,7 +5,7 @@ export const RECENT_KEY = 'waylo.recentSearches.v1';
 export const RECENT_MAX = 5;
 
 export interface HotelRecent { city: string; checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges: number[] }
-export interface FlightRecent { from: string; to: string; fromLabel: string; toLabel: string; date: string; /** missing in old entries = 1 */ adults?: number }
+export interface FlightRecent { from: string; to: string; fromLabel: string; toLabel: string; date: string; /** missing in old entries = 1 */ adults?: number; /** round trip: the return day (yyyy-MM-dd); missing in old entries = one-way */ returnDate?: string }
 export interface CarRecent { pickupBranchId: string; returnBranchId: string; pickupLabel: string; returnLabel: string; pickupAt: string; returnAt: string }
 
 export interface BusRecent { fromCity: string; toCity: string; date: string }
@@ -15,7 +15,7 @@ export type RecentKind = keyof RecentMap;
 export type RecentStore = { [K in RecentKind]: RecentMap[K][] };
 
 const MONTHS_SHORT = ['Oca', 'Sub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Agu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-const MONTHS_LONG = ['Ocak', 'Subat', 'Mart', 'Nisan', 'Mayis', 'Haziran', 'Temmuz', 'Agustos', 'Eylul', 'Ekim', 'Kasim', 'Aralik'];
+const MONTHS_LONG = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -25,6 +25,13 @@ const isIsoDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-
 export function flightRecentAdults(e: { adults?: unknown }): number {
   const n = e.adults;
   return typeof n === 'number' && Number.isInteger(n) ? Math.min(9, Math.max(1, n)) : 1;
+}
+
+/** Return day of a flight entry: a valid yyyy-MM-dd not before the departure, else null (old entries and junk = one-way). */
+export function flightRecentReturn(e: { date?: unknown; returnDate?: unknown }): string | null {
+  const r = e.returnDate;
+  if (typeof r !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r)) return null;
+  return typeof e.date === 'string' && r >= e.date.slice(0, 10) ? r : null;
 }
 
 const validators: { [K in RecentKind]: (v: unknown) => v is RecentMap[K] } = {
@@ -76,7 +83,10 @@ export function parseRecent(raw: string | null | undefined, today: string): Rece
     const list = obj[kind];
     if (!Array.isArray(list)) return;
     const valid = list.filter(validators[kind]) as never[];
-    const norm = kind === 'flight' ? (valid as FlightRecent[]).map(e => ({ ...e, adults: flightRecentAdults(e) })) as never[] : valid;
+    const norm = kind === 'flight' ? (valid as FlightRecent[]).map(({ returnDate: _drop, ...e }) => {
+      const ret = flightRecentReturn({ date: e.date, returnDate: _drop });
+      return { ...e, adults: flightRecentAdults(e), ...(ret ? { returnDate: ret } : {}) };
+    }) as never[] : valid;
     (out[kind] as unknown[]) = dropPast(kind, norm, today).slice(0, RECENT_MAX);
   });
   return out;
@@ -105,7 +115,7 @@ function range(from: string, to: string, long: boolean): string {
 
 const timeOf = (iso: string) => iso.slice(11, 16);
 const withTime = (iso: string, long: boolean) => `${dayMonth(iso, long)}${timeOf(iso) ? ` ${timeOf(iso)}` : ''}`;
-const adultsText = (n: number) => `${n} yetiskin`;
+const adultsText = (n: number) => `${n} yetişkin`;
 
 export function chipText<K extends RecentKind>(kind: K, entry: RecentMap[K]): string {
   if (kind === 'hotel') {
@@ -114,7 +124,8 @@ export function chipText<K extends RecentKind>(kind: K, entry: RecentMap[K]): st
   }
   if (kind === 'flight') {
     const e = entry as FlightRecent;
-    return `${e.from} \u2192 ${e.to} \u00b7 ${dayMonth(e.date, false)}${flightRecentAdults(e) > 1 ? ` \u00b7 ${flightRecentAdults(e)} yolcu` : ''}`;
+    const ret = flightRecentReturn(e);
+    return `${e.from} ${ret ? '\u21c4' : '\u2192'} ${e.to} \u00b7 ${dayMonth(e.date, false)}${ret ? `-${dayMonth(ret, false)}` : ''}${flightRecentAdults(e) > 1 ? ` \u00b7 ${flightRecentAdults(e)} yolcu` : ''}`;
   }
   if (kind === 'bus') {
     const e = entry as BusRecent;
@@ -131,7 +142,8 @@ export function chipLabel<K extends RecentKind>(kind: K, entry: RecentMap[K]): s
   }
   if (kind === 'flight') {
     const e = entry as FlightRecent;
-    return `Son arama: ${e.fromLabel} - ${e.toLabel}, ${dayMonth(e.date, true)}${flightRecentAdults(e) > 1 ? `, ${flightRecentAdults(e)} yolcu` : ''}`;
+    const ret = flightRecentReturn(e);
+    return `Son arama: ${e.fromLabel} - ${e.toLabel}, ${dayMonth(e.date, true)}${ret ? ` gidiş, ${dayMonth(ret, true)} dönüş` : ''}${flightRecentAdults(e) > 1 ? `, ${flightRecentAdults(e)} yolcu` : ''}`;
   }
   if (kind === 'bus') {
     const e = entry as BusRecent;

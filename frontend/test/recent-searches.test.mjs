@@ -36,13 +36,13 @@ test('parseRecent: malformed storage is empty, bad entries skipped, past dropped
 });
 
 test('chip texts and labels', () => {
-  assert.equal(m.chipText('hotel', hotel('Istanbul')), 'Istanbul \u00b7 6-8 Ara \u00b7 2 yetiskin');
-  assert.equal(m.chipText('hotel', hotel('Istanbul', '2026-11-30', '2026-12-02')), 'Istanbul \u00b7 30 Kas-2 Ara \u00b7 2 yetiskin');
-  assert.equal(m.chipLabel('hotel', hotel('Istanbul')), 'Son arama: Istanbul, 6-8 Aralik, 2 yetiskin');
+  assert.equal(m.chipText('hotel', hotel('Istanbul')), 'Istanbul \u00b7 6-8 Ara \u00b7 2 yetişkin');
+  assert.equal(m.chipText('hotel', hotel('Istanbul', '2026-11-30', '2026-12-02')), 'Istanbul \u00b7 30 Kas-2 Ara \u00b7 2 yetişkin');
+  assert.equal(m.chipLabel('hotel', hotel('Istanbul')), 'Son arama: Istanbul, 6-8 Aralık, 2 yetişkin');
   assert.equal(m.chipText('flight', flight), 'IST \u2192 ADB \u00b7 6 Ara');
-  assert.equal(m.chipLabel('flight', flight), 'Son arama: Istanbul Havalimani - Izmir Adnan Menderes, 6 Aralik');
+  assert.equal(m.chipLabel('flight', flight), 'Son arama: Istanbul Havalimani - Izmir Adnan Menderes, 6 Aralık');
   assert.equal(m.chipText('car', car), 'Antalya Havalimani \u00b7 6 Ara 10:00');
-  assert.equal(m.chipLabel('car', car), 'Son arama: Antalya Havalimani, 6 Aralik 10:00');
+  assert.equal(m.chipLabel('car', car), 'Son arama: Antalya Havalimani, 6 Aralık 10:00');
 });
 
 test('flight recent: adults optional, old entries mean 1, chip shows count above 1', () => {
@@ -51,7 +51,7 @@ test('flight recent: adults optional, old entries mean 1, chip shows count above
   assert.equal(m.flightRecentAdults(flight), 1);
   assert.equal(m.chipText('flight', flight), 'IST \u2192 ADB \u00b7 6 Ara');
   assert.equal(m.chipText('flight', { ...flight, adults: 2 }), 'IST \u2192 ADB \u00b7 6 Ara \u00b7 2 yolcu');
-  assert.equal(m.chipLabel('flight', { ...flight, adults: 2 }), 'Son arama: Istanbul Havalimani - Izmir Adnan Menderes, 6 Aralik, 2 yolcu');
+  assert.equal(m.chipLabel('flight', { ...flight, adults: 2 }), 'Son arama: Istanbul Havalimani - Izmir Adnan Menderes, 6 Aralık, 2 yolcu');
   assert.equal(m.addRecent([{ ...flight, adults: 1 }], { ...flight, adults: 1 }).length, 1);
   assert.equal(m.addRecent([{ ...flight, adults: 1 }], { ...flight, adults: 2 }).length, 2);
 });
@@ -62,7 +62,7 @@ test('bus kind: validation, past drop, dedupe, chip texts', () => {
   assert.deepEqual(m.parseRecent(raw, '2026-11-29').bus, [bus]);
   assert.equal(m.addRecent([bus], { ...bus }).length, 1);
   assert.equal(m.chipText('bus', bus), 'Ankara -> Izmir \u00b7 6 Ara');
-  assert.equal(m.chipLabel('bus', bus), 'Son arama: Ankara - Izmir, 6 Aralik');
+  assert.equal(m.chipLabel('bus', bus), 'Son arama: Ankara - Izmir, 6 Aralık');
   assert.equal(m.firstDate('bus', bus), '2026-12-06');
 });
 

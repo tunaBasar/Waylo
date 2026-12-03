@@ -16,7 +16,7 @@ async function mod() {
     .replace(/import \{[^}]+\} from '\.\/api';\n?/, '')
     .replace(/import type \{[^}]+\} from '\.\/partner-car';\n?/, '')
     .replace(/ADMIN_CANNOT_PURCHASE_MESSAGE/g, "'Platform yonetıcisi hesabı ile satın alma yapılamaz.'")
-    .replace(/SALES_CLOSED_MESSAGE/g, "'Bu urun su anda satisa kapali. Lutfen daha sonra tekrar deneyin veya destek ile iletisime gecin.'");
+    .replace(/SALES_CLOSED_MESSAGE/g, "'Bu ürün su anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.'");
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });
@@ -70,7 +70,7 @@ test('toLocalDateTime last slot', () => {
 test('errorToMessage NO_VEHICLE_AVAILABLE', () => {
   assert.strictEqual(
     m.errorToMessage('NO_VEHICLE_AVAILABLE', 'fallback'),
-    'Secilen tarihlerde musait arac bulunamadi.',
+    'Seçilen tarihlerde müsait araç bulunamadı.',
   );
 });
 
@@ -84,28 +84,28 @@ test('errorToMessage DRIVER_TOO_YOUNG', () => {
 test('errorToMessage OUTSIDE_BRANCH_HOURS', () => {
   assert.strictEqual(
     m.errorToMessage('OUTSIDE_BRANCH_HOURS', 'fallback'),
-    'Secilen saat sube calisma saatleri disinda.',
+    'Seçilen saat şube çalışma saatleri dışında.',
   );
 });
 
 test('errorToMessage INVALID_TIME', () => {
   assert.strictEqual(
     m.errorToMessage('INVALID_TIME', 'fallback'),
-    'Gecersiz tarih veya saat formati.',
+    'Geçersiz tarih veya saat formati.',
   );
 });
 
 test('errorToMessage ROUTE_NOT_OFFERED', () => {
   assert.strictEqual(
     m.errorToMessage('ROUTE_NOT_OFFERED', 'fallback'),
-    'Giden-donus rotasi icin araç kiralama teklifi bulunmuyor.',
+    'Giden-dönüş rotasi için araç kiralama teklifi bulunmuyor.',
   );
 });
 
 test('errorToMessage COMMISSION_RATE_MISSING', () => {
   // walkthrough F29: the customer never sees internal commission jargon
   const msg = m.errorToMessage('COMMISSION_RATE_MISSING', 'fallback');
-  assert.ok(msg.includes('satisa kapali'), msg);
+  assert.ok(msg.includes('satışa kapalı'), msg);
   assert.ok(!/komisyon|commission/i.test(msg), msg);
 });
 
@@ -116,22 +116,22 @@ test('errorToMessage ADMIN_CANNOT_PURCHASE', () => {
 
 test('errorToMessage unknown uses fallback', () => {
   assert.strictEqual(
-    m.errorToMessage('UNKNOWN_CODE', 'bir hata olustu'),
-    'bir hata olustu',
+    m.errorToMessage('UNKNOWN_CODE', 'bir hata oluştu'),
+    'bir hata oluştu',
   );
 });
 
 test('errorToMessage null uses fallback', () => {
   assert.strictEqual(
-    m.errorToMessage(null, 'bir hata olustu'),
-    'bir hata olustu',
+    m.errorToMessage(null, 'bir hata oluştu'),
+    'bir hata oluştu',
   );
 });
 
 test('errorToMessage undefined uses fallback', () => {
   assert.strictEqual(
-    m.errorToMessage(undefined, 'bir hata olustu'),
-    'bir hata olustu',
+    m.errorToMessage(undefined, 'bir hata oluştu'),
+    'bir hata oluştu',
   );
 });
 
@@ -160,7 +160,7 @@ test('formatDateTime invalid returns raw', () => {
 
 test('BRANCH_STATUS_LABEL has 3 entries', () => {
   assert.strictEqual(m.BRANCH_STATUS_LABEL['PENDING'], 'Onay bekliyor');
-  assert.strictEqual(m.BRANCH_STATUS_LABEL['APPROVED'], 'Onaylandi');
+  assert.strictEqual(m.BRANCH_STATUS_LABEL['APPROVED'], 'Onaylandı');
   assert.strictEqual(m.BRANCH_STATUS_LABEL['REJECTED'], 'Reddedildi');
 });
 
@@ -168,9 +168,9 @@ test('BRANCH_STATUS_LABEL has 3 entries', () => {
 
 test('RENTAL_STATUS_LABEL has 4 entries', () => {
   assert.strictEqual(m.RENTAL_STATUS_LABEL['HELD'], 'Rezerve edildi');
-  assert.strictEqual(m.RENTAL_STATUS_LABEL['CONFIRMED'], 'Onayli');
-  assert.strictEqual(m.RENTAL_STATUS_LABEL['CANCELLED'], 'Iptal edildi');
-  assert.strictEqual(m.RENTAL_STATUS_LABEL['EXPIRED'], 'Suresi doldu');
+  assert.strictEqual(m.RENTAL_STATUS_LABEL['CONFIRMED'], 'Onaylı');
+  assert.strictEqual(m.RENTAL_STATUS_LABEL['CANCELLED'], 'İptal edildi');
+  assert.strictEqual(m.RENTAL_STATUS_LABEL['EXPIRED'], 'Süresi doldu');
 });
 
 // ── pickupLeadError (backend RentalRules: pickup at least 2 hours from now) ──
@@ -188,7 +188,7 @@ test('pickupLeadError accepts a pickup 2h or more ahead', () => {
 });
 
 test('pickupLeadError flags an unparsable value', () => {
-  assert.strictEqual(m.pickupLeadError('not-a-dateT09:00:00', Date.now()), 'Gecersiz tarih veya saat formati.');
+  assert.strictEqual(m.pickupLeadError('not-a-dateT09:00:00', Date.now()), 'Geçersiz tarih veya saat formati.');
 });
 
 // ── Admin sellability (F59) ──────────────────────────────────────────────────
@@ -209,5 +209,5 @@ test('adminSellabilityCounts keeps unknown vehicles out of the Kiralanamaz count
     { sellable: false, sellabilityKnown: false },
   ]);
   assert.deepEqual(counts, { sellable: 1, notSellable: 1, unknown: 2 });
-  assert.match(m.SELLABILITY_UNKNOWN_HINT, /gecici olarak bilinmiyor/);
+  assert.match(m.SELLABILITY_UNKNOWN_HINT, /geçici olarak bilinmiyor/);
 });

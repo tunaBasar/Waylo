@@ -28,11 +28,11 @@ export default function SettingsPage() {
       setEmailPassword('');
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        setEmailError('Bu e-posta adresi zaten kullaniliyor');
+        setEmailError('Bu e-posta adresi zaten kullanılıyor');
       } else if (error instanceof ApiError) {
         setEmailError(error.message);
       } else {
-        setEmailError('E-posta degistirilirken bir hata olustu');
+        setEmailError('E-posta değiştirilirken bir hata oluştu');
       }
     } finally {
       setChangingEmail(false);
@@ -48,14 +48,14 @@ export default function SettingsPage() {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 400) {
-          setDeleteError('Sifre hatali');
+          setDeleteError('Şifre hatalı');
         } else if (error.status === 422 && error.message.startsWith('SOLE_OWNER')) {
-          setDeleteError('Hesabinizi silmeden once organizasyonunuzun sahipligini devretmeli veya organizasyonunuza baska bir sahip eklemelisiniz.');
+          setDeleteError('Hesabınızı silmeden önce organizasyonunuzun sahipliğini devretmeli veya organizasyonunuza başka bir sahip eklemelisiniz.');
         } else {
           setDeleteError(error.message);
         }
       } else {
-        setDeleteError('Hesap silinirken bir hata olustu');
+        setDeleteError('Hesap silinirken bir hata oluştu');
       }
     } finally {
       setDeleting(false);
@@ -71,8 +71,8 @@ export default function SettingsPage() {
           <span className="material-symbols-outlined text-primary text-lg">person</span>
           <h4 className="text-sm font-semibold text-on-surface">Profil</h4>
         </div>
-        <p className="text-xs text-on-surface-variant mb-4">Adinizi ve sifrenizi profil sayfasindan degistirebilirsiniz.</p>
-        <Link href="/profile" className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium">
+        <p className="text-xs text-on-surface-variant mb-4">Adınızı ve şifrenizi profil sayfasından değiştirebilirsiniz.</p>
+        <Link href="/profile" className="inline-flex min-h-11 items-center gap-1 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium">
           Profile git <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
         </Link>
       </div>
@@ -80,27 +80,27 @@ export default function SettingsPage() {
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
         <div className="flex items-center gap-2 mb-3">
           <span className="material-symbols-outlined text-primary text-lg">mail</span>
-          <h4 className="text-sm font-semibold text-on-surface">E-posta adresini degistir</h4>
+          <h4 className="text-sm font-semibold text-on-surface">E-posta adresini değiştir</h4>
         </div>
         {pendingEmail ? (
           <div className="space-y-2" role="status">
             <p className="text-sm text-on-surface">Yeni gelen kutunuzu kontrol edin.</p>
             <p className="text-xs text-on-surface-variant">
-              <span className="font-medium">{pendingEmail}</span> adresine bir dogrulama linki gonderdik. Linke tiklayana kadar mevcut adresinizle giris yapmaya devam edebilirsiniz. Onaydan sonra tum oturumlariniz kapanir ve yeni adresinizle giris yapmaniz gerekir.
+              <span className="font-medium">{pendingEmail}</span> adresine bir doğrulama linki gönderdik. Linke tıklayana kadar mevcut adresinizle giriş yapmaya devam edebilirsiniz. Onaydan sonra tüm oturumlarınız kapanır ve yeni adresinizle giriş yapmanız gerekir.
             </p>
             <button onClick={() => setPendingEmail(null)} className="px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">
-              Baska bir adres gir
+              Başka bir adres gir
             </button>
           </div>
         ) : (
           <div className="space-y-3">
             <label className="block text-xs font-medium text-on-surface" htmlFor="new-email">Yeni e-posta</label>
             <input id="new-email" type="email" value={newEmail} onChange={event => setNewEmail(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container text-sm text-on-surface outline-none" autoComplete="email" />
-            <label className="block text-xs font-medium text-on-surface" htmlFor="email-password">Mevcut sifreniz</label>
+            <label className="block text-xs font-medium text-on-surface" htmlFor="email-password">Mevcut şifreniz</label>
             <input id="email-password" type="password" value={emailPassword} onChange={event => setEmailPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container text-sm text-on-surface outline-none" autoComplete="current-password" />
             {emailError && <p className="text-xs text-error">{emailError}</p>}
-            <button onClick={requestEmailChange} disabled={changingEmail || !newEmail.trim() || !emailPassword} className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
-              {changingEmail ? 'Gonderiliyor...' : 'Dogrulama linki gonder'}
+            <button onClick={requestEmailChange} disabled={changingEmail || !newEmail.trim() || !emailPassword} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
+              {changingEmail ? 'Gonderiliyor...' : 'Doğrulama linki gönder'}
             </button>
           </div>
         )}
@@ -109,16 +109,16 @@ export default function SettingsPage() {
       <div className="bg-error-container/30 rounded-2xl p-5">
         <div className="flex items-center gap-2 mb-3">
           <span className="material-symbols-outlined text-error text-lg">warning</span>
-          <h4 className="text-sm font-semibold text-error">Tehlikeli Bolge</h4>
+          <h4 className="text-sm font-semibold text-error">Tehlikeli Bölge</h4>
         </div>
-        <p className="text-xs text-on-surface-variant mb-3">Hesabinizi silmek geri alinamaz bir islemdir.</p>
+        <p className="text-xs text-on-surface-variant mb-3">Hesabınızı silmek geri alınamaz bir işlemdir.</p>
         {!confirmingDelete ? (
           <button onClick={() => setConfirmingDelete(true)} className="px-4 py-2 rounded-xl bg-error text-on-error text-xs font-medium shadow-sm active:scale-95 transition-all">
-            Hesabi Sil
+            Hesabı Sil
           </button>
         ) : (
           <div className="space-y-3">
-            <label className="block text-xs font-medium text-on-surface" htmlFor="delete-password">Mevcut sifreniz</label>
+            <label className="block text-xs font-medium text-on-surface" htmlFor="delete-password">Mevcut şifreniz</label>
             <input id="delete-password" type="password" value={password} onChange={event => setPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest text-sm text-on-surface outline-none" autoComplete="current-password" />
             {deleteError && <p className="text-xs text-error">{deleteError}</p>}
             <div className="flex gap-2">
@@ -126,7 +126,7 @@ export default function SettingsPage() {
                 {deleting ? 'Siliniyor...' : 'Silmeyi onayla'}
               </button>
               <button onClick={() => { setConfirmingDelete(false); setPassword(''); setDeleteError(null); }} disabled={deleting} className="px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">
-                Vazgec
+                Vazgeç
               </button>
             </div>
           </div>

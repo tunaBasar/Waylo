@@ -100,7 +100,7 @@ test('validateStay valid query returns null', () => {
 test('validateStay past checkIn', () => {
   const err = m.validateStay(mk({ checkIn: '2026-10-20', checkOut: '2026-10-22' }), '2026-10-22');
   assert(err !== null);
-  assert(typeof err === 'string' && err.includes('bugunden once'));
+  assert(typeof err === 'string' && err.includes('bugünden önce'));
 });
 
 test('validateStay checkOut equals checkIn', () => {
@@ -264,7 +264,7 @@ test('parseStayQuery ignores non-numeric childrenAges', () => {
 
 test('emptyReasonText explains each reason', async () => {
   const { emptyReasonText } = await mod();
-  assert.match(emptyReasonText({ code: 'NO_STOCK', date: '2026-12-02' }), /oda kalmadi.*2026-12-02/);
+  assert.match(emptyReasonText({ code: 'NO_STOCK', date: '2026-12-02' }), /oda kalmadı.*2026-12-02/);
   assert.match(emptyReasonText({ code: 'NO_PRICE_FOR_OCCUPANCY', date: '2026-12-02' }), /fiyat/);
   assert.match(emptyReasonText({ code: 'NO_ROOM_TYPE_FOR_GROUP', date: null }), /oda tipi/);
   assert.match(emptyReasonText(null), /uygun oda yok/);

@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { isEmailNotVerified } from '@/lib/email-verification';
 import VideoBackground from '@/components/VideoBackground';
 import LoginMessage from './LoginMessage';
+import { KeepNextLink } from '@/components/KeepNextLink';
 
 export default function LoginPage() {
   const { login, resendVerification } = useAuth();
@@ -26,7 +27,7 @@ export default function LoginPage() {
     try {
       await login(email, password, new URLSearchParams(window.location.search).get('next'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Giris basarisiz');
+      setError(err instanceof Error ? err.message : 'Giriş başarısız');
       setUnverified(isEmailNotVerified(err));
     } finally {
       setLoading(false);
@@ -37,9 +38,9 @@ export default function LoginPage() {
     setResendInfo('');
     try {
       await resendVerification(email);
-      setResendInfo('Dogrulama linki tekrar gonderildi.');
+      setResendInfo('Doğrulama linki tekrar gönderildi.');
     } catch (err) {
-      setResendInfo(err instanceof Error ? err.message : 'Gonderilemedi');
+      setResendInfo(err instanceof Error ? err.message : 'Gönderilemedi');
     }
   }
 
@@ -49,7 +50,7 @@ export default function LoginPage() {
 
       {/* Login Card */}
       <div className="relative w-full max-w-md mx-4 z-10">
-        <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl shadow-2xl p-6 sm:p-8 flex flex-col border border-white/10">
+        <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 flex flex-col border border-outline-variant">
           {/* Logo */}
           <div className="flex flex-col items-center text-center mb-6">
             <div className="flex items-center gap-2 mb-2">
@@ -60,8 +61,8 @@ export default function LoginPage() {
               <span className="material-symbols-outlined text-secondary text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>luggage</span>
               <span className="text-xs text-secondary uppercase tracking-wider font-semibold">Seyahatini Paketle</span>
             </div>
-            <h1 className="text-lg font-semibold text-on-surface mb-1">Giris Yap</h1>
-            <p className="text-sm text-on-surface-variant max-w-xs">Seyahatini planla: ucus, otel ve arac kiralama bir arada</p>
+            <h1 className="text-lg font-semibold text-on-surface mb-1">Giriş Yap</h1>
+            <p className="text-sm text-on-surface-variant max-w-xs">Seyahatini planla: uçuş, otel ve araç kiralama bir arada</p>
           </div>
 
           <Suspense fallback={null}>
@@ -79,7 +80,7 @@ export default function LoginPage() {
             <div className="mb-4 flex flex-col items-start gap-1 text-sm">
               <button type="button" onClick={handleResend}
                 className="text-primary font-semibold hover:text-primary-container transition-colors">
-                Dogrulama mailini tekrar gonder
+                Doğrulama mailini tekrar gönder
               </button>
               {resendInfo && <span role="status" className="text-on-surface-variant">{resendInfo}</span>}
             </div>
@@ -97,12 +98,12 @@ export default function LoginPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-on-surface">Sifre</label>
+              <label className="text-sm font-medium text-on-surface">Şifre</label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">lock</span>
                 <input type={showPassword ? 'text' : 'password'} value={password}
                   onChange={e => setPassword(e.target.value)}
-                  placeholder="Sifrenizi girin" required
+                  placeholder="Şifrenizi girin" required
                   className="w-full pl-11 pr-12 py-3 bg-surface-container-low rounded-xl text-on-surface text-sm placeholder:text-outline outline-none focus:ring-2 focus:ring-primary/30 transition-all" />
                 <button type="button" onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface transition-colors">
@@ -114,10 +115,10 @@ export default function LoginPage() {
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/30" />
-                <span className="text-sm text-on-surface-variant">Beni Hatirla</span>
+                <span className="text-sm text-on-surface-variant">Beni Hatırla</span>
               </label>
               <Link href="/forgot-password" className="text-sm text-primary font-medium hover:text-primary-container transition-colors">
-                Sifremi Unuttum?
+                Şifremi Unuttum?
               </Link>
             </div>
 
@@ -126,15 +127,15 @@ export default function LoginPage() {
               {loading ? (
                 <div className="w-5 h-5 border-2 border-on-primary/30 border-t-on-primary rounded-full animate-spin" />
               ) : (
-                <>Giris Yap <span className="material-symbols-outlined text-lg">arrow_forward</span></>
+                <>Giriş Yap <span className="material-symbols-outlined text-lg">arrow_forward</span></>
               )}
             </button>
           </form>
 
           <div className="mt-5 text-center">
             <p className="text-sm text-on-surface-variant">
-              Hesabiniz yok mu?{' '}
-              <Link href="/register" className="text-primary font-semibold hover:text-primary-container transition-colors">Kayit Ol</Link>
+              Hesabınız yok mu?{' '}
+              <KeepNextLink href="/register" className="text-primary font-semibold hover:text-primary-container transition-colors">Kayıt Ol</KeepNextLink>
             </p>
           </div>
         </div>

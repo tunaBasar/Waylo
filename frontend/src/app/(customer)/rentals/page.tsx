@@ -32,7 +32,7 @@ export default function RentalsPage() {
     }).catch(cause => {
       if (alive) {
         const apiError = cause as ApiError;
-        setError(apiError.message || 'Kiralama kayitlari yuklenemedi.');
+        setError(apiError.message || 'Kiralama kayıtları yüklenemedi.');
       }
     }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -40,14 +40,14 @@ export default function RentalsPage() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Arac Kiralamalarim</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Kiralamalarim</h2>
 
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
       {loading ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Kiralama kayitlari yukleniyor...</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">Kiralama kayıtları yükleniyor...</p>
       ) : rentals.length === 0 ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Arac kiralama rezervasyonunuz bulunmuyor.</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">Araç kiralama rezervasyonunuz bulunmuyor.</p>
       ) : (
         <div className="space-y-space-sm">
           {rentals.map(rental => (
@@ -61,18 +61,18 @@ export default function RentalsPage() {
                     {formatLocalDateTime(rental.pickupAt)} - {formatLocalDateTime(rental.returnAt)}
                   </p>
                   <p className="text-xs text-on-surface-variant">
-                    {rental.chargeableDays} gun · Gunluk {formatCurrency(rental.dailyRate, rental.currency)}
-                    {rental.oneWayFee > 0 && ` · Tek yon ${formatCurrency(rental.oneWayFee, rental.currency)}`}
+                    {rental.chargeableDays} gün · Günlük {formatCurrency(rental.dailyRate, rental.currency)}
+                    {rental.oneWayFee > 0 && ` · Tek yön ${formatCurrency(rental.oneWayFee, rental.currency)}`}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold text-primary">{formatCurrency(rental.totalAmount, rental.currency)}</p>
                   <span className={`mt-1 inline-block rounded-full px-2.5 py-1 text-[10px] font-bold ${
                     rental.status === 'CONFIRMED'
-                      ? 'bg-primary-fixed text-on-primary-fixed-variant'
+                      ? 'bg-success-container text-on-success-container'
                       : rental.status === 'CANCELLED'
                         ? 'bg-surface-container text-on-surface-variant'
-                        : 'bg-tertiary text-on-tertiary'
+                        : 'bg-warning-container text-on-warning-container'
                   }`}>
                     {RENTAL_STATUS_LABEL[rental.status as RentalStatus]}
                   </span>
@@ -82,8 +82,8 @@ export default function RentalsPage() {
               {/* Info only: deposit, km limit */}
               <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-on-surface-variant">
                 <p>Depozito: <span className="text-on-surface">{formatCurrency(rental.depositAmount, rental.currency)}</span></p>
-                <p>Kilometre: <span className="text-on-surface">{rental.kmLimitPerDay == null ? 'Sinirsiz' : `${rental.kmLimitPerDay} km/gun`}</span></p>
-                <p>Sinif: <span className="text-on-surface">{CATEGORY_LABEL[rental.category] ?? rental.category}, {TRANSMISSION_LABEL[rental.transmission] ?? rental.transmission}</span></p>
+                <p>Kilometre: <span className="text-on-surface">{rental.kmLimitPerDay == null ? 'Sinirsiz' : `${rental.kmLimitPerDay} km/gün`}</span></p>
+                <p>Sınıf: <span className="text-on-surface">{CATEGORY_LABEL[rental.category] ?? rental.category}, {TRANSMISSION_LABEL[rental.transmission] ?? rental.transmission}</span></p>
               </div>
             </div>
           ))}

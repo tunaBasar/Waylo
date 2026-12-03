@@ -36,11 +36,11 @@ export function offerPolicyText(
   checkIn: string | null | undefined,
   now: Date = new Date(),
 ): string {
-  if (policy === 'NON_REFUNDABLE') return 'Iade edilmez';
-  if (daysBefore == null || !checkIn) return 'Ucretsiz iptal kosulu icin giris tarihi secin';
+  if (policy === 'NON_REFUNDABLE') return 'İade edilmez';
+  if (daysBefore == null || !checkIn) return 'Ücretsiz iptal koşulu için giriş tarihi seçin';
   const deadline = shiftIso(checkIn, daysBefore);
-  if (deadline <= localTodayIso(now)) return 'Iade edilmez (ucretsiz iptal suresi gecti)';
-  return `${prevDayDmy(deadline)} gun sonuna kadar ucretsiz iptal`;
+  if (deadline <= localTodayIso(now)) return 'İade edilmez (ücretsiz iptal süresi geçti)';
+  return `${prevDayDmy(deadline)} gün sonuna kadar ücretsiz iptal`;
 }
 
 /** Order card (after booking), from the stored snapshot. No Turkish suffix is ever appended to a time. */
@@ -50,22 +50,22 @@ export function orderPolicyText(
   freeCancellationUntil: string | null | undefined,
   now: Date = new Date(),
 ): string {
-  if (policy === 'NON_REFUNDABLE') return 'Iade edilmez';
+  if (policy === 'NON_REFUNDABLE') return 'İade edilmez';
   if (freeCancellationUntil) {
-    if (new Date(freeCancellationUntil).getTime() <= now.getTime()) return 'Iade edilmez (ucretsiz iptal suresi gecti)';
+    if (new Date(freeCancellationUntil).getTime() <= now.getTime()) return 'İade edilmez (ücretsiz iptal süresi geçti)';
     const stamp = fmtIstanbul(freeCancellationUntil); // "dd.MM.yyyy HH:mm"
     if (stamp.endsWith(' 00:00')) {
       const [d, m, y] = stamp.slice(0, 10).split('.');
-      return `${prevDayDmy(`${y}-${m}-${d}`)} gun sonuna kadar ucretsiz iptal`;
+      return `${prevDayDmy(`${y}-${m}-${d}`)} gün sonuna kadar ücretsiz iptal`;
     }
-    return `Ucretsiz iptal son an: ${stamp}`;
+    return `Ücretsiz iptal son an: ${stamp}`;
   }
-  if (policy === 'FREE_UNTIL' && hours != null) return `Baslangica ${hours} saat kalaya kadar ucretsiz iptal`;
-  return 'Hizmet baslangicina kadar ucretsiz iptal';
+  if (policy === 'FREE_UNTIL' && hours != null) return `Başlangıca ${hours} saat kalaya kadar ücretsiz iptal`;
+  return 'Hizmet başlangıcına kadar ücretsiz iptal';
 }
 
 export function refundText(amount: number, currency: string): string {
-  if (!(amount > 0)) return 'Iade yapilmayacak';
+  if (!(amount > 0)) return 'İade yapılmayacak';
   const formatted = new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
   return `${formatted} iade edilecek`;
 }

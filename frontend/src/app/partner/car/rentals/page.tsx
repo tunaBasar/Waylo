@@ -31,24 +31,24 @@ export default function RentalsPage() {
         setError(null);
       }
     }).catch(e => {
-      if (alive) setError(e instanceof Error ? e.message : 'Yuklenemedi');
+      if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi');
     }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [organizationId]);
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
       <PageHeader
         title="Kiralamalar"
-        subtitle="Musteri kiralamalari"
+        subtitle="Müşteri kiralamalari"
       />
 
       {rentals.length === 0 ? (
-        <EmptyState icon="receipt_long" title="Henuz kiralama yok"
-          description="QR kod ile baslangic yapildiginda kiralamalar burada gorunecek." />
+        <EmptyState icon="receipt_long" title="Henüz kiralama yok"
+          description="QR kod ile başlangıç yapıldığında kiralamalar burada görünecek." />
       ) : (
         <div className="space-y-3">
           {rentals.map(r => (
@@ -91,7 +91,7 @@ function RentalCard({ rental, branches }: {
           <span>{pickupBranch?.name ?? rental.pickupBranchId}</span>
         </div>
         <div className="flex justify-between">
-          <span>Donus:</span>
+          <span>Dönüş:</span>
           <span>{returnBranch?.name ?? rental.returnBranchId}</span>
         </div>
         <div className="flex justify-between">
@@ -99,26 +99,26 @@ function RentalCard({ rental, branches }: {
           <span>{rental.category} / {rental.transmission}</span>
         </div>
         <div className="flex justify-between">
-          <span>Suresi:</span>
-          <span>{rental.chargeableDays} gun</span>
+          <span>Süresi:</span>
+          <span>{rental.chargeableDays} gün</span>
         </div>
         <div className="flex justify-between">
-          <span>Gunluk:</span>
-          <span>{formatMoney(rental.dailyRate, rental.currency)}</span>
+          <span>Günlük:</span>
+          <span className="num">{formatMoney(rental.dailyRate, rental.currency)}</span>
         </div>
         {rental.oneWayFee > 0 && (
           <div className="flex justify-between">
-            <span>Tek yon ucreti:</span>
-            <span>{formatMoney(rental.oneWayFee, rental.currency)}</span>
+            <span>Tek yön ücreti:</span>
+            <span className="num">{formatMoney(rental.oneWayFee, rental.currency)}</span>
           </div>
         )}
         <div className="flex justify-between font-semibold text-on-surface border-t pt-1 mt-1">
           <span>Toplam:</span>
-          <span>{formatMoney(rental.totalAmount, rental.currency)}</span>
+          <span className="num-strong">{formatMoney(rental.totalAmount, rental.currency)}</span>
         </div>
         <div className="flex justify-between text-xs">
           <span>Garanti:</span>
-          <span>{formatMoney(rental.depositAmount, rental.currency)}</span>
+          <span className="num">{formatMoney(rental.depositAmount, rental.currency)}</span>
         </div>
       </div>
       {(rental.status === 'HELD' || rental.status === 'CONFIRMED') && (

@@ -1,5 +1,7 @@
 'use client';
 
+import { DateField } from '@/components/calendar/DateField';
+
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,22 +14,14 @@ import type { PlaceOption } from '@/lib/places';
 import { PLAN_MAX_ADULTS, PLAN_BUDGETS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, planUrl, savePlan } from '@/lib/plan';
 import { todayIso } from '@/lib/hotel-stay';
 import { RecentHotels } from '@/components/RecentHotels';
-import { orderStatusText } from '@/lib/order-status';
-
-interface OrderSummary {
-  id: string;
-  status: string;
-  currency: string;
-  totalAmount: number;
-  createdAt: string;
-}
+import { upcomingTrips, type TripOrder } from '@/lib/upcoming-trips';
 
 type Tab = 'hotels' | 'flights' | 'vehicles';
 
 const tabs: Array<{ key: Tab; label: string; icon: string }> = [
   { key: 'hotels', label: 'Otel', icon: 'hotel' },
-  { key: 'flights', label: 'Ucus', icon: 'flight' },
-  { key: 'vehicles', label: 'Arac', icon: 'directions_car' },
+  { key: 'flights', label: 'Uçuş', icon: 'flight' },
+  { key: 'vehicles', label: 'Araç', icon: 'directions_car' },
 ];
 
 const field = 'w-full rounded-lg bg-surface-container-lowest px-3 py-2 text-sm text-on-surface outline-none shadow-sm';
@@ -47,7 +41,8 @@ export default function CustomerHome() {
   const [pickup, setPickup] = useState('');
   const [dropoff, setDropoff] = useState('');
   const [location, setLocation] = useState('');
-  const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [orders, setOrders] = useState<TripOrder[]>([]);
+  const trips = upcomingTrips(orders);
   const [planCity, setPlanCity] = useState('');
   const [planCitySel, setPlanCitySel] = useState<PlaceOption | null>(null);
   const [planAdults, setPlanAdults] = useState(2);
@@ -58,7 +53,7 @@ export default function CustomerHome() {
   async function startPlan(event: FormEvent) {
     event.preventDefault();
     const pick = await resolvePlace(planCity, planCitySel, fetchCityOptions);
-    if (!pick) { setPlanError('Listeden bir sehir secin.'); return; }
+    if (!pick) { setPlanError('Listeden bir şehir seçin.'); return; }
     setPlanError(null);
     const from = addDays(todayIso(), planOffset);
     savePlan({ city: pick.value, adults: planAdults, from, ...(planBudget ? { maxPrice: planBudget } : {}) });
@@ -68,11 +63,11 @@ export default function CustomerHome() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    api.get<OrderSummary[]>('/api/orders')
+    api.get<TripOrder[]>('/api/orders')
       .then(res => {
-        if (!cancelled) setOrders([...res.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5));
+        if (!cancelled) setOrders(res.data);
       })
-      .catch(() => { /* the hub still works without the recent orders list */ });
+      .catch(() => { /* the hub still works without the trips block */ });
     return () => { cancelled = true; };
   }, [user]);
 
@@ -101,21 +96,21 @@ export default function CustomerHome() {
   return (
     <div className="space-y-space-md">
       <section className="bg-surface-container-low p-space-md rounded-xl shadow-sm" aria-labelledby="planner-title">
-        <h2 id="planner-title" className="text-xl font-semibold text-on-surface tracking-tight">Hadi, tatil yapmak istedigin sehri sec</h2>
-        <p className="text-sm text-on-surface-variant mt-0.5">Bos odasi olan oteller, sonra ulasim ve arac: hepsi tek sepette.</p>
+        <h2 id="planner-title" className="text-xl font-semibold text-on-surface tracking-tight">Hadi, tatil yapmak istediğin şehri sec</h2>
+        <p className="text-sm text-on-surface-variant mt-0.5">Boş odasi olan oteller, sonra ulaşım ve araç: hepsi tek sepette.</p>
         <form onSubmit={startPlan} className="mt-space-sm grid gap-3 sm:grid-cols-[1fr_auto]">
-          <PlaceTypeahead label="Tatil sehri" text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
-            placeholder="Sehir yazin ve listeden secin" labelClassName={label} inputClassName={field} error={planError} />
+          <PlaceTypeahead label="Tatil şehri" text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
+            placeholder="Şehir yazın ve listeden seçin" labelClassName={label} inputClassName={field} error={planError} />
           <div>
-            <span className={label} id="planner-adults">Yetiskin</span>
+            <span className={label} id="planner-adults">Yetişkin</span>
             <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
-              <button type="button" aria-label="Yetiskin azalt" disabled={planAdults <= PLAN_MIN_ADULTS}
+              <button type="button" aria-label="Yetişkin azalt" disabled={planAdults <= PLAN_MIN_ADULTS}
                 onClick={() => setPlanAdults(a => Math.max(PLAN_MIN_ADULTS, a - 1))}
                 className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-container-lowest text-primary shadow-sm disabled:opacity-40">
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
               </button>
               <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
-              <button type="button" aria-label="Yetiskin artir" disabled={planAdults >= PLAN_MAX_ADULTS}
+              <button type="button" aria-label="Yetişkin artır" disabled={planAdults >= PLAN_MAX_ADULTS}
                 onClick={() => setPlanAdults(a => Math.min(PLAN_MAX_ADULTS, a + 1))}
                 className="flex h-11 w-11 items-center justify-center rounded-lg bg-surface-container-lowest text-primary shadow-sm disabled:opacity-40">
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
@@ -147,7 +142,7 @@ export default function CustomerHome() {
           <div className="flex items-end sm:col-span-2 sm:justify-end">
             <button className="flex h-11 w-full sm:w-auto items-center justify-center gap-1 rounded-lg bg-primary px-4 text-sm font-medium text-on-primary shadow-sm active:scale-95 transition-all">
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
-              Otelleri goster
+              Otelleri göster
             </button>
           </div>
         </form>
@@ -159,7 +154,7 @@ export default function CustomerHome() {
         <h2 className="text-xl font-semibold text-on-surface tracking-tight">
           Seyahatini planla{user?.firstName ? `, ${user.firstName}` : ''}
         </h2>
-        <p className="text-sm text-on-surface-variant mt-0.5">Sadece otel, ucus veya arac aramak icin.</p>
+        <p className="text-sm text-on-surface-variant mt-0.5">Sadece otel, uçuş veya araç aramak için.</p>
 
         <div className="mt-space-sm flex gap-1 rounded-xl bg-surface-container p-1" role="tablist">
           {tabs.map(t => (
@@ -176,36 +171,30 @@ export default function CustomerHome() {
         <form onSubmit={submit} className="mt-space-sm grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {tab === 'hotels' && (
             <div className="lg:col-span-3">
-              <PlaceTypeahead label="Sehir" text={city} onTextChange={setCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
-                placeholder="Sehir girin" labelClassName={label} inputClassName={field} />
+              <PlaceTypeahead label="Şehir" text={city} onTextChange={setCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+                placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
             </div>
           )}
           {tab === 'flights' && (
             <>
-              <PlaceTypeahead label="Kalkis" text={from} onTextChange={setFrom} onSelect={setFromSel} fetchOptions={fetchAirportOptions}
-                placeholder="Havalimani veya sehir" labelClassName={label} inputClassName={field} />
-              <PlaceTypeahead label="Varis" text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={fetchAirportOptions}
-                placeholder="Havalimani veya sehir" labelClassName={label} inputClassName={field} />
-              <label><span className={label}>Tarih</span>
-                <input type="date" value={date} onChange={e => setDate(e.target.value)} className={field} />
-              </label>
+              <PlaceTypeahead label="Kalkış" text={from} onTextChange={setFrom} onSelect={setFromSel} fetchOptions={fetchAirportOptions}
+                placeholder="Havalimanı veya şehir" labelClassName={label} inputClassName={field} />
+              <PlaceTypeahead label="Varış" text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={fetchAirportOptions}
+                placeholder="Havalimanı veya şehir" labelClassName={label} inputClassName={field} />
+              <DateField label="Tarih" value={date} onChange={setDate} />
             </>
           )}
           {tab === 'vehicles' && (
             <>
-              <label><span className={label}>Alis tarihi</span>
-                <input type="date" value={pickup} onChange={e => setPickup(e.target.value)} className={field} />
-              </label>
-              <label><span className={label}>Teslim tarihi</span>
-                <input type="date" value={dropoff} onChange={e => setDropoff(e.target.value)} className={field} />
-              </label>
+              <DateField label="Alis tarihi" value={pickup} onChange={setPickup} />
+              <DateField label="Teslim tarihi" value={dropoff} onChange={setDropoff} min={pickup || undefined} />
               <label><span className={label}>Lokasyon</span>
                 <input value={location} onChange={e => setLocation(e.target.value)} placeholder="Opsiyonel" className={field} />
               </label>
             </>
           )}
           <div className="flex items-end">
-            <button className="flex w-full items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary shadow-sm active:scale-95 transition-all">
+            <button className="flex min-h-11 w-full items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary shadow-sm active:scale-95 transition-all">
               <span className="material-symbols-outlined text-[18px]">search</span>
               Ara
             </button>
@@ -213,27 +202,30 @@ export default function CustomerHome() {
         </form>
       </section>
 
-      {orders.length > 0 && (
+      {trips.length > 0 && (
         <section>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-semibold text-on-surface flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-xl">receipt_long</span>
-              Son Siparislerim
+              <span className="material-symbols-outlined text-primary text-xl">luggage</span>
+              Yaklaşan yolculukların
             </h3>
-            <Link href="/orders" className="text-xs font-medium text-primary">Tum siparisler</Link>
+            <Link href="/orders" className="text-xs font-medium text-primary">Tüm siparişler</Link>
           </div>
           <div className="space-y-space-sm">
-            {orders.map(o => (
-              <div key={o.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-space-md">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-semibold text-on-surface-variant">#{o.id.slice(0, 8)}</span>
-                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant">{orderStatusText(o.status)}</span>
+            {trips.map(t => (
+              <Link key={t.id} href="/orders" className="block bg-surface-container-lowest rounded-xl border border-outline-variant p-space-md hover:border-primary">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="num-strong text-sm text-on-surface">{t.dateText}</span>
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full ${t.status === 'CONFIRMED' ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'}`}>
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{t.status === 'CONFIRMED' ? 'check_circle' : 'schedule'}</span>
+                    {t.statusLabel}
+                  </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-on-surface-variant">{new Date(o.createdAt).toLocaleDateString('tr-TR')}</span>
-                  <span className="text-lg font-bold text-on-surface">{formatCurrency(o.totalAmount, o.currency)}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-on-surface-variant truncate">{t.summary}</span>
+                  <span className="num-strong text-sm text-on-surface shrink-0">{formatCurrency(t.totalAmount, t.currency)}</span>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </section>

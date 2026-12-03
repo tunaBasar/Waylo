@@ -1,0 +1,308 @@
+/**
+ * Business application (PARTNER-ONBOARDING-CONTRACT 2 and 4): auth-service application API plus the pure rules of the
+ * /isletme/basvuru wizard (steps per business type, validation, document lists, resume, banners).
+ * Kept free of React so the rules are unit tested directly.
+ */
+import { api } from './api';
+import type { BusinessType, LegalType, Membership, Organization } from './partner';
+
+export const PHONE_PATTERN = /^\+?[0-9 ()-]{10,20}$/;
+
+export type WizardStep = 'type' | 'company' | 'facility' | 'documents' | 'summary';
+
+export const STEP_LABEL: Record<WizardStep, string> = {
+  type: 'İşletme türü',
+  company: 'Firma ve yetkili',
+  facility: 'Tesis',
+  documents: 'Belgeler',
+  summary: 'Özet ve gönder',
+};
+
+export const STEP_HINT: Record<WizardStep, string> = {
+  type: 'Otel, araç veya otobüs',
+  company: 'Unvan ve başvuruyu yapan kişi',
+  facility: 'İlk oteliniz',
+  documents: 'Türüne göre değişir',
+  summary: 'Kontrol et ve başvuruyu gönder',
+};
+
+/** Steps of a business type in order; only hotels add the facility step. */
+export function stepsFor(type: BusinessType | null): WizardStep[] {
+  return type === 'HOTEL'
+    ? ['type', 'company', 'facility', 'documents', 'summary']
+    : ['type', 'company', 'documents', 'summary'];
+}
+
+export function nextStep(type: BusinessType | null, current: WizardStep): WizardStep {
+  const steps = stepsFor(type);
+  return steps[Math.min(steps.indexOf(current) + 1, steps.length - 1)];
+}
+
+export function previousStep(type: BusinessType | null, current: WizardStep): WizardStep {
+  const steps = stepsFor(type);
+  return steps[Math.max(steps.indexOf(current) - 1, 0)];
+}
+
+export const BUSINESS_TYPE_LABEL: Record<BusinessType, string> = {
+  HOTEL: 'Otel',
+  CAR_RENTAL: 'Araç kiralama',
+  BUS: 'Otobüs firması',
+};
+
+export const LEGAL_TYPE_LABEL: Record<LegalType, string> = {
+  COMPANY: 'Şirket',
+  INDIVIDUAL: 'Şahıs',
+};
+
+// ---- documents the wizard asks for ----
+
+export type WizardDocType =
+  | 'TAX_CERTIFICATE' | 'TOURISM_CERTIFICATE'
+  | 'RENTAL_AUTHORIZATION' | 'IDENTITY_DOCUMENT' | 'TRANSPORT_AUTHORIZATION';
+
+export const WIZARD_DOC_LABEL: Record<WizardDocType, string> = {
+  TAX_CERTIFICATE: 'Vergi levhası',
+  TOURISM_CERTIFICATE: 'Turizm işletmesi belgesi (Kültür ve Turizm Bakanlığı)',
+  RENTAL_AUTHORIZATION: 'Araç kiralama yetki belgesi',
+  IDENTITY_DOCUMENT: 'Kimlik belgesi',
+  TRANSPORT_AUTHORIZATION: 'Yetki belgesi (D1)',
+};
+
+export interface WizardDocDef {
+  type: WizardDocType;
+  label: string;
+  /** Car and bus documents carry an end date except the tax certificate; hotel documents have an optional one. */
+  needsDate: boolean;
+}
+
+/** Organization-level documents of car and bus applications (hotels use the hotel document status endpoint). */
+export function wizardDocDefs(type: BusinessType, legalType: LegalType): WizardDocDef[] {
+  const def = (t: WizardDocType, needsDate: boolean): WizardDocDef => ({ type: t, label: WIZARD_DOC_LABEL[t], needsDate });
+  if (type === 'CAR_RENTAL') {
+    return legalType === 'INDIVIDUAL'
+      ? [def('IDENTITY_DOCUMENT', true)]
+      : [def('RENTAL_AUTHORIZATION', true), def('TAX_CERTIFICATE', false)];
+  }
+  if (type === 'BUS') return [def('TRANSPORT_AUTHORIZATION', true), def('TAX_CERTIFICATE', false)];
+  return [def('TAX_CERTIFICATE', false)];
+}
+
+export type DocState = 'MISSING' | 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export const DOC_STATE_LABEL: Record<DocState, string> = {
+  MISSING: 'Yüklenmedi',
+  PENDING: 'İncelemede',
+  APPROVED: 'Onaylandı',
+  REJECTED: 'Reddedildi',
+};
+
+export const DOC_STATE_TONE: Record<DocState, 'success' | 'warning' | 'error' | 'neutral'> = {
+  MISSING: 'neutral',
+  PENDING: 'warning',
+  APPROVED: 'success',
+  REJECTED: 'error',
+};
+
+/** State of one organization-level document type from the vertical's document list (vehicle and bus rows are ignored). */
+export function docStateOf(
+  type: string,
+  docs: { type: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; rejectReason: string | null; vehicleId?: string | null; busId?: string | null }[],
+): { state: DocState; rejectReason: string | null } {
+  const rows = docs.filter(d => d.type === type && !d.vehicleId && !d.busId);
+  if (rows.some(d => d.status === 'APPROVED')) return { state: 'APPROVED', rejectReason: null };
+  if (rows.some(d => d.status === 'PENDING')) return { state: 'PENDING', rejectReason: null };
+  const rejected = rows.find(d => d.status === 'REJECTED');
+  return rejected ? { state: 'REJECTED', rejectReason: rejected.rejectReason } : { state: 'MISSING', rejectReason: null };
+}
+
+/** A document counts as done for the wizard once it is uploaded and not rejected (the admin decides later). */
+export function documentsUploaded(states: string[]): boolean {
+  return states.length > 0 && states.every(s => s === 'PENDING' || s === 'APPROVED');
+}
+
+// ---- forms ----
+
+export interface CompanyForm {
+  name: string;
+  legalType: LegalType;
+  contactName: string;
+  contactTitle: string;
+  contactPhone: string;
+}
+
+export type CompanyErrors = Partial<Record<keyof CompanyForm, string>>;
+
+export const EMPTY_COMPANY: CompanyForm = { name: '', legalType: 'COMPANY', contactName: '', contactTitle: '', contactPhone: '' };
+
+export function validateCompany(form: CompanyForm, type: BusinessType | null): CompanyErrors {
+  const errors: CompanyErrors = {};
+  const name = form.name.trim();
+  if (!name) errors.name = 'Unvanı yazın.';
+  else if (name.length > 255) errors.name = 'Unvan en fazla 255 karakter olabilir.';
+  if (type === 'BUS' && form.legalType !== 'COMPANY') errors.legalType = 'Otobüs firmaları şirket olmalıdır.';
+  const contact = form.contactName.trim();
+  if (!contact) errors.contactName = 'Yetkilinin adını ve soyadını yazın.';
+  else if (contact.length > 120) errors.contactName = 'En fazla 120 karakter olabilir.';
+  const title = form.contactTitle.trim();
+  if (!title) errors.contactTitle = 'Yetkilinin görevini yazın.';
+  else if (title.length > 80) errors.contactTitle = 'En fazla 80 karakter olabilir.';
+  if (!PHONE_PATTERN.test(form.contactPhone.trim())) errors.contactPhone = 'Geçerli bir telefon numarası yazın, örneğin +90 532 000 00 00.';
+  return errors;
+}
+
+export interface FacilityForm { name: string; city: string; address: string; starRating: number }
+
+export type FacilityErrors = Partial<Record<keyof FacilityForm, string>>;
+
+export const EMPTY_FACILITY: FacilityForm = { name: '', city: '', address: '', starRating: 3 };
+
+export function validateFacility(form: FacilityForm): FacilityErrors {
+  const errors: FacilityErrors = {};
+  if (!form.name.trim()) errors.name = 'Tesis adını yazın.';
+  if (!form.city.trim()) errors.city = 'İli yazın.';
+  if (!form.address.trim()) errors.address = 'Adresi yazın.';
+  if (!Number.isInteger(form.starRating) || form.starRating < 1 || form.starRating > 5) errors.starRating = 'Yıldız 1 ile 5 arasında olmalı.';
+  return errors;
+}
+
+// ---- resume ----
+
+export function isOwnerOf(m: Pick<Membership, 'roles'>): boolean {
+  return m.roles.some(r => r.role === 'ORGANIZATION_OWNER' && r.scopeType === 'ORGANIZATION');
+}
+
+export function isContactComplete(m: Pick<Membership, 'contactName' | 'contactTitle' | 'contactPhone'>): boolean {
+  return !!m.contactName?.trim() && !!m.contactTitle?.trim() && !!m.contactPhone?.trim();
+}
+
+export type ApplicationView =
+  | { kind: 'new' }
+  | { kind: 'draft'; membership: Membership }
+  | { kind: 'submitted'; membership: Membership }
+  | { kind: 'active'; membership: Membership };
+
+/**
+ * What the wizard shows for the caller's memberships: the first owned PENDING organization without submittedAt
+ * (resume it), else a submitted one ("Başvurun inceleniyor"), else an ACTIVE one (link to /partner), else a fresh start.
+ */
+export function applicationView(memberships: Membership[]): ApplicationView {
+  const owned = memberships.filter(m => m.status === 'ACTIVE' && isOwnerOf(m));
+  const draft = owned.find(m => m.organizationStatus === 'PENDING' && !m.submittedAt);
+  if (draft) return { kind: 'draft', membership: draft };
+  const submitted = owned.find(m => m.organizationStatus === 'PENDING' && !!m.submittedAt);
+  if (submitted) return { kind: 'submitted', membership: submitted };
+  const active = owned.find(m => m.organizationStatus === 'ACTIVE');
+  return active ? { kind: 'active', membership: active } : { kind: 'new' };
+}
+
+/** First incomplete step of a draft application. */
+export function resumeStep(
+  m: Pick<Membership, 'organizationBusinessType' | 'contactName' | 'contactTitle' | 'contactPhone'>,
+  progress: { hotelCount: number; documentStates: string[] },
+): WizardStep {
+  if (!isContactComplete(m)) return 'company';
+  if (m.organizationBusinessType === 'HOTEL' && progress.hotelCount === 0) return 'facility';
+  if (!documentsUploaded(progress.documentStates)) return 'documents';
+  return 'summary';
+}
+
+// ---- banners and dates ----
+
+/** dd.MM.yyyy in Istanbul time. */
+export function formatSubmittedDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Istanbul' });
+}
+
+/** dd.MM.yyyy HH:mm in Istanbul time (admin list). */
+export function formatSubmittedDateTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const date = formatSubmittedDate(iso);
+  const time = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Istanbul' });
+  return `${date} ${time}`;
+}
+
+export const WIZARD_PATH = '/isletme/basvuru';
+
+/** Banner for a PENDING organization of the signed-in owner; null for every other state. */
+export function applicationBanner(m: Pick<Membership, 'organizationStatus' | 'submittedAt'>):
+  { tone: 'warning' | 'neutral'; text: string; href: string | null; action: string | null } | null {
+  if (m.organizationStatus !== 'PENDING') return null;
+  if (!m.submittedAt) return { tone: 'warning', text: 'İşletme başvurunuz henüz gönderilmedi.', href: WIZARD_PATH, action: 'Başvurunu tamamla' };
+  return { tone: 'neutral', text: `Başvurun inceleniyor, gönderildi ${formatSubmittedDate(m.submittedAt)}`, href: null, action: null };
+}
+
+/** Admin organizations list: "Başvuru gönderildi dd.MM.yyyy HH:mm" or "Taslak". */
+export function submissionLabel(submittedAt: string | null | undefined): string {
+  return submittedAt ? `Başvuru gönderildi ${formatSubmittedDateTime(submittedAt)}` : 'Taslak';
+}
+
+// ---- API ----
+
+export interface ApplicationBody {
+  name: string;
+  legalType: LegalType;
+  contactName: string;
+  contactTitle: string;
+  contactPhone: string;
+}
+
+const enc = encodeURIComponent;
+
+export const organizationApplicationApi = {
+  update: (organizationId: string, body: ApplicationBody) =>
+    api.put<Organization>(`/api/organizations/${enc(organizationId)}/application`, body),
+  submit: (organizationId: string) =>
+    api.post<Organization>(`/api/organizations/${enc(organizationId)}/application/submit`, {}),
+};
+
+/** Body for PUT/POST from a validated form (values trimmed). */
+export function applicationBody(form: CompanyForm): ApplicationBody {
+  return {
+    name: form.name.trim(), legalType: form.legalType, contactName: form.contactName.trim(),
+    contactTitle: form.contactTitle.trim(), contactPhone: form.contactPhone.trim(),
+  };
+}
+
+// ---- landing page content ----
+
+export interface BusinessTypeInfo {
+  type: BusinessType;
+  title: string;
+  blurb: string;
+  /** What the business adds after approval. */
+  lists: string[];
+  documents: string[];
+}
+
+export const BUSINESS_TYPE_INFO: BusinessTypeInfo[] = [
+  {
+    type: 'HOTEL', title: 'Otel',
+    blurb: 'Odalarını, fiyat planlarını ve müsaitliğini sen yönetirsin. Otelin, Waylo ekibi inceleyip onayladıktan sonra yayına girer.',
+    lists: ['Oda tipi', 'Fiyat planı', 'Müsaitlik ve fiyat', 'Yayın talebi'],
+    documents: [WIZARD_DOC_LABEL.TAX_CERTIFICATE, WIZARD_DOC_LABEL.TOURISM_CERTIFICATE],
+  },
+  {
+    type: 'CAR_RENTAL', title: 'Araç kiralama',
+    blurb: 'Şubelerini ve araçlarını ekle, kiralama taleplerini panelden yönet.',
+    lists: ['Şube', 'Araç', 'Fiyat'],
+    documents: [WIZARD_DOC_LABEL.RENTAL_AUTHORIZATION, WIZARD_DOC_LABEL.TAX_CERTIFICATE, `${WIZARD_DOC_LABEL.IDENTITY_DOCUMENT} (şahıs için)`],
+  },
+  {
+    type: 'BUS', title: 'Otobüs firması',
+    blurb: 'Otobüslerini ve seferlerini gir, yolcular koltuğunu kendisi seçsin.',
+    lists: ['Otobüs', 'Sefer'],
+    documents: [WIZARD_DOC_LABEL.TRANSPORT_AUTHORIZATION, WIZARD_DOC_LABEL.TAX_CERTIFICATE],
+  },
+];
+
+export const APPROVAL_SEQUENCE: { title: string; text: string }[] = [
+  { title: 'Başvuru', text: 'İşletme türünü seç, firma ve yetkili bilgilerini gir. Otel için ilk tesisini de eklersin.' },
+  { title: 'Belgeler', text: 'Türüne göre istenen belgeleri PDF veya fotoğraf olarak yükle.' },
+  { title: 'Waylo incelemesi', text: 'Waylo ekibi işletmeni ve belgelerini inceler. Eksik veya reddedilen belgenin sebebini işletme panelinde görürsün.' },
+  { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarını eklersin: otel için oda tipi, fiyat planı, müsaitlik ve yayın talebi, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer.' },
+];

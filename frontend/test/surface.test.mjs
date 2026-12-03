@@ -33,7 +33,7 @@ test('customer guard: ADMIN is sent to /admin, purchase pages carry the message'
   assert.deepEqual(m.guardRedirect('/hotels', 'ADMIN'), { to: '/admin' });
   assert.equal(m.guardRedirect('/profile', 'ADMIN'), null);
   for (const p of ['/', '/hotels', '/hotels/abc', '/orders', '/rentals']) assert.equal(m.guardRedirect(p, 'USER'), null, p);
-  assert.match(m.ADMIN_PURCHASE_MESSAGE, /satin alma yapilamaz/);
+  assert.match(m.ADMIN_PURCHASE_MESSAGE, /satın alma yapılamaz/);
   assert.equal(m.redirectUrl({ to: '/admin', notice: 'a b' }), '/admin?notice=a%20b');
 });
 
@@ -52,8 +52,8 @@ test('post-login redirect', () => {
 });
 
 test('public browse paths for guests', () => {
-  for (const p of ['/', '/hotels', '/hotels/abc', '/flights', '/vehicles', '/bus', '/plan', '/plan/hotel/abc', '/plan/transport', '/plan/car']) assert.equal(m.isPublicBrowsePath(p), true, p);
-  for (const p of ['/cart', '/orders', '/quotes/1', '/support', '/rentals', '/profile', '/settings', '/flights/offer', '/partner', '/admin', '/hotelsx', '/plans', '/planner-not-a-route']) {
+  for (const p of ['/', '/hotels', '/hotels/abc', '/flights', '/vehicles', '/bus', '/plan', '/plan/hotel/abc', '/plan/transport', '/plan/car', '/isletme']) assert.equal(m.isPublicBrowsePath(p), true, p);
+  for (const p of ['/cart', '/orders', '/quotes/1', '/support', '/rentals', '/profile', '/settings', '/flights/offer', '/partner', '/admin', '/hotelsx', '/plans', '/isletme/basvuru', '/planner-not-a-route']) {
     assert.equal(m.isPublicBrowsePath(p), false, p);
   }
 });

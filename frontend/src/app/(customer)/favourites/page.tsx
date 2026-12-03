@@ -28,7 +28,7 @@ export default function FavouritesPage() {
           api.get<Hotel>(`/api/hotels/${encodeURIComponent(f.hotelId)}`).then(r => r.data, () => null)));
         if (alive) setHotels(favouriteHotels(favs, loaded));
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : 'Favoriler yuklenemedi');
+        if (alive) setError(e instanceof Error ? e.message : 'Favoriler yüklenemedi');
       }
     })();
     return () => { alive = false; };
@@ -54,7 +54,7 @@ export default function FavouritesPage() {
       <h2 className="text-xl font-semibold tracking-tight text-on-surface">Favorilerim</h2>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       <FavouriteError message={writeError} onClose={() => setWriteError(null)} />
-      {!error && !hotels && <p className="py-12 text-center text-sm text-on-surface-variant">Favoriler yukleniyor...</p>}
+      {!error && !hotels && <p className="py-12 text-center text-sm text-on-surface-variant">Favoriler yükleniyor...</p>}
       {hotels && hotels.length === 0 && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">favorite</span>
@@ -80,7 +80,7 @@ export default function FavouritesPage() {
                   )}
                   {cover && <CoverCredit credit={h.coverCredit} className="px-4 pt-1" />}
                   <div className="space-y-1 p-4">
-                    <span className="text-sm text-warning" aria-label={`${h.starRating} yildiz`}>{'★'.repeat(h.starRating)}</span>
+                    <span className="text-sm text-warning" aria-label={`${h.starRating} yıldız`}>{'★'.repeat(h.starRating)}</span>
                     <h3 className="text-base font-semibold text-on-surface">{h.name}</h3>
                     <p className="text-xs text-on-surface-variant">{cityCountryLine(h.city, h.country)}</p>
                   </div>

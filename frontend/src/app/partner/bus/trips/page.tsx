@@ -61,7 +61,7 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
     <Card className="p-4">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Otobus">
+          <Field label="Otobüs">
             <select className={inputClass} value={busId} onChange={e => setBusId(e.target.value)}>
               {buses.map(b => <option key={b.id} value={b.id}>{b.plateNumber} ({b.seatCount} koltuk)</option>)}
             </select>
@@ -74,13 +74,13 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
             <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] items-end">
               <Field label={`Durak ${i + 1}`}>
                 <select className={inputClass} value={s.terminalId} onChange={e => setStop(i, { terminalId: e.target.value })}>
-                  <option value="">Secin</option>
+                  <option value="">Seçin</option>
                   {terminals.map(t => <option key={t.id} value={t.id}>{t.city} - {t.name}</option>)}
                 </select>
               </Field>
-              <Field label="Varis"><input className={inputClass} type="datetime-local" value={s.arrivalAt}
+              <Field label="Varış"><input className={inputClass} type="datetime-local" value={s.arrivalAt}
                 onChange={e => setStop(i, { arrivalAt: e.target.value, departureAt: s.departureAt || e.target.value })} /></Field>
-              <Field label="Kalkis"><input className={inputClass} type="datetime-local" value={s.departureAt}
+              <Field label="Kalkış"><input className={inputClass} type="datetime-local" value={s.departureAt}
                 onChange={e => setStop(i, { departureAt: e.target.value })} /></Field>
               {stops.length > 2 && <Button type="button" variant="ghost" icon="delete"
                 onClick={() => { setStops(x => x.filter((_, k) => k !== i)); setPrices({}); }}>Sil</Button>}
@@ -102,8 +102,8 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
         </div>
         {error && <p className="text-sm text-error">{error}</p>}
         <div className="flex gap-2">
-          <Button type="submit" icon="check" disabled={saving || !busId || !code.trim() || !stopsOk}>{saving ? 'Kaydediliyor' : 'Seferi olustur'}</Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="submit" icon="check" disabled={saving || !busId || !code.trim() || !stopsOk}>{saving ? 'Kaydediliyor' : 'Seferi oluştur'}</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -136,7 +136,7 @@ export default function TripsPage() {
         setTerminals(term.data ?? []);
         setError(null);
       })
-      .catch(e => { if (alive) setError(busErrorMessage(e, 'Yuklenemedi')); })
+      .catch(e => { if (alive) setError(busErrorMessage(e, 'Yüklenemedi')); })
       .finally(() => { if (alive) setLoading(false); });
     partnerBusApi.status(organizationId)
       .then(r => { if (alive) setCompanySellable(r.data?.sellable ?? null); })
@@ -150,19 +150,19 @@ export default function TripsPage() {
       await partnerBusApi.cancelTrip(organizationId, t.id);
       setVersion(v => v + 1);
     } catch (e) {
-      toast.error(busErrorMessage(e, 'Iptal edilemedi'));
+      toast.error(busErrorMessage(e, 'İptal edilemedi'));
     }
   }
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
   const canCreate = buses.length > 0 && terminals.length >= 2;
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Seferler" subtitle="Guzergah, saatler ve fiyat tablosu"
+      <PageHeader title="Seferler" subtitle="Güzergah, saatler ve fiyat tablosu"
         actions={!showForm && <Button icon="add" disabled={!canCreate} onClick={() => setShowForm(true)}>Sefer ekle</Button>} />
-      {!canCreate && <p className="text-sm text-on-surface-variant">Sefer eklemek icin once aktif bir otobus ekleyin. Duraklar platform tarafindan tanimlanir.</p>}
+      {!canCreate && <p className="text-sm text-on-surface-variant">Sefer eklemek için önce aktif bir otobüs ekleyin. Duraklar platform tarafından tanımlanır.</p>}
       {organizationId && (
         <ScheduleSection organizationId={organizationId} buses={buses} terminals={terminals} canCreate={canCreate}
           onChanged={() => setVersion(v => v + 1)} />
@@ -172,7 +172,7 @@ export default function TripsPage() {
           onDone={saved => { setShowForm(false); if (saved) setVersion(v => v + 1); }} />
       )}
       {trips.length === 0 ? (
-        !showForm && <EmptyState icon="route" title="Henuz sefer yok" description="Ilk seferinizi olusturun." />
+        !showForm && <EmptyState icon="route" title="Henüz sefer yok" description="İlk seferinizi oluşturun." />
       ) : (
         <div className="space-y-3">
           {trips.map(t => {
@@ -186,7 +186,7 @@ export default function TripsPage() {
                 </p>
                 <span className="text-xs text-outline">{t.soldSeats}/{t.seatCount} koltuk dolu</span>
                 <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
-                {t.status === 'PUBLISHED' && <Button variant="ghost" icon="cancel" onClick={() => cancel(t)}>Iptal et</Button>}
+                {t.status === 'PUBLISHED' && <Button variant="ghost" icon="cancel" onClick={() => cancel(t)}>İptal et</Button>}
               </div>
               {t.scheduleId && <p className="text-xs text-on-surface-variant">Plan: {t.code}</p>}
               {badge.hint && <p className="text-xs text-on-surface-variant">{badge.hint}</p>}

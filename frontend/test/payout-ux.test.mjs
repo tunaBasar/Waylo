@@ -35,9 +35,9 @@ test('F51 payoutActionsFor mirrors the state machine', () => {
     assert.deepEqual(names(t), []);
     assert.equal(admin.payoutActionsFor(t).hint, null);
   }
-  assert.equal(admin.payoutActionsFor('REQUESTED').hint, 'Bakiyeyi kontrol edip onaylayin.');
-  assert.equal(admin.payoutActionsFor('APPROVED').hint, "Havaleyi baslatirken Isleme al'a basin.");
-  assert.equal(admin.payoutActionsFor('PROCESSING').hint, 'Havale yapildiysa Odendi olarak isaretleyin.');
+  assert.equal(admin.payoutActionsFor('REQUESTED').hint, 'Bakiyeyi kontrol edip onaylayın.');
+  assert.equal(admin.payoutActionsFor('APPROVED').hint, "Havaleyi başlatırken İşleme al'a basin.");
+  assert.equal(admin.payoutActionsFor('PROCESSING').hint, 'Havale yapıldıysa Ödendi olarak işaretleyin.');
 });
 
 test('F52 formatTrAmountInput is Turkish and round-trips', () => {
@@ -53,18 +53,18 @@ test('F52 formatTrAmountInput is Turkish and round-trips', () => {
 
 test('F56 teamInviteErrorMessage explains an unknown invitee and the known conflicts', () => {
   const E = partner.__ApiError;
-  assert.match(partner.teamInviteErrorMessage(new E('kullanici bulunamadi', 404, null)), /kayitli bir Waylo hesabi yok/);
-  assert.equal(partner.teamInviteErrorMessage(new E('Role assignment already exists', 409, null)), 'Bu kisi bu otelde zaten bu role sahip.');
-  assert.match(partner.teamInviteErrorMessage(new E('Target user membership is not active', 409, null)), /uyeligi pasif/);
-  assert.match(partner.teamInviteErrorMessage(new E('Organization is not active', 409, null)), /Isletme aktif degil/);
+  assert.match(partner.teamInviteErrorMessage(new E('kullanici bulunamadi', 404, null)), /kayıtlı bir Waylo hesabı yok/);
+  assert.equal(partner.teamInviteErrorMessage(new E('Role assignment already exists', 409, null)), 'Bu kişi bu otelde zaten bu role sahip.');
+  assert.match(partner.teamInviteErrorMessage(new E('Target user membership is not active', 409, null)), /üyeliği pasif/);
+  assert.match(partner.teamInviteErrorMessage(new E('Organization is not active', 409, null)), /İşletme aktif değil/);
   assert.equal(partner.teamInviteErrorMessage(new E('Something else', 409, null)), 'Something else');
   assert.equal(partner.teamInviteErrorMessage(new Error('')), 'Rol verilemedi');
 });
 
 test('F62 pendingOrganizationHint: car and bus orgs are not told to add hotels', () => {
-  assert.match(partner.pendingOrganizationHint('CAR_RENTAL'), /subelerinizi ve araclarinizi/);
+  assert.match(partner.pendingOrganizationHint('CAR_RENTAL'), /şubelerinizi ve araçlarınızı/);
   assert.doesNotMatch(partner.pendingOrganizationHint('CAR_RENTAL'), /otel/i);
-  assert.match(partner.pendingOrganizationHint('BUS'), /otobuslerinizi/);
+  assert.match(partner.pendingOrganizationHint('BUS'), /otobüslerinizi/);
   assert.doesNotMatch(partner.pendingOrganizationHint('BUS'), /otel/i);
   assert.match(partner.pendingOrganizationHint('HOTEL'), /otel ve fiyat/);
   assert.match(partner.pendingOrganizationHint(undefined), /Onay bekleniyor/);
@@ -80,7 +80,7 @@ test('F53 paidAtProblem: not in the future, not before the request minute', () =
   assert.equal(partner.paidAtProblem(new Date('2026-11-26T09:50:00Z'), requested, now), null);
   assert.equal(partner.paidAtProblem(new Date('2026-11-26T09:55:00Z'), requested, now), null);
   assert.equal(partner.paidAtProblem(new Date('2026-11-26T10:01:00Z'), requested, now), 'Odeme tarihi gelecekte olamaz.');
-  assert.equal(partner.paidAtProblem(new Date('nope'), requested, now), 'Gecersiz tarih.');
+  assert.equal(partner.paidAtProblem(new Date('nope'), requested, now), 'Geçersiz tarih.');
   assert.equal(partner.paidAtProblem(new Date('2026-11-26T09:00:00Z'), null, now), null);
   assert.equal(partner.PAYOUT_ERROR_LABEL.PAID_AT_BEFORE_REQUEST, 'Odeme tarihi talep tarihinden once olamaz.');
 });

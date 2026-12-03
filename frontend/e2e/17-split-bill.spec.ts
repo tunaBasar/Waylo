@@ -24,7 +24,7 @@ test('split bill: friends -> owner splits a hotel order -> friend accepts and pa
 
     // friends: request by e-mail, accept
     await op.goto('/friends');
-    await expect(op.getByRole('heading', { name: 'Arkadaslarim' })).toBeVisible();
+    await expect(op.getByRole('heading', { name: 'Arkadaşlarım' })).toBeVisible();
     await op.getByTestId('friend-email').fill(friend.email);
     await op.getByTestId('friend-add').click();
     await expect(op.getByTestId('friend-note')).toBeVisible(); // neutral text, same for unknown e-mails
@@ -56,7 +56,7 @@ test('split bill: friends -> owner splits a hotel order -> friend accepts and pa
     await op.goto('/orders');
     const ownerCard = op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
     await expect(ownerCard).toBeVisible();
-    await expect(ownerCard).toContainText('Odeme bekleniyor');
+    await expect(ownerCard).toContainText('Ödeme bekleniyor');
     await ownerCard.getByTestId('split-open').click();
     const create = ownerCard.getByTestId('split-create');
     await create.getByRole('checkbox', { name: friendLabel }).check();
@@ -70,7 +70,7 @@ test('split bill: friends -> owner splits a hotel order -> friend accepts and pa
 
     // friend accepts on the invitations page
     await fp.goto('/split-invitations');
-    await expect(fp.getByRole('heading', { name: 'Bolusme davetleri' })).toBeVisible();
+    await expect(fp.getByRole('heading', { name: 'Bölüşme davetleri' })).toBeVisible();
     const invite = fp.getByTestId('split-invitation');
     await expect(invite).toHaveCount(1);
     await expect(invite).toContainText(friendDisplayName(ownerName));
@@ -84,22 +84,22 @@ test('split bill: friends -> owner splits a hotel order -> friend accepts and pa
     await expect(friendCard).toBeVisible();
     await expect(friendCard.getByTestId('shared-badge')).toBeVisible();
     await friendCard.getByTestId('split-pay-mine').click();
-    await expect(friendCard.getByTestId('split-share').filter({ hasText: 'Sen' })).toContainText('Odendi');
+    await expect(friendCard.getByTestId('split-share').filter({ hasText: 'Sen' })).toContainText('Ödendi');
 
     // owner pays the own share, order becomes confirmed (payment events can take a moment: reload until it shows)
     await op.reload();
     const ownerCard2 = op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`);
     await ownerCard2.getByTestId('split-pay-mine').click();
-    await expect(ownerCard2.getByTestId('split-share').filter({ hasText: 'Sen' })).toContainText('Odendi');
+    await expect(ownerCard2.getByTestId('split-share').filter({ hasText: 'Sen' })).toContainText('Ödendi');
     await expect(async () => {
       await op.reload();
-      await expect(op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`)).toContainText('Onaylandi', { timeout: 3_000 });
+      await expect(op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`)).toContainText('Onaylandı', { timeout: 3_000 });
     }).toPass({ timeout: 30_000 });
     await expect(async () => {
       await fp.reload();
-      await expect(fp.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`)).toContainText('Onaylandi', { timeout: 3_000 });
+      await expect(fp.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`)).toContainText('Onaylandı', { timeout: 3_000 });
     }).toPass({ timeout: 30_000 });
-    await expect(op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`).getByTestId('split-panel')).toContainText('Herkes odedi');
+    await expect(op.locator(`[data-testid="order-card"][data-order-id="${orderId}"]`).getByTestId('split-panel')).toContainText('Herkes ödedi');
 
     const check = await api('GET', `/api/orders/${orderId}`, undefined, ot.token);
     expect(check.data.status).toBe('CONFIRMED');

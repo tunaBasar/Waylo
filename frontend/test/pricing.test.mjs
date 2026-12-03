@@ -37,8 +37,8 @@ test('discountLabel', () => {
 });
 
 test('promoErrorMessage maps promo codes and ignores others', () => {
-  assert.match(m.promoErrorMessage('PROMO_CODE_INVALID'), /gecersiz/);
-  assert.match(m.promoErrorMessage('PRICING_UNAVAILABLE'), /dogrulanamiyor/);
+  assert.match(m.promoErrorMessage('PROMO_CODE_INVALID'), /geçersiz/);
+  assert.match(m.promoErrorMessage('PRICING_UNAVAILABLE'), /doğrulanamıyor/);
   assert.equal(m.promoErrorMessage('SOMETHING_ELSE'), null);
   assert.equal(m.promoErrorMessage(null), null);
 });

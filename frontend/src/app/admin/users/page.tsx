@@ -24,7 +24,7 @@ export default function AdminUsersPage() {
     try {
       setFound((await adminApi.userByEmail(email.trim())).data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kullanici bulunamadi');
+      setError(err instanceof Error ? err.message : 'Kullanıcı bulunamadı');
     } finally {
       setSearched(true);
       setBusy(false);
@@ -36,9 +36,9 @@ export default function AdminUsersPage() {
     setBusy(true);
     try {
       setFound((await adminApi.changeRole(found.id, role)).data);
-      toast.success('Rol guncellendi');
+      toast.success('Rol güncellendi');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Rol guncellenemedi');
+      toast.error(err instanceof Error ? err.message : 'Rol güncellenemedi');
     } finally {
       setBusy(false);
     }
@@ -47,7 +47,7 @@ export default function AdminUsersPage() {
   const target = found?.role === 'ADMIN' ? 'USER' : 'ADMIN';
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Kullanicilar" subtitle="E-posta ile kullanici bulun ve platform rolunu degistirin." />
+      <PageHeader title="Kullanıcılar" subtitle="E-posta ile kullanıcı bulun ve platform rolünü değiştirin." />
       <Card className="p-4">
         <form onSubmit={lookup} className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[220px]">
@@ -62,18 +62,18 @@ export default function AdminUsersPage() {
             <p className="font-semibold text-on-surface">{found.fullName}</p>
             <p className="text-sm text-on-surface-variant">{found.email}</p>
             <div className="mt-1 flex gap-2">
-              <StatusPill tone={found.role === 'ADMIN' ? 'warning' : 'neutral'}>{found.role === 'ADMIN' ? 'Yonetici' : 'Kullanici'}</StatusPill>
-              <StatusPill tone={found.verified ? 'success' : 'neutral'}>{found.verified ? 'E-posta dogrulandi' : 'Dogrulanmadi'}</StatusPill>
+              <StatusPill tone={found.role === 'ADMIN' ? 'warning' : 'neutral'}>{found.role === 'ADMIN' ? 'Yonetici' : 'Kullanıcı'}</StatusPill>
+              <StatusPill tone={found.verified ? 'success' : 'neutral'}>{found.verified ? 'E-posta dogrulandi' : 'Doğrulanmadı'}</StatusPill>
             </div>
           </div>
           <Button variant={target === 'ADMIN' ? 'primary' : 'danger'} disabled={busy || found.id === me?.id}
             title={found.id === me?.id ? 'Kendi rolunuzu degistiremezsiniz' : undefined}
             onClick={() => void changeRole(target)}>
-            {target === 'ADMIN' ? 'Yonetici yap' : 'Yoneticilikten cikar'}
+            {target === 'ADMIN' ? 'Yonetici yap' : 'Yöneticilikten çıkar'}
           </Button>
         </Card>
       )}
-      {searched && !found && <EmptyState icon="person_search" title="Kullanici bulunamadi" description={error ?? undefined} />}
+      {searched && !found && <EmptyState icon="person_search" title="Kullanıcı bulunamadı" description={error ?? undefined} />}
     </div>
   );
 }

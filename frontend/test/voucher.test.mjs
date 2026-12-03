@@ -28,14 +28,14 @@ test('rejects malformed payloads', () => {
 
 test('maps error codes to Turkish messages with fallback', () => {
   for (const c of ['INVALID_VOUCHER', 'WRONG_SUPPLIER', 'NOT_YET_VALID', 'EXPIRED', 'VOID', 'ALREADY_REDEEMED']) {
-    assert.notEqual(m.redeemErrorMessage(c), 'Kupon okutulamadi.', c);
+    assert.notEqual(m.redeemErrorMessage(c), 'Kupon okutulamadı.', c);
   }
-  assert.equal(m.redeemErrorMessage('SOMETHING_ELSE'), 'Kupon okutulamadi.');
+  assert.equal(m.redeemErrorMessage('SOMETHING_ELSE'), 'Kupon okutulamadı.');
   assert.equal(m.redeemErrorMessage(null, 'x'), 'x');
 });
 
 test('NOT_YET_VALID shows the validFrom date in Istanbul time', () => {
-  assert.equal(m.redeemErrorMessage('NOT_YET_VALID', 'x', { validFrom: '2026-11-27T21:00:00Z' }), 'Bu kupon 28.11.2026 00:00 itibariyla gecerli olur.');
-  assert.equal(m.redeemErrorMessage('NOT_YET_VALID', 'x', {}), 'Kupon henuz gecerli degil.');
-  assert.equal(m.redeemErrorMessage('NOT_YET_VALID', 'x', { validFrom: 'bad' }), 'Kupon henuz gecerli degil.');
+  assert.equal(m.redeemErrorMessage('NOT_YET_VALID', 'x', { validFrom: '2026-11-27T21:00:00Z' }), 'Bu kupon 28.11.2026 00:00 itibarıyla geçerli olur.');
+  assert.equal(m.redeemErrorMessage('NOT_YET_VALID', 'x', {}), 'Kupon henüz geçerli değil.');
+  assert.equal(m.redeemErrorMessage('NOT_YET_VALID', 'x', { validFrom: 'bad' }), 'Kupon henüz geçerli değil.');
 });

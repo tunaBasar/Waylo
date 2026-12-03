@@ -1,0 +1,100 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { DateField } from '@/components/calendar/DateField';
+import { FileDrop } from '@/components/FileDrop';
+import { Button, Field, StatusPill, inputClass } from '@/components/partner/ui';
+import { REQUIREMENT_STATE_LABEL, REQUIREMENT_STATE_TONE, canUploadFor, type RequirementState } from '@/lib/hotel-documents';
+
+export interface TileUpload { file: File; documentNumber: string; validUntil: string | null }
+
+/**
+ * One required document: title, state, rejection reason and an upload form (file tile, document number and, where the
+ * type needs it, the end date). Shared by the application wizard and the partner documents page. The caller does the
+ * upload and reloads; an error it throws is shown under the form.
+ */
+export function DocumentUploadTile({ title, hint, state, rejectReason, detail, needsDate = false, dateOptional = false, onUpload }: {
+  title: string;
+  hint?: string;
+  state: RequirementState;
+  rejectReason?: string | null;
+  /** Small line under the title, for example the file name of the current document. */
+  detail?: string | null;
+  needsDate?: boolean;
+  /** Shows the end date field without requiring it (hotel documents). */
+  dateOptional?: boolean;
+  onUpload: (upload: TileUpload) => Promise<void>;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [documentNumber, setDocumentNumber] = useState('');
+  const [validUntil, setValidUntil] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [forceOpen, setForceOpen] = useState(false);
+  const inFlight = useRef(false);
+  const open = canUploadFor(state) || forceOpen;
+  const ready = !!file && documentNumber.trim().length > 0 && (!needsDate || validUntil.length > 0);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ready || !file || inFlight.current) return;
+    inFlight.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      await onUpload({ file, documentNumber: documentNumber.trim(), validUntil: validUntil || null });
+      setFile(null);
+      setDocumentNumber('');
+      setValidUntil('');
+      setForceOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Belge yüklenemedi. Tekrar deneyin.');
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
+  }
+
+  return (
+    <li className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold text-on-surface">{title}</h3>
+          {hint && <p className="mt-0.5 text-xs text-on-surface-variant">{hint}</p>}
+          {detail && <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-on-surface-variant">{detail}</p>}
+        </div>
+        <StatusPill tone={REQUIREMENT_STATE_TONE[state]}>{REQUIREMENT_STATE_LABEL[state]}</StatusPill>
+      </div>
+      {state === 'REJECTED' && rejectReason && (
+        <p className="mt-2 rounded-lg bg-error-container px-3 py-2 text-xs text-on-error-container">Red sebebi: {rejectReason}</p>
+      )}
+      {open ? (
+        <form onSubmit={submit} className="mt-3 space-y-3">
+          <FileDrop label={title} value={file} onChange={setFile} disabled={saving} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Belge numarası">
+              <input className={inputClass} value={documentNumber} maxLength={100} disabled={saving}
+                onChange={e => setDocumentNumber(e.target.value)} />
+            </Field>
+            {(needsDate || dateOptional) && (
+              <Field label={needsDate ? 'Geçerlilik bitişi' : 'Geçerlilik bitişi (isteğe bağlı)'}>
+                <DateField ariaLabel={needsDate ? 'Geçerlilik bitişi' : 'Geçerlilik bitişi (isteğe bağlı)'} value={validUntil} disabled={saving} onChange={setValidUntil} />
+              </Field>
+            )}
+          </div>
+          {error && <p role="alert" className="text-xs text-error">{error}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" icon="upload" disabled={!ready || saving}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
+            {forceOpen && !canUploadFor(state) && (
+              <Button type="button" variant="ghost" onClick={() => setForceOpen(false)}>Vazgeç</Button>
+            )}
+          </div>
+        </form>
+      ) : (
+        <div className="mt-3">
+          <Button type="button" variant="ghost" icon="sync" onClick={() => setForceOpen(true)}>Yeni belge yükle</Button>
+        </div>
+      )}
+    </li>
+  );
+}

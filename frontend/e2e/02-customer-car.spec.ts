@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, expectNoRawIcons, isoDate, loadState, login, patchState, psql, signIn } from './helpers';
+import { api, expectNoRawIcons, isoDate, loadState, login, patchState, pickDate, psql, signIn } from './helpers';
 
 test('customer: one-way car search -> cart -> pay -> order', async ({ page, context }) => {
   const s = loadState();
@@ -13,14 +13,13 @@ test('customer: one-way car search -> cart -> pay -> order', async ({ page, cont
   const [from, to] = done % 2 === 0 ? [s.carBranchAName, s.carBranchBName] : [s.carBranchBName, s.carBranchAName];
   await pickup.selectOption({ label: `${from} (${s.carCity})` });
   await ret.selectOption({ label: `${to} (${s.carCity})` });
-  const dates = page.locator('input[type=date]');
   const start = 10 + 3 * done;
-  await dates.nth(0).fill(isoDate(start));
-  await dates.nth(1).fill(isoDate(start + 2));
+  await pickDate(page, page.getByLabel('Gidiş tarihi'), isoDate(start));
+  await pickDate(page, page.getByLabel('Dönüş tarihi'), isoDate(start + 2));
   await page.getByRole('button', { name: 'Ara', exact: true }).click();
 
   await expect(page.getByText('Fiat Egea').first()).toBeVisible();
-  await expect(page.getByText(/Tek yon ucreti/)).toContainText('400,00');
+  await expect(page.getByText(/Tek yön ücreti/)).toContainText('400,00');
   await expect(page.getByText('Sure:')).toContainText('2 gun');
   await expectNoRawIcons(page);
 
@@ -28,14 +27,14 @@ test('customer: one-way car search -> cart -> pay -> order', async ({ page, cont
   await page.getByRole('link', { name: /sepeti ac/ }).click();
   await page.waitForURL(/\/cart/);
   await expect(page.locator('li', { hasText: 'Fiat Egea' })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Sepeti satin al' }).click();
+  await page.getByRole('button', { name: 'Sepeti satın al' }).click();
 
   await page.waitForURL(/\/orders\?created=/);
   const orderId = new URL(page.url()).searchParams.get('created')!;
   const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
   await expect(card).toContainText('Alis:');
-  await card.getByRole('button', { name: 'Odeme yap (TEST ODEME)' }).click();
-  await expect(card).toContainText('Onaylandi');
+  await card.getByRole('button', { name: 'Ödeme yap (TEST ODEME)' }).click();
+  await expect(card).toContainText('Onaylandı');
   await expect(card.getByAltText('Kupon QR kodu')).toBeVisible();
   await expectNoRawIcons(page);
 

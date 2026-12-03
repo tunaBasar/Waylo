@@ -42,19 +42,19 @@ function BusForm({ organizationId, onDone }: { organizationId: string; onDone: (
         <Field label="Plaka"><input className={inputClass} value={form.plateNumber} onChange={set('plateNumber')} maxLength={20} autoFocus /></Field>
         <Field label="Marka"><input className={inputClass} value={form.brand} onChange={set('brand')} maxLength={100} /></Field>
         <Field label="Model"><input className={inputClass} value={form.model} onChange={set('model')} maxLength={100} /></Field>
-        <Field label="Yil"><input className={inputClass} type="number" min={1980} max={2100} value={form.year} onChange={set('year')} /></Field>
-        <Field label="Koltuk duzeni">
+        <Field label="Yıl"><input className={inputClass} type="number" min={1980} max={2100} value={form.year} onChange={set('year')} /></Field>
+        <Field label="Koltuk düzeni">
           <select className={inputClass} value={form.layout} onChange={set('layout')}>
             {(Object.keys(LAYOUT_LABEL) as SeatLayout[]).map(l => <option key={l} value={l}>{LAYOUT_LABEL[l]}</option>)}
           </select>
         </Field>
-        <Field label="Sira sayisi" hint="5 ile 20 arasi">
+        <Field label="Sıra sayısı" hint="5 ile 20 arası">
           <input className={inputClass} type="number" min={5} max={20} value={form.rowCount} onChange={set('rowCount')} />
         </Field>
         {error && <p className="sm:col-span-2 text-sm text-error">{error}</p>}
         <div className="sm:col-span-2 flex gap-2">
-          <Button type="submit" icon="check" disabled={saving || !valid}>{saving ? 'Kaydediliyor' : 'Otobus ekle'}</Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgec</Button>
+          <Button type="submit" icon="check" disabled={saving || !valid}>{saving ? 'Kaydediliyor' : 'Otobüs ekle'}</Button>
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
     </Card>
@@ -75,7 +75,7 @@ export default function BusesPage() {
     if (!organizationId) return;
     partnerBusApi.buses(organizationId)
       .then(res => { if (alive) { setBuses(res.data ?? []); setError(null); } })
-      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yuklenemedi'); })
+      .catch(e => { if (alive) setError(e instanceof Error ? e.message : 'Yüklenemedi'); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [organizationId, version]);
@@ -86,22 +86,22 @@ export default function BusesPage() {
       await partnerBusApi.setBusActive(organizationId, b.id, !b.active);
       setVersion(v => v + 1);
     } catch (e) {
-      toast.error(busErrorMessage(e, 'Islem basarisiz'));
+      toast.error(busErrorMessage(e, 'İşlem başarısız'));
     }
   }
 
   if (workspaceLoading || loading) return <LoadingRows />;
-  if (error) return <EmptyState icon="error" title="Yuklenemedi" description={error} />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Otobusler" subtitle="Filonuz ve belge durumu"
-        actions={!showForm && <Button icon="add" onClick={() => setShowForm(true)}>Otobus ekle</Button>} />
+      <PageHeader title="Otobüsler" subtitle="Filonuz ve belge durumu"
+        actions={!showForm && <Button icon="add" onClick={() => setShowForm(true)}>Otobüs ekle</Button>} />
       {showForm && organizationId && (
         <BusForm organizationId={organizationId} onDone={saved => { setShowForm(false); if (saved) setVersion(v => v + 1); }} />
       )}
       {buses.length === 0 ? (
-        !showForm && <EmptyState icon="directions_bus" title="Henuz otobus yok" description="Ilk otobusunuzu ekleyin, sonra belgelerini yukleyin." />
+        !showForm && <EmptyState icon="directions_bus" title="Henüz otobüs yok" description="İlk otobusunuzu ekleyin, sonra belgelerini yükleyin." />
       ) : (
         <div className="space-y-3">
           {buses.map(b => (
@@ -118,7 +118,7 @@ export default function BusesPage() {
               </div>
               {b.missingDocuments.length > 0 && (
                 <p className="text-xs text-on-surface-variant">
-                  Eksik veya suresi dolmus: {b.missingDocuments.map(t => BUS_DOC_LABEL[t]).join(', ')}
+                  Eksik veya süresi dolmuş: {b.missingDocuments.map(t => BUS_DOC_LABEL[t]).join(', ')}
                 </p>
               )}
             </Card>

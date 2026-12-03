@@ -24,7 +24,7 @@ function Preview({ item }: { item: AdminHotelMedia }) {
   }, [item.media.id]);
   if (!src) return <div className="h-40 w-full rounded-lg bg-surface-container" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={item.media.caption ?? 'Otel fotografi'} className="h-40 w-full rounded-lg object-cover" />;
+  return <img src={src} alt={item.media.caption ?? 'Otel fotoğrafı'} className="h-40 w-full rounded-lg object-cover" />;
 }
 
 function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void }) {
@@ -40,10 +40,10 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
     setBusy(true);
     try {
       await adminMediaApi.decide(m.id, { decision, reason: decision === 'REJECT' ? reason.trim() : null });
-      toast.success(decision === 'APPROVE' ? 'Fotograf onaylandi' : 'Fotograf reddedildi');
+      toast.success(decision === 'APPROVE' ? 'Fotograf onaylandi' : 'Fotoğraf reddedildi');
       onChanged();
     } catch (e) {
-      toast.error(e instanceof ApiError || e instanceof Error ? e.message : 'Islem basarisiz');
+      toast.error(e instanceof ApiError || e instanceof Error ? e.message : 'İşlem başarısız');
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -56,16 +56,16 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-on-surface truncate">{item.hotelName ?? m.hotelId}</p>
-          <p className="text-xs text-outline">Isletme: {item.organizationId}</p>
+          <p className="text-xs text-outline">İşletme: {item.organizationId}</p>
           <p className="text-xs text-on-surface-variant">
             {m.width}x{m.height} &middot; {(m.sizeBytes / 1024).toFixed(0)} KB &middot; {m.contentType} &middot; {new Date(m.createdAt).toLocaleString('tr-TR')}
           </p>
-          {m.caption && <p className="text-xs text-on-surface-variant">Aciklama: {m.caption}</p>}
-          <p className="text-xs text-on-surface-variant">Hak beyani: {m.rightsSource}{m.rightsNote ? ` (${m.rightsNote})` : ''}</p>
+          {m.caption && <p className="text-xs text-on-surface-variant">Açıklama: {m.caption}</p>}
+          <p className="text-xs text-on-surface-variant">Hak beyanı: {m.rightsSource}{m.rightsNote ? ` (${m.rightsNote})` : ''}</p>
         </div>
         <StatusPill tone={MEDIA_STATUS_TONE[m.reviewStatus]}>{MEDIA_STATUS_LABEL[m.reviewStatus]}</StatusPill>
       </div>
-      {m.reviewStatus === 'REJECTED' && m.reviewReason && <p className="text-xs text-error">Red gerekcesi: {m.reviewReason}</p>}
+      {m.reviewStatus === 'REJECTED' && m.reviewReason && <p className="text-xs text-error">Red gerekçesi: {m.reviewReason}</p>}
       {item.decisions.length > 0 && (
         <ul className="text-xs text-on-surface-variant space-y-0.5">
           {item.decisions.map(d => (
@@ -73,7 +73,7 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
           ))}
         </ul>
       )}
-      <Field label="Gerekce (reddetmek icin en az 5 karakter)">
+      <Field label="Gerekçe (reddetmek için en az 5 karakter)">
         <textarea className={inputClass} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} />
       </Field>
       <div className="flex gap-2">
@@ -103,7 +103,7 @@ export function MediaReview() {
       setSize(res?.size || 20);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fotograflar yuklenemedi');
+      setError(e instanceof Error ? e.message : 'Fotoğraflar yüklenemedi');
     } finally {
       setLoading(false);
     }
@@ -127,8 +127,8 @@ export function MediaReview() {
           </button>
         ))}
       </div>
-      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yuklenemedi" description={error} />
-        : items.length === 0 ? <EmptyState icon="photo_library" title="Bu durumda fotograf yok" />
+      {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
+        : items.length === 0 ? <EmptyState icon="photo_library" title="Bu durumda fotoğraf yok" />
         : (
           <div className="grid gap-3 md:grid-cols-2">
             {items.map(it => <Row key={it.media.id} item={it} onChanged={() => void load(status, page)} />)}
@@ -136,7 +136,7 @@ export function MediaReview() {
         )}
       {pages > 1 && (
         <div className="flex items-center justify-center gap-3 pt-2">
-          <Button variant="ghost" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Onceki</Button>
+          <Button variant="ghost" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
           <span className="text-xs text-on-surface-variant">{page + 1} / {pages}</span>
           <Button variant="ghost" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
         </div>

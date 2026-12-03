@@ -19,12 +19,12 @@ test('window edges are inclusive', () => {
 });
 
 test('closed states carry a reason', () => {
-  assert.match(m.checkinWindow(dep, t - 48 * H).reason, /acilir/);
-  assert.match(m.checkinWindow(dep, t).reason, /kapanir/);
+  assert.match(m.checkinWindow(dep, t - 48 * H).reason, /açılır/);
+  assert.match(m.checkinWindow(dep, t).reason, /kapanır/);
   assert.match(m.checkinWindow(dep, t - 5 * H, 'DUFFEL').reason, /havayolu/);
-  assert.match(m.checkinWindow(dep, t - 5 * H, 'INTERNAL', true).reason, /Iptal/);
+  assert.match(m.checkinWindow(dep, t - 5 * H, 'INTERNAL', true).reason, /İptal/);
 });
 
 test('done text', () => {
-  assert.equal(m.checkinDoneText('3A'), 'Check-in yapildi, koltuk 3A');
+  assert.equal(m.checkinDoneText('3A'), 'Check-in yapıldı, koltuk 3A');
 });

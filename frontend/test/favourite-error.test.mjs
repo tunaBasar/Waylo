@@ -13,7 +13,7 @@ test('favouriteErrorText names the limit for FAVOURITES_LIMIT', () => {
 });
 
 test('favouriteErrorText falls back to the generic retry text', () => {
-  assert.equal(m.favouriteErrorText(), 'Favori guncellenemedi. Tekrar deneyin.');
-  assert.equal(m.favouriteErrorText(null), 'Favori guncellenemedi. Tekrar deneyin.');
-  assert.equal(m.favouriteErrorText('SOMETHING_ELSE'), 'Favori guncellenemedi. Tekrar deneyin.');
+  assert.equal(m.favouriteErrorText(), 'Favori güncellenemedi. Tekrar deneyin.');
+  assert.equal(m.favouriteErrorText(null), 'Favori güncellenemedi. Tekrar deneyin.');
+  assert.equal(m.favouriteErrorText('SOMETHING_ELSE'), 'Favori güncellenemedi. Tekrar deneyin.');
 });

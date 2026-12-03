@@ -25,9 +25,9 @@ test('hotelCoverUrl is null without a cover', async () => {
 
 test('creditText prefixes once, ASCII, and is null without a credit', async () => {
   const { creditText } = await mod();
-  assert.equal(creditText('Fotoğraf: Ada · CC BY-SA 3.0 · Wikimedia Commons'), 'Fotograf: Ada · CC BY-SA 3.0 · Wikimedia Commons');
-  assert.equal(creditText('Fotograf: Ada · CC BY 2.0'), 'Fotograf: Ada · CC BY 2.0');
-  assert.equal(creditText('  Ada · CC BY 2.0 '), 'Fotograf: Ada · CC BY 2.0');
+  assert.equal(creditText('Fotoğraf: Ada · CC BY-SA 3.0 · Wikimedia Commons'), 'Fotoğraf: Ada · CC BY-SA 3.0 · Wikimedia Commons');
+  assert.equal(creditText('Fotoğraf: Ada · CC BY 2.0'), 'Fotoğraf: Ada · CC BY 2.0');
+  assert.equal(creditText('  Ada · CC BY 2.0 '), 'Fotoğraf: Ada · CC BY 2.0');
   assert.equal(creditText(null), null);
   assert.equal(creditText(undefined), null);
   assert.equal(creditText('   '), null);

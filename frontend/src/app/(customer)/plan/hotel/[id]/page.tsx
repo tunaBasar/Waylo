@@ -16,14 +16,16 @@ import { ShareButton } from '@/components/ShareButton';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
 import {
-  clickDay, compactPrice, dayCellLabel, dayNumber, hotelInCart, inRange, isDayClickable, monthGrid, parseFrom, planApi, planErrorText,
+  clickDay, dayCellLabel, hotelInCart, isDayClickable, parseFrom, planApi, planErrorText,
   planUrl, stayText, type CalendarDay, type StayRange,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../../usePlan';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 
+import { DateRangePicker } from '@/components/calendar/DateRangePicker';
+import { nightsTotal, priceChip, rangeSummary, formatDmy } from '@/components/calendar/calendar-utils';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
-const WEEKDAYS = ['Pt', 'Sa', 'Ca', 'Pe', 'Cu', 'Ct', 'Pz'];
 
 interface Offers { key: string; offers: AvailableOffer[]; emptyReason: EmptyReason | null; error: string | null }
 
@@ -43,13 +45,14 @@ export default function PlanHotelPage() {
   const [days, setDays] = useState<{ key: string; list: CalendarDay[]; error: string | null } | null>(null);
   const [range, setRange] = useState<StayRange>({ checkIn: null, checkOut: null });
   const [rangeErr, setRangeErr] = useState<string | null>(null);
+  const [cleared, setCleared] = useState(false);
   const [offers, setOffers] = useState<Offers | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
 
   // A stay already in the plan for this hotel is shown again after a reload.
   const planStay = plan?.hotel?.id === id && plan.checkIn && plan.checkOut ? { checkIn: plan.checkIn, checkOut: plan.checkOut } : null;
-  const shownRange: StayRange = range.checkIn ? range : (planStay ?? range);
+  const shownRange: StayRange = range.checkIn || cleared ? range : (planStay ?? range);
 
   useEffect(() => {
     if (!id) return;
@@ -60,7 +63,7 @@ export default function PlanHotelPage() {
         setHotel(res.data);
         recordRecentHotel({ id: res.data.id, name: res.data.name, city: res.data.city, coverUrl: hotelCoverUrl(API_BASE, res.data), coverCredit: res.data.coverCredit });
       })
-      .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel su anda yayinda degil.' : 'Otel yuklenemedi.'); });
+      .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel su anda yayinda degil.' : 'Otel yüklenemedi.'); });
     return () => { alive = false; };
   }, [id]);
 
@@ -70,7 +73,7 @@ export default function PlanHotelPage() {
     let alive = true;
     planApi.calendar(id, { from, adults })
       .then(res => { if (alive) setDays({ key: calKey, list: res.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Takvim yuklenemedi.' }); });
+      .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Takvim yüklenemedi.' }); });
     return () => { alive = false; };
   }, [id, from, adults, loaded, calKey]);
 
@@ -83,14 +86,24 @@ export default function PlanHotelPage() {
     let alive = true;
     hotelStayApi.availability(id, stay)
       .then(res => { if (alive) setOffers({ key: stayKey, offers: res.data.offers, emptyReason: res.data.emptyReason ?? null, error: null }); })
-      .catch((err: unknown) => { if (alive) setOffers({ key: stayKey, offers: [], emptyReason: null, error: err instanceof Error ? err.message : 'Teklifler yuklenemedi.' }); });
+      .catch((err: unknown) => { if (alive) setOffers({ key: stayKey, offers: [], emptyReason: null, error: err instanceof Error ? err.message : 'Teklifler yüklenemedi.' }); });
     return () => { alive = false; };
     // stay is derived from stayKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stayKey, hotel, id]);
 
   const calendar = days && days.key === calKey ? days : null;
-  const months = useMemo(() => monthGrid(calendar?.list ?? []), [calendar]);
+  const dayMap = useMemo(() => new Map((calendar?.list ?? []).map(d => [d.date, d] as const)), [calendar]);
+  const prices = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const d of calendar?.list ?? []) if (d.available && d.price) out[d.date] = d.price.amount;
+    return out;
+  }, [calendar]);
+  const currency = (calendar?.list ?? []).find(d => d.price)?.price?.currency ?? 'TRY';
+  const calList = calendar?.list ?? [];
+  const windowMin = calList[0]?.date;
+  const windowMax = calList[calList.length - 1]?.date;
+  const total = shownRange.checkIn && shownRange.checkOut ? nightsTotal(prices, shownRange.checkIn, shownRange.checkOut) : null;
   const currentOffers = offers && offers.key === stayKey ? offers : null;
   const inCart = hotel ? hotelInCart(cart, hotel.name) : false;
 
@@ -98,6 +111,7 @@ export default function PlanHotelPage() {
     if (!calendar) return;
     const r = clickDay(shownRange, day, calendar.list);
     setRange(r.range);
+    setCleared(false);
     setRangeErr(r.error);
     setQuoteError(null);
     if (hotel && r.range.checkIn && r.range.checkOut) {
@@ -118,9 +132,9 @@ export default function PlanHotelPage() {
       .catch((err: unknown) => {
         setQuoting(false);
         if (err instanceof ApiError && err.code === 'ADMIN_CANNOT_PURCHASE') setQuoteError(ADMIN_CANNOT_PURCHASE_MESSAGE);
-        else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') setQuoteError('Bu otel su anda rezervasyona acik degil.');
-        else if (err instanceof ApiError && (err.status === 409 || err.status === 422)) setQuoteError('Fiyat veya musaitlik degisti, lutfen tarihleri tekrar secin.');
-        else setQuoteError(err instanceof Error ? err.message : 'Teklif olusturulurken bir hata olustu');
+        else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') setQuoteError('Bu otel su anda rezervasyona açık değil.');
+        else if (err instanceof ApiError && (err.status === 409 || err.status === 422)) setQuoteError('Fiyat veya müsaitlik değişti, lütfen tarihleri tekrar seçin.');
+        else setQuoteError(err instanceof Error ? err.message : 'Teklif oluşturulurken bir hata oluştu');
       });
   }
 
@@ -132,7 +146,7 @@ export default function PlanHotelPage() {
       </div>
     );
   }
-  if (!hotel) return <p className="py-16 text-center text-sm text-on-surface-variant">Yukleniyor...</p>;
+  if (!hotel) return <p className="py-16 text-center text-sm text-on-surface-variant">Yükleniyor...</p>;
 
   const cover = hotelCoverUrl(API_BASE, hotel);
   const back = plan ? planUrl(plan.city, plan.adults, from, plan.maxPrice) : '/';
@@ -161,54 +175,75 @@ export default function PlanHotelPage() {
       </div>
 
       <div className="grid gap-space-md lg:grid-cols-[2fr_1fr]">
-        <section className="rounded-xl bg-surface-container-lowest p-4 shadow-sm" aria-label="Takvim">
-          <h3 className="mb-1 text-sm font-semibold text-on-surface">Tarihlerinizi secin</h3>
-          <p className="mb-3 text-xs text-on-surface-variant">Ilk tiklama giris, ikinci tiklama cikis gunu. Fiyatlar 1 gecelik konaklama icindir ({adults} yetiskin).</p>
-          {!calendar && <p className="py-8 text-center text-sm text-on-surface-variant">Takvim yukleniyor...</p>}
-          {calendar?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{calendar.error}</p>}
-          <div className="grid gap-space-md md:grid-cols-2">
-            {months.map(mo => (
-              <div key={mo.key}>
-                <p className="mb-2 text-sm font-semibold text-on-surface">{mo.title}</p>
-                <div className="grid grid-cols-7 gap-1 text-center">
-                  {WEEKDAYS.map(w => <span key={w} className="text-[10px] font-medium text-on-surface-variant" aria-hidden="true">{w}</span>)}
-                  {mo.cells.map((c, i) => {
-                    if (!c) return <span key={`b${i}`} aria-hidden="true" />;
-                    const selected = inRange(c.date, shownRange);
-                    const edge = c.date === shownRange.checkIn || c.date === shownRange.checkOut;
-                    return (
-                      <button key={c.date} type="button" onClick={() => click(c)} disabled={!isDayClickable(c, shownRange)}
-                        aria-label={dayCellLabel(c)} aria-pressed={selected} data-testid="plan-day"
-                        className={`flex min-h-11 flex-col items-center justify-center rounded-lg px-0.5 text-xs leading-tight disabled:opacity-35 ${
-                          edge ? 'bg-primary text-on-primary' : selected ? 'bg-primary-container text-on-primary-container' : c.available ? 'bg-surface-container text-on-surface' : 'text-on-surface-variant'
-                        }`}>
-                        <span className="font-semibold">{dayNumber(c.date)}</span>
-                        {c.available && c.price && <span className="text-[10px]">{compactPrice(c.price.amount)}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+        <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6" aria-label="Takvim">
+          <h3 className="font-display text-2xl text-on-surface">Ne zaman kalacaksın?</h3>
+          <p className="mb-4 mt-1 text-sm text-on-surface-variant">İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({adults} yetişkin).</p>
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-md">
+            <div className="rounded-xl border border-outline-variant bg-surface px-4 py-2">
+              <p className="text-xs text-on-surface-variant">Giriş</p>
+              <p className="num-strong text-base text-on-surface">{shownRange.checkIn ? formatDmy(shownRange.checkIn) : 'gg.aa.yyyy'}</p>
+            </div>
+            <div className={`rounded-xl border px-4 py-2 bg-surface ${shownRange.checkIn && !shownRange.checkOut ? 'border-primary' : 'border-outline-variant'}`}>
+              <p className="text-xs text-on-surface-variant">Çıkış</p>
+              <p className="num-strong text-base text-on-surface">{shownRange.checkOut ? formatDmy(shownRange.checkOut) : 'gg.aa.yyyy'}</p>
+            </div>
           </div>
+          {!calendar && <p className="py-8 text-center text-sm text-on-surface-variant">Takvim yükleniyor...</p>}
+          {calendar?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{calendar.error}</p>}
+          {windowMin && windowMax && (
+            <DateRangePicker min={windowMin} max={windowMax} checkIn={shownRange.checkIn} checkOut={shownRange.checkOut}
+              prices={prices} dayTestId="plan-day" onDayClick={iso => { const d = dayMap.get(iso); if (d) click(d); }}
+              dayInfo={iso => {
+                const c = dayMap.get(iso);
+                if (!c) return { disabled: true };
+                return {
+                  ariaLabel: dayCellLabel(c),
+                  disabled: !isDayClickable(c, shownRange),
+                  struck: !c.available,
+                  price: c.available && c.price ? priceChip(c.price.amount, c.price.currency) : undefined,
+                };
+              }} />
+          )}
           {rangeErr && <p className="mt-3 text-sm text-error" role="alert">{rangeErr}</p>}
+
+          <div className="sticky bottom-0 z-10 -mx-4 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant bg-surface-container-lowest px-4 py-3 sm:-mx-6 sm:px-6">
+            {stay ? (
+              <div>
+                <p className="font-display text-lg text-on-surface">{rangeSummary(stay.checkIn, stay.checkOut)}</p>
+                {total && total.complete && total.total > 0 && (
+                  <p className="text-sm text-on-surface-variant"><span className="num-strong">{priceChip(total.total, currency)}</span>&apos;den başlayan toplam</p>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-on-surface-variant">{shownRange.checkIn ? 'Şimdi çıkış gününü seç.' : 'Takvimden giriş gününü seç.'}</p>
+            )}
+            <div className="flex items-center gap-3">
+              {(range.checkIn || planStay) && !cleared && (
+                <button type="button" onClick={() => { setRange({ checkIn: null, checkOut: null }); setCleared(true); setRangeErr(null); }}
+                  className="min-h-11 px-2 text-sm font-bold text-primary underline underline-offset-4">Temizle</button>
+              )}
+              <button type="button" disabled={!stay}
+                onClick={() => document.getElementById('plan-offers')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="min-h-11 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary disabled:opacity-50">Bu tarihleri seç</button>
+            </div>
+          </div>
         </section>
 
-        <aside className="space-y-space-sm">
+        <aside id="plan-offers" className="space-y-space-sm scroll-mt-4">
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
             <h3 className="text-sm font-semibold text-on-surface">Konaklama</h3>
             {stay ? <p className="mt-1 font-mono text-sm text-on-surface">{stayText(stay.checkIn, stay.checkOut)}</p>
-              : <p className="mt-1 text-sm text-on-surface-variant">{shownRange.checkIn ? 'Simdi cikis gununu secin.' : 'Takvimden giris gununu secin.'}</p>}
+              : <p className="mt-1 text-sm text-on-surface-variant">{shownRange.checkIn ? 'Simdi cikis gununu secin.' : 'Takvimden giriş gününü seçin.'}</p>}
             {inCart && (
               <div className="mt-3 space-y-2">
                 <p className="text-sm font-medium text-primary">Otel sepette</p>
                 <Link href="/plan/transport" className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">
-                  Devam: ulasim
+                  Devam: ulaşım
                 </Link>
               </div>
             )}
           </div>
-          {stay && !currentOffers && <p className="text-center text-sm text-on-surface-variant">Teklifler yukleniyor...</p>}
+          {stay && !currentOffers && <p className="text-center text-sm text-on-surface-variant">Teklifler yükleniyor...</p>}
           {currentOffers?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{currentOffers.error}</p>}
           {quoteError && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{quoteError}</p>}
           {currentOffers && !currentOffers.error && currentOffers.offers.length === 0 && (
@@ -228,7 +263,7 @@ export default function PlanHotelPage() {
               </p>
               <button type="button" onClick={() => lock(o)} disabled={quoting}
                 className="mt-3 min-h-11 w-full rounded-xl bg-secondary text-sm font-medium text-on-secondary disabled:opacity-60">
-                {quoting ? 'Yukleniyor...' : 'Fiyati sabitle'}
+                {quoting ? 'Yukleniyor...' : 'Fiyatı sabitle'}
               </button>
             </div>
           ))}
