@@ -213,7 +213,27 @@ class SplitServiceTest {
 
         order.setStatus(OrderStatus.CONFIRMED);
         assertCode(() -> service.create(owner, orderId, List.of(friendA)), "ORDER_NOT_SPLITTABLE");
+        assertReason(OrderStatus.CONFIRMED, "NOT_AWAITING_PAYMENT");
+        assertReason(OrderStatus.CANCELLED, "NOT_AWAITING_PAYMENT");
+        assertReason(OrderStatus.EXPIRED, "HOLD_EXPIRED");
         verify(splitRepository, never()).save(any());
+    }
+
+    private void assertReason(OrderStatus status, String reason) {
+        order.setStatus(status);
+        assertThatThrownBy(() -> service.create(owner, orderId, List.of(friendA)))
+                .isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.BusinessRuleException.class, e -> {
+                    assertThat(e.getRuleCode()).isEqualTo("ORDER_NOT_SPLITTABLE");
+                    assertThat(e.getDetails()).containsEntry("reason", reason);
+                });
+    }
+
+    @Test
+    void create_expiredHoldOfPendingOrder_reasonHoldExpired() {
+        order.setHoldExpiresAt(NOW.minusSeconds(5));
+        assertThatThrownBy(() -> service.create(owner, orderId, List.of(friendA)))
+                .isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.BusinessRuleException.class,
+                        e -> assertThat(e.getDetails()).containsEntry("reason", "HOLD_EXPIRED"));
     }
 
     @Test

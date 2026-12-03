@@ -220,4 +220,5 @@ if __name__ == '__main__':
         car.cleanup()
         pkg.hotel_cleanup()
         if EMPTY['id']:
+            psql('hotel_db', f"DELETE FROM hotel_documents WHERE hotel_id='{EMPTY['id']}'")
             psql('hotel_db', f"DELETE FROM hotels WHERE id='{EMPTY['id']}'")

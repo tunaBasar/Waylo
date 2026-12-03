@@ -14,6 +14,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hotel_documents  # noqa: E402
 BASE_URL = 'http://localhost:8080'
 UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 P = 0
@@ -82,7 +84,9 @@ def lit(*ids):
 
 
 def publish_hotel(hotel_id, owner_token, admin_token):
-    # Publication workflow: owner submits, admin approves and publishes (org ACTIVE, hotel complete)
+    # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
+    hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(owner_token),
+                                           hotel_documents.bearer(admin_token), None, hotel_id)
     sub = must('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     must('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)
@@ -228,6 +232,7 @@ def cleanup(hotel_id, org_id, order_ids, emails):
         psql('hotel_db', f'DELETE FROM daily_inventory WHERE hotel_id IN ({h})')
         psql('hotel_db', f'DELETE FROM rate_plans WHERE hotel_id IN ({h})')
         psql('hotel_db', f'DELETE FROM room_types WHERE hotel_id IN ({h})')
+        psql('hotel_db', f'DELETE FROM hotel_documents WHERE organization_id IN (SELECT organization_id FROM hotels WHERE id IN ({h}))')
         psql('hotel_db', f'DELETE FROM hotels WHERE id IN ({h})')
     quoted = ','.join("'" + e.replace("'", '') + "'" for e in emails)
     if org_id:

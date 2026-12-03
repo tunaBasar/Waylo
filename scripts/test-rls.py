@@ -113,6 +113,8 @@ try:
         ('GET', f'{hb}/inventory?from=2030-01-01&to=2030-01-03', None),
         ('GET', f'/api/hotels?organizationId={org_b}', None),
         ('GET', f'/api/partner/organizations/{org_b}/hotel-reviews', None),
+        ('GET', f'/api/partner/organizations/{org_b}/hotel-documents', None),
+        ('GET', f'/api/partner/organizations/{org_b}/hotel-documents/status', None),
         ('POST', f'{hb}/publication-requests', {}),
         ('GET', f'{hb}/publication-requests', None),
         ('GET', f'{hb}/content', None),

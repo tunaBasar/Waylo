@@ -107,6 +107,10 @@ def main():
     # /api/hotels/** GET is a public browse path at the gateway, so the call reaches hotel-service anonymously;
     # requireHotelManage then answers 401 (no identity) or 404 (unknown hotel). Either way nothing leaks.
     ok(c in (401, 404), f"anonymous GET publication-requests -> {c}")
+    c, _ = req("GET", "/api/partner/organizations/00000000-0000-0000-0000-000000000000/hotel-documents")
+    ok(c == 401, f"anonymous GET hotel-documents -> {c}")
+    c, _ = req("GET", "/api/admin/hotel-documents", None, {"X-User-Id": "1", "X-User-Role": "ADMIN"})
+    ok(c == 401, f"spoofed ADMIN header on hotel documents admin route -> {c}")
     c, _ = req("GET", "/api/hotels/00000000-0000-0000-0000-000000000000/content")
     ok(c in (401, 404), f"anonymous GET hotel content -> {c}")
     c, _ = req("GET", "/api/hotels", None, {"X-User-Role": "ADMIN", "X-User-Id": "1"})

@@ -17,6 +17,9 @@ import sys
 import time
 import uuid
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import hotel_documents  # noqa: E402
+
 HERE = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('car_order', HERE / 'test-car-order.py')
 car = importlib.util.module_from_spec(spec)
@@ -30,6 +33,8 @@ def hotel_cleanup():
     hid, oid = hotel_state['hotel'], hotel_state['org']
     if oid:
         psql('payment_db', f"DELETE FROM commission_rates WHERE supplier_organization_id='{oid}'")
+    if oid:
+        psql('hotel_db', f"DELETE FROM hotel_documents WHERE organization_id='{oid}'")
     if hid:
         for t in ('hotel_publication_decisions', 'hotel_publication_requests', 'hotel_holds', 'hotel_quotes', 'inventory_adjustments', 'daily_rates', 'daily_inventory',
                   'rate_plans', 'room_types'):
@@ -42,7 +47,9 @@ def hotel_cleanup():
 
 
 def publish_hotel(hotel_id, owner_token, admin_token):
-    # Publication workflow: owner submits, admin approves and publishes (org ACTIVE, hotel complete)
+    # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
+    hotel_documents.ensure_hotel_documents('http://localhost:8080', hotel_documents.bearer(owner_token),
+                                           hotel_documents.bearer(admin_token), hotel_state['org'], hotel_id)
     s, body, _ = call('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     check('hotel publication request submitted', s in (200, 201), s)
     rid = ((body or {}).get('data') or {}).get('id')

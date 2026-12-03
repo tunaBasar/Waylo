@@ -33,7 +33,9 @@ def ok(cond, label):
 
 
 def publish_hotel(hotel_id, owner_token, admin_token):
-    # Publication workflow: owner submits, admin approves and publishes (org ACTIVE, hotel complete)
+    # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
+    tp.hotel_documents.ensure_hotel_documents(tp.BASE, tp.hotel_documents.bearer(owner_token),
+                                              tp.hotel_documents.bearer(admin_token), None, hotel_id)
     sub = must('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     must('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)

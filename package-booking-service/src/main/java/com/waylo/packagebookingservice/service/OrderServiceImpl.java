@@ -392,6 +392,7 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
             String currency = holds.get(0).currency();
+            extendToPaymentWindow(holds);
             for (int i = 1; i < holds.size(); i++) {
                 if (!currency.equals(holds.get(i).currency())) {
                     throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(holds.get(i).itemIndex(), new BusinessRuleException(
@@ -430,6 +431,38 @@ public class OrderServiceImpl implements OrderService {
             pricingApplier.release(orderId);
             for (Held h : holds) releaseHoldQuietly(h.vertical(), h.holdId());
             throw e;
+        }
+    }
+
+    /**
+     * UX-FIXES-CONTRACT 6: a hotel hold is capped at its quote expiry, and the quote was created when the item went into
+     * the cart, so the cart order could start with only minutes left. Every hold is extended to now + 15 minutes; a hold
+     * that is gone fails the checkout with 409 CART_ITEM_EXPIRED instead of creating an order that dies in seconds.
+     */
+    static final java.time.Duration PAYMENT_WINDOW = java.time.Duration.ofMinutes(15);
+
+    private void extendToPaymentWindow(List<Held> holds) {
+        java.time.Instant until = java.time.Instant.now().plus(PAYMENT_WINDOW);
+        for (int i = 0; i < holds.size(); i++) {
+            Held h = holds.get(i);
+            if (!h.expiresAt().isBefore(until)) continue;
+            try {
+                switch (h.vertical()) {
+                    case HOTEL -> hotelHoldClient.extend(h.holdId(), new HotelHoldClient.ExtendRequest(until));
+                    case CAR -> carHoldClient.extend(h.holdId(), new CarHoldClient.ExtendRequest(until));
+                    case BUS -> busHoldClient.extend(h.holdId(), new BusHoldClient.ExtendRequest(until));
+                    case FLIGHT -> flightHoldClient.extend(h.holdId(), new FlightHoldClient.ExtendRequest(until));
+                }
+            } catch (feign.FeignException e) {
+                if (e.status() == 409 || e.status() == 404) {
+                    throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(h.itemIndex(),
+                            new com.waylo.packagebookingservice.exception.SplitException(409, "CART_ITEM_EXPIRED",
+                                    "The " + h.vertical() + " item expired before checkout, add it to the cart again"));
+                }
+                throw e;
+            }
+            holds.set(i, new Held(h.itemIndex(), h.vertical(), h.pricingName(), h.supplierOrganizationId(), h.gross(),
+                    h.currency(), until, h.holdId(), h.fill()));
         }
     }
 

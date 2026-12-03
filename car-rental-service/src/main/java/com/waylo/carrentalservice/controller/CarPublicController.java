@@ -36,6 +36,14 @@ public class CarPublicController {
         return ApiResponse.of(offers.offers(pickupBranchId, returnBranchId, pickupAt, returnAt, driverAge));
     }
 
+    @GetMapping("/api/car-offers/unavailable")
+    public ApiResponse<List<UnavailableResponse>> unavailable(@RequestParam UUID pickupBranchId, @RequestParam UUID returnBranchId,
+                                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime pickupAt,
+                                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime returnAt,
+                                                              @RequestParam int driverAge) {
+        return ApiResponse.of(offers.unavailable(pickupBranchId, returnBranchId, pickupAt, returnAt, driverAge));
+    }
+
     @GetMapping("/api/rentals/me")
     public ApiResponse<List<RentalResponse>> mine(@RequestHeader("X-User-Id") UUID user) {
         return ApiResponse.of(holds.mine(user));

@@ -142,14 +142,20 @@ public class SplitService {
         if (!order.getCustomerId().equals(userId)) throw new AccessDeniedException("Only the order owner can split it");
         List<UUID> others = validParticipants(userId, participantIds);
         Instant now = clock.instant();
-        if (order.getStatus() != OrderStatus.PENDING || order.getHoldExpiresAt() == null || !order.getHoldExpiresAt().isAfter(now)) {
-            throw new BusinessRuleException("ORDER_NOT_SPLITTABLE", "Only an unpaid order whose holds are still valid can be split");
+        if (order.getStatus() == OrderStatus.EXPIRED) {
+            throw notSplittable("HOLD_EXPIRED", "The holds of this order have expired");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw notSplittable("NOT_AWAITING_PAYMENT", "Only an unpaid order can be split");
+        }
+        if (order.getHoldExpiresAt() == null || !order.getHoldExpiresAt().isAfter(now)) {
+            throw notSplittable("HOLD_EXPIRED", "The holds of this order have expired");
         }
         if (splitRepository.existsById(orderId)) throw new SplitException(409, "SPLIT_EXISTS", "Order is already split");
         // The window counts from the order (holds are created with it), so the extension always fits the verticals' cap.
         Instant deadline = order.getCreatedAt().plus(splitWindow);
         if (deadline.isBefore(now.plus(Duration.ofMinutes(1)))) {
-            throw new BusinessRuleException("ORDER_NOT_SPLITTABLE", "The split window of this order has already passed");
+            throw notSplittable("WINDOW_PASSED", "The split window of this order has already passed");
         }
         requireFriends(userId, others);
 
@@ -223,6 +229,11 @@ public class SplitService {
         }
         if (check == null) throw new SplitException(503, "FRIENDS_UNAVAILABLE", "Friend list could not be checked, try again");
         if (!check.allFriends()) throw new BusinessRuleException("SPLIT_NOT_FRIENDS", "Every participant must be an accepted friend");
+    }
+
+    /** ORDER_NOT_SPLITTABLE with the reason in details (UX-FIXES-CONTRACT 6): HOLD_EXPIRED, NOT_AWAITING_PAYMENT, PAYMENT_STARTED, WINDOW_PASSED. */
+    static BusinessRuleException notSplittable(String reason, String message) {
+        return new BusinessRuleException("ORDER_NOT_SPLITTABLE", message, java.util.Map.of("reason", reason));
     }
 
     private void extendHold(OrderItem item, Instant until) {

@@ -1,6 +1,10 @@
 package com.waylo.authservice.service;
 
+import com.waylo.authservice.domain.BusinessType;
+import com.waylo.authservice.domain.LegalType;
 import com.waylo.authservice.domain.Organization;
+import com.waylo.authservice.domain.OrganizationStatus;
+import com.waylo.authservice.dto.UpdateOrganizationApplicationRequest;
 import com.waylo.authservice.domain.OrganizationMembership;
 import com.waylo.authservice.domain.Role;
 import com.waylo.authservice.domain.RoleAssignment;
@@ -21,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -59,6 +64,7 @@ public class OrganizationService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Bus partners must be companies");
         }
         Organization organization = new Organization(req.name().trim(), req.businessType(), req.legalType());
+        organization.setContact(trimOrNull(req.contactName()), trimOrNull(req.contactTitle()), trimOrNull(req.contactPhone()));
         organization = organizationRepository.saveAndFlush(organization);
 
         OrganizationMembership membership = new OrganizationMembership(user, organization);
@@ -71,9 +77,58 @@ public class OrganizationService {
         log.info("Organization {} created for user {} as ORGANIZATION_OWNER",
                 organization.getId(), user.getId());
 
-        return new OrganizationResponse(organization.getId(),
-                organization.getName(), organization.getStatus(),
-                organization.getBusinessType(), organization.getLegalType());
+        return OrganizationResponse.from(organization);
+    }
+
+    @Transactional
+    public OrganizationResponse updateApplication(UUID userId, UUID organizationId, UpdateOrganizationApplicationRequest req) {
+        Organization org = requireOwnedOrganization(userId, organizationId);
+        if (org.getStatus() != OrganizationStatus.PENDING || org.getSubmittedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "APPLICATION_LOCKED");
+        }
+        if (org.getBusinessType() == BusinessType.BUS && req.legalType() != LegalType.COMPANY) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Bus partners must be companies");
+        }
+        org.setName(req.name());
+        org.setLegalType(req.legalType());
+        org.setContact(req.contactName().trim(), req.contactTitle().trim(), req.contactPhone().trim());
+        return OrganizationResponse.from(organizationRepository.save(org));
+    }
+
+    @Transactional
+    public OrganizationResponse submitApplication(UUID userId, UUID organizationId) {
+        Organization org = requireOwnedOrganization(userId, organizationId);
+        if (org.getStatus() != OrganizationStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "ORGANIZATION_NOT_PENDING");
+        }
+        if (isBlank(org.getContactName()) || isBlank(org.getContactTitle()) || isBlank(org.getContactPhone())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "APPLICATION_INCOMPLETE");
+        }
+        if (org.getSubmittedAt() == null) {
+            org.setSubmittedAt(Instant.now());
+            org = organizationRepository.save(org);
+        }
+        return OrganizationResponse.from(org);
+    }
+
+    private Organization requireOwnedOrganization(UUID userId, UUID organizationId) {
+        Organization org = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found"));
+        OrganizationMembership membership = membershipRepository.findByUserIdAndOrganizationId(userId, organizationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Not a member of this organization"));
+        if (!roleAssignmentRepository.existsByMembershipIdAndRoleAndScopeTypeAndScopeId(
+                membership.getId(), Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, organizationId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organization owner required");
+        }
+        return org;
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
+
+    private static String trimOrNull(String s) {
+        return s == null ? null : s.trim();
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +146,8 @@ public class OrganizationService {
             return new MembershipResponse(membership.getId(),
                     org.getId(), org.getName(), org.getStatus(),
                     org.getBusinessType(), org.getLegalType(),
-                    membership.getStatus(), roles);
+                    membership.getStatus(), roles,
+                    org.getContactName(), org.getContactTitle(), org.getContactPhone(), org.getSubmittedAt());
         }).toList();
     }
 }

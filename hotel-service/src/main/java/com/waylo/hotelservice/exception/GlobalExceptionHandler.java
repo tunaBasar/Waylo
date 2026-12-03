@@ -47,7 +47,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException ex,
                                                               HttpServletRequest request) {
         var response = new ErrorResponse(HttpStatus.PAYLOAD_TOO_LARGE.value(), "FILE_TOO_LARGE",
-                "Photo exceeds the 5 MB limit", request.getRequestURI());
+                "Uploaded file is too large", request.getRequestURI());
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(response);
     }
 

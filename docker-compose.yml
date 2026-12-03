@@ -282,8 +282,10 @@ services:
       WAYLO_SERVICE_KEYS_AUTH_SERVICE: "${WAYLO_SERVICE_KEYS_AUTH_SERVICE:-}"
       WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SERVICE: "${WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SERVICE:-}"
       HOTEL_MEDIA_DIR: /data/hotel-media
+      HOTEL_DOCUMENTS_DIR: /data/hotel-documents
     volumes:
       - hotel_media:/data/hotel-media
+      - hotel_documents:/data/hotel-documents
     depends_on:
       discovery-service:
         condition: service_healthy
@@ -781,3 +783,4 @@ volumes:
   car_documents:
   bus_documents:
   hotel_media:
+  hotel_documents:

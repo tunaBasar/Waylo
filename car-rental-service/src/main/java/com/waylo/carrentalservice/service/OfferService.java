@@ -6,9 +6,11 @@ import com.waylo.carrentalservice.config.CarSettings;
 import com.waylo.carrentalservice.domain.*;
 import com.waylo.carrentalservice.dto.CarDtos.OfferResponse;
 import com.waylo.carrentalservice.dto.CarDtos.PublicBranchResponse;
+import com.waylo.carrentalservice.dto.CarDtos.UnavailableResponse;
 import com.waylo.carrentalservice.exception.ResourceNotFoundException;
 import com.waylo.carrentalservice.repository.*;
 import com.waylo.carrentalservice.rules.Availability;
+import com.waylo.carrentalservice.rules.FreeWindows;
 import com.waylo.carrentalservice.rules.RentalRules;
 import com.waylo.carrentalservice.rules.Sellability;
 import com.waylo.carrentalservice.util.PlaceSearch;
@@ -123,6 +125,72 @@ public class OfferService {
                     v.exampleModel(), v.seatCount, v.fuelType, days, r.dailyRate, oneWayFee,
                     RentalRules.total(days, r.dailyRate, oneWayFee), r.currency, r.depositAmount, r.kmLimitPerDay,
                     r.extraKmFee, r.minDriverAge, r.minLicenseYears, authNumber));
+        }
+        return result;
+    }
+
+    /**
+     * Categories of the branch's organization that have a rate and at least one sellable unit but cannot be offered for the
+     * requested period (UX-FIXES-CONTRACT 8): FULLY_BOOKED (with the nearest free dates) or DRIVER_TOO_YOUNG.
+     */
+    @Transactional(readOnly = true)
+    public List<UnavailableResponse> unavailable(UUID pickupBranchId, UUID returnBranchId, LocalDateTime pickupLocal,
+                                                 LocalDateTime returnLocal, int driverAge) {
+        Branch pickup = branches.findById(pickupBranchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Branch not found: " + pickupBranchId));
+        Branch ret = branches.findById(returnBranchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Branch not found: " + returnBranchId));
+        Instant pickupAt = RentalRules.toInstant(pickupLocal);
+        Instant returnAt = RentalRules.toInstant(returnLocal);
+        RentalRules.validateTimes(clock.instant(), pickupLocal, returnLocal, pickupAt, returnAt,
+                pickup.openTime, pickup.closeTime, ret.openTime, ret.closeTime);
+        if (!pickup.active || !ret.active || !pickup.organizationId.equals(ret.organizationId)) return List.of();
+        LocalDate returnDate = returnLocal.toLocalDate();
+        Optional<OrgInfo> org = auth.lookupOrEmpty(pickup.organizationId);
+        if (org.isEmpty() || !Sellability.orgSellable(org.get(),
+                documents.findByOrganizationIdAndVehicleIdIsNull(pickup.organizationId), returnDate,
+                settings.individualPartnersEnabled())) return List.of();
+        String routeCurrency = null;
+        if (!pickup.id.equals(ret.id)) {
+            Optional<OneWayRoute> route = routes.findByFromBranchIdAndToBranchId(pickup.id, ret.id);
+            if (route.isEmpty()) return List.of();
+            routeCurrency = route.get().currency;
+        }
+
+        List<Vehicle> fleet = vehicles.findByOrganizationIdAndActiveTrueOrderById(pickup.organizationId);
+        Map<UUID, List<CarDocument>> docs = documents.findByVehicleIdIn(fleet.stream().map(v -> v.id).toList())
+                .stream().collect(Collectors.groupingBy(d -> d.vehicleId));
+        Map<UUID, List<Rental>> blocking = rentals.findBlocking(fleet.stream().map(v -> v.id).toList(), clock.instant())
+                .stream().collect(Collectors.groupingBy(r -> r.vehicleId));
+
+        Map<String, List<Vehicle>> sellable = new LinkedHashMap<>();
+        for (Vehicle v : fleet) {
+            if (!Sellability.missingVehicleDocuments(docs.getOrDefault(v.id, List.of()), returnDate).isEmpty()) continue;
+            sellable.computeIfAbsent(v.category + "/" + v.transmission, k -> new ArrayList<>()).add(v);
+        }
+        List<UnavailableResponse> result = new ArrayList<>();
+        for (List<Vehicle> units : sellable.values()) {
+            Vehicle first = units.get(0);
+            Optional<CategoryRate> rate = rates.findByBranchIdAndCategoryAndTransmission(pickup.id, first.category, first.transmission);
+            if (rate.isEmpty()) continue;
+            CategoryRate r = rate.get();
+            if (routeCurrency != null && !routeCurrency.equals(r.currency)) continue;
+            java.util.function.BiPredicate<LocalDateTime, LocalDateTime> free = (from, until) -> {
+                Instant f = RentalRules.toInstant(from);
+                Instant u = RentalRules.toInstant(until);
+                return units.stream().anyMatch(v -> Availability.isFree(v, blocking.getOrDefault(v.id, List.of()), f, u, pickup.id, ret.id));
+            };
+            boolean tooYoung = driverAge < r.minDriverAge;
+            if (!tooYoung && free.test(pickupLocal, returnLocal)) continue; // this one is a normal offer
+            if (tooYoung) {
+                result.add(new UnavailableResponse(first.category, first.transmission, first.exampleModel(), first.seatCount,
+                        first.fuelType, r.dailyRate, r.currency, "DRIVER_TOO_YOUNG", r.minDriverAge, null, null));
+            } else {
+                Optional<FreeWindows.Window> w = FreeWindows.find(pickupLocal, returnLocal, free);
+                result.add(new UnavailableResponse(first.category, first.transmission, first.exampleModel(), first.seatCount,
+                        first.fuelType, r.dailyRate, r.currency, "FULLY_BOOKED", null,
+                        w.map(FreeWindows.Window::from).orElse(null), w.map(FreeWindows.Window::until).orElse(null)));
+            }
         }
         return result;
     }

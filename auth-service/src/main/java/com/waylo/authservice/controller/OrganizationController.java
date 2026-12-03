@@ -4,6 +4,9 @@ import com.waylo.authservice.dto.ApiResponse;
 import com.waylo.authservice.dto.CreateOrganizationRequest;
 import com.waylo.authservice.dto.MembershipResponse;
 import com.waylo.authservice.dto.OrganizationResponse;
+import com.waylo.authservice.dto.UpdateOrganizationApplicationRequest;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import com.waylo.authservice.service.OrganizationService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +36,23 @@ public class OrganizationController {
             @RequestHeader("X-User-Id") UUID userId) {
         OrganizationResponse resp = organizationService.createOrganization(userId, req);
         return ResponseEntity.status(201).body(ApiResponse.success("Organization created", resp));
+    }
+
+    @PutMapping("/organizations/{id}/application")
+    public ResponseEntity<ApiResponse<OrganizationResponse>> updateApplication(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateOrganizationApplicationRequest req,
+            @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(ApiResponse.success("Application updated",
+                organizationService.updateApplication(userId, id, req)));
+    }
+
+    @PostMapping("/organizations/{id}/application/submit")
+    public ResponseEntity<ApiResponse<OrganizationResponse>> submitApplication(
+            @PathVariable UUID id,
+            @RequestHeader("X-User-Id") UUID userId) {
+        return ResponseEntity.ok(ApiResponse.success("Application submitted",
+                organizationService.submitApplication(userId, id)));
     }
 
     @GetMapping("/me/memberships")

@@ -2,6 +2,7 @@ package com.waylo.hotelservice.publication;
 
 import com.waylo.hotelservice.client.AccessDecision;
 import com.waylo.hotelservice.client.AuthAccessClient;
+import com.waylo.hotelservice.documents.HotelDocumentRequirements;
 import com.waylo.hotelservice.domain.CatalogStatus;
 import com.waylo.hotelservice.domain.Hotel;
 import com.waylo.hotelservice.domain.PublicationStatus;
@@ -68,6 +69,7 @@ public class HotelPublicationService {
     private final AuthAccessClient authAccessClient;
     private final HotelMapper hotelMapper;
     private final PublicationMediaLinks mediaLinks;
+    private final HotelDocumentRequirements documentRequirements;
     private final Clock clock;
 
     public HotelPublicationService(HotelRepository hotelRepository,
@@ -81,6 +83,7 @@ public class HotelPublicationService {
                                    AuthAccessClient authAccessClient,
                                    HotelMapper hotelMapper,
                                    PublicationMediaLinks mediaLinks,
+                                   HotelDocumentRequirements documentRequirements,
                                    Clock clock) {
         this.hotelRepository = hotelRepository;
         this.requestRepository = requestRepository;
@@ -93,6 +96,7 @@ public class HotelPublicationService {
         this.authAccessClient = authAccessClient;
         this.hotelMapper = hotelMapper;
         this.mediaLinks = mediaLinks;
+        this.documentRequirements = documentRequirements;
         this.clock = clock;
     }
 
@@ -150,6 +154,7 @@ public class HotelPublicationService {
         }
         requireComplete(hotelId);
         requireOrganizationActive(orgId);
+        documentRequirements.requireApproved(orgId, hotelId);
         List<UUID> mediaIds = mediaLinks.validate(hotelId, body == null ? null : body.mediaIds());
         request.setKind(Kind.INITIAL);
         request = saveRequest(request);
@@ -390,6 +395,9 @@ public class HotelPublicationService {
             throw versionConflict(request.getVersion());
         }
         requireNotSelfReview(adminId, request.getOrganizationId());
+        if (request.getKind() == Kind.INITIAL && command != Command.REJECT) {
+            documentRequirements.requireApproved(request.getOrganizationId(), request.getHotelId());
+        }
 
         Instant now = Instant.now(clock);
         PublicationStatus from = hotel.getPublicationStatus();

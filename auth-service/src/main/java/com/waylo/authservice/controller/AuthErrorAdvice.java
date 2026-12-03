@@ -29,7 +29,9 @@ public class AuthErrorAdvice {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiResponse<Void>> handleResponseStatus(ResponseStatusException ex) {
         return ResponseEntity.status(ex.getStatusCode())
-                .body(ApiResponse.error(ex.getReason()));
+                .body(ex.getReason() != null && ex.getReason().matches("^[A-Z_]+$")
+                        ? ApiResponse.error(ex.getReason(), ex.getReason())
+                        : ApiResponse.error(ex.getReason()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

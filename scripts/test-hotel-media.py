@@ -18,6 +18,7 @@ failures = []
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
+import hotel_documents  # noqa: E402
 TEST_ORGS, TEST_EMAILS = [], []
 
 
@@ -188,6 +189,7 @@ def main():
                                                                   "expectedVersion": None}],
                                                        "reason": "media acceptance fixture"}, ta)
     ok(s == 200, f"inventory set ({s})")
+    hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(ta), hotel_documents.bearer(admin), org_a, hotel)
     s, d = js("POST", f"/api/hotels/{hotel}/publication-requests", {}, ta)
     ok(s in (200, 201), f"submit publication ({s})")
     req = d.get("data") or {}

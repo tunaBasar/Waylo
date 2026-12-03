@@ -39,6 +39,7 @@ passed = 0
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
+import hotel_documents  # noqa: E402
 TEST_ORGS, TEST_EMAILS = [], []
 
 
@@ -93,7 +94,9 @@ def data(method, path, body=None, token=None, direct=False, internal_token=None)
 
 
 def publish_hotel(hotel_id, owner_token, admin_token):
-    # Publication workflow: owner submits, admin approves and publishes (org must be ACTIVE, hotel complete)
+    # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
+    hotel_documents.ensure_hotel_documents(args.gateway, hotel_documents.bearer(owner_token),
+                                           hotel_documents.bearer(admin_token), None, hotel_id)
     sub = data('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     data('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)

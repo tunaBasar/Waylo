@@ -59,6 +59,18 @@ public class Organization {
     @Column(name = "legal_type", nullable = false, length = 20)
     private LegalType legalType = LegalType.COMPANY;
 
+    @Column(name = "contact_name", length = 120)
+    private String contactName;
+
+    @Column(name = "contact_title", length = 80)
+    private String contactTitle;
+
+    @Column(name = "contact_phone", length = 20)
+    private String contactPhone;
+
+    @Column(name = "submitted_at")
+    private Instant submittedAt;
+
     protected Organization() {}
 
     public Organization(String name) {
@@ -79,6 +91,19 @@ public class Organization {
     public Instant getUpdatedAt() { return updatedAt; }
     public BusinessType getBusinessType() { return businessType; }
     public LegalType getLegalType() { return legalType; }
+
+    public String getContactName() { return contactName; }
+    public String getContactTitle() { return contactTitle; }
+    public String getContactPhone() { return contactPhone; }
+    public Instant getSubmittedAt() { return submittedAt; }
+
+    public void setContact(String contactName, String contactTitle, String contactPhone) {
+        this.contactName = contactName;
+        this.contactTitle = contactTitle;
+        this.contactPhone = contactPhone;
+    }
+
+    public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
 
     public void setName(String name) {
         if (name == null || name.isBlank() || name.length() > 255) {

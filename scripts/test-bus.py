@@ -158,6 +158,10 @@ def cleanup():
         psql('auth_db', f'DELETE FROM organizations WHERE id IN ({ids})')
     for c in cities:
         psql('bus_db', f"DELETE FROM terminals WHERE city = '{c}'")
+    # Terminals of earlier crashed runs (code-name cities like TA96d2a7 with the name '<city> Otogar') that no trip or schedule uses
+    psql('bus_db', "DELETE FROM terminals WHERE city ~ '^T[ABC][0-9a-f]{6}$' AND name = city || ' Otogar' "
+                   "AND NOT EXISTS (SELECT 1 FROM trip_stops s WHERE s.terminal_id = terminals.id) "
+                   "AND NOT EXISTS (SELECT 1 FROM trip_schedule_stops s WHERE s.terminal_id = terminals.id)")
     if emails:
         q = ','.join("'" + e + "'" for e in emails)
         psql('crm_db', f'DELETE FROM customers WHERE email IN ({q})')

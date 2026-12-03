@@ -5,6 +5,7 @@ import com.waylo.authservice.domain.LegalType;
 import com.waylo.authservice.domain.MembershipStatus;
 import com.waylo.authservice.domain.OrganizationStatus;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,6 +17,10 @@ public record MembershipResponse(
         BusinessType organizationBusinessType,
         LegalType organizationLegalType,
         MembershipStatus status,
-        List<RoleGrantResponse> roles
+        List<RoleGrantResponse> roles,
+        String contactName,
+        String contactTitle,
+        String contactPhone,
+        Instant submittedAt
 ) {
 }

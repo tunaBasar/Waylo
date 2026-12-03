@@ -261,6 +261,9 @@ def main():
             for who in outsiders:
                 attempt('outsider cannot read partner file', who, actors[who], 'GET', f'{A}/media/{media}/file', None, DENY)
         # ---------- hotels: MUTATIONS by outsiders (zero effect) and by staff (no manager/owner action)
+        for name, path in (('hotel documents', f'{ORG}/hotel-documents'), ('hotel documents status', f'{ORG}/hotel-documents/status')):
+            for who in outsiders:
+                attempt('outsider cannot read ' + name, who, actors[who], 'GET', path, None, DENY)
         hotel_put = {'name': 'pwned', 'city': 'X', 'country': 'TR', 'address': 'x', 'starRating': 1, 'organizationId': org_a}
         muts = [('PUT', A, hotel_put, 'hotel detail update'),
                 ('PATCH', f'{A}/room-types/{room}', {'name': 'pwned'}, 'room type patch'),
@@ -343,6 +346,7 @@ def cleanup():
     hotels = ','.join(f"'{h}'" for h in STATE['hotels'])
     orgs = ','.join(f"'{o}'" for o in STATE['orgs'])
     if hotels:
+        psql_safe('hotel_db', f'DELETE FROM hotel_documents WHERE hotel_id IN ({hotels}) OR organization_id IN (SELECT organization_id FROM hotels WHERE id IN ({hotels}))')
         for t in ('hotel_media', 'hotel_publication_decisions', 'hotel_publication_requests', 'hotel_content_revisions', 'hotel_holds', 'hotel_quotes',
                   'inventory_adjustments', 'daily_rates', 'daily_inventory', 'rate_plans', 'room_types'):
             psql_safe('hotel_db', f'DELETE FROM {t} WHERE hotel_id IN ({hotels})')

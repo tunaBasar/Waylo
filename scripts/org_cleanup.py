@@ -57,6 +57,9 @@ def delete_hotels(hotel_ids):
     if not hotel_ids:
         return
     h = _in(hotel_ids)
+    # documents are records without ON DELETE CASCADE: they go first (tourism certificates reference hotels)
+    psql('hotel_db', f'DELETE FROM hotel_documents WHERE hotel_id IN ({h}) OR organization_id IN '
+                     f'(SELECT organization_id FROM hotels WHERE id IN ({h}))')
     for t in HOTEL_CHILDREN:
         psql('hotel_db', f'DELETE FROM {t} WHERE hotel_id IN ({h})')
     psql('hotel_db', f'UPDATE hotels SET published_revision_id = NULL WHERE id IN ({h})')
@@ -75,7 +78,8 @@ def delete_org_rows(org_ids):
     if not org_ids:
         return
     o = _in(org_ids)
-    # hotel-service
+    # hotel-service (hotel_documents first: organization-level tax certificates have no hotel)
+    psql('hotel_db', f'DELETE FROM hotel_documents WHERE organization_id IN ({o})')
     hotels = psql('hotel_db', f'SELECT id FROM hotels WHERE organization_id IN ({o})').split()
     delete_hotels(hotels)
     # car-rental-service

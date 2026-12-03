@@ -191,6 +191,198 @@ class OrganizationServiceTest {
     }
 
     @Test
+    void createOrganization_storesContactFields() throws Exception {
+        CreateOrganizationRequest req = new CreateOrganizationRequest("Acme", BusinessType.HOTEL, LegalType.COMPANY,
+                " Ayse Yilmaz ", "Mudur", "+90 532 000 00 00");
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(membershipRepository.countOwnedOrganizations(USER_ID)).thenReturn(0L);
+        when(organizationRepository.saveAndFlush(any(Organization.class))).thenAnswer(invocation -> {
+            Organization saved = invocation.getArgument(0);
+            setOrganizationId(saved, ORG_ID);
+            return saved;
+        });
+        when(membershipRepository.save(any(OrganizationMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrganizationResponse response = organizationService.createOrganization(USER_ID, req);
+
+        assertEquals("Ayse Yilmaz", response.contactName());
+        assertEquals("Mudur", response.contactTitle());
+        assertEquals("+90 532 000 00 00", response.contactPhone());
+        assertNull(response.submittedAt());
+    }
+
+    @Test
+    void createOrganization_withoutContactFields_leavesThemNull() throws Exception {
+        CreateOrganizationRequest req = new CreateOrganizationRequest("Acme", BusinessType.HOTEL, LegalType.COMPANY);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(membershipRepository.countOwnedOrganizations(USER_ID)).thenReturn(0L);
+        when(organizationRepository.saveAndFlush(any(Organization.class))).thenAnswer(invocation -> {
+            Organization saved = invocation.getArgument(0);
+            setOrganizationId(saved, ORG_ID);
+            return saved;
+        });
+        when(membershipRepository.save(any(OrganizationMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrganizationResponse response = organizationService.createOrganization(USER_ID, req);
+
+        assertNull(response.contactName());
+        assertNull(response.contactTitle());
+        assertNull(response.contactPhone());
+    }
+
+    private void stubOwner() {
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(organization));
+        when(membershipRepository.findByUserIdAndOrganizationId(USER_ID, ORG_ID)).thenReturn(Optional.of(membership));
+        when(roleAssignmentRepository.existsByMembershipIdAndRoleAndScopeTypeAndScopeId(
+                MEMBERSHIP_ID, Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, ORG_ID)).thenReturn(true);
+    }
+
+    private com.waylo.authservice.dto.UpdateOrganizationApplicationRequest applicationRequest() {
+        return new com.waylo.authservice.dto.UpdateOrganizationApplicationRequest(
+                "New Name", LegalType.INDIVIDUAL, "Ayse Yilmaz", "Mudur", "+90 532 000 00 00");
+    }
+
+    @Test
+    void updateApplication_owner_updatesFieldsAndKeepsBusinessType() {
+        stubOwner();
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrganizationResponse response = organizationService.updateApplication(USER_ID, ORG_ID, applicationRequest());
+
+        assertEquals("New Name", response.name());
+        assertEquals(LegalType.INDIVIDUAL, response.legalType());
+        assertEquals(BusinessType.HOTEL, response.businessType());
+        assertEquals("Ayse Yilmaz", response.contactName());
+    }
+
+    @Test
+    void updateApplication_afterSubmit_returns409ApplicationLocked() {
+        stubOwner();
+        organization.setSubmittedAt(java.time.Instant.now());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> organizationService.updateApplication(USER_ID, ORG_ID, applicationRequest()));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("APPLICATION_LOCKED", ex.getReason());
+    }
+
+    @Test
+    void updateApplication_activeOrganization_returns409ApplicationLocked() {
+        stubOwner();
+        organization.setStatus(com.waylo.authservice.domain.OrganizationStatus.ACTIVE);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> organizationService.updateApplication(USER_ID, ORG_ID, applicationRequest()));
+
+        assertEquals("APPLICATION_LOCKED", ex.getReason());
+    }
+
+    @Test
+    void updateApplication_nonMember_returns403() {
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(organization));
+        when(membershipRepository.findByUserIdAndOrganizationId(USER_ID, ORG_ID)).thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> organizationService.updateApplication(USER_ID, ORG_ID, applicationRequest()));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+    }
+
+    @Test
+    void updateApplication_memberWithoutOwnerRole_returns403() {
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(organization));
+        when(membershipRepository.findByUserIdAndOrganizationId(USER_ID, ORG_ID)).thenReturn(Optional.of(membership));
+        when(roleAssignmentRepository.existsByMembershipIdAndRoleAndScopeTypeAndScopeId(
+                MEMBERSHIP_ID, Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, ORG_ID)).thenReturn(false);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> organizationService.updateApplication(USER_ID, ORG_ID, applicationRequest()));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+    }
+
+    @Test
+    void updateApplication_busIndividual_returns422() throws Exception {
+        Organization bus = new Organization(ORG_NAME, BusinessType.BUS, LegalType.COMPANY);
+        setOrganizationId(bus, ORG_ID);
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(bus));
+        when(membershipRepository.findByUserIdAndOrganizationId(USER_ID, ORG_ID)).thenReturn(Optional.of(membership));
+        when(roleAssignmentRepository.existsByMembershipIdAndRoleAndScopeTypeAndScopeId(
+                MEMBERSHIP_ID, Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, ORG_ID)).thenReturn(true);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> organizationService.updateApplication(USER_ID, ORG_ID, applicationRequest()));
+
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatusCode());
+    }
+
+    @Test
+    void submitApplication_setsSubmittedAtOnceAndIsIdempotent() {
+        stubOwner();
+        organization.setContact("Ayse", "Mudur", "+90 532 000 00 00");
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrganizationResponse first = organizationService.submitApplication(USER_ID, ORG_ID);
+        OrganizationResponse second = organizationService.submitApplication(USER_ID, ORG_ID);
+
+        assertNotNull(first.submittedAt());
+        assertEquals(first.submittedAt(), second.submittedAt());
+        verify(organizationRepository, times(1)).save(any(Organization.class));
+    }
+
+    @Test
+    void submitApplication_missingContact_returns400ApplicationIncomplete() {
+        stubOwner();
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> organizationService.submitApplication(USER_ID, ORG_ID));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("APPLICATION_INCOMPLETE", ex.getReason());
+        assertNull(organization.getSubmittedAt());
+    }
+
+    @Test
+    void submitApplication_notPending_returns409() {
+        stubOwner();
+        organization.setStatus(com.waylo.authservice.domain.OrganizationStatus.ACTIVE);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> organizationService.submitApplication(USER_ID, ORG_ID));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("ORGANIZATION_NOT_PENDING", ex.getReason());
+    }
+
+    @Test
+    void submitApplication_nonOwner_returns403() {
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(organization));
+        when(membershipRepository.findByUserIdAndOrganizationId(USER_ID, ORG_ID)).thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> organizationService.submitApplication(USER_ID, ORG_ID));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+    }
+
+    @Test
+    void listMemberships_carriesContactFieldsAndSubmittedAt() {
+        java.time.Instant at = java.time.Instant.parse("2026-12-01T10:00:00Z");
+        organization.setContact("Ayse", "Mudur", "+90 532 000 00 00");
+        organization.setSubmittedAt(at);
+        when(membershipRepository.findByUserId(USER_ID)).thenReturn(List.of(membership));
+        when(roleAssignmentRepository.findByMembershipId(MEMBERSHIP_ID)).thenReturn(List.of(assignment));
+
+        MembershipResponse resp = organizationService.listMemberships(USER_ID).get(0);
+
+        assertEquals("Ayse", resp.contactName());
+        assertEquals("Mudur", resp.contactTitle());
+        assertEquals("+90 532 000 00 00", resp.contactPhone());
+        assertEquals(at, resp.submittedAt());
+    }
+
+    @Test
     void listMemberships_emptyListForUser() {
         // Arrange
         when(membershipRepository.findByUserId(USER_ID)).thenReturn(List.of());

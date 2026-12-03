@@ -625,6 +625,16 @@ Response: `List<OfferResponse>` — `{pickupBranchId, returnBranchId, organizati
 exampleModel, seatCount, fuelType, chargeableDays, dailyRate, oneWayFee, totalAmount, currency, depositAmount,
 kmLimitPerDay, extraKmFee, minDriverAge, minLicenseYears, authorizationDocumentNumber}`.
 
+#### `GET /api/car-offers/unavailable` - Categories That Cannot Be Offered (Public)
+
+Same parameters as `/api/car-offers`. For every (category, transmission) of the branch's organization that has a rate and
+at least one sellable unit but is not in the offers for the requested times, so the client can say why:
+`{category, transmission, exampleModel, seatCount, fuelType, dailyRate, currency, reason, minDriverAge, freeFrom, freeUntil}`.
+`reason`: `FULLY_BOOKED` (no free unit; `freeFrom/freeUntil` = the first stretch of at least one day inside the requested
+period in which a unit is free, extended while it stays free, else the first free stretch of the requested length within
+30 days after the requested pickup, else null; same availability rules and buffers as the offers) or `DRIVER_TOO_YOUNG`
+(`minDriverAge` set, `freeFrom/freeUntil` null). Empty list when the organization is not sellable.
+
 ### Customer: Rentals
 
 #### `GET /api/rentals/me` - List My Rentals (Customer)
@@ -2462,3 +2472,30 @@ Europe/Istanbul; `waylo.automation.enabled`, `waylo.automation.cron`; plus one c
 `/partner/bus/trips` "Haftalik sefer planlari"; admin `/admin/flight-schedules` ("Ucus Planlari").
 **Demo data:** `scripts/seed-demo.py` and `scripts/seed-bus-partner.py` create rules/schedules instead of rows.
 **Live test:** `scripts/test-schedules.py` (bus + flight schedules, RLS, seats from the event, cleanup).
+
+### Hotel onboarding documents (hotel-service V16)
+
+Two required documents: `TAX_CERTIFICATE` once per organization (`hotelId` must be empty) and `TOURISM_CERTIFICATE` once per hotel
+(`hotelId` required, the hotel must belong to the organization, else 404). Partner endpoints use the `HOTEL_CREATE` guard of the
+organization, so they work for a PENDING organization. Responses of the partner and admin endpoints are wrapped in `{success, data, message, timestamp}`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/partner/organizations/{orgId}/hotel-documents` | newest first: `{id, type, hotelId, hotelName, documentNumber, validUntil, status, rejectReason, fileName, contentType, sizeBytes, createdAt, reviewedAt}` |
+| POST | `/api/partner/organizations/{orgId}/hotel-documents` | multipart `file`, `type`, `documentNumber` (1..100), `validUntil?` (yyyy-MM-dd), `hotelId?` -> 201. PDF, JPEG or PNG by magic bytes, max 10 MB. Upload again any time (old rows stay) |
+| GET | `/api/partner/organizations/{orgId}/hotel-documents/{id}/file` | bytes with the stored content type, `Cache-Control: no-store` |
+| GET | `/api/partner/organizations/{orgId}/hotel-documents/status` | `{complete, requirements: [{type, hotelId, hotelName, state, documentId, rejectReason}]}`: one TAX_CERTIFICATE entry plus one TOURISM_CERTIFICATE entry per non archived hotel. `state`: APPROVED, PENDING, EXPIRED, REJECTED, MISSING (expiry on the Europe/Istanbul date) |
+| GET | `/api/admin/hotel-documents?status=PENDING\|APPROVED\|REJECTED` | ADMIN, default PENDING, oldest first, rows of the list plus `organizationId, organizationName, hotelCity` (name null when auth cannot answer) |
+| GET | `/api/admin/hotel-documents/{id}/file` | ADMIN |
+| POST | `/api/admin/hotel-documents/{id}/approve` | ADMIN |
+| POST | `/api/admin/hotel-documents/{id}/reject` | ADMIN, `{reason}` 1..500 characters |
+| GET | `/api/hotels/{id}/tourism-certificate` | public, plain `{"number": "..."}` of the newest APPROVED unexpired certificate or `{"number": null}`; 404 for a hotel that is not public |
+
+Errors: 400 `EMPTY_FILE`, 400 `INVALID_DOCUMENT`, 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE`, 404 (unknown hotel or document),
+409 `DOCUMENT_ALREADY_REVIEWED` (a reviewed document), 503 `STORAGE_UNAVAILABLE`.
+
+**Publication gate:** the initial publication request (`POST /api/hotels/{id}/publication-requests`) and the admin decision that approves or
+publishes it (`APPROVE`, `APPROVE_AND_PUBLISH`) answer 409 `DOCUMENTS_MISSING` unless the organization TAX_CERTIFICATE and the hotel
+TOURISM_CERTIFICATE are APPROVED and unexpired. The organization check (`ORGANIZATION_NOT_ACTIVE`) stays first. Envelope:
+`{"status":409,"error":"DOCUMENTS_MISSING","message":"Required documents are not approved: TAX_CERTIFICATE, TOURISM_CERTIFICATE","path":"...","timestamp":"...","details":{"missing":["TAX_CERTIFICATE","TOURISM_CERTIFICATE"]}}`.
+PUBLISHED hotels are not touched and `POST /api/admin/hotels/{hotelId}/publication-status` is unchanged.

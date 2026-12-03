@@ -120,7 +120,8 @@ public class GlobalExceptionHandler {
                 HttpStatus.UNPROCESSABLE_ENTITY.value(),
                 ex.getRuleCode(),
                 ex.getMessage(),
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex.getDetails()
         );
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
     }
@@ -137,6 +138,7 @@ public class GlobalExceptionHandler {
         else if (c instanceof BusRejectedException e) r = handleBusRejected(e, request);
         else if (c instanceof InvalidIdentityException e) r = handleInvalidIdentity(e, request);
         else if (c instanceof BusinessRuleException e) r = handleBusinessRule(e, request);
+        else if (c instanceof SplitException e) r = handleSplit(e, request);
         else if (c instanceof PricingUnavailableException e) r = handlePricingUnavailable(e, request);
         else if (c instanceof GuestNameInvalidException e) r = handleGuestNameInvalid(e, request);
         else if (c instanceof IllegalArgumentException e) r = handleIllegalArgument(e, request);

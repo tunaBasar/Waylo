@@ -62,6 +62,10 @@ visible = publication_status = 'PUBLISHED'
 ### 1.3 Interaction with organization status
 
 - Submitting a publication request requires the organization to be ACTIVE (not PENDING, REJECTED, SUSPENDED). Otherwise 409 `ORGANIZATION_NOT_ACTIVE`. Status comes from `activeOrganizationIds()`, fail closed (503 `SERVICE_UNAVAILABLE` if auth is down, same exception type quote already uses: `AuthorizationUnavailableException`). Rationale: RM-17 says org approval and hotel approval are separate, but admin should not review hotels of an org that is not itself approved.
+- Documents (added 03.12, D55, PARTNER-ONBOARDING-CONTRACT 1.5): after the organization check, a publication request
+  and the admin decision that approves or publishes also need the organization's vergi levhasi (TAX_CERTIFICATE) and
+  the hotel's ministry tourism certificate (TOURISM_CERTIFICATE) APPROVED and unexpired, else 409 `DOCUMENTS_MISSING`.
+  Already PUBLISHED hotels and the admin's direct publication-status override are not affected.
 - Admin APPROVE and PUBLISH do not re-check org status (admin decides). Public visibility still requires org ACTIVE at read time, so a later org suspension hides every hotel of the org without touching hotel rows (current behaviour kept). Org approval alone never changes any hotel status.
 - Suspension semantics for "existing reservations keep working": `SUSPENDED`, `ARCHIVED`, org-not-active, and `active=false` all close only NEW quotes and availability. `HotelHoldServiceImpl.confirm/release/findById` and `/internal/hotels/{id}` do not consult publication status, only the quote creation does (sec. 3.4). A `confirm` of a hold created before suspension must still succeed (test U8).
 

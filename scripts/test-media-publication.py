@@ -18,6 +18,7 @@ failures = []
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
+import hotel_documents  # noqa: E402
 TEST_ORGS, TEST_EMAILS = [], []
 
 
@@ -141,6 +142,8 @@ def cleanup(hotels):
         f"DELETE FROM daily_rates WHERE hotel_id IN ({ids})",
         f"DELETE FROM rate_plans WHERE hotel_id IN ({ids})",
         f"DELETE FROM room_types WHERE hotel_id IN ({ids})",
+        f"DELETE FROM hotel_documents WHERE hotel_id IN ({ids}) OR organization_id IN "
+        f"(SELECT organization_id FROM hotels WHERE id IN ({ids}))",
         f"DELETE FROM hotels WHERE id IN ({ids})",
     ]:
         psql("hotel_db", sql)
@@ -200,6 +203,11 @@ def main():
         s, d = upload(ta, other, "o.png", img)
         foreign = d["data"]["id"]
 
+        # no approved documents yet: the publication gate answers 409 DOCUMENTS_MISSING (PARTNER-ONBOARDING 1.5)
+        s, d = js("POST", f"/api/hotels/{hotel}/publication-requests", {"mediaIds": [p1, p2]}, ta)
+        ok(s == 409 and d.get("error") == "DOCUMENTS_MISSING", f"publication request without documents -> 409 DOCUMENTS_MISSING ({s})")
+        hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(ta), hotel_documents.bearer(admin), org, hotel)
+
         # negatives that run before the INITIAL submit
         s, d = js("POST", f"/api/hotels/{hotel}/publication-requests", {"mediaIds": [foreign]}, ta)
         ok(s == 404 and d.get("error") == "MEDIA_NOT_FOUND", f"photo of another hotel -> 404 MEDIA_NOT_FOUND ({s})")
@@ -210,7 +218,7 @@ def main():
 
         # INITIAL with [p1, p2]
         s, d = js("POST", f"/api/hotels/{hotel}/publication-requests", {"mediaIds": [p1, p2]}, ta)
-        ok(s == 201 and sorted(d["data"]["mediaIds"]) == sorted([p1, p2]), f"INITIAL submit carries both photos ({s})")
+        ok(s == 201 and sorted(d["data"]["mediaIds"]) == sorted([p1, p2]), f"INITIAL submit carries both photos after the documents are approved ({s})")
         req = d["data"]
         s, d = js("GET", f"/api/hotels/{hotel}/publication-requests", None, ta)
         ok(s == 200 and d["data"][0]["mediaCount"] == 2, "partner history mediaCount=2")

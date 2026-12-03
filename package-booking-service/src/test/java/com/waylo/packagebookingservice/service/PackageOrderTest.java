@@ -69,9 +69,13 @@ class PackageOrderTest {
     }
 
     private HotelHoldClient.HoldDto hotelHold(UUID id) {
+        return hotelHold(id, hotelExpiry);
+    }
+
+    private HotelHoldClient.HoldDto hotelHold(UUID id, Instant expiry) {
         return new HotelHoldClient.HoldDto(id, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3), 2, 1, "HELD", "TRY",
-                new BigDecimal("1000.00"), hotelExpiry, "FREE_CANCELLATION", null, null, null, 2, java.util.List.of(5));
+                new BigDecimal("1000.00"), expiry, "FREE_CANCELLATION", null, null, null, 2, java.util.List.of(5));
     }
 
     private CarHoldClient.HoldDto carHold(UUID id) {
@@ -111,12 +115,54 @@ class PackageOrderTest {
 
         assertThat(r.items()).hasSize(2);
         assertThat(r.totalAmount()).isEqualByComparingTo("1600.00");
-        assertThat(r.holdExpiresAt()).isEqualTo(carExpiry); // min of the hold TTLs
+        assertThat(r.holdExpiresAt()).isAfter(carExpiry); // every hold is extended to the 15 minute payment window
+        assertThat(r.holdExpiresAt()).isBefore(Instant.now().plusSeconds(16 * 60));
+        verify(hotelHoldClient).extend(eq(h), any());
+        verify(carHoldClient).extend(eq(c), any());
         assertThat(r.items()).extracting(i -> i.vertical()).containsExactly(OrderItemVertical.HOTEL, OrderItemVertical.CAR);
         assertThat(r.items()).extracting(i -> i.fulfillmentRef()).containsExactly(h, c);
         verify(hotelHoldClient, never()).release(any());
         verify(carHoldClient, never()).release(any());
         verify(eventPublisher).publishOrderCreated(any());
+    }
+
+    @Test
+    void shortHotelHold_isExtendedToTheFullWindow_orderGetsTheNewExpiry() {
+        UUID h = UUID.randomUUID();
+        Instant shortExpiry = Instant.now().plusSeconds(180); // the 30.11 case: hotel hold capped at the old cart quote
+        var shortHold = hotelHold(h, shortExpiry);
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, shortHold, null));
+        stubSaves();
+
+        var r = service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(hotelItem()), null, null));
+
+        verify(hotelHoldClient).extend(eq(h), any());
+        assertThat(r.holdExpiresAt()).isAfter(Instant.now().plusSeconds(14 * 60));
+    }
+
+    @Test
+    void holdThatIsGone_failsCheckoutWith409CartItemExpired_andReleasesTheOthers() {
+        UUID h = UUID.randomUUID(), c = UUID.randomUUID();
+        Instant shortExpiry = Instant.now().plusSeconds(60);
+        var shortCar = new CarHoldClient.HoldDto(c, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "ECONOMY", "AUTOMATIC", "Fiat Egea",
+                LocalDateTime.of(2026, 12, 1, 10, 0), LocalDateTime.of(2026, 12, 3, 10, 0), 2, "TRY", new BigDecimal("600.00"),
+                BigDecimal.ZERO, 300, "HELD", shortExpiry);
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hotelHold(h), null));
+        when(carHoldClient.hold(any())).thenReturn(new CarHoldClient.Envelope<>(true, shortCar, null));
+        org.mockito.Mockito.doThrow(feign.FeignException.errorStatus("extend", feign.Response.builder().status(409)
+                .request(feign.Request.create(feign.Request.HttpMethod.POST, "http://car", java.util.Map.of(), null, null, null))
+                .headers(java.util.Map.of()).build())).when(carHoldClient).extend(eq(c), any());
+
+        assertThatThrownBy(() -> service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(hotelItem(), carItem()), null, null)))
+                .isInstanceOfSatisfying(PackageItemFailedException.class, e -> {
+                    assertThat(e.getItemIndex()).isEqualTo(1);
+                    assertThat(e.getCause()).isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.SplitException.class, s -> {
+                        assertThat(s.getStatus()).isEqualTo(409);
+                        assertThat(s.getCode()).isEqualTo("CART_ITEM_EXPIRED");
+                    });
+                });
+        verify(hotelHoldClient).release(h);
+        verifyNoInteractions(orderRepository);
     }
 
     @Test

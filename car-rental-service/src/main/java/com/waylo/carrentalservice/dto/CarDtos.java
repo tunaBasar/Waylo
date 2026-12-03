@@ -193,6 +193,11 @@ public final class CarDtos {
                                 BigDecimal extraKmFee, int minDriverAge, int minLicenseYears,
                                 String authorizationDocumentNumber) { }
 
+    /** A category of the branch's organization that cannot be offered for the requested period (UX-FIXES-CONTRACT 8). */
+    public record UnavailableResponse(CarCategory category, Transmission transmission, String exampleModel, int seatCount,
+                                      FuelType fuelType, BigDecimal dailyRate, String currency, String reason,
+                                      Integer minDriverAge, LocalDateTime freeFrom, LocalDateTime freeUntil) { }
+
     public record HoldDto(UUID holdId, UUID organizationId, UUID pickupBranchId, UUID returnBranchId,
                           CarCategory category, Transmission transmission, String exampleModel,
                           LocalDateTime pickupAt, LocalDateTime returnAt, int chargeableDays, String currency,

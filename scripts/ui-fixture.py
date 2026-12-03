@@ -20,6 +20,9 @@ import urllib.error
 import urllib.request
 import uuid
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import hotel_documents  # noqa: E402
+
 BASE = 'http://localhost:8080'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATE = pathlib.Path(os.environ.get('JCODE_SCRATCH_DIR', '/tmp')) / 'ui-fixture.json'
@@ -106,6 +109,8 @@ def create():
     must('PUT', f'/api/hotels/{hid}/rates', {'items': [
         {'roomTypeId': room['id'], 'ratePlanId': plan['id'], 'stayDate': n, 'occupancy': 2, 'currency': 'TRY',
          'amount': 1500, 'expectedVersion': None} for n in nights]}, owner_tok)
+    hotel_documents.ensure_hotel_documents(BASE, hotel_documents.bearer(owner_tok), hotel_documents.bearer(admin_tok),
+                                           org['id'], hid)
     sub = must('POST', f'/api/hotels/{hid}/publication-requests', {}, owner_tok)
     must('POST', f"/api/admin/hotel-publications/{sub['id']}/decisions",
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_tok)
@@ -148,6 +153,7 @@ def cleanup():
         for t in ('hotel_publication_decisions', 'hotel_publication_requests', 'hotel_content_revisions',
                   'daily_rates', 'daily_inventory', 'inventory_adjustments', 'rate_plans', 'room_types'):
             psql('hotel_db', f"DELETE FROM {t} WHERE hotel_id = '{st['hotelId']}'")
+        psql('hotel_db', f"DELETE FROM hotel_documents WHERE hotel_id = '{st['hotelId']}' OR organization_id = '{st.get('orgId')}'")
         psql('hotel_db', f"UPDATE hotels SET published_revision_id = NULL WHERE id = '{st['hotelId']}'")
         psql('hotel_db', f"DELETE FROM hotels WHERE id = '{st['hotelId']}'")
     if st.get('orgId'):

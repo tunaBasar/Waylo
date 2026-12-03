@@ -13,6 +13,8 @@ Requirement ids (PRODUCT-ARCHITECTURE.md R1..R12): R1 onboarding/publication, R4
 R6 order/payment/escrow, R7 review, R11 full flow + delivery evidence, R12 cancel/refund/expired hold.
 """
 import argparse, datetime, json, os, re, secrets, struct, subprocess, sys, time, uuid, zlib
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))  # scripts/
+import hotel_documents  # noqa: E402
 from datetime import date, timedelta
 from decimal import Decimal
 from urllib.error import HTTPError
@@ -144,6 +146,8 @@ def upload_photo(token, hotel_id):
 
 
 def publish_hotel(hotel_id, owner_token, admin_token):
+    hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(owner_token),
+                                           hotel_documents.bearer(admin_token), None, hotel_id)
     sub = must('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, owner_token)
     must('POST', f'/api/admin/hotel-publications/{sub["id"]}/decisions',
          {'decision': 'APPROVE_AND_PUBLISH', 'expectedVersion': sub.get('version', 0)}, admin_token)
@@ -496,6 +500,7 @@ def cleanup(c):
                   'hotel_holds', 'hotel_quotes', 'inventory_adjustments', 'daily_rates', 'daily_inventory',
                   'rate_plans', 'room_types'):
             psql('hotel_db', f'DELETE FROM {t} WHERE hotel_id IN ({h})')
+        psql('hotel_db', f'DELETE FROM hotel_documents WHERE organization_id IN (SELECT organization_id FROM hotels WHERE id IN ({h}))')
         psql('hotel_db', f'DELETE FROM hotels WHERE id IN ({h})')
     if orgs:
         o = lit(*orgs)

@@ -351,6 +351,47 @@ print(json.dumps({"items":[{"roomTypeId":os.environ["RT"],"ratePlanId":os.enviro
   put_json "/api/hotels/$hid/rates" "$items_rates" "Fiyat $hid"
 }
 
+# Yayin istegi icin belgeler onayli olmali (409 DOCUMENTS_MISSING). Vergi levhasi organizasyon icin, turizm belgesi otel icin;
+# numaralar belirgin test verisidir. Zaten onayli olan belge tekrar yuklenmez. TOKEN hem sahip hem admin (seed kullanicisi).
+approve_seed_documents() {
+  local hid="$1" need pdf type hotel_field doc_resp doc_code doc_id n
+  need=$(get_data "/api/partner/organizations/$ORG_ID/hotel-documents/status" | HID="$hid" python3 -c 'import json,os,sys
+d = json.loads(sys.stdin.read())
+reqs = d.get("requirements", []) if isinstance(d, dict) else []
+need = []
+if not any(r.get("type") == "TAX_CERTIFICATE" and r.get("state") == "APPROVED" for r in reqs):
+    need.append("TAX_CERTIFICATE")
+if not any(r.get("type") == "TOURISM_CERTIFICATE" and r.get("hotelId") == os.environ["HID"] and r.get("state") == "APPROVED" for r in reqs):
+    need.append("TOURISM_CERTIFICATE")
+print(" ".join(need))')
+  [ -n "$need" ] || return 0
+  pdf=$(mktemp)
+  printf '%%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > "$pdf"
+  for type in $need; do
+    n=$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')
+    if [ "$type" = "TAX_CERTIFICATE" ]; then
+      doc_resp=$(curl -s -w '\n%{http_code}' -X POST "$BASE/api/partner/organizations/$ORG_ID/hotel-documents" \
+        -H "Authorization: Bearer $TOKEN" -F "file=@$pdf;type=application/pdf" -F "type=$type" -F "documentNumber=TEST-VKN-$n")
+    else
+      doc_resp=$(curl -s -w '\n%{http_code}' -X POST "$BASE/api/partner/organizations/$ORG_ID/hotel-documents" \
+        -H "Authorization: Bearer $TOKEN" -F "file=@$pdf;type=application/pdf" -F "type=$type" -F "documentNumber=TEST-TB-$n" -F "hotelId=$hid")
+    fi
+    doc_code=$(echo "$doc_resp" | tail -1)
+    doc_id=$(echo "$doc_resp" | sed '$d' | python3 -c 'import sys,json; print(json.load(sys.stdin)["data"]["id"])' 2>/dev/null || echo "")
+    if [ "$doc_code" != "201" ] || [ -z "$doc_id" ]; then
+      printf '%s\n' "$(( $(cat "$FAIL_COUNT_FILE") + 1 ))" > "$FAIL_COUNT_FILE"
+      echo "  [FAIL:$doc_code] Belge yukleme $type $hid"
+      continue
+    fi
+    doc_code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/api/admin/hotel-documents/$doc_id/approve" -H "Authorization: Bearer $TOKEN")
+    if [ "$doc_code" != "200" ]; then
+      printf '%s\n' "$(( $(cat "$FAIL_COUNT_FILE") + 1 ))" > "$FAIL_COUNT_FILE"
+      echo "  [FAIL:$doc_code] Belge onayi $type $hid"
+    fi
+  done
+  rm -f "$pdf"
+}
+
 # Yayinda degilse yayin istegi gonderir, admin APPROVE_AND_PUBLISH verir. (Org onayi yukarida yapildi.)
 publish_seed_hotel() {
   local hid="$1" status sub_resp sub_code sub_body rid ver dec_code
@@ -363,6 +404,7 @@ for h in json.loads(sys.stdin.read()):
     echo "  [SKIP] Yayin $hid (zaten yayinda)"
     return 0
   fi
+  approve_seed_documents "$hid"
   sub_resp=$(curl -s -w '\n%{http_code}' -X POST "$BASE/api/hotels/$hid/publication-requests" -H "$H" -H "Authorization: Bearer $TOKEN" -d '{}')
   sub_code=$(echo "$sub_resp" | tail -1)
   sub_body=$(echo "$sub_resp" | sed '$d')

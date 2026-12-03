@@ -48,6 +48,9 @@ import urllib.error
 import urllib.request
 import zoneinfo
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import hotel_documents  # noqa: E402
+
 BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOTEL_DAYS = max(30, min(int(os.environ.get('SEED_HOTEL_DAYS', '365')), 730))
@@ -209,7 +212,17 @@ def ensure_org(name, partner, admin):
     return org
 
 
+def approve_documents(hotel_id, partner, admin):
+    """A publication request needs the hotel documents APPROVED (DOCUMENTS_MISSING otherwise); demo data only."""
+    try:
+        hotel_documents.ensure_hotel_documents(BASE, hotel_documents.bearer(partner), hotel_documents.bearer(admin),
+                                               None, hotel_id)
+    except RuntimeError as e:
+        print(f'  [!] belgeler {hotel_id}: {e}')
+
+
 def publish(hotel_id, partner, admin):
+    approve_documents(hotel_id, partner, admin)
     s, b = call('POST', f'/api/hotels/{hotel_id}/publication-requests', {}, partner)
     if s in (200, 201):
         rid, ver = b['data']['id'], b['data'].get('version', 0)
@@ -248,6 +261,7 @@ def rename_city(h, city, country, addr, stars, desc, org, partner, admin):
         print(f'  [!] {h["name"]}: icerik revizyonu {s} {str(b)[:120]}')
         return False
     rev = b['data']
+    approve_documents(hid, partner, admin)
     s, b = call('POST', f'/api/hotels/{hid}/publication-requests',
                 {'note': 'demo seed: sehir yazimi', 'revisionId': rev['id'], 'expectedVersion': rev['version']}, partner)
     if s not in (200, 201):

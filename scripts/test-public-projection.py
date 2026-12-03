@@ -27,6 +27,7 @@ P = F = 0
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
 import org_cleanup  # noqa: E402
+import hotel_documents  # noqa: E402
 TEST_ORGS, TEST_EMAILS = [], []
 
 
@@ -84,7 +85,9 @@ def env_file_value(key):
 
 
 def publish_hotel(hotel_id, owner_token, admin_token):
-    # Publication workflow: owner submits, admin approves and publishes (org ACTIVE, hotel complete)
+    # Publication workflow: documents approved first, then the owner submits, admin approves and publishes
+    hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(owner_token),
+                                           hotel_documents.bearer(admin_token), None, hotel_id)
     s, d = req("POST", f"/api/hotels/{hotel_id}/publication-requests", {}, owner_token)
     ok(s == 201, f"publish helper: submit 201 got {s}")
     s, d2 = req("POST", f"/api/admin/hotel-publications/{d['data']['id']}/decisions",
@@ -209,7 +212,12 @@ def main():
     s, d = req("POST", "/api/quotes", quote_body, token)
     ok(s == 422 and (d or {}).get("error") == "HOTEL_NOT_BOOKABLE", f"Quote on DRAFT hotel 422 HOTEL_NOT_BOOKABLE got {s}")
 
-    # Submit: hidden while SUBMITTED, owner cannot decide, non-admin 403, validation, version conflict
+    # Submit: the documents gate comes first (no approved documents -> 409 DOCUMENTS_MISSING), then hidden while SUBMITTED, ...
+    s, d = req("GET", f"/api/hotels/{hotel_id}/tourism-certificate")
+    ok(s == 404, f"Public tourism certificate of a non-public hotel 404 got {s}")
+    s, d = req("POST", f"/api/hotels/{hotel_id}/publication-requests", {}, token)
+    ok(s == 409 and (d or {}).get("error") == "DOCUMENTS_MISSING", f"Submit without approved documents 409 DOCUMENTS_MISSING got {s}")
+    hotel_documents.ensure_hotel_documents(BASE_URL, hotel_documents.bearer(token), hotel_documents.bearer(admin), org_id, hotel_id)
     s, d = req("POST", f"/api/hotels/{hotel_id}/publication-requests", {}, token)
     ok(s == 201 and d["data"]["status"] == "SUBMITTED", f"Submit publication request 201 got {s}")
     request_id, version = d["data"]["id"], d["data"].get("version", 0)
@@ -235,6 +243,9 @@ def main():
     s, d = req("POST", decide, {"decision": "APPROVE_AND_PUBLISH", "expectedVersion": version}, admin)
     ok(s == 200 and d["data"].get("hotelPublicationStatus") == "PUBLISHED", f"Admin APPROVE_AND_PUBLISH 200 got {s}")
     visible_publicly("hotel PUBLISHED")
+    s, d = req("GET", f"/api/hotels/{hotel_id}/tourism-certificate")
+    ok(s == 200 and str((d or {}).get("data", d).get("number") or "").startswith("TEST-TB-"),
+       f"Public tourism certificate returns the approved number got {s}")
     s, d = req("POST", "/api/quotes", quote_body, token)
     ok(s in (200, 201), f"Quote on PUBLISHED hotel succeeds got {s}")
 

@@ -3,6 +3,7 @@ package com.waylo.hotelservice.publication;
 import com.waylo.hotelservice.client.AccessDecision;
 import com.waylo.hotelservice.client.AuthAccessClient;
 import com.waylo.hotelservice.domain.CatalogStatus;
+import com.waylo.hotelservice.documents.HotelDocumentRequirements;
 import com.waylo.hotelservice.domain.Hotel;
 import com.waylo.hotelservice.domain.HotelRoomType;
 import com.waylo.hotelservice.domain.PublicationStatus;
@@ -71,6 +72,7 @@ class HotelPublicationServiceTest {
     @Mock HotelPublicationRequestMediaRepository linkRepository;
     @Mock HotelMediaRepository mediaRepository;
     @Mock HotelMediaDecisionRepository mediaDecisionRepository;
+    @Mock HotelDocumentRequirements documentRequirements;
 
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-24T10:00:00Z"), ZoneOffset.UTC);
     private final UUID hotelId = UUID.randomUUID();
@@ -85,7 +87,7 @@ class HotelPublicationServiceTest {
     void setUp() {
         service = new HotelPublicationService(hotelRepository, requestRepository, decisionRepository, revisionRepository,
                 roomTypeRepository, ratePlanRepository, inventoryRepository, rateRepository, authAccessClient,
-                hotelMapper, new PublicationMediaLinks(linkRepository, mediaRepository, mediaDecisionRepository), clock);
+                hotelMapper, new PublicationMediaLinks(linkRepository, mediaRepository, mediaDecisionRepository), documentRequirements, clock);
         hotel = hotel(PublicationStatus.DRAFT);
         when(hotelRepository.findById(hotelId)).thenAnswer(i -> Optional.of(hotel));
         when(hotelRepository.findByIdForUpdate(hotelId)).thenAnswer(i -> Optional.of(hotel));
@@ -355,6 +357,54 @@ class HotelPublicationServiceTest {
         hotel.setPublicationStatus(PublicationStatus.DRAFT);
         assertThatThrownBy(() -> service.archiveByPartner(partnerId, hotelId, "no"))
                 .isInstanceOfSatisfying(PublicationException.class, e -> assertThat(e.getStatus()).isEqualTo(400));
+    }
+
+    @Test
+    void submitInitial_documentsNotApproved_409DocumentsMissing_thenSucceedsWhenApproved() {
+        org.mockito.Mockito.doThrow(new PublicationException(409, "DOCUMENTS_MISSING", "Required documents are not approved: TAX_CERTIFICATE"))
+                .when(documentRequirements).requireApproved(orgId, hotelId);
+        assertThatThrownBy(() -> service.submit(partnerId, hotelId, null))
+                .isInstanceOfSatisfying(PublicationException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(409);
+                    assertThat(e.getCode()).isEqualTo("DOCUMENTS_MISSING");
+                });
+        assertThat(hotel.getPublicationStatus()).isEqualTo(PublicationStatus.DRAFT);
+
+        org.mockito.Mockito.doNothing().when(documentRequirements).requireApproved(orgId, hotelId);
+        RequestView view = service.submit(partnerId, hotelId, null);
+        assertThat(view.hotelPublicationStatus()).isEqualTo("SUBMITTED");
+    }
+
+    @Test
+    void submitInitial_orgNotActive_isCheckedBeforeDocuments() {
+        when(authAccessClient.activeOrganizationIds()).thenReturn(List.of());
+        assertThatThrownBy(() -> service.submit(partnerId, hotelId, null))
+                .isInstanceOfSatisfying(PublicationException.class, e -> assertThat(e.getCode()).isEqualTo("ORGANIZATION_NOT_ACTIVE"));
+        verify(documentRequirements, never()).requireApproved(any(), any());
+    }
+
+    @Test
+    void adminApprove_initial_documentsNotApproved_409_rejectStillAllowed() {
+        hotel.setPublicationStatus(PublicationStatus.SUBMITTED);
+        openRequest(HotelPublicationRequest.Kind.INITIAL, null);
+        org.mockito.Mockito.doThrow(new PublicationException(409, "DOCUMENTS_MISSING", "Required documents are not approved: TOURISM_CERTIFICATE"))
+                .when(documentRequirements).requireApproved(orgId, hotelId);
+
+        assertThatThrownBy(() -> service.adminDecide(adminId, UUID.randomUUID(), new AdminDecisionRequest("APPROVE", null, 0L)))
+                .isInstanceOfSatisfying(PublicationException.class, e -> assertThat(e.getCode()).isEqualTo("DOCUMENTS_MISSING"));
+        assertThatThrownBy(() -> service.adminDecide(adminId, UUID.randomUUID(), new AdminDecisionRequest("APPROVE_AND_PUBLISH", null, 0L)))
+                .isInstanceOfSatisfying(PublicationException.class, e -> assertThat(e.getCode()).isEqualTo("DOCUMENTS_MISSING"));
+        assertThat(hotel.getPublicationStatus()).isEqualTo(PublicationStatus.SUBMITTED);
+
+        RequestView rejected = service.adminDecide(adminId, UUID.randomUUID(), new AdminDecisionRequest("REJECT", "Adres eksik", 0L));
+        assertThat(rejected.status()).isEqualTo("REJECTED");
+    }
+
+    @Test
+    void adminSetStatus_directPublish_neverChecksDocuments() {
+        hotel.setPublicationStatus(PublicationStatus.APPROVED);
+        service.adminSetStatus(adminId, hotelId, new AdminStatusRequest("PUBLISH", null));
+        verify(documentRequirements, never()).requireApproved(any(), any());
     }
 
     // ---- admin decide (T4..T6, T10, T11)
