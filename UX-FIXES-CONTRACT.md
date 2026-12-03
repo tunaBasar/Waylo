@@ -1,0 +1,126 @@
+# UX fixes contract: the user's live feedback of 30.11 (items 1-6, 8, 9)
+
+Status: written 2026-12-03. Source: PROMPT.md section 6, the user's list of 30.11 17:17-17:40. Every web screen
+follows WEB-THEME-CONTRACT.md and the mockups in `~/.jcode/scratch/day/design/` (plan.md, v2/*.png); UI workers load
+the `/frontend-design` skill first. New UI strings use the correct Turkish letters. Dates shown to people are
+dd.MM.yyyy (or "1 Ara" style inside calendars), never ISO.
+
+## 1. Hotel date range picker (web and mobile)
+
+Today `plan/hotel/[id]/page.tsx` draws three cramped month grids with a price under every day; the mobile hotel screen
+lists three months the same way.
+
+- Web: a reusable calendar family in `frontend/src/components/calendar/`: `MonthGrid` (one month, Monday first,
+  Turkish month and weekday names, keyboard: arrows move, Enter selects, Escape closes), `DateRangePicker` (two months
+  side by side on desktop, one month with prev/next on phones, prev/next month buttons, range band between check-in
+  and check-out, ends in primary) and `DateField` (single date: a button that looks like a field, calendar icon,
+  dd.MM.yyyy, opens one MonthGrid in a popover; min and max dates). They take plain props and own no API calls.
+- In the hotel range picker each bookable night shows its price as a small compact chip ("₺3,6B" style is not
+  allowed; use "₺3.680" in mono, smaller than the day number); unbookable nights are disabled and struck through (not
+  colour alone); the cheapest nights of the visible months get the Ege (tertiary) dot. The existing `clickDay` and
+  range rules in lib/plan.ts stay the logic; only the drawing changes. A sticky summary bar: "3 gece · 01.12 - 04.12"
+  plus the sum of the shown nightly prices as "₺11.040'den başlayan toplam" and the "Bu tarihleri seç" button.
+- Mobile: the hotel screen's three-month list becomes the same pattern in React Native (one month at a time with
+  prev/next, price chips, range band, sticky summary), from the existing calendar data.
+
+## 2. Web home: only trips that matter
+
+`(customer)/page.tsx` shows "Son Siparislerim" with any recent order, including an old CANCELLED one. The block
+becomes "Yaklaşan yolculukların": only orders that are CONFIRMED (or PENDING with a valid hold, labelled "Ödeme
+bekliyor") and whose first item starts today or later (Istanbul day), soonest first, at most 3, each with its dates and
+item summary and a link to the order. No block at all when there is none. Cancelled, expired and past orders appear
+only under /orders.
+
+## 3. Hotel booking page: the planner continuation is the hero
+
+`quotes/[id]/page.tsx`: "Devam: ulaşım" is a plain button next to "Rezervasyon yap". Following mockup `1-quote`:
+
+- A prominent card first in the main column: "<Şehir>'e nasıl gideceksin?" with the three modes (Uçak, Otobüs, Araç
+  kirala) as choices leading into the planner's transport step, and "Sadece otel" as the quiet way out. Drawn as the
+  ticket stub of the mockup (primary, perforated edge), the only bold element on the page.
+- The booking summary (hotel, room, dates, nights x price, total, "Rezervasyon yap", "Sepete ekle") moves to the side
+  column on desktop and below the card on phones; its buttons are secondary next to the card.
+- Every date on the page is dd.MM.yyyy (Giriş, Çıkış, the nightly price rows), money in the mono face.
+
+## 4. Planner car step without the repeated question
+
+`plan/car/page.tsx` asks again "Araç kiralamak ister misiniz? Evet / Hayır" after the user already chose "Araç kirala"
+on the transport step. The page opens directly on the car search with the destination's branches and the stay dates
+(pickup on check-in day, return on check-out day, default hours inside the branch's opening times) prefilled and
+searched once on load. The way out is a quiet "Araç istemiyorum" link back to the planner. Deep links that reach the
+page without a choice keep working (they land on the same search).
+
+## 5. Forms that look clickable (licence, partner documents, wizard, searches)
+
+- `frontend/src/components/FileDrop.tsx`: a dropzone tile ("Dosya seç ya da buraya sürükle", PDF, JPG, PNG, en fazla
+  10 MB) with a preview (image thumbnail, or a PDF icon with file name and size), replace and remove, keyboard
+  reachable, errors under the tile. It wraps a hidden native input; callers keep their upload calls.
+- Every native `<input type="file">` and `<input type="date">` in frontend/src is replaced by FileDrop and DateField
+  (section 1): `profile/LicenceSection.tsx` (two tiles "Ön yüz" and "Arka yüz", two date fields), the partner car and
+  bus documents pages, `partner/HotelPhotosPanel.tsx`, the customer search pages (bus, flights, vehicles, hotels,
+  hotel page, home, plan/car), the partner pages (orders, automation, earnings, bus ScheduleSection) and the admin pages
+  (bookings, flights, flight-schedules). Values and API calls do not change (yyyy-MM-dd strings stay the wire format).
+
+## 6. Split bill after checkout
+
+Found on 30.11: an order created from the cart got `hold_expires_at` 3 minutes after creation (the order takes the
+earliest item hold, and the hotel hold had been running since the item went into the cart), so "Hesabı bölüştür" a few
+minutes later failed with "Bu sipariş bölüşülemez. Ödemesi başlamamış bir sipariş olmalı" (ORDER_NOT_SPLITTABLE),
+which names the wrong reason. Also the consent code for paying a friend's share reached the friend only by e-mail on
+the web.
+
+- package-booking-service: when an order is created from the cart (and any multi-item order), every item hold is
+  extended to `now + 15 minutes` through the existing internal extend endpoints (SPLIT-BILL-CONTRACT 4) so the
+  customer gets a full payment window; a hold that is already gone makes the checkout fail with 409
+  `CART_ITEM_EXPIRED` naming the item, instead of creating an order that dies in seconds. Find first, with the code
+  and a live run, which hold was short on 30.11 and confirm the fix covers it.
+- `ORDER_NOT_SPLITTABLE` keeps its code and gains a reason in the error details: `HOLD_EXPIRED`, `NOT_AWAITING_PAYMENT`
+  (paid, cancelled or expired), `PAYMENT_STARTED`, `WINDOW_PASSED`. Web and mobile show: "Bu siparişin ayırma süresi
+  doldu. Sepetten yeniden sipariş oluştur.", "Ödenmiş ya da iptal edilmiş sipariş bölüşülemez.", "Ödemesi başlamış
+  sipariş bölüşülemez.", "Bölüşme süresi geçti."
+- Order screens (web /orders, mobile order detail): an unpaid, unsplit order shows the time left to pay ("Ödeme için
+  12 dk"); after expiry "Hesabı bölüştür" is hidden and the reason is shown.
+- Web gets the in-app notification list the mobile app already has (`GET /api/notifications/me`): a bell in the
+  customer header with the unread count and a panel, so a consent code reaches a web user inside the app. The payer's
+  screen says "Kod arkadaşının bildirimlerine ve e-postasına gönderildi. Kodu ondan iste."
+
+## 8. Car rental: say why, offer what is possible
+
+Tuna rented a car in Antalya 1-4 Dec; searching Antalya 1-8 Dec with the same account said "yok". car-rental-service
+has no same-driver rule: offers are empty because every unit of the branch is blocked (or a vehicle lacks documents,
+or no rate fits the driver's age). The customer must see the reason and the nearest possible dates.
+
+- car-rental-service: `GET /api/car-offers/unavailable` with the same parameters as `/api/car-offers` returns, for
+  every (category, transmission) of the branch's organization that has a rate and at least one sellable unit but no
+  free unit for the requested times: `{category, transmission, exampleModel, seatCount, fuelType, dailyRate, currency,
+  reason, freeFrom, freeUntil}`. `reason`: `FULLY_BOOKED` or `DRIVER_TOO_YOUNG` (with `minDriverAge`).
+  `freeFrom/freeUntil`: the first stretch inside the requested period, at least one day long, in which one unit is
+  free (with the same buffers `Availability.isFree` applies), else the first free stretch of the requested length
+  within 30 days after the requested pickup, else null.
+- Web (/vehicles and the planner car step) and mobile: when offers are empty, the unavailable list is shown as car
+  cards with a note under each: "Bu tarihlerde dolu. 05.12 - 08.12 arası müsait." with a button that searches those
+  dates, or "Sürücü yaşı en az 25 olmalı." When offers exist, the unavailable categories follow them under "Bu
+  tarihlerde dolu olanlar". No plain "yok" page.
+
+## 9. Bus network for the demo, and no dead end
+
+bus_db has terminals only in İstanbul, Bolu and Ankara, so the planner's bus leg to Antalya says "bu şehre otobüs
+seferi yok". Also three test terminals with code names (TA96d2a7, TB96d2a7, TC96d2a7) are left in bus_db.
+
+- `scripts/seed-bus-network.py` (idempotent, uses the public partner and admin APIs like seed-bus-partner.py): the real
+  main terminals of İstanbul (Esenler and Alibeyköy), Ankara (AŞTİ), İzmir, Antalya, Muğla (Bodrum and Fethiye),
+  Nevşehir and Bursa; two or three bus companies with neutral invented names (no real brand names); daily schedules
+  through the existing schedule generator with realistic durations (for example İstanbul-Antalya about 11 h overnight,
+  Ankara-Antalya about 8 h, İzmir-Antalya about 7 h 30, İstanbul-Ankara about 6 h), several departures a day including
+  night trips, fares in a realistic 2026 range per route, documents uploaded and approved as the BUS contract requires.
+  It prints what it created and can be run again without duplicates.
+- The planner's bus step and web /bus: when there is no trip, the same screen offers the other modes for the same
+  route and dates ("Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bak.") with working links.
+- test-bus teardown removes its own terminals; the three leftovers are removed once through that teardown path.
+
+## 10. Tests and done
+
+Workers write unit tests for new logic (calendar helpers, FileDrop state, home filter, quote page helpers, car
+unavailable windows, split reasons, checkout hold refresh) and never run them. The architect runs the suites,
+Playwright, live scripts (test-car-order, test-car-rental, test-bus, live_split, test-package-order) and a browser walk
+per item, in light and dark.
