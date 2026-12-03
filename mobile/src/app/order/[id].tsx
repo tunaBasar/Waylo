@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
@@ -8,6 +8,7 @@ import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
 import { splitApi } from '@/features/split/api';
 import { SplitPanel, StartSplit } from '@/features/split/SplitPanel';
+import { expiredSplitReason, payTimeLeft } from '@/features/split/rules';
 import { orderLinkOpened } from '@/features/deeplinks';
 import { AsyncView, Button, Card, ErrorBanner, Muted, Screen, TestBanner } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
@@ -37,6 +38,19 @@ function ActionButton({ title, kind, disabled, onPress }: { title: string; kind:
       <Text style={[type.labelLg, { color: look.fg }]}>{title}</Text>
     </Pressable>
   );
+}
+
+/** Time left to pay ("Ödeme için 12 dk"); once the time is up the split button is replaced by the reason. */
+function SplitGate({ order, children }: { order: Order; children: ReactNode }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(id);
+  }, []);
+  const left = payTimeLeft(order.status, order.holdExpiresAt, now);
+  const reason = expiredSplitReason(order.status, order.holdExpiresAt, now);
+  if (reason) return <Muted>{reason}</Muted>;
+  return <>{left ? <Muted>{left}</Muted> : null}{children}</>;
 }
 
 function FlightCheckin({ item, checkin, onDone }: { item: OrderItem; checkin: OrderCheckin | undefined; onDone: () => void }) {
@@ -166,7 +180,7 @@ export default function OrderDetail() {
             </Card>
             <ErrorBanner message={msg} />
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} onChanged={() => { state.reload(); split.reload(); }} /> : null}
-            {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /> : null}
+            {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <SplitGate order={o}><StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /></SplitGate> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && (
               <>
                 <TestBanner />

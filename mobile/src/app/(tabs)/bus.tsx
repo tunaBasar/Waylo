@@ -28,7 +28,8 @@ import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type BusRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
 import { PlanReturnBanner } from '@/features/plan/PlanReturnBanner';
-import { busAdultsHint, parseAdultsParam } from '@/features/plan/plan';
+import { busAdultsHint, NO_BUS_TEXT, parseAdultsParam } from '@/features/plan/plan';
+import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
@@ -357,7 +358,7 @@ export default function Bus() {
                 <RecentSearches items={recent.items} text={(e) => chipText('bus', e)} label={(e) => chipLabel('bus', e)} onPick={pickRecent} onClear={recent.clear} />
                 {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} emptyText="Sefer yok" /> : null}
                 {q && (
-                  <AsyncView<TripOffer[]> state={trips} isEmpty={(d) => d.length === 0} emptyText="Sefer bulunamadı.">
+                  <AsyncView<TripOffer[]> state={trips} isEmpty={(d) => d.length === 0} emptyText={NO_BUS_TEXT}>
                     {(items) => items.map((t) => {
                       const key = `${t.tripId}-${t.fromSeq}-${t.toSeq}`;
                       return (
@@ -375,6 +376,9 @@ export default function Bus() {
                     })}
                   </AsyncView>
                 )}
+                {q && trips.data && trips.data.length === 0 ? (
+                  <NoBusAlternatives text={NO_BUS_TEXT} onFlights={() => router.navigate('/flights')} onCars={() => router.navigate('/cars')} />
+                ) : null}
                 {q ? <PriceAlertButton request={busAlertRequest({ fromCity: q.from, toCity: q.to, date: q.date })} returnPath={buildBusReturn({ from: q.from, to: q.to, date: q.date, adults: planAdults })} /> : null}
               </>
             )}

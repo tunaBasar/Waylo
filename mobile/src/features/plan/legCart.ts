@@ -15,7 +15,7 @@ export function tripOf(departure: { flightNumber: string; departureTime: string;
   return { flightNumber: departure.flightNumber, departureDate: d.day, ...(departure.cabin ? { cabin: departure.cabin } : {}), ...(passengers ? { passengers } : {}) };
 }
 
-interface LegOffer { offerId: string; flightNumber: string; departureTime: string; cabin?: string }
+export interface LegOffer { offerId: string; flightNumber: string; departureTime: string; cabin?: string }
 
 const cabinLabel = (c: string): string => (c === 'ECONOMY' ? 'Ekonomi' : c === 'BUSINESS' ? 'Business' : c);
 
@@ -31,6 +31,20 @@ const sameTrip = (i: CartItem, o: LegOffer): boolean => {
 
 /** True when this offer is in the cart. */
 export const offerInCart = (items: CartItem[], offer: LegOffer): boolean => items.some((i) => sameTrip(i, offer));
+
+/** Sum of the cart items that match an offer of this leg (display only). Null when none. */
+export function legCartTotal(items: CartItem[], offers: LegOffer[]): { total: number; currency: string } | null {
+  let total = 0;
+  let currency: string | null = null;
+  let found = false;
+  for (const i of items) {
+    if (!offers.some((o) => sameTrip(i, o))) continue;
+    found = true;
+    total += i.amount ?? 0;
+    currency = currency ?? i.currency;
+  }
+  return found ? { total, currency: currency ?? 'TRY' } : null;
+}
 
 /** "Sepette: WD5335 11:45 Ekonomi" (", 2 yolcu" for a group, old trips without a count mean 1), one entry per matching cart item. Null when none. */
 export function legInCart(items: CartItem[], offers: LegOffer[]): { text: string } | null {

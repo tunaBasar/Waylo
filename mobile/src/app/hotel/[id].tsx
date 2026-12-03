@@ -51,6 +51,7 @@ export default function HotelDetail() {
   const avail = useAsync(() => hotelsApi.availability(p.id, stay), [p.id, p.checkIn, p.checkOut], !notPublic && !hotel.loading);
   const reviews = useAsync(() => reviewsApi.list(p.id), [p.id], !notPublic && !hotel.loading);
   const photos = useAsync(() => hotelsApi.photos(p.id), [p.id], hotel.data?.kind === 'ok');
+  const certificate = useAsync(() => hotelsApi.certificateNumber(p.id), [p.id], hotel.data?.kind === 'ok');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,6 +104,7 @@ export default function HotelDetail() {
               <FavouriteError />
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.address}, ${h.city}`}</Text>
               {scoreText(h.averageScore, h.reviewCount) ? <Text style={[type.monoMd, { color: color.onSurface }]}>{scoreText(h.averageScore, h.reviewCount)}</Text> : null}
+              {certificate.data ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="tourism-certificate">{`Kültür ve Turizm Bakanlığı belge no: ${certificate.data}`}</Text> : null}
             </View>
             {h.description ? <Text style={[type.bodyLg, { color: color.onSurface }]}>{h.description}</Text> : null}
           </>

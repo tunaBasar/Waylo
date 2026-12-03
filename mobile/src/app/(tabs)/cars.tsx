@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import type { Branch, CarOffer } from '@/api';
+import type { Branch, CarOffer, CarUnavailable } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
 import { carsApi } from '@/features/cars/api';
+import { freeWindow, unavailableNote } from '@/features/cars/unavailable';
 import { useAsync } from '@/features/useAsync';
 import { useLicence } from '@/features/licence/useLicence';
 import { precheckText } from '@/features/licence/rules';
@@ -65,6 +66,7 @@ export default function Cars() {
   const [formError, setFormError] = useState<string | null>(null);
   const offers = useAsync(() => (q ? carsApi.offers(q) : Promise.resolve([] as CarOffer[])).catch((e: unknown) => { throw new Error(carErrorMessage(e)); }), [q], q !== null);
   const returnId = ret ?? pickup;
+  const notOffered = useAsync(() => (q ? carsApi.unavailable(q) : Promise.resolve([] as CarUnavailable[])), [q], q !== null);
   const recent = useRecent('car');
   const branchName = (id: string) => branches.data?.find((b) => b.id === id)?.name ?? '';
 
@@ -120,8 +122,10 @@ export default function Cars() {
         </Card>
         <RecentSearches items={recent.items} text={(e) => chipText('car', e)} label={(e) => chipLabel('car', e)} onPick={pickRecent} onClear={recent.clear} />
         {q && (
-          <AsyncView<CarOffer[]> state={offers} isEmpty={(d) => d.length === 0} emptyText="Bu tarihlerde araç bulunamadı.">
-            {(list) => list.map((o, i) => (
+          <AsyncView<CarOffer[]> state={offers} isEmpty={(d) => d.length === 0 && (notOffered.data?.length ?? 0) === 0} emptyText="Bu tarihlerde araç bulunamadı.">
+            {(list) => (<>
+              {list.length === 0 ? <Muted>Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.</Muted> : null}
+              {list.map((o, i) => (
               <Card key={`${o.category}-${o.transmission}-${i}`}>
                 <Text style={s.title}>{`${o.exampleModel} ve benzeri`}</Text>
                 <Text style={s.muted}>{`${o.category} · ${o.transmission} · ${o.fuelType} · ${o.seatCount} koltuk`}</Text>
@@ -152,7 +156,32 @@ export default function Cars() {
                   setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
                 }} />
               </Card>
-            ))}
+              ))}
+              {(notOffered.data?.length ?? 0) > 0 ? (
+                <>
+                  {list.length > 0 ? <Text accessibilityRole="header" style={s.title}>Bu tarihlerde dolu olanlar</Text> : null}
+                  {(notOffered.data ?? []).map((u) => {
+                    const w = freeWindow(u);
+                    return (
+                      <Card key={`na-${u.category}-${u.transmission}`}>
+                        <Text style={s.title}>{`${u.exampleModel} ve benzeri`}</Text>
+                        <Text style={s.muted}>{`${u.category} · ${u.transmission} · ${u.fuelType} · ${u.seatCount} koltuk`}</Text>
+                        <View style={s.rowBetween}>
+                          <Text style={s.muted}>Günlük</Text>
+                          <Price amount={u.dailyRate} currency={u.currency} size="sm" />
+                        </View>
+                        <Text style={s.muted}>{unavailableNote(u)}</Text>
+                        {w ? <Button kind="secondary" title="Bu tarihleri ara" onPress={() => pickRecent({
+                          pickupBranchId: q.pickupBranchId, returnBranchId: q.returnBranchId,
+                          pickupLabel: branchName(q.pickupBranchId), returnLabel: branchName(q.returnBranchId),
+                          pickupAt: w.pickupAt, returnAt: w.returnAt,
+                        })} /> : null}
+                      </Card>
+                    );
+                  })}
+                </>
+              ) : null}
+            </>)}
           </AsyncView>
         )}
         {msg ? <Muted>{msg}</Muted> : null}

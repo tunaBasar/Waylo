@@ -146,6 +146,20 @@ export interface CarOffer {
   depositAmount: number;
 }
 
+export interface CarUnavailable {
+  category: string;
+  transmission: string;
+  exampleModel: string;
+  seatCount: number;
+  fuelType: string;
+  dailyRate: number;
+  currency: string;
+  reason: 'FULLY_BOOKED' | 'DRIVER_TOO_YOUNG';
+  minDriverAge: number | null;
+  freeFrom: string | null;
+  freeUntil: string | null;
+}
+
 export interface AirportSuggestion { iataCode: string; name: string; city: string; country?: string }
 export interface CitySuggestion { city: string; country?: string; hotelCount: number }
 

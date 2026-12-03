@@ -1,4 +1,28 @@
-import { sharePreview, deadlineText, isConsentCode, isEmail, shareStatusText, splitStatusText, declinedShares, splitErrorMessage } from '@/features/split/rules';
+import { sharePreview, deadlineText, isConsentCode, isEmail, shareStatusText, splitStatusText, declinedShares, splitErrorMessage, payTimeLeft, expiredSplitReason } from '@/features/split/rules';
+
+test('split reasons come from details and fall back to the code text', () => {
+  const mk = (reason?: string) => ({ status: 422, code: 'ORDER_NOT_SPLITTABLE', message: 'x', details: reason ? { reason } : null });
+  expect(splitErrorMessage(mk('HOLD_EXPIRED'))).toBe('Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluştur.');
+  expect(splitErrorMessage(mk('NOT_AWAITING_PAYMENT'))).toBe('Ödenmiş ya da iptal edilmiş sipariş bölüşülemez.');
+  expect(splitErrorMessage(mk('PAYMENT_STARTED'))).toBe('Ödemesi başlamış sipariş bölüşülemez.');
+  expect(splitErrorMessage(mk('WINDOW_PASSED'))).toBe('Bölüşme süresi geçti.');
+  expect(splitErrorMessage(mk('UNKNOWN'))).toContain('bölüşülemez');
+  expect(splitErrorMessage(mk())).toContain('bölüşülemez');
+});
+
+test('time left to pay and expiry reason', () => {
+  const t0 = Date.parse('2026-12-03T10:00:00Z');
+  expect(payTimeLeft('PENDING', '2026-12-03T10:12:00Z', t0)).toBe('Ödeme için 12 dk');
+  expect(payTimeLeft('PENDING', '2026-12-03T10:00:10Z', t0)).toBe('Ödeme için 1 dk');
+  expect(payTimeLeft('PENDING', '2026-12-03T11:05:00Z', t0)).toBe('Ödeme için 1 sa 5 dk');
+  expect(payTimeLeft('PENDING', '2026-12-03T09:59:00Z', t0)).toBeNull();
+  expect(payTimeLeft('CONFIRMED', '2026-12-03T10:12:00Z', t0)).toBeNull();
+  expect(payTimeLeft('PENDING', null, t0)).toBeNull();
+  expect(expiredSplitReason('PENDING', '2026-12-03T09:59:00Z', t0)).toBe('Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluştur.');
+  expect(expiredSplitReason('EXPIRED', null, t0)).not.toBeNull();
+  expect(expiredSplitReason('PENDING', '2026-12-03T10:12:00Z', t0)).toBeNull();
+  expect(expiredSplitReason('CONFIRMED', '2026-12-03T09:00:00Z', t0)).toBeNull();
+});
 
 const now = Date.parse('2026-11-29T10:00:00Z');
 test('equal shares round down to kuruş, remainder to owner', () => {

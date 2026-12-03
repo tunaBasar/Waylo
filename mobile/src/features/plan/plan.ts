@@ -135,6 +135,49 @@ export function monthGrid(days: CalendarDay[]): { key: string; title: string; ce
   return out;
 }
 
+export const priceChip = (amount: number, currency = 'TRY'): string =>
+  `${currency === 'TRY' ? '₺' : currency === 'EUR' ? '€' : currency === 'USD' ? '$' : `${currency} `}${compactPrice(amount)}`;
+
+/** Nights of the visible month whose price is the lowest (Ege dot). Empty when every price is the same. */
+export function cheapestNights(days: (CalendarDay | null)[]): Set<string> {
+  const priced: { date: string; amount: number }[] = [];
+  for (const d of days) if (d && d.available && d.price) priced.push({ date: d.date, amount: d.price.amount });
+  if (priced.length === 0) return new Set();
+  const values = priced.map((d) => d.amount);
+  const min = Math.min(...values);
+  if (min === Math.max(...values)) return new Set();
+  return new Set(priced.filter((d) => d.amount === min).map((d) => d.date));
+}
+
+/** Sum of the shown nightly prices of [checkIn, checkOut). complete=false when a night has no price. */
+export function rangeTotal(days: CalendarDay[], checkIn: string, checkOut: string): { nights: number; total: number; currency: string; complete: boolean } {
+  const byDate = new Map(days.map((d) => [d.date, d]));
+  const start = parseIsoDate(checkIn);
+  const nights = nightsBetween(checkIn, checkOut);
+  let total = 0;
+  let complete = nights > 0;
+  let currency = 'TRY';
+  for (let i = 0; start && i < nights; i++) {
+    const d = byDate.get(isoDate(addDays(start, i)));
+    if (d?.price) { total += d.price.amount; currency = d.price.currency; } else complete = false;
+  }
+  return { nights, total, currency, complete };
+}
+
+/** "3 gece · 01.12 - 04.12". */
+export const rangeSummaryText = (checkIn: string, checkOut: string): string =>
+  `${nightsBetween(checkIn, checkOut)} gece · ${ddMM(checkIn)} - ${ddMM(checkOut)}`;
+
+/** Sticky bar label: the sum of the shown nightly prices. */
+export const totalFromText = (total: number, currency = 'TRY'): string => `${priceChip(total, currency)}'den başlayan toplam`;
+
+/** Index of the month a stay starts in (0 when unknown). */
+export function monthIndexFor(months: { cells: (CalendarDay | null)[] }[], iso: string | null): number {
+  if (!iso) return 0;
+  const i = months.findIndex((m) => m.cells.some((c) => c?.date === iso));
+  return i < 0 ? 0 : i;
+}
+
 /** Airports of the hotel city (folded city equality), in API order. */
 export function airportsForCity(airports: AirportSuggestion[], city: string): AirportSuggestion[] {
   const c = fold(city);
@@ -155,6 +198,16 @@ export function fallbackPlace(city: string, province: string | null | undefined)
 }
 
 export const airportFallbackNote = (city: string, province: string): string => `${city} için ${province} havalimanları gösteriliyor.`;
+
+/** Dead-end text of the bus screens (UX-FIXES 9): no trip on the chosen day, or no bus service to the city at all. */
+export const NO_BUS_TEXT = 'Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bak.';
+export const NO_BUS_CITY_TEXT = 'Bu şehre otobüs seferi yok. Uçak ya da araç kiralama seçeneklerine bak.';
+
+/** True when the loaded low-fare strip has no trip on `date`. Unknown (not loaded or empty list) is never "no bus". */
+export function noBusOnDate(days: { date: string; minPrice: number | null }[] | null | undefined, date: string): boolean {
+  if (!days || days.length === 0) return false;
+  return !days.some((d) => d.date === date && d.minPrice !== null);
+}
 export const busFallbackNote = (city: string, province: string): string => `${city} için ${province} otogarları gösteriliyor.`;
 
 /** Flight leg search: adults = min(plan adults, 9) (a flight takes 1 to 9 passengers). */

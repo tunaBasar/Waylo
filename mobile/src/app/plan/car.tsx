@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter, type Href } from 'expo-router';
-import type { Branch, CarOffer } from '@/api';
+import type { Branch, CarOffer, CarUnavailable } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
 import { useCart } from '@/features/cart/CartContext';
 import { carsApi } from '@/features/cars/api';
+import { freeWindow, unavailableNote } from '@/features/cars/unavailable';
 import { carErrorMessage, PICKUP_LEAD_HINT, pickupLeadError } from '@/features/cars/lead';
 import { addDays, isoLocalDateTime, validateRentalTimes } from '@/features/dates';
 import { fold } from '@/features/places/fold';
@@ -62,6 +63,8 @@ export default function PlanCar() {
   );
 }
 
+const nowMs = (): number => Date.now();
+
 function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; checkOut: string }) {
   const router = useRouter();
   const { color, type } = useTheme();
@@ -81,9 +84,24 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
   const [msg, setMsg] = useState<string | null>(null);
   const offers = useAsync(() => (q ? carsApi.offers(q) : Promise.resolve([] as CarOffer[])).catch((e: unknown) => { throw new Error(carErrorMessage(e)); }), [q], q !== null);
   const done = carInCart(cart.items, { checkIn, checkOut });
+  const notOffered = useAsync(() => (q ? carsApi.unavailable(q) : Promise.resolve([] as CarUnavailable[])), [q], q !== null);
+
+  /** "Bu tarihleri ara": search the free stretch the backend named. */
+  function searchFree(from: string, until: string) {
+    if (!branchId) return;
+    const pd = new Date(from);
+    const rd = new Date(until);
+    if (Number.isNaN(pd.getTime()) || Number.isNaN(rd.getTime())) return;
+    const ageN = parseInt(age, 10) || 0;
+    setPAt(pd); setRAt(rd); setMsg(null);
+    const err = pickupLeadError(pd, nowMs()) ?? validateRentalTimes(pd, rd);
+    setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
+    if (err || ageN < 18) return;
+    setQ({ pickupBranchId: branchId, returnBranchId: branchId, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: ageN });
+  }
 
   function search() {
-    const err = pickupLeadError(pAt, Date.now()) ?? validateRentalTimes(pAt, rAt);
+    const err = pickupLeadError(pAt, nowMs()) ?? validateRentalTimes(pAt, rAt);
     const ageN = parseInt(age, 10) || 0;
     setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
     if (err || ageN < 18 || !branchId) return;
@@ -124,8 +142,10 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
         </>
       ) : null}
       {q ? (
-        <AsyncView<CarOffer[]> state={offers} isEmpty={(d) => d.length === 0} emptyText="Bu tarihlerde araç bulunamadı.">
-          {(found) => found.map((o, i) => (
+        <AsyncView<CarOffer[]> state={offers} isEmpty={(d) => d.length === 0 && (notOffered.data?.length ?? 0) === 0} emptyText="Bu tarihlerde araç bulunamadı.">
+          {(found) => (<>
+            {found.length === 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.</Text> : null}
+            {found.map((o, i) => (
             <View key={`${o.category}-${o.transmission}-${i}`} style={s.offer}>
               <Text style={[type.titleMd, { color: color.onSurface }]}>{`${o.exampleModel} ve benzeri`}</Text>
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${o.category} · ${o.transmission} · ${o.fuelType} · ${o.seatCount} koltuk`}</Text>
@@ -150,7 +170,28 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
                 setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
               }} />
             </View>
-          ))}
+            ))}
+            {(notOffered.data?.length ?? 0) > 0 ? (
+              <>
+                {found.length > 0 ? <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde dolu olanlar</Text> : null}
+                {(notOffered.data ?? []).map((u) => {
+                  const w = freeWindow(u);
+                  return (
+                    <View key={`na-${u.category}-${u.transmission}`} style={s.offer}>
+                      <Text style={[type.titleMd, { color: color.onSurface }]}>{`${u.exampleModel} ve benzeri`}</Text>
+                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${u.category} · ${u.transmission} · ${u.fuelType} · ${u.seatCount} koltuk`}</Text>
+                      <View style={s.rowBetween}>
+                        <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Günlük</Text>
+                        <Price amount={u.dailyRate} currency={u.currency} size="sm" />
+                      </View>
+                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{unavailableNote(u)}</Text>
+                      {w ? <Button kind="secondary" title="Bu tarihleri ara" onPress={() => searchFree(w.pickupAt, w.returnAt)} /> : null}
+                    </View>
+                  );
+                })}
+              </>
+            ) : null}
+          </>)}
         </AsyncView>
       ) : null}
       {msg ? <Text accessibilityRole="alert" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{msg}</Text> : null}

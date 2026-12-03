@@ -62,7 +62,41 @@ const SPLIT_ERRORS: Record<string, string> = {
   ORDER_IS_SPLIT: 'Bu sipariş bölüştürüldü, herkes kendi payını öder.',
 };
 
-export function splitErrorMessage(e: { status?: number; code?: string | null; message?: string }): string {
+/** ORDER_NOT_SPLITTABLE reasons (UX-FIXES-CONTRACT 6). */
+export const SPLIT_REASON_TR: Record<string, string> = {
+  HOLD_EXPIRED: 'Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluştur.',
+  NOT_AWAITING_PAYMENT: 'Ödenmiş ya da iptal edilmiş sipariş bölüşülemez.',
+  PAYMENT_STARTED: 'Ödemesi başlamış sipariş bölüşülemez.',
+  WINDOW_PASSED: 'Bölüşme süresi geçti.',
+};
+
+export function splitReasonText(reason: unknown): string | null {
+  return typeof reason === 'string' ? SPLIT_REASON_TR[reason] ?? null : null;
+}
+
+/** "Ödeme için 12 dk" while the order can still be paid, null once the time is up or the order is not payable. */
+export function payTimeLeft(status: string, holdExpiresAt: string | null | undefined, now: number): string | null {
+  if (status !== 'PENDING' || !holdExpiresAt) return null;
+  const t = Date.parse(holdExpiresAt);
+  if (Number.isNaN(t) || t <= now) return null;
+  const min = Math.max(1, Math.ceil((t - now) / 60000));
+  const h = Math.floor(min / 60);
+  return h > 0 ? `Ödeme için ${h} sa ${min % 60} dk` : `Ödeme için ${min} dk`;
+}
+
+/** Reason text when an unpaid order's time ran out (so splitting is hidden), else null. */
+export function expiredSplitReason(status: string, holdExpiresAt: string | null | undefined, now: number): string | null {
+  if (status === 'EXPIRED') return SPLIT_REASON_TR.HOLD_EXPIRED;
+  if (status !== 'PENDING' || !holdExpiresAt) return null;
+  const t = Date.parse(holdExpiresAt);
+  return !Number.isNaN(t) && t <= now ? SPLIT_REASON_TR.HOLD_EXPIRED : null;
+}
+
+export function splitErrorMessage(e: { status?: number; code?: string | null; message?: string; details?: Record<string, unknown> | null }): string {
+  if (e.code === 'ORDER_NOT_SPLITTABLE') {
+    const reason = splitReasonText(e.details?.reason);
+    if (reason) return reason;
+  }
   if (e.code && SPLIT_ERRORS[e.code]) return SPLIT_ERRORS[e.code];
   if (e.status === 0) return 'Sunucuya bağlanılamıyor.';
   return e.message || 'İşlem başarısız.';

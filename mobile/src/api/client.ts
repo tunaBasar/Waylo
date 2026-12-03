@@ -3,7 +3,7 @@ import type { TokenStore } from './tokenStore';
 
 /** Non-2xx or success:false response. status 0 + code NETWORK means the server was unreachable. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code: string | null) {
+  constructor(message: string, readonly status: number, readonly code: string | null, readonly details: Record<string, unknown> | null = null) {
     super(message);
     this.name = 'ApiError';
   }
@@ -38,11 +38,11 @@ export interface ApiClient {
 export const SERVICE_UNAVAILABLE_MESSAGE = 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.';
 
 async function toError(res: Response): Promise<ApiError> {
-  const body = (await res.json().catch(() => null)) as { message?: string; error?: string; code?: string } | null;
+  const body = (await res.json().catch(() => null)) as { message?: string; error?: string; code?: string; details?: Record<string, unknown> | null } | null;
   if ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message) {
     return new ApiError(SERVICE_UNAVAILABLE_MESSAGE, res.status, 'SERVICE_UNAVAILABLE');
   }
-  return new ApiError(body?.message || res.statusText || `HTTP ${res.status}`, res.status, body?.code ?? body?.error ?? null);
+  return new ApiError(body?.message || res.statusText || `HTTP ${res.status}`, res.status, body?.code ?? body?.error ?? null, body?.details ?? null);
 }
 
 export function createApiClient(opts: ApiClientOptions): ApiClient {
@@ -96,6 +96,8 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
     const text = await res.text();
     if (!text) return undefined as T;
     const env = JSON.parse(text) as ApiEnvelope<T>;
+    // Plain bodies without an envelope (GET /api/hotels/{id}/tourism-certificate) are returned as they are.
+    if (env && typeof env === 'object' && !('success' in env)) return env as unknown as T;
     if (env.success === false) throw new ApiError(env.message || 'İşlem başarısız', res.status, env.code ?? null);
     return env.data;
   }

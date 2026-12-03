@@ -5,9 +5,10 @@ import { setReturnTo } from '@/features/auth/gate';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { FlightOffer } from '@/api';
 import { flightsApi } from '@/features/flights/api';
-import { useAsync } from '@/features/useAsync';
+import { useAsync, type AsyncState } from '@/features/useAsync';
 import { useAuth } from '@/features/auth/AuthContext';
-import { AsyncView, Button, Card, ErrorBanner, Screen } from '@/components/ui';
+import { useCart } from '@/features/cart/CartContext';
+import { AsyncView, Button, Card, ErrorBanner, Muted, Screen } from '@/components/ui';
 import { PlaceField, SwapButton } from '@/components/PlaceField';
 import { airportSuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
@@ -21,6 +22,8 @@ import { fmtLocal } from '@/features/format';
 import { FareStrip } from '@/components/FareStrip';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
 import { clampAdults, totalsText } from '@/features/flights/passengers';
+import { bothInCartText, clampReturn, legTitle, returnDateError, type TripMode } from '@/features/flights/roundTrip';
+import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { PassengerStepper } from '@/components/PassengerStepper';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type FlightRecent } from '@/features/recent/helpers';
@@ -28,21 +31,25 @@ import { useRecent } from '@/features/recent/useRecent';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { PriceAlertButton } from '@/features/priceAlerts/PriceAlertButton';
 import { flightAlertRequest } from '@/features/priceAlerts/helpers';
-import { space } from '@/theme/theme';
+import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+
+type Q = { from: string; to: string; date: string; adults: number; returnDate?: string };
 
 export default function Flights() {
   const router = useRouter();
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const { user } = useAuth();
+  const { items } = useCart();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [fromSel, setFromSel] = useState<Suggestion | null>(null);
   const [toSel, setToSel] = useState<Suggestion | null>(null);
   const [fromError, setFromError] = useState<string | undefined>(undefined);
   const [toError, setToError] = useState<string | undefined>(undefined);
+  const [mode, setMode] = useState<TripMode>('oneway');
   const recent = useRecent('flight');
   const swap = () => { setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
   const search = async () => {
@@ -51,8 +58,16 @@ export default function Flights() {
     if (!f || !t) return;
     setFromSel(f); setToSel(t);
     if (f.value === t.value) { setFormError('Kalkış ve varış aynı olamaz.'); return; }
-    setFormError(null); setQ({ from: f.value, to: t.value, date: isoDate(date), adults });
-    recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: isoDate(date), ...(adults > 1 ? { adults } : {}) });
+    const dep = isoDate(date);
+    const ret = isoDate(retDate);
+    if (mode === 'round') {
+      const err = returnDateError(dep, ret, istanbulTodayIso());
+      if (err) { setFormError(err); return; }
+    }
+    setFormError(null);
+    const returnDate = mode === 'round' ? ret : undefined;
+    setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}) });
+    recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: dep, ...(adults > 1 ? { adults } : {}), ...(returnDate ? { returnDate } : {}) });
   };
   const pickRecent = (e: FlightRecent) => {
     const d = parseIsoDate(e.date);
@@ -62,24 +77,40 @@ export default function Flights() {
     setFromError(undefined); setToError(undefined); setFormError(null);
     const n = clampAdults(e.adults);
     setAdults(n);
-    setQ({ from: e.from, to: e.to, date: e.date, adults: n });
+    const r = e.returnDate ? parseIsoDate(e.returnDate) : null;
+    if (r) { setRetDate(r); setMode('round'); } else setMode('oneway');
+    setQ({ from: e.from, to: e.to, date: e.date, adults: n, ...(r && e.returnDate ? { returnDate: e.returnDate } : {}) });
     recent.add(e);
   };
   const [date, setDate] = useState(() => addDays(istanbulToday(), 7));
+  const [retDate, setRetDate] = useState(() => addDays(istanbulToday(), 10));
   const [formError, setFormError] = useState<string | null>(null);
   const [adults, setAdults] = useState(1);
-  const [q, setQ] = useState<{ from: string; to: string; date: string; adults: number } | null>(null);
+  const [q, setQ] = useState<Q | null>(null);
   const qAdults = q ? q.adults : 1;
-  const state = useAsync(() => (q ? flightsApi.search(q) : Promise.resolve([] as FlightOffer[])), [q], q !== null);
+  const round = !!q?.returnDate;
+  const state = useAsync(() => (q ? flightsApi.search({ from: q.from, to: q.to, date: q.date, adults: q.adults }) : Promise.resolve([] as FlightOffer[])), [q?.from, q?.to, q?.date, q?.adults], q !== null);
+  const backState = useAsync(
+    () => (q?.returnDate ? flightsApi.search({ from: q.to, to: q.from, date: q.returnDate, adults: q.adults }) : Promise.resolve([] as FlightOffer[])),
+    [q?.from, q?.to, q?.returnDate, q?.adults], !!q?.returnDate);
   const strip = useAsync(() => {
     const start = q ? stripStart(q.date, istanbulTodayIso()) : null;
     return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS, adults: q.adults }) : Promise.resolve(null);
-  }, [q], q !== null);
+  }, [q?.from, q?.to, q?.date, q?.adults], q !== null);
   const pickDay = (iso: string) => {
     const d = parseIsoDate(iso);
     if (!q || !d) return;
-    setDate(d); setQ({ ...q, date: iso });
+    setDate(d);
+    const returnDate = q.returnDate ? clampReturn(iso, q.returnDate) : undefined;
+    if (returnDate) { const r = parseIsoDate(returnDate); if (r) setRetDate(r); }
+    setQ({ ...q, date: iso, ...(returnDate ? { returnDate } : {}) });
   };
+  const pickReturnDay = (iso: string) => {
+    const d = parseIsoDate(iso);
+    if (!q || !d || iso < q.date) return;
+    setRetDate(d); setQ({ ...q, returnDate: iso });
+  };
+  const summary = round ? bothInCartText(items, state.data ?? [], backState.data ?? []) : null;
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -87,6 +118,14 @@ export default function Flights() {
       <ModeTabs active="flights" />
       <Screen>
         <Card>
+          <View style={s.switchRow} accessibilityRole="radiogroup">
+            {([['oneway', 'Tek yön'], ['round', 'Gidiş-dönüş']] as const).map(([key, label]) => (
+              <Pressable key={key} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ selected: mode === key }}
+                onPress={() => setMode(key)} style={[s.switchOpt, mode === key && s.switchOn]}>
+                <Text style={[s.switchText, mode === key && { color: color.onPrimary }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
           <PlaceField label="Nereden" placeholder="Şehir veya havalimanı" required value={from} selected={fromSel} error={fromError}
             fetchSuggestions={airportSuggestions}
             onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
@@ -96,46 +135,108 @@ export default function Flights() {
             fetchSuggestions={airportSuggestions}
             onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
             onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
-          <DateField label="Tarih" value={date} minimumDate={istanbulToday()} onChange={setDate} />
+          <DateField label={mode === 'round' ? 'Gidiş' : 'Tarih'} value={date} minimumDate={istanbulToday()}
+            onChange={(d) => { setDate(d); if (isoDate(retDate) < isoDate(d)) setRetDate(d); }} />
+          {mode === 'round' ? <DateField label="Dönüş" value={retDate} minimumDate={date} onChange={setRetDate} /> : null}
           <PassengerStepper value={adults} onChange={setAdults} />
           <ErrorBanner message={formError} />
           <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={search} />
         </Card>
         <RecentSearches items={recent.items} text={(e) => chipText('flight', e)} label={(e) => chipLabel('flight', e)} onPick={pickRecent} onClear={recent.clear} />
-        {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
-        {q && (
-          <AsyncView<FlightOffer[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarih için uçuş bulunamadı.">
-            {(offers) => offers.map((o) => (
-              <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`} onPress={() => router.push(`/flight/${o.offerId}?adults=${qAdults}`)}>
-                <Card>
-                  <View style={s.rowBetween}>
-                    <Text style={s.title}>{`${o.airline} ${o.flightNumber}`}</Text>
-                    <Price amount={o.totalAmount} currency={o.currency} />
-                  </View>
-                  <View style={s.route}>
-                    <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
-                    <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                    <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' +1' : ''}`}</Text>
-                  </View>
-                  <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
-                  <Text style={s.muted}>{`${o.cabin} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
-                  {totalsText(o, qAdults) ? <Text style={s.title}>{totalsText(o, qAdults)}</Text> : null}
-                </Card>
-              </Pressable>
-            ))}
-          </AsyncView>
-        )}
-        {q ? <PriceAlertButton request={flightAlertRequest(q)} returnPath="/flights" /> : null}
+        {q && !round ? (
+          <>
+            {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
+            <OfferList state={state} adults={qAdults} />
+            <PriceAlertButton request={flightAlertRequest(q)} returnPath="/flights" />
+          </>
+        ) : null}
+        {q && q.returnDate ? (
+          <>
+            <Text accessibilityRole="header" style={s.heading}>{legTitle('out', q.from, q.to, q.date)}</Text>
+            {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
+            <OfferList state={state} adults={qAdults} />
+            <PriceAlertButton request={flightAlertRequest({ from: q.from, to: q.to, date: q.date, adults: q.adults })} returnPath="/flights" />
+            <ReturnSection q={q} state={backState} onPick={pickReturnDay} />
+            {summary ? (
+              <View style={s.summary} accessibilityRole="summary">
+                <Text style={s.summaryText}>{summary}</Text>
+                <Button title="Sepete git" onPress={() => router.push('/cart')} />
+              </View>
+            ) : null}
+          </>
+        ) : null}
       </Screen>
     </View>
   );
 }
 
-const makeStyles = ({ color, type }: Theme) => StyleSheet.create({
+/** The return leg: own title, own 7-day strip, own offers and price alert. */
+function ReturnSection({ q, state, onPick }: { q: Q; state: AsyncState<FlightOffer[]>; onPick: (iso: string) => void }) {
+  const s = useStyles(makeStyles);
+  const ret = q.returnDate ?? q.date;
+  const strip = useAsync(() => {
+    const start = stripStart(ret, istanbulTodayIso());
+    return start ? flightsApi.calendar({ from: q.to, to: q.from, start, days: FARE_STRIP_DAYS, adults: q.adults }) : Promise.resolve(null);
+  }, [q.from, q.to, ret, q.adults]);
+  return (
+    <>
+      <Text accessibilityRole="header" style={s.heading}>{legTitle('back', q.to, q.from, ret)}</Text>
+      {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={ret} onSelect={onPick} /> : null}
+      <OfferList state={state} adults={q.adults} />
+      <PriceAlertButton request={flightAlertRequest({ from: q.to, to: q.from, date: ret, adults: q.adults })} returnPath="/flights" />
+    </>
+  );
+}
+
+function OfferList({ state, adults }: { state: AsyncState<FlightOffer[]>; adults: number }) {
+  const router = useRouter();
+  const { color } = useTheme();
+  const s = useStyles(makeStyles);
+  const { items } = useCart();
+  const inCart = legInCart(items, state.data ?? []);
+  return (
+    <>
+      {inCart ? <Muted>{`\u2713 ${inCart.text}`}</Muted> : null}
+      <AsyncView<FlightOffer[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarih için uçuş bulunamadı.">
+        {(offers) => offers.map((o) => {
+          const here = offerInCart(items, o);
+          return (
+            <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız${here ? ', sepette' : ''}`} onPress={() => router.push(`/flight/${o.offerId}?adults=${adults}`)}>
+              <Card>
+                <View style={s.rowBetween}>
+                  <Text style={s.title}>{`${o.airline} ${o.flightNumber}`}</Text>
+                  <Price amount={o.totalAmount} currency={o.currency} />
+                </View>
+                <View style={s.route}>
+                  <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
+                  <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+                  <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' +1' : ''}`}</Text>
+                </View>
+                <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
+                <Text style={s.muted}>{`${o.cabin} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
+                {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
+                {here ? <Text style={[s.muted, { color: color.success }]}>Sepette</Text> : null}
+              </Card>
+            </Pressable>
+          );
+        })}
+      </AsyncView>
+    </>
+  );
+}
+
+const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
   route: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   title: { ...type.titleMd, color: color.onSurface, flex: 1 },
   mono: { ...type.monoMd, color: color.onSurface },
   muted: { ...type.bodyMd, color: color.onSurfaceVariant },
+  heading: { ...type.titleMd, color: color.onSurface },
+  switchRow: { flexDirection: 'row', gap: space.sm },
+  switchOpt: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceContainer },
+  switchOn: { backgroundColor: color.primary, borderColor: color.primary },
+  switchText: { ...type.labelLg, color: color.onSurface },
+  summary: { gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: color.surfaceContainer },
+  summaryText: { ...type.titleMd, color: color.onSurface },
 });

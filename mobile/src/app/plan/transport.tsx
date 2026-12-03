@@ -15,7 +15,8 @@ import { useCart } from '@/features/cart/CartContext';
 import { useAsync } from '@/features/useAsync';
 import { activeStay, usePlan, type PlanTransport } from '@/features/plan/PlanContext';
 import { planApi } from '@/features/plan/api';
-import { airportFallbackNote, airportsForCity, busCityFor, busFallbackNote, ddMM, fallbackPlace, flightQuery, nightsBetween, shiftDate } from '@/features/plan/plan';
+import { airportFallbackNote, airportsForCity, busCityFor, busFallbackNote, ddMM, fallbackPlace, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
+import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { planFlightLimitNote, totalsText } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { fmtLocal } from '@/features/format';
@@ -87,7 +88,8 @@ export default function PlanTransportScreen() {
           })}
         </View>
         {plan?.transport === 'FLIGHT' ? <FlightPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults} /> : null}
-        {plan?.transport === 'BUS' ? <BusPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults} /> : null}
+        {plan?.transport === 'BUS' ? <BusPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults}
+          onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} /> : null}
         <Button title="Devam" onPress={() => router.push('/plan/car' as Href)} />
       </ScrollView>
     </View>
@@ -215,7 +217,7 @@ function FlightSection({ title, from, to, initialDate, adults }: { title: string
   );
 }
 
-function BusPart({ city, checkIn, checkOut, adults }: { city: string; checkIn: string; checkOut: string; adults: number }) {
+function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city: string; checkIn: string; checkOut: string; adults: number; onFlights: () => void; onCars: () => void }) {
   const s = useStyles(makeStyles);
   const [origin, setOrigin] = useState('');
   const [originSel, setOriginSel] = useState<Suggestion | null>(null);
@@ -234,10 +236,10 @@ function BusPart({ city, checkIn, checkOut, adults }: { city: string; checkIn: s
   const from = originSel?.value ?? null;
   return (
     <View style={s.card}>
-      <AsyncView<{ list: Terminal[]; province: string | null }> state={terminals} emptyText="Bu şehre otobüs seferi yok.">
+      <AsyncView<{ list: Terminal[]; province: string | null }> state={terminals} emptyText={NO_BUS_CITY_TEXT}>
         {({ list, province }) => {
           const to = busCityFor(list, province ?? city);
-          if (!to) return <Muted>Bu şehre otobüs seferi yok.</Muted>;
+          if (!to) return <NoBusAlternatives text={NO_BUS_CITY_TEXT} onFlights={onFlights} onCars={onCars} />;
           return (
             <>
               <PlaceField label="Nereden?" placeholder="Şehir yazın, örn. Ankara" required value={origin} selected={originSel}
@@ -246,8 +248,8 @@ function BusPart({ city, checkIn, checkOut, adults }: { city: string; checkIn: s
                 onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
               <Muted>{`Nereye: ${to}`}</Muted>
               {province ? <Muted>{busFallbackNote(city, province)}</Muted> : null}
-              <BusLeg title="Gidiş" from={from} to={to} initialDate={checkIn} adults={adults} primary />
-              <BusLeg title="Dönüş" from={to} to={from} initialDate={checkOut} adults={adults} />
+              <BusLeg title="Gidiş" from={from} to={to} initialDate={checkIn} adults={adults} primary onFlights={onFlights} onCars={onCars} />
+              <BusLeg title="Dönüş" from={to} to={from} initialDate={checkOut} adults={adults} onFlights={onFlights} onCars={onCars} />
             </>
           );
         }}
@@ -257,7 +259,7 @@ function BusPart({ city, checkIn, checkOut, adults }: { city: string; checkIn: s
 }
 
 /** One bus leg: low-fare strip (section 11) above a button that opens the bus search for the chosen day. */
-function BusLeg({ title, from, to, initialDate, adults, primary }: { title: string; from: string | null; to: string | null; initialDate: string; adults: number; primary?: boolean }) {
+function BusLeg({ title, from, to, initialDate, adults, primary, onFlights, onCars }: { title: string; from: string | null; to: string | null; initialDate: string; adults: number; primary?: boolean; onFlights: () => void; onCars: () => void }) {
   const router = useRouter();
   const [date, setDate] = useState(initialDate);
   const strip = useAsync(() => {
@@ -268,6 +270,7 @@ function BusLeg({ title, from, to, initialDate, adults, primary }: { title: stri
     <View style={{ gap: space.sm }}>
       {from && to && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} emptyText="Sefer yok" /> : null}
       <Button kind={primary ? undefined : 'secondary'} title={`${title} · ${ddMM(date)}`} disabled={!from || !to} onPress={() => { if (from && to) router.navigate(buildBusReturn({ from, to, date, adults }) as Href); }} />
+      {from && to && noBusOnDate(strip.data, date) ? <NoBusAlternatives text={NO_BUS_TEXT} onFlights={onFlights} onCars={onCars} /> : null}
     </View>
   );
 }

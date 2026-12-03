@@ -86,6 +86,10 @@ export const hotelsApi = {
   search: (q: StayQuery, city?: string) =>
     api.get<Hotel[]>(`/api/hotels/search?${stayQueryString(q)}${city ? `&city=${encodeURIComponent(city)}` : ''}`),
   get: (id: string) => api.get<Hotel>(`/api/hotels/${encodeURIComponent(id)}`),
+  /** Public tourism operation certificate number of a published hotel, null when there is none (or it cannot be read). */
+  certificateNumber: (id: string) =>
+    api.get<{ number: string | null }>(`/api/hotels/${encodeURIComponent(id)}/tourism-certificate`)
+      .then((r) => r?.number ?? null).catch(() => null),
   availability: (id: string, q: StayQuery) =>
     api.get<Availability>(`/api/hotels/${encodeURIComponent(id)}/availability?${stayQueryString(q)}`),
   createQuote: (body: { hotelId: string; roomTypeId: string; ratePlanId: string } & StayQuery) => api.post<Quote>('/api/quotes', body),
