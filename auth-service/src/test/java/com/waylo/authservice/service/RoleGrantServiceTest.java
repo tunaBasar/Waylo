@@ -345,7 +345,7 @@ class RoleGrantServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> roleGrantService.grantRole(ACTOR_ID, ORGANIZATION_ID, req));
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
-        assertEquals("kullanici bulunamadi", ex.getReason());
+        assertEquals("Kullanıcı bulunamadı", ex.getReason());
     }
 
     @Test

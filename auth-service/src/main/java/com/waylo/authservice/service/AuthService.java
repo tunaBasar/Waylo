@@ -19,11 +19,11 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
-    public static final String LOCKED_MESSAGE = "Cok fazla hatali giris. Lutfen daha sonra tekrar deneyin.";
+    public static final String LOCKED_MESSAGE = "Çok fazla hatalı giriş. Lütfen daha sonra tekrar deneyin.";
 
     public static final String EMAIL_NOT_VERIFIED_CODE = "EMAIL_NOT_VERIFIED";
     public static final String EMAIL_NOT_VERIFIED_MESSAGE =
-            "E-posta adresiniz dogrulanmamis. Lutfen e-postanizdaki linke tiklayin.";
+            "E-posta adresiniz doğrulanmamış. Lütfen e-postanızdaki bağlantıya tıklayın.";
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -74,7 +74,7 @@ public class AuthService {
     public ApiResponse<RegisterResponse> register(RegisterRequest request) {
         String normalized = normalizeEmail(request.email());
         if (userRepository.existsByEmailIgnoreCase(normalized)) {
-            throw new DuplicateRegistrationException("Bu e-posta adresi zaten kullaniliyor");
+            throw new DuplicateRegistrationException("Bu e-posta adresi zaten kullanılıyor");
         }
 
         User user = new User();
@@ -92,7 +92,7 @@ public class AuthService {
         publishAuthEvent("VERIFICATION", user, user.getVerificationToken());
 
         // No tokens until the email is verified
-        return ApiResponse.success("Kayit basarili! Lutfen e-postanizi dogrulayin.",
+        return ApiResponse.success("Kayıt başarılı! Lütfen e-postanızı doğrulayın.",
                 new RegisterResponse(user.getEmail(), user.isEmailVerified()));
     }
 
@@ -108,7 +108,7 @@ public class AuthService {
 
         // 1. Unknown user -> same generic error (don't reveal existence)
         if (user == null || user.getDeletedAt() != null) {
-            return ApiResponse.error("E-posta veya sifre hatali");
+            return ApiResponse.error("E-posta veya şifre hatalı");
         }
 
         // 2. Locked user -> reject without checking password
@@ -125,7 +125,7 @@ public class AuthService {
                 user.setFailedLoginAttempts(0);
             }
             userRepository.save(user);
-            return ApiResponse.error("E-posta veya sifre hatali");
+            return ApiResponse.error("E-posta veya şifre hatalı");
         }
 
         // 4. Correct password -> clear counters if they were dirty, then issue tokens
@@ -149,7 +149,7 @@ public class AuthService {
         );
 
         log.info("User logged in: {}", user.getEmail());
-        return ApiResponse.success("Giris basarili", response);
+        return ApiResponse.success("Giriş başarılı", response);
     }
 
     // ------------------------------------------------------------------
@@ -162,11 +162,11 @@ public class AuthService {
                 .orElse(null);
 
         if (user == null || user.getDeletedAt() != null) {
-            return ApiResponse.error("Gecersiz dogrulama linki");
+            return ApiResponse.error("Geçersiz doğrulama bağlantısı");
         }
 
         if (user.getVerificationTokenExpiry().isBefore(LocalDateTime.now())) {
-            return ApiResponse.error("Dogrulama linkinin suresi dolmus. Yeni link isteyiniz.");
+            return ApiResponse.error("Doğrulama bağlantısının süresi dolmuş. Lütfen yeni bağlantı isteyin.");
         }
 
         if (user.getPendingEmail() != null) {
@@ -182,7 +182,7 @@ public class AuthService {
         publishAuthEvent("WELCOME", user, null);
 
         log.info("Email verified for user: {}", user.getEmail());
-        return ApiResponse.success("E-posta basariyla dogrulandi!");
+        return ApiResponse.success("E-posta başarıyla doğrulandı!");
     }
 
     /**
@@ -196,7 +196,7 @@ public class AuthService {
         user.setVerificationTokenExpiry(null);
         if (userRepository.existsByEmailIgnoreCase(newEmail)) {
             userRepository.save(user);
-            return ApiResponse.error("Bu e-posta adresi zaten kullaniliyor");
+            return ApiResponse.error("Bu e-posta adresi zaten kullanılıyor");
         }
         user.setEmail(newEmail);
         user.setEmailVerified(true);
@@ -204,7 +204,7 @@ public class AuthService {
         refreshTokenService.revokeAll(user.getId());
         publishAuthEvent("USER_UPDATED", user, null);
         log.info("Email changed for user {}", user.getId());
-        return ApiResponse.success("E-posta adresiniz guncellendi. Lutfen yeni adresinizle giris yapin.");
+        return ApiResponse.success("E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.");
     }
 
     // ------------------------------------------------------------------
@@ -217,11 +217,11 @@ public class AuthService {
         User user = userRepository.findByEmailIgnoreCase(normalized).orElse(null);
 
         if (user == null) {
-            return ApiResponse.success("Eger hesabiniz varsa, dogrulama linki gonderildi.");
+            return ApiResponse.success("Eğer hesabınız varsa, doğrulama bağlantısı gönderildi.");
         }
 
         if (user.isEmailVerified()) {
-            return ApiResponse.error("E-posta zaten dogrulanmis");
+            return ApiResponse.error("E-posta zaten doğrulanmış");
         }
 
         user.setVerificationToken(UUID.randomUUID().toString());
@@ -230,7 +230,7 @@ public class AuthService {
 
         publishAuthEvent("VERIFICATION", user, user.getVerificationToken());
 
-        return ApiResponse.success("Dogrulama linki tekrar gonderildi");
+        return ApiResponse.success("Doğrulama bağlantısı tekrar gönderildi");
     }
 
     // ------------------------------------------------------------------
@@ -244,7 +244,7 @@ public class AuthService {
 
         // Don't reveal whether the email exists
         if (user == null) {
-            return ApiResponse.success("Eger hesabiniz varsa, sifre sifirlama linki gonderildi.");
+            return ApiResponse.success("Eğer hesabınız varsa, şifre sıfırlama bağlantısı gönderildi.");
         }
 
         user.setResetToken(UUID.randomUUID().toString());
@@ -254,7 +254,7 @@ public class AuthService {
         publishAuthEvent("PASSWORD_RESET", user, user.getResetToken());
 
         log.info("Password reset requested for: {}", user.getEmail());
-        return ApiResponse.success("Sifre sifirlama linki e-postaniza gonderildi");
+        return ApiResponse.success("Şifre sıfırlama bağlantısı e-postanıza gönderildi");
     }
 
     // ------------------------------------------------------------------
@@ -267,11 +267,11 @@ public class AuthService {
                 .orElse(null);
 
         if (user == null) {
-            return ApiResponse.error("Gecersiz sifirlama linki");
+            return ApiResponse.error("Geçersiz sıfırlama bağlantısı");
         }
 
         if (user.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
-            return ApiResponse.error("Sifirlama linkinin suresi dolmus");
+            return ApiResponse.error("Sıfırlama bağlantısının süresi dolmuş");
         }
 
         user.setPassword(passwordEncoder.encode(request.newPassword()));
@@ -286,7 +286,7 @@ public class AuthService {
         refreshTokenService.revokeAll(user.getId());
 
         log.info("Password reset for user: {}", user.getEmail());
-        return ApiResponse.success("Sifreniz basariyla guncellendi");
+        return ApiResponse.success("Şifreniz başarıyla güncellendi");
     }
 
     public ApiResponse<AuthResponse> refreshToken(String refreshTokenStr) {
@@ -294,14 +294,14 @@ public class AuthService {
         try {
             result = refreshTokenService.rotate(refreshTokenStr);
         } catch (InvalidRefreshTokenException e) {
-            return ApiResponse.error("Gecersiz refresh token");
+            return ApiResponse.error("Geçersiz yenileme anahtarı");
         }
 
         String userId = result.userId().toString();
         User user = userRepository.findById(result.userId()).orElse(null);
 
         if (user == null || user.getDeletedAt() != null) {
-            return ApiResponse.error("Kullanici bulunamadi");
+            return ApiResponse.error("Kullanıcı bulunamadı");
         }
 
         if (!user.isEmailVerified()) {
@@ -317,20 +317,20 @@ public class AuthService {
                 user.getRole().name(), user.isEmailVerified()
         );
 
-        return ApiResponse.success("Token yenilendi", response);
+        return ApiResponse.success("Oturum yenilendi", response);
     }
 
     @Transactional
     public ApiResponse<Void> logout(UUID userId) {
         refreshTokenService.revokeAll(userId);
         log.info("Logout: user {}", userId);
-        return ApiResponse.success("Cikis yapildi");
+        return ApiResponse.success("Çıkış yapıldı");
     }
 
     @Transactional
     public ApiResponse<Void> logoutByToken(String refreshToken) {
         refreshTokenService.revokeByToken(refreshToken);
-        return ApiResponse.success("Cikis yapildi");
+        return ApiResponse.success("Çıkış yapıldı");
     }
 
     /** Written to the transactional outbox, so the event commits (or rolls back) with the user change. */

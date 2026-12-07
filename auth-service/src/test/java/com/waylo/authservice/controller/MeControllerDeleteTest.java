@@ -43,7 +43,7 @@ class MeControllerDeleteTest {
 
     @Test
     void delete_wrongPassword_400() throws Exception {
-        doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mevcut sifre hatali")).when(service).deleteAccount(any(), any());
+        doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mevcut şifre hatalı")).when(service).deleteAccount(any(), any());
         del("{\"password\":\"bad\"}").andExpect(status().isBadRequest());
     }
 

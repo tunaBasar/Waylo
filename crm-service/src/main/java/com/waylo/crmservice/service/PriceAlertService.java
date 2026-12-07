@@ -56,24 +56,24 @@ public class PriceAlertService {
     /** Idempotent create: the same key returns the existing ACTIVE alert (created = false). */
     @Transactional
     public CreateResult create(UUID customerId, PriceAlertRequest req) {
-        if (req == null) throw invalid("Istek govdesi eksik.");
+        if (req == null) throw invalid("İstek gövdesi eksik.");
         PriceAlert.Vertical vertical = vertical(req.vertical());
         String origin = place(vertical, req.origin());
         String destination = place(vertical, req.destination());
         String originKey = PlaceKeys.fold(origin);
         String destinationKey = PlaceKeys.fold(destination);
-        if (originKey.equals(destinationKey)) throw invalid("Kalkis ve varis ayni olamaz.");
+        if (originKey.equals(destinationKey)) throw invalid("Kalkış ve varış aynı olamaz.");
         int adults = adults(vertical, req.adults());
         LocalDate travelDate = travelDate(req.travelDate());
 
         Optional<PriceAlert> existing = alerts.findByCustomerIdAndVerticalAndOriginKeyAndDestinationKeyAndTravelDateAndAdults(
                 customerId, vertical, originKey, destinationKey, travelDate, adults);
         if (existing.isPresent()) {
-            if (existing.get().getStatus() != PriceAlert.Status.ACTIVE) throw invalid("Bu alarmin suresi doldu.");
+            if (existing.get().getStatus() != PriceAlert.Status.ACTIVE) throw invalid("Bu alarmın süresi doldu.");
             return new CreateResult(PriceAlertResponse.of(existing.get()), false);
         }
         if (alerts.countByCustomerIdAndStatus(customerId, PriceAlert.Status.ACTIVE) >= MAX_ACTIVE) {
-            throw new BusinessRuleException("PRICE_ALERT_LIMIT", "En fazla " + MAX_ACTIVE + " aktif fiyat alarminiz olabilir.");
+            throw new BusinessRuleException("PRICE_ALERT_LIMIT", "En fazla " + MAX_ACTIVE + " aktif fiyat alarmınız olabilir.");
         }
         PriceAlert alert = new PriceAlert(customerId, vertical, origin, destination, originKey, destinationKey,
                 travelDate, adults, Instant.now());
@@ -97,45 +97,45 @@ public class PriceAlertService {
     }
 
     private static PriceAlert.Vertical vertical(String v) {
-        if (v == null) throw invalid("vertical zorunlu (FLIGHT veya BUS).");
+        if (v == null) throw invalid("Alarm türü zorunlu (FLIGHT veya BUS).");
         try {
             return PriceAlert.Vertical.valueOf(v.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw invalid("Bilinmeyen vertical: FLIGHT veya BUS olmali.");
+            throw invalid("Bilinmeyen alarm türü: FLIGHT veya BUS olmalı.");
         }
     }
 
     /** Flights: IATA code, trimmed and upper case (3 letters). Buses: the city as typed, trimmed (at most 64). */
     private static String place(PriceAlert.Vertical vertical, String raw) {
-        if (raw == null || raw.isBlank()) throw invalid("Kalkis ve varis zorunlu.");
+        if (raw == null || raw.isBlank()) throw invalid("Kalkış ve varış zorunlu.");
         String v = raw.trim();
         if (vertical == PriceAlert.Vertical.FLIGHT) {
             v = v.toUpperCase(Locale.ROOT);
-            if (!v.matches("[A-Z]{3}")) throw invalid("Havalimani kodu 3 harf olmali.");
+            if (!v.matches("[A-Z]{3}")) throw invalid("Havalimanı kodu 3 harf olmalı.");
         } else if (v.length() > 64) {
-            throw invalid("Sehir adi en fazla 64 karakter olabilir.");
+            throw invalid("Şehir adı en fazla 64 karakter olabilir.");
         }
         return v;
     }
 
     private static int adults(PriceAlert.Vertical vertical, Integer adults) {
         int n = adults == null ? 1 : adults;
-        if (vertical == PriceAlert.Vertical.FLIGHT && (n < 1 || n > 9)) throw invalid("Yolcu sayisi 1 ile 9 arasinda olmali.");
-        if (vertical == PriceAlert.Vertical.BUS && n != 1) throw invalid("Otobus alarmlari tek yolcu icindir.");
+        if (vertical == PriceAlert.Vertical.FLIGHT && (n < 1 || n > 9)) throw invalid("Yolcu sayısı 1 ile 9 arasında olmalı.");
+        if (vertical == PriceAlert.Vertical.BUS && n != 1) throw invalid("Otobüs alarmları tek yolcu içindir.");
         return n;
     }
 
     private static LocalDate travelDate(String raw) {
-        if (raw == null || raw.isBlank()) throw invalid("travelDate zorunlu.");
+        if (raw == null || raw.isBlank()) throw invalid("Seyahat tarihi zorunlu.");
         LocalDate d;
         try {
             d = LocalDate.parse(raw.trim());
         } catch (DateTimeParseException e) {
-            throw invalid("travelDate gecersiz (YYYY-MM-DD).");
+            throw invalid("Seyahat tarihi geçersiz (YYYY-AA-GG).");
         }
         LocalDate today = LocalDate.now(ISTANBUL);
         if (d.isBefore(today) || d.isAfter(today.plusDays(MAX_DAYS_AHEAD))) {
-            throw invalid("Tarih bugun ile " + MAX_DAYS_AHEAD + " gun sonrasi arasinda olmali.");
+            throw invalid("Tarih bugün ile " + MAX_DAYS_AHEAD + " gün sonrası arasında olmalı.");
         }
         return d;
     }

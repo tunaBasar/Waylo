@@ -5,5 +5,5 @@ import jakarta.validation.constraints.NotBlank;
 
 public record LoginRequest(
         @NotBlank(message = "E-posta gerekli") @Email String email,
-        @NotBlank(message = "Sifre gerekli") String password
+        @NotBlank(message = "Şifre gerekli") String password
 ) {}

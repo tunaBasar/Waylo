@@ -80,7 +80,7 @@ public class AuthController {
         // Task C: null or missing body / refreshToken -> 401
         if (body == null || body.get("refreshToken") == null) {
             return ResponseEntity.status(401)
-                    .body(ApiResponse.error("Gecersiz refresh token"));
+                    .body(ApiResponse.error("Geçersiz yenileme anahtarı"));
         }
         String refreshTokenStr = body.get("refreshToken");
         ApiResponse<AuthResponse> response = authService.refreshToken(refreshTokenStr);

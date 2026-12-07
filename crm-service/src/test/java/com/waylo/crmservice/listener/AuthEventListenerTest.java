@@ -114,7 +114,7 @@ class AuthEventListenerTest {
         listener().handleAuthEvent(rec(msg), ack);
 
         org.junit.jupiter.api.Assertions.assertEquals("deleted+" + userId + "@deleted.invalid", c.getEmail());
-        org.junit.jupiter.api.Assertions.assertEquals("Silinmis", c.getFirstName());
+        org.junit.jupiter.api.Assertions.assertEquals("Silinmiş", c.getFirstName());
         org.junit.jupiter.api.Assertions.assertNull(c.getPhone());
         org.junit.jupiter.api.Assertions.assertNull(c.getPassportNumber());
         org.junit.jupiter.api.Assertions.assertFalse(c.isActive());

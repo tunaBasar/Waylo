@@ -115,8 +115,8 @@ class AccountServiceDeletionTest {
         service.deleteAccount(userId, "pw");
 
         assertEquals("deleted+" + userId + "@deleted.invalid", user.getEmail());
-        assertEquals("Silinmis", user.getFirstName());
-        assertEquals("Kullanici", user.getLastName());
+        assertEquals("Silinmiş", user.getFirstName());
+        assertEquals("Kullanıcı", user.getLastName());
         assertEquals("newhash", user.getPassword());
         assertEquals(UserRole.USER, user.getRole());
         assertFalse(user.isEmailVerified());

@@ -113,7 +113,7 @@ public class RoleGrantService {
         // " Zeynep.Arslan@... " must still find the account (F55).
         String targetEmail = req.email() == null ? "" : req.email().trim().toLowerCase(java.util.Locale.ROOT);
         User target = userRepository.findByEmailIgnoreCase(targetEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "kullanici bulunamadi"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı"));
 
         // Find or create membership for target
         Optional<OrganizationMembership> targetMemberOpt =

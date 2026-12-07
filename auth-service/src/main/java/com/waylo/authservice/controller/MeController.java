@@ -43,7 +43,7 @@ public class MeController {
             @RequestHeader("X-User-Id") UUID userId,
             @Valid @RequestBody UpdateProfileRequest req) {
         UserProfileResponse profile = accountService.updateProfile(userId, req);
-        return ResponseEntity.ok(ApiResponse.success("Profil guncellendi", profile));
+        return ResponseEntity.ok(ApiResponse.success("Profil güncellendi", profile));
     }
 
     @PostMapping("/password")
@@ -51,7 +51,7 @@ public class MeController {
             @RequestHeader("X-User-Id") UUID userId,
             @Valid @RequestBody ChangePasswordRequest req) {
         AuthResponse authResponse = accountService.changePassword(userId, req);
-        return ResponseEntity.ok(ApiResponse.success("Sifre guncellendi", authResponse));
+        return ResponseEntity.ok(ApiResponse.success("Şifre güncellendi", authResponse));
     }
 
     @PostMapping("/email")
@@ -59,7 +59,7 @@ public class MeController {
                                                                 @Valid @RequestBody ChangeEmailRequest req) {
         accountService.requestEmailChange(userId, req.newEmail(), req.currentPassword());
         return ResponseEntity.accepted().body(ApiResponse.success(
-                "Yeni adresinize dogrulama linki gonderildi. Degisiklik link onaylaninca gecerli olur."));
+                "Yeni adresinize doğrulama bağlantısı gönderildi. Değişiklik bağlantı onaylanınca geçerli olur."));
     }
 
     @DeleteMapping

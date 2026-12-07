@@ -54,16 +54,16 @@ public class AccountService {
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Kullanici bulunamadi"));
-        if (user.getDeletedAt() != null) throw new ResponseStatusException(UNAUTHORIZED, "Kimlik dogrulanamadi");
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Kullanıcı bulunamadı"));
+        if (user.getDeletedAt() != null) throw new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı");
         return UserProfileResponse.from(user);
     }
 
     @Transactional
     public UserProfileResponse updateProfile(UUID userId, UpdateProfileRequest req) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Kullanici bulunamadi"));
-        if (user.getDeletedAt() != null) throw new ResponseStatusException(UNAUTHORIZED, "Kimlik dogrulanamadi");
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Kullanıcı bulunamadı"));
+        if (user.getDeletedAt() != null) throw new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı");
         boolean changed = !req.firstName().trim().equals(user.getFirstName()) || !req.lastName().trim().equals(user.getLastName());
         user.setFirstName(req.firstName().trim());
         user.setLastName(req.lastName().trim());
@@ -75,13 +75,13 @@ public class AccountService {
 
     @Transactional
     public void deleteAccount(UUID userId, String password) {
-        User user = userRepository.findById(userId).orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Kimlik dogrulanamadi"));
+        User user = userRepository.findById(userId).orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı"));
         if (user.getDeletedAt() != null)
-            throw new ResponseStatusException(UNAUTHORIZED, "Kimlik dogrulanamadi");
+            throw new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı");
         // Wrong password is a form error, not an expired session: 400 like POST /api/me/password,
         // so the client does not treat it as a logout-worthy 401.
         if (!passwordEncoder.matches(password, user.getPassword()))
-            throw new ResponseStatusException(BAD_REQUEST, "Mevcut sifre hatali");
+            throw new ResponseStatusException(BAD_REQUEST, "Mevcut şifre hatalı");
         {
             for (OrganizationMembership membership : membershipRepository.findByUserId(userId)) {
                 if (membership.getStatus() == MembershipStatus.ACTIVE
@@ -94,7 +94,7 @@ public class AccountService {
             }
         }
         user.setEmail("deleted+" + userId + "@deleted.invalid");
-        user.setFirstName("Silinmis"); user.setLastName("Kullanici");
+        user.setFirstName("Silinmiş"); user.setLastName("Kullanıcı");
         user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
         user.setVerificationToken(null); user.setVerificationTokenExpiry(null); user.setResetToken(null); user.setResetTokenExpiry(null);
         user.setEmailVerified(false);
@@ -111,16 +111,16 @@ public class AccountService {
      */
     @Transactional
     public void requestEmailChange(UUID userId, String newEmailRaw, String currentPassword) {
-        User user = userRepository.findById(userId).orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Kimlik dogrulanamadi"));
-        if (user.getDeletedAt() != null) throw new ResponseStatusException(UNAUTHORIZED, "Kimlik dogrulanamadi");
+        User user = userRepository.findById(userId).orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı"));
+        if (user.getDeletedAt() != null) throw new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı");
         if (!passwordEncoder.matches(currentPassword, user.getPassword()))
-            throw new ResponseStatusException(BAD_REQUEST, "Mevcut sifre hatali");
+            throw new ResponseStatusException(BAD_REQUEST, "Mevcut şifre hatalı");
         if (!user.isEmailVerified()) throw new ResponseStatusException(FORBIDDEN, AuthService.EMAIL_NOT_VERIFIED_MESSAGE);
         String newEmail = newEmailRaw.trim().toLowerCase(Locale.ROOT);
         if (newEmail.equals(user.getEmail()))
-            throw new ResponseStatusException(BAD_REQUEST, "Yeni e-posta mevcut adresinizden farkli olmali");
+            throw new ResponseStatusException(BAD_REQUEST, "Yeni e-posta mevcut adresinizden farklı olmalı");
         if (userRepository.existsByEmailIgnoreCase(newEmail))
-            throw new ResponseStatusException(CONFLICT, "Bu e-posta adresi zaten kullaniliyor");
+            throw new ResponseStatusException(CONFLICT, "Bu e-posta adresi zaten kullanılıyor");
         user.setPendingEmail(newEmail);
         user.setVerificationToken(UUID.randomUUID().toString());
         user.setVerificationTokenExpiry(LocalDateTime.now().plusHours(verificationExpirationHours));
@@ -134,14 +134,14 @@ public class AccountService {
     @Transactional
     public AuthResponse changePassword(UUID userId, ChangePasswordRequest req) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Kullanici bulunamadi"));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Kullanıcı bulunamadı"));
 
         if (!passwordEncoder.matches(req.currentPassword(), user.getPassword())) {
-            throw new ResponseStatusException(BAD_REQUEST, "Mevcut sifre hatali");
+            throw new ResponseStatusException(BAD_REQUEST, "Mevcut şifre hatalı");
         }
 
         if (passwordEncoder.matches(req.newPassword(), user.getPassword())) {
-            throw new ResponseStatusException(BAD_REQUEST, "Yeni sifre mevcut sifreden farkli olmali");
+            throw new ResponseStatusException(BAD_REQUEST, "Yeni şifre mevcut şifreden farklı olmalı");
         }
 
         user.setPassword(passwordEncoder.encode(req.newPassword()));

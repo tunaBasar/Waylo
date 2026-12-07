@@ -89,7 +89,7 @@ class AccountServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> accountService.getProfile(USER_ID));
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
-        assertEquals("Kullanici bulunamadi", ex.getReason());
+        assertEquals("Kullanıcı bulunamadı", ex.getReason());
     }
 
     @Test
@@ -126,7 +126,7 @@ class AccountServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> accountService.changePassword(USER_ID, req));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
-        assertEquals("Mevcut sifre hatali", ex.getReason());
+        assertEquals("Mevcut şifre hatalı", ex.getReason());
 
         verify(userRepository, never()).save(any());
         verify(refreshTokenService, never()).revokeAll(any());
@@ -141,7 +141,7 @@ class AccountServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> accountService.changePassword(USER_ID, req));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
-        assertEquals("Yeni sifre mevcut sifreden farkli olmali", ex.getReason());
+        assertEquals("Yeni şifre mevcut şifreden farklı olmalı", ex.getReason());
 
         verify(userRepository, never()).save(any());
         verify(refreshTokenService, never()).revokeAll(any());

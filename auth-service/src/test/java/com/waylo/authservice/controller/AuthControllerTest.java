@@ -39,27 +39,27 @@ class AuthControllerTest {
         @DisplayName("Duplicate email -> HTTP 409 with the backend message")
         void duplicateEmail_returns409() throws Exception {
             when(authService.register(any())).thenThrow(
-                    new DuplicateRegistrationException("Bu e-posta adresi zaten kullaniliyor"));
+                    new DuplicateRegistrationException("Bu e-posta adresi zaten kullanılıyor"));
 
             mockMvc.perform(post("/api/auth/register")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"firstName\":\"John\",\"lastName\":\"Doe\",\"email\":\"a@b.com\",\"password\":\"pass123456\"}"))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("Bu e-posta adresi zaten kullaniliyor"));
+                    .andExpect(jsonPath("$.message").value("Bu e-posta adresi zaten kullanılıyor"));
         }
 
         @Test
         @DisplayName("Other registration failure -> HTTP 400")
         void otherFailure_returns400() throws Exception {
-            when(authService.register(any())).thenReturn(ApiResponse.error("Kayit basarisiz"));
+            when(authService.register(any())).thenReturn(ApiResponse.error("Kayıt başarısız"));
 
             mockMvc.perform(post("/api/auth/register")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"firstName\":\"John\",\"lastName\":\"Doe\",\"email\":\"a@b.com\",\"password\":\"pass123456\"}"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("Kayit basarisiz"));
+                    .andExpect(jsonPath("$.message").value("Kayıt başarısız"));
         }
 
         @Test
@@ -83,7 +83,7 @@ class AuthControllerTest {
         @DisplayName("Locked user -> HTTP 429")
         void lockedUser_returns429() throws Exception {
             when(authService.login(any())).thenReturn(
-                    ApiResponse.error("Cok fazla hatali giris. Lutfen daha sonra tekrar deneyin.")
+                    ApiResponse.error("Çok fazla hatalı giriş. Lütfen daha sonra tekrar deneyin.")
             );
 
             mockMvc.perform(post("/api/auth/login")
@@ -91,14 +91,14 @@ class AuthControllerTest {
                             .content("{\"email\":\"test@test.com\",\"password\":\"wrong\"}"))
                     .andExpect(status().isTooManyRequests())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("Cok fazla hatali giris. Lutfen daha sonra tekrar deneyin."));
+                    .andExpect(jsonPath("$.message").value("Çok fazla hatalı giriş. Lütfen daha sonra tekrar deneyin."));
         }
 
         @Test
         @DisplayName("Wrong password -> HTTP 401")
         void wrongPassword_returns401() throws Exception {
             when(authService.login(any())).thenReturn(
-                    ApiResponse.error("E-posta veya sifre hatali")
+                    ApiResponse.error("E-posta veya şifre hatalı")
             );
 
             mockMvc.perform(post("/api/auth/login")
@@ -106,7 +106,7 @@ class AuthControllerTest {
                             .content("{\"email\":\"test@test.com\",\"password\":\"wrong\"}"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("E-posta veya sifre hatali"));
+                    .andExpect(jsonPath("$.message").value("E-posta veya şifre hatalı"));
         }
     }
 
@@ -122,7 +122,7 @@ class AuthControllerTest {
                             .content("{}"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("Gecersiz refresh token"));
+                    .andExpect(jsonPath("$.message").value("Geçersiz yenileme anahtarı"));
 
             verify(authService, never()).refreshToken(any());
         }
@@ -135,7 +135,7 @@ class AuthControllerTest {
                             .content("{\"other\":\"value\"}"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.success").value(false))
-                    .andExpect(jsonPath("$.message").value("Gecersiz refresh token"));
+                    .andExpect(jsonPath("$.message").value("Geçersiz yenileme anahtarı"));
 
             verify(authService, never()).refreshToken(any());
         }

@@ -74,7 +74,7 @@ public class AuthEventListener {
             String eventType = node.path("eventType").asText("");
             if ("USER_DELETED".equals(eventType)) {
                 customerRepository.findById(userId).filter(c -> c.isActive()).ifPresent(c -> {
-                    c.setEmail("deleted+" + userId + "@deleted.invalid"); c.setFirstName("Silinmis"); c.setLastName("Kullanici");
+                    c.setEmail("deleted+" + userId + "@deleted.invalid"); c.setFirstName("Silinmiş"); c.setLastName("Kullanıcı");
                     c.setPhone(null); c.setPassportNumber(null); c.setActive(false); customerRepository.save(c);
                 });
                 return;

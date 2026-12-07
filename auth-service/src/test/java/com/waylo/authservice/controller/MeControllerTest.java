@@ -66,7 +66,7 @@ class MeControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertTrue(response.getBody().success());
-        assertEquals("Profil guncellendi", response.getBody().message());
+        assertEquals("Profil güncellendi", response.getBody().message());
         assertEquals("Jane", response.getBody().data().firstName());
         assertEquals("Smith", response.getBody().data().lastName());
     }
@@ -84,7 +84,7 @@ class MeControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertTrue(response.getBody().success());
-        assertEquals("Sifre guncellendi", response.getBody().message());
+        assertEquals("Şifre güncellendi", response.getBody().message());
         assertEquals("access-token", response.getBody().data().token());
         assertEquals("refresh-token", response.getBody().data().refreshToken());
     }
@@ -92,7 +92,7 @@ class MeControllerTest {
     @Test
     void getProfile_serviceNotFound_propagates404() {
         when(accountService.getProfile(USER_ID))
-                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Kullanici bulunamadi"));
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı"));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> controller.getProfile(USER_ID));

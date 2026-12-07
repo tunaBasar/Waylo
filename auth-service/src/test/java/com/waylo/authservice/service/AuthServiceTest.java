@@ -72,7 +72,7 @@ class AuthServiceTest {
             ApiResponse<AuthResponse> result = authService.login(req);
 
             assertFalse(result.success());
-            assertEquals("E-posta veya sifre hatali", result.message());
+            assertEquals("E-posta veya şifre hatalı", result.message());
             verify(userRepository, never()).save(any());
         }
 
@@ -214,7 +214,7 @@ class AuthServiceTest {
             DuplicateRegistrationException exception = assertThrows(
                     DuplicateRegistrationException.class, () -> authService.register(req));
 
-            assertEquals("Bu e-posta adresi zaten kullaniliyor", exception.getMessage());
+            assertEquals("Bu e-posta adresi zaten kullanılıyor", exception.getMessage());
             verify(userRepository, never()).save(any());
         }
     }
@@ -301,7 +301,7 @@ class AuthServiceTest {
         when(userRepository.findByEmailIgnoreCase("x@example.com")).thenReturn(Optional.of(user));
         ApiResponse<AuthResponse> resp = authService.login(new LoginRequest("x@example.com", "pw"));
         assertFalse(resp.success());
-        assertEquals("E-posta veya sifre hatali", resp.message());
+        assertEquals("E-posta veya şifre hatalı", resp.message());
         verifyNoInteractions(refreshTokenService);
     }
 
@@ -338,7 +338,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("bad", "hashed")).thenReturn(false);
         ApiResponse<AuthResponse> resp = authService.login(new LoginRequest("x@example.com", "bad"));
         assertFalse(resp.success());
-        assertEquals("E-posta veya sifre hatali", resp.message());
+        assertEquals("E-posta veya şifre hatalı", resp.message());
         assertNull(resp.code());
     }
 

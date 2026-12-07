@@ -54,7 +54,7 @@ public class RefreshTokenService {
     public RotationResult rotate(String refreshToken) {
         // 1. Validate JWT signature and typ — fail fast without DB lookup
         if (!jwtUtil.isValidRefreshToken(refreshToken)) {
-            throw new InvalidRefreshTokenException("Gecersiz refresh token");
+            throw new InvalidRefreshTokenException("Geçersiz yenileme anahtarı");
         }
 
         UUID jti = UUID.fromString(jwtUtil.getJti(refreshToken));
@@ -63,26 +63,26 @@ public class RefreshTokenService {
         // 2. Load row with pessimistic write lock
         RefreshToken token = refreshTokenRepository.findForUpdate(jti);
         if (token == null) {
-            throw new InvalidRefreshTokenException("Refresh token bulunamadi");
+            throw new InvalidRefreshTokenException("Yenileme anahtarı bulunamadı");
         }
 
         Instant now = Instant.now();
 
         // 3. Check revoked
         if (token.getRevokedAt() != null) {
-            throw new InvalidRefreshTokenException("Refresh token iptal edilmis");
+            throw new InvalidRefreshTokenException("Yenileme anahtarı iptal edilmiş");
         }
 
         // 4. Check reuse — already used => theft => revoke family
         if (token.getUsedAt() != null) {
             log.warn("Refresh token reuse detected for user {} family {}", userId, token.getFamilyId());
             refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
-            throw new InvalidRefreshTokenException("Gecersiz refresh token");
+            throw new InvalidRefreshTokenException("Geçersiz yenileme anahtarı");
         }
 
         // 5. Check expiry
         if (token.getExpiresAt().isBefore(now)) {
-            throw new InvalidRefreshTokenException("Refresh token suresi dolmus");
+            throw new InvalidRefreshTokenException("Yenileme anahtarının süresi dolmuş");
         }
 
         // 6. Mark as used and issue new token in the same family
