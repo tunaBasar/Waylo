@@ -11,7 +11,7 @@ import type { Order } from '@/api';
 import { ordersApi } from '@/features/orders/api';
 import { loadOrdersSnapshot, saveOrdersSnapshot } from '@/features/orders/cache';
 import { useAsync } from '@/features/useAsync';
-import { AsyncView, Card, Muted, Screen } from '@/components/ui';
+import { AsyncView, Button, Card, Muted, Screen } from '@/components/ui';
 import { money, orderStatusInfo } from '@/features/format';
 import { sortOrdersForDisplay } from '@/features/orders/sort';
 import { orderSummary } from '@/features/orders/summary';
@@ -22,6 +22,15 @@ function OrderList({ orders }: { orders: Order[] }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const router = useRouter();
+  if (orders.length === 0) {
+    return (
+      <View style={s.empty}>
+        <Muted>Henüz siparişiniz yok.</Muted>
+        <Button title="Tatil planla" onPress={() => router.push('/plan')} />
+        <Button title="Otel ara" kind="secondary" onPress={() => router.push('/hotels')} />
+      </View>
+    );
+  }
   return sortOrdersForDisplay(orders).map((o) => {
     const status = orderStatusInfo(o.status).label;
     const sum = orderSummary(o);
@@ -74,7 +83,7 @@ export default function Orders() {
           <OrderList orders={cached.orders} />
         </>
       ) : (
-        <AsyncView<Order[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Henüz siparişiniz yok.">
+        <AsyncView<Order[]> state={state} emptyText="Henüz siparişiniz yok.">
           {(orders) => <OrderList orders={orders} />}
         </AsyncView>
       )}
@@ -85,5 +94,6 @@ export default function Orders() {
 
 const makeStyles = ({ color }: Theme) => StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
+  empty: { gap: space.md, paddingVertical: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
 });

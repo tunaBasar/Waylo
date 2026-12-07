@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
@@ -499,6 +500,7 @@ function OrdersContent() {
   const searchParams = useSearchParams();
   const createdId = searchParams.get('created');
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reviewable, setReviewable] = useState<ReviewableItem[]>([]);
   const [reviewableFailed, setReviewableFailed] = useState(false);
@@ -510,7 +512,7 @@ function OrdersContent() {
   const load = useCallback(() => {
     api.get<Order[]>('/api/orders').then(response => setOrders(sortOrdersForDisplay(response.data ?? []))).catch((err: unknown) => {
       setError(err instanceof ApiError ? err.message : 'Siparişler yüklenemedi');
-    });
+    }).finally(() => setLoaded(true));
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -524,8 +526,18 @@ function OrdersContent() {
       {orders.some(o => o.status === 'CONFIRMED' && (o.items ?? []).some(i => i.vertical === 'HOTEL')) && (
         <p className="text-xs text-on-surface-variant" data-testid="review-when-hint">{REVIEW_WHEN_HINT}</p>
       )}
-      {orders.length === 0 && !error ? (
-        <p className="text-sm text-on-surface-variant">Sipariş bulunamadı</p>
+      {!loaded ? (
+        <p role="status" className="text-sm text-on-surface-variant">Siparişler yükleniyor...</p>
+      ) : orders.length === 0 && !error ? (
+        <div data-testid="orders-empty" className="rounded-xl bg-surface-container p-6 text-center space-y-3">
+          <span className="material-symbols-outlined text-outline text-5xl block" aria-hidden="true">receipt_long</span>
+          <p className="text-base font-semibold text-on-surface">Henüz siparişin yok.</p>
+          <p className="text-sm text-on-surface-variant">Otel, uçuş, araç ya da otobüs seçtiğinde siparişlerin burada görünür.</p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <Link href="/" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Tatil planla</Link>
+            <Link href="/hotels" className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-semibold text-on-surface">Otel ara</Link>
+          </div>
+        </div>
       ) : (
         <div className="space-y-3">
           {orders.map(order => <OrderCard key={order.id} order={order} onChanged={load} reviewable={reviewable} onReviewed={loadReviewable} />)}
