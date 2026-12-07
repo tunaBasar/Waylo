@@ -177,3 +177,13 @@ basarili", "Cikis yapildi", "E-posta adresiniz guncellendi..."; crm-service pric
 arasinda olmali.", "Otobus alarmlari tek yolcu icindir.", "travelDate gecersiz (YYYY-MM-DD).". Every human-readable
 API message of every service (exception messages, ApiResponse messages, validation messages) uses correct Turkish
 letters; error codes, log lines and identifiers do not change. Tests that assert the old texts follow.
+
+## 15. Empty and loading states of "Siparişlerim" (added 07.12 15:00)
+
+Web /orders showed "Sipariş bulunamadı" (it reads like an error, and it can flash while the orders are loading) and
+nothing to do next. Booking and Obilet show a friendly empty state with a way back to search.
+- While the first load runs: "Siparişler yükleniyor..." (role status), not the empty text.
+- With no orders: a card "Henüz siparişin yok." with the line "Otel, uçuş, araç ya da otobüs seçtiğinde
+  siparişlerin burada görünür." and a primary link "Tatil planla" (to the planner, "/") plus a secondary "Otel ara"
+  (/hotels); theme tokens, both themes.
+- The mobile tab already says "Henüz siparişiniz yok."; it gets the same two actions under the text.
