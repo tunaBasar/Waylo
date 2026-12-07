@@ -199,6 +199,32 @@ export function fallbackPlace(city: string, province: string | null | undefined)
 
 export const airportFallbackNote = (city: string, province: string): string => `${city} için ${province} havalimanları gösteriliyor.`;
 
+/** Note under the destination when the hotel town got an explicit nearest-airport list (SEARCH-DISCOVERY-CONTRACT 24.3). */
+export const nearestAirportsNote = (city: string): string => `${city.trim()} için en yakın havalimanları gösteriliyor.`;
+
+/** The airport with this IATA code among the search results of `/api/airports/search?q=<code>`, or null. */
+export function airportByCode(found: AirportSuggestion[], code: string): AirportSuggestion | null {
+  const c = code.trim().toUpperCase();
+  return found.find((a) => a.iataCode.toUpperCase() === c) ?? null;
+}
+
+/**
+ * Decision order of the flight leg: (1) airports of the hotel city, (2) the nearest list of the area lookup (given
+ * order), (3) the airports of the province. The note is null for the city hit and for nothing found.
+ */
+export function airportDecision(
+  city: string,
+  cityList: AirportSuggestion[],
+  nearestList: AirportSuggestion[],
+  province: string | null,
+  provinceList: AirportSuggestion[],
+): { list: AirportSuggestion[]; note: string | null } {
+  if (cityList.length > 0) return { list: cityList, note: null };
+  if (nearestList.length > 0) return { list: nearestList, note: nearestAirportsNote(city) };
+  if (province && provinceList.length > 0) return { list: provinceList, note: airportFallbackNote(city, province) };
+  return { list: cityList, note: null };
+}
+
 /** Dead-end text of the bus screens (UX-FIXES 9): no trip on the chosen day, or no bus service to the city at all. */
 export const NO_BUS_TEXT = 'Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bak.';
 export const NO_BUS_CITY_TEXT = 'Bu şehre otobüs seferi yok. Uçak ya da araç kiralama seçeneklerine bak.';

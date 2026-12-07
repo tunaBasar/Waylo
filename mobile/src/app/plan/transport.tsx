@@ -15,7 +15,7 @@ import { useCart } from '@/features/cart/CartContext';
 import { useAsync } from '@/features/useAsync';
 import { activeStay, usePlan, type PlanTransport } from '@/features/plan/PlanContext';
 import { planApi } from '@/features/plan/api';
-import { airportFallbackNote, airportsForCity, busCityFor, busFallbackNote, ddMM, fallbackPlace, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
+import { airportByCode, airportDecision, airportsForCity, busCityFor, busFallbackNote, ddMM, fallbackPlace, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { planFlightLimitNote, totalsText } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
@@ -106,18 +106,24 @@ function FlightPart({ city, checkIn, checkOut, adults }: { city: string; checkIn
   const [destCode, setDestCode] = useState<string | null>(null);
   const airports = useAsync(async () => {
     const list = airportsForCity(await planApi.airports(city), city);
-    if (list.length > 0) return { list, province: null as string | null };
+    if (list.length > 0) return { list, note: null as string | null };
     try {
-      const province = fallbackPlace(city, (await planApi.area(city)).province);
-      if (province) {
-        const second = airportsForCity(await planApi.airports(province), province);
-        if (second.length > 0) return { list: second, province };
+      const area = (await planApi.area(city));
+      const nearest: AirportSuggestion[] = [];
+      for (const code of area.airports ?? []) {
+        try {
+          const hit = airportByCode(await planApi.airports(code), code);
+          if (hit) nearest.push(hit);
+        } catch { /* silent: skip this code */ }
       }
+      const province = fallbackPlace(city, area.province);
+      const provinceList = nearest.length === 0 && province ? airportsForCity(await planApi.airports(province), province) : [];
+      return airportDecision(city, list, nearest, province, provinceList);
     } catch { /* silent: no fallback */ }
-    return { list, province: null as string | null };
+    return { list, note: null as string | null };
   }, [city]);
   const list = airports.data?.list ?? [];
-  const airportProvince = airports.data?.province ?? null;
+  const airportNote = airports.data?.note ?? null;
   const dest = list.length === 1 ? list[0].iataCode : list.length > 1 ? destCode : destSel?.value ?? null;
   const from = originSel?.value ?? null;
   const limitNote = planFlightLimitNote(adults);
@@ -128,15 +134,15 @@ function FlightPart({ city, checkIn, checkOut, adults }: { city: string; checkIn
         fetchSuggestions={airportSuggestions}
         onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
         onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
-      <AsyncView<{ list: AirportSuggestion[]; province: string | null }> state={airports} emptyText="Havalimanı bilgisi alınamadı.">
+      <AsyncView<{ list: AirportSuggestion[]; note: string | null }> state={airports} emptyText="Havalimanı bilgisi alınamadı.">
         {({ list: found }) => found.length === 1 ? (
           <>
             <Text style={[type.bodyMd, { color: color.onSurface }]}>{`Nereye: ${airportTitle(found[0])}`}</Text>
-            {airportProvince ? <Muted>{airportFallbackNote(city, airportProvince)}</Muted> : null}
+            {airportNote ? <Muted>{airportNote}</Muted> : null}
           </>
         ) : found.length > 1 ? (
           <>
-            {airportProvince ? <Muted>{airportFallbackNote(city, airportProvince)}</Muted> : null}
+            {airportNote ? <Muted>{airportNote}</Muted> : null}
             <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Nereye?</Text>
             <View style={s.chips}>
               {found.map((a) => {

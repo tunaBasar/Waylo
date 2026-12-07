@@ -1,5 +1,5 @@
 import {
-  airportsForCity, busCityFor, carInCart, carTimes, compactPrice, dayCellLabel, ddMM, flightInCart, hotelInCart, isDayTappable,
+  airportByCode, airportDecision, airportsForCity, busCityFor, carInCart, carTimes, compactPrice, dayCellLabel, ddMM, flightInCart, hotelInCart, isDayTappable,
   budgetMaxPrice, budgetSubtitle, emptyText, EMPTY_BUDGET_TEXT, EMPTY_TEXT, PLAN_BUDGETS, monthGrid, nightsBetween, planWindow, windowEnd, planProgress, rangeError, RANGE_UNAVAILABLE_TEXT, shiftDate, tapDay,
 } from '@/features/plan/plan';
 import type { CalendarDay, CartItem } from '@/api';
@@ -141,6 +141,33 @@ describe('planWindow', () => {
     expect(planWindow('MONTH2', now)).toEqual({ from: '2027-01-29', days: 30 });
   });
   it('windowEnd is the last day', () => expect(windowEnd({ from: '2026-12-30', days: 30 })).toBe('2027-01-28'));
+});
+
+describe('nearest airports decision', () => {
+  const ap = (iataCode: string, city: string) => ({ iataCode, name: iataCode, city });
+  const adb = ap('ADB', 'İzmir');
+  const bjv = ap('BJV', 'Muğla');
+  const aydin = [ap('AYT', 'Antalya'), ap('ADB', 'İzmir')];
+
+  it('city hit wins and has no note', () => {
+    expect(airportDecision('Bodrum', [bjv], [adb], 'Muğla', [])).toEqual({ list: [bjv], note: null });
+  });
+  it('nearest list keeps the given order and shows the note', () => {
+    const r = airportDecision('Kuşadası', [], [adb, bjv], 'Aydın', []);
+    expect(r.list.map((a) => a.iataCode)).toEqual(['ADB', 'BJV']);
+    expect(r.note).toBe('Kuşadası için en yakın havalimanları gösteriliyor.');
+  });
+  it('province list when there is no nearest list', () => {
+    expect(airportDecision('Kaş', [], [], 'Antalya', [aydin[0]])).toEqual({ list: [aydin[0]], note: 'Kaş için Antalya havalimanları gösteriliyor.' });
+  });
+  it('nothing found', () => {
+    expect(airportDecision('Abant', [], [], 'Bolu', [])).toEqual({ list: [], note: null });
+    expect(airportDecision('Atlantis', [], [], null, [])).toEqual({ list: [], note: null });
+  });
+  it('airportByCode picks the exact code from a search result', () => {
+    expect(airportByCode(aydin, 'adb')).toBe(aydin[1]);
+    expect(airportByCode(aydin, 'BJV')).toBeNull();
+  });
 });
 
 describe('budget choice', () => {
