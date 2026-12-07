@@ -4,9 +4,11 @@ import com.waylo.carrentalservice.client.AuthGateway;
 import com.waylo.carrentalservice.client.OrgInfo;
 import com.waylo.carrentalservice.config.CarSettings;
 import com.waylo.carrentalservice.domain.*;
+import com.waylo.carrentalservice.dto.CarDtos.CityOfferResponse;
 import com.waylo.carrentalservice.dto.CarDtos.OfferResponse;
 import com.waylo.carrentalservice.dto.CarDtos.PublicBranchResponse;
 import com.waylo.carrentalservice.dto.CarDtos.UnavailableResponse;
+import com.waylo.carrentalservice.exception.BusinessRuleException;
 import com.waylo.carrentalservice.exception.ResourceNotFoundException;
 import com.waylo.carrentalservice.repository.*;
 import com.waylo.carrentalservice.rules.Availability;
@@ -14,6 +16,8 @@ import com.waylo.carrentalservice.rules.FreeWindows;
 import com.waylo.carrentalservice.rules.RentalRules;
 import com.waylo.carrentalservice.rules.Sellability;
 import com.waylo.carrentalservice.util.PlaceSearch;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +31,10 @@ import java.util.stream.Collectors;
 /** Public catalogue: sellable branches and offers, computed at query time. */
 @Service
 public class OfferService {
+
+    private static final Logger log = LoggerFactory.getLogger(OfferService.class);
+    /** SEARCH-DISCOVERY-CONTRACT 26: at most this many branches per city search. */
+    static final int MAX_CITY_BRANCHES = 20;
 
     private final AuthGateway auth;
     private final CarSettings settings;
@@ -54,13 +62,7 @@ public class OfferService {
 
     @Transactional(readOnly = true)
     public List<PublicBranchResponse> sellableBranches(String city, String q) {
-        LocalDate today = LocalDate.now(clock.withZone(CarSettings.ZONE));
-        Map<UUID, Boolean> orgOk = new HashMap<>();
-        String wantedCity = PlaceSearch.fold(city);
-        List<Branch> sellable = branches.findActive().stream()
-                .filter(b -> wantedCity == null || wantedCity.equals(PlaceSearch.fold(b.city)))
-                .filter(b -> orgOk.computeIfAbsent(b.organizationId, id -> orgSellable(id, today)))
-                .toList();
+        List<Branch> sellable = sellableBranchesOf(city, new HashMap<>());
         if (PlaceSearch.fold(q) == null) {
             return sellable.stream().map(PublicBranchResponse::of).toList();
         }
@@ -195,8 +197,58 @@ public class OfferService {
         return result;
     }
 
-    private boolean orgSellable(UUID orgId, LocalDate on) {
-        return auth.lookupOrEmpty(orgId).filter(o -> Sellability.orgSellable(o,
+    /**
+     * Offers of every sellable branch of a city, pickup and return at the same branch (SEARCH-DISCOVERY-CONTRACT 26).
+     * Each branch uses exactly the rules of {@link #offers}; a branch that rejects the request is skipped, and when every
+     * branch rejects it the first rejection is rethrown (same 400 as the branch endpoint).
+     */
+    @Transactional(readOnly = true)
+    public List<CityOfferResponse> cityOffers(String city, LocalDateTime pickupLocal, LocalDateTime returnLocal,
+                                              int driverAge) {
+        if (PlaceSearch.fold(city) == null) return List.of();
+        Map<UUID, Optional<OrgInfo>> orgs = new HashMap<>();
+        List<Branch> list = sellableBranchesOf(city, orgs);
+        if (list.size() > MAX_CITY_BRANCHES) {
+            log.warn("City offer search for '{}' cut from {} to {} branches", city, list.size(), MAX_CITY_BRANCHES);
+            list = list.subList(0, MAX_CITY_BRANCHES);
+        }
+        List<CityOfferResponse> result = new ArrayList<>();
+        BusinessRuleException firstRejection = null;
+        int accepted = 0;
+        for (Branch b : list) {
+            List<OfferResponse> branchOffers;
+            try {
+                branchOffers = offers(b.id, b.id, pickupLocal, returnLocal, driverAge);
+            } catch (BusinessRuleException e) {
+                if (firstRejection == null) firstRejection = e;
+                continue;
+            }
+            accepted++;
+            String company = orgs.getOrDefault(b.organizationId, Optional.empty()).map(OrgInfo::name)
+                    .filter(n -> !n.isBlank()).orElse(b.name);
+            for (OfferResponse o : branchOffers) result.add(CityOfferResponse.of(o, b.name, b.address, company));
+        }
+        if (accepted == 0 && firstRejection != null) throw firstRejection;
+        result.sort(Comparator.comparing(CityOfferResponse::totalAmount)
+                .thenComparing(o -> Objects.toString(PlaceSearch.fold(o.companyName()), ""))
+                .thenComparing(o -> Objects.toString(PlaceSearch.fold(o.branchName()), "")));
+        return result;
+    }
+
+    /** Active branches of sellable organizations, optionally in one (folded) city; orgs caches the auth lookups. */
+    private List<Branch> sellableBranchesOf(String city, Map<UUID, Optional<OrgInfo>> orgs) {
+        LocalDate today = LocalDate.now(clock.withZone(CarSettings.ZONE));
+        Map<UUID, Boolean> orgOk = new HashMap<>();
+        String wantedCity = PlaceSearch.fold(city);
+        return branches.findActive().stream()
+                .filter(b -> wantedCity == null || wantedCity.equals(PlaceSearch.fold(b.city)))
+                .filter(b -> orgOk.computeIfAbsent(b.organizationId, id ->
+                        orgSellable(orgs.computeIfAbsent(id, auth::lookupOrEmpty), id, today)))
+                .toList();
+    }
+
+    private boolean orgSellable(Optional<OrgInfo> org, UUID orgId, LocalDate on) {
+        return org.filter(o -> Sellability.orgSellable(o,
                 documents.findByOrganizationIdAndVehicleIdIsNull(orgId), on, settings.individualPartnersEnabled())).isPresent();
     }
 }

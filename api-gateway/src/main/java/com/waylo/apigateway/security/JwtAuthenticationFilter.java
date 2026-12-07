@@ -119,7 +119,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     /**
      * Check if the path is a public catalog browse path.
-     * Covers /api/hotels, /api/flights, /api/airports, /api/seat-inventory, /api/car-branches and /api/car-offers.
+     * Covers /api/hotels, /api/flights, /api/airports, /api/seat-inventory, /api/car-branches and /api/car-offers (plus /city and /unavailable).
      * Uses exact segment matching (equals prefix or starts with prefix + "/").
      */
     private boolean isPublicCatalogBrowsePath(String path) {
@@ -144,7 +144,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return true;
         }
         // Car rental catalog (sellable branches and offers)
-        if (path.equals("/api/car-branches") || path.equals("/api/car-offers") || path.equals("/api/car-offers/unavailable")) {
+        if (path.equals("/api/car-branches") || path.equals("/api/car-offers") || path.equals("/api/car-offers/city") || path.equals("/api/car-offers/unavailable")) {
             return true;
         }
         // Bus catalog (terminals, trip search, seat map). Bookings stay authenticated.

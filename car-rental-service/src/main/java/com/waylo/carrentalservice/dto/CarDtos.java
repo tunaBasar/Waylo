@@ -193,6 +193,23 @@ public final class CarDtos {
                                 BigDecimal extraKmFee, int minDriverAge, int minLicenseYears,
                                 String authorizationDocumentNumber) { }
 
+    /** An offer of the city search (SEARCH-DISCOVERY-CONTRACT 26): every OfferResponse field plus branch and company. */
+    public record CityOfferResponse(UUID pickupBranchId, UUID returnBranchId, UUID organizationId, CarCategory category,
+                                    Transmission transmission, String exampleModel, int seatCount, FuelType fuelType,
+                                    int chargeableDays, BigDecimal dailyRate, BigDecimal oneWayFee, BigDecimal totalAmount,
+                                    String currency, BigDecimal depositAmount, Integer kmLimitPerDay,
+                                    BigDecimal extraKmFee, int minDriverAge, int minLicenseYears,
+                                    String authorizationDocumentNumber, String branchName, String branchAddress,
+                                    String companyName) {
+        public static CityOfferResponse of(OfferResponse o, String branchName, String branchAddress, String companyName) {
+            return new CityOfferResponse(o.pickupBranchId(), o.returnBranchId(), o.organizationId(), o.category(),
+                    o.transmission(), o.exampleModel(), o.seatCount(), o.fuelType(), o.chargeableDays(), o.dailyRate(),
+                    o.oneWayFee(), o.totalAmount(), o.currency(), o.depositAmount(), o.kmLimitPerDay(), o.extraKmFee(),
+                    o.minDriverAge(), o.minLicenseYears(), o.authorizationDocumentNumber(), branchName, branchAddress,
+                    companyName);
+        }
+    }
+
     /** A category of the branch's organization that cannot be offered for the requested period (UX-FIXES-CONTRACT 8). */
     public record UnavailableResponse(CarCategory category, Transmission transmission, String exampleModel, int seatCount,
                                       FuelType fuelType, BigDecimal dailyRate, String currency, String reason,
