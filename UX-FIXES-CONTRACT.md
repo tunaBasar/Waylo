@@ -151,3 +151,29 @@ saati" (flight words) and showed "Dönüş tarihi giden tarihinden sonra olamal�
 "Alış şubesi", "Teslim şubesi", "Alış tarihi", "Alış saati", "Teslim tarihi", "Teslim saati", and the planner and
 `/vehicles` share one error text: "Teslim zamanı alış zamanından sonra olmalı." The e2e specs that pick the car dates
 follow the new labels.
+
+## 13. E-mails and notifications speak correct Turkish in the Waylo colours (added 07.12 14:05)
+
+The verification, password reset, welcome and e-mail change mails (notification-service templates) and their
+subjects were ASCII Turkish ("Hesabiniz icin", "Sifre Sifirlama", "Hos Geldiniz", "kayit oldugunuz icin
+tesekkurler", placeholder "Kullanici") in the old purple Material colours; the booking notifications said "Sayin
+musterimiz, ... numarali rezervasyonunuz basariyla olusturuldu.". These are the first texts a new customer reads.
+
+- Every customer-facing text of notification-service (the four HTML templates, the mail subjects in
+  EmailServiceImpl, the BookingEventListener texts and any other user-facing string a grep finds) uses correct
+  Turkish letters and the same tone as the app ("Merhaba Deniz,", "E-posta adresini doğrula", "Bu bağlantı 24 saat
+  geçerli."). Log lines stay as they are.
+- The templates use the Anadolu Editoryal light colours of the web (WEB-THEME-CONTRACT): page #faf7f2, card #ffffff
+  with border #d9c9be, text #241916, secondary text #57423d, header and button #973319 with white text; inline styles
+  only (mail clients), no web fonts required (Georgia/serif headings, system sans body).
+- Tests that assert the old texts follow; a template test renders each mail and finds no ASCII-folded word.
+
+## 14. API messages a customer can read are correct Turkish (added 07.12 14:10)
+
+Some backend messages reach the screen as they are (the web shows `message` for codes it does not map): auth-service
+said "E-posta adresiniz dogrulanmamis. Lutfen e-postanizdaki linke tiklayin.", "Cok fazla hatali giris. Lutfen
+daha sonra tekrar deneyin.", "Gecersiz dogrulama linki", "Gecersiz sifirlama linki", "Kullanici bulunamadi", "Giris
+basarili", "Cikis yapildi", "E-posta adresiniz guncellendi..."; crm-service price alerts said "Yolcu sayisi 1 ile 9
+arasinda olmali.", "Otobus alarmlari tek yolcu icindir.", "travelDate gecersiz (YYYY-MM-DD).". Every human-readable
+API message of every service (exception messages, ApiResponse messages, validation messages) uses correct Turkish
+letters; error codes, log lines and identifiers do not change. Tests that assert the old texts follow.
