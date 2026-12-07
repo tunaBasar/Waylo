@@ -3,7 +3,7 @@
 import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
-import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -16,6 +16,8 @@ import {
   type CheapestOffer,
 } from '@/lib/hotels-landing';
 
+import { applyHotelFilters, decodeHotelFilters, encodeHotelFilters, hasHotelFilters, type HotelFilters } from '@/lib/hotel-filters';
+import { HotelFilterBar } from '@/components/HotelFilterBar';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { CoverCredit } from '@/components/CoverCredit';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
@@ -57,7 +59,6 @@ function HotelsContent() {
   const [landingTotal, setLandingTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [starFilter, setStarFilter] = useState<number | null>(null);
 
   // Search form state
   const [formCity, setFormCity] = useState(initialCity);
@@ -110,6 +111,10 @@ function HotelsContent() {
 
   // Run the search from the URL on load, back/forward and after the login return.
   const paramsText = params.toString();
+  // Sort and filters live in the URL next to the search (section 28); they are not part of ranKey, so no new request.
+  const filters = useMemo(() => decodeHotelFilters(new URLSearchParams(paramsText)), [paramsText]);
+  const setFilters = (next: HotelFilters) =>
+    router.replace(`/hotels?${encodeHotelFilters(new URLSearchParams(paramsText), next)}`, { scroll: false });
   useEffect(() => {
     const p = new URLSearchParams(paramsText);
     const city = (p.get('city') ?? '').trim();
@@ -186,7 +191,7 @@ function HotelsContent() {
     }
     recent.save({ city: cityName, ...query, childrenAges: [...query.childrenAges] });
     ranKey.current = searchUrlQuery(cityName, query, formMinStars);
-    router.push(`/hotels?${ranKey.current}`);
+    router.push(`/hotels?${encodeHotelFilters(new URLSearchParams(ranKey.current), filters)}`);
     runRequest(cityName, query, formMinStars);
   };
 
@@ -197,13 +202,10 @@ function HotelsContent() {
 
   // Client-side filter on top of whichever list is shown
   const list = searchActive ? searchResults : hotels;
-  const filtered = list.filter(h => {
-    const matchSearch = !search ||
-      h.name?.toLowerCase().includes(search.toLowerCase()) ||
-      h.city?.toLowerCase().includes(search.toLowerCase());
-    const matchStar = starFilter === null || h.starRating === starFilter;
-    return matchSearch && matchStar;
-  });
+  const named = list.filter(h => !search ||
+    h.name?.toLowerCase().includes(search.toLowerCase()) ||
+    h.city?.toLowerCase().includes(search.toLowerCase()));
+  const filtered = applyHotelFilters(named, filters);
 
   // Build children age selects - ensure array length matches formChildren
   const displayChildrenAges: number[] = formChildrenAges.slice(0, formChildren);
@@ -334,28 +336,10 @@ function HotelsContent() {
           placeholder="Otel adı veya şehir ara..." />
       </div>
 
-      {/* Star Filters */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-        <span className="text-xs text-on-surface-variant whitespace-nowrap">Yıldız:</span>
-        {[5, 4, 3].map(star => (
-          <button key={star} onClick={() => setStarFilter(starFilter === star ? null : star)}
-            className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0 ${
-              starFilter === star
-                ? 'bg-primary-container text-on-primary-container'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container shadow-sm'
-            }`}>
-            {'★'.repeat(star)} {star} Yıldız
-          </button>
-        ))}
-        <button onClick={() => setStarFilter(null)}
-          className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0 ${
-            starFilter === null
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container shadow-sm'
-          }`}>
-          Tümü
-        </button>
-      </div>
+      {/* Sort and filter bar (section 28): landing list and dated results */}
+      {!(searchActive ? searchLoading : loading) && !(!searchActive && loadError) && list.length > 0 && (
+        <HotelFilterBar value={filters} onChange={setFilters} hotels={named} shown={filtered.length} />
+      )}
 
       {/* Hotel Cards */}
       {searchActive && searchLoading ? (
@@ -391,7 +375,7 @@ function HotelsContent() {
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
           <span className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
-          <p className="text-on-surface-variant text-sm">{searchActive || search || starFilter !== null ? 'Otel bulunamadı' : LANDING_EMPTY_TEXT}</p>
+          <p className="text-on-surface-variant text-sm">{searchActive || search || hasHotelFilters(filters) ? 'Otel bulunamadı' : LANDING_EMPTY_TEXT}</p>
         </div>
       ) : (
         <div className="space-y-space-md">

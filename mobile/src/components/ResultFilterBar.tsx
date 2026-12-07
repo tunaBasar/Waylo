@@ -10,6 +10,9 @@ import {
 import {
   activeCarFilterCount, CAR_SORT_OPTIONS, carSortLabel, categoryLabel, DEFAULT_CAR_FILTERS, fuelLabel, transmissionLabel, type CarFilters,
 } from '@/features/cars/filters';
+import {
+  activeHotelFilterCount, DEFAULT_HOTEL_FILTERS, HOTEL_SORT_OPTIONS, hotelSortLabel, starChipLabel, type HotelFilters,
+} from '@/features/hotels/filters';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -177,6 +180,82 @@ export function CarFilterBar({ value, onChange, companies, transmissions, fuels,
           {group('Sınıf', categories, categoryLabel, value.categories, 'categories')}
           {active > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Filtreleri temizle" onPress={() => onChange({ ...DEFAULT_CAR_FILTERS, sort: value.sort })} style={s.clear}>
+              <Text style={s.clearText}>Filtreleri temizle</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+type HotelBarProps = {
+  value: HotelFilters;
+  onChange: (f: HotelFilters) => void;
+  counts: { stars: { star: number; count: number }[]; score4: number; freeCancel: number; breakfast: number };
+};
+
+/** The hotel variant of the bar (section 28): same look, hotel sort and filters. A chip is shown only when a hotel matches it. */
+export function HotelFilterBar({ value, onChange, counts }: HotelBarProps) {
+  const s = useStyles(makeStyles);
+  const { color } = useTheme();
+  const [panel, setPanel] = useState<'none' | 'sort' | 'filter'>('none');
+  const active = activeHotelFilterCount(value);
+  const flip = (p: 'sort' | 'filter') => setPanel(panel === p ? 'none' : p);
+  const extras = [
+    { key: 'score4' as const, text: 'Puanı 4 ve üzeri', count: counts.score4 },
+    { key: 'freeCancel' as const, text: 'Ücretsiz iptal', count: counts.freeCancel },
+    { key: 'breakfast' as const, text: 'Kahvaltı dahil', count: counts.breakfast },
+  ].filter((o) => o.count > 0);
+  return (
+    <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel="Otelleri sırala ve filtrele">
+      <View style={s.row}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Sırala: ${hotelSortLabel(value.sort)}`} accessibilityState={{ expanded: panel === 'sort' }} aria-expanded={panel === 'sort'}
+          onPress={() => flip('sort')} style={[s.ctl, panel === 'sort' && s.ctlOpen]}>
+          <MaterialCommunityIcons name="sort" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={s.ctlText} numberOfLines={1}>{hotelSortLabel(value.sort)}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={active > 0 ? `Filtrele, ${active} filtre seçili` : 'Filtrele'} accessibilityState={{ expanded: panel === 'filter' }} aria-expanded={panel === 'filter'}
+          onPress={() => flip('filter')} style={[s.ctl, panel === 'filter' && s.ctlOpen]}>
+          <MaterialCommunityIcons name="filter-variant" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={s.ctlText}>Filtrele</Text>
+          {active > 0 ? <View style={s.badge}><Text style={s.badgeText}>{active}</Text></View> : null}
+        </Pressable>
+      </View>
+      {panel === 'sort' ? (
+        <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Sırala">
+          {HOTEL_SORT_OPTIONS.map((o) => (
+            <Chip key={o.key} radio label={o.label} text={o.label} on={value.sort === o.key}
+              onPress={() => { onChange({ ...value, sort: o.key }); setPanel('none'); }} />
+          ))}
+        </View>
+      ) : null}
+      {panel === 'filter' ? (
+        <View style={s.panel}>
+          {counts.stars.length > 0 ? (
+            <View style={s.group} accessibilityLabel="Yıldız">
+              <Text style={s.groupTitle}>Yıldız</Text>
+              <View style={s.wrap}>
+                {counts.stars.map((o) => (
+                  <Chip key={o.star} label={starChipLabel(o.star, o.count)} text={`${o.star} yıldız`} mono={`(${o.count})`}
+                    on={value.stars.includes(o.star)} onPress={() => onChange({ ...value, stars: toggle(value.stars, o.star) })} />
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {extras.length > 0 ? (
+            <View style={s.group} accessibilityLabel="Seçenekler">
+              <Text style={s.groupTitle}>Seçenekler</Text>
+              <View style={s.wrap}>
+                {extras.map((o) => (
+                  <Chip key={o.key} label={`${o.text} (${o.count})`} text={o.text} mono={`(${o.count})`}
+                    on={value[o.key]} onPress={() => onChange({ ...value, [o.key]: !value[o.key] })} />
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {active > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Filtreleri temizle" onPress={() => onChange({ ...DEFAULT_HOTEL_FILTERS, sort: value.sort })} style={s.clear}>
               <Text style={s.clearText}>Filtreleri temizle</Text>
             </Pressable>
           ) : null}

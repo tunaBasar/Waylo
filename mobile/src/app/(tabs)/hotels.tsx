@@ -31,6 +31,8 @@ import { useRecent } from '@/features/recent/useRecent';
 import { recentHotelLabel } from '@/features/recentHotels/helpers';
 import { useRecentHotels } from '@/features/recentHotels/useRecentHotels';
 import { resultPriceInfo } from '@/features/hotels/resultPrice';
+import { applyHotelFilters, DEFAULT_HOTEL_FILTERS, hotelFilterCounts, type HotelFilters } from '@/features/hotels/filters';
+import { HotelFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { scoreText } from '@/features/reviews/api';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -59,6 +61,7 @@ export default function Hotels() {
   const [query, setQuery] = useState<StayQuery | null>(null);
   const [searchCity, setSearchCity] = useState('');
   const [collapsed, setCollapsed] = useState(false);
+  const [filters, setFilters] = useState<HotelFilters>(DEFAULT_HOTEL_FILTERS);
   const state = useAsync(() => (query ? hotelsApi.search(query, searchCity) : Promise.resolve([] as Hotel[])), [query, searchCity], query !== null);
 
   const landing = useAsync(() => discoverHotels(LANDING_QUERY), []);
@@ -70,6 +73,7 @@ export default function Hotels() {
     setFormError(err);
     if (err) return;
     setSearchCity(cityValue);
+    setFilters(DEFAULT_HOTEL_FILTERS);
     setQuery({ checkIn: isoDate(cin), checkOut: isoDate(cout), rooms: nRooms, adults: nAdults, childrenAges: nAges });
     setCollapsed(true);
     recent.add({ city: cityValue, checkIn: isoDate(cin), checkOut: isoDate(cout), rooms: nRooms, adults: nAdults, childrenAges: nAges });
@@ -208,8 +212,13 @@ export default function Hotels() {
           <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarihlerde uygun otel bulunamadı.">
             {(hotels) => (
               <>
-                <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{`${hotels.length} tesis listeleniyor`}</Text>
-                {hotels.map((h) => {
+                <HotelFilterBar value={filters} onChange={setFilters} counts={hotelFilterCounts(hotels)} />
+                {(() => {
+                  const shown = applyHotelFilters(hotels, filters);
+                  return (
+                    <>
+                <ResultSummary kind="hotel" total={hotels.length} shown={shown.length} onClear={() => setFilters({ ...DEFAULT_HOTEL_FILTERS, sort: filters.sort })} />
+                {shown.map((h) => {
                   const cover = hotelCoverUrl(API_URL, h);
                   const score = scoreText(h.averageScore, h.reviewCount);
                   const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
@@ -247,6 +256,9 @@ export default function Hotels() {
                     </View>
                   );
                 })}
+                    </>
+                  );
+                })()}
                 <FavouriteError />
               </>
             )}
