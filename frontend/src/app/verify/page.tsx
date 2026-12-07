@@ -6,12 +6,14 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { verifiedLoginPath } from '@/lib/email-verification';
 import VideoBackground from '@/components/VideoBackground';
+import { readPendingNext, safePath } from '@/lib/pending-next';
 
 function VerifyContent() {
   const { verifyEmail } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
+  const urlNext = safePath(searchParams.get('next'));
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('');
 
@@ -29,9 +31,9 @@ function VerifyContent() {
 
   useEffect(() => {
     if (status !== 'success') return;
-    const timer = setTimeout(() => router.replace(verifiedLoginPath()), 1500);
+    const timer = setTimeout(() => router.replace(verifiedLoginPath(urlNext || readPendingNext())), 1500);
     return () => clearTimeout(timer);
-  }, [status, router]);
+  }, [status, router, urlNext]);
 
   const displayStatus = token ? status : 'error';
   const displayMessage = token ? message : 'Doğrulama tokeni bulunamadı';
@@ -59,7 +61,7 @@ function VerifyContent() {
             </div>
             <h2 className="text-lg font-semibold text-on-surface">E-posta Doğrulandı!</h2>
             <p className="text-sm text-on-surface-variant mt-2 mb-6">{displayMessage}</p>
-            <Link href="/login"
+            <Link href={(urlNext || readPendingNext()) ? `/login?next=${encodeURIComponent((urlNext || readPendingNext()) as string)}` : '/login'}
               className="inline-flex items-center min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
               Giriş Yap
             </Link>

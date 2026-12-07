@@ -5,10 +5,13 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import VideoBackground from '@/components/VideoBackground';
+import { safePath } from '@/lib/pending-next';
 
 function SentContent() {
   const { resendVerification } = useAuth();
-  const email = useSearchParams().get('email') ?? '';
+  const params = useSearchParams();
+  const email = params.get('email') ?? '';
+  const next = safePath(params.get('next'));
   const [info, setInfo] = useState('');
   const [isError, setIsError] = useState(false);
   const [sending, setSending] = useState(false);
@@ -53,7 +56,7 @@ function SentContent() {
           className="min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-50">
           Tekrar gönder
         </button>
-        <Link href="/login" className="mt-4 text-sm text-primary font-medium hover:text-primary-container transition-colors">
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="mt-4 text-sm text-primary font-medium hover:text-primary-container transition-colors">
           Giriş sayfasına dön
         </Link>
       </div>

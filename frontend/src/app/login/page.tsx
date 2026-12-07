@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { isEmailNotVerified } from '@/lib/email-verification';
@@ -10,6 +10,7 @@ import { KeepNextLink } from '@/components/KeepNextLink';
 
 export default function LoginPage() {
   const { login, resendVerification } = useAuth();
+  const uid = useId();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -88,20 +89,20 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-on-surface">E-posta</label>
+              <label htmlFor={`${uid}-email`} className="text-sm font-medium text-on-surface">E-posta</label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">alternate_email</span>
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)}
+                <input id={`${uid}-email`} type="email" value={email} onChange={e => setEmail(e.target.value)}
                   placeholder="ornek@eposta.com" required
                   className="w-full pl-11 pr-4 py-3 bg-surface-container-low rounded-xl text-on-surface text-sm placeholder:text-outline outline-none focus:ring-2 focus:ring-primary/30 transition-all" />
               </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-on-surface">Şifre</label>
+              <label htmlFor={`${uid}-pass`} className="text-sm font-medium text-on-surface">Şifre</label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">lock</span>
-                <input type={showPassword ? 'text' : 'password'} value={password}
+                <input id={`${uid}-pass`} type={showPassword ? 'text' : 'password'} value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Şifrenizi girin" required
                   className="w-full pl-11 pr-12 py-3 bg-surface-container-low rounded-xl text-on-surface text-sm placeholder:text-outline outline-none focus:ring-2 focus:ring-primary/30 transition-all" />

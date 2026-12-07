@@ -7,6 +7,7 @@ import { clearAllRecent } from './recent-searches';
 import { clearRecentHotels } from './recent-hotels';
 import { isPublicBrowsePath, loginUrl, postLoginTarget } from './surface';
 import { AuthError, verifyEmailSentPath } from './email-verification';
+import { clearPendingNext, readPendingNext, savePendingNext } from './pending-next';
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -28,7 +29,7 @@ interface AuthContextType {
   loading: boolean;
   token: string | null;
   login: (email: string, password: string, next?: string | null) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
+  register: (data: RegisterData, next?: string | null) => Promise<void>;
   logout: (redirectTo?: string) => void;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
@@ -137,10 +138,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     persistAuth(res.data);
-    router.push(postLoginTarget(res.data.role, next));
+    // an explicit next wins; otherwise a destination saved at sign-up (not expired) is used once
+    const target = next || readPendingNext();
+    clearPendingNext();
+    router.push(postLoginTarget(res.data.role, target));
   }, [router, persistAuth]);
 
-  const register = useCallback(async (data: RegisterData) => {
+  const register = useCallback(async (data: RegisterData, next?: string | null) => {
     const res = await authFetch<{ email: string; emailVerified: boolean }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -150,7 +154,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error(res.message || 'Kayıt başarısız');
     }
 
-    router.push(verifyEmailSentPath(res.data.email));
+    savePendingNext(next);
+    router.push(verifyEmailSentPath(res.data.email, next));
   }, [router]);
 
   const logout = useCallback((redirectTo = '/login') => {
@@ -169,6 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('waylo_user');
     localStorage.removeItem('waylo_token');
     localStorage.removeItem('waylo_refresh');
+    clearPendingNext();
     router.push(redirectTo);
   }, [router]);
 

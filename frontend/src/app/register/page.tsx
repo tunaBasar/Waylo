@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import Link from 'next/link';
 import VideoBackground from '@/components/VideoBackground';
@@ -12,6 +12,7 @@ const isStrongPassword = (p: string, email?: string) =>
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const uid = useId();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,7 +25,7 @@ export default function RegisterPage() {
     if (!isStrongPassword(form.password, form.email)) { setError(PASSWORD_HINT); return; }
     setLoading(true);
     try {
-      await register({ firstName: form.firstName, lastName: form.lastName, email: form.email, password: form.password });
+      await register({ firstName: form.firstName, lastName: form.lastName, email: form.email, password: form.password }, new URLSearchParams(window.location.search).get('next'));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Kayıt oluşturulamadı. Bu e-posta zaten kullanılmış olabilir.');
     } finally {
@@ -57,19 +58,19 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-on-surface-variant">Ad</label>
+                <label htmlFor={`${uid}-first`} className="text-xs font-medium text-on-surface-variant">Ad</label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">person</span>
-                  <input type="text" value={form.firstName} onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} required
+                  <input id={`${uid}-first`} type="text" value={form.firstName} onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} required
                     className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                     placeholder="Adınız" />
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-on-surface-variant">Soyad</label>
+                <label htmlFor={`${uid}-last`} className="text-xs font-medium text-on-surface-variant">Soyad</label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">badge</span>
-                  <input type="text" value={form.lastName} onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} required
+                  <input id={`${uid}-last`} type="text" value={form.lastName} onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} required
                     className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                     placeholder="Soyadınız" />
                 </div>
@@ -77,20 +78,20 @@ export default function RegisterPage() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-on-surface-variant">E-posta</label>
+              <label htmlFor={`${uid}-email`} className="text-xs font-medium text-on-surface-variant">E-posta</label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">alternate_email</span>
-                <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required
+                <input id={`${uid}-email`} type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="ornek@waylo.com" />
               </div>
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-on-surface-variant">Şifre</label>
+              <label htmlFor={`${uid}-pass`} className="text-xs font-medium text-on-surface-variant">Şifre</label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
-                <input type={showPass ? 'text' : 'password'} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} required
+                <input id={`${uid}-pass`} type={showPass ? 'text' : 'password'} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} required
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="En az 10 karakter" />
                 <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -101,10 +102,10 @@ export default function RegisterPage() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-on-surface-variant">Şifre Tekrar</label>
+              <label htmlFor={`${uid}-confirm`} className="text-xs font-medium text-on-surface-variant">Şifre Tekrar</label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
-                <input type="password" value={form.confirm} onChange={e => setForm(f => ({ ...f, confirm: e.target.value }))} required
+                <input id={`${uid}-confirm`} type="password" value={form.confirm} onChange={e => setForm(f => ({ ...f, confirm: e.target.value }))} required
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="Şifreyi tekrar girin" />
               </div>
