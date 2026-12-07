@@ -142,3 +142,12 @@ lands on the home page and must find the offer again. Booking and Obilet return 
   the default landing; it is then cleared. An explicit `next` parameter always wins.
 - Pure helpers (save, read with expiry, clear, safe path) in a lib file with node tests; no backend change.
 - Mobile is not part of this item (its login gate keeps the return path in app state already).
+
+## 12. Car rental words are the same everywhere (added 07.12 13:00)
+
+Turkish car rental sellers say "Alış" (pickup) and "Teslim" (return). The mobile cars tab and the planner car step use
+them; web `/vehicles` said "Gidiş şubesi", "Dönüş şubesi", "Gidiş tarihi", "Gidiş saati", "Dönüş tarihi", "Dönüş
+saati" (flight words) and showed "Dönüş tarihi giden tarihinden sonra olamalı." (typo). Web `/vehicles` now uses
+"Alış şubesi", "Teslim şubesi", "Alış tarihi", "Alış saati", "Teslim tarihi", "Teslim saati", and the planner and
+`/vehicles` share one error text: "Teslim zamanı alış zamanından sonra olmalı." The e2e specs that pick the car dates
+follow the new labels.
