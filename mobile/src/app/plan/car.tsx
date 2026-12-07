@@ -6,7 +6,12 @@ import type { Branch, CarOffer, CarUnavailable } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
 import { useCart } from '@/features/cart/CartContext';
-import { carsApi } from '@/features/cars/api';
+import { carsApi, type CityCarOffer } from '@/features/cars/api';
+import {
+  ALL_BRANCHES, applyCarFilters, carCompanyCounts, carSpecLine, categoryOptions, CITY_MODE_NOTE, cityEmptyText, companyBranchLine,
+  DEFAULT_CAR_FILTERS, fuelOptions, transmissionOptions, type CarFilters,
+} from '@/features/cars/filters';
+import { CarFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { freeWindow, unavailableNote } from '@/features/cars/unavailable';
 import { carErrorMessage, PICKUP_LEAD_HINT, pickupLeadError } from '@/features/cars/lead';
 import { addDays, isoLocalDateTime, validateRentalTimes } from '@/features/dates';
@@ -23,7 +28,9 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 
-type Q = { pickupBranchId: string; returnBranchId: string; pickupAt: string; returnAt: string; driverAge: number };
+/** pickupBranchId null = city mode (section 26.1): every branch of the hotel city, return at the pickup branch. */
+type Q = { pickupBranchId: string | null; pickupAt: string; returnAt: string; driverAge: number };
+type Shown = CarOffer & Partial<Pick<CityCarOffer, 'companyName' | 'branchName'>>;
 
 /** Planner step 5: an optional rental car in the hotel city for the stay, then the cart. */
 export default function PlanCar() {
@@ -74,21 +81,35 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
   const branches = useAsync(() => planApi.branches(city).then((list) => list.filter((b) => fold(b.city) === fold(city))), [city]);
   const [picked, setPicked] = useState<string | null>(null);
   const list = branches.data ?? [];
-  const branchId = list.length === 1 ? list[0].id : picked;
+  const branchId = picked;
   const [times] = useState(() => carTimes({ checkIn, checkOut }));
+  const [filters, setFilters] = useState<CarFilters>(DEFAULT_CAR_FILTERS);
   const [pAt, setPAt] = useState(() => times?.pickupAt ?? new Date());
   const [rAt, setRAt] = useState(() => times?.returnAt ?? addDays(new Date(), 1));
   const [age, setAge] = useState('30');
   const [formError, setFormError] = useState<string | null>(null);
-  const [q, setQ] = useState<Q | null>(null);
+  // The automatic first search: city mode with the stay's car times and the default age.
+  const [q, setQ] = useState<Q | null>(() => (times ? { pickupBranchId: null, pickupAt: isoLocalDateTime(times.pickupAt), returnAt: isoLocalDateTime(times.returnAt), driverAge: 30 } : null));
   const [msg, setMsg] = useState<string | null>(null);
-  const offers = useAsync(() => (q ? carsApi.offers(q) : Promise.resolve([] as CarOffer[])).catch((e: unknown) => { throw new Error(carErrorMessage(e)); }), [q], q !== null);
+  const offers = useAsync<Shown[]>(() => {
+    if (!q) return Promise.resolve([]);
+    const t = { pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge };
+    const call: Promise<Shown[]> = q.pickupBranchId
+      ? carsApi.offers({ pickupBranchId: q.pickupBranchId, returnBranchId: q.pickupBranchId, ...t })
+      : carsApi.cityOffers({ city, ...t });
+    return call.catch((e: unknown) => { throw new Error(carErrorMessage(e)); });
+  }, [q], q !== null);
   const done = carInCart(cart.items, { checkIn, checkOut });
-  const notOffered = useAsync(() => (q ? carsApi.unavailable(q) : Promise.resolve([] as CarUnavailable[])), [q], q !== null);
+  const branchMode = q !== null && q.pickupBranchId !== null;
+  const notOffered = useAsync(() => (q && q.pickupBranchId
+    ? carsApi.unavailable({ pickupBranchId: q.pickupBranchId, returnBranchId: q.pickupBranchId, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge })
+    : Promise.resolve([] as CarUnavailable[])), [q], branchMode);
+  const unavailableList = branchMode ? (notOffered.data ?? []) : [];
+
+  function run(next: Q) { setQ(next); setFilters(DEFAULT_CAR_FILTERS); }
 
   /** "Bu tarihleri ara": search the free stretch the backend named. */
   function searchFree(from: string, until: string) {
-    if (!branchId) return;
     const pd = new Date(from);
     const rd = new Date(until);
     if (Number.isNaN(pd.getTime()) || Number.isNaN(rd.getTime())) return;
@@ -97,37 +118,36 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
     const err = pickupLeadError(pd, nowMs()) ?? validateRentalTimes(pd, rd);
     setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
     if (err || ageN < 18) return;
-    setQ({ pickupBranchId: branchId, returnBranchId: branchId, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: ageN });
+    run({ pickupBranchId: q?.pickupBranchId ?? branchId, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: ageN });
   }
 
   function search() {
     const err = pickupLeadError(pAt, nowMs()) ?? validateRentalTimes(pAt, rAt);
     const ageN = parseInt(age, 10) || 0;
     setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
-    if (err || ageN < 18 || !branchId) return;
+    if (err || ageN < 18) return;
     setMsg(null);
-    setQ({ pickupBranchId: branchId, returnBranchId: branchId, pickupAt: isoLocalDateTime(pAt), returnAt: isoLocalDateTime(rAt), driverAge: ageN });
+    run({ pickupBranchId: branchId, pickupAt: isoLocalDateTime(pAt), returnAt: isoLocalDateTime(rAt), driverAge: ageN });
   }
 
   return (
     <View style={s.card}>
       {done ? <Text style={[type.labelLg, { color: color.success }]}>Bu konaklama için araç sepette</Text> : null}
       <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText="Bu şehirde kiralama şubesi yok.">
-        {(found) => found.length === 1 ? (
-          <Text style={[type.bodyMd, { color: color.onSurface }]}>{`Şube: ${found[0].name} · ${found[0].city}`}</Text>
-        ) : (
+        {(found) => (
           <>
             <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Alış ve teslim şubesi</Text>
-            {found.map((b) => {
-              const on = picked === b.id;
+            {[{ id: null, text: `${ALL_BRANCHES} · ${city}` }, ...found.map((b) => ({ id: b.id as string | null, text: `${b.name} · ${b.city}` }))].map((row) => {
+              const on = picked === row.id;
               return (
-                <Pressable key={b.id} accessibilityRole="button" accessibilityLabel={`${b.name}, ${b.city}`} accessibilityState={{ selected: on }} onPress={() => setPicked(b.id)}
+                <Pressable key={row.id ?? 'all'} accessibilityRole="radio" accessibilityLabel={row.text.replace(/ · /g, ', ')} accessibilityState={{ selected: on, checked: on }} onPress={() => setPicked(row.id)}
                   style={[s.branch, on && s.branchOn]}>
                   <MaterialCommunityIcons name={on ? 'radiobox-marked' : 'radiobox-blank'} size={20} color={on ? color.primary : color.outline} accessibilityElementsHidden importantForAccessibility="no" />
-                  <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{`${b.name} · ${b.city}`}</Text>
+                  <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{row.text}</Text>
                 </Pressable>
               );
             })}
+            {picked === null ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{CITY_MODE_NOTE}</Text> : null}
           </>
         )}
       </AsyncView>
@@ -138,17 +158,30 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
           {formError ? null : <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{PICKUP_LEAD_HINT}</Text>}
           <Field label="Sürücü yaşı" value={age} onChangeText={setAge} keyboardType="number-pad" />
           <ErrorBanner message={formError} />
-          <Button title="Araçları göster" disabled={!branchId} onPress={search} />
+          <Button title="Araçları göster" onPress={search} />
         </>
       ) : null}
       {q ? (
-        <AsyncView<CarOffer[]> state={offers} isEmpty={(d) => d.length === 0 && (notOffered.data?.length ?? 0) === 0} emptyText="Bu tarihlerde araç bulunamadı.">
-          {(found) => (<>
+        <AsyncView<Shown[]> state={offers} isEmpty={(d) => d.length === 0 && unavailableList.length === 0}
+          emptyText={q.pickupBranchId ? 'Bu tarihlerde araç bulunamadı.' : cityEmptyText(city)}>
+          {(found) => {
+            const shown = applyCarFilters(found, filters);
+            return (<>
             {found.length === 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.</Text> : null}
-            {found.map((o, i) => (
-            <View key={`${o.category}-${o.transmission}-${i}`} style={s.offer}>
+            {found.length > 0 ? (
+              <>
+                <CarFilterBar value={filters} onChange={setFilters} companies={carCompanyCounts(found)}
+                  transmissions={transmissionOptions(found)} fuels={fuelOptions(found)} categories={categoryOptions(found)} />
+                <ResultSummary kind="car" total={found.length} shown={shown.length} onClear={() => setFilters({ ...DEFAULT_CAR_FILTERS, sort: filters.sort })} />
+              </>
+            ) : null}
+            {shown.map((o, i) => {
+              const where = companyBranchLine(o);
+              return (
+            <View key={`${o.pickupBranchId}-${o.category}-${o.transmission}-${i}`} style={s.offer}>
+              {where ? <Text style={[type.labelLg, { color: color.primary }]}>{where}</Text> : null}
               <Text style={[type.titleMd, { color: color.onSurface }]}>{`${o.exampleModel} ve benzeri`}</Text>
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${o.category} · ${o.transmission} · ${o.fuelType} · ${o.seatCount} koltuk`}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(o)}</Text>
               <View style={s.rowBetween}>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${o.chargeableDays} gün × `}</Text>
                 <Price amount={o.dailyRate} currency={o.currency} size="sm" />
@@ -170,16 +203,17 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
                 setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
               }} />
             </View>
-            ))}
-            {(notOffered.data?.length ?? 0) > 0 ? (
+              );
+            })}
+            {unavailableList.length > 0 ? (
               <>
                 {found.length > 0 ? <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde dolu olanlar</Text> : null}
-                {(notOffered.data ?? []).map((u) => {
+                {unavailableList.map((u) => {
                   const w = freeWindow(u);
                   return (
                     <View key={`na-${u.category}-${u.transmission}`} style={s.offer}>
                       <Text style={[type.titleMd, { color: color.onSurface }]}>{`${u.exampleModel} ve benzeri`}</Text>
-                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${u.category} · ${u.transmission} · ${u.fuelType} · ${u.seatCount} koltuk`}</Text>
+                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(u)}</Text>
                       <View style={s.rowBetween}>
                         <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Günlük</Text>
                         <Price amount={u.dailyRate} currency={u.currency} size="sm" />
@@ -191,7 +225,8 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
                 })}
               </>
             ) : null}
-          </>)}
+          </>);
+          }}
         </AsyncView>
       ) : null}
       {msg ? <Text accessibilityRole="alert" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{msg}</Text> : null}

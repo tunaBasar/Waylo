@@ -2,15 +2,17 @@
 
 import { DateField } from '@/components/calendar/DateField';
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ApiError } from '@/lib/api';
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { CarUnavailableCards } from '@/components/CarUnavailableCards';
 import {
-  getCarOffers, getCarUnavailable, errorToMessage, pickupLeadError, generateTimeSlots, toLocalDateTime, formatLocalDateTime,
-  CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL, type CarOffer, type CarUnavailable,
+  getCarOffers, getCarUnavailable, getCityCarOffers, errorToMessage, pickupLeadError, generateTimeSlots, toLocalDateTime, formatLocalDateTime,
+  CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL, type CarOffer, type CarUnavailable, type CityCarOffer,
 } from '@/lib/car';
+import { CarFilterBar } from '@/components/CarFilterBar';
+import { applyCarFilters, cityEmptyText, companyBranchLine, decodeCarFilters, type CarFilters } from '@/lib/car-filters';
 import { branchesForCity, carInCart, carTimes, planApi, stayText, type PlanBranch } from '@/lib/plan';
 import { useCartItems, usePlan } from '../usePlan';
 
@@ -18,10 +20,14 @@ const TIME_SLOTS = generateTimeSlots();
 const money = (v: number, c: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: c }).format(v);
 const field = 'w-full rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface min-h-11';
 const lbl = 'mb-1 block text-xs font-medium text-on-surface-variant';
+/** Branch select value of the city mode (SEARCH-DISCOVERY-CONTRACT.md section 26.1); never sent as a branch id. */
+const ALL_BRANCHES = 'all';
+/** Defaults of the section 26 bar; the planner keeps them in the screen state, a new search resets them. */
+const DEFAULT_FILTERS = decodeCarFilters(new URLSearchParams());
 
 interface Times { pickupDate: string; pickupTime: string; returnDate: string; returnTime: string }
 
-/** Opens directly on the car search: branch of the destination, stay dates prefilled, searched once on load. */
+/** Opens directly on the car search: every branch of the destination (city mode), stay dates prefilled, searched once on load. */
 export default function PlanCarPage() {
   const { plan, loaded } = usePlan();
   const cart = useCartItems();
@@ -29,7 +35,10 @@ export default function PlanCarPage() {
   const [branchId, setBranchId] = useState('');
   const [times, setTimes] = useState<Times | null>(null);
   const [driverAge, setDriverAge] = useState('25');
-  const [offers, setOffers] = useState<CarOffer[] | null>(null);
+  const [offers, setOffers] = useState<(CarOffer | CityCarOffer)[] | null>(null);
+  /** true when the shown offers come from the city search */
+  const [cityResult, setCityResult] = useState(false);
+  const [filters, setFilters] = useState<CarFilters>(DEFAULT_FILTERS);
   const [unavailable, setUnavailable] = useState<CarUnavailable[]>([]);
   const [searched, setSearched] = useState<Times | null>(null);
   const [loading, setLoading] = useState(false);
@@ -50,8 +59,12 @@ export default function PlanCarPage() {
   const checkIn = plan?.checkIn;
   const checkOut = plan?.checkOut;
   const t: Times | null = checkIn && checkOut ? (times ?? carTimes(checkIn, checkOut)) : null;
-  // One branch is used right away, with several the first one is preselected (the select lets the user change it).
-  const branch = branchId || list?.list[0]?.id || '';
+  // "Tüm şubeler" is the default; a chosen branch gives the branch search with the unavailable cards.
+  const branch = branchId || ALL_BRANCHES;
+  const shown = useMemo(
+    () => (offers && cityResult ? applyCarFilters(offers as CityCarOffer[], filters) : offers ?? []),
+    [offers, cityResult, filters],
+  );
 
   const runSearch = useCallback(async (branchToUse: string, tt: Times, ageText: string) => {
     setError('');
@@ -64,11 +77,21 @@ export default function PlanCarPage() {
     const age = Number(ageText);
     if (!Number.isInteger(age) || age < 18) { setError('Sürücü yaşı en az 18 olmalıdır.'); return; }
     setLoading(true);
+    setFilters(DEFAULT_FILTERS);
     try {
+      if (branchToUse === ALL_BRANCHES) {
+        const r = await getCityCarOffers({ city, pickupAt, returnAt, driverAge: age });
+        setOffers(r.data ?? []);
+        setUnavailable([]);
+        setCityResult(true);
+        setSearched(tt);
+        return;
+      }
       const query = { pickupBranchId: branchToUse, returnBranchId: branchToUse, pickupAt, returnAt, driverAge: age };
       const [r, notOffered] = await Promise.all([getCarOffers(query), getCarUnavailable(query)]);
       setOffers(r.data ?? []);
       setUnavailable(notOffered);
+      setCityResult(false);
       setSearched(tt);
     } catch (err) {
       setOffers(null);
@@ -76,16 +99,16 @@ export default function PlanCarPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [city]);
 
-  // Search once as soon as the destination's branches are known.
-  const firstBranch = list?.list[0]?.id;
+  // Search the whole city once as soon as the destination's branches are known.
+  const hasBranches = (list?.list.length ?? 0) > 0;
   useEffect(() => {
-    if (autoSearched.current || !firstBranch || !checkIn || !checkOut) return;
+    if (autoSearched.current || !hasBranches || !checkIn || !checkOut) return;
     autoSearched.current = true;
     const start = carTimes(checkIn, checkOut);
-    void Promise.resolve().then(() => runSearch(firstBranch, start, '25'));
-  }, [firstBranch, checkIn, checkOut, runSearch]);
+    void Promise.resolve().then(() => runSearch(ALL_BRANCHES, start, '25'));
+  }, [hasBranches, checkIn, checkOut, runSearch]);
 
   if (!loaded) return null;
   if (!plan?.hotel || !checkIn || !checkOut || !t) {
@@ -125,13 +148,17 @@ export default function PlanCarPage() {
           {!list && <p className="text-sm text-on-surface-variant">Şubeler yükleniyor...</p>}
           {list?.error && <p className="text-sm text-error">{list.error}</p>}
           {list && !list.error && list.list.length === 0 && <p className="text-sm text-on-surface-variant">Bu şehirde araç kiralama şubesi yok.</p>}
-          {list?.list.length === 1 && <p className="text-sm text-on-surface">Şube: {list.list[0].name}</p>}
-          {list && list.list.length > 1 && (
+          {list && list.list.length > 0 && (
             <label><span className={lbl}>Şube</span>
-              <select value={branch} onChange={e => setBranchId(e.target.value)} className={field}>
+              <select value={branch} onChange={e => setBranchId(e.target.value)} className={field}
+                aria-describedby={branch === ALL_BRANCHES ? 'plan-car-city-note' : undefined}>
+                <option value={ALL_BRANCHES}>Tüm şubeler</option>
                 {list.list.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
             </label>
+          )}
+          {list && list.list.length > 0 && branch === ALL_BRANCHES && (
+            <p id="plan-car-city-note" className="mt-1 text-xs text-on-surface-variant">Aracı aldığın şubeye teslim edersin.</p>
           )}
         </div>
         <DateField label="Alış tarihi" value={t.pickupDate} onChange={v => setT({ pickupDate: v })} />
@@ -145,21 +172,30 @@ export default function PlanCarPage() {
           <select value={t.returnTime} onChange={e => setT({ returnTime: e.target.value })} className={`${field} num`}>
             {TIME_SLOTS.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
         <div className="flex items-end">
-          <button disabled={loading || !branch} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary disabled:opacity-50">
+          <button disabled={loading || !hasBranches} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary disabled:opacity-50">
             {loading ? 'Aranıyor...' : 'Araçları göster'}</button>
         </div>
         {error && <p className="text-sm text-error sm:col-span-2 lg:col-span-3" role="alert">{error}</p>}
       </form>
 
-      {offers && searched && offers.length === 0 && unavailable.length === 0 && <p className="py-8 text-center text-sm text-on-surface-variant">Bu tarihlerde uygun araç bulunamadı.</p>}
+      {offers && searched && cityResult && offers.length === 0 && (
+        <p className="py-8 text-center text-sm text-on-surface-variant" data-testid="car-city-empty">{cityEmptyText(city)}</p>
+      )}
+      {offers && searched && !cityResult && offers.length === 0 && unavailable.length === 0 && <p className="py-8 text-center text-sm text-on-surface-variant">Bu tarihlerde uygun araç bulunamadı.</p>}
       {offers && searched && offers.length === 0 && unavailable.length > 0 && (
         <p className="text-sm text-on-surface-variant" data-testid="car-no-offers">Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.</p>
       )}
-      {offers && searched && offers.map(o => {
+      {offers && searched && cityResult && offers.length > 0 && (
+        <CarFilterBar value={filters} onChange={setFilters} offers={offers as CityCarOffer[]} shown={shown.length} />
+      )}
+      {offers && searched && shown.map(o => {
         const pickupAt = toLocalDateTime(searched.pickupDate, searched.pickupTime);
         const returnAt = toLocalDateTime(searched.returnDate, searched.returnTime);
         return (
-          <div key={`${o.category}-${o.transmission}`} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+          <div key={`${o.pickupBranchId}-${o.category}-${o.transmission}`} data-testid="car-offer-card" className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+            {'companyName' in o && (
+              <p className="mb-2 text-sm font-medium text-on-surface" data-testid="car-company-branch">{companyBranchLine(o)}</p>
+            )}
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h4 className="text-sm font-semibold text-on-surface">{o.exampleModel} veya benzeri</h4>
