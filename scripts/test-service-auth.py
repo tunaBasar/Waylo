@@ -74,8 +74,8 @@ def main():
     ok(s == 401, f'checkin-service identity signed with payment-service key -> 401 ({s})')
     s = call(PB, UNKNOWN_ITEM, tok('payment-service', 'package-booking-service'))
     ok(s == 403, f'valid token, caller not in allowlist (payment-service on /internal/orders/items) -> 403 ({s})')
-    s = call(PB, UNKNOWN_ITEM, tok('crm-service', 'package-booking-service'))
-    ok(s == 401, f'issuer whose key the receiver does not hold (crm-service) -> 401 ({s})')
+    s = call(PB, UNKNOWN_ITEM, tok('bus-service', 'package-booking-service', key_of='crm-service'))
+    ok(s == 401, f'issuer whose key the receiver does not hold (bus-service) -> 401 ({s})')
 
     s = call(PB, UNKNOWN_ITEM, tok('checkin-service', 'package-booking-service'))
     ok(passed(s), f'valid token from allowed caller checkin-service -> passes auth ({s})')
