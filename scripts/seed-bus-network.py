@@ -185,18 +185,20 @@ def ensure_company(company, pw, admin):
 
 def ensure_buses(P, partner, admin, company):
     buses = must('GET', P + '/buses', token=partner) or []
-    have = {b['plateNumber']: b['id'] for b in buses}
+    # the service stores plates normalized (no spaces, upper case), so compare in that form
+    norm = lambda p: ''.join(p.split()).upper()
+    have = {norm(b['plateNumber']): b['id'] for b in buses}
     valid = str(datetime.date.today() + datetime.timedelta(days=365))
     docs, new_buses = [], 0
     for i, plate in enumerate(company['plates']):
-        if plate in have:
+        if norm(plate) in have:
             continue
         layout, rows = ('TWO_PLUS_TWO', 12) if i % 2 == 0 else ('TWO_PLUS_ONE', 14)
-        have[plate] = must('POST', P + '/buses', {'plateNumber': plate, 'brand': 'Mercedes', 'model': 'Tourismo', 'year': 2023,
+        have[norm(plate)] = must('POST', P + '/buses', {'plateNumber': plate, 'brand': 'Mercedes', 'model': 'Tourismo', 'year': 2023,
                                                   'layout': layout, 'rowCount': rows}, partner)['id']
         new_buses += 1
         for t in ('VEHICLE_REGISTRATION', 'VEHICLE_CARD', 'TRAFFIC_INSURANCE', 'SEAT_ACCIDENT_INSURANCE'):
-            docs.append(upload(P, partner, t, f'{company["tag"]}-{t[:3]}-{plate[-3:]}', valid, have[plate]))
+            docs.append(upload(P, partner, t, f'{company["tag"]}-{t[:3]}-{plate[-3:]}', valid, have[norm(plate)]))
     # organization-level documents once per company (the list shows what already exists)
     org_docs = {d['type'] for d in (must('GET', P + '/documents', token=partner) or []) if not d.get('busId')}
     if 'TRANSPORT_AUTHORIZATION' not in org_docs:
@@ -205,7 +207,7 @@ def ensure_buses(P, partner, admin, company):
         docs.append(upload(P, partner, 'TAX_CERTIFICATE', f'VERGI-{company["tag"]}-1', None))
     for d in docs:
         call('POST', f'/api/admin/bus-documents/{d}/approve', token=admin)
-    return [have[p] for p in company['plates']], new_buses, len(docs)
+    return [have[norm(p)] for p in company['plates']], new_buses, len(docs)
 
 
 def schedule_body(bus, code, stops, minutes, price, departure):
@@ -236,7 +238,9 @@ def seed_schedules(P, partner, company, buses, term):
                 must('POST', P + '/trip-schedules', schedule_body(bus, code, (term[src], term[dst]), minutes, price, hhmm), partner)
                 made += 1
     summ = must('POST', P + '/trip-schedules/apply', None, partner) or {}
-    return made, skipped, summ.get('created', 0)
+    # ScheduleSummary: created, updated, skippedExisting, skippedManual, skippedPast.
+    # On re-runs created is 0 because trips already exist, so report existing ones too.
+    return made, skipped, int(summ.get('created') or 0) + int(summ.get('updated') or 0) + int(summ.get('skippedExisting') or 0)
 
 
 def main():
@@ -256,9 +260,9 @@ def main():
         made, skipped, trips = seed_schedules(P, partner, company, buses, term)
         total_made += made
         total_trips += trips
-        print(f'  [OK] {company["name"]}: {new_buses} yeni otobus, {new_docs} belge onaylandi, '
-              f'{made} yeni sefer plani ({skipped} mevcut), {trips} sefer olusturuldu')
-    print(f'  [OK] toplam {total_made} sefer plani, {total_trips} sefer. Halka acik arama icin BUS_SALES_ENABLED=true gerekir.')
+        print(f'  [OK] {company["name"]}: {new_buses} yeni otobüs, {new_docs} belge onaylandı, '
+              f'{made} yeni sefer planı ({skipped} mevcut), {trips} sefer oluşturuldu/mevcut')
+    print(f'  [OK] toplam {total_made} sefer planı, {total_trips} sefer. Halka açık arama için BUS_SALES_ENABLED=true gerekir.')
 
 
 main()

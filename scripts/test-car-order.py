@@ -331,24 +331,13 @@ def _setup_org(admin_token, partner_token, partner_email):
 
     # Pickup/return times - must be within branch hours (08-20) and at least 3h from now
     now_dt = datetime.datetime.now(_istanbul_zone())
-    base_pickup = now_dt + datetime.timedelta(hours=3)
-    # Round to nearest 00 or 30 minute boundary
-    if base_pickup.minute < 30:
-        base_pickup = base_pickup.replace(minute=0, second=0, microsecond=0)
-    else:
-        base_pickup = base_pickup.replace(minute=30, second=0, microsecond=0)
-    # Ensure pickup is within branch hours (08:00-20:00), next day if needed
-    if base_pickup.hour < 8:
-        base_pickup = base_pickup.replace(hour=8, minute=0, second=0, microsecond=0)
-    elif base_pickup.hour >= 20:
-        base_pickup = (base_pickup + datetime.timedelta(days=1)).replace(hour=8, minute=0, second=0, microsecond=0)
+    # Always tomorrow 10:00 Istanbul (inside opening hours, always >3h ahead),
+    # return the following day 10:00.
+    base_pickup = (now_dt + datetime.timedelta(days=1)).replace(
+        hour=10, minute=0, second=0, microsecond=0)
     pickup_dt = base_pickup
-    return_dt = _round_minute(pickup_dt + datetime.timedelta(hours=26))
-    # Ensure return is within branch hours too
-    if return_dt.hour < 8:
-        return_dt = return_dt.replace(hour=8, minute=0, second=0, microsecond=0)
-    elif return_dt.hour >= 20:
-        return_dt = return_dt.replace(hour=8, minute=0, second=0, microsecond=0)
+    return_dt = (pickup_dt + datetime.timedelta(days=1)).replace(
+        hour=10, minute=0, second=0, microsecond=0)
     check('pickup within branch hours (08-20)',
           '08' <= pickup_dt.strftime('%H') <= '20')
     check('return within branch hours (08-20)',
@@ -598,8 +587,10 @@ def main():
     # ---- CHECK 8: Cancel + release -> slot bookable again ----
     print('\n=== CHECK 8: Cancel order releases hold ===')
 
-    second_pickup = _round_minute(pickup_dt + datetime.timedelta(days=7))
-    second_return = _round_minute(second_pickup + datetime.timedelta(hours=26))
+    second_pickup = (pickup_dt + datetime.timedelta(days=7)).replace(
+        hour=10, minute=0, second=0, microsecond=0)
+    second_return = (second_pickup + datetime.timedelta(days=1)).replace(
+        hour=10, minute=0, second=0, microsecond=0)
     second_pickup_str = second_pickup.strftime('%Y-%m-%dT%H:%M:00')
     second_return_str = second_return.strftime('%Y-%m-%dT%H:%M:00')
     second_payload = {
