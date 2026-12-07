@@ -26,6 +26,8 @@ public interface HotelRepository extends JpaRepository<Hotel, UUID> {
 
     List<Hotel> findByOrganizationId(UUID organizationId);
 
+    List<Hotel> findByPublicationStatus(com.waylo.hotelservice.domain.PublicationStatus publicationStatus);
+
     boolean existsByNameAndAddress(String name, String address);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

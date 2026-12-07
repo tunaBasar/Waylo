@@ -216,5 +216,6 @@ Hotel detail shows the same line as the web hotel page from `GET /api/hotels/{id
 ## 7. Follow-ups (no user decision needed)
 
 - Query-time delisting when a certificate with an end date expires (the publication gate only checks at request time).
-- An admin list of PUBLISHED hotels without an approved certificate (legacy and demo hotels) before going live.
+- Delivered 07.12: `GET /api/admin/hotels/without-certificate` and the list at the bottom of /admin/hotel-documents
+  (PUBLISHED hotels without an approved, unexpired certificate: legacy and demo hotels) for the go-live clean-up.
 - Imza sirküleri for companies across all three verticals, if the admin review shows it is needed.

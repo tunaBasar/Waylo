@@ -536,7 +536,7 @@ wins over `/api/hotels/{id}` like `/api/hotels/cities`. API-DOCS gets one entry.
 - Tests: web node test and mobile jest for the pure fallback decision (city hit, province hit, nothing, same name).
 - Live (architect): plan a stay at Kaya Taş Konak (Göreme) on web and mobile; the flight leg offers NAV with the note.
 
-### 24.3 Nearest airports across provinces (spec ready 30.11 15:55, not started)
+### 24.3 Nearest airports across provinces (spec 30.11; delivered 07.12, web note with Turkish letters)
 The province fallback leaves towns without a flight leg when their province has no airport in flight-service (V4 has
 none for Aydın, Bartın, Sakarya, Bolu), and it offers a farther airport where the usual one is in a neighbouring
 province. Hotels in these towns get an explicit list of the airports travellers actually use, checked against V4.

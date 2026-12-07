@@ -105,7 +105,7 @@ public class OrganizationService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "APPLICATION_INCOMPLETE");
         }
         if (org.getSubmittedAt() == null) {
-            org.setSubmittedAt(Instant.now());
+            org.setSubmittedAt(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
             org = organizationRepository.save(org);
         }
         return OrganizationResponse.from(org);

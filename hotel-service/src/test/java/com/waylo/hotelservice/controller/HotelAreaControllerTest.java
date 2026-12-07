@@ -45,6 +45,25 @@ class HotelAreaControllerTest {
     }
 
     @Test
+    void townWithNearestAirportsListsThemInOrder() throws Exception {
+        mvc.perform(get("/api/hotels/area").param("city", "Kuşadası"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.airports.length()").value(2))
+                .andExpect(jsonPath("$.data.airports[0]").value("ADB"))
+                .andExpect(jsonPath("$.data.airports[1]").value("BJV"));
+    }
+
+    @Test
+    void townWithoutListAndUnknownHaveEmptyAirports() throws Exception {
+        mvc.perform(get("/api/hotels/area").param("city", "Bodrum"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.airports.length()").value(0));
+        mvc.perform(get("/api/hotels/area").param("city", "Atlantis"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.airports.length()").value(0));
+    }
+
+    @Test
     void blankIsRejected() throws Exception {
         mvc.perform(get("/api/hotels/area").param("city", "   "))
                 .andExpect(status().isBadRequest())

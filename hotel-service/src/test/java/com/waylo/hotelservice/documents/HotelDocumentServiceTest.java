@@ -414,6 +414,28 @@ class HotelDocumentServiceTest {
     }
 
     @Test
+    void hotelsWithoutCertificate_listsPublishedWithoutValidApprovedCertificate_sorted() {
+        UUID otherOrg = UUID.randomUUID();
+        Hotel covered = hotel(org, "Covered", PublicationStatus.PUBLISHED);
+        Hotel expired = hotel(org, "Zeta", PublicationStatus.PUBLISHED);
+        Hotel none = hotel(org, "Alfa", PublicationStatus.PUBLISHED);
+        Hotel other = hotel(otherOrg, "Beta", PublicationStatus.PUBLISHED);
+        when(hotels.findByPublicationStatus(PublicationStatus.PUBLISHED)).thenReturn(List.of(covered, expired, none, other));
+        when(documents.findByTypeAndStatus(HotelDocumentType.TOURISM_CERTIFICATE, HotelDocumentStatus.APPROVED))
+                .thenReturn(List.of(
+                        row(HotelDocumentType.TOURISM_CERTIFICATE, covered.getId(), HotelDocumentStatus.APPROVED, LocalDate.parse("2027-01-01")),
+                        row(HotelDocumentType.TOURISM_CERTIFICATE, expired.getId(), HotelDocumentStatus.APPROVED, LocalDate.parse("2026-01-01"))));
+        when(auth.organization(org)).thenReturn(new OrgInfo(org, "Zirve Turizm"));
+        doThrow(new IllegalStateException("auth down")).when(auth).organization(otherOrg);
+
+        List<HotelDocumentDtos.HotelWithoutCertificate> list = service.hotelsWithoutCertificate();
+
+        assertThat(list).extracting(HotelDocumentDtos.HotelWithoutCertificate::name).containsExactly("Alfa", "Zeta", "Beta");
+        assertThat(list.get(0).organizationName()).isEqualTo("Zirve Turizm");
+        assertThat(list.get(2).organizationName()).isNull();
+    }
+
+    @Test
     void upload_savesAllMetadata() {
         service.upload(user, org, new MockMultipartFile("file", "..\\..\\evil.pdf", "x/y", PDF), "TAX_CERTIFICATE", "1", null, null);
         ArgumentCaptor<HotelDocument> c = ArgumentCaptor.forClass(HotelDocument.class);

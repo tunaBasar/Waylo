@@ -33,7 +33,7 @@ public class HotelAreaController {
         if (!TurkishProvinces.NAMES.contains(province)) {
             province = TouristTowns.provinceOfTown(trimmed);
         }
-        return ResponseEntity.ok(ApiResponse.of(new AreaResponse(trimmed, province)));
+        return ResponseEntity.ok(ApiResponse.of(new AreaResponse(trimmed, province, TouristTowns.airportsOfTown(trimmed))));
     }
 
     private ResponseEntity<?> error(String code, String message, HttpServletRequest request) {

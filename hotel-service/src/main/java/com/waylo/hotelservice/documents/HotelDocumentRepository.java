@@ -14,6 +14,8 @@ public interface HotelDocumentRepository extends JpaRepository<HotelDocument, UU
 
     List<HotelDocument> findByStatusOrderByCreatedAtAsc(HotelDocumentStatus status);
 
+    List<HotelDocument> findByTypeAndStatus(HotelDocumentType type, HotelDocumentStatus status);
+
     List<HotelDocument> findByHotelIdAndTypeAndStatusOrderByCreatedAtDesc(UUID hotelId, HotelDocumentType type,
                                                                          HotelDocumentStatus status);
 }

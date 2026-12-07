@@ -189,6 +189,36 @@ public class HotelDocumentService {
         }).toList();
     }
 
+    /** PUBLISHED hotels without an APPROVED, unexpired TOURISM_CERTIFICATE, sorted by organization name then hotel name. */
+    @Transactional(readOnly = true)
+    public List<HotelDocumentDtos.HotelWithoutCertificate> hotelsWithoutCertificate() {
+        LocalDate today = requirements.today();
+        java.util.Set<UUID> covered = documents
+                .findByTypeAndStatus(HotelDocumentType.TOURISM_CERTIFICATE, HotelDocumentStatus.APPROVED).stream()
+                .filter(d -> d.hotelId != null && (d.validUntil == null || !d.validUntil.isBefore(today)))
+                .map(d -> d.hotelId).collect(Collectors.toSet());
+        List<Hotel> missing = hotels.findByPublicationStatus(PublicationStatus.PUBLISHED).stream()
+                .filter(h -> !covered.contains(h.getId())).toList();
+        Map<UUID, String> orgNames = new HashMap<>();
+        for (UUID orgId : missing.stream().map(Hotel::getOrganizationId).filter(x -> x != null).distinct().toList()) {
+            String name = null;
+            try {
+                OrgInfo info = auth.organization(orgId);
+                name = info == null ? null : info.name();
+            } catch (RuntimeException e) {
+                // auth cannot answer: the name is null
+            }
+            orgNames.put(orgId, name);
+        }
+        Comparator<String> byText = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+        return missing.stream()
+                .map(h -> new HotelDocumentDtos.HotelWithoutCertificate(h.getId(), h.getName(), h.getCity(),
+                        h.getOrganizationId(), h.getOrganizationId() == null ? null : orgNames.get(h.getOrganizationId())))
+                .sorted(Comparator.comparing(HotelDocumentDtos.HotelWithoutCertificate::organizationName, byText)
+                        .thenComparing(HotelDocumentDtos.HotelWithoutCertificate::name, byText))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public StoredFile adminFile(UUID id) {
         return read(documents.findById(id).orElseThrow(() -> notFound(id)));

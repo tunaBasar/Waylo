@@ -102,6 +102,13 @@ public class HotelDocumentController {
         return ResponseEntity.ok(ApiResponse.of(service.adminList(status)));
     }
 
+    @GetMapping("/api/admin/hotels/without-certificate")
+    public ResponseEntity<ApiResponse<List<HotelDocumentDtos.HotelWithoutCertificate>>> withoutCertificate(
+            @RequestHeader(value = "X-User-Role", required = false) String role) {
+        requireAdmin(role);
+        return ResponseEntity.ok(ApiResponse.of(service.hotelsWithoutCertificate()));
+    }
+
     @GetMapping("/api/admin/hotel-documents/{id}/file")
     public ResponseEntity<byte[]> adminFile(@RequestHeader(value = "X-User-Role", required = false) String role,
                                             @PathVariable UUID id) {

@@ -365,7 +365,7 @@ Public projection: PUBLISHED, active, organisation ACTIVE. Hotels without an org
 Cities of the publicly visible hotels (the set `/api/hotels/search` can return), one row per folded city key (case/Turkish letters ignored). Since 30.11 (D50, SEARCH-DISCOVERY-CONTRACT 22) a province row also counts the hotels of its tourist towns (Göreme in Nevşehir, Bodrum in Muğla), and a province with hotels only in its towns ("Muğla") or the region "Kapadokya" gets its own row; the `city` filter of `/api/hotels/search` and `/api/hotels/discover` accepts those names and returns the hotels of the towns. `q` optional (blank: all cities by `hotelCount` desc then name), max 50 chars else `400 INVALID_QUERY`; ranking 0 exact, 1 prefix, 2 word prefix, 3 contains (3+ chars), ties alphabetical. `limit` default 10, clamped 1..50. `city`/`country` are the most frequent stored spelling (tie: the one with Turkish characters, then alphabetical). Response `ApiResponse<List<CitySuggestion>>`, `CitySuggestion { city, country, hotelCount }`.
 
 #### `GET /api/hotels/area?city=` - Province of a city or tourist town (public)
-Resolves a typed place to its province (SEARCH-DISCOVERY-CONTRACT 24.1, D52). `city` is required (blank or missing: `400 CITY_REQUIRED`), max 50 chars after trimming else `400 INVALID_QUERY`. A province name in any case or Turkish-letter folding ("istanbul") returns its Turkish spelling ("İstanbul"), a known tourist town returns its province (Göreme gives Nevşehir, Bodrum gives Muğla), anything else returns `province: null`. Response `ApiResponse<AreaResponse>`, `AreaResponse { city, province }` where `city` is the trimmed input.
+Resolves a typed place to its province (SEARCH-DISCOVERY-CONTRACT 24.1, D52). `city` is required (blank or missing: `400 CITY_REQUIRED`), max 50 chars after trimming else `400 INVALID_QUERY`. A province name in any case or Turkish-letter folding ("istanbul") returns its Turkish spelling ("İstanbul"), a known tourist town returns its province (Göreme gives Nevşehir, Bodrum gives Muğla), anything else returns `province: null`. Response `ApiResponse<AreaResponse>`, `AreaResponse { city, province, airports }` where `city` is the trimmed input and `airports` is the ordered list of IATA codes travellers use for the town (first = usual choice, e.g. Kuşadası gives `["ADB","BJV"]`, Göreme `["NAV","ASR"]`), an empty array when none (SEARCH-DISCOVERY-CONTRACT 24.3).
 
 #### `GET /api/hotels/search` - Search Hotels
 
@@ -2470,7 +2470,7 @@ Europe/Istanbul; `waylo.automation.enabled`, `waylo.automation.cron`; plus one c
 
 **Web:** partner `/partner/automation` ("Otomatik takvim"), the calendar marks hand-typed days "Elle"; partner
 `/partner/bus/trips` "Haftalik sefer planlari"; admin `/admin/flight-schedules` ("Ucus Planlari").
-**Demo data:** `scripts/seed-demo.py` and `scripts/seed-bus-partner.py` create rules/schedules instead of rows.
+**Demo data:** `scripts/seed-demo.py` and `scripts/seed-bus-partner.py` create rules/schedules instead of rows. `scripts/seed-flight-network.py` creates the domestic flight network (about 100 daily departures, three airlines) through `POST /api/flights/schedules`; re-runs are idempotent by schedule code.
 **Live test:** `scripts/test-schedules.py` (bus + flight schedules, RLS, seats from the event, cleanup).
 
 ### Hotel onboarding documents (hotel-service V16)
@@ -2486,6 +2486,7 @@ organization, so they work for a PENDING organization. Responses of the partner 
 | GET | `/api/partner/organizations/{orgId}/hotel-documents/{id}/file` | bytes with the stored content type, `Cache-Control: no-store` |
 | GET | `/api/partner/organizations/{orgId}/hotel-documents/status` | `{complete, requirements: [{type, hotelId, hotelName, state, documentId, rejectReason}]}`: one TAX_CERTIFICATE entry plus one TOURISM_CERTIFICATE entry per non archived hotel. `state`: APPROVED, PENDING, EXPIRED, REJECTED, MISSING (expiry on the Europe/Istanbul date) |
 | GET | `/api/admin/hotel-documents?status=PENDING\|APPROVED\|REJECTED` | ADMIN, default PENDING, oldest first, rows of the list plus `organizationId, organizationName, hotelCity` (name null when auth cannot answer) |
+| GET | `/api/admin/hotels/without-certificate` | ADMIN, PUBLISHED hotels without an APPROVED unexpired TOURISM_CERTIFICATE: `[{hotelId, name, city, organizationId, organizationName}]` sorted by organizationName then name (organizationName null when auth cannot answer) |
 | GET | `/api/admin/hotel-documents/{id}/file` | ADMIN |
 | POST | `/api/admin/hotel-documents/{id}/approve` | ADMIN |
 | POST | `/api/admin/hotel-documents/{id}/reject` | ADMIN, `{reason}` 1..500 characters |

@@ -18,6 +18,7 @@ public final class TouristTowns {
     public static final String REGION_PROVINCE = "Nevşehir";
 
     private static final Map<String, String> TOWN_TO_PROVINCE = new HashMap<>();
+    private static final Map<String, List<String>> TOWN_TO_AIRPORTS = new HashMap<>();
     private static final Set<String> PROVINCE_KEYS = new HashSet<>();
     private static final Set<String> REGION_ALIASES = Set.of("kapadokya", "cappadocia");
 
@@ -38,6 +39,15 @@ public final class TouristTowns {
         add("Bartın", "Amasra");
         add("Rize", "Ayder");
         add("Bursa", "Uludağ");
+        airports("Kuşadası", "ADB", "BJV");
+        airports("Didim", "BJV", "ADB");
+        airports("Kaş", "DLM", "AYT");
+        airports("Kalkan", "DLM", "AYT");
+        for (String town : new String[]{"Göreme", "Ürgüp", "Uçhisar", "Avanos", "Ortahisar", "Mustafapaşa"}) {
+            airports(town, "NAV", "ASR");
+        }
+        airports("Amasra", "ONQ");
+        airports("Sapanca", "SAW", "KCO");
         for (String p : TurkishProvinces.NAMES) {
             PROVINCE_KEYS.add(PlaceNames.normalizeForSearch(p));
         }
@@ -50,6 +60,17 @@ public final class TouristTowns {
         for (String town : towns) {
             TOWN_TO_PROVINCE.put(PlaceNames.normalizeForSearch(town), province);
         }
+    }
+
+    private static void airports(String town, String... codes) {
+        TOWN_TO_AIRPORTS.put(PlaceNames.normalizeForSearch(town), List.of(codes));
+    }
+
+    /** Ordered IATA codes (first = usual choice) of the airports used for a town, empty when none. */
+    public static List<String> airportsOfTown(String town) {
+        String key = PlaceNames.normalizeForSearch(town);
+        List<String> codes = key == null ? null : TOWN_TO_AIRPORTS.get(key);
+        return codes == null ? List.of() : codes;
     }
 
     /** Province (Turkish spelling) of a known tourist town, or null (also null for blank or unknown). */

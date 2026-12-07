@@ -332,6 +332,20 @@ class OrganizationServiceTest {
     }
 
     @Test
+    void submitApplication_submittedAtIsMicrosecondPrecisionAndEqualAcrossSubmits() {
+        stubOwner();
+        organization.setContact("Ayse", "Mudur", "+90 532 000 00 00");
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrganizationResponse first = organizationService.submitApplication(USER_ID, ORG_ID);
+        OrganizationResponse second = organizationService.submitApplication(USER_ID, ORG_ID);
+
+        assertEquals(first.submittedAt(), second.submittedAt());
+        assertEquals(first.submittedAt(),
+                first.submittedAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+    }
+
+    @Test
     void submitApplication_missingContact_returns400ApplicationIncomplete() {
         stubOwner();
 

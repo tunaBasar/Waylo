@@ -35,6 +35,9 @@ public final class HotelDocumentDtos {
 
     public record StatusView(boolean complete, List<RequirementView> requirements) { }
 
+    public record HotelWithoutCertificate(UUID hotelId, String name, String city, UUID organizationId,
+                                          String organizationName) { }
+
     public record RejectRequest(String reason) { }
 
     public record CertificateNumber(String number) { }
