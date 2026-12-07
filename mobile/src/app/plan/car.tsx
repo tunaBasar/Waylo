@@ -86,10 +86,10 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
   const [filters, setFilters] = useState<CarFilters>(DEFAULT_CAR_FILTERS);
   const [pAt, setPAt] = useState(() => times?.pickupAt ?? new Date());
   const [rAt, setRAt] = useState(() => times?.returnAt ?? addDays(new Date(), 1));
-  const [age, setAge] = useState('30');
+  const [age, setAge] = useState('25');
   const [formError, setFormError] = useState<string | null>(null);
   // The automatic first search: city mode with the stay's car times and the default age.
-  const [q, setQ] = useState<Q | null>(() => (times ? { pickupBranchId: null, pickupAt: isoLocalDateTime(times.pickupAt), returnAt: isoLocalDateTime(times.returnAt), driverAge: 30 } : null));
+  const [q, setQ] = useState<Q | null>(() => (times ? { pickupBranchId: null, pickupAt: isoLocalDateTime(times.pickupAt), returnAt: isoLocalDateTime(times.returnAt), driverAge: 25 } : null));
   const [msg, setMsg] = useState<string | null>(null);
   const offers = useAsync<Shown[]>(() => {
     if (!q) return Promise.resolve([]);

@@ -116,16 +116,18 @@ def main():
     if must('GET', P + '/branches', token=partner):
         print('  [SKIP] subeler zaten var')
         return
-    sites = [('İstanbul Havalimanı', 'İstanbul'), ('Sabiha Gökçen Havalimanı', 'İstanbul'), ('Antalya Havalimanı', 'Antalya')]
+    sites = [('Waylo Filo İstanbul Havalimanı (IST)', 'İstanbul', 'İstanbul Havalimanı Gelen Yolcu Salonu'),
+             ('Waylo Filo Sabiha Gökçen Havalimanı (SAW)', 'İstanbul', 'Sabiha Gökçen Havalimanı Gelen Yolcu Salonu'),
+             ('Waylo Filo Antalya Havalimanı (AYT)', 'Antalya', 'Antalya Havalimanı Gelen Yolcu Salonu')]
     branch = {}
-    for name, city in sites:
-        branch[name] = must('POST', P + '/branches', {'name': name, 'city': city, 'address': name + ' Gelen Yolcu Salonu',
+    for name, city, address in sites:
+        branch[name] = must('POST', P + '/branches', {'name': name, 'city': city, 'address': address,
                                                       'phone': '+902120000000', 'openTime': '07:00:00', 'closeTime': '23:00:00'}, partner)['id']
     valid = str(datetime.date.today() + datetime.timedelta(days=365))
-    fleet = [('34 WYL 10', 'Toyota', 'Corolla', 2024, 'ECONOMY', 'AUTOMATIC', 'PETROL', 5, 'İstanbul Havalimanı'),
-             ('34 WYL 12', 'Fiat', 'Egea', 2023, 'COMPACT', 'MANUAL', 'DIESEL', 5, 'Sabiha Gökçen Havalimanı'),
-             ('07 WYL 20', 'Toyota', 'Camry', 2024, 'MIDSIZE', 'AUTOMATIC', 'HYBRID', 5, 'Antalya Havalimanı'),
-             ('34 WYL 70', 'Ford', 'Tourneo', 2023, 'VAN', 'MANUAL', 'DIESEL', 9, 'İstanbul Havalimanı')]
+    fleet = [('34 WYL 10', 'Toyota', 'Corolla', 2024, 'ECONOMY', 'AUTOMATIC', 'PETROL', 5, 'Waylo Filo İstanbul Havalimanı (IST)'),
+             ('34 WYL 12', 'Fiat', 'Egea', 2023, 'COMPACT', 'MANUAL', 'DIESEL', 5, 'Waylo Filo Sabiha Gökçen Havalimanı (SAW)'),
+             ('07 WYL 20', 'Toyota', 'Camry', 2024, 'MIDSIZE', 'AUTOMATIC', 'HYBRID', 5, 'Waylo Filo Antalya Havalimanı (AYT)'),
+             ('34 WYL 70', 'Ford', 'Tourneo', 2023, 'VAN', 'MANUAL', 'DIESEL', 9, 'Waylo Filo İstanbul Havalimanı (IST)')]
     vehicles = []
     for plate, brand, model, year, cat, trans, fuel, seats, home in fleet:
         v = must('POST', P + '/vehicles', {'homeBranchId': branch[home], 'plateNumber': plate, 'brand': brand, 'model': model,
@@ -138,7 +140,8 @@ def main():
               'kmLimitPerDay': 400, 'extraKmFee': 6, 'minDriverAge': 21, 'minLicenseYears': 2}
              for b in branch.values() for c, t, d in rates]
     must('PUT', P + '/rates', {'items': items}, partner)
-    ist, saw, ayt = branch['İstanbul Havalimanı'], branch['Sabiha Gökçen Havalimanı'], branch['Antalya Havalimanı']
+    ist, saw, ayt = (branch['Waylo Filo İstanbul Havalimanı (IST)'], branch['Waylo Filo Sabiha Gökçen Havalimanı (SAW)'],
+                    branch['Waylo Filo Antalya Havalimanı (AYT)'])
     must('PUT', P + '/one-way-routes', {'routes': [
         {'fromBranchId': ist, 'toBranchId': saw, 'fee': 300, 'currency': 'TRY'},
         {'fromBranchId': saw, 'toBranchId': ist, 'fee': 300, 'currency': 'TRY'},

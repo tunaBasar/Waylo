@@ -66,7 +66,7 @@ export default function Cars() {
   const [ret, setRet] = useState<string | null>(restored?.returnBranchId ?? null);
   const [pAt, setPAt] = useState(() => restored?.pickupAt ?? defaultPickup(new Date()));
   const [rAt, setRAt] = useState(() => restored?.returnAt ?? (restored?.pickupAt ? addDays(restored.pickupAt, 1) : (() => { const d = addDays(new Date(), 10); d.setHours(10, 0, 0, 0); return d; })()));
-  const [age, setAge] = useState(restored?.driverAge ? String(restored.driverAge) : '30');
+  const [age, setAge] = useState(restored?.driverAge ? String(restored.driverAge) : '25');
   const [q, setQ] = useState<Q | null>(() => queryOf(restored));
   // The tab screen is re-created around login and the return target is pushed after mount: apply a NEW valid return
   // state once per push (adjust-state-during-render keyed by its signature, so no loop and no override of later edits).

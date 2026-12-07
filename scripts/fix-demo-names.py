@@ -36,10 +36,16 @@ ORGANIZATIONS = {  # name -> name (auth_db.organizations)
     'Waylo Ucus Satis': 'Waylo Uçuş Satış',
 }
 CAR_ORG_NAME = 'Waylo Filo Kiralama'  # the org that owns the three legacy branches
-CAR_BRANCHES = {  # name -> name (car_rental_db.branches; the address is '<name> Gelen Yolcu Salonu')
-    'Istanbul Havalimani': 'İstanbul Havalimanı',
-    'Sabiha Gokcen': 'Sabiha Gökçen Havalimanı',
-    'Antalya Havalimani': 'Antalya Havalimanı',
+# old name -> (new branded name, plain Turkish address base). car_rental_db.branches: the name carries the company brand,
+# the address stays '<plain Turkish name> Gelen Yolcu Salonu' (never the brand). Both the ASCII and the plain Turkish
+# old names are accepted, so any older database converges and a second run changes nothing.
+CAR_BRANCHES = {
+    'Istanbul Havalimani': ('Waylo Filo İstanbul Havalimanı (IST)', 'İstanbul Havalimanı'),
+    'İstanbul Havalimanı': ('Waylo Filo İstanbul Havalimanı (IST)', 'İstanbul Havalimanı'),
+    'Sabiha Gokcen': ('Waylo Filo Sabiha Gökçen Havalimanı (SAW)', 'Sabiha Gökçen Havalimanı'),
+    'Sabiha Gökçen Havalimanı': ('Waylo Filo Sabiha Gökçen Havalimanı (SAW)', 'Sabiha Gökçen Havalimanı'),
+    'Antalya Havalimani': ('Waylo Filo Antalya Havalimanı (AYT)', 'Antalya Havalimanı'),
+    'Antalya Havalimanı': ('Waylo Filo Antalya Havalimanı (AYT)', 'Antalya Havalimanı'),
 }
 REAL_BRANDS = ('Turkish Airlines', 'Pegasus Airlines', 'AnadoluJet')  # one-off flights only (schedule_id is null)
 
@@ -134,12 +140,12 @@ def fix_car_branches():
     org = psql('auth_db', f"SELECT id FROM organizations WHERE name IN ('{q(CAR_ORG_NAME)}') LIMIT 1")
     n = 0
     if org:
-        for old, new in CAR_BRANCHES.items():
+        for old, (new, plain) in CAR_BRANCHES.items():
             if not psql('car_rental_db', f"SELECT 1 FROM branches WHERE name = '{q(old)}' AND organization_id = '{org}'"):
                 continue
             psql('car_rental_db',
                  f"UPDATE branches SET name = '{q(new)}', updated_at = now(), "
-                 f"address = CASE WHEN address = '{q(old)} Gelen Yolcu Salonu' THEN '{q(new)} Gelen Yolcu Salonu' ELSE address END "
+                 f"address = CASE WHEN address = '{q(old)} Gelen Yolcu Salonu' THEN '{q(plain)} Gelen Yolcu Salonu' ELSE address END "
                  f"WHERE name = '{q(old)}' AND organization_id = '{org}'")
             n += 1
             print(f'  [OK] car branch {old} -> {new}')
