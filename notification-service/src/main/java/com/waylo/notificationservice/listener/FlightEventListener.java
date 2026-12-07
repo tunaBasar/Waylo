@@ -110,9 +110,9 @@ public class FlightEventListener {
 
         notificationService.send(new NotificationRequest(
                 customerId, bookingId, NotificationType.EMAIL, recipient,
-                "Ucusunuz iptal edildi",
-                "Sayin musterimiz, " + flightNumber + " numarali ucusunuz iptal edilmistir. "
-                        + bookingId + " numarali siparis kaleminiz etkilenmistir."));
+                "Uçuşunuz iptal edildi",
+                "Merhaba, " + flightNumber + " numaralı uçuşunuz iptal edildi. "
+                        + bookingId + " numaralı sipariş kaleminiz bu iptalden etkilendi."));
     }
 
     private boolean isDuplicate(String eventId) {

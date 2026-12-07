@@ -64,8 +64,8 @@ public class BookingEventListener {
         if (isDuplicate(event.getEventId())) return;
         log.info("[NOTIFICATION] Booking olusturuldu - bookingId={}, customerId={}",
                 event.getBookingId(), event.getCustomerId());
-        sendCustomerEmail(event.getCustomerId(), event.getBookingId(), "Rezervasyonunuz alindi",
-                "Sayin musterimiz, " + event.getBookingId() + " numarali rezervasyonunuz basariyla olusturuldu.");
+        sendCustomerEmail(event.getCustomerId(), event.getBookingId(), "Rezervasyonunuz alındı",
+                "Merhaba, " + event.getBookingId() + " numaralı rezervasyonunuz oluşturuldu.");
         markProcessed(event.getEventId());
     }
 
@@ -74,7 +74,7 @@ public class BookingEventListener {
         log.info("[NOTIFICATION] Booking iptal edildi - bookingId={}, customerId={}",
                 event.getBookingId(), event.getCustomerId());
         sendCustomerEmail(event.getCustomerId(), event.getBookingId(), "Rezervasyonunuz iptal edildi",
-                "Sayin musterimiz, " + event.getBookingId() + " numarali rezervasyonunuz iptal edilmistir.");
+                "Merhaba, " + event.getBookingId() + " numaralı rezervasyonunuz iptal edildi.");
         markProcessed(event.getEventId());
     }
 

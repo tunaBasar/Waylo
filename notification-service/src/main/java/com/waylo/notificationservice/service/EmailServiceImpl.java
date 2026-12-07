@@ -50,7 +50,7 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("email-verification", ctx);
-        if (sendHtmlMail(to, "Waylo - E-posta Dogrulamasi", html)) {
+        if (sendHtmlMail(to, "Waylo - E-posta adresini doğrula", html)) {
             log.info("Verification email sent to {}", to);
         }
     }
@@ -63,7 +63,7 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("password-reset", ctx);
-        if (sendHtmlMail(to, "Waylo - Sifre Sifirlama", html)) {
+        if (sendHtmlMail(to, "Waylo - Şifre sıfırlama", html)) {
             log.info("Password reset email sent to {}", to);
         }
     }
@@ -76,7 +76,7 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("welcome", ctx);
-        if (sendHtmlMail(to, "Waylo'ya Hos Geldiniz!", html)) {
+        if (sendHtmlMail(to, "Waylo'ya hoş geldin", html)) {
             log.info("Welcome email sent to {}", to);
         }
     }
@@ -88,7 +88,7 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("email-change-notice", ctx);
-        if (sendHtmlMail(to, "Waylo: e-posta degisikligi istendi", html)) {
+        if (sendHtmlMail(to, "Waylo: e-posta değişikliği istendi", html)) {
             log.info("Email change notice sent to {}", to);
         }
     }
