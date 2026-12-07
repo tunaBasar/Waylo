@@ -26,7 +26,7 @@ import { safeBack } from '@/lib/flight-round';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
-const NAME_ERROR = 'Ad ve soyad yalnizca harf icermeli, kimlikteki gibi yazin.';
+const NAME_ERROR = 'Ad ve soyad yalnızca harf içermeli, kimlikteki gibi yazın.';
 
 /** Form state of one passenger. Names are null until edited (passenger 1 shows the account prefill meanwhile). Identity values are personal data: component state only, never persisted. */
 interface Pax {
@@ -88,14 +88,14 @@ function PassengerCard({ index, pax, firstName, lastName, seats, currency, chose
           <label htmlFor={`${uid}-foreign`} className="flex items-center gap-1 text-xs text-on-surface-variant">
             <input id={`${uid}-foreign`} type="checkbox" checked={pax.identityType === 'PASSPORT'}
               onChange={e => onChange({ identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' })} />
-            T.C. vatandasi degilim
+            T.C. vatandaşı değilim
           </label>
         </div>
         {idErr && <p className="mt-1 text-xs text-error">{idErr}</p>}
       </div>
       {seats.length > 0 && (
         <div className="md:col-span-2">
-          <label htmlFor={`${uid}-seat`} className="mb-1 block text-xs font-medium text-on-surface-variant">Koltuk (istege bagli)</label>
+          <label htmlFor={`${uid}-seat`} className="mb-1 block text-xs font-medium text-on-surface-variant">Koltuk (isteğe bağlı)</label>
           <select id={`${uid}-seat`} value={pax.seat} onChange={e => onChange({ seat: e.target.value })} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
             <option value="">Otomatik ata</option>
             {seats.map(s => (
@@ -151,7 +151,7 @@ function OfferContent() {
         if (!alive) return;
         const code = (cause as ApiError).code;
         setExpired(mustSearchAgain(code));
-        setError(flightErrorMessage(code, 'Teklif yuklenemedi.'));
+        setError(flightErrorMessage(code, 'Teklif yüklenemedi.'));
       });
     return () => { alive = false; };
   }, [offerId, adults]);
@@ -208,13 +208,13 @@ function OfferContent() {
     } catch (cause) {
       const code = (cause as ApiError).code;
       setExpired(mustSearchAgain(code));
-      setError(promoErrorMessage(code) ?? flightErrorMessage(code, 'Siparis olusturulamadi.'));
+      setError(promoErrorMessage(code) ?? flightErrorMessage(code, 'Sipariş oluşturulamadı.'));
     } finally {
       setBusy(false);
     }
   }
 
-  if (!offerId) return <p className="py-12 text-center text-sm text-on-surface-variant">Teklif secilmedi. <Link href="/flights" className="text-primary underline">Ucus ara</Link></p>;
+  if (!offerId) return <p className="py-12 text-center text-sm text-on-surface-variant">Teklif seçilmedi. <Link href="/flights" className="text-primary underline">Uçuş ara</Link></p>;
 
   return (
     <div className="space-y-space-md">
@@ -228,14 +228,14 @@ function OfferContent() {
               <p className="text-lg font-bold text-on-surface">{offer.flightNumber} · {offer.departureAirport} - {offer.arrivalAirport}</p>
               <div className="text-right">
                 <p className="text-lg font-bold text-primary">{money(offer.totalAmount, offer.currency)}</p>
-                <p className="text-xs text-on-surface-variant">kisi basi</p>
+                <p className="text-xs text-on-surface-variant">kişi başı</p>
               </div>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {CABIN_LABEL[offer.cabin] ?? offer.cabin}</p>
-            <p className="mt-1 text-xs text-on-surface-variant">Kalkis {dateTime(offer.departureTime)} · Varis {dateTime(offer.arrivalTime)} · {durationText(travelMinutes(offer.departureTime, offer.arrivalTime))} · Aktarmasiz</p>
+            <p className="mt-1 text-xs text-on-surface-variant">Kalkış {dateTime(offer.departureTime)} · Varış {dateTime(offer.arrivalTime)} · {durationText(travelMinutes(offer.departureTime, offer.arrivalTime))} · Aktarmasız</p>
             {adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency)}</p>}
             <p className={`mt-2 text-xs font-medium ${timedOut ? 'text-error' : 'text-on-surface-variant'}`}>
-              {timedOut ? 'Teklifin suresi doldu' : `Teklif ${formatCountdown(left)} daha gecerli`}
+              {timedOut ? 'Teklifin süresi doldu' : `Teklif ${formatCountdown(left)} daha geçerli`}
             </p>
           </div>
           {timedOut ? (
@@ -252,7 +252,7 @@ function OfferContent() {
               <div>
                 <p className="mb-2 text-sm font-semibold text-on-surface">Toplam: {money(offer.groupTotal, offer.currency)}</p>
                 <button disabled={busy} className="w-full rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary disabled:opacity-60">
-                  {busy ? 'Siparis olusturuluyor...' : 'Siparis Olustur ve Ode'}
+                  {busy ? 'Sipariş oluşturuluyor...' : 'Sipariş Oluştur ve Öde'}
                 </button>
                 <div className="mt-2">
                   <AddToCartButton disabled={busy} onAdded={() => setAdded(true)} build={() => {
@@ -268,7 +268,7 @@ function OfferContent() {
                 </div>
                 {added && plan?.hotel && plan.transport === 'FLIGHT' && (
                   <div className="mt-3">
-                    <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana don: ulasim</Link>
+                    <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana dön: ulaşım</Link>
                   </div>
                 )}
                 {added && backHref && (
@@ -276,7 +276,7 @@ function OfferContent() {
                     <Link href={backHref} data-testid="back-to-results" className="inline-flex min-h-11 items-center rounded-xl border border-outline-variant px-5 text-sm font-medium text-primary">Sonuçlara dön</Link>
                   </div>
                 )}
-                <p className="mt-2 text-xs text-on-surface-variant">Siparisten sonra odemeyi Siparislerim sayfasindan yaparsiniz.</p>
+                <p className="mt-2 text-xs text-on-surface-variant">Siparişten sonra ödemeyi Siparişlerim sayfasından yaparsınız.</p>
               </div>
             </form>
           )}

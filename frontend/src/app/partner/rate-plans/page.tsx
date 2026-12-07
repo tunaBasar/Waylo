@@ -82,7 +82,7 @@ function RatePlanForm({
     if (form.cancellationPolicy === 'FREE_CANCELLATION') {
       const n = form.freeCancellationDaysBefore;
       if (n == null || isNaN(n) || n < 0 || n > 365 || !Number.isInteger(n)) {
-        setDaysError('0-365 tam sayi gerekli');
+        setDaysError('0-365 tam sayı gerekli');
         ok = false;
       } else {
         setDaysError(null);
@@ -187,7 +187,7 @@ function RatePlanForm({
         </div>
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving || !codeValid || !form.name.trim()}>
-            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Oluştur'}
+            {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
@@ -235,7 +235,7 @@ export default function RatePlansPage() {
         status: newStatus,
         expectedVersion: plan.version,
       });
-      toast.success(newStatus === 'ACTIVE' ? 'Fiyat plani aktif' : 'Fiyat planı pasif');
+      toast.success(newStatus === 'ACTIVE' ? 'Fiyat planı aktif' : 'Fiyat planı pasif');
     } catch (err) {
       toast.error(partnerErrorMessage(err, 'İşlem başarısız'));
     } finally {

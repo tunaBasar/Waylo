@@ -35,7 +35,7 @@ function ErrorState({ message }: { message: string }) {
       <span className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">error</span>
       <p className="text-on-surface-variant text-sm">{message}</p>
       <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere don
+        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
     </div>
   );
@@ -97,7 +97,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
     <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm">
       <div className="flex items-center gap-2 mb-4">
         <span className="material-symbols-outlined text-primary text-[20px]">calendar_month</span>
-        <h3 className="text-sm font-semibold text-on-surface">Konaklama Aramasi</h3>
+        <h3 className="text-sm font-semibold text-on-surface">Konaklama Araması</h3>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
@@ -135,7 +135,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
 
       <div className="mb-3">
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs text-on-surface-variant">Cocuklar ({childrenAges.length})</label>
+            <label className="text-xs text-on-surface-variant">Çocuklar ({childrenAges.length})</label>
             <button
               type="button"
               onClick={addChild}
@@ -150,7 +150,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
               <div key={index} className="flex items-center gap-1">
                 <span className="text-xs text-on-surface-variant">Çocuk {index + 1}:</span>
                 <input
-                  aria-label={`Çocuk ${index + 1} yas`}
+                  aria-label={`Çocuk ${index + 1} yaş`}
                   type="number"
                   min={0}
                   max={17}
@@ -224,7 +224,7 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
           </span>
           <span className="flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">person</span>
-            En fazla {offer.maxAdults} yetişkin, {offer.maxChildren} cocuk ({offer.maxOccupancy} kisi)
+            En fazla {offer.maxAdults} yetişkin, {offer.maxChildren} çocuk ({offer.maxOccupancy} kişi)
           </span>
           <span className="flex items-center gap-1">
             <span className="material-symbols-outlined text-[14px]">calendar_today</span>
@@ -241,7 +241,7 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
               <span className={`material-symbols-outlined text-[16px] transition-transform ${expanded ? 'rotate-90' : ''}`}>
                 chevron_right
               </span>
-              Gecelik fiyatlari
+              Gecelik fiyatları
             </button>
             {expanded && (
               <div className="space-y-1 mb-3">
@@ -261,7 +261,7 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
           disabled={pending}
           className="w-full bg-secondary text-on-secondary text-sm font-medium py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition-all disabled:opacity-60 disabled:pointer-events-none"
         >
-          {pending ? 'Yukleniyor...' : 'Fiyatı sabitle'}
+          {pending ? 'Yükleniyor...' : 'Fiyatı sabitle'}
         </button>
       </div>
     </div>
@@ -381,9 +381,9 @@ function HotelsDetailContent() {
       if (err instanceof ApiError && err.code === 'ADMIN_CANNOT_PURCHASE') {
         setOfferError(ADMIN_CANNOT_PURCHASE_MESSAGE);
       } else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') {
-        setOfferError('Bu otel su anda rezervasyona açık değil.');
+        setOfferError('Bu otel şu anda rezervasyona açık değil.');
       } else if (err instanceof ApiError && (err.status === 409 || err.status === 422)) {
-        setNoticeMessage('Fiyat veya müsaitlik değişti, lütfen tekrar arayin');
+        setNoticeMessage('Fiyat veya müsaitlik değişti, lütfen tekrar arayın');
         // Re-run availability to refresh
         if (searchQuery) {
           hotelStayApi.availability(hotel.id, searchQuery).then(r => {
@@ -406,7 +406,7 @@ function HotelsDetailContent() {
         <h2 className="text-lg font-semibold text-on-surface">Bu otel şu anda yayında değil</h2>
         <p className="text-on-surface-variant text-sm mt-1">Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.</p>
         <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere don
+          <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
         </Link>
       </div>
     );
@@ -419,7 +419,7 @@ function HotelsDetailContent() {
     <div className="space-y-space-md">
       {/* Back link */}
       <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium hover:underline">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere don
+        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
 
       {photos.length > 0 && hotel && (
@@ -520,7 +520,7 @@ function HotelsDetailContent() {
               className="mt-3 min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold"
               onClick={() => setSearchQuery({ ...searchQuery, ...shiftStay(searchQuery, nextCheckIn) })}
             >
-              {`Su tarihleri göster: ${nextCheckIn}`}
+              {`Şu tarihleri göster: ${nextCheckIn}`}
             </button>
           )}
         </div>

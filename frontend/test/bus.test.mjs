@@ -73,7 +73,7 @@ test('busErrorMessage maps known codes and falls back', () => {
 
 test('missingBusDocumentsText uses Turkish labels, never the raw enum (F70)', () => {
   const t = m.missingBusDocumentsText(['TRANSPORT_AUTHORIZATION', 'TAX_CERTIFICATE']);
-  assert.equal(t, 'Eksik firma belgeleri: Yetki belgesi (D1), Vergi levhasi. Belgeler sayfasindan yukleyin.');
+  assert.equal(t, 'Eksik firma belgeleri: Yetki belgesi (D1), Vergi levhası. Belgeler sayfasından yükleyin.');
   assert.ok(!t.includes('TRANSPORT_AUTHORIZATION'));
   assert.match(m.missingBusDocumentsText(['SOMETHING_NEW']), /SOMETHING_NEW/);
 });

@@ -141,7 +141,7 @@ function FlightsContent() {
       setOffers(res.data);
     } catch (cause) {
       setOffers(null);
-      setError(flightErrorMessage((cause as ApiError).code, 'Ucus aramasi yapilamadi.'));
+      setError(flightErrorMessage((cause as ApiError).code, 'Uçuş araması yapılamadı.'));
     } finally {
       setLoading(false);
     }
@@ -179,8 +179,8 @@ function FlightsContent() {
     event.preventDefault();
     const [fromPick, toPick] = await Promise.all([resolvePlace(fromText, fromSel, fetchAirportOptions), resolvePlace(toText, toSel, fetchAirportOptions)]);
     const from = fromPick?.value ?? '', to = toPick?.value ?? '';
-    if (!from || !to || !date) { setError('Kalkis, varis ve tarih secin.'); return; }
-    if (from === to) { setError('Kalkis ve varis ayni olamaz.'); return; }
+    if (!from || !to || !date) { setError('Kalkış, varış ve tarih seçin.'); return; }
+    if (from === to) { setError('Kalkış ve varış aynı olamaz.'); return; }
     const ret = round ? returnDate : null;
     if (round) {
       const err = returnDateError(date, returnDate, todayIso());
@@ -214,7 +214,7 @@ function FlightsContent() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ucus Ara</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Uçuş Ara</h2>
       <div role="radiogroup" aria-label="Yolculuk türü" className="inline-flex rounded-lg border border-outline-variant p-0.5">
         {([['oneway', 'Tek yön'], ['round', 'Gidiş-dönüş']] as const).map(([key, label]) => {
           const on = (key === 'round') === round;
@@ -226,9 +226,9 @@ function FlightsContent() {
         })}
       </div>
       <form onSubmit={submit} className={`grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto]'}`}>
-        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
+        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchAirportOptions} placeholder="Havalimanı veya şehir" />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchAirportOptions} placeholder="Havalimani veya sehir" />
+        <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchAirportOptions} placeholder="Havalimanı veya şehir" />
         <div>
           <DateField label={round ? 'Gidiş' : 'Tarih'} id={dateId} value={date} onChange={d => { setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
         </div>
@@ -245,7 +245,7 @@ function FlightsContent() {
           </select>
         </div>
         <div className="flex items-end">
-          <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-container">Ucus Ara</button>
+          <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-container">Uçuş Ara</button>
         </div>
       </form>
       <RecentSearches kind="flight" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
@@ -269,15 +269,15 @@ function FlightsContent() {
           onSelect={d => router.push(`/flights?${searchQuery(initialFrom, initialTo, d, urlAdults)}`)} />
       )}
       {roundView ? null : loading ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Teklifler araniyor...</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">Teklifler aranıyor...</p>
       ) : offers && offers.length === 0 ? (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
-          <p className="text-sm text-on-surface-variant">Bu tarihte uygun ucus bulunamadi</p>
+          <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>
           {initialFrom && initialTo && date && (
             <button type="button" onClick={() => router.push(`/flights?${searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults)}`)}
               className="mt-3 rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-primary">
-              Sonraki gun ara
+              Sonraki gün ara
             </button>
           )}
         </div>
@@ -292,7 +292,7 @@ function FlightsContent() {
                 </div>
                 <div className="text-right">
                   <p className="num-strong text-lg text-primary">{money(o.totalAmount, o.currency)}</p>
-                  <p className="text-xs text-on-surface-variant">kisi basi</p>
+                  <p className="text-xs text-on-surface-variant">kişi başı</p>
                   {o.adults > 1 && <p className="num text-xs text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency)}</p>}
                 </div>
               </div>
@@ -300,13 +300,13 @@ function FlightsContent() {
                 <div><p className="num-strong text-xl text-on-surface">{time(o.departureTime)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
                 <div className="mx-4 flex-1 text-center">
                   <div className="h-px bg-primary-fixed" />
-                  <p className="num mt-1 text-xs text-on-surface-variant">{durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasiz</p>
+                  <p className="num mt-1 text-xs text-on-surface-variant">{durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız</p>
                 </div>
-                <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gun" aria-label="ertesi gun" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
+                <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
               </div>
               <div className="mt-3 flex items-center justify-between">
-                <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldi</p>
-                <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${urlAdults}`} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Sec</Link>
+                <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>
+                <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${urlAdults}`} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Seç</Link>
               </div>
             </div>
           ))}

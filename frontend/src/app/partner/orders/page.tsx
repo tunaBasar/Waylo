@@ -152,7 +152,7 @@ export default function PartnerOrdersPage() {
                 {i.vertical === 'HOTEL' && i.voucherStatus === 'REDEEMED' && !i.checkedOutAt && (
                   <div className="mt-2 flex justify-end">
                     <Button variant="secondary" disabled={busyItem === i.orderItemId} onClick={() => checkOut(i)}>
-                      {busyItem === i.orderItemId ? 'Isleniyor...' : 'Check-out yap'}
+                      {busyItem === i.orderItemId ? 'İşleniyor...' : 'Check-out yap'}
                     </Button>
                   </div>
                 )}

@@ -48,7 +48,7 @@ export default function BusBookingsPage() {
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title="Biletler" subtitle="Satilan biletler ve yolcu listesi. Binişte QR Okut ekranını kullanın." />
+      <PageHeader title="Biletler" subtitle="Satılan biletler ve yolcu listesi. Binişte QR Okut ekranını kullanın." />
       {bookings.length === 0 ? (
         <EmptyState icon="confirmation_number" title="Henüz bilet yok" description="Ödemesi tamamlanan biletler burada görünür." />
       ) : (

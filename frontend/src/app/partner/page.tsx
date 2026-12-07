@@ -62,7 +62,7 @@ function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDo
     };
     try {
       const res = await partnerApi.createHotel(body);
-      toast.success('Otel taslak olarak kaydedildi. Yayın için gonderip platform onayı alana kadar müşterilere görünmez.');
+      toast.success('Otel taslak olarak kaydedildi. Yayın için gönderip platform onayı alana kadar müşterilere görünmez.');
       await reload({ organizationId, hotelId: res.data.id });
       onDone();
     } catch (err) {
@@ -176,7 +176,7 @@ function ContentForm({ hotel, view, onSaved, onCancel }: {
   return (
     <form onSubmit={save} className="grid gap-3 sm:grid-cols-2 border-t border-outline-variant/40 pt-3">
       {revisionMode && (
-        <p className="sm:col-span-2 text-xs text-on-surface-variant">Değişiklikler incelemeden sonra yayınlanır. Su an yayındaki içerik değişmez.</p>
+        <p className="sm:col-span-2 text-xs text-on-surface-variant">Değişiklikler incelemeden sonra yayınlanır. Şu an yayındaki içerik değişmez.</p>
       )}
       <Field label="Otel adı"><input className={inputClass} value={form.name} onChange={set('name')} /></Field>
       <Field label="Yıldız (beyan edilen)">
@@ -330,7 +330,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
         <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Askıya alma gerekçesi: {suspension.decision.reason}</p>
       )}
       {status === 'APPROVED' && <p className="text-sm text-on-surface-variant">Otel onaylandı, platformun yayınlaması bekleniyor.</p>}
-      {status === 'ARCHIVED' && <p className="text-sm text-on-surface-variant">Bu otel arşivlendi ve duzenlenemez.</p>}
+      {status === 'ARCHIVED' && <p className="text-sm text-on-surface-variant">Bu otel arşivlendi ve düzenlenemez.</p>}
 
       {(status === 'DRAFT' || status === 'REJECTED') && (
         <div className="space-y-2">
@@ -407,7 +407,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
           <ul className="space-y-1 text-sm">
             {requests.map(r => (
               <li key={r.id} className="text-on-surface-variant">
-                {r.kind === 'INITIAL' ? 'Ilk yayin' : 'İçerik değişikliği'} &middot; {new Date(r.submittedAt).toLocaleString('tr-TR')} &middot; {r.status}{r.mediaCount > 0 && <span> &middot; {r.mediaCount} fotoğraf</span>}
+                {r.kind === 'INITIAL' ? 'İlk yayın' : 'İçerik değişikliği'} &middot; {new Date(r.submittedAt).toLocaleString('tr-TR')} &middot; {r.status}{r.mediaCount > 0 && <span> &middot; {r.mediaCount} fotoğraf</span>}
                 {r.decision?.reason && <span>: {r.decision.reason}</span>}
               </li>
             ))}
@@ -473,7 +473,7 @@ export default function PartnerOrganizationsPage() {
               <li><a className="underline" href="/partner/car/documents">Belgeler</a>: işletme belgelerinizi yükleyin.</li>
               <li><a className="underline" href="/partner/car/branches">Şubeler</a>: araçların teslim alınacağı şubeleri ekleyin.</li>
               <li><a className="underline" href="/partner/car/vehicles">Filo</a>: araçlarınızı ve araç belgelerini ekleyin.</li>
-              <li><a className="underline" href="/partner/car/rates">Fiyatlar</a>: günlük fiyatlari girin.</li>
+              <li><a className="underline" href="/partner/car/rates">Fiyatlar</a>: günlük fiyatları girin.</li>
             </ol>
           </Card>
         </section>
@@ -490,7 +490,7 @@ export default function PartnerOrganizationsPage() {
           {hotels.length === 0 ? (
             !showHotelForm && (
               <EmptyState icon="hotel" title="Bu işletmede otel yok"
-                description={isOwner ? 'Ilk otelinizi ekleyerek baslayin.' : 'Otel eklemek için işletme sahibi yetkisi gerekir.'} />
+                description={isOwner ? 'İlk otelinizi ekleyerek başlayın.' : 'Otel eklemek için işletme sahibi yetkisi gerekir.'} />
             )
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

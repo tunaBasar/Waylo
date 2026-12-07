@@ -7,7 +7,7 @@ import { adminAccount, createTrackedUser, expectNoRawIcons, isoDate, loadState, 
 // frontend/src/app/(customer)/cart/page.tsx (error box), frontend/src/app/(customer)/vehicles/page.tsx.
 const REQUIRED_TEXT = 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
 
-test('licence: customer uploads on the profile, admin approves in the UI, customer sees Onaylandi', async ({ page, context, browser }) => {
+test('licence: customer uploads on the profile, admin approves in the UI, customer sees Onaylandı', async ({ page, context, browser }) => {
   const customer = await createTrackedUser('lic', 'Ehliyetli');
   const fullName = `Ehliyet E2E ${randomBytes(3).toString('hex')}`;
   await signIn(context, customer);
@@ -37,7 +37,7 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
     await signIn(adminCtx, adminAccount());
     const admin = await adminCtx.newPage();
     await admin.goto('/admin/driver-licences');
-    await expect(admin.getByRole('heading', { name: 'Ehliyet Onaylari' })).toBeVisible();
+    await expect(admin.getByRole('heading', { name: 'Ehliyet Onayları' })).toBeVisible();
     const card = admin.locator('div.rounded-xl', { hasText: fullName });
     await expect(card).toHaveCount(1);
     await expect(card.getByText('Onay bekliyor', { exact: true })).toBeVisible();
@@ -72,7 +72,7 @@ test('licence: a customer without a licence gets the DRIVER_LICENCE_REQUIRED tex
   await expect(page.getByText('Fiat Egea').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Sepete ekle' }).click();
-  await page.getByRole('link', { name: /sepeti ac/ }).click();
+  await page.getByRole('link', { name: /sepeti aç/i }).click();
   await page.waitForURL(/\/cart/);
   await page.getByRole('button', { name: 'Sepeti satın al' }).click();
 

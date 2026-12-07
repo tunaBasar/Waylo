@@ -50,7 +50,7 @@ function daysBetween(a: IsoDate, b: IsoDate): number {
   return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86_400_000);
 }
 
-const WEEKDAY = ['Paz', 'Pzt', 'Sal', 'Car', 'Per', 'Cum', 'Cmt'];
+const WEEKDAY = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 
 function dayLabel(iso: IsoDate) {
   const [y, m, d] = iso.split('-').map(Number);
@@ -226,9 +226,9 @@ export default function CalendarPage() {
   const allotmentError = (date: IsoDate): string | null => {
     const raw = edits.allotment[date];
     if (raw === undefined) return null;
-    if (raw === '') return invByDate.get(date) ? 'Bos birakilamaz' : null;
+    if (raw === '') return invByDate.get(date) ? 'Boş bırakılamaz' : null;
     const n = Number(raw);
-    if (!Number.isInteger(n) || n < 0 || n > 10000) return '0-10000 arası tam sayi';
+    if (!Number.isInteger(n) || n < 0 || n > 10000) return '0-10000 arası tam sayı';
     const row = invByDate.get(date);
     if (row && n < row.held + row.confirmed) return `En az ${row.held + row.confirmed} (satılmış)`;
     return null;
@@ -237,7 +237,7 @@ export default function CalendarPage() {
   const amountError = (key: string): string | null => {
     const raw = edits.amount[key];
     if (raw === undefined || raw === '') return null;
-    if (parseTrAmount(raw) == null) return /^\s*0+([.,]0+)?\s*$/.test(raw) ? 'Sifirdan buyuk olmali' : AMOUNT_ERROR;
+    if (parseTrAmount(raw) == null) return /^\s*0+([.,]0+)?\s*$/.test(raw) ? 'Sıfırdan büyük olmalı' : AMOUNT_ERROR;
     return null;
   };
 
@@ -347,7 +347,7 @@ export default function CalendarPage() {
     <div className="space-y-space-md">
       <PageHeader
         title="Müsaitlik ve fiyat takvimi"
-        subtitle={`Takvim odanın tam kapasitesi (${roomType?.maxOccupancy ?? ''} kişi) için fiyatı gösterir. Daha az kişinin fiyatı varsa o uygulanır; yoksa bu fiyat geçerlidir (kişi basi fiyatlar: Otomatik takvim). Para birimi ${currency}`}
+        subtitle={`Takvim odanın tam kapasitesi (${roomType?.maxOccupancy ?? ''} kişi) için fiyatı gösterir. Daha az kişinin fiyatı varsa o uygulanır; yoksa bu fiyat geçerlidir (kişi başı fiyatlar: Otomatik takvim). Para birimi ${currency}`}
         actions={
           <>
             {changeCount > 0 && <StatusPill tone="warning">{changeCount} kaydedilmemiş değişiklik</StatusPill>}
@@ -395,7 +395,7 @@ export default function CalendarPage() {
           <Button variant="secondary" disabled={bulkAllotment === '' || saving || gridBlocked} onClick={applyBulk}>Uygula</Button>
         </div>
         {changeCount > 0 && (
-          <p className="w-full text-xs text-on-surface-variant">Oda tipi veya tarih değiştirmeden önce değişiklikleri kaydedin ya da geri alin.</p>
+          <p className="w-full text-xs text-on-surface-variant">Oda tipi veya tarih değiştirmeden önce değişiklikleri kaydedin ya da geri alın.</p>
         )}
       </Card>
 

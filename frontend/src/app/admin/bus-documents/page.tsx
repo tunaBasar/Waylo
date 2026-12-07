@@ -40,7 +40,7 @@ export default function AdminBusDocumentsPage() {
     await flight(`bus-doc-approve:${id}`, async () => {
       setBusy(id); setError('');
       try { await adminBusApi.approve(id); patch(id, 'APPROVED', null); }
-      catch (e) { setError(e instanceof Error ? e.message : 'Onaylanamadi.'); }
+      catch (e) { setError(e instanceof Error ? e.message : 'Onaylanamadı.'); }
       finally { setBusy(null); }
     });
   }

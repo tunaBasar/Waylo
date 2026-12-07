@@ -25,9 +25,9 @@ export interface PriceAlertRequest {
   adults?: number;
 }
 
-export const PRICE_ALERT_BUTTON_LABEL = 'Fiyat alarmi kur';
+export const PRICE_ALERT_BUTTON_LABEL = 'Fiyat alarmı kur';
 export const PRICE_ALERTS_EMPTY_TEXT = 'Henüz fiyat alarminiz yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.';
-export const PRICE_ALERT_FAILED_TEXT = 'Fiyat alarmi kurulamadi. Tekrar deneyin.';
+export const PRICE_ALERT_FAILED_TEXT = 'Fiyat alarmı kurulamadı. Tekrar deneyin.';
 
 const enc = encodeURIComponent;
 
@@ -49,7 +49,7 @@ export function alertRequestFromBusSearch(s: { fromCity: string; toCity: string;
 
 /** Text under the button after a create call: 201 / 200 or the backend error code. */
 export function createResultText(result: number | string | null | undefined): string {
-  if (result === 201) return 'Fiyat alarmi kuruldu. Fiyat düşerse bildirim gelir.';
+  if (result === 201) return 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.';
   if (result === 200) return 'Bu arama için alarminiz zaten var.';
   if (result === 'PRICE_ALERT_LIMIT') return 'En fazla 10 aktif fiyat alarminiz olabilir.';
   if (result === 'PRICE_ALERT_INVALID') return 'Bu arama için alarm kurulamaz. Tarih ve yolcu sayısını kontrol edin.';
@@ -61,7 +61,7 @@ export function alertRoute(a: Pick<PriceAlert, 'origin' | 'destination'>): strin
   return `${a.origin} -> ${a.destination}`;
 }
 
-/** "12 Aralik 2026" from a yyyy-MM-dd date, independent of the machine time zone. */
+/** "12 Aralık 2026" from a yyyy-MM-dd date, independent of the machine time zone. */
 export function alertDateText(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
@@ -82,7 +82,7 @@ export function alertFirstPriceText(a: Pick<PriceAlert, 'baselinePrice' | 'curre
 
 /** "Simdi 1.480,00 TL" or "Satista yok" when nothing is on sale. */
 export function alertNowPriceText(a: Pick<PriceAlert, 'lastPrice' | 'currency'>): string {
-  return a.lastPrice == null ? 'Satista yok' : `Şimdi ${money(a.lastPrice, a.currency ?? 'TRY')}`;
+  return a.lastPrice == null ? 'Satışta yok' : `Şimdi ${money(a.lastPrice, a.currency ?? 'TRY')}`;
 }
 
 export function alertStatusText(status: PriceAlert['status']): string {

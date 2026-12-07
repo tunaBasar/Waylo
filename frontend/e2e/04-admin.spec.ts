@@ -75,7 +75,8 @@ test('admin reviews moderation: verified review is listed and can be hidden', as
 test('admin notifications page loads', async ({ page }) => {
   await page.goto('/admin/notifications');
   await expect(page.getByRole('heading', { name: 'Bildirimler' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Tümü' })).toBeVisible();
+  // two filter groups each have a 'Tümü' (status tabs first, type filter second): scope to the status tab group
+  await expect(page.getByRole('button', { name: 'Tümü', exact: true }).first()).toBeVisible();
   // The page must render what the API returns: the newest notification's recipient is listed.
   const admin = (await login(adminAccount())).token;
   const list = await api<{ recipient: string }[]>('GET', '/api/notifications', undefined, admin);

@@ -16,5 +16,5 @@ test('normalizeCode drops everything but A-Z 0-9 _', () => {
 test('codeHint only when typing changes the code', () => {
   assert.equal(codeHint('DBL-TAS'), 'Kaydedilecek kod: DBLTAS');
   assert.equal(codeHint('dbl_tas'), null);
-  assert.equal(codeHint('---'), 'Kaydedilecek kod: (bos)');
+  assert.equal(codeHint('---'), 'Kaydedilecek kod: (boş)');
 });

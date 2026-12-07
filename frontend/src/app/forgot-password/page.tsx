@@ -44,10 +44,10 @@ export default function ForgotPasswordPage() {
               </div>
               <h2 className="text-lg font-semibold text-on-surface mb-2">E-posta Gönderildi</h2>
               <p className="text-sm text-on-surface-variant mb-1"><strong>{email}</strong> adresine şifre sıfırlama bağlantısı gönderildi.</p>
-              <p className="text-xs text-on-surface-variant mb-6">E-postanızı kontrol edin. Spam klasörüne de bakmayi unutmayin.</p>
+              <p className="text-xs text-on-surface-variant mb-6">E-postanızı kontrol edin. Spam klasörüne de bakmayı unutmayın.</p>
               <Link href="/login"
                 className="inline-flex min-h-11 items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-md hover:shadow-lg transition-all">
-                <span className="material-symbols-outlined text-[16px]">arrow_back</span> Giriş Sayfasına Don
+                <span className="material-symbols-outlined text-[16px]">arrow_back</span> Giriş Sayfasına Dön
               </Link>
             </div>
           ) : (
@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
 
               <div className="mt-4 text-center">
                 <Link href="/login" className="text-sm text-primary font-semibold hover:text-primary-container transition-colors">
-                  Giriş sayfasına don
+                  Giriş sayfasına dön
                 </Link>
               </div>
             </>

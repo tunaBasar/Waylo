@@ -16,10 +16,10 @@ const base = { status: 'APPROVED', licenceClass: 'B', expiryDate: '2045-01-15', 
 test('formatDriverLicence: verifiedAt instant shows its Istanbul calendar day (22:30Z is next day)', () => {
   // 22:30 UTC on 29.11 is 01:30 on 30.11 in Europe/Istanbul (UTC+3).
   const out = formatDriverLicence({ ...base, verifiedAt: '2026-11-29T22:30:00Z' });
-  assert.equal(out, 'Ehliyet: Onayli, B sınıfı, geçerlilik 15.01.2045 (doğrulandı 30.11.2026)');
+  assert.equal(out, 'Ehliyet: Onaylı, B sınıfı, geçerlilik 15.01.2045 (doğrulandı 30.11.2026)');
 });
 
 test('formatDriverLicence: expiryDate stays a plain local date and verifiedAt is optional', () => {
-  assert.equal(formatDriverLicence({ ...base, verifiedAt: null }), 'Ehliyet: Onayli, B sınıfı, geçerlilik 15.01.2045');
+  assert.equal(formatDriverLicence({ ...base, verifiedAt: null }), 'Ehliyet: Onaylı, B sınıfı, geçerlilik 15.01.2045');
   assert.equal(formatDriverLicence(null), 'Ehliyet bilgisi yok');
 });

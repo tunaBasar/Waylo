@@ -61,13 +61,13 @@ export function SplitCreate({ orderId, total, currency, onCreated }: { orderId: 
       ))}
       {picked.length > 0 && (
         <p className="text-xs text-on-surface-variant" data-testid="split-preview">
-          Kişi basi pay: {money(shares[shares.length - 1] ?? 0, currency)}
-          {shares[0] !== shares[shares.length - 1] && ` (senin payin ${money(shares[0], currency)}, kuruş farkı sende)`}
+          Kişi başı pay: {money(shares[shares.length - 1] ?? 0, currency)}
+          {shares[0] !== shares[shares.length - 1] && ` (senin payın ${money(shares[0], currency)}, kuruş farkı sende)`}
         </p>
       )}
       <p className="text-xs text-on-surface-variant">{SPLIT_DEADLINE_NOTE}</p>
       <div className="flex gap-2">
-        <button type="button" disabled={busy || picked.length === 0} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>Bölüşmeyi baslat</button>
+        <button type="button" disabled={busy || picked.length === 0} onClick={() => void confirm()} data-testid="split-confirm" className={btn}>Bölüşmeyi başlat</button>
         <button type="button" disabled={busy} onClick={() => setOpen(false)} className={btn2}>Vazgeç</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
@@ -131,11 +131,11 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
             {open && (
               <div className="flex flex-wrap gap-2">
                 {mine && s.status === 'ACCEPTED' && (
-                  <button type="button" disabled={busy} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}>Payimi ode (TEST ODEME)</button>
+                  <button type="button" disabled={busy} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}>Payımı öde (TEST ÖDEME)</button>
                 )}
                 {!mine && (s.status === 'ACCEPTED' || s.status === 'INVITED') && (
                   <button type="button" disabled={busy} onClick={() => { setConsentFor(s.shareId); setCodeSent(false); setCode(''); setMsg(null); }}
-                    data-testid="split-pay-other" className={btn2}>Başkasının payini öde</button>
+                    data-testid="split-pay-other" className={btn2}>Başkasının payını öde</button>
                 )}
                 {isOwner && s.status === 'DECLINED' && (
                   <button type="button" disabled={busy} onClick={() => openReassign(s.shareId)} data-testid="split-reassign-open" className={btn2}>Payı başka birine ver</button>
@@ -156,7 +156,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
                   <div className="flex flex-wrap items-center gap-2">
                     <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="6 haneli kod" aria-label="Onay kodu" data-testid="split-code" className={`w-32 ${input}`} />
-                    <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>Ode (TEST ODEME)</button>
+                    <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>Öde (TEST ÖDEME)</button>
                   </div>
                   </>
                 )}

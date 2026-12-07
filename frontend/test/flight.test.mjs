@@ -100,8 +100,8 @@ test('seatsUpToPrice and seatTakenByOther', () => {
 });
 
 test('group flight error texts', () => {
-  assert.equal(m.flightErrorMessage('PASSENGER_COUNT_UNSUPPORTED', 'x'), 'En fazla 9 yolcu secilebilir.');
-  assert.equal(m.flightErrorMessage('DUPLICATE_IDENTITY', 'x'), 'Ayni kimlik numarasi birden fazla yolcuda kullanilamaz.');
-  assert.equal(m.flightErrorMessage('DUPLICATE_SEAT', 'x'), 'Ayni koltuk iki yolcuya secilemez.');
-  assert.equal(m.flightErrorMessage('NO_SEAT_AVAILABLE', 'x'), 'Bu kabinde yeterli bos koltuk kalmadi.');
+  assert.equal(m.flightErrorMessage('PASSENGER_COUNT_UNSUPPORTED', 'x'), 'En fazla 9 yolcu seçilebilir.');
+  assert.equal(m.flightErrorMessage('DUPLICATE_IDENTITY', 'x'), 'Aynı kimlik numarası birden fazla yolcuda kullanılamaz.');
+  assert.equal(m.flightErrorMessage('DUPLICATE_SEAT', 'x'), 'Aynı koltuk iki yolcuya seçilemez.');
+  assert.equal(m.flightErrorMessage('NO_SEAT_AVAILABLE', 'x'), 'Bu kabinde yeterli boş koltuk kalmadı.');
 });

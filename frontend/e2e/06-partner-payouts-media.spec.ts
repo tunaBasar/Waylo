@@ -79,14 +79,14 @@ test.describe.serial('partner payouts and hotel photos', () => {
 
     // wrong shape (too short): the length/format message
     await iban.fill('TR12 0006 2000');
-    await expect(page.getByText('IBAN TR ile baslamali ve 24 rakam icermeli')).toBeVisible();
+    await expect(page.getByText('IBAN TR ile başlamalı ve 24 rakam içermeli')).toBeVisible();
     await expect(save).toBeDisabled();
     expect(sent).toBe(0);
 
     // valid IBAN
     await iban.fill(VALID_TR_IBAN);
     await expect(page.getByText('IBAN kontrol hanesi tutmuyor')).toHaveCount(0);
-    await expect(page.getByText('IBAN TR ile baslamali')).toHaveCount(0);
+    await expect(page.getByText('IBAN TR ile başlamalı')).toHaveCount(0);
     await expect(save).toBeEnabled();
     await save.click();
     await expect(page.getByText('Banka hesabı kaydedildi')).toBeVisible();

@@ -19,9 +19,9 @@ const baseNav: NavItem[] = [
   { href: '/orders', label: 'Siparişlerim', icon: 'receipt_long' },
   { href: '/friends', label: 'Arkadaşlarım', icon: 'group' },
   { href: '/split-invitations', label: 'Bölüşme davetleri', icon: 'call_split' },
-  { href: '/price-alerts', label: 'Fiyat alarmlarim', icon: 'notifications' },
+  { href: '/price-alerts', label: 'Fiyat alarmlarım', icon: 'notifications' },
   { href: '/support', label: 'Destek', icon: 'support_agent' },
-  { href: '/rentals', label: 'Kiralamalarim', icon: 'car_rental' },
+  { href: '/rentals', label: 'Kiralamalarım', icon: 'car_rental' },
   { href: '/profile', label: 'Profil', icon: 'person' },
   { href: '/settings', label: 'Ayarlar', icon: 'settings' },
 ];

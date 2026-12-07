@@ -100,7 +100,7 @@ export default function PartnerTeamPage() {
             </Field>
             <Button type="submit" disabled={busy || !targetHotel || !email.trim()}>Rol ver</Button>
           </form>
-          <p className="mt-2 text-xs text-on-surface-variant">Kisinin once Waylo&apos;ya kayit olmasi gerekir.</p>
+          <p className="mt-2 text-xs text-on-surface-variant">Kişinin önce Waylo&apos;ya kayıt olması gerekir.</p>
         </Card>
       )}
 

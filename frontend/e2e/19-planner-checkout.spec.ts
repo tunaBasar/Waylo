@@ -6,7 +6,7 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
 
   // discover as a guest (no login needed, D33)
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Hadi, tatil yapmak istediğin şehri sec' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hadi, tatil yapmak istediğin şehri seç' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Tatil şehri' }).fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click(); // typeahead: pick the city from the list
   await page.getByRole('button', { name: '1-2 ay sonra' }).click(); // the fixture stock is around day 50
@@ -75,7 +75,7 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
   patchState({ orderIds: [...loadState().orderIds, orderId] }); // cleaned up by global-teardown
   const order = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
   await expect(order).toContainText('Ödeme bekleniyor');
-  await order.getByRole('button', { name: 'Ödeme yap (TEST ODEME)' }).click();
+  await order.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' }).click();
   await expect(order).toContainText('Onaylandı');
   await expect(order).toContainText(s.hotelName);
   await expect(order.getByAltText('Kupon QR kodu')).toBeVisible();

@@ -10,7 +10,7 @@ import {
 } from '@/lib/price-alerts';
 
 /**
- * "Fiyat alarmi kur" for exactly the search that is shown. Guests go through login and come back to the same
+ * "Fiyat alarmı kur" for exactly the search that is shown. Guests go through login and come back to the same
  * search (nothing is posted before login); members get the result text in a live region.
  */
 export function PriceAlertButton({ request }: { request: PriceAlertRequest }) {

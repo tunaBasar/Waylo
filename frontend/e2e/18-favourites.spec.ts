@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createTrackedUser, expectNoRawIcons, loadState, signIn } from './helpers';
+import { createTrackedUser, expectNoRawIcons, loadState, pickDate, signIn } from './helpers';
 
 // Sources: frontend/src/components/FavouriteHeart.tsx (testid favourite-heart, aria-label, aria-pressed),
 // frontend/src/lib/favourites.ts (labels, empty text), frontend/src/app/(customer)/favourites/page.tsx (testid favourite-hotel-card),
@@ -16,9 +16,8 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   await page.goto('/hotels');
   await page.getByPlaceholder('Şehir girin').fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click();
-  const dates = page.locator('input[type=date]');
-  await dates.nth(0).fill(s.checkIn);
-  await dates.nth(1).fill(s.checkOut);
+  await pickDate(page, page.getByLabel('Giriş', { exact: true }), s.checkIn);
+  await pickDate(page, page.getByLabel('Çıkış', { exact: true }), s.checkOut);
   await page.getByRole('spinbutton').nth(1).fill('2');
   await page.getByRole('button', { name: 'Ara' }).first().click();
   const result = page.getByRole('link', { name: new RegExp(s.hotelName) });

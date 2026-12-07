@@ -40,7 +40,7 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
     setBusy(true);
     try {
       await adminMediaApi.decide(m.id, { decision, reason: decision === 'REJECT' ? reason.trim() : null });
-      toast.success(decision === 'APPROVE' ? 'Fotograf onaylandi' : 'Fotoğraf reddedildi');
+      toast.success(decision === 'APPROVE' ? 'Fotoğraf onaylandı' : 'Fotoğraf reddedildi');
       onChanged();
     } catch (e) {
       toast.error(e instanceof ApiError || e instanceof Error ? e.message : 'İşlem başarısız');

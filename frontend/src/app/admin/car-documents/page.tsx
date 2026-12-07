@@ -29,9 +29,9 @@ type AdminCarDocument = {
 
 const DOC_TYPE_LABEL: Record<string, string> = {
   RENTAL_AUTHORIZATION: 'Araç Kiralama Yetki Belgesi',
-  TAX_CERTIFICATE: 'Vergi Levhasi',
+  TAX_CERTIFICATE: 'Vergi Levhası',
   IDENTITY_DOCUMENT: 'Kimlik Belgesi',
-  VEHICLE_REGISTRATION: 'Araç Ruhsati',
+  VEHICLE_REGISTRATION: 'Araç Ruhsatı',
   RENTAL_INSURANCE: 'Kasko Sigortası',
   TRAFFIC_INSURANCE: 'Trafik Sigortası',
 };
@@ -104,7 +104,7 @@ export default function CarDocumentsPage() {
         setDocuments(docs => docs.map(d => d.id === id ? { ...d, status: 'APPROVED' as const } : d));
       } catch (cause) {
         const apiError = cause as ApiError;
-        setError(apiError.message || 'Belge onaylanamadi.');
+        setError(apiError.message || 'Belge onaylanamadı.');
       } finally {
         setRejecting(null);
       }
@@ -250,7 +250,7 @@ export default function CarDocumentsPage() {
                     onClick={() => handleDownload(doc.id)}
                     className="rounded-lg bg-surface-container px-3 py-1.5 text-xs font-medium text-on-surface disabled:opacity-50"
                   >
-                    {downloading === doc.id ? 'Indiriliyor...' : 'Belgeyi indir'}
+                    {downloading === doc.id ? 'İndiriliyor...' : 'Belgeyi indir'}
                   </button>
 
                   {doc.status === 'PENDING' && (
@@ -260,7 +260,7 @@ export default function CarDocumentsPage() {
                         onClick={() => handleApprove(doc.id)}
                         className="rounded-lg bg-success px-3 py-1.5 text-xs font-medium text-on-success disabled:opacity-50"
                       >
-                        {rejecting === doc.id ? 'Onaylaniyor...' : 'Onayla'}
+                        {rejecting === doc.id ? 'Onaylanıyor...' : 'Onayla'}
                       </button>
                       <button
                         disabled={rejecting === doc.id}

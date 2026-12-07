@@ -231,14 +231,14 @@
   body {
     background: var(--background);
     color: var(--on-background);
-    font-family: var(--font-sans);
+    font-family: var(--font-body), 'Carlito', 'Lato', system-ui, sans-serif;
     font-size: 1rem;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3 {
-    font-family: var(--font-display);
+    font-family: var(--font-display-face), 'Crimson Pro', Georgia, serif;
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.01em;
@@ -262,13 +262,13 @@
 
 /* Money, dates, times, durations, flight numbers, PNRs, seat numbers. */
 .num {
-  font-family: var(--font-mono);
+  font-family: var(--font-mono-face), 'Source Code Pro', ui-monospace, monospace;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 .num-strong {
-  font-family: var(--font-mono);
+  font-family: var(--font-mono-face), 'Source Code Pro', ui-monospace, monospace;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;

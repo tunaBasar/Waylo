@@ -96,8 +96,8 @@ export default function CustomerHome() {
   return (
     <div className="space-y-space-md">
       <section className="bg-surface-container-low p-space-md rounded-xl shadow-sm" aria-labelledby="planner-title">
-        <h2 id="planner-title" className="text-xl font-semibold text-on-surface tracking-tight">Hadi, tatil yapmak istediğin şehri sec</h2>
-        <p className="text-sm text-on-surface-variant mt-0.5">Boş odasi olan oteller, sonra ulaşım ve araç: hepsi tek sepette.</p>
+        <h2 id="planner-title" className="text-xl font-semibold text-on-surface tracking-tight">Hadi, tatil yapmak istediğin şehri seç</h2>
+        <p className="text-sm text-on-surface-variant mt-0.5">Boş odası olan oteller, sonra ulaşım ve araç: hepsi tek sepette.</p>
         <form onSubmit={startPlan} className="mt-space-sm grid gap-3 sm:grid-cols-[1fr_auto]">
           <PlaceTypeahead label="Tatil şehri" text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
             placeholder="Şehir yazın ve listeden seçin" labelClassName={label} inputClassName={field} error={planError} />
@@ -186,7 +186,7 @@ export default function CustomerHome() {
           )}
           {tab === 'vehicles' && (
             <>
-              <DateField label="Alis tarihi" value={pickup} onChange={setPickup} />
+              <DateField label="Alış tarihi" value={pickup} onChange={setPickup} />
               <DateField label="Teslim tarihi" value={dropoff} onChange={setDropoff} min={pickup || undefined} />
               <label><span className={label}>Lokasyon</span>
                 <input value={location} onChange={e => setLocation(e.target.value)} placeholder="Opsiyonel" className={field} />

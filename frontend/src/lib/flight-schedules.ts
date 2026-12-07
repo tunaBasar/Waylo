@@ -8,9 +8,9 @@ export type Weekday = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY'
 
 export const WEEKDAYS: { value: Weekday; label: string; short: string }[] = [
   { value: 'MONDAY', label: 'Pazartesi', short: 'Pzt' },
-  { value: 'TUESDAY', label: 'Sali', short: 'Sal' },
-  { value: 'WEDNESDAY', label: 'Carsamba', short: 'Car' },
-  { value: 'THURSDAY', label: 'Persembe', short: 'Per' },
+  { value: 'TUESDAY', label: 'Salı', short: 'Sal' },
+  { value: 'WEDNESDAY', label: 'Çarşamba', short: 'Çar' },
+  { value: 'THURSDAY', label: 'Perşembe', short: 'Per' },
   { value: 'FRIDAY', label: 'Cuma', short: 'Cum' },
   { value: 'SATURDAY', label: 'Cumartesi', short: 'Cmt' },
   { value: 'SUNDAY', label: 'Pazar', short: 'Paz' },
@@ -112,24 +112,24 @@ export function flightNumberPreview(code: string, isoDate: string): string | nul
 
 const ERROR_TEXTS: Record<string, string> = {
   SCHEDULE_CODE_TAKEN: 'Bu plan kodu zaten kullanılıyor.',
-  INVALID_SCHEDULE: 'Plan bilgileri gecersiz. Kod, gunler, saat, sure ve tarihleri kontrol edin.',
-  INVALID_CABINS: 'Kabin bilgileri gecersiz. Satir araliklari cakismamali, harfler A-K arasinda ve tekrarsiz olmali.',
+  INVALID_SCHEDULE: 'Plan bilgileri geçersiz. Kod, günler, saat, süre ve tarihleri kontrol edin.',
+  INVALID_CABINS: 'Kabin bilgileri geçersiz. Satır aralıkları çakışmamalı, harfler A-K arasında ve tekrarsız olmalı.',
   SAME_AIRPORT: 'Kalkış ve varış havalimanı aynı olamaz.',
-  NOT_FOUND: 'Kayit veya havalimani bulunamadi.',
-  CONCURRENT_MODIFICATION: 'Plan baska biri tarafindan degistirildi. Sayfayi yenileyip tekrar deneyin.',
-  FORBIDDEN: 'Bu islem icin yonetici yetkisi gerekir.',
-  UNAUTHORIZED: 'Oturum gerekli. Lutfen tekrar giris yapin.',
+  NOT_FOUND: 'Kayıt veya havalimanı bulunamadı.',
+  CONCURRENT_MODIFICATION: 'Plan başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.',
+  FORBIDDEN: 'Bu işlem için yönetici yetkisi gerekir.',
+  UNAUTHORIZED: 'Oturum gerekli. Lütfen tekrar giriş yapın.',
 };
 
 /** Turkish text for a backend error code; falls back to the given message or a generic text. */
 export function scheduleErrorText(code: string | null | undefined, fallback?: string): string {
   if (code && ERROR_TEXTS[code]) return ERROR_TEXTS[code];
-  return fallback && fallback.trim() ? fallback : 'Islem tamamlanamadi. Lutfen tekrar deneyin.';
+  return fallback && fallback.trim() ? fallback : 'İşlem tamamlanamadı. Lütfen tekrar deneyin.';
 }
 
 export function summaryText(s: GenerationSummary | null | undefined): string {
   if (!s) return '';
-  return `${s.created} ucus olusturuldu, ${s.skippedExisting} mevcut, ${s.skippedPast} gecmis atlandi`;
+  return `${s.created} uçuş oluşturuldu, ${s.skippedExisting} mevcut, ${s.skippedPast} geçmiş atlandı`;
 }
 
 // ── API ─────────────────────────────────────────────────────────────────────

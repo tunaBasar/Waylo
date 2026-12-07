@@ -21,7 +21,7 @@ export default function PriceAlertsPage() {
         const res = await priceAlertsApi.list();
         if (alive) setAlerts(res.data ?? []);
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : 'Fiyat alarmlari yüklenemedi');
+        if (alive) setError(e instanceof Error ? e.message : 'Fiyat alarmları yüklenemedi');
       }
     })();
     return () => { alive = false; };
@@ -34,7 +34,7 @@ export default function PriceAlertsPage() {
       await priceAlertsApi.remove(id);
       setAlerts(list => (list ? list.filter(a => a.id !== id) : list));
     } catch {
-      setDeleteError('Fiyat alarmi silinemedi. Tekrar deneyin.');
+      setDeleteError('Fiyat alarmı silinemedi. Tekrar deneyin.');
     } finally {
       setBusyIds(b => b.filter(x => x !== id));
     }
@@ -42,10 +42,10 @@ export default function PriceAlertsPage() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold tracking-tight text-on-surface">Fiyat alarmlarim</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-on-surface">Fiyat alarmlarım</h2>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {deleteError && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{deleteError}</p>}
-      {!error && !alerts && <p className="py-12 text-center text-sm text-on-surface-variant">Fiyat alarmlari yükleniyor...</p>}
+      {!error && !alerts && <p className="py-12 text-center text-sm text-on-surface-variant">Fiyat alarmları yükleniyor...</p>}
       {alerts && alerts.length === 0 && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">notifications</span>
@@ -66,7 +66,7 @@ export default function PriceAlertsPage() {
                   <p className="text-xs font-medium text-on-surface-variant">{alertStatusText(a.status)}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Link href={alertSearchUrl(a)} className="flex min-h-11 items-center rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary">Aramayı ac</Link>
+                  <Link href={alertSearchUrl(a)} className="flex min-h-11 items-center rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary">Aramayı aç</Link>
                   <button type="button" onClick={() => void remove(a.id)} disabled={busyIds.includes(a.id)}
                     className="min-h-11 rounded-lg px-4 text-sm font-medium text-error disabled:opacity-50">Sil</button>
                 </div>

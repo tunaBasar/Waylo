@@ -28,7 +28,7 @@ const REDEEM_ERRORS: Record<string, string> = {
   ALREADY_REDEEMED: 'Bu kupon daha önce kullanılmış.',
   TOO_MANY_ATTEMPTS: 'Çok fazla başarısız deneme. Bir dakika sonra tekrar deneyin.',
   FORBIDDEN: 'Bu işletme için kupon okutma yetkiniz yok.',
-  PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi su an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
+  PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi şu an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
 };
 
 /** "2026-11-27T21:00:00Z" -> "28.11.2026 00:00" (Europe/Istanbul, fixed UTC+3). */

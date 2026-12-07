@@ -142,7 +142,7 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
 
         <Field label="Şube">
           <select className={inputClass} value={branchIdState} onChange={e => setBranchIdState(e.target.value)}>
-            <option value="">Şube atanmadi</option>
+            <option value="">Şube atanmadı</option>
             {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </Field>
@@ -158,7 +158,7 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
 
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving}>
-            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Oluştur'}
+            {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
@@ -226,7 +226,7 @@ function VehicleRow({ vehicle, organizationId, branches, onSaved }: {
               }
             }}
           >
-            {active ? 'Durdur' : 'Baslat'}
+            {active ? 'Durdur' : 'Başlat'}
           </Button>
         </div>
       )}

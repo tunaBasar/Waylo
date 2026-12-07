@@ -188,7 +188,7 @@ export default function ProfilePage() {
         <div className="mt-2 flex items-center gap-2">
           <span className="text-[10px] font-bold uppercase px-3 py-1 rounded-full bg-primary-fixed text-primary">{profile.role || '-'}</span>
           <span className={`text-[10px] font-bold uppercase px-3 py-1 rounded-full ${profile.emailVerified ? 'bg-success text-on-success' : 'bg-error text-on-error'}`}>
-            {profile.emailVerified ? 'Dogrulandi' : 'Doğrulanmadı'}
+            {profile.emailVerified ? 'Doğrulandı' : 'Doğrulanmadı'}
           </span>
         </div>
       </div>
@@ -207,8 +207,8 @@ export default function ProfilePage() {
       </div>
 
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-on-surface">Fiyat alarmlarim</h4>
-        <Link href="/price-alerts" className="text-xs font-medium text-primary">Alarmlarim</Link>
+        <h4 className="text-sm font-semibold text-on-surface">Fiyat alarmlarım</h4>
+        <Link href="/price-alerts" className="text-xs font-medium text-primary">Alarmlarım</Link>
       </div>
 
       {loyalty && loyalty.loyaltyPoints != null && (
@@ -228,7 +228,7 @@ export default function ProfilePage() {
           }}
             className="text-xs text-primary font-medium flex items-center gap-1">
             <span className="material-symbols-outlined text-[16px]">{editing ? 'close' : 'edit'}</span>
-            {editing ? 'Iptal' : 'Düzenle'}
+            {editing ? 'İptal' : 'Düzenle'}
           </button>
         </div>
 
@@ -300,7 +300,7 @@ export default function ProfilePage() {
             <p className="text-xs text-on-surface-variant">{PASSWORD_HINT}</p>
           </div>
           <div className="space-y-1">
-            <label htmlFor={`${uid}-nc`} className="text-xs text-on-surface-variant">Yeni Sifre (Tekrar)</label>
+            <label htmlFor={`${uid}-nc`} className="text-xs text-on-surface-variant">Yeni Şifre (Tekrar)</label>
             <input id={`${uid}-nc`} type="password" autoComplete="new-password" value={pwdForm.confirm}
               onChange={e => setPwdForm(f => ({...f, confirm: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
@@ -309,7 +309,7 @@ export default function ProfilePage() {
           {pwdMsg && <p className="text-xs text-success">{pwdMsg}</p>}
           <button onClick={handlePasswordChange} disabled={pwdSaving}
             className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
-            {pwdSaving ? 'Guncelleniyor...' : 'Şifre Güncelle'}
+            {pwdSaving ? 'Güncelleniyor...' : 'Şifre Güncelle'}
           </button>
         </div>
       </div>

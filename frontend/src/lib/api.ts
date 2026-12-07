@@ -135,10 +135,10 @@ export class ApiError extends Error {
 export const ADMIN_CANNOT_PURCHASE_MESSAGE = 'Platform yöneticisi hesabı ile satın alma yapılamaz, müşteri hesabı kullanın.';
 
 /** Shown for COMMISSION_RATE_MISSING: customers must never see internal commission wording. */
-export const SALES_CLOSED_MESSAGE = 'Bu ürün su anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.';
+export const SALES_CLOSED_MESSAGE = 'Bu ürün şu anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.';
 
 /** Gateway 502/503/504 without a backend message (a service is down or restarting): never show the English reason phrase. */
-export const SERVICE_UNAVAILABLE_MESSAGE = 'Servis su an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.';
+export const SERVICE_UNAVAILABLE_MESSAGE = 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.';
 
 async function toApiError(res: Response): Promise<ApiError> {
   const body = await res.json().catch(() => null) as { message?: string; error?: string } | null;

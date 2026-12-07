@@ -28,7 +28,7 @@ export function AddToCartButton({ build, disabled, onAdded }: { build: () => Omi
       </button>
       {state !== 'idle' && (
         <Link href="/cart" className="text-xs text-primary underline">
-          {state === 'added' ? 'Sepete eklendi, sepeti ac' : 'Zaten sepette, sepeti ac'}
+          {state === 'added' ? 'Sepete eklendi, sepeti aç' : 'Zaten sepette, sepeti aç'}
         </Link>
       )}
     </span>

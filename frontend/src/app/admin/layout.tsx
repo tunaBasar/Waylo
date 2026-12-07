@@ -19,7 +19,7 @@ const nav: NavItem[] = [
   { href: '/admin/car-documents', label: 'Araç Belgeleri', icon: 'assignment_turned_in' },
   { href: '/admin/driver-licences', label: 'Ehliyetler', icon: 'badge' },
   { href: '/admin/bus-documents', label: 'Otobüs Belgeleri', icon: 'assignment_turned_in' },
-  { href: '/admin/bus-terminals', label: 'Otobüs Duraklari', icon: 'directions_bus' },
+  { href: '/admin/bus-terminals', label: 'Otobüs Durakları', icon: 'directions_bus' },
   { href: '/admin/bookings', label: 'Siparişler', icon: 'confirmation_number' },
   { href: '/admin/customers', label: 'Müşteriler', icon: 'group' },
   { href: '/admin/campaigns', label: 'Kampanyalar', icon: 'sell' },

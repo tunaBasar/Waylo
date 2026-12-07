@@ -98,7 +98,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
   const statusActions: Array<{ decision: HotelStatusDecision; label: string; done: string; variant: 'primary' | 'secondary' | 'danger'; needsReason: boolean }> = [
     ...(hs === 'APPROVED' ? [{ decision: 'PUBLISH' as const, label: 'Yayınla', done: 'Otel yayınlandı', variant: 'primary' as const, needsReason: false }] : []),
     ...(hs === 'PUBLISHED' ? [{ decision: 'SUSPEND' as const, label: 'Askıya al', done: 'Otel askıya alındı', variant: 'danger' as const, needsReason: true }] : []),
-    ...(hs === 'SUSPENDED' ? [{ decision: 'REINSTATE' as const, label: 'Yeniden ac', done: 'Otel yeniden açıldı', variant: 'secondary' as const, needsReason: true }] : []),
+    ...(hs === 'SUSPENDED' ? [{ decision: 'REINSTATE' as const, label: 'Yeniden aç', done: 'Otel yeniden açıldı', variant: 'secondary' as const, needsReason: true }] : []),
     ...(['DRAFT', 'REJECTED', 'APPROVED', 'SUSPENDED'].includes(hs) ? [{ decision: 'ARCHIVE' as const, label: 'Arşivle', done: 'Otel arşivlendi', variant: 'danger' as const, needsReason: true }] : []),
   ];
 
@@ -162,7 +162,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
 
       {(open || statusActions.length > 0) && (
         <div className="space-y-3">
-          <Field label={open ? 'Gerekce (reddetmek icin en az 5 karakter)' : 'Gerekçe (askıya alma, yeniden açma ve arşivleme için en az 5 karakter)'}>
+          <Field label={open ? 'Gerekçe (reddetmek için en az 5 karakter)' : 'Gerekçe (askıya alma, yeniden açma ve arşivleme için en az 5 karakter)'}>
             <textarea className={inputClass} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} />
           </Field>
           <div className="flex flex-wrap gap-2">

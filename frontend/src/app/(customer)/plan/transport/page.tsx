@@ -9,7 +9,7 @@ import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, 
 import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer } from '@/lib/flight';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
-import { airportFallbackNote, fallbackPlace, terminalFallbackNote } from '@/lib/plan-area';
+import { airportByCode, airportDecision, fallbackPlace, terminalFallbackNote } from '@/lib/plan-area';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
   airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, offersInCart, planApi, shiftDate, stayText,
@@ -71,7 +71,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { titl
     let alive = true;
     searchFlightOffers({ from, to, date, adults })
       .then(r => { if (alive) setRes({ key, offers: r.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage((err as ApiError).code, 'Uçuş aramasi yapılamadı.') }); });
+      .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage((err as ApiError).code, 'Uçuş araması yapılamadı.') }); });
     return () => { alive = false; };
   }, [from, to, date, adults, key]);
   const cur = res && res.key === key ? res : null;
@@ -95,10 +95,10 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { titl
             <p className="text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin} · {o.availableSeats} koltuk kaldı</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="num-strong text-sm text-primary">{money(o.totalAmount, o.currency)}{adults > 1 ? ' kisi basi' : ''}</span>
+            <span className="num-strong text-sm text-primary">{money(o.totalAmount, o.currency)}{adults > 1 ? ' kişi başı' : ''}</span>
             {flightInCart(cart, o.offerId) || inCart.includes(o)
               ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">Sepette</span>
-              : <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${adults}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">Sec</Link>}
+              : <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${adults}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">Seç</Link>}
           </div>
         </div>
       ))}
@@ -114,7 +114,7 @@ function BusLeg({ title, from, to, initialDate, today, adults, cart, onFlights, 
     let alive = true;
     customerBusApi.search(from, to, date)
       .then(r => { if (alive) setRes({ key, trips: r.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setRes({ key, trips: [], error: err instanceof Error ? err.message : 'Sefer aramasi yapılamadı.' }); });
+      .catch((err: unknown) => { if (alive) setRes({ key, trips: [], error: err instanceof Error ? err.message : 'Sefer araması yapılamadı.' }); });
     return () => { alive = false; };
   }, [from, to, date, key]);
   const cur = res && res.key === key ? res : null;
@@ -139,7 +139,7 @@ function BusLeg({ title, from, to, initialDate, today, adults, cart, onFlights, 
         </div>
       ))}
       <Link href={`/bus?${legQuery(from, to, date, adults)}`} className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">
-        Koltuk secimi (otobus aramasi)
+        Koltuk seçimi (otobüs araması)
       </Link>
     </section>
   );
@@ -155,7 +155,7 @@ export default function PlanTransportPage() {
   const [originSel, setOriginSel] = useState<PlaceOption | null>(null);
   const [origin, setOrigin] = useState<string | null>(null);
   const [originError, setOriginError] = useState<string | null>(null);
-  const [airports, setAirports] = useState<{ city: string; list: PlanAirport[]; province?: string } | null>(null);
+  const [airports, setAirports] = useState<{ city: string; list: PlanAirport[]; note?: string } | null>(null);
   const [destSel, setDestSel] = useState<string | null>(null);
   const [destText, setDestText] = useState('');
   const [destTyped, setDestTyped] = useState<PlaceOption | null>(null);
@@ -170,11 +170,18 @@ export default function PlanTransportPage() {
       const list = airportsForCity(r.data ?? [], city);
       if (list.length > 0) return { list };
       try {
-        const province = fallbackPlace(city, (await planApi.area(city)).data?.province);
-        if (province) {
-          const pl = airportsForCity((await planApi.airports(province)).data ?? [], province);
-          if (pl.length > 0) return { list: pl, province };
+        const area = (await planApi.area(city)).data;
+        const nearest: PlanAirport[] = [];
+        for (const code of area?.airports ?? []) {
+          try {
+            const hit = airportByCode((await planApi.airports(code)).data ?? [], code);
+            if (hit) nearest.push(hit);
+          } catch { /* silent: skip this code */ }
         }
+        const province = fallbackPlace(city, area?.province);
+        const provinceList = nearest.length === 0 && province ? airportsForCity((await planApi.airports(province)).data ?? [], province) : [];
+        const d = airportDecision(city, list, nearest, province, provinceList);
+        return { list: d.list, note: d.note ?? undefined };
       } catch { /* silent */ }
       return { list };
     };
@@ -210,7 +217,7 @@ export default function PlanTransportPage() {
     return (
       <div className="py-16 text-center">
         <p className="text-sm text-on-surface-variant">Önce bir otel ve tarih seçin.</p>
-        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Tatil planına basla</Link>
+        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Tatil planına başla</Link>
       </div>
     );
   }
@@ -237,7 +244,7 @@ export default function PlanTransportPage() {
   return (
     <div className="space-y-space-md">
       <Link href={`/plan/hotel/${encodeURIComponent(hotel.id)}`} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otele don
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otele dön
       </Link>
       <div className="rounded-xl bg-surface-container-low p-4 shadow-sm">
         <p className="text-sm font-semibold text-on-surface">{hotel.name} · {hotel.city}</p>
@@ -258,12 +265,12 @@ export default function PlanTransportPage() {
         <div className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto]">
           <PlaceTypeahead key={mode} label="Nereden?" text={originText} onTextChange={setOriginText} onSelect={setOriginSel}
             fetchOptions={mode === 'FLIGHT' ? fetchAirportOptions : fetchBusCityOptions}
-            placeholder={mode === 'FLIGHT' ? 'Havalimani veya sehir' : 'Şehir'} error={originError} />
+            placeholder={mode === 'FLIGHT' ? 'Havalimanı veya şehir' : 'Şehir'} error={originError} />
           <div className="flex items-end">
             <button type="button" onClick={() => void confirmOrigin()} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">Seferleri göster</button>
           </div>
-          {mode === 'FLIGHT' && airports && airports.city === city && airports.province && cityAirports && cityAirports.length > 0 && (
-            <p className="text-xs text-on-surface-variant md:col-span-2">{airportFallbackNote(city, airports.province)}</p>
+          {mode === 'FLIGHT' && airports && airports.city === city && airports.note && cityAirports && cityAirports.length > 0 && (
+            <p className="text-xs text-on-surface-variant md:col-span-2">{airports.note}</p>
           )}
           {mode === 'BUS' && busDest?.value && busDest.province && (
             <p className="text-xs text-on-surface-variant md:col-span-2">{terminalFallbackNote(city, busDest.province)}</p>

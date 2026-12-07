@@ -120,18 +120,18 @@ test('orgDocumentTypesFor undefined', () => {
 
 test('documentTypeLabel all values', () => {
   assert.strictEqual(m.documentTypeLabel('RENTAL_AUTHORIZATION'), 'Araç kiralama yetki belgesi');
-  assert.strictEqual(m.documentTypeLabel('TAX_CERTIFICATE'), 'Vergi levhasi');
+  assert.strictEqual(m.documentTypeLabel('TAX_CERTIFICATE'), 'Vergi levhası');
   assert.strictEqual(m.documentTypeLabel('IDENTITY_DOCUMENT'), 'Nüfus cüzdanı / kimlik');
-  assert.strictEqual(m.documentTypeLabel('VEHICLE_REGISTRATION'), 'Araç ruhsati');
+  assert.strictEqual(m.documentTypeLabel('VEHICLE_REGISTRATION'), 'Araç ruhsatı');
   assert.strictEqual(m.documentTypeLabel('RENTAL_INSURANCE'), 'Araç kiralama sigortası (kasko)');
   assert.strictEqual(m.documentTypeLabel('TRAFFIC_INSURANCE'), 'Zorunlu trafik sigortası');
 });
 
 test('missingOrgDocumentsText uses Turkish labels, never the raw enum (F63)', () => {
   const t = m.missingOrgDocumentsText(['IDENTITY_DOCUMENT']);
-  assert.strictEqual(t, 'Eksik işletme belgeleri: Nüfus cüzdanı / kimlik. Belgeler sayfasindan yukleyin.');
+  assert.strictEqual(t, 'Eksik işletme belgeleri: Nüfus cüzdanı / kimlik. Belgeler sayfasından yükleyin.');
   assert.ok(!t.includes('IDENTITY_DOCUMENT'));
-  assert.match(m.missingOrgDocumentsText(['RENTAL_AUTHORIZATION', 'TAX_CERTIFICATE']), /yetki belgesi, Vergi levhasi/);
+  assert.match(m.missingOrgDocumentsText(['RENTAL_AUTHORIZATION', 'TAX_CERTIFICATE']), /yetki belgesi, Vergi levhası/);
   // an unknown future type still shows something instead of crashing
   assert.match(m.missingOrgDocumentsText(['SOMETHING_NEW']), /SOMETHING_NEW/);
 });

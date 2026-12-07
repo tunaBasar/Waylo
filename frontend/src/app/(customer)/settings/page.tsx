@@ -100,7 +100,7 @@ export default function SettingsPage() {
             <input id="email-password" type="password" value={emailPassword} onChange={event => setEmailPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container text-sm text-on-surface outline-none" autoComplete="current-password" />
             {emailError && <p className="text-xs text-error">{emailError}</p>}
             <button onClick={requestEmailChange} disabled={changingEmail || !newEmail.trim() || !emailPassword} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
-              {changingEmail ? 'Gonderiliyor...' : 'Doğrulama linki gönder'}
+              {changingEmail ? 'Gönderiliyor...' : 'Doğrulama linki gönder'}
             </button>
           </div>
         )}

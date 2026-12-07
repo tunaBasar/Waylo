@@ -22,7 +22,7 @@ test('admin media review: the uploaded photo appears and approving it makes it a
   await expectNoRawIcons(page);
 
   await card.getByRole('button', { name: /^(check )?Onayla$/ }).click(); // icon ligature is part of the accessible name
-  await expect(page.getByText('Fotograf onaylandi')).toBeVisible();
+  await expect(page.getByText('Fotoğraf onaylandı')).toBeVisible();
 
   await page.getByRole('button', { name: 'Onaylandı', exact: true }).click();
   const approved = page.locator('div.rounded-xl', { hasText: s.hotelName }).first();
@@ -78,7 +78,7 @@ test('admin flights: upcoming flights are paged with the server total, search na
 
   await page.goto('/admin/flights');
   const shownFirst = Math.min(upcoming, 50);
-  await expect(page.getByText(upcoming > 0 ? `Toplam ${upcoming} uçuş (1-${shownFirst})` : 'Toplam 0 ucus')).toBeVisible();
+  await expect(page.getByText(upcoming > 0 ? `Toplam ${upcoming} uçuş (1-${shownFirst})` : 'Toplam 0 uçuş')).toBeVisible();
   if (upcoming > 50) {
     await page.getByRole('button', { name: 'Sonraki' }).click();
     await expect(page.getByText(`Toplam ${upcoming} uçuş (51-`)).toBeVisible();
@@ -99,6 +99,6 @@ test('admin flights: upcoming flights are paged with the server total, search na
   }
 
   await page.getByLabel('Geçmiş ve iptal edilenleri de göster').check();
-  await expect(page.getByText(all > 0 ? `Toplam ${all} uçuş (1-${Math.min(all, 50)})` : 'Toplam 0 ucus')).toBeVisible();
+  await expect(page.getByText(all > 0 ? `Toplam ${all} uçuş (1-${Math.min(all, 50)})` : 'Toplam 0 uçuş')).toBeVisible();
   await expectNoRawIcons(page);
 });

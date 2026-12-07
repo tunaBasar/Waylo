@@ -149,8 +149,8 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
 export function validateStay(q: StayQuery, today: string = todayIso()): string | null {
   // Validate date format
   const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (!dateRegex.test(q.checkIn)) return 'Giriş tarihi geçerli bir tarih formatinda olmalı.';
-  if (!dateRegex.test(q.checkOut)) return 'Çıkış tarihi geçerli bir tarih formatinda olmalı.';
+  if (!dateRegex.test(q.checkIn)) return 'Giriş tarihi geçerli bir tarih formatında olmalı.';
+  if (!dateRegex.test(q.checkOut)) return 'Çıkış tarihi geçerli bir tarih formatında olmalı.';
 
   // Validate checkIn >= today
   if (q.checkIn < today) return 'Giriş tarihi bugünden önce olamaz.';
@@ -161,15 +161,15 @@ export function validateStay(q: StayQuery, today: string = todayIso()): string |
   if (nights > MAX_NIGHTS) return `En fazla ${MAX_NIGHTS} gece seçilebilir.`;
 
   // Validate rooms
-  if (!Number.isInteger(q.rooms) || q.rooms < 1 || q.rooms > 10) return 'Oda sayısı 1 ile 10 arasında tam sayi olmalıdır.';
+  if (!Number.isInteger(q.rooms) || q.rooms < 1 || q.rooms > 10) return 'Oda sayısı 1 ile 10 arasında tam sayı olmalıdır.';
 
   // Validate adults
-  if (!Number.isInteger(q.adults) || q.adults < 1 || q.adults > 20) return 'Yetişkin sayısı 1 ile 20 arasında tam sayi olmalıdır.';
+  if (!Number.isInteger(q.adults) || q.adults < 1 || q.adults > 20) return 'Yetişkin sayısı 1 ile 20 arasında tam sayı olmalıdır.';
 
   // Validate childrenAges
   if (q.childrenAges.length > 10) return 'Çocuk sayısı en fazla 10 olabilir.';
   for (const age of q.childrenAges) {
-    if (!Number.isInteger(age) || age < 0 || age > 17) return 'Çocuk yasleri 0 ile 17 arasında tam sayi olmalıdır.';
+    if (!Number.isInteger(age) || age < 0 || age > 17) return 'Çocuk yaşları 0 ile 17 arasında tam sayı olmalıdır.';
   }
 
   return null;

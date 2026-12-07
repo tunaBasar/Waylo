@@ -6,9 +6,9 @@ export interface FareChip {
   date: string;
   /** "Pzt 01.12" */
   title: string;
-  /** "1.250 TL" or "Ucus yok" */
+  /** "1.250 TL" or "Uçuş yok" */
   priceText: string;
-  /** "Pazartesi 1 Aralik, en dusuk 1.250 TL" */
+  /** "Pazartesi 1 Aralık, en düşük 1.250 TL" */
   label: string;
   hasPrice: boolean;
   selected: boolean;
@@ -16,9 +16,9 @@ export interface FareChip {
 }
 
 export const FARE_STRIP_DAYS = 7;
-const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Car', 'Per', 'Cum', 'Cmt'];
-const DAYS_FULL = ['Pazar', 'Pazartesi', 'Sali', 'Carsamba', 'Persembe', 'Cuma', 'Cumartesi'];
-const MONTHS = ['Ocak', 'Subat', 'Mart', 'Nisan', 'Mayis', 'Haziran', 'Temmuz', 'Agustos', 'Eylul', 'Ekim', 'Kasim', 'Aralik'];
+const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const DAYS_FULL = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 function parseIso(s: string): Date | null {
@@ -70,7 +70,7 @@ export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş
       date: d.date,
       title: `${DAYS_SHORT[date.getDay()]} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}`,
       priceText,
-      label: hasPrice ? `${dayText}, en dusuk ${priceText}` : `${dayText}, ${emptyWord.toLowerCase()}`,
+      label: hasPrice ? `${dayText}, en düşük ${priceText}` : `${dayText}, ${emptyWord.toLowerCase()}`,
       hasPrice,
       selected: d.date === selected,
       cheapest: cheapest.has(d.date),

@@ -24,7 +24,7 @@ test('deadlineCountdown', () => {
   const now = Date.parse('2026-11-29T10:00:00Z');
   assert.equal(split.deadlineCountdown('2026-11-29T13:12:00Z', now), '3 sa 12 dk kaldı');
   assert.equal(split.deadlineCountdown('2026-11-29T10:12:00Z', now), '12 dk kaldı');
-  assert.equal(split.deadlineCountdown('2026-11-29T09:59:00Z', now), 'Sure doldu');
+  assert.equal(split.deadlineCountdown('2026-11-29T09:59:00Z', now), 'Süre doldu');
 });
 
 test('labels, consent code and offer rules', () => {
@@ -62,5 +62,5 @@ test('orderIsSplit: only an explicit true triggers the split fetch', () => {
 test('rate limit and split codes have ASCII client texts', () => {
   assert.equal(split.splitErrorText({ code: 'FRIEND_REQUEST_LIMIT' }), 'Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.');
   assert.equal(split.splitErrorText({ code: 'CONSENT_REQUEST_LIMIT' }), 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.');
-  assert.equal(split.splitErrorText({ code: 'ORDER_IS_SPLIT' }), 'Bu sipariş bölüştürüldü, herkes kendi payini öder.');
+  assert.equal(split.splitErrorText({ code: 'ORDER_IS_SPLIT' }), 'Bu sipariş bölüştürüldü, herkes kendi payını öder.');
 });

@@ -58,7 +58,7 @@ export default function SplitInvitationsPage() {
                   className="rounded-xl bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface disabled:opacity-50">Reddet</button>
               </>
             )}
-            <Link href="/orders" className="rounded-xl bg-secondary-container px-3 py-1.5 text-xs font-semibold text-on-secondary-container">Siparişi ac</Link>
+            <Link href="/orders" className="rounded-xl bg-secondary-container px-3 py-1.5 text-xs font-semibold text-on-secondary-container">Siparişi aç</Link>
           </div>
         </div>
       ))}

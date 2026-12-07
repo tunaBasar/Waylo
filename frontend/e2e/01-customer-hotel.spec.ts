@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, expectNoRawIcons, loadState, login, patchState, psql, signIn } from './helpers';
+import { api, expectNoRawIcons, loadState, login, patchState, pickDate, psql, signIn } from './helpers';
 
 test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with QR -> cancellation preview', async ({ page, context }) => {
   const s = loadState();
@@ -9,9 +9,8 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   await page.goto('/hotels');
   await page.getByPlaceholder('Şehir girin').fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click(); // typeahead: pick the city from the list
-  const dates = page.locator('input[type=date]');
-  await dates.nth(0).fill(s.checkIn);
-  await dates.nth(1).fill(s.checkOut);
+  await pickDate(page, page.getByLabel('Giriş', { exact: true }), s.checkIn);
+  await pickDate(page, page.getByLabel('Çıkış', { exact: true }), s.checkOut);
   await page.getByRole('spinbutton').nth(1).fill('2'); // adults (fixture rates are for 2)
   await page.getByRole('button', { name: 'Ara' }).first().click();
   const result = page.getByRole('link', { name: new RegExp(s.hotelName) });
@@ -36,10 +35,10 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
 
   // cart
   await page.getByRole('button', { name: 'Sepete ekle', exact: true }).click();
-  await page.getByRole('link', { name: /sepeti ac/ }).click();
+  await page.getByRole('link', { name: /sepeti aç/ }).click();
   await page.waitForURL(/\/cart/);
   await expect(page.locator('li', { hasText: s.roomName })).toHaveCount(1);
-  await expect(page.getByText(/Toplam \(indirim oncesi\)/)).toContainText('2.500,00');
+  await expect(page.getByText(/Toplam \(indirim öncesi\)/)).toContainText('2.500,00');
   await page.getByRole('button', { name: 'Sepeti satın al' }).click();
 
   // order + sandbox payment
@@ -49,7 +48,7 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   const card = page.locator('div.rounded-xl', { hasText: `#${orderId}` }).last();
   await expect(card).toContainText('Ödeme bekleniyor');
   await expect(card).toContainText('2.500,00');
-  await card.getByRole('button', { name: 'Ödeme yap (TEST ODEME)' }).click();
+  await card.getByRole('button', { name: 'Ödeme yap (TEST ÖDEME)' }).click();
   await expect(card).toContainText('Onaylandı');
   await expect(card.getByAltText('Kupon QR kodu')).toBeVisible();
   const code = await card.locator('code').first().textContent();

@@ -22,6 +22,34 @@ export function airportFallbackNote(city: string, province: string): string {
   return `${asciiText(city.trim())} için ${asciiText(province.trim())} havalimanları gösteriliyor.`;
 }
 
+/** Note under the destination when the hotel town got an explicit nearest-airport list (24.3). */
+export function nearestAirportsNote(city: string): string {
+  return `${city.trim()} için en yakın havalimanları gösteriliyor.`;
+}
+
+/** The airport with this IATA code among the results of `/api/airports/search?q=<code>`, or null. */
+export function airportByCode<T extends { iataCode: string }>(found: T[], code: string): T | null {
+  const c = code.trim().toUpperCase();
+  return found.find(a => a.iataCode.toUpperCase() === c) ?? null;
+}
+
+/**
+ * Decision order of the flight leg: (1) airports of the hotel city, (2) the nearest list of the area lookup (given
+ * order), (3) the airports of the province. The note is null for the city hit and for nothing found.
+ */
+export function airportDecision<T>(
+  city: string,
+  cityList: T[],
+  nearestList: T[],
+  province: string | null,
+  provinceList: T[],
+): { list: T[]; note: string | null } {
+  if (cityList.length > 0) return { list: cityList, note: null };
+  if (nearestList.length > 0) return { list: nearestList, note: nearestAirportsNote(city) };
+  if (province && provinceList.length > 0) return { list: provinceList, note: airportFallbackNote(city, province) };
+  return { list: cityList, note: null };
+}
+
 export function terminalFallbackNote(city: string, province: string): string {
   return `${asciiText(city.trim())} için ${asciiText(province.trim())} otogarları gösteriliyor.`;
 }

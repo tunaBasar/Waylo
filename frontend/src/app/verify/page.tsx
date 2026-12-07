@@ -75,7 +75,7 @@ function VerifyContent() {
             <p className="text-sm text-on-surface-variant mt-2 mb-6">{displayMessage}</p>
             <Link href="/login"
               className="inline-flex items-center min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
-              Girişe Don
+              Girişe Dön
             </Link>
           </>
         )}

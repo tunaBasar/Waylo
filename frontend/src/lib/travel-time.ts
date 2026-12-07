@@ -51,7 +51,7 @@ export function orderTravelText(
   if (Number.isNaN(parse(dep)) || Number.isNaN(parse(arr))) return null;
   const min = travelMinutes(dep, arr);
   if (min <= 0) return null;
-  const nextDay = arrivalDayOffset(dep, arr) > 0 ? ' (ertesi gun)' : '';
-  const stops = kind === 'flight' ? ' · Aktarmasiz' : '';
+  const nextDay = arrivalDayOffset(dep, arr) > 0 ? ' (ertesi gün)' : '';
+  const stops = kind === 'flight' ? ' · Aktarmasız' : '';
   return `Varış ${arrivalClock(arr)}${nextDay} · ${durationText(min)}${stops}`;
 }

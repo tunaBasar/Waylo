@@ -45,7 +45,7 @@ export default function RegisterPage() {
               <span className="text-2xl font-bold text-on-surface">Waylo</span>
             </div>
             <h1 className="text-lg font-semibold text-on-surface mb-1">Hesap Oluştur</h1>
-            <p className="text-sm text-on-surface-variant">Waylo&apos;ya katilmak icin bilgilerinizi girin</p>
+            <p className="text-sm text-on-surface-variant">Waylo&apos;ya katılmak için bilgilerinizi girin</p>
           </div>
 
           {error && (

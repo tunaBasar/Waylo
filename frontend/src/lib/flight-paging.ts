@@ -2,11 +2,11 @@ export const FLIGHT_PAGE_SIZE = 50;
 /** The flight list endpoint returns at most this many rows per page (larger sizes are clamped by the backend). */
 export const FLIGHT_MAX_PAGE_SIZE = 200;
 
-/** "Toplam N ucus" plus the visible range, e.g. "Toplam 510 ucus (51-100)". */
+/** "Toplam N uçuş" plus the visible range, e.g. "Toplam 510 uçuş (51-100)". */
 export function flightPagingText(total: number, page: number, size: number, shown: number): string {
-  if (total <= 0 || shown <= 0) return `Toplam ${total} ucus`;
+  if (total <= 0 || shown <= 0) return `Toplam ${total} uçuş`;
   const first = page * size + 1;
-  return `Toplam ${total} ucus (${first}-${first + shown - 1})`;
+  return `Toplam ${total} uçuş (${first}-${first + shown - 1})`;
 }
 
 export function hasNextFlightPage(total: number, page: number, size: number): boolean {
@@ -25,7 +25,7 @@ export function filterFlightsByNumber<T extends { flightNumber: string }>(flight
  */
 export function flightPickerHint(total: number, shown: number): string | null {
   if (total <= shown) return null;
-  return `${total} ucustan ilk ${shown} tanesi listelendi. Ucus no yazarak daraltin.`;
+  return `${total} uçuştan ilk ${shown} tanesi listelendi. Uçuş no yazarak daraltın.`;
 }
 
 /** Problem with an optional departure date range (yyyy-MM-dd from date inputs), or null when usable. */

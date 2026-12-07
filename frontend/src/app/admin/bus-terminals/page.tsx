@@ -34,7 +34,7 @@ export default function AdminBusTerminalsPage() {
   if (!isAdmin) return <p className="text-center py-12 text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>;
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Otobüs Duraklari</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Otobüs Durakları</h2>
       <form onSubmit={add} className="flex flex-wrap gap-2 items-end">
         <input value={city} onChange={e => setCity(e.target.value)} placeholder="Şehir" maxLength={100}
           className="rounded-lg bg-surface-container px-3 py-2 text-sm" />

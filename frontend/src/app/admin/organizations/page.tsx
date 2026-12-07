@@ -122,7 +122,7 @@ export default function AdminOrganizationsPage() {
           try {
             await api.post('/api/admin/commission-rates', { vertical, supplierOrganizationId: o.id, rate: fraction });
           } catch (e) {
-            setApproveError(`Komisyon oranı kaydedilemedi, işletme onaylanmadi: ${e instanceof Error ? e.message : 'hata'}`);
+            setApproveError(`Komisyon oranı kaydedilemedi, işletme onaylanmadı: ${e instanceof Error ? e.message : 'hata'}`);
             return;
           }
         }
@@ -145,8 +145,8 @@ export default function AdminOrganizationsPage() {
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="İşletmeler" subtitle="Partner işletme başvurularını onaylayın veya askıya alin." />
-      <p className="text-xs text-on-surface-variant">İşletme onayı oteli yayinlamaz, otel yayın onayı ayrı verilir.</p>
+      <PageHeader title="İşletmeler" subtitle="Partner işletme başvurularını onaylayın veya askıya alın." />
+      <p className="text-xs text-on-surface-variant">İşletme onayı oteli yayınlamaz, otel yayın onayı ayrı verilir.</p>
       <div className="flex flex-wrap gap-1.5">
         {STATUSES.map(s => (
           <button key={s.key} onClick={() => setStatus(s.key)}

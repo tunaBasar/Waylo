@@ -52,7 +52,7 @@ export default function DriverLicencesPage() {
     await flight(`licence-approve:${id}`, async () => {
       setError('');
       try { await driverLicenceApi.approve(id); load(); }
-      catch (e) { setError(e instanceof Error ? e.message : 'Ehliyet onaylanamadi.'); }
+      catch (e) { setError(e instanceof Error ? e.message : 'Ehliyet onaylanamadı.'); }
     });
   }
 
@@ -80,7 +80,7 @@ export default function DriverLicencesPage() {
   return (
     <div className="space-y-space-md">
       <div className="flex items-center gap-space-xs">
-        <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ehliyet Onaylari</h2>
+        <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ehliyet Onayları</h2>
         <span className="bg-warning-container text-on-warning-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{pending} bekleyen</span>
       </div>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" role="alert">{error}</p>}

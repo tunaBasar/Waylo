@@ -71,7 +71,7 @@ export function RequestPhotos({ media, onChanged }: { media: HotelMediaItem[]; o
   if (media.length === 0) return null;
   return (
     <div className="space-y-2" data-testid="request-photos">
-      <p className="text-xs font-semibold text-on-surface-variant">Fotograflar ({media.length})</p>
+      <p className="text-xs font-semibold text-on-surface-variant">Fotoğraflar ({media.length})</p>
       <p className="text-xs text-on-surface-variant">Onayla, hala incelemede olan fotoğrafları da onaylar. İstemediğiniz fotoğrafı önce tek tek reddedin.</p>
       <div className="grid gap-2 sm:grid-cols-3">
         {media.map(m => <Photo key={m.id} media={m} onChanged={onChanged} />)}

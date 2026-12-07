@@ -54,7 +54,7 @@ function SentContent() {
           Tekrar gönder
         </button>
         <Link href="/login" className="mt-4 text-sm text-primary font-medium hover:text-primary-container transition-colors">
-          Giriş sayfasına don
+          Giriş sayfasına dön
         </Link>
       </div>
     </div>

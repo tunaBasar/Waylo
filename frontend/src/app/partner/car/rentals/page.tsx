@@ -43,7 +43,7 @@ export default function RentalsPage() {
     <div className="space-y-space-lg">
       <PageHeader
         title="Kiralamalar"
-        subtitle="Müşteri kiralamalari"
+        subtitle="Müşteri kiralamaları"
       />
 
       {rentals.length === 0 ? (
@@ -87,7 +87,7 @@ function RentalCard({ rental, branches }: {
 
       <div className="grid gap-1 text-sm text-outline">
         <div className="flex justify-between">
-          <span>Alis:</span>
+          <span>Alış:</span>
           <span>{pickupBranch?.name ?? rental.pickupBranchId}</span>
         </div>
         <div className="flex justify-between">

@@ -65,7 +65,7 @@ export default function AdminSeatsPage() {
           </Field>
           <Field label="Uçuş" error={flightsError}>
             <select className={inputClass} value={flightNumber} onChange={e => { setFlightNumber(e.target.value); setAvailable(null); }}>
-              <option value="">{flightFilter && pickerFlights.length === 0 && !flightsError ? 'Eslesen yaklasan ucus yok' : 'Uçuş seçin'}</option>
+              <option value="">{flightFilter && pickerFlights.length === 0 && !flightsError ? 'Eşleşen yaklaşan uçuş yok' : 'Uçuş seçin'}</option>
               {pickerFlights.map(f => <option key={f.id} value={f.flightNumber}>{f.flightNumber} {f.departureAirportCode}-{f.arrivalAirportCode} {formatDate(f.departureTime)}</option>)}
             </select>
             {flightsError && <button type="button" className="mt-1 text-xs font-medium text-primary underline" onClick={() => setReloadKey(k => k + 1)}>Tekrar dene</button>}
@@ -77,14 +77,14 @@ export default function AdminSeatsPage() {
           </Field>
           <Field label="Fiyat"><input type="number" min={0.01} step="0.01" className={inputClass} value={price} onChange={e => setPrice(e.target.value)} /></Field>
           <Field label="Başlangıç sırası"><input type="number" min={1} max={999} className={inputClass} value={fromRow} onChange={e => setFromRow(e.target.value)} /></Field>
-          <Field label="Bitiş sırası" error={rows < 1 ? 'Bitis, baslangictan kucuk olamaz' : null}>
+          <Field label="Bitiş sırası" error={rows < 1 ? 'Bitiş, başlangıçtan küçük olamaz' : null}>
             <input type="number" min={1} max={999} className={inputClass} value={toRow} onChange={e => setToRow(e.target.value)} />
           </Field>
           <Field label="Harfler" hint={valid ? `${rows * cleanLetters.length} koltuk oluşturulacak` : undefined}>
             <input className={inputClass} value={letters} onChange={e => setLetters(e.target.value)} />
           </Field>
           <div className="sm:col-span-2 lg:col-span-3">
-            <Button type="submit" icon="add" disabled={!valid || saving}>{saving ? 'Olusturuluyor' : 'Koltukları oluştur'}</Button>
+            <Button type="submit" icon="add" disabled={!valid || saving}>{saving ? 'Oluşturuluyor' : 'Koltukları oluştur'}</Button>
           </div>
         </form>
       </Card>

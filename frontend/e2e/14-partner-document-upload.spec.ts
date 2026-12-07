@@ -16,9 +16,9 @@ test('car partner uploads a document from the panel and it is stored as PENDING'
   await page.getByLabel('Belge no').fill(number);
   await page.locator('input[type=file]').setInputFiles({ name: 'yetki-belgesi.pdf', mimeType: 'application/pdf', buffer: Buffer.from(PDF) });
   // F74: the authorization has an expiry; without it the form must not submit (the backend would answer 422)
-  const submit = page.getByRole('button', { name: /^upload_file Yukle$/ });
+  const submit = page.getByRole('button', { name: /^Yükle$/ });
   await expect(submit).toBeDisabled();
-  await expect(page.getByText('Bu belge icin gecerlilik tarihi gerekli')).toBeVisible();
+  await expect(page.getByText('Bu belge için geçerlilik tarihi gerekli')).toBeVisible();
   await pickDate(page, page.getByLabel('Geçerlilik bitiş'), '2027-11-30');
 
   const upload = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/organizations/${s.carOrgId}/documents`));

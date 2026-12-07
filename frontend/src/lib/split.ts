@@ -43,7 +43,7 @@ export interface SplitInvitation {
 export interface ConsentRequest { shareId: string; expiresAt: string }
 export interface ShareIntent { intentId: string; amount: number; currency: string }
 
-export const SPLIT_DEADLINE_NOTE = 'Herkesin 24 saat içinde payini ödemesi gerekir. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.';
+export const SPLIT_DEADLINE_NOTE = 'Herkesin 24 saat içinde payını ödemesi gerekir. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.';
 export const MAX_SPLIT_PARTICIPANTS = 9;
 
 const SHARE_STATUS_TR: Record<string, string> = {
@@ -57,7 +57,7 @@ const SHARE_STATUS_TR: Record<string, string> = {
 const SPLIT_STATUS_TR: Record<string, string> = {
   OPEN: 'Ödemeler sürüyor',
   COMPLETED: 'Herkes ödedi',
-  EXPIRED: 'Sure doldu, iade edildi',
+  EXPIRED: 'Süre doldu, iade edildi',
   CANCELLED: 'İptal edildi',
 };
 
@@ -82,11 +82,11 @@ export function equalShares(total: number, participantCount: number): number[] {
   return Array.from({ length: count }, (_, i) => (i === 0 ? each + remainder : each) / 100);
 }
 
-/** "3 sa 12 dk kaldi" / "12 dk kaldi" / "Sure doldu". */
+/** "3 sa 12 dk kaldi" / "12 dk kaldi" / "Süre doldu". */
 export function deadlineCountdown(deadlineIso: string, nowMs: number): string {
   const ms = new Date(deadlineIso).getTime() - nowMs;
   if (!Number.isFinite(ms)) return '';
-  if (ms <= 0) return 'Sure doldu';
+  if (ms <= 0) return 'Süre doldu';
   const totalMin = Math.max(1, Math.ceil(ms / 60000));
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
@@ -99,16 +99,16 @@ const SPLIT_ERRORS_TR: Record<string, string> = {
   CONSENT_CODE_INVALID: 'Kod hatalı ya da süresi dolmuş.',
   SPLIT_EXISTS: 'Bu sipariş zaten bölüşülüyor.',
   SPLIT_NOT_OPEN: 'Bölüşme artık açık değil.',
-  SHARE_STATE_INVALID: 'Bu pay için bu işlem su an yapılamaz.',
+  SHARE_STATE_INVALID: 'Bu pay için bu işlem şu an yapılamaz.',
   SHARE_ALREADY_PAID: 'Bu pay zaten ödendi.',
-  SPLIT_PARTICIPANTS_INVALID: 'Katılımcı seçimi geçersiz: 1 ile 9 arkadaş sec.',
-  ORDER_NOT_SPLITTABLE: 'Bu sipariş bölüşülemez. Ödemesi baslamamis bir sipariş olmalı.',
-  CONSENT_CODE_REQUIRED: 'Başkasının payini ödemek için onay kodu gerekir.',
-  CONSENT_NOT_NEEDED: 'Kendi payin için onay kodu gerekmez.',
-  FRIENDS_UNAVAILABLE: 'Arkadaş listesi su an kontrol edilemiyor, biraz sonra tekrar dene.',
+  SPLIT_PARTICIPANTS_INVALID: 'Katılımcı seçimi geçersiz: 1 ile 9 arkadaş seç.',
+  ORDER_NOT_SPLITTABLE: 'Bu sipariş bölüşülemez. Ödemesi başlamamış bir sipariş olmalı.',
+  CONSENT_CODE_REQUIRED: 'Başkasının payını ödemek için onay kodu gerekir.',
+  CONSENT_NOT_NEEDED: 'Kendi payın için onay kodu gerekmez.',
+  FRIENDS_UNAVAILABLE: 'Arkadaş listesi şu an kontrol edilemiyor, biraz sonra tekrar dene.',
   FRIEND_REQUEST_LIMIT: 'Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.',
   CONSENT_REQUEST_LIMIT: 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.',
-  ORDER_IS_SPLIT: 'Bu sipariş bölüştürüldü, herkes kendi payini öder.',
+  ORDER_IS_SPLIT: 'Bu sipariş bölüştürüldü, herkes kendi payını öder.',
 };
 
 /** ORDER_NOT_SPLITTABLE reasons (UX-FIXES-CONTRACT 6). */

@@ -69,7 +69,7 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
           <Field label="Sefer kodu"><input className={inputClass} value={code} maxLength={40} onChange={e => setCode(e.target.value)} /></Field>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-on-surface">Duraklar (ilk durak kalkis, son durak varis)</p>
+          <p className="text-sm font-medium text-on-surface">Duraklar (ilk durak kalkış, son durak varış)</p>
           {stops.map((s, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] items-end">
               <Field label={`Durak ${i + 1}`}>
@@ -90,10 +90,10 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
             onClick={() => { setStops(x => [...x, emptyStop()]); setPrices({}); }}>Durak ekle</Button>}
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-on-surface">Fiyat tablosu (TRY). Tum guzergah fiyati zorunlu, bos birakilan ikili satilmaz.</p>
+          <p className="text-sm font-medium text-on-surface">Fiyat tablosu (TRY). Tüm güzergah fiyatı zorunlu, boş bırakılan ikili satılmaz.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {pairs.map(([i, j]) => (
-              <Field key={`${i}>${j}`} label={`${city(stops[i].terminalId)} - ${city(stops[j].terminalId)}${i === 0 && j === stops.length - 1 ? ' (tum guzergah)' : ''}`}>
+              <Field key={`${i}>${j}`} label={`${city(stops[i].terminalId)} - ${city(stops[j].terminalId)}${i === 0 && j === stops.length - 1 ? ' (tüm güzergah)' : ''}`}>
                 <input className={inputClass} type="number" min="0" step="0.01" value={prices[`${i}>${j}`] ?? ''}
                   onChange={e => setPrices(p => ({ ...p, [`${i}>${j}`]: e.target.value }))} />
               </Field>

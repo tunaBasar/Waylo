@@ -123,7 +123,7 @@ export default function AdminFlightsPage() {
             <Field label="Kalkış (IATA)"><input className={inputClass} maxLength={3} value={form.departureAirportCode} onChange={set('departureAirportCode')} /></Field>
             <Field label="Varış (IATA)"><input className={inputClass} maxLength={3} value={form.arrivalAirportCode} onChange={set('arrivalAirportCode')} /></Field>
             <Field label="Kalkış zamanı"><input type="datetime-local" className={inputClass} value={form.departureTime} onChange={set('departureTime')} /></Field>
-            <Field label="Varış zamanı" error={form.arrivalTime && !timesOk ? 'Varis, kalkistan sonra olmali' : null}>
+            <Field label="Varış zamanı" error={form.arrivalTime && !timesOk ? 'Varış, kalkıştan sonra olmalı' : null}>
               <input type="datetime-local" className={inputClass} value={form.arrivalTime} onChange={set('arrivalTime')} />
             </Field>
             <div className="sm:col-span-2 flex gap-2">
@@ -146,8 +146,8 @@ export default function AdminFlightsPage() {
       </label>
       {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error}
           action={<Button variant="secondary" icon="refresh" onClick={() => { setLoading(true); void load(); }}>Tekrar dene</Button>} />
-        : flights.length === 0 ? <EmptyState icon="flight" title={filtered ? 'Aramaya uyan ucus yok' : 'Uçuş yok'}
-          description={!showAll ? 'Yalnizca yaklasan ucuslar listeleniyor. Gecmis ve iptal edilenler icin yukaridaki secenegi acin.' : undefined} />
+        : flights.length === 0 ? <EmptyState icon="flight" title={filtered ? 'Aramaya uyan uçuş yok' : 'Uçuş yok'}
+          description={!showAll ? 'Yalnızca yaklaşan uçuşlar listeleniyor. Geçmiş ve iptal edilenler için yukarıdaki seçeneği açın.' : undefined} />
         : (
           <div className="space-y-2">
             {flights.map(f => (

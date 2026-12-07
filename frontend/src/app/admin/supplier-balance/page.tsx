@@ -93,7 +93,7 @@ export default function SupplierBalancePage() {
         <input value={amount} onChange={e => setAmount(e.target.value)} type="number" min="0.01" step="0.01" placeholder="Tutar" className="rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <input value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} maxLength={3} placeholder="EUR" className="rounded-lg bg-surface-container px-3 py-2 text-sm uppercase" />
         <input value={reference} onChange={e => setReference(e.target.value)} maxLength={200} placeholder="Referans (havale no)" className="rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <button disabled={busy} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60">{busy ? 'Yukleniyor...' : 'Bakiye Yükle'}</button>
+        <button disabled={busy} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60">{busy ? 'Yükleniyor...' : 'Bakiye Yükle'}</button>
       </form>
 
       {selected && (
@@ -101,7 +101,7 @@ export default function SupplierBalancePage() {
           <h3 className="mb-2 text-sm font-semibold text-on-surface">{selected} hareketleri</h3>
           {ledger.length === 0 ? <p className="text-xs text-on-surface-variant">Hareket yok</p> : (
             <table className="w-full text-xs">
-              <thead><tr className="text-left text-on-surface-variant"><th className="py-1">Tarih</th><th>Tur</th><th>Referans</th><th className="text-right">Tutar</th><th className="text-right">Bakiye</th></tr></thead>
+              <thead><tr className="text-left text-on-surface-variant"><th className="py-1">Tarih</th><th>Tür</th><th>Referans</th><th className="text-right">Tutar</th><th className="text-right">Bakiye</th></tr></thead>
               <tbody>
                 {ledger.map(r => (
                   <tr key={r.id} className="border-t border-outline-variant">

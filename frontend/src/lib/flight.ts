@@ -150,31 +150,31 @@ export const CABIN_LABEL: Record<string, string> = {
 };
 
 export const LEDGER_TYPE_LABEL: Record<string, string> = {
-  TOPUP: 'Bakiye yukleme',
-  TICKET_PAYOUT: 'Bilet odemesi',
-  REFUND_CREDIT: 'Tedarikci iadesi',
-  ADJUSTMENT: 'Duzeltme',
+  TOPUP: 'Bakiye yükleme',
+  TICKET_PAYOUT: 'Bilet ödemesi',
+  REFUND_CREDIT: 'Tedarikçi iadesi',
+  ADJUSTMENT: 'Düzeltme',
 };
 
-export const DUPLICATE_IDENTITY_MESSAGE = 'Ayni kimlik numarasi birden fazla yolcuda kullanilamaz.';
+export const DUPLICATE_IDENTITY_MESSAGE = 'Aynı kimlik numarası birden fazla yolcuda kullanılamaz.';
 
 const ERROR_MESSAGES: Record<string, string> = {
   COMMISSION_RATE_MISSING: SALES_CLOSED_MESSAGE,
   OFFER_EXPIRED: 'Teklifin süresi doldu, lütfen yeniden arama yapın.',
-  INVALID_OFFER: 'Teklif gecersiz, lutfen yeniden arama yapin.',
-  FARE_CHANGED: 'Ucret degisti, lutfen yeniden arama yapin.',
-  NO_SEAT_AVAILABLE: 'Bu kabinde yeterli bos koltuk kalmadi.',
-  PASSENGER_COUNT_UNSUPPORTED: 'En fazla 9 yolcu secilebilir.',
+  INVALID_OFFER: 'Teklif geçersiz, lütfen yeniden arama yapın.',
+  FARE_CHANGED: 'Ücret değişti, lütfen yeniden arama yapın.',
+  NO_SEAT_AVAILABLE: 'Bu kabinde yeterli boş koltuk kalmadı.',
+  PASSENGER_COUNT_UNSUPPORTED: 'En fazla 9 yolcu seçilebilir.',
   DUPLICATE_IDENTITY: DUPLICATE_IDENTITY_MESSAGE,
-  DUPLICATE_SEAT: 'Ayni koltuk iki yolcuya secilemez.',
-  SEAT_ALREADY_RESERVED: 'Secilen koltuk baska bir yolcu tarafindan alindi, baska koltuk secin.',
-  SEAT_CABIN_MISMATCH: 'Secilen koltuk bu teklifin kabininde degil.',
-  FLIGHT_NOT_BOOKABLE: 'Bu ucus satisa kapali.',
-  FLIGHT_SELLER_NOT_CONFIGURED: 'Ucus satisi su an acik degil.',
+  DUPLICATE_SEAT: 'Aynı koltuk iki yolcuya seçilemez.',
+  SEAT_ALREADY_RESERVED: 'Seçilen koltuk başka bir yolcu tarafından alındı, başka koltuk seçin.',
+  SEAT_CABIN_MISMATCH: 'Seçilen koltuk bu teklifin kabininde değil.',
+  FLIGHT_NOT_BOOKABLE: 'Bu uçuş satışa kapalı.',
+  FLIGHT_SELLER_NOT_CONFIGURED: 'Uçuş satışı şu an açık değil.',
   ADMIN_CANNOT_PURCHASE: ADMIN_CANNOT_PURCHASE_MESSAGE,
-  SUPPLIER_BALANCE_INSUFFICIENT: 'Tedarikci bakiyesi yetersiz.',
-  SUPPLIER_CURRENCY_MISMATCH: 'Para birimi tedarikci hesabiyla uyusmuyor.',
-  VALIDATION_ERROR: 'Girdiginiz bilgileri kontrol edin.',
+  SUPPLIER_BALANCE_INSUFFICIENT: 'Tedarikçi bakiyesi yetersiz.',
+  SUPPLIER_CURRENCY_MISMATCH: 'Para birimi tedarikçi hesabıyla uyuşmuyor.',
+  VALIDATION_ERROR: 'Girdiğiniz bilgileri kontrol edin.',
 };
 
 /** Customer-facing message for a flight API error code, falling back to `fallback`. */

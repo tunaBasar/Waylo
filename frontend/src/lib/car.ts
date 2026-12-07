@@ -229,7 +229,7 @@ export async function getAdminCarDocumentFile(documentId: string): Promise<Blob>
     },
   );
   if (!res.ok) {
-    throw new ApiError('Belge dosyasi yüklenemedi.', res.status, null);
+    throw new ApiError('Belge dosyası yüklenemedi.', res.status, null);
   }
   return res.blob();
 }
@@ -317,7 +317,7 @@ export const MIN_PICKUP_LEAD_MS = 2 * 3600 * 1000;
  */
 export function pickupLeadError(pickupAt: string, nowMs: number): string | null {
   const t = new Date(pickupAt).getTime();
-  if (Number.isNaN(t)) return 'Geçersiz tarih veya saat formati.';
+  if (Number.isNaN(t)) return 'Geçersiz tarih veya saat formatı.';
   if (t < nowMs + MIN_PICKUP_LEAD_MS) {
     return 'Gidiş zamanı en az 2 saat sonrası olmalı. Daha ileri bir saat veya tarih seçin.';
   }
@@ -346,13 +346,13 @@ export function errorToMessage(code: string | null | undefined, fallback: string
     case 'NO_VEHICLE_AVAILABLE':
       return 'Seçilen tarihlerde müsait araç bulunamadı.';
     case 'DRIVER_TOO_YOUNG':
-      return 'Sofor yas min gerekliligi karsilanmiyor.';
+      return 'Şoför yaş min gerekliliği karşılanmıyor.';
     case 'OUTSIDE_BRANCH_HOURS':
       return 'Seçilen saat şube çalışma saatleri dışında.';
     case 'INVALID_TIME':
-      return 'Geçersiz tarih veya saat formati.';
+      return 'Geçersiz tarih veya saat formatı.';
     case 'ROUTE_NOT_OFFERED':
-      return 'Giden-dönüş rotasi için araç kiralama teklifi bulunmuyor.';
+      return 'Giden-dönüş rotası için araç kiralama teklifi bulunmuyor.';
     case 'COMMISSION_RATE_MISSING':
       return SALES_CLOSED_MESSAGE;
     case 'ADMIN_CANNOT_PURCHASE':
@@ -407,4 +407,4 @@ export function adminSellabilityCounts(list: { sellable: boolean; sellabilityKno
 
 /** Shown above the admin list when at least one vehicle's status could not be determined. */
 export const SELLABILITY_UNKNOWN_HINT =
-  'İşletme bilgisi su an alınamadı (servis yeniden başlıyor olabilir). Bu araçların satış durumu geçici olarak bilinmiyor; sayfayı biraz sonra yenileyin.';
+  'İşletme bilgisi şu an alınamadı (servis yeniden başlıyor olabilir). Bu araçların satış durumu geçici olarak bilinmiyor; sayfayı biraz sonra yenileyin.';

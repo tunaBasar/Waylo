@@ -62,14 +62,14 @@ export default function AdminUsersPage() {
             <p className="font-semibold text-on-surface">{found.fullName}</p>
             <p className="text-sm text-on-surface-variant">{found.email}</p>
             <div className="mt-1 flex gap-2">
-              <StatusPill tone={found.role === 'ADMIN' ? 'warning' : 'neutral'}>{found.role === 'ADMIN' ? 'Yonetici' : 'Kullanıcı'}</StatusPill>
-              <StatusPill tone={found.verified ? 'success' : 'neutral'}>{found.verified ? 'E-posta dogrulandi' : 'Doğrulanmadı'}</StatusPill>
+              <StatusPill tone={found.role === 'ADMIN' ? 'warning' : 'neutral'}>{found.role === 'ADMIN' ? 'Yönetici' : 'Kullanıcı'}</StatusPill>
+              <StatusPill tone={found.verified ? 'success' : 'neutral'}>{found.verified ? 'E-posta doğrulandı' : 'Doğrulanmadı'}</StatusPill>
             </div>
           </div>
           <Button variant={target === 'ADMIN' ? 'primary' : 'danger'} disabled={busy || found.id === me?.id}
-            title={found.id === me?.id ? 'Kendi rolunuzu degistiremezsiniz' : undefined}
+            title={found.id === me?.id ? 'Kendi rolünüzü değiştiremezsiniz' : undefined}
             onClick={() => void changeRole(target)}>
-            {target === 'ADMIN' ? 'Yonetici yap' : 'Yöneticilikten çıkar'}
+            {target === 'ADMIN' ? 'Yönetici yap' : 'Yöneticilikten çıkar'}
           </Button>
         </Card>
       )}

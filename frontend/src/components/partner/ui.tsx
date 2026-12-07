@@ -49,7 +49,7 @@ export function Button({ children, variant = 'primary', icon, className, ...rest
         styles,
         className,
       )}>
-      {icon && <span className="material-symbols-outlined text-[18px]">{icon}</span>}
+      {icon && <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>}
       {children}
     </button>
   );
@@ -92,7 +92,7 @@ export function EmptyState({ icon, title, description, action }: {
 }) {
   return (
     <Card className="py-12 px-6 text-center">
-      <span className="material-symbols-outlined text-outline text-5xl block mb-3">{icon}</span>
+      <span className="material-symbols-outlined text-outline text-5xl block mb-3" aria-hidden="true">{icon}</span>
       <p className="text-on-surface font-medium">{title}</p>
       {description && <p className="text-sm text-on-surface-variant mt-1 max-w-md mx-auto">{description}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -116,7 +116,7 @@ export function NeedsHotel() {
     <EmptyState
       icon="domain_add"
       title="Önce bir otel seçin"
-      description="Bu sayfa seçili otel için calisir. Ust kısımdan bir otel seçin veya İşletmeler sayfasından otel ekleyin."
+      description="Bu sayfa seçili otel için çalışır. Üst kısımdan bir otel seçin veya İşletmeler sayfasından otel ekleyin."
     />
   );
 }

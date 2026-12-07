@@ -64,7 +64,7 @@ function UploadForm({ organizationId, buses, onDone }: {
         </Field>
         <Field label="Otobüs">
           <select className={inputClass} value={busId} disabled={!busLevel} onChange={e => setBusId(e.target.value)}>
-            <option value="">{busLevel ? 'Otobus secin' : 'Firma belgesi'}</option>
+            <option value="">{busLevel ? 'Otobüs seçin' : 'Firma belgesi'}</option>
             {busLevel && buses.map(b => <option key={b.id} value={b.id}>{b.plateNumber}</option>)}
           </select>
         </Field>
@@ -74,7 +74,7 @@ function UploadForm({ organizationId, buses, onDone }: {
         </div>
         {error && <p className="sm:col-span-2 text-sm text-error">{error}</p>}
         <div className="sm:col-span-2 flex gap-2">
-          <Button type="submit" icon="upload_file" disabled={saving || !ready}>{saving ? 'Yukleniyor' : 'Yükle'}</Button>
+          <Button type="submit" icon="upload_file" disabled={saving || !ready}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
@@ -144,7 +144,7 @@ export default function BusDocumentsPage() {
                 </span>
                 {d.validUntil && <span className="text-xs text-outline">Geçerlilik: {formatTripTime(d.validUntil + 'T00:00').slice(0, 10)}</span>}
                 <StatusPill tone={expired || d.status === 'REJECTED' ? 'error' : d.status === 'APPROVED' ? 'success' : 'neutral'}>
-                  {expired ? 'Suresi doldu' : d.status === 'APPROVED' ? 'Onaylandi' : d.status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor'}
+                  {expired ? 'Süresi doldu' : d.status === 'APPROVED' ? 'Onaylandı' : d.status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor'}
                 </StatusPill>
                 {d.status === 'REJECTED' && d.rejectReason && <span className="text-xs text-error">Red nedeni: {d.rejectReason}</span>}
                 <Button variant="ghost" icon="download" onClick={() => download(d)}>İndir</Button>

@@ -75,12 +75,12 @@ test('F53 paidAtProblem: not in the future, not before the request minute', () =
   const now = new Date('2026-11-26T10:00:00Z');
   assert.equal(partner.paidAtProblem(null, requested, now), null);
   // the walk case: 12:45 local (09:45Z) for a request at 12:50 local
-  assert.equal(partner.paidAtProblem(new Date('2026-11-26T09:45:00Z'), requested, now), 'Odeme tarihi talep tarihinden once olamaz.');
+  assert.equal(partner.paidAtProblem(new Date('2026-11-26T09:45:00Z'), requested, now), 'Ödeme tarihi talep tarihinden önce olamaz.');
   // the request minute itself is fine (datetime-local has no seconds)
   assert.equal(partner.paidAtProblem(new Date('2026-11-26T09:50:00Z'), requested, now), null);
   assert.equal(partner.paidAtProblem(new Date('2026-11-26T09:55:00Z'), requested, now), null);
-  assert.equal(partner.paidAtProblem(new Date('2026-11-26T10:01:00Z'), requested, now), 'Odeme tarihi gelecekte olamaz.');
+  assert.equal(partner.paidAtProblem(new Date('2026-11-26T10:01:00Z'), requested, now), 'Ödeme tarihi gelecekte olamaz.');
   assert.equal(partner.paidAtProblem(new Date('nope'), requested, now), 'Geçersiz tarih.');
   assert.equal(partner.paidAtProblem(new Date('2026-11-26T09:00:00Z'), null, now), null);
-  assert.equal(partner.PAYOUT_ERROR_LABEL.PAID_AT_BEFORE_REQUEST, 'Odeme tarihi talep tarihinden once olamaz.');
+  assert.equal(partner.PAYOUT_ERROR_LABEL.PAID_AT_BEFORE_REQUEST, 'Ödeme tarihi talep tarihinden önce olamaz.');
 });

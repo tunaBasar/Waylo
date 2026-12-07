@@ -88,7 +88,7 @@ function RoomTypeForm({
       }
       onDone(true);
     } catch (err) {
-      toast.error(partnerErrorMessage(err, isEdit ? 'Guncellenemedi' : 'Oluşturulamadı'));
+      toast.error(partnerErrorMessage(err, isEdit ? 'Güncellenemedi' : 'Oluşturulamadı'));
       // On a version conflict the form holds stale data: close it and show the fresh list.
       if (isEdit && isVersionConflict(err)) onDone(true);
     } finally {
@@ -102,7 +102,7 @@ function RoomTypeForm({
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field
           label="Kod"
-          error={codeValid ? undefined : code.length > 0 ? 'Gecerli kod: A-Z, 0-9, _ (2-30 karakter)' : undefined}
+          error={codeValid ? undefined : code.length > 0 ? 'Geçerli kod: A-Z, 0-9, _ (2-30 karakter)' : undefined}
           hint={isEdit ? undefined : (codeHint(rawCode) ?? 'Sadece harf ve rakam (ve _)')}
         >
           <input
@@ -145,8 +145,8 @@ function RoomTypeForm({
           <input className={inputClass} inputMode="numeric" value={maxOccupancy} onChange={digits(setMaxOccupancy)} />
         </Field>
 
-        <Field label="Boyut (m2)" hint={isEdit && roomType?.sizeSqm != null ? 'Istege bagli, kaydedilmis deger silinemez' : 'İsteğe bağlı'}
-          error={sizeValid ? undefined : sizeSqm === '' ? 'Kaydedilmis boyut bos birakilamaz' : '1-2000 arası'}>
+        <Field label="Boyut (m2)" hint={isEdit && roomType?.sizeSqm != null ? 'İsteğe bağlı, kaydedilmiş değer silinemez' : 'İsteğe bağlı'}
+          error={sizeValid ? undefined : sizeSqm === '' ? 'Kaydedilmiş boyut boş bırakılamaz' : '1-2000 arası'}>
           <input className={inputClass} inputMode="numeric" value={sizeSqm} onChange={digits(setSizeSqm)} placeholder="Örnek: 28" />
         </Field>
 
@@ -164,7 +164,7 @@ function RoomTypeForm({
 
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving || !valid}>
-            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Oluştur'}
+            {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
@@ -250,7 +250,7 @@ export default function RoomTypesPage() {
     <div className="space-y-space-lg">
       <PageHeader
         title="Oda tipleri"
-        subtitle="Seçili otelin satilan oda tipleri"
+        subtitle="Seçili otelin satılan oda tipleri"
         actions={!showForm && !editing && (
           <Button icon="add" onClick={() => setShowForm(true)}>Yeni oda tipi</Button>
         )}

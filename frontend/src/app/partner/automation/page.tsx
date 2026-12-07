@@ -170,7 +170,7 @@ export default function AutomationPage() {
     const draft = draftFor(rt);
     const n = Number(draft.allotment);
     if (draft.allotment === '' || !Number.isInteger(n) || n < 0 || n > 10000) {
-      toast.error('Günlük oda sayısı 0-10000 arası tam sayi olmalı');
+      toast.error('Günlük oda sayısı 0-10000 arası tam sayı olmalı');
       return;
     }
     await run(`stock:${rt.id}`, async () => {
@@ -178,9 +178,9 @@ export default function AutomationPage() {
         const res = await partnerApi.saveInventoryRule(hotelId, rt.id, {
           defaultAllotment: n, horizonDays: draft.horizon, active: draft.active, expectedVersion: ruleFor(rt.id)?.version ?? null,
         });
-        toast.success(`Stok kurali kaydedildi. ${res.data ? summaryMessage(res.data.summary) : ''}`.trim());
+        toast.success(`Stok kuralı kaydedildi. ${res.data ? summaryMessage(res.data.summary) : ''}`.trim());
       } catch (e) {
-        toast.error(automationErrorMessage(e, 'Stok kurali kaydedilemedi'));
+        toast.error(automationErrorMessage(e, 'Stok kuralı kaydedilemedi'));
       }
       await load(hotelId);
     });
@@ -203,7 +203,7 @@ export default function AutomationPage() {
   const formErrors = useMemo(() => {
     if (!form || !parsed || !formRoomType) return {} as Record<string, string>;
     const e: Record<string, string> = {};
-    if (!form.name.trim()) e.name = 'Kural adi gerekli';
+    if (!form.name.trim()) e.name = 'Kural adı gerekli';
     if (parsed.base == null) e.base = AMOUNT_ERROR;
     if (form.weekendBaseAmount.trim() !== '' && parsed.weekend == null) e.weekend = AMOUNT_ERROR;
     if (parsed.extra == null) e.extra = AMOUNT_ERROR;
@@ -244,17 +244,17 @@ export default function AutomationPage() {
     await run('rule:save', async () => {
       try {
         const res = form.id ? await partnerApi.updateRateRule(hotelId, form.id, body) : await partnerApi.createRateRule(hotelId, body);
-        toast.success(`Fiyat kurali kaydedildi. ${res.data ? summaryMessage(res.data.summary) : ''}`.trim());
+        toast.success(`Fiyat kuralı kaydedildi. ${res.data ? summaryMessage(res.data.summary) : ''}`.trim());
         setForm(null);
       } catch (e) {
-        toast.error(automationErrorMessage(e, 'Fiyat kurali kaydedilemedi'));
+        toast.error(automationErrorMessage(e, 'Fiyat kuralı kaydedilemedi'));
       }
       await load(hotelId);
     });
   }
 
   async function deleteRule(rule: RateRule) {
-    if (!hotelId || !window.confirm(`"${rule.name}" kurali silinsin mi? Oluşturulmuş fiyatlar silinmez.`)) return;
+    if (!hotelId || !window.confirm(`"${rule.name}" kuralı silinsin mi? Oluşturulmuş fiyatlar silinmez.`)) return;
     await run(`rule:del:${rule.id}`, async () => {
       try {
         await partnerApi.deleteRateRule(hotelId, rule.id);
@@ -285,7 +285,7 @@ export default function AutomationPage() {
       toast.error(automationErrorMessage({ code: 'INVALID_DATE_RANGE' }, ''));
       return;
     }
-    const scope = resetRoomType ? roomTypes.find(r => r.id === resetRoomType)?.name ?? 'secili oda tipi' : 'tüm oda tipleri';
+    const scope = resetRoomType ? roomTypes.find(r => r.id === resetRoomType)?.name ?? 'seçili oda tipi' : 'tüm oda tipleri';
     if (!window.confirm(`${trDate(resetFrom)} - ${trDate(resetTo)} aralığındaki (${scope}) elle girilen kontenjan, satış kapatma ve fiyatlar kurallara göre yeniden yazılacak. Emin misiniz?`)) return;
     await run('reset', async () => {
       try {
@@ -338,7 +338,7 @@ export default function AutomationPage() {
           </Field>
           <Button variant="danger" icon="restart_alt" onClick={() => void resetToRules()}>Kurala döndür</Button>
           <p className="w-full text-xs text-on-surface-variant">
-            Seçilen günlerde elle girilen kontenjan ve fiyatlar kurala göre yeniden yazılır. Odalar servis disi sayısı korunur. En fazla 730 gün.
+            Seçilen günlerde elle girilen kontenjan ve fiyatlar kurala göre yeniden yazılır. Odalar servis dışı sayısı korunur. En fazla 730 gün.
           </p>
         </Card>
       )}
@@ -355,7 +355,7 @@ export default function AutomationPage() {
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-sm font-medium text-on-surface">Stok kurali</h3>
+              <h3 className="text-sm font-medium text-on-surface">Stok kuralı</h3>
               <div className="flex flex-wrap items-end gap-3">
                 <Field label="Günlük oda sayısı">
                   <input className={`${inputClass} w-28`} inputMode="numeric" value={draft.allotment} placeholder="Örn. 5"
@@ -381,13 +381,13 @@ export default function AutomationPage() {
 
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-medium text-on-surface">Fiyat kurallari</h3>
+                <h3 className="text-sm font-medium text-on-surface">Fiyat kuralları</h3>
                 <Button variant="ghost" icon="add" disabled={ratePlans.length === 0}
                   onClick={() => setForm(emptyForm(rt, ratePlans[0]?.id ?? ''))}>Kural ekle</Button>
               </div>
-              {ratePlans.length === 0 && <p className="text-xs text-on-surface-variant">Fiyat kurali için Fiyat planları sayfasından aktif bir plan ekleyin.</p>}
+              {ratePlans.length === 0 && <p className="text-xs text-on-surface-variant">Fiyat kuralı için Fiyat planları sayfasından aktif bir plan ekleyin.</p>}
               {rules.length === 0 ? (
-                <p className="text-sm text-on-surface-variant">Bu oda tipi için fiyat kurali yok.</p>
+                <p className="text-sm text-on-surface-variant">Bu oda tipi için fiyat kuralı yok.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
@@ -418,7 +418,7 @@ export default function AutomationPage() {
 
               {form && form.roomTypeId === rt.id && (
                 <div className="rounded-lg border border-outline-variant/60 p-3 space-y-3">
-                  <h4 className="text-sm font-semibold">{form.id ? 'Kurali duzenle' : 'Yeni fiyat kurali'}</h4>
+                  <h4 className="text-sm font-semibold">{form.id ? 'Kuralı düzenle' : 'Yeni fiyat kuralı'}</h4>
                   <div className="grid gap-3 md:grid-cols-3">
                     <Field label="Kural adı" error={shownErrors.name}>
                       <input className={inputClass} maxLength={80} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
@@ -436,7 +436,7 @@ export default function AutomationPage() {
                     </Field>
                     <label className="flex items-center gap-2 text-sm md:col-span-3">
                       <input type="checkbox" checked={form.season} onChange={e => setForm({ ...form, season: e.target.checked })} />
-                      Sezon (belirli tarih araligi). Kapaliysa kural her zaman gecerlidir.
+                      Sezon (belirli tarih aralığı). Kapalıysa kural her zaman geçerlidir.
                     </label>
                     {form.season && (
                       <>
@@ -488,7 +488,7 @@ export default function AutomationPage() {
                         const missing = [...new Set([...derived.weekday.unpriced, ...(derived.weekend?.unpriced ?? [])])].sort((a, b) => a - b);
                         return missing.length > 0 ? (
                           <p className="text-error" role="alert">
-                            Uyarı: {missing.join(', ')} kisilik konaklamalar icin fiyat olusturulmaz (tutar sifir veya negatif).
+                            Uyarı: {missing.join(', ')} kişilik konaklamalar için fiyat oluşturulmaz (tutar sıfır veya negatif).
                           </p>
                         ) : null;
                       })()}

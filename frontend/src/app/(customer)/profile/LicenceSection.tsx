@@ -91,14 +91,14 @@ export function LicenceSection() {
           <span className={`inline-block text-[10px] font-bold uppercase px-3 py-1 rounded-full ${tone}`}>{statusLabel(licence.status)}</span>
           <p className="text-sm text-on-surface">{licence.fullName} · {licence.licenceClass} sınıfı</p>
           <p className="text-xs text-on-surface-variant">Geçerlilik: {fmt(licence.expiryDate)}</p>
-          {licence.status === 'REJECTED' && licence.rejectReason && <p className="text-xs text-error">Ehliyetiniz onaylanmadi: {licence.rejectReason}</p>}
+          {licence.status === 'REJECTED' && licence.rejectReason && <p className="text-xs text-error">Ehliyetiniz onaylanmadı: {licence.rejectReason}</p>}
           {licence.status === 'PENDING' && <p className="text-xs text-on-surface-variant">Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.</p>}
         </div>
       )}
       {loaded && !licence && !loadError && <p className="text-xs text-on-surface-variant">Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.</p>}
 
       <div className="space-y-3">
-        <p className="text-xs font-medium text-on-surface">{licence ? 'Yeniden yukle' : 'Ehliyet bilgileri'}</p>
+        <p className="text-xs font-medium text-on-surface">{licence ? 'Yeniden yükle' : 'Ehliyet bilgileri'}</p>
         <div className="space-y-1">
           <label htmlFor="lic-name" className="text-xs text-on-surface-variant">Ad soyad (ehliyetteki gibi)</label>
           <input id="lic-name" value={form.fullName} onChange={set('fullName')} maxLength={200} className={INPUT} />
@@ -132,7 +132,7 @@ export function LicenceSection() {
         {msg && <p className="text-xs text-success">{msg}</p>}
         <button onClick={submit} disabled={busy}
           className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
-          {busy ? 'Yukleniyor...' : licence ? 'Yeniden yukle' : 'Ehliyeti yükle'}
+          {busy ? 'Yükleniyor...' : licence ? 'Yeniden yükle' : 'Ehliyeti yükle'}
         </button>
         {licence && (
           <button onClick={remove} disabled={busy}

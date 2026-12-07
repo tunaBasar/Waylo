@@ -64,7 +64,7 @@ function PlanResults() {
     return (
       <div className="py-16 text-center">
         <p className="text-sm text-on-surface-variant">Önce bir tatil şehri seçin.</p>
-        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Ana sayfaya don</Link>
+        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Ana sayfaya dön</Link>
       </div>
     );
   }
@@ -126,7 +126,7 @@ function PlanResults() {
                     <h3 className="text-base font-semibold text-on-surface">{h.name}</h3>
                     <p className="text-xs text-on-surface-variant">{h.city}</p>
                     {h.fromPrice && (
-                      <p className="text-sm text-on-surface">Gecelik <span className="font-bold text-primary">{formatCurrency(h.fromPrice.amount, h.fromPrice.currency)}</span>&apos;den baslayan</p>
+                      <p className="text-sm text-on-surface">Gecelik <span className="font-bold text-primary">{formatCurrency(h.fromPrice.amount, h.fromPrice.currency)}</span>&apos;den başlayan</p>
                     )}
                     {h.fromDate && <p className="text-xs text-on-surface-variant">En uygun gece: {ddMM(h.fromDate)}</p>}
                     <p className="text-xs text-on-surface-variant">{h.availableNights} müsait gece</p>
@@ -141,7 +141,7 @@ function PlanResults() {
         <div className="text-center">
           <button type="button" onClick={more} disabled={loadingMore}
             className="min-h-11 rounded-lg border border-outline-variant px-5 text-sm font-medium text-primary disabled:opacity-50">
-            {loadingMore ? 'Yukleniyor...' : 'Daha fazla otel'}
+            {loadingMore ? 'Yükleniyor...' : 'Daha fazla otel'}
           </button>
         </div>
       )}

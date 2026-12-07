@@ -16,7 +16,7 @@ import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
-const IDENTITY_NOTE = 'Güvenliğiniz için kimlik numaralari cihazda saklanmaz. Lütfen yeniden girin.';
+const IDENTITY_NOTE = 'Güvenliğiniz için kimlik numaraları cihazda saklanmaz. Lütfen yeniden girin.';
 
 function identityInputs(item: CartItem): (IdentityInput & { nationality: string })[] {
   return cartPassengerRows(item).map(p => ({
@@ -127,8 +127,8 @@ export default function CartPage() {
         setLicenceErr(isLicenceCode(err.code));
         const base = licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
           : promoErrorMessage(err.code) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
-            : err.status === 422 ? 'Teklifin suresi dolmus olabilir' : err.status === 503 ? 'Bir servis su an yanit vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
-        setError(which ? `${which}: ${base}. Hicbir ayirma yapilmadi.` : base);
+            : err.status === 422 ? 'Teklifin süresi dolmuş olabilir' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
+        setError(which ? `${which}: ${base}. Hiçbir ayırma yapılmadı.` : base);
       } else {
         setError('Sepet satın alınamadı');
       }
@@ -177,14 +177,14 @@ export default function CartPage() {
             </div>
             {mixed && <p className="text-sm text-error">Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.</p>}
             {totals.map(([cur, amt]) => (
-              <p key={cur} className="text-sm text-on-surface">Toplam (indirim oncesi): <span className="num-strong">{money(amt, cur)}</span></p>
+              <p key={cur} className="text-sm text-on-surface">Toplam (indirim öncesi): <span className="num-strong">{money(amt, cur)}</span></p>
             ))}
             <p className="text-xs text-on-surface-variant">Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.</p>
             {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</p>}
             {!identitiesOk && <p className="text-sm text-error">{IDENTITY_NOTE}</p>}
             <button onClick={buy} disabled={busy || mixed || !identitiesOk}
               className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
-              {busy ? 'Isleniyor...' : 'Sepeti satın al'}
+              {busy ? 'İşleniyor...' : 'Sepeti satın al'}
             </button>
           </div>
         </>

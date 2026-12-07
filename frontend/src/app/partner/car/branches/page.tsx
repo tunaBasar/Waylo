@@ -77,11 +77,11 @@ function BranchForm({ branch, organizationId, onDone }: {
   return (
     <Card className="p-4">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Şube adı" error={!nameValid ? 'Sube adi gerekli' : undefined}>
+        <Field label="Şube adı" error={!nameValid ? 'Şube adı gerekli' : undefined}>
           <input className={inputClass} value={name} onChange={e => setName(e.target.value)} maxLength={255} autoFocus={!isEdit} readOnly={isEdit} />
         </Field>
 
-        <Field label="Şehir" error={!cityValid ? 'Sehir gerekli' : undefined}>
+        <Field label="Şehir" error={!cityValid ? 'Şehir gerekli' : undefined}>
           <input className={inputClass} value={city} onChange={e => setCity(e.target.value)} maxLength={120} />
         </Field>
 
@@ -95,17 +95,17 @@ function BranchForm({ branch, organizationId, onDone }: {
           <input className={inputClass} value={phone} onChange={e => setPhone(e.target.value)} maxLength={40} />
         </Field>
 
-        <Field label="Açılış" error={!openValid ? '00:00-23:59 formatinda' : undefined}>
+        <Field label="Açılış" error={!openValid ? '00:00-23:59 formatında' : undefined}>
           <input className={inputClass} type="time" value={openTime} onChange={e => setOpenTime(e.target.value)} />
         </Field>
 
-        <Field label="Kapanış" error={!closeValid ? '00:00-23:59 formatinda' : undefined}>
+        <Field label="Kapanış" error={!closeValid ? '00:00-23:59 formatında' : undefined}>
           <input className={inputClass} type="time" value={closeTime} onChange={e => setCloseTime(e.target.value)} />
         </Field>
 
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="check" disabled={saving || !valid}>
-            {saving ? 'Kaydediliyor' : isEdit ? 'Guncelle' : 'Oluştur'}
+            {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
@@ -191,7 +191,7 @@ export default function BranchesPage() {
               <p className="text-xs text-outline mt-2">{b.address}</p>
               {b.phone && <p className="text-xs text-outline">{b.phone}</p>}
               <p className="text-xs text-outline mt-1">
-                {formatTime(b.openTime)} - {formatTime(b.closeTime)} (her gun)
+                {formatTime(b.openTime)} - {formatTime(b.closeTime)} (her gün)
               </p>
               <div className="mt-3 flex gap-2">
                 <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(b); }}>Düzenle</Button>
@@ -201,7 +201,7 @@ export default function BranchesPage() {
                     const next = !b.active;
                     const res = await partnerCarApi.updateBranch(organizationId!, b.id, { active: next });
                     setItems(prev => prev.map(x => x.id === b.id ? res.data : x));
-                    toast.success(next ? 'Sube aktif edildi' : 'Şube pasif yapıldı');
+                    toast.success(next ? 'Şube aktif edildi' : 'Şube pasif yapıldı');
                   }}
                 >
                   {b.active ? 'Pasif yap' : 'Aktif yap'}

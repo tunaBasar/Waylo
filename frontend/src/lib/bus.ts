@@ -19,8 +19,8 @@ export const BUS_BUS_DOC_TYPES: BusDocType[] = ['VEHICLE_REGISTRATION', 'VEHICLE
 
 export const BUS_DOC_LABEL: Record<BusDocType, string> = {
   TRANSPORT_AUTHORIZATION: 'Yetki belgesi (D1)',
-  TAX_CERTIFICATE: 'Vergi levhasi',
-  VEHICLE_REGISTRATION: 'Araç ruhsati',
+  TAX_CERTIFICATE: 'Vergi levhası',
+  VEHICLE_REGISTRATION: 'Araç ruhsatı',
   VEHICLE_CARD: 'Taşıt kartı',
   TRAFFIC_INSURANCE: 'Zorunlu trafik sigortası',
   SEAT_ACCIDENT_INSURANCE: 'Zorunlu koltuk ferdi kaza sigortası',
@@ -29,7 +29,7 @@ export const BUS_DOC_LABEL: Record<BusDocType, string> = {
 /** Banner text for missing company documents (F70): Turkish labels, never the raw enum. */
 export function missingBusDocumentsText(types: string[]): string {
   const labels = types.map(t => BUS_DOC_LABEL[t as BusDocType] ?? t);
-  return `Eksik firma belgeleri: ${labels.join(', ')}. Belgeler sayfasindan yukleyin.`;
+  return `Eksik firma belgeleri: ${labels.join(', ')}. Belgeler sayfasından yükleyin.`;
 }
 
 export const LAYOUT_LABEL: Record<SeatLayout, string> = { TWO_PLUS_TWO: '2+2', TWO_PLUS_ONE: '2+1' };
@@ -229,7 +229,7 @@ export function formatMoney(amount: number, currency = 'TRY'): string {
 
 const DAY_ORDER: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const DAY_SHORT: Record<Weekday, string> = {
-  MONDAY: 'Pzt', TUESDAY: 'Sal', WEDNESDAY: 'Car', THURSDAY: 'Per', FRIDAY: 'Cum', SATURDAY: 'Cmt', SUNDAY: 'Paz',
+  MONDAY: 'Pzt', TUESDAY: 'Sal', WEDNESDAY: 'Çar', THURSDAY: 'Per', FRIDAY: 'Cum', SATURDAY: 'Cmt', SUNDAY: 'Paz',
 };
 export const WEEKDAYS: { value: Weekday; label: string }[] = DAY_ORDER.map(value => ({ value, label: DAY_SHORT[value] }));
 
@@ -291,7 +291,7 @@ const ERROR_TEXT: Record<string, string> = {
   SEAT_TAKEN: 'Seçilen koltuk az önce satıldı. Başka koltuk seçin.',
   SEAT_GENDER_CONFLICT: 'Yan koltukta farklı cinsiyetten yolcu var. Başka koltuk seçin.',
   SALES_CLOSED: 'Bu sefer için bilet satışı kapandı.',
-  PARTNER_NOT_SELLABLE: 'Bu firmanın seferi su an satışa kapalı.',
+  PARTNER_NOT_SELLABLE: 'Bu firmanın seferi şu an satışa kapalı.',
   INVALID_SEAT: 'Geçersiz koltuk.',
   SEGMENT_NOT_OFFERED: 'Bu güzergah için fiyat yok.',
   ADMIN_CANNOT_PURCHASE: 'Platform yöneticisi hesabı ile satın alma yapılamaz.',
@@ -304,7 +304,7 @@ const ERROR_TEXT: Record<string, string> = {
 
 /** Trip rule errors share INVALID_STOPS / INVALID_FARES; the backend text tells which rule failed (F71). */
 const TRIP_RULE_TEXT: [RegExp, string][] = [
-  [/Stop times must increase/i, 'Durak saatleri güzergah boyunca ileri gitmeli: bir durak bir önceki duraktan önce olamaz. Gece seferlerinde ertesi gunun tarihini seçin.'],
+  [/Stop times must increase/i, 'Durak saatleri güzergah boyunca ileri gitmeli: bir durak bir önceki duraktan önce olamaz. Gece seferlerinde ertesi günün tarihini seçin.'],
   [/Departure is before arrival/i, 'Bir durakta kalkış saati varış saatinden önce olamaz.'],
   [/first departure must be in the future/i, 'İlk kalkış gelecekte olmalı.'],
   [/at least two stops/i, 'Sefer en az iki duraktan oluşmalı.'],

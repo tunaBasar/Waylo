@@ -101,7 +101,7 @@ export default function BusesPage() {
         <BusForm organizationId={organizationId} onDone={saved => { setShowForm(false); if (saved) setVersion(v => v + 1); }} />
       )}
       {buses.length === 0 ? (
-        !showForm && <EmptyState icon="directions_bus" title="Henüz otobüs yok" description="İlk otobusunuzu ekleyin, sonra belgelerini yükleyin." />
+        !showForm && <EmptyState icon="directions_bus" title="Henüz otobüs yok" description="İlk otobüsünüzü ekleyin, sonra belgelerini yükleyin." />
       ) : (
         <div className="space-y-3">
           {buses.map(b => (
@@ -112,7 +112,7 @@ export default function BusesPage() {
                 </p>
                 <span className="text-xs text-outline">{LAYOUT_LABEL[b.layout]}, {b.seatCount} koltuk</span>
                 <StatusPill tone={!b.active ? 'neutral' : b.sellable ? 'success' : 'warning'}>
-                  {!b.active ? 'Pasif' : b.sellable ? 'Satisa acik' : 'Belge eksik'}
+                  {!b.active ? 'Pasif' : b.sellable ? 'Satışa açık' : 'Belge eksik'}
                 </StatusPill>
                 <Button variant="ghost" onClick={() => toggle(b)}>{b.active ? 'Pasife al' : 'Aktif et'}</Button>
               </div>

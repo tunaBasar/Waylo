@@ -77,7 +77,7 @@ export function summaryMessage(s: AutomationSummaryLike): string {
   const parts: string[] = [];
   if (inv > 0 || rates > 0) parts.push(`${trInt(inv)} gece stok, ${trInt(rates)} fiyat oluşturuldu`);
   if (s.updated > 0) parts.push(`${trInt(s.updated)} kayıt güncellendi`);
-  if (parts.length === 0) parts.push('Yeni olusturulacak gun yok, her sey guncel');
+  if (parts.length === 0) parts.push('Yeni oluşturulacak gün yok, her şey güncel');
   if (s.skippedManual > 0) parts.push(`${trInt(s.skippedManual)} elle değiştirilmiş gün korundu`);
   return parts.join('; ');
 }

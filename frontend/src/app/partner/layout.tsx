@@ -178,7 +178,7 @@ function WorkspaceBar() {
         <label className="space-y-1 min-w-[200px]">
           <span className="text-[11px] font-medium text-on-surface-variant">Otel</span>
           <select className={inputClass} value={hotelId ?? ''} disabled={hotels.length === 0 || hasUnsavedChanges}
-            title={hasUnsavedChanges ? 'Once degisiklikleri kaydedin veya geri alin' : undefined}
+            title={hasUnsavedChanges ? 'Önce değişiklikleri kaydedin veya geri alın' : undefined}
             onChange={e => selectHotel(e.target.value)}>
             {hotels.length === 0 && <option value="">Otel yok</option>}
             {hotels.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}

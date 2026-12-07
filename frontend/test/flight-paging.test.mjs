@@ -8,8 +8,8 @@ const { outputText } = ts.transpileModule(source, { compilerOptions: { target: t
 const { flightPagingText, hasNextFlightPage, filterFlightsByNumber } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 test('flightPagingText shows total and visible range', () => {
-  assert.equal(flightPagingText(510, 1, 50, 50), 'Toplam 510 ucus (51-100)');
-  assert.equal(flightPagingText(0, 0, 50, 0), 'Toplam 0 ucus');
+  assert.equal(flightPagingText(510, 1, 50, 50), 'Toplam 510 uçuş (51-100)');
+  assert.equal(flightPagingText(0, 0, 50, 0), 'Toplam 0 uçuş');
 });
 
 test('hasNextFlightPage', () => {
@@ -26,7 +26,7 @@ test('filterFlightsByNumber is case-insensitive and keeps all on empty query', (
 
 test('flightPickerHint asks to narrow only when the server found more than one page holds', async () => {
   const { flightPickerHint } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}#hint`);
-  assert.equal(flightPickerHint(496, 200), '496 ucustan ilk 200 tanesi listelendi. Ucus no yazarak daraltin.');
+  assert.equal(flightPickerHint(496, 200), '496 uçuştan ilk 200 tanesi listelendi. Uçuş no yazarak daraltın.');
   assert.equal(flightPickerHint(31, 31), null);
   assert.equal(flightPickerHint(0, 0), null);
 });

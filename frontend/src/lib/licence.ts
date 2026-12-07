@@ -44,15 +44,15 @@ export function isLicenceCode(code: string | null | undefined): boolean {
 }
 
 export function statusLabel(status: LicenceStatus): string {
-  return status === 'APPROVED' ? 'Onaylandi' : status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor';
+  return status === 'APPROVED' ? 'Onaylandı' : status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor';
 }
 
 function rejectedText(reason: string | null | undefined): string {
   const r = (reason ?? '').trim().replace(/[.\s]+$/, '');
-  return r ? `Ehliyetiniz onaylanmadi: ${r}. Yeniden yukleyin.` : 'Ehliyetiniz onaylanmadi. Yeniden yükleyin.';
+  return r ? `Ehliyetiniz onaylanmadı: ${r}. Yeniden yükleyin.` : 'Ehliyetiniz onaylanmadı. Yeniden yükleyin.';
 }
 
-/** Order error code -> contract text (ASCII style), or null when it is not a licence error. TOO_YOUNG keeps the server text. */
+/** Order error code -> contract text, or null when it is not a licence error. TOO_YOUNG keeps the server text. */
 export function licenceErrorMessage(code: string | null | undefined, serverMessage?: string | null): string | null {
   const msg = serverMessage ?? '';
   switch (code) {
@@ -68,7 +68,7 @@ export function licenceErrorMessage(code: string | null | undefined, serverMessa
       const n = msg.match(/(\d+)\s*y[ıi]ll[ıi]k/i)?.[1] ?? msg.match(/\d+/)?.[0];
       return n ? `Bu araç sınıfı için ehliyetiniz en az ${n} yıllık olmalı.` : (msg || 'Ehliyetiniz bu araç sınıfı için yeterince eski değil.');
     }
-    case 'DRIVER_TOO_YOUNG': return msg || 'Sofor yas min gerekliligi karsilanmiyor.';
+    case 'DRIVER_TOO_YOUNG': return msg || 'Şoför yaş min gerekliliği karşılanmıyor.';
     default: return null;
   }
 }

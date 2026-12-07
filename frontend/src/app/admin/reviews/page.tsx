@@ -34,7 +34,7 @@ function Row({ review, onDone }: { review: HotelReview; onDone: () => void }) {
       <div className="flex items-center justify-between">
         <p className="text-sm text-warning">{'★'.repeat(review.score)}<span className="text-outline">{'★'.repeat(5 - review.score)}</span></p>
         <span className={`text-xs font-semibold ${review.status === 'PUBLISHED' ? 'text-success' : 'text-error'}`}>
-          {review.status === 'PUBLISHED' ? 'Yayinda' : 'Gizli'}
+          {review.status === 'PUBLISHED' ? 'Yayında' : 'Gizli'}
         </span>
       </div>
       {review.text && <p className="text-sm text-on-surface">{review.text}</p>}

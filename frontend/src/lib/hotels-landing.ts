@@ -3,7 +3,7 @@
  * Pure helpers, no imports, so node tests can load this file directly.
  */
 
-export const LANDING_EMPTY_TEXT = 'Su an satışta otel yok.';
+export const LANDING_EMPTY_TEXT = 'Şu an satışta otel yok.';
 export const LANDING_OCCUPANCY_TEXT = '2 kişi, 1 gece';
 
 /** Query of the landing list: no city, 2 adults, next 30 days, 50 cards, cheapest first. */

@@ -19,17 +19,17 @@ test('alertRequestFromBusSearch trims cities and sends no adults', () => {
 });
 
 test('createResultText maps 201, 200, limit, invalid and others', () => {
-  assert.equal(m.createResultText(201), 'Fiyat alarmi kuruldu. Fiyat düşerse bildirim gelir.');
+  assert.equal(m.createResultText(201), 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
   assert.equal(m.createResultText(200), 'Bu arama için alarminiz zaten var.');
   assert.equal(m.createResultText('PRICE_ALERT_LIMIT'), 'En fazla 10 aktif fiyat alarminiz olabilir.');
   assert.match(m.createResultText('PRICE_ALERT_INVALID'), /kurulamaz/);
-  assert.equal(m.createResultText('X'), 'Fiyat alarmi kurulamadi. Tekrar deneyin.');
-  assert.equal(m.createResultText(null), 'Fiyat alarmi kurulamadi. Tekrar deneyin.');
+  assert.equal(m.createResultText('X'), 'Fiyat alarmı kurulamadı. Tekrar deneyin.');
+  assert.equal(m.createResultText(null), 'Fiyat alarmı kurulamadı. Tekrar deneyin.');
 });
 
 test('createStatusFromAlert heuristic is gone, status comes from the response', () => {
   assert.equal(m.createStatusFromAlert, undefined);
-  assert.equal(m.createResultText(201), 'Fiyat alarmi kuruldu. Fiyat düşerse bildirim gelir.');
+  assert.equal(m.createResultText(201), 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
   assert.equal(m.createResultText(200), 'Bu arama için alarminiz zaten var.');
 });
 
@@ -41,7 +41,7 @@ test('row formatting: route, date, passengers, prices, status', () => {
   assert.match(m.alertFirstPriceText({ baselinePrice: 1650, currency: 'TRY' }), /^İlk fiyat .*1\.650,00/);
   assert.equal(m.alertFirstPriceText({ baselinePrice: null, currency: 'TRY' }), null);
   assert.match(m.alertNowPriceText({ lastPrice: 1480, currency: 'TRY' }), /^Şimdi .*1\.480,00/);
-  assert.equal(m.alertNowPriceText({ lastPrice: null, currency: 'TRY' }), 'Satista yok');
+  assert.equal(m.alertNowPriceText({ lastPrice: null, currency: 'TRY' }), 'Satışta yok');
   assert.equal(m.alertStatusText('ACTIVE'), 'Aktif');
   assert.equal(m.alertStatusText('EXPIRED'), 'Süresi doldu');
 });

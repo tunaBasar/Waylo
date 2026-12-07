@@ -158,7 +158,7 @@ test('validateStay child age 18 fails, 17 ok', () => {
     childrenAges: [18],
   }, '2026-10-22');
   assert(err !== null);
-  assert(typeof err === 'string' && err.includes('yas'));
+  assert(typeof err === 'string' && err.includes('yaş'));
 
   assert.strictEqual(m.validateStay({
     checkIn: '2026-10-23',

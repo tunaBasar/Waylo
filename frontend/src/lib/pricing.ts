@@ -86,9 +86,9 @@ export function promoErrorMessage(code: string | null | undefined): string | nul
     case 'PROMO_CODE_INVALID': return 'Promosyon kodu geçersiz veya bu ürün için kullanılamaz.';
     case 'PROMO_CODE_EXPIRED': return 'Promosyon kodunun süresi dolmuş.';
     case 'PROMO_CODE_MAX_USES_REACHED': return 'Promosyon kodunun kullanım hakkı dolmuş.';
-    case 'MIN_ORDER_NOT_MET': return 'Sipariş tutari bu kod için gereken minimum tutarin altında.';
+    case 'MIN_ORDER_NOT_MET': return 'Sipariş tutarı bu kod için gereken minimum tutarın altında.';
     case 'DISCOUNT_EXCEEDS_PARTNER_SHARE': return 'Bu kod bu sipariş için uygulanamıyor.';
-    case 'PRICING_UNAVAILABLE': return 'Promosyon kodu su an doğrulanamıyor, tekrar deneyin veya kodu kaldırın.';
+    case 'PRICING_UNAVAILABLE': return 'Promosyon kodu şu an doğrulanamıyor, tekrar deneyin veya kodu kaldırın.';
     default: return null;
   }
 }

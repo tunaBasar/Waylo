@@ -210,7 +210,7 @@ export default function AdminPayoutsPage() {
             <div key={b.currency} className="mb-1 grid gap-1 sm:grid-cols-5">
               <span>{b.currency}</span>
               <span>Çekilebilir: {formatMoney(toAmount(b.payable), b.currency)}</span>
-              <span>Surecte: {formatMoney(toAmount(b.reserved), b.currency)}</span>
+              <span>Sürecte: {formatMoney(toAmount(b.reserved), b.currency)}</span>
               <span>Ödenen: {formatMoney(toAmount(b.paidTotal), b.currency)}</span>
               <span>Borç: {formatMoney(toAmount(b.owed), b.currency)}</span>
             </div>
@@ -248,7 +248,7 @@ function BankIban({ account }: { account: AdminBankAccount }) {
   return (
     <>
       <p className="font-mono text-xs text-on-surface-variant">{iban ? formatIbanGroups(iban) : account.maskedIban}</p>
-      {!iban && <Button variant="ghost" icon="visibility" onClick={() => { void reveal(); }}>IBAN&apos;i goster</Button>}
+      {!iban && <Button variant="ghost" icon="visibility" onClick={() => { void reveal(); }}>IBAN&apos;ı göster</Button>}
       {err && <p className="text-xs text-error">{err}</p>}
     </>
   );
@@ -296,7 +296,7 @@ function PayoutDialog({ kind, payout, busy, onClose, onSubmit }: {
   }
 
   if (kind !== 'paid') {
-    return <ReasonModal title={kind === 'failed' ? 'Odeme basarisiz' : 'Talebi iptal et'} label="Neden" busy={busy} onClose={onClose}
+    return <ReasonModal title={kind === 'failed' ? 'Ödeme başarısız' : 'Talebi iptal et'} label="Neden" busy={busy} onClose={onClose}
       onSubmit={reason => onSubmit({ reason })} />;
   }
   const refOk = reference.trim().length >= 3 && reference.trim().length <= 100;
@@ -312,7 +312,7 @@ function PayoutDialog({ kind, payout, busy, onClose, onSubmit }: {
           <p className="text-xs text-on-surface-variant">{iban.holder}</p>
         </div>
       ) : (
-        <Button variant="secondary" icon="visibility" onClick={() => { void reveal(); }}>IBAN&apos;i goster</Button>
+        <Button variant="secondary" icon="visibility" onClick={() => { void reveal(); }}>IBAN&apos;ı göster</Button>
       )}
       {revealError && <p className="text-xs text-error">{revealError}</p>}
       <Field label="Banka referansi" hint="3 ile 100 karakter"><input className={inputClass} value={reference} onChange={e => setReference(e.target.value)} /></Field>

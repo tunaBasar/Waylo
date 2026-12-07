@@ -63,7 +63,7 @@ export default function PlanHotelPage() {
         setHotel(res.data);
         recordRecentHotel({ id: res.data.id, name: res.data.name, city: res.data.city, coverUrl: hotelCoverUrl(API_BASE, res.data), coverCredit: res.data.coverCredit });
       })
-      .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel su anda yayinda degil.' : 'Otel yüklenemedi.'); });
+      .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel şu anda yayında değil.' : 'Otel yüklenemedi.'); });
     return () => { alive = false; };
   }, [id]);
 
@@ -132,7 +132,7 @@ export default function PlanHotelPage() {
       .catch((err: unknown) => {
         setQuoting(false);
         if (err instanceof ApiError && err.code === 'ADMIN_CANNOT_PURCHASE') setQuoteError(ADMIN_CANNOT_PURCHASE_MESSAGE);
-        else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') setQuoteError('Bu otel su anda rezervasyona açık değil.');
+        else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') setQuoteError('Bu otel şu anda rezervasyona açık değil.');
         else if (err instanceof ApiError && (err.status === 409 || err.status === 422)) setQuoteError('Fiyat veya müsaitlik değişti, lütfen tarihleri tekrar seçin.');
         else setQuoteError(err instanceof Error ? err.message : 'Teklif oluşturulurken bir hata oluştu');
       });
@@ -142,7 +142,7 @@ export default function PlanHotelPage() {
     return (
       <div className="py-16 text-center">
         <p className="text-sm text-on-surface-variant">{hotelError}</p>
-        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Ana sayfaya don</Link>
+        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Ana sayfaya dön</Link>
       </div>
     );
   }
@@ -154,7 +154,7 @@ export default function PlanHotelPage() {
   return (
     <div className="space-y-space-md">
       <Link href={back} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otellere don
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otellere dön
       </Link>
       <div className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm">
         {cover && (
@@ -169,7 +169,7 @@ export default function PlanHotelPage() {
           </p>
           <ShareButton hotel={hotel} className="mt-2" />
           <Link href={`/hotels/${encodeURIComponent(hotel.id)}`} className="mt-2 inline-block text-xs font-medium text-primary hover:underline">
-            Otel detaylari ve yorumlar
+            Otel detayları ve yorumlar
           </Link>
         </div>
       </div>
@@ -233,7 +233,7 @@ export default function PlanHotelPage() {
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
             <h3 className="text-sm font-semibold text-on-surface">Konaklama</h3>
             {stay ? <p className="mt-1 font-mono text-sm text-on-surface">{stayText(stay.checkIn, stay.checkOut)}</p>
-              : <p className="mt-1 text-sm text-on-surface-variant">{shownRange.checkIn ? 'Simdi cikis gununu secin.' : 'Takvimden giriş gününü seçin.'}</p>}
+              : <p className="mt-1 text-sm text-on-surface-variant">{shownRange.checkIn ? 'Şimdi çıkış gününü seçin.' : 'Takvimden giriş gününü seçin.'}</p>}
             {inCart && (
               <div className="mt-3 space-y-2">
                 <p className="text-sm font-medium text-primary">Otel sepette</p>
@@ -263,7 +263,7 @@ export default function PlanHotelPage() {
               </p>
               <button type="button" onClick={() => lock(o)} disabled={quoting}
                 className="mt-3 min-h-11 w-full rounded-xl bg-secondary text-sm font-medium text-on-secondary disabled:opacity-60">
-                {quoting ? 'Yukleniyor...' : 'Fiyatı sabitle'}
+                {quoting ? 'Yükleniyor...' : 'Fiyatı sabitle'}
               </button>
             </div>
           ))}

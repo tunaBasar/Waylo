@@ -8,6 +8,12 @@ import {
   type AdminHotelDocument, type HotelDocumentStatus,
 } from '@/lib/hotel-documents';
 import { formatFileSize } from '@/lib/file-drop';
+import { api } from '@/lib/api';
+
+interface HotelWithoutCertificate {
+  hotelId: string; name: string; city: string | null; organizationId: string | null; organizationName: string | null;
+  state?: 'EXPIRED' | 'MISSING';
+}
 
 const TABS: HotelDocumentStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
 const TAB_LABEL: Record<HotelDocumentStatus, string> = { PENDING: 'Bekleyen', APPROVED: 'Onaylanan', REJECTED: 'Reddedilen' };
@@ -25,6 +31,18 @@ export default function AdminHotelDocumentsPage() {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const inFlight = useRef(false);
+  const [noCert, setNoCert] = useState<HotelWithoutCertificate[]>([]);
+  const [noCertLoading, setNoCertLoading] = useState(true);
+  const [noCertError, setNoCertError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void api.get<HotelWithoutCertificate[]>('/api/admin/hotels/without-certificate')
+      .then(r => { if (!cancelled) { setNoCert(r.data ?? []); setNoCertError(null); } })
+      .catch(e => { if (!cancelled) setNoCertError(e instanceof Error ? e.message : 'Liste yüklenemedi.'); })
+      .finally(() => { if (!cancelled) setNoCertLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   const load = useCallback(async (s: HotelDocumentStatus) => {
     setLoading(true);
@@ -147,6 +165,30 @@ export default function AdminHotelDocumentsPage() {
           ))}
         </div>
       )}
+
+      <section className="space-y-3" data-testid="hotels-without-certificate">
+        <h2 className="text-lg font-semibold text-on-surface">
+          Belgesi onaylanmamış yayındaki oteller{!noCertLoading && !noCertError ? ` (${noCert.length})` : ''}
+        </h2>
+        {noCertError && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{noCertError}</p>}
+        {noCertLoading ? <LoadingRows /> : !noCertError && (noCert.length === 0 ? (
+          <EmptyState icon="verified" title="Belgesi eksik yayında otel yok." />
+        ) : (
+          <ul className="space-y-2">
+            {noCert.map(h => (
+              <li key={h.hotelId}>
+                <Card className="p-3 text-sm">
+                  <span className="font-semibold text-on-surface">{h.name}</span>
+                  <span className="text-on-surface-variant">{h.city ? `, ${h.city}` : ''} · İşletme: {h.organizationName ?? '-'}</span>
+                  {h.state === 'EXPIRED' && (
+                    <span className="ml-2 font-semibold text-error" data-testid={`cert-expired-${h.hotelId}`}>Belgenin süresi doldu</span>
+                  )}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </section>
     </div>
   );
 }

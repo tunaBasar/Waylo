@@ -73,9 +73,9 @@ export type DocumentType = OrgDocumentType | VehicleDocumentType;
 
 const DOCUMENT_TYPE_LABEL: Record<DocumentType, string> = {
   RENTAL_AUTHORIZATION: 'Araç kiralama yetki belgesi',
-  TAX_CERTIFICATE: 'Vergi levhasi',
+  TAX_CERTIFICATE: 'Vergi levhası',
   IDENTITY_DOCUMENT: 'Nüfus cüzdanı / kimlik',
-  VEHICLE_REGISTRATION: 'Araç ruhsati',
+  VEHICLE_REGISTRATION: 'Araç ruhsatı',
   RENTAL_INSURANCE: 'Araç kiralama sigortası (kasko)',
   TRAFFIC_INSURANCE: 'Zorunlu trafik sigortası',
 };
@@ -92,7 +92,7 @@ export function carDocumentNeedsValidUntil(t: DocumentType): boolean {
 /** Banner text for missing organization documents (F63): Turkish labels, never the raw enum. */
 export function missingOrgDocumentsText(types: string[]): string {
   const labels = types.map(t => DOCUMENT_TYPE_LABEL[t as DocumentType] ?? t);
-  return `Eksik işletme belgeleri: ${labels.join(', ')}. Belgeler sayfasindan yukleyin.`;
+  return `Eksik işletme belgeleri: ${labels.join(', ')}. Belgeler sayfasından yükleyin.`;
 }
 
 /** Returns the set of valid document types for this legal type at the org level. */
@@ -311,7 +311,7 @@ export interface DriverLicenceSummary {
 /** Partner line: "Ehliyet: Onayli, B sinifi, gecerlilik 15.01.2045 (dogrulandi 29.11.2026)". */
 export function formatDriverLicence(l: DriverLicenceSummary | null | undefined): string {
   if (!l) return 'Ehliyet bilgisi yok';
-  const status = l.status === 'APPROVED' ? 'Onayli' : l.status === 'PENDING' ? 'Onay bekliyor' : 'Reddedildi';
+  const status = l.status === 'APPROVED' ? 'Onaylı' : l.status === 'PENDING' ? 'Onay bekliyor' : 'Reddedildi';
   const dmy = (iso: string) => {
     const [y, m, d] = iso.slice(0, 10).split('-');
     return `${d}.${m}.${y}`;

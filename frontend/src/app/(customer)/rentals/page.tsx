@@ -40,7 +40,7 @@ export default function RentalsPage() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Kiralamalarim</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Kiralamalarım</h2>
 
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
@@ -82,7 +82,7 @@ export default function RentalsPage() {
               {/* Info only: deposit, km limit */}
               <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-on-surface-variant">
                 <p>Depozito: <span className="text-on-surface">{formatCurrency(rental.depositAmount, rental.currency)}</span></p>
-                <p>Kilometre: <span className="text-on-surface">{rental.kmLimitPerDay == null ? 'Sinirsiz' : `${rental.kmLimitPerDay} km/gün`}</span></p>
+                <p>Kilometre: <span className="text-on-surface">{rental.kmLimitPerDay == null ? 'Sınırsız' : `${rental.kmLimitPerDay} km/gün`}</span></p>
                 <p>Sınıf: <span className="text-on-surface">{CATEGORY_LABEL[rental.category] ?? rental.category}, {TRANSMISSION_LABEL[rental.transmission] ?? rental.transmission}</span></p>
               </div>
             </div>

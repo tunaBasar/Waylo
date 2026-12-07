@@ -58,7 +58,7 @@ test('summaryMessage: matches the contract example and handles empty runs', () =
     summaryMessage({ created: 1560, updated: 0, skippedManual: 12, inventoryCreated: 120, ratesCreated: 1440 }),
     '120 gece stok, 1.440 fiyat oluşturuldu; 12 elle değiştirilmiş gün korundu',
   );
-  assert.equal(summaryMessage({ created: 0, updated: 0, skippedManual: 0 }), 'Yeni olusturulacak gun yok, her sey guncel');
+  assert.equal(summaryMessage({ created: 0, updated: 0, skippedManual: 0 }), 'Yeni oluşturulacak gün yok, her şey güncel');
 });
 
 test('visibleFormErrors: nothing on a fresh form, touched fields only, everything after save', async () => {

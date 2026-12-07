@@ -29,7 +29,7 @@ test('review rejection codes map to Turkish reasons, unknown codes keep the serv
   assert.match(m.reviewErrorMessage('REVIEW_NOT_CHECKED_IN', 'raw'), /check-in/);
   assert.match(m.reviewErrorMessage('REVIEW_CANCELLED_OR_NO_SHOW', 'raw'), /İptal/);
   assert.match(m.reviewErrorMessage('REVIEW_ORDER_NOT_CONFIRMED', 'raw'), /onaylanmadığı/);
-  assert.match(m.reviewErrorMessage('ORG_MEMBER_CANNOT_REVIEW', 'raw'), /işletmesinde calisan/);
+  assert.match(m.reviewErrorMessage('ORG_MEMBER_CANNOT_REVIEW', 'raw'), /işletmesinde çalışan/);
   assert.equal(m.reviewErrorMessage('SOMETHING_NEW', 'Sunucu mesaji'), 'Sunucu mesaji');
   assert.equal(m.reviewErrorMessage(null, ''), 'Değerlendirme gönderilemedi');
   assert.equal(Object.keys(m.REVIEW_REASON_MESSAGE).length, 5);

@@ -673,8 +673,8 @@ export function sectionErrorMessage(err: unknown, roles: RoleGrant[] | undefined
     const order: PartnerRole[] = ['ORGANIZATION_OWNER', 'HOTEL_OWNER', 'HOTEL_MANAGER', 'HOTEL_STAFF'];
     const top = order.find(r => roles?.some(g => g.role === r));
     return top
-      ? `Bu bolum için yetkiniz yok (rolunuz: ${ROLE_LABEL[top]}). İşletme sahibinden yetki isteyin.`
-      : 'Bu bolum için yetkiniz yok. İşletme sahibinden yetki isteyin.';
+      ? `Bu bölüm için yetkiniz yok (rolünüz: ${ROLE_LABEL[top]}). İşletme sahibinden yetki isteyin.`
+      : 'Bu bölüm için yetkiniz yok. İşletme sahibinden yetki isteyin.';
   }
   return partnerErrorMessage(err, fallback);
 }
@@ -722,7 +722,7 @@ export function canManageHotel(roles: RoleGrant[], hotelId: string): boolean {
     ((r.role === 'HOTEL_OWNER' || r.role === 'HOTEL_MANAGER') && r.scopeType === 'HOTEL' && r.scopeId === hotelId));
 }
 
-/** Why the "Yayin icin gonder" button must be disabled, or null when submitting is allowed. */
+/** Why the "Yayın için gönder" button must be disabled, or null when submitting is allowed. */
 export function submitBlockReason(orgStatus: OrganizationStatus | undefined, canManage: boolean): string | null {
   if (!canManage) return 'Yayın için göndermek otel yönetim yetkisi gerektirir.';
   if (orgStatus !== 'ACTIVE') return 'İşletmeniz platform tarafından onaylanmadan otel yayın için gönderilemez.';
@@ -855,11 +855,11 @@ export interface PartnerBankAccount {
 
 export const PAYOUT_STATUS_LABEL: Record<PayoutStatus, string> = {
   REQUESTED: 'Talep edildi',
-  APPROVED: 'Onaylandi',
-  PROCESSING: 'Isleniyor',
+  APPROVED: 'Onaylandı',
+  PROCESSING: 'İşleniyor',
   PAID: 'Ödendi',
-  FAILED: 'Basarisiz',
-  CANCELLED: 'Iptal edildi',
+  FAILED: 'Başarısız',
+  CANCELLED: 'İptal edildi',
 };
 
 export const PAYOUT_STATUS_TONE: Record<PayoutStatus, 'success' | 'warning' | 'error' | 'neutral'> = {
@@ -873,9 +873,9 @@ export const PAYOUT_STATUS_TONE: Record<PayoutStatus, 'success' | 'warning' | 'e
 
 export const BANK_STATUS_LABEL: Record<BankAccountStatus, string> = {
   PENDING_VERIFICATION: 'Onay bekliyor',
-  VERIFIED: 'Onayli',
+  VERIFIED: 'Onaylı',
   REJECTED: 'Reddedildi',
-  DISABLED: 'Devre disi',
+  DISABLED: 'Devre dışı',
 };
 
 export const BANK_STATUS_TONE: Record<BankAccountStatus, 'success' | 'warning' | 'error' | 'neutral'> = {
@@ -886,36 +886,36 @@ export const BANK_STATUS_TONE: Record<BankAccountStatus, 'success' | 'warning' |
 };
 
 export const PAYOUT_BLOCKED_LABEL: Record<PayoutBlockedReason, string> = {
-  NO_BANK_ACCOUNT: 'Once bir banka hesabi ekleyin.',
-  BANK_NOT_VERIFIED: 'Banka hesabiniz henuz onaylanmadi.',
-  BELOW_MINIMUM: 'Bakiye asgari odeme tutarinin altinda.',
-  OPEN_PAYOUT: 'Bu para birimi icin devam eden bir odeme talebi var.',
-  NEGATIVE_BALANCE: 'Borcunuz var. Yeni kazanclar borcu kapatana kadar odeme talep edilemez.',
-  CURRENCY_NOT_SUPPORTED: 'Bu para birimi icin odeme yapilmiyor.',
-  NOT_OWNER: 'Odeme talebini yalnizca isletme sahibi yapabilir.',
-  ORGANIZATION_NOT_ACTIVE: 'Isletmeniz aktif olmadigi icin odeme talep edilemez.',
+  NO_BANK_ACCOUNT: 'Önce bir banka hesabı ekleyin.',
+  BANK_NOT_VERIFIED: 'Banka hesabınız henüz onaylanmadı.',
+  BELOW_MINIMUM: 'Bakiye asgari ödeme tutarının altında.',
+  OPEN_PAYOUT: 'Bu para birimi için devam eden bir ödeme talebi var.',
+  NEGATIVE_BALANCE: 'Borcunuz var. Yeni kazançlar borcu kapatana kadar ödeme talep edilemez.',
+  CURRENCY_NOT_SUPPORTED: 'Bu para birimi için ödeme yapılmıyor.',
+  NOT_OWNER: 'Ödeme talebini yalnızca işletme sahibi yapabilir.',
+  ORGANIZATION_NOT_ACTIVE: 'İşletmeniz aktif olmadığı için ödeme talep edilemez.',
 };
 
 /** Turkish text per backend error code (PAYOUT-CONTRACT.md sec. 6.3). */
 export const PAYOUT_ERROR_LABEL: Record<string, string> = {
-  INVALID_IBAN: 'IBAN gecersiz. Gecerli bir TR IBAN girin.',
-  PAYOUT_OWNER_ONLY: 'Bu islemi yalnizca isletme sahibi yapabilir.',
-  INVALID_STATE_TRANSITION: 'Odeme bu durumda bu islem icin uygun degil. Sayfayi yenileyin.',
-  VERSION_CONFLICT: 'Kayit baska biri tarafindan degistirildi. Sayfayi yenileyip tekrar deneyin.',
-  OPEN_PAYOUT_EXISTS: 'Bu para birimi icin devam eden bir odeme var.',
-  IDEMPOTENCY_KEY_REUSED: 'Bu talep anahtari farkli bir tutarla kullanilmis. Formu kapatip yeniden acin.',
-  IBAN_ALREADY_IN_USE: 'Bu IBAN baska bir hesapta kullaniliyor.',
-  BANK_ACCOUNT_CHANGED: 'Banka hesabi talepten sonra degisti. Talebi iptal edip yeniden olusturun.',
-  ORGANIZATION_NOT_ACTIVE: 'Isletme aktif degil.',
-  PAYMENT_REFERENCE_IN_USE: 'Bu banka referansi baska bir odemede kullanilmis.',
-  PAID_AT_BEFORE_REQUEST: 'Odeme tarihi talep tarihinden once olamaz.',
-  INSUFFICIENT_PAYABLE_BALANCE: 'Tutar cekilebilir bakiyeyi asiyor.',
-  PAYOUT_BELOW_MINIMUM: 'Tutar asgari odeme tutarinin altinda.',
-  PAYOUT_CURRENCY_NOT_SUPPORTED: 'Bu para birimi icin odeme yapilmiyor.',
-  BANK_ACCOUNT_REQUIRED: 'Once bir banka hesabi ekleyin.',
-  BANK_ACCOUNT_NOT_VERIFIED: 'Banka hesabi henuz onaylanmadi.',
-  DEPENDENCY_UNAVAILABLE: 'Servis gecici olarak kullanilamiyor, biraz sonra tekrar deneyin.',
-  ACCESS_DENIED: 'Bu islem icin yetkiniz yok.',
+  INVALID_IBAN: 'IBAN geçersiz. Geçerli bir TR IBAN girin.',
+  PAYOUT_OWNER_ONLY: 'Bu işlemi yalnızca işletme sahibi yapabilir.',
+  INVALID_STATE_TRANSITION: 'Ödeme bu durumda bu işlem için uygun değil. Sayfayı yenileyin.',
+  VERSION_CONFLICT: 'Kayıt başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.',
+  OPEN_PAYOUT_EXISTS: 'Bu para birimi için devam eden bir ödeme var.',
+  IDEMPOTENCY_KEY_REUSED: 'Bu talep anahtarı farklı bir tutarla kullanılmış. Formu kapatıp yeniden açın.',
+  IBAN_ALREADY_IN_USE: 'Bu IBAN başka bir hesapta kullanılıyor.',
+  BANK_ACCOUNT_CHANGED: 'Banka hesabı talepten sonra değişti. Talebi iptal edip yeniden oluşturun.',
+  ORGANIZATION_NOT_ACTIVE: 'İşletme aktif değil.',
+  PAYMENT_REFERENCE_IN_USE: 'Bu banka referansı başka bir ödemede kullanılmış.',
+  PAID_AT_BEFORE_REQUEST: 'Ödeme tarihi talep tarihinden önce olamaz.',
+  INSUFFICIENT_PAYABLE_BALANCE: 'Tutar çekilebilir bakiyeyi aşıyor.',
+  PAYOUT_BELOW_MINIMUM: 'Tutar asgari ödeme tutarının altında.',
+  PAYOUT_CURRENCY_NOT_SUPPORTED: 'Bu para birimi için ödeme yapılmıyor.',
+  BANK_ACCOUNT_REQUIRED: 'Önce bir banka hesabı ekleyin.',
+  BANK_ACCOUNT_NOT_VERIFIED: 'Banka hesabı henüz onaylanmadı.',
+  DEPENDENCY_UNAVAILABLE: 'Servis geçici olarak kullanılamıyor, biraz sonra tekrar deneyin.',
+  ACCESS_DENIED: 'Bu işlem için yetkiniz yok.',
 };
 
 export function isPayoutVersionConflict(err: unknown): boolean {
@@ -929,11 +929,11 @@ export function isPayoutVersionConflict(err: unknown): boolean {
 export function paidAtProblem(paidAt: Date | null, requestedAt: string | null, now: Date = new Date()): string | null {
   if (!paidAt) return null;
   if (Number.isNaN(paidAt.getTime())) return 'Geçersiz tarih.';
-  if (paidAt.getTime() > now.getTime()) return 'Odeme tarihi gelecekte olamaz.';
+  if (paidAt.getTime() > now.getTime()) return 'Ödeme tarihi gelecekte olamaz.';
   const req = requestedAt ? new Date(requestedAt) : null;
   // datetime-local has minute precision: the request minute itself is allowed.
   if (req && !Number.isNaN(req.getTime()) && paidAt.getTime() < Math.floor(req.getTime() / 60000) * 60000) {
-    return 'Odeme tarihi talep tarihinden once olamaz.';
+    return 'Ödeme tarihi talep tarihinden önce olamaz.';
   }
   return null;
 }
@@ -970,8 +970,8 @@ export function isValidTrIban(raw: string): boolean {
   return remainder === 1;
 }
 
-export const IBAN_SHAPE_ERROR = 'IBAN TR ile baslamali ve 24 rakam icermeli (toplam 26 karakter).';
-export const IBAN_CHECKSUM_ERROR = "IBAN kontrol hanesi tutmuyor. Lutfen IBAN'i kontrol edin.";
+export const IBAN_SHAPE_ERROR = 'IBAN TR ile başlamalı ve 24 rakam içermeli (toplam 26 karakter).';
+export const IBAN_CHECKSUM_ERROR = "IBAN kontrol hanesi tutmuyor. Lütfen IBAN'ı kontrol edin.";
 
 /** Null when the IBAN is valid (or empty), otherwise a Turkish message that says whether shape or checksum is wrong. */
 export function ibanProblem(raw: string): string | null {
@@ -1005,12 +1005,12 @@ export function parseAmountInput(input: string): number | null {
 /** Client-side amount check for a payout request. Returns a Turkish error or null when acceptable. */
 export function validatePayoutAmount(input: string, payable: Amount, minimum: Amount): string | null {
   const value = parseAmountInput(input);
-  if (value == null) return 'Geçerli bir tutar girin (en fazla 2 ondalik).';
-  if (value <= 0) return 'Tutar sifirdan buyuk olmali.';
+  if (value == null) return 'Geçerli bir tutar girin (en fazla 2 ondalık).';
+  if (value <= 0) return 'Tutar sıfırdan büyük olmalı.';
   if (value > 10000000) return 'Tutar en fazla 10.000.000 olabilir.';
   const min = toAmount(minimum);
-  if (Math.round(value * 100) < Math.round(min * 100)) return `Asgari odeme tutari ${min.toFixed(2)}.`;
-  if (Math.round(value * 100) > Math.round(toAmount(payable) * 100)) return 'Tutar cekilebilir bakiyeyi asiyor.';
+  if (Math.round(value * 100) < Math.round(min * 100)) return `Asgari ödeme tutarı ${min.toFixed(2)}.`;
+  if (Math.round(value * 100) > Math.round(toAmount(payable) * 100)) return 'Tutar çekilebilir bakiyeyi aşıyor.';
   return null;
 }
 
@@ -1031,9 +1031,9 @@ export const checkOutOrderItem = (organizationId: string, orderItemId: string, e
 
 export function checkOutErrorMessage(err: unknown): string {
   if (err instanceof ApiError && err.status === 409) {
-    return 'Check-out yapilamadi: konaklama kaydi bu islem icin uygun durumda degil veya baska biri tarafindan degistirildi. Liste yenilendi.';
+    return 'Check-out yapılamadı: konaklama kaydı bu işlem için uygun durumda değil veya başka biri tarafından değiştirildi. Liste yenilendi.';
   }
-  return partnerErrorMessage(err, 'Check-out yapilamadi');
+  return partnerErrorMessage(err, 'Check-out yapılamadı');
 }
 
 // ---------- hotel photos (hotel-service V11, contract sec. 5) ----------
@@ -1065,7 +1065,7 @@ export interface HotelMediaItem {
 
 export const MEDIA_STATUS_LABEL: Record<MediaReviewStatus, string> = {
   PENDING: 'İncelemede',
-  APPROVED: 'Onaylandi',
+  APPROVED: 'Onaylandı',
   REJECTED: 'Reddedildi',
 };
 export const MEDIA_STATUS_TONE: Record<MediaReviewStatus, 'success' | 'warning' | 'error'> = {
@@ -1076,10 +1076,10 @@ export const MEDIA_STATUS_TONE: Record<MediaReviewStatus, 'success' | 'warning' 
 
 /** Client side pre-check (the server re-validates by magic bytes). Returns an error text or null. */
 export function validatePhotoFile(file: { type: string; size: number }, existingCount: number): string | null {
-  if (existingCount >= HOTEL_PHOTO_MAX_COUNT) return `En fazla ${HOTEL_PHOTO_MAX_COUNT} fotograf yuklenebilir`;
-  if (!(HOTEL_PHOTO_TYPES as readonly string[]).includes(file.type)) return 'Yalnizca JPEG, PNG veya WebP yuklenebilir';
-  if (file.size <= 0) return 'Dosya bos';
-  if (file.size > HOTEL_PHOTO_MAX_BYTES) return 'Dosya 5 MB sinirini asiyor';
+  if (existingCount >= HOTEL_PHOTO_MAX_COUNT) return `En fazla ${HOTEL_PHOTO_MAX_COUNT} fotoğraf yüklenebilir`;
+  if (!(HOTEL_PHOTO_TYPES as readonly string[]).includes(file.type)) return 'Yalnızca JPEG, PNG veya WebP yüklenebilir';
+  if (file.size <= 0) return 'Dosya boş';
+  if (file.size > HOTEL_PHOTO_MAX_BYTES) return 'Dosya 5 MB sınırını aşıyor';
   return null;
 }
 
@@ -1110,7 +1110,7 @@ export const hotelMediaApi = {
     if (caption.trim()) fd.append('caption', caption.trim());
     const res = await fetch(`${mediaBase()}/api/hotels/${enc(hotelId)}/media`, { method: 'POST', body: fd, headers: mediaAuthHeaders() });
     const body = await res.json().catch(() => null) as { data?: HotelMediaItem; message?: string; error?: string } | null;
-    if (!res.ok || !body?.data) throw new ApiError(body?.message || 'Fotograf yuklenemedi', res.status, body?.error ?? null);
+    if (!res.ok || !body?.data) throw new ApiError(body?.message || 'Fotoğraf yüklenemedi', res.status, body?.error ?? null);
     return body.data;
   },
   caption: (hotelId: string, mediaId: string, caption: string) =>
@@ -1121,7 +1121,7 @@ export const hotelMediaApi = {
   /** Own photo bytes (any review state) as an object URL source. */
   file: async (hotelId: string, mediaId: string): Promise<Blob> => {
     const res = await fetch(`${mediaBase()}/api/hotels/${enc(hotelId)}/media/${enc(mediaId)}/file`, { headers: mediaAuthHeaders() });
-    if (!res.ok) throw new ApiError('Fotograf yuklenemedi', res.status, null);
+    if (!res.ok) throw new ApiError('Fotoğraf yüklenemedi', res.status, null);
     return res.blob();
   },
 };
@@ -1144,7 +1144,7 @@ export function publicationMediaErrorMessage(err: unknown, fallback: string): st
     return 'Seçilen fotoğraflardan biri bulunamadı. Fotoğraf listesi yenilendi, tekrar deneyin.';
   }
   if (isErrorCode(err, 409, 'MEDIA_NOT_PENDING')) {
-    return 'Secilen fotograflardan biri artik incelemede degil. Fotograf listesi yenilendi, tekrar deneyin.';
+    return 'Seçilen fotoğraflardan biri artık incelemede değil. Fotoğraf listesi yenilendi, tekrar deneyin.';
   }
   return partnerErrorMessage(err, fallback);
 }

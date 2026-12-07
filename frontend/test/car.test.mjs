@@ -77,7 +77,7 @@ test('errorToMessage NO_VEHICLE_AVAILABLE', () => {
 test('errorToMessage DRIVER_TOO_YOUNG', () => {
   assert.strictEqual(
     m.errorToMessage('DRIVER_TOO_YOUNG', 'fallback'),
-    'Sofor yas min gerekliligi karsilanmiyor.',
+    'Şoför yaş min gerekliliği karşılanmıyor.',
   );
 });
 
@@ -91,14 +91,14 @@ test('errorToMessage OUTSIDE_BRANCH_HOURS', () => {
 test('errorToMessage INVALID_TIME', () => {
   assert.strictEqual(
     m.errorToMessage('INVALID_TIME', 'fallback'),
-    'Geçersiz tarih veya saat formati.',
+    'Geçersiz tarih veya saat formatı.',
   );
 });
 
 test('errorToMessage ROUTE_NOT_OFFERED', () => {
   assert.strictEqual(
     m.errorToMessage('ROUTE_NOT_OFFERED', 'fallback'),
-    'Giden-dönüş rotasi için araç kiralama teklifi bulunmuyor.',
+    'Giden-dönüş rotası için araç kiralama teklifi bulunmuyor.',
   );
 });
 
@@ -188,7 +188,7 @@ test('pickupLeadError accepts a pickup 2h or more ahead', () => {
 });
 
 test('pickupLeadError flags an unparsable value', () => {
-  assert.strictEqual(m.pickupLeadError('not-a-dateT09:00:00', Date.now()), 'Geçersiz tarih veya saat formati.');
+  assert.strictEqual(m.pickupLeadError('not-a-dateT09:00:00', Date.now()), 'Geçersiz tarih veya saat formatı.');
 });
 
 // ── Admin sellability (F59) ──────────────────────────────────────────────────

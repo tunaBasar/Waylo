@@ -90,14 +90,14 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
             maxLength={100} autoFocus />
         </Field>
 
-        <Field label="Geçerlilik bitiş" hint={needsDate ? 'Gerekli' : 'İsteğe bağlı'} error={needsDate && !validUntil ? 'Bu belge icin gecerlilik tarihi gerekli' : undefined}>
+        <Field label="Geçerlilik bitiş" hint={needsDate ? 'Gerekli' : 'İsteğe bağlı'} error={needsDate && !validUntil ? 'Bu belge için geçerlilik tarihi gerekli' : undefined}>
           <DateField ariaLabel="Geçerlilik bitiş" value={validUntil} onChange={setValidUntil} />
         </Field>
 
         <Field label="Araç">
           <select className={inputClass} value={vehicleId}
             onChange={e => setVehicleId(e.target.value)} disabled={isOrgLevel}>
-            <option value="">{isOrgLevel ? 'Belge sube seviyesinde' : 'Belge yok'}</option>
+            <option value="">{isOrgLevel ? 'Belge şube seviyesinde' : 'Belge yok'}</option>
             {!isOrgLevel && vehicles.map(v => (
               <option key={v.id} value={v.id}>{v.name}</option>
             ))}
@@ -111,7 +111,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
 
         <div className="sm:col-span-2 flex gap-2">
           <Button type="submit" icon="upload_file" disabled={saving || !file || !documentNumber.trim() || (needsDate && !validUntil)}>
-            {saving ? 'Yukleniyor' : 'Yükle'}
+            {saving ? 'Yükleniyor' : 'Yükle'}
           </Button>
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
@@ -179,8 +179,8 @@ function DocumentRow({ doc, organizationId, vehicleName }: {
           doc.status === 'APPROVED' ? 'success' :
           doc.status === 'REJECTED' ? 'error' : 'neutral'
       }>
-        {expired ? 'Suresi doldu' :
-          doc.status === 'APPROVED' ? 'Onaylandi' :
+        {expired ? 'Süresi doldu' :
+          doc.status === 'APPROVED' ? 'Onaylandı' :
           doc.status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor'}
       </StatusPill>
       <div className="flex gap-2">

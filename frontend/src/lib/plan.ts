@@ -128,7 +128,7 @@ export const planApi = {
   calendar: (hotelId: string, q: Parameters<typeof calendarQuery>[0]) =>
     api.get<CalendarDay[]>(`/api/hotels/${enc(hotelId)}/calendar?${calendarQuery(q)}`),
   airports: (city: string) => api.get<PlanAirport[]>(`/api/airports/search?${new URLSearchParams({ q: city.trim().slice(0, 50), limit: '20' })}`),
-  area: (city: string) => api.get<{ city: string; province: string | null }>(`/api/hotels/area?${new URLSearchParams({ city: city.trim() })}`),
+  area: (city: string) => api.get<{ city: string; province: string | null; airports?: string[] }>(`/api/hotels/area?${new URLSearchParams({ city: city.trim() })}`),
   terminals: (city: string) => api.get<PlanTerminal[]>(`/api/bus-terminals?${new URLSearchParams({ q: city.trim(), limit: '50' })}`),
   branches: (city: string) => api.get<PlanBranch[]>(`/api/car-branches?${new URLSearchParams({ q: city.trim() })}`),
 };
@@ -157,7 +157,7 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
   return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86_400_000);
 }
 
-/** "12 Aralik". */
+/** "12 Aralık". */
 export function dayMonthText(iso: string): string {
   const p = parts(iso);
   return p ? `${p[2]} ${MONTHS[p[1] - 1]}` : iso;
@@ -193,7 +193,7 @@ export function compactPrice(amount: number): string {
 
 export const currencyText = (c: string) => (c === 'TRY' ? 'TL' : c);
 
-/** Screen reader text of a day cell: "12 Aralik, 1.250 TL" or "12 Aralik, dolu". */
+/** Screen reader text of a day cell: "12 Aralık, 1.250 TL" or "12 Aralık, dolu". */
 export function dayCellLabel(day: CalendarDay): string {
   const base = dayMonthText(day.date);
   if (!day.available) return `${base}, dolu`;

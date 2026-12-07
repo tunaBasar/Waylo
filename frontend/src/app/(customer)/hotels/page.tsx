@@ -247,7 +247,7 @@ function HotelsContent() {
             <DateField label="Çıkış" id={`${uid}-co`} value={formCheckOut} onChange={setFormCheckOut} min={formCheckIn || undefined} />
           </div>
           <div>
-            <label htmlFor={`${uid}-st`} className="text-xs text-on-surface-variant mb-1 block">Yildiz (minimum)</label>
+            <label htmlFor={`${uid}-st`} className="text-xs text-on-surface-variant mb-1 block">Yıldız (minimum)</label>
             <select id={`${uid}-st`} value={formMinStars} onChange={e => setFormMinStars(e.target.value === '' ? '' : Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all">
               <option value="">Tümü</option>
@@ -290,10 +290,10 @@ function HotelsContent() {
             {displayChildrenAges.map((age, idx) => (
               <div key={idx} className="flex items-center gap-1">
                 <span className="text-xs text-on-surface-variant">Çocuk {idx + 1}:</span>
-                <select aria-label={`Çocuk ${idx + 1} yas`} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
+                <select aria-label={`Çocuk ${idx + 1} yaş`} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
                   className="bg-surface-container-lowest text-on-surface px-2 py-1 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all">
                   {Array.from({ length: 18 }, (_, i) => (
-                    <option key={i} value={i}>{i} yas</option>
+                    <option key={i} value={i}>{i} yaş</option>
                   ))}
                 </select>
               </div>
@@ -391,7 +391,7 @@ function HotelsContent() {
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
           <span className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
-          <p className="text-on-surface-variant text-sm">{searchActive || search || starFilter !== null ? 'Otel bulunamadi' : LANDING_EMPTY_TEXT}</p>
+          <p className="text-on-surface-variant text-sm">{searchActive || search || starFilter !== null ? 'Otel bulunamadı' : LANDING_EMPTY_TEXT}</p>
         </div>
       ) : (
         <div className="space-y-space-md">
@@ -463,7 +463,7 @@ function HotelsContent() {
                             </div>
                           );
                         })()}
-                        <p className="text-xs text-on-surface-variant">Müsaitlik ve fiyatlari gör</p>
+                        <p className="text-xs text-on-surface-variant">Müsaitlik ve fiyatları gör</p>
                       </div>
                       <span className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-medium shadow-sm flex items-center gap-1">
                         Detaylar <span className="material-symbols-outlined text-[14px]">chevron_right</span>

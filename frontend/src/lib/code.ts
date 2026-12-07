@@ -6,5 +6,5 @@ export function normalizeCode(raw: string): string {
 /** Live hint shown under a code input when typing changes the code ("DBL-TAS" -> "DBLTAS"), else null. */
 export function codeHint(raw: string): string | null {
   const n = normalizeCode(raw.trim());
-  return n !== raw.trim().toUpperCase() ? `Kaydedilecek kod: ${n || '(bos)'}` : null;
+  return n !== raw.trim().toUpperCase() ? `Kaydedilecek kod: ${n || '(boş)'}` : null;
 }

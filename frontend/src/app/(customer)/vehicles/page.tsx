@@ -339,16 +339,16 @@ function VehiclesContent() {
 
               <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-on-surface-variant">
                 <p>Günlük: <span className="font-medium text-on-surface">{money(offer.dailyRate, offer.currency)}</span></p>
-                <p>Sure: <span className="font-medium text-on-surface">{offer.chargeableDays} gün</span></p>
+                <p>Süre: <span className="font-medium text-on-surface">{offer.chargeableDays} gün</span></p>
                 {offer.oneWayFee > 0 && (
                   <p>Tek yön ücreti: <span className="font-medium text-on-surface">{money(offer.oneWayFee, offer.currency)}</span></p>
                 )}
                 <p>Depozito: <span className="font-medium text-on-surface">{money(offer.depositAmount, offer.currency)}</span></p>
-                <p>Kilometre: <span className="font-medium text-on-surface">{offer.kmLimitPerDay == null ? 'Sinirsiz km' : `${offer.kmLimitPerDay} km/gün`}</span></p>
+                <p>Kilometre: <span className="font-medium text-on-surface">{offer.kmLimitPerDay == null ? 'Sınırsız km' : `${offer.kmLimitPerDay} km/gün`}</span></p>
                 {offer.extraKmFee != null && (
                   <p>Ek km ücreti: <span className="font-medium text-on-surface">{money(offer.extraKmFee, offer.currency)}</span></p>
                 )}
-                <p>Min yas: <span className="font-medium text-on-surface">{offer.minDriverAge}</span></p>
+                <p>Min yaş: <span className="font-medium text-on-surface">{offer.minDriverAge}</span></p>
                 <p>Min ehliyet: <span className="font-medium text-on-surface">{offer.minLicenseYears} yıl</span></p>
               </div>
 

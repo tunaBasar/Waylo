@@ -35,12 +35,12 @@ test('chips: Turkish texts, labels, selected and sold out day', () => {
   const chips = fareChips([day('2026-12-01', 1250), day('2026-12-02', null), day('2026-12-03', 1000)], '2026-12-01');
   assert.equal(chips[0].title, 'Sal 01.12');
   assert.equal(chips[0].priceText, '1.250 TL');
-  assert.equal(chips[0].label, 'Sali 1 Aralik, en dusuk 1.250 TL');
+  assert.equal(chips[0].label, 'Salı 1 Aralık, en düşük 1.250 TL');
   assert.equal(chips[0].selected, true);
   assert.equal(chips[0].cheapest, false);
-  assert.equal(chips[1].title, 'Car 02.12');
+  assert.equal(chips[1].title, 'Çar 02.12');
   assert.equal(chips[1].priceText, 'Uçuş yok');
-  assert.equal(chips[1].label, 'Carsamba 2 Aralik, uçuş yok');
+  assert.equal(chips[1].label, 'Çarşamba 2 Aralık, uçuş yok');
   assert.equal(chips[2].cheapest, true);
 });
 
@@ -53,7 +53,7 @@ test('non TRY currency keeps its code; malformed entries are skipped', () => {
 
 test('bus chips use the custom empty word', () => {
   const chips = fareChips([{ date: '2026-12-01', minPrice: 450, currency: 'TRY', trips: 4 }, { date: '2026-12-02', minPrice: null, currency: null, trips: 0 }], '2026-12-01', 'Sefer yok');
-  assert.equal(chips[0].label, 'Sali 1 Aralik, en dusuk 450 TL');
+  assert.equal(chips[0].label, 'Salı 1 Aralık, en düşük 450 TL');
   assert.equal(chips[1].priceText, 'Sefer yok');
-  assert.equal(chips[1].label, 'Carsamba 2 Aralik, sefer yok');
+  assert.equal(chips[1].label, 'Çarşamba 2 Aralık, sefer yok');
 });

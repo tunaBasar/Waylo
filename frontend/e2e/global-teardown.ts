@@ -87,6 +87,10 @@ export default async function globalTeardown(force = false) {
   psql('auth_db', `DELETE FROM organization_memberships WHERE organization_id IN (${orgs})`);
   psql('auth_db', `DELETE FROM organizations WHERE id IN (${orgs})`);
   const emails = q(emailList);
+  // A failed spec (e.g. 13 before it records its org) can leave memberships and owned orgs of the e2e users behind: remove them before the users.
+  const e2eUserIds = `SELECT id FROM users WHERE email IN (${emails})`;
+  psql('auth_db', `DELETE FROM role_assignments WHERE membership_id IN (SELECT id FROM organization_memberships WHERE user_id IN (${e2eUserIds}))`);
+  psql('auth_db', `DELETE FROM organization_memberships WHERE user_id IN (${e2eUserIds})`);
   // Driving licences of the tracked users (16-licence-approval): files on the car-rental volume and rows, before the users go.
   try {
     const licenceUserIds = psql('auth_db', `SELECT id::text FROM users WHERE lower(email) IN (${q(emailList.map(e => e.toLowerCase()))})`).split(/\s+/).filter(x => /^[0-9a-f-]{36}$/.test(x)).map(x => `'${x}'`).join(',');

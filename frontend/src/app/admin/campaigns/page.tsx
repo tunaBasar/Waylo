@@ -190,7 +190,7 @@ export default function CampaignsPage() {
                   <div>
                     <p className="text-sm font-semibold text-on-surface">{c.name}</p>
                     <p className="text-xs text-on-surface-variant">
-                      {VERTICAL_LABEL[c.vertical] ?? c.vertical} · {discountLabel(c)} · {c.scopeOrgId ? 'Isletmeye ozel' : 'Tüm platform'} · {FUNDED_BY_LABEL[c.fundedBy] ?? c.fundedBy} fonlu
+                      {VERTICAL_LABEL[c.vertical] ?? c.vertical} · {discountLabel(c)} · {c.scopeOrgId ? 'İşletmeye özel' : 'Tüm platform'} · {FUNDED_BY_LABEL[c.fundedBy] ?? c.fundedBy} fonlu
                     </p>
                     <p className="text-xs text-on-surface-variant">{fmt(c.startAt)} - {fmt(c.endAt)}</p>
                   </div>

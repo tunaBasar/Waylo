@@ -62,7 +62,7 @@ export const REVIEW_REASON_MESSAGE: Record<string, string> = {
   REVIEW_NOT_CHECKED_IN: 'Bu konaklama için giriş (check-in) kaydedilmediği için değerlendirme yapılamıyor.',
   REVIEW_CANCELLED_OR_NO_SHOW: 'İptal edilen veya gelinmeyen konaklamalar değerlendirilemez.',
   REVIEW_ORDER_NOT_CONFIRMED: 'Siparişiniz onaylanmadığı için değerlendirme yapılamıyor.',
-  ORG_MEMBER_CANNOT_REVIEW: 'Bu otelin işletmesinde calisan hesaplar otele değerlendirme yapamaz.',
+  ORG_MEMBER_CANNOT_REVIEW: 'Bu otelin işletmesinde çalışan hesaplar otele değerlendirme yapamaz.',
 };
 
 /** Turkish message for a failed review submission; unknown codes keep the server message. */

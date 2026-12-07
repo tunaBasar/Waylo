@@ -44,5 +44,5 @@ test('default cabins and summary text', () => {
   assert.deepEqual(DEFAULT_CABINS.map(c => [c.seatType, c.fromRow, c.toRow, c.letters]),
     [['BUSINESS', '1', '2', 'AC'], ['ECONOMY', '3', '7', 'ABCD']]);
   assert.equal(summaryText(null), '');
-  assert.match(summaryText({ created: 3, updated: 0, skippedExisting: 1, skippedManual: 0, skippedPast: 2 }), /3 ucus/);
+  assert.match(summaryText({ created: 3, updated: 0, skippedExisting: 1, skippedManual: 0, skippedPast: 2 }), /3 uçuş/);
 });

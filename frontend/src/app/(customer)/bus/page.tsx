@@ -165,7 +165,7 @@ function BusContent() {
       const res = await customerBusApi.seats(o.tripId, o.fromSeq, o.toSeq);
       setSeatMap(res.data);
     } catch (err) {
-      setError(busErrorMessage(err, 'Koltuk haritasi yüklenemedi.'));
+      setError(busErrorMessage(err, 'Koltuk haritası yüklenemedi.'));
     }
   }
 
@@ -240,7 +240,7 @@ function BusContent() {
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <DateField label="Tarih" min={minDate} value={date} onChange={setDate} />
         <button type="submit" disabled={searching} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
-          {searching ? 'Araniyor' : 'Sefer ara'}</button>
+          {searching ? 'Aranıyor' : 'Sefer ara'}</button>
       </form>
       <RecentSearches kind="bus" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
@@ -263,7 +263,7 @@ function BusContent() {
             <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt))}</p>
             <p className="text-xs text-on-surface-variant">{o.availableSeats} boş koltuk</p>
             <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency)}</p>
-            <button onClick={() => choose(o)} className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">Koltuk sec</button>
+            <button onClick={() => choose(o)} className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">Koltuk seç</button>
           </div>
         ))}
       </div>
@@ -275,7 +275,7 @@ function BusContent() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
             <div className="flex items-center gap-3 text-xs text-on-surface-variant">
-              <span>Yeni secimde cinsiyet:</span>
+              <span>Yeni seçimde cinsiyet:</span>
               {(['MALE', 'FEMALE'] as Gender[]).map(g => (
                 <label key={g} className="flex items-center gap-1">
                   <input type="radio" name="g" checked={defaultGender === g} onChange={() => setDefaultGender(g)} />{GENDER_LABEL[g]}
@@ -365,7 +365,7 @@ function BusContent() {
               <span className="num-strong text-on-surface">{formatMoney(total, selected.currency)}</span>
               <button onClick={buy} disabled={!ready || buying}
                 className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
-                {buying ? 'Isleniyor' : 'Satın al'}</button>
+                {buying ? 'İşleniyor' : 'Satın al'}</button>
               <AddToCartButton disabled={!ready || buying} onAdded={() => setAddedToCart(true)} build={() => ({
                 vertical: 'BUS', label: `${selected.fromCity ?? ''} - ${selected.toCity ?? ''} koltuk ${picked.map(p => p.seatNo).join(', ')}`,
                 amount: total, currency: selected.currency,
@@ -376,7 +376,7 @@ function BusContent() {
               })} />
             </div>
             {addedToCart && plan?.hotel && plan.transport === 'BUS' && (
-              <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana don: ulaşım</Link>
+              <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana dön: ulaşım</Link>
             )}
           </div>
         </div>

@@ -26,7 +26,7 @@ test('validatePhotoFile rejects type, size and count', async () => {
   assert.match(m.validatePhotoFile({ type: 'application/pdf', size: 10 }, 0), /JPEG/);
   assert.match(m.validatePhotoFile({ type: 'image/gif', size: 10 }, 0), /JPEG/);
   assert.match(m.validatePhotoFile({ type: 'image/png', size: 5 * 1024 * 1024 + 1 }, 0), /5 MB/);
-  assert.match(m.validatePhotoFile({ type: 'image/png', size: 0 }, 0), /bos/);
+  assert.match(m.validatePhotoFile({ type: 'image/png', size: 0 }, 0), /boş/);
   assert.match(m.validatePhotoFile({ type: 'image/png', size: 10 }, 20), /20/);
 });
 

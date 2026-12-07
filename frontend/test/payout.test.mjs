@@ -52,7 +52,7 @@ test('amount parsing and validation', () => {
   assert.equal(m.validatePayoutAmount('900', 900, 100), null);
   assert.match(m.validatePayoutAmount('99.99', '900.00', '100.00'), /Asgari/);
   assert.match(m.validatePayoutAmount('900.01', '900.00', '100.00'), /bakiye/);
-  assert.match(m.validatePayoutAmount('0', '900.00', '100.00'), /sifirdan/);
+  assert.match(m.validatePayoutAmount('0', '900.00', '100.00'), /sıfırdan/);
   assert.match(m.validatePayoutAmount('x', '900.00', '100.00'), /Geçerli/);
 });
 

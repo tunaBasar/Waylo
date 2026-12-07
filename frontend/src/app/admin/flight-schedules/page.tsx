@@ -118,7 +118,7 @@ export default function AdminFlightSchedulesPage() {
     void single(`toggle-${s.id}`, async () => {
       try {
         const res = s.active ? await flightSchedulesApi.deactivate(s.id) : await flightSchedulesApi.activate(s.id);
-        toast.success(s.active ? 'Plan pasif yapildi' : `Plan aktif. ${summaryText(res.data?.summary)}`.trim());
+        toast.success(s.active ? 'Plan pasif yapıldı' : `Plan aktif. ${summaryText(res.data?.summary)}`.trim());
         await load();
       } catch (err) { toast.error(errText(err)); }
     });
@@ -172,7 +172,7 @@ export default function AdminFlightSchedulesPage() {
               </div>
             </div>
             <Field label="Kalkış saati"><input type="time" className={inputClass} value={form.departureTime} onChange={setField('departureTime')} /></Field>
-            <Field label="Sure (dakika)" hint="20 - 1200">
+            <Field label="Süre (dakika)" hint="20 - 1200">
               <input type="number" min={20} max={1200} className={inputClass} value={form.durationMinutes} onChange={setField('durationMinutes')} />
             </Field>
             <Field label="Başlangıç tarihi"><DateField ariaLabel="Başlangıç tarihi" value={form.validFrom} onChange={v => setField('validFrom')({ target: { value: v } } as never)} /></Field>

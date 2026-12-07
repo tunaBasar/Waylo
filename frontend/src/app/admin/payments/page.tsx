@@ -366,7 +366,7 @@ export default function PaymentsPage() {
               </select>
             </div>
             <div>
-              <label className="text-xs text-on-surface-variant block mb-1">Isletme ID (opsiyonel)</label>
+              <label className="text-xs text-on-surface-variant block mb-1">İşletme ID (opsiyonel)</label>
               <input
                 type="text"
                 value={formOrgId}
@@ -389,7 +389,7 @@ export default function PaymentsPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-on-surface-variant block mb-1">Gecerlilik baslangici (opsiyonel)</label>
+              <label className="text-xs text-on-surface-variant block mb-1">Geçerlilik başlangıcı (opsiyonel)</label>
               <input
                 type="datetime-local"
                 value={formValidFrom}
