@@ -5,7 +5,7 @@ import { travelMinutes } from '@/features/travelTime';
 
 export type SortKey = 'price' | 'early' | 'late' | 'short';
 export type Slot = 'morning' | 'noon' | 'evening' | 'night';
-export type ResultKind = 'flight' | 'bus';
+export type ResultKind = 'flight' | 'bus' | 'car';
 
 export interface ResultFilters {
   sort: SortKey;
@@ -130,7 +130,7 @@ export const NO_MATCH_TEXT = 'Bu filtrelerle sonuç yok.';
 /** "7 uçuştan 3 tanesi gösteriliyor" / "5 seferden 2 tanesi gösteriliyor"; NO_MATCH_TEXT when none is left. */
 export function summaryText(kind: ResultKind, total: number, shown: number): string {
   if (total > 0 && shown === 0) return NO_MATCH_TEXT;
-  return `${total} ${kind === 'flight' ? 'uçuştan' : 'seferden'} ${shown} tanesi gösteriliyor`;
+  return `${total} ${kind === 'flight' ? 'uçuştan' : kind === 'car' ? 'araçtan' : 'seferden'} ${shown} tanesi gösteriliyor`;
 }
 
 export const companyChipLabel = (name: string, count: number): string => `${name} (${count})`;

@@ -2,7 +2,8 @@
 
 export type HotelRecent = { city: string; checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges: number[] };
 export type FlightRecent = { from: string; to: string; fromLabel: string; toLabel: string; date: string; /** Passengers 2..9; absent (old entries) means 1. */ adults?: number; /** Round trip: the return day (yyyy-MM-dd). Absent (old entries) means one-way. */ returnDate?: string };
-export type CarRecent = { pickupBranchId: string; returnBranchId: string; pickupLabel: string; returnLabel: string; pickupAt: string; returnAt: string };
+/** Branch mode: both ids set. City mode (section 26): `city` set, ids empty, labels = the city. Old entries have no city. */
+export type CarRecent = { city?: string; pickupBranchId: string; returnBranchId: string; pickupLabel: string; returnLabel: string; pickupAt: string; returnAt: string };
 
 export type BusRecent = { fromCity: string; toCity: string; date: string };
 
@@ -47,6 +48,7 @@ export function chipText(kind: RecentKind, e: HotelRecent | FlightRecent | CarRe
   if (kind === 'flight') { const f = e as FlightRecent; return `${f.from} ${f.returnDate ? '⇄' : '→'} ${f.to} · ${day(f.date, MONTHS_SHORT)}${f.returnDate ? `-${day(f.returnDate, MONTHS_SHORT)}` : ''}${(f.adults ?? 1) > 1 ? ` · ${f.adults} yolcu` : ''}`; }
   if (kind === 'bus') { const b = e as BusRecent; return `${b.fromCity} → ${b.toCity} · ${day(b.date, MONTHS_SHORT)}`; }
   const c = e as CarRecent;
+  if (!c.pickupBranchId && c.city) return `${c.city} · Tüm şubeler · ${day(c.pickupAt, MONTHS_SHORT)} ${hhmm(c.pickupAt)}`.trim();
   return `${c.pickupLabel} · ${day(c.pickupAt, MONTHS_SHORT)} ${hhmm(c.pickupAt)}`.trim();
 }
 
@@ -59,13 +61,14 @@ export function chipLabel(kind: RecentKind, e: HotelRecent | FlightRecent | CarR
   if (kind === 'flight') { const f = e as FlightRecent; return `Son arama: ${f.fromLabel} - ${f.toLabel}, ${day(f.date, MONTHS_LONG)}${f.returnDate ? ` gidiş, ${day(f.returnDate, MONTHS_LONG)} dönüş` : ''}${(f.adults ?? 1) > 1 ? `, ${f.adults} yolcu` : ''}`; }
   if (kind === 'bus') { const b = e as BusRecent; return `Son arama: ${b.fromCity} - ${b.toCity}, ${day(b.date, MONTHS_LONG)}`; }
   const c = e as CarRecent;
+  if (!c.pickupBranchId && c.city) return `Son arama: ${c.city}, tüm şubeler, ${day(c.pickupAt, MONTHS_LONG)} ${hhmm(c.pickupAt)}`.trim();
   return `Son arama: ${c.pickupLabel}, ${day(c.pickupAt, MONTHS_LONG)} ${hhmm(c.pickupAt)}`.trim();
 }
 
 const keyOf: { [K in RecentKind]: (e: RecentStore[K][number]) => string } = {
   hotel: (e) => JSON.stringify([e.city, e.checkIn, e.checkOut, e.rooms, e.adults, e.childrenAges]),
   flight: (e) => JSON.stringify([e.from, e.to, e.date, e.adults ?? 1, e.returnDate ?? null]),
-  car: (e) => JSON.stringify([e.pickupBranchId, e.returnBranchId, e.pickupAt, e.returnAt]),
+  car: (e) => JSON.stringify([e.pickupBranchId || `city:${e.city ?? ''}`, e.returnBranchId, e.pickupAt, e.returnAt]),
   bus: (e) => JSON.stringify([e.fromCity, e.toCity, e.date]),
 };
 
@@ -98,8 +101,13 @@ function flight(v: unknown): FlightRecent | null {
   return { from: v.from, to: v.to, fromLabel: v.fromLabel, toLabel: v.toLabel, date: v.date, ...(int(v.adults) && v.adults >= 2 && v.adults <= 9 ? { adults: v.adults } : {}), ...(str(v.returnDate) && /^\d{4}-\d{2}-\d{2}$/.test(v.returnDate) && v.returnDate >= v.date ? { returnDate: v.returnDate } : {}) };
 }
 function car(v: unknown): CarRecent | null {
-  if (!isRec(v) || !str(v.pickupBranchId) || !str(v.returnBranchId) || !str(v.pickupLabel) || !str(v.returnLabel) || !str(v.pickupAt) || !str(v.returnAt)) return null;
-  return { pickupBranchId: v.pickupBranchId, returnBranchId: v.returnBranchId, pickupLabel: v.pickupLabel, returnLabel: v.returnLabel, pickupAt: v.pickupAt, returnAt: v.returnAt };
+  if (!isRec(v) || !str(v.pickupLabel) || !str(v.returnLabel) || !str(v.pickupAt) || !str(v.returnAt)) return null;
+  const city = str(v.city) ? v.city : undefined;
+  if (str(v.pickupBranchId) && str(v.returnBranchId)) {
+    return { ...(city ? { city } : {}), pickupBranchId: v.pickupBranchId, returnBranchId: v.returnBranchId, pickupLabel: v.pickupLabel, returnLabel: v.returnLabel, pickupAt: v.pickupAt, returnAt: v.returnAt };
+  }
+  if (!city) return null;
+  return { city, pickupBranchId: '', returnBranchId: '', pickupLabel: v.pickupLabel, returnLabel: v.returnLabel, pickupAt: v.pickupAt, returnAt: v.returnAt };
 }
 function bus(v: unknown): BusRecent | null {
   if (!isRec(v) || !str(v.fromCity) || !str(v.toCity) || !str(v.date)) return null;

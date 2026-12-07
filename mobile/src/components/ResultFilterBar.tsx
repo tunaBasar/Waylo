@@ -7,6 +7,9 @@ import {
   activeFilterCount, cabinLabel, companyChipLabel, DEFAULT_FILTERS, NO_MATCH_TEXT, SLOT_OPTIONS, SORT_OPTIONS, sortLabel,
   summaryText, toggle, type ResultFilters, type ResultKind,
 } from '@/features/results/filters';
+import {
+  activeCarFilterCount, CAR_SORT_OPTIONS, carSortLabel, categoryLabel, DEFAULT_CAR_FILTERS, fuelLabel, transmissionLabel, type CarFilters,
+} from '@/features/cars/filters';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -96,6 +99,84 @@ export function ResultFilterBar({ value, onChange, companies, cabins }: Props) {
           ) : null}
           {active > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Filtreleri temizle" onPress={() => onChange({ ...DEFAULT_FILTERS, sort: value.sort })} style={s.clear}>
+              <Text style={s.clearText}>Filtreleri temizle</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+type CarBarProps = {
+  value: CarFilters;
+  onChange: (f: CarFilters) => void;
+  companies: { name: string; count: number }[];
+  transmissions: string[];
+  fuels: string[];
+  categories: string[];
+};
+
+/** The car variant of the bar (section 26): same look, car sort and filters. Groups with no options are hidden. */
+export function CarFilterBar({ value, onChange, companies, transmissions, fuels, categories }: CarBarProps) {
+  const s = useStyles(makeStyles);
+  const { color } = useTheme();
+  const [panel, setPanel] = useState<'none' | 'sort' | 'filter'>('none');
+  const active = activeCarFilterCount(value);
+  const flip = (p: 'sort' | 'filter') => setPanel(panel === p ? 'none' : p);
+  const group = (title: string, options: string[], text: (v: string) => string, picked: string[], key: 'transmissions' | 'fuels' | 'categories') => (
+    options.length > 0 ? (
+      <View style={s.group} accessibilityLabel={title}>
+        <Text style={s.groupTitle}>{title}</Text>
+        <View style={s.wrap}>
+          {options.map((o) => (
+            <Chip key={o} label={text(o)} text={text(o)} on={picked.includes(o)} onPress={() => onChange({ ...value, [key]: toggle(picked, o) })} />
+          ))}
+        </View>
+      </View>
+    ) : null
+  );
+  return (
+    <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel="Sıralama ve filtreler">
+      <View style={s.row}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Sırala: ${carSortLabel(value.sort)}`} accessibilityState={{ expanded: panel === 'sort' }}
+          onPress={() => flip('sort')} style={[s.ctl, panel === 'sort' && s.ctlOpen]}>
+          <MaterialCommunityIcons name="sort" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={s.ctlText} numberOfLines={1}>{carSortLabel(value.sort)}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={active > 0 ? `Filtrele, ${active} filtre seçili` : 'Filtrele'} accessibilityState={{ expanded: panel === 'filter' }}
+          onPress={() => flip('filter')} style={[s.ctl, panel === 'filter' && s.ctlOpen]}>
+          <MaterialCommunityIcons name="filter-variant" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={s.ctlText}>Filtrele</Text>
+          {active > 0 ? <View style={s.badge}><Text style={s.badgeText}>{active}</Text></View> : null}
+        </Pressable>
+      </View>
+      {panel === 'sort' ? (
+        <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Sırala">
+          {CAR_SORT_OPTIONS.map((o) => (
+            <Chip key={o.key} radio label={o.label} text={o.label} on={value.sort === o.key}
+              onPress={() => { onChange({ ...value, sort: o.key }); setPanel('none'); }} />
+          ))}
+        </View>
+      ) : null}
+      {panel === 'filter' ? (
+        <View style={s.panel}>
+          {companies.length > 0 ? (
+            <View style={s.group} accessibilityLabel="Firma">
+              <Text style={s.groupTitle}>Firma</Text>
+              <View style={s.wrap}>
+                {companies.map((c) => (
+                  <Chip key={c.name} label={companyChipLabel(c.name, c.count)} text={c.name} mono={`(${c.count})`}
+                    on={value.companies.includes(c.name)} onPress={() => onChange({ ...value, companies: toggle(value.companies, c.name) })} />
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {group('Vites', transmissions, transmissionLabel, value.transmissions, 'transmissions')}
+          {group('Yakıt', fuels, fuelLabel, value.fuels, 'fuels')}
+          {group('Sınıf', categories, categoryLabel, value.categories, 'categories')}
+          {active > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Filtreleri temizle" onPress={() => onChange({ ...DEFAULT_CAR_FILTERS, sort: value.sort })} style={s.clear}>
               <Text style={s.clearText}>Filtreleri temizle</Text>
             </Pressable>
           ) : null}

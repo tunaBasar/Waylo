@@ -26,10 +26,17 @@ export function parseBusReturn(p: Record<string, string | string[] | undefined>,
   return { from, to, date, ...(trip ? { trip } : {}) };
 }
 
-export interface CarsReturn { pickupBranchId: string; returnBranchId: string; pickupAt?: Date; returnAt?: Date; driverAge?: number }
+/**
+ * Branch mode: pickupBranchId set (city optional, old links have none). City mode (section 26, "Tüm şubeler"):
+ * city set and both branch ids null.
+ */
+export interface CarsReturn { pickupBranchId: string | null; returnBranchId: string | null; city?: string; pickupAt?: Date; returnAt?: Date; driverAge?: number }
 
-export function buildCarsReturn(s: { pickupBranchId: string; returnBranchId: string; pickupAt: Date; returnAt: Date; driverAge: number }): string {
-  return `/cars?pickup=${enc(s.pickupBranchId)}&ret=${enc(s.returnBranchId)}&pickupAt=${enc(isoLocalDateTime(s.pickupAt))}&returnAt=${enc(isoLocalDateTime(s.returnAt))}&age=${s.driverAge}`;
+export function buildCarsReturn(s: { pickupBranchId: string | null; returnBranchId: string | null; city?: string | null; pickupAt: Date; returnAt: Date; driverAge: number }): string {
+  const place = s.pickupBranchId
+    ? `pickup=${enc(s.pickupBranchId)}&ret=${enc(s.returnBranchId ?? s.pickupBranchId)}${s.city ? `&city=${enc(s.city)}` : ''}`
+    : `city=${enc(s.city ?? '')}`;
+  return `/cars?${place}&pickupAt=${enc(isoLocalDateTime(s.pickupAt))}&returnAt=${enc(isoLocalDateTime(s.returnAt))}&age=${s.driverAge}`;
 }
 
 function parseDateTime(s: string | undefined): Date | null {
@@ -44,8 +51,10 @@ function parseDateTime(s: string | undefined): Date | null {
 export function parseCarsReturn(p: Record<string, string | string[] | undefined>, now: Date = new Date()): CarsReturn | null {
   const id = (v: string | undefined) => (v && /^[\w-]{1,64}$/.test(v) ? v : null);
   const pickupBranchId = id(one(p.pickup));
-  if (!pickupBranchId) return null;
-  const returnBranchId = id(one(p.ret)) ?? pickupBranchId;
+  const cityRaw = one(p.city)?.trim();
+  const city = cityRaw && cityRaw.length <= 80 ? cityRaw : null;
+  if (!pickupBranchId && !city) return null;
+  const returnBranchId = pickupBranchId ? (id(one(p.ret)) ?? pickupBranchId) : null;
   let pickupAt = parseDateTime(one(p.pickupAt));
   let returnAt = parseDateTime(one(p.returnAt));
   if (pickupAt && pickupAt.getTime() < now.getTime()) pickupAt = null;
@@ -53,7 +62,7 @@ export function parseCarsReturn(p: Record<string, string | string[] | undefined>
   else if (returnAt && returnAt.getTime() <= pickupAt.getTime()) returnAt = null;
   const ageRaw = one(p.age);
   const age = ageRaw && /^\d{1,3}$/.test(ageRaw) ? Number(ageRaw) : NaN;
-  return { pickupBranchId, returnBranchId, ...(pickupAt ? { pickupAt } : {}), ...(returnAt ? { returnAt } : {}), ...(age >= 18 && age <= 99 ? { driverAge: age } : {}) };
+  return { pickupBranchId, returnBranchId, ...(city ? { city } : {}), ...(pickupAt ? { pickupAt } : {}), ...(returnAt ? { returnAt } : {}), ...(age >= 18 && age <= 99 ? { driverAge: age } : {}) };
 }
 
 
@@ -68,4 +77,4 @@ const sig = (p: Params, keys: string[]) => keys.map((k) => `${k}=${one(p[k]) ?? 
 export const busReturnSignature = (p: Params, now: Date = new Date()): string | null =>
   (parseBusReturn(p, now) ? sig(p, ['from', 'to', 'date', 'trip']) : null);
 export const carsReturnSignature = (p: Params, now: Date = new Date()): string | null =>
-  (parseCarsReturn(p, now) ? sig(p, ['pickup', 'ret', 'pickupAt', 'returnAt', 'age']) : null);
+  (parseCarsReturn(p, now) ? sig(p, ['pickup', 'ret', 'city', 'pickupAt', 'returnAt', 'age']) : null);

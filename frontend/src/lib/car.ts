@@ -138,6 +138,29 @@ export function getCarOffers(params: {
   return api.get<CarOffer[]>(`/api/car-offers?${qs}`);
 }
 
+/** An offer of the city search: pickup and return at the same branch (SEARCH-DISCOVERY-CONTRACT.md section 26). */
+export interface CityCarOffer extends CarOffer {
+  branchName: string;
+  branchAddress: string;
+  companyName: string;
+}
+
+/** Offers of every sellable branch of a city (GET /api/car-offers/city), sorted by total, company, branch. */
+export function getCityCarOffers(params: {
+  city: string;
+  pickupAt: string;
+  returnAt: string;
+  driverAge: number;
+}): Promise<{ data: CityCarOffer[] }> {
+  const qs = new URLSearchParams({
+    city: params.city,
+    pickupAt: params.pickupAt,
+    returnAt: params.returnAt,
+    driverAge: String(params.driverAge),
+  }).toString();
+  return api.get<CityCarOffer[]>(`/api/car-offers/city?${qs}`);
+}
+
 /** Categories that cannot be offered for the searched times (GET /api/car-offers/unavailable, UX-FIXES-CONTRACT 8). */
 export interface CarUnavailable {
   category: Category;

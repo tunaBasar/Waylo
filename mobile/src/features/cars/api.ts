@@ -1,6 +1,17 @@
 import { api, type Branch, type CarOffer, type CarUnavailable } from '@/api';
 
+/** One offer of GET /api/car-offers/city: pickup and return at the offer's own branch (section 26). */
+export interface CityCarOffer extends CarOffer {
+  organizationId?: string;
+  branchName: string;
+  branchAddress?: string;
+  companyName: string;
+}
+
 export const carsApi = {
+  /** Every company's offers in a city (pickupBranchId == returnBranchId on each item). */
+  cityOffers: (p: { city: string; pickupAt: string; returnAt: string; driverAge: number }) =>
+    api.get<CityCarOffer[]>(`/api/car-offers/city?${new URLSearchParams({ ...p, driverAge: String(p.driverAge) }).toString()}`),
   branches: (city?: string) => api.get<Branch[]>(`/api/car-branches${city ? `?city=${encodeURIComponent(city)}` : ''}`),
   offers: (p: { pickupBranchId: string; returnBranchId: string; pickupAt: string; returnAt: string; driverAge: number }) =>
     api.get<CarOffer[]>(`/api/car-offers?${new URLSearchParams({ ...p, driverAge: String(p.driverAge) }).toString()}`),
