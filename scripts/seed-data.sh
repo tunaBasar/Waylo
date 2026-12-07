@@ -265,12 +265,12 @@ for h in json.loads(sys.stdin.read()):
   if [ -n "$id" ]; then HOTEL_IDS+=("$id"); fi
 }
 
-create_hotel "Waylo Grand İstanbul"     "Istanbul"   "Turkey" "Beyoğlu, İstiklal Caddesi 42"       5 "Boğaz manzaralı lüks otel, spa ve havuzlu"
+create_hotel "Waylo Grand İstanbul"     "İstanbul"   "Turkey" "Beyoğlu, İstiklal Caddesi 42"       5 "Boğaz manzaralı lüks otel, spa ve havuzlu"
 create_hotel "Waylo Boutique Antalya"   "Antalya"    "Turkey" "Kaleiçi, Hesapçı Sokak 8"           4 "Tarihi Kaleiçi'nde butik otel"
 create_hotel "Waylo Resort Bodrum"      "Bodrum"     "Turkey" "Torba Mahallesi, Sahil Yolu 15"     5 "Ege kıyısında her şey dahil resort"
 create_hotel "Ankara Palace Hotel"      "Ankara"     "Turkey" "Kızılay, Atatürk Bulvarı 120"       4 "Şehir merkezinde iş oteli"
-create_hotel "Izmir Kordon Hotel"       "Izmir"      "Turkey" "Alsancak, Kordon Boyu 55"           3 "Kordon'da ekonomik konaklama"
-create_hotel "Cappadocia Cave Suites"   "Nevsehir"   "Turkey" "Göreme, Müze Yolu 3"               5 "Peri bacaları manzaralı mağara otel"
+create_hotel "Izmir Kordon Hotel"       "İzmir"      "Turkey" "Alsancak, Kordon Boyu 55"           3 "Kordon'da ekonomik konaklama"
+create_hotel "Cappadocia Cave Suites"   "Nevşehir"   "Turkey" "Göreme, Müze Yolu 3"               5 "Peri bacaları manzaralı mağara otel"
 create_hotel "Trabzon Uzungol Lodge"    "Trabzon"    "Turkey" "Uzungöl Mahallesi, Göl Kenarı 1"    3 "Göl kenarında huzurlu dağevi"
 create_hotel "Le Parisien Hotel"        "Paris"      "France" "15 Rue de Rivoli, 75001"            4 "Louvre yakınında şık otel"
 create_hotel "London Bridge Suites"     "London"     "UK"     "120 Tower Bridge Road, SE1"          4 "Tower Bridge manzaralı"
@@ -301,13 +301,13 @@ create_room() {
 idx=0
 for hid in "${HOTEL_IDS[@]}"; do
   idx=$((idx + 1))
-  create_room "$hid" "${idx}01" "SINGLE"  1 350   1  "Standart tek kisilik oda"
-  create_room "$hid" "${idx}02" "DOUBLE"  2 550   1  "Cift kisilik genis oda"
-  create_room "$hid" "${idx}03" "DOUBLE"  2 650   2  "Manzarali cift kisilik"
-  create_room "$hid" "${idx}04" "SUITE"   3 1200  3  "Junior suite, oturma odalii"
+  create_room "$hid" "${idx}01" "SINGLE"  1 350   1  "Standart tek kişilik oda"
+  create_room "$hid" "${idx}02" "DOUBLE"  2 550   1  "Çift kişilik geniş oda"
+  create_room "$hid" "${idx}03" "DOUBLE"  2 650   2  "Manzaralı çift kişilik"
+  create_room "$hid" "${idx}04" "SUITE"   3 1200  3  "Junior suit, oturma odalı"
   if [ $((idx % 2)) -eq 0 ]; then
-    create_room "$hid" "${idx}05" "DELUXE"  2 900  2  "Deluxe oda jakuzili"
-    create_room "$hid" "${idx}06" "FAMILY"  4 1500 1  "Aile odasi, cocuk yatakli"
+    create_room "$hid" "${idx}05" "DELUXE"  2 900  2  "Deluxe oda, jakuzili"
+    create_room "$hid" "${idx}06" "FAMILY"  4 1500 1  "Aile odası, çocuk yataklı"
   fi
 done
 
@@ -338,7 +338,7 @@ seed_hotel_catalog() {
     echo "  [SKIP] Katalog $hid (zaten var)"
     return 0
   fi
-  rt_id=$(post "/api/hotels/$hid/room-types" '{"code":"SEED_DBL","name":"Standart cift kisilik","maxAdults":2,"maxChildren":1,"maxOccupancy":3}' "Oda tipi $hid" | tail -1)
+  rt_id=$(post "/api/hotels/$hid/room-types" '{"code":"SEED_DBL","name":"Standart çift kişilik","maxAdults":2,"maxChildren":1,"maxOccupancy":3}' "Oda tipi $hid" | tail -1)
   plan_id=$(post "/api/hotels/$hid/rate-plans" '{"code":"SEED_FLEX","name":"Esnek iptal","mealPlan":"BREAKFAST","cancellationPolicy":"FREE_CANCELLATION","freeCancellationDaysBefore":2}' "Fiyat plani $hid" | tail -1)
   if [ -z "$rt_id" ] || [ -z "$plan_id" ]; then return 0; fi
   items_inv=$(RT="$rt_id" python3 -c 'import json,os,datetime
