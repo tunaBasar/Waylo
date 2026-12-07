@@ -23,7 +23,7 @@ applies them every night).
              60) via /api/flights/schedules, then /api/flights/schedules/apply; flights and seats come from the server
              (flightCreated event). validFrom is the day after the last old-style flight WD<route><day-of-year> of that
              route (or today), so no departure exists twice. Existing schedules are updated only when fields differ.
-             Reuses the existing flight seller org ('Waylo Ucus Satis' / FLIGHT_SELLER_ORGANIZATION_ID) and ensures its
+             Reuses the existing flight seller org ('Waylo Uçuş Satış' / FLIGHT_SELLER_ORGANIZATION_ID) and ensures its
              FLIGHT commission rate.
   --hide-others (opt-in): SUSPENDs other PUBLISHED hotels, never E2E/PubProj/Media/Cancel test fixtures, hotels
              created in the last 2 hours or legacy hotels without an organization.
@@ -58,7 +58,8 @@ FLIGHT_DAYS = max(1, min(int(os.environ.get('SEED_FLIGHT_DAYS', '60')), 120))
 FLIGHT_COMMISSION = float(os.environ.get('SEED_FLIGHT_COMMISSION', '0.0800'))
 HOTEL_COMMISSION = float(os.environ.get('SEED_HOTEL_COMMISSION', '0.1000'))
 HOTEL_ORG = 'Waylo Demo Hotels'
-FLIGHT_ORG = 'Waylo Ucus Satis'
+FLIGHT_ORG = 'Waylo Uçuş Satış'
+LEGACY_FLIGHT_ORG = 'Waylo Ucus Satis'  # pre-D57 name, still found on an existing dev database
 TZ = zoneinfo.ZoneInfo('Europe/Istanbul')
 PROTECTED_PREFIXES = ('E2E', 'PubProj', 'Media', 'Cancel test')
 DRY = False
@@ -648,7 +649,7 @@ def flight_seller_org():
     wanted = env('FLIGHT_SELLER_ORGANIZATION_ID')
     if wanted and psql('auth_db', f"SELECT id FROM organizations WHERE id = '{q(wanted)}'"):
         return wanted
-    return psql('auth_db', f"SELECT id FROM organizations WHERE name = '{FLIGHT_ORG}' LIMIT 1") or None
+    return psql('auth_db', f"SELECT id FROM organizations WHERE name IN ('{FLIGHT_ORG}', '{LEGACY_FLIGHT_ORG}') LIMIT 1") or None
 
 
 WEEKDAYS = ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')

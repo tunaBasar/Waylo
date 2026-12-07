@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 import uuid
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import org_cleanup  # noqa: E402  shared purge of junk test terminals
 import service_token  # noqa: E402  signed X-Service-Token for direct /internal calls
 
 BASE = 'http://localhost:8080'
@@ -159,9 +160,7 @@ def cleanup():
     for c in cities:
         psql('bus_db', f"DELETE FROM terminals WHERE city = '{c}'")
     # Terminals of earlier crashed runs (code-name cities like TA96d2a7 with the name '<city> Otogar') that no trip or schedule uses
-    psql('bus_db', "DELETE FROM terminals WHERE city ~ '^T[ABC][0-9a-f]{6}$' AND name = city || ' Otogar' "
-                   "AND NOT EXISTS (SELECT 1 FROM trip_stops s WHERE s.terminal_id = terminals.id) "
-                   "AND NOT EXISTS (SELECT 1 FROM trip_schedule_stops s WHERE s.terminal_id = terminals.id)")
+    org_cleanup.purge_junk_bus_terminals()  # also junk trips/schedules whose stops all use such terminals
     if emails:
         q = ','.join("'" + e + "'" for e in emails)
         psql('crm_db', f'DELETE FROM customers WHERE email IN ({q})')
@@ -170,6 +169,7 @@ def cleanup():
 
 
 def main():
+    org_cleanup.purge_junk_bus_terminals()  # start of run: leftovers of crashed runs must not stay customer-visible
     admin_email, admin_pw = env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'), env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
     email = f'bus-test-{uuid.uuid4().hex[:10]}@example.test'
     pw = 'Bt1' + secrets.token_urlsafe(16)

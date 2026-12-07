@@ -17,11 +17,11 @@ BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 AIRPORTS = [
-    ('IST', 'Istanbul Havalimani', 'Istanbul', 'Turkiye', 'Europe/Istanbul', 41.2753, 28.7519),
-    ('SAW', 'Sabiha Gokcen Havalimani', 'Istanbul', 'Turkiye', 'Europe/Istanbul', 40.8986, 29.3092),
-    ('ESB', 'Esenboga Havalimani', 'Ankara', 'Turkiye', 'Europe/Istanbul', 40.1281, 32.9951),
-    ('ADB', 'Adnan Menderes Havalimani', 'Izmir', 'Turkiye', 'Europe/Istanbul', 38.2924, 27.1570),
-    ('AYT', 'Antalya Havalimani', 'Antalya', 'Turkiye', 'Europe/Istanbul', 36.8987, 30.8005),
+    ('IST', 'İstanbul Havalimanı', 'İstanbul', 'Türkiye', 'Europe/Istanbul', 41.2753, 28.7519),
+    ('SAW', 'İstanbul Sabiha Gökçen Havalimanı', 'İstanbul', 'Türkiye', 'Europe/Istanbul', 40.8986, 29.3092),
+    ('ESB', 'Ankara Esenboğa Havalimanı', 'Ankara', 'Türkiye', 'Europe/Istanbul', 40.1281, 32.9951),
+    ('ADB', 'İzmir Adnan Menderes Havalimanı', 'İzmir', 'Türkiye', 'Europe/Istanbul', 38.2924, 27.1570),
+    ('AYT', 'Antalya Havalimanı', 'Antalya', 'Türkiye', 'Europe/Istanbul', 36.8987, 30.8005),
 ]
 # number, from, to, airline, day offset, hour, minute, duration min, economy price, business price
 FLIGHTS = [

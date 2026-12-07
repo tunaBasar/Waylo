@@ -30,7 +30,7 @@ import org_cleanup  # noqa: E402
 # test scripts register '<prefix>-<hex>@example.test'; @waylo.test is used by the seed accounts (seed-*), which stay protected
 TEST_DOMAINS = ('@example.test', '@waylo.test')
 SEED_PREFIXES = ('seed-',)
-PROTECTED_NAMES = {'Waylo Demo Hotels', 'Waylo Ucus Satis'}
+PROTECTED_NAMES = {'Waylo Demo Hotels', 'Waylo Uçuş Satış', 'Waylo Ucus Satis', 'Waylo Otobüs İşletmesi', 'Waylo Otobus Isletmesi'}
 
 # label -> regex on the organization name
 PATTERNS = {

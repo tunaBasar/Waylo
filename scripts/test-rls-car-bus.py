@@ -290,5 +290,9 @@ finally:
         except NameError:
             pass
     org_cleanup.cleanup_test_orgs(TEST_ORGS, TEST_EMAILS)
+    # public terminals this run created on an empty DB (city RLS0/RLS1) must not stay customer-visible
+    org_cleanup.psql('bus_db', "DELETE FROM terminals m WHERE m.city IN ('RLS0', 'RLS1') AND m.name LIKE 'RLS terminal %' "
+                     "AND NOT EXISTS (SELECT 1 FROM trip_stops s WHERE s.terminal_id = m.id) "
+                     "AND NOT EXISTS (SELECT 1 FROM trip_schedule_stops s WHERE s.terminal_id = m.id)")
 
 print(f'\n{passed} checks passed')

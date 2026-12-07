@@ -381,9 +381,11 @@ def cleanup():
     org_cleanup.cleanup_test_orgs(created_orgs, emails)
     for c in cities:
         psql('bus_db', f"DELETE FROM terminals WHERE city = '{c}'")
+    org_cleanup.purge_junk_bus_terminals()  # junk trips/schedules/terminals of this or crashed runs
 
 
 def main():
+    org_cleanup.purge_junk_bus_terminals()  # start of run: leftovers of crashed runs must not stay customer-visible
     admin_email, admin_pw = env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'), env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
     if not (admin_email and admin_pw):
         sys.exit('admin credentials missing in .env')

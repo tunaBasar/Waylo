@@ -24,10 +24,10 @@ import uuid
 BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PDF = b'%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
-ORG_NAME = 'Waylo Otobus Isletmesi'
+ORG_NAME = 'Waylo Otobüs İşletmesi'
 SCHEDULE_CODE = 'DEMO-IST-ANK'
 WEEKDAYS = ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')
-STOPS = [('İstanbul', 'Esenler Otogarı'), ('Bolu', 'Bolu Otogari'), ('Ankara', 'ASTI Otogari')]
+STOPS = [('İstanbul', 'Esenler Otogarı'), ('Bolu', 'Bolu Otogarı'), ('Ankara', 'AŞTİ Otogarı')]
 
 
 def fold(s):
@@ -119,7 +119,7 @@ def main():
     admin = must('POST', '/api/auth/login', {'email': admin_email, 'password': admin_pw})['token']
 
     mine = call('GET', '/api/me/memberships', token=partner)[1].get('data') or []
-    org = next((m.get('organizationId') for m in mine if m.get('organizationName') == ORG_NAME), None)
+    org = next((m.get('organizationId') for m in mine if fold(m.get('organizationName')) == fold(ORG_NAME)), None)
     if not org:
         org = must('POST', '/api/organizations', {'name': ORG_NAME, 'businessType': 'BUS', 'legalType': 'COMPANY'}, partner)['id']
         call('POST', f'/api/admin/organizations/{org}/approve', token=admin)

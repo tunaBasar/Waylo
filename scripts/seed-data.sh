@@ -123,16 +123,16 @@ create_airport() {
   AIRPORT_CODES+=("$code")
 }
 
-create_airport "IST" "Istanbul Havalimani"      "Istanbul"   "Turkey" "Europe/Istanbul"    41.2753  28.7519
-create_airport "SAW" "Sabiha Gokcen Havalimani"  "Istanbul"   "Turkey" "Europe/Istanbul"    40.8986  29.3092
-create_airport "AYT" "Antalya Havalimani"       "Antalya"    "Turkey" "Europe/Istanbul"    36.8987  30.8005
-create_airport "ESB" "Esenboga Havalimani"       "Ankara"     "Turkey" "Europe/Istanbul"    40.1281  32.9951
-create_airport "ADB" "Adnan Menderes Havalimani" "Izmir"      "Turkey" "Europe/Istanbul"    38.2924  27.1570
-create_airport "TZX" "Trabzon Havalimani"        "Trabzon"    "Turkey" "Europe/Istanbul"    40.9951  39.7897
-create_airport "DLM" "Dalaman Havalimani"        "Mugla"      "Turkey" "Europe/Istanbul"    36.7131  28.7925
-create_airport "BJV" "Milas-Bodrum Havalimani"   "Bodrum"     "Turkey" "Europe/Istanbul"    37.2506  28.6843
-create_airport "GZT" "Gaziantep Havalimani"      "Gaziantep"  "Turkey" "Europe/Istanbul"    36.9472  37.4787
-create_airport "VAN" "Ferit Melen Havalimani"    "Van"        "Turkey" "Europe/Istanbul"    38.4682  43.3323
+create_airport "IST" "İstanbul Havalimanı"      "İstanbul"   "Türkiye" "Europe/Istanbul"    41.2753  28.7519
+create_airport "SAW" "İstanbul Sabiha Gökçen Havalimanı"  "İstanbul"   "Türkiye" "Europe/Istanbul"    40.8986  29.3092
+create_airport "AYT" "Antalya Havalimanı"       "Antalya"    "Türkiye" "Europe/Istanbul"    36.8987  30.8005
+create_airport "ESB" "Ankara Esenboğa Havalimanı"       "Ankara"     "Türkiye" "Europe/Istanbul"    40.1281  32.9951
+create_airport "ADB" "İzmir Adnan Menderes Havalimanı" "İzmir"      "Türkiye" "Europe/Istanbul"    38.2924  27.1570
+create_airport "TZX" "Trabzon Havalimanı"        "Trabzon"    "Türkiye" "Europe/Istanbul"    40.9951  39.7897
+create_airport "DLM" "Muğla Dalaman Havalimanı"        "Muğla"      "Türkiye" "Europe/Istanbul"    36.7131  28.7925
+create_airport "BJV" "Milas-Bodrum Havalimanı"   "Bodrum"     "Türkiye" "Europe/Istanbul"    37.2506  28.6843
+create_airport "GZT" "Gaziantep Havalimanı"      "Gaziantep"  "Türkiye" "Europe/Istanbul"    36.9472  37.4787
+create_airport "VAN" "Van Ferit Melen Havalimanı"    "Van"        "Türkiye" "Europe/Istanbul"    38.4682  43.3323
 create_airport "CDG" "Charles de Gaulle"         "Paris"      "France" "Europe/Paris"       49.0097  2.5479
 create_airport "LHR" "Heathrow Airport"          "London"     "UK"     "Europe/London"      51.4700  -0.4543
 create_airport "FRA" "Frankfurt Airport"         "Frankfurt"  "Germany" "Europe/Berlin"     50.0379  8.5622

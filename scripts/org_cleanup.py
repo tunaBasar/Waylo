@@ -122,6 +122,36 @@ def delete_users(emails):
     psql('auth_db', f'DELETE FROM users WHERE email IN ({q})')
 
 
+def purge_junk_bus_terminals():
+    """Best effort: remove code-name test terminals (city like TA96d2a7, name '<city> Otogar') left by crashed runs,
+    first the trips and schedules whose stops ALL use such terminals (with stops, fares, tickets, bookings)."""
+    junk = "(m.city ~ '^[TS][ABC][0-9a-f]{6}$' AND m.name = m.city || ' Otogar')"
+
+    def only_junk(tbl, stops, fk):
+        return psql('bus_db', f"SELECT x.id FROM {tbl} x WHERE EXISTS (SELECT 1 FROM {stops} s WHERE s.{fk} = x.id) AND NOT EXISTS "
+                              f"(SELECT 1 FROM {stops} s JOIN terminals m ON m.id = s.terminal_id WHERE s.{fk} = x.id AND NOT {junk})").split()
+    try:
+        scheds = only_junk('trip_schedules', 'trip_schedule_stops', 'schedule_id')
+        trips = only_junk('trips', 'trip_stops', 'trip_id')
+        if scheds:
+            s = _in(scheds)
+            trips += psql('bus_db', f'SELECT id FROM trips WHERE schedule_id IN ({s})').split()
+        if trips:
+            t = _in(set(trips))
+            for tbl in ('tickets', 'bookings', 'trip_fares', 'trip_stops'):
+                psql('bus_db', f'DELETE FROM {tbl} WHERE trip_id IN ({t})')
+            psql('bus_db', f'DELETE FROM trips WHERE id IN ({t})')
+        if scheds:
+            for tbl in ('trip_schedule_fares', 'trip_schedule_stops'):
+                psql('bus_db', f'DELETE FROM {tbl} WHERE schedule_id IN ({s})')
+            psql('bus_db', f'DELETE FROM trip_schedules WHERE id IN ({s})')
+        psql('bus_db', f"DELETE FROM terminals m WHERE {junk}"
+                       " AND NOT EXISTS (SELECT 1 FROM trip_stops s WHERE s.terminal_id = m.id)"
+                       " AND NOT EXISTS (SELECT 1 FROM trip_schedule_stops s WHERE s.terminal_id = m.id)")
+    except Exception as e:  # noqa: BLE001 - cleanup must never mask the test result
+        print('cleanup warning:', e)
+
+
 def cleanup_test_orgs(org_ids, emails=()):
     """For live test scripts (call in a finally block). Orgs that already carry orders or money rows are skipped and reported."""
     org_ids = [o for o in org_ids if o]

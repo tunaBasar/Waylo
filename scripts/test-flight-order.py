@@ -34,7 +34,8 @@ BASE = 'http://localhost:8080'
 SEATS_DIRECT = 'http://127.0.0.1:8082'
 PAYMENT_DIRECT = 'http://127.0.0.1:8087'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SELLER_NAME = 'Waylo Ucus Satis'
+SELLER_NAME = 'Waylo Uçuş Satış'
+LEGACY_SELLER_NAME = 'Waylo Ucus Satis'  # pre-D57 name, still found on an existing dev database
 PARALLEL = 12
 
 results = []
@@ -117,7 +118,7 @@ def container_env(name, key):
 
 def ensure_seller(admin_token, partner_token):
     """Platform seller org owning internal flight items. Reused by name, id persisted in .env, service restarted once."""
-    org = psql('auth_db', f"SELECT id FROM organizations WHERE name = '{SELLER_NAME}' LIMIT 1")
+    org = psql('auth_db', f"SELECT id FROM organizations WHERE name IN ('{SELLER_NAME}', '{LEGACY_SELLER_NAME}') LIMIT 1")
     if not org:
         s, b = call('POST', '/api/organizations',
                     {'name': SELLER_NAME, 'businessType': 'HOTEL', 'legalType': 'COMPANY'}, partner_token)
