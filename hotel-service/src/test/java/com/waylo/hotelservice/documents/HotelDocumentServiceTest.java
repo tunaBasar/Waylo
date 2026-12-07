@@ -433,6 +433,8 @@ class HotelDocumentServiceTest {
         assertThat(list).extracting(HotelDocumentDtos.HotelWithoutCertificate::name).containsExactly("Alfa", "Zeta", "Beta");
         assertThat(list.get(0).organizationName()).isEqualTo("Zirve Turizm");
         assertThat(list.get(2).organizationName()).isNull();
+        assertThat(list).extracting(HotelDocumentDtos.HotelWithoutCertificate::state)
+                .containsExactly("MISSING", "EXPIRED", "MISSING");
     }
 
     @Test

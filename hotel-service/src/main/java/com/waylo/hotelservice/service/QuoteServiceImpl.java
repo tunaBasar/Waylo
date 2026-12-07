@@ -1,6 +1,7 @@
 package com.waylo.hotelservice.service;
 
 import com.waylo.hotelservice.client.AuthAccessClient;
+import com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache;
 import com.waylo.hotelservice.domain.CatalogStatus;
 import com.waylo.hotelservice.domain.DailyInventory;
 import com.waylo.hotelservice.domain.DailyRate;
@@ -51,6 +52,7 @@ public class QuoteServiceImpl implements QuoteService {
     private final AuthAccessClient authAccessClient;
     private final Clock clock;
     private final OccupancyRateResolver rateResolver;
+    private final ExpiredCertificateHotelIdsCache expiredCertificates;
 
     public QuoteServiceImpl(HotelRepository hotelRepository,
                             HotelRoomTypeRepository roomTypeRepository,
@@ -60,7 +62,8 @@ public class QuoteServiceImpl implements QuoteService {
                             HotelQuoteRepository hotelQuoteRepository,
                             AuthAccessClient authAccessClient,
                             Clock clock,
-                            OccupancyRateResolver rateResolver) {
+                            OccupancyRateResolver rateResolver,
+                            ExpiredCertificateHotelIdsCache expiredCertificates) {
         this.hotelRepository = hotelRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.ratePlanRepository = ratePlanRepository;
@@ -70,6 +73,7 @@ public class QuoteServiceImpl implements QuoteService {
         this.authAccessClient = authAccessClient;
         this.clock = clock;
         this.rateResolver = rateResolver;
+        this.expiredCertificates = expiredCertificates;
     }
 
     @Override
@@ -114,6 +118,11 @@ public class QuoteServiceImpl implements QuoteService {
 
         // 3. Check organization is ACTIVE (fail closed)
         checkOrganizationActive(hotel.getOrganizationId());
+
+        // 3b. Contract 1.8: all approved tourism certificates expired -> treated like an inactive organization
+        if (expiredCertificates.isExpired(hotel.getId())) {
+            throw new BusinessRuleException("HOTEL_NOT_BOOKABLE", "Hotel's tourism certificate has expired");
+        }
 
         // 4. Fetch room type
         HotelRoomType roomType = roomTypeRepository.findById(request.roomTypeId())

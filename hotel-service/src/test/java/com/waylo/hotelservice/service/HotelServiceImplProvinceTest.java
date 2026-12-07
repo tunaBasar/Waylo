@@ -25,7 +25,8 @@ class HotelServiceImplProvinceTest {
         HotelRepository repository = mock(HotelRepository.class);
         HotelMapper mapper = mock(HotelMapper.class);
         HotelServiceImpl service = new HotelServiceImpl(repository, mapper,
-                new ActiveOrganizationIdsCache(mock(AuthAccessClient.class), 0));
+                new ActiveOrganizationIdsCache(mock(AuthAccessClient.class), 0),
+                mock(com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache.class));
         HotelRequest request = new HotelRequest("Grand Hotel", "Istanbul", "Turkey", "123 Main St", 4, "A great hotel",
                 BigDecimal.valueOf(41.0), BigDecimal.valueOf(29.0), UUID.randomUUID());
         Hotel mapped = new Hotel();

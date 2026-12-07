@@ -124,6 +124,21 @@ newest APPROVED, unexpired TOURISM_CERTIFICATE, or `{"number": null}`. A hotel t
   `/data/hotel-media`.
 - API-DOCS.md: the endpoints above.
 
+### 1.8 Expired certificates delist the hotel (added 07.12)
+
+The publication gate checks documents only when a hotel is published. A tourism certificate may carry an end date
+(the basit konaklama certificate was issued for a limited time). From the day after the end date (Europe/Istanbul) a
+hotel whose APPROVED tourism certificates are all expired is treated like a hotel of an inactive organization: it
+disappears from the public list, search, discover, the typeahead counts, the detail endpoint and calendar (404 as for
+any non-public hotel), and new quotes are refused the same way; existing holds, orders and vouchers are untouched.
+Hotels without any approved certificate (legacy and demo hotels, see the admin list of 7) are not affected by this
+rule; they are handled by the go-live clean-up. Implementation: a short-lived cache of the hotel ids with only expired
+approved certificates (same pattern and TTL as the active-organization cache, computed in SQL on hotel_documents),
+used wherever the active-organization filter is applied; it fails open only for this rule (a cache error never hides
+the catalogue) and logs a warning. The admin list of 7 marks these hotels "Belgenin süresi doldu". A new upload and
+approval makes the hotel public again without a new publication request. Tests: unit tests for the expiry set on the
+Istanbul date, the public filter and quote refusal, and a Testcontainers test with a certificate that ended yesterday.
+
 ## 2. Business application (auth-service)
 
 ### 2.1 Data: Flyway `V10__organization_application.sql`
@@ -215,7 +230,7 @@ Hotel detail shows the same line as the web hotel page from `GET /api/hotels/{id
 
 ## 7. Follow-ups (no user decision needed)
 
-- Query-time delisting when a certificate with an end date expires (the publication gate only checks at request time).
+- Query-time delisting when a certificate with an end date expires: specified 07.12 in 1.8.
 - Delivered 07.12: `GET /api/admin/hotels/without-certificate` and the list at the bottom of /admin/hotel-documents
   (PUBLISHED hotels without an approved, unexpired certificate: legacy and demo hotels) for the go-live clean-up.
 - Imza sirküleri for companies across all three verticals, if the admin review shows it is needed.

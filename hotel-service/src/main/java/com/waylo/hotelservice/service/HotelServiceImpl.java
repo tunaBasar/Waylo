@@ -1,6 +1,7 @@
 package com.waylo.hotelservice.service;
 
 import com.waylo.hotelservice.client.ActiveOrganizationIdsCache;
+import com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache;
 import com.waylo.hotelservice.domain.Hotel;
 import com.waylo.hotelservice.domain.PublicationStatus;
 import com.waylo.hotelservice.dto.HotelMapper;
@@ -32,11 +33,14 @@ public class HotelServiceImpl implements HotelService {
     private final HotelRepository hotelRepository;
     private final HotelMapper hotelMapper;
     private final ActiveOrganizationIdsCache activeOrganizations;
+    private final ExpiredCertificateHotelIdsCache expiredCertificates;
 
-    public HotelServiceImpl(HotelRepository hotelRepository, HotelMapper hotelMapper, ActiveOrganizationIdsCache activeOrganizations) {
+    public HotelServiceImpl(HotelRepository hotelRepository, HotelMapper hotelMapper, ActiveOrganizationIdsCache activeOrganizations,
+                            ExpiredCertificateHotelIdsCache expiredCertificates) {
         this.hotelRepository = hotelRepository;
         this.hotelMapper = hotelMapper;
         this.activeOrganizations = activeOrganizations;
+        this.expiredCertificates = expiredCertificates;
     }
 
     @Override
@@ -181,9 +185,11 @@ public class HotelServiceImpl implements HotelService {
         }
 
         Set<UUID> activeOrgIds = new HashSet<>(activeOrgIdList);
+        // Contract 1.8: hotels whose approved tourism certificates are all expired are delisted (fails open, warns).
+        Set<UUID> expiredHotelIds = expiredCertificates.get();
         List<Hotel> result = new ArrayList<>();
         for (Hotel hotel : orgOwned) {
-            if (activeOrgIds.contains(hotel.getOrganizationId())) {
+            if (activeOrgIds.contains(hotel.getOrganizationId()) && !expiredHotelIds.contains(hotel.getId())) {
                 result.add(hotel);
             }
         }

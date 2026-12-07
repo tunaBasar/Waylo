@@ -515,7 +515,8 @@ class HotelDiscoveryServiceTest {
             LocalDate a = inv.getArgument(1), b = inv.getArgument(2);
             return rates.stream().filter(d -> !d.getStayDate().isBefore(a) && !d.getStayDate().isAfter(b)).toList();
         });
-        return new AvailabilityServiceImpl(hotels, rtRepo, rpRepo, invRepo, rateRepo, auth, CLOCK, resolver);
+        return new AvailabilityServiceImpl(hotels, rtRepo, rpRepo, invRepo, rateRepo, auth, CLOCK, resolver,
+                mock(com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache.class));
     }
 
 }

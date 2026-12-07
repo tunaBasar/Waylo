@@ -65,14 +65,14 @@ DRY = False
 
 # name, city, country, address, stars, description, base price per night for 2 guests (TRY)
 DEMO_HOTELS = [
-    ('Waylo Grand Istanbul', 'İstanbul', 'Turkey', 'Beyoglu, Istiklal Caddesi 42', 5, 'Bogaz manzarali luks otel, spa ve havuzlu', 4200),
+    ('Waylo Grand İstanbul', 'İstanbul', 'Turkey', 'Beyoglu, Istiklal Caddesi 42', 5, 'Bogaz manzarali luks otel, spa ve havuzlu', 4200),
     ('Waylo Sultanahmet Suites', 'İstanbul', 'Turkey', 'Sultanahmet, Divanyolu 18', 4, 'Tarihi yarimadada butik suit otel', 2600),
     ('Waylo Boutique Antalya', 'Antalya', 'Turkey', 'Kaleici, Hesapci Sokak 8', 4, "Tarihi Kaleici'de butik otel", 2300),
     ('Waylo Resort Bodrum', 'Bodrum', 'Turkey', 'Torba Mahallesi, Sahil Yolu 15', 5, 'Ege kiyisinda her sey dahil resort', 5200),
     ('Waylo Ankara Business', 'Ankara', 'Turkey', 'Kizilay, Ataturk Bulvari 120', 4, 'Sehir merkezinde is oteli', 1700),
-    ('Waylo Kordon Izmir', 'İzmir', 'Turkey', 'Alsancak, Kordon Boyu 55', 3, "Kordon'da ekonomik konaklama", 1300),
+    ('Waylo Kordon İzmir', 'İzmir', 'Turkey', 'Alsancak, Kordon Boyu 55', 3, "Kordon'da ekonomik konaklama", 1300),
     ('Waylo Cave Suites Kapadokya', 'Nevşehir', 'Turkey', 'Goreme, Muze Yolu 3', 5, 'Peri bacalari manzarali magara otel', 3800),
-    ('Waylo Lodge Uzungol', 'Trabzon', 'Turkey', 'Uzungol Mahallesi, Gol Kenari 1', 3, 'Gol kenarinda huzurlu dagevi', 1500),
+    ('Waylo Lodge Uzungöl', 'Trabzon', 'Turkey', 'Uzungol Mahallesi, Gol Kenari 1', 3, 'Gol kenarinda huzurlu dagevi', 1500),
 ]
 ROOM_TYPES = [  # code, name, maxAdults, maxChildren, maxOccupancy, price multiplier
     ('DEMO_STD', 'Standart oda', 2, 1, 3, 1.0),
@@ -333,6 +333,11 @@ def seed_hotels(admin):
     if not DRY:
         partner = login(*partner_creds())  # fresh token after org creation
     existing = {h['name']: h for h in (call('GET', f'/api/hotels?organizationId={org}', token=partner)[1].get('data') or [])}
+    for old_name, new_name in (('Waylo Grand Istanbul', 'Waylo Grand İstanbul'), ('Waylo Kordon Izmir', 'Waylo Kordon İzmir'),
+                               ('Waylo Lodge Uzungol', 'Waylo Lodge Uzungöl')):
+        # old database (ASCII names, before V17): reuse the row instead of creating a duplicate
+        if new_name not in existing and old_name in existing:
+            existing[new_name] = existing[old_name]
     new_h = inv_rules = rate_rules = renamed = 0
     total = {'created': 0, 'updated': 0, 'skippedExisting': 0, 'skippedManual': 0, 'skippedPast': 0}
     for name, city, country, addr, stars, desc, base in DEMO_HOTELS:

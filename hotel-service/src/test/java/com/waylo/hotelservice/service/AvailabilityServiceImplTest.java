@@ -67,6 +67,9 @@ class AvailabilityServiceImplTest {
     @Mock
     private Clock clock;
 
+    @Mock
+    private com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache expiredCertificates;
+
     @Captor
     private ArgumentCaptor<LocalDate> dateCaptor;
 

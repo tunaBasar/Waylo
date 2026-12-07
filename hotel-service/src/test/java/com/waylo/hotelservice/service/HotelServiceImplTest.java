@@ -2,6 +2,7 @@ package com.waylo.hotelservice.service;
 
 import com.waylo.hotelservice.client.ActiveOrganizationIdsCache;
 import com.waylo.hotelservice.client.AuthAccessClient;
+import com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache;
 import com.waylo.hotelservice.domain.Hotel;
 import com.waylo.hotelservice.dto.HotelMapper;
 import com.waylo.hotelservice.dto.HotelRequest;
@@ -20,6 +21,7 @@ import org.mockito.quality.Strictness;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,12 +44,15 @@ class HotelServiceImplTest {
 
     private HotelServiceImpl hotelService;
 
+    private final ExpiredCertificateHotelIdsCache expiredCertificates = mock(ExpiredCertificateHotelIdsCache.class);
+
     private final UUID testId = UUID.randomUUID();
     private final UUID orgId = UUID.randomUUID();
 
     @BeforeEach
     void setUpDefaultActiveOrg() {
-        hotelService = new HotelServiceImpl(hotelRepository, hotelMapper, new ActiveOrganizationIdsCache(authAccessClient, 0));
+        hotelService = new HotelServiceImpl(hotelRepository, hotelMapper, new ActiveOrganizationIdsCache(authAccessClient, 0),
+                expiredCertificates);
         // Default: the test hotel's org is active, so existing getAll/search tests (which build
         // hotels with orgId via buildHotel) keep passing without each test stubbing this.
         when(authAccessClient.activeOrganizationIds()).thenReturn(List.of(orgId));
@@ -422,6 +427,31 @@ class HotelServiceImplTest {
 
         assertThat(result).hasSize(1);
         verify(hotelMapper, never()).toResponse(inactive);
+    }
+
+    @Test
+    void getAll_excludesHotelWithOnlyExpiredTourismCertificates() {
+        Hotel visible = buildHotel(testId, "Visible Hotel", "Istanbul", "Turkey");
+        Hotel expired = buildHotel(UUID.randomUUID(), "Expired Hotel", "Istanbul", "Turkey");
+        HotelResponse response = buildResponse(testId);
+
+        when(expiredCertificates.get()).thenReturn(Set.of(expired.getId()));
+        when(hotelRepository.findAll()).thenReturn(List.of(visible, expired));
+        when(hotelMapper.toResponse(visible)).thenReturn(response);
+
+        assertThat(hotelService.getAll()).hasSize(1);
+        assertThat(hotelService.search(null, null, null)).hasSize(1);
+        verify(hotelMapper, never()).toResponse(expired);
+    }
+
+    @Test
+    void isPublic_hotelWithOnlyExpiredTourismCertificates_false() {
+        Hotel expired = buildHotel(testId, "Expired Hotel", "Istanbul", "Turkey");
+        when(expiredCertificates.get()).thenReturn(Set.of(testId));
+        when(hotelRepository.findById(testId)).thenReturn(Optional.of(expired));
+
+        assertThat(hotelService.isPublic(testId)).isFalse();
+        assertThat(hotelService.getPublicByOrganization(orgId)).isEmpty();
     }
 
     @Test

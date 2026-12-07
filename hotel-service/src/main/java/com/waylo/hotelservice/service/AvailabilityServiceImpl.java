@@ -1,6 +1,7 @@
 package com.waylo.hotelservice.service;
 
 import com.waylo.hotelservice.client.AuthAccessClient;
+import com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache;
 import com.waylo.hotelservice.domain.CatalogStatus;
 import com.waylo.hotelservice.domain.CancellationPolicy;
 import com.waylo.hotelservice.domain.DailyInventory;
@@ -48,6 +49,7 @@ public class AvailabilityServiceImpl implements AvailabilityService {
     private final AuthAccessClient authAccessClient;
     private final Clock clock;
     private final OccupancyRateResolver rateResolver;
+    private final ExpiredCertificateHotelIdsCache expiredCertificates;
 
     public AvailabilityServiceImpl(HotelRepository hotelRepository,
                                    HotelRoomTypeRepository roomTypeRepository,
@@ -56,7 +58,8 @@ public class AvailabilityServiceImpl implements AvailabilityService {
                                    DailyRateRepository dailyRateRepository,
                                    AuthAccessClient authAccessClient,
                                    Clock clock,
-                                   OccupancyRateResolver rateResolver) {
+                                   OccupancyRateResolver rateResolver,
+                                   ExpiredCertificateHotelIdsCache expiredCertificates) {
         this.hotelRepository = hotelRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.ratePlanRepository = ratePlanRepository;
@@ -65,6 +68,7 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         this.authAccessClient = authAccessClient;
         this.clock = clock;
         this.rateResolver = rateResolver;
+        this.expiredCertificates = expiredCertificates;
     }
 
     @Override
@@ -103,7 +107,8 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         }
 
         // 4. Check organization is ACTIVE (fail closed)
-        if (!checkOrganizationActive(hotel.getOrganizationId())) {
+        if (!checkOrganizationActive(hotel.getOrganizationId())
+                || expiredCertificates.isExpired(hotel.getId())) {
             return new AvailabilityResponse(
                     hotelId, checkIn, checkOut,
                     (int) java.time.temporal.ChronoUnit.DAYS.between(checkIn, checkOut),

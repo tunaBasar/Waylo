@@ -1,6 +1,7 @@
 package com.waylo.hotelservice.service;
 
 import com.waylo.hotelservice.client.AuthAccessClient;
+import com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache;
 import com.waylo.hotelservice.domain.CatalogStatus;
 import com.waylo.hotelservice.domain.DailyInventory;
 import com.waylo.hotelservice.domain.DailyRate;
@@ -63,6 +64,9 @@ class QuoteServiceImplTest {
     @Mock
     private Clock clock;
 
+    @Mock
+    private ExpiredCertificateHotelIdsCache expiredCertificates;
+
     @Captor
     private ArgumentCaptor<com.waylo.hotelservice.domain.HotelQuote> quoteCaptor;
 
@@ -84,7 +88,7 @@ class QuoteServiceImplTest {
         service = new QuoteServiceImpl(
                 hotelRepository, roomTypeRepository, ratePlanRepository,
                 dailyRateRepository, dailyInventoryRepository, hotelQuoteRepository,
-                authAccessClient, clock, new OccupancyRateResolver());
+                authAccessClient, clock, new OccupancyRateResolver(), expiredCertificates);
     }
 
     // ===== Helper builders =====
@@ -175,6 +179,21 @@ class QuoteServiceImplTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("organization is not active")
                 .extracting("ruleCode").isEqualTo("HOTEL_NOT_BOOKABLE");
+    }
+
+    @Test
+    void hotelWithOnlyExpiredTourismCertificates_throwsHotelNotBookable() {
+        Hotel hotel = buildHotel(true);
+
+        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
+        when(authAccessClient.activeOrganizationIds()).thenReturn(List.of(orgId));
+        when(expiredCertificates.isExpired(hotelId)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.createQuote(buildRequest(1, 2, List.of()), principalUserId))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("certificate has expired")
+                .extracting("ruleCode").isEqualTo("HOTEL_NOT_BOOKABLE");
+        verify(hotelQuoteRepository, never()).save(any());
     }
 
     @Test

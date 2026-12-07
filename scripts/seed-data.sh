@@ -250,9 +250,9 @@ create_hotel() {
   local name="$1" city="$2" country="$3" addr="$4" star="$5" desc="$6"
   [ -n "$ORG_ID" ] || return 0
   local result existing
-  existing=$(get_data "/api/hotels?organizationId=$ORG_ID" | NAME="$name" python3 -c 'import json,os,sys
+  existing=$(get_data "/api/hotels?organizationId=$ORG_ID" | NAME="$name" OLD_NAME="$([ "$name" = "Waylo Grand İstanbul" ] && echo "Waylo Grand Istanbul")" python3 -c 'import json,os,sys
 for h in json.loads(sys.stdin.read()):
-    if h.get("name") == os.environ["NAME"]:
+    if h.get("name") in (os.environ["NAME"], os.environ.get("OLD_NAME", "")):
         print(h.get("id", "")); break')
   if [ -n "$existing" ]; then
     echo "  [SKIP] $name (zaten var)"
@@ -265,7 +265,7 @@ for h in json.loads(sys.stdin.read()):
   if [ -n "$id" ]; then HOTEL_IDS+=("$id"); fi
 }
 
-create_hotel "Waylo Grand Istanbul"     "Istanbul"   "Turkey" "Beyoglu, Istiklal Caddesi 42"       5 "Bogaz manzarali luks otel, spa ve havuzlu"
+create_hotel "Waylo Grand İstanbul"     "Istanbul"   "Turkey" "Beyoglu, Istiklal Caddesi 42"       5 "Bogaz manzarali luks otel, spa ve havuzlu"
 create_hotel "Waylo Boutique Antalya"   "Antalya"    "Turkey" "Kaleici, Hesapci Sokak 8"           4 "Tarihi Kaleici'de butik otel"
 create_hotel "Waylo Resort Bodrum"      "Bodrum"     "Turkey" "Torba Mahallesi, Sahil Yolu 15"     5 "Ege kiyisinda her sey dahil resort"
 create_hotel "Ankara Palace Hotel"      "Ankara"     "Turkey" "Kizilay, Ataturk Bulvari 120"       4 "Sehir merkezinde is oteli"
