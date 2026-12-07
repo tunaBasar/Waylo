@@ -146,7 +146,7 @@ class OrderServiceImplTest {
         assertThat(item.vertical()).isEqualTo(OrderItemVertical.BUS);
         assertThat(item.supplierOrganizationId()).isEqualTo(SELLER);
         assertThat(item.fulfillmentRef()).isEqualTo(holdId);
-        assertThat(item.description()).isEqualTo("Istanbul - Ankara, 02.02.2027 22:00, koltuk 5, 6");
+        assertThat(item.description()).isEqualTo("Istanbul - Ankara, 02.02.2027 22:00, biniş Esenler, koltuk 5, 6");
     }
 
     @Test
@@ -922,6 +922,25 @@ class OrderServiceImplTest {
 
         verify(orderItemRepository).findConfirmedFlightItems("WY123",
                 java.time.Instant.parse("2026-11-05T00:00:00Z"), java.time.Instant.parse("2026-11-06T00:00:00Z"));
+    }
+
+    @Test
+    void busDescription_namesTheBoardingTerminalAfterTheTime() {
+        var hold = busHold(UUID.randomUUID());
+        assertThat(OrderServiceImpl.busDescription(hold))
+                .isEqualTo("Istanbul - Ankara, 02.02.2027 22:00, biniş Esenler, koltuk 5, 6");
+    }
+
+    @Test
+    void busDescription_omitsTheTerminalWhenTheNameIsMissingOrBlank() {
+        var h = busHold(UUID.randomUUID());
+        for (String name : new String[] {null, "", "  "}) {
+            var hold = new com.waylo.packagebookingservice.client.BusHoldClient.HoldDto(h.holdId(), h.organizationId(), h.tripId(),
+                    h.fromSeq(), h.toSeq(), h.fromTerminalId(), h.toTerminalId(), h.fromCity(), h.toCity(), name,
+                    h.toTerminalName(), h.companyName(), h.boardingAt(), h.arrivalAt(), h.seatNos(), h.currency(),
+                    h.totalAmount(), h.status(), h.expiresAt());
+            assertThat(OrderServiceImpl.busDescription(hold)).isEqualTo("Istanbul - Ankara, 02.02.2027 22:00, koltuk 5, 6");
+        }
     }
 
     @Test

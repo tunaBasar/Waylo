@@ -349,6 +349,7 @@ def main():
     check('order PENDING, BUS item, total 1000 from the hold', order.get('status') == 'PENDING' and item.get('vertical') == 'BUS'
           and float(order.get('totalAmount', 0)) == 1000 and float(item.get('unitAmount', 0)) == 1000, order)
     check('description has route and seats', f'{ca} - {cc}' in item.get('description', '') and 'koltuk 21, 22' in item.get('description', ''), item.get('description'))
+    check('description names the boarding terminal', f', biniş {ca} Otogar' in item.get('description', ''), item.get('description'))
     s, r = call('POST', '/api/orders/bus', body, admin)
     check('admin order 403 ADMIN_CANNOT_PURCHASE', s == 403 and err((s, r)) == 'ADMIN_CANNOT_PURCHASE', (s, r))
     s, r = call('POST', '/api/orders/bus', dict(body, passengers=passengers((22, 'MALE'))), partner)

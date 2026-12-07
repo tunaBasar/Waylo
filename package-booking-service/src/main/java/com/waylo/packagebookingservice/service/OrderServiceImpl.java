@@ -218,7 +218,8 @@ public class OrderServiceImpl implements OrderService {
         java.time.LocalDateTime t = hold.boardingAt();
         String when = t == null ? "" : String.format(", %02d.%02d.%d %02d:%02d", t.getDayOfMonth(), t.getMonthValue(), t.getYear(), t.getHour(), t.getMinute());
         String seats = hold.seatNos() == null ? "" : ", koltuk " + hold.seatNos().stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", "));
-        String text = hold.fromCity() + " - " + hold.toCity() + when + seats;
+        String boarding = hold.fromTerminalName() == null || hold.fromTerminalName().isBlank() ? "" : ", biniş " + hold.fromTerminalName().trim();
+        String text = hold.fromCity() + " - " + hold.toCity() + when + boarding + seats;
         return text.length() > 500 ? text.substring(0, 500) : text;
     }
 
