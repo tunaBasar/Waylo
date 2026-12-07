@@ -695,3 +695,67 @@ Client side, the results are already loaded, no backend change.
   the screen, a new search resets it.
 - Pure helpers (sort ties, counts, filters, summary, URL round trip on web) with node / jest tests; the bar is a
   labelled group "Otelleri sırala ve filtrele" with aria-pressed chips.
+
+## 29. A realistic hotel network for the demo (added 07.12 15:50, D62)
+
+Dated hotel search 14 days ahead lists one hotel in Antalya, Bodrum, İzmir, Nevşehir, Ankara and Trabzon and two in
+İstanbul: the demo sells 8 hotels of one organisation ("Waylo Demo Hotels"), next to about 6,000 flights and 91 cars
+(D57). The bar of section 28 has almost nothing to sort ("1 otelden 1 tanesi gösteriliyor") and the planner's hotel
+step offers one choice. Booking, Enuygun and Obilet show dozens of hotels per city with different stars, boards and
+cancellation terms.
+
+### 29.1 Script
+`scripts/seed-hotel-network.py`, built the D57 way:
+- Only the public partner and admin APIs: organisation application with vergi levhası, hotel documents and the
+  Turizm İşletmesi Belgesi of D55 uploaded and approved, hotel content, room types, rate plans, inventory and rate
+  rules, photos, a publication request approved by the admin (reuse `hotel_documents.py` and the helpers of
+  `seed-demo.py`: `approve_documents`, `publish`, `upload_file`). Never SQL.
+- Idempotent: organisations and hotels are found by name, a second run prints only skips and changes nothing.
+  Works on an empty database and on the current one; never touches hotels it did not create.
+- Credentials from the environment or .env (one partner account per company, `seed-otel-<tag>@waylo.test`, password
+  generated into .env like the other seeds), never printed. A `--dry-run` prints the plan.
+
+### 29.2 Companies and hotels
+- Five invented hotel companies with correct Turkish letters: two small chains whose hotels share a brand in the
+  name, three companies of independent hotels with their own names. No real hotel brand, Turkish or international
+  (for example Rixos, Dedeman, Divan, Barut, Limak, Titanic, Kaya, Voyage, Rubi, Gloria, Maxx Royal, Elite World,
+  Kervansaray, Hilton, Marriott, Radisson, Wyndham, Accor brands); check every name with a web search before use.
+- About 45 hotels, `city` = the town as customers type it (section 22 maps towns to provinces), real neighbourhoods and
+  streets, coordinates inside the town:
+  İstanbul 8 (Sultanahmet, Galata/Beyoğlu, Kadıköy, Beşiktaş, Şişli, airport area), Antalya 8 (Kaleiçi, Lara,
+  Konyaaltı, Belek, Alanya), Bodrum 5 (Gümbet, Bitez, Yalıkavak, Türkbükü, center), Fethiye/Ölüdeniz, Marmaris,
+  Dalyan 5, İzmir 5 (Alsancak, Konak, Çeşme, Alaçatı), Kapadokya 5 (Göreme, Uçhisar, Ürgüp), Ankara 4, Trabzon and
+  Uzungöl 3, Kuşadası 2.
+- Stars 2 to 5, most hotels 3 and 4 stars; a Turkish description of one or two sentences that fits the place; a
+  Turizm İşletmesi Belgesi number in the D55 format, valid at least one more year.
+
+### 29.3 Rooms, boards, prices, inventory
+- 2 to 4 room types per hotel (Standart oda, Deniz / Boğaz / vadi manzaralı oda, Aile odası, Suit) with sensible
+  occupancy limits.
+- 1 to 3 rate plans per hotel with a board that fits it (ROOM_ONLY for city hotels, BREAKFAST, HALF_BOARD,
+  ALL_INCLUSIVE for coastal resorts); where a hotel has two plans, a non-refundable one about 10-15 % cheaper next to
+  free cancellation 1 to 7 days before arrival.
+- Price for 2 adults per night in 2026 TRY by region and stars, for example İstanbul 3★ 2,400-3,800, 4★ 3,800-6,500,
+  5★ 7,500-18,000; Kapadokya cave hotels 4★ 3,500-6,500; Antalya, Bodrum and Muğla towns in July-August about 1.8
+  times their winter price; weekends 10-15 % higher.
+- Inventory and rates for at least 120 days, allotment 2 to 10 per room type; a few hotels are sold out on a few
+  dates so the "dolu" states of the product appear naturally.
+
+### 29.4 Photos
+- 3 to 5 photos per hotel from Wikimedia Commons through `scripts/demo-media/fetch_hotel_photos.py` and its
+  `curated.json` (CC0 / Public Domain first, CC BY and CC BY-SA only with the attribution in CREDITS.md and on the
+  page, as today). About 120 new curated photos.
+- A cover is never used twice; a non-cover photo is shared by at most two hotels; photos fit the place (sea and pool
+  for the coast, cave rooms for Kapadokya, city rooms for İstanbul and Ankara). No AI-generated pictures.
+
+### 29.5 Out of scope
+Reviews: only real stays write reviews. The score chip of section 28 stays hidden while no hotel of a list has
+reviews; a demo review source needs its own decision.
+
+### 29.6 Done when (live checks by the coordinator)
+- Dated search 14 days ahead returns at least 6 hotels for İstanbul and Antalya and at least 3 for every other place
+  above, with at least two star classes and both cancellation kinds in each of the two big cities; "Muğla" and
+  "Kapadokya" find the hotels of their towns (section 22).
+- `live_data_quality` (public names and texts in correct Turkish, no real brands) and the hotel filter walk pass; the
+  publication, documents, certificate and public projection checks stay green; a second run of the script changes
+  nothing.
