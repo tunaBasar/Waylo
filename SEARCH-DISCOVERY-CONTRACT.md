@@ -556,3 +556,29 @@ province. Hotels in these towns get an explicit list of the airports travellers 
 - Live (architect): `/api/hotels/area?city=Kuşadası`; planner transport step for an injected Kuşadası stay on web
   and mobile shows ADB first with the note.
 
+
+## 25. Sort and filter flight and bus results (added 07.12 11:45, D58)
+
+With the realistic networks of D57 a route has up to seven flights a day from three airlines and several bus departures
+from three companies, so the result lists need what Obilet and Enuygun offer above every list. Client side only: the
+results of the selected day are already loaded; no backend change.
+
+- Where: web /flights (one-way list and both round-trip legs), web /bus, mobile flights tab (both legs) and bus tab. One
+  bar above the list (round trip: one bar that applies to both legs).
+- Sort (one choice, default "En ucuz"): "En ucuz" (price ascending; group price when adults > 1, ties by departure),
+  "En erken kalkış", "En geç kalkış", "En kısa süre" (travel time of section 23; ties by price).
+- Filters (all optional, combinable, the selection survives changing the day on the fare strip):
+  - Company: one checkbox per airline or bus company present in the day's results, with the count, for example
+    "Mavi Ufuk Hava Yolları (3)". No company selected = all.
+  - Departure time: four chips with Istanbul local times: "Sabah 06:00-11:59", "Öğle 12:00-17:59", "Akşam 18:00-23:59",
+    "Gece 00:00-05:59". No chip = all.
+  - Flights only: cabin "Ekonomi" / "Business" when both exist in the day's results.
+- The summary line under the bar: "7 uçuştan 3 tanesi gösteriliyor" / "5 seferden 2 tanesi gösteriliyor"; when filters
+  hide everything: "Bu filtrelerle sonuç yok." with a "Filtreleri temizle" button. The fare strip and price alerts are not
+  filtered (they show the day's lowest price over all offers).
+- Web keeps sort and filters in the URL (`sort=price|early|late|short`, `airline=` or `company=` repeated, `slot=morning|
+  noon|evening|night` repeated, `cabin=`) so the back link from an offer page restores them; old links mean defaults.
+  Mobile keeps them in the screen state.
+- Pure helpers with tests (web node, mobile jest): sorting with ties, slot of a departure in Istanbul time (00:00 and
+  23:59 edges, a departure stored in UTC), company counts, the summary texts, URL round trip on web.
+- Accessibility: the bar is a labelled group; chips are toggle buttons with aria-pressed; counts are part of the label.
