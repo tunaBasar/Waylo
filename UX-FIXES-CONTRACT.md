@@ -199,3 +199,16 @@ the company.
   (idempotent, the addresses stay "<havalimanı> Gelen Yolcu Salonu", never the brand).
 - The default driver age is 25 on web and mobile (mobile cars tab and planner car step said 30). Every demo rate
   accepts 25 (minimum ages are 21, 23 and 25), and the age does not change the price.
+
+## 17. One star filter on web /hotels (added 07.12 15:45)
+
+The search form of web /hotels still has the select "Yıldız (minimum)" (Tümü, 3+, 4+, 5; a server filter with the URL
+key `minStars`) although section 28 of SEARCH-DISCOVERY put star chips with counts into the bar under the form; a
+customer sees two star filters that disagree (a 4+ select with the 3 chip still offered). Booking keeps one.
+- The select and its state go; the form keeps Şehir, Giriş, Çıkış, Oda, Yetişkin, Çocuk and Ara in a tidy grid
+  (Şehir two columns wide on large screens, the second row Oda, Yetişkin, Çocuk, Ara), both themes.
+- The page no longer sends `minStars`; an old link with `minStars` means the defaults (as section 28 says for old
+  links) and the key is dropped from the URL the page writes. `hotelStayApi.search` may keep its optional parameter.
+- The star chips of section 28 stay the only star filter.
+- The Material Symbols icons of the page get aria-hidden: the search button was named "search Ara" for screen readers
+  (the icon's ligature text), now "Ara".
