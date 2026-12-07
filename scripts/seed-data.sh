@@ -265,16 +265,16 @@ for h in json.loads(sys.stdin.read()):
   if [ -n "$id" ]; then HOTEL_IDS+=("$id"); fi
 }
 
-create_hotel "Waylo Grand İstanbul"     "Istanbul"   "Turkey" "Beyoglu, Istiklal Caddesi 42"       5 "Bogaz manzarali luks otel, spa ve havuzlu"
-create_hotel "Waylo Boutique Antalya"   "Antalya"    "Turkey" "Kaleici, Hesapci Sokak 8"           4 "Tarihi Kaleici'de butik otel"
-create_hotel "Waylo Resort Bodrum"      "Bodrum"     "Turkey" "Torba Mahallesi, Sahil Yolu 15"     5 "Ege kiyisinda her sey dahil resort"
-create_hotel "Ankara Palace Hotel"      "Ankara"     "Turkey" "Kizilay, Ataturk Bulvari 120"       4 "Sehir merkezinde is oteli"
+create_hotel "Waylo Grand İstanbul"     "Istanbul"   "Turkey" "Beyoğlu, İstiklal Caddesi 42"       5 "Boğaz manzaralı lüks otel, spa ve havuzlu"
+create_hotel "Waylo Boutique Antalya"   "Antalya"    "Turkey" "Kaleiçi, Hesapçı Sokak 8"           4 "Tarihi Kaleiçi'nde butik otel"
+create_hotel "Waylo Resort Bodrum"      "Bodrum"     "Turkey" "Torba Mahallesi, Sahil Yolu 15"     5 "Ege kıyısında her şey dahil resort"
+create_hotel "Ankara Palace Hotel"      "Ankara"     "Turkey" "Kızılay, Atatürk Bulvarı 120"       4 "Şehir merkezinde iş oteli"
 create_hotel "Izmir Kordon Hotel"       "Izmir"      "Turkey" "Alsancak, Kordon Boyu 55"           3 "Kordon'da ekonomik konaklama"
-create_hotel "Cappadocia Cave Suites"   "Nevsehir"   "Turkey" "Goreme, Muze Yolu 3"               5 "Peri bacalari manzarali magara otel"
-create_hotel "Trabzon Uzungol Lodge"    "Trabzon"    "Turkey" "Uzungol Mahallesi, Gol Kenari 1"    3 "Gol kenarinda huzurlu dagevi"
-create_hotel "Le Parisien Hotel"        "Paris"      "France" "15 Rue de Rivoli, 75001"            4 "Louvre yakininda sik otel"
-create_hotel "London Bridge Suites"     "London"     "UK"     "120 Tower Bridge Road, SE1"          4 "Tower Bridge manzarali"
-create_hotel "Dubai Marina Resort"      "Dubai"      "UAE"    "Marina Walk, JBR 44"                5 "Plaj ve marina manzarali"
+create_hotel "Cappadocia Cave Suites"   "Nevsehir"   "Turkey" "Göreme, Müze Yolu 3"               5 "Peri bacaları manzaralı mağara otel"
+create_hotel "Trabzon Uzungol Lodge"    "Trabzon"    "Turkey" "Uzungöl Mahallesi, Göl Kenarı 1"    3 "Göl kenarında huzurlu dağevi"
+create_hotel "Le Parisien Hotel"        "Paris"      "France" "15 Rue de Rivoli, 75001"            4 "Louvre yakınında şık otel"
+create_hotel "London Bridge Suites"     "London"     "UK"     "120 Tower Bridge Road, SE1"          4 "Tower Bridge manzaralı"
+create_hotel "Dubai Marina Resort"      "Dubai"      "UAE"    "Marina Walk, JBR 44"                5 "Plaj ve marina manzaralı"
 
 echo ""
 

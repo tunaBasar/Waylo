@@ -66,22 +66,22 @@ DRY = False
 
 # name, city, country, address, stars, description, base price per night for 2 guests (TRY)
 DEMO_HOTELS = [
-    ('Waylo Grand İstanbul', 'İstanbul', 'Turkey', 'Beyoglu, Istiklal Caddesi 42', 5, 'Bogaz manzarali luks otel, spa ve havuzlu', 4200),
-    ('Waylo Sultanahmet Suites', 'İstanbul', 'Turkey', 'Sultanahmet, Divanyolu 18', 4, 'Tarihi yarimadada butik suit otel', 2600),
-    ('Waylo Boutique Antalya', 'Antalya', 'Turkey', 'Kaleici, Hesapci Sokak 8', 4, "Tarihi Kaleici'de butik otel", 2300),
-    ('Waylo Resort Bodrum', 'Bodrum', 'Turkey', 'Torba Mahallesi, Sahil Yolu 15', 5, 'Ege kiyisinda her sey dahil resort', 5200),
-    ('Waylo Ankara Business', 'Ankara', 'Turkey', 'Kizilay, Ataturk Bulvari 120', 4, 'Sehir merkezinde is oteli', 1700),
+    ('Waylo Grand İstanbul', 'İstanbul', 'Turkey', 'Beyoğlu, İstiklal Caddesi 42', 5, 'Boğaz manzaralı lüks otel, spa ve havuzlu', 4200),
+    ('Waylo Sultanahmet Suites', 'İstanbul', 'Turkey', 'Sultanahmet, Divanyolu 18', 4, 'Tarihi yarımadada butik suit otel', 2600),
+    ('Waylo Boutique Antalya', 'Antalya', 'Turkey', 'Kaleiçi, Hesapçı Sokak 8', 4, "Tarihi Kaleiçi'nde butik otel", 2300),
+    ('Waylo Resort Bodrum', 'Bodrum', 'Turkey', 'Torba Mahallesi, Sahil Yolu 15', 5, 'Ege kıyısında her şey dahil resort', 5200),
+    ('Waylo Ankara Business', 'Ankara', 'Turkey', 'Kızılay, Atatürk Bulvarı 120', 4, 'Şehir merkezinde iş oteli', 1700),
     ('Waylo Kordon İzmir', 'İzmir', 'Turkey', 'Alsancak, Kordon Boyu 55', 3, "Kordon'da ekonomik konaklama", 1300),
-    ('Waylo Cave Suites Kapadokya', 'Nevşehir', 'Turkey', 'Goreme, Muze Yolu 3', 5, 'Peri bacalari manzarali magara otel', 3800),
-    ('Waylo Lodge Uzungöl', 'Trabzon', 'Turkey', 'Uzungol Mahallesi, Gol Kenari 1', 3, 'Gol kenarinda huzurlu dagevi', 1500),
+    ('Waylo Cave Suites Kapadokya', 'Nevşehir', 'Turkey', 'Göreme, Müze Yolu 3', 5, 'Peri bacaları manzaralı mağara otel', 3800),
+    ('Waylo Lodge Uzungöl', 'Trabzon', 'Turkey', 'Uzungöl Mahallesi, Göl Kenarı 1', 3, 'Göl kenarında huzurlu dağevi', 1500),
 ]
 ROOM_TYPES = [  # code, name, maxAdults, maxChildren, maxOccupancy, price multiplier
     ('DEMO_STD', 'Standart oda', 2, 1, 3, 1.0),
-    ('DEMO_FAM', 'Aile odasi', 4, 2, 4, 1.6),
+    ('DEMO_FAM', 'Aile odası', 4, 2, 4, 1.6),
 ]
 OCC_FACTOR = {1: 0.8, 2: 1.0, 3: 1.25, 4: 1.45}
 ALLOTMENT = 5
-RATE_PLAN = ('DEMO_FLEX', 'Kahvalti dahil, esnek iptal')
+RATE_PLAN = ('DEMO_FLEX', 'Kahvaltı dahil, esnek iptal')
 
 AIRPORTS = [
     ('IST', 'İstanbul Havalimanı', 'İstanbul', 'Türkiye', 'Europe/Istanbul', 41.2753, 28.7519),
