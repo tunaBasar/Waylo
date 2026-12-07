@@ -582,3 +582,48 @@ results of the selected day are already loaded; no backend change.
 - Pure helpers with tests (web node, mobile jest): sorting with ties, slot of a departure in Istanbul time (00:00 and
   23:59 edges, a departure stored in UTC), company counts, the summary texts, URL round trip on web.
 - Accessibility: the bar is a labelled group; chips are toggle buttons with aria-pressed; counts are part of the label.
+
+## 26. Compare every rental company in a city (added 07.12 12:20, D59)
+
+Enuygun and Obilet ask for a place and dates only; the result lists every company's cars at that place with the company
+and the branch on each card, then sort and filters. Waylo asked for one branch first, so a customer saw one company's
+one to six cars and had to guess which branch to try. With the D57 network (three companies, 18 branches, every hotel
+city) a city has up to four branches and more than fifteen offers.
+
+Backend (car-rental-service, public like `/api/car-offers`; gateway route and the JWT public path list get the new path):
+- `GET /api/car-offers/city?city=&pickupAt=&returnAt=&driverAge=` returns the offers of every sellable branch of the
+  city: the same branch set as `GET /api/car-branches?city=` (folded city, active branch, sellable organization), pickup
+  and return at the same branch, each branch computed with exactly the rules of `GET /api/car-offers` (branch hours,
+  driver age, free sellable unit, rate). A branch that rejects the request (closed at that hour, period invalid for it)
+  is skipped, not an error; a request that is invalid for every branch (return before pickup, pickup in the past) gets
+  the same error as the branch endpoint (today 422 `INVALID_TIME` and friends). A city without sellable branches returns `[]`.
+- Item `CityOfferResponse` = every `OfferResponse` field plus `branchName`, `branchAddress` and `companyName` (the
+  organization name from auth; on a failed lookup the branch name, so the list never breaks). Sorted by `totalAmount`,
+  ties by company name, then branch name (Turkish collation not required, folded compare is enough).
+- Guard: at most 20 branches per call (warning in the log when cut). Branch lookups of the organization status reuse
+  the per-request cache the branch list already uses.
+- JUnit: two organizations in one city, a branch closed at pickup time skipped, an unsellable organization skipped,
+  "istanbul" finds "İstanbul", company name fallback, sort ties.
+
+Web `/vehicles`:
+- The pickup branch select gets the first option "Tüm şubeler", selected by default once a city is chosen. In this
+  mode the return branch select is hidden, the note "Aracı aldığın şubeye teslim edersin." is shown and the search calls
+  the city endpoint. Choosing a branch keeps today's flow (one-way return, unavailable reasons of UX-FIXES 8).
+- City mode cards show the company and the branch above today's card content: "Pusula Araç Kiralama · İstanbul
+  Havalimanı (IST)". "Kirala" orders with that offer's own `pickupBranchId` and `returnBranchId`.
+- A sort and filter bar in the style of section 25 (same component look, labelled group, aria-pressed chips, counts in
+  the labels): sort "En ucuz" (default, total price, ties by company) and "En düşük depozito"; filters "Firma" (with
+  counts, hidden when one company), "Vites" (Otomatik, Manuel), "Yakıt" (Benzin, Dizel, LPG, Hibrit, Elektrik, only the
+  ones present), "Sınıf" (the existing CATEGORY_LABEL texts, only the ones present). Summary "16 araçtan 5 tanesi
+  gösteriliyor"; "Bu filtrelerle sonuç yok." with "Filtreleri temizle". URL keeps `sort=price|deposit`, `company=`,
+  `transmission=`, `fuel=` and `category=` (repeated); old links mean defaults; a new search starts with defaults.
+- City mode without offers: "Bu tarihlerde {şehir} için müsait araç yok. Bir şube seçersen nedenlerini görürsün."
+- The driver age label "Şoför yaşi" becomes "Sürücü yaşı" (as on mobile).
+
+Mobile cars tab: the same city mode ("Tüm şubeler" first and default), the company and branch line on cards, the
+section 25 bar reused with the car sort and filters above, state in the screen, a new search resets it.
+
+Not in this section: the planner car step (it already offers branches near the hotel), one-way returns in city mode.
+Tests: web node tests for the car filter helpers (labels, counts, sort ties, URL round trip), mobile jest for the same
+helpers, backend JUnit above. Live: a probe compares the city endpoint with the union of the per-branch endpoint for
+every branch of a city.

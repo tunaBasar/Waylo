@@ -625,6 +625,17 @@ Response: `List<OfferResponse>` — `{pickupBranchId, returnBranchId, organizati
 exampleModel, seatCount, fuelType, chargeableDays, dailyRate, oneWayFee, totalAmount, currency, depositAmount,
 kmLimitPerDay, extraKmFee, minDriverAge, minLicenseYears, authorizationDocumentNumber}`.
 
+#### `GET /api/car-offers/city` - Offers of Every Rental Company in a City (Public)
+
+No auth. Params `city` (required), `pickupAt`, `returnAt` (Istanbul local), `driverAge` (all required). Same branch set
+as `GET /api/car-branches?city=` (city folded, so `istanbul` finds `İstanbul`; active branch; sellable organization),
+at most 20 branches. Pickup and return at the same branch; every branch uses exactly the rules of `/api/car-offers`. A
+branch that rejects the request (closed at that hour, ...) is skipped; when every branch rejects it the same error as
+`/api/car-offers` is returned (for example `422 INVALID_TIME`). A city without sellable branches returns `[]`.
+
+Response: `List<CityOfferResponse>` = every `OfferResponse` field plus `branchName`, `branchAddress`, `companyName`
+(organization name from auth, the branch name when unknown). Sorted by `totalAmount`, then company name, then branch name.
+
 #### `GET /api/car-offers/unavailable` - Categories That Cannot Be Offered (Public)
 
 Same parameters as `/api/car-offers`. For every (category, transmission) of the branch's organization that has a rate and
