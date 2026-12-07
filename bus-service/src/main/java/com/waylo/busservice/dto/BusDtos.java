@@ -135,7 +135,12 @@ public final class BusDtos {
     public record TripOffer(UUID tripId, UUID organizationId, String companyName, String code, int fromSeq, int toSeq,
                             UUID fromTerminalId, UUID toTerminalId, String fromCity, String toCity,
                             LocalDateTime departureAt, LocalDateTime arrivalAt, BigDecimal price, String currency,
-                            int availableSeats, String busBrand, String busModel, SeatLayout layout) { }
+                            int availableSeats, String busBrand, String busModel, SeatLayout layout,
+                            String fromTerminalName, String toTerminalName, List<TripStopView> stops) { }
+
+    /** One stop of a trip in order; arrivalAt is null at the first stop, departureAt at the last (local time). */
+    public record TripStopView(int seq, String city, String terminalName, LocalDateTime arrivalAt,
+                               LocalDateTime departureAt) { }
 
     /** One day of the bus low-fare strip; minPrice/currency are null and trips 0 when nothing is sellable. */
     public record BusFareDay(LocalDate date, BigDecimal minPrice, String currency, int trips) { }

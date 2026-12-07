@@ -4,6 +4,7 @@ import com.waylo.busservice.client.AuthGateway;
 import com.waylo.busservice.client.OrgInfo;
 import com.waylo.busservice.config.BusSettings;
 import com.waylo.busservice.domain.*;
+import com.waylo.busservice.dto.BusDtos;
 import com.waylo.busservice.dto.BusDtos.BusFareDay;
 import com.waylo.busservice.dto.BusDtos.TripOffer;
 import com.waylo.busservice.exception.ApiException;
@@ -197,6 +198,44 @@ class OfferServiceCalendarTest {
         assertCode(() -> service(true).calendar("Ankara", "İzmir", today, 32), "INVALID_DATE_RANGE");
         assertThat(service(true).calendar("Ankara", "İzmir", today, 31)).hasSize(31);
         assertThat(service(true).calendar("Ankara", "İzmir", today, 1)).hasSize(1);
+    }
+
+    @Test
+    void offerNamesTerminalsAndListsEveryStopInOrder() {
+        richFixture();
+        TripOffer o = service(true).search("Ankara", "İzmir", today.plusDays(1)).stream()
+                .filter(x -> x.stops().size() == 3).findFirst().orElseThrow();
+        assertThat(o.fromTerminalName()).isEqualTo("Ankara Otogar");
+        assertThat(o.toTerminalName()).isEqualTo("İzmir Otogar");
+        assertThat(o.stops()).extracting(BusDtos.TripStopView::seq).containsExactly(0, 1, 2);
+        assertThat(o.stops()).extracting(BusDtos.TripStopView::city).containsExactly("Ankara", "Eskişehir", "İzmir");
+        assertThat(o.stops()).extracting(BusDtos.TripStopView::terminalName)
+                .containsExactly("Ankara Otogar", "Eskişehir Otogar", "İzmir Otogar");
+    }
+
+    @Test
+    void firstStopHasNoArrivalAndLastStopHasNoDeparture() {
+        richFixture();
+        TripOffer o = service(true).search("Ankara", "İzmir", today.plusDays(1)).stream()
+                .filter(x -> x.stops().size() == 3).findFirst().orElseThrow();
+        assertThat(o.stops().get(0).arrivalAt()).isNull();
+        assertThat(o.stops().get(0).departureAt()).isEqualTo(LocalDateTime.of(2027, 2, 2, 9, 0));
+        assertThat(o.stops().get(1).arrivalAt()).isEqualTo(LocalDateTime.of(2027, 2, 2, 12, 0));
+        assertThat(o.stops().get(1).departureAt()).isEqualTo(LocalDateTime.of(2027, 2, 2, 12, 0));
+        assertThat(o.stops().get(2).arrivalAt()).isEqualTo(LocalDateTime.of(2027, 2, 2, 17, 0));
+        assertThat(o.stops().get(2).departureAt()).isNull();
+    }
+
+    @Test
+    void searchFromTheMiddleStopKeepsTheFullListAndSegmentSeqs() {
+        richFixture();
+        TripOffer o = service(true).search("Eskişehir", "İzmir", today.plusDays(1)).get(0);
+        assertThat(o.fromSeq()).isEqualTo(1);
+        assertThat(o.toSeq()).isEqualTo(2);
+        assertThat(o.fromTerminalName()).isEqualTo("Eskişehir Otogar");
+        assertThat(o.toTerminalName()).isEqualTo("İzmir Otogar");
+        assertThat(o.stops()).hasSize(3);
+        assertThat(o.stops().get(0).city()).isEqualTo("Ankara");
     }
 
     private void assertCode(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, String code) {

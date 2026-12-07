@@ -136,10 +136,23 @@ public class OfferService {
             result.add(new TripOffer(trip.id, trip.organizationId, org.get().name(), trip.code, from, to,
                     ft.id, tt.id, ft.city, tt.city, BusDtos.local(boarding.departureAt),
                     BusDtos.local(ss.get(to).arrivalAt), fare.get().price, trip.currency,
-                    bus.seatCount - taken, bus.brand, bus.model, bus.layout));
+                    bus.seatCount - taken, bus.brand, bus.model, bus.layout, ft.name, tt.name, stopViews(ss, tm)));
         }
         result.sort(Comparator.comparing(TripOffer::departureAt));
         return result;
+    }
+
+    /** Every stop of the trip in order; the first has no arrival and the last no departure. */
+    private static List<TripStopView> stopViews(List<TripStop> ss, Map<UUID, Terminal> tm) {
+        List<TripStopView> views = new ArrayList<>(ss.size());
+        for (int i = 0; i < ss.size(); i++) {
+            TripStop s = ss.get(i);
+            Terminal t = tm.get(s.terminalId);
+            views.add(new TripStopView(s.seq, t == null ? null : t.city, t == null ? null : t.name,
+                    i == 0 || s.arrivalAt == null ? null : BusDtos.local(s.arrivalAt),
+                    i == ss.size() - 1 || s.departureAt == null ? null : BusDtos.local(s.departureAt)));
+        }
+        return views;
     }
 
     private static int indexOfCity(List<TripStop> ss, Map<UUID, Terminal> tm, String city, int start) {

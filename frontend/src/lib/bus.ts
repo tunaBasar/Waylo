@@ -102,10 +102,13 @@ export interface BusBooking {
   id: string; organizationId: string; tripId: string; fromSeq: number; toSeq: number; currency: string;
   totalAmount: number; status: BookingStatus; boardingAt: string | null; tickets: Ticket[]; createdAt: string | null;
 }
+import type { BusStop } from './bus-route';
 export interface TripOffer {
   tripId: string; organizationId: string; companyName: string | null; code: string; fromSeq: number; toSeq: number;
   fromCity: string; toCity: string; departureAt: string; arrivalAt: string; price: number; currency: string;
   availableSeats: number; busBrand: string; busModel: string; layout: SeatLayout;
+  /** section 27; optional so older responses still render */
+  fromTerminalName?: string | null; toTerminalName?: string | null; stops?: BusStop[] | null;
 }
 export interface SeatState { seatNo: number; available: boolean; occupantGender: Gender | null }
 export interface SeatMap { tripId: string; layout: SeatLayout; rowCount: number; fromSeq: number; toSeq: number; seats: SeatState[] }

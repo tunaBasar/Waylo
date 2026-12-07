@@ -627,3 +627,49 @@ Not in this section: the planner car step (it already offers branches near the h
 Tests: web node tests for the car filter helpers (labels, counts, sort ties, URL round trip), mobile jest for the same
 helpers, backend JUnit above. Live: a probe compares the city endpoint with the union of the per-branch endpoint for
 every branch of a city.
+
+### 26.1 The planner car step compares every company too (added 07.12 12:40)
+
+The guided planner (TRIP-PLANNER-CONTRACT, web `/plan/car`, mobile `plan/car`) searched the first branch of the hotel
+city on its own and showed one company's cars. It now opens in the city mode of section 26 for the hotel city:
+- The automatic first search calls `GET /api/car-offers/city` with the stay's car times (`carTimes`) and the default
+  driver age; the branch choice gets "Tüm şubeler" first and selected, the city's branches after it (a branch still
+  gives today's branch search, its one-way option and the unavailable cards).
+- Cards show the "Firma · Şube" line; the section 26 sort and filter bar sits above them (same component as the
+  classic search); "Sepete ekle" builds the cart item with the offer's own `pickupBranchId` and `returnBranchId` and
+  keeps the label the cart and `carInCart` already use (the stay dates stay the key, so "Bu konaklama için araç
+  sepette" keeps working).
+- "Araç istemiyorum" / "Hayır, sepete git" and every other planner step are unchanged; the planner e2e specs keep
+  passing.
+
+## 27. Bus results name the terminals and the route (added 07.12 12:50, D60)
+
+Obilet and Enuygun show the boarding and the arrival terminal on every bus result ("Esenler Otogarı → AŞTİ Otogarı")
+and a "Güzergah" with every stop and its time. Waylo showed only the cities, so a traveller in İstanbul (Esenler and
+Alibeyköy) could not tell where to board, and a passenger boarding at a middle stop did not see where the bus comes from.
+
+Backend (bus-service, `GET /api/bus-trips`, no new endpoint):
+- `TripOffer` gains `fromTerminalName`, `toTerminalName` and `stops`: every stop of the trip in order,
+  `{seq, city, terminalName, arrivalAt, departureAt}` in the same local time format as `departureAt` (arrivalAt null
+  at the first stop, departureAt null at the last). The passenger's part stays `fromSeq..toSeq`.
+- The search already loads the stops and terminals of all candidate trips in one batch; use those maps, no query per
+  trip. The calendar (`/calendar`) and the seat map are unchanged.
+- JUnit: names and order for a trip with three stops, a search from the middle stop keeps the full list and the right
+  fromSeq/toSeq, first and last stop nulls.
+
+Web `/bus` and mobile bus tab:
+- Under the times on every card: "Esenler Otogarı → AŞTİ Otogarı".
+- A "Güzergah" toggle (button with aria-expanded) when the trip has more than two stops: the stops with time, city and
+  terminal; the passenger's stops are marked "Biniş" and "İniş", stops outside the passenger's part are muted.
+- Fare strip, price alerts and the section 25 bar are unchanged. Pure helper for the stop list (times, marks, muted,
+  when to show the toggle) with node / jest tests; correct Turkish letters; the toggle is keyboard and screen reader
+  usable.
+
+### 27.1 Bus order items name the boarding terminal (added 07.12 12:55)
+
+The order item text the customer reads on /orders, the mobile order screen, the voucher and the e-mails was
+"İstanbul - Ankara, 02.12.2026 22:30, koltuk 1". New bus items add the boarding terminal after the time:
+"İstanbul - Ankara, 02.12.2026 22:30, biniş Esenler Otogarı, koltuk 1" (package-booking-service `busDescription`,
+from the hold's `fromTerminalName`; omitted when the hold has no name). Existing items keep their text; the
+"İstanbul - Ankara" start stays, so searches and checks on it keep working. Unit test for both cases; the live
+test-bus check extends to "biniş {terminal}".

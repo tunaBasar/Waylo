@@ -1866,7 +1866,10 @@ Response `data`: `[{id, city, name, active}]`.
 #### `GET /api/bus-trips?fromCity=&toCity=&date=` - Search trips (public)
 
 All three required; `date` is ISO date. Response `data`: list of `TripOffer`: `{tripId, organizationId, companyName, code, fromSeq, toSeq,
-fromTerminalId, toTerminalId, fromCity, toCity, departureAt, arrivalAt, price, currency, availableSeats, busBrand, busModel, layout}`.
+fromTerminalId, toTerminalId, fromCity, toCity, departureAt, arrivalAt, price, currency, availableSeats, busBrand, busModel, layout,
+fromTerminalName, toTerminalName, stops}`. `stops` lists every stop of the trip in order (the passenger's part is `fromSeq..toSeq`):
+`{seq, city, terminalName, arrivalAt, departureAt}` in the same local time format as `departureAt`; `arrivalAt` is null at the first
+stop and `departureAt` at the last.
 
 #### `GET /api/bus-trips/calendar?fromCity=&toCity=&start=&days=` - Low-fare date strip (public)
 

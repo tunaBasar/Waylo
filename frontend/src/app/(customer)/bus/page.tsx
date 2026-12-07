@@ -37,6 +37,8 @@ import {
   type Gender, type SeatMap, type TripOffer,
 } from '@/lib/bus';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
+import { BusRoute } from '@/components/BusRoute';
+import { terminalsLine } from '@/lib/bus-route';
 import { applyFilters, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
 
 /** A bus trip as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25). */
@@ -277,10 +279,14 @@ function BusContent() {
               <p className="font-semibold text-on-surface">{o.companyName ?? 'Otobüs firması'}</p>
               <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
             </div>
-            <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt))}</p>
+            <div>
+              <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt))}</p>
+              {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o)}</p>}
+            </div>
             <p className="text-xs text-on-surface-variant">{o.availableSeats} boş koltuk</p>
             <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency)}</p>
             <button onClick={() => choose(o)} className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">Koltuk seç</button>
+            <BusRoute stops={o.stops} fromSeq={o.fromSeq} toSeq={o.toSeq} />
           </div>
         ))}
       </div>
