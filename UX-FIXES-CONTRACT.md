@@ -124,3 +124,21 @@ Workers write unit tests for new logic (calendar helpers, FileDrop state, home f
 unavailable windows, split reasons, checkout hold refresh) and never run them. The architect runs the suites,
 Playwright, live scripts (test-car-order, test-car-rental, test-bus, live_split, test-package-order) and a browser walk
 per item, in light and dark.
+
+## 11. The destination survives sign-up and e-mail verification (added 07.12 12:35)
+
+Today a guest who opens a flight offer, a hotel quote or the business wizard is sent to `/login?next=...`, the link to
+"Kayıt Ol" keeps `next`, but after registering the trail ends: `/verify-email-sent` links to a bare `/login`, the
+verification page sends to `/login?message=...` (`verifiedLoginPath()`), so after the first login the new customer
+lands on the home page and must find the offer again. Booking and Obilet return a new member to where they were.
+
+- On a successful registration with a safe `next` (KeepNextLink.safeNext), keep it in localStorage as the pending
+  destination `{path, savedAt}` (one entry, overwritten by a newer registration). It expires after 24 hours and is
+  cleared once used or on logout. The verification link may open in a new tab of the same browser, so sessionStorage
+  is not enough; another browser simply falls back to today's behaviour.
+- `/register` -> `/verify-email-sent?next=...` keeps `next` in the URL as well; its "Giriş yap" link carries it.
+- `/verify` success: `verifiedLoginPath(next)` adds `&next=` from the URL or the pending destination.
+- `/login`: after a successful login without a `next` parameter, a pending destination that is not expired wins over
+  the default landing; it is then cleared. An explicit `next` parameter always wins.
+- Pure helpers (save, read with expiry, clear, safe path) in a lib file with node tests; no backend change.
+- Mobile is not part of this item (its login gate keeps the return path in app state already).
