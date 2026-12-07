@@ -1,0 +1,147 @@
+// Sort and filter bar above the flight and bus result lists (SEARCH-DISCOVERY-CONTRACT.md section 25).
+// Stateless: the screen owns the ResultFilters value, so it survives changing the day on the fare strip.
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import {
+  activeFilterCount, cabinLabel, companyChipLabel, DEFAULT_FILTERS, NO_MATCH_TEXT, SLOT_OPTIONS, SORT_OPTIONS, sortLabel,
+  summaryText, toggle, type ResultFilters, type ResultKind,
+} from '@/features/results/filters';
+import { MIN_TOUCH, space } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
+import { useStyles, useTheme } from '@/theme/ThemeContext';
+
+type Props = {
+  value: ResultFilters;
+  onChange: (f: ResultFilters) => void;
+  companies: { name: string; count: number }[];
+  cabins: string[];
+};
+
+function Chip({ label, text, mono, on, onPress, radio }: { label: string; text: string; mono?: string; on: boolean; onPress: () => void; radio?: boolean }) {
+  const s = useStyles(makeStyles);
+  const { color } = useTheme();
+  const fg = on ? color.onPrimary : color.onSurface;
+  return (
+    <Pressable accessibilityRole={radio ? 'radio' : 'togglebutton'} accessibilityLabel={label}
+      accessibilityState={radio ? { selected: on } : { checked: on }} onPress={onPress} style={[s.chip, on && s.chipOn]}>
+      {on ? <MaterialCommunityIcons name="check" size={16} color={fg} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+      <Text style={[s.chipText, { color: fg }]}>{text}</Text>
+      {mono ? <Text style={[s.chipMono, { color: fg }]}>{mono}</Text> : null}
+    </Pressable>
+  );
+}
+
+export function ResultFilterBar({ value, onChange, companies, cabins }: Props) {
+  const s = useStyles(makeStyles);
+  const { color } = useTheme();
+  const [panel, setPanel] = useState<'none' | 'sort' | 'filter'>('none');
+  const active = activeFilterCount(value);
+  const flip = (p: 'sort' | 'filter') => setPanel(panel === p ? 'none' : p);
+  return (
+    <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel="Sıralama ve filtreler">
+      <View style={s.row}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Sırala: ${sortLabel(value.sort)}`} accessibilityState={{ expanded: panel === 'sort' }}
+          onPress={() => flip('sort')} style={[s.ctl, panel === 'sort' && s.ctlOpen]}>
+          <MaterialCommunityIcons name="sort" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={s.ctlText} numberOfLines={1}>{sortLabel(value.sort)}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={active > 0 ? `Filtrele, ${active} filtre seçili` : 'Filtrele'} accessibilityState={{ expanded: panel === 'filter' }}
+          onPress={() => flip('filter')} style={[s.ctl, panel === 'filter' && s.ctlOpen]}>
+          <MaterialCommunityIcons name="filter-variant" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={s.ctlText}>Filtrele</Text>
+          {active > 0 ? <View style={s.badge}><Text style={s.badgeText}>{active}</Text></View> : null}
+        </Pressable>
+      </View>
+      {panel === 'sort' ? (
+        <View style={s.wrap} accessibilityRole="radiogroup" accessibilityLabel="Sırala">
+          {SORT_OPTIONS.map((o) => (
+            <Chip key={o.key} radio label={o.label} text={o.label} on={value.sort === o.key}
+              onPress={() => { onChange({ ...value, sort: o.key }); setPanel('none'); }} />
+          ))}
+        </View>
+      ) : null}
+      {panel === 'filter' ? (
+        <View style={s.panel}>
+          {companies.length > 0 ? (
+            <View style={s.group} accessibilityLabel="Firma">
+              <Text style={s.groupTitle}>Firma</Text>
+              <View style={s.wrap}>
+                {companies.map((c) => (
+                  <Chip key={c.name} label={companyChipLabel(c.name, c.count)} text={c.name} mono={`(${c.count})`}
+                    on={value.companies.includes(c.name)} onPress={() => onChange({ ...value, companies: toggle(value.companies, c.name) })} />
+                ))}
+              </View>
+            </View>
+          ) : null}
+          <View style={s.group} accessibilityLabel="Kalkış saati">
+            <Text style={s.groupTitle}>Kalkış saati</Text>
+            <View style={s.wrap}>
+              {SLOT_OPTIONS.map((o) => (
+                <Chip key={o.key} label={`${o.name} ${o.range}`} text={o.name} mono={o.range}
+                  on={value.slots.includes(o.key)} onPress={() => onChange({ ...value, slots: toggle(value.slots, o.key) })} />
+              ))}
+            </View>
+          </View>
+          {cabins.length > 0 ? (
+            <View style={s.group} accessibilityLabel="Kabin">
+              <Text style={s.groupTitle}>Kabin</Text>
+              <View style={s.wrap}>
+                {cabins.map((c) => (
+                  <Chip key={c} label={cabinLabel(c)} text={cabinLabel(c)} on={value.cabin === c}
+                    onPress={() => onChange({ ...value, cabin: value.cabin === c ? null : c })} />
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {active > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Filtreleri temizle" onPress={() => onChange({ ...DEFAULT_FILTERS, sort: value.sort })} style={s.clear}>
+              <Text style={s.clearText}>Filtreleri temizle</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** "7 uçuştan 3 tanesi gösteriliyor", or "Bu filtrelerle sonuç yok." with a clear button. Hidden when there are no results at all. */
+export function ResultSummary({ kind, total, shown, onClear }: { kind: ResultKind; total: number; shown: number; onClear: () => void }) {
+  const s = useStyles(makeStyles);
+  if (total === 0) return null;
+  const text = summaryText(kind, total, shown);
+  if (text === NO_MATCH_TEXT) {
+    return (
+      <View style={s.empty}>
+        <Text style={s.summary} accessibilityRole="alert">{text}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Filtreleri temizle" onPress={onClear} style={s.clear}>
+          <Text style={s.clearText}>Filtreleri temizle</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return <Text style={s.summaryMono} accessibilityLiveRegion="polite">{text}</Text>;
+}
+
+const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
+  bar: { gap: space.sm },
+  row: { flexDirection: 'row', gap: space.sm },
+  ctl: { flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceContainer },
+  ctlOpen: { borderColor: color.primary },
+  ctlText: { ...type.labelLg, color: color.onSurface, flexShrink: 1 },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: space.xs, alignItems: 'center', justifyContent: 'center', backgroundColor: color.primary },
+  badgeText: { ...type.monoSm, color: color.onPrimary },
+  panel: { gap: space.md, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLowest },
+  group: { gap: space.xs },
+  groupTitle: { ...type.labelSm, color: color.onSurfaceVariant },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chip: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceContainer },
+  chipOn: { backgroundColor: color.primary, borderColor: color.primary },
+  chipText: { ...type.labelLg },
+  chipMono: { ...type.monoSm },
+  clear: { minHeight: MIN_TOUCH, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: space.sm },
+  clearText: { ...type.labelLg, color: color.primary },
+  empty: { gap: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: color.surfaceContainer },
+  summary: { ...type.bodyMd, color: color.onSurface },
+  summaryMono: { ...type.monoSm, color: color.onSurfaceVariant },
+});

@@ -25,6 +25,8 @@ import { clampAdults, totalsText } from '@/features/flights/passengers';
 import { bothInCartText, clampReturn, legTitle, returnDateError, type TripMode } from '@/features/flights/roundTrip';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { PassengerStepper } from '@/components/PassengerStepper';
+import { ResultFilterBar, ResultSummary } from '@/components/ResultFilterBar';
+import { applyFilters, cabinLabel, cabinOptions, companyCounts, DEFAULT_FILTERS, flightRow, type ResultFilters } from '@/features/results/filters';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type FlightRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
@@ -66,6 +68,7 @@ export default function Flights() {
     }
     setFormError(null);
     const returnDate = mode === 'round' ? ret : undefined;
+    setFilters(DEFAULT_FILTERS);
     setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}) });
     recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: dep, ...(adults > 1 ? { adults } : {}), ...(returnDate ? { returnDate } : {}) });
   };
@@ -79,6 +82,7 @@ export default function Flights() {
     setAdults(n);
     const r = e.returnDate ? parseIsoDate(e.returnDate) : null;
     if (r) { setRetDate(r); setMode('round'); } else setMode('oneway');
+    setFilters(DEFAULT_FILTERS);
     setQ({ from: e.from, to: e.to, date: e.date, adults: n, ...(r && e.returnDate ? { returnDate: e.returnDate } : {}) });
     recent.add(e);
   };
@@ -87,6 +91,9 @@ export default function Flights() {
   const [formError, setFormError] = useState<string | null>(null);
   const [adults, setAdults] = useState(1);
   const [q, setQ] = useState<Q | null>(null);
+  // Sort and filters (section 25): screen state, one value for both round-trip legs, kept across fare strip days.
+  const [filters, setFilters] = useState<ResultFilters>(DEFAULT_FILTERS);
+  const clearFilters = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
   const qAdults = q ? q.adults : 1;
   const round = !!q?.returnDate;
   const state = useAsync(() => (q ? flightsApi.search({ from: q.from, to: q.to, date: q.date, adults: q.adults }) : Promise.resolve([] as FlightOffer[])), [q?.from, q?.to, q?.date, q?.adults], q !== null);
@@ -111,6 +118,11 @@ export default function Flights() {
     setRetDate(d); setQ({ ...q, returnDate: iso });
   };
   const summary = round ? bothInCartText(items, state.data ?? [], backState.data ?? []) : null;
+  const dayOffers = [...(state.data ?? []), ...(round ? backState.data ?? [] : [])];
+  const toRow = (o: FlightOffer) => flightRow(o, qAdults);
+  const filterBar = dayOffers.length > 0 ? (
+    <ResultFilterBar value={filters} onChange={setFilters} companies={companyCounts(dayOffers, toRow)} cabins={cabinOptions(dayOffers, toRow)} />
+  ) : null;
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -146,17 +158,19 @@ export default function Flights() {
         {q && !round ? (
           <>
             {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
-            <OfferList state={state} adults={qAdults} />
+            {filterBar}
+            <OfferList state={state} adults={qAdults} filters={filters} onClear={clearFilters} />
             <PriceAlertButton request={flightAlertRequest(q)} returnPath="/flights" />
           </>
         ) : null}
         {q && q.returnDate ? (
           <>
+            {filterBar}
             <Text accessibilityRole="header" style={s.heading}>{legTitle('out', q.from, q.to, q.date)}</Text>
             {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
-            <OfferList state={state} adults={qAdults} />
+            <OfferList state={state} adults={qAdults} filters={filters} onClear={clearFilters} />
             <PriceAlertButton request={flightAlertRequest({ from: q.from, to: q.to, date: q.date, adults: q.adults })} returnPath="/flights" />
-            <ReturnSection q={q} state={backState} onPick={pickReturnDay} />
+            <ReturnSection q={q} state={backState} onPick={pickReturnDay} filters={filters} onClear={clearFilters} />
             {summary ? (
               <View style={s.summary} accessibilityRole="summary">
                 <Text style={s.summaryText}>{summary}</Text>
@@ -171,7 +185,7 @@ export default function Flights() {
 }
 
 /** The return leg: own title, own 7-day strip, own offers and price alert. */
-function ReturnSection({ q, state, onPick }: { q: Q; state: AsyncState<FlightOffer[]>; onPick: (iso: string) => void }) {
+function ReturnSection({ q, state, onPick, filters, onClear }: { q: Q; state: AsyncState<FlightOffer[]>; onPick: (iso: string) => void; filters: ResultFilters; onClear: () => void }) {
   const s = useStyles(makeStyles);
   const ret = q.returnDate ?? q.date;
   const strip = useAsync(() => {
@@ -182,13 +196,13 @@ function ReturnSection({ q, state, onPick }: { q: Q; state: AsyncState<FlightOff
     <>
       <Text accessibilityRole="header" style={s.heading}>{legTitle('back', q.to, q.from, ret)}</Text>
       {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={ret} onSelect={onPick} /> : null}
-      <OfferList state={state} adults={q.adults} />
+      <OfferList state={state} adults={q.adults} filters={filters} onClear={onClear} />
       <PriceAlertButton request={flightAlertRequest({ from: q.to, to: q.from, date: ret, adults: q.adults })} returnPath="/flights" />
     </>
   );
 }
 
-function OfferList({ state, adults }: { state: AsyncState<FlightOffer[]>; adults: number }) {
+function OfferList({ state, adults, filters, onClear }: { state: AsyncState<FlightOffer[]>; adults: number; filters: ResultFilters; onClear: () => void }) {
   const router = useRouter();
   const { color } = useTheme();
   const s = useStyles(makeStyles);
@@ -198,7 +212,12 @@ function OfferList({ state, adults }: { state: AsyncState<FlightOffer[]>; adults
     <>
       {inCart ? <Muted>{`\u2713 ${inCart.text}`}</Muted> : null}
       <AsyncView<FlightOffer[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarih için uçuş bulunamadı.">
-        {(offers) => offers.map((o) => {
+        {(all) => {
+          const offers = applyFilters(all, (o) => flightRow(o, adults), filters);
+          return (
+          <>
+          <ResultSummary kind="flight" total={all.length} shown={offers.length} onClear={onClear} />
+          {offers.map((o) => {
           const here = offerInCart(items, o);
           return (
             <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız${here ? ', sepette' : ''}`} onPress={() => router.push(`/flight/${o.offerId}?adults=${adults}`)}>
@@ -213,13 +232,16 @@ function OfferList({ state, adults }: { state: AsyncState<FlightOffer[]>; adults
                   <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' +1' : ''}`}</Text>
                 </View>
                 <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
-                <Text style={s.muted}>{`${o.cabin} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
+                <Text style={s.muted}>{`${cabinLabel(o.cabin)} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
                 {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
                 {here ? <Text style={[s.muted, { color: color.success }]}>Sepette</Text> : null}
               </Card>
             </Pressable>
           );
-        })}
+          })}
+          </>
+          );
+        }}
       </AsyncView>
     </>
   );

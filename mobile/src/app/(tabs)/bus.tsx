@@ -30,6 +30,8 @@ import { useRecent } from '@/features/recent/useRecent';
 import { PlanReturnBanner } from '@/features/plan/PlanReturnBanner';
 import { busAdultsHint, NO_BUS_TEXT, parseAdultsParam } from '@/features/plan/plan';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
+import { ResultFilterBar, ResultSummary } from '@/components/ResultFilterBar';
+import { applyFilters, busRow, companyCounts, DEFAULT_FILTERS, type ResultFilters } from '@/features/results/filters';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { GuestLoginPill } from '@/components/GuestLoginPill';
@@ -264,7 +266,7 @@ export default function Bus() {
     setFromError(f ? undefined : 'Şehir seçin'); setToError(t ? undefined : 'Şehir seçin');
     if (!f || !t) return;
     setFromSel(f); setToSel(t);
-    setSelected(null); setQ({ from: f.value, to: t.value, date: isoDate(date) });
+    setSelected(null); setFilters(DEFAULT_FILTERS); setQ({ from: f.value, to: t.value, date: isoDate(date) });
     recent.add({ fromCity: f.value, toCity: t.value, date: isoDate(date) });
   };
   const pickRecent = (e: BusRecent) => {
@@ -273,12 +275,15 @@ export default function Bus() {
     setFrom(e.fromCity); setTo(e.toCity); setDate(d);
     setFromSel({ key: e.fromCity, title: e.fromCity, value: e.fromCity }); setToSel({ key: e.toCity, title: e.toCity, value: e.toCity });
     setFromError(undefined); setToError(undefined);
-    setSelected(null); setQ({ from: e.fromCity, to: e.toCity, date: e.date });
+    setSelected(null); setFilters(DEFAULT_FILTERS); setQ({ from: e.fromCity, to: e.toCity, date: e.date });
     recent.add(e);
   };
   const [date, setDate] = useState(() => (restored ? parseIsoDate(restored.date) : null) ?? addDays(istanbulToday(), 7));
   const [q, setQ] = useState<TripQ | null>(restored ? { from: restored.from, to: restored.to, date: restored.date } : null);
   const [selected, setSelected] = useState<string | null>(restored?.trip ? busTripKey(restored.trip) : null);
+  // Sort and filters (section 25): screen state, kept across fare strip days.
+  const [filters, setFilters] = useState<ResultFilters>(DEFAULT_FILTERS);
+  const clearFilters = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
   const [bar, setBar] = useState<Bar | null>(null);
   const [action, setAction] = useState<(() => void) | null>(null);
   const onBar = useCallback((b: Bar | null) => setBar((cur) => (cur && b && cur.amount === b.amount && cur.currency === b.currency && cur.ready === b.ready ? cur : b)), []);
@@ -312,6 +317,7 @@ export default function Bus() {
     if (r) {
       setFrom(r.from); setTo(r.to); setFromSel(null); setToSel(null); setFromError(undefined); setToError(undefined);
       setDate(parseIsoDate(r.date) ?? addDays(istanbulToday(), 7));
+      setFilters(DEFAULT_FILTERS);
       setQ({ from: r.from, to: r.to, date: r.date });
       setSelected(r.trip ? busTripKey(r.trip) : null);
     }
@@ -357,9 +363,17 @@ export default function Bus() {
                 </Card>
                 <RecentSearches items={recent.items} text={(e) => chipText('bus', e)} label={(e) => chipLabel('bus', e)} onPick={pickRecent} onClear={recent.clear} />
                 {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} emptyText="Sefer yok" /> : null}
+                {q && trips.data && trips.data.length > 0 ? (
+                  <ResultFilterBar value={filters} onChange={setFilters} companies={companyCounts(trips.data, busRow)} cabins={[]} />
+                ) : null}
                 {q && (
                   <AsyncView<TripOffer[]> state={trips} isEmpty={(d) => d.length === 0} emptyText={NO_BUS_TEXT}>
-                    {(items) => items.map((t) => {
+                    {(all) => {
+                      const items = applyFilters(all, busRow, filters);
+                      return (
+                      <>
+                      <ResultSummary kind="bus" total={all.length} shown={items.length} onClear={clearFilters} />
+                      {items.map((t) => {
                       const key = `${t.tripId}-${t.fromSeq}-${t.toSeq}`;
                       return (
                         <Card key={key}>
@@ -373,7 +387,10 @@ export default function Bus() {
                           <Button kind="secondary" title="Koltuk seç" onPress={() => setSelected(key)} />
                         </Card>
                       );
-                    })}
+                      })}
+                      </>
+                      );
+                    }}
                   </AsyncView>
                 )}
                 {q && trips.data && trips.data.length === 0 ? (

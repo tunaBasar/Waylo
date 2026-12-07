@@ -2,6 +2,7 @@
 import type { CartItem, CartTrip } from '@/api';
 import { fmtLocal } from '@/features/format';
 import { passengerCountText, tripPassengers } from '@/features/flights/passengers';
+import { cabinLabel } from '@/features/results/filters';
 
 /** The departure's local day (YYYY-MM-DD) and time (HH:mm), as the customer sees it via fmtLocal. */
 export function localDayTime(iso: string): { day: string; time: string } | null {
@@ -17,7 +18,6 @@ export function tripOf(departure: { flightNumber: string; departureTime: string;
 
 export interface LegOffer { offerId: string; flightNumber: string; departureTime: string; cabin?: string }
 
-const cabinLabel = (c: string): string => (c === 'ECONOMY' ? 'Ekonomi' : c === 'BUSINESS' ? 'Business' : c);
 
 /** Same offer id, or same flight number + day + cabin (old items without a cabin match by flight number and day only). */
 const sameTrip = (i: CartItem, o: LegOffer): boolean => {

@@ -36,6 +36,13 @@ import {
   GENDER_LABEL, LAYOUT_LABEL,
   type Gender, type SeatMap, type TripOffer,
 } from '@/lib/bus';
+import { ResultFilterBar } from '@/components/ResultFilterBar';
+import { applyFilters, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
+
+/** A bus trip as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25). */
+const busRow = (o: TripOffer): ResultRow => ({
+  company: o.companyName ?? 'Otobüs firması', departure: o.departureAt, arrival: o.arrivalAt, price: o.price,
+});
 
 /** Identity values are personal data: component state only, never persisted. */
 interface Picked {
@@ -90,7 +97,7 @@ function BusContent() {
     setFromSel(toSel); setToSel(fromSel);
   }
 
-  const runSearch = useCallback(async (fText: string, tText: string, day: string, fSel: PlaceOption | null, tSel: PlaceOption | null, fromUrl = false) => {
+  const runSearch = useCallback(async (fText: string, tText: string, day: string, fSel: PlaceOption | null, tSel: PlaceOption | null, fromUrl = false, keepFilters = false) => {
     setError(''); setSelected(null); setSeatMap(null); setPicked([]);
     const [fromPick, toPick] = await Promise.all([resolvePlace(fText, fSel, fetchBusCityOptions), resolvePlace(tText, tSel, fetchBusCityOptions)]);
     const fromCity = fromPick?.value ?? '', toCity = toPick?.value ?? '';
@@ -104,8 +111,11 @@ function BusContent() {
       saveRecent({ fromCity, toCity, date: day });
       if (key !== ranKey.current) {
         ranKey.current = key;
-        const planAdults = new URLSearchParams(window.location.search).get('adults');
-        router.push(`/bus?${new URLSearchParams({ from: fromCity, to: toCity, date: day, ...(busPlanHint(planAdults) && planAdults ? { adults: planAdults } : {}) })}`);
+        const current = new URLSearchParams(window.location.search);
+        const planAdults = current.get('adults');
+        const next = new URLSearchParams({ from: fromCity, to: toCity, date: day, ...(busPlanHint(planAdults) && planAdults ? { adults: planAdults } : {}) });
+        // Changing the day on the fare strip keeps the sort and filters (section 25); a new search starts clean.
+        router.push(`/bus?${keepFilters ? encodeFilters('bus', next, decodeFilters('bus', current)) : next}`);
       }
     }
     setSearching(true);
@@ -139,6 +149,9 @@ function BusContent() {
   // The URL holds the search (?from=&to=&date=, also used by the planner): prefill and search when sales are open,
   // on load, on back/forward and after the login return.
   const paramsText = params.toString();
+  const filters = useMemo(() => decodeFilters('bus', new URLSearchParams(paramsText)), [paramsText]);
+  const setFilters = (next: ResultFilters) =>
+    router.replace(`/bus?${encodeFilters('bus', new URLSearchParams(paramsText), next)}`, { scroll: false });
   useEffect(() => {
     if (enabled !== true) return;
     const q = new URLSearchParams(paramsText);
@@ -247,13 +260,17 @@ function BusContent() {
 
       {searched && (faresLoading || fares) && (
         <FareStrip days={faresLoading ? null : fares} selected={searched.date} emptyText="Sefer yok"
-          onSelect={d => { setDate(d); void runSearch(searched.from, searched.to, d, null, null); }} />
+          onSelect={d => { setDate(d); void runSearch(searched.from, searched.to, d, null, null, false, true); }} />
+      )}
+      {offers && offers.length > 0 && !searching && (
+        <ResultFilterBar kind="bus" value={filters} onChange={setFilters} companies={companyCounts(offers, busRow)}
+          total={offers.length} shown={applyFilters(offers, filters, busRow).length} />
       )}
       {searched && offers && offers.length === 0 && !searching && (
         <NoBusAlternatives text={NO_BUS_TEXT} flights={{ href: noBusLinks(searched.from, searched.to, searched.date).flights }} cars={{ href: noBusLinks(searched.from, searched.to, searched.date).cars }} />
       )}
       <div className="space-y-2">
-        {offers?.map(o => (
+        {(offers ? applyFilters(offers, filters, busRow) : null)?.map(o => (
           <div key={`${o.tripId}-${o.fromSeq}-${o.toSeq}`}
             className={`bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-wrap items-center gap-4 ${selected?.tripId === o.tripId ? 'ring-2 ring-primary' : ''}`}>
             <div className="flex-1 min-w-[180px]">

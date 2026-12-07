@@ -3,7 +3,7 @@
 import { DateField } from '@/components/calendar/DateField';
 
 import { addDaysIso, todayIso } from '@/lib/hotel-stay';
-import { FormEvent, Suspense, useEffect, useId, useState } from 'react';
+import { FormEvent, Suspense, useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError } from '@/lib/api';
@@ -24,6 +24,14 @@ import { offersInCart } from '@/lib/plan';
 import { bothInCartText, clampReturn, flightsQuery, legTitle, offerHref, returnDateError, returnDateOf } from '@/lib/flight-round';
 import { useCartItems } from '../plan/usePlan';
 import type { CartItem } from '@/lib/cart';
+import { ResultFilterBar } from '@/components/ResultFilterBar';
+import { applyFilters, cabinOptions, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
+
+/** A flight offer as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25): group price when adults > 1. */
+const flightRow = (o: FlightOffer): ResultRow => ({
+  company: o.airline, departure: o.departureTime, arrival: o.arrivalTime,
+  price: o.adults > 1 ? o.groupTotal : o.totalAmount, cabin: o.cabin,
+});
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -64,8 +72,8 @@ function OfferCard({ o, adults, back, inCart }: { o: FlightOffer; adults: number
 }
 
 /** One leg of a round trip: own title, own 7-day fare strip, own offers and price alert. Reports its offers upward. */
-function RoundLeg({ leg, from, to, date, adults, back, cart, onDate, onOffers }: {
-  leg: 'out' | 'back'; from: string; to: string; date: string; adults: number; back: string; cart: CartItem[];
+function RoundLeg({ leg, from, to, date, adults, back, cart, filters, onDate, onOffers }: {
+  leg: 'out' | 'back'; from: string; to: string; date: string; adults: number; back: string; cart: CartItem[]; filters: ResultFilters;
   onDate: (iso: string) => void; onOffers: (offers: FlightOffer[]) => void;
 }) {
   const key = `${from}|${to}|${date}|${adults}`;
@@ -90,6 +98,7 @@ function RoundLeg({ leg, from, to, date, adults, back, cart, onDate, onOffers }:
   const cur = res && res.key === key ? res : null;
   const curFares = fares && fares.key === key ? fares : null;
   const inCart = cur ? offersInCart(cart, cur.offers) : [];
+  const visible = cur ? applyFilters(cur.offers, filters, flightRow) : [];
   return (
     <section className="space-y-space-sm" aria-label={legTitle(leg, from, to, date)}>
       <h3 className="text-base font-semibold text-on-surface" data-testid={`leg-title-${leg}`}>{legTitle(leg, from, to, date)}</h3>
@@ -99,7 +108,8 @@ function RoundLeg({ leg, from, to, date, adults, back, cart, onDate, onOffers }:
       {!cur && <p className="text-sm text-on-surface-variant">Teklifler aranıyor...</p>}
       {cur?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{cur.error}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
-      {cur?.offers.map(o => <OfferCard key={o.offerId} o={o} adults={adults} back={back} inCart={inCart.includes(o)} />)}
+      {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">Bu filtrelerle sonuç yok.</p>}
+      {visible.map(o => <OfferCard key={o.offerId} o={o} adults={adults} back={back} inCart={inCart.includes(o)} />)}
       <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} />
     </section>
   );
@@ -132,6 +142,15 @@ function FlightsContent() {
   const [fares, setFares] = useState<FareDay[] | null>(null);
   const [faresLoading, setFaresLoading] = useState(false);
   const recent = useRecentSearches('flight');
+  // Only the search part of the URL reloads offers; sort and filters (section 25) re-render the loaded day.
+  const searchKey = new URLSearchParams(['from', 'to', 'date', 'adults', 'trip', 'returnDate']
+    .flatMap(k => (params.get(k) !== null ? [[k, params.get(k) ?? '']] : []))).toString();
+  const paramsText = params.toString();
+  const filters = useMemo(() => decodeFilters('flight', new URLSearchParams(paramsText)), [paramsText]);
+  const setFilters = (next: ResultFilters) =>
+    router.replace(`/flights?${encodeFilters('flight', new URLSearchParams(paramsText), next)}`, { scroll: false });
+  /** Results link of another day that keeps the sort and filters. */
+  const withFilters = (q: URLSearchParams) => encodeFilters('flight', q, filters).toString();
 
   async function run(f: string, t: string, d: string, n: number) {
     setLoading(true);
@@ -148,12 +167,14 @@ function FlightsContent() {
   }
 
   useEffect(() => {
+    const params = new URLSearchParams(searchKey);
     const f = params.get('from'), t = params.get('to'), d = params.get('date');
     if (returnDateOf(params.get('trip'), params.get('returnDate'))) return; // round trip legs load themselves
     if (f && t && d) void Promise.resolve().then(() => run(f, t, d, parseAdults(params.get('adults'))));
-  }, [params]);
+  }, [searchKey]);
 
   useEffect(() => {
+    const params = new URLSearchParams(searchKey);
     const f = params.get('from'), t = params.get('to'), d = params.get('date');
     const start = d ? stripStart(d, todayIso()) : null;
     if (returnDateOf(params.get('trip'), params.get('returnDate'))) return;
@@ -168,7 +189,7 @@ function FlightsContent() {
         .finally(() => { if (alive) setFaresLoading(false); });
     });
     return () => { alive = false; };
-  }, [params]);
+  }, [searchKey]);
 
   function swap() {
     setFromText(toText); setToText(fromText);
@@ -211,6 +232,14 @@ function FlightsContent() {
   const roundView = urlReturn !== null && !!sameFrom && !!sameTo && !!urlDate;
   const backHref = `/flights?${params.toString()}`;
   const summary = roundView ? bothInCartText(cart, outOffers, backOffers) : null;
+  // One bar for the day: the one-way offers, or both legs of a round trip together. Fare strips and alerts stay unfiltered.
+  const dayOffers = roundView ? [...outOffers, ...backOffers] : (offers ?? []);
+  const shownOffers = applyFilters(dayOffers, filters, flightRow);
+  const visibleOneWay = roundView ? [] : applyFilters(offers ?? [], filters, flightRow);
+  const filterBar = dayOffers.length > 0 && (
+    <ResultFilterBar kind="flight" value={filters} onChange={setFilters} companies={companyCounts(dayOffers, flightRow)}
+      cabins={cabinOptions(dayOffers, flightRow)} total={dayOffers.length} shown={shownOffers.length} />
+  );
 
   return (
     <div className="space-y-space-md">
@@ -252,10 +281,11 @@ function FlightsContent() {
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {roundView && urlReturn && (
         <div className="space-y-space-md" data-testid="round-results">
-          <RoundLeg leg="out" from={sameFrom} to={sameTo} date={urlDate} adults={urlAdults} back={backHref} cart={cart}
-            onDate={d => router.push(`/flights?${searchQuery(sameFrom, sameTo, d, urlAdults, clampReturn(d, urlReturn))}`)} onOffers={setOutOffers} />
-          <RoundLeg leg="back" from={sameTo} to={sameFrom} date={urlReturn} adults={urlAdults} back={backHref} cart={cart}
-            onDate={d => { if (d >= urlDate) router.push(`/flights?${searchQuery(sameFrom, sameTo, urlDate, urlAdults, d)}`); }} onOffers={setBackOffers} />
+          {filterBar}
+          <RoundLeg leg="out" from={sameFrom} to={sameTo} date={urlDate} adults={urlAdults} back={backHref} cart={cart} filters={filters}
+            onDate={d => router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, d, urlAdults, clampReturn(d, urlReturn)))}`)} onOffers={setOutOffers} />
+          <RoundLeg leg="back" from={sameTo} to={sameFrom} date={urlReturn} adults={urlAdults} back={backHref} cart={cart} filters={filters}
+            onDate={d => { if (d >= urlDate) router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, urlDate, urlAdults, d))}`); }} onOffers={setBackOffers} />
           {summary && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-container px-4 py-3 text-on-primary-container" data-testid="round-summary">
               <p className="text-sm font-semibold">{summary}</p>
@@ -266,8 +296,9 @@ function FlightsContent() {
       )}
       {!roundView && initialFrom && initialTo && date && (faresLoading || fares) && (
         <FareStrip days={faresLoading ? null : fares} selected={params.get('date') ?? ''}
-          onSelect={d => router.push(`/flights?${searchQuery(initialFrom, initialTo, d, urlAdults)}`)} />
+          onSelect={d => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, d, urlAdults))}`)} />
       )}
+      {!roundView && !loading && filterBar}
       {roundView ? null : loading ? (
         <p className="py-12 text-center text-sm text-on-surface-variant">Teklifler aranıyor...</p>
       ) : offers && offers.length === 0 ? (
@@ -275,7 +306,7 @@ function FlightsContent() {
           <span className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
           <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>
           {initialFrom && initialTo && date && (
-            <button type="button" onClick={() => router.push(`/flights?${searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults)}`)}
+            <button type="button" onClick={() => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults))}`)}
               className="mt-3 rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-primary">
               Sonraki gün ara
             </button>
@@ -283,7 +314,7 @@ function FlightsContent() {
         </div>
       ) : (
         <div className="space-y-space-sm">
-          {(offers ?? []).map(o => (
+          {visibleOneWay.map(o => (
             <div key={o.offerId} className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <div>
@@ -306,7 +337,7 @@ function FlightsContent() {
               </div>
               <div className="mt-3 flex items-center justify-between">
                 <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>
-                <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${urlAdults}`} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Seç</Link>
+                <Link href={offerHref(o.offerId, urlAdults, backHref)} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Seç</Link>
               </div>
             </div>
           ))}

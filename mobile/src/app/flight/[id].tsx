@@ -24,6 +24,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { cabinLabel } from '@/features/results/filters';
 
 interface SeatChoiceProps {
   seats: AvailableSeat[];
@@ -111,7 +112,7 @@ export default function FlightOfferScreen() {
                 <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`}</Text>
               </View>
               <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
-              <Text style={s.muted}>{`${o.cabin} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
+              <Text style={s.muted}>{`${cabinLabel(o.cabin)} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
               {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
             </Card>
             {forms.map((p, idx) => {
