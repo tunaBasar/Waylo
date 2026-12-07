@@ -175,6 +175,16 @@ export interface SeatState { seatNo: number; available: boolean; occupantGender:
 export interface SeatMap { tripId: string; layout: SeatLayout; rowCount: number; fromSeq: number; toSeq: number; seats: SeatState[] }
 export interface PassengerInput { seatNo: number; name: string; gender: Gender; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string }
 
+export interface TripStop {
+  seq: number;
+  city: string;
+  terminalName: string;
+  /** Local "yyyy-MM-ddTHH:mm:ss"; null at the first stop. */
+  arrivalAt: string | null;
+  /** Local "yyyy-MM-ddTHH:mm:ss"; null at the last stop. */
+  departureAt: string | null;
+}
+
 export interface TripOffer {
   tripId: string;
   fromSeq: number;
@@ -189,6 +199,10 @@ export interface TripOffer {
   price: number;
   currency: string;
   availableSeats: number;
+  /** Section 27; optional so older responses still render. */
+  fromTerminalName?: string | null;
+  toTerminalName?: string | null;
+  stops?: TripStop[] | null;
 }
 
 export interface OrderItem {

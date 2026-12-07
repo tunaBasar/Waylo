@@ -7,6 +7,7 @@ import type { Gender, SeatMap, TripOffer } from '@/api';
 import { busApi } from '@/features/bus/api';
 import { busCartRequest, busErrorMessage, conflictSeats, GENDER_LABEL, GENDER_RULE_TEXT, MAX_SEATS, newPassenger, passengersReady, seatRows, type Picked } from '@/features/bus/seats';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
+import { routeRowLabel, routeRows, showRoute, terminalLine } from '@/features/bus/route';
 import { IdentityFields } from '@/features/bus/IdentityFields';
 import { duplicateIdentityIndex } from '@/features/bus/identity';
 import { saveBusDraft, takeBusDraft } from '@/features/bus/draft';
@@ -221,6 +222,28 @@ function SeatPicker({ offer, search, onBar, register }: {
   );
 }
 
+/** "Güzergah" (section 27): every stop with time, city and terminal; the passenger's ends marked, the rest muted. */
+function RouteToggle({ trip }: { trip: TripOffer }) {
+  const s = useStyles(makeStyles);
+  const { color } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Güzergah" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => setOpen(!open)} style={s.routeToggle}>
+        <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
+        <Text style={s.routeToggleText}>Güzergah</Text>
+      </Pressable>
+      {open ? routeRows(trip).map((r) => (
+        <View key={r.key} style={s.routeRow} accessible accessibilityLabel={routeRowLabel(r)}>
+          <Text style={[s.monoSm, !r.muted && { color: color.onSurface }]}>{r.time || '--:--'}</Text>
+          <Text style={[r.muted ? s.muted : s.body, { flex: 1 }]}>{`${r.city} · ${r.terminal}`}</Text>
+          {r.mark ? <Text style={s.routeMark}>{r.mark}</Text> : null}
+        </View>
+      )) : null}
+    </View>
+  );
+}
+
 function GenderToggle({ value, onChange }: { value: Gender; onChange: (g: Gender) => void }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
@@ -383,6 +406,8 @@ export default function Bus() {
                           </View>
                           <Text style={s.mono} accessibilityLabel={`${hhmm(t.departureAt)} ile ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' ertesi gün varış' : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}, ${dmy(t.departureAt)}`}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' +1' : ''} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
                           {t.companyName ? <Text style={s.body}>{`${t.fromCity} → ${t.toCity}`}</Text> : null}
+                          {terminalLine(t) ? <Text style={s.body}>{terminalLine(t)}</Text> : null}
+                          {showRoute(t) ? <RouteToggle trip={t} /> : null}
                           <Text style={s.muted}>{`${t.availableSeats} boş koltuk`}</Text>
                           <Button kind="secondary" title="Koltuk seç" onPress={() => setSelected(key)} />
                         </Card>
@@ -420,6 +445,10 @@ const makeStyles = ({ color, type, radius, card }: Theme) => StyleSheet.create({
   monoSm: { ...type.monoSm, color: color.onSurfaceVariant },
   muted: { ...type.bodyMd, color: color.onSurfaceVariant },
   body: { ...type.bodyMd, color: color.onSurface },
+  routeToggle: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', paddingRight: space.sm },
+  routeToggleText: { ...type.labelLg, color: color.primary },
+  routeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs },
+  routeMark: { ...type.labelSm, color: color.primary },
   label: { ...type.labelSm, color: color.onSurfaceVariant },
   section: { ...type.titleMd, color: color.onSurface },
   card: { ...card, borderRadius: radius.lg, padding: space.lg, gap: space.md },

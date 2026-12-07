@@ -44,12 +44,12 @@ export function ResultFilterBar({ value, onChange, companies, cabins }: Props) {
   return (
     <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel="Sıralama ve filtreler">
       <View style={s.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Sırala: ${sortLabel(value.sort)}`} accessibilityState={{ expanded: panel === 'sort' }}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Sırala: ${sortLabel(value.sort)}`} accessibilityState={{ expanded: panel === 'sort' }} aria-expanded={panel === 'sort'}
           onPress={() => flip('sort')} style={[s.ctl, panel === 'sort' && s.ctlOpen]}>
           <MaterialCommunityIcons name="sort" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={s.ctlText} numberOfLines={1}>{sortLabel(value.sort)}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={active > 0 ? `Filtrele, ${active} filtre seçili` : 'Filtrele'} accessibilityState={{ expanded: panel === 'filter' }}
+        <Pressable accessibilityRole="button" accessibilityLabel={active > 0 ? `Filtrele, ${active} filtre seçili` : 'Filtrele'} accessibilityState={{ expanded: panel === 'filter' }} aria-expanded={panel === 'filter'}
           onPress={() => flip('filter')} style={[s.ctl, panel === 'filter' && s.ctlOpen]}>
           <MaterialCommunityIcons name="filter-variant" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={s.ctlText}>Filtrele</Text>
@@ -139,12 +139,12 @@ export function CarFilterBar({ value, onChange, companies, transmissions, fuels,
   return (
     <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel="Sıralama ve filtreler">
       <View style={s.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Sırala: ${carSortLabel(value.sort)}`} accessibilityState={{ expanded: panel === 'sort' }}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Sırala: ${carSortLabel(value.sort)}`} accessibilityState={{ expanded: panel === 'sort' }} aria-expanded={panel === 'sort'}
           onPress={() => flip('sort')} style={[s.ctl, panel === 'sort' && s.ctlOpen]}>
           <MaterialCommunityIcons name="sort" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={s.ctlText} numberOfLines={1}>{carSortLabel(value.sort)}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={active > 0 ? `Filtrele, ${active} filtre seçili` : 'Filtrele'} accessibilityState={{ expanded: panel === 'filter' }}
+        <Pressable accessibilityRole="button" accessibilityLabel={active > 0 ? `Filtrele, ${active} filtre seçili` : 'Filtrele'} accessibilityState={{ expanded: panel === 'filter' }} aria-expanded={panel === 'filter'}
           onPress={() => flip('filter')} style={[s.ctl, panel === 'filter' && s.ctlOpen]}>
           <MaterialCommunityIcons name="filter-variant" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={s.ctlText}>Filtrele</Text>
