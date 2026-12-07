@@ -187,3 +187,15 @@ nothing to do next. Booking and Obilet show a friendly empty state with a way ba
   siparişlerin burada görünür." and a primary link "Tatil planla" (to the planner, "/") plus a secondary "Otel ara"
   (/hotels); theme tokens, both themes.
 - The mobile tab already says "Henüz siparişiniz yok."; it gets the same two actions under the text.
+
+## 16. Every car branch shows its company, one default driver age (added 07.12 15:20)
+
+The demo car branches carry their company brand in the name ("Pusula İstanbul Havalimanı (IST)"), except the three
+legacy branches of "Waylo Filo Kiralama" ("İstanbul Havalimanı", "Sabiha Gökçen Havalimanı", "Antalya Havalimanı").
+In the mobile city list a customer saw "İstanbul Havalimanı · İstanbul" next to Pusula's branch and could not tell
+the company.
+- They are named "Waylo Filo İstanbul Havalimanı (IST)", "Waylo Filo Sabiha Gökçen Havalimanı (SAW)", "Waylo Filo
+  Antalya Havalimanı (AYT)" by `seed-car-partner.py` and, on an existing database, by `fix-demo-names.py`
+  (idempotent, the addresses stay "<havalimanı> Gelen Yolcu Salonu", never the brand).
+- The default driver age is 25 on web and mobile (mobile cars tab and planner car step said 30). Every demo rate
+  accepts 25 (minimum ages are 21, 23 and 25), and the age does not change the price.
