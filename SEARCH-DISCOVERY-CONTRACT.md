@@ -673,3 +673,25 @@ The order item text the customer reads on /orders, the mobile order screen, the 
 from the hold's `fromTerminalName`; omitted when the hold has no name). Existing items keep their text; the
 "İstanbul - Ankara" start stays, so searches and checks on it keep working. Unit test for both cases; the live
 test-bus check extends to "biniş {terminal}".
+
+## 28. Sort and filter hotel results (added 07.12 13:50, D61)
+
+Booking, Enuygun and Obilet put sort and filters above every hotel list. After sections 25 and 26 every other result
+list of Waylo has a bar; the web hotel list had only a name box and star chips and the mobile hotel list nothing.
+Client side, the results are already loaded, no backend change.
+
+- Where: web `/hotels` (the landing list and the dated results) and the mobile hotels tab (dated results).
+- Sort, one choice: "En ucuz" (dated results: the stay total of `cheapestOffer`; the landing list: its "from" price;
+  hotels without a price last), "En yüksek puan" (`averageScore` descending, then `reviewCount` descending, hotels
+  without reviews last), "Yıldız" (`starRating` descending, then price). Default "En ucuz".
+- Filters, combinable: star chips 3, 4, 5 with counts (they replace the web's star chips), "Puanı 4 ve üzeri"
+  (`averageScore` ≥ 4 of 5), and on dated results "Ücretsiz iptal" (`cheapestOffer.cancellationPolicy` is
+  FREE_CANCELLATION) and "Kahvaltı dahil" (`cheapestOffer.mealPlan` is BREAKFAST, HALF_BOARD, FULL_BOARD or
+  ALL_INCLUSIVE). A filter chip is shown only when at least one hotel of the list matches it.
+- Summary "9 otelden 3 tanesi gösteriliyor"; "Bu filtrelerle sonuç yok." with "Filtreleri temizle" (keeps the sort).
+- Web keeps sort and filters in the URL (`sort=price|rating|stars`, `stars=` repeated, `score=4`, `free=1`,
+  `breakfast=1`) next to the search of section 14; old links mean defaults; the name box stays as it is.
+- Mobile: the same row "Sırala" + "Filtrele" and chip look as section 25 (aria-expanded on the buttons), state in
+  the screen, a new search resets it.
+- Pure helpers (sort ties, counts, filters, summary, URL round trip on web) with node / jest tests; the bar is a
+  labelled group "Otelleri sırala ve filtrele" with aria-pressed chips.
