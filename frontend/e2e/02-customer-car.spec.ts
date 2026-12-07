@@ -14,8 +14,8 @@ test('customer: one-way car search -> cart -> pay -> order', async ({ page, cont
   await pickup.selectOption({ label: `${from} (${s.carCity})` });
   await ret.selectOption({ label: `${to} (${s.carCity})` });
   const start = 10 + 3 * done;
-  await pickDate(page, page.getByLabel('Gidiş tarihi'), isoDate(start));
-  await pickDate(page, page.getByLabel('Dönüş tarihi'), isoDate(start + 2));
+  await pickDate(page, page.getByLabel('Alış tarihi'), isoDate(start));
+  await pickDate(page, page.getByLabel('Teslim tarihi'), isoDate(start + 2));
   await page.getByRole('button', { name: 'Ara', exact: true }).click();
 
   await expect(page.getByText('Fiat Egea').first()).toBeVisible();

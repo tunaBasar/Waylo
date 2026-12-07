@@ -66,8 +66,8 @@ test('licence: a customer without a licence gets the DRIVER_LICENCE_REQUIRED tex
   const [from, to] = done % 2 === 0 ? [s.carBranchAName, s.carBranchBName] : [s.carBranchBName, s.carBranchAName];
   await pickup.selectOption({ label: `${from} (${s.carCity})` });
   await ret.selectOption({ label: `${to} (${s.carCity})` });
-  await pickDate(page, page.getByLabel('Gidiş tarihi'), isoDate(150));
-  await pickDate(page, page.getByLabel('Dönüş tarihi'), isoDate(152));
+  await pickDate(page, page.getByLabel('Alış tarihi'), isoDate(150));
+  await pickDate(page, page.getByLabel('Teslim tarihi'), isoDate(152));
   await page.getByRole('button', { name: 'Ara', exact: true }).click();
   await expect(page.getByText('Fiat Egea').first()).toBeVisible();
 

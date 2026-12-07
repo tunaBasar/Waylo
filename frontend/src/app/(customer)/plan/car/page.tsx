@@ -71,7 +71,7 @@ export default function PlanCarPage() {
     if (!branchToUse) { setError('Bir şube seçin.'); return; }
     const pickupAt = toLocalDateTime(tt.pickupDate, tt.pickupTime);
     const returnAt = toLocalDateTime(tt.returnDate, tt.returnTime);
-    if (new Date(returnAt) <= new Date(pickupAt)) { setError('Dönüş tarihi alış tarihinden sonra olmalı.'); return; }
+    if (new Date(returnAt) <= new Date(pickupAt)) { setError('Teslim zamanı alış zamanından sonra olmalı.'); return; }
     const lead = pickupLeadError(pickupAt, Date.now());
     if (lead) { setError(lead); return; }
     const age = Number(ageText);

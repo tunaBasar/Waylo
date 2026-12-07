@@ -136,7 +136,7 @@ function VehiclesContent() {
     const q_returnTime = fromRecent ? fromRecent.returnAt.slice(11, 16) : returnTime;
     const q_city = !fromRecent && q_pickupBranchId === ALL_BRANCHES ? city : '';
     if (!q_city && (!q_pickupBranchId || q_pickupBranchId === ALL_BRANCHES || !q_returnBranchId)) {
-      setError('Giden ve dönüş şubelerini seçin.');
+      setError('Alış ve teslim şubelerini seçin.');
       return;
     }
     if (!q_pickupDate || !q_returnDate) {
@@ -146,7 +146,7 @@ function VehiclesContent() {
     const pickupAt = toLocalDateTime(q_pickupDate, q_pickupTime);
     const returnAt = toLocalDateTime(q_returnDate, q_returnTime);
     if (new Date(returnAt) <= new Date(pickupAt)) {
-      setError('Dönüş tarihi giden tarihinden sonra olamalı.');
+      setError('Teslim zamanı alış zamanından sonra olmalı.');
       return;
     }
     const leadError = pickupLeadError(pickupAt, Date.now());
@@ -275,7 +275,7 @@ function VehiclesContent() {
 
         {/* Pickup branch */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-pickup`}>Gidiş şubesi</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-pickup`}>Alış şubesi</label>
           <select id={`${fid}-pickup`} value={pickupBranchId} aria-describedby={cityMode ? 'car-city-note' : undefined}
             onChange={e => { setPickupBranchId(e.target.value); setReturnBranchId(e.target.value === ALL_BRANCHES ? '' : e.target.value); }}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
@@ -289,7 +289,7 @@ function VehiclesContent() {
           <p id="car-city-note" className="self-end pb-2 text-sm text-on-surface-variant">Aracı aldığın şubeye teslim edersin.</p>
         )}
         <div hidden={cityMode}>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-return`}>Dönüş şubesi</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-return`}>Teslim şubesi</label>
           <select id={`${fid}-return`} value={returnBranchId} onChange={e => setReturnBranchId(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
             <option value="">Şube seçin</option>
@@ -299,12 +299,12 @@ function VehiclesContent() {
 
         {/* Pickup date */}
         <div>
-          <DateField label="Gidiş tarihi" value={pickupDate} onChange={setPickupDate} min={minPickupDate} />
+          <DateField label="Alış tarihi" value={pickupDate} onChange={setPickupDate} min={minPickupDate} />
         </div>
 
         {/* Pickup time */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-ptime`}>Gidiş saati</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-ptime`}>Alış saati</label>
           <select id={`${fid}-ptime`} value={pickupTime} onChange={e => setPickupTime(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
             {TIME_SLOTS.map(t => <option key={t} value={t}>{t}</option>)}
@@ -313,12 +313,12 @@ function VehiclesContent() {
 
         {/* Return date */}
         <div>
-          <DateField label="Dönüş tarihi" value={returnDate} onChange={setReturnDate} min={pickupDate || minPickupDate} />
+          <DateField label="Teslim tarihi" value={returnDate} onChange={setReturnDate} min={pickupDate || minPickupDate} />
         </div>
 
         {/* Return time */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-rtime`}>Dönüş saati</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-rtime`}>Teslim saati</label>
           <select id={`${fid}-rtime`} value={returnTime} onChange={e => setReturnTime(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
             {TIME_SLOTS.map(t => <option key={t} value={t}>{t}</option>)}
@@ -411,8 +411,8 @@ function VehiclesContent() {
 
               {/* Pickup/return info */}
               <div className="mt-2 flex items-center gap-4 text-xs text-on-surface-variant">
-                <span>Gidiş: {formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))}</span>
-                <span>Dönüş: {formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}</span>
+                <span>Alış: {formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))}</span>
+                <span>Teslim: {formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}</span>
               </div>
 
               <div className="mt-3 flex justify-end">
