@@ -152,7 +152,52 @@ public class LedgerService {
                 .anyMatch(e -> e.getAccount() == LedgerAccount.PLATFORM_SERVICE_FEE && e.getCreditAmount().signum() > 0);
     }
 
+    /**
+     * BUS-COMPLIANCE 10.2: an item paid with an open-ticket coupon was released. The coupon's liability (on its source order)
+     * covers the discount the platform gave; a bigger coupon's remainder is lost to the customer (one coupon per purchase)
+     * and becomes income. DR OPEN_TICKET_LIABILITY couponAmount, CR PLATFORM_DISCOUNT_COST discount, CR OPEN_TICKET_INCOME
+     * rest. Booked on the source order so its liability balance tells what is still owed. Idempotent per used item.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordOpenTicketUse(UUID sourceOrderId, UUID usedOrderItemId, BigDecimal discount, BigDecimal couponAmount,
+                                    String currency, UUID correlationId) {
+        if (repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(sourceOrderId).stream()
+                .anyMatch(e -> usedOrderItemId.equals(e.getOrderItemId()) && e.getAccount() == LedgerAccount.OPEN_TICKET_LIABILITY)) return;
+        BigDecimal owed = openTicketLiability(sourceOrderId);
+        BigDecimal coupon = couponAmount == null ? discount : couponAmount;
+        BigDecimal clear = coupon.min(owed);
+        if (clear.signum() <= 0) return;
+        BigDecimal cost = discount.min(clear);
+        write(sourceOrderId, usedOrderItemId, currency, correlationId, "open ticket used", List.of(
+                Leg.debit(LedgerAccount.OPEN_TICKET_LIABILITY, clear),
+                Leg.credit(LedgerAccount.PLATFORM_DISCOUNT_COST, cost),
+                Leg.credit(LedgerAccount.OPEN_TICKET_INCOME, clear.subtract(cost))));
+    }
+
+    /** BUS-COMPLIANCE 10.2: an unused coupon expired; what is still owed becomes income. Idempotent (0 owed = nothing). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public BigDecimal recordOpenTicketExpiry(UUID sourceOrderId, String currency, UUID correlationId) {
+        BigDecimal owed = openTicketLiability(sourceOrderId);
+        if (owed.signum() <= 0) return BigDecimal.ZERO.setScale(2);
+        write(sourceOrderId, null, currency, correlationId, "open ticket expired", List.of(
+                Leg.debit(LedgerAccount.OPEN_TICKET_LIABILITY, owed),
+                Leg.credit(LedgerAccount.OPEN_TICKET_INCOME, owed)));
+        return owed;
+    }
+
+    /** What the platform still owes for the coupon issued from this order (credits minus debits of OPEN_TICKET_LIABILITY). */
+    @Transactional(readOnly = true)
+    public BigDecimal openTicketLiability(UUID sourceOrderId) {
+        return repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(sourceOrderId).stream()
+                .filter(e -> e.getAccount() == LedgerAccount.OPEN_TICKET_LIABILITY)
+                .map(e -> e.getCreditAmount().subtract(e.getDebitAmount()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     private void write(UUID orderId, UUID orderItemId, String currency, UUID correlationId, String description, List<Leg> legs) {
+        // BUS-COMPLIANCE 10.2: a zero-amount order (fully paid by a coupon) has 0 legs; a leg of 0 is never written
+        legs = legs.stream().filter(l -> l.debit().signum() != 0 || l.credit().signum() != 0).toList();
+        if (legs.isEmpty()) return;
         BigDecimal debits = legs.stream().map(Leg::debit).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal credits = legs.stream().map(Leg::credit).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (debits.compareTo(credits) != 0) {

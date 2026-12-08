@@ -3,6 +3,7 @@ package com.waylo.pricingservice.domain;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.UUID;
 
 /**
@@ -12,6 +13,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "campaigns")
 public class Campaign {
+
+    /** Campaign start/end are Istanbul local times; the audit stamps use the same clock. */
+    private static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
 
     @Id
     private UUID id;
@@ -61,13 +65,13 @@ public class Campaign {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now(ISTANBUL);
+        this.updatedAt = LocalDateTime.now(ISTANBUL);
     }
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now(ISTANBUL);
     }
 
     public UUID getId() { return id; }

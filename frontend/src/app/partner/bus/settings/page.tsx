@@ -14,13 +14,20 @@ export default function BusSettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [allowMixed, setAllowMixed] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [address, setAddress] = useState('');
+  const [savedAddress, setSavedAddress] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let alive = true;
     if (!organizationId) return;
     partnerBusApi.settings(organizationId)
-      .then(r => { if (alive) { setAllowMixed(r.data.allowMixedGenderNeighbours); setSaved(r.data.allowMixedGenderNeighbours); setError(null); } })
+      .then(r => {
+        if (!alive) return;
+        setAllowMixed(r.data.allowMixedGenderNeighbours); setSaved(r.data.allowMixedGenderNeighbours);
+        setAddress(r.data.address ?? ''); setSavedAddress(r.data.address ?? '');
+        setError(null);
+      })
       .catch(e => { if (alive) setError(busErrorMessage(e, 'Yüklenemedi')); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -30,8 +37,9 @@ export default function BusSettingsPage() {
     if (!organizationId || saving) return;
     setSaving(true);
     try {
-      const r = await partnerBusApi.saveSettings(organizationId, { allowMixedGenderNeighbours: allowMixed });
+      const r = await partnerBusApi.saveSettings(organizationId, { allowMixedGenderNeighbours: allowMixed, address: address.trim() });
       setSaved(r.data.allowMixedGenderNeighbours);
+      setAddress(r.data.address ?? ''); setSavedAddress(r.data.address ?? '');
       toast.success('Ayarlar kaydedildi');
     } catch (e) {
       toast.error(busErrorMessage(e, 'Kaydedilemedi'));
@@ -55,7 +63,15 @@ export default function BusSettingsPage() {
           </span>
         </label>
         <p className="text-xs text-on-surface-variant">Müşterinin göreceği metin: {seatRuleText(allowMixed)}</p>
-        <Button icon="save" onClick={save} disabled={saving || allowMixed === saved}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
+        <label className="block text-sm text-on-surface">
+          Firma adresi
+          <span className="block text-xs text-on-surface-variant mb-1">
+            Müşterinin e-biletinde taşıyıcı firma adresi olarak yazar. Boş bırakırsanız e-biletten kalkar.
+          </span>
+          <textarea className="w-full rounded-lg border border-outline-variant bg-surface p-2 text-sm" rows={3} maxLength={500}
+            value={address} onChange={e => setAddress(e.target.value)} data-testid="bus-carrier-address" />
+        </label>
+        <Button icon="save" onClick={save} disabled={saving || (allowMixed === saved && address.trim() === savedAddress)}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
       </Card>
     </div>
   );

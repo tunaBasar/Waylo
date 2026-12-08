@@ -6,6 +6,7 @@ import type { Branch, CarOffer, CarUnavailable } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
 import { carsApi, type CityCarOffer } from '@/features/cars/api';
+import { clampDate, hoursNote, hoursWindow, timeText } from '@/features/cars/hours';
 import { branchCitySuggestions, branchesOfCity, resolveBranchCity } from '@/features/cars/city';
 import {
   ALL_BRANCHES, applyCarFilters, carCompanyCounts, carSpecLine, categoryOptions, CITY_MODE_NOTE, cityEmptyText, companyBranchLine,
@@ -90,6 +91,7 @@ export default function Cars() {
   const restoredBranch = !cityText && pickup ? branches.data?.find((b) => b.id === pickup) : undefined;
   if (restoredBranch) { setCityText(restoredBranch.city); setCitySel({ key: restoredBranch.city, title: restoredBranch.city, value: restoredBranch.city }); }
   const [msg, setMsg] = useState<string | null>(null);
+  const [hoursMsg, setHoursMsg] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const offers = useAsync<Shown[]>(() => {
     if (!q) return Promise.resolve([]);
@@ -119,13 +121,25 @@ export default function Cars() {
   }
 
   function search() {
-    const err = pickupLeadError(pAt, Date.now()) ?? validateRentalTimes(pAt, rAt);
+    // Move the times into the chosen branches' opening hours first (the picker is a free clock).
+    const pickBranches = pickup ? allBranches.filter((b) => b.id === pickup) : cityBranches;
+    const retBranches = returnId ? allBranches.filter((b) => b.id === returnId) : cityBranches;
+    const pw = hoursWindow(pickBranches);
+    const rw = pickup ? hoursWindow(retBranches) : pw;
+    const pc = clampDate(pAt, pw);
+    const rc = clampDate(rAt, rw);
+    if (pc.changed) setPAt(pc.date);
+    if (rc.changed) setRAt(rc.date);
+    setHoursMsg(pc.changed && pw ? hoursNote(pw, timeText(pc.date)) : rc.changed && rw ? hoursNote(rw, timeText(rc.date)) : null);
+    const pAt2 = pc.date;
+    const rAt2 = rc.date;
+    const err = pickupLeadError(pAt2, Date.now()) ?? validateRentalTimes(pAt2, rAt2);
     const ageN = parseInt(age, 10) || 0;
     setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
     const city = resolvedCity;
     setCityError(city ? undefined : 'Şubesi olan bir şehir seçin.');
     if (err || ageN < 18 || !city) return;
-    const times = { pickupAt: isoLocalDateTime(pAt), returnAt: isoLocalDateTime(rAt) };
+    const times = { pickupAt: isoLocalDateTime(pAt2), returnAt: isoLocalDateTime(rAt2) };
     if (!pickup || !returnId) {
       run({ city, pickupBranchId: null, returnBranchId: null, ...times, driverAge: ageN });
       recent.add({ city, pickupBranchId: '', returnBranchId: '', pickupLabel: city, returnLabel: city, ...times });
@@ -191,6 +205,7 @@ export default function Cars() {
           {formError ? null : <Text style={s.hint}>{PICKUP_LEAD_HINT}</Text>}
           <Field label="Sürücü yaşı" value={age} onChangeText={setAge} keyboardType="number-pad" />
           <ErrorBanner message={formError} />
+          {hoursMsg ? <Text style={s.hint} accessibilityRole="alert">{hoursMsg}</Text> : null}
           <Button title="Ara" disabled={!cityText.trim()} onPress={search} />
         </Card>
         <RecentSearches items={recent.items} text={(e) => chipText('car', e)} label={(e) => chipLabel('car', e)} onPick={pickRecent} onClear={recent.clear} />

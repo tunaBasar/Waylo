@@ -46,8 +46,25 @@ public record OrderItemResponse(
         /** BUS-COMPLIANCE section 5.2: "Açık bilet" coupon code of a late bus cancellation, else null. */
         String openTicketCode,
         /** FLIGHT-AGENT-CONTRACT.md section 1: service fee of this passenger leg on top of the fare, never refunded on a customer cancel. */
-        BigDecimal serviceFeeAmount
+        BigDecimal serviceFeeAmount,
+        /** LOYALTY-CONTRACT.md 3.3: points spent on this item (their TL is inside discountAmount), null = none. */
+        Integer loyaltyPoints
 ) {
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode, BigDecimal serviceFeeAmount) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
+                serviceFeeAmount, null);
+    }
+
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
                              String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,

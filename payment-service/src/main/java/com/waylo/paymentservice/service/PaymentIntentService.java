@@ -148,9 +148,12 @@ public class PaymentIntentService {
             allocations.add(new PaymentProvider.ItemAllocation(p.item().orderItemId(), subMerchantKey(p.item().supplierOrganizationId()),
                     p.item().amount(), p.split().supplier()));
         }
-        PaymentProvider.AuthorizeResult result = provider.authorize(new PaymentProvider.AuthorizeRequest(
-                intent.getId(), intent.getOrderId(), userId, intent.getAmount(), intent.getCurrency(), paymentToken,
-                intent.getIdempotencyKey(), allocations));
+        PaymentProvider.AuthorizeResult result = ZeroPayment.isZero(intent.getAmount())
+                // BUS-COMPLIANCE 10.2: fully paid by a coupon (and points): nothing to charge, no card payment
+                ? ZeroPayment.authorized(intent.getId())
+                : provider.authorize(new PaymentProvider.AuthorizeRequest(
+                        intent.getId(), intent.getOrderId(), userId, intent.getAmount(), intent.getCurrency(), paymentToken,
+                        intent.getIdempotencyKey(), allocations));
 
         if (!result.success()) {
             intent.setStatus(PaymentIntentStatus.FAILED);
@@ -170,7 +173,7 @@ public class PaymentIntentService {
             refundFailedItems(intent, paid == null || paid.data() == null ? null : paid.data().refundItemIds());
         } catch (RuntimeException e) {
             try {
-                provider.cancel(result.providerPaymentId());
+                ZeroPayment.cancel(provider, result.providerPaymentId());
             } catch (RuntimeException cancelFailure) {
                 log.error("Could not cancel provider payment {} after order paid-call failure, reconcile manually",
                         result.providerPaymentId(), cancelFailure);
@@ -210,6 +213,8 @@ public class PaymentIntentService {
                 e.setChargedAmount(p.item().amount());
                 e.setDiscountAmount(p.item().effectiveDiscount());
                 e.setDiscountFundedBy(p.item().effectiveDiscount().signum() > 0 ? p.item().discountFundedBy() : null);
+                e.setOpenTicketSourceOrderId(p.item().openTicketSourceOrderId());
+                e.setOpenTicketAmount(p.item().openTicketAmount());
                 e.setCommissionRate(p.rate());
                 e.setCommissionAmount(p.split().commission());
                 e.setSupplierAmount(p.split().supplier());
@@ -282,7 +287,7 @@ public class PaymentIntentService {
                 SplitShares.refundItem(e, SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(intent.getOrderId())),
                         allocationRepository, provider, ledgerService, "refund to customer (hold confirm failed)");
             } else {
-                provider.refundItem(new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), e.getProviderItemRef(),
+                ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), e.getProviderItemRef(),
                         e.getChargedAmount(), e.getCurrency()));
                 ledgerService.recordRefund(e.getOrderId(), e.getOrderItemId(), e.getChargedAmount(), e.getCurrency(), intent.getId(),
                         "refund to customer (hold confirm failed)");
@@ -434,7 +439,7 @@ public class PaymentIntentService {
             fundSplitIfComplete(intent.getOrderId(), order, paid == null || paid.data() == null ? null : paid.data().refundItemIds());
         } catch (RuntimeException e) {
             try {
-                provider.cancel(result.providerPaymentId());
+                ZeroPayment.cancel(provider, result.providerPaymentId());
             } catch (RuntimeException cancelFailure) {
                 log.error("Could not cancel provider payment {} after split paid-call failure, reconcile manually",
                         result.providerPaymentId(), cancelFailure);
@@ -525,7 +530,7 @@ public class PaymentIntentService {
     public void refundShareInFull(PaymentIntent p) {
         switch (p.getStatus()) {
             case AUTHORIZED -> {
-                provider.cancel(p.getProviderPaymentId());
+                ZeroPayment.cancel(provider, p.getProviderPaymentId());
                 p.setStatus(PaymentIntentStatus.REFUNDED);
                 SplitShares.markRows(allocationRepository.findByPaymentIntentId(p.getId()), EscrowStatus.REFUNDED, Instant.now(),
                         allocationRepository);
@@ -578,7 +583,9 @@ public class PaymentIntentService {
             if (!order.currency().equals(item.currency())) {
                 throw new BusinessRuleException("CURRENCY_MISMATCH", "Item currency differs from order currency");
             }
-            if (item.amount() == null || item.amount().signum() <= 0) {
+            if (item.amount() == null || item.amount().signum() < 0
+                    || (item.amount().signum() == 0 && item.effectiveDiscount().compareTo(item.effectiveGross()) != 0)) {
+                // BUS-COMPLIANCE 10.2: 0 only when the whole price is a discount (open-ticket coupon covering the ticket)
                 throw new BusinessRuleException("INVALID_ITEM_AMOUNT", "Order item amount must be positive");
             }
             if (provider.requiresPayoutAccount()) {

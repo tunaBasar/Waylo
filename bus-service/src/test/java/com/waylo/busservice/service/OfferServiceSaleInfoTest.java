@@ -23,10 +23,11 @@ class OfferServiceSaleInfoTest {
     private final AuthGateway auth = mock(AuthGateway.class);
     private final BusDocumentRepository documents = mock(BusDocumentRepository.class);
     private final SalesGate gate = mock(SalesGate.class);
+    private final OrganizationSettingsRepository orgSettings = mock(OrganizationSettingsRepository.class);
     private final OfferService service = new OfferService(auth, new BusSettings(true, 15, 30), Clock.systemUTC(),
             mock(TripRepository.class), mock(TripStopRepository.class), mock(TripFareRepository.class),
             mock(BusRepository.class), mock(TerminalRepository.class), documents, mock(TicketRepository.class), gate,
-            mock(OrganizationSettingsRepository.class));
+            orgSettings);
     private final UUID orgId = UUID.randomUUID();
 
     @Test
@@ -62,7 +63,22 @@ class OfferServiceSaleInfoTest {
 
         SaleInfo info = service.saleInfo(trip());
 
-        assertThat(info).isEqualTo(new SaleInfo(null, null, null, null, null, null, null));
+        assertThat(info).isEqualTo(new SaleInfo(null, null, null, null, null, null, null, null));
+    }
+
+    @Test
+    void carrierAddressComesFromTheCompanysBusSettings() {
+        // BUS-COMPLIANCE-CONTRACT.md 10.2 (d): the e-ticket shows where the carrier sits
+        when(auth.lookupOrEmpty(orgId)).thenReturn(Optional.of(new OrgInfo(orgId, "Acme Turizm", "ACTIVE", "BUS", "COMPANY")));
+        when(documents.findByOrganizationIdAndBusIdIsNull(orgId)).thenReturn(List.of());
+        when(gate.agent()).thenReturn(Optional.empty());
+        when(orgSettings.addressOf(orgId)).thenReturn("Esenler Otogarı No: 12, Bayrampaşa, İstanbul");
+
+        SaleInfo info = service.saleInfo(trip());
+
+        assertThat(info.carrierName()).isEqualTo("Acme Turizm");
+        assertThat(info.carrierAddress()).isEqualTo("Esenler Otogarı No: 12, Bayrampaşa, İstanbul");
+        assertThat(info.agentAddress()).isNull();  // the agent's address stays the agent's own
     }
 
     private Trip trip() {

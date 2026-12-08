@@ -58,7 +58,7 @@ class ConcurrencyIntegrationTest {
         jdbcTemplate.execute("DELETE FROM promo_codes");
         jdbcTemplate.execute("DELETE FROM campaigns");
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Europe/Istanbul"));
         LocalDateTime pastStart = now.minusMonths(1);
         LocalDateTime futureEnd = now.plusMonths(6);
 
@@ -156,7 +156,7 @@ class ConcurrencyIntegrationTest {
         jdbcTemplate.execute("DELETE FROM promo_codes");
         jdbcTemplate.execute("DELETE FROM campaigns");
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Europe/Istanbul"));
         LocalDateTime pastStart = now.minusMonths(1);
         LocalDateTime futureEnd = now.plusMonths(6);
 

@@ -23,6 +23,7 @@ import { checkinApi, checkinWindow, CHECKED_IN_NO_CANCEL_TEXT, hasCheckedInFligh
 import { orderTravelText } from '@/features/travelTime';
 import { busETicketHref } from '@/features/bus/eticket';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/features/flights/serviceFee';
+import { OrderLoyaltyLines } from '@/features/loyalty/LoyaltySection';
 import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, ORDER_STATUS_TR, orderStatusInfo, orderPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
@@ -165,6 +166,7 @@ export default function OrderDetail() {
             <Card>
               {orderStatusInfo(o.status).note ? <Muted>{orderStatusInfo(o.status).note}</Muted> : null}
               <Price amount={o.totalAmount} currency={o.currency} />
+              {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} /> : null}
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
                   <Muted>{`${displayItemText(i.description)} · ${orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)}`}</Muted>

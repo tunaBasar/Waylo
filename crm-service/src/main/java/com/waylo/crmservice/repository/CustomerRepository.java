@@ -14,6 +14,11 @@ import java.util.UUID;
 
 @Repository
 public interface CustomerRepository extends JpaRepository<Customer, UUID> {
+    /** LOYALTY-CONTRACT.md 1: every balance change locks the customer row first. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Customer c WHERE c.id = :id")
+    Optional<Customer> findByIdForUpdate(@Param("id") UUID id);
+
     Optional<Customer> findByEmail(String email);
     Optional<Customer> findByEmailIgnoreCase(String email);
     List<Customer> findByTier(CustomerTier tier);

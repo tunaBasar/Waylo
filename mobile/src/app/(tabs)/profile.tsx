@@ -10,6 +10,7 @@ import { useAccountStyles, Hint, NavRow, Section, SuccessNote } from '@/features
 import { useLicence } from '@/features/licence/useLicence';
 import { profileRowText } from '@/features/licence/rules';
 import { profileApi, validateName, validatePasswordChange, PASSWORD_HINT } from '@/features/profile/api';
+import { LoyaltySection } from '@/features/loyalty/LoyaltySection';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -75,6 +76,7 @@ export default function ProfileScreen() {
           {pwMsg && (pwMsg.ok ? <SuccessNote text={pwMsg.text} /> : <ErrorBanner message={pwMsg.text} />)}
           <Button title="Şifreyi güncelle" disabled={busy} onPress={savePassword} />
         </Section>
+        <LoyaltySection />
         <Section>
           <NavRow icon="card-account-details-outline" label={licence.loading || licence.error ? 'Ehliyetim' : `Ehliyetim: ${profileRowText(licence.data)}`} onPress={() => router.push('/licence' as Href)} />
           <NavRow icon="heart-outline" label="Favorilerim" onPress={() => router.push('/favourites' as Href)} />

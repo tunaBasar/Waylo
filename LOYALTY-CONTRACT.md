@@ -62,3 +62,20 @@ only when the rest is in place. Existing customers start at 0 points (no back-aw
 Tests: ledger invariants under concurrent calls, idempotency, 50 % cap, 100-point steps, hold/commit/release,
 proportional return and floor, reversal to zero, earning after discounts and spent points, admin adjustment reason.
 Web and mobile unit tests for the checkout toggle, profile balance and history.
+
+## 8. Built 08.12 (notes for later readers)
+
+- Points and an open-ticket coupon together never bring an order to 0 TL: points pay at most half of what is left
+  after other discounts, so a card payment always remains; on a ticket the coupon already covers, points are refused
+  (`LOYALTY_CAP`) and nothing is held (BUS-COMPLIANCE 10.2).
+- Earning happens when the service is used (voucher redemption), floor(net paid), once per item; the flat booking
+  award of the old crm code and `POST /api/customers/{id}/loyalty-points` are removed; admins use
+  `POST /api/customers/{id}/loyalty/adjustments` with a reason.
+- The hold is placed by package-booking at order creation and committed by package-booking when the order is marked
+  paid; payment-service never calls crm (crm's internal allow-list has package-booking only).
+- The cart computes the cap from `/api/customers/me/loyalty/quote` with the amount after the promo preview; the server
+  checks the cap again.
+- Earning is on by default (`CRM_LOYALTY_POINTS_PER_TRY` default 1 in docker-compose.yml).
+- The earning base is the item's net paid amount (`order_items.net_amount`: after the promo, an open-ticket coupon and
+  the "Puan indirimi" share), never the flight service fee (no points on fees, as is industry practice). A coupon-paid
+  0 TL item earns nothing and crm writes no EARN row for it.

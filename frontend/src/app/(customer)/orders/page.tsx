@@ -24,6 +24,7 @@ import { SplitCreate, SplitPanel } from './SplitPanel';
 import { expiredSplitReason, orderIsSplit, payTimeLeft, splitApi, splitErrorText, type SplitView } from '@/lib/split';
 import { Field, inputClass } from '@/components/partner/ui';
 import { supportApi, validateNewCase, SUBJECT_MAX, BODY_MAX } from '@/lib/support';
+import { OrderLoyaltyLines } from '@/components/OrderLoyaltyLines';
 
 // ── Local types ───────────────────────────────────────────────────────────────
 
@@ -53,6 +54,8 @@ interface OrderItem {
   fulfillmentRef?: string | null;
   /** FLIGHT-AGENT 1: service fee of this passenger leg, kept on a customer cancel */
   serviceFeeAmount?: number | null;
+  /** LOYALTY 3.3: points spent on this item */
+  loyaltyPoints?: number | null;
   pickupAt: string | null;
   returnAt: string | null;
   flight?: { departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null } | null;
@@ -448,6 +451,9 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         <span className="text-xs text-on-surface-variant">{orderStatusText(order.status)}</span>
       </div>
       <p className="mt-2 text-lg font-bold text-primary">{new Intl.NumberFormat('tr-TR', { style: 'currency', currency: order.currency }).format(order.totalAmount)}</p>
+      {(order.status === 'CONFIRMED' || order.status === 'CANCELLED' || order.items?.some(i => (i.loyaltyPoints ?? 0) > 0)) && order.currency === 'TRY' && (
+        <OrderLoyaltyLines orderId={order.id} />
+      )}
       {order.items && order.items.map(item => (
         <div key={item.id} className="mt-1 text-xs text-on-surface-variant">
           <p>{displayItemText(item.description)}</p>

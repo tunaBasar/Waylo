@@ -16,6 +16,20 @@ test('the Google button is hidden without a client id', async () => {
   assert.equal(googleButtonVisible('abc.apps.googleusercontent.com'), true);
 });
 
+test('settings show the link button only while the feature is on and Google is not linked', async () => {
+  const { googleLinkVisible, googleUnlinkVisible, GOOGLE_LINK_TITLE } = await load();
+  assert.equal(GOOGLE_LINK_TITLE, 'Google hesabını bağla');
+  const on = { enabled: true, linked: false, hasPassword: true };
+  assert.equal(googleLinkVisible(on), true);
+  assert.equal(googleUnlinkVisible(on), false);
+  assert.equal(googleLinkVisible({ ...on, linked: true }), false);
+  assert.equal(googleUnlinkVisible({ ...on, linked: true }), true);
+  assert.equal(googleLinkVisible({ ...on, enabled: false }), false);   // feature off (backend 404 or not configured)
+  assert.equal(googleUnlinkVisible({ ...on, enabled: false, linked: true }), false);
+  assert.equal(googleLinkVisible(null), false);
+  assert.equal(googleLinkVisible(undefined), false);
+});
+
 test('the failure text is the Turkish contract text', async () => {
   const { GOOGLE_FAILED_MESSAGE, GOOGLE_BUTTON_TEXT } = await load();
   assert.equal(GOOGLE_FAILED_MESSAGE, 'Google ile giriş yapılamadı. Lütfen tekrar deneyin.');

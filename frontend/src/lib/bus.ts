@@ -180,6 +180,8 @@ export interface BusSaleInfo {
   carrierName: string | null; carrierAuthorizationType: string | null; carrierAuthorizationNumber: string | null;
   agentTradeName: string | null; agentMersisNumber: string | null; agentAuthorizationNumber: string | null;
   agentAddress: string | null;
+  /** The carrier's own address from its bus settings (BUS-COMPLIANCE 10.2 d); missing on older responses. */
+  carrierAddress?: string | null;
 }
 export interface PassengerInput {
   seatNo: number; name: string; gender: Gender; identityType: IdentityType; identityNumber: string; nationality?: string;
@@ -190,8 +192,8 @@ export interface BusOrderRequest {
   tripId: string; fromSeq: number; toSeq: number; passengers: PassengerInput[]; promoCode?: string;
   contactPhone: string; contactEmail: string; kvkkConsent: boolean;
 }
-/** Partner bus settings (section 4). */
-export interface BusCompanySettings { allowMixedGenderNeighbours: boolean }
+/** Partner bus settings (section 4, 10.2 d). address = the carrier's address for the e-ticket; leave it out to keep it, '' clears it. */
+export interface BusCompanySettings { allowMixedGenderNeighbours: boolean; address?: string | null }
 /** Carrier manifest row (section 7): full identity, only on this screen. */
 export interface ManifestPassenger {
   ticketId: string; bookingId: string; seatNo: number; passengerName: string; gender: Gender;
@@ -280,6 +282,10 @@ export interface BusETicket {
 export function eTicketPartyLines(t: BusETicket): string[] {
   const s = t.sale;
   const out = [...saleInfoLines(s)];
+  if (s?.carrierAddress) {
+    const at = out.findIndex(l => l.startsWith('Taşıyıcı:'));
+    out.splice(at + 1, 0, `Taşıyıcı adresi: ${s.carrierAddress}`);
+  }
   if (s?.agentAddress) out.push(`Acente adresi: ${s.agentAddress}`);
   if (t.agentTaxNumber) out.push(`Acente vergi: ${t.agentTaxOffice ? `${t.agentTaxOffice} ` : ''}${t.agentTaxNumber}`);
   return out;

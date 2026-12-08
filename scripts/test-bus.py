@@ -433,6 +433,20 @@ def main():
     mine_b = data(call('GET', '/api/bus-bookings/me', token=cust)) or []
     check('booking CONFIRMED with 2 tickets', len(mine_b) == 1 and mine_b[0]['status'] == 'CONFIRMED' and len(mine_b[0]['tickets']) == 2, mine_b)
     check('seats 21/22 taken after payment', hold(trip, 0, 2, [pax(21)])[0] == 409)
+
+    # section 6.2: the carrier address saved in the company's bus settings is printed on the e-ticket, absent when empty
+    if mine_b:
+        prev = data(call('GET', f'{P}/settings', token=partner)) or {}
+        addr = 'Otogar Mah. Peron 12, Esenler, İstanbul'
+        call('PUT', f'{P}/settings', {'allowMixedGenderNeighbours': prev.get('allowMixedGenderNeighbours', False), 'address': ''}, partner)
+        et = data(call('GET', f"/api/bus-bookings/{mine_b[0]['id']}/e-ticket", token=cust)) or {}
+        check('6.2 e-ticket without a saved carrier address has no carrierAddress', et.get('sale') is not None
+              and not (et.get('sale') or {}).get('carrierAddress'), et.get('sale'))
+        call('PUT', f'{P}/settings', {'allowMixedGenderNeighbours': prev.get('allowMixedGenderNeighbours', False), 'address': addr}, partner)
+        et = data(call('GET', f"/api/bus-bookings/{mine_b[0]['id']}/e-ticket", token=cust)) or {}
+        check('6.2 e-ticket shows the carrier address from the bus settings', (et.get('sale') or {}).get('carrierAddress') == addr, et.get('sale'))
+        call('PUT', f'{P}/settings', {'allowMixedGenderNeighbours': prev.get('allowMixedGenderNeighbours', False),
+                                      'address': prev.get('address') or ''}, partner)  # null would mean unchanged
     esc = psql('payment_db', f"SELECT vertical||'|'||gross_amount||'|'||commission_rate||'|'||commission_amount||'|'||supplier_amount||'|'||status FROM escrow_items WHERE order_id='{oid_order}'")
     check('escrow BUS HELD, 8% commission 80.00 / 920.00', esc.startswith('BUS|1000') and esc.endswith('|HELD') and '|80.00|920.00|' in esc, esc)
 
@@ -585,6 +599,94 @@ def main():
     oc2, r2 = buy(t_other, [(6, 'MALE')], promo=code, pay=False)
     check('5.2 coupon is single use', oc2 is None, r2)
 
+    # ---- section 10.2: coupon money paths (0 TL order, liability on use, points + coupon, expiry job) ----
+    def ledger_sum(order_id, account):
+        v = psql('payment_db', f"SELECT coalesce(sum(credit_amount - debit_amount),0) FROM ledger_entries WHERE order_id='{order_id}' AND account='{account}'")
+        return float(v or 0)
+
+    def late_coupon(seat):
+        o, _od = buy(t6, [(seat, 'MALE')])
+        r_c = call('POST', f'/api/orders/{o}/cancel', None, cust) if o else (0, {})
+        coupon_orders.append(o)
+        return o, (((data(r_c) or {}).get('items') or [{}])[0]).get('openTicketCode')
+
+    PAY = 'http://localhost:8087'
+    internal = lambda: service_token.headers('package-booking-service', 'payment-service')
+    src_a, code_a = late_coupon(16)
+    t400 = trip_at(24 * 10, path=O, bus_id=bus2, price=400)
+    check('10.2 fixture: 500 TL coupon and a 400 TL trip', code_a and t400 and ledger_sum(src_a, 'OPEN_TICKET_LIABILITY') == 500, (code_a, t400))
+    oz, od = buy(t400, [(7, 'MALE')], promo=code_a, pay=False)
+    check('10.2a coupon worth more than the ticket: order total 0', od.get('status') == 'PENDING' and float(od.get('totalAmount', -1)) == 0, od)
+    s, r = call('POST', f'/api/payments/orders/{oz}/intent', None, cust)
+    zi = data((s, r)) or {}
+    check('10.2a intent of 0 TL accepted', s in (200, 201) and float(zi.get('amount', -1)) == 0, (s, r))
+    s, r = call('POST', f"/api/payments/intents/{zi.get('id')}/confirm", {'paymentToken': 'TEST_OK'}, cust)
+    od = data(call('GET', f'/api/orders/{oz}', token=cust)) or {}
+    ppid = psql('payment_db', f"SELECT coalesce(provider_payment_id,'') FROM payment_intents WHERE order_id='{oz}'")
+    check('10.2a 0 TL order CONFIRMED without a PSP call (ZERO- payment id)', s == 200 and od.get('status') == 'CONFIRMED'
+          and ppid.startswith('ZERO-'), (s, od.get('status'), ppid))
+    esc_z = psql('payment_db', f"SELECT charged_amount||'|'||discount_funded_by||'|'||coalesce(open_ticket_source_order_id::text,'') FROM escrow_items WHERE order_id='{oz}'")
+    check('10.2a escrow: 0 charged, PLATFORM discount, coupon source recorded', esc_z == f'0.00|PLATFORM|{src_a}', esc_z)
+    zitem = (od.get('items') or [{}])[0].get('id')
+    rel = call('POST', f'/internal/escrow-items/{zitem}/release', base=PAY, headers=internal())
+    check('10.2b settling the ticket bought with the coupon', rel[0] == 200, rel)
+    check('10.2b coupon liability cleared, 100 TL unused remainder booked as income',
+          ledger_sum(src_a, 'OPEN_TICKET_LIABILITY') == 0 and ledger_sum(src_a, 'OPEN_TICKET_INCOME') == 100,
+          (ledger_sum(src_a, 'OPEN_TICKET_LIABILITY'), ledger_sum(src_a, 'OPEN_TICKET_INCOME')))
+    call('POST', f'/internal/escrow-items/{zitem}/release', base=PAY, headers=internal())
+    check('10.2b second release books nothing twice', ledger_sum(src_a, 'OPEN_TICKET_INCOME') == 100
+          and ledger_sum(src_a, 'OPEN_TICKET_LIABILITY') == 0, ledger_sum(src_a, 'OPEN_TICKET_INCOME'))
+    bal = lambda: psql('payment_db', f"SELECT coalesce(sum(debit_amount) - sum(credit_amount),0) FROM ledger_entries WHERE order_id IN ('{src_a}','{oz}')")
+    check('10.2 ledger balanced for the coupon and the 0 TL order (debits = credits)', float(bal() or 1) == 0, bal())
+
+    # points + coupon (LOYALTY-CONTRACT 3: points pay at most half of what is left, so they never take an item to 0)
+    cust_id = jwt_sub(cust)
+    # earning is on: settled tickets earlier in this run earned points, so the 10.2c checks are deltas from here
+    pts0 = (data(call('GET', '/api/customers/me/loyalty', token=cust)) or {}).get('points', 0)
+    call('POST', f'/api/customers/{cust_id}/loyalty/adjustments', {'points': 5000, 'reason': 'test-bus 10.2', 'requestKey': f'bus-{cust_id}'}, admin)
+    src_b, code_b = late_coupon(17)
+    bus_item = lambda trip_id, seat: dict({'vertical': 'BUS', 'tripId': trip_id, 'fromSeq': 0, 'toSeq': 1,
+                                           'passengers': passengers((seat, 'MALE'))}, **CONTACT)
+    s, r = call('POST', '/api/orders/package', {'items': [bus_item(t400, 8)], 'promoCode': code_b, 'loyaltyPoints': 100}, cust)
+    if (data((s, r)) or {}).get('id'):
+        order_ids.append(data((s, r))['id'])
+    check('10.2c points on a ticket the coupon already covers: LOYALTY_CAP', s == 422 and err((s, r)) == 'LOYALTY_CAP', (s, r))
+    me = data(call('GET', '/api/customers/me/loyalty', token=cust)) or {}
+    check('10.2c rejected order holds no points', me.get('points') == pts0 + 5000 and me.get('heldPoints') == 0, (pts0, me))
+    t600 = trip_at(24 * 11, path=O, bus_id=bus2, price=600)
+    s, r = call('POST', '/api/orders/package', {'items': [bus_item(t600, 9)], 'promoCode': code_b, 'loyaltyPoints': 5000}, cust)
+    op = data((s, r)) or {}
+    if op.get('id'):
+        order_ids.append(op['id'])
+    pit = (op.get('items') or [{}])[0]
+    check('10.2c coupon still usable after the rejected try; 600 - 500 coupon - 50 points = 50 TL', s == 201
+          and float(op.get('totalAmount', -1)) == 50 and pit.get('loyaltyPoints') == 5000 and pit.get('discountFundedBy') == 'PLATFORM', (s, op))
+    if op.get('id'):
+        s, r = call('POST', f"/api/payments/orders/{op['id']}/intent", None, cust)
+        s, r = call('POST', f"/api/payments/intents/{(data((s, r)) or {}).get('id')}/confirm", {'paymentToken': 'TEST_OK'}, cust)
+        me = data(call('GET', '/api/customers/me/loyalty', token=cust)) or {}
+        check('10.2c paid: the 5000 points committed (0 held)', s == 200 and me.get('points') == pts0 and me.get('heldPoints') == 0, (s, pts0, me))
+        rel = call('POST', f"/internal/escrow-items/{pit.get('id')}/release", base=PAY, headers=internal())
+        check('10.2c settled: coupon fully used, liability 0, no income', rel[0] == 200 and ledger_sum(src_b, 'OPEN_TICKET_LIABILITY') == 0
+              and ledger_sum(src_b, 'OPEN_TICKET_INCOME') == 0, (rel[0], ledger_sum(src_b, 'OPEN_TICKET_LIABILITY'), ledger_sum(src_b, 'OPEN_TICKET_INCOME')))
+
+    # daily expiry job (needs scripts/docker-compose.bus-test.yml on payment-service for the trigger route)
+    src_c, code_c = late_coupon(18)
+    psql('pricing_db', f"UPDATE promo_codes SET valid_until = now() - interval '1 day' WHERE code = '{code_c}'")
+    run1 = call('POST', '/internal/open-tickets/expiry-run', base=PAY, headers=internal())
+    if run1[0] == 404:
+        print('  !! expiry trigger missing: start payment-service with -f scripts/docker-compose.bus-test.yml')
+    check('10.2d expiry job moves the expired coupon to income', run1[0] == 200 and ledger_sum(src_c, 'OPEN_TICKET_LIABILITY') == 0
+          and ledger_sum(src_c, 'OPEN_TICKET_INCOME') == 500, (run1[0], ledger_sum(src_c, 'OPEN_TICKET_INCOME')))
+    run2 = call('POST', '/internal/open-tickets/expiry-run', base=PAY, headers=internal())
+    check('10.2d second run books nothing (idempotent)', run2[0] == 200 and ledger_sum(src_c, 'OPEN_TICKET_INCOME') == 500, run2)
+    check('10.2d used coupons untouched by the job', ledger_sum(src_a, 'OPEN_TICKET_INCOME') == 100 and ledger_sum(src_b, 'OPEN_TICKET_INCOME') == 0)
+    s, r = call('POST', '/api/orders/bus', dict({'tripId': t400, 'fromSeq': 0, 'toSeq': 1, 'passengers': passengers((10, 'MALE')),
+                                                 'promoCode': code_c}, **CONTACT), cust)
+    if (data((s, r)) or {}).get('id'):
+        order_ids.append(data((s, r))['id'])
+    check('10.2d expired coupon cannot be used', s != 201, (s, r))
+
     # 5.4: the company cancels a trip with sold tickets
     o_cc, od = buy(t30, [(13, 'MALE'), (14, 'MALE')])
     check('30 h trip second order paid (2 seats)', od.get('status') == 'CONFIRMED', od)
@@ -609,7 +711,9 @@ def main():
 
     # sellability closes when a document expires, cancel with paid tickets blocked
     psql('bus_db', f"UPDATE documents SET valid_until = '{past}' WHERE type = 'SEAT_ACCIDENT_INSURANCE' AND organization_id = '{oid}'")
-    check('expired insurance closes the offer', data(call('GET', q)) == [])
+    # the other company's 10.2 fixture trips run on the same day and route, so only this company's trip must be gone
+    check('expired insurance closes the offer', all((x.get('tripId') or x.get('id')) != trip for x in (data(call('GET', q)) or [])),
+          data(call('GET', q)))
     r = hold(trip, 0, 2, [pax(40)])
     check('expired insurance blocks holds (PARTNER_NOT_SELLABLE)', r[0] == 422 and err(r) == 'PARTNER_NOT_SELLABLE', r)
     r = call('POST', f'{P}/trips/{trip}/cancel', token=partner)

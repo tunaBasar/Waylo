@@ -408,6 +408,16 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
             List<PricingApplier.Priced> priced = priceAll(actorUserId, orderId, request.promoCode(), holds);
+            // LOYALTY-CONTRACT.md 3.3/3.4: points become a PLATFORM-funded "Puan indirimi" spread over the items; crm reserves them
+            int loyaltyPoints = request.loyaltyPoints() == null ? 0 : request.loyaltyPoints();
+            List<LoyaltySplit.Share> loyaltyShares = LoyaltySplit.split(priced, 0);
+            if (loyaltyPoints > 0) {
+                pricingApplier.holdLoyalty(actorUserId, orderId, loyaltyPoints, LoyaltySplit.eligibleTotal(priced), currency);
+                loyaltyShares = LoyaltySplit.split(priced, loyaltyPoints);
+                List<PricingApplier.Priced> withPoints = new java.util.ArrayList<>();
+                for (int i = 0; i < priced.size(); i++) withPoints.add(LoyaltySplit.apply(priced.get(i), loyaltyShares.get(i)));
+                priced = withPoints;
+            }
             // FLIGHT-AGENT 1.1: every FLIGHT hold is one passenger on one leg and carries the service fee
             BigDecimal flightFee = holds.stream().anyMatch(h -> h.vertical() == OrderItemVertical.FLIGHT)
                     ? pricingApplier.flightServiceFee() : null;
@@ -435,6 +445,7 @@ public class OrderServiceImpl implements OrderService {
                 item.setCurrency(h.currency());
                 h.fill().accept(item);
                 priced.get(i).applyTo(item);
+                if (loyaltyShares.get(i).points() > 0) item.setLoyaltyPoints(loyaltyShares.get(i).points());
                 if (h.vertical() == OrderItemVertical.FLIGHT) item.setServiceFeeAmount(flightFee);
                 saved.add(orderItemRepository.saveAndFlush(item));
             }
@@ -850,6 +861,7 @@ public class OrderServiceImpl implements OrderService {
                 item.setCancelOutcome(r.outcome());
                 item.setRefundAmount(r.refundAmount());
                 orderItemRepository.save(item);
+                if (refund) pricingApplier.returnLoyalty(order.getId(), item, r.refundAmount()); // LOYALTY 4.1
                 if ("OPEN_TICKET".equals(r.outcome())) openTicketAmount = openTicketAmount.add(r.chargedAmount());
             }
             // BUS-COMPLIANCE section 5.2: one "Açık bilet" coupon per purchase worth what was paid for the cancelled tickets
@@ -926,6 +938,7 @@ public class OrderServiceImpl implements OrderService {
             item.setCancelOutcome(r.outcome());
             item.setRefundAmount(r.refundAmount());
             orderItemRepository.save(item);
+            if ("REFUND".equals(r.outcome())) pricingApplier.returnLoyalty(orderId, item, r.refundAmount()); // LOYALTY 4.1
             if ("REFUND".equals(r.outcome()) && r.refundAmount() != null) refunded = refunded.add(r.refundAmount());
             changed = true;
         }
@@ -959,6 +972,7 @@ public class OrderServiceImpl implements OrderService {
             item.setRefundAmount(r.refundAmount());
             item.setCarrierCancelled(true);
             orderItemRepository.save(item);
+            if ("REFUND".equals(r.outcome())) pricingApplier.returnLoyalty(orderId, item, r.refundAmount()); // LOYALTY 4.1
             if ("REFUND".equals(r.outcome()) && r.refundAmount() != null) refunded = refunded.add(r.refundAmount());
             hit.add(item);
         }
@@ -1025,6 +1039,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = findOrThrow(orderId);
         List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
         if (order.getStatus() == OrderStatus.CONFIRMED) {
+            pricingApplier.commitLoyalty(orderId); // LOYALTY 3.4, idempotent: finishes a commit that failed on the first call
             voucherService.createForItems(items.stream().filter(i -> !"REFUND".equals(i.getCancelOutcome())).toList()); // idempotent
             return toInternal(order, items);
         }
@@ -1059,6 +1074,11 @@ public class OrderServiceImpl implements OrderService {
         if (confirmed.isEmpty() && firstFailure != null) throw firstFailure;
         order.setStatus(OrderStatus.CONFIRMED);
         order = orderRepository.saveAndFlush(order);
+        // LOYALTY 3.4: captured payment spends the held points; an item refunded right away gives its share back (4.1)
+        pricingApplier.commitLoyalty(orderId);
+        for (OrderItem item : items) {
+            if ("REFUND".equals(item.getCancelOutcome())) pricingApplier.returnLoyalty(orderId, item, item.getRefundAmount());
+        }
         voucherService.createForItems(confirmed);
         eventPublisher.publishOrderPaid(paidEvent(order, confirmed));
         return toInternal(order, items);
@@ -1151,7 +1171,7 @@ public class OrderServiceImpl implements OrderService {
                         i.getSupplierOrganizationId(), i.getSubtotal(), i.getCurrency(),
                         i.getGrossAmount() != null ? i.getGrossAmount() : i.getSubtotal(),
                         i.getDiscountAmount() != null ? i.getDiscountAmount() : BigDecimal.ZERO,
-                        i.getDiscountFundedBy(), i.getServiceFeeAmount())).toList(),
+                        i.getDiscountFundedBy(), i.getServiceFeeAmount(), i.getOpenTicketSourceOrderId(), i.getOpenTicketAmount())).toList(),
                 order.getStatus() == OrderStatus.CONFIRMED
                         ? items.stream().filter(i -> "REFUND".equals(i.getCancelOutcome())).map(OrderItem::getId).toList()
                         : List.of());
@@ -1298,7 +1318,8 @@ public class OrderServiceImpl implements OrderService {
                 item.getVertical() == OrderItemVertical.HOTEL ? item.getPassengerLastName() : null,
                 taxLines(item.getTaxLinesJson()),
                 item.getOpenTicketCode(),
-                item.getServiceFeeAmount()
+                item.getServiceFeeAmount(),
+                item.getLoyaltyPoints()
         );
     }
 

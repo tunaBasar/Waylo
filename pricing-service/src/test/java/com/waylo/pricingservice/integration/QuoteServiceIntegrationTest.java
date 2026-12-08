@@ -56,7 +56,7 @@ class QuoteServiceIntegrationTest {
         campaignId = UUID.randomUUID();
 
         // Create a campaign
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneId.of("Europe/Istanbul"));
         LocalDateTime futureEnd = now.plusMonths(6);
         LocalDateTime pastStart = now.minusMonths(1);
         adminService.createCampaign(new com.waylo.pricingservice.dto.CampaignRequest(

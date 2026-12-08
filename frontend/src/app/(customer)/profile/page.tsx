@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { useState, useEffect, useId } from 'react';
 import { LicenceSection } from './LicenceSection';
+import { LoyaltyCard } from '@/components/LoyaltyCard';
 
 type AuthData = Parameters<ReturnType<typeof useAuth>['applyAuthResponse']>[0];
 
@@ -18,12 +19,6 @@ interface ProfileData {
   createdAt: string;
 }
 
-interface MyLoyalty {
-  loyaltyEnabled: boolean;
-  loyaltyPoints: number | null;
-  tier: string | null;
-}
-
 const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
 const isStrongPassword = (p: string, email?: string) =>
   p.length >= 10 && p.length <= 128 && /\p{L}/u.test(p) && /\p{N}/u.test(p) && (!email || p.toLowerCase() !== email.trim().toLowerCase());
@@ -34,7 +29,6 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [loyalty, setLoyalty] = useState<MyLoyalty | null>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
@@ -64,12 +58,6 @@ export default function ProfilePage() {
       }
     }
     fetchProfile();
-    // Loyalty is optional: hidden unless crm-service reports the feature as enabled.
-    api.get<MyLoyalty>('/api/customers/me')
-      .then(r => { if (r.success && r.data?.loyaltyEnabled) setLoyalty(r.data); })
-      // Safe to stay silent: loyalty is off by default (CRM_LOYALTY_POINTS_PER_TRY=0) and the card is only shown when
-      // crm-service reports it enabled; a failure must not mention a feature the customer never sees.
-      .catch(() => {});
   }, []);
 
   const handleSave = async () => {
@@ -219,12 +207,8 @@ export default function ProfilePage() {
         <Link href="/price-alerts" className="text-xs font-medium text-primary">Alarmlarım</Link>
       </div>
 
-      {loyalty && loyalty.loyaltyPoints != null && (
-        <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-on-surface">Sadakat Puanı</h4>
-          <span className="text-sm text-on-surface">{loyalty.loyaltyPoints.toLocaleString('tr-TR')} puan{loyalty.tier ? ` · ${loyalty.tier}` : ''}</span>
-        </div>
-      )}
+      {/* LOYALTY-CONTRACT.md 5: balance, "Nasıl çalışır?" and history from the ledger */}
+      <LoyaltyCard />
 
       {/* Info card */}
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">

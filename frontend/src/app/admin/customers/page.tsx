@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { Customer } from '@/lib/types';
+import { LoyaltyAdjust } from '@/components/LoyaltyAdjust';
 
 const tierConfig: Record<string, { color: string; bg: string }> = {
   BRONZE: { color: 'text-on-warning-container', bg: 'bg-warning-container' },
@@ -102,8 +103,10 @@ export default function CustomersPage() {
                     <p className="text-xs text-on-surface-variant truncate">{c.email}</p>
                     <div className="flex items-center gap-3 mt-1 text-[10px] text-on-surface-variant">
                       {c.phone && <span className="flex items-center gap-0.5"><span className="material-symbols-outlined text-[12px]">call</span> {c.phone}</span>}
-                      <span className="flex items-center gap-0.5"><span className="material-symbols-outlined text-[12px]">star</span> {c.loyaltyPoints.toLocaleString()} puan</span>
+                      <span className="flex items-center gap-0.5"><span className="material-symbols-outlined text-[12px]">star</span> {c.loyaltyPoints.toLocaleString('tr-TR')} puan</span>
                     </div>
+                    <LoyaltyAdjust customerId={c.id} points={c.loyaltyPoints}
+                      onDone={p => setCustomers(cs => cs.map(x => (x.id === c.id ? { ...x, loyaltyPoints: p } : x)))} />
                   </div>
                 </div>
               </div>

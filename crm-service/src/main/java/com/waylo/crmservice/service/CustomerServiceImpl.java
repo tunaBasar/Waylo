@@ -75,14 +75,6 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public CustomerResponse addLoyaltyPoints(UUID id, int points) {
-        Customer customer = findOrThrow(id);
-        customer.setLoyaltyPoints(customer.getLoyaltyPoints() + points);
-        customer = repository.save(customer);
-        return mapper.toResponse(customer);
-    }
-
-    @Override
     public CustomerResponse upgradeTier(UUID id, CustomerTier tier) {
         Customer customer = findOrThrow(id);
         customer.setTier(tier);

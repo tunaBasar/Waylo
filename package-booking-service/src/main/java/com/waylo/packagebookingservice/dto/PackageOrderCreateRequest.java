@@ -16,7 +16,13 @@ import java.util.UUID;
 public record PackageOrderCreateRequest(
         @NotNull @Size(min = 1, max = 10) List<@NotNull @Valid Item> items,
         @Size(max = 50) String promoCode,
-        @Size(max = 1000) String notes) {
+        @Size(max = 1000) String notes,
+        /** LOYALTY-CONTRACT.md 3: points to spend ("Puanlarımı kullan"), multiple of 100, at most half the total; null = none. */
+        @jakarta.validation.constraints.PositiveOrZero Integer loyaltyPoints) {
+
+    public PackageOrderCreateRequest(List<Item> items, String promoCode, String notes) {
+        this(items, promoCode, notes, null);
+    }
 
     public record Item(
             @NotNull OrderItemVertical vertical,

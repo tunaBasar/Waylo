@@ -31,8 +31,11 @@ describe('faq search', () => {
     expect(count('iptal')).toBeGreaterThan(0);
     expect(count('zzzqqq')).toBe(0);
   });
-  it('has the bus rule and no points group', () => {
+  it('has the bus rule and the points group', () => {
     expect(JSON.stringify(FAQ_GROUPS)).toContain('6 ay');
-    expect(FAQ_GROUPS.some((g) => /puan/i.test(g.title))).toBe(false);
+    const points = FAQ_GROUPS.find((g) => g.title === 'Puanlar');
+    expect(points?.items.length).toBeGreaterThanOrEqual(3);
+    expect(JSON.stringify(points)).toContain('100 puan');
+    expect(filterFaq(FAQ_GROUPS, 'PUAN').some((g) => g.id === 'puanlar')).toBe(true);
   });
 });

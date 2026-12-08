@@ -90,6 +90,13 @@ public class CrmAccessFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        // LOYALTY-CONTRACT.md 5: own balance, history and checkout quote (the controller uses the caller's X-User-Id)
+        if ("GET".equals(request.getMethod()) && ("/api/customers/me/loyalty".equals(request.getRequestURI())
+                || "/api/customers/me/loyalty/quote".equals(request.getRequestURI())
+                || request.getRequestURI().startsWith("/api/customers/me/loyalty/orders/"))) {
+            chain.doFilter(request, response);
+            return;
+        }
         deny(response, 403, "Admin role required");
     }
 

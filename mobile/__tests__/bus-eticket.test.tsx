@@ -48,6 +48,19 @@ describe('bus e-ticket helpers', () => {
     expect(eTicketPartyLines({ ...ticket('CONFIRMED'), sale: null, agentTaxNumber: null })).toEqual([]);
   });
 
+  it('the carrier address (BUS-COMPLIANCE 10.2 d) follows the carrier line; empty or missing is left out', () => {
+    const t = ticket('CONFIRMED');
+    const withAddress = { ...t, sale: { ...t.sale!, carrierAddress: 'Esenler Otogarı No: 12, İstanbul' } };
+    expect(eTicketPartyLines(withAddress).slice(0, 3)).toEqual([
+      'Taşıyıcı: Örnek Yolculuk, yetki belgesi D2 1234',
+      'Taşıyıcı adresi: Esenler Otogarı No: 12, İstanbul',
+      'Satıcı: Waylo Bilet A.Ş., MERSİS 0123456789, acente yetki belgesi A-99',
+    ]);
+    expect(eTicketPartyLines({ ...t, sale: { ...t.sale!, carrierAddress: '' } }).join('|')).not.toMatch(/Taşıyıcı adresi/);
+    expect(eTicketPartyLines({ ...t, sale: { ...t.sale!, carrierAddress: null } }).join('|')).not.toMatch(/Taşıyıcı adresi/);
+    expect(eTicketPartyLines({ ...t, sale: { ...t.sale!, carrierName: null, carrierAddress: 'Adres' } })[0]).toBe('Taşıyıcı adresi: Adres');
+  });
+
   it('time and route helpers', () => {
     expect(eTicketTime('2099-03-10T20:00:00')).toBe('10.03.2099 20:00');
     expect(eTicketTime(null)).toBe('');

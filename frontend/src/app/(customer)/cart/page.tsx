@@ -12,7 +12,9 @@ import {
 import {
   NATIONALITIES, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
 } from '@/lib/identity';
-import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
+import { normalizePromoCode, pricingApi, promoErrorMessage, serviceFeeApi, type PricingVertical } from '@/lib/pricing';
+import { eligibleTotal, pointsFromQuote, pricingVertical, sumDiscounts, type PointsQuote } from '@/lib/cart-points';
+import { applyPoints, balanceText } from '@/lib/loyalty';
 import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
@@ -100,6 +102,48 @@ export default function CartPage() {
   const [error, setError] = useState('');
   const [licenceErr, setLicenceErr] = useState(false);
   const [feePerPax, setFeePerPax] = useState(0);
+  // LOYALTY-CONTRACT.md 3.2: "Puanlarımı kullan", off by default
+  const [usePoints, setUsePoints] = useState(false);
+  const [pointsBalance, setPointsBalance] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    api.get<{ points: number }>('/api/customers/me/loyalty?size=1')
+      .then(r => { if (alive && r.data) setPointsBalance(r.data.points); })
+      .catch(() => { /* no points shown */ });
+    return () => { alive = false; };
+  }, [user]);
+  const tryFare = totalsByCurrency(items).TRY ?? 0;
+  const pointsCurrency = hasMixedCurrency(items) || tryFare === 0 ? 'X' : 'TRY';
+  // The server caps points against the total AFTER the promo discount: ask pricing for the discount and crm for the cap.
+  const promoCode = promo.trim() ? normalizePromoCode(promo) : '';
+  const capKey = `${promoCode}|${tryFare}`;
+  const [cap, setCap] = useState<{ key: string; eligible: number; quote: PointsQuote | null } | null>(null);
+  useEffect(() => {
+    if (!user || !usePoints || pointsCurrency !== 'TRY') return;
+    let alive = true;
+    void (async () => {
+      let discount = 0;
+      if (promoCode) {
+        const parts = await Promise.all(items
+          .filter(i => i.currency === 'TRY' && i.amount != null && pricingVertical(i.vertical))
+          .map(i => pricingApi.preview({ vertical: pricingVertical(i.vertical) as PricingVertical, grossAmount: i.amount as number, currency: 'TRY', promoCode })
+            .then(r => sumDiscounts(r.data?.discountLines)).catch(() => 0)));
+        discount = parts.reduce((a, b) => a + b, 0);
+      }
+      const eligible = eligibleTotal(tryFare, discount);
+      const quote = await api.get<PointsQuote>(`/api/customers/me/loyalty/quote?total=${eligible}&currency=TRY`)
+        .then(r => r.data ?? null).catch(() => null);
+      if (alive) setCap({ key: capKey, eligible, quote });
+    })();
+    return () => { alive = false; };
+  }, [user, usePoints, pointsCurrency, promoCode, tryFare, capKey, items]);
+  const capNow = cap && cap.key === capKey ? cap : null;
+  const pointsUse = !usePoints ? applyPoints(pointsBalance, tryFare, pointsCurrency, false)
+    : capNow?.quote ? pointsFromQuote(capNow.quote, capNow.eligible, true)
+    : promoCode ? { points: 0, discount: 0, newTotal: tryFare } // promo discount not known yet: never send points the server may reject
+    : applyPoints(pointsBalance, tryFare, pointsCurrency, true);
 
   // FLIGHT-AGENT 1.2: show the flight service fee before payment
   useEffect(() => {
@@ -127,8 +171,10 @@ export default function CartPage() {
     setError('');
     setLicenceErr(false);
     try {
-      const res = await api.post<{ id: string }>('/api/orders/package',
-        toPackageRequest(items, promo.trim() ? normalizePromoCode(promo) : undefined, { firstName: user.firstName, lastName: user.lastName }));
+      const res = await api.post<{ id: string }>('/api/orders/package', {
+        ...toPackageRequest(items, promo.trim() ? normalizePromoCode(promo) : undefined, { firstName: user.firstName, lastName: user.lastName }),
+        ...(pointsUse.points > 0 ? { loyaltyPoints: pointsUse.points } : {}),
+      });
       saveCart([]);
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (err) {
@@ -137,7 +183,7 @@ export default function CartPage() {
         const m = /^Item (\d+):/.exec(err.message);
         if (m) which = itemIndexMessage(Number(m[1]), items);
         setLicenceErr(isLicenceCode(err.code));
-        const base = licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
+        const base = err.code?.startsWith('LOYALTY_') ? err.message : licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
           : promoErrorMessage(err.code) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
             : err.status === 422 ? 'Teklifin süresi dolmuş olabilir' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
         setError(which ? `${which}: ${base}. Hiçbir ayırma yapılmadı.` : base);
@@ -195,6 +241,20 @@ export default function CartPage() {
             {mixed && <p className="text-sm text-error">Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.</p>}
             {fee > 0 && (
               <p className="text-sm text-on-surface-variant" data-testid="cart-service-fee">{serviceFeeLabel(feePerPax)} × {feeLegs}: <span className="num-strong">{money(fee, 'TRY')}</span></p>
+            )}
+            {pointsBalance >= 100 && tryFare > 0 && !mixed && (
+              <div className="rounded-lg bg-surface-container px-3 py-2 text-sm" data-testid="cart-loyalty">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={usePoints} onChange={e => setUsePoints(e.target.checked)} data-testid="cart-use-points" />
+                  <span>Puanlarımı kullan <span className="text-on-surface-variant">({balanceText(pointsBalance)})</span></span>
+                </label>
+                {usePoints && pointsUse.points > 0 && (
+                  <p className="mt-1 text-on-surface-variant" data-testid="cart-points-summary">
+                    Kullanılacak: {pointsUse.points.toLocaleString('tr-TR')} puan (-{money(pointsUse.discount, 'TRY')}) · Yeni toplam: <span className="num-strong">{money(pointsUse.newTotal + fee, 'TRY')}</span>
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-on-surface-variant">Puanla siparişin en fazla yarısı ödenir; 100 puan = 1 TL.{promoCode ? ' Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.' : ''}</p>
+              </div>
             )}
             {totals.map(([cur, amt]) => (
               <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${SERVICE_FEE_TOTAL_LABEL} (indirim öncesi)` : 'Toplam (indirim öncesi)'}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span></p>

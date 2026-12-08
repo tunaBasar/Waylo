@@ -86,7 +86,7 @@ final class SplitShares {
             BigDecimal part = parts.get(i);
             if (part.signum() <= 0) continue;
             PaymentIntent payer = funders.get(i);
-            provider.refundItem(new PaymentProvider.RefundRequest(payer.getProviderPaymentId(), item.getProviderItemRef(),
+            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(payer.getProviderPaymentId(), item.getProviderItemRef(),
                     part, item.getCurrency()));
             ledger.recordRefund(item.getOrderId(), item.getOrderItemId(), part, item.getCurrency(), payer.getId(), description);
         }
@@ -143,7 +143,7 @@ final class SplitShares {
         }
         for (ShareItemAllocation row : rows) {
             PaymentIntent payer = funderOf(row, funders);
-            provider.refundItem(new PaymentProvider.RefundRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
+            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
                     row.getAmount(), item.getCurrency()));
             ledger.recordRefund(item.getOrderId(), item.getOrderItemId(), row.getAmount(), item.getCurrency(), payer.getId(), description);
         }

@@ -46,7 +46,7 @@ public class ServiceFeeRefundService {
             if (ledger.serviceFeeRefunded(orderId, i.orderItemId())) continue;
             BigDecimal amount = i.amount().min(left).setScale(2, RoundingMode.HALF_EVEN);
             if (amount.signum() <= 0) break;
-            provider.refundItem(new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), null, amount, intent.getCurrency()));
+            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), null, amount, intent.getCurrency()));
             ledger.recordServiceFeeRefund(orderId, i.orderItemId(), amount, intent.getCurrency(), intent.getId());
             left = left.subtract(amount);
             total = total.add(amount);

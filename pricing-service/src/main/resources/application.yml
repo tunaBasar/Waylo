@@ -54,4 +54,4 @@ waylo:
   service-auth:
     routes:
       - path: /internal/pricing
-        callers: [package-booking-service]
+        callers: [package-booking-service, payment-service]

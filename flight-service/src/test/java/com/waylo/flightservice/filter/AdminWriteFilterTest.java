@@ -166,4 +166,53 @@ class AdminWriteFilterTest {
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(chain.getRequest()).isNotNull();
     }
+
+    // --- /api/flights/schedules: admin-only for reads too ---
+
+    private MockHttpServletResponse get(String path, String userId, String role) throws ServletException, IOException {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", path);
+        if (userId != null) request.addHeader("X-User-Id", userId);
+        if (role != null) request.addHeader("X-User-Role", role);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+        filter.doFilter(request, response, chain);
+        if (response.getStatus() == 200) assertThat(chain.getRequest()).isNotNull();
+        else assertThat(chain.getRequest()).isNull();
+        return response;
+    }
+
+    @Test
+    void anonymousGetSchedules_returns401() throws ServletException, IOException {
+        MockHttpServletResponse r = get("/api/flights/schedules", null, null);
+        assertThat(r.getStatus()).isEqualTo(401);
+        assertThat(r.getContentAsString()).contains("\"error\":\"UNAUTHORIZED\"");
+    }
+
+    @Test
+    void userGetScheduleDetail_returns403() throws ServletException, IOException {
+        MockHttpServletResponse r = get("/api/flights/schedules/abc/cabins", "user-1", "USER");
+        assertThat(r.getStatus()).isEqualTo(403);
+        assertThat(r.getContentAsString()).contains("\"error\":\"FORBIDDEN\"");
+    }
+
+    @Test
+    void adminGetSchedulesPasses() throws ServletException, IOException {
+        assertThat(get("/api/flights/schedules", "admin-1", "ADMIN").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void optionsSchedulesPassesForPreflight() throws ServletException, IOException {
+        MockHttpServletRequest request = new MockHttpServletRequest("OPTIONS", "/api/flights/schedules");
+        MockFilterChain chain = new MockFilterChain();
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+        assertThat(chain.getRequest()).isNotNull();
+    }
+
+    @Test
+    void publicFlightReadsStayOpen() throws ServletException, IOException {
+        assertThat(get("/api/flights/search", null, null).getStatus()).isEqualTo(200);
+        assertThat(get("/api/flights/3f1c2a4e-0000-0000-0000-000000000001", null, null).getStatus()).isEqualTo(200);
+        assertThat(get("/api/flights/schedulesX", null, null).getStatus()).isEqualTo(200);
+        assertThat(get("/api/airports", null, null).getStatus()).isEqualTo(200);
+    }
 }

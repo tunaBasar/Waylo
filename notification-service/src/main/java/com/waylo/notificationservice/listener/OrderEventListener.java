@@ -53,6 +53,18 @@ public class OrderEventListener {
         this.notificationService = notificationService;
     }
 
+    /**
+     * Subject of a paid order's cancellation mail. Cancelled by the carrier or company (a cancel reason is set): named by
+     * the cancelled items' vertical, FLIGHT "Uçuşunuz", BUS "Seferiniz"; anything else "Siparişiniz".
+     */
+    static String cancelSubject(OrderEvent e) {
+        if (e.getCancelReason() != null && e.getItems() != null && !e.getItems().isEmpty()) {
+            if (e.getItems().stream().allMatch(i -> "FLIGHT".equals(i.vertical()))) return "Uçuşunuz iptal edildi";
+            if (e.getItems().stream().allMatch(i -> "BUS".equals(i.vertical()))) return "Seferiniz iptal edildi";
+        }
+        return "Siparişiniz iptal edildi";
+    }
+
     @KafkaListener(topics = "order-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
     public void handleOrderEvent(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
@@ -60,7 +72,7 @@ public class OrderEventListener {
                 if ("ORDER_PAID".equals(e.getEventType())) {
                     handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl));
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
-                    handle(e, e.getCancelReason() != null ? "Seferiniz iptal edildi" : "Siparişiniz iptal edildi", refundBody(e));
+                    handle(e, cancelSubject(e), refundBody(e));
                 } else if (e.getEventType() != null && e.getEventType().startsWith("SPLIT_")) {
                     handleSplit(e);
                 }

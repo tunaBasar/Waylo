@@ -123,16 +123,4 @@ class CustomerControllerTest {
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         verify(customerService).delete(customerId);
     }
-
-    @Test
-    void addLoyaltyPoints_returns200() {
-        CustomerResponse response = buildResponse();
-        when(customerService.addLoyaltyPoints(customerId, 50)).thenReturn(response);
-
-        ResponseEntity<ApiResponse<CustomerResponse>> result = controller.addLoyaltyPoints(customerId, 50);
-
-        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(result.getBody().data()).isEqualTo(response);
-        verify(customerService).addLoyaltyPoints(customerId, 50);
-    }
 }

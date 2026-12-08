@@ -72,6 +72,39 @@ def upload(org, token, dtype, number, valid, vehicle=None):
     return b['data']['id']
 
 
+def verify_in_db(email):
+    """D72: sign-up needs the e-mail code; the seed marks the account verified directly in auth_db."""
+    q = email.replace("'", "''")
+    subprocess.run(['docker', 'exec', 'waylo-postgres', 'psql', '-U', 'waylo', '-d', 'auth_db', '-tAc',
+                    f"UPDATE users SET email_verified = true WHERE lower(email) = lower('{q}')"], check=True, capture_output=True)
+
+
+def partner_token(email, pw):
+    """Login first (pattern of seed-demo.ensure_partner). Register only when the login fails, then mark verified.
+    Every failure says why instead of a bare 401: wrong password of an existing user, password policy, unverified."""
+    s, b = call('POST', '/api/auth/login', {'email': email, 'password': pw})
+    if s == 200:
+        return b['data']['token']
+    if s == 403 and (b or {}).get('code') == 'EMAIL_NOT_VERIFIED':
+        verify_in_db(email)
+        s, b = call('POST', '/api/auth/login', {'email': email, 'password': pw})
+        if s == 200:
+            return b['data']['token']
+    if s == 401:
+        r, rb = call('POST', '/api/auth/register', {'firstName': 'Filo', 'lastName': 'Partner', 'email': email, 'password': pw})
+        if r in (200, 201):
+            verify_in_db(email)
+            time.sleep(13)  # only after a NEW registration (crm picks the customer up from the event)
+            s, b = call('POST', '/api/auth/login', {'email': email, 'password': pw})
+            if s == 200:
+                return b['data']['token']
+        elif r == 409:
+            sys.exit(f'  [FAIL:401] partner {email} exists but SEED_CAR_PARTNER_PASSWORD does not match it')
+        else:
+            sys.exit(f'  [FAIL:{r}] partner register ({(rb or {}).get("message", "")}); password policy: 10-128 chars, letter and digit')
+    sys.exit(f'  [FAIL:{s}] partner login')
+
+
 def main():
     admin_email = env('SEED_ADMIN_EMAIL') or env('WAYLO_BOOTSTRAP_ADMIN_EMAIL')
     admin_pw = env('SEED_ADMIN_PASSWORD') or env('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
@@ -80,15 +113,7 @@ def main():
     if not (admin_email and admin_pw and pw):
         sys.exit('HATA: SEED_CAR_PARTNER_PASSWORD (ve admin bilgisi) gerekli')
 
-    s, b = call('POST', '/api/auth/register', {'firstName': 'Filo', 'lastName': 'Partner', 'email': email, 'password': pw})
-    if s in (200, 201):
-        subprocess.run(['docker', 'exec', 'waylo-postgres', 'psql', '-U', 'waylo', '-d', 'auth_db', '-tAc',
-                        f"UPDATE users SET email_verified = true WHERE email = '{email}'"], check=True, capture_output=True)
-        time.sleep(13)
-    s, b = call('POST', '/api/auth/login', {'email': email, 'password': pw})
-    if s != 200:
-        sys.exit(f'  [FAIL:{s}] partner login')
-    partner = b['data']['token']
+    partner = partner_token(email, pw)
     admin = must('POST', '/api/auth/login', {'email': admin_email, 'password': admin_pw})['token']
 
     mine = call('GET', '/api/me/memberships', token=partner)[1].get('data') or []

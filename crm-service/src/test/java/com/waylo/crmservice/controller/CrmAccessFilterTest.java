@@ -41,13 +41,32 @@ class CrmAccessFilterTest {
     @Test void userPut_403() throws Exception { assertThat(call("PUT", "/api/customers/1", "u", "USER", null)).isEqualTo(403); }
     @Test void userDelete_403() throws Exception { assertThat(call("DELETE", "/api/customers/1", "u", "USER", null)).isEqualTo(403); }
     @Test void userPost_403() throws Exception { assertThat(call("POST", "/api/customers", "u", "USER", null)).isEqualTo(403); }
-    @Test void userLoyaltyChange_403() throws Exception { assertThat(call("POST", "/api/customers/1/loyalty-points", "u", "USER", null)).isEqualTo(403); }
+    @Test void userLoyaltyChange_403() throws Exception { assertThat(call("POST", "/api/customers/1/loyalty/adjustments", "u", "USER", null)).isEqualTo(403); }
     @Test void userMePost_403() throws Exception { assertThat(call("POST", "/api/customers/me", "u", "USER", null)).isEqualTo(403); }
+    // LOYALTY-CONTRACT.md 5: own balance/history/quote yes, another customer's loyalty or an adjustment no
+    @Test void userOwnLoyalty_allowed() throws Exception {
+        assertThat(call("GET", "/api/customers/me/loyalty", "u", "USER", null)).isEqualTo(200);
+        assertThat(call("GET", "/api/customers/me/loyalty/quote", "u", "USER", null)).isEqualTo(200);
+        assertThat(call("GET", "/api/customers/me/loyalty/orders/abc", "u", "USER", null)).isEqualTo(200);
+    }
+    @Test void userOtherLoyaltyOrAdjust_403() throws Exception {
+        assertThat(call("GET", "/api/customers/1/loyalty", "u", "USER", null)).isEqualTo(403);
+        assertThat(call("POST", "/api/customers/1/loyalty/adjustments", "u", "USER", null)).isEqualTo(403);
+        assertThat(call("POST", "/api/customers/me/loyalty", "u", "USER", null)).isEqualTo(403);
+    }
+    @Test void adminAdjust_allowed() throws Exception {
+        assertThat(call("POST", "/api/customers/1/loyalty/adjustments", "a", "ADMIN", null)).isEqualTo(200);
+    }
+    @Test void internalLoyalty_onlyServices() throws Exception {
+        assertThat(call("POST", "/internal/loyalty/holds", "u", "USER", null)).isEqualTo(401);
+        assertThat(call("POST", "/internal/loyalty/holds", "a", "ADMIN", null)).isEqualTo(401);
+        assertThat(call("POST", "/internal/loyalty/holds", null, null, TOKEN)).isEqualTo(200);
+    }
     @Test void partnerRoleList_403() throws Exception { assertThat(call("GET", "/api/customers", "u", "PARTNER", null)).isEqualTo(403); }
     @Test void adminAll_allowed() throws Exception {
         assertThat(call("GET", "/api/customers", "a", "ADMIN", null)).isEqualTo(200);
         assertThat(call("DELETE", "/api/customers/1", "a", "ADMIN", null)).isEqualTo(200);
-        assertThat(call("POST", "/api/customers/1/loyalty-points", "a", "ADMIN", null)).isEqualTo(200);
+        assertThat(call("POST", "/api/customers/1/loyalty/adjustments", "a", "ADMIN", null)).isEqualTo(200);
     }
     @Test void internalTokenGet_allowed_butNotWrite() throws Exception {
         assertThat(call("GET", "/api/customers/1", null, null, TOKEN)).isEqualTo(200);

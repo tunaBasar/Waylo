@@ -3,6 +3,7 @@ package com.waylo.authservice.service.google;
 import com.waylo.authservice.config.JwtUtil;
 import com.waylo.authservice.domain.User;
 import com.waylo.authservice.domain.UserIdentity;
+import com.waylo.authservice.domain.UserRole;
 import com.waylo.authservice.repository.UserIdentityRepository;
 import com.waylo.authservice.repository.UserRepository;
 import com.waylo.authservice.service.AccountEventPublisher;
@@ -38,6 +39,14 @@ class GoogleAuthServiceTest {
 
     private static final GoogleTokenVerifier.GoogleIdentity G =
             new GoogleTokenVerifier.GoogleIdentity("sub-1", "ece@example.com", "Ece", "Kaya", "Ece Kaya");
+    private static final GoogleTokenVerifier.GoogleIdentity GMAIL =
+            new GoogleTokenVerifier.GoogleIdentity("sub-1", "ece@gmail.com", "Ece", "Kaya", "Ece Kaya", null);
+    private static final GoogleTokenVerifier.GoogleIdentity GOOGLEMAIL =
+            new GoogleTokenVerifier.GoogleIdentity("sub-1", "ece@googlemail.com", "Ece", "Kaya", "Ece Kaya", null);
+    private static final GoogleTokenVerifier.GoogleIdentity WORKSPACE =
+            new GoogleTokenVerifier.GoogleIdentity("sub-1", "ece@example.com", "Ece", "Kaya", "Ece Kaya", "example.com");
+    private static final GoogleTokenVerifier.GoogleIdentity OTHER_HD =
+            new GoogleTokenVerifier.GoogleIdentity("sub-1", "ece@example.com", "Ece", "Kaya", "Ece Kaya", "another.org");
 
     @BeforeEach
     void setUp() {
@@ -94,22 +103,82 @@ class GoogleAuthServiceTest {
     }
 
     @Test
-    void sameEmailUser_getsTheSubjectLinked_caseInsensitive_andBecomesVerified() {
+    void unverifiedAccount_authoritativeEmail_isLinkedVerified_withPasswordClearedAndSessionsRevoked() {
+        // pre-account-takeover defence (contract 1.5): whoever set that password never proved the mailbox
+        when(verifier.verify("tok")).thenReturn(WORKSPACE);
         User u = existing(false);
         when(users.findByEmailIgnoreCase("ece@example.com")).thenReturn(Optional.of(u));
         var res = service.signIn("tok", false);
         assertThat(res.success()).isTrue();
         assertThat(u.isEmailVerified()).isTrue();
+        assertThat(u.getPassword()).isNull();
         ArgumentCaptor<UserIdentity> c = ArgumentCaptor.forClass(UserIdentity.class);
         verify(identities).save(c.capture());
         assertThat(c.getValue().getSubject()).isEqualTo("sub-1");
         assertThat(c.getValue().getUserId()).isEqualTo(u.getId());
         verify(events).publish(any()); // the welcome flow runs once for a newly verified account
-        verify(users, never()).save(org.mockito.ArgumentMatchers.argThat(x -> x != u && x.getPassword() == null));
+        var order = org.mockito.Mockito.inOrder(refresh);
+        order.verify(refresh).revokeAll(u.getId());
+        order.verify(refresh).issue(u.getId(), null, false);
     }
 
     @Test
-    void unknownEmail_createsAVerifiedPasswordlessUser_andRunsTheWelcomeFlow() {
+    void verifiedAccount_isLinkedAndSignedIn_forGmailGooglemailAndMatchingHd_keepingItsPassword() {
+        for (var g : java.util.List.of(GMAIL, GOOGLEMAIL, WORKSPACE)) {
+            when(verifier.verify("tok")).thenReturn(g);
+            User u = existing(true);
+            u.setEmail(g.email());
+            when(users.findByEmailIgnoreCase(g.email())).thenReturn(Optional.of(u));
+            var res = service.signIn("tok", false);
+            assertThat(res.success()).as(g.email()).isTrue();
+            assertThat(u.getPassword()).as(g.email()).isEqualTo("hash");
+            verify(refresh, never()).revokeAll(u.getId());
+        }
+        verify(identities, org.mockito.Mockito.times(3)).save(any(UserIdentity.class));
+    }
+
+    @Test
+    void notAuthoritative_neverLinksAutomatically_customDomainWithoutHd_andHdOfAnotherDomain() {
+        for (var g : java.util.List.of(G, OTHER_HD)) {
+            when(verifier.verify("tok")).thenReturn(g);
+            for (boolean verified : new boolean[]{true, false}) {
+                User u = existing(verified);
+                when(users.findByEmailIgnoreCase("ece@example.com")).thenReturn(Optional.of(u));
+                var res = service.signIn("tok", false);
+                assertThat(res.success()).isFalse();
+                assertThat(res.code()).isEqualTo(GoogleAuthService.LINK_NEEDS_PASSWORD_CODE);
+                assertThat(res.message()).isEqualTo("Bu e-posta ile kayıtlı bir hesabınız var. Şifrenizle giriş yapıp Hesap ayarlarından Google'ı bağlayabilirsiniz.");
+                assertThat(u.getPassword()).isEqualTo("hash");
+                assertThat(u.isEmailVerified()).isEqualTo(verified);
+            }
+        }
+        verify(identities, never()).save(any());
+        verify(refresh, never()).revokeAll(any());
+        verify(jwt, never()).generateToken(any(), any(), any());
+    }
+
+    @Test
+    void staffRoleIsRefused_viaEmailAndViaLinkedSubject() {
+        when(verifier.verify("tok")).thenReturn(WORKSPACE);
+        User admin = existing(true);
+        admin.setRole(UserRole.ADMIN);
+        when(users.findByEmailIgnoreCase("ece@example.com")).thenReturn(Optional.of(admin));
+        var byEmail = service.signIn("tok", false);
+        assertThat(byEmail.success()).isFalse();
+        assertThat(byEmail.code()).isEqualTo(GoogleAuthService.NOT_FOR_ROLE_CODE);
+        assertThat(byEmail.message()).isEqualTo("Bu hesap Google ile giriş kullanamaz. Lütfen şifrenizle giriş yapın.");
+
+        when(identities.findByProviderAndSubject("GOOGLE", "sub-1")).thenReturn(Optional.of(new UserIdentity(admin.getId(), "GOOGLE", "sub-1", "x")));
+        when(users.findById(admin.getId())).thenReturn(Optional.of(admin));
+        var linked = service.signIn("tok", false);
+        assertThat(linked.code()).isEqualTo(GoogleAuthService.NOT_FOR_ROLE_CODE);
+        verify(identities, never()).save(any());
+        verify(jwt, never()).generateToken(any(), any(), any());
+    }
+
+    @Test
+    void unknownEmail_authoritative_createsAVerifiedPasswordlessUser_andRunsTheWelcomeFlow() {
+        when(verifier.verify("tok")).thenReturn(GMAIL);
         var res = service.signIn("tok", false);
         assertThat(res.success()).isTrue();
         ArgumentCaptor<User> c = ArgumentCaptor.forClass(User.class);
@@ -117,12 +186,84 @@ class GoogleAuthServiceTest {
         User created = c.getValue();
         assertThat(created.getPassword()).isNull();
         assertThat(created.isEmailVerified()).isTrue();
-        assertThat(created.getEmail()).isEqualTo("ece@example.com");
+        assertThat(created.getEmail()).isEqualTo("ece@gmail.com");
         assertThat(created.getFirstName()).isEqualTo("Ece");
         assertThat(created.getLastName()).isEqualTo("Kaya");
         assertThat(created.getRole().name()).isEqualTo("USER");
         verify(identities).save(any(UserIdentity.class));
         verify(events).publish(any());
+    }
+
+    @Test
+    void unknownEmail_notAuthoritative_createsNothing() {
+        for (var g : java.util.List.of(G, OTHER_HD)) {
+            when(verifier.verify("tok")).thenReturn(g);
+            var res = service.signIn("tok", false);
+            assertThat(res.success()).isFalse();
+            assertThat(res.code()).isEqualTo(GoogleAuthService.EMAIL_NOT_TRUSTED_CODE);
+            assertThat(res.message()).isEqualTo("Bu Google hesabının e-posta adresi doğrulanamadı. Lütfen e-posta adresinizle kayıt olun.");
+        }
+        verify(users, never()).save(any());
+        verify(identities, never()).save(any());
+        verify(events, never()).publish(any());
+    }
+
+    @Test
+    void authoritative_followsTheContractRule() {
+        assertThat(GMAIL.authoritative()).isTrue();
+        assertThat(GOOGLEMAIL.authoritative()).isTrue();
+        assertThat(WORKSPACE.authoritative()).isTrue();
+        assertThat(new GoogleTokenVerifier.GoogleIdentity("s", "a@example.com", null, null, null, "EXAMPLE.com").authoritative()).isTrue();
+        assertThat(G.authoritative()).isFalse();                       // custom domain, no hd
+        assertThat(OTHER_HD.authoritative()).isFalse();                // hd of another domain
+        assertThat(new GoogleTokenVerifier.GoogleIdentity("s", "a@example.com", null, null, null, " ").authoritative()).isFalse();
+        assertThat(new GoogleTokenVerifier.GoogleIdentity("s", "a@gmail.com.evil.com", null, null, null, null).authoritative()).isFalse();
+    }
+
+    @Test
+    void signedIn_link_attachesTheSubject_whateverTheGoogleEmailIs() {
+        User u = existing(true);
+        when(users.findById(u.getId())).thenReturn(Optional.of(u));
+        var res = service.link(u.getId(), "tok"); // G is a custom-domain address without hd: fine, the user is signed in
+        assertThat(res.success()).isTrue();
+        ArgumentCaptor<UserIdentity> c = ArgumentCaptor.forClass(UserIdentity.class);
+        verify(identities).save(c.capture());
+        assertThat(c.getValue().getUserId()).isEqualTo(u.getId());
+        assertThat(c.getValue().getSubject()).isEqualTo("sub-1");
+        assertThat(u.getPassword()).isEqualTo("hash");
+        verify(refresh, never()).revokeAll(any());
+    }
+
+    @Test
+    void signedIn_link_refusals() {
+        User u = existing(true);
+        when(users.findById(u.getId())).thenReturn(Optional.of(u));
+
+        // subject linked to another user
+        when(identities.findByProviderAndSubject("GOOGLE", "sub-1")).thenReturn(Optional.of(new UserIdentity(UUID.randomUUID(), "GOOGLE", "sub-1", "x")));
+        var elsewhere = service.link(u.getId(), "tok");
+        assertThat(elsewhere.success()).isFalse();
+        assertThat(elsewhere.code()).isEqualTo(GoogleAuthService.ALREADY_LINKED_CODE);
+
+        // the same user again: nothing to do
+        when(identities.findByProviderAndSubject("GOOGLE", "sub-1")).thenReturn(Optional.of(new UserIdentity(u.getId(), "GOOGLE", "sub-1", "x")));
+        assertThat(service.link(u.getId(), "tok").success()).isTrue();
+
+        // the user already has another Google account
+        when(identities.findByProviderAndSubject("GOOGLE", "sub-1")).thenReturn(Optional.empty());
+        when(identities.findByUserIdAndProvider(u.getId(), "GOOGLE")).thenReturn(Optional.of(new UserIdentity(u.getId(), "GOOGLE", "other", "x")));
+        assertThat(service.link(u.getId(), "tok").code()).isEqualTo(GoogleAuthService.USER_HAS_GOOGLE_CODE);
+
+        // staff role
+        User admin = existing(true);
+        admin.setRole(UserRole.ADMIN);
+        when(users.findById(admin.getId())).thenReturn(Optional.of(admin));
+        assertThat(service.link(admin.getId(), "tok").code()).isEqualTo(GoogleAuthService.NOT_FOR_ROLE_CODE);
+
+        // bad token
+        when(verifier.verify("bad")).thenThrow(new GoogleTokenException("bad audience"));
+        assertThat(service.link(u.getId(), "bad").message()).isEqualTo(GoogleAuthService.FAILED_MESSAGE);
+        verify(identities, never()).save(any());
     }
 
     @Test

@@ -52,9 +52,12 @@ test('FAQ search is Turkish case and i/ı aware', async () => {
   assert.equal(filterFaq(FAQ_GROUPS, '  ').length, FAQ_GROUPS.length);
 });
 
-test('FAQ states the product rules and has no points group', async () => {
-  const { FAQ_GROUPS } = await load('faq.ts');
+test('FAQ states the product rules and has the points group', async () => {
+  const { FAQ_GROUPS, filterFaq } = await load('faq.ts');
   const all = JSON.stringify(FAQ_GROUPS);
   assert.ok(all.includes('12 saat') && all.includes('6 ay') && all.includes('24 saat'));
-  assert.ok(!FAQ_GROUPS.some(g => /puan/i.test(g.title)));
+  const points = FAQ_GROUPS.find(g => g.title === 'Puanlar');
+  assert.ok(points && points.items.length >= 3);
+  assert.ok(JSON.stringify(points).includes('100 puan') && JSON.stringify(points).includes('en fazla yarısı'));
+  assert.ok(filterFaq(FAQ_GROUPS, 'PUAN').some(g => g.id === 'puanlar'));
 });

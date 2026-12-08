@@ -227,24 +227,6 @@ class CustomerServiceImplTest {
         verify(repository).deleteById(id);
     }
 
-    // --- addLoyaltyPoints ---
-
-    @Test
-    void addLoyaltyPoints_addsNumericallyToExistingPoints() {
-        service = newService();
-        UUID id = UUID.randomUUID();
-        Customer existing = buildCustomer(id, CustomerTier.BRONZE, 100);
-        when(repository.findById(id)).thenReturn(Optional.of(existing));
-        when(repository.save(any(Customer.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(mapper.toResponse(any(Customer.class))).thenReturn(mock(CustomerResponse.class));
-
-        service.addLoyaltyPoints(id, 50);
-
-        ArgumentCaptor<Customer> captor = ArgumentCaptor.forClass(Customer.class);
-        verify(repository).save(captor.capture());
-        assertThat(captor.getValue().getLoyaltyPoints()).isEqualTo(150);
-    }
-
     // --- upgradeTier ---
 
     @Test

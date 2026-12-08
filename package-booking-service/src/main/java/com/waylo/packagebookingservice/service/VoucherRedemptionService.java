@@ -122,10 +122,19 @@ public class VoucherRedemptionService {
     private void publishRedeemed(OrderItem item) {
         var order = orderRepository.findById(item.getOrderId()).orElse(null);
         if (order == null) return;
-        java.math.BigDecimal amount = item.getGrossAmount() != null ? item.getGrossAmount()
-                : item.getUnitAmount().multiply(java.math.BigDecimal.valueOf(item.getQuantity()));
         eventPublisher.publishOrderItemRedeemed(new OrderItemRedeemedEvent(
-                order.getId(), item.getId(), order.getCustomerId(), item.getCurrency(), amount));
+                order.getId(), item.getId(), order.getCustomerId(), item.getCurrency(), earnBase(item)));
+    }
+
+    /**
+     * LOYALTY-CONTRACT.md 2/8: points are earned on what the customer actually paid for the item: the net amount (after the
+     * promo, an open-ticket coupon and the "Puan indirimi" share), never on the flight service fee. Old rows without a net
+     * amount fall back to gross, then unit x quantity. A coupon-paid item has net 0 and earns nothing.
+     */
+    static java.math.BigDecimal earnBase(OrderItem item) {
+        if (item.getNetAmount() != null) return item.getNetAmount();
+        if (item.getGrossAmount() != null) return item.getGrossAmount();
+        return item.getUnitAmount().multiply(java.math.BigDecimal.valueOf(item.getQuantity()));
     }
 
     private static VoucherException invalid() {

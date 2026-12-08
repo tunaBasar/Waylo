@@ -171,6 +171,68 @@ def main():
     st = psql('hotel_db', f"SELECT string_agg(status, ',') FROM hotel_holds WHERE quote_id='{q2['quoteId']}'")
     check('first hold released (compensation)', st == 'RELEASED', st)
 
+    print('\n=== loyalty points (LOYALTY-CONTRACT.md 3, 4) ===')
+    # earning is on: earlier steps of this script may already have earned points, so all checks are deltas from here.
+    # The car redeem above earns asynchronously (ORDER_ITEM_REDEEMED -> crm): wait for its EARN before reading base0.
+    for _ in range(20):
+        earned = [e for e in data(call('GET', f'/api/customers/me/loyalty/orders/{oid}', token=cust)[1]) or []
+                  if e.get('type') == 'EARN' and e.get('orderItemId') == car_item_id]
+        if earned:
+            break
+        time.sleep(1)
+    check('car redeem earned its points before the loyalty section', bool(earned), earned)
+    base0 = (data(call('GET', '/api/customers/me/loyalty', token=cust)[1]) or {}).get('points', 0)
+    s, r, _ = call('POST', f'/api/customers/{cust_id}/loyalty/adjustments', {'points': 5000}, admin)
+    check('adjustment without reason 400', s == 400, (s, err(r)))
+    s, r, _ = call('POST', f'/api/customers/{cust_id}/loyalty/adjustments',
+                   {'points': 5000, 'reason': 'live test', 'requestKey': f'lt-{cust_id}'}, admin)
+    check('admin adjustment +5000 with reason', s == 200, (s, err(r)))
+    s, r, _ = call('POST', f'/api/customers/{cust_id}/loyalty/adjustments',
+                   {'points': 5000, 'reason': 'live test', 'requestKey': f'lt-{cust_id}'}, admin)
+    me = data(call('GET', '/api/customers/me/loyalty', token=cust)[1]) or {}
+    check('same requestKey booked once (+5000)', me.get('points') == base0 + 5000, (base0, me.get('points')))
+    s, r, _ = call('POST', '/api/orders/package', {'items': [{'vertical': 'HOTEL', 'quoteId': quote()['quoteId']}], 'loyaltyPoints': 150}, cust)
+    check('points not in 100 steps rejected LOYALTY_STEP', s == 422 and err(r) == 'LOYALTY_STEP', (s, err(r)))
+    s, r, _ = call('POST', '/api/orders/package', {'items': [{'vertical': 'HOTEL', 'quoteId': quote()['quoteId']}], 'loyaltyPoints': 100}, cust)
+    check('hotel order with 100 points 201', s == 201, (s, err(r)))
+    lo = data(r) or {}
+    if lo:
+        car.order_ids.append(lo['id'])
+        it = lo['items'][0]
+        check('item carries 100 points as a PLATFORM discount of 1,00 TL', it.get('loyaltyPoints') == 100
+              and it.get('discountFundedBy') == 'PLATFORM' and float(it['discountAmount']) >= 1.0
+              and abs(float(it['grossAmount']) - float(it['discountAmount']) - float(it['unitAmount'])) < 0.005, it)
+        me = data(call('GET', '/api/customers/me/loyalty', token=cust)[1]) or {}
+        check('hold: 100 points moved to held', me.get('points') == base0 + 4900 and me.get('heldPoints') == 100, (base0, me.get('points'), me.get('heldPoints')))
+        s, r, _ = call('POST', f'/api/payments/orders/{lo["id"]}/intent', None, cust)
+        li = data(r) or {}
+        check('intent amount = discounted total', s in (200, 201) and float(li.get('amount', 0)) == float(lo['totalAmount']), (s, li))
+        s, r, _ = call('POST', f'/api/payments/intents/{li.get("id")}/confirm', {'paymentToken': 'TEST_OK'}, cust)
+        me = data(call('GET', '/api/customers/me/loyalty', token=cust)[1]) or {}
+        check('capture commits: 100 spent, 0 held', me.get('points') == base0 + 4900 and me.get('heldPoints') == 0, (base0, me.get('points'), me.get('heldPoints')))
+        lines = [e['type'] for e in data(call('GET', f'/api/customers/me/loyalty/orders/{lo["id"]}', token=cust)[1]) or []]
+        check('order entries HOLD, COMMIT', lines[:2] == ['HOLD', 'COMMIT'], lines)
+        esc = psql('payment_db', f"SELECT discount_funded_by FROM escrow_items WHERE order_id='{lo['id']}'")
+        check('escrow books the points as PLATFORM discount (partner payout unchanged)', esc == 'PLATFORM', esc)
+        s, r, _ = call('POST', f'/api/orders/{lo["id"]}/cancel', None, cust)
+        refund = psql('package_booking_db', f"SELECT coalesce(refund_amount, 0) FROM order_items WHERE order_id='{lo['id']}'")
+        me = data(call('GET', '/api/customers/me/loyalty', token=cust)[1]) or {}
+        if float(refund or 0) > 0:
+            check('refund returns the points share', me.get('points', 0) > base0 + 4900, (base0, refund, me.get('points')))
+        else:
+            check('0 TL refund returns no points', me.get('points') == base0 + 4900, (base0, refund, me.get('points')))
+    s, r, _ = call('POST', '/api/orders/package', {'items': [{'vertical': 'HOTEL', 'quoteId': quote()['quoteId']}], 'loyaltyPoints': 200}, cust)
+    uo = data(r) or {}
+    if s == 201 and uo:
+        car.order_ids.append(uo['id'])
+        before_rel = (data(call('GET', '/api/customers/me/loyalty', token=cust)[1]) or {}).get('points', 0)
+        call('POST', f'/api/orders/{uo["id"]}/cancel', None, cust)
+        me = data(call('GET', '/api/customers/me/loyalty', token=cust)[1]) or {}
+        check('unpaid cancel releases the held points', me.get('points') == before_rel + 200 and me.get('heldPoints') == 0,
+              (before_rel, me.get('points'), me.get('heldPoints')))
+    else:
+        check('second points order 201', False, (s, err(r)))
+
     print('\n=== admin orders list ===')
     s, r, _ = call('GET', '/api/admin/orders?vertical=CAR&status=CONFIRMED&size=100', token=admin)
     page = data(r) or {}

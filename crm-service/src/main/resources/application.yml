@@ -62,9 +62,16 @@ waylo:
         callers: [package-booking-service]
       - path: /internal/customers
         callers: [package-booking-service]
+      # LOYALTY-CONTRACT.md 3.4/4: hold at order creation, commit on capture, release on failure/expiry, return/reversal on refunds
+      - path: /internal/loyalty
+        callers: [package-booking-service]
   crm:
     loyalty:
-      points-per-try: ${CRM_LOYALTY_POINTS_PER_TRY:0}
+      # LOYALTY-CONTRACT.md 2/6: 1 point per 1 TRY actually paid, switched on together with spending and refunds
+      points-per-try: ${CRM_LOYALTY_POINTS_PER_TRY:1}
+      # LOYALTY-CONTRACT.md 3.4: a hold with neither commit nor release older than this goes back (longer than any order hold)
+      hold-ttl-minutes: ${CRM_LOYALTY_HOLD_TTL_MINUTES:90}
+      hold-sweep-ms: ${CRM_LOYALTY_HOLD_SWEEP_MS:300000}
       tier-silver-points: ${CRM_LOYALTY_TIER_SILVER:0}
       tier-gold-points: ${CRM_LOYALTY_TIER_GOLD:0}
       tier-platinum-points: ${CRM_LOYALTY_TIER_PLATINUM:0}

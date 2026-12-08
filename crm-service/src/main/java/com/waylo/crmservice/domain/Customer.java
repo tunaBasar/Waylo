@@ -82,6 +82,13 @@ public class Customer {
     public int getLoyaltyPoints() { return loyaltyPoints; }
     public void setLoyaltyPoints(int loyaltyPoints) { this.loyaltyPoints = loyaltyPoints; }
 
+    /** LOYALTY-CONTRACT.md 1: points reserved by unpaid orders (HOLD), not spendable until RELEASEd. */
+    @Column(name = "held_points", nullable = false)
+    private int heldPoints = 0;
+
+    public int getHeldPoints() { return heldPoints; }
+    public void setHeldPoints(int heldPoints) { this.heldPoints = heldPoints; }
+
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
 

@@ -14,3 +14,18 @@ export function googleClientId(raw: string | undefined | null): string {
 export function googleButtonVisible(raw: string | undefined | null): boolean {
   return googleClientId(raw) !== '';
 }
+
+export const GOOGLE_LINK_TITLE = 'Google hesabını bağla';
+export const GOOGLE_LINK_DONE = 'Google hesabı bağlandı.';
+
+export type GoogleLinkStatus = { enabled: boolean; linked: boolean; hasPassword: boolean };
+
+/** Settings (GOOGLE-SIGNIN-CONTRACT.md 1.5): "Google hesabını bağla" while the feature is on and nothing is linked. */
+export function googleLinkVisible(status: GoogleLinkStatus | null | undefined): boolean {
+  return !!status && status.enabled && !status.linked;
+}
+
+/** "Google bağlantısını kaldır" only while the feature is on and Google is linked. */
+export function googleUnlinkVisible(status: GoogleLinkStatus | null | undefined): boolean {
+  return !!status && status.enabled && status.linked;
+}

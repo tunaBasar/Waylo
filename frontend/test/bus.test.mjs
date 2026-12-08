@@ -182,4 +182,18 @@ test('section 6.2: e-ticket party lines carry carrier, agent, address and tax da
     'Acente adresi: DEMO adres',
     'Acente vergi: DEMO VD 0000000000',
   ]);
+  // 10.2 (d): the carrier's own address comes right after the carrier line; empty or missing leaves it out
+  const withAddress = { ...t, sale: { ...t.sale, carrierAddress: 'Esenler Otogarı No: 12, İstanbul' } };
+  assert.deepEqual(m.eTicketPartyLines(withAddress), [
+    'Taşıyıcı: Acme Turizm, yetki belgesi D1 D1-1',
+    'Taşıyıcı adresi: Esenler Otogarı No: 12, İstanbul',
+    'Satıcı: Waylo (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
+    'Acente adresi: DEMO adres',
+    'Acente vergi: DEMO VD 0000000000',
+  ]);
+  assert.equal(m.eTicketPartyLines({ ...t, sale: { ...t.sale, carrierAddress: '' } }).some(l => l.startsWith('Taşıyıcı adresi')), false);
+  assert.equal(m.eTicketPartyLines({ ...t, sale: { ...t.sale, carrierAddress: null } }).some(l => l.startsWith('Taşıyıcı adresi')), false);
+  // no carrier name known: the address still shows, first
+  const noName = { ...t, sale: { ...t.sale, carrierName: null, carrierAddress: 'Adres' } };
+  assert.equal(m.eTicketPartyLines(noName)[0], 'Taşıyıcı adresi: Adres');
 });

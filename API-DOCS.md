@@ -1474,7 +1474,36 @@ createdAt}], total, page, size}`.
 #### `GET /api/customers/search?q=ahmet` - Search by Name
 #### `PUT /api/customers/{id}` - Update Customer
 #### `DELETE /api/customers/{id}` - Delete Customer (204)
-#### `POST /api/customers/{id}/loyalty-points?points=100` - Add Loyalty Points
+
+The old `POST /api/customers/{id}/loyalty-points` was removed (LOYALTY-CONTRACT.md 1): every balance change goes through the
+loyalty ledger; admins use `POST /api/customers/{id}/loyalty/adjustments`.
+
+### Loyalty (LOYALTY-CONTRACT.md)
+
+100 puan = 1,00 TL, spent in steps of 100, at most half of the order total, TRY only. Earned after the service is used
+(1 point per TL actually paid, `CRM_LOYALTY_POINTS_PER_TRY`).
+
+#### `GET /api/customers/me/loyalty?page=0&size=20` - My points (customer)
+
+Response `data`: `{earningEnabled, points, heldPoints, valueTl, history: [{id, type, points, orderId, orderItemId, note, createdAt}], howItWorks: [text]}`.
+`type`: `EARN | HOLD | COMMIT | RELEASE | RETURN | REVERSAL | ADJUST`; `points` is the signed effect on the spendable balance.
+
+#### `GET /api/customers/me/loyalty/quote?total=1000.00&currency=TRY` - What an order may use (customer)
+
+Response `data`: `{balance, maxPoints, maxDiscount, currency}`.
+
+#### `GET /api/customers/{id}/loyalty` - A customer's points (ADMIN)
+
+#### `POST /api/customers/{id}/loyalty/adjustments` - Manual adjustment (ADMIN)
+
+Body `{points: -500, reason: "Hatalı yükleme", requestKey?: "..."}`; `reason` required (400 `LOYALTY_REASON_REQUIRED`), a minus
+larger than the balance is 422 `LOYALTY_INSUFFICIENT`; the same `requestKey` is booked once.
+
+#### Internal (`/internal/loyalty/**`, package-booking-service and payment-service only)
+
+`GET quote?customerId&total&currency`, `POST holds {customerId, orderId, points, orderTotal, currency}` (idempotent per order),
+`POST orders/{orderId}/commit`, `POST orders/{orderId}/release`, `POST orders/{orderId}/returns {orderItemId, itemPoints,
+refundAmount, paidAmount, key}` (floor of the refunded share), `POST items/{orderItemId}/reversal`, `GET orders/{orderId}`.
 
 ### Added endpoints (CRM)
 

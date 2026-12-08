@@ -63,6 +63,23 @@ class GoogleTokenVerifierTest {
     }
 
     @Test
+    void hostedDomainIsExposed_andDecidesWhetherGoogleIsAuthoritative() {
+        // consumer account on a custom domain: no hd claim, Google is not authoritative for the address
+        var plain = verifier().verify(sign(base(), good), NOW);
+        assertThat(plain.hd()).isNull();
+        assertThat(plain.authoritative()).isFalse();
+        // Workspace account: hd equal to the e-mail domain (case-insensitive)
+        var workspace = verifier().verify(sign(base().claim("hd", "Example.com"), good), NOW);
+        assertThat(workspace.hd()).isEqualTo("Example.com");
+        assertThat(workspace.authoritative()).isTrue();
+        // hd of another domain than the address
+        assertThat(verifier().verify(sign(base().claim("hd", "another.org"), good), NOW).authoritative()).isFalse();
+        // gmail.com and googlemail.com need no hd
+        assertThat(verifier().verify(sign(base().claim("email", "Ece@GMAIL.com"), good), NOW).authoritative()).isTrue();
+        assertThat(verifier().verify(sign(base().claim("email", "ece@googlemail.com"), good), NOW).authoritative()).isTrue();
+    }
+
+    @Test
     void bothIssuerSpellingsAndTheAndroidAudienceAreAccepted() {
         assertThat(verifier().verify(sign(base().issuer("accounts.google.com"), good), NOW)).isNotNull();
         assertThat(verifier().verify(sign(base().audience().add(ANDROID).and(), good), NOW)).isNotNull();

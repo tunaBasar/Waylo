@@ -101,8 +101,8 @@ public class AdminService {
         if (req.endAt() != null) {
             campaign.setEndAt(req.endAt());
             // Soft delete: if endAt is in the past, treat as soft-delete
-            if (req.endAt().isBefore(LocalDateTime.now())) {
-                campaign.setEndAt(LocalDateTime.now());
+            if (req.endAt().isBefore(nowIstanbul())) {
+                campaign.setEndAt(nowIstanbul());
             }
         }
 
@@ -114,7 +114,7 @@ public class AdminService {
         Campaign campaign = campaignRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Campaign", "id", id));
         // Soft delete: set endAt to now instead of hard delete
-        campaign.setEndAt(LocalDateTime.now());
+        campaign.setEndAt(nowIstanbul());
         campaignRepo.save(campaign);
     }
 

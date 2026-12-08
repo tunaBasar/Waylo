@@ -77,6 +77,13 @@ public class EscrowItem {
     @Column(name = "provider_item_ref")
     private String providerItemRef;
 
+    /** BUS-COMPLIANCE 10.2: the open-ticket coupon that (partly) paid this item: its source order and full value, else null. */
+    @Column(name = "open_ticket_source_order_id")
+    private java.util.UUID openTicketSourceOrderId;
+
+    @Column(name = "open_ticket_amount", precision = 12, scale = 2)
+    private BigDecimal openTicketAmount;
+
     @Column(name = "held_at", nullable = false, updatable = false)
     private Instant heldAt;
 
@@ -128,6 +135,10 @@ public class EscrowItem {
     public void setSettlementReason(String settlementReason) { this.settlementReason = settlementReason; }
     public String getProviderItemRef() { return providerItemRef; }
     public void setProviderItemRef(String providerItemRef) { this.providerItemRef = providerItemRef; }
+    public java.util.UUID getOpenTicketSourceOrderId() { return openTicketSourceOrderId; }
+    public void setOpenTicketSourceOrderId(java.util.UUID v) { this.openTicketSourceOrderId = v; }
+    public BigDecimal getOpenTicketAmount() { return openTicketAmount; }
+    public void setOpenTicketAmount(BigDecimal v) { this.openTicketAmount = v; }
     public Instant getHeldAt() { return heldAt; }
     public void setHeldAt(Instant heldAt) { this.heldAt = heldAt; }
     public Instant getReleasedAt() { return releasedAt; }

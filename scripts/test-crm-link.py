@@ -106,14 +106,19 @@ def main():
     ok(s == 403, f"non-admin delete 403 (got {s})")
     s, _ = req("PUT", f"/api/customers/{uid}", {"firstName": "X", "lastName": "Y", "email": email}, tok)
     ok(s == 403, f"non-admin put 403 (got {s})")
-    s, _ = req("POST", f"/api/customers/{uid}/loyalty-points?points=999", None, tok)
-    ok(s == 403, f"non-admin add loyalty 403 (got {s})")
+    s, _ = req("POST", f"/api/customers/{uid}/loyalty/adjustments", {"points": 999, "reason": "live test"}, tok)
+    ok(s == 403, f"non-admin loyalty adjustment 403 (got {s})")
+    s, _ = req("POST", f"/api/customers/{uid}/loyalty-points?points=999", None, atok)
+    ok(s in (404, 405), f"old ledger-bypassing loyalty-points endpoint is gone (got {s})")
     s, _ = req("GET", "/api/customers", None, None)
     ok(s == 401, f"anonymous list 401 (got {s})")
     s, me = req("GET", "/api/customers/me", None, tok)
     ok(s == 200 and me["data"]["id"] == uid and "passportNumber" not in me["data"], "GET /me returns own record, no passport")
-    ok(me["data"].get("loyaltyEnabled") is False and me["data"].get("loyaltyPoints") is None,
-       "loyalty disabled by default: /me hides points (no points earned)")
+    # LOYALTY §6: a new customer starts at 0 points; the flag follows CRM_LOYALTY_POINTS_PER_TRY (on once earning is switched on)
+    ok(me["data"].get("loyaltyPoints") in (None, 0), "new customer has no points (no back-award)")
+    s, ml = req("GET", "/api/customers/me/loyalty", None, tok)
+    ok(s == 200 and ml["data"]["points"] == 0 and ml["data"]["history"] == [] and len(ml["data"]["howItWorks"]) >= 4,
+       f"own loyalty: 0 points, empty history, 'Nasıl çalışır?' texts (got {s})")
 
     # --- profile change propagates ---
     s, _ = req("PATCH", "/api/me", {"firstName": "Renamed", "lastName": "Person"}, tok)

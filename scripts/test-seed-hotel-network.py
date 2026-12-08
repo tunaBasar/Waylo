@@ -11,6 +11,7 @@ import importlib.util
 import os
 import re
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('seed_hotel_network', os.path.join(HERE, 'seed-hotel-network.py'))
@@ -309,7 +310,7 @@ def manifest(counts):
     for cat, n in counts.items():
         for i in range(n):
             out.append({'file': f'{cat}-{i:02d}.jpg', 'category': cat, 'author': 'A', 'license': 'CC0 1.0',
-                        'width': 1200 + len(out), 'height': 800})
+                        'width': 1200, 'height': 800, 'scan': f'scan-{cat}-{i:02d}'})  # same size and author on purpose
     return out
 
 
@@ -341,7 +342,10 @@ class PhotoPlan(unittest.TestCase):
             cats = {e['category'] for e in plan[h['name']]}
             allowed = set(net.PLACE_CATS[h['region']]) | set(net.NEUTRAL_CATS) | {'pool'}
             self.assertTrue(cats <= allowed, f'{h["name"]} {cats}')
-            self.assertTrue(plan[h['name']][0]['category'] in net.PLACE_CATS[h['region']], h['name'])
+            if h['region'] in net.LANDMARK_REGIONS:  # SEARCH-DISCOVERY-CONTRACT 29.4: no landmark photo as the cover
+                self.assertIn(plan[h['name']][0]['category'], net.NEUTRAL_COVER_CATS, h['name'])
+            else:
+                self.assertIn(plan[h['name']][0]['category'], net.PLACE_CATS[h['region']], h['name'])
             if h['region'] != 'coast':
                 self.assertNotIn('pool', cats, h['name'])
         cave = [h for h in HOTELS if h['region'] == 'cappadocia']
@@ -365,7 +369,7 @@ class PhotoPlan(unittest.TestCase):
     def test_top_up_uploads_only_what_is_missing(self):
         plan, _ = net.plan_photos(HOTELS, manifest(FULL))
         chosen = plan['Gümüş Çınar Trabzon']
-        row = lambda e, status='APPROVED': {'reviewStatus': status, 'rightsNote': net.photo_note(e), 'width': e.get('width'), 'height': e.get('height')}
+        row = lambda e, status='APPROVED': {'reviewStatus': status, 'scan': e['scan'], 'rightsNote': net.photo_note(e), 'width': e.get('width'), 'height': e.get('height')}
         # nothing there yet: everything
         self.assertEqual(net.photos_to_upload([], chosen), chosen)
         # one photo there: the others, the present one is not uploaded twice
@@ -380,13 +384,461 @@ class PhotoPlan(unittest.TestCase):
     def test_top_up_never_exceeds_the_missing_count_even_when_files_cannot_be_matched(self):
         plan, _ = net.plan_photos(HOTELS, manifest(FULL))
         chosen = plan['Gümüş Çınar Ulus']
-        stranger = {'reviewStatus': 'APPROVED', 'rightsNote': 'başka', 'width': 1, 'height': 1}
+        stranger = {'reviewStatus': 'APPROVED', 'scan': None, 'rightsNote': 'başka', 'width': 1, 'height': 1}
         self.assertEqual(len(net.photos_to_upload([stranger, stranger], chosen)), len(chosen) - 2)
+
+    def test_istanbul_and_city_covers_are_never_landmark_photos(self):
+        plan, warnings = net.plan_photos(HOTELS, manifest(FULL))
+        self.assertEqual(warnings, [])
+        for h in HOTELS:
+            if h['region'] in ('istanbul', 'city'):
+                self.assertIn(plan[h['name']][0]['category'], ('room', 'suite', 'lobby'), h['name'])
+        # the landmark photos are still used, just not first
+        later = {e['category'] for h in HOTELS if h['region'] in ('istanbul', 'city') for e in plan[h['name']][1:]}
+        self.assertTrue(later & {'istanbul', 'city'})
+
+    def test_live_acceptable_cover_stays_and_is_reserved_for_everyone_else(self):
+        m = manifest(FULL)
+        plan0, _ = net.plan_photos(HOTELS, m)
+        hotel = next(h for h in HOTELS if h['region'] == 'coast')
+        live_cover = plan0['Gümüş Çınar Trabzon'][0]  # a neutral photo that is some other hotel's live cover now
+        plan, _ = net.plan_photos(HOTELS, m, {hotel['name']: [live_cover]})
+        self.assertEqual(plan[hotel['name']][0], live_cover)
+        covers = [p[0]['file'] for n, p in plan.items() if n != hotel['name']]
+        self.assertNotIn(live_cover['file'], covers)
+        others = [e['file'] for n, p in plan.items() for e in p[1:] if n != hotel['name']]
+        self.assertNotIn(live_cover['file'], others)
+
+    def test_live_landmark_cover_is_replaced_by_a_neutral_one_and_stays_as_a_later_photo(self):
+        m = manifest(FULL)
+        landmark = next(e for e in m if e['category'] == 'istanbul')
+        room = next(e for e in m if e['category'] == 'room')
+        hotel = next(h for h in HOTELS if h['region'] == 'istanbul')
+        plan, _ = net.plan_photos(HOTELS, m, {hotel['name']: [landmark, room]})
+        chosen = plan[hotel['name']]
+        self.assertIn(chosen[0]['category'], ('room', 'suite', 'lobby'))
+        self.assertIn(landmark, chosen[1:])
+        self.assertIn(room, chosen[1:])
+        self.assertNotEqual(chosen[0], room)
+        self.assertEqual(len({e['file'] for e in chosen}), len(chosen))
+
+    def test_live_cover_that_cannot_be_matched_is_kept(self):
+        m = manifest(FULL)
+        hotel = next(h for h in HOTELS if h['region'] == 'city')
+        plan, _ = net.plan_photos(HOTELS, m, {hotel['name']: [None]})
+        self.assertIsNone(plan[hotel['name']][0])  # keep: no cover is uploaded, nothing is reordered
+        self.assertGreaterEqual(len(plan[hotel['name']]), 3)
+
+    def test_live_entries_match_by_scan_hash_in_display_order(self):
+        m = manifest({'room': 3})
+        index = net.manifest_index(m)
+        row = lambda e, order, status='APPROVED': {'reviewStatus': status, 'sortOrder': order, 'scan': e['scan'], 'rightsNote': net.photo_note(e), 'width': e['width'], 'height': e['height']}
+        rows = [row(m[2], 0), row(m[0], 1), row(m[1], 2, 'REJECTED'), {'reviewStatus': 'PENDING', 'sortOrder': 3, 'scan': 'unknown', 'rightsNote': 'x', 'width': 1, 'height': 1}]
+        self.assertEqual(net.live_entries(rows, index), [m[2], m[0], None])
+        # same author, size and note, different file: the old note+size key would have confused these two
+        self.assertNotEqual(net.photo_note(m[0]), '')
+        self.assertEqual(net.live_entries([row(m[1], 0)], index), [m[1]])
+
+    def test_cover_is_uploaded_even_when_the_hotel_is_at_its_target(self):
+        plan, _ = net.plan_photos(HOTELS, manifest(FULL))
+        chosen = plan['Gümüş Çınar Ulus']
+        row = lambda e: {'reviewStatus': 'APPROVED', 'scan': e['scan'], 'rightsNote': net.photo_note(e), 'width': e['width'], 'height': e['height']}
+        old = [dict(row(chosen[1]), sortOrder=0)] + [dict(row(e), sortOrder=i + 1) for i, e in enumerate(chosen[2:])]
+        old.append({'reviewStatus': 'APPROVED', 'scan': 'eski-kapak', 'rightsNote': 'eski kapak', 'width': 1, 'height': 1, 'sortOrder': 9})
+        self.assertGreaterEqual(len(old), len(chosen))  # at the target already
+        self.assertEqual(net.photos_to_upload(old, chosen), [chosen[0]])
+
+    def test_keep_cover_never_uploads_a_cover(self):
+        plan, _ = net.plan_photos(HOTELS, manifest(FULL), {'Gümüş Çınar Ulus': [None]})
+        chosen = plan['Gümüş Çınar Ulus']
+        todo = net.photos_to_upload([{'reviewStatus': 'APPROVED', 'scan': 'bilinmeyen', 'rightsNote': 'bilinmeyen', 'width': 1, 'height': 1}], chosen)
+        self.assertNotIn(None, todo)
+        self.assertEqual(len(todo), len(chosen) - 1)
+
+    def test_order_with_cover_lists_every_photo_once_and_only_when_needed(self):
+        rows = [{'id': 'a', 'sortOrder': 0}, {'id': 'b', 'sortOrder': 1}, {'id': 'c', 'sortOrder': 2}]
+        self.assertEqual(net.order_with_cover(rows, 'c'), ['c', 'a', 'b'])
+        self.assertIsNone(net.order_with_cover(rows, 'a'))
+        self.assertIsNone(net.order_with_cover(rows, None))
+        self.assertIsNone(net.order_with_cover(rows, 'zzz'))
+        shuffled = [rows[2], rows[0], rows[1]]
+        self.assertEqual(net.order_with_cover(shuffled, 'b'), ['b', 'a', 'c'])
 
     def test_plan_is_deterministic(self):
         a, _ = net.plan_photos(HOTELS, manifest(FULL))
         b, _ = net.plan_photos(list(reversed(HOTELS)), list(reversed(manifest(FULL))))
         self.assertEqual({k: [e['file'] for e in v] for k, v in a.items()}, {k: [e['file'] for e in v] for k, v in b.items()})
+
+
+class PhotoIdentity(unittest.TestCase):
+    """Photo identity = sha256 of the JPEG bytes from the first real SOS marker to the end (synthetic JPEG bytes)."""
+
+    @staticmethod
+    def seg(marker, payload):
+        return bytes([0xFF, marker]) + (len(payload) + 2).to_bytes(2, 'big') + payload
+
+    def jpeg(self, scan, exif=b'', com=b''):
+        out = b'\xff\xd8' + self.seg(0xE0, b'JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00')
+        if exif:
+            out += self.seg(0xE1, exif)
+        if com:
+            out += self.seg(0xFE, com)
+        out += self.seg(0xDB, b'\x00' + bytes(range(64))) + self.seg(0xC0, b'\x08\x00\x10\x00\x10\x01\x01\x11\x00')
+        out += self.seg(0xC4, b'\x00' + bytes(28)) + self.seg(0xDA, b'\x01\x01\x00\x00\x3f\x00')
+        return out + scan + b'\xff\xd9'
+
+    def test_stripping_metadata_keeps_the_identity(self):
+        scan = bytes([7, 8, 9, 0xFF, 0x00, 4, 5])
+        local = self.jpeg(scan, exif=b'Exif\x00\x00 camera data', com=b'a comment')
+        live = self.jpeg(scan)  # what hotel-service stores: no EXIF/COM, same scan data
+        self.assertEqual(net.scan_hash(local), net.scan_hash(live))
+        self.assertIsNotNone(net.scan_hash(live))
+
+    def test_an_ff_da_inside_exif_is_not_taken_for_the_scan_start(self):
+        scan = bytes([1, 2, 3, 4])
+        thumb = b'Exif\x00\x00' + b'\xff\xd8' + b'\xff\xda' + b'thumbnail scan' + b'\xff\xd9'
+        self.assertEqual(net.scan_hash(self.jpeg(scan, exif=thumb)), net.scan_hash(self.jpeg(scan)))
+
+    def test_different_scan_data_gives_a_different_identity_even_with_the_same_size_and_note(self):
+        a, b = self.jpeg(bytes([1, 2, 3])), self.jpeg(bytes([1, 2, 4]))
+        self.assertNotEqual(net.scan_hash(a), net.scan_hash(b))
+
+    def test_not_a_jpeg_or_no_scan_gives_none(self):
+        self.assertIsNone(net.scan_hash(b''))
+        self.assertIsNone(net.scan_hash(b'GIF89a not a jpeg'))
+        self.assertIsNone(net.scan_hash(b'\xff\xd8' + self.seg(0xE0, b'JFIF') + b'\xff\xd9'))  # no SOS before EOI
+        self.assertIsNone(net.scan_hash(b'\xff\xd8' + b'\xff\xe0\xff'))  # truncated segment
+
+    def test_with_scans_fetches_each_live_photo_once_and_ignores_rejected(self):
+        net._SCANS.clear()
+        calls = []
+        files = {'m1': self.jpeg(bytes([1])), 'm2': self.jpeg(bytes([2]))}
+
+        def fetch(hid, mid, token):
+            calls.append(mid)
+            return files.get(mid)
+        rows = [{'id': 'm1', 'reviewStatus': 'APPROVED'}, {'id': 'm2', 'reviewStatus': 'PENDING'},
+                {'id': 'm3', 'reviewStatus': 'REJECTED'}, {'id': 'm4', 'reviewStatus': 'APPROVED'}]
+        first = net.with_scans('h', rows, 't', fetch)
+        again = net.with_scans('h', rows, 't', fetch)
+        self.assertEqual(first, again)
+        self.assertEqual(first[0]['scan'], net.scan_hash(files['m1']))
+        self.assertNotEqual(first[0]['scan'], first[1]['scan'])
+        self.assertIsNone(first[2]['scan'])  # rejected: not fetched
+        self.assertIsNone(first[3]['scan'])  # unreadable file: unknown
+        self.assertEqual(sorted(calls), ['m1', 'm2', 'm4'])
+        net._SCANS.clear()
+
+
+class FakeHotelMedia:
+    """In-memory stand-in for the media API of one hotel (offline test of ensure_photos)."""
+
+    def __init__(self, files, rows):
+        self.files = files  # media id -> jpeg bytes
+        self.rows = rows
+        self.uploads = []
+        self.n = 0
+
+    def call(self, method, path, body=None, token=None):
+        if method == 'GET':
+            return 200, {'data': [dict(r) for r in self.rows]}
+        if method == 'POST' and '/decisions' in path:
+            mid = path.split('/')[-2]
+            for r in self.rows:
+                if r['id'] == mid:
+                    r['reviewStatus'] = 'APPROVED'
+            return 200, {}
+        return 404, {}
+
+    def upload_file(self, path, hid, fpath, fields, token):
+        self.n += 1
+        mid = f'up{self.n}'
+        self.files[mid] = FILES_BY_NAME[fpath.name]
+        self.rows.append({'id': mid, 'reviewStatus': 'PENDING', 'sortOrder': len(self.rows) + 10})
+        self.uploads.append(fpath.name)
+        return 201, {'data': {'id': mid}}
+
+    def must(self, method, path, body=None, token=None, ok=(200, 201)):
+        for i, mid in enumerate(body['ids']):
+            next(r for r in self.rows if r['id'] == mid)['sortOrder'] = i
+        return {}
+
+    def fetch(self, hid, mid, token):
+        return self.files.get(mid)
+
+    def order(self):
+        return [r['id'] for r in sorted(self.rows, key=lambda r: r['sortOrder'])]
+
+
+FILES_BY_NAME = {}
+
+
+def jpeg_manifest(counts):
+    """manifest() with real synthetic JPEG bytes: entries share author and size, only the scan data differs."""
+    helper = PhotoIdentity()
+    m = manifest(counts)
+    for i, e in enumerate(m):
+        data = helper.jpeg(f'{e["category"]}-{i}'.encode())
+        FILES_BY_NAME[e['file']] = data
+        e['scan'] = net.scan_hash(data)
+    return m
+
+
+class CoverRepair(unittest.TestCase):
+    def setUp(self):
+        net._SCANS.clear()
+        self.m = jpeg_manifest(FULL)
+        self.by_cat = {}
+        for e in self.m:
+            self.by_cat.setdefault(e['category'], []).append(e)
+
+    def live_rows(self, media, entries):
+        rows = []
+        for i, e in enumerate(entries):
+            rows.append({'id': f'live{i}', 'reviewStatus': 'APPROVED', 'sortOrder': i})
+            media.files[f'live{i}'] = FILES_BY_NAME[e['file']]
+        return rows
+
+    def run_hotel(self, name, entries, plan_live):
+        hotel = next(h for h in HOTELS if h['name'] == name)
+        media = FakeHotelMedia({}, [])
+        media.rows = self.live_rows(media, entries)
+        plan, _ = net.plan_photos(HOTELS, self.m, plan_live)
+        with mock.patch.object(net.sd, 'call', media.call), mock.patch.object(net.sd, 'upload_file', media.upload_file), \
+                mock.patch.object(net.sd, 'must', media.must), mock.patch.object(net, 'download_media', media.fetch):
+            net.ensure_photos('hid', hotel, plan[name], 'partner', 'admin')
+        return plan, media
+
+    def test_mountain_hotel_with_a_galata_cover_gets_a_mountain_or_neutral_cover(self):
+        name = 'Uzungöl Çam Kokusu Evi'
+        galata = self.by_cat['istanbul'][0]
+        room = self.by_cat['room'][3]
+        media = FakeHotelMedia({}, [])
+        rows = self.live_rows(media, [galata, room])
+        live = net.live_entries(net.with_scans('h', rows, 't', media.fetch), net.manifest_index(self.m))
+        self.assertEqual(live, [galata, room])  # identified by scan, not by note and size
+        plan, media = self.run_hotel(name, [galata, room], {name: live})
+        cover = plan[name][0]
+        self.assertIn(cover['category'], ('mountain', 'room', 'suite', 'lobby'))
+        self.assertEqual(media.uploads[0], cover['file'])
+        first_live = media.order()[0]
+        self.assertEqual(net.scan_hash(media.files[first_live]), cover['scan'])  # the new cover is displayed first
+        self.assertIn('live0', media.order())  # the old photo stays as a later one
+
+    def test_two_hotels_with_the_same_live_cover_keep_it_on_one_only(self):
+        dup = self.by_cat['room'][0]
+        a, b = 'Gümüş Çınar Trabzon', 'Gümüş Çınar Ulus'
+        live = {a: [dup], b: [dup]}
+        plan, _, takedowns = net.plan_photos_full(HOTELS, self.m, live)
+        covers = [p[0]['file'] for p in plan.values() if p[0] is not None]
+        self.assertEqual(len(set(covers)), len(covers))
+        keepers = [n for n in (a, b) if plan[n][0] == dup]
+        self.assertEqual(len(keepers), 1)
+        loser = b if keepers == [a] else a
+        self.assertNotEqual(plan[loser][0], dup)
+        # a cover is in no other hotel's gallery: the old copy on the loser is taken down, not kept as a later photo
+        self.assertNotIn(dup, plan[loser][1:])
+        self.assertEqual(takedowns, {loser: [dup]})
+
+    def test_same_author_and_size_photos_are_not_confused_with_each_other(self):
+        # every synthetic entry has the same author, license and size: only the scan data tells them apart
+        index = net.manifest_index(self.m)
+        self.assertEqual(len(index), len(self.m))
+        self.assertEqual(len({(net.photo_note(e), e['width'], e['height']) for e in self.m}), 1)
+
+    def test_a_correct_unique_live_cover_is_left_alone(self):
+        name = 'Uzungöl Gölgeli Dağ Evi'
+        good = self.by_cat['mountain'][0]
+        extra = self.by_cat['room'][1]
+        media = FakeHotelMedia({}, [])
+        rows = self.live_rows(media, [good, extra])
+        live = net.live_entries(net.with_scans('h', rows, 't', media.fetch), net.manifest_index(self.m))
+        plan, media = self.run_hotel(name, [good, extra], {name: live})
+        self.assertEqual(plan[name][0], good)
+        self.assertNotIn(good['file'], media.uploads)
+        self.assertEqual(media.order()[0], 'live0')
+
+    def test_every_planned_cover_fits_its_region_and_is_unique_with_live_covers_in_the_mix(self):
+        live = {}
+        mix = [self.by_cat['istanbul'][0], self.by_cat['city'][0], self.by_cat['coast'][0], self.by_cat['room'][0]]
+        for i, h in enumerate(sorted(HOTELS, key=lambda x: x['name'])[:12]):
+            live[h['name']] = [mix[i % len(mix)], self.by_cat['room'][5]]
+        plan, warnings = net.plan_photos(HOTELS, self.m, live)
+        self.assertEqual(warnings, [])
+        covers = [p[0]['file'] for p in plan.values()]
+        self.assertEqual(len(set(covers)), len(covers))
+        for h in HOTELS:
+            self.assertTrue(net.cover_ok(h, plan[h['name']][0]), h['name'])
+
+
+class FakeStack:
+    """In-memory media API of several hotels (hid = hotel name) with a call log, for the take-down tests."""
+
+    def __init__(self):
+        self.rows = {}
+        self.log = []
+        self.n = 0
+
+    def add(self, hid, entry, status='APPROVED', order=0):
+        self.n += 1
+        mid = f'{hid}-m{self.n}'
+        self.rows[mid] = {'id': mid, 'hid': hid, 'reviewStatus': status, 'sortOrder': order, 'name': entry['file'],
+                          'data': FILES_BY_NAME[entry['file']]}
+        return mid
+
+    def mine(self, hid):
+        return [{k: v for k, v in r.items() if k not in ('hid', 'data', 'name')} for r in self.rows.values() if r['hid'] == hid]
+
+    def call(self, method, path, body=None, token=None):
+        if method == 'GET' and path.endswith('/media/mine'):
+            return 200, {'data': self.mine(path.split('/')[3])}
+        if method == 'POST' and path.endswith('/decisions'):
+            mid = path.split('/')[-2]
+            row = self.rows[mid]
+            if body['decision'] == 'APPROVE':
+                row['reviewStatus'] = 'APPROVED'
+                self.log.append(('approve', mid))
+            else:
+                assert body['decision'] == 'REJECT' and len(body['reason']) >= 5
+                assert row['reviewStatus'] in ('APPROVED', 'PENDING')
+                row['reviewStatus'] = 'REJECTED'
+                self.log.append(('reject', mid, row['name']))
+            return 200, {}
+        return 404, {}
+
+    def upload_file(self, path, hid, fpath, fields, token):
+        mid = self.add(hid, {'file': fpath.name}, 'PENDING', 100 + self.n)
+        self.log.append(('upload', hid, fpath.name))
+        return 201, {'data': {'id': mid}}
+
+    def must(self, method, path, body=None, token=None, ok=(200, 201)):
+        for i, mid in enumerate(body['ids']):
+            self.rows[mid]['sortOrder'] = i
+        self.log.append(('order', path.split('/')[3]))
+        return {}
+
+    def fetch(self, hid, mid, token):
+        return self.rows[mid]['data'] if mid in self.rows else None
+
+    def approved(self, hid):
+        return [r for r in self.rows.values() if r['hid'] == hid and r['reviewStatus'] == 'APPROVED']
+
+
+class TakeDowns(unittest.TestCase):
+    A, B = 'Gümüş Çınar Trabzon', 'Gümüş Çınar Ulus'
+
+    def setUp(self):
+        net._SCANS.clear()
+        self.m = jpeg_manifest(FULL)
+        self.cat = {}
+        for e in self.m:
+            self.cat.setdefault(e['category'], []).append(e)
+        self.stack = FakeStack()
+
+    def network_pass(self, names):
+        index = net.manifest_index(self.m)
+        live = {}
+        for name in names:
+            rows = net.with_scans(name, self.stack.mine(name), 't', self.stack.fetch)
+            entries = net.live_entries(rows, index)
+            if entries:
+                live[name] = entries
+        plan, _, takedowns = net.plan_photos_full(HOTELS, self.m, live)
+        s = self.stack
+        with mock.patch.object(net.sd, 'call', s.call), mock.patch.object(net.sd, 'upload_file', s.upload_file), \
+                mock.patch.object(net.sd, 'must', s.must), mock.patch.object(net, 'download_media', s.fetch):
+            for name in names:
+                hotel = next(h for h in HOTELS if h['name'] == name)
+                net.ensure_photos(name, hotel, plan[name], 'p', 'a', takedowns.get(name, ()))
+        return plan, takedowns
+
+    def test_a_cover_in_another_gallery_is_taken_down_after_the_top_up(self):
+        room = self.cat['room']
+        s = self.stack
+        s.add(self.A, room[0], order=0)
+        s.add(self.A, room[1], order=1)
+        s.add(self.B, room[2], order=0)
+        dup = s.add(self.B, room[0], order=1)
+        s.add(self.B, room[3], order=2)
+        plan, takedowns = self.network_pass([self.A, self.B])
+        self.assertEqual(takedowns, {self.B: [room[0]]})
+        kinds = [c[0] for c in s.log]
+        self.assertIn('upload', kinds)
+        reject_at = kinds.index('reject')
+        self.assertEqual(kinds.count('reject'), 1)
+        self.assertEqual(s.log[reject_at][1:], (dup, room[0]['file']))
+        self.assertTrue(all(k != 'upload' and k != 'approve' for k in kinds[reject_at:]))  # take-down is last
+        self.assertEqual(s.rows[dup]['reviewStatus'], 'REJECTED')
+        self.assertEqual(len(s.approved(self.B)), len(plan[self.B]))  # never below the target
+        self.assertEqual({r['name'] for r in s.approved(self.A)} >= {room[0]['file'], room[1]['file']}, True)  # A untouched
+        self.assertTrue(any(r['name'] == room[2]['file'] and r['sortOrder'] == 0 for r in s.approved(self.B)))  # B's cover untouched
+
+    def test_second_run_takes_nothing_down_and_changes_nothing(self):
+        room = self.cat['room']
+        s = self.stack
+        s.add(self.A, room[0], order=0)
+        s.add(self.A, room[1], order=1)
+        s.add(self.B, room[2], order=0)
+        s.add(self.B, room[0], order=1)
+        s.add(self.B, room[3], order=2)
+        self.network_pass([self.A, self.B])
+        calls = len(s.log)
+        _, takedowns = self.network_pass([self.A, self.B])
+        self.assertEqual(takedowns, {})
+        self.assertEqual(len(s.log), calls)
+
+    def test_unknown_photos_and_covers_are_never_taken_down(self):
+        room = self.cat['room']
+        FILES_BY_NAME['unknown.jpg'] = PhotoIdentity().jpeg(b'not in the manifest')
+        s = self.stack
+        s.add(self.A, room[0], order=0)
+        s.add(self.B, room[2], order=0)
+        unknown = s.add(self.B, {'file': 'unknown.jpg'}, order=1)
+        s.add(self.B, room[0], order=2)
+        _, takedowns = self.network_pass([self.A, self.B])
+        self.assertEqual(takedowns, {self.B: [room[0]]})
+        self.assertEqual(s.rows[unknown]['reviewStatus'], 'APPROVED')
+        self.assertEqual([c[2] for c in s.log if c[0] == 'reject'], [room[0]['file']])
+
+    def test_a_failed_top_up_blocks_the_take_down(self):
+        room = self.cat['room']
+        s = self.stack
+        s.add(self.A, room[0], order=0)
+        s.add(self.B, room[2], order=0)
+        s.add(self.B, room[0], order=1)
+        s.upload_file = lambda *a, **k: (500, {})
+        self.network_pass([self.A, self.B])
+        self.assertEqual([c for c in s.log if c[0] == 'reject'], [])
+
+    def test_a_non_cover_photo_stays_on_the_first_two_hotels_in_name_order(self):
+        names = sorted(h['name'] for h in HOTELS)[:3]
+        shared = self.cat['room'][2]
+        live = {n: [self.cat['room'][10 + i], shared] for i, n in enumerate(names)}
+        plan, _, takedowns = net.plan_photos_full(HOTELS, self.m, live)
+        self.assertEqual(takedowns, {names[2]: [shared]})
+        self.assertIn(shared, plan[names[0]])
+        self.assertIn(shared, plan[names[1]])
+        self.assertNotIn(shared, plan[names[2]])
+        use = collections.Counter(e['file'] for p in plan.values() for e in p[1:])
+        self.assertTrue(all(v <= 2 for v in use.values()))
+        self.assertEqual(plan[names[0]][0], self.cat['room'][10])  # covers untouched
+
+    def test_unknown_live_photos_are_not_planned_for_take_down(self):
+        name = self.B
+        plan, _, takedowns = net.plan_photos_full(HOTELS, self.m, {name: [None, None]})
+        self.assertEqual(takedowns, {})
+        self.assertIsNone(plan[name][0])
+
+    def test_a_new_cover_prefers_a_photo_used_nowhere_yet(self):
+        mountain = self.cat['mountain']
+        coast_hotel = next(h for h in HOTELS if h['region'] == 'coast')['name']
+        live = {coast_hotel: [self.cat['coast'][0], mountain[0], mountain[1], mountain[2]]}
+        plan, _, takedowns = net.plan_photos_full(HOTELS, self.m, live)
+        first_mountain = sorted(h['name'] for h in HOTELS if h['region'] == 'mountain')[0]
+        self.assertEqual(plan[first_mountain][0], mountain[3])  # the only mountain photo nobody shows
+        self.assertTrue(set(takedowns) <= {coast_hotel})
+        for h in HOTELS:
+            self.assertTrue(net.cover_ok(h, plan[h['name']][0]), h['name'])
 
 
 if __name__ == '__main__':

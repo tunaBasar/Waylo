@@ -72,64 +72,41 @@ public class QuoteLogic {
     // -- with promo code --
 
     private QuoteResponse quotedWithPromo(QuoteRequest request, Campaign campaign) {
-        BigDecimal discount = computeDiscount(campaign, request.grossAmount());
-        BigDecimal net;
-        String fundedBy = null;
-
-        if (discount.compareTo(BigDecimal.ZERO) <= 0) {
-            // Discount is zero or negative — net = gross, no lines
-            net = request.grossAmount();
-        } else if (discount.compareTo(request.grossAmount()) >= 0) {
-            // Discount covers entire gross — net = 0, no lines
-            net = BigDecimal.ZERO;
-        } else {
-            // Normal case: net = gross - discount
-            net = request.grossAmount().subtract(discount);
-            fundedBy = campaign.getFundedBy().name();
-
-            if (FundedBy.PARTNER.equals(campaign.getFundedBy()) && commissionRate.isPresent()) {
-                BigDecimal partnerShare = net.subtract(
-                        request.grossAmount()
-                                .multiply(commissionRate.get())
-                                .setScale(2, RoundingMode.HALF_EVEN));
-                if (partnerShare.compareTo(BigDecimal.ZERO) < 0) {
-                    throw new BusinessRuleException(
-                            "DISCOUNT_EXCEEDS_PARTNER_SHARE",
-                            "Discount exceeds partner payout share. net=" + net
-                                    + " gross*rate=" + request.grossAmount()
-                                            .multiply(commissionRate.get())
-                                            .setScale(2, RoundingMode.HALF_EVEN));
-                }
-            }
+        BigDecimal gross = request.grossAmount();
+        // BUS-COMPLIANCE 10.2: a discount worth more than the price (an open-ticket coupon) is capped at the price, so a
+        // full cover still yields one line and net = gross - sum(lines) = 0 for the caller.
+        BigDecimal applied = computeDiscount(campaign, gross).min(gross).max(BigDecimal.ZERO);
+        if (applied.signum() <= 0) {
+            return new QuoteResponse(gross, Collections.emptyList(), null, null);
         }
-
+        BigDecimal net = gross.subtract(applied);
+        checkPartnerShare(campaign, gross, net);
         List<QuoteResponse.DiscountLine> lines = new ArrayList<>();
-        if (discount.compareTo(BigDecimal.ZERO) > 0 && discount.compareTo(request.grossAmount()) < 0) {
-            String desc = buildDiscountDescription(campaign, discount);
-            lines.add(new QuoteResponse.DiscountLine(desc, discount, fundedBy));
-        }
-
+        lines.add(new QuoteResponse.DiscountLine(buildDiscountDescription(campaign, applied), applied, campaign.getFundedBy().name()));
         return new QuoteResponse(net, lines, null, null);
     }
 
     private PreviewResponse previewWithPromo(QuoteRequest request, Campaign campaign) {
-        BigDecimal discount = computeDiscount(campaign, request.grossAmount());
-        BigDecimal net = request.grossAmount().subtract(discount).max(BigDecimal.ZERO);
-        String fundedBy = null;
-
-        if (discount.compareTo(BigDecimal.ZERO) > 0) {
-            fundedBy = campaign.getFundedBy().name();
+        BigDecimal gross = request.grossAmount();
+        BigDecimal applied = computeDiscount(campaign, gross).min(gross).max(BigDecimal.ZERO);
+        if (applied.signum() <= 0) {
+            return new PreviewResponse(gross, Collections.emptyList(), null);
         }
-
+        BigDecimal net = gross.subtract(applied);
+        checkPartnerShare(campaign, gross, net);
         List<PreviewDiscountLine> lines = new ArrayList<>();
-        if (discount.compareTo(BigDecimal.ZERO) > 0) {
-            lines.add(new PreviewDiscountLine(
-                    buildDiscountDescription(campaign, discount), discount, fundedBy));
-        } else {
-            fundedBy = null;
-        }
-
+        lines.add(new PreviewDiscountLine(buildDiscountDescription(campaign, applied), applied, campaign.getFundedBy().name()));
         return new PreviewResponse(net, lines, null);
+    }
+
+    /** A PARTNER-funded discount may not exceed the partner's payout share (net - gross x commission), full cover included. */
+    private void checkPartnerShare(Campaign campaign, BigDecimal gross, BigDecimal net) {
+        if (!FundedBy.PARTNER.equals(campaign.getFundedBy()) || commissionRate.isEmpty()) return;
+        BigDecimal commission = gross.multiply(commissionRate.get()).setScale(2, RoundingMode.HALF_EVEN);
+        if (net.subtract(commission).compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessRuleException("DISCOUNT_EXCEEDS_PARTNER_SHARE",
+                    "Discount exceeds partner payout share. net=" + net + " gross*rate=" + commission);
+        }
     }
 
     // -- helpers --

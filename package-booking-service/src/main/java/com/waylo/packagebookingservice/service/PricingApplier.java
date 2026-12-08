@@ -23,13 +23,57 @@ public class PricingApplier {
     private static final Logger log = LoggerFactory.getLogger(PricingApplier.class);
 
     private final PricingClient pricingClient;
+    /** LOYALTY-CONTRACT.md 3.4/4; optional so unit tests that build the applier by hand need no crm. */
+    private com.waylo.packagebookingservice.client.LoyaltyClient loyaltyClient;
 
     public PricingApplier(PricingClient pricingClient) {
         this.pricingClient = pricingClient;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLoyaltyClient(com.waylo.packagebookingservice.client.LoyaltyClient loyaltyClient) {
+        this.loyaltyClient = loyaltyClient;
+    }
+
+    /**
+     * LOYALTY-CONTRACT.md 3.4: reserves the points for the order (crm checks the 100-point steps, the 50 % cap against the
+     * eligible total and the balance). A crm refusal is a business error for the customer; crm down is 503. Idempotent.
+     */
+    public void holdLoyalty(UUID customerId, UUID orderId, int points, BigDecimal eligibleTotal, String currency) {
+        if (loyaltyClient == null) throw new PricingUnavailableException("Loyalty service is not configured");
+        loyaltyClient.hold(new com.waylo.packagebookingservice.client.LoyaltyClient.HoldRequest(customerId, orderId, points, eligibleTotal, currency));
+    }
+
+    /** Captured payment: the held points are spent. Idempotent; a failure is logged and the next markPaid call retries. */
+    public void commitLoyalty(UUID orderId) {
+        if (loyaltyClient == null) return;
+        try {
+            loyaltyClient.commit(orderId);
+        } catch (RuntimeException e) {
+            log.error("Could not commit loyalty points of order {}: {}", orderId, e.getMessage());
+        }
+    }
+
+    /** 4.1: the refunded share of an item's points goes back (floor; 0 TL refund gives none). Failure is logged, retry is safe. */
+    public void returnLoyalty(UUID orderId, OrderItem item, BigDecimal refundAmount) {
+        if (loyaltyClient == null || item.getLoyaltyPoints() == null || item.getLoyaltyPoints() <= 0
+                || refundAmount == null || refundAmount.signum() <= 0) return;
+        try {
+            loyaltyClient.giveBack(orderId, new com.waylo.packagebookingservice.client.LoyaltyClient.ReturnRequest(item.getId(),
+                    item.getLoyaltyPoints(), refundAmount, item.getSubtotal(), item.getId().toString()));
+        } catch (RuntimeException e) {
+            log.error("Could not return loyalty points of item {}: {}", item.getId(), e.getMessage());
+        }
+    }
+
+    /** openTicketSourceOrderId/openTicketAmount: the promo was an "Açık bilet" coupon (BUS-COMPLIANCE 10.2), else null. */
     public record Priced(BigDecimal gross, BigDecimal discount, String fundedBy, BigDecimal net, BigDecimal tax,
-                         String promoCode, String taxLinesJson) {
+                         String promoCode, String taxLinesJson, UUID openTicketSourceOrderId, BigDecimal openTicketAmount) {
+        public Priced(BigDecimal gross, BigDecimal discount, String fundedBy, BigDecimal net, BigDecimal tax,
+                      String promoCode, String taxLinesJson) {
+            this(gross, discount, fundedBy, net, tax, promoCode, taxLinesJson, null, null);
+        }
+
         public Priced(BigDecimal gross, BigDecimal discount, String fundedBy, BigDecimal net, BigDecimal tax, String promoCode) {
             this(gross, discount, fundedBy, net, tax, promoCode, null);
         }
@@ -48,6 +92,8 @@ public class PricingApplier {
             item.setTaxLinesJson(taxLinesJson);
             item.setPromoCode(promoCode);
             item.setUnitAmount(net);
+            item.setOpenTicketSourceOrderId(openTicketSourceOrderId);
+            item.setOpenTicketAmount(openTicketAmount);
         }
     }
 
@@ -97,7 +143,10 @@ public class PricingApplier {
         BigDecimal tax = q.hasNonNull("taxAmount") ? q.get("taxAmount").decimalValue().setScale(2, RoundingMode.HALF_EVEN) : null;
         JsonNode tl = q.get("taxLines");
         String taxLines = tax != null && tl != null && tl.isArray() && tl.size() > 0 ? tl.toString() : null;
-        return new Priced(gross, discount, fundedBy, net, tax, promo, taxLines);
+        UUID otSource = q.hasNonNull("openTicketSourceOrderId") ? UUID.fromString(q.get("openTicketSourceOrderId").asString()) : null;
+        BigDecimal otAmount = otSource != null && q.hasNonNull("openTicketAmount")
+                ? q.get("openTicketAmount").decimalValue().setScale(2, RoundingMode.HALF_EVEN) : null;
+        return new Priced(gross, discount, fundedBy, net, tax, promo, taxLines, otSource, otAmount);
     }
 
     /** Idempotent, best effort: cancel must not depend on pricing-service. */
@@ -106,6 +155,15 @@ public class PricingApplier {
             pricingClient.release(orderId);
         } catch (RuntimeException e) {
             log.warn("Could not release promo reservation of order {}: {}", orderId, e.getMessage());
+        }
+        // LOYALTY 3.4: every path that gives the promo back (failed create, unpaid cancel, expiry) gives held points back too;
+        // crm never releases a committed (paid) hold
+        if (loyaltyClient != null) {
+            try {
+                loyaltyClient.release(orderId);
+            } catch (RuntimeException e) {
+                log.warn("Could not release loyalty hold of order {}: {}", orderId, e.getMessage());
+            }
         }
     }
 

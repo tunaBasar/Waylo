@@ -185,7 +185,7 @@ public class OfferService {
                 orgSettings.allowsMixedNeighbours(trip.organizationId), saleInfo(trip));
     }
 
-    /** Section 6.1: who carries (name, D1/B1 number) and who sells (Waylo as agent), shown before payment. */
+    /** Section 6.1: who carries (name, D1/B1 number, address from the company's bus settings) and who sells (Waylo as agent), shown before payment. */
     SaleInfo saleInfo(Trip trip) {
         Optional<BusDocument> authDoc = Sellability.effective(documents.findByOrganizationIdAndBusIdIsNull(trip.organizationId),
                 DocumentType.TRANSPORT_AUTHORIZATION);
@@ -195,6 +195,7 @@ public class OfferService {
                 authDoc.map(d -> d.authorizationType == null ? null : d.authorizationType.name()).orElse(null),
                 authDoc.map(d -> d.authorizationNumber).orElse(null),
                 agent == null ? null : agent.tradeName, agent == null ? null : agent.mersisNumber,
-                agent == null ? null : agent.authorizationNumber, agent == null ? null : agent.address);
+                agent == null ? null : agent.authorizationNumber, agent == null ? null : agent.address,
+                orgSettings.addressOf(trip.organizationId));
     }
 }

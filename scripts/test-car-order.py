@@ -248,7 +248,7 @@ def _parse_utc(s):
 #  Setup helpers
 # ============================================================
 
-def _setup_org(admin_token, partner_token, partner_email):
+def _setup_org(admin_token, partner_token, partner_email, pickup_days=1):
     """Create a CAR_RENTAL org with branch, vehicle, rate, docs, commission.
 
     Returns (org_id, branch_id, vehicle_id, pick_dt, ret_dt, pick_str, ret_str).
@@ -331,9 +331,9 @@ def _setup_org(admin_token, partner_token, partner_email):
 
     # Pickup/return times - must be within branch hours (08-20) and at least 3h from now
     now_dt = datetime.datetime.now(_istanbul_zone())
-    # Always tomorrow 10:00 Istanbul (inside opening hours, always >3h ahead),
-    # return the following day 10:00.
-    base_pickup = (now_dt + datetime.timedelta(days=1)).replace(
+    # Tomorrow 10:00 Istanbul by default (inside opening hours, always >3h ahead), return the following day 10:00.
+    # pickup_days >= 2 keeps the pickup outside the 24 h free-cancel window (D68) at any time of day.
+    base_pickup = (now_dt + datetime.timedelta(days=pickup_days)).replace(
         hour=10, minute=0, second=0, microsecond=0)
     pickup_dt = base_pickup
     return_dt = (pickup_dt + datetime.timedelta(days=1)).replace(

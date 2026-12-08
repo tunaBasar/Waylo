@@ -48,7 +48,7 @@ def main():
     car.ensure_driver_licence(cust, admin)
 
     print('\n=== setup ===')
-    org_id, branch, _v, _p, _r, pickup_at, return_at = car._setup_org(admin, partner, pe)
+    org_id, branch, _v, _p, _r, pickup_at, return_at = car._setup_org(admin, partner, pe, pickup_days=3)  # full refund of the car leg needs > 24 h (D68)
     seller = psql('auth_db', f"SELECT id FROM organizations WHERE name = '{fl.SELLER_NAME}' LIMIT 1")
     check('flight seller org exists', bool(seller))
     rates = (call('GET', '/api/admin/commission-rates', token=admin)[1] or {}).get('data') or []

@@ -43,7 +43,7 @@ public class AdminUserService {
 
     @Transactional(readOnly = true)
     public Page<AdminUserResponse> list(String q, int page, int size) {
-        String term = q == null || q.isBlank() ? null : q.trim().toLowerCase(Locale.ROOT);
+        String term = q == null || q.isBlank() ? "" : q.trim().toLowerCase(Locale.ROOT);
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("id")));
         return userRepository.search(term, pageable).map(AdminUserService::toResponse);

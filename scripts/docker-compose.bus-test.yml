@@ -1,0 +1,7 @@
+# Temporary override for scripts/test-bus.py (BUS-COMPLIANCE-CONTRACT.md 10.2). Never part of the default stack.
+#   docker compose -f docker-compose.yml -f scripts/docker-compose.bus-test.yml up -d --no-deps --no-build payment-service
+# restore afterwards with: docker compose up -d --no-deps --no-build payment-service
+services:
+  payment-service:
+    environment:
+      WAYLO_PAYMENTS_OPEN_TICKET_EXPIRY_TEST_TRIGGER: "true"

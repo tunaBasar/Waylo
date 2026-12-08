@@ -80,18 +80,24 @@ public class EscrowService {
             // SPLIT-BILL-CONTRACT.md 7.2: every share payment releases its own part of the item, ledger group per row
             for (ShareItemAllocation row : rows) {
                 PaymentIntent payer = SplitShares.funderOf(row, funders);
-                provider.releaseItem(new PaymentProvider.ReleaseRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
+                ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
                         subMerchantKey, row.getSupplierAmount(), row.commissionAmount(), item.getCurrency()));
                 ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), row.getAmount(), row.getSupplierAmount(),
                         row.commissionAmount(), row.getPlatformCost(), item.getCurrency(), payer.getId(), description);
             }
             SplitShares.markRows(rows, EscrowStatus.RELEASED, Instant.now(), allocationRepository);
         } else {
-            provider.releaseItem(new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+            ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
                     subMerchantKey, item.getSupplierAmount(), item.getCommissionAmount(), item.getCurrency()));
             BigDecimal platformCost = "PLATFORM".equals(item.getDiscountFundedBy()) ? item.getDiscountAmount() : BigDecimal.ZERO;
             ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getSupplierAmount(),
                     item.getCommissionAmount(), platformCost, item.getCurrency(), intent.getId(), description);
+        }
+        // BUS-COMPLIANCE 10.2: the discount was an open-ticket coupon: clear its liability instead of a marketing cost
+        if (item.getOpenTicketSourceOrderId() != null && "PLATFORM".equals(item.getDiscountFundedBy())
+                && item.getDiscountAmount() != null && item.getDiscountAmount().signum() > 0) {
+            ledgerService.recordOpenTicketUse(item.getOpenTicketSourceOrderId(), item.getOrderItemId(), item.getDiscountAmount(),
+                    item.getOpenTicketAmount(), item.getCurrency(), intent.getId());
         }
         item.setStatus(EscrowStatus.RELEASED);
         item.setSettlementReason(reason);
@@ -117,7 +123,7 @@ public class EscrowService {
             SplitShares.refundItem(item, SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(item.getOrderId())),
                     allocationRepository, provider, ledgerService, description);
         } else {
-            provider.refundItem(new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
                     item.getChargedAmount(), item.getCurrency()));
             ledgerService.recordRefund(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(), intent.getId(), description);
         }
@@ -222,7 +228,7 @@ public class EscrowService {
         String subMerchantKey = payoutAccountRepository.findByOrganizationId(item.getSupplierOrganizationId())
                 .map(SupplierPayoutAccount::getSubMerchantKey)
                 .orElse("TEST-SUBMERCHANT-" + item.getSupplierOrganizationId());
-        provider.releaseItem(new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+        ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
                 subMerchantKey, BigDecimal.ZERO.setScale(2), item.getChargedAmount(), item.getCurrency()));
         ledgerService.recordOpenTicket(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(), intent.getId());
         item.setStatus(EscrowStatus.RELEASED);

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { ApiError } from '@/api';
+import { ApiError, api } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
 import { CartIdentity } from '@/features/cart/CartIdentity';
@@ -20,6 +20,9 @@ import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
 import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
+import { loyaltyApi } from '@/features/loyalty/api';
+import { eligibleTotal, pointsFromQuote, pricingVertical, sumDiscounts } from '@/features/loyalty/cartPoints';
+import { applyPoints, balanceText } from '@/features/loyalty/rules';
 import { space, MIN_TOUCH } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -42,11 +45,37 @@ export default function CartScreen() {
   const [licenceError, setLicenceError] = useState(false);
   const feeState = useAsync(() => flightsApi.serviceFee(), []);
   const feePerPax = effectiveFee(feeState.data);
+  // LOYALTY-CONTRACT.md 3.2: "Puanlarımı kullan", off by default
+  const [usePoints, setUsePoints] = useState(false);
+  const loyaltyState = useAsync(() => loyaltyApi.mine(1), [user?.id], !!user);
+  const pointsBalance = loyaltyState.data?.points ?? 0;
+  const tryItems = cart.items.filter((i) => i.currency === 'TRY' && i.amount != null);
+  const tryFare = tryItems.length === cart.items.length ? tryItems.reduce((t, i) => t + (i.amount ?? 0), 0) : 0;
+  const pointsCurrency = tryFare > 0 ? 'TRY' : 'X';
+  // The server caps points against the total AFTER the promo discount: ask pricing for the discount and crm for the cap.
+  const promoCode = promo.trim().toUpperCase();
+  const capState = useAsync(async () => {
+    let discount = 0;
+    if (promoCode) {
+      const parts = await Promise.all(tryItems.filter((i) => pricingVertical(i.vertical)).map((i) =>
+        api.post<{ discountLines?: { amount: number }[] }>('/api/pricing/preview', { vertical: pricingVertical(i.vertical), grossAmount: i.amount, currency: 'TRY', promoCode })
+          .then((r) => sumDiscounts(r?.discountLines)).catch(() => 0)));
+      discount = parts.reduce((a, b) => a + b, 0);
+    }
+    const eligible = eligibleTotal(tryFare, discount);
+    const quote = await loyaltyApi.quote(eligible).catch(() => null);
+    return { eligible, quote };
+  }, [usePoints, promoCode, tryFare, user?.id], !!user && usePoints && tryFare > 0);
+  const cap = usePoints && !capState.loading ? capState.data : null;
+  const pointsUse = !usePoints ? applyPoints(pointsBalance, tryFare, pointsCurrency, false)
+    : cap?.quote ? pointsFromQuote(cap.quote, cap.eligible, true)
+    : promoCode ? { points: 0, discount: 0, newTotal: tryFare } // promo discount not known yet: never send points the server may reject
+    : applyPoints(pointsBalance, tryFare, pointsCurrency, true);
 
   async function buy() {
     setBusy(true); setError(null); setLicenceError(false);
     try {
-      const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user);
+      const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user, pointsUse.points);
       cart.clear();
       router.replace(`/order/${o.id}`);
     } catch (e) {
@@ -80,7 +109,7 @@ export default function CartScreen() {
   const fareSum = cart.items.every((i) => i.amount != null && i.currency === currency) ? cart.items.reduce((t, i) => t + (i.amount ?? 0), 0) : null;
   const feeLegs = cartFlightLegs(cart.items);
   const fee = currency === 'TRY' ? serviceFeeTotal(feePerPax, feeLegs) : 0;
-  const sum = fareSum == null ? null : fareSum + fee;
+  const sum = fareSum == null ? null : fareSum + fee - pointsUse.discount;
   const identitiesOk = identitiesReady(cart.items);
   const disabled = busy || !online || !identitiesOk;
   const actionLabel = busy ? 'İşleniyor...' : 'Siparişi oluştur';
@@ -110,6 +139,18 @@ export default function CartScreen() {
         ))}
         <Field label="Promosyon kodu (isteğe bağlı)" value={promo} onChangeText={setPromo} autoCapitalize="characters" />
         <Muted>Sipariş oluşturulurken uygulanır</Muted>
+        {pointsBalance >= 100 && tryFare > 0 ? (
+          <View style={s.info}>
+            <Switch value={usePoints} onValueChange={setUsePoints} accessibilityLabel="Puanlarımı kullan" />
+            <View style={{ flex: 1 }}>
+              <Text style={[type.bodyMd, { color: color.onSurface }]}>{`Puanlarımı kullan (${balanceText(pointsBalance)})`}</Text>
+              {usePoints && pointsUse.points > 0 ? (
+                <Muted>{`Kullanılacak: ${pointsUse.points.toLocaleString('tr-TR')} puan (-${money(pointsUse.discount, 'TRY')})`}</Muted>
+              ) : null}
+              <Muted>{`Puanla siparişin en fazla yarısı ödenir; 100 puan = 1 TL.${promoCode ? ' Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.' : ''}`}</Muted>
+            </View>
+          </View>
+        ) : null}
         {fee > 0 ? <Muted>{`${serviceFeeLabel(feePerPax)} × ${feeLegs}: ${money(fee, 'TRY')}`}</Muted> : null}
         <View style={s.info}>
           <MaterialCommunityIcons name="information-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />

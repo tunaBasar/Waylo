@@ -109,11 +109,16 @@ unit tests for the passenger form, consent, checkout information and the ticket 
 10.1 Accepted: a late cancellation of a split-bill booking (several payers) refunds the money instead of issuing a
 coupon, because a personal coupon needs one owner. This is more generous than md. 36/8 and costs nobody: in both cases
 the carrier receives nothing for the released seat.
-10.2 Open, before `BUS_SALES_ENABLED` goes on in production:
-- A coupon worth as much as or more than the new ticket makes the payable amount 0. Such an order must confirm
-  without a card payment, with a platform-funded discount line for the whole price; today this path has no discount
-  line and was never run. The remainder of a bigger coupon is lost (one coupon per purchase, like Obilet).
-- Ledger: using a coupon must clear `OPEN_TICKET_LIABILITY` (debit it instead of `PLATFORM_DISCOUNT_COST`), and an
-  expired coupon (6 months) must move its liability to platform income by a daily job.
-- The e-ticket lacks the carrier address (the organisation record has no address yet).
-- Mobile has no e-ticket screen; the order detail shows the outcome and the coupon code only.
+10.2 Before `BUS_SALES_ENABLED` goes on in production (all built 08.12 afternoon, verified in the D gate):
+- A coupon worth as much as or more than the new ticket makes the payable amount 0. Such an order confirms without a
+  card payment (payment `ZeroPayment`, a `ZERO-` provider reference, no PSP call; package-booking V22 allows a 0 TL
+  item). The remainder of a bigger coupon is not refunded to the customer: it becomes platform income (one coupon per
+  purchase, like Obilet). Loyalty points cannot take an order to 0: they pay at most half of what is left after the
+  coupon (LOYALTY-CONTRACT 3.1), so points are refused on a ticket the coupon already covers.
+- Ledger: using a coupon clears `OPEN_TICKET_LIABILITY` instead of `PLATFORM_DISCOUNT_COST` (payment V15), the unused
+  rest goes to `OPEN_TICKET_INCOME`; a daily job moves expired coupons (6 months) to income, idempotent. Its manual
+  trigger `POST /internal/open-tickets/expiry-run` exists only with `scripts/docker-compose.bus-test.yml`.
+- The e-ticket shows the carrier address (done 08.12): the company enters it in its bus settings (`organization_settings.address`,
+  bus V9, partner page "Firma adresi"); the organisation record in auth-service still has no address. Without an address the
+  e-ticket line is left out.
+- Mobile has the e-ticket screen (08.12, `mobile/src/app/bus-eticket/[id].tsx`).

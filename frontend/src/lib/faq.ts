@@ -1,7 +1,7 @@
 /**
  * Help and FAQ content (SUPPORT-HOURS-CONTRACT.md section 2). One data file: edit the texts here, no layout code.
  * Pure, no imports, so node tests can load it. Facts come from the contracts (CANCELLATION, BUS-COMPLIANCE,
- * CHECKIN, SPLIT-BILL, SUPPORT-HOURS) and the screens, not from memory. No "Puanlar" group until LOYALTY is live.
+ * CHECKIN, SPLIT-BILL, SUPPORT-HOURS, LOYALTY) and the screens, not from memory.
  */
 export interface FaqItem { q: string; a: string }
 export interface FaqGroup { id: string; title: string; items: FaqItem[] }
@@ -34,6 +34,15 @@ export const FAQ_GROUPS: FaqGroup[] = [
       { q: 'Arkadaşlarımla ödemeyi nasıl bölüşürüm?', a: 'Ödeme bekleyen bir siparişi arkadaşlarınızla bölebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır.' },
       { q: 'Herkes süre içinde ödemezse ne olur?', a: 'Süre dolduğunda ödeme tamamlanmamışsa sipariş iptal edilir ve yapılan her ödeme iade edilir.' },
       { q: 'Promosyon kodunu nereye yazarım?', a: 'Kodu sepette ya da ürün kartındaki promosyon alanına yazarsınız. Kod geçerliyse indirim ödenecek tutara yansır.' },
+    ],
+  },
+  {
+    id: 'puanlar', title: 'Puanlar',
+    items: [
+      { q: 'Puan nasıl kazanılır?', a: 'Ödediğiniz her 1 TL için 1 puan kazanırsınız. Puanlar hizmeti kullandıktan sonra hesabınıza yüklenir, bu yüzden satın alırken hemen görünmez.' },
+      { q: 'Puanlarımı nasıl kullanırım?', a: 'Sepette "Puanlarımı kullan" seçeneğini açın. 100 puan 1 TL indirim sağlar ve puanlar 100\'ün katları olarak kullanılır. Siparişin en fazla yarısı puanla ödenebilir, kalanı kartla ödersiniz.' },
+      { q: 'Siparişimi iptal edersem puanlarım ne olur?', a: 'Kullandığınız puanlar iade tutarıyla orantılı olarak hesabınıza geri yüklenir. Ücretsiz iptal süresi geçtiği için iade edilmeyen siparişte puan da geri verilmez.' },
+      { q: 'Puan bakiyemi ve geçmişimi nerede görürüm?', a: 'Profil sayfasındaki Puanlarım bölümünde bakiyenizi ve puan hareketlerinizi görürsünüz. Sipariş kartında o siparişte kullanılan ve kazanılan puan yazar.' },
     ],
   },
   {

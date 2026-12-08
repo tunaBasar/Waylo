@@ -51,4 +51,15 @@ class FlightCancelledListenerTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> listener.handle(new FlightCancelledEvent(UUID.randomUUID(), "TK1", null)))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void untypedOrIgnoredValuesAreAckedWithoutAction() {
+        for (Object value : new Object[]{java.util.Map.of("flightNumber", "TK100"),
+                com.waylo.packagebookingservice.config.SkipUnknownTypeJsonDeserializer.IGNORED, null}) {
+            org.springframework.kafka.support.Acknowledgment ack = mock(org.springframework.kafka.support.Acknowledgment.class);
+            listener.onFlightEvent(new org.apache.kafka.clients.consumer.ConsumerRecord<>("flight-events", 0, 0L, "k", value), ack);
+            verify(ack).acknowledge();
+        }
+        verifyNoInteractions(orders, cancel);
+    }
 }

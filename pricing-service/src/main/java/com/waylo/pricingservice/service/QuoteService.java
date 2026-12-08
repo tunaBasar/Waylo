@@ -131,7 +131,7 @@ public class QuoteService {
             Optional<PromoReservation> existing = reservationRepo.findByOrderId(request.orderId());
             if (existing.isPresent()) {
                 PromoReservation pr = existing.get();
-                return buildResponseFromReservation(pr);
+                return buildResponseFromReservation(pr).withOpenTicket(pr.getPromoCode());
             }
         }
 
@@ -149,7 +149,7 @@ public class QuoteService {
                 quote.discountLines(),
                 quote.taxAmount(),
                 reservationId,
-                quote.taxLines());
+                quote.taxLines()).withOpenTicket(promoCode);
     }
 
     /**

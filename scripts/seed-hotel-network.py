@@ -22,11 +22,14 @@ Other: SEED_BASE (http://localhost:8080), SEED_HOTEL_NETWORK_DAYS (150, 120..730
 """
 import argparse
 import datetime
+import hashlib
 import importlib.util
 import json
 import os
 import pathlib
 import sys
+import urllib.error
+import urllib.request
 import zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -341,64 +344,146 @@ PLACE_CATS = {'istanbul': ('istanbul', 'city'), 'coast': ('coast', 'sea'), 'capp
               'city': ('city',), 'mountain': ('mountain',)}
 ALL_PLACE_CATS = {c for cats in PLACE_CATS.values() for c in cats}
 NEUTRAL_CATS = ('room', 'suite', 'lobby', 'breakfast')
+# SEARCH-DISCOVERY-CONTRACT 29.4: in Istanbul and the city hotels (Ankara, Izmir, Trabzon) the cover is a room, suite or
+# lobby photo; place photos of those regions (Galata Tower, mosques, bridge, castle) may only follow it.
+NEUTRAL_COVER_CATS = ('room', 'suite', 'lobby')
+LANDMARK_REGIONS = ('istanbul', 'city')
+
+
+def cover_groups(hotel):
+    """Category groups a cover may come from, in order of preference."""
+    if hotel['region'] in LANDMARK_REGIONS:
+        return [NEUTRAL_COVER_CATS]
+    return [(c,) for c in PLACE_CATS[hotel['region']]] + [NEUTRAL_COVER_CATS]
+
+
+def cover_ok(hotel, entry):
+    return any(entry.get('category') in g for g in cover_groups(hotel))
 
 
 def photo_count(hotel):
     return {2: 3, 3: 4, 4: 4, 5: 5}[hotel['stars']]
 
 
-def plan_photos(hotels, manifest):
-    """{hotel name: [manifest entries]}. Cover: an unused photo of the hotel's place category (else an unused
-    neutral room/suite/lobby photo); a cover is never used twice and never as another hotel's photo. Further photos:
-    the hotel's place categories, neutral categories, 'pool' for the coast; a photo serves at most two hotels; place
-    photos of another place never. Hotels get fewer photos (or none) when the manifest is too small; the second
-    return value lists those warnings."""
+def plan_photos(hotels, manifest, live=None):
+    """(plan, warnings) of plan_photos_full, for callers that do not need the take-downs."""
+    plan, warnings, _ = plan_photos_full(hotels, manifest, live)
+    return plan, warnings
+
+
+def plan_photos_full(hotels, manifest, live=None):
+    """{hotel name: [manifest entries]}, the first entry is the cover. Cover: an unused photo of the hotel's cover
+    categories (cover_groups: Istanbul and city hotels only room/suite/lobby, others their place category first); a
+    cover is never used twice and never as another hotel's photo. Further photos: the hotel's place categories, neutral
+    categories, 'pool' for the coast; a photo serves at most two hotels; place photos of another place never. Hotels
+    get fewer photos (or none) when the manifest is too small; the second return value lists those warnings.
+
+    live = {hotel name: [manifest entry or None per live photo, display order]} (None = a live photo that cannot be
+    matched to the manifest). A live cover that is acceptable stays the cover and is reserved, so the manifest growing
+    never repeats it; a live landmark cover is replaced by a new neutral cover (the old photo stays as a later one); an
+    unmatched live cover is kept as it is (plan starts with None). Live photos are part of the plan and count for the
+    two-hotels limit."""
+    live = live or {}
     items = sorted(manifest, key=lambda e: e['file'])
     by_cat = {}
     for e in items:
         by_cat.setdefault(e.get('category'), []).append(e)
     used, covers, plan, warnings = {}, set(), {}, []
     ordered = sorted(hotels, key=lambda x: x['name'])
-    for hotel in ordered:  # covers first, so no cover can be taken as a filler photo
-        pool = []
-        for cat in PLACE_CATS[hotel['region']]:  # the primary place category first, so shared ones are not drained
-            pool = [e for e in by_cat.get(cat, []) if e['file'] not in covers]
-            if pool:
+    live_use = set()  # files that are on some hotel live (any position): a new cover prefers photos outside this set
+    for rows in live.values():
+        live_use.update(e['file'] for e in rows if e is not None)
+    kept = {}  # hotels whose live cover is a landmark photo: it stays as a later photo, a new cover is planned below
+    for hotel in ordered:  # live photos first: reserve their covers, count the others
+        rows = live.get(hotel['name']) or []
+        if not rows:
+            continue
+        first, rest = rows[0], [e for e in rows[1:] if e is not None]
+        if first is None:  # cannot be matched to the manifest: the live cover stays as it is
+            plan[hotel['name']] = [None] + rest
+        elif cover_ok(hotel, first) and first['file'] not in covers:  # not a cover of another hotel already
+            plan[hotel['name']] = [first] + rest
+            covers.add(first['file'])
+        else:
+            kept[hotel['name']] = [first] + rest
+    for hotel in ordered:  # covers next, so no cover can be taken as a filler photo
+        if hotel['name'] in plan:
+            continue
+        pool, fallback = [], []
+        for group in cover_groups(hotel):  # the primary category first; a photo used nowhere yet wins (fewer take-downs)
+            cands = [e for c in group for e in by_cat.get(c, []) if e['file'] not in covers]
+            fresh = [e for e in cands if e['file'] not in live_use]
+            if fresh:
+                pool = fresh
                 break
+            if cands and not fallback:
+                fallback = cands
+        pool = pool or fallback
         if not pool:
-            pool = [e for c in ('room', 'suite', 'lobby') for e in by_cat.get(c, []) if e['file'] not in covers]
-        if not pool:
-            warnings.append(f'{hotel["name"]}: kapak için uygun fotoğraf kalmadı, fotoğrafsız bırakılacak')
+            if hotel['name'] in kept:  # nothing neutral left: the live landmark cover stays rather than none
+                plan[hotel['name']] = [None] + kept[hotel['name']][1:]
+                warnings.append(f'{hotel["name"]}: nötr kapak kalmadı, mevcut kapak kalıyor')
+            else:
+                warnings.append(f'{hotel["name"]}: kapak için uygun fotoğraf kalmadı, fotoğrafsız bırakılacak')
             continue
         cover = pool[h32(hotel['name']) % len(pool)]
         covers.add(cover['file'])
-        plan[hotel['name']] = [cover]
+        plan[hotel['name']] = [cover] + [e for e in kept.get(hotel['name'], []) if e['file'] != cover['file']]
+    # Live gallery photos (everything after the cover at this point) under the network rules: a photo that is the cover
+    # of a hotel is in no other hotel's gallery, any other photo is on at most two hotels (the first two in name order).
+    # The extra copies are take-downs; the cover and unknown (None) photos are never touched.
+    takedowns, used = {}, {}
     for hotel in ordered:
         chosen = plan.get(hotel['name'])
         if not chosen:
             continue
-        cats = list(PLACE_CATS[hotel['region']]) + list(NEUTRAL_CATS) + (['pool'] if hotel['region'] == 'coast' else [])
-        pool = [e for c in cats for e in by_cat.get(c, [])
-                if e['file'] not in covers and used.get(e['file'], 0) < 2]
-        start = h32(hotel['name'] + 'foto')
-        k = 0
-        while len(chosen) < photo_count(hotel) and k < len(pool):
-            e = pool[(start + k) % len(pool)]
-            k += 1
-            if e in chosen or used.get(e['file'], 0) >= 2:
+        own = chosen[0]['file'] if chosen[0] is not None else None
+        gallery = []
+        for e in chosen[1:]:
+            if e['file'] == own:
                 continue
-            chosen.append(e)
-            used[e['file']] = used.get(e['file'], 0) + 1
-        if len(chosen) < 3:
+            if e['file'] in covers or used.get(e['file'], 0) >= 2:
+                takedowns.setdefault(hotel['name'], []).append(e)
+            else:
+                used[e['file']] = used.get(e['file'], 0) + 1
+                gallery.append(e)
+        plan[hotel['name']] = [chosen[0]] + gallery
+    for goal_of in (lambda h: min(3, photo_count(h)), photo_count):  # everyone gets 3 first, then the rest up to the target
+        for hotel in ordered:
+            chosen = plan.get(hotel['name'])
+            if not chosen:
+                continue
+            cats = list(PLACE_CATS[hotel['region']]) + list(NEUTRAL_CATS) + (['pool'] if hotel['region'] == 'coast' else [])
+            pool = [e for c in cats for e in by_cat.get(c, [])
+                    if e['file'] not in covers and used.get(e['file'], 0) < 2]
+            start = h32(hotel['name'] + 'foto')
+            k = 0
+            while len(chosen) < goal_of(hotel) and k < len(pool):
+                e = pool[(start + k) % len(pool)]
+                k += 1
+                if e in chosen or used.get(e['file'], 0) >= 2:
+                    continue
+                chosen.append(e)
+                used[e['file']] = used.get(e['file'], 0) + 1
+    for hotel in ordered:
+        chosen = plan.get(hotel['name'])
+        if chosen and len(chosen) < 3:
             warnings.append(f'{hotel["name"]}: yalnızca {len(chosen)} fotoğraf bulundu (hedef {photo_count(hotel)})')
-    return plan, warnings
+    return plan, warnings, takedowns
 
 
 def load_manifest():
+    """Manifest entries whose file exists, each with 'scan' = scan_hash of the local file (the photo identity)."""
     mf = MEDIA_DIR / 'manifest.json'
     if not mf.exists():
         return []
-    return [e for e in json.loads(mf.read_text(encoding='utf-8')) if (MEDIA_DIR / e['file']).exists()]
+    out = []
+    for e in json.loads(mf.read_text(encoding='utf-8')):
+        path = MEDIA_DIR / e['file']
+        if not path.exists():
+            continue
+        out.append(dict(e, scan=scan_hash(path.read_bytes())))
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -533,51 +618,196 @@ def photo_note(e):
     return f'Fotoğraf: {sd.note_author(e["author"])} · {e["license"]} · Wikimedia Commons'
 
 
-def photo_key(note, width, height):
-    return (note, width, height)
+# ---- photo identity ---------------------------------------------------------------------------------------------------
+TAKEDOWN_REASON = 'Yinelenen demo fotoğrafı (otel ağı tohumu)'  # REJECT needs a reason of at least 5 characters
+# hotel-service strips EXIF/XMP/IPTC/COM (media/MediaFiles.java) but keeps the JPEG scan data, so the sha256 of the bytes
+# from the first SOS marker (FF DA) to the end is the same for the local file and for the live media file. The credit
+# note + width + height used before collided (the same author uploads several photos of one size).
+_STANDALONE = {0x01, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0xD6, 0xD7, 0xD8}
 
 
-def photos_to_upload(existing, chosen):
-    """Top-up rule: the entries of `chosen` the hotel does not have yet, at most as many as are missing to reach
-    len(chosen). `existing` are the hotel's own media rows (REJECTED ones do not count). A photo counts as present when
-    credit note, width and height match (the media API exposes no file name)."""
-    live = [x for x in existing if x.get('reviewStatus') in ('APPROVED', 'PENDING')]
-    missing = len(chosen) - len(live)
-    if missing <= 0:
-        return []
-    have = {photo_key(x.get('rightsNote'), x.get('width'), x.get('height')) for x in live}
-    todo = [e for e in chosen if photo_key(photo_note(e), e.get('width'), e.get('height')) not in have]
-    return todo[:missing]
+def sos_offset(data):
+    """Offset of the first real SOS marker (FF DA) of a JPEG, found by walking the marker segments, so an FF DA inside
+    an APP/EXIF segment (e.g. an embedded thumbnail) is never taken. None when the bytes are not a JPEG with a scan."""
+    if len(data) < 4 or data[0] != 0xFF or data[1] != 0xD8:
+        return None
+    i = 2
+    n = len(data)
+    while i + 1 < n:
+        if data[i] != 0xFF:
+            return None
+        while i + 1 < n and data[i + 1] == 0xFF:  # fill bytes
+            i += 1
+        if i + 1 >= n:
+            return None
+        marker = data[i + 1]
+        if marker == 0xDA:
+            return i
+        if marker in _STANDALONE:
+            i += 2
+            continue
+        if marker == 0xD9 or i + 4 > n:
+            return None
+        i += 2 + int.from_bytes(data[i + 2:i + 4], 'big')
+    return None
 
 
-def ensure_photos(hid, hotel, chosen, partner, admin):
-    """Completes the hotel up to len(chosen) photos; a complete hotel is a skip. New photos come after the existing
-    approved ones in the display order, so an approved cover stays the cover."""
-    mine = sd.call('GET', f'/api/hotels/{hid}/media/mine', token=partner)[1].get('data') or []
-    todo = photos_to_upload(mine, chosen)
-    pending = [x['id'] for x in mine if x.get('reviewStatus') == 'PENDING']
-    if not todo and not pending:
+def scan_hash(data):
+    """sha256 hex of the JPEG bytes from the first SOS marker to the end; None when there is no scan."""
+    off = sos_offset(data)
+    return hashlib.sha256(data[off:]).hexdigest() if off is not None else None
+
+
+def download_media(hid, media_id, token):
+    """Raw bytes of a live media file as the partner (GET /api/hotels/{id}/media/{mediaId}/file), None on any failure."""
+    req = urllib.request.Request(sd.BASE + f'/api/hotels/{hid}/media/{media_id}/file', headers={'Authorization': 'Bearer ' + token})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.read()
+    except (urllib.error.URLError, OSError):
+        return None
+
+
+_SCANS = {}  # media id -> scan hash (a media file never changes, so one download per photo per run)
+
+
+def with_scans(hid, rows, token, fetch=None):
+    """The rows with 'scan' filled from the live file (None when the file cannot be read). Only live rows are fetched."""
+    fetch = fetch or download_media
+    out = []
+    for x in rows:
+        scan = x.get('scan')
+        if scan is None and x.get('reviewStatus') in ('APPROVED', 'PENDING') and x.get('id') is not None:
+            if x['id'] not in _SCANS:
+                data = fetch(hid, x['id'], token)
+                _SCANS[x['id']] = scan_hash(data) if data else None
+            scan = _SCANS[x['id']]
+        out.append(dict(x, scan=scan))
+    return out
+
+
+def manifest_index(manifest):
+    return {e['scan']: e for e in manifest if e.get('scan')}
+
+
+def live_entries(rows, index):
+    """The hotel's live photos (APPROVED or PENDING) in display order as manifest entries; None where a photo cannot be
+    matched to the manifest (matching is by the scan hash of the file, see scan_hash)."""
+    live = sorted((x for x in rows if x.get('reviewStatus') in ('APPROVED', 'PENDING')), key=lambda x: x.get('sortOrder') or 0)
+    return [index.get(x.get('scan')) if x.get('scan') else None for x in live]
+
+
+def photos_to_upload(existing, chosen, down=frozenset()):
+    """Top-up rule. chosen[0] is the cover (None = keep the live cover as it is). The cover is uploaded whenever it is
+    not there yet, even when the hotel is at its target (a landmark cover gets replaced that way); the other entries
+    fill up to len(chosen). `existing` are the hotel's own media rows with their 'scan' (REJECTED ones do not count). A
+    photo counts as present when its scan hash matches. `down` = scan hashes that are about to be taken down: they do
+    not count, so the replacements are uploaded first and the hotel never drops below its target."""
+    live = [x for x in existing if x.get('reviewStatus') in ('APPROVED', 'PENDING') and not (x.get('scan') and x.get('scan') in down)]
+    have = {x.get('scan') for x in live if x.get('scan')}
+    absent = lambda e: e.get('scan') not in have
+    cover = chosen[0] if chosen else None
+    todo = [cover] if cover is not None and absent(cover) else []
+    missing = len(chosen) - len(live) - len(todo)
+    others = [e for e in chosen[1:] if e is not None and absent(e)]
+    return todo + others[:max(missing, 0)]
+
+
+def order_with_cover(rows, cover_id):
+    """All photo ids of the hotel in display order with the cover first (PUT .../media/order wants every photo
+    exactly once). None when nothing has to change."""
+    ids = [x['id'] for x in sorted(rows, key=lambda x: x.get('sortOrder') or 0)]
+    if cover_id is None or cover_id not in ids or ids[0] == cover_id:
+        return None
+    return [cover_id] + [i for i in ids if i != cover_id]
+
+
+def ensure_photos(hid, hotel, chosen, partner, admin, down=()):
+    """Completes the hotel up to len(chosen) photos and puts the planned cover first (a complete hotel with the right
+    cover is a skip). New photos come after the existing ones, so an acceptable live cover stays the cover; a live
+    landmark cover is replaced by the neutral planned cover. Reordering needs no new approval. `down` = manifest entries
+    whose live copy on this hotel must go (duplicates across the network): they are rejected as admin LAST, after the
+    top-up photos are approved and the order is set, and only when all of that worked, so the hotel never drops below
+    its target. The cover row and unknown photos are never rejected."""
+    path = f'/api/hotels/{hid}/media/mine'
+    mine = with_scans(hid, sd.call('GET', path, token=partner)[1].get('data') or [], partner)
+    down_scans = {e['scan'] for e in down if e.get('scan')}
+    todo = photos_to_upload(mine, chosen, down_scans)
+    cover = chosen[0] if chosen else None
+    cover_scan = cover.get('scan') if cover is not None else None
+    pending = [x['id'] for x in mine if x.get('reviewStatus') == 'PENDING' and x.get('scan') not in down_scans]
+    first = next(iter(sorted((x for x in mine if x.get('reviewStatus') == 'APPROVED'), key=lambda x: x.get('sortOrder') or 0)), None)
+    cover_live = next((x for x in mine if x.get('reviewStatus') == 'APPROVED' and cover_scan and x.get('scan') == cover_scan), None)
+    wrong_first = cover is not None and cover_live is not None and first is not None and first['id'] != cover_live['id']
+    extra = [x for x in mine if x.get('reviewStatus') in ('APPROVED', 'PENDING') and x.get('scan') and x['scan'] in down_scans
+             and x['scan'] != cover_scan]
+    if not todo and not pending and not wrong_first and not extra:
         return 0
     ids = list(pending)
+    cover_id = cover_live['id'] if cover_live else None
+    failed = False
     for e in todo:
         s, b = sd.upload_file(f'/api/hotels/{hid}/media', hid, MEDIA_DIR / e['file'],
                               {'caption': hotel['name'], 'rightsSource': 'LICENSED', 'rightsNote': photo_note(e)}, partner)
         if s not in (200, 201):
             print(f'  [!] {hotel["name"]}: yükleme {e["file"]} {s} {str(b)[:120]}')
+            failed = True
             continue
         ids.append(b['data']['id'])
-    ok = []
+        if e is cover:
+            cover_id = b['data']['id']
+    changed = 0
+    approved_ids = set()
     for mid in ids:
         s, _ = sd.call('POST', f'/api/admin/hotel-media/{mid}/decisions', {'decision': 'APPROVE', 'reason': 'demo seed: lisanslı foto'}, admin)
         if s == 200:
-            ok.append(mid)
-    if ok:
-        approved = sorted((x for x in mine if x.get('reviewStatus') == 'APPROVED'), key=lambda x: x.get('sortOrder') or 0)
-        sd.must('PUT', f'/api/hotels/{hid}/media/order', {'ids': [x['id'] for x in approved] + ok}, partner)
-    return len(ok)
+            approved_ids.add(mid)
+            changed += 1
+        else:
+            failed = True
+    if cover_id is not None and (cover_live is not None or cover_id in approved_ids):
+        fresh = sd.call('GET', path, token=partner)[1].get('data') or []
+        order = order_with_cover(fresh, cover_id)
+        if order:
+            sd.must('PUT', f'/api/hotels/{hid}/media/order', {'ids': order}, partner)
+            changed += 1
+    if extra and failed:
+        print(f'  [!] {hotel["name"]}: üstüne ekleme tamamlanamadı, yinelenen fotoğraflar bu koşuda kaldırılmadı')
+    elif extra:
+        for x in extra:
+            if x['id'] == cover_id:
+                continue
+            s, _ = sd.call('POST', f'/api/admin/hotel-media/{x["id"]}/decisions', {'decision': 'REJECT', 'reason': TAKEDOWN_REASON}, admin)
+            if s == 200:
+                changed += 1
+            else:
+                print(f'  [!] {hotel["name"]}: yinelenen foto kaldırılamadı ({s})')
+    return changed
 
 
-def seed_company(company, pw, admin, today, photo_plan):
+def gather_live(pw, manifest):
+    """Read only: the live photos of every planned hotel that exists already, as manifest entries in display order
+    ({hotel name: [entry or None]}). Needs the partner accounts to exist; missing ones are skipped."""
+    index = manifest_index(manifest)
+    live = {}
+    for company in COMPANIES:
+        partner = sd.login(partner_email(company['tag']), pw)
+        m = sd.find_org(company['name'], partner) if partner else None
+        if not m:
+            continue
+        have = {fold(h['name']): h for h in sd.as_list(sd.call('GET', f'/api/hotels?organizationId={m["organizationId"]}', token=partner)[1].get('data'))}
+        for hotel in (h for h in HOTELS if h['company'] == company['tag']):
+            h = have.get(fold(hotel['name']))
+            if not h:
+                continue
+            rows = with_scans(h['id'], sd.call('GET', f'/api/hotels/{h["id"]}/media/mine', token=partner)[1].get('data') or [], partner)
+            entries = live_entries(rows, index)
+            if entries:
+                live[hotel['name']] = entries
+    return live
+
+
+def seed_company(company, pw, admin, today, photo_plan, takedowns=None):
     partner = ensure_partner(partner_email(company['tag']), pw)
     org = sd.ensure_org(company['name'], partner, admin)
     sd.ensure_commission('HOTEL', org, COMMISSION, admin)
@@ -618,13 +848,21 @@ def seed_company(company, pw, admin, today, photo_plan):
             wrote.append(f'{n} dolu gün')
         chosen = photo_plan.get(hotel['name'])
         if chosen:
-            n = ensure_photos(hid, hotel, chosen, partner, admin)
+            n = ensure_photos(hid, hotel, chosen, partner, admin, (takedowns or {}).get(hotel['name'], ()))
             if n:
                 wrote.append(f'{n} foto')
         print(f'  ok    {hotel["name"]}: {", ".join(wrote)}' if wrote else f'  skip  {hotel["name"]}')
 
 
-def print_plan(photo_plan, warnings, today):
+def print_takedowns(takedowns):
+    """The planned take-downs (duplicate gallery photos), one line per hotel; nothing when the network is clean."""
+    total = sum(len(v) for v in takedowns.values())
+    print(f'Kaldırılacak yinelenen foto: {total}')
+    for name in sorted(takedowns):
+        print(f'    {name}: ' + ', '.join(e['file'] for e in takedowns[name]))
+
+
+def print_plan(photo_plan, warnings, today, takedowns=None):
     print(f'Plan: {len(COMPANIES)} şirket, {len(HOTELS)} otel, {DAYS} gün stok, bugün {today}')
     for c in COMPANIES:
         hs = [h for h in HOTELS if h['company'] == c['tag']]
@@ -639,6 +877,8 @@ def print_plan(photo_plan, warnings, today):
                   + (', bazı tarihler dolu' if h['soldout'] else '') + f', foto {len(photo_plan.get(h["name"], []))}')
     for w in warnings:
         print('  [!]', w)
+    if takedowns is not None:
+        print_takedowns(takedowns)
 
 
 def main():
@@ -650,13 +890,20 @@ def main():
     today = datetime.datetime.now(TZ).date()
     manifest = [] if args.no_photos else load_manifest()
     photo_plan, warnings = plan_photos(HOTELS, manifest) if manifest else ({}, [])
+    takedowns = None
     if not manifest and not args.no_photos:
         warnings.append('scripts/demo-media/hotels/manifest.json yok veya boş: oteller fotoğrafsız yüklenecek')
     companies = [c for c in COMPANIES if not args.only or c['tag'] == args.only]
     if args.only and not companies:
         sys.exit('HATA: bilinmeyen şirket etiketi')
     if args.dry_run:
-        print_plan(photo_plan, warnings, today)
+        dry_pw = sd.env('SEED_HOTEL_NETWORK_PASSWORD')
+        if manifest and dry_pw:  # read only: the live photos, when the stack is up, give the planned take-downs
+            try:
+                photo_plan, warnings, takedowns = plan_photos_full(HOTELS, manifest, gather_live(dry_pw, manifest))
+            except OSError:
+                print('  [dry] servislere ulaşılamadı: canlı fotoğraflar okunamadı, kaldırma planı yok')
+        print_plan(photo_plan, warnings, today, takedowns)
         return
     admin_email = sd.env('SEED_ADMIN_EMAIL') or sd.env('WAYLO_BOOTSTRAP_ADMIN_EMAIL')
     admin_pw = sd.env('SEED_ADMIN_PASSWORD') or sd.env('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
@@ -668,8 +915,13 @@ def main():
         sys.exit('HATA: admin girişi')
     for w in warnings:
         print('  [!]', w)
+    if manifest:  # plan again with what is live, so live covers are reserved and landmark covers get replaced
+        photo_plan, warnings, takedowns = plan_photos_full(HOTELS, manifest, gather_live(pw, manifest))
+        for w in warnings:
+            print('  [!]', w)
+        print_takedowns(takedowns)
     for c in companies:
-        seed_company(c, pw, admin, today, photo_plan)
+        seed_company(c, pw, admin, today, photo_plan, takedowns)
 
 
 if __name__ == '__main__':

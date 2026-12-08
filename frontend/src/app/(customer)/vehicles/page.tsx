@@ -24,9 +24,13 @@ import type { CarRecent } from '@/lib/recent-searches';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
+import { clampToWindow, closedReasonText, hoursNote, hoursWindow, promoForOffer, slotsWithin, type HoursWindow } from '@/lib/car-form';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 
 const TIME_SLOTS = generateTimeSlots();
+
+/** Wall clock, read only inside event handlers (search), never while rendering. */
+const clockNow = (): number => Date.now();
 /** Pickup select value of the city mode (SEARCH-DISCOVERY-CONTRACT.md section 26); never sent as a branch id. */
 const ALL_BRANCHES = 'all';
 
@@ -47,6 +51,10 @@ function VehiclesContent() {
   const [returnDate, setReturnDate] = useState('');
   const [returnTime, setReturnTime] = useState('09:00');
   const [driverAge, setDriverAge] = useState('25');
+  /** The offer whose promo code field is open (the code is asked once, for the offer being rented). */
+  const [promoOpenKey, setPromoOpenKey] = useState<string | null>(null);
+  /** Shown after a time was moved into the branch opening hours. */
+  const [hoursMessage, setHoursMessage] = useState('');
 
   // Results
   const [offers, setOffers] = useState<CarOffer[]>([]);
@@ -96,6 +104,27 @@ function VehiclesContent() {
     () => branches.filter(b => !city || b.city === city),
     [branches, city],
   );
+
+  // Opening hours of the chosen branches: the time pickers only offer these (a city search spans its branches).
+  const windowOf = (branchId: string, cityName: string): HoursWindow | null => {
+    if (branchId === ALL_BRANCHES) return hoursWindow(branches.filter(b => !cityName || b.city === cityName));
+    const b = branches.find(x => x.id === branchId);
+    return b ? hoursWindow([b]) : null;
+  };
+  const pickupWindow = windowOf(pickupBranchId, city);
+  const returnWindow = cityMode ? pickupWindow : windowOf(returnBranchId, city);
+  /** Moves already chosen times into the new branch hours and tells the user once. */
+  function fitTimes(pickupId: string, returnId: string, cityName: string) {
+    const pw = windowOf(pickupId, cityName);
+    const rw = pickupId === ALL_BRANCHES ? pw : windowOf(returnId, cityName);
+    const p = clampToWindow(pickupTime, pw);
+    const r = clampToWindow(returnTime, rw);
+    if (p.changed) setPickupTime(p.time);
+    if (r.changed) setReturnTime(r.time);
+    setHoursMessage(p.changed && pw ? hoursNote(pw, p.time) : r.changed && rw ? hoursNote(rw, r.time) : '');
+  }
+  const searchErrorText = (code: string | null | undefined) =>
+    code === 'OUTSIDE_BRANCH_HOURS' ? closedReasonText(pickupWindow ?? returnWindow) : errorToMessage(code, 'Teklifler yüklenemedi.');
 
   // Arriving from the search hub with only ?city= just prefills the city (branches and dates are still needed to search).
 
@@ -152,7 +181,7 @@ function VehiclesContent() {
       setError('Teslim zamanı alış zamanından sonra olmalı.');
       return;
     }
-    const leadError = pickupLeadError(pickupAt, Date.now());
+    const leadError = pickupLeadError(pickupAt, clockNow());
     if (leadError) {
       setError(leadError);
       return;
@@ -178,7 +207,7 @@ function VehiclesContent() {
         setSearched(true);
       } catch (cause) {
         const apiError = cause as ApiError;
-        setError(errorToMessage(apiError.code, 'Teklifler yüklenemedi.'));
+        setError(searchErrorText(apiError.code));
       } finally {
         setLoadingOffers(false);
       }
@@ -199,7 +228,7 @@ function VehiclesContent() {
       setSearched(true);
     } catch (cause) {
       const apiError = cause as ApiError;
-      setError(errorToMessage(apiError.code, 'Teklifler yüklenemedi.'));
+      setError(searchErrorText(apiError.code));
     } finally {
       setLoadingOffers(false);
     }
@@ -238,7 +267,7 @@ function VehiclesContent() {
         pickupAt,
         returnAt,
         driverAge: age,
-        ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
+        ...(promoForOffer(promoCode, promoOpenKey, offerKey(offer)) ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
@@ -269,7 +298,7 @@ function VehiclesContent() {
         {/* City select */}
         <div>
           <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-city`}>Şehir</label>
-          <select id={`${fid}-city`} value={city} onChange={e => { setCity(e.target.value); resetForm(); setPickupBranchId(e.target.value ? ALL_BRANCHES : ''); }}
+          <select id={`${fid}-city`} value={city} onChange={e => { setCity(e.target.value); resetForm(); setPickupBranchId(e.target.value ? ALL_BRANCHES : ''); fitTimes(e.target.value ? ALL_BRANCHES : '', '', e.target.value); }}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
             <option value="">Tüm şehirler</option>
             {cities.map(c => <option key={c} value={c}>{c}</option>)}
@@ -280,7 +309,7 @@ function VehiclesContent() {
         <div>
           <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-pickup`}>Alış şubesi</label>
           <select id={`${fid}-pickup`} value={pickupBranchId} aria-describedby={cityMode ? 'car-city-note' : undefined}
-            onChange={e => { setPickupBranchId(e.target.value); setReturnBranchId(e.target.value === ALL_BRANCHES ? '' : e.target.value); }}
+            onChange={e => { setPickupBranchId(e.target.value); setReturnBranchId(e.target.value === ALL_BRANCHES ? '' : e.target.value); fitTimes(e.target.value, e.target.value === ALL_BRANCHES ? '' : e.target.value, city); }}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
             {city ? <option value={ALL_BRANCHES}>Tüm şubeler</option> : <option value="">Şube seçin</option>}
             {pickupBranches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.city})</option>)}
@@ -293,7 +322,7 @@ function VehiclesContent() {
         )}
         <div hidden={cityMode}>
           <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-return`}>Teslim şubesi</label>
-          <select id={`${fid}-return`} value={returnBranchId} onChange={e => setReturnBranchId(e.target.value)}
+          <select id={`${fid}-return`} value={returnBranchId} onChange={e => { setReturnBranchId(e.target.value); fitTimes(pickupBranchId, e.target.value, city); }}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
             <option value="">Şube seçin</option>
             {returnBranches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.city})</option>)}
@@ -310,8 +339,9 @@ function VehiclesContent() {
           <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-ptime`}>Alış saati</label>
           <select id={`${fid}-ptime`} value={pickupTime} onChange={e => setPickupTime(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            {TIME_SLOTS.map(t => <option key={t} value={t}>{t}</option>)}
+            {slotsWithin(TIME_SLOTS, pickupWindow).map(t => <option key={t} value={t}>{t}</option>)}
           </select>
+          {pickupWindow && <p className="mt-1 text-xs text-on-surface-variant">Açık: {pickupWindow.open}–{pickupWindow.close}</p>}
         </div>
 
         {/* Return date */}
@@ -324,8 +354,9 @@ function VehiclesContent() {
           <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-rtime`}>Teslim saati</label>
           <select id={`${fid}-rtime`} value={returnTime} onChange={e => setReturnTime(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            {TIME_SLOTS.map(t => <option key={t} value={t}>{t}</option>)}
+            {slotsWithin(TIME_SLOTS, returnWindow).map(t => <option key={t} value={t}>{t}</option>)}
           </select>
+          {returnWindow && <p className="mt-1 text-xs text-on-surface-variant">Açık: {returnWindow.open}–{returnWindow.close}</p>}
         </div>
 
         {/* Driver age */}
@@ -341,6 +372,8 @@ function VehiclesContent() {
           </button>
         </div>
       </form>
+
+      {hoursMessage && <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant" data-testid="car-hours-note">{hoursMessage}</p>}
 
       <RecentSearches kind="car" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
 
@@ -389,8 +422,13 @@ function VehiclesContent() {
                 <p className="mt-2 text-xs text-on-surface-variant" data-testid="car-cancel-rule">{platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null)}</p>
               )}
               <div className="mt-3">
-                <PromoCodeField vertical="ARAÇ" supplierOrganizationId={offer.organizationId} grossAmount={offer.totalAmount}
-                  currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />
+                {promoOpenKey === offerKey(offer) ? (
+                  <PromoCodeField vertical="ARAÇ" supplierOrganizationId={offer.organizationId} grossAmount={offer.totalAmount}
+                    currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />
+                ) : (
+                  <button type="button" onClick={() => setPromoOpenKey(offerKey(offer))} data-testid="car-promo-open"
+                    className="min-h-11 text-xs font-medium text-primary underline">Promosyon kodunuz var mı?</button>
+                )}
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-on-surface-variant">

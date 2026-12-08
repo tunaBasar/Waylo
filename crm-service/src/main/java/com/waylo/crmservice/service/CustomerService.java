@@ -16,7 +16,6 @@ public interface CustomerService {
     List<CustomerResponse> search(String query);
     CustomerResponse update(UUID id, CustomerRequest request);
     void delete(UUID id);
-    CustomerResponse addLoyaltyPoints(UUID id, int points);
     CustomerResponse upgradeTier(UUID id, CustomerTier tier);
 
     /**

@@ -110,6 +110,11 @@ public class OrderItem {
     @Column(name = "carrier_cancelled", nullable = false) private boolean carrierCancelled;
     /** FLIGHT-AGENT 2: carrier name at the sale ("Taşıyıcı" line). */
     @Column(name = "airline_name", length = 100) private String airlineName;
+    /** LOYALTY-CONTRACT.md 3.3: points spent on this item (TL value is inside discountAmount, PLATFORM funded). */
+    @Column(name = "loyalty_points") private Integer loyaltyPoints;
+    /** BUS-COMPLIANCE 10.2: the promo was an open-ticket coupon from this source order, worth openTicketAmount. */
+    @Column(name = "open_ticket_source_order_id") private UUID openTicketSourceOrderId;
+    @Column(name = "open_ticket_amount", precision = 12, scale = 2) private BigDecimal openTicketAmount;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -223,6 +228,12 @@ public class OrderItem {
     public void setCarrierCancelled(boolean v) { this.carrierCancelled = v; }
     public String getAirlineName() { return airlineName; }
     public void setAirlineName(String v) { this.airlineName = v; }
+    public Integer getLoyaltyPoints() { return loyaltyPoints; }
+    public void setLoyaltyPoints(Integer v) { this.loyaltyPoints = v; }
+    public UUID getOpenTicketSourceOrderId() { return openTicketSourceOrderId; }
+    public void setOpenTicketSourceOrderId(UUID v) { this.openTicketSourceOrderId = v; }
+    public BigDecimal getOpenTicketAmount() { return openTicketAmount; }
+    public void setOpenTicketAmount(BigDecimal v) { this.openTicketAmount = v; }
 
     public Instant getCreatedAt() { return createdAt; }
 }

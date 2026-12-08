@@ -17,7 +17,6 @@ public class BookingEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(BookingEventListener.class);
     private static final String GROUP = "crm-service";
-    private static final int BOOKING_LOYALTY_POINTS = 100;
 
     private final ProcessedEventRepository processedEventRepository;
     private final CustomerService customerService;
@@ -52,14 +51,8 @@ public class BookingEventListener {
         if (isDuplicate(event.getEventId())) return;
         log.info("[CRM] Booking olusturuldu - bookingId={}, customerId={}",
                 event.getBookingId(), event.getCustomerId());
-        try {
-            customerService.addLoyaltyPoints(event.getCustomerId(), BOOKING_LOYALTY_POINTS);
-            log.info("[CRM] {} loyalty puan eklendi - customerId={}",
-                    BOOKING_LOYALTY_POINTS, event.getCustomerId());
-        } catch (Exception ex) {
-            log.warn("[CRM] Loyalty puan eklenemedi - customerId={}: {}",
-                    event.getCustomerId(), ex.getMessage());
-        }
+        // LOYALTY-CONTRACT.md 2: points are earned only after the service is used (ORDER_ITEM_REDEEMED, LoyaltyService),
+        // never at booking, so "book, earn, cancel" cannot happen; the old flat 100-point booking award is gone.
         markProcessed(event.getEventId());
     }
 

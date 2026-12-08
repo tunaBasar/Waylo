@@ -46,8 +46,9 @@ public class PricingServiceConfig {
     @Bean
     public PreviewService previewService(QuoteLogic quoteLogic,
                                          CampaignRepository campaignRepo,
-                                         TaxService taxService) {
-        return new PreviewService(quoteLogic, campaignRepo, taxService);
+                                         TaxService taxService,
+                                         Clock clock) {
+        return new PreviewService(quoteLogic, campaignRepo, taxService, clock);
     }
 
     @Bean

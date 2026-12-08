@@ -41,6 +41,9 @@ waylo:
     routes:
       - path: /internal/escrow-items
         callers: [package-booking-service]
+      # Live acceptance trigger of the open-ticket expiry job; the route exists only with the test override (BUS 10.2)
+      - path: /internal/open-tickets
+        callers: [package-booking-service]
       # Split bill share intents (SPLIT-BILL-CONTRACT.md section 3)
       - path: /internal/payments
         callers: [package-booking-service]

@@ -129,6 +129,9 @@ export interface Branch {
   name: string;
   city: string;
   address: string;
+  /** "09:00:00", sent by the car service; absent on older payloads */
+  openTime?: string;
+  closeTime?: string;
 }
 
 export interface CarOffer {
@@ -178,6 +181,8 @@ export interface SeatMap { tripId: string; layout: SeatLayout; rowCount: number;
 export interface BusSaleInfo {
   carrierName: string | null; carrierAuthorizationType: string | null; carrierAuthorizationNumber: string | null;
   agentTradeName: string | null; agentMersisNumber: string | null; agentAuthorizationNumber: string | null; agentAddress: string | null;
+  /** The carrier's own address from its bus settings (BUS-COMPLIANCE 10.2 d); missing on older responses. */
+  carrierAddress?: string | null;
 }
 export interface PassengerInput { seatNo: number; name: string; gender: Gender; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string; disabled?: boolean }
 

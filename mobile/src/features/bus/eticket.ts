@@ -25,6 +25,10 @@ export function isETicketCancelled(t: BusETicket): boolean {
 /** Carrier and seller lines (md. 36/3): carrier with authorization, agent with MERSİS, address, tax office and number. */
 export function eTicketPartyLines(t: BusETicket): string[] {
   const out = [...saleInfoLines(t.sale)];
+  if (t.sale?.carrierAddress) {
+    const at = out.findIndex((l) => l.startsWith('Taşıyıcı:'));
+    out.splice(at + 1, 0, `Taşıyıcı adresi: ${t.sale.carrierAddress}`);
+  }
   if (t.sale?.agentAddress) out.push(`Acente adresi: ${t.sale.agentAddress}`);
   if (t.agentTaxNumber) out.push(`Acente vergi: ${t.agentTaxOffice ? `${t.agentTaxOffice} ` : ''}${t.agentTaxNumber}`);
   return out;

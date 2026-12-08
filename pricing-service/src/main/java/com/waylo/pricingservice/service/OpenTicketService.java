@@ -97,6 +97,17 @@ public class OpenTicketService {
         return OpenTicket.of(codes.saveAndFlush(p));
     }
 
+    /**
+     * BUS-COMPLIANCE 10.2: coupons past their validity that were never used (Istanbul time); payment-service moves what it
+     * still owes for them to income. Safe to ask repeatedly: payment books each source order once.
+     */
+    @Transactional(readOnly = true)
+    public List<OpenTicket> expiredUnused() {
+        LocalDateTime now = LocalDateTime.now(clock.withZone(ISTANBUL));
+        return codes.findBySourceOrderIdIsNotNullAndValidUntilBefore(now).stream()
+                .map(OpenTicket::of).filter(t -> !t.used()).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<OpenTicket> mine(String customerId) {
         return codes.findByCustomerIdAndSourceOrderIdIsNotNullOrderByValidUntilDesc(customerId).stream()

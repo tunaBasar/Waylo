@@ -2,9 +2,7 @@ package com.waylo.crmservice.service;
 
 import com.waylo.crmservice.domain.Customer;
 import com.waylo.crmservice.domain.CustomerTier;
-import com.waylo.crmservice.domain.ProcessedEvent;
 import com.waylo.crmservice.repository.CustomerRepository;
-import com.waylo.crmservice.repository.ProcessedEventRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,28 +12,27 @@ import java.math.RoundingMode;
 import java.util.UUID;
 
 /**
- * Loyalty mechanism only. points-per-try = points per 1 TRY of a redeemed order item (0 = disabled).
- * Tier thresholds (0 = that tier disabled) only ever raise a tier. The numbers are an open business decision.
+ * Loyalty earning (LOYALTY-CONTRACT.md section 2). points-per-try = points per 1 TRY actually paid for a redeemed order
+ * item (after discounts and after points spent on it; 0 = earning off). The ledger (LoyaltyLedger) books it once per item.
+ * Tier thresholds (0 = that tier disabled) only ever raise a tier; tiers stay off until a later decision.
  */
 @Service
 public class LoyaltyService {
 
-    private static final String GROUP = "crm-service";
-
     private final CustomerRepository customers;
-    private final ProcessedEventRepository processed;
+    private final LoyaltyLedger ledger;
     private final BigDecimal pointsPerTry;
     private final int silver;
     private final int gold;
     private final int platinum;
 
-    public LoyaltyService(CustomerRepository customers, ProcessedEventRepository processed,
+    public LoyaltyService(CustomerRepository customers, LoyaltyLedger ledger,
                           @Value("${waylo.crm.loyalty.points-per-try:0}") BigDecimal pointsPerTry,
                           @Value("${waylo.crm.loyalty.tier-silver-points:0}") int silver,
                           @Value("${waylo.crm.loyalty.tier-gold-points:0}") int gold,
                           @Value("${waylo.crm.loyalty.tier-platinum-points:0}") int platinum) {
         this.customers = customers;
-        this.processed = processed;
+        this.ledger = ledger;
         this.pointsPerTry = pointsPerTry;
         this.silver = silver;
         this.gold = gold;
@@ -46,24 +43,36 @@ public class LoyaltyService {
         return pointsPerTry != null && pointsPerTry.signum() > 0;
     }
 
+    /** Points for an amount actually paid (floor). */
+    public int pointsFor(BigDecimal paidTry) {
+        if (!isEnabled() || paidTry == null || paidTry.signum() <= 0) return 0;
+        return paidTry.multiply(pointsPerTry).setScale(0, RoundingMode.FLOOR).intValue();
+    }
+
     /** Awards points once per order item. Returns points awarded (0 if disabled, duplicate, non-TRY or unknown customer). */
     @Transactional
-    public int awardForRedeemedItem(UUID orderItemId, UUID customerId, String currency, BigDecimal amount) {
-        if (!isEnabled() || orderItemId == null || customerId == null || amount == null || !"TRY".equalsIgnoreCase(currency)) {
-            return 0;
-        }
-        String key = "order-item-redeemed:" + orderItemId;
-        if (processed.existsByEventIdAndConsumerGroup(key, GROUP)) return 0;
-        Customer c = customers.findById(customerId).filter(Customer::isActive).orElse(null);
-        if (c == null) return 0;
-        int points = amount.multiply(pointsPerTry).setScale(0, RoundingMode.FLOOR).intValue();
-        processed.saveAndFlush(new ProcessedEvent(key, GROUP));
+    public int awardForRedeemedItem(UUID orderId, UUID orderItemId, UUID customerId, String currency, BigDecimal amountPaid) {
+        if (!isEnabled() || orderItemId == null || customerId == null || !"TRY".equalsIgnoreCase(currency)) return 0;
+        int points = pointsFor(amountPaid);
         if (points <= 0) return 0;
-        c.setLoyaltyPoints(c.getLoyaltyPoints() + points);
-        CustomerTier target = tierFor(c.getLoyaltyPoints());
-        if (target.ordinal() > c.getTier().ordinal()) c.setTier(target);
-        customers.save(c);
-        return points;
+        int awarded = ledger.earn(customerId, orderId, orderItemId, points).map(LoyaltyLedger.Entry::points).orElse(0);
+        if (awarded > 0) {
+            Customer c = customers.findById(customerId).orElse(null);
+            if (c != null) {
+                CustomerTier target = tierFor(c.getLoyaltyPoints());
+                if (target.ordinal() > c.getTier().ordinal()) {
+                    c.setTier(target);
+                    customers.save(c);
+                }
+            }
+        }
+        return awarded;
+    }
+
+    /** Back-compat for callers without the order id. */
+    @Transactional
+    public int awardForRedeemedItem(UUID orderItemId, UUID customerId, String currency, BigDecimal amountPaid) {
+        return awardForRedeemedItem(null, orderItemId, customerId, currency, amountPaid);
     }
 
     CustomerTier tierFor(int points) {

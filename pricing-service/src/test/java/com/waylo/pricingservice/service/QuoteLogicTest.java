@@ -108,17 +108,40 @@ class QuoteLogicTest {
     // -- discount clamped to zero --
 
     @Test
-    void zeroOrNegativeDiscountProducesEmptyLines() {
+    void fullCoverEmitsOneCappedLine() {
+        // BUS-COMPLIANCE 10.2: a 500 open-ticket coupon on a 400 ticket
         QuoteLogic logic = new QuoteLogic(Optional.empty());
-        // 50% of 10 = 5, but net = 10 - 5 = 5 (positive)
-        // Use FIXED 9999 to clamp
-        Campaign camp = campaign("HugeDiscount", FundedBy.PLATFORM, DiscountType.FIXED, new BigDecimal("9999.00"));
-        QuoteRequest req = request(new BigDecimal("100.00"), "HUGE", null);
+        Campaign camp = campaign("Açık bilet", FundedBy.PLATFORM, DiscountType.FIXED, new BigDecimal("500.00"));
 
-        var response = logic.computeQuote(req, camp);
+        var response = logic.computeQuote(request(new BigDecimal("400.00"), "ACIK-X", null), camp);
 
-        assertThat(response.netAmount()).isEqualTo(BigDecimal.ZERO);
-        assertThat(response.discountLines()).isEmpty();
+        assertThat(response.netAmount()).isEqualByComparingTo("0");
+        assertThat(response.discountLines()).hasSize(1);
+        assertThat(response.discountLines().get(0).amount()).isEqualByComparingTo("400.00");
+        assertThat(response.discountLines().get(0).fundedBy()).isEqualTo("PLATFORM");
+        var preview = logic.computePreview(request(new BigDecimal("400.00"), "ACIK-X", null), camp);
+        assertThat(preview.netAmount()).isEqualByComparingTo("0");
+        assertThat(preview.discountLines()).hasSize(1);
+    }
+
+    @Test
+    void hundredPercentCoversAll() {
+        QuoteLogic logic = new QuoteLogic(Optional.empty());
+        var response = logic.computeQuote(request(new BigDecimal("250.00"), "FREE", null),
+                campaign("Bedava", FundedBy.PLATFORM, DiscountType.PERCENTAGE, BigDecimal.valueOf(100)));
+        assertThat(response.netAmount()).isEqualByComparingTo("0");
+        assertThat(response.discountLines()).singleElement()
+                .satisfies(l -> assertThat(l.amount()).isEqualByComparingTo("250.00"));
+    }
+
+    @Test
+    void partnerFullCoverRejectedWhenCommissionExists() {
+        QuoteLogic logic = new QuoteLogic(Optional.of(new BigDecimal("0.10")));
+        Campaign camp = campaign("Ortak", FundedBy.PARTNER, DiscountType.FIXED, new BigDecimal("500.00"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> logic.computeQuote(request(new BigDecimal("400.00"), "P", null), camp))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("partner payout share");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> logic.computePreview(request(new BigDecimal("400.00"), "P", null), camp))
+                .isInstanceOf(BusinessRuleException.class);
     }
 
     // -- partner-funded with commission rate --

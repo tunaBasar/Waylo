@@ -34,3 +34,11 @@ Fixed in this pass: gateway `gateway` actuator endpoint removed, order-create an
   `X-User-Role: ADMIN` (AdminRoleFilterTest). The customer-facing reads live outside `/api/admin`
   (`/api/pricing/preview`, `/api/open-tickets/me`, `/api/service-fees/{vertical}`). Other services' admin reads
   checked the same day: payment, package-booking and bus answer 403 to a customer.
+- 2026-12-08: flight-service `AdminWriteFilter` and seat-inventory `SeatAccessFilter` leave every GET under
+  `/api/flights`, `/api/airports` and `/api/seat-inventory` open on purpose. Checked the reads: flights, schedules,
+  airports, seat maps, seat counts; `FlightSeatResponse` carries seat number, type, price and `available` only (no
+  holder id), so no personal data is exposed. Writes stay admin-only; seat holds need a customer id and refuse ADMIN;
+  `/api/admin/kafka-dlt` is admin-only for every method. Fixed the same day: `/api/flights/schedules` and everything
+  below it (the admin schedule list, inactive schedules and cabin set-up included) is now admin-only for every method
+  except OPTIONS (401 without `X-User-Id`, 403 for non-ADMIN, `AdminWriteFilterTest`); the other `/api/flights` and
+  `/api/airports` GETs stay public.

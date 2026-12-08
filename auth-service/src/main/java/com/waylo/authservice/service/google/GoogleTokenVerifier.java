@@ -25,7 +25,24 @@ public class GoogleTokenVerifier {
 
     static final Set<String> ISSUERS = Set.of("accounts.google.com", "https://accounts.google.com");
 
-    public record GoogleIdentity(String subject, String email, String givenName, String familyName, String fullName) {}
+    /**
+     * The verified token. hd is Google's hosted-domain claim (Workspace); null for consumer accounts.
+     * GOOGLE-SIGNIN-CONTRACT.md 1.5: Google is authoritative for an address only for gmail.com / googlemail.com, or for a
+     * Workspace account whose hd equals the e-mail's domain. email_verified is already true here (verify() refuses otherwise).
+     */
+    public record GoogleIdentity(String subject, String email, String givenName, String familyName, String fullName, String hd) {
+        public GoogleIdentity(String subject, String email, String givenName, String familyName, String fullName) {
+            this(subject, email, givenName, familyName, fullName, null);
+        }
+
+        public boolean authoritative() {
+            int at = email.lastIndexOf('@');
+            if (at < 0) return false;
+            String domain = email.substring(at + 1).trim().toLowerCase(java.util.Locale.ROOT);
+            if (domain.equals("gmail.com") || domain.equals("googlemail.com")) return true;
+            return hd != null && !hd.isBlank() && hd.trim().equalsIgnoreCase(domain);
+        }
+    }
 
     private final GoogleKeyProvider keys;
     private final List<String> clientIds;
@@ -80,6 +97,7 @@ public class GoogleTokenVerifier {
         if (email == null || email.isBlank()) throw new GoogleTokenException("no email");
         if (c.getSubject() == null || c.getSubject().isBlank()) throw new GoogleTokenException("no subject");
         return new GoogleIdentity(c.getSubject(), email.trim().toLowerCase(java.util.Locale.ROOT),
-                c.get("given_name", String.class), c.get("family_name", String.class), c.get("name", String.class));
+                c.get("given_name", String.class), c.get("family_name", String.class), c.get("name", String.class),
+                c.get("hd", String.class));
     }
 }

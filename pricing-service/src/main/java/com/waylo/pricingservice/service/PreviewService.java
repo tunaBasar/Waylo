@@ -7,7 +7,9 @@ import com.waylo.pricingservice.dto.QuoteRequest;
 import com.waylo.pricingservice.dto.TaxLine;
 import com.waylo.pricingservice.repository.CampaignRepository;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 
@@ -17,14 +19,19 @@ import java.util.List;
  */
 public class PreviewService {
 
+    /** Campaign times are Istanbul local time, so "now" must be too (the container runs in UTC). */
+    static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
+
     private final QuoteLogic quoteLogic;
     private final CampaignRepository campaignRepo;
     private final TaxService taxService;
+    private final Clock clock;
 
-    public PreviewService(QuoteLogic quoteLogic, CampaignRepository campaignRepo, TaxService taxService) {
+    public PreviewService(QuoteLogic quoteLogic, CampaignRepository campaignRepo, TaxService taxService, Clock clock) {
         this.quoteLogic = quoteLogic;
         this.campaignRepo = campaignRepo;
         this.taxService = taxService;
+        this.clock = clock;
     }
 
     /** Preview with the taxes inside the net amount (TAX-ADMIN-CONTRACT.md 1.5). */
@@ -40,7 +47,7 @@ public class PreviewService {
      * Does not create reservations.
      */
     private PreviewResponse discountPreview(PreviewRequest request, String promoCode) {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock.withZone(ISTANBUL));
         List<Campaign> candidates = campaignRepo.findActiveForVerticalAndOrg(
                 request.vertical(),
                 request.supplierOrganizationId(),

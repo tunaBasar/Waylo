@@ -21,9 +21,12 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * "Google ile devam et" (GOOGLE-SIGNIN-CONTRACT.md section 1). A linked subject signs its user in; otherwise a user with the
- * same e-mail (proven by Google) gets the subject linked; otherwise a verified password-less USER account is created.
- * Deleted and locked accounts are refused like a password login.
+ * "Google ile devam et" (GOOGLE-SIGNIN-CONTRACT.md section 1, trust rules 1.5). Customers (role USER) only. A linked subject
+ * signs its user in. Otherwise a user with the same e-mail gets the subject linked automatically only when Google is
+ * authoritative for that address (gmail.com, or Workspace hd equal to the domain); an unverified account that is linked
+ * this way loses its password and all refresh tokens (pre-account-takeover defence). Without a matching user a verified
+ * password-less USER account is created, again only for an authoritative address. Signed in, a user can link any Google
+ * account ("Google hesabını bağla"). Deleted and locked accounts are refused like a password login.
  */
 @Service
 public class GoogleAuthService {
@@ -32,6 +35,18 @@ public class GoogleAuthService {
     public static final String PASSWORD_REQUIRED_CODE = "PASSWORD_REQUIRED";
     public static final String PASSWORD_REQUIRED_MESSAGE =
             "Google bağlantısını kaldırmadan önce bir şifre belirleyin (Şifremi unuttum ile).";
+    public static final String NOT_FOR_ROLE_CODE = "GOOGLE_NOT_FOR_ROLE";
+    public static final String NOT_FOR_ROLE_MESSAGE = "Bu hesap Google ile giriş kullanamaz. Lütfen şifrenizle giriş yapın.";
+    public static final String LINK_NEEDS_PASSWORD_CODE = "GOOGLE_LINK_NEEDS_PASSWORD";
+    public static final String LINK_NEEDS_PASSWORD_MESSAGE =
+            "Bu e-posta ile kayıtlı bir hesabınız var. Şifrenizle giriş yapıp Hesap ayarlarından Google'ı bağlayabilirsiniz.";
+    public static final String EMAIL_NOT_TRUSTED_CODE = "GOOGLE_EMAIL_NOT_TRUSTED";
+    public static final String EMAIL_NOT_TRUSTED_MESSAGE =
+            "Bu Google hesabının e-posta adresi doğrulanamadı. Lütfen e-posta adresinizle kayıt olun.";
+    public static final String ALREADY_LINKED_CODE = "GOOGLE_ALREADY_LINKED";
+    public static final String ALREADY_LINKED_MESSAGE = "Bu Google hesabı başka bir kullanıcıya bağlı.";
+    public static final String USER_HAS_GOOGLE_CODE = "GOOGLE_USER_ALREADY_HAS_LINK";
+    public static final String USER_HAS_GOOGLE_MESSAGE = "Hesabınıza zaten başka bir Google hesabı bağlı. Önce mevcut bağlantıyı kaldırın.";
 
     private static final Logger log = LoggerFactory.getLogger(GoogleAuthService.class);
 
@@ -72,21 +87,30 @@ public class GoogleAuthService {
         if (linked.isPresent()) {
             user = userRepository.findById(linked.get().getUserId()).orElse(null);
             if (user == null) return ApiResponse.error(FAILED_MESSAGE);
+            if (user.getRole() != UserRole.USER) return notForRole();
         } else {
             user = userRepository.findByEmailIgnoreCase(g.email()).orElse(null);
             if (user != null) {
+                if (user.getRole() != UserRole.USER) return notForRole();
                 if (refused(user)) return refusal(user);
-                boolean wasUnverified = !user.isEmailVerified();
-                if (wasUnverified) {
+                if (!g.authoritative()) {
+                    // the address was verified once when the Google account was made and may have changed hands
+                    return ApiResponse.error(LINK_NEEDS_PASSWORD_MESSAGE, LINK_NEEDS_PASSWORD_CODE);
+                }
+                if (!user.isEmailVerified()) {
+                    // whoever set this password never proved the mailbox: it goes, and so does every session
                     user.setEmailVerified(true);
                     user.setVerificationToken(null);
                     user.setVerificationTokenExpiry(null);
+                    user.setPassword(null);
                     userRepository.save(user);
+                    refreshTokenService.revokeAll(user.getId());
                     publish("WELCOME", user);
                 }
                 identityRepository.save(new UserIdentity(user.getId(), UserIdentity.GOOGLE, g.subject(), g.email()));
                 log.info("Google identity linked to existing user {}", user.getId());
             } else {
+                if (!g.authoritative()) return ApiResponse.error(EMAIL_NOT_TRUSTED_MESSAGE, EMAIL_NOT_TRUSTED_CODE);
                 user = createUser(g);
                 identityRepository.save(new UserIdentity(user.getId(), UserIdentity.GOOGLE, g.subject(), g.email()));
                 publish("WELCOME", user);
@@ -99,6 +123,32 @@ public class GoogleAuthService {
         String refresh = refreshTokenService.issue(user.getId(), null, rememberMe);
         return ApiResponse.success("Giriş başarılı", new AuthResponse(token, refresh, user.getId(), user.getEmail(),
                 user.getFirstName(), user.getLastName(), user.getRole().name(), user.isEmailVerified()));
+    }
+
+    /** Signed in: links the verified Google subject to the current customer, whatever the Google e-mail is. */
+    @Transactional
+    public ApiResponse<Void> link(UUID userId, String idToken) {
+        GoogleTokenVerifier.GoogleIdentity g;
+        try {
+            g = verifier.verify(idToken);
+        } catch (GoogleTokenException e) {
+            log.warn("Google link refused: {}", e.getMessage());
+            return ApiResponse.error(FAILED_MESSAGE);
+        }
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null || user.getDeletedAt() != null) return ApiResponse.error("Kullanıcı bulunamadı");
+        if (user.getRole() != UserRole.USER) return ApiResponse.error(NOT_FOR_ROLE_MESSAGE, NOT_FOR_ROLE_CODE);
+        var bySubject = identityRepository.findByProviderAndSubject(UserIdentity.GOOGLE, g.subject());
+        if (bySubject.isPresent()) {
+            if (bySubject.get().getUserId().equals(userId)) return ApiResponse.success("Google hesabı zaten bağlı");
+            return ApiResponse.error(ALREADY_LINKED_MESSAGE, ALREADY_LINKED_CODE);
+        }
+        if (identityRepository.findByUserIdAndProvider(userId, UserIdentity.GOOGLE).isPresent()) {
+            return ApiResponse.error(USER_HAS_GOOGLE_MESSAGE, USER_HAS_GOOGLE_CODE);
+        }
+        identityRepository.save(new UserIdentity(userId, UserIdentity.GOOGLE, g.subject(), g.email()));
+        log.info("Google identity linked to signed-in user {}", userId);
+        return ApiResponse.success("Google hesabı bağlandı");
     }
 
     /** Unlinking needs a password, otherwise the user would lock themselves out. */
@@ -120,6 +170,10 @@ public class GoogleAuthService {
         boolean linked = identityRepository.findByUserIdAndProvider(userId, UserIdentity.GOOGLE).isPresent();
         boolean hasPassword = user != null && user.getPassword() != null && !user.getPassword().isBlank();
         return new Status(verifier.enabled(), linked, hasPassword);
+    }
+
+    private static <T> ApiResponse<T> notForRole() {
+        return ApiResponse.error(NOT_FOR_ROLE_MESSAGE, NOT_FOR_ROLE_CODE);
     }
 
     private static boolean refused(User user) {

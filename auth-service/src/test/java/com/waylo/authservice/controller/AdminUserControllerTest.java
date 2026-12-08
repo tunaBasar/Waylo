@@ -129,7 +129,7 @@ class AdminUserControllerTest {
 
     @Test
     void list_blankQueryMeansNoFilter() {
-        when(repo.search(isNull(), any(org.springframework.data.domain.Pageable.class)))
+        when(repo.search(eq(""), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(org.springframework.data.domain.Page.empty());
         assertEquals(0L, controller.list("  ", 0, 20, ADMIN_ID, "ADMIN").getBody().total());
     }

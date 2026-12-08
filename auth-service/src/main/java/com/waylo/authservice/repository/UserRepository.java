@@ -20,8 +20,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("""
             select u from User u
-            where :q is null
-               or lower(u.email) like concat(:q, '%')
+            where lower(u.email) like concat(:q, '%')
                or lower(u.firstName) like concat(:q, '%')
                or lower(u.lastName) like concat(:q, '%')
                or lower(concat(u.firstName, ' ', u.lastName)) like concat(:q, '%')

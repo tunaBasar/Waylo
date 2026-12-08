@@ -36,4 +36,10 @@ public class OpenTicketController {
     public ResponseEntity<List<OpenTicket>> mine(@RequestHeader("X-User-Id") String userId) {
         return ResponseEntity.ok(service.mine(userId));
     }
+
+    /** BUS-COMPLIANCE 10.2, payment-service only: expired unused coupons whose liability becomes income. */
+    @GetMapping("/internal/pricing/open-tickets/expired")
+    public ResponseEntity<List<OpenTicket>> expired() {
+        return ResponseEntity.ok(service.expiredUnused());
+    }
 }

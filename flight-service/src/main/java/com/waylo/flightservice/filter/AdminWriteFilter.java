@@ -16,7 +16,8 @@ import java.util.Map;
 /**
  * Blocks non-admin write requests to /api/flights and /api/airports paths.
  * GET/HEAD/OPTIONS are always allowed. Writes require X-User-Id present
- * and X-User-Role exactly "ADMIN".
+ * and X-User-Role exactly "ADMIN". Exception: /api/flights/schedules and below is the admin schedule list (inactive
+ * schedules and cabin set-up included), admin-only for every method except OPTIONS.
  */
 @Component
 public class AdminWriteFilter extends OncePerRequestFilter {
@@ -25,6 +26,7 @@ public class AdminWriteFilter extends OncePerRequestFilter {
     private static final String HEADER_USER_ROLE = "X-User-Role";
     private static final String[] WRITE_PATH_PREFIXES = {"/api/flights", "/api/airports"};
     private static final String[] SAFE_METHODS = {"GET", "HEAD", "OPTIONS"};
+    private static final String ADMIN_ONLY_PREFIX = "/api/flights/schedules";
 
     private final ObjectMapper objectMapper;
 
@@ -39,6 +41,11 @@ public class AdminWriteFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         String method = request.getMethod();
 
+        // Admin schedule list: reads are admin-only too (CORS preflight passes)
+        if ((path.equals(ADMIN_ONLY_PREFIX) || path.startsWith(ADMIN_ONLY_PREFIX + "/")) && !"OPTIONS".equalsIgnoreCase(method)) {
+            if (requireAdmin(request, response, path)) filterChain.doFilter(request, response);
+            return;
+        }
         // Allow safe methods unconditionally
         for (String safeMethod : SAFE_METHODS) {
             if (safeMethod.equalsIgnoreCase(method)) {
@@ -61,23 +68,24 @@ public class AdminWriteFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Write path — require identity
+        if (requireAdmin(request, response, path)) filterChain.doFilter(request, response);
+    }
+
+    /** 401 without X-User-Id, 403 unless X-User-Role is exactly ADMIN; true when the request may continue. */
+    private boolean requireAdmin(HttpServletRequest request, HttpServletResponse response, String path) throws IOException {
         String userId = request.getHeader(HEADER_USER_ID);
         if (userId == null || userId.isBlank()) {
             sendErrorResponse(response, 401, "UNAUTHORIZED",
                     "Missing or empty X-User-Id header", path);
-            return;
+            return false;
         }
-
-        // Require admin role
         String userRole = request.getHeader(HEADER_USER_ROLE);
         if (!"ADMIN".equals(userRole)) {
             sendErrorResponse(response, 403, "FORBIDDEN",
                     "Admin role required for write operations", path);
-            return;
+            return false;
         }
-
-        filterChain.doFilter(request, response);
+        return true;
     }
 
     private void sendErrorResponse(HttpServletResponse response,

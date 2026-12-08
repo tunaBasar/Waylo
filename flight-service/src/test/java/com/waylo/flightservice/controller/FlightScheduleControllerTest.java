@@ -37,10 +37,18 @@ class FlightScheduleControllerTest {
     }
 
     @Test
-    void getSchedulesIsPublicAndNotParsedAsFlightId() throws Exception {
+    void anonymousGetSchedulesIsUnauthorized() throws Exception {
+        mvc.perform(get("/api/flights/schedules")).andExpect(status().isUnauthorized());
+        verify(scheduleService, never()).list();
+        verify(flightService, never()).getById(any());
+    }
+
+    @Test
+    void adminGetSchedulesListsAndIsNotParsedAsFlightId() throws Exception {
         when(scheduleService.list()).thenReturn(List.of());
 
-        mvc.perform(get("/api/flights/schedules")).andExpect(status().isOk());
+        mvc.perform(get("/api/flights/schedules").header("X-User-Id", UUID.randomUUID().toString())
+                .header("X-User-Role", "ADMIN")).andExpect(status().isOk());
 
         verify(scheduleService).list();
         verify(flightService, never()).getById(any());

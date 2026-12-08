@@ -51,7 +51,7 @@ public class KafkaConsumerConfig {
 
     /**
      * FLIGHT-AGENT-CONTRACT.md 1.4: flight-service "flight-events" (only flightCancelled is mapped; other tokens such as
-     * flightCreated fail in the ErrorHandlingDeserializer and arrive as null, which the listener skips). The listener sets its
+     * flightCreated become SkipUnknownTypeJsonDeserializer.IGNORED and are skipped without an error log). The listener sets its
      * own group id (package-booking-service-flight-cancel). */
     static final String FLIGHT_TYPE_MAPPINGS =
             "flightCancelled:com.waylo.packagebookingservice.event.FlightCancelledEvent";
@@ -64,9 +64,10 @@ public class KafkaConsumerConfig {
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
         props.put(ErrorHandlingDeserializer.KEY_DESERIALIZER_CLASS, StringDeserializer.class);
-        props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, JsonDeserializer.class);
+        props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, SkipUnknownTypeJsonDeserializer.class);
         props.put(JsonDeserializer.TRUSTED_PACKAGES, "com.waylo.*");
         props.put(JsonDeserializer.TYPE_MAPPINGS, FLIGHT_TYPE_MAPPINGS);
+        props.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, true);
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
         props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
         ConcurrentKafkaListenerContainerFactory<String, Object> factory = new ConcurrentKafkaListenerContainerFactory<>();

@@ -75,8 +75,4 @@ public class CustomerController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{id}/loyalty-points")
-    public ResponseEntity<ApiResponse<CustomerResponse>> addLoyaltyPoints(@PathVariable UUID id, @RequestParam int points) {
-        return ResponseEntity.ok(ApiResponse.of(customerService.addLoyaltyPoints(id, points), "Loyalty points added"));
-    }
 }

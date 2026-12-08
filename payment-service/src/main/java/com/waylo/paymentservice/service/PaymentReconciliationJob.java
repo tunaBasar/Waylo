@@ -163,7 +163,7 @@ public class PaymentReconciliationJob {
             reconciliations.save(new PaymentReconciliation(intent, before, orderStatus, ReconciliationStatus.ESCROW_REPAIRED,
                     "order confirmed but escrow and ledger were missing, booked as confirm would have", now));
         } else if ("PENDING".equals(orderStatus) || "EXPIRED".equals(orderStatus) || "FAILED".equals(orderStatus)) {
-            provider.cancel(intent.getProviderPaymentId());
+            ZeroPayment.cancel(provider, intent.getProviderPaymentId());
             intent.setStatus(PaymentIntentStatus.CANCELLED);
             intents.saveAndFlush(intent);
             reconciliations.save(new PaymentReconciliation(intent, before, orderStatus, ReconciliationStatus.PROVIDER_CANCELLED,

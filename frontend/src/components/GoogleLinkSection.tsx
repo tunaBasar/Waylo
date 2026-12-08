@@ -3,26 +3,55 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
 import { unwrapBody } from '@/lib/unwrap';
-
-interface GoogleStatus { enabled: boolean; linked: boolean; hasPassword: boolean }
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import {
+  GOOGLE_FAILED_MESSAGE, GOOGLE_LINK_DONE, GOOGLE_LINK_TITLE, googleLinkVisible, googleUnlinkVisible, type GoogleLinkStatus,
+} from '@/lib/google-signin';
 
 /**
- * Settings: "Google bağlantısını kaldır" (GOOGLE-SIGNIN-CONTRACT.md 1.4). Renders nothing when the feature is off
- * (the backend answers 404) or when Google is not linked. Unlinking needs a password first.
+ * Settings: "Google hesabını bağla" while Google is not linked and "Google bağlantısını kaldır" once it is
+ * (GOOGLE-SIGNIN-CONTRACT.md 1.4, 1.5). Renders nothing when the feature is off (the backend answers 404). Unlinking
+ * needs a password first.
  */
 export function GoogleLinkSection() {
-  const [status, setStatus] = useState<GoogleStatus | null>(null);
+  const [status, setStatus] = useState<GoogleLinkStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
   const load = useCallback(() => {
-    api.get<GoogleStatus>('/api/me/google')
-      .then(r => setStatus(unwrapBody<GoogleStatus>(r)))
+    api.get<GoogleLinkStatus>('/api/me/google')
+      .then(r => setStatus(unwrapBody<GoogleLinkStatus>(r)))
       .catch(() => setStatus(null));
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  if (!status || !status.enabled || !status.linked) return null;
+  async function link(idToken: string) {
+    setBusy(true);
+    setMessage('');
+    try {
+      await api.post('/api/me/google', { idToken });
+      setMessage(GOOGLE_LINK_DONE);
+      load();
+    } catch (cause) {
+      setMessage(cause instanceof ApiError && cause.message ? cause.message : GOOGLE_FAILED_MESSAGE);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (googleLinkVisible(status)) {
+    return (
+      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5" data-testid="google-link-section">
+        <h4 className="text-sm font-semibold text-on-surface mb-2">{GOOGLE_LINK_TITLE}</h4>
+        <p className="text-xs text-on-surface-variant mb-3">Google hesabınızı bağlarsanız giriş sayfasında &quot;Google ile devam et&quot; ile hızlıca giriş yapabilirsiniz.</p>
+        <div aria-busy={busy}>
+          <GoogleSignInButton onCredential={link} onError={setMessage} />
+        </div>
+        {message && <p role="status" className="mt-2 text-xs text-on-surface-variant">{message}</p>}
+      </div>
+    );
+  }
+  if (!status || !googleUnlinkVisible(status)) return null;
 
   async function unlink() {
     setBusy(true);

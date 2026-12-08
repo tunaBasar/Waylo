@@ -21,7 +21,7 @@ public class OrderEventListener {
     public void handleOrderEvent(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
             if (record.value() instanceof OrderEvent e && "ORDER_ITEM_REDEEMED".equals(e.getEventType())) {
-                int pts = loyaltyService.awardForRedeemedItem(e.getOrderItemId(), e.getCustomerId(), e.getCurrency(), e.getAmount());
+                int pts = loyaltyService.awardForRedeemedItem(e.getOrderId(), e.getOrderItemId(), e.getCustomerId(), e.getCurrency(), e.getAmount());
                 log.info("[CRM] Redeemed item {} -> {} loyalty points", e.getOrderItemId(), pts);
             } else if (!(record.value() instanceof OrderEvent)) {
                 log.debug("[CRM] order-events record skipped (not handled): {}", record.value());
