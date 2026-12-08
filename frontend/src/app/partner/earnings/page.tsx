@@ -12,6 +12,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { formatTrAmountInput } from '@/lib/amount';
 import { formatMoney } from '@/lib/partner-car';
+import { canViewFinance, FINANCE_FORBIDDEN_TEXT } from '@/lib/partner-permissions';
 import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
@@ -30,7 +31,16 @@ interface PayoutState {
   error: string | null;
 }
 
-export default function PartnerEarningsPage() {
+export default function PartnerEarningsGate() {
+  const { membership, loading } = usePartner();
+  if (loading) return <LoadingRows />;
+  if (!canViewFinance(membership)) {
+    return <EmptyState icon="lock" title="Erişim yok" description={FINANCE_FORBIDDEN_TEXT} />;
+  }
+  return <PartnerEarningsPage />;
+}
+
+function PartnerEarningsPage() {
   const { organizationId, membership, loading: workspaceLoading } = usePartner();
   const isOwner = !!membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER');
   const [from, setFrom] = useState('');

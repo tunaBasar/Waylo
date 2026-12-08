@@ -98,6 +98,10 @@ public class AccessService {
                     || role == Role.HOTEL_MANAGER || role == Role.HOTEL_STAFF;
         }
 
+        if (permission == Permission.FINANCE_READ) {
+            return role == Role.ORGANIZATION_OWNER || role == Role.HOTEL_OWNER || role == Role.HOTEL_MANAGER;
+        }
+
         // HOTEL_CREATE: denied on CAR_RENTAL and BUS orgs; otherwise allowed for ORGANIZATION_OWNER with org scope.
         if (permission == Permission.HOTEL_CREATE) {
             if (scopeType == ScopeType.ORGANIZATION) {

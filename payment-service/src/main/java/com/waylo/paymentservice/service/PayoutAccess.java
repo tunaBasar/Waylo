@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Authorization for partner payout endpoints (PAYOUT-CONTRACT.md sec. 3.2). Reads need RESERVATION_READ on the organization,
+ * Authorization for partner payout endpoints (PAYOUT-CONTRACT.md sec. 3.2). Reads need FINANCE_READ on the organization,
  * writes additionally need the ORGANIZATION_OWNER role (so HOTEL_STAFF / HOTEL_MANAGER never move money). Fails closed:
  * a denied or missing decision is 403, an auth-service outage surfaces as FeignException (503).
  */
@@ -27,7 +27,7 @@ public class PayoutAccess {
 
     public AuthAccessClient.AccessDecision requireRead(UUID userId, UUID organizationId) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
-        AuthAccessClient.AccessDecision decision = authAccessClient.check(userId, organizationId, "RESERVATION_READ");
+        AuthAccessClient.AccessDecision decision = authAccessClient.check(userId, organizationId, "FINANCE_READ");
         if (decision == null || !decision.allowed()) {
             throw new AccessDeniedException("ACCESS_DENIED", "Not allowed to access payouts of this organization");
         }

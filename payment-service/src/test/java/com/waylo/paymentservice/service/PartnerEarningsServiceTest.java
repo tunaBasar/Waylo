@@ -42,7 +42,7 @@ class PartnerEarningsServiceTest {
 
     @Test
     void member_getsRowsAndTotalsPerState() {
-        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
         when(repo.findForSupplier(eq(org), any(), any())).thenReturn(List.of(
                 item(EscrowStatus.HELD, "90.00"), item(EscrowStatus.HELD, "50.00"),
                 item(EscrowStatus.RELEASED, "90.00"), item(EscrowStatus.REFUNDED, "90.00")));
@@ -57,14 +57,14 @@ class PartnerEarningsServiceTest {
 
     @Test
     void nonMember_denied_andNothingQueried() {
-        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
         assertThatThrownBy(() -> service.earnings(user, org, null, null)).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(repo);
     }
 
     @Test
     void twoCurrencies_giveOneTotalsRowEach_andNoSingleCurrencyFields() {
-        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
         EscrowItem eur = item(EscrowStatus.RELEASED, "50.00");
         eur.setCurrency("EUR");
         when(repo.findForSupplier(eq(org), any(), any())).thenReturn(List.of(item(EscrowStatus.RELEASED, "90.00"), eur, item(EscrowStatus.HELD, "10.00")));
@@ -83,7 +83,7 @@ class PartnerEarningsServiceTest {
 
     @Test
     void singleCurrency_keepsCurrencyAndTotalsForBackwardCompatibility() {
-        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
         when(repo.findForSupplier(eq(org), any(), any())).thenReturn(List.of(item(EscrowStatus.RELEASED, "90.00")));
 
         var r = service.earnings(user, org, null, null);

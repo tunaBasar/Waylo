@@ -11,6 +11,8 @@ public enum Permission {
     RESERVATION_READ,
     /** Redeem a customer voucher (releases escrow): same roles as RESERVATION_READ. */
     RESERVATION_REDEEM,
+    /** Read payouts, balance, earnings and bank account: ORGANIZATION_OWNER, HOTEL_OWNER, HOTEL_MANAGER (not HOTEL_STAFF). */
+    FINANCE_READ,
     /** Manage vehicles for CAR_RENTAL orgs: ORGANIZATION_OWNER of a CAR_RENTAL org only. */
     FLEET_MANAGE,
     /** Manage buses, trips and documents for BUS orgs: ORGANIZATION_OWNER of a BUS org only. */

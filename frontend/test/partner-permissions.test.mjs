@@ -35,6 +35,26 @@ test('canViewTeam', () => {
   assert.equal(perms.canViewTeam(null), false);
 });
 
+test('canViewFinance: owner, hotel owner and manager only', () => {
+  assert.equal(perms.canViewFinance(owner), true);
+  assert.equal(perms.canViewFinance(otherHotelOwner), true);
+  assert.equal(perms.canViewFinance(manager), true);
+  assert.equal(perms.canViewFinance(staff), false);
+  assert.equal(perms.canViewFinance(null), false);
+});
+
+test('financeNavFor hides Kazançlar from staff only', () => {
+  const full = ['/partner', '/partner/orders', '/partner/earnings', '/partner/redeem'].map(href => ({ href }));
+  assert.equal(perms.financeNavFor(owner, full).length, full.length);
+  assert.equal(perms.financeNavFor(manager, full).length, full.length);
+  assert.deepEqual(hrefs(perms.financeNavFor(staff, full)), ['/partner', '/partner/orders', '/partner/redeem']);
+  assert.equal(perms.financeNavFor(null, full), full);
+});
+
+test('finance 403 text', () => {
+  assert.equal(perms.FINANCE_FORBIDDEN_TEXT, 'Bu sayfayı yalnızca işletme sahibi ve yöneticisi görebilir.');
+});
+
 test('hotelNavFor', () => {
   assert.equal(perms.hotelNavFor(owner, 'h1', nav).length, nav.length);
   assert.equal(perms.hotelNavFor(manager, 'h1', nav).length, nav.length);

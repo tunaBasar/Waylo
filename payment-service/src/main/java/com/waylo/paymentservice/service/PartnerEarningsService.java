@@ -38,7 +38,7 @@ public class PartnerEarningsService {
     @Transactional(readOnly = true)
     public PartnerEarningsResponse earnings(UUID userId, UUID organizationId, LocalDate from, LocalDate to) {
         if (userId == null) throw new AuthenticationRequiredException("Authentication required");
-        AuthAccessClient.AccessDecision decision = authAccessClient.check(userId, organizationId, "RESERVATION_READ");
+        AuthAccessClient.AccessDecision decision = authAccessClient.check(userId, organizationId, "FINANCE_READ");
         if (decision == null || !decision.allowed()) {
             throw new AccessDeniedException("Not allowed to view earnings of this organization");
         }

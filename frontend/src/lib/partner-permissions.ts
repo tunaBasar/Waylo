@@ -19,6 +19,22 @@ export function canViewTeam(membership: Membership | null | undefined): boolean 
   return membership.roles.some(r => r.role === 'ORGANIZATION_OWNER' || r.role === 'HOTEL_OWNER' || r.role === 'HOTEL_MANAGER');
 }
 
+/** auth-service FINANCE_READ: organization owner, hotel owner, hotel manager (not hotel staff). */
+export function canViewFinance(membership: Membership | null | undefined): boolean {
+  if (!membership) return false;
+  return membership.roles.some(r => r.role === 'ORGANIZATION_OWNER' || r.role === 'HOTEL_OWNER' || r.role === 'HOTEL_MANAGER');
+}
+
+export const FINANCE_FORBIDDEN_TEXT = 'Bu sayfayı yalnızca işletme sahibi ve yöneticisi görebilir.';
+
+const FINANCE_HREFS = ['/partner/earnings'];
+
+/** Any sidebar without the money screens when the user's role lacks FINANCE_READ. Null membership (loading) keeps everything. */
+export function financeNavFor<T extends NavLike>(membership: Membership | null | undefined, fullNav: T[]): T[] {
+  if (!membership || canViewFinance(membership)) return fullNav;
+  return fullNav.filter(item => !FINANCE_HREFS.includes(item.href));
+}
+
 /** Hotel sidebar without the entries the user's role would only get a 403 for. Null membership (loading) keeps everything. */
 export function hotelNavFor<T extends NavLike>(membership: Membership | null | undefined, hotelId: string | null | undefined, fullNav: T[]): T[] {
   if (!membership) return fullNav;

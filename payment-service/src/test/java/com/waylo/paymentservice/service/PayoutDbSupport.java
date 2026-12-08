@@ -132,13 +132,15 @@ public abstract class PayoutDbSupport {
         public final UUID id = UUID.randomUUID();
         public final UUID owner = UUID.randomUUID();
         public final UUID staff = UUID.randomUUID();
+        public final UUID manager = UUID.randomUUID();
     }
 
-    /** Owner has ORGANIZATION_OWNER, staff has RESERVATION_READ only, the organization is ACTIVE. */
+    /** Owner has ORGANIZATION_OWNER, manager has HOTEL_MANAGER (reads, no writes), staff has no finance access, the organization is ACTIVE. */
     protected Org newOrg() {
         Org o = new Org();
-        Mockito.when(auth.check(o.owner, o.id, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
-        Mockito.when(auth.check(o.staff, o.id, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_STAFF")));
+        Mockito.when(auth.check(o.owner, o.id, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        Mockito.when(auth.check(o.manager, o.id, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("HOTEL_MANAGER")));
+        Mockito.when(auth.check(o.staff, o.id, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
         activate(o.id);
         return o;
     }

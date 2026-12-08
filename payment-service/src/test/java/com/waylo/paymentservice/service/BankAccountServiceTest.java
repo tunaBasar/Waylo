@@ -148,7 +148,7 @@ class BankAccountServiceTest extends PayoutDbSupport {
     void adminCannotVerifyAnAccountTheySubmittedThemselves() {
         Org o = newOrg();
         UUID adminOwner = UUID.randomUUID();
-        org.mockito.Mockito.when(auth.check(adminOwner, o.id, "RESERVATION_READ")).thenReturn(new com.waylo.paymentservice.client.AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        org.mockito.Mockito.when(auth.check(adminOwner, o.id, "FINANCE_READ")).thenReturn(new com.waylo.paymentservice.client.AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
         UUID id = bankAccounts.put(adminOwner, o.id, req(uniqueIban())).id();
         assertThat(org.junit.jupiter.api.Assertions.assertThrows(AccessDeniedException.class, () -> bankAccounts.verify(adminOwner, "ADMIN", id)).getCode())
                 .isEqualTo("SELF_VERIFICATION_NOT_ALLOWED");

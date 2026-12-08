@@ -358,20 +358,37 @@ class PayoutServiceTest extends PayoutDbSupport {
     // ------------------------------------------------------------------ access
 
     @Test
-    void nonOwnerMember_gets403_PAYOUT_OWNER_ONLY_onWrites_and200OnReads() {
+    void staff_gets403_ACCESS_DENIED_onEveryFinanceRead() {
         Org o = fundedOrg("1000.00");
         UUID id = request(o, "own", "200.00").payout().id();
 
-        assertOwnerOnly(() -> payouts.request(o.staff, "s@e.test", o.id, "st1", "TRY", new BigDecimal("200.00")));
-        assertOwnerOnly(() -> payouts.partnerCancel(o.staff, o.id, id));
-        assertOwnerOnly(() -> bankAccounts.put(o.staff, o.id, new PayoutDtos.BankAccountRequest("Acme", uniqueIban())));
-        assertOwnerOnly(() -> bankAccounts.delete(o.staff, o.id));
+        assertAccessDenied(() -> payouts.balance(o.staff, o.id));
+        assertAccessDenied(() -> payouts.list(o.staff, o.id, null, 0, 20));
+        assertAccessDenied(() -> payouts.get(o.staff, o.id, id));
+        assertAccessDenied(() -> bankAccounts.get(o.staff, o.id));
+        assertAccessDenied(() -> payouts.partnerCancel(o.staff, o.id, id));
+    }
 
-        assertThat(payouts.balance(o.staff, o.id).balances()).isNotEmpty();
-        assertThat(payouts.balance(o.staff, o.id).balances().get(0).blockedReason()).isEqualTo("NOT_OWNER");
-        assertThat(payouts.list(o.staff, o.id, null, 0, 20).items()).hasSize(1);
-        assertThat(payouts.get(o.staff, o.id, id).id()).isEqualTo(id);
-        assertThat(bankAccounts.get(o.staff, o.id).maskedIban()).startsWith("TR** ");
+    private static void assertAccessDenied(Runnable r) {
+        AccessDeniedException ex = org.junit.jupiter.api.Assertions.assertThrows(AccessDeniedException.class, r::run);
+        assertThat(ex.getCode()).isEqualTo("ACCESS_DENIED");
+    }
+
+    @Test
+    void managerMember_gets403_PAYOUT_OWNER_ONLY_onWrites_and200OnReads() {
+        Org o = fundedOrg("1000.00");
+        UUID id = request(o, "own", "200.00").payout().id();
+
+        assertOwnerOnly(() -> payouts.request(o.manager, "s@e.test", o.id, "st1", "TRY", new BigDecimal("200.00")));
+        assertOwnerOnly(() -> payouts.partnerCancel(o.manager, o.id, id));
+        assertOwnerOnly(() -> bankAccounts.put(o.manager, o.id, new PayoutDtos.BankAccountRequest("Acme", uniqueIban())));
+        assertOwnerOnly(() -> bankAccounts.delete(o.manager, o.id));
+
+        assertThat(payouts.balance(o.manager, o.id).balances()).isNotEmpty();
+        assertThat(payouts.balance(o.manager, o.id).balances().get(0).blockedReason()).isEqualTo("NOT_OWNER");
+        assertThat(payouts.list(o.manager, o.id, null, 0, 20).items()).hasSize(1);
+        assertThat(payouts.get(o.manager, o.id, id).id()).isEqualTo(id);
+        assertThat(bankAccounts.get(o.manager, o.id).maskedIban()).startsWith("TR** ");
     }
 
     private static void assertOwnerOnly(Runnable r) {
@@ -383,9 +400,9 @@ class PayoutServiceTest extends PayoutDbSupport {
     void deniedDecision_is403_onReads_andWrites_nullDecisionToo_andAnonymousIs401() {
         Org org = newOrg();
         UUID stranger = UUID.randomUUID();
-        Mockito.when(auth.check(stranger, org.id, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
+        Mockito.when(auth.check(stranger, org.id, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
         UUID nullDecision = UUID.randomUUID();
-        Mockito.when(auth.check(nullDecision, org.id, "RESERVATION_READ")).thenReturn(null);
+        Mockito.when(auth.check(nullDecision, org.id, "FINANCE_READ")).thenReturn(null);
 
         assertThatThrownBy(() -> payouts.balance(stranger, org.id)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> payouts.list(stranger, org.id, null, 0, 20)).isInstanceOf(AccessDeniedException.class);
@@ -399,7 +416,7 @@ class PayoutServiceTest extends PayoutDbSupport {
     void authServiceDown_failsClosed_withFeignException_whichTheHandlerMapsTo503() {
         Org org = newOrg();
         UUID user = UUID.randomUUID();
-        Mockito.when(auth.check(user, org.id, "RESERVATION_READ")).thenThrow(Mockito.mock(feign.FeignException.class));
+        Mockito.when(auth.check(user, org.id, "FINANCE_READ")).thenThrow(Mockito.mock(feign.FeignException.class));
         assertThatThrownBy(() -> payouts.balance(user, org.id)).isInstanceOf(feign.FeignException.class);
         assertThatThrownBy(() -> payouts.request(user, "x@e.test", org.id, "k", "TRY", new BigDecimal("200"))).isInstanceOf(feign.FeignException.class);
     }
@@ -428,7 +445,7 @@ class PayoutServiceTest extends PayoutDbSupport {
         assertThat(payouts.get(a.owner, a.id, aPayout).status().name()).isEqualTo("REQUESTED");   // untouched
 
         // and B's owner reading A's organization path is a 403 from the access check (owner of B has no decision on A)
-        Mockito.when(auth.check(b.owner, a.id, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
+        Mockito.when(auth.check(b.owner, a.id, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
         assertThatThrownBy(() -> payouts.balance(b.owner, a.id)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> payouts.list(b.owner, a.id, null, 0, 20)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> bankAccounts.get(b.owner, a.id)).isInstanceOf(AccessDeniedException.class);

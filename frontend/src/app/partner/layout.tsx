@@ -1,6 +1,6 @@
 'use client';
 
-import { hotelNavFor } from '@/lib/partner-permissions';
+import { financeNavFor, hotelNavFor } from '@/lib/partner-permissions';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { PartnerProvider, usePartner } from '@/lib/partner-context';
@@ -263,7 +263,7 @@ function PartnerFrame({ children }: { children: React.ReactNode }) {
 
   // Determine nav and subtitle
   const noOrg = !loading && !error && memberships.length === 0;
-  const nav = noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : hotelNavFor(membership, hotelId, hotelNav);
+  const nav = financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : hotelNavFor(membership, hotelId, hotelNav));
   const subtitle = membership?.organizationName ?? 'İşletme Paneli';
 
   return (
