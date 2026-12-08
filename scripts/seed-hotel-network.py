@@ -472,8 +472,18 @@ def plan_photos_full(hotels, manifest, live=None):
     return plan, warnings, takedowns
 
 
+MIN_PHOTO_WIDTH, MIN_PHOTO_HEIGHT = 800, 600  # hotel-service refuses smaller uploads (400 IMAGE_TOO_SMALL)
+MAX_PHOTOS = 5  # SEARCH-DISCOVERY-CONTRACT 29.4: a hotel shows 3 to 5 photos
+
+
+def too_small(entry):
+    w, h = entry.get('width'), entry.get('height')
+    return (w is not None and w < MIN_PHOTO_WIDTH) or (h is not None and h < MIN_PHOTO_HEIGHT)
+
+
 def load_manifest():
-    """Manifest entries whose file exists, each with 'scan' = scan_hash of the local file (the photo identity)."""
+    """Manifest entries whose file exists and is big enough for the upload, each with 'scan' = scan_hash of the local
+    file (the photo identity). A too small photo is skipped with one warning line naming it (the file stays)."""
     mf = MEDIA_DIR / 'manifest.json'
     if not mf.exists():
         return []
@@ -481,6 +491,9 @@ def load_manifest():
     for e in json.loads(mf.read_text(encoding='utf-8')):
         path = MEDIA_DIR / e['file']
         if not path.exists():
+            continue
+        if too_small(e):
+            print(f'  [!] fotoğraf atlandı (en az {MIN_PHOTO_WIDTH}x{MIN_PHOTO_HEIGHT} gerekir): {e["file"]} {e.get("width")}x{e.get("height")}')
             continue
         out.append(dict(e, scan=scan_hash(path.read_bytes())))
     return out
@@ -722,7 +735,40 @@ def order_with_cover(rows, cover_id):
     return [cover_id] + [i for i in ids if i != cover_id]
 
 
-def ensure_photos(hid, hotel, chosen, partner, admin, down=()):
+def shared_scans(plan):
+    """Scan hashes of photos that are in the plan of two or more hotels (the first to go when a hotel has too many)."""
+    count = {}
+    for chosen in plan.values():
+        for scan in {e.get('scan') for e in chosen if e is not None and e.get('scan')}:
+            count[scan] = count.get(scan, 0) + 1
+    return {s for s, n in count.items() if n >= 2}
+
+
+def overflow_removals(rows, down_scans, new_count, cover_scan, shared, known=None):
+    """Live rows to take down so the hotel ends with at most MAX_PHOTOS photos (new_count = uploads still to come).
+    Order: the demoted old cover first (the row displayed first today, when a new cover is planned), then photos that are
+    also on another hotel, later display positions first. Never the cover, never an unknown photo (a scan that is not in
+    the manifest), never the old cover when no new cover is planned (cover_scan None); only the excess is removed, so the
+    hotel never ends below MAX_PHOTOS because of this (and MAX_PHOTOS is not below any hotel's target)."""
+    live = sorted((x for x in rows if x.get('reviewStatus') in ('APPROVED', 'PENDING') and not (x.get('scan') and x['scan'] in down_scans)),
+                  key=lambda x: x.get('sortOrder') or 0)
+    excess = len(live) + new_count - MAX_PHOTOS
+    if excess <= 0:
+        return []
+    first = next((x for x in live if x.get('reviewStatus') == 'APPROVED'), None)
+    removable = lambda x: bool(x.get('scan')) and x['scan'] != cover_scan and (known is None or x['scan'] in known)
+    picks = []
+    if cover_scan is not None and first is not None and removable(first):
+        picks.append(first)
+    for x in reversed(live):
+        if len(picks) >= excess:
+            break
+        if x not in picks and removable(x) and x['scan'] in shared and x is not first:
+            picks.append(x)
+    return picks[:excess]
+
+
+def ensure_photos(hid, hotel, chosen, partner, admin, down=(), shared=frozenset(), known=None):
     """Completes the hotel up to len(chosen) photos and puts the planned cover first (a complete hotel with the right
     cover is a skip). New photos come after the existing ones, so an acceptable live cover stays the cover; a live
     landmark cover is replaced by the neutral planned cover. Reordering needs no new approval. `down` = manifest entries
@@ -735,12 +781,14 @@ def ensure_photos(hid, hotel, chosen, partner, admin, down=()):
     todo = photos_to_upload(mine, chosen, down_scans)
     cover = chosen[0] if chosen else None
     cover_scan = cover.get('scan') if cover is not None else None
-    pending = [x['id'] for x in mine if x.get('reviewStatus') == 'PENDING' and x.get('scan') not in down_scans]
     first = next(iter(sorted((x for x in mine if x.get('reviewStatus') == 'APPROVED'), key=lambda x: x.get('sortOrder') or 0)), None)
     cover_live = next((x for x in mine if x.get('reviewStatus') == 'APPROVED' and cover_scan and x.get('scan') == cover_scan), None)
     wrong_first = cover is not None and cover_live is not None and first is not None and first['id'] != cover_live['id']
     extra = [x for x in mine if x.get('reviewStatus') in ('APPROVED', 'PENDING') and x.get('scan') and x['scan'] in down_scans
              and x['scan'] != cover_scan]
+    extra += overflow_removals(mine, down_scans, len(todo), cover_scan, shared, known)
+    extra_scans = {x['scan'] for x in extra if x.get('scan')}
+    pending = [x['id'] for x in mine if x.get('reviewStatus') == 'PENDING' and x.get('scan') not in extra_scans]
     if not todo and not pending and not wrong_first and not extra:
         return 0
     ids = list(pending)
@@ -807,7 +855,7 @@ def gather_live(pw, manifest):
     return live
 
 
-def seed_company(company, pw, admin, today, photo_plan, takedowns=None):
+def seed_company(company, pw, admin, today, photo_plan, takedowns=None, shared=frozenset(), known=None):
     partner = ensure_partner(partner_email(company['tag']), pw)
     org = sd.ensure_org(company['name'], partner, admin)
     sd.ensure_commission('HOTEL', org, COMMISSION, admin)
@@ -848,7 +896,7 @@ def seed_company(company, pw, admin, today, photo_plan, takedowns=None):
             wrote.append(f'{n} dolu gün')
         chosen = photo_plan.get(hotel['name'])
         if chosen:
-            n = ensure_photos(hid, hotel, chosen, partner, admin, (takedowns or {}).get(hotel['name'], ()))
+            n = ensure_photos(hid, hotel, chosen, partner, admin, (takedowns or {}).get(hotel['name'], ()), shared, known)
             if n:
                 wrote.append(f'{n} foto')
         print(f'  ok    {hotel["name"]}: {", ".join(wrote)}' if wrote else f'  skip  {hotel["name"]}')
@@ -920,8 +968,9 @@ def main():
         for w in warnings:
             print('  [!]', w)
         print_takedowns(takedowns)
+    shared, known = shared_scans(photo_plan), {e['scan'] for e in manifest if e.get('scan')}
     for c in companies:
-        seed_company(c, pw, admin, today, photo_plan, takedowns)
+        seed_company(c, pw, admin, today, photo_plan, takedowns, shared, known)
 
 
 if __name__ == '__main__':

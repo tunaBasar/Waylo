@@ -749,7 +749,8 @@ class TakeDowns(unittest.TestCase):
                 mock.patch.object(net.sd, 'must', s.must), mock.patch.object(net, 'download_media', s.fetch):
             for name in names:
                 hotel = next(h for h in HOTELS if h['name'] == name)
-                net.ensure_photos(name, hotel, plan[name], 'p', 'a', takedowns.get(name, ()))
+                net.ensure_photos(name, hotel, plan[name], 'p', 'a', takedowns.get(name, ()), net.shared_scans(plan),
+                                  {e['scan'] for e in self.m})
         return plan, takedowns
 
     def test_a_cover_in_another_gallery_is_taken_down_after_the_top_up(self):
@@ -839,6 +840,97 @@ class TakeDowns(unittest.TestCase):
         self.assertTrue(set(takedowns) <= {coast_hotel})
         for h in HOTELS:
             self.assertTrue(net.cover_ok(h, plan[h['name']][0]), h['name'])
+
+
+class PhotoLimits(TakeDowns):
+    """Too small photos are never planned, a hotel never ends above 5 live photos (SEARCH-DISCOVERY 29.4)."""
+    X, Y = 'Gümüş Çınar Trabzon', 'Gümüş Çınar Ulus'
+
+    def test_too_small_photos_are_skipped_at_load_with_one_warning_naming_the_file(self):
+        import contextlib
+        import io
+        import json
+        import pathlib
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            helper = PhotoIdentity()
+            entries = []
+            for name, w, h in (('ok.jpg', 1280, 960), ('exact.jpg', 800, 600), ('wide-low.jpg', 1280, 512), ('narrow.jpg', 700, 900)):
+                (d / name).write_bytes(helper.jpeg(name.encode()))
+                entries.append({'file': name, 'category': 'room', 'author': 'A', 'license': 'CC0 1.0', 'width': w, 'height': h})
+            (d / 'manifest.json').write_text(json.dumps(entries), encoding='utf-8')
+            out = io.StringIO()
+            with mock.patch.object(net, 'MEDIA_DIR', d), contextlib.redirect_stdout(out):
+                loaded = net.load_manifest()
+        self.assertEqual([e['file'] for e in loaded], ['ok.jpg', 'exact.jpg'])
+        warned = [line for line in out.getvalue().splitlines() if 'atlandı' in line]
+        self.assertEqual(len(warned), 2)
+        self.assertTrue(any('wide-low.jpg' in line for line in warned) and any('narrow.jpg' in line for line in warned))
+
+    def test_the_real_manifest_has_no_planned_photo_below_the_minimum(self):
+        for e in net.load_manifest():
+            self.assertFalse(net.too_small(e), e['file'])
+
+    def rows(self, *specs):
+        return [{'id': f'r{i}', 'reviewStatus': st, 'sortOrder': i, 'scan': scan} for i, (scan, st) in enumerate(specs)]
+
+    def test_overflow_removes_the_demoted_old_cover_first_then_shared_photos_from_the_back(self):
+        rows = self.rows(('old', 'APPROVED'), ('a', 'APPROVED'), ('b', 'APPROVED'), ('c', 'APPROVED'), ('d', 'APPROVED'))
+        known = {'old', 'a', 'b', 'c', 'd', 'new'}
+        # one new photo is coming (the new cover): 6 in total, one too many: the old cover goes
+        self.assertEqual([x['scan'] for x in net.overflow_removals(rows, set(), 1, 'new', {'b', 'c'}, known)], ['old'])
+        # two too many: the old cover, then the shared photo that is displayed last
+        self.assertEqual([x['scan'] for x in net.overflow_removals(rows, set(), 2, 'new', {'b', 'c'}, known)], ['old', 'c'])
+        # nothing to do at the limit
+        self.assertEqual(net.overflow_removals(rows, set(), 0, 'new', {'b'}, known), [])
+
+    def test_overflow_never_touches_the_cover_unknown_photos_or_the_old_cover_without_a_new_cover(self):
+        rows = self.rows(('cover', 'APPROVED'), ('mystery', 'APPROVED'), ('a', 'APPROVED'), ('b', 'APPROVED'), ('c', 'APPROVED'), ('d', 'APPROVED'), ('e', 'APPROVED'))
+        known = {'cover', 'a', 'b', 'c', 'd', 'e'}
+        picked = [x['scan'] for x in net.overflow_removals(rows, set(), 0, 'cover', {'cover', 'mystery', 'a', 'b'}, known)]
+        self.assertNotIn('cover', picked)
+        self.assertNotIn('mystery', picked)
+        self.assertEqual(picked, ['b', 'a'])  # 7 live, 2 too many, shared known photos from the back
+        # no new cover planned: the photo shown first is the cover and stays, even when it is shared
+        keep = net.overflow_removals(rows, set(), 0, None, {'cover', 'a'}, known)
+        self.assertEqual([x['scan'] for x in keep], ['a'])
+        # rows that are about to be taken down anyway do not count
+        self.assertEqual(net.overflow_removals(rows, {'a', 'b'}, 0, 'cover', {'c'}, known), [])
+
+    def test_demoted_landmark_cover_is_taken_down_last_and_the_hotel_ends_with_five(self):
+        name = 'Gümüş Çınar Çankaya'
+        s = self.stack
+        landmark = self.cat['city'][0]
+        old = s.add(name, landmark, order=0)
+        for i in range(1, 5):
+            s.add(name, self.cat['room'][i], order=i)
+        plan, _ = self.network_pass([name])
+        kinds = [c[0] for c in s.log]
+        self.assertEqual(s.rows[old]['reviewStatus'], 'REJECTED')
+        self.assertEqual(kinds.count('reject'), 1)
+        self.assertEqual(kinds[-1], 'reject')  # last
+        self.assertEqual(len(s.approved(name)), 5)
+        first = min(s.approved(name), key=lambda r: r['sortOrder'])
+        self.assertEqual(first['name'], plan[name][0]['file'])  # the new cover is displayed first
+        calls = len(s.log)
+        self.network_pass([name])
+        self.assertEqual(len(s.log), calls)  # the second run changes nothing
+
+    def test_a_hotel_above_five_today_loses_only_a_shared_photo_and_keeps_its_cover(self):
+        s = self.stack
+        room = self.cat['room']
+        s.add(self.X, room[20], order=0)
+        for i, n in enumerate((21, 22, 23, 24, 25), start=1):
+            s.add(self.X, room[n], order=i)
+        s.add(self.Y, room[30], order=0)
+        s.add(self.Y, room[25], order=1)  # room[25] is on both hotels
+        self.network_pass([self.X, self.Y])
+        x_names = {r['name'] for r in s.approved(self.X)}
+        self.assertEqual(len(s.approved(self.X)), 5)
+        self.assertNotIn(room[25]['file'], x_names)
+        self.assertIn(room[20]['file'], x_names)
+        self.assertIn(room[25]['file'], {r['name'] for r in s.approved(self.Y)})
 
 
 if __name__ == '__main__':
