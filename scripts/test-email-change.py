@@ -3,7 +3,7 @@
 
 1. register+verify user A, login; POST /api/me/email (wrong password -> 400, duplicate -> 409)
 2. valid request -> 202; old email still logs in; outbox rows published for VERIFICATION + EMAIL_CHANGE_REQUESTED
-3. confirm via the token read from auth_db (GET /api/auth/verify) -> email switched
+3. confirm with the 6-digit code read from the Mailpit mail (POST /api/me/email/confirm, D72) -> email switched
 4. old refresh token rejected (401), old email login fails, new email login works
 5. crm customer email updated (USER_UPDATED)
 6. a manually created CRM customer with the same email is linked (id == auth userId) on registration
@@ -14,6 +14,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 BASE_URL = "http://localhost:8080"
+MAILPIT_URL = "http://localhost:8025"
 P = F = 0
 
 
@@ -75,6 +76,27 @@ def login(email, password):
         time.sleep(5)
 
 
+def mail_code(to, timeout=30):
+    """D72: newest 6-digit code mailed to `to`, read from Mailpit (the code is only stored hashed)."""
+    import re
+    from urllib.parse import quote
+
+    def find():
+        try:
+            with urlopen(f"{MAILPIT_URL}/api/v1/search?query={quote('to:' + to)}", timeout=10) as r:
+                msgs = json.loads(r.read()).get("messages") or []
+            if not msgs:
+                return None
+            with urlopen(f"{MAILPIT_URL}/api/v1/message/{msgs[0]['ID']}", timeout=10) as r:
+                body = json.loads(r.read())
+            m = re.search(r"\b(\d{3}) ?(\d{3})\b", (body.get("Text") or "") + " " + (body.get("HTML") or ""))
+            return m.group(1) + m.group(2) if m else None
+        except (OSError, ValueError, KeyError):
+            return None
+
+    return poll(find, timeout)
+
+
 def register_verified(email, pw, first="Mail", last="Changer"):
     s, _ = req("POST", "/api/auth/register", {"firstName": first, "lastName": last, "email": email, "password": pw})
     psql(f"UPDATE users SET email_verified = true WHERE email = '{email}'")
@@ -82,13 +104,16 @@ def register_verified(email, pw, first="Mail", last="Changer"):
 
 
 def main():
-    global BASE_URL
+    global BASE_URL, MAILPIT_URL
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default=BASE_URL)
-    BASE_URL = ap.parse_args().base_url
+    ap.add_argument("--mailpit-url", default=MAILPIT_URL)
+    args = ap.parse_args()
+    BASE_URL, MAILPIT_URL = args.base_url, args.mailpit_url
 
     tag = uuid.uuid4().hex[:10]
-    old_email, new_email, other_email = f"emc-old-{tag}@example.test", f"emc-new-{tag}@example.test", f"emc-oth-{tag}@example.test"
+    # new_email must not be a suppressed .test domain: its code is read from Mailpit (D72).
+    old_email, new_email, other_email = f"emc-old-{tag}@example.test", f"emc-new-{tag}@waylo-mailpit.dev", f"emc-oth-{tag}@example.test"
     pw = secrets.token_urlsafe(16) + "Aa1!"
     ok(register_verified(old_email, pw) == 200, "register user A")
     ok(register_verified(other_email, pw, "Other", "User") == 200, "register user B")
@@ -122,15 +147,19 @@ def main():
     published = poll(lambda: psql(
         f"SELECT count(*) FROM outbox_event WHERE aggregate_id = '{uid}' AND published_at IS NOT NULL "
         f"AND (payload LIKE '%EMAIL_CHANGE_REQUESTED%' OR payload LIKE '%{new_email}%')") == "2", 15)
-    ok(published, "VERIFICATION (to new) + EMAIL_CHANGE_REQUESTED (to old) relayed from outbox")
+    ok(published, "EMAIL_CHANGE_CODE (to new) + EMAIL_CHANGE_REQUESTED (to old) relayed from outbox")
 
-    token = psql(f"SELECT verification_token FROM users WHERE id = '{uid}'")
-    s, _ = req("GET", f"/api/auth/verify?token={token}")
-    ok(s == 200, f"confirm link 200 (got {s})")
+    code = mail_code(new_email)
+    ok(code is not None, "6-digit code mailed to the new address (Mailpit)")
+    wrong = "000000" if code != "000000" else "111111"
+    s, w = req("POST", "/api/me/email/confirm", {"code": wrong}, tok)
+    ok(s == 400 and "deneme hakkınız kaldı" in (w or {}).get("message", ""), f"wrong code 400 with attempts left (got {s})")
+    s, _ = req("POST", "/api/me/email/confirm", {"code": code}, tok)
+    ok(s == 200, f"confirm code 200 (got {s})")
     ok(psql(f"SELECT email || '|' || coalesce(pending_email, '') FROM users WHERE id = '{uid}'") == new_email + "|",
        "email switched, pending cleared")
-    s, _ = req("GET", f"/api/auth/verify?token={token}")
-    ok(s == 400, f"confirm link single-use (got {s})")
+    ok(psql(f"SELECT count(*) FROM email_codes WHERE user_id = '{uid}' AND code_hash = '{code}'") == "0",
+       "plain code is not stored")
 
     s, _ = req("POST", "/api/auth/refresh", {"refreshToken": rtok})
     ok(s == 401, f"old refresh token rejected (got {s})")

@@ -30,6 +30,11 @@ public class PaymentEventPublisher {
         outbox.write("PAYOUT", event.getPayoutId().toString(), KafkaTopics.PAYMENT_EVENTS, event.getOrganizationId().toString(), event);
     }
 
+    public void publishPayoutRequested(PayoutRequestedEvent event) {
+        log.info("Queueing PayoutRequestedEvent: {}", event.getPayoutId());
+        outbox.write("PAYOUT", event.getPayoutId().toString(), KafkaTopics.PAYMENT_EVENTS, event.getOrganizationId().toString(), event);
+    }
+
     public void publishPayoutFailed(PayoutFailedEvent event) {
         log.info("Queueing PayoutFailedEvent: {}", event.getPayoutId());
         outbox.write("PAYOUT", event.getPayoutId().toString(), KafkaTopics.PAYMENT_EVENTS, event.getOrganizationId().toString(), event);

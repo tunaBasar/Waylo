@@ -36,9 +36,10 @@ class PasswordDtoValidationTest {
 
     @Test
     void resetPasswordRules() {
-        assertTrue(v.validate(new ResetPasswordRequest("t", "abcdefgh12")).isEmpty());
-        assertEquals(1, v.validate(new ResetPasswordRequest("t", "short1")).size());
-        assertEquals(1, v.validate(new ResetPasswordRequest("t", "a".repeat(129))).size());
+        assertTrue(v.validate(new ResetPasswordRequest("a@b.com", "123456", "abcdefgh12")).isEmpty());
+        assertEquals(1, v.validate(new ResetPasswordRequest("a@b.com", "123456", "short1")).size());
+        assertEquals(1, v.validate(new ResetPasswordRequest("a@b.com", "123456", "a".repeat(129))).size());
+        assertEquals(1, v.validate(new ResetPasswordRequest("a@b.com", "", "abcdefgh12")).size());
     }
 
     @Test

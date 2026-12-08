@@ -6,6 +6,11 @@ import Verify from '../src/app/verify';
 import ResetPassword from '../src/app/reset-password';
 
 jest.mock('expo-secure-store', () => ({}));
+// The reset screen reads useAuth(); the deep link test only needs the screen to render, so no AuthProvider is mounted.
+jest.mock('../src/features/auth/AuthContext', () => ({
+  ...jest.requireActual('../src/features/auth/AuthContext'),
+  useAuth: () => ({ resetPassword: jest.fn(), forgotPassword: jest.fn() }),
+}));
 
 const appJson = require('../app.json');
 
@@ -58,13 +63,20 @@ describe('deep links open the right screens', () => {
     expect(spy).toHaveBeenCalledWith('/api/auth/verify?token=abc%2B1');
   });
 
-  it('/reset-password?token= shows the form; without a token shows an error', async () => {
-    await renderRouter({ index: () => <Text>home</Text>, 'reset-password': ResetPassword }, { initialUrl: '/reset-password?token=xyz' });
+  it('/reset-password?email= shows the code and new password form', async () => {
+    await renderRouter({ index: () => <Text>home</Text>, 'reset-password': ResetPassword }, { initialUrl: '/reset-password?email=a%40b.com' });
     expect(screen.getByLabelText('Yeni şifre')).toBeTruthy();
+    expect(screen.getByText(/a@b.com adresine gelen 6 haneli kodu/)).toBeTruthy();
   });
 
-  it('/reset-password without token is rejected', async () => {
+  it('/reset-password without an e-mail (also the old ?token= link) shows the missing-email error', async () => {
+    await renderRouter({ index: () => <Text>home</Text>, 'reset-password': ResetPassword }, { initialUrl: '/reset-password?token=xyz' });
+    expect(screen.getByText(/E-posta adresi bulunamadı/)).toBeTruthy();
+    expect(screen.queryByLabelText('Yeni şifre')).toBeNull();
+  });
+
+  it('/reset-password without any parameter is rejected', async () => {
     await renderRouter({ index: () => <Text>home</Text>, 'reset-password': ResetPassword }, { initialUrl: '/reset-password' });
-    expect(screen.getByText('Geçersiz sıfırlama linki')).toBeTruthy();
+    expect(screen.getByText(/E-posta adresi bulunamadı/)).toBeTruthy();
   });
 });

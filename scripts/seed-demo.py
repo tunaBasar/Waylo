@@ -285,6 +285,24 @@ def ensure_commission(vertical, org, rate, admin):
         must('POST', '/api/admin/commission-rates', {'vertical': vertical, 'supplierOrganizationId': org, 'rate': rate}, admin)
 
 
+# D63: platform default per vertical (supplierOrganizationId null). FLIGHT has none (service fee instead, D81).
+DEFAULT_COMMISSIONS = (('HOTEL', 0.1000), ('CAR', 0.1000), ('BUS', 0.0800))
+
+
+def missing_default_commissions(rates):
+    """Default rows of DEFAULT_COMMISSIONS whose vertical has no vertical-wide row (supplierOrganizationId null) yet."""
+    have = {r.get('vertical') for r in rates if not r.get('supplierOrganizationId')}
+    return [(v, rate) for v, rate in DEFAULT_COMMISSIONS if v not in have]
+
+
+def ensure_default_commissions(admin):
+    rates = call('GET', '/api/admin/commission-rates', token=admin)[1].get('data') or []
+    for vertical, rate in missing_default_commissions(rates):
+        print(f'  {vertical} varsayilan komisyon orani {rate} {"eklenecek" if DRY else "eklendi"}')
+        if not DRY:
+            must('POST', '/api/admin/commission-rates', {'vertical': vertical, 'supplierOrganizationId': None, 'rate': rate}, admin)
+
+
 def as_list(data):
     if isinstance(data, dict):
         data = data.get('items') or data.get('content') or []
@@ -754,6 +772,7 @@ def main():
     if not (email and pw):
         sys.exit('HATA: admin bilgisi gerekli (SEED_ADMIN_* veya WAYLO_BOOTSTRAP_ADMIN_*)')
     admin = must('POST', '/api/auth/login', {'email': email, 'password': pw})['token']
+    ensure_default_commissions(admin)
     if 'hotels' in todo:
         seed_hotels(admin)
         admin = must('POST', '/api/auth/login', {'email': email, 'password': pw})['token']

@@ -40,6 +40,13 @@ eureka:
     service-url:
       defaultZone: http://${EUREKA_USER:eureka}:${EUREKA_PASSWORD:}@localhost:8761/eureka/
 
+waylo:
+  # Service-to-service allowlist (service-auth-common): verified X-Service-Token callers per route group.
+  service-auth:
+    routes:
+      - path: /internal/checkins
+        callers: [package-booking-service]
+
 management:
   endpoints:
     web:

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import CodeInput from '@/components/CodeInput';
 
 export default function SettingsPage() {
   const { logout } = useAuth();
@@ -17,6 +18,22 @@ export default function SettingsPage() {
   const [changingEmail, setChangingEmail] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [codeBoxes, setCodeBoxes] = useState<string[]>(['', '', '', '', '', '']);
+  const [confirming, setConfirming] = useState(false);
+
+  /** D72: the code sent to the new address confirms the change; all sessions end, so sign in again. */
+  const confirmEmailChange = async () => {
+    setEmailError(null);
+    setConfirming(true);
+    try {
+      await api.post('/api/me/email/confirm', { code: codeBoxes.join('') });
+      logout(`/login?message=${encodeURIComponent('E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.')}`);
+    } catch (error) {
+      setEmailError(error instanceof Error ? error.message : 'Kod doğrulanamadı');
+    } finally {
+      setConfirming(false);
+    }
+  };
 
   const requestEmailChange = async () => {
     setEmailError(null);
@@ -24,6 +41,7 @@ export default function SettingsPage() {
     try {
       await api.post('/api/me/email', { newEmail: newEmail.trim(), currentPassword: emailPassword });
       setPendingEmail(newEmail.trim().toLowerCase());
+      setCodeBoxes(['', '', '', '', '', '']);
       setNewEmail('');
       setEmailPassword('');
     } catch (error) {
@@ -83,12 +101,17 @@ export default function SettingsPage() {
           <h4 className="text-sm font-semibold text-on-surface">E-posta adresini değiştir</h4>
         </div>
         {pendingEmail ? (
-          <div className="space-y-2" role="status">
+          <div className="space-y-3" role="status">
             <p className="text-sm text-on-surface">Yeni gelen kutunuzu kontrol edin.</p>
             <p className="text-xs text-on-surface-variant">
-              <span className="font-medium">{pendingEmail}</span> adresine bir doğrulama linki gönderdik. Linke tıklayana kadar mevcut adresinizle giriş yapmaya devam edebilirsiniz. Onaydan sonra tüm oturumlarınız kapanır ve yeni adresinizle giriş yapmanız gerekir.
+              <span className="font-medium">{pendingEmail}</span> adresine 6 haneli bir kod gönderdik (15 dakika geçerli). Kodu girene kadar mevcut adresinizle giriş yapmaya devam edebilirsiniz. Onaydan sonra tüm oturumlarınız kapanır ve yeni adresinizle giriş yapmanız gerekir.
             </p>
-            <button onClick={() => setPendingEmail(null)} className="px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">
+            <CodeInput value={codeBoxes} onChange={setCodeBoxes} disabled={confirming} label="E-posta değişikliği kodu" />
+            {emailError && <p className="text-xs text-error">{emailError}</p>}
+            <button onClick={confirmEmailChange} disabled={confirming || codeBoxes.join('').length !== 6} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
+              {confirming ? 'Doğrulanıyor...' : 'Kodu onayla'}
+            </button>
+            <button onClick={() => { setPendingEmail(null); setEmailError(null); }} className="ml-2 px-4 py-2 rounded-xl bg-surface-container text-on-surface text-xs font-medium">
               Başka bir adres gir
             </button>
           </div>
@@ -100,7 +123,7 @@ export default function SettingsPage() {
             <input id="email-password" type="password" value={emailPassword} onChange={event => setEmailPassword(event.target.value)} className="w-full px-3 py-2 rounded-xl bg-surface-container text-sm text-on-surface outline-none" autoComplete="current-password" />
             {emailError && <p className="text-xs text-error">{emailError}</p>}
             <button onClick={requestEmailChange} disabled={changingEmail || !newEmail.trim() || !emailPassword} className="min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium disabled:opacity-50">
-              {changingEmail ? 'Gönderiliyor...' : 'Doğrulama linki gönder'}
+              {changingEmail ? 'Gönderiliyor...' : 'Doğrulama kodu gönder'}
             </button>
           </div>
         )}

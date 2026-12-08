@@ -1,7 +1,9 @@
 package com.waylo.authservice.service;
 
 import com.waylo.authservice.config.JwtUtil;
+import com.waylo.authservice.domain.EmailCodePurpose;
 import com.waylo.authservice.domain.User;
+import com.waylo.authservice.dto.ApiResponse;
 import com.waylo.authservice.dto.AuthResponse;
 import com.waylo.authservice.dto.ChangePasswordRequest;
 import com.waylo.authservice.dto.UpdateProfileRequest;
@@ -35,13 +37,12 @@ public class AccountService {
     private final AccountEventPublisher eventPublisher;
     private final OrganizationMembershipRepository membershipRepository;
     private final RoleAssignmentRepository roleAssignmentRepository;
-
-    @Value("${waylo.verification.expiration-hours:24}")
-    private int verificationExpirationHours = 24;
+    private final EmailCodeService emailCodeService;
 
     public AccountService(UserRepository userRepository, PasswordEncoder passwordEncoder,
                           JwtUtil jwtUtil, RefreshTokenService refreshTokenService, AccountEventPublisher eventPublisher,
-                          OrganizationMembershipRepository membershipRepository, RoleAssignmentRepository roleAssignmentRepository) {
+                          OrganizationMembershipRepository membershipRepository, RoleAssignmentRepository roleAssignmentRepository,
+                          EmailCodeService emailCodeService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
@@ -49,6 +50,7 @@ public class AccountService {
         this.eventPublisher = eventPublisher;
         this.membershipRepository = membershipRepository;
         this.roleAssignmentRepository = roleAssignmentRepository;
+        this.emailCodeService = emailCodeService;
     }
 
     @Transactional(readOnly = true)
@@ -105,9 +107,9 @@ public class AccountService {
     }
 
     /**
-     * Starts an email change: the new address gets a verification link (same token columns and VERIFICATION mail as
-     * registration), the old address gets an EMAIL_CHANGE_REQUESTED notice. Nothing changes until the link is opened
-     * (AuthService.verifyEmail), so the old email keeps working meanwhile.
+     * Starts an email change (D72): the new address gets a 6-digit CHANGE_EMAIL code, the old address gets an
+     * EMAIL_CHANGE_REQUESTED notice. Nothing changes until the code is confirmed (confirmEmailChange), so the old
+     * email keeps working meanwhile.
      */
     @Transactional
     public void requestEmailChange(UUID userId, String newEmailRaw, String currentPassword) {
@@ -122,11 +124,40 @@ public class AccountService {
         if (userRepository.existsByEmailIgnoreCase(newEmail))
             throw new ResponseStatusException(CONFLICT, "Bu e-posta adresi zaten kullanılıyor");
         user.setPendingEmail(newEmail);
-        user.setVerificationToken(UUID.randomUUID().toString());
-        user.setVerificationTokenExpiry(LocalDateTime.now().plusHours(verificationExpirationHours));
         userRepository.save(user);
-        eventPublisher.publish(new AuthEvent("VERIFICATION", userId, newEmail, user.getFullName(), user.getVerificationToken()));
+        String code = emailCodeService.issue(userId, EmailCodePurpose.CHANGE_EMAIL);
+        eventPublisher.publish(new AuthEvent("EMAIL_CHANGE_CODE", userId, newEmail, user.getFullName(), code));
         eventPublisher.publish(new AuthEvent("EMAIL_CHANGE_REQUESTED", userId, user.getEmail(), user.getFullName(), null));
+    }
+
+    /**
+     * D72: confirms the pending e-mail change with the code sent to the new address. Switches the email, revokes every
+     * refresh token so all sessions log in again with the new address, and emits USER_UPDATED. Errors are returned (not
+     * thrown) so a wrong attempt is committed.
+     */
+    @Transactional
+    public ApiResponse<Void> confirmEmailChange(UUID userId, String code) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı"));
+        if (user.getDeletedAt() != null) throw new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı");
+        String newEmail = user.getPendingEmail();
+        if (newEmail == null) {
+            return ApiResponse.error(EmailCodeService.EXPIRED_MESSAGE, AuthService.CODE_INVALID);
+        }
+        EmailCodeService.Outcome outcome = emailCodeService.verify(userId, EmailCodePurpose.CHANGE_EMAIL, code);
+        if (!outcome.valid()) {
+            return ApiResponse.error(outcome.message(), AuthService.CODE_INVALID);
+        }
+        user.setPendingEmail(null);
+        if (userRepository.existsByEmailIgnoreCase(newEmail)) {
+            userRepository.save(user);
+            return ApiResponse.error("Bu e-posta adresi zaten kullanılıyor");
+        }
+        user.setEmail(newEmail);
+        user.setEmailVerified(true);
+        userRepository.save(user);
+        refreshTokenService.revokeAll(userId);
+        eventPublisher.publish(new AuthEvent("USER_UPDATED", userId, newEmail, user.getFullName(), null));
+        return ApiResponse.success("E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.");
     }
 
     public record AuthEvent(String eventType, UUID userId, String email, String name, String token) {}
@@ -156,7 +187,8 @@ public class AccountService {
 
         // Issue fresh tokens
         String token = jwtUtil.generateToken(user.getId(), user.getEmail(), user.getRole().name());
-        String refreshToken = refreshTokenService.issue(user.getId(), null);
+        // The client's remember-me choice is not known here (all families were just revoked): keep the long lifetime.
+        String refreshToken = refreshTokenService.issue(user.getId(), null, true);
 
         return new AuthResponse(
                 token, refreshToken, user.getId(), user.getEmail(),

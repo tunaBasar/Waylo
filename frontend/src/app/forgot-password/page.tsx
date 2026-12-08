@@ -2,11 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import VideoBackground from '@/components/VideoBackground';
+import { cooldownSeconds } from '@/lib/email-verification';
+import PhotoBackground from '@/components/PhotoBackground';
 
 export default function ForgotPasswordPage() {
   const { forgotPassword } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -18,17 +21,22 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       await forgotPassword(email);
-      setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Bir hata oluştu');
-    } finally {
-      setLoading(false);
+      // D72: a code sent less than 60 s ago is still valid, so the code screen opens anyway.
+      if (cooldownSeconds(err) === null) {
+        setError(err instanceof Error ? err.message : 'Bir hata oluştu');
+        setLoading(false);
+        return;
+      }
     }
+    // D72: code and new password on one screen.
+    setSent(true);
+    router.push(`/reset-password?email=${encodeURIComponent(email.trim())}`);
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
-      <VideoBackground />
+      <PhotoBackground />
 
       <div className="relative w-full max-w-md mx-4 z-10">
         <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 flex flex-col items-center border border-outline-variant">
@@ -43,7 +51,7 @@ export default function ForgotPasswordPage() {
                 <span className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mark_email_read</span>
               </div>
               <h2 className="text-lg font-semibold text-on-surface mb-2">E-posta Gönderildi</h2>
-              <p className="text-sm text-on-surface-variant mb-1"><strong>{email}</strong> adresine şifre sıfırlama bağlantısı gönderildi.</p>
+              <p className="text-sm text-on-surface-variant mb-1"><strong>{email}</strong> adresine 6 haneli bir şifre sıfırlama kodu gönderildi.</p>
               <p className="text-xs text-on-surface-variant mb-6">E-postanızı kontrol edin. Spam klasörüne de bakmayı unutmayın.</p>
               <Link href="/login"
                 className="inline-flex min-h-11 items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-md hover:shadow-lg transition-all">
@@ -53,7 +61,7 @@ export default function ForgotPasswordPage() {
           ) : (
             <>
               <h1 className="text-lg font-semibold text-on-surface mb-1">Şifremi Unuttum</h1>
-              <p className="text-sm text-on-surface-variant mb-6">E-posta adresinizi girin, şifre sıfırlama bağlantısı gönderelim.</p>
+              <p className="text-sm text-on-surface-variant mb-6">E-posta adresinizi girin, 6 haneli bir sıfırlama kodu gönderelim.</p>
 
               {error && (
                 <div className="w-full mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2">
@@ -76,7 +84,7 @@ export default function ForgotPasswordPage() {
                   className="w-full min-h-11 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-50">
                   {loading ? (
                     <div className="w-5 h-5 border-2 border-on-primary/30 border-t-on-primary rounded-full animate-spin mx-auto" />
-                  ) : 'Sıfırlama Bağlantısı Gönder'}
+                  ) : 'Sıfırlama Kodu Gönder'}
                 </button>
               </form>
 

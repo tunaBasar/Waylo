@@ -34,6 +34,16 @@ public class AuthErrorAdvice {
                         : ApiResponse.error(ex.getReason()));
     }
 
+    @ExceptionHandler(com.waylo.authservice.service.CodeResendTooSoonException.class)
+    public ResponseEntity<ApiResponse<java.util.Map<String, Long>>> handleCodeResendTooSoon(
+            com.waylo.authservice.service.CodeResendTooSoonException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(ex.getSecondsLeft()))
+                .body(new ApiResponse<>(false, ex.getMessage(),
+                        java.util.Map.of("retryAfterSeconds", ex.getSecondsLeft()),
+                        com.waylo.authservice.service.CodeResendTooSoonException.CODE));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
         String fieldMessages = ex.getFieldErrors().stream()

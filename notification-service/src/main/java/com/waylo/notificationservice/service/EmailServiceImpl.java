@@ -94,6 +94,42 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
+    public void sendEmailCode(String to, String name, String purpose, String code) {
+        String subject;
+        String intro;
+        switch (purpose) {
+            case "RESET_PASSWORD" -> {
+                subject = "Waylo - Şifre sıfırlama kodu";
+                intro = "Şifreni sıfırlamak için bu kodu gir:";
+            }
+            case "CHANGE_EMAIL" -> {
+                subject = "Waylo - E-posta değişikliği kodu";
+                intro = "Bu adresi Waylo hesabına bağlamak için bu kodu gir:";
+            }
+            default -> {
+                subject = "Waylo - E-posta doğrulama kodu";
+                intro = "Hesabını etkinleştirmek için bu kodu gir:";
+            }
+        }
+        Context ctx = new Context();
+        ctx.setVariable("name", name);
+        ctx.setVariable("intro", intro);
+        ctx.setVariable("code", spaced(code));
+        ctx.setVariable("year", java.time.Year.now().getValue());
+
+        String html = templateEngine.process("email-code", ctx);
+        if (sendHtmlMail(to, subject, html)) {
+            log.info("Email code ({}) sent to {}", purpose, to);
+        }
+    }
+
+    /** "123456" -> "123 456" for readability. */
+    static String spaced(String code) {
+        if (code == null || code.length() != 6) return code;
+        return code.substring(0, 3) + " " + code.substring(3);
+    }
+
+    @Override
     public void sendGenericEmail(String to, String subject, String htmlContent) {
         sendHtmlMail(to, subject, htmlContent);
     }

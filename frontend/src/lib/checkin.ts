@@ -20,3 +20,17 @@ export function checkinWindow(departureAt: string, now: number, supplier?: strin
 export function checkinDoneText(seat: string | null | undefined): string {
   return seat ? `Check-in yapıldı, koltuk ${seat}` : 'Check-in yapıldı';
 }
+
+/** D67-D71: a paid order with a checked-in flight cannot be cancelled. */
+export const CHECKED_IN_NO_CANCEL_TEXT = 'Check-in yapıldı, bu uçuş artık iptal edilemez.';
+
+const CHECKIN_DONE = ['CHECKED_IN', 'BOARDING_PASS_ISSUED', 'BOARDED'];
+
+/** True when any FLIGHT item has a completed check-in. checkins is null when the list could not be loaded (then false: the server still refuses with 409). */
+export function hasCheckedInFlight(
+  items: ReadonlyArray<{ id: string; vertical: string }>,
+  checkins: ReadonlyArray<{ orderItemId: string; status: string }> | null | undefined,
+): boolean {
+  if (!checkins) return false;
+  return items.some(i => i.vertical === 'FLIGHT' && checkins.some(c => c.orderItemId === i.id && CHECKIN_DONE.includes(c.status)));
+}

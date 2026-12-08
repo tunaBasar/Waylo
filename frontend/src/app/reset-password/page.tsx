@@ -4,16 +4,21 @@ import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
-import VideoBackground from '@/components/VideoBackground';
+import PhotoBackground from '@/components/PhotoBackground';
+import CodeInput from '@/components/CodeInput';
+import ResendCodeButton from '@/components/ResendCodeButton';
 
 const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
 const isStrongPassword = (p: string, email?: string) =>
   p.length >= 10 && p.length <= 128 && /\p{L}/u.test(p) && /\p{N}/u.test(p) && (!email || p.toLowerCase() !== email.trim().toLowerCase());
 
 function ResetContent() {
-  const { resetPassword } = useAuth();
+  const { resetPassword, forgotPassword } = useAuth();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token') || '';
+  // D72: /forgot-password sends a code and opens this screen with ?email=
+  const email = searchParams.get('email') || '';
+  const [boxes, setBoxes] = useState<string[]>(['', '', '', '', '', '']);
+  const code = boxes.join('');
 
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -26,13 +31,14 @@ function ResetContent() {
     e.preventDefault();
     setError('');
 
-    if (!token) { setError('Geçersiz sıfırlama linki'); return; }
+    if (!email) { setError('E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.'); return; }
+    if (code.length !== 6) { setError('E-postanıza gelen 6 haneli kodu girin'); return; }
     if (password !== confirm) { setError('Şifreler uyuşmuyor'); return; }
-    if (!isStrongPassword(password)) { setError(PASSWORD_HINT); return; }
+    if (!isStrongPassword(password, email)) { setError(PASSWORD_HINT); return; }
 
     setLoading(true);
     try {
-      await resetPassword(token, password);
+      await resetPassword(email, code, password);
       setSuccess(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Şifre sıfırlanamadı');
@@ -64,7 +70,9 @@ function ResetContent() {
         ) : (
           <>
             <h1 className="text-lg font-semibold text-on-surface mb-1">Yeni Şifre Belirle</h1>
-            <p className="text-sm text-on-surface-variant mb-6">Yeni şifrenizi girin</p>
+            <p className="text-sm text-on-surface-variant mb-6 text-center">
+              {email ? <><strong>{email}</strong> adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.</> : 'Yeni şifrenizi girin'}
+            </p>
 
             {error && (
               <div className="w-full mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2">
@@ -73,6 +81,11 @@ function ResetContent() {
             )}
 
             <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4">
+              <div className="flex flex-col gap-2 items-center">
+                <span className="text-xs font-medium text-on-surface-variant self-start">Sıfırlama kodu</span>
+                <CodeInput value={boxes} onChange={setBoxes} disabled={loading} label="Sıfırlama kodu" />
+                {email && <ResendCodeButton send={() => forgotPassword(email)} onError={setError} />}
+              </div>
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-on-surface-variant">Yeni Şifre</label>
                 <div className="relative">
@@ -116,7 +129,7 @@ function ResetContent() {
 export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
-      <VideoBackground />
+      <PhotoBackground />
       <Suspense fallback={
         <div className="relative z-10 flex flex-col items-center">
           <div className="w-12 h-12 border-3 border-outline-variant border-t-primary rounded-full animate-spin" />

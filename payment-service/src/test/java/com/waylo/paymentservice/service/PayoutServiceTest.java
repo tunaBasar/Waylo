@@ -46,8 +46,13 @@ class PayoutServiceTest extends PayoutDbSupport {
 
     private int eventCount(UUID payoutId) { return jdbc.queryForObject("SELECT count(*) FROM payout_events WHERE payout_id = ?", Integer.class, payoutId); }
 
+    /** Transition events only: the PAYOUT_REQUESTED row written at request time is checked separately. */
     private List<Map<String, Object>> outbox(UUID payoutId) {
-        return jdbc.queryForList("SELECT type_id, payload FROM outbox_event WHERE aggregate_id = ?", payoutId.toString());
+        return jdbc.queryForList("SELECT type_id, payload FROM outbox_event WHERE aggregate_id = ? AND type_id <> 'payoutRequested'", payoutId.toString());
+    }
+
+    private int requestedOutboxCount(UUID payoutId) {
+        return jdbc.queryForObject("SELECT count(*) FROM outbox_event WHERE aggregate_id = ? AND type_id = 'payoutRequested'", Integer.class, payoutId.toString());
     }
 
     private static ConflictException conflict(Runnable r) {
@@ -61,6 +66,7 @@ class PayoutServiceTest extends PayoutDbSupport {
     void happyPath_P1toP4_writesExactlyTheContractRows() {
         Org o = fundedOrg("1000.00");
         UUID id = request(o, "k-happy", "900.00").payout().id();
+        assertThat(requestedOutboxCount(id)).isEqualTo(1);   // the request itself queues PAYOUT_REQUESTED
         assertThat(ledgerRows(id)).hasSize(1);
         assertThat(ledgerRows(id).get(0).get("entry_type")).isEqualTo("RESERVE");
         assertThat((BigDecimal) ledgerRows(id).get(0).get("payable_delta")).isEqualByComparingTo("-900.00");

@@ -57,7 +57,8 @@ public class KafkaConsumerConfig {
           + "paymentCompleted:com.waylo.notificationservice.event.PaymentCompletedEvent,"
           + "paymentRefunded:com.waylo.notificationservice.event.PaymentRefundedEvent,"
           + "payoutPaid:com.waylo.notificationservice.event.PayoutPaidEvent,"
-          + "payoutFailed:com.waylo.notificationservice.event.PayoutFailedEvent";
+          + "payoutFailed:com.waylo.notificationservice.event.PayoutFailedEvent,"
+          + "payoutRequested:com.waylo.notificationservice.event.PayoutRequestedEvent";
 
     @Bean
     public ConsumerFactory<String, Object> consumerFactory() {

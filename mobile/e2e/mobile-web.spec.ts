@@ -116,12 +116,18 @@ test('mobile web: login, hotel search, cart, checkout, QR, offline, deep link', 
   await expect(page.locator('svg').filter({ has: page.locator('path') }).filter(vis).first()).toBeVisible();
   await shot(page, '08-deeplink-order');
 
-  // email links open their screens without a session
-  await page.goto('/reset-password?token=e2e-invalid');
+  // D72 code screens open without a session (e-mail from the query, no link token)
+  await page.goto('/reset-password?email=e2e%40example.test');
+  await expect(page.getByLabel('Sıfırlama kodu', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Yeni şifre', { exact: true })).toBeVisible();
   await shot(page, '09-deeplink-reset-password');
+  await page.goto('/verify?email=e2e%40example.test');
+  await expect(page.getByText('E-postanı doğrula').first()).toBeVisible();
+  await expect(page.getByLabel('Doğrulama kodu', { exact: true })).toBeVisible();
+  await shot(page, '10-verify-code');
+  // links sent before the switch still open the old screen
   await page.goto('/verify?token=e2e-invalid');
   await expect(page.getByText('E-posta doğrulama').first()).toBeVisible();
   await expect(page.getByRole('alert').last()).toBeVisible();
-  await shot(page, '10-deeplink-verify-invalid');
+  await shot(page, '11-deeplink-verify-invalid');
 });

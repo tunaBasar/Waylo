@@ -50,6 +50,9 @@ waylo:
     expiration-hours: 24
   reset:
     expiration-hours: 1
+  # D72: HMAC key for e-mailed 6-digit codes (falls back to the JWT secret when not set separately).
+  email-code:
+    secret: ${EMAIL_CODE_SECRET:${JWT_SECRET}}
 
   cloud:
     openfeign:

@@ -50,11 +50,14 @@ spring:
 waylo:
   mail:
     from: waylo353241@gmail.com
-    from-name: Waylo Travel
+    from-name: ${MAIL_FROM_NAME:Waylo}
     # public base URL of the web app; e-mail links are <base>/verify?token=..., <base>/reset-password?token=...
     # (the old verification-url already ended in /verify, which produced /verify/verify?token=... and a 404)
     app-base-url: ${WAYLO_APP_BASE_URL:http://localhost:3000}
     suppressed-domains: example.com,example.net,example.org,email.com
+  notifications:
+    # comma separated admin addresses for new payout request mails (D78)
+    admin-emails: ${WAYLO_ADMIN_NOTIFY_EMAILS:}
   push:
     expo:
       enabled: ${EXPO_PUSH_ENABLED:false}

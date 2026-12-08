@@ -49,3 +49,15 @@ export function hasIdenticalOverride(rows: RateRow[], vertical: RateVertical, or
 export function verticalsWithoutDefault(rows: RateRow[]): RateVertical[] {
   return ALL_VERTICALS.filter(v => !rows.some(r => r.vertical === v && r.supplierOrganizationId == null));
 }
+
+export interface DefaultRateRow { vertical: RateVertical; label: string; percent: string }
+
+/** Vertical default rows (supplierOrganizationId null) in the fixed vertical order, e.g. { HOTEL, 'Otel', '%10' }. */
+export function defaultRateRows(rows: RateRow[]): DefaultRateRow[] {
+  const out: DefaultRateRow[] = [];
+  for (const v of ALL_VERTICALS) {
+    const def = rows.find(r => r.vertical === v && r.supplierOrganizationId == null);
+    if (def) out.push({ vertical: v, label: VERTICAL_TR[v], percent: `%${ratePercentText(def.rate)}` });
+  }
+  return out;
+}

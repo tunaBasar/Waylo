@@ -15,7 +15,7 @@ describe('cancellation labels', () => {
     expect(orderPolicyText('FREE_UNTIL', 48, '2026-11-29T21:00:00Z', now)).toBe('29.11.2026 gün sonuna kadar ücretsiz iptal');
     expect(orderPolicyText('FREE_UNTIL', 48, '2026-11-24T21:00:00Z', now)).toBe('İade edilmez (ücretsiz iptal süresi geçti)');
     expect(orderPolicyText('FREE_CANCELLATION', null, '2026-11-25T21:00:00Z', now)).toBe('İade edilmez (ücretsiz iptal süresi geçti)');
-    expect(orderPolicyText('FREE_UNTIL', 24, '2026-11-27T10:30:00Z', now)).toBe('Ücretsiz iptal son an: 27.11.2026 13:30');
+    expect(orderPolicyText('FREE_UNTIL', 24, '2026-11-27T10:30:00Z', now)).toBe('27.11.2026 13:30 saatine kadar ücretsiz iptal');
     expect(orderPolicyText('FREE_CANCELLATION', null, null, now)).toBe('Hizmet başlangıcına kadar ücretsiz iptal');
   });
 });

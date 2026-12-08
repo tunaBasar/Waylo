@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -15,6 +16,10 @@ import java.util.UUID;
 public class RefreshTokenService {
 
     private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
+
+    /** D73: "Beni hatırla" families live 30 days, the others 12 hours. */
+    public static final Duration REMEMBER_ME_TTL = Duration.ofDays(30);
+    public static final Duration SESSION_TTL = Duration.ofHours(12);
 
     private final JwtUtil jwtUtil;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -26,17 +31,19 @@ public class RefreshTokenService {
 
     /**
      * Issue a new refresh token for the given user.
-     * If familyId is null, a new random family is created.
+     * If familyId is null, a new random family is created. rememberMe is the family's lifetime choice
+     * (30 days or 12 hours) and is copied to every token of the family.
      */
     @Transactional
-    public String issue(UUID userId, UUID familyId) {
+    public String issue(UUID userId, UUID familyId, boolean rememberMe) {
         UUID actualFamily = (familyId != null) ? familyId : UUID.randomUUID();
         UUID jti = UUID.randomUUID();
 
-        String token = jwtUtil.generateRefreshToken(userId, jti);
+        long ttl = (rememberMe ? REMEMBER_ME_TTL : SESSION_TTL).toMillis();
+        String token = jwtUtil.generateRefreshToken(userId, jti, ttl);
         Instant expiresAt = jwtUtil.getExpiration(token);
 
-        RefreshToken entity = new RefreshToken(jti, userId, actualFamily, expiresAt);
+        RefreshToken entity = new RefreshToken(jti, userId, actualFamily, expiresAt, rememberMe);
         refreshTokenRepository.save(entity);
 
         return token;
@@ -89,7 +96,7 @@ public class RefreshTokenService {
         token.setUsedAt(now);
         refreshTokenRepository.save(token);
 
-        String newRefreshToken = issue(userId, token.getFamilyId());
+        String newRefreshToken = issue(userId, token.getFamilyId(), token.isRememberMe());
 
         return new RotationResult(userId, newRefreshToken);
     }

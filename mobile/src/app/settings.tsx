@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthContext';
 import { leaveForPlanner, logoutExit } from '@/features/auth/gate';
 import { api, ApiError } from '@/api';
+import { isCompleteCode } from '@/features/auth/code';
+import { CodeField } from '@/features/auth/CodeUi';
 import { Button, ErrorBanner, Field } from '@/components/ui';
 import { Hint, Icon, Section, StackScreen } from '@/features/account/AccountUi';
 import { MIN_TOUCH, space, type Theme, type ThemePreference } from '@/theme/theme';
@@ -38,12 +40,21 @@ export default function Settings() {
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [emailCode, setEmailCode] = useState('');
+
+  /** D72: the code sent to the new address confirms the change; every session ends, so sign in again. */
+  async function confirmEmailChange() {
+    setEmailBusy(true); setEmailError(null);
+    try { await api.post('/api/me/email/confirm', { code: emailCode }); await clearSession(); }
+    catch (e) { setEmailError(e instanceof Error ? e.message : 'Kod doğrulanamadı'); }
+    finally { setEmailBusy(false); }
+  }
 
   async function requestEmailChange() {
     setEmailBusy(true); setEmailError(null);
     try {
       await api.post('/api/me/email', { newEmail: newEmail.trim(), currentPassword: emailPassword });
-      setPendingEmail(newEmail.trim().toLowerCase()); setNewEmail(''); setEmailPassword('');
+      setPendingEmail(newEmail.trim().toLowerCase()); setEmailCode(''); setNewEmail(''); setEmailPassword('');
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setEmailError('Bu e-posta adresi zaten kullanılıyor');
       else setEmailError(e instanceof Error ? e.message : 'E-posta değiştirilemedi');
@@ -81,15 +92,18 @@ export default function Settings() {
       <Section title="E-posta adresini değiştir">
         {pendingEmail ? (
           <>
-            <Hint>Yeni gelen kutunuzu kontrol edin: {pendingEmail} adresine doğrulama linki gönderdik. Onaylayana kadar mevcut adresinizle giriş yapabilirsiniz, onaydan sonra yeniden giriş yapmanız gerekir.</Hint>
-            <Button kind="secondary" title="Başka bir adres gir" onPress={() => setPendingEmail(null)} />
+            <Hint>Yeni gelen kutunuzu kontrol edin: {pendingEmail} adresine 6 haneli bir kod gönderdik (15 dakika geçerli). Onaylayana kadar mevcut adresinizle giriş yapabilirsiniz, onaydan sonra yeniden giriş yapmanız gerekir.</Hint>
+            <CodeField label="E-posta değişikliği kodu" value={emailCode} onChange={setEmailCode} />
+            <ErrorBanner message={emailError} />
+            <Button title={emailBusy ? 'Doğrulanıyor...' : 'Kodu onayla'} disabled={emailBusy || !isCompleteCode(emailCode)} onPress={confirmEmailChange} />
+            <Button kind="secondary" title="Başka bir adres gir" onPress={() => { setPendingEmail(null); setEmailError(null); }} />
           </>
         ) : (
           <>
             <Field label="Yeni e-posta" value={newEmail} onChangeText={setNewEmail} keyboardType="email-address" />
             <Field label="Mevcut şifreniz" value={emailPassword} onChangeText={setEmailPassword} secureTextEntry />
             <ErrorBanner message={emailError} />
-            <Button title="Doğrulama linki gönder" disabled={emailBusy || !newEmail.trim() || !emailPassword} onPress={requestEmailChange} />
+            <Button title="Doğrulama kodu gönder" disabled={emailBusy || !newEmail.trim() || !emailPassword} onPress={requestEmailChange} />
           </>
         )}
       </Section>

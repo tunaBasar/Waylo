@@ -18,3 +18,16 @@ export function checkinWindow(departureAt: string, now: number, supplier?: strin
   if (now > dep - 3600_000) return { open: false, reason: 'Online check-in kalkıştan 1 saat önce kapanır' };
   return { open: true, reason: null };
 }
+
+/** D67-D71: a paid order with a checked-in flight cannot be cancelled. Mirrors frontend/src/lib/checkin.ts. */
+export const CHECKED_IN_NO_CANCEL_TEXT = 'Check-in yapıldı, bu uçuş artık iptal edilemez.';
+
+const CHECKIN_DONE = ['CHECKED_IN', 'BOARDING_PASS_ISSUED', 'BOARDED'];
+
+export function hasCheckedInFlight(
+  items: ReadonlyArray<{ id: string; vertical: string }>,
+  checkins: ReadonlyArray<{ orderItemId: string; status: string }> | null | undefined,
+): boolean {
+  if (!checkins) return false;
+  return items.some((i) => i.vertical === 'FLIGHT' && checkins.some((c) => c.orderItemId === i.id && CHECKIN_DONE.includes(c.status)));
+}

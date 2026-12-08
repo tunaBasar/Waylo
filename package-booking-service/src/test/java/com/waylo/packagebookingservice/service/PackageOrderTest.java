@@ -65,7 +65,7 @@ class PackageOrderTest {
     void setUp() {
         service = new OrderServiceImpl(orderRepository, orderItemRepository, eventPublisher, hotelHoldClient, carHoldClient,
                 busHoldClient, flightHoldClient, SELLER.toString(), paymentEscrowClient, voucherService,
-                new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "", "", "", ""), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitShareRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.client.CrmClient.class));
+                new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "", "", "", ""), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.repository.OrderSplitShareRepository.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.client.CrmClient.class), org.mockito.Mockito.mock(com.waylo.packagebookingservice.client.CheckinClient.class));
     }
 
     private HotelHoldClient.HoldDto hotelHold(UUID id) {

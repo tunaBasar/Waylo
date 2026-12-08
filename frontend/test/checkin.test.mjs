@@ -28,3 +28,15 @@ test('closed states carry a reason', () => {
 test('done text', () => {
   assert.equal(m.checkinDoneText('3A'), 'Check-in yapıldı, koltuk 3A');
 });
+
+test('hasCheckedInFlight hides the cancel button only for a completed flight check-in', () => {
+  const items = [{ id: 'h1', vertical: 'HOTEL' }, { id: 'f1', vertical: 'FLIGHT' }];
+  assert.equal(m.hasCheckedInFlight(items, [{ orderItemId: 'f1', status: 'CHECKED_IN' }]), true);
+  assert.equal(m.hasCheckedInFlight(items, [{ orderItemId: 'f1', status: 'BOARDED' }]), true);
+  assert.equal(m.hasCheckedInFlight(items, [{ orderItemId: 'f1', status: 'CANCELLED' }]), false);
+  assert.equal(m.hasCheckedInFlight(items, [{ orderItemId: 'h1', status: 'CHECKED_IN' }]), false);
+  assert.equal(m.hasCheckedInFlight(items, [{ orderItemId: 'other', status: 'CHECKED_IN' }]), false);
+  assert.equal(m.hasCheckedInFlight(items, []), false);
+  assert.equal(m.hasCheckedInFlight(items, null), false);
+  assert.equal(m.CHECKED_IN_NO_CANCEL_TEXT, 'Check-in yapıldı, bu uçuş artık iptal edilemez.');
+});

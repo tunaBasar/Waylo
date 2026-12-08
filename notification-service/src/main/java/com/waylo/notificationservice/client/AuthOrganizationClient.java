@@ -16,6 +16,13 @@ public interface AuthOrganizationClient {
     @GetMapping("/{id}/contacts")
     OrganizationContacts contacts(@PathVariable("id") UUID organizationId);
 
+    /** Organization name for admin mails. Plain body, no ApiResponse wrapper. */
+    @GetMapping("/{id}")
+    OrganizationDetail organization(@PathVariable("id") UUID organizationId);
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record OrganizationDetail(UUID id, String name) {}
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     record OrganizationContacts(List<String> emails) {}
 }

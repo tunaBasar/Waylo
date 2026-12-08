@@ -245,7 +245,7 @@ export const adminMediaApi = {
   decide: (mediaId: string, body: { decision: 'APPROVE' | 'REJECT'; reason: string | null }) =>
     api.post<AdminHotelMedia>(`/api/admin/hotel-media/${enc(mediaId)}/decisions`, body),
   file: async (mediaId: string): Promise<Blob> => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('waylo_token') : null;
+    const token = typeof window !== 'undefined' ? (sessionStorage.getItem('waylo_token') ?? localStorage.getItem('waylo_token')) : null;
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/admin/hotel-media/${enc(mediaId)}/file`,
       { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     if (!res.ok) throw new Error('Fotoğraf yüklenemedi');

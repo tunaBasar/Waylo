@@ -41,6 +41,16 @@ geçti)"), never "kalkışa kadar". Reuse `frontend/src/lib/cancellation.ts` and
 Done when: resolver unit tests cover the three defaults and an env override; cancel of a checked-in flight order is
 409 with the Turkish text (service test); web and mobile unit tests for the hidden button and the labels.
 
+1.4 (added 08.12 after the first slice) Offer and quote texts before booking. The flight, car and bus result cards,
+the offer/detail panels and the cart show the platform rule before the customer books: "Kalkıştan 24 saat öncesine
+kadar ücretsiz iptal" (flight), "Teslimden 24 saat öncesine kadar ücretsiz iptal" (car), "Kalkıştan 12 saat öncesine
+kadar tam iade" (bus; BUS-COMPLIANCE adds the open-ticket sentence). The numbers come from a new public read
+`GET /api/cancellation-policies` (package-booking-service, gateway route, cacheable) that returns the effective
+platform configuration per vertical, so web and mobile never hard-code them. A dated offer also shows the computed
+deadline in Istanbul time when it is known ("27.11.2026 11:45'e kadar ücretsiz iptal").
+Done when: controller test for the endpoint (values follow the configuration), web and mobile unit tests for the card
+texts with and without a known date.
+
 ## 2. Default commission per vertical (D63)
 
 2.1 `scripts/seed-demo.py`: idempotently ensure vertical default rows (`supplierOrganizationId` null) HOTEL 0.1000,

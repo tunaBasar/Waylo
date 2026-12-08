@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;background:#faf7f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#faf7f2;padding:40px 0;">
+    <tr><td align="center">
+      <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #d9c9be;border-radius:16px;overflow:hidden;">
+        <!-- Header -->
+        <tr><td style="background:#973319;padding:32px 40px;text-align:center;">
+          <h1 style="color:#ffffff;font-family:Georgia,'Times New Roman',serif;font-size:28px;margin:0;">&#9992; Waylo</h1>
+          <p style="color:#ffffff;font-size:14px;margin:8px 0 0;">Seyahatini paketle</p>
+        </td></tr>
+        <!-- Body (D72: code only, no link) -->
+        <tr><td style="padding:40px;">
+          <h2 style="color:#241916;font-family:Georgia,'Times New Roman',serif;font-size:22px;margin:0 0 16px;">Merhaba <span th:text="${name}">Deniz</span>,</h2>
+          <p style="color:#57423d;font-size:15px;line-height:1.6;margin:0 0 24px;" th:text="${intro}">Hesabını etkinleştirmek için bu kodu gir:</p>
+          <p style="text-align:center;margin:0 0 24px;">
+            <span th:text="${code}" style="display:inline-block;background:#faf7f2;border:1px solid #d9c9be;border-radius:12px;padding:16px 28px;color:#241916;font-family:'Courier New',monospace;font-size:36px;font-weight:700;letter-spacing:10px;">123 456</span>
+          </p>
+          <p style="color:#57423d;font-size:13px;line-height:1.5;margin:0;">Bu kod 15 dakika geçerli. Kodu kimseyle paylaşma. İsteği sen yapmadıysan bu e-postayı yok sayabilirsin.</p>
+        </td></tr>
+        <!-- Footer -->
+        <tr><td style="background:#faf7f2;padding:20px 40px;text-align:center;">
+          <p style="color:#57423d;font-size:12px;margin:0;">&copy; <span th:text="${year}">2024</span> Waylo Travel. Tüm hakları saklıdır.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

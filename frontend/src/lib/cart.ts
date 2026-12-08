@@ -107,7 +107,9 @@ export function itemIndexMessage(index: unknown, items: CartItem[]): string | nu
 export function currentUserId(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    const u = JSON.parse(window.localStorage.getItem('waylo_user') ?? 'null') as { id?: unknown } | null;
+    // D73: the session is in sessionStorage when "Beni hatırla" was off, otherwise in localStorage.
+    const raw = window.sessionStorage?.getItem('waylo_user') ?? window.localStorage.getItem('waylo_user');
+    const u = JSON.parse(raw ?? 'null') as { id?: unknown } | null;
     return u && typeof u.id === 'string' ? u.id : null;
   } catch {
     return null;

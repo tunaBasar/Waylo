@@ -46,6 +46,18 @@ waylo:
       - path: /api/bookings
         callers: [package-booking-saga-orchestrator]
         required: false
+  # Platform cancellation defaults (D67-D71), env can override: WAYLO_CANCELLATION_<VERTICAL>_POLICY / _FREE_HOURS_BEFORE.
+  # Orders keep the snapshot taken at booking. Hotels use the rate plan policy.
+  cancellation:
+    flight:
+      policy: FREE_UNTIL
+      free-hours-before: 24
+    car:
+      policy: FREE_UNTIL
+      free-hours-before: 24
+    bus:
+      policy: FREE_UNTIL
+      free-hours-before: 12
   split:
     # Split bill (SPLIT-BILL-CONTRACT.md section 2): time every participant has to pay; holds are extended to it.
     deadline-minutes: ${SPLIT_DEADLINE_MINUTES:1440}

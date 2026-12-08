@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { VERTICAL_TR, verticalsWithoutDefault } from '@/lib/commission';
+import { VERTICAL_TR, defaultRateRows, verticalsWithoutDefault } from '@/lib/commission';
 import { reconciliationLabel, reconciliationPath, reconciliationTone, shortId } from '@/lib/reconciliation';
 
 interface CommissionRate {
@@ -323,7 +323,28 @@ export default function PaymentsPage() {
           <p className="mt-4 text-on-surface-variant text-sm">Henüz komisyon oran tanımlanmamış</p>
         ) : (
           <div className="mt-4 space-y-3">
-            {rates.map(r => (
+            {defaultRateRows(rates).length > 0 && (
+              <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4" data-testid="default-rates">
+                <h3 className="text-sm font-semibold text-on-surface">Varsayılan oranlar (tüm işletmeler)</h3>
+                <table className="mt-2 w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-on-surface-variant">
+                      <th className="py-1 font-medium">Hizmet</th>
+                      <th className="py-1 font-medium text-right">Komisyon</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {defaultRateRows(rates).map(d => (
+                      <tr key={d.vertical}>
+                        <td className="py-1 text-on-surface">{d.label}</td>
+                        <td className="py-1 text-right font-bold text-primary">{d.percent}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {rates.filter(r => r.supplierOrganizationId).map(r => (
               <div key={r.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-4">
                 <div className="flex items-center justify-between">
                   <div>

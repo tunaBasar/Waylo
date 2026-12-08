@@ -29,7 +29,8 @@ public final class BusPassengerIdentity {
                 throw new InvalidIdentityException("DUPLICATE_IDENTITY",
                         who + "the same identity appears twice in this booking");
             }
-            out.add(new BusHoldClient.Passenger(p.seatNo(), p.name().trim(), p.gender(), id.type(), id.number(), id.nationality()));
+            out.add(new BusHoldClient.Passenger(p.seatNo(), p.name().trim(), p.gender(), id.type(), id.number(), id.nationality(),
+                    Boolean.TRUE.equals(p.disabled())));
         }
         return out;
     }

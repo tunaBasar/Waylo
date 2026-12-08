@@ -1,10 +1,14 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
+import { ApiError } from '@/api';
+import { CODE_RESEND_TOO_SOON, resetHref } from '@/features/auth/code';
 import { Button, ErrorBanner, Field } from '@/components/ui';
 import { AuthShell, Hint } from '@/features/account/AccountUi';
 
 export default function Forgot() {
   const { forgotPassword } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -12,17 +16,24 @@ export default function Forgot() {
 
   async function submit() {
     setBusy(true); setError(null);
-    try { await forgotPassword(email.trim()); setDone(true); }
-    catch (e) { setError(e instanceof Error ? e.message : 'İstek gönderilemedi'); }
-    finally { setBusy(false); }
+    const to = email.trim();
+    try { await forgotPassword(to); }
+    catch (e) {
+      // A code sent less than 60 s ago is still valid: open the code screen anyway.
+      if (!(e instanceof ApiError && e.code === CODE_RESEND_TOO_SOON)) {
+        setError(e instanceof Error ? e.message : 'İstek gönderilemedi'); setBusy(false); return;
+      }
+    }
+    setBusy(false); setDone(true);
+    router.push(resetHref(to) as never);
   }
   return (
       <AuthShell title="Şifremi unuttum">
       <ErrorBanner message={error} />
-      {done ? <Hint>Hesap varsa şifre sıfırlama bağlantısı e-postana gönderildi.</Hint> : (
+      {done ? <Hint>Hesap varsa şifre sıfırlama kodu e-postana gönderildi.</Hint> : (
         <>
           <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" />
-          <Button title={busy ? 'Gönderiliyor...' : 'Bağlantı gönder'} onPress={submit} disabled={busy || !email} />
+          <Button title={busy ? 'Gönderiliyor...' : 'Kod gönder'} onPress={submit} disabled={busy || !email} />
         </>
       )}
       </AuthShell>

@@ -4,7 +4,7 @@ import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
-import VideoBackground from '@/components/VideoBackground';
+import PhotoBackground from '@/components/PhotoBackground';
 import { safePath } from '@/lib/pending-next';
 
 function SentContent() {
@@ -23,7 +23,7 @@ function SentContent() {
     try {
       await resendVerification(email);
       setIsError(false);
-      setInfo('Doğrulama linki tekrar gönderildi.');
+      setInfo('Yeni kod gönderildi.');
     } catch (err) {
       setIsError(true);
       setInfo(err instanceof Error ? err.message : 'Gönderilemedi');
@@ -44,9 +44,15 @@ function SentContent() {
         </div>
         <h1 className="text-lg font-semibold text-on-surface">E-postanızı Doğrulayın</h1>
         <p className="text-sm text-on-surface-variant mt-2 mb-6">
-          {email ? <><strong>{email}</strong> adresine bir doğrulama linki gönderdik.</> : 'E-posta adresinize bir doğrulama linki gönderdik.'}
-          {' '}Hesabınızı kullanmak için linke tıklayın.
+          {email ? <><strong>{email}</strong> adresine 6 haneli bir kod gönderdik.</> : 'E-posta adresinize 6 haneli bir kod gönderdik.'}
+          {' '}Kodu doğrulama ekranına girin.
         </p>
+        {email && (
+          <Link href={`/verify?email=${encodeURIComponent(email)}${next ? `&next=${encodeURIComponent(next)}` : ''}`}
+            className="mb-4 min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
+            Kodu gir
+          </Link>
+        )}
 
         {info && (
           <p role="status" className={`text-sm mb-4 ${isError ? 'text-error' : 'text-on-surface-variant'}`}>{info}</p>
@@ -67,7 +73,7 @@ function SentContent() {
 export default function VerifyEmailSentPage() {
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
-      <VideoBackground />
+      <PhotoBackground />
       <Suspense fallback={null}>
         <SentContent />
       </Suspense>

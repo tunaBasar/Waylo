@@ -49,7 +49,7 @@ class AccountServiceTest {
     void setUp() {
         accountService = new AccountService(userRepository, passwordEncoder, jwtUtil, refreshTokenService,
                 mock(AccountEventPublisher.class), mock(com.waylo.authservice.repository.OrganizationMembershipRepository.class),
-                mock(com.waylo.authservice.repository.RoleAssignmentRepository.class));
+                mock(com.waylo.authservice.repository.RoleAssignmentRepository.class), mock(EmailCodeService.class));
 
         user = new User();
         user.setId(USER_ID);
@@ -157,7 +157,7 @@ class AccountServiceTest {
         when(passwordEncoder.encode(newPlain)).thenReturn(newHashed);
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         when(jwtUtil.generateToken(USER_ID, USER_EMAIL, "USER")).thenReturn("newAccessToken");
-        when(refreshTokenService.issue(USER_ID, null)).thenReturn("newRefreshToken");
+        when(refreshTokenService.issue(USER_ID, null, true)).thenReturn("newRefreshToken");
 
         AuthResponse response = accountService.changePassword(USER_ID, req);
 
@@ -168,7 +168,7 @@ class AccountServiceTest {
         // revokeAll called BEFORE issue
         InOrder inOrder = inOrder(refreshTokenService);
         inOrder.verify(refreshTokenService).revokeAll(USER_ID);
-        inOrder.verify(refreshTokenService).issue(USER_ID, null);
+        inOrder.verify(refreshTokenService).issue(USER_ID, null, true);
 
         // New tokens returned
         assertEquals("newAccessToken", response.token());

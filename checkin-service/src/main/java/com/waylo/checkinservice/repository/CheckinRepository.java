@@ -21,4 +21,5 @@ public interface CheckinRepository extends JpaRepository<Checkin, UUID> {
     Optional<Checkin> findByOrderItemId(UUID orderItemId);
     List<Checkin> findByCustomerIdAndOrderItemIdIsNotNullOrderByDepartureAtDesc(UUID customerId);
     Page<Checkin> findByOrderItemIdIsNotNull(Pageable pageable);
+    boolean existsByOrderIdAndStatusIn(UUID orderId, java.util.Collection<CheckinStatus> statuses);
 }

@@ -86,7 +86,8 @@ export async function login(a: Account): Promise<Session> {
   const hit = sessions.get(a.email);
   if (hit && Date.now() - hit.at < 300_000) return hit.data;
   for (let i = 0; ; i++) {
-    const r = await api<Session>('POST', '/api/auth/login', a);
+    // D73: remembered family; the tokens go to localStorage (persistAuth), which storageState and new tabs keep.
+    const r = await api<Session>('POST', '/api/auth/login', { ...a, rememberMe: true });
     if (r.status === 429 && i < 8) { await sleep(10_000); continue; }
     if (r.status >= 300) throw new Error(`login -> ${r.status}`);
     sessions.set(a.email, { at: Date.now(), data: r.data });

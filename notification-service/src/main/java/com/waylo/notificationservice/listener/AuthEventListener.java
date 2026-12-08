@@ -70,6 +70,12 @@ public class AuthEventListener {
                         event.getEmail(), event.getName());
                 case "EMAIL_CHANGE_REQUESTED" -> emailService.sendEmailChangeNotice(
                         event.getEmail(), event.getName());
+                case "VERIFICATION_CODE" -> emailService.sendEmailCode(
+                        event.getEmail(), event.getName(), "VERIFY_EMAIL", event.getToken());
+                case "PASSWORD_RESET_CODE" -> emailService.sendEmailCode(
+                        event.getEmail(), event.getName(), "RESET_PASSWORD", event.getToken());
+                case "EMAIL_CHANGE_CODE" -> emailService.sendEmailCode(
+                        event.getEmail(), event.getName(), "CHANGE_EMAIL", event.getToken());
                 case "USER_DELETED", "PROFILE_UPDATED", "USER_UPDATED" -> log.debug("Ignoring non-email auth event: {}", event.getEventType());
                 default -> log.warn("Unknown auth event type: {}", event.getEventType());
             }
@@ -86,7 +92,9 @@ public class AuthEventListener {
 
     private static boolean isEmailType(String type) {
         return "VERIFICATION".equals(type) || "PASSWORD_RESET".equals(type)
-                || "WELCOME".equals(type) || "EMAIL_CHANGE_REQUESTED".equals(type);
+                || "WELCOME".equals(type) || "EMAIL_CHANGE_REQUESTED".equals(type)
+                || "VERIFICATION_CODE".equals(type) || "PASSWORD_RESET_CODE".equals(type)
+                || "EMAIL_CHANGE_CODE".equals(type);
     }
 
     /** Missing or unparsable occurredAt only exists in pre-change history, so it counts as too old. */

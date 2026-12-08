@@ -50,3 +50,18 @@ test('identical override detection and missing defaults', () => {
   assert.equal(m.hasIdenticalOverride(rows, 'CAR', 'o2', 0.1), false);
   assert.deepEqual(m.verticalsWithoutDefault(rows), ['CAR', 'FLIGHT', 'BUS']);
 });
+
+test('defaultRateRows lists only vertical defaults, in vertical order, with Turkish names', () => {
+  const rows = [
+    { id: '1', vertical: 'BUS', supplierOrganizationId: null, rate: 0.08 },
+    { id: '2', vertical: 'CAR', supplierOrganizationId: 'o1', rate: 0.2 },
+    { id: '3', vertical: 'HOTEL', supplierOrganizationId: null, rate: 0.1 },
+    { id: '4', vertical: 'CAR', supplierOrganizationId: null, rate: 0.125 },
+  ];
+  assert.deepEqual(m.defaultRateRows(rows), [
+    { vertical: 'HOTEL', label: 'Otel', percent: '%10' },
+    { vertical: 'CAR', label: 'Araç', percent: '%12,5' },
+    { vertical: 'BUS', label: 'Otobüs', percent: '%8' },
+  ]);
+  assert.deepEqual(m.defaultRateRows([{ id: '5', vertical: 'FLIGHT', supplierOrganizationId: 'o1', rate: 0.08 }]), []);
+});

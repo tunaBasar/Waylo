@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import Link from 'next/link';
-import VideoBackground from '@/components/VideoBackground';
+import PhotoBackground from '@/components/PhotoBackground';
 import { KeepNextLink } from '@/components/KeepNextLink';
 
 const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
@@ -35,7 +35,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
-      <VideoBackground />
+      <PhotoBackground />
 
       <div className="relative w-full max-w-md mx-4 z-10">
         <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 flex flex-col border border-outline-variant">

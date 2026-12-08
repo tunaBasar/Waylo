@@ -40,5 +40,5 @@ test('order text', async () => {
   assert.equal(orderPolicyText('FREE_UNTIL', 48, '2026-11-29T21:00:00Z', now), '29.11.2026 gün sonuna kadar ücretsiz iptal');
   assert.equal(orderPolicyText('FREE_UNTIL', 48, '2026-11-24T21:00:00Z', now), 'İade edilmez (ücretsiz iptal süresi geçti)');
   assert.equal(orderPolicyText('FREE_CANCELLATION', null, '2026-11-25T21:00:00Z', now), 'İade edilmez (ücretsiz iptal süresi geçti)');
-  assert.equal(orderPolicyText('FREE_UNTIL', 24, '2026-11-27T10:30:00Z', now), 'Ücretsiz iptal son an: 27.11.2026 13:30');
+  assert.equal(orderPolicyText('FREE_UNTIL', 24, '2026-11-27T10:30:00Z', now), '27.11.2026 13:30 saatine kadar ücretsiz iptal');
 });

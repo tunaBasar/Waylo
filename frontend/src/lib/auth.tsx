@@ -6,9 +6,10 @@ import { clearCart } from './cart';
 import { clearAllRecent } from './recent-searches';
 import { clearRecentHotels } from './recent-hotels';
 import { isPublicBrowsePath, loginUrl, postLoginTarget } from './surface';
-import { AuthError, verifyEmailSentPath } from './email-verification';
+import { AuthError, verifyPath } from './email-verification';
 import { clearPendingNext, readPendingNext, savePendingNext } from './pending-next';
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
+import { clearSession, getSessionItem, saveSession, sessionArea, setSessionItem } from './api';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -28,12 +29,12 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   token: string | null;
-  login: (email: string, password: string, next?: string | null) => Promise<void>;
+  login: (email: string, password: string, next?: string | null, rememberMe?: boolean) => Promise<void>;
   register: (data: RegisterData, next?: string | null) => Promise<void>;
   logout: (redirectTo?: string) => void;
   forgotPassword: (email: string) => Promise<void>;
-  resetPassword: (token: string, newPassword: string) => Promise<void>;
-  verifyEmail: (token: string) => Promise<{ success: boolean; message: string }>;
+  resetPassword: (email: string, code: string, newPassword: string) => Promise<void>;
+  verifyEmailCode: (email: string, code: string, next?: string | null) => Promise<void>;
   resendVerification: (email: string) => Promise<void>;
   updateUser: (patch: Partial<User>) => void;
   applyAuthResponse: (authData: AuthData) => void;
@@ -91,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useIsomorphicLayoutEffect(() => {
     let storage: Storage | null = null;
-    try { storage = window.localStorage; } catch { storage = null; }
+    try { storage = sessionArea(); } catch { storage = null; }
     const stored = readStoredSession(storage);
     // A login/applyAuthResponse that already ran wins over the stored snapshot.
     setSession(prev => (prev.loading ? stored : prev));
@@ -110,7 +111,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading, pathname, router]);
 
-  const persistAuth = useCallback((authData: AuthData) => {
+  /** rememberMe undefined keeps the storage of the current session (e.g. new tokens after a password change). */
+  const persistAuth = useCallback((authData: AuthData, rememberMe?: boolean) => {
     const userData: User = {
       id: authData.userId,
       firstName: authData.firstName,
@@ -120,24 +122,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       emailVerified: authData.emailVerified,
     };
     // Persist first: setUser triggers effects (e.g. the customer layout's membership fetch) that read
-    // the token from localStorage. Writing it afterwards made that first request go out unauthenticated.
-    localStorage.setItem('waylo_user', JSON.stringify(userData));
-    localStorage.setItem('waylo_token', authData.token);
-    localStorage.setItem('waylo_refresh', authData.refreshToken);
+    // the token from storage. Writing it afterwards made that first request go out unauthenticated.
+    // D73: "Beni hatırla" keeps the session in localStorage, otherwise sessionStorage (ends with the browser).
+    const remember = rememberMe ?? sessionArea() === window.localStorage;
+    saveSession({
+      waylo_user: JSON.stringify(userData),
+      waylo_token: authData.token,
+      waylo_refresh: authData.refreshToken,
+    }, remember);
     setSession({ user: userData, token: authData.token, loading: false });
   }, []);
 
-  const login = useCallback(async (email: string, password: string, next?: string | null) => {
+  const login = useCallback(async (email: string, password: string, next?: string | null, rememberMe = false) => {
     const res = await authFetch<AuthData>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, rememberMe }),
     });
 
     if (!res.success || !res.data) {
       throw new AuthError(res.message || 'Giriş başarısız', res.code);
     }
 
-    persistAuth(res.data);
+    persistAuth(res.data, rememberMe);
     // an explicit next wins; otherwise a destination saved at sign-up (not expired) is used once
     const target = next || readPendingNext();
     clearPendingNext();
@@ -155,11 +161,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     savePendingNext(next);
-    router.push(verifyEmailSentPath(res.data.email, next));
+    router.push(verifyPath(res.data.email, next));
   }, [router]);
 
   const logout = useCallback((redirectTo = '/login') => {
-    const refreshToken = localStorage.getItem('waylo_refresh');
+    const refreshToken = getSessionItem('waylo_refresh');
     if (refreshToken) {
       fetch(`${API_BASE}/api/auth/logout`, {
         method: 'POST',
@@ -171,47 +177,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearRecentHotels(); // and the recently viewed hotels
     clearCart(); // before waylo_user goes away: the cart is keyed by it
     setSession({ user: null, token: null, loading: false });
-    localStorage.removeItem('waylo_user');
-    localStorage.removeItem('waylo_token');
-    localStorage.removeItem('waylo_refresh');
+    clearSession();
     clearPendingNext();
     router.push(redirectTo);
   }, [router]);
 
   const forgotPassword = useCallback(async (email: string) => {
-    const res = await authFetch<void>('/api/auth/forgot-password', {
+    const res = await authFetch<{ retryAfterSeconds?: number }>('/api/auth/forgot-password', {
       method: 'POST',
       body: JSON.stringify({ email }),
     });
 
     if (!res.success) {
-      throw new Error(res.message);
+      throw new AuthError(res.message, res.code, res.data?.retryAfterSeconds);
     }
   }, []);
 
-  const resetPassword = useCallback(async (resetToken: string, newPassword: string) => {
+  const resetPassword = useCallback(async (email: string, code: string, newPassword: string) => {
     const res = await authFetch<void>('/api/auth/reset-password', {
       method: 'POST',
-      body: JSON.stringify({ token: resetToken, newPassword }),
+      body: JSON.stringify({ email, code, newPassword }),
     });
 
     if (!res.success) {
-      throw new Error(res.message);
+      throw new AuthError(res.message, res.code);
     }
   }, []);
 
-  const verifyEmail = useCallback(async (verificationToken: string) => {
-    const res = await authFetch<void>(`/api/auth/verify?token=${encodeURIComponent(verificationToken)}`);
-    return { success: res.success, message: res.message };
-  }, []);
+  /** D72: the 6-digit code signs the user in (same answer as login). Not remembered: sessionStorage. */
+  const verifyEmailCode = useCallback(async (email: string, code: string, next?: string | null) => {
+    const res = await authFetch<AuthData>('/api/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ email, code, rememberMe: false }),
+    });
+
+    if (!res.success || !res.data) {
+      throw new AuthError(res.message || 'Doğrulama başarısız', res.code);
+    }
+
+    persistAuth(res.data, false);
+    const target = next || readPendingNext();
+    clearPendingNext();
+    router.push(postLoginTarget(res.data.role, target));
+  }, [router, persistAuth]);
 
   const resendVerification = useCallback(async (email: string) => {
-    const res = await authFetch<void>(`/api/auth/resend-verification?email=${encodeURIComponent(email)}`, {
+    const res = await authFetch<{ retryAfterSeconds?: number }>('/api/auth/resend-verification', {
       method: 'POST',
+      body: JSON.stringify({ email }),
     });
 
     if (!res.success) {
-      throw new Error(res.message);
+      throw new AuthError(res.message, res.code, res.data?.retryAfterSeconds);
     }
   }, []);
 
@@ -219,7 +236,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(prev => {
       const next = prev.user ? { ...prev.user, ...patch } : null;
       if (next) {
-        localStorage.setItem('waylo_user', JSON.stringify(next));
+        setSessionItem('waylo_user', JSON.stringify(next));
       }
       return { ...prev, user: next };
     });
@@ -233,7 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider value={{
       user, loading, token,
       login, register, logout,
-      forgotPassword, resetPassword, verifyEmail, resendVerification,
+      forgotPassword, resetPassword, verifyEmailCode, resendVerification,
       updateUser, applyAuthResponse,
     }}>
       {children}

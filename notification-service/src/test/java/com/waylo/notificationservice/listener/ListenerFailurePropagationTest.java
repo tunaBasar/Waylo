@@ -156,7 +156,8 @@ class ListenerFailurePropagationTest {
     void payment_repositoryFailure_propagates_notAcked() {
         when(processed.existsByEventIdAndConsumerGroup(any(), any())).thenReturn(false);
         when(processed.save(any())).thenThrow(new IllegalStateException("db down"));
-        var l = new PaymentEventListener(processed, mock(NotificationService.class));
+        var l = new PaymentEventListener(processed, mock(NotificationService.class),
+                mock(com.waylo.notificationservice.client.AuthOrganizationClient.class), "", "");
 
         assertThrows(IllegalStateException.class,
                 () -> l.handlePaymentEvent(rec("payment-events", new PaymentCompletedEvent()), ack));
@@ -167,7 +168,9 @@ class ListenerFailurePropagationTest {
     @Test
     void payment_duplicate_ackedWithoutProcessing() {
         when(processed.existsByEventIdAndConsumerGroup(any(), any())).thenReturn(true);
-        new PaymentEventListener(processed, mock(NotificationService.class)).handlePaymentEvent(rec("payment-events", new PaymentCompletedEvent()), ack);
+        new PaymentEventListener(processed, mock(NotificationService.class),
+                mock(com.waylo.notificationservice.client.AuthOrganizationClient.class), "", "")
+                .handlePaymentEvent(rec("payment-events", new PaymentCompletedEvent()), ack);
         verify(processed, never()).save(any());
         verify(ack).acknowledge();
     }

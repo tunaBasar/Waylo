@@ -1,0 +1,45 @@
+'use client';
+
+import { useRef } from 'react';
+import { fillCodeBoxes } from '@/lib/email-verification';
+
+/** D72: six boxes for the e-mailed code. Pasting all 6 digits fills every box; numeric keyboard on phones. */
+export default function CodeInput({ value, onChange, disabled, label = 'Doğrulama kodu' }: {
+  value: string[];
+  onChange: (boxes: string[]) => void;
+  disabled?: boolean;
+  label?: string;
+}) {
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+
+  function put(index: number, raw: string) {
+    // Typing over a filled box: keep only the new digit.
+    const old = value[index] ?? '';
+    const text = old && raw.length === 2 && raw.startsWith(old) ? raw.slice(1) : raw;
+    const { boxes, focus } = fillCodeBoxes(value, index, text);
+    onChange(boxes);
+    refs.current[focus]?.focus();
+  }
+
+  return (
+    <div role="group" aria-label={label} className="flex justify-center gap-2">
+      {Array.from({ length: 6 }, (_, i) => (
+        <input key={i}
+          ref={el => { refs.current[i] = el; }}
+          value={value[i] ?? ''}
+          disabled={disabled}
+          inputMode="numeric"
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          pattern="[0-9]*"
+          maxLength={6}
+          aria-label={`${label}, ${i + 1}. hane`}
+          onChange={e => put(i, e.target.value)}
+          onPaste={e => { e.preventDefault(); put(i, e.clipboardData.getData('text')); }}
+          onKeyDown={e => {
+            if (e.key === 'Backspace' && !value[i] && i > 0) refs.current[i - 1]?.focus();
+          }}
+          className="w-11 h-12 text-center text-xl font-semibold bg-surface-container-low rounded-xl text-on-surface outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50" />
+      ))}
+    </div>
+  );
+}

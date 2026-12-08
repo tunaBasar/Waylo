@@ -1,6 +1,7 @@
 package com.waylo.authservice.service;
 
 import com.waylo.authservice.config.JwtUtil;
+import com.waylo.authservice.domain.EmailCodePurpose;
 import com.waylo.authservice.domain.User;
 import com.waylo.authservice.dto.*;
 import com.waylo.authservice.exception.DuplicateRegistrationException;
@@ -37,6 +38,7 @@ class AuthServiceTest {
     @Mock private JwtUtil jwtUtil;
     @Mock private AccountEventPublisher eventPublisher;
     @Mock private RefreshTokenService refreshTokenService;
+    @Mock private EmailCodeService emailCodeService;
 
     private AuthService authService;
 
@@ -44,7 +46,7 @@ class AuthServiceTest {
     void setUp() {
         authService = new AuthService(
                 userRepository, passwordEncoder, jwtUtil,
-                eventPublisher, refreshTokenService
+                eventPublisher, refreshTokenService, emailCodeService
         );
         ReflectionTestUtils.setField(authService, "verificationExpirationHours", 24);
         ReflectionTestUtils.setField(authService, "resetExpirationHours", 1);
@@ -52,8 +54,10 @@ class AuthServiceTest {
         ReflectionTestUtils.setField(authService, "lockMinutes", 15);
         lenient().when(jwtUtil.generateToken(any(UUID.class), any(String.class), any(String.class)))
                 .thenReturn("fake.jwt.token");
-        lenient().when(refreshTokenService.issue(any(UUID.class), any(UUID.class)))
+        lenient().when(refreshTokenService.issue(any(UUID.class), any(), anyBoolean()))
                 .thenReturn("fake.refresh.token");
+        lenient().when(emailCodeService.issue(any(UUID.class), any(EmailCodePurpose.class)))
+                .thenReturn("123456");
     }
 
     // ==================== login ====================
@@ -160,6 +164,20 @@ class AuthServiceTest {
             // save is NOT called because counters are already clean
             verify(userRepository, never()).save(any());
         }
+
+        @Test
+        @DisplayName("rememberMe true -> 30-day family, missing -> 12-hour family (D73)")
+        void login_passesRememberMeToTheFamily() {
+            User user = createUser(USER_ID, "test@example.com", "hashed", null, 0);
+            when(userRepository.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
+            when(passwordEncoder.matches("correct", "hashed")).thenReturn(true);
+
+            authService.login(new LoginRequest("test@example.com", "correct", true));
+            authService.login(new LoginRequest("test@example.com", "correct"));
+
+            verify(refreshTokenService).issue(USER_ID, null, true);
+            verify(refreshTokenService).issue(USER_ID, null, false);
+        }
     }
 
     // ==================== register ====================
@@ -202,7 +220,26 @@ class AuthServiceTest {
             assertEquals("test@example.com", result.data().email());
             assertFalse(result.data().emailVerified());
             verify(jwtUtil, never()).generateToken(any(), any(), any());
-            verify(refreshTokenService, never()).issue(any(), any());
+            verify(refreshTokenService, never()).issue(any(), any(), anyBoolean());
+        }
+
+        @Test
+        @DisplayName("Register mails a 6-digit code, not a link (D72)")
+        void register_sendsVerificationCode() {
+            when(userRepository.existsByEmailIgnoreCase("test@example.com")).thenReturn(false);
+            when(passwordEncoder.encode("pass123")).thenReturn("hashed");
+            User saved = createUser(USER_ID, "test@example.com", "hashed", null, 0);
+            saved.setEmailVerified(false);
+            when(userRepository.save(any(User.class))).thenReturn(saved);
+
+            authService.register(new RegisterRequest("John", "Doe", "test@example.com", "pass123"));
+
+            verify(emailCodeService).issue(USER_ID, EmailCodePurpose.VERIFY_EMAIL);
+            ArgumentCaptor<AccountService.AuthEvent> ev = ArgumentCaptor.forClass(AccountService.AuthEvent.class);
+            verify(eventPublisher).publish(ev.capture());
+            assertEquals("VERIFICATION_CODE", ev.getValue().eventType());
+            assertEquals("123456", ev.getValue().token());
+            assertNull(saved.getVerificationToken());
         }
 
         @Test
@@ -226,22 +263,23 @@ class AuthServiceTest {
     class ResetPasswordTests {
 
         @Test
-        @DisplayName("Reset success clears lockout and calls revokeAll")
+        @DisplayName("Reset success with the code clears lockout and calls revokeAll")
         void resetSuccess_clearsLockoutAndRevokes() {
             User user = createUser(USER_ID, "test@example.com", "hashed", null, 0);
             user.setFailedLoginAttempts(5);
             user.setLockedUntil(LocalDateTime.now().plusMinutes(10));
-            user.setResetToken("reset-token-xyz");
-            user.setResetTokenExpiry(LocalDateTime.now().plusHours(1));
 
-            when(userRepository.findByResetToken("reset-token-xyz"))
+            when(userRepository.findByEmailIgnoreCase("test@example.com"))
                     .thenReturn(Optional.of(user));
+            when(emailCodeService.verify(USER_ID, EmailCodePurpose.RESET_PASSWORD, "123456"))
+                    .thenReturn(new EmailCodeService.Outcome(true, null));
             when(passwordEncoder.encode("newpass")).thenReturn("newhashed");
 
-            ResetPasswordRequest req = new ResetPasswordRequest("reset-token-xyz", "newpass");
+            ResetPasswordRequest req = new ResetPasswordRequest("Test@Example.com", "123456", "newpass");
             ApiResponse<Void> result = authService.resetPassword(req);
 
             assertTrue(result.success());
+            assertEquals("newhashed", user.getPassword());
             assertEquals(0, user.getFailedLoginAttempts());
             assertNull(user.getLockedUntil());
             ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
@@ -249,6 +287,84 @@ class AuthServiceTest {
             assertEquals(0, captor.getValue().getFailedLoginAttempts());
             assertNull(captor.getValue().getLockedUntil());
             verify(refreshTokenService).revokeAll(USER_ID);
+        }
+
+        @Test
+        @DisplayName("Wrong reset code -> Turkish error, password unchanged, sessions kept")
+        void resetWrongCode_keepsPassword() {
+            User user = createUser(USER_ID, "test@example.com", "hashed", null, 0);
+            when(userRepository.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
+            when(emailCodeService.verify(USER_ID, EmailCodePurpose.RESET_PASSWORD, "000000"))
+                    .thenReturn(new EmailCodeService.Outcome(false, "Kod hatalı. 4 deneme hakkınız kaldı."));
+
+            ApiResponse<Void> result = authService.resetPassword(
+                    new ResetPasswordRequest("test@example.com", "000000", "newpass"));
+
+            assertFalse(result.success());
+            assertEquals("Kod hatalı. 4 deneme hakkınız kaldı.", result.message());
+            assertEquals(AuthService.CODE_INVALID, result.code());
+            assertEquals("hashed", user.getPassword());
+            verify(refreshTokenService, never()).revokeAll(any());
+        }
+    }
+
+    // ==================== verifyEmailCode (D72) ====================
+
+    @Nested
+    @DisplayName("Verify e-mail with code")
+    class VerifyEmailCodeTests {
+
+        @Test
+        @DisplayName("Right code verifies, sends WELCOME and signs the user in with the rememberMe family")
+        void rightCode_signsIn() {
+            User user = createUser(USER_ID, "test@example.com", "hashed", null, 0);
+            user.setEmailVerified(false);
+            when(userRepository.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
+            when(emailCodeService.verify(USER_ID, EmailCodePurpose.VERIFY_EMAIL, "123456"))
+                    .thenReturn(new EmailCodeService.Outcome(true, null));
+
+            ApiResponse<AuthResponse> result = authService.verifyEmailCode(
+                    new VerifyEmailRequest("TEST@example.com", "123456", true));
+
+            assertTrue(result.success());
+            assertTrue(user.isEmailVerified());
+            assertEquals("fake.jwt.token", result.data().token());
+            assertEquals("fake.refresh.token", result.data().refreshToken());
+            verify(refreshTokenService).issue(USER_ID, null, true);
+            ArgumentCaptor<AccountService.AuthEvent> ev = ArgumentCaptor.forClass(AccountService.AuthEvent.class);
+            verify(eventPublisher).publish(ev.capture());
+            assertEquals("WELCOME", ev.getValue().eventType());
+        }
+
+        @Test
+        @DisplayName("Wrong code -> error with remaining attempts, no tokens")
+        void wrongCode_noTokens() {
+            User user = createUser(USER_ID, "test@example.com", "hashed", null, 0);
+            user.setEmailVerified(false);
+            when(userRepository.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
+            when(emailCodeService.verify(USER_ID, EmailCodePurpose.VERIFY_EMAIL, "999999"))
+                    .thenReturn(new EmailCodeService.Outcome(false, "Kod hatalı. 3 deneme hakkınız kaldı."));
+
+            ApiResponse<AuthResponse> result = authService.verifyEmailCode(
+                    new VerifyEmailRequest("test@example.com", "999999", null));
+
+            assertFalse(result.success());
+            assertEquals("Kod hatalı. 3 deneme hakkınız kaldı.", result.message());
+            assertFalse(user.isEmailVerified());
+            verify(refreshTokenService, never()).issue(any(), any(), anyBoolean());
+        }
+
+        @Test
+        @DisplayName("Unknown e-mail -> expired-code message, no code lookup")
+        void unknownEmail_expiredMessage() {
+            when(userRepository.findByEmailIgnoreCase("nobody@example.com")).thenReturn(Optional.empty());
+
+            ApiResponse<AuthResponse> result = authService.verifyEmailCode(
+                    new VerifyEmailRequest("nobody@example.com", "123456", null));
+
+            assertFalse(result.success());
+            assertEquals(EmailCodeService.EXPIRED_MESSAGE, result.message());
+            verifyNoInteractions(emailCodeService);
         }
     }
 
@@ -269,7 +385,29 @@ class AuthServiceTest {
             ApiResponse<Void> result = authService.resendVerification("  TEST@EXAMPLE.COM  ");
 
             assertTrue(result.success());
-            verify(userRepository).save(any());
+            verify(emailCodeService).issue(USER_ID, EmailCodePurpose.VERIFY_EMAIL);
+        }
+
+        @Test
+        @DisplayName("Unknown e-mail -> 200 without issuing a code (no enumeration)")
+        void resend_unknownEmail_success() {
+            when(userRepository.findByEmailIgnoreCase("nobody@example.com")).thenReturn(Optional.empty());
+
+            assertTrue(authService.resendVerification("nobody@example.com").success());
+            verifyNoInteractions(emailCodeService);
+        }
+
+        @Test
+        @DisplayName("Within 60 s -> CodeResendTooSoonException propagates (429 in the controller)")
+        void resend_tooSoon_propagates() {
+            User user = createUser(USER_ID, "test@example.com", "hashed", null, 0);
+            user.setEmailVerified(false);
+            when(userRepository.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
+            when(emailCodeService.issue(USER_ID, EmailCodePurpose.VERIFY_EMAIL))
+                    .thenThrow(new CodeResendTooSoonException(42));
+
+            assertThrows(CodeResendTooSoonException.class, () -> authService.resendVerification("test@example.com"));
+            verify(eventPublisher, never()).publish(any());
         }
     }
 
@@ -290,7 +428,21 @@ class AuthServiceTest {
             ApiResponse<Void> result = authService.forgotPassword(req);
 
             assertTrue(result.success());
-            verify(userRepository).save(any());
+            verify(emailCodeService).issue(USER_ID, EmailCodePurpose.RESET_PASSWORD);
+            ArgumentCaptor<AccountService.AuthEvent> ev = ArgumentCaptor.forClass(AccountService.AuthEvent.class);
+            verify(eventPublisher).publish(ev.capture());
+            assertEquals("PASSWORD_RESET_CODE", ev.getValue().eventType());
+        }
+
+        @Test
+        @DisplayName("Unknown e-mail -> same 200 answer, no code")
+        void forgotPassword_unknownEmail_success() {
+            when(userRepository.findByEmailIgnoreCase("nobody@example.com")).thenReturn(Optional.empty());
+
+            ApiResponse<Void> result = authService.forgotPassword(new ForgotPasswordRequest("nobody@example.com"));
+
+            assertTrue(result.success());
+            verifyNoInteractions(emailCodeService);
         }
     }
 

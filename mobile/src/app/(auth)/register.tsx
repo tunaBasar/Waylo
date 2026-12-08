@@ -1,30 +1,24 @@
 import { useState } from 'react';
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
+import { verifyHref } from '@/features/auth/code';
 import { Button, ErrorBanner, Field } from '@/components/ui';
-import { AuthShell, Hint, LinkText } from '@/features/account/AccountUi';
+import { AuthShell } from '@/features/account/AccountUi';
 
 export default function Register() {
   const { register } = useAuth();
+  const router = useRouter();
   const [f, setF] = useState({ firstName: '', lastName: '', email: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
   async function submit() {
     setBusy(true); setError(null);
-    try { const r = await register({ ...f, email: f.email.trim() }); setSentTo(r.email); }
+    // D72: the code screen follows sign-up; the right code signs the user in.
+    try { const r = await register({ ...f, email: f.email.trim() }); router.replace(verifyHref(r.email) as never); }
     catch (e) { setError(e instanceof Error ? e.message : 'Kayıt başarısız'); }
     finally { setBusy(false); }
-  }
-  if (sentTo) {
-    return (
-          <AuthShell title="E-postanı doğrula">
-        <Hint>{`${sentTo} adresine doğrulama bağlantısı gönderildi. Doğruladıktan sonra giriş yapabilirsin.`}</Hint>
-        <Link href="/(auth)/login" accessibilityRole="link" accessibilityLabel="Girişe dön"><LinkText>Girişe dön</LinkText></Link>
-        </AuthShell>
-      );
   }
   return (
       <AuthShell title="Kayıt ol">

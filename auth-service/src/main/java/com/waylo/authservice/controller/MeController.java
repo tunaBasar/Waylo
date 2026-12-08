@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 import com.waylo.authservice.dto.DeleteAccountRequest;
 import com.waylo.authservice.dto.ChangeEmailRequest;
+import com.waylo.authservice.dto.ConfirmEmailChangeRequest;
 
 @RestController
 @RequestMapping("/api/me")
@@ -59,7 +60,15 @@ public class MeController {
                                                                 @Valid @RequestBody ChangeEmailRequest req) {
         accountService.requestEmailChange(userId, req.newEmail(), req.currentPassword());
         return ResponseEntity.accepted().body(ApiResponse.success(
-                "Yeni adresinize doğrulama bağlantısı gönderildi. Değişiklik bağlantı onaylanınca geçerli olur."));
+                "Yeni adresinize 6 haneli bir kod gönderildi. Değişiklik kod onaylanınca geçerli olur."));
+    }
+
+    /** D72: confirms the e-mail change with the code sent to the new address. */
+    @PostMapping("/email/confirm")
+    public ResponseEntity<ApiResponse<Void>> confirmEmailChange(@RequestHeader("X-User-Id") UUID userId,
+                                                                @Valid @RequestBody ConfirmEmailChangeRequest req) {
+        ApiResponse<Void> response = accountService.confirmEmailChange(userId, req.code());
+        return response.success() ? ResponseEntity.ok(response) : ResponseEntity.badRequest().body(response);
     }
 
     @DeleteMapping

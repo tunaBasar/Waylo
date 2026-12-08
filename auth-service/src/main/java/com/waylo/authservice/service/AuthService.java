@@ -1,6 +1,7 @@
 package com.waylo.authservice.service;
 
 import com.waylo.authservice.config.JwtUtil;
+import com.waylo.authservice.domain.EmailCodePurpose;
 import com.waylo.authservice.domain.User;
 import com.waylo.authservice.dto.*;
 import com.waylo.authservice.exception.DuplicateRegistrationException;
@@ -23,7 +24,8 @@ public class AuthService {
 
     public static final String EMAIL_NOT_VERIFIED_CODE = "EMAIL_NOT_VERIFIED";
     public static final String EMAIL_NOT_VERIFIED_MESSAGE =
-            "E-posta adresiniz doğrulanmamış. Lütfen e-postanızdaki bağlantıya tıklayın.";
+            "E-posta adresiniz doğrulanmamış. Lütfen e-postanıza gelen kodu girin.";
+    public static final String CODE_INVALID = "CODE_INVALID";
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -32,6 +34,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final AccountEventPublisher eventPublisher;
     private final RefreshTokenService refreshTokenService;
+    private final EmailCodeService emailCodeService;
 
     @Value("${waylo.verification.expiration-hours}")
     private int verificationExpirationHours;
@@ -47,12 +50,13 @@ public class AuthService {
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
                        JwtUtil jwtUtil, AccountEventPublisher eventPublisher,
-                       RefreshTokenService refreshTokenService) {
+                       RefreshTokenService refreshTokenService, EmailCodeService emailCodeService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.eventPublisher = eventPublisher;
         this.refreshTokenService = refreshTokenService;
+        this.emailCodeService = emailCodeService;
     }
 
     // ------------------------------------------------------------------
@@ -82,17 +86,16 @@ public class AuthService {
         user.setLastName(request.lastName());
         user.setEmail(normalized);
         user.setPassword(passwordEncoder.encode(request.password()));
-        user.setVerificationToken(UUID.randomUUID().toString());
-        user.setVerificationTokenExpiry(LocalDateTime.now().plusHours(verificationExpirationHours));
 
         user = userRepository.save(user);
         log.info("User registered: {}", user.getEmail());
 
-        // Send verification email via Kafka
-        publishAuthEvent("VERIFICATION", user, user.getVerificationToken());
+        // D72: 6-digit code instead of a link
+        String code = emailCodeService.issue(user.getId(), EmailCodePurpose.VERIFY_EMAIL);
+        publishAuthEvent("VERIFICATION_CODE", user, code);
 
         // No tokens until the email is verified
-        return ApiResponse.success("Kayıt başarılı! Lütfen e-postanızı doğrulayın.",
+        return ApiResponse.success("Kayıt başarılı! E-postanıza gelen 6 haneli kodu girin.",
                 new RegisterResponse(user.getEmail(), user.isEmailVerified()));
     }
 
@@ -140,7 +143,7 @@ public class AuthService {
         }
 
         String token = jwtUtil.generateToken(user.getId(), user.getEmail(), user.getRole().name());
-        String refreshToken = refreshTokenService.issue(user.getId(), null);
+        String refreshToken = refreshTokenService.issue(user.getId(), null, request.rememberMeOrDefault());
 
         AuthResponse response = new AuthResponse(
                 token, refreshToken, user.getId(), user.getEmail(),
@@ -153,9 +156,45 @@ public class AuthService {
     }
 
     // ------------------------------------------------------------------
-    // Email verification
+    // D72: e-mail verification with a 6-digit code (signs the user in)
     // ------------------------------------------------------------------
 
+    @Transactional
+    public ApiResponse<AuthResponse> verifyEmailCode(VerifyEmailRequest request) {
+        User user = userRepository.findByEmailIgnoreCase(normalizeEmail(request.email())).orElse(null);
+        if (user == null || user.getDeletedAt() != null) {
+            return ApiResponse.error(EmailCodeService.EXPIRED_MESSAGE, CODE_INVALID);
+        }
+        if (user.isEmailVerified()) {
+            return ApiResponse.error("E-posta zaten doğrulanmış");
+        }
+        EmailCodeService.Outcome outcome =
+                emailCodeService.verify(user.getId(), EmailCodePurpose.VERIFY_EMAIL, request.code());
+        if (!outcome.valid()) {
+            return ApiResponse.error(outcome.message(), CODE_INVALID);
+        }
+
+        user.setEmailVerified(true);
+        user.setVerificationToken(null);
+        user.setVerificationTokenExpiry(null);
+        userRepository.save(user);
+        publishAuthEvent("WELCOME", user, null);
+
+        String token = jwtUtil.generateToken(user.getId(), user.getEmail(), user.getRole().name());
+        String refreshToken = refreshTokenService.issue(user.getId(), null, request.rememberMeOrDefault());
+        log.info("Email verified with code for user: {}", user.getId());
+        return ApiResponse.success("E-posta başarıyla doğrulandı!", new AuthResponse(
+                token, refreshToken, user.getId(), user.getEmail(),
+                user.getFirstName(), user.getLastName(),
+                user.getRole().name(), user.isEmailVerified()));
+    }
+
+    // ------------------------------------------------------------------
+    // Email verification (deprecated link flow, kept for links sent before D72)
+    // ------------------------------------------------------------------
+
+    /** @deprecated links are no longer sent (D72); kept for links already delivered (valid 24 h). */
+    @Deprecated
     @Transactional
     public ApiResponse<Void> verifyEmail(String token) {
         User user = userRepository.findByVerificationToken(token)
@@ -216,21 +255,18 @@ public class AuthService {
         String normalized = normalizeEmail(email);
         User user = userRepository.findByEmailIgnoreCase(normalized).orElse(null);
 
-        if (user == null) {
-            return ApiResponse.success("Eğer hesabınız varsa, doğrulama bağlantısı gönderildi.");
+        if (user == null || user.getDeletedAt() != null) {
+            return ApiResponse.success("Eğer hesabınız varsa, doğrulama kodu gönderildi.");
         }
 
         if (user.isEmailVerified()) {
             return ApiResponse.error("E-posta zaten doğrulanmış");
         }
 
-        user.setVerificationToken(UUID.randomUUID().toString());
-        user.setVerificationTokenExpiry(LocalDateTime.now().plusHours(verificationExpirationHours));
-        userRepository.save(user);
+        String code = emailCodeService.issue(user.getId(), EmailCodePurpose.VERIFY_EMAIL);
+        publishAuthEvent("VERIFICATION_CODE", user, code);
 
-        publishAuthEvent("VERIFICATION", user, user.getVerificationToken());
-
-        return ApiResponse.success("Doğrulama bağlantısı tekrar gönderildi");
+        return ApiResponse.success("Doğrulama kodu tekrar gönderildi");
     }
 
     // ------------------------------------------------------------------
@@ -243,18 +279,15 @@ public class AuthService {
         User user = userRepository.findByEmailIgnoreCase(normalized).orElse(null);
 
         // Don't reveal whether the email exists
-        if (user == null) {
-            return ApiResponse.success("Eğer hesabınız varsa, şifre sıfırlama bağlantısı gönderildi.");
+        if (user == null || user.getDeletedAt() != null) {
+            return ApiResponse.success("Eğer hesabınız varsa, şifre sıfırlama kodu gönderildi.");
         }
 
-        user.setResetToken(UUID.randomUUID().toString());
-        user.setResetTokenExpiry(LocalDateTime.now().plusHours(resetExpirationHours));
-        userRepository.save(user);
-
-        publishAuthEvent("PASSWORD_RESET", user, user.getResetToken());
+        String code = emailCodeService.issue(user.getId(), EmailCodePurpose.RESET_PASSWORD);
+        publishAuthEvent("PASSWORD_RESET_CODE", user, code);
 
         log.info("Password reset requested for: {}", user.getEmail());
-        return ApiResponse.success("Şifre sıfırlama bağlantısı e-postanıza gönderildi");
+        return ApiResponse.success("Eğer hesabınız varsa, şifre sıfırlama kodu gönderildi.");
     }
 
     // ------------------------------------------------------------------
@@ -263,15 +296,16 @@ public class AuthService {
 
     @Transactional
     public ApiResponse<Void> resetPassword(ResetPasswordRequest request) {
-        User user = userRepository.findByResetToken(request.token())
-                .orElse(null);
+        User user = userRepository.findByEmailIgnoreCase(normalizeEmail(request.email())).orElse(null);
 
-        if (user == null) {
-            return ApiResponse.error("Geçersiz sıfırlama bağlantısı");
+        if (user == null || user.getDeletedAt() != null) {
+            return ApiResponse.error(EmailCodeService.EXPIRED_MESSAGE, CODE_INVALID);
         }
 
-        if (user.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
-            return ApiResponse.error("Sıfırlama bağlantısının süresi dolmuş");
+        EmailCodeService.Outcome outcome =
+                emailCodeService.verify(user.getId(), EmailCodePurpose.RESET_PASSWORD, request.code());
+        if (!outcome.valid()) {
+            return ApiResponse.error(outcome.message(), CODE_INVALID);
         }
 
         user.setPassword(passwordEncoder.encode(request.newPassword()));

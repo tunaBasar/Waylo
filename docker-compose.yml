@@ -580,6 +580,7 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       # Signed service identity (service-auth-common); keys from scripts/gen-service-keys.py (signed tokens only: no key = no service calls)
       WAYLO_SERVICE_PRIVATE_KEY: "${WAYLO_SERVICE_PRIVATE_KEY_CHECKIN_SERVICE:-}"
+      WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SERVICE: "${WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SERVICE:-}"
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     depends_on:
       discovery-service:
@@ -622,6 +623,7 @@ services:
       SPRING_MAIL_USERNAME: "${MAIL_USERNAME:-}"
       SPRING_MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
       EXPO_PUSH_ENABLED: "${EXPO_PUSH_ENABLED:-false}"
+      WAYLO_ADMIN_NOTIFY_EMAILS: "${WAYLO_ADMIN_NOTIFY_EMAILS:-}"
     depends_on:
       discovery-service:
         condition: service_healthy

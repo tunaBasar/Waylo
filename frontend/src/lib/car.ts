@@ -248,7 +248,7 @@ export async function getAdminCarDocumentFile(documentId: string): Promise<Blob>
   const res = await fetch(
     `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}/api/admin/car-documents/${enc(documentId)}/file`,
     {
-      headers: { 'Authorization': `Bearer ${localStorage.getItem('waylo_token') || ''}` },
+      headers: { 'Authorization': `Bearer ${sessionStorage.getItem('waylo_token') ?? localStorage.getItem('waylo_token') ?? ''}` },
     },
   );
   if (!res.ok) {

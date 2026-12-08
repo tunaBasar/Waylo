@@ -26,7 +26,8 @@ class PaymentEventListenerPayoutTest {
     ProcessedEventRepository processed = mock(ProcessedEventRepository.class);
     NotificationService notifications = mock(NotificationService.class);
     Acknowledgment ack = mock(Acknowledgment.class);
-    PaymentEventListener listener = new PaymentEventListener(processed, notifications);
+    PaymentEventListener listener = new PaymentEventListener(processed, notifications,
+            mock(com.waylo.notificationservice.client.AuthOrganizationClient.class), "", "https://waylo.test");
 
     UUID payoutId = UUID.randomUUID();
     UUID userId = UUID.randomUUID();

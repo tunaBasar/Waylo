@@ -71,7 +71,7 @@ class OrderSplitVisibilityTest {
         service = new OrderServiceImpl(orderRepository, orderItemRepository, eventPublisher, hotelHoldClient, carHoldClient,
                 busHoldClient, flightHoldClient, UUID.randomUUID().toString(), paymentEscrowClient, voucherService,
                 new PricingApplier(pricingClient), new CancellationPolicyResolver("", "", "", "", "", ""),
-                splitRepository, shareRepository, crmClient);
+                splitRepository, shareRepository, crmClient, org.mockito.Mockito.mock(com.waylo.packagebookingservice.client.CheckinClient.class));
         order = new Order();
         order.setId(orderId);
         order.setCustomerId(owner);

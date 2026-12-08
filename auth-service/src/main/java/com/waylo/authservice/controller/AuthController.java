@@ -48,6 +48,8 @@ public class AuthController {
         return ResponseEntity.status(401).body(response);
     }
 
+    /** @deprecated D72: links are no longer sent; kept for links already delivered (valid 24 h). Use POST /verify-email. */
+    @Deprecated
     @GetMapping("/verify")
     public ResponseEntity<ApiResponse<Void>> verifyEmail(@RequestParam String token) {
         ApiResponse<Void> response = authService.verifyEmail(token);
@@ -56,8 +58,23 @@ public class AuthController {
                 : ResponseEntity.badRequest().body(response);
     }
 
+    /** D72: verifies the e-mail with the 6-digit code and signs the user in (same body as login). */
+    @PostMapping("/verify-email")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyEmailCode(@Valid @RequestBody VerifyEmailRequest request) {
+        ApiResponse<AuthResponse> response = authService.verifyEmailCode(request);
+        return response.success()
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.badRequest().body(response);
+    }
+
     @PostMapping("/resend-verification")
-    public ResponseEntity<ApiResponse<Void>> resendVerification(@RequestParam String email) {
+    public ResponseEntity<ApiResponse<Void>> resendVerification(
+            @RequestBody(required = false) ResendVerificationRequest body,
+            @RequestParam(value = "email", required = false) String emailParam) {
+        String email = body != null ? body.email() : emailParam;
+        if (email == null || email.isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("E-posta gerekli"));
+        }
         return ResponseEntity.ok(authService.resendVerification(email));
     }
 

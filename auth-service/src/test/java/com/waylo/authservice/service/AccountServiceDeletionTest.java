@@ -44,7 +44,7 @@ class AccountServiceDeletionTest {
         membershipRepository = mock(OrganizationMembershipRepository.class);
         roleRepository = mock(RoleAssignmentRepository.class);
         service = new AccountService(userRepository, encoder, mock(JwtUtil.class), refreshTokenService,
-                publisher, membershipRepository, roleRepository);
+                publisher, membershipRepository, roleRepository, mock(EmailCodeService.class));
         user = new User();
         user.setId(userId);
         user.setEmail("a@b.com");

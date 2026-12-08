@@ -19,7 +19,7 @@ import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { canOfferCancel } from '@/features/orders/actions';
-import { checkinApi, checkinWindow, type OrderCheckin } from '@/features/checkin/api';
+import { checkinApi, checkinWindow, CHECKED_IN_NO_CANCEL_TEXT, hasCheckedInFlight, type OrderCheckin } from '@/features/checkin/api';
 import { orderTravelText } from '@/features/travelTime';
 import { displayItemText, fmtLocal, money, ORDER_STATUS_TR, orderStatusInfo, orderPolicyText, verticalText, voucherStatusText } from '@/features/format';
 
@@ -190,7 +190,8 @@ export default function OrderDetail() {
             )}
             <ActionButton kind="secondary" title="Destek talebi aç" onPress={() => router.push(`/support/new?orderId=${o.id}` as Href)} />
             {o.status === 'CONFIRMED' && <Vouchers orderId={o.id} items={o.items ?? []} checkedInItemIds={new Set((checkins.data ?? []).map((c) => c.orderItemId))} freeCancel={Object.fromEntries((o.items ?? []).map((i) => [i.id, orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)]))} />}
-            {(o.status === 'PENDING' || o.status === 'CONFIRMED') && !preview && canOfferCancel(o, vouchers.data) && (
+            {o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data) && <Muted>{CHECKED_IN_NO_CANCEL_TEXT}</Muted>}
+            {(o.status === 'PENDING' || o.status === 'CONFIRMED') && !preview && canOfferCancel(o, vouchers.data) && !(o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data)) && (
               <ActionButton kind="tonalError" title="Siparişi iptal et" disabled={busy} onPress={loadPreview} />
             )}
             {preview && (

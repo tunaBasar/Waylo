@@ -5,6 +5,7 @@ import { clearRecentSearches } from '@/features/recent/storage';
 import { clearRecentHotels } from '@/features/recentHotels/storage';
 import { clearOrdersSnapshot } from '@/features/orders/cache';
 import { defaultPushDeps, registerForPush, unregisterFromPush } from '@/features/push/registration';
+import { loginBody, resetPasswordBody, verifyEmailBody } from '@/features/auth/code';
 
 interface AuthState {
   user: Profile | null;
@@ -19,6 +20,10 @@ interface AuthState {
   /** `leaveProtectedScreens` runs before the user is cleared (same idea as login), so the guard has nothing to evict. */
   logout(leaveProtectedScreens?: () => void): Promise<void>;
   forgotPassword(email: string): Promise<void>;
+  /** D72: the 6-digit code verifies the e-mail and signs the user in (remembered, 30 days). */
+  verifyEmailCode(email: string, code: string, leaveAuthScreens?: () => void): Promise<void>;
+  resendVerification(email: string): Promise<void>;
+  resetPassword(email: string, code: string, newPassword: string): Promise<void>;
   refreshProfile(): Promise<void>;
   /** Store a fresh token pair (after password change the server revokes other sessions). */
   applyAuth(d: { token: string; refreshToken: string }): Promise<void>;
@@ -51,8 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { alive = false; setSessionExpiredListener(null); };
   }, [refreshProfile]);
 
-  const login = useCallback(async (email: string, password: string, leaveAuthScreens?: () => void) => {
-    const d = await api.publicPost<AuthData>('/api/auth/login', { email, password });
+  /** Stores the tokens, loads the profile and publishes the user (login and code verification). */
+  const signIn = useCallback(async (d: AuthData, leaveAuthScreens?: () => void) => {
     await api.tokens.set({ token: d.token, refreshToken: d.refreshToken });
     let profile: Profile;
     try { profile = await api.get<Profile>('/api/me'); }
@@ -64,6 +69,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUser(profile);
     void registerForPush(defaultPushDeps);
+  }, []);
+
+  // D73: mobile always asks for the remembered (30-day) refresh family.
+  const login = useCallback(async (email: string, password: string, leaveAuthScreens?: () => void) => {
+    await signIn(await api.publicPost<AuthData>('/api/auth/login', loginBody(email, password)), leaveAuthScreens);
+  }, [signIn]);
+
+  const verifyEmailCode = useCallback(async (email: string, code: string, leaveAuthScreens?: () => void) => {
+    await signIn(await api.publicPost<AuthData>('/api/auth/verify-email', verifyEmailBody(email, code)), leaveAuthScreens);
+  }, [signIn]);
+
+  const resendVerification = useCallback(async (email: string) => {
+    await api.publicPost('/api/auth/resend-verification', { email });
+  }, []);
+
+  const resetPassword = useCallback(async (email: string, code: string, newPassword: string) => {
+    await api.publicPost('/api/auth/reset-password', resetPasswordBody(email, code, newPassword));
   }, []);
 
   const register = useCallback(async (body: { firstName: string; lastName: string; email: string; password: string }) =>
@@ -96,8 +118,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, forgotPassword, refreshProfile, applyAuth, clearSession }),
-    [user, loading, login, register, logout, forgotPassword, refreshProfile, applyAuth, clearSession],
+    () => ({ user, loading, login, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession }),
+    [user, loading, login, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

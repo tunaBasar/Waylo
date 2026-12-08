@@ -2,17 +2,20 @@
 
 import { Suspense, useId, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { isEmailNotVerified } from '@/lib/email-verification';
-import VideoBackground from '@/components/VideoBackground';
+import { cooldownSeconds, isEmailNotVerified, verifyPath } from '@/lib/email-verification';
+import PhotoBackground from '@/components/PhotoBackground';
 import LoginMessage from './LoginMessage';
 import { KeepNextLink } from '@/components/KeepNextLink';
 
 export default function LoginPage() {
   const { login, resendVerification } = useAuth();
+  const router = useRouter();
   const uid = useId();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -26,7 +29,7 @@ export default function LoginPage() {
     setResendInfo('');
     setLoading(true);
     try {
-      await login(email, password, new URLSearchParams(window.location.search).get('next'));
+      await login(email, password, new URLSearchParams(window.location.search).get('next'), rememberMe);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Giriş başarısız');
       setUnverified(isEmailNotVerified(err));
@@ -35,19 +38,24 @@ export default function LoginPage() {
     }
   }
 
+  /** D72: an unverified account gets a fresh code and the same code screen as after sign-up. */
   async function handleResend() {
     setResendInfo('');
     try {
       await resendVerification(email);
-      setResendInfo('Doğrulama linki tekrar gönderildi.');
     } catch (err) {
-      setResendInfo(err instanceof Error ? err.message : 'Gönderilemedi');
+      // A code sent less than 60 s ago is still valid: go to the code screen anyway.
+      if (cooldownSeconds(err) === null) {
+        setResendInfo(err instanceof Error ? err.message : 'Gönderilemedi');
+        return;
+      }
     }
+    router.push(verifyPath(email, new URLSearchParams(window.location.search).get('next')));
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
-      <VideoBackground />
+      <PhotoBackground />
 
       {/* Login Card */}
       <div className="relative w-full max-w-md mx-4 z-10">
@@ -81,7 +89,7 @@ export default function LoginPage() {
             <div className="mb-4 flex flex-col items-start gap-1 text-sm">
               <button type="button" onClick={handleResend}
                 className="text-primary font-semibold hover:text-primary-container transition-colors">
-                Doğrulama mailini tekrar gönder
+                Doğrulama kodu gönder ve kodu gir
               </button>
               {resendInfo && <span role="status" className="text-on-surface-variant">{resendInfo}</span>}
             </div>
@@ -115,8 +123,9 @@ export default function LoginPage() {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/30" />
-                <span className="text-sm text-on-surface-variant">Beni Hatırla</span>
+                <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/30" />
+                <span className="text-sm text-on-surface-variant">Beni hatırla</span>
               </label>
               <Link href="/forgot-password" className="text-sm text-primary font-medium hover:text-primary-container transition-colors">
                 Şifremi Unuttum?

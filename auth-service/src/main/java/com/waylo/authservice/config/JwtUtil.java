@@ -61,13 +61,18 @@ public class JwtUtil {
     }
 
     private String generateRefreshTokenWithJti(UUID userId, UUID jti) {
+        return generateRefreshToken(userId, jti, refreshExpiration);
+    }
+
+    /** Refresh token with an explicit lifetime in milliseconds (D73: 30 days or 12 hours per family). */
+    public String generateRefreshToken(UUID userId, UUID jti, long ttlMillis) {
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim(CLAIM_TYPE, TYPE_REFRESH)
                 .issuer(ISSUER)
                 .id(jti.toString())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + refreshExpiration))
+                .expiration(new Date(System.currentTimeMillis() + ttlMillis))
                 .signWith(key)
                 .compact();
     }

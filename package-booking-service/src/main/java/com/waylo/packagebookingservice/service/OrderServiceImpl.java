@@ -66,6 +66,7 @@ public class OrderServiceImpl implements OrderService {
     private final com.waylo.packagebookingservice.repository.OrderSplitRepository splitRepository;
     private final com.waylo.packagebookingservice.repository.OrderSplitShareRepository shareRepository;
     private final com.waylo.packagebookingservice.client.CrmClient crmClient;
+    private final com.waylo.packagebookingservice.client.CheckinClient checkinClient;
 
     public OrderServiceImpl(OrderRepository orderRepository,
                              OrderItemRepository orderItemRepository,
@@ -81,7 +82,9 @@ public class OrderServiceImpl implements OrderService {
                              CancellationPolicyResolver policyResolver,
                              com.waylo.packagebookingservice.repository.OrderSplitRepository splitRepository,
                              com.waylo.packagebookingservice.repository.OrderSplitShareRepository shareRepository,
-                             com.waylo.packagebookingservice.client.CrmClient crmClient) {
+                             com.waylo.packagebookingservice.client.CrmClient crmClient,
+                             com.waylo.packagebookingservice.client.CheckinClient checkinClient) {
+        this.checkinClient = checkinClient;
         this.splitRepository = splitRepository;
         this.shareRepository = shareRepository;
         this.crmClient = crmClient;
@@ -202,7 +205,7 @@ public class OrderServiceImpl implements OrderService {
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         List<BusHoldClient.Passenger> passengers = BusPassengerIdentity.toHoldPassengers(request.passengers());
         BusHoldClient.HoldDto hold = busHoldClient.hold(new BusHoldClient.HoldRequest(request.tripId(), request.fromSeq(), request.toSeq(),
-                passengers, actorUserId, key, orderId.toString())).data();
+                passengers, actorUserId, key, orderId.toString(), request.contactPhone(), request.contactEmail(), request.kvkkConsent())).data();
         try {
             Order order = new Order(); order.setId(orderId); order.setCustomerId(actorUserId); order.setCurrency(hold.currency()); PricingApplier.Priced priced = pricingApplier.price("OTOBÜS", hold.organizationId(), hold.totalAmount(), hold.currency(), actorUserId, request.promoCode(), orderId); order.setTotalAmount(priced.net()); order.setStatus(OrderStatus.PENDING); order.setHoldExpiresAt(hold.expiresAt());
             order = orderRepository.saveAndFlush(order);
@@ -580,7 +583,7 @@ public class OrderServiceImpl implements OrderService {
             case BUS -> {
                 List<BusHoldClient.Passenger> passengers = BusPassengerIdentity.toHoldPassengers(r.passengers());
                 var hold = busHoldClient.hold(new BusHoldClient.HoldRequest(r.tripId(), r.fromSeq(), r.toSeq(), passengers, user,
-                        key, orderId.toString())).data();
+                        key, orderId.toString(), r.contactPhone(), r.contactEmail(), r.kvkkConsent())).data();
                 return new Held(index, OrderItemVertical.BUS, "OTOBÜS", hold.organizationId(), hold.totalAmount(), hold.currency(),
                         hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.tripId());
@@ -806,6 +809,7 @@ public class OrderServiceImpl implements OrderService {
         if (expectedVersion != null && !expectedVersion.equals(order.getVersion())) {
             throw new org.springframework.orm.ObjectOptimisticLockingFailureException(Order.class, order.getId().toString());
         }
+        requireNoCompletedCheckin(order);
 
         // Paid order (CONFIRMED): decide every item from its stored policy snapshot. Check first that no item has left escrow
         // (redeemed or no-show) so a rejected cancel never leaves some items already settled. If payment-service is down
@@ -866,6 +870,26 @@ public class OrderServiceImpl implements OrderService {
                 cancelledItems.stream().map(this::eventItem).toList()));
 
         return toResponse(order, orderItemRepository.findByOrderId(order.getId()));
+    }
+
+    /** D67-D71: a paid order with a flight whose online check-in is complete cannot be cancelled. checkin-service down: 503, nothing changes. */
+    private void requireNoCompletedCheckin(Order order) {
+        if (order.getStatus() != OrderStatus.CONFIRMED) return;
+        boolean hasFlight = orderItemRepository.findByOrderId(order.getId()).stream().anyMatch(i -> i.getVertical() == OrderItemVertical.FLIGHT);
+        if (!hasFlight) return;
+        boolean checkedIn;
+        try {
+            var r = checkinClient.orderCheckedIn(order.getId());
+            checkedIn = r != null && r.checkedIn();
+        } catch (RuntimeException e) {
+            log.error("checkin-service lookup failed for order {}: {}", order.getId(), e.getMessage());
+            throw new com.waylo.packagebookingservice.exception.CheckinStateException("CHECKIN_SERVICE_UNAVAILABLE",
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Check-in durumu şu an alınamadı, lütfen biraz sonra tekrar deneyin.");
+        }
+        if (checkedIn) {
+            throw new com.waylo.packagebookingservice.exception.CheckinStateException("CHECKED_IN_NOT_CANCELLABLE",
+                    org.springframework.http.HttpStatus.CONFLICT, "Check-in yapılmış bir uçuş içeren sipariş iptal edilemez.");
+        }
     }
 
     @Override

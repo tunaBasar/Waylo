@@ -128,7 +128,7 @@ class PayoutConcurrencyTest extends PayoutDbSupport {
                 .as("results: %s", results).isTrue();
         assertThat(results.stream().filter(r -> !(r instanceof Throwable))).isNotEmpty();
         assertThat(count("SELECT count(*) FROM payout_ledger WHERE payout_id = ? AND entry_type = 'PAID'", id)).isEqualTo(2);   // one DR + one CR
-        assertThat(count("SELECT count(*) FROM outbox_event WHERE aggregate_id = ?", id.toString())).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM outbox_event WHERE aggregate_id = ? AND type_id <> 'payoutRequested'", id.toString())).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT status FROM partner_payouts WHERE id = ?", String.class, id)).isEqualTo("PAID");
     }
 

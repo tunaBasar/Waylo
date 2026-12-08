@@ -9,6 +9,52 @@ export interface ApiResponse<T> {
 
 let refreshPromise: Promise<boolean> | null = null;
 
+/**
+ * D73 "Beni hatırla": the session (user, access and refresh token) lives in localStorage when remembered and in
+ * sessionStorage otherwise, so closing the browser ends it. Only one of the two holds a session at a time.
+ */
+export const SESSION_KEYS = ['waylo_user', 'waylo_token', 'waylo_refresh'] as const;
+export type SessionKey = typeof SESSION_KEYS[number];
+
+function browserStorage(kind: 'local' | 'session'): Storage | null {
+  try {
+    return (kind === 'local' ? globalThis.localStorage : globalThis.sessionStorage) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The storage that holds the current session: sessionStorage when it has one, otherwise localStorage. */
+export function sessionArea(): Storage | null {
+  const session = browserStorage('session');
+  if (session && (session.getItem('waylo_refresh') !== null || session.getItem('waylo_token') !== null)) {
+    return session;
+  }
+  return browserStorage('local');
+}
+
+export function getSessionItem(key: SessionKey): string | null {
+  return sessionArea()?.getItem(key) ?? null;
+}
+
+export function setSessionItem(key: SessionKey, value: string): void {
+  sessionArea()?.setItem(key, value);
+}
+
+/** Removes the session from both storages (logout, expired session, before a new login). */
+export function clearSession(): void {
+  for (const storage of [browserStorage('local'), browserStorage('session')]) {
+    for (const key of SESSION_KEYS) storage?.removeItem(key);
+  }
+}
+
+/** Stores a new session in one storage only: localStorage when remembered, sessionStorage otherwise. */
+export function saveSession(values: Record<SessionKey, string>, remember: boolean): void {
+  clearSession();
+  const target = browserStorage(remember ? 'local' : 'session') ?? browserStorage('local');
+  for (const key of SESSION_KEYS) target?.setItem(key, values[key]);
+}
+
 export async function refreshAccessToken(): Promise<boolean> {
   if (refreshPromise) {
     return refreshPromise;
@@ -16,7 +62,7 @@ export async function refreshAccessToken(): Promise<boolean> {
 
   refreshPromise = (async () => {
     try {
-      const refreshToken = localStorage.getItem('waylo_refresh');
+      const refreshToken = getSessionItem('waylo_refresh');
       if (!refreshToken) {
         return false;
       }
@@ -34,8 +80,8 @@ export async function refreshAccessToken(): Promise<boolean> {
       const data = await res.json();
 
       if (data.success && data.data) {
-        localStorage.setItem('waylo_token', data.data.token);
-        localStorage.setItem('waylo_refresh', data.data.refreshToken);
+        setSessionItem('waylo_token', data.data.token);
+        setSessionItem('waylo_refresh', data.data.refreshToken);
         return true;
       }
 
@@ -53,7 +99,7 @@ export async function refreshAccessToken(): Promise<boolean> {
 function getAuthHeaders(json = true): Record<string, string> {
   const headers: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {};
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('waylo_token');
+    const token = getSessionItem('waylo_token');
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
@@ -88,9 +134,7 @@ async function send(path: string, options?: RequestInit): Promise<Response> {
       });
 
       if (retryRes.status === 401) {
-        localStorage.removeItem('waylo_user');
-        localStorage.removeItem('waylo_token');
-        localStorage.removeItem('waylo_refresh');
+        clearSession();
         Object.assign(window.location, { href: '/login' });
       }
 
@@ -102,9 +146,7 @@ async function send(path: string, options?: RequestInit): Promise<Response> {
     }
 
     // Refresh failed - clear session and redirect
-    localStorage.removeItem('waylo_user');
-    localStorage.removeItem('waylo_token');
-    localStorage.removeItem('waylo_refresh');
+    clearSession();
     Object.assign(window.location, { href: '/login' });
   }
 

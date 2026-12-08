@@ -29,5 +29,18 @@ public record PackageOrderCreateRequest(
             @Valid List<BusOrderCreateRequest.Passenger> passengers,
             String guestFirstName, String guestLastName,
             /** FLIGHT only: 1..9 passengers, one order item and hold each; never together with the flat passenger fields. */
-            @Size(min = 1, max = 9) List<@NotNull @Valid FlightPassenger> flightPassengers) {}
+            @Size(min = 1, max = 9) List<@NotNull @Valid FlightPassenger> flightPassengers,
+            /** BUS only (BUS-COMPLIANCE section 3): booking contact and KVKK consent, enforced by bus-service. */
+            @Size(max = 30) String contactPhone, @Size(max = 200) String contactEmail, Boolean kvkkConsent) {
+        public Item(OrderItemVertical vertical, UUID quoteId, UUID pickupBranchId, UUID returnBranchId, String category,
+                    String transmission, LocalDateTime pickupAt, LocalDateTime returnAt, Integer driverAge, String offerId,
+                    String seatNumber, String passengerFirstName, String passengerLastName, String identityType,
+                    String identityNumber, String nationality, UUID tripId, Integer fromSeq, Integer toSeq,
+                    List<BusOrderCreateRequest.Passenger> passengers, String guestFirstName, String guestLastName,
+                    List<FlightPassenger> flightPassengers) {
+            this(vertical, quoteId, pickupBranchId, returnBranchId, category, transmission, pickupAt, returnAt, driverAge,
+                    offerId, seatNumber, passengerFirstName, passengerLastName, identityType, identityNumber, nationality,
+                    tripId, fromSeq, toSeq, passengers, guestFirstName, guestLastName, flightPassengers, null, null, null);
+        }
+    }
 }

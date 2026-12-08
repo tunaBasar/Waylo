@@ -13,6 +13,7 @@ import com.waylo.paymentservice.domain.PayoutStatus;
 import com.waylo.paymentservice.dto.PayoutDtos;
 import com.waylo.paymentservice.event.PayoutFailedEvent;
 import com.waylo.paymentservice.event.PayoutPaidEvent;
+import com.waylo.paymentservice.event.PayoutRequestedEvent;
 import com.waylo.paymentservice.event.PaymentEventPublisher;
 import com.waylo.paymentservice.exception.AccessDeniedException;
 import com.waylo.paymentservice.exception.BadRequestException;
@@ -167,6 +168,7 @@ public class PayoutService {
         flush(() -> ledger.saveAndFlush(entry(organizationId, p.getId(), PayoutLedgerType.RESERVE, amt.negate(), null,
                 BigDecimal.ZERO, BigDecimal.ZERO, currency, null, null, null, userId, now)));
         events.save(new PayoutEvent(p.getId(), null, PayoutStatus.REQUESTED, userId, PayoutActorType.PARTNER, null, null, now));
+        publisher.publishPayoutRequested(new PayoutRequestedEvent(p.getId(), organizationId, null, amt, currency, now));
         return new RequestResult(toResponse(p), true);
     }
 

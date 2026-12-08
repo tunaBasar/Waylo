@@ -52,6 +52,8 @@ licence is stated here.
 
 ## Other media
 
-The login, register and verify-email pages play background videos from `frontend/public/videos/` (`travel-1.mp4` to `travel-8.mp4`).
-These files are local to the owner's machine and not in the repository (`frontend/.gitignore` excludes them), and their
-source and licence are not recorded. The owner adds them here before any public demo (BLOCKERS_FOR_HUMAN.md, B8).
+The login, register and account pages show one still photo, `frontend/public/images/login-bg.jpg`: a copy of
+`scripts/demo-media/hotels/cappadocia-goreme-national-park-and-the-rock-sites-world-heritage-list.jpg` by Feridun F. Alkaya,
+CC0 1.0, Wikimedia Commons (see `scripts/demo-media/hotels/CREDITS.md`). The pages print the credit line under the photo.
+The old background videos (`frontend/public/videos/travel-1.mp4` to `travel-8.mp4`, local and gitignored, no recorded
+licence) are no longer used by any page. The owner decides whether to delete the files.

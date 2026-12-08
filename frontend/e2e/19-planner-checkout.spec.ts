@@ -38,6 +38,7 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
   await page.waitForURL(/\/login\?.*next=/);
   await page.locator('input[type="email"]').fill(s.customer.email);
   await page.locator('input[type="password"]').fill(s.customer.password);
+  await page.getByLabel('Beni hatırla').check(); // D73: keep the session in localStorage like the other specs
   await page.locator('button[type="submit"]').click();
 
   // back on the planner hotel page with the same stay

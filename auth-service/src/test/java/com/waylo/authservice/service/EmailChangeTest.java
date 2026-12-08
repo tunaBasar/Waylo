@@ -1,6 +1,7 @@
 package com.waylo.authservice.service;
 
 import com.waylo.authservice.config.JwtUtil;
+import com.waylo.authservice.domain.EmailCodePurpose;
 import com.waylo.authservice.domain.User;
 import com.waylo.authservice.domain.UserRole;
 import com.waylo.authservice.repository.OrganizationMembershipRepository;
@@ -33,6 +34,7 @@ class EmailChangeTest {
     private AccountEventPublisher publisher;
     private AccountService accountService;
     private AuthService authService;
+    private EmailCodeService codes;
     private User user;
 
     @BeforeEach
@@ -41,9 +43,11 @@ class EmailChangeTest {
         encoder = mock(PasswordEncoder.class);
         refreshTokens = mock(RefreshTokenService.class);
         publisher = mock(AccountEventPublisher.class);
+        codes = mock(EmailCodeService.class);
+        when(codes.issue(userId, EmailCodePurpose.CHANGE_EMAIL)).thenReturn("654321");
         accountService = new AccountService(users, encoder, mock(JwtUtil.class), refreshTokens, publisher,
-                mock(OrganizationMembershipRepository.class), mock(RoleAssignmentRepository.class));
-        authService = new AuthService(users, encoder, mock(JwtUtil.class), publisher, refreshTokens);
+                mock(OrganizationMembershipRepository.class), mock(RoleAssignmentRepository.class), codes);
+        authService = new AuthService(users, encoder, mock(JwtUtil.class), publisher, refreshTokens, codes);
         user = new User();
         user.setId(userId);
         user.setEmail("old@waylo.test");
@@ -57,22 +61,63 @@ class EmailChangeTest {
     }
 
     @Test
-    void request_storesPendingEmail_sendsLinkToNewAndNoticeToOld_withoutChangingEmail() {
+    void request_storesPendingEmail_sendsCodeToNewAndNoticeToOld_withoutChangingEmail() {
         accountService.requestEmailChange(userId, "  New@Waylo.TEST ", "pw");
 
         assertThat(user.getEmail()).isEqualTo("old@waylo.test");
         assertThat(user.getPendingEmail()).isEqualTo("new@waylo.test");
-        assertThat(user.getVerificationToken()).isNotNull();
-        assertThat(user.getVerificationTokenExpiry()).isAfter(LocalDateTime.now());
+        assertThat(user.getVerificationToken()).isNull();
         ArgumentCaptor<AccountService.AuthEvent> cap = ArgumentCaptor.forClass(AccountService.AuthEvent.class);
         verify(publisher, times(2)).publish(cap.capture());
         List<AccountService.AuthEvent> evs = cap.getAllValues();
-        assertThat(evs.get(0).eventType()).isEqualTo("VERIFICATION");
+        assertThat(evs.get(0).eventType()).isEqualTo("EMAIL_CHANGE_CODE");
         assertThat(evs.get(0).email()).isEqualTo("new@waylo.test");
-        assertThat(evs.get(0).token()).isEqualTo(user.getVerificationToken());
+        assertThat(evs.get(0).token()).isEqualTo("654321");
         assertThat(evs.get(1).eventType()).isEqualTo("EMAIL_CHANGE_REQUESTED");
         assertThat(evs.get(1).email()).isEqualTo("old@waylo.test");
         verify(refreshTokens, never()).revokeAll(any());
+    }
+
+    @Test
+    void confirmWithCode_switchesEmail_revokesSessions_emitsUserUpdated() {
+        user.setPendingEmail("new@waylo.test");
+        when(codes.verify(userId, EmailCodePurpose.CHANGE_EMAIL, "654321"))
+                .thenReturn(new EmailCodeService.Outcome(true, null));
+
+        assertThat(accountService.confirmEmailChange(userId, "654321").success()).isTrue();
+
+        assertThat(user.getEmail()).isEqualTo("new@waylo.test");
+        assertThat(user.getPendingEmail()).isNull();
+        verify(refreshTokens).revokeAll(userId);
+        ArgumentCaptor<AccountService.AuthEvent> cap = ArgumentCaptor.forClass(AccountService.AuthEvent.class);
+        verify(publisher).publish(cap.capture());
+        assertThat(cap.getValue().eventType()).isEqualTo("USER_UPDATED");
+        assertThat(cap.getValue().email()).isEqualTo("new@waylo.test");
+    }
+
+    @Test
+    void confirmWithWrongCode_keepsOldEmailAndPending() {
+        user.setPendingEmail("new@waylo.test");
+        when(codes.verify(userId, EmailCodePurpose.CHANGE_EMAIL, "000000"))
+                .thenReturn(new EmailCodeService.Outcome(false, "Kod hatalı. 4 deneme hakkınız kaldı."));
+
+        var res = accountService.confirmEmailChange(userId, "000000");
+
+        assertThat(res.success()).isFalse();
+        assertThat(res.message()).isEqualTo("Kod hatalı. 4 deneme hakkınız kaldı.");
+        assertThat(user.getEmail()).isEqualTo("old@waylo.test");
+        assertThat(user.getPendingEmail()).isEqualTo("new@waylo.test");
+        verify(refreshTokens, never()).revokeAll(any());
+        verify(publisher, never()).publish(any());
+    }
+
+    @Test
+    void confirmWithoutPendingChange_isExpired() {
+        var res = accountService.confirmEmailChange(userId, "654321");
+
+        assertThat(res.success()).isFalse();
+        assertThat(res.message()).isEqualTo(EmailCodeService.EXPIRED_MESSAGE);
+        verify(codes, never()).verify(any(), any(), any());
     }
 
     @Test
@@ -99,7 +144,7 @@ class EmailChangeTest {
     }
 
     @Test
-    void confirm_switchesEmail_revokesSessions_emitsUserUpdated() {
+    void legacyLink_confirm_switchesEmail_revokesSessions_emitsUserUpdated() {
         user.setPendingEmail("new@waylo.test");
         user.setVerificationToken("tok");
         user.setVerificationTokenExpiry(LocalDateTime.now().plusHours(1));

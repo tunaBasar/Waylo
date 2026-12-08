@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.annotation.Transactional;
 import java.lang.annotation.Annotation;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -57,10 +58,10 @@ class RefreshTokenServiceTest {
         @Test
         @DisplayName("issue persists a new row and returns the token")
         void issue_persistsRow_andReturnsToken() {
-            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class))).thenReturn(REFRESH_TOKEN);
+            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class), anyLong())).thenReturn(REFRESH_TOKEN);
             when(jwtUtil.getExpiration(REFRESH_TOKEN)).thenReturn(FUTURE);
 
-            String token = refreshTokenService.issue(USER_ID, null);
+            String token = refreshTokenService.issue(USER_ID, null, true);
 
             assertEquals(REFRESH_TOKEN, token);
             verify(refreshTokenRepository).save(argThat(entity -> {
@@ -75,15 +76,30 @@ class RefreshTokenServiceTest {
         @Test
         @DisplayName("issue with given familyId uses that family")
         void issue_withFamilyId_usesGivenFamily() {
-            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class))).thenReturn(REFRESH_TOKEN);
+            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class), anyLong())).thenReturn(REFRESH_TOKEN);
             when(jwtUtil.getExpiration(REFRESH_TOKEN)).thenReturn(FUTURE);
 
-            String token = refreshTokenService.issue(USER_ID, FAMILY_ID);
+            String token = refreshTokenService.issue(USER_ID, FAMILY_ID, true);
 
             verify(refreshTokenRepository).save(argThat(entity -> {
                 assertEquals(FAMILY_ID, entity.getFamilyId());
                 return true;
             }));
+        }
+
+        @Test
+        @DisplayName("remember me issues a 30-day token, otherwise 12 hours, and the choice is stored on the row")
+        void issue_lifetimeFollowsRememberMe() {
+            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class), anyLong())).thenReturn(REFRESH_TOKEN);
+            when(jwtUtil.getExpiration(REFRESH_TOKEN)).thenReturn(FUTURE);
+
+            refreshTokenService.issue(USER_ID, null, true);
+            refreshTokenService.issue(USER_ID, null, false);
+
+            verify(jwtUtil).generateRefreshToken(eq(USER_ID), any(UUID.class), eq(Duration.ofDays(30).toMillis()));
+            verify(jwtUtil).generateRefreshToken(eq(USER_ID), any(UUID.class), eq(Duration.ofHours(12).toMillis()));
+            verify(refreshTokenRepository).save(argThat(RefreshToken::isRememberMe));
+            verify(refreshTokenRepository).save(argThat(entity -> !entity.isRememberMe()));
         }
     }
 
@@ -100,7 +116,7 @@ class RefreshTokenServiceTest {
 
             when(jwtUtil.isValidRefreshToken(REFRESH_TOKEN)).thenReturn(true);
             when(refreshTokenRepository.findForUpdate(JTI)).thenReturn(validToken);
-            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class))).thenReturn(NEW_REFRESH_TOKEN);
+            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class), anyLong())).thenReturn(NEW_REFRESH_TOKEN);
             when(jwtUtil.getExpiration(NEW_REFRESH_TOKEN)).thenReturn(FUTURE);
 
             RotationResult result = refreshTokenService.rotate(REFRESH_TOKEN);
@@ -113,6 +129,46 @@ class RefreshTokenServiceTest {
 
             // two saves: usedAt-set on original + new token in same family
             verify(refreshTokenRepository, times(2)).save(any());
+        }
+
+        @Test
+        @DisplayName("rotation keeps the family's lifetime: a 12-hour family stays 12 hours")
+        void rotate_keepsSessionLifetime() {
+            RefreshToken sessionToken = new RefreshToken(JTI, USER_ID, FAMILY_ID, FUTURE, false);
+
+            when(jwtUtil.isValidRefreshToken(REFRESH_TOKEN)).thenReturn(true);
+            when(refreshTokenRepository.findForUpdate(JTI)).thenReturn(sessionToken);
+            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class), anyLong())).thenReturn(NEW_REFRESH_TOKEN);
+            when(jwtUtil.getExpiration(NEW_REFRESH_TOKEN)).thenReturn(FUTURE);
+
+            refreshTokenService.rotate(REFRESH_TOKEN);
+
+            verify(jwtUtil).generateRefreshToken(eq(USER_ID), any(UUID.class), eq(Duration.ofHours(12).toMillis()));
+            verify(refreshTokenRepository).save(argThat(entity ->
+                    entity != sessionToken && FAMILY_ID.equals(entity.getFamilyId()) && !entity.isRememberMe()));
+        }
+
+        @Test
+        @DisplayName("rotation keeps the family's lifetime: a remember-me family stays 30 days")
+        void rotate_keepsRememberMeLifetime() {
+            RefreshToken longToken = new RefreshToken(JTI, USER_ID, FAMILY_ID, FUTURE, true);
+
+            when(jwtUtil.isValidRefreshToken(REFRESH_TOKEN)).thenReturn(true);
+            when(refreshTokenRepository.findForUpdate(JTI)).thenReturn(longToken);
+            when(jwtUtil.generateRefreshToken(eq(USER_ID), any(UUID.class), anyLong())).thenReturn(NEW_REFRESH_TOKEN);
+            when(jwtUtil.getExpiration(NEW_REFRESH_TOKEN)).thenReturn(FUTURE);
+
+            refreshTokenService.rotate(REFRESH_TOKEN);
+
+            verify(jwtUtil).generateRefreshToken(eq(USER_ID), any(UUID.class), eq(Duration.ofDays(30).toMillis()));
+            verify(refreshTokenRepository).save(argThat(entity ->
+                    entity != longToken && FAMILY_ID.equals(entity.getFamilyId()) && entity.isRememberMe()));
+        }
+
+        @Test
+        @DisplayName("rows created before the migration count as remember me")
+        void legacyRow_countsAsRememberMe() {
+            assertTrue(new RefreshToken(JTI, USER_ID, FAMILY_ID, FUTURE).isRememberMe());
         }
     }
 

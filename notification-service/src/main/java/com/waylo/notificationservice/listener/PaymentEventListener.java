@@ -1,12 +1,14 @@
 package com.waylo.notificationservice.listener;
 
 import com.waylo.notificationservice.domain.NotificationType;
+import com.waylo.notificationservice.client.AuthOrganizationClient;
 import com.waylo.notificationservice.domain.ProcessedEvent;
 import com.waylo.notificationservice.dto.NotificationRequest;
 import com.waylo.notificationservice.event.PaymentCompletedEvent;
 import com.waylo.notificationservice.event.PaymentRefundedEvent;
 import com.waylo.notificationservice.event.PayoutFailedEvent;
 import com.waylo.notificationservice.event.PayoutPaidEvent;
+import com.waylo.notificationservice.event.PayoutRequestedEvent;
 import com.waylo.notificationservice.repository.ProcessedEventRepository;
 import com.waylo.notificationservice.service.NotificationService;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -14,10 +16,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 @Component
 public class PaymentEventListener {
@@ -27,10 +35,19 @@ public class PaymentEventListener {
 
     private final ProcessedEventRepository processedEventRepository;
     private final NotificationService notificationService;
+    private final AuthOrganizationClient authOrganizationClient;
+    private final String adminEmails;
+    private final String appBaseUrl;
 
-    public PaymentEventListener(ProcessedEventRepository processedEventRepository, NotificationService notificationService) {
+    public PaymentEventListener(ProcessedEventRepository processedEventRepository, NotificationService notificationService,
+                                AuthOrganizationClient authOrganizationClient,
+                                @Value("${waylo.notifications.admin-emails:}") String adminEmails,
+                                @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl) {
         this.processedEventRepository = processedEventRepository;
         this.notificationService = notificationService;
+        this.authOrganizationClient = authOrganizationClient;
+        this.adminEmails = adminEmails;
+        this.appBaseUrl = appBaseUrl;
     }
 
     @KafkaListener(topics = "payment-events", groupId = GROUP,
@@ -46,6 +63,8 @@ public class PaymentEventListener {
                 handlePayoutPaid(e);
             } else if (event instanceof PayoutFailedEvent e) {
                 handlePayoutFailed(e);
+            } else if (event instanceof PayoutRequestedEvent e) {
+                handlePayoutRequested(e);
             } else {
                 log.warn("Bilinmeyen payment event tipi: {}", event == null ? "null" : event.getClass().getSimpleName());
             }
@@ -84,6 +103,47 @@ public class PaymentEventListener {
         String body = "Ödeme talebiniz işlenemedi. Tutar: " + money(e.getAmount(), e.getCurrency())
                 + ". Neden: " + e.getReason() + ". Bakiyeniz iade edildi, yeni talep oluşturabilirsiniz.";
         sendPayoutEmail(e.getRecipientEmail(), e.getRequestedByUserId(), e.getPayoutId(), "Ödemeniz yapılamadı", body, e.getEventId());
+    }
+
+    /** PAYOUT_REQUESTED (D78): one e-mail per admin recipient from waylo.notifications.admin-emails. Empty list: one INFO line, nothing sent. */
+    private void handlePayoutRequested(PayoutRequestedEvent e) {
+        if (isDuplicate(e.getEventId())) return;
+        List<String> recipients = Arrays.stream((adminEmails == null ? "" : adminEmails).split(","))
+                .map(String::trim).filter(s -> !s.isEmpty()).distinct().toList();
+        if (recipients.isEmpty()) {
+            log.info("Yeni hakediş talebi {} için yönetici e-posta adresi tanımlı değil (WAYLO_ADMIN_NOTIFY_EMAILS), e-posta gönderilmedi", e.getPayoutId());
+        } else {
+            String base = appBaseUrl == null ? "" : appBaseUrl.trim();
+            while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+            String body = "Yeni bir hakediş talebi oluşturuldu.\n"
+                    + "İşletme: " + organizationLabel(e) + "\n"
+                    + "Tutar: " + trMoney(e.getAmount(), e.getCurrency()) + "\n"
+                    + "Talebi inceleyin: " + base + "/admin/payouts";
+            for (String to : recipients) {
+                notificationService.send(new NotificationRequest(e.getOrganizationId() != null ? e.getOrganizationId() : e.getPayoutId(),
+                        e.getPayoutId(), NotificationType.EMAIL, to, "Yeni hakediş talebi", body));
+            }
+        }
+        markProcessed(e.getEventId());
+    }
+
+    private String organizationLabel(PayoutRequestedEvent e) {
+        if (e.getOrganizationName() != null && !e.getOrganizationName().isBlank()) return e.getOrganizationName();
+        if (e.getOrganizationId() == null) return "Bilinmiyor";
+        try {
+            AuthOrganizationClient.OrganizationDetail d = authOrganizationClient.organization(e.getOrganizationId());
+            if (d != null && d.name() != null && !d.name().isBlank()) return d.name();
+        } catch (RuntimeException ex) {
+            log.warn("İşletme adı alınamadı ({}): {}", e.getOrganizationId(), ex.getMessage());
+        }
+        return e.getOrganizationId().toString();
+    }
+
+    /** Turkish money format "5.000,00 TL". */
+    static String trMoney(BigDecimal v, String currency) {
+        BigDecimal x = (v == null ? BigDecimal.ZERO : v).setScale(2, RoundingMode.HALF_EVEN);
+        DecimalFormat f = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("tr-TR")));
+        return f.format(x) + " " + ("TRY".equals(currency) ? "TL" : currency);
     }
 
     private void sendPayoutEmail(String recipient, java.util.UUID userId, java.util.UUID payoutId, String subject, String body, String eventId) {

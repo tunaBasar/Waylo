@@ -1096,7 +1096,7 @@ export function moveId(ids: string[], id: string, delta: number): string[] {
 }
 
 function mediaAuthHeaders(): Record<string, string> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('waylo_token') : null;
+  const token = typeof window !== 'undefined' ? (sessionStorage.getItem('waylo_token') ?? localStorage.getItem('waylo_token')) : null;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 const mediaBase = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';

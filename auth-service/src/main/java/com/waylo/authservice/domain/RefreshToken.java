@@ -29,6 +29,9 @@ public class RefreshToken implements Serializable {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    @Column(name = "remember_me", nullable = false)
+    private boolean rememberMe = true;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -41,6 +44,11 @@ public class RefreshToken implements Serializable {
         this.userId = userId;
         this.familyId = familyId;
         this.expiresAt = expiresAt;
+    }
+
+    public RefreshToken(UUID jti, UUID userId, UUID familyId, Instant expiresAt, boolean rememberMe) {
+        this(jti, userId, familyId, expiresAt);
+        this.rememberMe = rememberMe;
     }
 
     public UUID getJti() { return jti; }
@@ -60,6 +68,9 @@ public class RefreshToken implements Serializable {
 
     public Instant getRevokedAt() { return revokedAt; }
     public void setRevokedAt(Instant revokedAt) { this.revokedAt = revokedAt; }
+
+    public boolean isRememberMe() { return rememberMe; }
+    public void setRememberMe(boolean rememberMe) { this.rememberMe = rememberMe; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

@@ -9,7 +9,7 @@ import { displayItemText } from '@/lib/order-text';
 import { canOfferCancel } from '@/lib/order-actions';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
 import { orderPolicyText, refundText } from '@/lib/cancellation';
-import { checkinWindow, checkinDoneText } from '@/lib/checkin';
+import { checkinWindow, checkinDoneText, hasCheckedInFlight, CHECKED_IN_NO_CANCEL_TEXT } from '@/lib/checkin';
 import { orderStatusText } from '@/lib/order-status';
 import { orderTravelText } from '@/lib/travel-time';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
@@ -488,7 +488,10 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} onCreated={refreshAll} />
       )}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
-      {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && <CancelPanel order={order} onChanged={onChanged} />}
+      {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (
+        <p className="mt-3 text-sm text-on-surface-variant" data-testid="checked-in-no-cancel">{CHECKED_IN_NO_CANCEL_TEXT}</p>
+      )}
+      {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && !(order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins)) && <CancelPanel order={order} onChanged={onChanged} />}
       <SupportCasePanel order={order} />
       {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Ödeme modu doğrulanamadı.</p>}
       {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} testMode={testMode} onLoaded={setVouchers} />}

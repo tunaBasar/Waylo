@@ -58,7 +58,7 @@ export function orderPolicyText(
       const [d, m, y] = stamp.slice(0, 10).split('.');
       return `${prevDayDmy(`${y}-${m}-${d}`)} gün sonuna kadar ücretsiz iptal`;
     }
-    return `Ücretsiz iptal son an: ${stamp}`;
+    return `${stamp} saatine kadar ücretsiz iptal`;
   }
   if (policy === 'FREE_UNTIL' && hours != null) return `Başlangıca ${hours} saat kalaya kadar ücretsiz iptal`;
   return 'Hizmet başlangıcına kadar ücretsiz iptal';
