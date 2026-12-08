@@ -47,13 +47,25 @@ lines (today's behaviour).
 - Example box per vertical: the split of 1.000,00 TL with today's rates.
 - Banner for every change scheduled within the next 60 days, e.g. "Konaklama vergisi 01.01.2027'de %1'den %2'ye
   geçiyor. İndirim uzatılırsa bu satırı düzeltin."
-- Verticals without rates show "Bu ürün türü için oran girilmedi; fişte vergi dökümü gösterilmez." (flight, bus and
-  car wait for the accountant, D64).
+- Verticals without rates show "Bu ürün türü için oran girilmedi; fişte vergi dökümü gösterilmez." (since D93 every
+  vertical has a KDV row; the text stays for a missing row).
 
 ## 3. Seed (dev and demo)
 
 Idempotent through the admin API (new `scripts/seed-tax-rates.py`, called from the existing seed flow if there is one
-place for that), HOTEL only:
+place for that). A row is skipped when a row with the same vertical, tax type, global scope and start exists.
+FLIGHT, BUS and CAR (D93, official texts instead of an accountant), each the first row of its type so the past start is
+allowed:
+- FLIGHT KDV 0.20 from 2026-01-01, note "2007/13033 s. Karar md. 1/1-a, genel oran %20 (7346 s. CK, RG 07.07.2023);
+  yurt içi yolcu taşımacılığı indirimli listelerde yok. Dış hat KDV'den istisna (KDV Kanunu md. 14)".
+- BUS KDV 0.20 from 2026-01-01, note "2007/13033 s. Karar md. 1/1-a, genel oran %20 (7346 s. CK, RG 07.07.2023);
+  yolcu taşımacılığı indirimli listelerde yok".
+- CAR KDV 0.20 from 2026-01-01, note "2007/13033 s. Karar md. 1/1-a, genel oran %20 (7346 s. CK, RG 07.07.2023);
+  araç kiralama indirimli listelerde yok".
+International flights (only possible through a paid supplier, D94) carry no KDV: the flight quote item says whether
+the itinerary is international and the quote then applies no FLIGHT KDV row (built with the Duffel adapter).
+
+HOTEL:
 - KDV 0.10 from 2026-01-01, note "KDV Kanunu (II) sayılı liste, konaklama %10".
 - KONAKLAMA_VERGISI 0.01 from 2026-05-01 (note "11263 sayılı CK, RG 01.05.2026", the first row of its type, so the
   past start is allowed), then 0.02 from 2027-01-01 (note "İndirim 31.12.2026'da bitiyor; uzatılırsa düzeltin").
