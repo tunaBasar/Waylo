@@ -93,7 +93,7 @@ that match first, then Duffel `places/suggestions` (airports and cities) when th
 
 3.1 Table `supplier_holds` (flight-seat-inventory, new migration): id, supplier, idempotency_key unique,
 order_correlation_id, principal_user_id, duffel_offer_id, duffel_order_id, duffel_passenger_id, passenger (given and
-family name as ticketed, title, gender, born_on, email, phone; passport number encrypted the way V5 stores identity
+family name as ticketed, title, gender, born_on, email, phone; passport number kept only until the Duffel order exists (then NULL, only `passport_last3` stays for display; never logged; 08.12 ruling, V5 stores INTERNAL identity in plain text and is a separate SHGM matter)
 numbers), itinerary snapshot json, airline, flight_number, departure/arrival airports and times, international,
 currency TRY, total_amount TRY, supplier_currency, supplier_amount, fx_rate, fx_date, status `HELD | CONFIRMED |
 CANCELLED | EXPIRED | TICKETING_UNKNOWN`, hold_expires_at, pnr, ticket_numbers, refund quote fields, version,
