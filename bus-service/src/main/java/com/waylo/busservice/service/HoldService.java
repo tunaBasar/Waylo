@@ -10,6 +10,7 @@ import com.waylo.busservice.exception.BusinessRuleException;
 import com.waylo.busservice.exception.ConflictException;
 import com.waylo.busservice.exception.ResourceNotFoundException;
 import com.waylo.busservice.repository.*;
+import com.waylo.busservice.rules.PassengerContact;
 import com.waylo.busservice.rules.PassengerIdentity;
 import com.waylo.busservice.rules.SeatRules;
 import com.waylo.busservice.rules.Sellability;
@@ -38,11 +39,15 @@ public class HoldService {
     private final BusDocumentRepository documents;
     private final BookingRepository bookings;
     private final TicketRepository tickets;
+    private final SalesGate gate;
+    private final OrganizationSettingsRepository orgSettings;
 
     public HoldService(AuthGateway auth, BusSettings settings, Clock clock, TripRepository trips,
                        TripStopRepository stops, TripFareRepository fares, BusRepository buses,
                        TerminalRepository terminals, BusDocumentRepository documents, BookingRepository bookings,
-                       TicketRepository tickets) {
+                       TicketRepository tickets, SalesGate gate, OrganizationSettingsRepository orgSettings) {
+        this.gate = gate;
+        this.orgSettings = orgSettings;
         this.auth = auth;
         this.settings = settings;
         this.clock = clock;
@@ -58,7 +63,7 @@ public class HoldService {
 
     @Transactional
     public HoldDto hold(HoldRequest req) {
-        if (!settings.salesEnabled()) {
+        if (!gate.open()) {
             throw new BusinessRuleException("BUS_SALES_DISABLED", "Bus ticket sales are not enabled");
         }
         Optional<Booking> existing = bookings.findByIdempotencyKey(req.idempotencyKey());
@@ -68,6 +73,7 @@ public class HoldService {
         }
 
         List<PassengerIdentity.Identity> identities = PassengerIdentity.validateAll(req.passengers());
+        PassengerContact.Contact contact = PassengerContact.validate(req.contactPhone(), req.contactEmail(), req.kvkkConsent());
 
         Trip trip = trips.lockById(req.tripId())
                 .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + req.tripId()));
@@ -102,7 +108,8 @@ public class HoldService {
                 .orElseThrow(() -> new BusinessRuleException("SEGMENT_NOT_OFFERED", "This segment has no fare"));
 
         List<Ticket> blocking = tickets.findBlocking(trip.id, now);
-        SeatRules.validate(bus, req.fromSeq(), req.toSeq(), req.passengers(), blocking);
+        SeatRules.validate(bus, req.fromSeq(), req.toSeq(), req.passengers(), blocking,
+                orgSettings.allowsMixedNeighbours(trip.organizationId));
 
         Instant expires = now.plusSeconds(settings.holdTtlMinutes() * 60L);
         Booking b = new Booking();
@@ -118,6 +125,9 @@ public class HoldService {
         b.holdExpiresAt = expires;
         b.idempotencyKey = req.idempotencyKey();
         b.orderCorrelationId = req.orderCorrelationId();
+        b.contactPhone = contact.phone();
+        b.contactEmail = contact.email();
+        b.kvkkConsentAt = now;
         bookings.saveAndFlush(b);
         List<Ticket> created = new ArrayList<>();
         for (int i = 0; i < req.passengers().size(); i++) {
@@ -135,6 +145,7 @@ public class HoldService {
             t.identityType = id.type();
             t.identityNumber = id.number();
             t.nationality = id.nationality();
+            t.disabled = Boolean.TRUE.equals(p.disabled());
             t.price = SeatRules.money(fare.price);
             t.status = BookingStatus.HELD;
             t.holdExpiresAt = expires;
@@ -226,7 +237,8 @@ public class HoldService {
     public BookingResponse get(UUID id, UUID userId, boolean admin) {
         Booking b = bookings.findById(id).orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + id));
         if (!admin && !b.customerId.equals(userId)) throw new ResourceNotFoundException("Booking not found: " + id);
-        return toResponses(List.of(b), admin).get(0);
+        // section 3.3: admin screens show masked identities too; full numbers only in the carrier manifest
+        return toResponses(List.of(b), false).get(0);
     }
 
     private List<BookingResponse> toResponses(List<Booking> list, boolean fullIdentity) {

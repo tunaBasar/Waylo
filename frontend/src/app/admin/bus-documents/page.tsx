@@ -59,7 +59,7 @@ export default function AdminBusDocumentsPage() {
     setBusy(i.document.id); setError('');
     try {
       const res = await fetch(`${API_BASE}/api/admin/bus-documents/${encodeURIComponent(i.document.id)}/file`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('waylo_token') || ''}` },
+        headers: { Authorization: `Bearer ${sessionStorage.getItem('waylo_token') ?? localStorage.getItem('waylo_token') ?? ''}` },
       });
       if (!res.ok) throw new Error('Belge indirilemedi.');
       const url = URL.createObjectURL(await res.blob());

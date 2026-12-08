@@ -85,8 +85,10 @@ class OrderEventListenerTest {
         String body = OrderEventListener.confirmationBody(e, "https://waylo.test");
 
         String[] lines = body.split("\n");
-        assertThat(lines[1]).startsWith("- TK100 IST-ESB").contains("(27.11.2026 11:45)", "2.640,00 TL");
-        assertThat(lines[2]).contains("(27.11.2026 09:00 - 29.11.2026 09:00)");
+        assertThat(java.util.Arrays.stream(lines).filter(l -> l.startsWith("- TK100 IST-ESB")).findFirst().orElseThrow())
+                .contains("(27.11.2026 11:45)", "2.640,00 TL");
+        assertThat(java.util.Arrays.stream(lines).filter(l -> l.startsWith("- Fiat Egea")).findFirst().orElseThrow())
+                .contains("(27.11.2026 09:00 - 29.11.2026 09:00)");
         assertThat(body).contains("Toplam: 5.280,00 TL").endsWith("Siparişinizi görmek için: https://waylo.test/orders");
         // HTML escaping happens at delivery (NotificationServiceImpl.escape), the text body stays raw
         assertThat(body).contains("<script>");

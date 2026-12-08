@@ -23,11 +23,14 @@ public final class Sellability {
                 .max(Comparator.comparing((BusDocument d) -> d.createdAt));
     }
 
-    /** Required types lacking an APPROVED document with validUntil null or >= on. */
+    /** Required types lacking an APPROVED document with validUntil null or >= on. A transport authorization also needs
+     *  a scheduled type (D1/B1, BUS-COMPLIANCE-CONTRACT.md section 2.1): legacy rows without a type count as missing. */
     public static List<DocumentType> missing(Collection<DocumentType> required, Collection<BusDocument> docs, LocalDate on) {
         return required.stream().filter(t -> {
             Optional<BusDocument> doc = effective(docs, t);
-            return doc.isEmpty() || (doc.get().validUntil != null && doc.get().validUntil.isBefore(on));
+            if (doc.isEmpty() || (doc.get().validUntil != null && doc.get().validUntil.isBefore(on))) return true;
+            return t == DocumentType.TRANSPORT_AUTHORIZATION
+                    && (doc.get().authorizationType == null || !doc.get().authorizationType.scheduled());
         }).toList();
     }
 

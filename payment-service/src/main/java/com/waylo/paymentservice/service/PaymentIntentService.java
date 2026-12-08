@@ -245,6 +245,11 @@ public class PaymentIntentService {
                 }
             }
         }
+        // FLIGHT-AGENT-CONTRACT.md section 1.3: the service fee is platform revenue at capture, never escrowed
+        BigDecimal fee = plans.stream().map(p -> p.item().effectiveServiceFee()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (fee.signum() > 0 && !ledgerService.hasServiceFee(intent.getOrderId())) {
+            ledgerService.recordServiceFee(intent.getOrderId(), fee, intent.getCurrency(), intent.getId());
+        }
     }
 
     /**
@@ -590,10 +595,10 @@ public class PaymentIntentService {
             }
             plans.add(new Plan(item, vertical, rate,
                     CommissionService.splitWithDiscount(gross, discount, item.discountFundedBy(), rate)));
-            sum = sum.add(item.amount());
+            sum = sum.add(item.amount()).add(item.effectiveServiceFee());
         }
         if (sum.compareTo(order.totalAmount()) != 0) {
-            throw new BusinessRuleException("ORDER_TOTAL_MISMATCH", "Order total does not equal the sum of its items");
+            throw new BusinessRuleException("ORDER_TOTAL_MISMATCH", "Order total does not equal the sum of its items and service fees");
         }
         return plans;
     }

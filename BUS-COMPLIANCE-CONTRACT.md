@@ -103,3 +103,17 @@ Unit and service tests for: TCKN checksum, passport path, consent required, D2/B
 closes sales, company gender setting both ways, 12 h refund vs open ticket boundary (Istanbul time), coupon rules
 (personal, BUS only, one per purchase, expiry), trip cancellation refunds all tickets, manifest RLS. Web and mobile
 unit tests for the passenger form, consent, checkout information and the ticket fields. Playwright bus spec updated.
+
+## 10. Decisions and open points after the first build (08.12, architect)
+
+10.1 Accepted: a late cancellation of a split-bill booking (several payers) refunds the money instead of issuing a
+coupon, because a personal coupon needs one owner. This is more generous than md. 36/8 and costs nobody: in both cases
+the carrier receives nothing for the released seat.
+10.2 Open, before `BUS_SALES_ENABLED` goes on in production:
+- A coupon worth as much as or more than the new ticket makes the payable amount 0. Such an order must confirm
+  without a card payment, with a platform-funded discount line for the whole price; today this path has no discount
+  line and was never run. The remainder of a bigger coupon is lost (one coupon per purchase, like Obilet).
+- Ledger: using a coupon must clear `OPEN_TICKET_LIABILITY` (debit it instead of `PLATFORM_DISCOUNT_COST`), and an
+  expired coupon (6 months) must move its liability to platform income by a daily job.
+- The e-ticket lacks the carrier address (the organisation record has no address yet).
+- Mobile has no e-ticket screen; the order detail shows the outcome and the coupon code only.

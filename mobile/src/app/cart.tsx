@@ -15,7 +15,11 @@ import { AppHeader } from '@/components/AppHeader';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { useOnline } from '@/features/network/NetworkContext';
-import { verticalText } from '@/features/format';
+import { verticalText, platformPolicyText, money } from '@/features/format';
+import { useAsync } from '@/features/useAsync';
+import { flightsApi } from '@/features/flights/api';
+import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
+import { usePlatformPolicies } from '@/features/platformPolicies';
 import { space, MIN_TOUCH } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -24,6 +28,7 @@ type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
 
 export default function CartScreen() {
+  const rules = usePlatformPolicies();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -35,6 +40,8 @@ export default function CartScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [licenceError, setLicenceError] = useState(false);
+  const feeState = useAsync(() => flightsApi.serviceFee(), []);
+  const feePerPax = effectiveFee(feeState.data);
 
   async function buy() {
     setBusy(true); setError(null); setLicenceError(false);
@@ -70,7 +77,10 @@ export default function CartScreen() {
   // A total is shown only when every item has a price in one currency.
   const first = cart.items[0];
   const currency = first.currency;
-  const sum = cart.items.every((i) => i.amount != null && i.currency === currency) ? cart.items.reduce((t, i) => t + (i.amount ?? 0), 0) : null;
+  const fareSum = cart.items.every((i) => i.amount != null && i.currency === currency) ? cart.items.reduce((t, i) => t + (i.amount ?? 0), 0) : null;
+  const feeLegs = cartFlightLegs(cart.items);
+  const fee = currency === 'TRY' ? serviceFeeTotal(feePerPax, feeLegs) : 0;
+  const sum = fareSum == null ? null : fareSum + fee;
   const identitiesOk = identitiesReady(cart.items);
   const disabled = busy || !online || !identitiesOk;
   const actionLabel = busy ? 'İşleniyor...' : 'Siparişi oluştur';
@@ -87,6 +97,9 @@ export default function CartScreen() {
               <View style={s.rowText}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical)} · ${i.label}`}</Text>
                 {i.amount != null && i.currency ? <Price amount={i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
+                {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
+                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${platformPolicyText(i.vertical, rules[i.vertical], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}${i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text>
+                ) : null}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Kaldır: ${i.label}`} onPress={() => cart.remove(i.id)} style={s.remove}>
                 <Text style={[type.labelLg, { color: color.error }]}>Kaldır</Text>
@@ -97,6 +110,7 @@ export default function CartScreen() {
         ))}
         <Field label="Promosyon kodu (isteğe bağlı)" value={promo} onChangeText={setPromo} autoCapitalize="characters" />
         <Muted>Sipariş oluşturulurken uygulanır</Muted>
+        {fee > 0 ? <Muted>{`${serviceFeeLabel(feePerPax)} × ${feeLegs}: ${money(fee, 'TRY')}`}</Muted> : null}
         <View style={s.info}>
           <MaterialCommunityIcons name="information-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>Nihai fiyat sipariş oluşturulduğunda kesinleşir.</Text>
@@ -108,7 +122,7 @@ export default function CartScreen() {
         {sum == null ? <Button title={actionLabel} onPress={buy} disabled={disabled} /> : null}
         {sum != null ? <View style={{ height: STICKY_ACTION_BAR_HEIGHT + insets.bottom }} /> : null}
       </Screen>
-      {sum != null && currency ? <StickyActionBar totalLabel="Toplam tutar" amount={sum} currency={currency} actionLabel={actionLabel} onAction={buy} disabled={disabled} /> : null}
+      {sum != null && currency ? <StickyActionBar totalLabel={fee > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam tutar'} amount={sum} currency={currency} actionLabel={actionLabel} onAction={buy} disabled={disabled} /> : null}
     </View>
   );
 }

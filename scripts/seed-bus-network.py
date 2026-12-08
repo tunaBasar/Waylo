@@ -128,9 +128,9 @@ def must(method, path, body=None, token=None):
     return b.get('data')
 
 
-def upload(P, token, dtype, number, valid, bus=None):
+def upload(P, token, dtype, number, valid, bus=None, auth_type=None):
     boundary = '----seed' + uuid.uuid4().hex
-    fields = {'type': dtype, 'documentNumber': number, 'validUntil': valid, 'busId': bus}
+    fields = {'type': dtype, 'documentNumber': number, 'validUntil': valid, 'busId': bus, 'authorizationType': auth_type}
     parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
              for k, v in fields.items() if v]
     parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="belge.pdf"\r\n'
@@ -152,6 +152,23 @@ def partner_login(email, pw):
     if s != 200:
         sys.exit(f'  [FAIL:{s}] partner login {email}')
     return b['data']['token']
+
+
+# BUS-COMPLIANCE section 1: clearly marked demo agent identity, written only when the record is missing or incomplete
+DEMO_AGENT = {
+    'tradeName': 'Waylo Seyahat Acentası (DEMO)', 'address': 'DEMO adres, Çankaya, Ankara',
+    'authorizationNumber': 'F1-DEMO-0001', 'taxOffice': 'DEMO Vergi Dairesi', 'taxNumber': '0000000000',
+    'mersisNumber': '0000000000000000', 'phone': '+90 000 000 00 00', 'email': 'acente-demo@waylo.test',
+}
+
+
+def ensure_agent_profile(admin):
+    current = call('GET', '/api/admin/bus-agent-profile', token=admin)[1].get('data') or {}
+    if current.get('complete'):
+        print('  [SKIP] acente bilgileri zaten dolu')
+        return
+    must('PUT', '/api/admin/bus-agent-profile', DEMO_AGENT, admin)
+    print('  [OK] acente bilgileri (DEMO)')
 
 
 def ensure_terminals(admin):
@@ -199,12 +216,16 @@ def ensure_buses(P, partner, admin, company):
         new_buses += 1
         for t in ('VEHICLE_REGISTRATION', 'VEHICLE_CARD', 'TRAFFIC_INSURANCE', 'SEAT_ACCIDENT_INSURANCE'):
             docs.append(upload(P, partner, t, f'{company["tag"]}-{t[:3]}-{plate[-3:]}', valid, have[norm(plate)]))
-    # organization-level documents once per company (the list shows what already exists)
-    org_docs = {d['type'] for d in (must('GET', P + '/documents', token=partner) or []) if not d.get('busId')}
+    # organization-level documents once per company (the list shows what already exists). A transport authorization
+    # from before BUS-COMPLIANCE section 2.1 has no D1/B1 type and no longer counts, so a typed one is uploaded.
+    existing = [d for d in (must('GET', P + '/documents', token=partner) or []) if not d.get('busId')]
+    org_docs = {d['type'] for d in existing if d['type'] != 'TRANSPORT_AUTHORIZATION' or d.get('authorizationType')}
     if 'TRANSPORT_AUTHORIZATION' not in org_docs:
-        docs.append(upload(P, partner, 'TRANSPORT_AUTHORIZATION', f'D1-{company["tag"]}-1', valid))
+        docs.append(upload(P, partner, 'TRANSPORT_AUTHORIZATION', f'D1-{company["tag"]}-1', valid, auth_type='D1'))
     if 'TAX_CERTIFICATE' not in org_docs:
         docs.append(upload(P, partner, 'TAX_CERTIFICATE', f'VERGI-{company["tag"]}-1', None))
+    if 'AGENCY_CONTRACT' not in org_docs:
+        docs.append(upload(P, partner, 'AGENCY_CONTRACT', f'ACENTE-{company["tag"]}-1', None))
     for d in docs:
         call('POST', f'/api/admin/bus-documents/{d}/approve', token=admin)
     return [have[norm(p)] for p in company['plates']], new_buses, len(docs)
@@ -252,6 +273,7 @@ def main():
     admin = must('POST', '/api/auth/login', {'email': admin_email, 'password': admin_pw})['token']
 
     term = ensure_terminals(admin)
+    ensure_agent_profile(admin)
     total_made = total_trips = 0
     for company in COMPANIES:
         partner, org = ensure_company(company, pw, admin)

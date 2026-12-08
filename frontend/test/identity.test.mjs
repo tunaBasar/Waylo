@@ -65,9 +65,19 @@ test('manifest CSV: header, seat order, quoting and formula guard', () => {
     { seatNo: 1, passengerName: 'Veli, Ali', identityType: 'TCKN', identityNumber: '12345678950', nationality: null, gender: 'FEMALE', price: 850.5 },
   ]);
   const lines = csv.replace('\uFEFF', '').trim().split('\r\n');
-  assert.equal(lines[0], 'Koltuk,Ad Soyad,Kimlik Tipi,Kimlik No,Uyruk,Cinsiyet,Ücret');
-  assert.equal(lines[1], '1,"Veli, Ali",TCKN,12345678950,,FEMALE,850.50');
-  assert.equal(lines[2], "2,'=cmd,PASSPORT,AB12345,DE,MALE,850.00");
+  assert.equal(lines[0], 'Koltuk,Ad Soyad,Kimlik Tipi,Kimlik No,Uyruk,Cinsiyet,Ücret,Engelli,Telefon,E-posta,Biniş,İniş,Bilet zamanı,Durum');
+  assert.equal(lines[1], '1,"Veli, Ali",TCKN,12345678950,,FEMALE,850.50,Hayır,,,,,,');
+  assert.equal(lines[2], "2,'=cmd,PASSPORT,AB12345,DE,MALE,850.00,Hayır,,,,,,");
+});
+
+test('manifestCsv: section 7 columns (disability, contact, stops, booking time, status)', () => {
+  const csv = m.manifestCsv([{
+    seatNo: 4, passengerName: 'Ayşe Yılmaz', identityType: 'TCKN', identityNumber: '10000000146', nationality: 'TR',
+    gender: 'FEMALE', price: 500, disabled: true, contactPhone: '0532 000 00 00', contactEmail: 'a@b.co',
+    boardingStop: 'Ankara - AŞTİ', alightingStop: 'İstanbul - Esenler', bookedAt: '2027-02-01T10:00:00Z', status: 'CANCELLED',
+  }]);
+  const line = csv.replace('\uFEFF', '').trim().split('\r\n')[1];
+  assert.equal(line, '4,Ayşe Yılmaz,TCKN,10000000146,TR,FEMALE,500.00,Evet,0532 000 00 00,a@b.co,Ankara - AŞTİ,İstanbul - Esenler,2027-02-01T10:00:00Z,İptal edildi');
 });
 
 test('duplicateIdentityIndex ignores blank numbers, still flags typed repeats', () => {

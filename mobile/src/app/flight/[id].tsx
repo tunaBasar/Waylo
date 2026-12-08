@@ -18,13 +18,15 @@ import {
 } from '@/features/flights/passengers';
 import { allowedSeats, seatChipLabel, seatsFor, seatTakenByOther, type AvailableSeat } from '@/features/flights/seats';
 import { Price } from '@/components/Price';
-import { fmtLocal, money } from '@/features/format';
+import { fmtLocal, money, platformPolicyText } from '@/features/format';
+import { usePlatformPolicies } from '@/features/platformPolicies';
 import { durationText, travelMinutes } from '@/features/travelTime';
 import { AppHeader } from '@/components/AppHeader';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { cabinLabel } from '@/features/results/filters';
+import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
 
 interface SeatChoiceProps {
   seats: AvailableSeat[];
@@ -67,6 +69,7 @@ function SeatChoice({ seats, chosen, index, passengers, currency, onPick }: Seat
 }
 
 export default function FlightOfferScreen() {
+  const rules = usePlatformPolicies();
   const { id, adults: adultsParam } = useLocalSearchParams<{ id: string; adults?: string }>();
   const adults = clampAdults(adultsParam);
   const cart = useCart();
@@ -75,6 +78,8 @@ export default function FlightOfferScreen() {
   const s = useStyles(makeStyles);
   const { user } = useAuth();
   const state = useAsync(() => flightsApi.offer(id, adults), [id, adults]);
+  const feeState = useAsync(() => flightsApi.serviceFee(), []);
+  const feePerPax = effectiveFee(feeState.data);
   const offerFlight = state.data?.flightNumber ?? '';
   // Seats load once after the offer; a failure just means no seat choice (no error banner).
   const seatState = useAsync(() => flightsApi.seats(offerFlight), [offerFlight], offerFlight !== '');
@@ -113,6 +118,8 @@ export default function FlightOfferScreen() {
               </View>
               <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
               <Text style={s.muted}>{`${cabinLabel(o.cabin)} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
+              {carrierAgentLines(o.airline).map((l) => <Text key={l} style={s.muted}>{l}</Text>)}
+              {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{`${platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}${feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text> : null}
               {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
             </Card>
             {forms.map((p, idx) => {
@@ -132,7 +139,10 @@ export default function FlightOfferScreen() {
             })}
             <Card>
               {dupIdx >= 0 ? <Text accessibilityRole="alert" style={s.error}>{DUPLICATE_IDENTITY_TEXT}</Text> : null}
-              {adults > 1 ? <Text style={s.title}>{`Toplam: ${money(offerGroupTotal(o, adults), o.currency)}`}</Text> : null}
+              {feePerPax > 0 ? <Text style={s.muted}>{`${serviceFeeLabel(feePerPax)}: ${money(serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text> : null}
+              {adults > 1 || feePerPax > 0 ? (
+                <Text style={s.title}>{`${feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: ${money(offerGroupTotal(o, adults) + serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text>
+              ) : null}
               <Button title="Sepete ekle" disabled={!valid} onPress={() => {
                 if (!user) { setReturnTo(`/flight/${id}?adults=${adults}`); router.navigate('/(auth)/login'); return; }
                 const trip = tripOf(o, adults);

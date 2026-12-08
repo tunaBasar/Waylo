@@ -83,7 +83,7 @@ public class ReviewService {
             throw new BusinessRuleException("REVIEW_" + reason, "This stay cannot be reviewed yet: " + reason);
         }
         Hotel hotel = hotelOf(eligibility);
-        if (hotel.getOrganizationId() != null && isMember(userId, hotel.getOrganizationId())) {
+        if (isMember(userId, hotel.getOrganizationId())) {
             throw new AccessDeniedException("Members of the hotel's organization cannot review it", "ORG_MEMBER_CANNOT_REVIEW");
         }
         if (reviews.existsByOrderItemId(request.orderItemId())) {
@@ -125,7 +125,7 @@ public class ReviewService {
                 eligible.stream().map(ReviewEligibility::orderItemId).toList()));
         return eligible.stream().filter(e -> !done.contains(e.orderItemId())).map(e -> {
             Hotel hotel = hotelOf(e);
-            if (hotel.getOrganizationId() != null && isMember(userId, hotel.getOrganizationId())) return null;
+            if (isMember(userId, hotel.getOrganizationId())) return null;
             return new ReviewableItemResponse(e.orderItemId(), hotel.getId(), hotel.getName(), e.description(),
                     e.checkIn(), e.checkOut());
         }).filter(java.util.Objects::nonNull).toList();

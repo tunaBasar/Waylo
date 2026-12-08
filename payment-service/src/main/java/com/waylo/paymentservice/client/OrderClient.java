@@ -49,15 +49,25 @@ public interface OrderClient {
         public boolean isSplit() { return Boolean.TRUE.equals(split); }
     }
 
-    /** amount is the item subtotal = net, what the customer pays. grossAmount is the supplier price (commission base). vertical is the package-booking vertical name. */
+    /**
+     * amount is the item subtotal = net, what the customer pays. grossAmount is the supplier price (commission base). vertical is
+     * the package-booking vertical name. serviceFee: FLIGHT-AGENT-CONTRACT.md section 1, platform revenue on top of amount, never
+     * escrowed (null/0 for other verticals and older orders).
+     */
     record OrderItemDto(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
-                        BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy) {
+                        BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee) {
+        public OrderItemDto(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
+                            BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy) {
+            this(orderItemId, vertical, supplierOrganizationId, amount, currency, grossAmount, discountAmount, discountFundedBy, null);
+        }
+
         /** No discount: gross = amount. */
         public OrderItemDto(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency) {
-            this(orderItemId, vertical, supplierOrganizationId, amount, currency, amount, BigDecimal.ZERO, null);
+            this(orderItemId, vertical, supplierOrganizationId, amount, currency, amount, BigDecimal.ZERO, null, null);
         }
 
         public BigDecimal effectiveGross() { return grossAmount != null ? grossAmount : amount; }
         public BigDecimal effectiveDiscount() { return discountAmount != null ? discountAmount : BigDecimal.ZERO; }
+        public BigDecimal effectiveServiceFee() { return serviceFee != null ? serviceFee : BigDecimal.ZERO; }
     }
 }

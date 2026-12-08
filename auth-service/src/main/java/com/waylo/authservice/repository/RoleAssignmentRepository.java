@@ -39,4 +39,12 @@ public interface RoleAssignmentRepository extends JpaRepository<RoleAssignment, 
             + "and r.role in (com.waylo.authservice.domain.Role.ORGANIZATION_OWNER, com.waylo.authservice.domain.Role.HOTEL_OWNER) "
             + "order by m.user.email")
     List<String> findOwnerEmails(@Param("organizationId") UUID organizationId);
+
+    /** Same as findOwnerEmails plus ACTIVE HOTEL_MANAGER members (support case mails go to owners and managers). */
+    @Query("select distinct m.user.email from RoleAssignment r join r.membership m "
+            + "where r.organizationId = :organizationId and m.status = com.waylo.authservice.domain.MembershipStatus.ACTIVE "
+            + "and r.role in (com.waylo.authservice.domain.Role.ORGANIZATION_OWNER, com.waylo.authservice.domain.Role.HOTEL_OWNER, "
+            + "com.waylo.authservice.domain.Role.HOTEL_MANAGER) "
+            + "order by m.user.email")
+    List<String> findOwnerAndManagerEmails(@Param("organizationId") UUID organizationId);
 }

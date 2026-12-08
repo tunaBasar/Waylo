@@ -1,0 +1,676 @@
+#!/usr/bin/env python3
+"""Seed a realistic demo HOTEL network (SEARCH-DISCOVERY-CONTRACT sec. 29, D62): five invented hotel companies (two small
+chains whose hotels share the brand in the name, three companies of independent hotels), 45 hotels in the towns students
+search for, 2 to 4 room types and 1 to 3 rate plans per hotel, 2026 TRY prices by region, stars and season, 150 days of
+inventory and rates, Turizm Isletmesi Belgesi (D55) approved by the admin, a publication request approved by the admin,
+and licensed Commons photos from scripts/demo-media/hotels/manifest.json (read at run time).
+
+  python3 scripts/seed-hotel-network.py [--dry-run] [--only <company tag>] [--no-photos]
+
+Uses the public partner and admin APIs only (never SQL for hotel data; the one psql call is the existing
+"mark the new partner user email-verified" step of the other seeds). Idempotent: companies and hotels are found by name,
+everything else by code or name, so a second run prints only "skip" lines and changes nothing. It only touches the
+organisations of its own five partner accounts and the hotels in them by exact name; it never touches other hotels, and
+it never touches the archive organisation or ARCHIVED hotels.
+
+Credentials come from the environment or .env (never printed):
+  SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD   (fallback WAYLO_BOOTSTRAP_ADMIN_*)
+  SEED_HOTEL_NETWORK_PASSWORD              (generated into .env when missing; shared by the five partner accounts
+                                            seed-otel-<tag>@waylo.test)
+Other: SEED_BASE (http://localhost:8080), SEED_HOTEL_NETWORK_DAYS (150, 120..730), SEED_HOTEL_COMMISSION (0.1000).
+--dry-run needs no running service: it prints the plan (companies, hotels, plans, price examples, photo plan).
+"""
+import argparse
+import datetime
+import importlib.util
+import json
+import os
+import pathlib
+import sys
+import zlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+import hotel_documents  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location('seed_demo', HERE / 'seed-demo.py')
+sd = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sd)
+
+TZ = sd.TZ
+DAYS = max(120, min(int(os.environ.get('SEED_HOTEL_NETWORK_DAYS', '150')), 730))
+COMMISSION = float(os.environ.get('SEED_HOTEL_COMMISSION', '0.1000'))
+MEDIA_DIR = ROOT / 'scripts' / 'demo-media' / 'hotels'
+COUNTRY = 'Turkey'
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Data. Invented companies and names: checked with web searches for real hotel brands (see the report of the task).
+# ---------------------------------------------------------------------------------------------------------------------
+COMPANIES = [
+    {'tag': 'gumuscinar', 'name': 'Gümüş Çınar Otelleri', 'kind': 'zincir'},
+    {'tag': 'altinmarti', 'name': 'Altın Martı Otelleri', 'kind': 'zincir'},
+    {'tag': 'sabahyeli', 'name': 'Sabah Yeli Turizm', 'kind': 'bağımsız'},
+    {'tag': 'tuzkalesi', 'name': 'Tuz Kalesi Otelcilik', 'kind': 'bağımsız'},
+    {'tag': 'kuskonmaz', 'name': 'Kuşkonmaz Konukevleri', 'kind': 'bağımsız'},
+]
+
+BOGAZ, DENIZ, VADI, GOL = 'Boğaz manzaralı oda', 'Deniz manzaralı oda', 'Vadi manzaralı oda', 'Göl manzaralı oda'
+
+
+def H(company, name, city, address, lat, lon, stars, tier, meal, plans, region, desc,
+      view=None, summer=False, soldout=False, plate='34'):
+    return {'company': company, 'name': name, 'city': city, 'address': address, 'lat': lat, 'lon': lon, 'stars': stars,
+            'tier': tier, 'meal': meal, 'plans': plans, 'region': region, 'desc': desc, 'view': view,
+            'summer': summer, 'soldout': soldout, 'plate': plate}
+
+
+C1, C2, C3, C4, C5 = (c['tag'] for c in COMPANIES)
+HOTELS = [
+    # ---- Gümüş Çınar Otelleri: city business hotels (11)
+    H(C1, 'Gümüş Çınar Şişli', 'İstanbul', 'Halaskargazi Caddesi No: 214, Harbiye, Şişli', 41.0484, 28.9890, 4, 0.35,
+      'BREAKFAST', 2, 'istanbul', 'Nişantaşı ve Harbiye çevresinde, metroya beş dakika yürüyüş mesafesinde iş ve alışveriş oteli.'),
+    H(C1, 'Gümüş Çınar Beşiktaş', 'İstanbul', 'Barbaros Bulvarı No: 87, Beşiktaş', 41.0431, 29.0092, 4, 0.80,
+      'BREAKFAST', 3, 'istanbul', 'Boğaz kıyısındaki Beşiktaş meydanına yakın, üst katlarında Boğaz manzaralı odaları olan şehir oteli.',
+      view=BOGAZ, soldout=True),
+    H(C1, 'Gümüş Çınar Kadıköy', 'İstanbul', 'Moda Caddesi No: 120, Caferağa, Kadıköy', 40.9868, 29.0262, 3, 0.30,
+      'BREAKFAST', 2, 'istanbul', 'Moda sahiline ve Kadıköy çarşısına yürüyerek ulaşılan, kafelerin arasında sakin bir otel.'),
+    H(C1, 'Gümüş Çınar Havalimanı', 'İstanbul', 'Tayakadın Mahallesi, Terminal Yolu No: 5, Arnavutköy', 41.2640, 28.7390, 3, 0.10,
+      'ROOM_ONLY', 1, 'istanbul', 'İstanbul Havalimanı terminaline on dakika uzaklıkta, ücretsiz servisli kısa konaklama oteli.'),
+    H(C1, 'Gümüş Çınar Kızılay', 'Ankara', 'Atatürk Bulvarı No: 112, Kızılay, Çankaya', 39.9205, 32.8545, 4, 0.40,
+      'BREAKFAST', 2, 'city', 'Kızılay meydanında, bakanlıklara ve metroya yakın iş oteli.', plate='06'),
+    H(C1, 'Gümüş Çınar Çankaya', 'Ankara', 'Tunalı Hilmi Caddesi No: 66, Kavaklıdere, Çankaya', 39.9032, 32.8610, 5, 0.30,
+      'BREAKFAST', 2, 'city', "Kavaklıdere'nin elçilik ve mağaza sokaklarında, spa ve toplantı salonlu beş yıldızlı otel.", plate='06'),
+    H(C1, 'Gümüş Çınar Ulus', 'Ankara', 'Anafartalar Caddesi No: 40, Ulus, Altındağ', 39.9420, 32.8570, 3, 0.20,
+      'ROOM_ONLY', 2, 'city', 'Anadolu Medeniyetleri Müzesi ve Ankara Kalesi yürüme mesafesinde ekonomik otel.', plate='06'),
+    H(C1, 'Gümüş Çınar Sıhhiye', 'Ankara', 'Mithatpaşa Caddesi No: 31, Sıhhiye, Çankaya', 39.9260, 32.8580, 3, 0.60,
+      'BREAKFAST', 1, 'city', "Sıhhiye'de hastanelere ve Kızılay'a yakın, kahvaltısı dahil sade bir şehir oteli.", plate='06'),
+    H(C1, 'Gümüş Çınar Alsancak', 'İzmir', 'Kıbrıs Şehitleri Caddesi No: 98, Alsancak, Konak', 38.4350, 27.1445, 4, 0.50,
+      'BREAKFAST', 3, 'city', "Alsancak'ın restoran sokağında, Kordon'a beş dakika yürüyüş mesafesinde otel.", soldout=True, plate='35'),
+    H(C1, 'Gümüş Çınar Konak', 'İzmir', 'Gazi Bulvarı No: 15, Konak', 38.4195, 27.1290, 3, 0.40,
+      'BREAKFAST', 2, 'city', "Konak Meydanı ve Kemeraltı Çarşısı'na yürüyerek ulaşılan merkezi otel.", plate='35'),
+    H(C1, 'Gümüş Çınar Trabzon', 'Trabzon', 'Kahramanmaraş Caddesi No: 55, Ortahisar', 41.0020, 39.7260, 4, 0.30,
+      'BREAKFAST', 2, 'city', "Trabzon çarşısına ve Atatürk Alanı'na yakın, Karadeniz mutfağını sunan şehir oteli.", plate='61'),
+    # ---- Altın Martı Otelleri: coastal resorts (12)
+    H(C2, 'Altın Martı Lara Resort', 'Antalya', 'Güzeloba Mahallesi, Lara Caddesi No: 270, Muratpaşa', 36.8570, 30.8040, 5, 0.70,
+      'ALL_INCLUSIVE', 2, 'coast', 'Lara kumsalında, çocuk kulübü ve beş havuzlu her şey dahil resort.',
+      view=DENIZ, summer=True, soldout=True, plate='07'),
+    H(C2, 'Altın Martı Lara Beach', 'Antalya', 'Barınaklar Mahallesi, Lara Yolu No: 118, Muratpaşa', 36.8510, 30.7870, 4, 0.40,
+      'ALL_INCLUSIVE', 2, 'coast', 'Kumsala inen özel patikası ve açık büfe restoranı olan aile oteli.',
+      view=DENIZ, summer=True, plate='07'),
+    H(C2, 'Altın Martı Konyaaltı', 'Antalya', 'Liman Mahallesi, Konyaaltı Caddesi No: 94, Muratpaşa', 36.8660, 30.6380, 4, 0.50,
+      'HALF_BOARD', 3, 'coast', 'Konyaaltı sahiline cadde karşısında, Toros dağları manzaralı yarım pansiyon otel.',
+      view=DENIZ, summer=True, plate='07'),
+    H(C2, 'Altın Martı Arapsuyu', 'Antalya', 'Arapsuyu Mahallesi, Boğaçayı Caddesi No: 12, Konyaaltı', 36.8750, 30.6200, 3, 0.50,
+      'BREAKFAST', 2, 'coast', 'Konyaaltı plajına yürüme mesafesinde, havuzlu ve kahvaltısı dahil sakin bir otel.',
+      summer=True, plate='07'),
+    H(C2, 'Altın Martı Belek', 'Belek', 'Belek Turizm Merkezi, Üçkum Mevkii, Serik', 36.8630, 31.0580, 5, 0.90,
+      'ALL_INCLUSIVE', 2, 'coast', 'Golf sahalarının ve geniş kumsalın arasında, spa ve aquapark sunan lüks resort.',
+      view=DENIZ, summer=True, soldout=True, plate='07'),
+    H(C2, 'Altın Martı Alanya', 'Alanya', 'Saray Mahallesi, İskele Caddesi No: 33', 36.5420, 31.9990, 4, 0.30,
+      'ALL_INCLUSIVE', 2, 'coast', "Alanya Kalesi'nin eteğinde, Kleopatra Plajı'na kısa mesafede her şey dahil otel.",
+      summer=True, plate='07'),
+    H(C2, 'Altın Martı Yalıkavak', 'Bodrum', 'Yalıkavak Mahallesi, Marina Yolu No: 7', 37.1050, 27.2900, 5, 0.80,
+      'HALF_BOARD', 3, 'coast', "Yalıkavak Marina'ya beş dakika mesafede, özel plajlı ve iskeleli butik resort.",
+      view=DENIZ, summer=True, plate='48'),
+    H(C2, 'Altın Martı Türkbükü', 'Bodrum', 'Türkbükü Mahallesi, Sahil Caddesi No: 21, Gölköy', 37.1290, 27.4180, 5, 0.60,
+      'HALF_BOARD', 2, 'coast', 'Türkbükü koyunda, iskele restoranı ve gün batımı terası olan kıyı oteli.',
+      view=DENIZ, summer=True, plate='48'),
+    H(C2, 'Altın Martı Marmaris', 'Marmaris', 'Siteler Mahallesi, Atatürk Caddesi No: 58', 36.8540, 28.2760, 4, 0.40,
+      'ALL_INCLUSIVE', 2, 'coast', "Marmaris körfezine bakan, Marmaris Marina'ya yakın her şey dahil otel.",
+      view=DENIZ, summer=True, plate='48'),
+    H(C2, 'Altın Martı İçmeler', 'Marmaris', 'İçmeler Mahallesi, Sahil Yolu No: 14', 36.8010, 28.2300, 3, 0.50,
+      'HALF_BOARD', 2, 'coast', 'İçmeler sahilinde, yarım pansiyon hizmetli ve havuzlu aile oteli.', summer=True, plate='48'),
+    H(C2, 'Altın Martı Kuşadası', 'Kuşadası', 'Kadınlar Denizi Mevkii, Atatürk Bulvarı No: 190', 37.8260, 27.2700, 4, 0.50,
+      'ALL_INCLUSIVE', 2, 'coast', 'Kadınlar Denizi plajında, aquapark ve animasyon programı olan her şey dahil otel.',
+      view=DENIZ, plate='09'),
+    H(C2, 'Altın Martı Kuşadası Merkez', 'Kuşadası', 'Türkmen Mahallesi, Barbaros Hayrettin Paşa Bulvarı No: 22', 37.8570, 27.2580, 3, 0.30,
+      'BREAKFAST', 1, 'coast', 'Kuşadası limanına ve çarşıya yürüyerek ulaşılan, kahvaltısı dahil şehir oteli.', plate='09'),
+    # ---- Sabah Yeli Turizm: old Istanbul and Kapadokya (9)
+    H(C3, 'Su Terazisi Konağı', 'İstanbul', 'Küçük Ayasofya Caddesi No: 42, Sultanahmet, Fatih', 41.0045, 28.9795, 4, 0.60,
+      'BREAKFAST', 2, 'istanbul', "Sultanahmet'te Bizans sarnıcının üzerine kurulu, Ayasofya'ya iki dakika yürüyüş mesafesinde konak otel.",
+      soldout=True),
+    H(C3, 'Lalebahçe Sultanahmet', 'İstanbul', 'Akbıyık Caddesi No: 19, Sultanahmet, Fatih', 41.0050, 28.9810, 3, 0.30,
+      'BREAKFAST', 2, 'istanbul', "Akbıyık Caddesi'nde, çatı terasından Marmara Denizi görünen küçük ve temiz bir otel."),
+    H(C3, 'Galata Fener Suites', 'İstanbul', 'Galip Dede Caddesi No: 33, Tünel, Beyoğlu', 41.0270, 28.9745, 4, 0.50,
+      'BREAKFAST', 3, 'istanbul', "Galata Kulesi'ne ve Tünel hattına yakın, mutfaklı suit odaları olan otel."),
+    H(C3, 'Dikyokuş Evi', 'İstanbul', 'Serdar-ı Ekrem Sokağı No: 8, Galata, Beyoğlu', 41.0258, 28.9740, 3, 0.50,
+      'BREAKFAST', 2, 'istanbul', "Galata'nın dik sokaklarında, restore edilmiş bir apartmanda sekiz odalı butik otel."),
+    H(C3, 'Kızılvadi Mağara Evleri', 'Göreme', 'Müze Caddesi No: 14, Göreme', 38.6425, 34.8285, 4, 0.50,
+      'BREAKFAST', 2, 'cappadocia', 'Göreme Açık Hava Müzesi yolunda, kayaya oyulmuş odaları ve vadi terası olan mağara otel.',
+      view=VADI, soldout=True, plate='50'),
+    H(C3, 'Tüf Vadisi Cave Suites', 'Göreme', 'Aydınkırağı Mahallesi, Güvercinlik Sokak No: 6, Göreme', 38.6440, 34.8300, 5, 0.60,
+      'BREAKFAST', 3, 'cappadocia', "Güvercinlik Vadisi'ne bakan, şömineli ve jakuzili mağara suitler sunan butik otel.",
+      view=VADI, plate='50'),
+    H(C3, 'Kayabaşı Taş Konak', 'Uçhisar', 'Tekelli Mahallesi, Kale Yolu No: 3, Uçhisar', 38.6300, 34.8070, 5, 0.50,
+      'BREAKFAST', 2, 'cappadocia', "Uçhisar Kalesi'nin yamacında, balon kalkış alanlarını gören taş konak otel.",
+      view=VADI, plate='50'),
+    H(C3, 'Bağbozumu Konağı', 'Ürgüp', 'Yunak Mahallesi, Bağlar Sokak No: 9, Ürgüp', 38.6320, 34.9120, 4, 0.40,
+      'BREAKFAST', 2, 'cappadocia', "Ürgüp'ün eski bağ evlerinden dönüştürülmüş, şarap tadımı yapılan taş konak.",
+      view=VADI, plate='50'),
+    H(C3, 'Asmalı Taş Ev', 'Ürgüp', 'Esbelli Mahallesi, Asmalı Sokak No: 4, Ürgüp', 38.6340, 34.9100, 3, 0.30,
+      'BREAKFAST', 1, 'cappadocia', 'Asma yapraklı avlusu olan, Ürgüp çarşısına beş dakika mesafede sade taş ev.', plate='50'),
+    # ---- Tuz Kalesi Otelcilik: Aegean coast and Muğla towns (8)
+    H(C4, 'Gümbet Mavi Dalga', 'Bodrum', 'Gümbet Mahallesi, Gümbet Sahil Yolu No: 61', 37.0335, 27.4045, 3, 0.30,
+      'HALF_BOARD', 2, 'coast', 'Gümbet plajına yüz metre, havuzlu ve yarım pansiyon hizmetli aile oteli.', summer=True, plate='48'),
+    H(C4, 'Bitez Yelken Otel', 'Bodrum', 'Bitez Mahallesi, Sahil Caddesi No: 17', 37.0300, 27.3860, 3, 0.50,
+      'BREAKFAST', 2, 'coast', 'Bitez koyunda rüzgar sörfü okullarına yakın, bahçeli ve havuzlu otel.', summer=True, plate='48'),
+    H(C4, 'Kalekapı Bodrum', 'Bodrum', 'Cumhuriyet Caddesi No: 32, Merkez', 37.0350, 27.4290, 4, 0.40,
+      'BREAKFAST', 2, 'coast', "Bodrum Kalesi'ne ve çarşıya yürüme mesafesinde, çatı barı olan otel.", summer=True, plate='48'),
+    H(C4, 'Tuzla Evi Çeşme', 'Çeşme', 'Ilıca Mahallesi, Sahil Caddesi No: 9', 38.3230, 26.3040, 4, 0.50,
+      'BREAKFAST', 2, 'coast', 'Ilıca sahilinde, termal suyla ısıtılan havuzu olan butik otel.', view=DENIZ, plate='35'),
+    H(C4, 'Alaçatı Hasat Evi', 'Alaçatı', 'Alaçatı Mahallesi, Kemalpaşa Caddesi No: 41', 38.2800, 26.3760, 4, 0.60,
+      'BREAKFAST', 2, 'coast', "Alaçatı'nın taş evlerinden dönüştürülmüş, rüzgar değirmenlerine yakın otel.", plate='35'),
+    H(C4, 'Alaçatı Taş Sokak Evi', 'Alaçatı', 'Alaçatı Mahallesi, 1005 Sokak No: 7', 38.2790, 26.3730, 3, 0.40,
+      'BREAKFAST', 1, 'coast', 'Çarşıya iki dakika mesafede, avlulu ve altı odalı küçük taş ev otel.', plate='35'),
+    H(C4, 'Dalyan Kamış Evi', 'Dalyan', 'Maraş Mahallesi, Kanal Boyu Caddesi No: 25, Ortaca', 36.8350, 28.6430, 3, 0.40,
+      'BREAKFAST', 2, 'coast', "Dalyan Kanalı'na bakan terasıyla Kaunos kaya mezarlarını gören pansiyon tarzı otel.",
+      summer=True, plate='48'),
+    H(C4, 'Fethiye Liman Otel', 'Fethiye', 'Karagözler Mahallesi, Fevzi Çakmak Caddesi No: 70', 36.6230, 29.1120, 3, 0.50,
+      'BREAKFAST', 3, 'coast', 'Fethiye limanına ve tekne turu iskelesine yürüme mesafesinde, deniz manzaralı otel.',
+      view=DENIZ, summer=True, plate='48'),
+    # ---- Kuşkonmaz Konukevleri: small guest houses (5)
+    H(C5, 'Ölüdeniz Yamaç Evleri', 'Ölüdeniz', 'Ölüdeniz Mahallesi, Belcekız Caddesi No: 12, Fethiye', 36.5500, 29.1130, 3, 0.50,
+      'HALF_BOARD', 2, 'coast', "Belcekız Plajı'na beş dakika, yamaçta havuzlu ve çam ağaçlarıyla çevrili konukevi.",
+      view=DENIZ, summer=True, soldout=True, plate='48'),
+    H(C5, 'Kaleiçi Hıdırlık Konağı', 'Antalya', 'Selçuk Mahallesi, Hıdırlık Sokak No: 5, Kaleiçi, Muratpaşa', 36.8830, 30.7060, 4, 0.50,
+      'BREAKFAST', 2, 'coast', "Hıdırlık Kulesi'nin yanında, Osmanlı evinden dönüştürülmüş avlulu butik otel.",
+      summer=True, plate='07'),
+    H(C5, 'Kaleiçi Yat Limanı Pansiyon', 'Antalya', 'Barbaros Mahallesi, Mescit Sokak No: 11, Kaleiçi, Muratpaşa', 36.8845, 30.7050, 2, 0.40,
+      'BREAKFAST', 1, 'coast', "Yat Limanı'na iki dakika mesafede, sade odalı ve kahvaltısı dahil pansiyon.",
+      summer=True, plate='07'),
+    H(C5, 'Uzungöl Gölgeli Dağ Evi', 'Uzungöl', 'Uzungöl Mahallesi, Göl Kenarı Caddesi No: 33, Çaykara', 40.6200, 40.2950, 3, 0.50,
+      'BREAKFAST', 2, 'mountain', "Uzungöl'ün kıyısında, şöminesi ve göl manzaralı balkonları olan ahşap dağ evi.",
+      view=GOL, plate='61'),
+    H(C5, 'Uzungöl Çam Kokusu Evi', 'Uzungöl', 'Uzungöl Mahallesi, Yayla Yolu No: 8, Çaykara', 40.6170, 40.2990, 2, 0.30,
+      'BREAKFAST', 1, 'mountain', 'Göle on dakika yürüme mesafesinde, Karadeniz kahvaltısı sunan sade konukevi.', plate='61'),
+]
+
+# Price for 2 adults per night in 2026 TRY at the lowest tier (low) and the highest tier (high), winter level.
+RANGES = {
+    'istanbul': {2: (1500, 2200), 3: (2400, 3800), 4: (3800, 6500), 5: (7500, 18000)},
+    'coast': {2: (1300, 1900), 3: (2000, 3200), 4: (3200, 5500), 5: (6000, 14000)},
+    'cappadocia': {2: (1800, 2600), 3: (2200, 3500), 4: (3500, 6500), 5: (6500, 13000)},
+    'city': {2: (1000, 1500), 3: (1500, 2600), 4: (2600, 4500), 5: (5000, 9000)},
+    'mountain': {2: (1100, 1600), 3: (1600, 2600), 4: (2600, 4000)},
+}
+SUMMER_FACTOR = 1.8      # Antalya, Bodrum and Muğla towns, 1 July to 31 August
+NONREF_FACTOR = 0.87     # non-refundable next to free cancellation: about 13 percent cheaper
+UPGRADE = {'ROOM_ONLY': ('BREAKFAST', 1.10), 'BREAKFAST': ('HALF_BOARD', 1.20), 'HALF_BOARD': ('ALL_INCLUSIVE', 1.25)}
+MEAL_TR = {'ROOM_ONLY': 'Sadece oda', 'BREAKFAST': 'Kahvaltı dahil', 'HALF_BOARD': 'Yarım pansiyon',
+           'FULL_BOARD': 'Tam pansiyon', 'ALL_INCLUSIVE': 'Her şey dahil'}
+MEAL_CODE = {'ROOM_ONLY': 'RO', 'BREAKFAST': 'BB', 'HALF_BOARD': 'HB', 'FULL_BOARD': 'FB', 'ALL_INCLUSIVE': 'AI'}
+# code, name, maxAdults, maxChildren, maxOccupancy, price multiplier, allotment range (low, high)
+ROOM_DEFS = {
+    'STD': ('Standart oda', 2, 1, 3, 1.0, (6, 10)),
+    'VIEW': (None, 2, 1, 3, 1.25, (3, 6)),
+    'FAM': ('Aile odası', 4, 2, 5, 1.6, (3, 5)),
+    'SUITE': ('Suit', 3, 1, 4, 2.1, (2, 3)),
+}
+OCC_EXTRA, OCC_REDUCED = 0.25, 0.20   # extra person and single use, share of the 2-person price (as seed-demo.py)
+
+
+def h32(text):
+    return zlib.crc32(text.encode('utf-8'))
+
+
+def fold(text):
+    return sd.fold(text)
+
+
+def round50(v):
+    return int(round(v / 50.0) * 50)
+
+
+def base_price(hotel):
+    """2-adult winter price of the hotel's main room (standard) with its main board and free cancellation."""
+    lo, hi = RANGES[hotel['region']][hotel['stars']]
+    return lo + (hi - lo) * hotel['tier']
+
+
+def weekend_factor(hotel):
+    return (1.10, 1.12, 1.15)[h32(hotel['name']) % 3]
+
+
+def room_types(hotel):
+    """[(code, name, maxAdults, maxChildren, maxOccupancy, multiplier, allotment)] 2 to 4 per hotel."""
+    codes = ['STD']
+    if hotel['view']:
+        codes.append('VIEW')
+    codes.append('FAM')
+    if hotel['stars'] >= 4:
+        codes.append('SUITE')
+    out = []
+    for c in codes:
+        name, adults, kids, occ, mult, (lo, hi) = ROOM_DEFS[c]
+        allot = lo + h32(hotel['name'] + c) % (hi - lo + 1)
+        out.append((c, name or hotel['view'], adults, kids, occ, mult, allot))
+    return out
+
+
+def rate_plans(hotel):
+    """[(code, name, mealPlan, cancellationPolicy, freeCancellationDaysBefore, factor)] 1 to 3 per hotel.
+    Two plans: free cancellation 1 to 7 days before arrival, next to a non-refundable one 13 percent cheaper."""
+    meal = hotel['meal']
+    days = 1 + h32(hotel['name'] + 'iptal') % 7
+    plans = [(f'FLEX_{MEAL_CODE[meal]}', f'{MEAL_TR[meal]}, {days} gün öncesine kadar ücretsiz iptal', meal,
+              'FREE_CANCELLATION', days, 1.0)]
+    if hotel['plans'] >= 2:
+        plans.append((f'NONREF_{MEAL_CODE[meal]}', f'{MEAL_TR[meal]}, iade edilmez', meal, 'NON_REFUNDABLE', None, NONREF_FACTOR))
+    if hotel['plans'] >= 3 and meal in UPGRADE:
+        up, factor = UPGRADE[meal]
+        plans.append((f'FLEX_{MEAL_CODE[up]}', f'{MEAL_TR[up]}, {days} gün öncesine kadar ücretsiz iptal', up,
+                      'FREE_CANCELLATION', days, factor))
+    return plans
+
+
+def summer_window(today):
+    """1 July to 31 August of the current summer, or of the next one when this one is over."""
+    year = today.year if today <= datetime.date(today.year, 8, 31) else today.year + 1
+    return datetime.date(year, 7, 1), datetime.date(year, 8, 31)
+
+
+def nightly_price(hotel, room_mult, plan_factor, night):
+    """2-adult price for one night as the rate rules will produce it (default or summer rule, weekend base)."""
+    price = base_price(hotel) * room_mult * plan_factor
+    if hotel['summer']:
+        start, end = summer_window(night)
+        if start <= night <= end:
+            price *= SUMMER_FACTOR
+    if night.weekday() in (4, 5):  # Friday and Saturday nights, as RateRuleMath.isWeekendNight
+        price *= weekend_factor(hotel)
+    return round50(price)
+
+
+def rate_rule_bodies(hotel, room_id, plan_id, room_mult, plan_factor, today):
+    """Default rule and, for summer hotels, the season rule of one (room type, rate plan)."""
+    wf = weekend_factor(hotel)
+
+    def body(name, factor, valid_from, valid_to):
+        b = base_price(hotel) * room_mult * plan_factor * factor
+        return {'roomTypeId': room_id, 'ratePlanId': plan_id, 'name': name,
+                'validFrom': valid_from.isoformat() if valid_from else None,
+                'validTo': valid_to.isoformat() if valid_to else None, 'currency': 'TRY', 'baseOccupancy': 2,
+                'baseAmount': round50(b), 'weekendBaseAmount': round50(b * wf),
+                'extraPersonAmount': round50(b * OCC_EXTRA), 'reducedPersonAmount': round50(b * OCC_REDUCED), 'active': True}
+
+    bodies = [body('Varsayılan fiyat', 1.0, None, None)]
+    if hotel['summer']:
+        start, end = summer_window(today)
+        bodies.append(body('Yaz sezonu', SUMMER_FACTOR, start, end))
+    return bodies
+
+
+def soldout_dates(hotel, today, days):
+    """A few Friday and Saturday nights (about one weekend in six) in the horizon, stable per calendar date, so a
+    second run on the same day computes the same set."""
+    if not hotel['soldout']:
+        return []
+    seed = h32(hotel['name']) % 6
+    out = []
+    for i in range(1, days):
+        d = today + datetime.timedelta(days=i)
+        if d.weekday() in (4, 5) and (d.toordinal() // 7 + seed) % 6 == 0:
+            out.append(d)
+    return out
+
+
+def company_of(tag):
+    return next(c for c in COMPANIES if c['tag'] == tag)
+
+
+def partner_email(tag):
+    return f'seed-otel-{tag}@waylo.test'
+
+
+def tax_number(company_name):
+    return 'VKN-' + f'{h32(company_name) * 7919 % 10 ** 10:010d}'
+
+
+def tourism_number(hotel):
+    """Ministry certificate number in a plausible shape: KTB-<plate>-<year>-<5 digits> (invented, valid one year+)."""
+    return f'KTB-{hotel["plate"]}-2026-{h32(hotel["name"]) % 90000 + 10000}'
+
+
+def valid_until(today):
+    return today + datetime.timedelta(days=400)
+
+
+# ---- photos -----------------------------------------------------------------------------------------------------------
+PLACE_CATS = {'istanbul': ('istanbul', 'city'), 'coast': ('coast', 'sea'), 'cappadocia': ('cappadocia',),
+              'city': ('city',), 'mountain': ('mountain',)}
+ALL_PLACE_CATS = {c for cats in PLACE_CATS.values() for c in cats}
+NEUTRAL_CATS = ('room', 'suite', 'lobby', 'breakfast')
+
+
+def photo_count(hotel):
+    return {2: 3, 3: 4, 4: 4, 5: 5}[hotel['stars']]
+
+
+def plan_photos(hotels, manifest):
+    """{hotel name: [manifest entries]}. Cover: an unused photo of the hotel's place category (else an unused
+    neutral room/suite/lobby photo); a cover is never used twice and never as another hotel's photo. Further photos:
+    the hotel's place categories, neutral categories, 'pool' for the coast; a photo serves at most two hotels; place
+    photos of another place never. Hotels get fewer photos (or none) when the manifest is too small; the second
+    return value lists those warnings."""
+    items = sorted(manifest, key=lambda e: e['file'])
+    by_cat = {}
+    for e in items:
+        by_cat.setdefault(e.get('category'), []).append(e)
+    used, covers, plan, warnings = {}, set(), {}, []
+    ordered = sorted(hotels, key=lambda x: x['name'])
+    for hotel in ordered:  # covers first, so no cover can be taken as a filler photo
+        pool = []
+        for cat in PLACE_CATS[hotel['region']]:  # the primary place category first, so shared ones are not drained
+            pool = [e for e in by_cat.get(cat, []) if e['file'] not in covers]
+            if pool:
+                break
+        if not pool:
+            pool = [e for c in ('room', 'suite', 'lobby') for e in by_cat.get(c, []) if e['file'] not in covers]
+        if not pool:
+            warnings.append(f'{hotel["name"]}: kapak için uygun fotoğraf kalmadı, fotoğrafsız bırakılacak')
+            continue
+        cover = pool[h32(hotel['name']) % len(pool)]
+        covers.add(cover['file'])
+        plan[hotel['name']] = [cover]
+    for hotel in ordered:
+        chosen = plan.get(hotel['name'])
+        if not chosen:
+            continue
+        cats = list(PLACE_CATS[hotel['region']]) + list(NEUTRAL_CATS) + (['pool'] if hotel['region'] == 'coast' else [])
+        pool = [e for c in cats for e in by_cat.get(c, [])
+                if e['file'] not in covers and used.get(e['file'], 0) < 2]
+        start = h32(hotel['name'] + 'foto')
+        k = 0
+        while len(chosen) < photo_count(hotel) and k < len(pool):
+            e = pool[(start + k) % len(pool)]
+            k += 1
+            if e in chosen or used.get(e['file'], 0) >= 2:
+                continue
+            chosen.append(e)
+            used[e['file']] = used.get(e['file'], 0) + 1
+        if len(chosen) < 3:
+            warnings.append(f'{hotel["name"]}: yalnızca {len(chosen)} fotoğraf bulundu (hedef {photo_count(hotel)})')
+    return plan, warnings
+
+
+def load_manifest():
+    mf = MEDIA_DIR / 'manifest.json'
+    if not mf.exists():
+        return []
+    return [e for e in json.loads(mf.read_text(encoding='utf-8')) if (MEDIA_DIR / e['file']).exists()]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# API steps (everything below needs the running stack)
+# ---------------------------------------------------------------------------------------------------------------------
+def ensure_partner(email, pw):
+    """Login, else register + mark verified (the pattern of seed-demo.py / seed-car-partner.py)."""
+    tok = sd.login(email, pw)
+    if tok:
+        return tok
+    s, _ = sd.call('POST', '/api/auth/register', {'firstName': 'Otel', 'lastName': 'Partner', 'email': email, 'password': pw})
+    if s not in (200, 201):
+        sys.exit(f'HATA [{s}] partner kaydı {email} (kullanıcı var ama şifre uyuşmuyor olabilir)')
+    import subprocess
+    import time
+    subprocess.run(['docker', 'exec', 'waylo-postgres', 'psql', '-U', 'waylo', '-d', 'auth_db', '-tAc',
+                    f"UPDATE users SET email_verified = true WHERE email = '{sd.q(email)}'"], check=True, capture_output=True)
+    time.sleep(13)  # gateway register limit 5/min, only after a NEW registration
+    tok = sd.login(email, pw)
+    if not tok:
+        sys.exit(f'HATA partner girişi {email}')
+    print(f'  partner kullanıcısı oluşturuldu: {email}')
+    return tok
+
+
+def upload_doc(org, partner, doc_type, number, valid, hotel_id=None):
+    fields = {'type': doc_type, 'documentNumber': number, 'validUntil': valid.isoformat() if valid else None, 'hotelId': hotel_id}
+    body, ctype = hotel_documents._multipart(fields, hotel_documents.PDF)
+    s, b = hotel_documents._request('POST', f'{sd.BASE}/api/partner/organizations/{org}/hotel-documents',
+                                    hotel_documents.bearer(partner), body, ctype)
+    if s != 201:
+        sys.exit(f'HATA [{s}] belge yükleme {doc_type} {str(b)[:160]}')
+    return hotel_documents._unwrap(b)['id']
+
+
+def ensure_document(org, partner, admin, doc_type, number, valid, hotel_id=None):
+    """APPROVED -> skip. PENDING -> approve the open one. Otherwise upload and approve. Returns True when it wrote."""
+    s, b = sd.call('GET', f'/api/partner/organizations/{org}/hotel-documents/status', token=partner)
+    reqs = ((b.get('data') or {}).get('requirements') or []) if s == 200 else []
+    mine = [r for r in reqs if r.get('type') == doc_type and (hotel_id is None or r.get('hotelId') == hotel_id)]
+    if any(r.get('state') == 'APPROVED' for r in mine):
+        return False
+    pending = next((r.get('documentId') for r in mine if r.get('state') == 'PENDING' and r.get('documentId')), None)
+    doc = pending or upload_doc(org, partner, doc_type, number, valid, hotel_id)
+    s, _ = sd.call('POST', f'/api/admin/hotel-documents/{doc}/approve', token=admin)
+    if s not in (200, 204):
+        sys.exit(f'HATA [{s}] belge onayı {doc_type}')
+    return True
+
+
+def ensure_rooms_and_plans(hid, hotel, partner):
+    wrote = []
+    types = {t['code']: t for t in sd.as_list(sd.call('GET', f'/api/hotels/{hid}/room-types', token=partner)[1].get('data'))}
+    for code, name, adults, kids, occ, _m, _a in room_types(hotel):
+        if code not in types:
+            types[code] = sd.must('POST', f'/api/hotels/{hid}/room-types', {
+                'code': code, 'name': name, 'maxAdults': adults, 'maxChildren': kids, 'maxOccupancy': occ}, partner)
+            wrote.append(f'oda {code}')
+    plans = {p['code']: p for p in sd.as_list(sd.call('GET', f'/api/hotels/{hid}/rate-plans', token=partner)[1].get('data'))}
+    for code, name, meal, policy, days, _f in rate_plans(hotel):
+        if code not in plans:
+            body = {'code': code, 'name': name, 'mealPlan': meal, 'cancellationPolicy': policy}
+            if days is not None:
+                body['freeCancellationDaysBefore'] = days
+            plans[code] = sd.must('POST', f'/api/hotels/{hid}/rate-plans', body, partner)
+            wrote.append(f'plan {code}')
+    return types, plans, wrote
+
+
+def same_rule(old, body):
+    if (old.get('validFrom') or None) != body['validFrom'] or (old.get('validTo') or None) != body['validTo']:
+        return False
+    return sd.same_rule(old, body)
+
+
+def ensure_rules(hid, hotel, types, plans, partner, today):
+    wrote = []
+    auto = sd.call('GET', f'/api/hotels/{hid}/automation', token=partner)[1].get('data') or {}
+    old_inv = {str(r['roomTypeId']): r for r in auto.get('inventoryRules') or []}
+    old_rate = {}
+    for r in auto.get('rateRules') or []:
+        old_rate[(str(r['roomTypeId']), str(r['ratePlanId']), r.get('name'))] = r
+    for code, _n, _a, _k, _o, mult, allot in room_types(hotel):
+        rt = types[code]['id']
+        want = {'defaultAllotment': allot, 'horizonDays': DAYS, 'active': True}
+        o = old_inv.get(str(rt))
+        if not (o and all(o.get(k) == v for k, v in want.items())):
+            sd.must('PUT', f'/api/hotels/{hid}/automation/inventory-rules/{rt}', want, partner)
+            wrote.append(f'stok kuralı {code}')
+        for pcode, _pn, _m, _pol, _d, factor in rate_plans(hotel):
+            for body in rate_rule_bodies(hotel, rt, plans[pcode]['id'], mult, factor, today):
+                o = old_rate.get((str(rt), str(plans[pcode]['id']), body['name']))
+                if o and same_rule(o, body):
+                    continue
+                if o:
+                    if o.get('version') is not None:
+                        body['expectedVersion'] = o['version']
+                    sd.must('PUT', f'/api/hotels/{hid}/automation/rate-rules/{o["id"]}', body, partner)
+                else:
+                    sd.must('POST', f'/api/hotels/{hid}/automation/rate-rules', body, partner)
+                wrote.append(f'fiyat kuralı {code}/{pcode}/{body["name"]}')
+    return wrote
+
+
+def apply_rules(hid, partner, today, reset):
+    if reset:
+        rng = {'from': today.isoformat(), 'to': (today + datetime.timedelta(days=DAYS)).isoformat()}
+        sd.must('POST', f'/api/hotels/{hid}/automation/reset', rng, partner)
+    sd.must('POST', f'/api/hotels/{hid}/automation/apply', None, partner)
+
+
+def ensure_soldout(hid, hotel, types, partner, today):
+    dates = soldout_dates(hotel, today, DAYS)
+    if not dates:
+        return 0
+    items = []
+    for code, *_ in room_types(hotel):
+        rt = types[code]['id']
+        rows = sd.as_list(sd.call('GET', f'/api/hotels/{hid}/inventory?from={dates[0]}&to={dates[-1]}&roomTypeId={rt}',
+                                  token=partner)[1].get('data'))
+        have = {r['stayDate']: r for r in rows}
+        for d in dates:
+            row = have.get(d.isoformat())
+            if row is not None and row.get('allotment') != 0:
+                items.append({'roomTypeId': rt, 'stayDate': d.isoformat(), 'allotment': 0, 'expectedVersion': row.get('version')})
+    if items:
+        sd.must('PUT', f'/api/hotels/{hid}/inventory', {'reason': 'demo: bu tarihlerde dolu', 'items': items[:400]}, partner)
+    return len(items)
+
+
+def photo_note(e):
+    return f'Fotoğraf: {sd.note_author(e["author"])} · {e["license"]} · Wikimedia Commons'
+
+
+def photo_key(note, width, height):
+    return (note, width, height)
+
+
+def photos_to_upload(existing, chosen):
+    """Top-up rule: the entries of `chosen` the hotel does not have yet, at most as many as are missing to reach
+    len(chosen). `existing` are the hotel's own media rows (REJECTED ones do not count). A photo counts as present when
+    credit note, width and height match (the media API exposes no file name)."""
+    live = [x for x in existing if x.get('reviewStatus') in ('APPROVED', 'PENDING')]
+    missing = len(chosen) - len(live)
+    if missing <= 0:
+        return []
+    have = {photo_key(x.get('rightsNote'), x.get('width'), x.get('height')) for x in live}
+    todo = [e for e in chosen if photo_key(photo_note(e), e.get('width'), e.get('height')) not in have]
+    return todo[:missing]
+
+
+def ensure_photos(hid, hotel, chosen, partner, admin):
+    """Completes the hotel up to len(chosen) photos; a complete hotel is a skip. New photos come after the existing
+    approved ones in the display order, so an approved cover stays the cover."""
+    mine = sd.call('GET', f'/api/hotels/{hid}/media/mine', token=partner)[1].get('data') or []
+    todo = photos_to_upload(mine, chosen)
+    pending = [x['id'] for x in mine if x.get('reviewStatus') == 'PENDING']
+    if not todo and not pending:
+        return 0
+    ids = list(pending)
+    for e in todo:
+        s, b = sd.upload_file(f'/api/hotels/{hid}/media', hid, MEDIA_DIR / e['file'],
+                              {'caption': hotel['name'], 'rightsSource': 'LICENSED', 'rightsNote': photo_note(e)}, partner)
+        if s not in (200, 201):
+            print(f'  [!] {hotel["name"]}: yükleme {e["file"]} {s} {str(b)[:120]}')
+            continue
+        ids.append(b['data']['id'])
+    ok = []
+    for mid in ids:
+        s, _ = sd.call('POST', f'/api/admin/hotel-media/{mid}/decisions', {'decision': 'APPROVE', 'reason': 'demo seed: lisanslı foto'}, admin)
+        if s == 200:
+            ok.append(mid)
+    if ok:
+        approved = sorted((x for x in mine if x.get('reviewStatus') == 'APPROVED'), key=lambda x: x.get('sortOrder') or 0)
+        sd.must('PUT', f'/api/hotels/{hid}/media/order', {'ids': [x['id'] for x in approved] + ok}, partner)
+    return len(ok)
+
+
+def seed_company(company, pw, admin, today, photo_plan):
+    partner = ensure_partner(partner_email(company['tag']), pw)
+    org = sd.ensure_org(company['name'], partner, admin)
+    sd.ensure_commission('HOTEL', org, COMMISSION, admin)
+    partner = sd.login(partner_email(company['tag']), pw)  # fresh token after org creation
+    tax_new = ensure_document(org, partner, admin, 'TAX_CERTIFICATE', tax_number(company['name']), None)
+    existing = {fold(h['name']): h for h in sd.as_list(sd.call('GET', f'/api/hotels?organizationId={org}', token=partner)[1].get('data'))}
+    hotels = [h for h in HOTELS if h['company'] == company['tag']]
+    print(f'{company["name"]}: {len(hotels)} otel' + (' (vergi levhası onaylandı)' if tax_new else ''))
+    for hotel in hotels:
+        wrote = []
+        h = existing.get(fold(hotel['name']))
+        if h and h.get('publicationStatus') == 'ARCHIVED':
+            print(f'  skip  {hotel["name"]} (ARCHIVED, dokunulmaz)')
+            continue
+        if not h:
+            h = sd.must('POST', '/api/hotels', {'name': hotel['name'], 'city': hotel['city'], 'country': COUNTRY,
+                                               'address': hotel['address'], 'starRating': hotel['stars'],
+                                               'description': hotel['desc'], 'latitude': hotel['lat'], 'longitude': hotel['lon'],
+                                               'organizationId': org}, partner)
+            wrote.append('otel')
+        hid = h['id']
+        types, plans, w = ensure_rooms_and_plans(hid, hotel, partner)
+        wrote += w
+        w = ensure_rules(hid, hotel, types, plans, partner, today)
+        wrote += w
+        apply_rules(hid, partner, today, reset=bool(w))
+        if ensure_document(org, partner, admin, 'TOURISM_CERTIFICATE', tourism_number(hotel), valid_until(today), hid):
+            wrote.append('turizm belgesi')
+        status = h.get('publicationStatus')
+        if status != 'PUBLISHED':
+            if status == 'SUSPENDED':
+                sd.call('POST', f'/api/admin/hotels/{hid}/publication-status', {'decision': 'REINSTATE', 'reason': 'demo seed reinstate'}, admin)
+            elif not sd.publish(hid, partner, admin):
+                print(f'  [!] {hotel["name"]}: yayın tamamlanamadı (durum {status})')
+            wrote.append('yayın')
+        n = ensure_soldout(hid, hotel, types, partner, today)
+        if n:
+            wrote.append(f'{n} dolu gün')
+        chosen = photo_plan.get(hotel['name'])
+        if chosen:
+            n = ensure_photos(hid, hotel, chosen, partner, admin)
+            if n:
+                wrote.append(f'{n} foto')
+        print(f'  ok    {hotel["name"]}: {", ".join(wrote)}' if wrote else f'  skip  {hotel["name"]}')
+
+
+def print_plan(photo_plan, warnings, today):
+    print(f'Plan: {len(COMPANIES)} şirket, {len(HOTELS)} otel, {DAYS} gün stok, bugün {today}')
+    for c in COMPANIES:
+        hs = [h for h in HOTELS if h['company'] == c['tag']]
+        print(f'- {c["name"]} ({c["kind"]}, {partner_email(c["tag"])}): {len(hs)} otel')
+        for h in hs:
+            rooms = room_types(h)
+            plans = rate_plans(h)
+            night = today + datetime.timedelta(days=(2 - today.weekday()) % 7)  # next Wednesday
+            std = nightly_price(h, 1.0, 1.0, night)
+            print(f'    {h["name"]} ({h["city"]}, {h["stars"]}★): {len(rooms)} oda tipi, {len(plans)} plan, standart oda çarşamba gecesi {std} TRY'
+                  + (f', yaz {nightly_price(h, 1.0, 1.0, summer_window(today)[0] + datetime.timedelta(days=2))} TRY' if h['summer'] else '')
+                  + (', bazı tarihler dolu' if h['soldout'] else '') + f', foto {len(photo_plan.get(h["name"], []))}')
+    for w in warnings:
+        print('  [!]', w)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--only', help='company tag: ' + ', '.join(c['tag'] for c in COMPANIES))
+    ap.add_argument('--no-photos', action='store_true')
+    args = ap.parse_args()
+    today = datetime.datetime.now(TZ).date()
+    manifest = [] if args.no_photos else load_manifest()
+    photo_plan, warnings = plan_photos(HOTELS, manifest) if manifest else ({}, [])
+    if not manifest and not args.no_photos:
+        warnings.append('scripts/demo-media/hotels/manifest.json yok veya boş: oteller fotoğrafsız yüklenecek')
+    companies = [c for c in COMPANIES if not args.only or c['tag'] == args.only]
+    if args.only and not companies:
+        sys.exit('HATA: bilinmeyen şirket etiketi')
+    if args.dry_run:
+        print_plan(photo_plan, warnings, today)
+        return
+    admin_email = sd.env('SEED_ADMIN_EMAIL') or sd.env('WAYLO_BOOTSTRAP_ADMIN_EMAIL')
+    admin_pw = sd.env('SEED_ADMIN_PASSWORD') or sd.env('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
+    pw = sd.ensure_secret('SEED_HOTEL_NETWORK_PASSWORD')
+    if not (admin_email and admin_pw and pw):
+        sys.exit('HATA: admin bilgisi ve SEED_HOTEL_NETWORK_PASSWORD gerekli')
+    admin = sd.login(admin_email, admin_pw)
+    if not admin:
+        sys.exit('HATA: admin girişi')
+    for w in warnings:
+        print('  [!]', w)
+    for c in companies:
+        seed_company(c, pw, admin, today, photo_plan)
+
+
+if __name__ == '__main__':
+    main()

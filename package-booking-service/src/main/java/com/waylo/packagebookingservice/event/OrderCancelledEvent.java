@@ -49,4 +49,16 @@ public class OrderCancelledEvent extends BaseEvent {
     public void setCurrency(String currency) { this.currency = currency; }
     public BigDecimal getRefundAmount() { return refundAmount; }
     public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }
+
+    /** BUS-COMPLIANCE 5.4: carrier text when the bus company cancelled the trip, else null. */
+    private String cancelReason;
+    /** BUS-COMPLIANCE 5.2: "Açık bilet" coupon of a late bus cancellation, else null. */
+    private String openTicketCode;
+    private BigDecimal openTicketAmount;
+    public String getCancelReason() { return cancelReason; }
+    public void setCancelReason(String v) { this.cancelReason = v; }
+    public String getOpenTicketCode() { return openTicketCode; }
+    public void setOpenTicketCode(String v) { this.openTicketCode = v; }
+    public BigDecimal getOpenTicketAmount() { return openTicketAmount; }
+    public void setOpenTicketAmount(BigDecimal v) { this.openTicketAmount = v; }
 }

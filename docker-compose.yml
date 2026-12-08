@@ -407,6 +407,7 @@ services:
       WAYLO_SERVICE_KEYS_NOTIFICATION_SERVICE: "${WAYLO_SERVICE_KEYS_NOTIFICATION_SERVICE:-}"
       WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SAGA_ORCHESTRATOR: "${WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SAGA_ORCHESTRATOR:-}"
       WAYLO_SERVICE_KEYS_CRM_SERVICE: "${WAYLO_SERVICE_KEYS_CRM_SERVICE:-}"
+      WAYLO_SERVICE_KEYS_BUS_SERVICE: "${WAYLO_SERVICE_KEYS_BUS_SERVICE:-}"
       VOUCHER_SECRET: "${VOUCHER_SECRET:?VOUCHER_SECRET must be set in .env}"
       FLIGHT_SELLER_ORGANIZATION_ID: "${FLIGHT_SELLER_ORGANIZATION_ID:-}"
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
@@ -656,6 +657,9 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://${EUREKA_USER:-eureka}:${EUREKA_PASSWORD:-dev-eureka-password}@discovery-service:8761/eureka/"
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET must be set in .env}"
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/auth_db"
+      # Google sign-in (GOOGLE-SIGNIN-CONTRACT.md): empty = feature off (endpoint 404)
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_ANDROID_CLIENT_ID: "${GOOGLE_ANDROID_CLIENT_ID:-}"
       SPRING_DATASOURCE_USERNAME: waylo
       SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}"
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -757,6 +761,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
     container_name: waylo-frontend
     ports:
       - "3000:3000"

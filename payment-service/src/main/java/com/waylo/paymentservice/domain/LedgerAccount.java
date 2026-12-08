@@ -6,6 +6,9 @@ package com.waylo.paymentservice.domain;
  * them yet (the provider pays the sub merchant when an item is approved, provider fees are unknown until a real provider is live).
  */
 /** PLATFORM_DISCOUNT_COST: debit side, the platform bears a PLATFORM-funded promo discount (marketing cost). */
+/** OPEN_TICKET_LIABILITY: credit side, a late bus cancellation kept as an "Açık bilet" coupon owed to the customer. */
+/** PLATFORM_SERVICE_FEE: credit side, the flight service fee (agent model) earned by the platform at capture. */
 public enum LedgerAccount {
-    CUSTOMER_PAYMENT, CUSTOMER_FUNDS_HELD, PLATFORM_COMMISSION, SUPPLIER_PAYABLE, SUPPLIER_PAID, CUSTOMER_REFUND, PROVIDER_FEE, PLATFORM_DISCOUNT_COST
+    CUSTOMER_PAYMENT, CUSTOMER_FUNDS_HELD, PLATFORM_COMMISSION, SUPPLIER_PAYABLE, SUPPLIER_PAID, CUSTOMER_REFUND, PROVIDER_FEE, PLATFORM_DISCOUNT_COST,
+    OPEN_TICKET_LIABILITY, PLATFORM_SERVICE_FEE
 }

@@ -29,7 +29,11 @@ public class PricingApplier {
     }
 
     public record Priced(BigDecimal gross, BigDecimal discount, String fundedBy, BigDecimal net, BigDecimal tax,
-                         String promoCode) {
+                         String promoCode, String taxLinesJson) {
+        public Priced(BigDecimal gross, BigDecimal discount, String fundedBy, BigDecimal net, BigDecimal tax, String promoCode) {
+            this(gross, discount, fundedBy, net, tax, promoCode, null);
+        }
+
         public static Priced none(BigDecimal gross) {
             return new Priced(gross, BigDecimal.ZERO.setScale(2), null, gross, null, null);
         }
@@ -41,6 +45,7 @@ public class PricingApplier {
             item.setDiscountFundedBy(fundedBy);
             item.setNetAmount(net);
             item.setTaxAmount(tax);
+            item.setTaxLinesJson(taxLinesJson);
             item.setPromoCode(promoCode);
             item.setUnitAmount(net);
         }
@@ -48,11 +53,17 @@ public class PricingApplier {
 
     public Priced price(String vertical, UUID supplierOrganizationId, BigDecimal gross, String currency,
                         UUID customerId, String promoCode, UUID orderId) {
+        return price(vertical, supplierOrganizationId, gross, currency, customerId, promoCode, orderId, null);
+    }
+
+    /** serviceDate (Istanbul date of check-in, departure or pickup) selects the tax rate; null = sale date. */
+    public Priced price(String vertical, UUID supplierOrganizationId, BigDecimal gross, String currency,
+                        UUID customerId, String promoCode, UUID orderId, java.time.LocalDate serviceDate) {
         String promo = promoCode == null || promoCode.isBlank() ? null : promoCode.trim();
         JsonNode quote;
         try {
             quote = pricingClient.quote(new PricingClient.QuoteRequest(vertical, supplierOrganizationId, gross, currency,
-                    customerId.toString(), promo, orderId));
+                    customerId.toString(), promo, orderId, serviceDate));
         } catch (BusinessRuleException e) {
             if (promo != null) throw e;
             log.warn("Pricing rejected a no-promo quote for order {} ({}), selling at gross", orderId, e.getRuleCode());
@@ -84,7 +95,9 @@ public class PricingApplier {
         // gross - discount = net always holds, whatever pricing-service sent
         BigDecimal net = gross.subtract(discount);
         BigDecimal tax = q.hasNonNull("taxAmount") ? q.get("taxAmount").decimalValue().setScale(2, RoundingMode.HALF_EVEN) : null;
-        return new Priced(gross, discount, fundedBy, net, tax, promo);
+        JsonNode tl = q.get("taxLines");
+        String taxLines = tax != null && tl != null && tl.isArray() && tl.size() > 0 ? tl.toString() : null;
+        return new Priced(gross, discount, fundedBy, net, tax, promo, taxLines);
     }
 
     /** Idempotent, best effort: cancel must not depend on pricing-service. */
@@ -94,5 +107,23 @@ public class PricingApplier {
         } catch (RuntimeException e) {
             log.warn("Could not release promo reservation of order {}: {}", orderId, e.getMessage());
         }
+    }
+
+    /**
+     * BUS-COMPLIANCE section 5.2: issues the "Açık bilet" coupon for a late bus cancellation and returns its code.
+     * Idempotent per order in pricing-service; a failure propagates so the cancel can be retried (escrow is idempotent too).
+     */
+    public String issueOpenTicket(UUID orderId, UUID customerId, BigDecimal amount, String currency) {
+        return pricingClient.issueOpenTicket(new PricingClient.OpenTicketRequest(orderId, customerId.toString(), amount, currency)).code();
+    }
+
+    /**
+     * FLIGHT-AGENT-CONTRACT.md section 1.1: service fee per passenger per flight leg for a new order, or null when off or 0.
+     * pricing-service down: the order fails (503), never silently without the fee the customer was shown.
+     */
+    public BigDecimal flightServiceFee() {
+        PricingClient.ServiceFee setting = pricingClient.serviceFee("FLIGHT");
+        BigDecimal fee = setting == null ? BigDecimal.ZERO : setting.effective();
+        return fee.signum() > 0 ? fee.setScale(2, java.math.RoundingMode.HALF_EVEN) : null;
     }
 }

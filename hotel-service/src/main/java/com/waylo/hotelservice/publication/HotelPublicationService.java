@@ -510,9 +510,6 @@ public class HotelPublicationService {
     }
 
     private static UUID requireOrg(Hotel hotel) {
-        if (hotel.getOrganizationId() == null) {
-            throw new AccessDeniedException("Hotel has no owning organization; changes are locked until it is assigned");
-        }
         return hotel.getOrganizationId();
     }
 

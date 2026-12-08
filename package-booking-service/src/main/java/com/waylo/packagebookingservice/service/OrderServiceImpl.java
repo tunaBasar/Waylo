@@ -140,7 +140,7 @@ public class OrderServiceImpl implements OrderService {
             order.setQuoteId(request.quoteId());
             order.setNotes(request.notes());
             PricingApplier.Priced priced = pricingApplier.price("OTEL", hold.organizationId(), hold.totalAmount(),
-                    hold.currency(), actorUserId, request.promoCode(), orderId);
+                    hold.currency(), actorUserId, request.promoCode(), orderId, hold.checkIn());
             order.setTotalAmount(priced.net());
             order.setStatus(OrderStatus.PENDING);
             order.setHoldExpiresAt(hold.expiresAt());
@@ -184,7 +184,7 @@ public class OrderServiceImpl implements OrderService {
         String key = "co-" + UUID.nameUUIDFromBytes((actorUserId + ":" + request.pickupBranchId() + ":" + request.returnBranchId() + ":" + request.pickupAt() + ":" + request.returnAt()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         CarHoldClient.HoldDto hold = carHoldClient.hold(new CarHoldClient.HoldRequest(request.pickupBranchId(), request.returnBranchId(), request.category(), request.transmission(), request.pickupAt(), request.returnAt(), request.driverAge(), actorUserId, key, orderId)).data();
         try {
-            Order order = new Order(); order.setId(orderId); order.setCustomerId(actorUserId); order.setCurrency(hold.currency()); PricingApplier.Priced priced = pricingApplier.price("ARAÇ", hold.organizationId(), hold.totalAmount(), hold.currency(), actorUserId, request.promoCode(), orderId); order.setTotalAmount(priced.net()); order.setStatus(OrderStatus.PENDING); order.setHoldExpiresAt(hold.expiresAt());
+            Order order = new Order(); order.setId(orderId); order.setCustomerId(actorUserId); order.setCurrency(hold.currency()); PricingApplier.Priced priced = pricingApplier.price("ARAÇ", hold.organizationId(), hold.totalAmount(), hold.currency(), actorUserId, request.promoCode(), orderId, hold.pickupAt().toLocalDate()); order.setTotalAmount(priced.net()); order.setStatus(OrderStatus.PENDING); order.setHoldExpiresAt(hold.expiresAt());
             order = orderRepository.saveAndFlush(order);
             OrderItem item = new OrderItem(); item.setOrderId(order.getId()); item.setVertical(OrderItemVertical.CAR); item.setSupplierOrganizationId(hold.organizationId()); item.setProductRef(hold.pickupBranchId()); item.setFulfillmentRef(hold.holdId());
             String transmission = "AUTOMATIC".equalsIgnoreCase(hold.transmission()) ? "Otomatik" : "Manuel";
@@ -207,7 +207,7 @@ public class OrderServiceImpl implements OrderService {
         BusHoldClient.HoldDto hold = busHoldClient.hold(new BusHoldClient.HoldRequest(request.tripId(), request.fromSeq(), request.toSeq(),
                 passengers, actorUserId, key, orderId.toString(), request.contactPhone(), request.contactEmail(), request.kvkkConsent())).data();
         try {
-            Order order = new Order(); order.setId(orderId); order.setCustomerId(actorUserId); order.setCurrency(hold.currency()); PricingApplier.Priced priced = pricingApplier.price("OTOBÜS", hold.organizationId(), hold.totalAmount(), hold.currency(), actorUserId, request.promoCode(), orderId); order.setTotalAmount(priced.net()); order.setStatus(OrderStatus.PENDING); order.setHoldExpiresAt(hold.expiresAt());
+            Order order = new Order(); order.setId(orderId); order.setCustomerId(actorUserId); order.setCurrency(hold.currency()); PricingApplier.Priced priced = pricingApplier.price("OTOBÜS", hold.organizationId(), hold.totalAmount(), hold.currency(), actorUserId, request.promoCode(), orderId, hold.boardingAt().toLocalDate()); order.setTotalAmount(priced.net()); order.setStatus(OrderStatus.PENDING); order.setHoldExpiresAt(hold.expiresAt());
             order = orderRepository.saveAndFlush(order);
             OrderItem item = new OrderItem(); item.setOrderId(order.getId()); item.setVertical(OrderItemVertical.BUS); item.setSupplierOrganizationId(hold.organizationId()); item.setProductRef(hold.tripId()); item.setFulfillmentRef(hold.holdId());
             item.setDescription(busDescription(hold)); priced.applyTo(item); item.setQuantity(1); item.setCurrency(hold.currency()); item.setPickupAt(hold.boardingAt()); item.setReturnAt(hold.arrivalAt()); policyResolver.applyConfigured(item);
@@ -256,8 +256,10 @@ public class OrderServiceImpl implements OrderService {
             order.setCustomerId(actorUserId);
             order.setCurrency(hold.currency());
             PricingApplier.Priced priced = pricingApplier.price("UÇUŞ", flightSellerOrganizationId, hold.totalAmount(),
-                    hold.currency(), actorUserId, request.promoCode(), orderId);
-            order.setTotalAmount(priced.net());
+                    hold.currency(), actorUserId, request.promoCode(), orderId,
+                    hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate());
+            BigDecimal fee = pricingApplier.flightServiceFee(); // FLIGHT-AGENT 1.1: one passenger, one leg
+            order.setTotalAmount(fee == null ? priced.net() : priced.net().add(fee));
             order.setStatus(OrderStatus.PENDING);
             order.setHoldExpiresAt(hold.expiresAt());
             order = orderRepository.saveAndFlush(order);
@@ -272,6 +274,7 @@ public class OrderServiceImpl implements OrderService {
             item.setQuantity(1);
             item.setCurrency(hold.currency());
             priced.applyTo(item);
+            item.setServiceFeeAmount(fee);
             applyFlight(item, hold);
             applyIdentity(item, identity);
             policyResolver.applyConfigured(item);
@@ -299,6 +302,7 @@ public class OrderServiceImpl implements OrderService {
         item.setPnr(hold.pnr());
         item.setTicketNumber(hold.ticketNumber());
         item.setSupplier(hold.supplier());
+        if (hold.airline() != null && !hold.airline().isBlank()) item.setAirlineName(hold.airline().trim()); // FLIGHT-AGENT 2
     }
 
     private static void applyIdentity(OrderItem item, PassengerIdentity.Identity identity) {
@@ -318,7 +322,7 @@ public class OrderServiceImpl implements OrderService {
 
     /** One taken hold plus what is needed to price it and to write its order item. */
     private record Held(int itemIndex, OrderItemVertical vertical, String pricingName, UUID supplierOrganizationId, BigDecimal gross,
-                        String currency, java.time.Instant expiresAt, UUID holdId, java.util.function.Consumer<OrderItem> fill) {}
+                        String currency, java.time.LocalDate serviceDate, java.time.Instant expiresAt, UUID holdId, java.util.function.Consumer<OrderItem> fill) {}
 
     @Override
     public OrderResponse createPackageOrder(UUID actorUserId, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest request) {
@@ -404,13 +408,18 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
             List<PricingApplier.Priced> priced = priceAll(actorUserId, orderId, request.promoCode(), holds);
+            // FLIGHT-AGENT 1.1: every FLIGHT hold is one passenger on one leg and carries the service fee
+            BigDecimal flightFee = holds.stream().anyMatch(h -> h.vertical() == OrderItemVertical.FLIGHT)
+                    ? pricingApplier.flightServiceFee() : null;
+            BigDecimal fees = flightFee == null ? BigDecimal.ZERO
+                    : flightFee.multiply(BigDecimal.valueOf(holds.stream().filter(h -> h.vertical() == OrderItemVertical.FLIGHT).count()));
 
             Order order = new Order();
             order.setId(orderId);
             order.setCustomerId(actorUserId);
             order.setCurrency(currency);
             order.setNotes(request.notes());
-            order.setTotalAmount(priced.stream().map(PricingApplier.Priced::net).reduce(BigDecimal.ZERO, BigDecimal::add));
+            order.setTotalAmount(priced.stream().map(PricingApplier.Priced::net).reduce(BigDecimal.ZERO, BigDecimal::add).add(fees));
             order.setStatus(OrderStatus.PENDING);
             order.setHoldExpiresAt(holds.stream().map(Held::expiresAt).min(java.util.Comparator.naturalOrder()).orElse(null));
             order = orderRepository.saveAndFlush(order);
@@ -426,6 +435,7 @@ public class OrderServiceImpl implements OrderService {
                 item.setCurrency(h.currency());
                 h.fill().accept(item);
                 priced.get(i).applyTo(item);
+                if (h.vertical() == OrderItemVertical.FLIGHT) item.setServiceFeeAmount(flightFee);
                 saved.add(orderItemRepository.saveAndFlush(item));
             }
             eventPublisher.publishOrderCreated(new OrderCreatedEvent(
@@ -466,7 +476,7 @@ public class OrderServiceImpl implements OrderService {
                 throw e;
             }
             holds.set(i, new Held(h.itemIndex(), h.vertical(), h.pricingName(), h.supplierOrganizationId(), h.gross(),
-                    h.currency(), until, h.holdId(), h.fill()));
+                    h.currency(), h.serviceDate(), until, h.holdId(), h.fill()));
         }
     }
 
@@ -479,7 +489,7 @@ public class OrderServiceImpl implements OrderService {
             Held h = holds.get(i);
             try {
                 PricingApplier.Priced p = pricingApplier.price(h.pricingName(), h.supplierOrganizationId(), h.gross(),
-                        h.currency(), customerId, promo, orderId);
+                        h.currency(), customerId, promo, orderId, h.serviceDate());
                 if (promo != null) promo = null; // consumed: pricing-service allows one reservation per order
                 out.add(p);
             } catch (BusinessRuleException e) {
@@ -488,7 +498,7 @@ public class OrderServiceImpl implements OrderService {
                 }
                 if (firstInvalid == null) firstInvalid = e;
                 out.add(pricingApplier.price(h.pricingName(), h.supplierOrganizationId(), h.gross(),
-                        h.currency(), customerId, null, orderId));
+                        h.currency(), customerId, null, orderId, h.serviceDate()));
             } catch (com.waylo.packagebookingservice.exception.PricingUnavailableException e) {
                 throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(h.itemIndex(), e);
             }
@@ -540,6 +550,7 @@ public class OrderServiceImpl implements OrderService {
         var hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(offerId, seat, firstName, lastName, user, key,
                 orderId.toString(), identity.type(), identity.number(), identity.nationality())).data();
         return new Held(index, OrderItemVertical.FLIGHT, "UÇUŞ", flightSellerOrganizationId, hold.totalAmount(), hold.currency(),
+                hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate(),
                 hold.expiresAt(), hold.holdId(), item -> {
                     item.setProductRef(UUID.nameUUIDFromBytes(("flight:" + hold.flightNumber()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                     item.setDescription(flightDescription(hold));
@@ -557,7 +568,7 @@ public class OrderServiceImpl implements OrderService {
                 String guestLast = guestName(r.guestLastName(), "guestLastName");
                 var hold = hotelHoldClient.hold(new HotelHoldClient.HoldRequest(r.quoteId(), key, user, orderId)).data();
                 return new Held(index, OrderItemVertical.HOTEL, "OTEL", hold.organizationId(), hold.totalAmount(), hold.currency(),
-                        hold.expiresAt(), hold.holdId(), item -> {
+                        hold.checkIn(), hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.roomTypeId());
                             item.setDescription(hotelDescription(hold));
                             item.setCheckIn(hold.checkIn());
@@ -570,7 +581,7 @@ public class OrderServiceImpl implements OrderService {
                 var hold = carHoldClient.hold(new CarHoldClient.HoldRequest(r.pickupBranchId(), r.returnBranchId(), r.category(),
                         r.transmission(), r.pickupAt(), r.returnAt(), r.driverAge(), user, key, orderId)).data();
                 return new Held(index, OrderItemVertical.CAR, "ARAÇ", hold.organizationId(), hold.totalAmount(), hold.currency(),
-                        hold.expiresAt(), hold.holdId(), item -> {
+                        hold.pickupAt().toLocalDate(), hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.pickupBranchId());
                             String transmission = "AUTOMATIC".equalsIgnoreCase(hold.transmission()) ? "Otomatik" : "Manuel";
                             item.setDescription(hold.exampleModel() + " (" + carCategoryLabel(hold.category()) + ", " + transmission
@@ -585,7 +596,7 @@ public class OrderServiceImpl implements OrderService {
                 var hold = busHoldClient.hold(new BusHoldClient.HoldRequest(r.tripId(), r.fromSeq(), r.toSeq(), passengers, user,
                         key, orderId.toString(), r.contactPhone(), r.contactEmail(), r.kvkkConsent())).data();
                 return new Held(index, OrderItemVertical.BUS, "OTOBÜS", hold.organizationId(), hold.totalAmount(), hold.currency(),
-                        hold.expiresAt(), hold.holdId(), item -> {
+                        hold.boardingAt().toLocalDate(), hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.tripId());
                             item.setDescription(busDescription(hold));
                             item.setPickupAt(hold.boardingAt());
@@ -769,7 +780,7 @@ public class OrderServiceImpl implements OrderService {
             } else if (order.getStatus() == OrderStatus.CONFIRMED) {
                 var p = paymentEscrowClient.preview(item.getId(), policyOf(item)).data();
                 if (!p.cancellable()) {
-                    blocked = "ALREADY_USED";
+                    blocked = "DEPARTED".equals(p.blockedReason()) ? "DEPARTED" : "ALREADY_USED"; // DEPARTED: bus left (BUS-COMPLIANCE 5.3)
                     outcome = "NONE";
                 } else {
                     outcome = p.outcome();
@@ -815,6 +826,7 @@ public class OrderServiceImpl implements OrderService {
         // (redeemed or no-show) so a rejected cancel never leaves some items already settled. If payment-service is down
         // this throws 503 and the order stays unchanged.
         boolean allRefunded = true;
+        BigDecimal openTicketAmount = BigDecimal.ZERO;
         boolean wasPaid = order.getStatus() == OrderStatus.CONFIRMED;
         java.util.Set<UUID> alreadySettled = new java.util.HashSet<>(); // refunded at confirm, hold already released
         if (order.getStatus() == OrderStatus.CONFIRMED) {
@@ -824,6 +836,9 @@ public class OrderServiceImpl implements OrderService {
             for (OrderItem item : items) {
                 var preview = paymentEscrowClient.preview(item.getId(), policyOf(item)).data();
                 if (preview != null && !preview.cancellable()) {
+                    if ("DEPARTED".equals(preview.blockedReason())) {
+                        throw new BusinessRuleException("BUS_DEPARTED", "The bus has departed, the ticket cannot be cancelled");
+                    }
                     throw new BusinessRuleException("ESCROW_ALREADY_RELEASED",
                             "An item of this order was already used or settled, the order cannot be cancelled");
                 }
@@ -835,6 +850,17 @@ public class OrderServiceImpl implements OrderService {
                 item.setCancelOutcome(r.outcome());
                 item.setRefundAmount(r.refundAmount());
                 orderItemRepository.save(item);
+                if ("OPEN_TICKET".equals(r.outcome())) openTicketAmount = openTicketAmount.add(r.chargedAmount());
+            }
+            // BUS-COMPLIANCE section 5.2: one "Açık bilet" coupon per purchase worth what was paid for the cancelled tickets
+            if (openTicketAmount.signum() > 0) {
+                String code = pricingApplier.issueOpenTicket(order.getId(), order.getCustomerId(), openTicketAmount, order.getCurrency());
+                for (OrderItem item : orderItemRepository.findByOrderId(order.getId())) {
+                    if ("OPEN_TICKET".equals(item.getCancelOutcome())) {
+                        item.setOpenTicketCode(code);
+                        orderItemRepository.save(item);
+                    }
+                }
             }
         }
 
@@ -863,13 +889,96 @@ public class OrderServiceImpl implements OrderService {
         voucherService.voidForOrder(order.getId());
 
         List<OrderItem> cancelledItems = orderItemRepository.findByOrderId(order.getId());
-        eventPublisher.publishOrderCancelled(new OrderCancelledEvent(order.getId(), order.getCustomerId(), wasPaid, order.getCurrency(),
+        OrderCancelledEvent cancelled = new OrderCancelledEvent(order.getId(), order.getCustomerId(), wasPaid, order.getCurrency(),
                 cancelledItems.stream()
                         .map(i -> i.getRefundAmount() == null || !"REFUND".equals(i.getCancelOutcome()) ? BigDecimal.ZERO : i.getRefundAmount())
                         .reduce(BigDecimal.ZERO, BigDecimal::add),
-                cancelledItems.stream().map(this::eventItem).toList()));
+                cancelledItems.stream().map(this::eventItem).toList());
+        if (openTicketAmount.signum() > 0) {
+            cancelled.setOpenTicketAmount(openTicketAmount);
+            cancelledItems.stream().map(OrderItem::getOpenTicketCode).filter(java.util.Objects::nonNull).findFirst()
+                    .ifPresent(cancelled::setOpenTicketCode);
+        }
+        eventPublisher.publishOrderCancelled(cancelled);
 
         return toResponse(order, orderItemRepository.findByOrderId(order.getId()));
+    }
+
+    /**
+     * BUS-COMPLIANCE-CONTRACT.md section 5.4: the bus company cancelled a trip with sold tickets. Every BUS item held by one
+     * of the given bus holds gets a full money refund (whatever the 12 h rule says); the order is cancelled when nothing
+     * else is left in it. The customer is told with the carrier's text. Idempotent: refunded items are skipped.
+     */
+    @Override
+    public void carrierCancelBus(UUID orderId, java.util.Collection<UUID> busHoldIds, String message) {
+        Order order = findOrThrow(orderId);
+        if (order.getStatus() != OrderStatus.CONFIRMED) return; // unpaid holds are released by bus-service itself
+        List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
+        BigDecimal refunded = BigDecimal.ZERO;
+        boolean changed = false;
+        for (OrderItem item : items) {
+            if (item.getVertical() != OrderItemVertical.BUS || !busHoldIds.contains(item.getFulfillmentRef())
+                    || item.getCancelOutcome() != null) continue;
+            var policy = new PaymentEscrowClient.PolicyDto("FREE_CANCELLATION", null, CancellationPolicyResolver.serviceStart(item));
+            var preview = paymentEscrowClient.preview(item.getId(), policy).data();
+            if (preview != null && !preview.cancellable()) continue; // boarded (scanned) or already settled: nothing to refund
+            var r = paymentEscrowClient.cancel(item.getId(), policy).data();
+            item.setCancelOutcome(r.outcome());
+            item.setRefundAmount(r.refundAmount());
+            orderItemRepository.save(item);
+            if ("REFUND".equals(r.outcome()) && r.refundAmount() != null) refunded = refunded.add(r.refundAmount());
+            changed = true;
+        }
+        if (!changed) return;
+        List<OrderItem> after = orderItemRepository.findByOrderId(orderId);
+        if (after.stream().allMatch(i -> i.getCancelOutcome() != null)) {
+            order.setStatus(OrderStatus.CANCELLED);
+            order = orderRepository.saveAndFlush(order);
+            voucherService.voidForOrder(order.getId());
+        }
+        OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(), refunded,
+                after.stream().filter(i -> i.getVertical() == OrderItemVertical.BUS && busHoldIds.contains(i.getFulfillmentRef()))
+                        .map(this::eventItem).toList());
+        e.setCancelReason(message);
+        eventPublisher.publishOrderCancelled(e);
+    }
+
+    @Override
+    public List<CarrierFee> carrierCancelFlight(UUID orderId, String flightNumber, String message) {
+        Order order = findOrThrow(orderId);
+        if (order.getStatus() != OrderStatus.CONFIRMED && order.getStatus() != OrderStatus.CANCELLED) return List.of(); // unpaid: hold expires
+        List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
+        BigDecimal refunded = BigDecimal.ZERO;
+        List<OrderItem> hit = new java.util.ArrayList<>();
+        for (OrderItem item : items) {
+            if (item.getVertical() != OrderItemVertical.FLIGHT || item.getCancelOutcome() != null) continue;
+            if (flightNumber != null && !flightNumber.equalsIgnoreCase(item.getFlightNumber())) continue;
+            var policy = new PaymentEscrowClient.PolicyDto("FREE_CANCELLATION", null, CancellationPolicyResolver.serviceStart(item));
+            var r = paymentEscrowClient.cancel(item.getId(), policy).data();
+            item.setCancelOutcome(r.outcome());
+            item.setRefundAmount(r.refundAmount());
+            item.setCarrierCancelled(true);
+            orderItemRepository.save(item);
+            if ("REFUND".equals(r.outcome()) && r.refundAmount() != null) refunded = refunded.add(r.refundAmount());
+            hit.add(item);
+        }
+        if (!hit.isEmpty()) {
+            List<OrderItem> after = orderItemRepository.findByOrderId(orderId);
+            if (order.getStatus() == OrderStatus.CONFIRMED && after.stream().allMatch(i -> i.getCancelOutcome() != null)) {
+                order.setStatus(OrderStatus.CANCELLED);
+                order = orderRepository.saveAndFlush(order);
+                voucherService.voidForOrder(order.getId());
+            }
+            BigDecimal fees = hit.stream().map(OrderItem::getServiceFeeAmount).filter(java.util.Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(),
+                    refunded.add(fees), hit.stream().map(this::eventItem).toList());
+            e.setCancelReason(message);
+            eventPublisher.publishOrderCancelled(e);
+        }
+        return items.stream().filter(OrderItem::isCarrierCancelled)
+                .filter(i -> i.getServiceFeeAmount() != null && i.getServiceFeeAmount().signum() > 0)
+                .map(i -> new CarrierFee(i.getId(), i.getServiceFeeAmount())).toList();
     }
 
     /** D67-D71: a paid order with a flight whose online check-in is complete cannot be cancelled. checkin-service down: 503, nothing changes. */
@@ -993,8 +1102,14 @@ public class OrderServiceImpl implements OrderService {
     /** Customer facing summary of the confirmed items. No voucher code or QR payload is ever put on the bus. */
     private OrderPaidEvent paidEvent(Order order, List<OrderItem> confirmed) {
         List<OrderPaidEvent.Item> list = confirmed.stream().map(this::eventItem).toList();
-        BigDecimal total = confirmed.stream().map(OrderItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new OrderPaidEvent(order.getId(), order.getCustomerId(), order.getCurrency(), total, list);
+        return new OrderPaidEvent(order.getId(), order.getCustomerId(), order.getCurrency(), paidTotal(confirmed), list);
+    }
+
+    /** What the customer actually paid for the confirmed items: subtotals plus the platform service fee (flights). */
+    static BigDecimal paidTotal(List<OrderItem> confirmed) {
+        return confirmed.stream()
+                .map(i -> i.getServiceFeeAmount() == null ? i.getSubtotal() : i.getSubtotal().add(i.getServiceFeeAmount()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private OrderPaidEvent.Item eventItem(OrderItem i) {
@@ -1010,7 +1125,8 @@ public class OrderServiceImpl implements OrderService {
             if ("null".equals(end)) end = null;
             BigDecimal refund = i.getRefundAmount() == null || !"REFUND".equals(i.getCancelOutcome()) ? null : i.getRefundAmount();
             return new OrderPaidEvent.Item(i.getVertical().name(), i.getDescription(), start, end, i.getSubtotal(),
-                    i.getSupplierOrganizationId(), refund);
+                    i.getSupplierOrganizationId(), refund, paidTaxLines(i.getTaxLinesJson()),
+                    i.getVertical() == OrderItemVertical.FLIGHT ? i.getAirlineName() : null, i.getServiceFeeAmount());
         }
     }
 
@@ -1035,7 +1151,7 @@ public class OrderServiceImpl implements OrderService {
                         i.getSupplierOrganizationId(), i.getSubtotal(), i.getCurrency(),
                         i.getGrossAmount() != null ? i.getGrossAmount() : i.getSubtotal(),
                         i.getDiscountAmount() != null ? i.getDiscountAmount() : BigDecimal.ZERO,
-                        i.getDiscountFundedBy())).toList(),
+                        i.getDiscountFundedBy(), i.getServiceFeeAmount())).toList(),
                 order.getStatus() == OrderStatus.CONFIRMED
                         ? items.stream().filter(i -> "REFUND".equals(i.getCancelOutcome())).map(OrderItem::getId).toList()
                         : List.of());
@@ -1163,7 +1279,7 @@ public class OrderServiceImpl implements OrderService {
                                 item.getPassengerFirstName(), item.getPassengerLastName(), item.getPnr(),
                                 item.getTicketNumber(), item.getSupplier(), item.getPassengerIdentityType(),
                                 PassengerIdentity.mask(item.getPassengerIdentityType(), item.getPassengerIdentityNumber()),
-                                item.getPassengerNationality())
+                                item.getPassengerNationality(), item.getAirlineName())
                         : null,
                 item.getGrossAmount() != null ? item.getGrossAmount() : item.getSubtotal(),
                 item.getDiscountAmount() != null ? item.getDiscountAmount() : BigDecimal.ZERO,
@@ -1179,7 +1295,31 @@ public class OrderServiceImpl implements OrderService {
                 item.getAdults(),
                 item.getChildrenCount(),
                 item.getVertical() == OrderItemVertical.HOTEL ? item.getPassengerFirstName() : null,
-                item.getVertical() == OrderItemVertical.HOTEL ? item.getPassengerLastName() : null
+                item.getVertical() == OrderItemVertical.HOTEL ? item.getPassengerLastName() : null,
+                taxLines(item.getTaxLinesJson()),
+                item.getOpenTicketCode(),
+                item.getServiceFeeAmount()
         );
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper TAX_MAPPER = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    private static java.util.List<OrderPaidEvent.TaxLine> paidTaxLines(String json) {
+        tools.jackson.databind.JsonNode n = taxLines(json);
+        if (n == null || !n.isArray() || n.size() == 0) return null;
+        java.util.List<OrderPaidEvent.TaxLine> out = new java.util.ArrayList<>();
+        for (tools.jackson.databind.JsonNode t : n) {
+            if (t.hasNonNull("type") && t.hasNonNull("amount")) out.add(new OrderPaidEvent.TaxLine(t.get("type").asString(), t.get("amount").decimalValue()));
+        }
+        return out.isEmpty() ? null : out;
+    }
+
+    private static tools.jackson.databind.JsonNode taxLines(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return TAX_MAPPER.readTree(json);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 }

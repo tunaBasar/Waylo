@@ -1,4 +1,4 @@
-import { offerPolicyText, orderPolicyText } from '@/features/format';
+import { offerPolicyText, orderPolicyText, platformPolicyText } from '@/features/format';
 
 const NOW = new Date(2026, 10, 26, 10, 0, 0);
 
@@ -17,5 +17,20 @@ describe('cancellation labels', () => {
     expect(orderPolicyText('FREE_CANCELLATION', null, '2026-11-25T21:00:00Z', now)).toBe('İade edilmez (ücretsiz iptal süresi geçti)');
     expect(orderPolicyText('FREE_UNTIL', 24, '2026-11-27T10:30:00Z', now)).toBe('27.11.2026 13:30 saatine kadar ücretsiz iptal');
     expect(orderPolicyText('FREE_CANCELLATION', null, null, now)).toBe('Hizmet başlangıcına kadar ücretsiz iptal');
+  });
+});
+
+describe('platform rule before booking', () => {
+  const f = { policy: 'FREE_UNTIL', freeHoursBefore: 24 };
+  const now = new Date('2026-11-20T00:00:00Z');
+  it('generic text without a date', () => {
+    expect(platformPolicyText('FLIGHT', f)).toBe('Kalkıştan 24 saat öncesine kadar ücretsiz iptal');
+    expect(platformPolicyText('CAR', f)).toBe('Teslimden 24 saat öncesine kadar ücretsiz iptal');
+    expect(platformPolicyText('BUS', { policy: 'FREE_UNTIL', freeHoursBefore: 12 })).toBe('Kalkıştan 12 saat öncesine kadar tam iade. Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.');
+    expect(platformPolicyText('FLIGHT', null)).toBeNull();
+  });
+  it('dated text in Istanbul time, and past', () => {
+    expect(platformPolicyText('FLIGHT', f, '2026-11-28T08:45:00Z', now)).toBe('27.11.2026 11:45 saatine kadar ücretsiz iptal');
+    expect(platformPolicyText('FLIGHT', f, '2026-11-20T10:00:00Z', now)).toBe('İade edilmez (ücretsiz iptal süresi geçti)');
   });
 });

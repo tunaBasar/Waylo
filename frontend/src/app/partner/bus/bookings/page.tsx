@@ -1,30 +1,15 @@
 'use client';
 
-/** Paid and cancelled tickets of a BUS partner org, with the passenger list per booking. */
+/** Paid and cancelled tickets of a BUS partner org; identities masked (section 3.3), full list on the trip manifest. */
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { usePartner } from '@/lib/partner-context';
 import {
   partnerBusApi, BOOKING_STATUS_LABEL, GENDER_LABEL, formatMoney, formatTripTime,
   type BusBooking, type Trip,
 } from '@/lib/bus';
-import { IDENTITY_TYPE_LABEL, manifestCsv, type IdentityType } from '@/lib/identity';
+import { IDENTITY_TYPE_LABEL, type IdentityType } from '@/lib/identity';
 import { Card, EmptyState, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
-
-/** Downloads the U-ETDS CSV of one trip (confirmed tickets only). Personal data: generated in memory, not stored. */
-function downloadManifest(trip: Trip | undefined, tripId: string, bookings: BusBooking[]) {
-  const rows = bookings.filter(b => b.tripId === tripId && b.status === 'CONFIRMED').flatMap(b => b.tickets)
-    .filter(t => t.status === 'CONFIRMED')
-    .map(t => ({
-      seatNo: t.seatNo, passengerName: t.passengerName, identityType: t.identityType ?? null,
-      identityNumber: t.identityNumber ?? null, nationality: t.nationality ?? null, gender: t.gender, price: t.price,
-    }));
-  const url = URL.createObjectURL(new Blob([manifestCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `uetds-${(trip?.code ?? tripId).replace(/[^A-Za-z0-9_-]/g, '')}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 export default function BusBookingsPage() {
   const { organizationId, loading: workspaceLoading } = usePartner();
@@ -66,16 +51,13 @@ export default function BusBookingsPage() {
                   </p>
                   <span className="num text-sm text-on-surface">{formatMoney(b.totalAmount, b.currency)}</span>
                   <StatusPill tone={b.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[b.status]}</StatusPill>
-                  {b.status === 'CONFIRMED' && (
-                    <button type="button" onClick={() => downloadManifest(trip, b.tripId, bookings)}
-                      aria-label="Seferin U-ETDS CSV dosyasını indir"
-                      className="rounded-lg border border-outline-variant px-3 py-1 text-xs font-medium text-primary">U-ETDS CSV</button>
-                  )}
+                  <Link href={`/partner/bus/manifest?trip=${encodeURIComponent(b.tripId)}`}
+                    className="rounded-lg border border-outline-variant px-3 py-1 text-xs font-medium text-primary">Yolcu listesi</Link>
                 </div>
                 <ul className="text-sm text-on-surface-variant grid gap-1 sm:grid-cols-2">
                   {b.tickets.map(t => (
                     <li key={t.id}>
-                      Koltuk {t.seatNo}: {t.passengerName} ({GENDER_LABEL[t.gender]})
+                      Koltuk {t.seatNo}: {t.passengerName} ({GENDER_LABEL[t.gender]}){t.disabled ? ', engelli yolcu' : ''}
                       {t.identityNumber && (
                         <span className="block text-xs">
                           {IDENTITY_TYPE_LABEL[(t.identityType ?? 'TCKN') as IdentityType]}: {t.identityNumber}

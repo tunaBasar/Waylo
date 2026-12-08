@@ -27,7 +27,7 @@ class BusServiceTerminalSearchTest {
         service = new BusService(mock(AuthGateway.class), Clock.systemUTC(), terminals, mock(BusRepository.class),
                 mock(TripRepository.class), mock(TripStopRepository.class), mock(TripFareRepository.class),
                 mock(BusDocumentRepository.class), mock(BookingRepository.class), mock(TicketRepository.class),
-                new BusSettings(true, 15, 30));
+                mock(SalesGate.class));
         when(terminals.findByActiveTrueOrderByCityAscNameAsc()).thenReturn(List.of(
                 t("Ankara", "AŞTİ"), t("Ankara", "Esenboğa Terminali"), t("İstanbul", "Esenler Otogarı"),
                 t("İstanbul", "Alibeyköy"), t("İzmir", "Işıkkent")));

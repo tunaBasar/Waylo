@@ -55,7 +55,7 @@ public class Hotel {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
-    @Column(name = "organization_id")
+    @Column(name = "organization_id", nullable = false)
     private UUID organizationId;
 
     @Enumerated(EnumType.STRING)

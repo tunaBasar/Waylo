@@ -25,6 +25,8 @@ import { bothInCartText, clampReturn, flightsQuery, legTitle, offerHref, returnD
 import { useCartItems } from '../plan/usePlan';
 import type { CartItem } from '@/lib/cart';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
+import { platformPolicyText } from '@/lib/cancellation';
+import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { applyFilters, cabinOptions, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
 
 /** A flight offer as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25): group price when adults > 1. */
@@ -40,6 +42,7 @@ const searchQuery = (from: string, to: string, date: string, adults: number, ret
 
 /** One flight card (results of a round trip leg). */
 function OfferCard({ o, adults, back, inCart }: { o: FlightOffer; adults: number; back: string; inCart: boolean }) {
+  const rules = usePlatformPolicies();
   return (
     <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
       <div className="flex items-center justify-between">
@@ -61,6 +64,7 @@ function OfferCard({ o, adults, back, inCart }: { o: FlightOffer; adults: number
         </div>
         <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
       </div>
+      <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</p>
       <div className="mt-3 flex items-center justify-between">
         <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>
         {inCart
@@ -116,6 +120,7 @@ function RoundLeg({ leg, from, to, date, adults, back, cart, filters, onDate, on
 }
 
 function FlightsContent() {
+  const rules = usePlatformPolicies();
   const dateId = useId();
   const adultsId = useId();
   const params = useSearchParams();
@@ -335,6 +340,7 @@ function FlightsContent() {
                 </div>
                 <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
               </div>
+              <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</p>
               <div className="mt-3 flex items-center justify-between">
                 <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>
                 <Link href={offerHref(o.offerId, urlAdults, backHref)} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Seç</Link>

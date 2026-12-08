@@ -93,14 +93,23 @@ public class OrderItem {
     @Column(name = "discount_funded_by", length = 20) private String discountFundedBy;
     @Column(name = "net_amount", precision = 12, scale = 2) private BigDecimal netAmount;
     @Column(name = "tax_amount", precision = 12, scale = 2) private BigDecimal taxAmount;
+    @Column(name = "tax_lines_json") private String taxLinesJson;
     @Column(name = "promo_code", length = 50) private String promoCode;
 
     /** Policy snapshot taken at order creation, never re-read (CANCELLATION-CONTRACT.md). */
     @Column(name = "cancellation_policy", nullable = false, length = 20) private String cancellationPolicy = "FREE_CANCELLATION";
     @Column(name = "cancel_free_hours_before") private Integer cancelFreeHoursBefore;
-    /** REFUND | NO_REFUND | NO_SHOW once the item left escrow through cancellation or the no-show job. */
+    /** REFUND | NO_REFUND | NO_SHOW | OPEN_TICKET (late bus cancel) once the item left escrow through cancellation or the no-show job. */
     @Column(name = "cancel_outcome", length = 20) private String cancelOutcome;
     @Column(name = "refund_amount", precision = 12, scale = 2) private BigDecimal refundAmount;
+    /** BUS-COMPLIANCE section 5.2: the "Açık bilet" coupon code issued for a late bus cancellation. */
+    @Column(name = "open_ticket_code", length = 50) private String openTicketCode;
+    /** FLIGHT-AGENT-CONTRACT.md section 1: service fee of this passenger leg, outside the subtotal (null = none). */
+    @Column(name = "service_fee_amount", precision = 12, scale = 2) private BigDecimal serviceFeeAmount;
+    /** FLIGHT-AGENT 1.4: cancelled by the airline or Waylo, so the service fee is refunded too. */
+    @Column(name = "carrier_cancelled", nullable = false) private boolean carrierCancelled;
+    /** FLIGHT-AGENT 2: carrier name at the sale ("Taşıyıcı" line). */
+    @Column(name = "airline_name", length = 100) private String airlineName;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -122,6 +131,8 @@ public class OrderItem {
     public void setNetAmount(BigDecimal v) { this.netAmount = v; }
     public BigDecimal getTaxAmount() { return taxAmount; }
     public void setTaxAmount(BigDecimal v) { this.taxAmount = v; }
+    public String getTaxLinesJson() { return taxLinesJson; }
+    public void setTaxLinesJson(String v) { this.taxLinesJson = v; }
     public String getPromoCode() { return promoCode; }
     public void setPromoCode(String v) { this.promoCode = v; }
 
@@ -204,6 +215,14 @@ public class OrderItem {
     public void setCancelOutcome(String v) { this.cancelOutcome = v; }
     public BigDecimal getRefundAmount() { return refundAmount; }
     public void setRefundAmount(BigDecimal v) { this.refundAmount = v; }
+    public String getOpenTicketCode() { return openTicketCode; }
+    public void setOpenTicketCode(String v) { this.openTicketCode = v; }
+    public BigDecimal getServiceFeeAmount() { return serviceFeeAmount; }
+    public void setServiceFeeAmount(BigDecimal v) { this.serviceFeeAmount = v; }
+    public boolean isCarrierCancelled() { return carrierCancelled; }
+    public void setCarrierCancelled(boolean v) { this.carrierCancelled = v; }
+    public String getAirlineName() { return airlineName; }
+    public void setAirlineName(String v) { this.airlineName = v; }
 
     public Instant getCreatedAt() { return createdAt; }
 }

@@ -21,7 +21,9 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { canOfferCancel } from '@/features/orders/actions';
 import { checkinApi, checkinWindow, CHECKED_IN_NO_CANCEL_TEXT, hasCheckedInFlight, type OrderCheckin } from '@/features/checkin/api';
 import { orderTravelText } from '@/features/travelTime';
-import { displayItemText, fmtLocal, money, ORDER_STATUS_TR, orderStatusInfo, orderPolicyText, verticalText, voucherStatusText } from '@/features/format';
+import { busETicketHref } from '@/features/bus/eticket';
+import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/features/flights/serviceFee';
+import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, ORDER_STATUS_TR, orderStatusInfo, orderPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
 const ORDER_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
@@ -166,11 +168,19 @@ export default function OrderDetail() {
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
                   <Muted>{`${displayItemText(i.description)} · ${orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)}`}</Muted>
+                  {taxLinesText(i.taxLines, i.currency) ? <Muted>{`Vergiler dahil: ${taxLinesText(i.taxLines, i.currency)}`}</Muted> : null}
+                  {i.cancelOutcome ? <Muted>{itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency), i.openTicketCode)}</Muted> : null}
                   {i.vertical === 'FLIGHT' && orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight') ? <Muted>{orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight')}</Muted> : null}
                   {i.vertical === 'BUS' && orderTravelText(i.pickupAt, i.returnAt, 'bus') ? <Muted>{orderTravelText(i.pickupAt, i.returnAt, 'bus')}</Muted> : null}
+                  {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') ? (
+                    <ActionButton kind="secondary" title="E-bileti göster"
+                      onPress={() => router.push(busETicketHref(i.fulfillmentRef as string, i.cancellationPolicy, i.cancelFreeHoursBefore) as Href)} />
+                  ) : null}
                   {i.vertical === 'FLIGHT' && i.flight ? (
                     <>
                       <Muted>{`Yolcu: ${i.flight.passengerFirstName} ${i.flight.passengerLastName}${i.flight.pnr ? ` · PNR ${i.flight.pnr}` : ''}`}</Muted>
+                      {carrierAgentLines(i.flight.airline || airlineFromFlightNumber(i.flight.flightNumber)).map((l) => <Muted key={l}>{l}</Muted>)}
+                      {i.serviceFeeAmount != null && i.serviceFeeAmount > 0 ? <Muted>{`Hizmet bedeli: ${money(i.serviceFeeAmount, i.currency)} (${FEE_ITEM_NOTE})`}</Muted> : null}
                       {o.status === 'CONFIRMED' ? <FlightCheckin item={i} checkin={(checkins.data ?? []).find((c) => c.orderItemId === i.id)} onDone={checkins.reload} /> : null}
                     </>
                   ) : null}
@@ -199,12 +209,11 @@ export default function OrderDetail() {
                 {preview.cancellable ? (
                   <>
                     <View style={s.top}>
-                      <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{o.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.' : 'İptal halinde iade tutarı'}</Text>
-                      {o.status === 'PENDING' ? null : <Text style={[type.monoMd, { color: color.onSurface }]}>{preview.totalRefund > 0 ? money(preview.totalRefund, preview.currency) : 'İade yapılmayacak'}</Text>}
+                      <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{o.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.' : `${cancelPreviewText(preview.totalRefund, preview.currency, preview.items)}${(o.items ?? []).some((x) => (x.serviceFeeAmount ?? 0) > 0) ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text>
                     </View>
                     <Button kind="danger" title="İptali onayla" disabled={busy || !online} onPress={confirmCancel} />
                   </>
-                ) : <Text>{`Bu sipariş iptal edilemez (${preview.blockedReason}).`}</Text>}
+                ) : <Text>{cancelBlockedText(preview.blockedReason)}</Text>}
                 <Button kind="secondary" title="Vazgeç" onPress={() => setPreview(null)} />
               </Card>
             )}

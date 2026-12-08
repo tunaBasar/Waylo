@@ -39,3 +39,11 @@ starts the publication flow again).
 Migration test on a database with null-org hotels, SUSPENDED copies and normal hotels: right rows archived, others
 untouched, NOT NULL in place, re-run safe. Existing hotel-service and auth-service tests updated for the removed null
 branches. Admin organisations page unit test for the Arşiv filter.
+
+## 4. Live result (08.12 13:30, gate verify88, dumps in ~/waylo-yedek/*-20261208-1327-before-faz-b.sql.gz)
+
+auth V13 created "Waylo Arşiv" (ARCHIVED); hotel V19 moved the 22 org-less hotels there as ARCHIVED and archived 10
+unsellable copies, not 3: every copy was SUSPENDED with zero room types in the old demo organisation 8bb0659b (Ankara
+Palace Hotel, Cappadocia Cave Suites, Dubai Marina Resort, Izmir Kordon Hotel, Le Parisien Hotel, London Bridge
+Suites, Trabzon Uzungol Lodge, Waylo Boutique Antalya, Waylo Grand İstanbul, Waylo Resort Bodrum), so the set rule of
+2.2 matched them all; 32 MIGRATION decisions; `organization_id` is NOT NULL.

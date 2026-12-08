@@ -2,6 +2,7 @@ import { api, ApiError, type FlightOffer } from '@/api';
 import type { FareDay } from './fareStrip';
 import { clampAdults, flightErrorText } from './passengers';
 import type { AvailableSeat } from './seats';
+import type { ServiceFee } from './serviceFee';
 
 /** Known flight error codes become Turkish texts; everything else keeps the server message. */
 function mapFlightError(e: unknown): never {
@@ -11,6 +12,8 @@ function mapFlightError(e: unknown): never {
 }
 
 export const flightsApi = {
+  /** FLIGHT-AGENT 1.2: public flight service fee shown before payment. */
+  serviceFee: () => api.get<ServiceFee>('/api/service-fees/FLIGHT'),
   search: (p: { from: string; to: string; date: string; adults?: number }) =>
     api.get<FlightOffer[]>(`/api/flight-offers?${new URLSearchParams({ from: p.from, to: p.to, date: p.date, adults: String(clampAdults(p.adults)) }).toString()}`).catch(mapFlightError),
   calendar: (p: { from: string; to: string; start: string; days?: number; adults?: number }) =>

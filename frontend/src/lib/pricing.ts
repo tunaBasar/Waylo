@@ -3,6 +3,8 @@
  * Preview is advisory, the binding price is computed by package-booking at order creation.
  */
 import { api } from './api';
+import { unwrapBody } from './unwrap';
+import type { ServiceFee, ServiceFeeChange } from './service-fee';
 
 export type PricingVertical = 'OTEL' | 'ARAÇ' | 'UÇUŞ' | 'OTOBÜS';
 export type FundedBy = 'PLATFORM' | 'PARTNER';
@@ -40,7 +42,9 @@ export interface PromoCode {
 }
 export interface TaxRate {
   id: string; vertical: string; scopeOrgId: string | null; taxType: string; rate: number; inclusive: boolean; validFrom: string;
+  note?: string | null; createdBy?: string | null; createdAt?: string | null; updatedBy?: string | null; inEffect?: boolean;
 }
+export interface TaxLine { type: string; rate: number; amount: number }
 
 /** Sum of discount line amounts (the order stores the same total as discountAmount). */
 export function totalDiscount(lines: DiscountLine[] | null | undefined): number {
@@ -69,15 +73,33 @@ export function withPromo<T extends object>(body: T, code: string): T & { promoC
   return c ? { ...body, promoCode: c } : body;
 }
 
+/** pricing-service sends bare bodies, other services an envelope: normalise to { data } so callers read .data either way. */
+const wrapped = <T,>(p: Promise<unknown>) => p.then(r => ({ data: unwrapBody<T>(r) }));
+
 export const pricingApi = {
-  preview: (body: PreviewRequest) => api.post<PreviewResponse>('/api/pricing/preview', body),
-  campaigns: () => api.get<Campaign[]>('/api/admin/campaigns'),
-  createCampaign: (body: CampaignRequest) => api.post<Campaign>('/api/admin/campaigns', body),
+  preview: (body: PreviewRequest) => wrapped<PreviewResponse>(api.post<PreviewResponse>('/api/pricing/preview', body)),
+  campaigns: () => wrapped<Campaign[]>(api.get<Campaign[]>('/api/admin/campaigns')),
+  createCampaign: (body: CampaignRequest) => wrapped<Campaign>(api.post<Campaign>('/api/admin/campaigns', body)),
   endCampaign: (id: string) => api.del(`/api/admin/campaigns/${encodeURIComponent(id)}`),
-  promoCodes: (campaignId: string) => api.get<PromoCode[]>(`/api/admin/campaigns/${encodeURIComponent(campaignId)}/promo-codes`),
+  promoCodes: (campaignId: string) => wrapped<PromoCode[]>(api.get<PromoCode[]>(`/api/admin/campaigns/${encodeURIComponent(campaignId)}/promo-codes`)),
   createPromoCode: (campaignId: string, code: string, validFrom: string, validUntil: string, maxUsesTotal?: number) =>
-    api.post<PromoCode[]>('/api/admin/promo-codes', { campaignId, codes: [{ code, validFrom, validUntil, maxUsesTotal }] }),
-  taxRates: () => api.get<TaxRate[]>('/api/admin/tax-rates'),
+    wrapped<PromoCode[]>(api.post<PromoCode[]>('/api/admin/promo-codes', { campaignId, codes: [{ code, validFrom, validUntil, maxUsesTotal }] })),
+  taxRates: () => wrapped<TaxRate[]>(api.get<TaxRate[]>('/api/admin/tax-rates')),
+  createTaxRate: (body: { vertical: string; taxType: string; rate: number; validFrom: string; note?: string }) =>
+    wrapped<TaxRate>(api.post<TaxRate>('/api/admin/tax-rates', { ...body, inclusive: true })),
+  updateTaxRate: (id: string, body: { rate?: number; validFrom?: string; note?: string }) =>
+    wrapped<TaxRate>(api.patch<TaxRate>(`/api/admin/tax-rates/${encodeURIComponent(id)}`, body)),
+  deleteTaxRate: (id: string) => api.del(`/api/admin/tax-rates/${encodeURIComponent(id)}`),
+};
+
+/** FLIGHT-AGENT-CONTRACT.md section 1: the flight service fee (public for quote/cart, admin for the setting).
+ *  pricing-service returns these bodies without the {success,data} envelope, so the result is the object itself. */
+const raw = <T,>(p: Promise<unknown>) => p.then(r => unwrapBody<T>(r));
+export const serviceFeeApi = {
+  publicFlight: () => raw<ServiceFee>(api.get<ServiceFee>('/api/service-fees/FLIGHT')),
+  adminGet: () => raw<ServiceFee>(api.get<ServiceFee>('/api/admin/service-fees/FLIGHT')),
+  update: (amount: number, enabled: boolean) => raw<ServiceFee>(api.put<ServiceFee>('/api/admin/service-fees/FLIGHT', { amount, enabled })),
+  history: () => raw<ServiceFeeChange[]>(api.get<ServiceFeeChange[]>('/api/admin/service-fees/FLIGHT/history')),
 };
 
 /** Turkish customer message for a promo related order error code, or null when the code is not promo related. */

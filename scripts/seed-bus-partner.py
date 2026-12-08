@@ -85,9 +85,9 @@ def must(method, path, body=None, token=None):
     return b.get('data')
 
 
-def upload(P, token, dtype, number, valid, bus=None):
+def upload(P, token, dtype, number, valid, bus=None, auth_type=None):
     boundary = '----seed' + uuid.uuid4().hex
-    fields = {'type': dtype, 'documentNumber': number, 'validUntil': valid, 'busId': bus}
+    fields = {'type': dtype, 'documentNumber': number, 'validUntil': valid, 'busId': bus, 'authorizationType': auth_type}
     parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
              for k, v in fields.items() if v]
     parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="belge.pdf"\r\n'
@@ -97,6 +97,23 @@ def upload(P, token, dtype, number, valid, bus=None):
     if s != 201:
         sys.exit(f'  [FAIL:{s}] upload {dtype}')
     return b['data']['id']
+
+
+# BUS-COMPLIANCE section 1: clearly marked demo agent identity, written only when the record is missing or incomplete
+DEMO_AGENT = {
+    'tradeName': 'Waylo Seyahat Acentası (DEMO)', 'address': 'DEMO adres, Çankaya, Ankara',
+    'authorizationNumber': 'F1-DEMO-0001', 'taxOffice': 'DEMO Vergi Dairesi', 'taxNumber': '0000000000',
+    'mersisNumber': '0000000000000000', 'phone': '+90 000 000 00 00', 'email': 'acente-demo@waylo.test',
+}
+
+
+def ensure_agent_profile(admin):
+    current = call('GET', '/api/admin/bus-agent-profile', token=admin)[1].get('data') or {}
+    if current.get('complete'):
+        print('  [SKIP] acente bilgileri zaten dolu')
+        return
+    must('PUT', '/api/admin/bus-agent-profile', DEMO_AGENT, admin)
+    print('  [OK] acente bilgileri (DEMO)')
 
 
 def main():
@@ -144,12 +161,24 @@ def main():
         for plate, layout, rows in [('34 WYL 100', 'TWO_PLUS_TWO', 12), ('34 WYL 101', 'TWO_PLUS_ONE', 14)]:
             buses.append(must('POST', P + '/buses', {'plateNumber': plate, 'brand': 'Mercedes', 'model': 'Tourismo', 'year': 2023,
                                                      'layout': layout, 'rowCount': rows}, partner)['id'])
-        docs = [upload(P, partner, 'TRANSPORT_AUTHORIZATION', 'D1-DEMO-1', valid), upload(P, partner, 'TAX_CERTIFICATE', 'VERGI-DEMO-1', None)]
+        docs = []
         for b in buses:
             for t in ('VEHICLE_REGISTRATION', 'VEHICLE_CARD', 'TRAFFIC_INSURANCE', 'SEAT_ACCIDENT_INSURANCE'):
                 docs.append(upload(P, partner, t, t[:3] + '-' + b[:6], valid, b))
-        for d in docs:
-            call('POST', f'/api/admin/bus-documents/{d}/approve', token=admin)
+    # organization-level documents (BUS-COMPLIANCE section 2): typed D1 authorization, tax certificate, agency contract.
+    # Checked every run so databases seeded before section 2 get the new documents too.
+    valid = str(datetime.date.today() + datetime.timedelta(days=365))
+    existing_docs = [d for d in (must('GET', P + '/documents', token=partner) or []) if not d.get('busId')]
+    org_docs = {d['type'] for d in existing_docs if d['type'] != 'TRANSPORT_AUTHORIZATION' or d.get('authorizationType')}
+    if 'TRANSPORT_AUTHORIZATION' not in org_docs:
+        docs.append(upload(P, partner, 'TRANSPORT_AUTHORIZATION', 'D1-DEMO-1', valid, auth_type='D1'))
+    if 'TAX_CERTIFICATE' not in org_docs:
+        docs.append(upload(P, partner, 'TAX_CERTIFICATE', 'VERGI-DEMO-1', None))
+    if 'AGENCY_CONTRACT' not in org_docs:
+        docs.append(upload(P, partner, 'AGENCY_CONTRACT', 'ACENTE-DEMO-1', None))
+    for d in docs:
+        call('POST', f'/api/admin/bus-documents/{d}/approve', token=admin)
+    ensure_agent_profile(admin)
     schedules = must('GET', P + '/trip-schedules', token=partner) or []
     if isinstance(schedules, dict):
         schedules = schedules.get('items') or schedules.get('content') or []

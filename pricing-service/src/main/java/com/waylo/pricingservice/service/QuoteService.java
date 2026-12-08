@@ -6,6 +6,9 @@ import com.waylo.pricingservice.domain.PromoReservation;
 import com.waylo.pricingservice.domain.ReservationStatus;
 import com.waylo.pricingservice.dto.QuoteRequest;
 import com.waylo.pricingservice.dto.QuoteResponse;
+import com.waylo.pricingservice.dto.TaxLine;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.waylo.pricingservice.exception.BusinessRuleException;
 import com.waylo.pricingservice.repository.CampaignRepository;
 import com.waylo.pricingservice.repository.PromoCodeRepository;
@@ -34,15 +37,18 @@ public class QuoteService {
     private final CampaignRepository campaignRepo;
     private final PromoCodeRepository promoCodeRepo;
     private final PromoReservationRepository reservationRepo;
+    private final TaxService taxService;
 
     public QuoteService(QuoteLogic quoteLogic,
                         CampaignRepository campaignRepo,
                         PromoCodeRepository promoCodeRepo,
-                        PromoReservationRepository reservationRepo) {
+                        PromoReservationRepository reservationRepo,
+                        TaxService taxService) {
         this.quoteLogic = quoteLogic;
         this.campaignRepo = campaignRepo;
         this.promoCodeRepo = promoCodeRepo;
         this.reservationRepo = reservationRepo;
+        this.taxService = taxService;
     }
 
     /**
@@ -52,7 +58,7 @@ public class QuoteService {
     public QuoteResponse computeQuote(QuoteRequest request) {
         // No promo code -> zero discount, no reservation
         if (request.promoCode() == null || request.promoCode().isEmpty()) {
-            return zeroDiscountQuote(request);
+            return withTax(zeroDiscountQuote(request), request);
         }
 
         // Look up promo code and campaign
@@ -62,7 +68,10 @@ public class QuoteService {
 
         Campaign campaign = promoCode.getCampaign();
 
-        // Validate vertical match
+        // BUS-COMPLIANCE section 5.2: an open-ticket coupon is personal
+        if (promoCode.getCustomerId() != null && !promoCode.getCustomerId().equals(request.customerId())) {
+            throw new BusinessRuleException("PROMO_CODE_INVALID", "Promo code belongs to another customer");
+        }
         if (!campaign.getVertical().equals(request.vertical())) {
             throw new BusinessRuleException(
                     "PROMO_CODE_INVALID",
@@ -127,7 +136,7 @@ public class QuoteService {
         }
 
         // Compute the quote
-        QuoteResponse quote = quoteLogic.computeQuote(request, campaign);
+        QuoteResponse quote = withTax(quoteLogic.computeQuote(request, campaign), request);
 
         // Reserve if orderId is present
         UUID reservationId = null;
@@ -139,7 +148,8 @@ public class QuoteService {
                 quote.netAmount(),
                 quote.discountLines(),
                 quote.taxAmount(),
-                reservationId);
+                reservationId,
+                quote.taxLines());
     }
 
     /**
@@ -190,6 +200,31 @@ public class QuoteService {
 
     // -- private helpers --
 
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    /** Adds the taxes inside the paid (net) amount; no rates means no lines and a null taxAmount. */
+    private QuoteResponse withTax(QuoteResponse q, QuoteRequest request) {
+        List<TaxLine> lines = taxService.linesFor(request.vertical(), request.supplierOrganizationId(),
+                request.serviceDate(), q.netAmount());
+        return new QuoteResponse(q.netAmount(), q.discountLines(), TaxCalculator.total(lines), q.promoReservationId(), lines);
+    }
+
+    private static String toJson(List<TaxLine> lines) {
+        try {
+            return lines == null || lines.isEmpty() ? null : JSON.writeValueAsString(lines);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static List<TaxLine> fromJson(String json) {
+        try {
+            return json == null ? List.of() : JSON.readValue(json, new TypeReference<List<TaxLine>>() { });
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
     private QuoteResponse zeroDiscountQuote(QuoteRequest request) {
         return new QuoteResponse(
                 request.grossAmount(),
@@ -208,7 +243,8 @@ public class QuoteService {
         } else {
             discountLines = List.of();
         }
-        return new QuoteResponse(pr.getNetAmount(), discountLines, pr.getTaxAmount(), pr.getId());
+        return new QuoteResponse(pr.getNetAmount(), discountLines, pr.getTaxAmount(), pr.getId(),
+                fromJson(pr.getTaxLinesJson()));
     }
 
     private UUID reservePromoUsage(QuoteRequest request, PromoCode promoCode,
@@ -271,6 +307,7 @@ public class QuoteService {
                 quote.discountLines().isEmpty() ? null
                         : quote.discountLines().get(0).fundedBy());
         reservation.setTaxAmount(quote.taxAmount());
+        reservation.setTaxLinesJson(toJson(quote.taxLines()));
         reservationRepo.save(reservation);
 
         return reservation.getId();

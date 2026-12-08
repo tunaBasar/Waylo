@@ -42,12 +42,12 @@ public class BusService {
     private final BusDocumentRepository documents;
     private final BookingRepository bookings;
     private final TicketRepository tickets;
-    private final BusSettings settings;
+    private final SalesGate gate;
 
     public BusService(AuthGateway auth, Clock clock, TerminalRepository terminals, BusRepository buses,
                       TripRepository trips, TripStopRepository stops, TripFareRepository fares,
                       BusDocumentRepository documents, BookingRepository bookings, TicketRepository tickets,
-                      BusSettings settings) {
+                      SalesGate gate) {
         this.auth = auth;
         this.clock = clock;
         this.terminals = terminals;
@@ -58,7 +58,7 @@ public class BusService {
         this.documents = documents;
         this.bookings = bookings;
         this.tickets = tickets;
-        this.settings = settings;
+        this.gate = gate;
     }
 
     // ---- terminals (platform data, admin managed) ----
@@ -301,14 +301,15 @@ public class BusService {
     public PartnerStatus status(UUID userId, UUID orgId) {
         OrgInfo org = auth.requireBusManager(userId, orgId);
         List<DocumentType> missing = Sellability.missingOrgDocuments(documents.findByOrganizationIdAndBusIdIsNull(orgId), today());
-        return new PartnerStatus(org.active() && missing.isEmpty(), missing, settings.salesEnabled());
+        return new PartnerStatus(org.active() && missing.isEmpty(), missing, gate.open());
     }
 
+    /** Partner "Biletler" list: identities masked (section 3.3); full numbers only in the trip manifest (section 7). */
     @Transactional(readOnly = true)
     public List<BookingResponse> partnerBookings(UUID userId, UUID orgId) {
         auth.requireBusManager(userId, orgId);
         return toBookingResponses(bookings.findByOrganizationIdAndStatusInOrderByCreatedAtDesc(orgId,
-                List.of(BookingStatus.CONFIRMED, BookingStatus.CANCELLED)));
+                List.of(BookingStatus.CONFIRMED, BookingStatus.CANCELLED)), false);
     }
 
     @Transactional(readOnly = true)
@@ -327,13 +328,13 @@ public class BusService {
     }
 
     @Transactional(readOnly = true)
-    public List<BookingResponse> toBookingResponses(List<Booking> list) {
+    public List<BookingResponse> toBookingResponses(List<Booking> list, boolean fullIdentity) {
         if (list.isEmpty()) return List.of();
         Map<UUID, List<Ticket>> byBooking = tickets.findByBookingIdIn(list.stream().map(b -> b.id).toList()).stream()
                 .collect(Collectors.groupingBy(t -> t.bookingId));
         Map<UUID, Trip> tripMap = trips.findAllById(list.stream().map(b -> b.tripId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(t -> t.id, t -> t));
-        return list.stream().map(b -> bookingResponse(b, byBooking.getOrDefault(b.id, List.of()), tripMap.get(b.tripId), true)).toList();
+        return list.stream().map(b -> bookingResponse(b, byBooking.getOrDefault(b.id, List.of()), tripMap.get(b.tripId), fullIdentity)).toList();
     }
 
     /** fullIdentity: partner manifest and admin see the whole identity, customers a masked one. */
@@ -341,10 +342,10 @@ public class BusService {
         List<TicketResponse> tr = ts.stream().sorted(Comparator.comparingInt(t -> t.seatNo))
                 .map(t -> new TicketResponse(t.id, t.seatNo, t.passengerName, t.gender, t.price, t.status, t.identityType,
                         fullIdentity ? t.identityNumber : PassengerIdentity.mask(t.identityType, t.identityNumber),
-                        t.nationality)).toList();
+                        t.nationality, t.disabled)).toList();
         return new BookingResponse(b.id, b.organizationId, b.customerId, b.tripId, b.fromSeq, b.toSeq, b.currency,
                 b.totalAmount, b.status, b.holdExpiresAt, trip == null ? null : BusDtos.local(trip.departureAt),
-                tr, b.createdAt);
+                tr, b.createdAt, b.contactPhone, b.contactEmail);
     }
 
     private LocalDate today() { return LocalDate.now(clock.withZone(BusSettings.ZONE)); }

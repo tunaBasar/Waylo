@@ -79,6 +79,18 @@ public class LedgerService {
         BusinessMetrics.increment("waylo.payment.refunds");
     }
 
+    /**
+     * "Açık bilet" (BUS-COMPLIANCE-CONTRACT.md section 5.2): the charged amount stays with the platform as a debt to the
+     * customer until the coupon is used. DR CUSTOMER_FUNDS_HELD, CR OPEN_TICKET_LIABILITY; the supplier gets nothing.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordOpenTicket(UUID orderId, UUID orderItemId, BigDecimal charged, String currency, UUID correlationId) {
+        List<Leg> legs = List.of(
+                Leg.debit(LedgerAccount.CUSTOMER_FUNDS_HELD, charged),
+                Leg.credit(LedgerAccount.OPEN_TICKET_LIABILITY, charged));
+        write(orderId, orderItemId, currency, correlationId, "open ticket (late bus cancellation)", legs);
+    }
+
     /** True when the capture legs of this order item were already written (idempotency guard for repairs). */
     @Transactional(readOnly = true)
     public boolean hasCapture(UUID orderId, UUID orderItemId) {
@@ -95,6 +107,49 @@ public class LedgerService {
     @Transactional(readOnly = true)
     public BigDecimal balanceOfOrder(UUID orderId) {
         return repository.balanceOfOrder(orderId);
+    }
+
+    /**
+     * FLIGHT-AGENT-CONTRACT.md section 1.3: the service fee is platform revenue at capture, outside escrow.
+     * DR CUSTOMER_PAYMENT, CR PLATFORM_SERVICE_FEE. Order level (no order item).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordServiceFee(UUID orderId, BigDecimal fee, String currency, UUID correlationId) {
+        write(orderId, null, currency, correlationId, "service fee (platform revenue)", List.of(
+                Leg.debit(LedgerAccount.CUSTOMER_PAYMENT, fee),
+                Leg.credit(LedgerAccount.PLATFORM_SERVICE_FEE, fee)));
+    }
+
+    /** Section 1.4: airline, Waylo or admin cancel gives the fee of one order item back. DR PLATFORM_SERVICE_FEE, CR CUSTOMER_REFUND. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordServiceFeeRefund(UUID orderId, UUID orderItemId, BigDecimal fee, String currency, UUID correlationId) {
+        write(orderId, orderItemId, currency, correlationId, "service fee refund", List.of(
+                Leg.debit(LedgerAccount.PLATFORM_SERVICE_FEE, fee),
+                Leg.credit(LedgerAccount.CUSTOMER_REFUND, fee)));
+    }
+
+    /** True when the fee of this order item was already refunded (per item idempotency). */
+    @Transactional(readOnly = true)
+    public boolean serviceFeeRefunded(UUID orderId, UUID orderItemId) {
+        return repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(orderId).stream()
+                .anyMatch(e -> e.getAccount() == LedgerAccount.PLATFORM_SERVICE_FEE && orderItemId.equals(e.getOrderItemId())
+                        && e.getDebitAmount().signum() > 0);
+    }
+
+    /** Fee booked for the order minus fee refunded (0 when none). */
+    @Transactional(readOnly = true)
+    public BigDecimal serviceFeeBalance(UUID orderId) {
+        return repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(orderId).stream()
+                .filter(e -> e.getAccount() == LedgerAccount.PLATFORM_SERVICE_FEE)
+                .map(e -> e.getCreditAmount().subtract(e.getDebitAmount()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** True when the service fee of the order was ever booked (idempotency guard of the capture). */
+    @Transactional(readOnly = true)
+    public boolean hasServiceFee(UUID orderId) {
+        return repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(orderId).stream()
+                .anyMatch(e -> e.getAccount() == LedgerAccount.PLATFORM_SERVICE_FEE && e.getCreditAmount().signum() > 0);
     }
 
     private void write(UUID orderId, UUID orderItemId, String currency, UUID correlationId, String description, List<Leg> legs) {

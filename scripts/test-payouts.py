@@ -126,6 +126,7 @@ def main():
         e, cust = register('po-cust'); emails.append(e)
         e, owner_b = register('po-ownerb'); emails.append(e)
         staff_email, staff = register('po-staff'); emails.append(staff_email)
+        mgr_email, mgr = register('po-mgr'); emails.append(mgr_email)
 
         org_a = must('POST', '/api/organizations', {'name': f'po-test-{uuid.uuid4().hex[:6]}', 'businessType': 'HOTEL', 'legalType': 'COMPANY'}, owner)['id']
         org_b = must('POST', '/api/organizations', {'name': f'po-other-{uuid.uuid4().hex[:6]}', 'businessType': 'HOTEL', 'legalType': 'COMPANY'}, owner_b)['id']
@@ -148,6 +149,7 @@ def main():
         tp.publish_hotel(hotel_id, owner, admin)
         must('POST', '/api/admin/commission-rates', {'vertical': 'HOTEL', 'supplierOrganizationId': org_a, 'rate': 0.1000}, admin)
         must('POST', f'/api/organizations/{org_a}/role-grants', {'email': staff_email, 'role': 'HOTEL_STAFF', 'hotelId': hotel_id}, owner)
+        must('POST', f'/api/organizations/{org_a}/role-grants', {'email': mgr_email, 'role': 'HOTEL_MANAGER', 'hotelId': hotel_id}, owner)
 
         def paid_order(night_index):
             q = must('POST', '/api/quotes', {'hotelId': hotel_id, 'roomTypeId': room['id'], 'ratePlanId': plan['id'],
@@ -317,7 +319,7 @@ def main():
             pay_results = list(pool.map(pay, range(6)))
         ok(all(r in (200, 409) for r in pay_results) and 200 in pay_results, f'7 6 parallel paid calls: 200 or 409 only ({pay_results})')
         ok(psql('payment_db', f"SELECT count(*) FROM payout_ledger WHERE payout_id='{win['id']}' AND entry_type='PAID'") == '2', '7 exactly one PAID leg pair')
-        ok(psql('payment_db', f"SELECT count(*) FROM outbox_event WHERE aggregate_id='{win['id']}'") == '1', '7 exactly one PAYOUT_PAID outbox row')
+        ok(psql('payment_db', f"SELECT count(*) FROM outbox_event WHERE aggregate_id='{win['id']}' AND payload LIKE '%PAYOUT_PAID%'") == '1', '7 exactly one PAYOUT_PAID outbox row')
 
         # ---- 8. refund after release (admin adjustments)
         add_released(org_a, '900.00')
@@ -368,12 +370,18 @@ def main():
         ok(s == 404 and org_a not in raw, f"9 org B reads org A's payout id under its own path -> 404 ({s})")
         s, _, _ = call('POST', f"/api/partner/organizations/{org_b}/payouts/{p1['id']}/cancel", None, owner_b)
         ok(s == 404, f"9 org B cancels org A's payout -> 404 ({s})")
-        s, _, _ = call('GET', f'{base}/payouts/balance', token=staff)
-        ok(s == 200, f'9 non owner member reads the balance -> 200 ({s})')
+        s, d, _ = call('GET', f'{base}/payouts/balance', token=staff)
+        ok(s == 403 and code(d) == 'ACCESS_DENIED', f'9 HOTEL_STAFF reads the balance -> 403 ACCESS_DENIED ({s})')
         s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': 100.00}, staff, idem())
-        ok(s == 403 and code(d) == 'PAYOUT_OWNER_ONLY', f'9 non owner member requests a payout -> 403 PAYOUT_OWNER_ONLY ({s})')
+        ok(s == 403 and code(d) == 'ACCESS_DENIED', f'9 HOTEL_STAFF requests a payout -> 403 ACCESS_DENIED ({s})')
         s, d, _ = call('PUT', f'{base}/bank-account', {'accountHolderName': 'Staff', 'iban': fresh_iban()}, staff)
-        ok(s == 403 and code(d) == 'PAYOUT_OWNER_ONLY', f'9 non owner member changes the bank account -> 403 ({s})')
+        ok(s == 403 and code(d) == 'ACCESS_DENIED', f'9 HOTEL_STAFF changes the bank account -> 403 ACCESS_DENIED ({s})')
+        s, _, _ = call('GET', f'{base}/payouts/balance', token=mgr)
+        ok(s == 200, f'9 HOTEL_MANAGER reads the balance -> 200 ({s})')
+        s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': 100.00}, mgr, idem())
+        ok(s == 403 and code(d) == 'PAYOUT_OWNER_ONLY', f'9 HOTEL_MANAGER requests a payout -> 403 PAYOUT_OWNER_ONLY ({s})')
+        s, d, _ = call('PUT', f'{base}/bank-account', {'accountHolderName': 'Manager', 'iban': fresh_iban()}, mgr)
+        ok(s == 403 and code(d) == 'PAYOUT_OWNER_ONLY', f'9 HOTEL_MANAGER changes the bank account -> 403 PAYOUT_OWNER_ONLY ({s})')
         s, _, _ = call('GET', f'{base}/payouts/balance')
         ok(s == 401, f'9 anonymous -> 401 ({s})')
         for path in ('/api/admin/payouts', f'/api/admin/organizations/{org_a}/payout-balance', '/api/admin/bank-accounts'):
@@ -396,7 +404,7 @@ def main():
         deadline = time.time() + 90
         row = ''
         while time.time() < deadline:
-            row = psql('notification_db', f"SELECT body FROM notifications WHERE booking_id='{win['id']}' LIMIT 1")
+            row = psql('notification_db', f"SELECT body FROM notifications WHERE booking_id='{win['id']}' AND body LIKE '%{ref2}%' LIMIT 1")
             if row:
                 break
             time.sleep(3)
@@ -405,7 +413,7 @@ def main():
         else:
             ok(ref2 in row and 'TR** **** **** **** **** **26' in row and IBAN_PLAIN not in row and '00061005' not in row,
                '11 PAYOUT_PAID email row has the reference and the masked IBAN, never the full IBAN')
-            ok(psql('notification_db', f"SELECT count(*) FROM notifications WHERE booking_id='{win['id']}'") == '1', '11 exactly one notification for the payout')
+            ok(psql('notification_db', f"SELECT count(*) FROM notifications WHERE booking_id='{win['id']}' AND body LIKE '%{ref2}%'") == '1', '11 exactly one PAYOUT_PAID notification for the payout')
     except AssertionError as exc:
         ok(False, str(exc))
     finally:

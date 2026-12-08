@@ -473,36 +473,16 @@ class HotelServiceImplTest {
     }
 
     @Test
-    void getAll_excludesLegacyHotelWithoutOrganization() {
-        Hotel legacy = buildHotel(testId, "Legacy Hotel", "Istanbul", "Turkey");
-        legacy.setOrganizationId(null);
-        HotelResponse response = buildResponse(testId);
-
-        when(hotelRepository.findAll()).thenReturn(List.of(legacy));
-
-        List<HotelResponse> result = hotelService.getAll();
-
-        assertThat(result).isEmpty();
-        verify(hotelMapper, never()).toResponse(legacy);
-        // no organization-owned candidate: the lookup is skipped
-        verify(authAccessClient, never()).activeOrganizationIds();
-    }
-
-    @Test
     void getAll_authServiceUnavailable_hidesOrgOwnedHotelsFailClosed() {
         Hotel orgOwned = buildHotel(testId, "Org Hotel", "Istanbul", "Turkey");
-        Hotel legacy = buildHotel(UUID.randomUUID(), "Legacy Hotel", "Istanbul", "Turkey");
-        legacy.setOrganizationId(null);
-        HotelResponse legacyResponse = buildResponse(legacy.getId());
 
         when(authAccessClient.activeOrganizationIds()).thenThrow(new RuntimeException("auth-service down"));
-        when(hotelRepository.findAll()).thenReturn(List.of(orgOwned, legacy));
+        when(hotelRepository.findAll()).thenReturn(List.of(orgOwned));
 
         List<HotelResponse> result = hotelService.getAll();
 
         assertThat(result).isEmpty();
         verify(hotelMapper, never()).toResponse(orgOwned);
-        verify(hotelMapper, never()).toResponse(legacy);
     }
 
     @Test
@@ -587,17 +567,14 @@ class HotelServiceImplTest {
     }
 
     @Test
-    void publishedButInactive_orOrgNotActive_hidden_legacyPublishedAlsoHidden_legacyDraftHidden() {
+    void publishedButInactive_orOrgNotActive_hidden() {
         Hotel inactive = buildHotel(UUID.randomUUID(), "inactive", "Istanbul", "Turkey");
         inactive.setActive(false);
         Hotel otherOrg = buildHotel(UUID.randomUUID(), "otherorg", "Istanbul", "Turkey");
         otherOrg.setOrganizationId(UUID.randomUUID());
-        Hotel legacyPublished = buildHotel(UUID.randomUUID(), "legacy", "Istanbul", "Turkey");
-        legacyPublished.setOrganizationId(null);
-        Hotel legacyDraft = buildHotel(UUID.randomUUID(), "legacydraft", "Istanbul", "Turkey");
-        legacyDraft.setOrganizationId(null);
-        legacyDraft.setPublicationStatus(com.waylo.hotelservice.domain.PublicationStatus.DRAFT);
-        when(hotelRepository.findAll()).thenReturn(List.of(inactive, otherOrg, legacyPublished, legacyDraft));
+        Hotel draft = buildHotel(UUID.randomUUID(), "draft", "Istanbul", "Turkey");
+        draft.setPublicationStatus(com.waylo.hotelservice.domain.PublicationStatus.DRAFT);
+        when(hotelRepository.findAll()).thenReturn(List.of(inactive, otherOrg, draft));
         when(hotelMapper.toResponse(any(Hotel.class))).thenAnswer(i -> {
             Hotel h = i.getArgument(0);
             return new HotelResponse(h.getId(), null, h.getName(), "Istanbul", "Turkey", "a", 4, "d", null, null, true, 0, null, null);

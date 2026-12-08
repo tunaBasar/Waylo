@@ -25,10 +25,38 @@ public class PartnerBusController {
 
     private final BusService service;
     private final DocumentService documents;
+    private final com.waylo.busservice.service.CompanySettingsService companySettings;
+    private final com.waylo.busservice.service.ManifestService manifests;
+    private final com.waylo.busservice.service.TripCancellationService tripCancellation;
 
-    public PartnerBusController(BusService service, DocumentService documents) {
+    public PartnerBusController(BusService service, DocumentService documents,
+                                com.waylo.busservice.service.CompanySettingsService companySettings,
+                                com.waylo.busservice.service.ManifestService manifests,
+                                com.waylo.busservice.service.TripCancellationService tripCancellation) {
         this.service = service;
         this.documents = documents;
+        this.companySettings = companySettings;
+        this.manifests = manifests;
+        this.tripCancellation = tripCancellation;
+    }
+
+    /** Section 7: passenger list of one trip with full identities (U-ETDS), own trips only. */
+    @GetMapping("/trips/{tripId}/manifest")
+    public ApiResponse<TripManifest> manifest(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId,
+                                              @PathVariable UUID tripId) {
+        return ApiResponse.of(manifests.manifest(user, orgId, tripId));
+    }
+
+    /** Section 4: "Yan yana farklı cinsiyet satışına izin ver" (default false). */
+    @GetMapping("/settings")
+    public ApiResponse<CompanySettings> settings(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId) {
+        return ApiResponse.of(companySettings.get(user, orgId));
+    }
+
+    @PutMapping("/settings")
+    public ApiResponse<CompanySettings> updateSettings(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId,
+                                                       @RequestBody CompanySettings req) {
+        return ApiResponse.of(companySettings.update(user, orgId, req));
     }
 
     @GetMapping("/terminals")
@@ -79,10 +107,14 @@ public class PartnerBusController {
         return ApiResponse.of(service.createTrip(user, orgId, req));
     }
 
+    public record CancelTripRequest(@jakarta.validation.constraints.Size(max = 500) String reason) { }
+
+    /** Section 5.4: with sold tickets a reason is required and every ticket is refunded in full. Body optional. */
     @PostMapping("/trips/{id}/cancel")
     public ApiResponse<TripResponse> cancelTrip(@RequestHeader("X-User-Id") UUID user, @PathVariable UUID orgId,
-                                                @PathVariable UUID id) {
-        return ApiResponse.of(service.cancelTrip(user, orgId, id));
+                                                @PathVariable UUID id,
+                                                @RequestBody(required = false) @Valid CancelTripRequest req) {
+        return ApiResponse.of(tripCancellation.cancel(user, orgId, id, req == null ? null : req.reason()));
     }
 
     @GetMapping("/documents")
@@ -98,8 +130,13 @@ public class PartnerBusController {
                                                 @RequestParam("documentNumber") String documentNumber,
                                                 @RequestParam(value = "validUntil", required = false)
                                                 @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate validUntil,
-                                                @RequestParam(value = "busId", required = false) UUID busId) {
-        return ApiResponse.of(documents.upload(user, orgId, file, type, documentNumber, validUntil, busId));
+                                                @RequestParam(value = "busId", required = false) UUID busId,
+                                                @RequestParam(value = "authorizationType", required = false)
+                                                com.waylo.busservice.domain.AuthorizationType authorizationType,
+                                                @RequestParam(value = "authorizationNumber", required = false)
+                                                String authorizationNumber) {
+        return ApiResponse.of(documents.upload(user, orgId, file, type, documentNumber, validUntil, busId,
+                authorizationType, authorizationNumber));
     }
 
     @GetMapping("/documents/{id}/file")

@@ -69,9 +69,6 @@ public class HotelMediaService {
             throw PublicationException.validation("rightsNote must be at most 500 characters");
         }
         Hotel hotel = hotels.findById(hotelId).orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));
-        if (hotel.getOrganizationId() == null) {
-            throw new PublicationException(409, "HOTEL_NOT_OWNED", "Hotel has no owning organization");
-        }
         byte[] content;
         try {
             content = file.getBytes();

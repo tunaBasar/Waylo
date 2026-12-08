@@ -3,6 +3,7 @@ package com.waylo.busservice.controller;
 import com.waylo.busservice.domain.DocumentStatus;
 import com.waylo.busservice.dto.ApiResponse;
 import com.waylo.busservice.dto.BusDtos.*;
+import com.waylo.busservice.service.AgentProfileService;
 import com.waylo.busservice.service.BusService;
 import com.waylo.busservice.service.DocumentService;
 import jakarta.validation.Valid;
@@ -19,10 +20,12 @@ public class AdminBusController {
 
     private final DocumentService documents;
     private final BusService service;
+    private final AgentProfileService agent;
 
-    public AdminBusController(DocumentService documents, BusService service) {
+    public AdminBusController(DocumentService documents, BusService service, AgentProfileService agent) {
         this.documents = documents;
         this.service = service;
+        this.agent = agent;
     }
 
     @GetMapping("/bus-documents")
@@ -61,5 +64,15 @@ public class AdminBusController {
     @PutMapping("/bus-terminals/{id}")
     public ApiResponse<TerminalResponse> updateTerminal(@PathVariable UUID id, @Valid @RequestBody TerminalRequest req) {
         return ApiResponse.of(service.updateTerminal(id, req));
+    }
+
+    /** "Acente bilgileri" (BUS-COMPLIANCE-CONTRACT.md section 1); `complete` false means bus sales are closed. */
+    @GetMapping("/bus-agent-profile")
+    public ApiResponse<AgentProfileResponse> agentProfile() { return ApiResponse.of(agent.get()); }
+
+    @PutMapping("/bus-agent-profile")
+    public ApiResponse<AgentProfileResponse> updateAgentProfile(@RequestHeader("X-User-Id") UUID admin,
+                                                                @Valid @RequestBody AgentProfileRequest req) {
+        return ApiResponse.of(agent.update(admin, req));
     }
 }

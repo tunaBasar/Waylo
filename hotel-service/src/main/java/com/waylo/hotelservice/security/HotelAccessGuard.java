@@ -38,20 +38,12 @@ public class HotelAccessGuard {
         Hotel hotel = hotelRepository.findById(hotelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));
 
-        if (hotel.getOrganizationId() == null) {
-            throw new AccessDeniedException("Hotel has no owning organization; changes are locked until it is assigned");
-        }
-
         check(userId, hotel.getOrganizationId(), hotelId, "HOTEL_MANAGE");
     }
 
     public void requireRoomManage(UUID userId, UUID hotelId) {
         Hotel hotel = hotelRepository.findById(hotelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));
-
-        if (hotel.getOrganizationId() == null) {
-            throw new AccessDeniedException("Hotel has no owning organization; changes are locked until it is assigned");
-        }
 
         check(userId, hotel.getOrganizationId(), hotelId, "ROOM_MANAGE");
     }
@@ -85,7 +77,7 @@ public class HotelAccessGuard {
         Hotel hotel = hotelRepository.findById(hotelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));
         if (hotel.getPublicationStatus() == PublicationStatus.PUBLISHED && hotel.isActive()
-                && (hotel.getOrganizationId() == null || orgIsActive(hotel.getOrganizationId()))) {
+                && orgIsActive(hotel.getOrganizationId())) {
             return;
         }
         if (!canReadOrganization(userId, role, hotel.getOrganizationId())) {

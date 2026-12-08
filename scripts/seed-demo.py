@@ -23,14 +23,12 @@ applies them every night).
              60) via /api/flights/schedules, then /api/flights/schedules/apply; flights and seats come from the server
              (flightCreated event). validFrom is the day after the last old-style flight WD<route><day-of-year> of that
              route (or today), so no departure exists twice. Existing schedules are updated only when fields differ.
-             Reuses the existing flight seller org ('Waylo Uçuş Satış' / FLIGHT_SELLER_ORGANIZATION_ID) and ensures its
-             FLIGHT commission rate.
+             Reuses the existing flight seller org ('Waylo Uçuş Satış' / FLIGHT_SELLER_ORGANIZATION_ID); flights earn the service fee, not a commission.
   --hide-others (opt-in): SUSPENDs other PUBLISHED hotels, never E2E/PubProj/Media/Cancel test fixtures, hotels
              created in the last 2 hours or legacy hotels without an organization.
 
 Credentials come from the environment or .env, never printed. Generated passwords are appended to .env (mode kept).
-SEED_BASE (default http://localhost:8080), SEED_HOTEL_DAYS (365, 30..730), SEED_FLIGHT_DAYS (60, 1..120),
-SEED_FLIGHT_COMMISSION (0.0800).
+SEED_BASE (default http://localhost:8080), SEED_HOTEL_DAYS (365, 30..730), SEED_FLIGHT_DAYS (60, 1..120).
 """
 import argparse
 import datetime
@@ -55,7 +53,6 @@ BASE = os.environ.get('SEED_BASE', 'http://localhost:8080')
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOTEL_DAYS = max(30, min(int(os.environ.get('SEED_HOTEL_DAYS', '365')), 730))
 FLIGHT_DAYS = max(1, min(int(os.environ.get('SEED_FLIGHT_DAYS', '60')), 120))
-FLIGHT_COMMISSION = float(os.environ.get('SEED_FLIGHT_COMMISSION', '0.0800'))
 HOTEL_COMMISSION = float(os.environ.get('SEED_HOTEL_COMMISSION', '0.1000'))
 HOTEL_ORG = 'Waylo Demo Hotels'
 FLIGHT_ORG = 'Waylo Uçuş Satış'
@@ -696,11 +693,8 @@ def seed_flights(admin):
     org = flight_seller_org()
     if not org:
         sys.exit(f'HATA: ucus satici organizasyonu yok ("{FLIGHT_ORG}"). Once scripts/test-flight-order.py calistirin.')
-    rates = call('GET', '/api/admin/commission-rates', token=admin)[1].get('data') or []
-    if not any(r.get('vertical') == 'FLIGHT' and str(r.get('supplierOrganizationId')) == org for r in rates):
-        print(f'  FLIGHT komisyon orani {FLIGHT_COMMISSION} {"eklenecek" if DRY else "eklendi"}')
-        if not DRY:
-            must('POST', '/api/admin/commission-rates', {'vertical': 'FLIGHT', 'supplierOrganizationId': org, 'rate': FLIGHT_COMMISSION}, admin)
+    # FLIGHT-AGENT-CONTRACT.md 1.5: flights earn the per-passenger service fee, never a commission (payment-service
+    # applies 0 for FLIGHT), so no FLIGHT commission row is seeded any more. Old rows are ignored.
     have = {(a.get('iataCode') or '').upper() for a in (call('GET', '/api/airports', token=admin)[1].get('data') or [])}
     for code, name, city, country, tz, lat, lon in AIRPORTS:
         if code not in have:

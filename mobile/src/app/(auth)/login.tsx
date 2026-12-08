@@ -6,9 +6,10 @@ import { ApiError } from '@/api';
 import { CODE_RESEND_TOO_SOON, EMAIL_NOT_VERIFIED, verifyHref } from '@/features/auth/code';
 import { Button, ErrorBanner, Field } from '@/components/ui';
 import { AuthShell, Hint, LinkText } from '@/features/account/AccountUi';
+import { GOOGLE_BUTTON_TEXT, GOOGLE_FAILED_MESSAGE, GOOGLE_UNAVAILABLE_MESSAGE, googleAndroidClientId, googleButtonVisible, requestGoogleIdToken } from '@/features/auth/google';
 
 export default function Login() {
-  const { login, resendVerification } = useAuth();
+  const { login, loginWithGoogle, resendVerification } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,6 +25,22 @@ export default function Login() {
       if (!(e instanceof ApiError && e.code === CODE_RESEND_TOO_SOON)) { setError(e instanceof Error ? e.message : 'Gönderilemedi'); return; }
     }
     router.push(verifyHref(to) as never);
+  }
+
+  /** Android only, and only when EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID is set (prepared, hidden otherwise). */
+  async function google() {
+    setBusy(true); setError(null); setUnverified(false);
+    try {
+      const idToken = await requestGoogleIdToken();
+      if (!idToken) { setError(GOOGLE_UNAVAILABLE_MESSAGE); return; }
+      const exit = loginExit(router.canGoBack());
+      await loginWithGoogle(idToken, () => {
+        if (exit.kind === 'dismissAll') router.dismissAll();
+        else router.replace(exit.href);
+      });
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : GOOGLE_FAILED_MESSAGE);
+    } finally { setBusy(false); }
   }
 
   async function submit() {
@@ -49,6 +66,7 @@ export default function Login() {
       <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
       <Field label="Şifre" value={password} onChangeText={setPassword} secureTextEntry />
       <Button title={busy ? 'Giriş yapılıyor...' : 'Giriş yap'} onPress={submit} disabled={busy || !email || !password} />
+      {googleButtonVisible(googleAndroidClientId()) ? <Button kind="secondary" title={GOOGLE_BUTTON_TEXT} onPress={() => { void google(); }} disabled={busy} /> : null}
       <Link href="/(auth)/register" accessibilityRole="link" accessibilityLabel="Hesabın yok mu? Kayıt ol"><LinkText>Hesabın yok mu? Kayıt ol</LinkText></Link>
       <Link href="/(auth)/forgot" accessibilityRole="link" accessibilityLabel="Şifremi unuttum"><LinkText>Şifremi unuttum</LinkText></Link>
       </AuthShell>

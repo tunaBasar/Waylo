@@ -77,15 +77,15 @@ spring:
             - id: bus-service
               uri: lb://bus-service
               predicates:
-                - Path=/api/bus-partner/**,/api/bus-trips,/api/bus-trips/**,/api/bus-terminals,/api/bus-sales-status,/api/bus-bookings/**,/api/admin/bus-documents,/api/admin/bus-documents/**,/api/admin/bus-vehicles,/api/admin/bus-terminals,/api/admin/bus-terminals/**
+                - Path=/api/bus-partner/**,/api/bus-trips,/api/bus-trips/**,/api/bus-terminals,/api/bus-sales-status,/api/bus-bookings/**,/api/admin/bus-documents,/api/admin/bus-documents/**,/api/admin/bus-vehicles,/api/admin/bus-terminals,/api/admin/bus-terminals/**,/api/admin/bus-agent-profile
             - id: package-booking-service
               uri: lb://package-booking-service
               predicates:
-                - Path=/api/bookings/**,/api/orders/**,/api/admin/orders,/api/partner/organizations/*/order-items,/api/partner/organizations/*/order-items/*/check-out,/api/partner/organizations/*/vouchers/redeem,/api/split-invitations,/api/split-invitations/**
+                - Path=/api/bookings/**,/api/orders/**,/api/cancellation-policies,/api/admin/orders,/api/admin/orders/**,/api/partner/organizations/*/order-items,/api/partner/organizations/*/order-items/*/check-out,/api/partner/organizations/*/vouchers/redeem,/api/split-invitations,/api/split-invitations/**
             - id: pricing-service
               uri: lb://pricing-service
               predicates:
-                - Path=/api/pricing-rules/**,/api/pricing/preview,/api/admin/campaigns,/api/admin/campaigns/**,/api/admin/promo-codes,/api/admin/promo-codes/**,/api/admin/tax-rates,/api/admin/tax-rates/**
+                - Path=/api/pricing-rules/**,/api/pricing/preview,/api/admin/campaigns,/api/admin/campaigns/**,/api/admin/promo-codes,/api/admin/promo-codes/**,/api/admin/tax-rates,/api/admin/tax-rates/**,/api/open-tickets/me,/api/admin/service-fees/**,/api/service-fees/**
             - id: payment-service
               uri: lb://payment-service
               predicates:

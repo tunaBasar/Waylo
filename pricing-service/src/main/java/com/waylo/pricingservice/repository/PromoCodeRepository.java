@@ -15,6 +15,11 @@ public interface PromoCodeRepository extends JpaRepository<PromoCode, UUID> {
 
     Optional<PromoCode> findByCode(String code);
 
+    /** Open tickets (BUS-COMPLIANCE section 5.2): one per cancelled purchase, listed per customer. */
+    Optional<PromoCode> findBySourceOrderId(UUID sourceOrderId);
+
+    List<PromoCode> findByCustomerIdAndSourceOrderIdIsNotNullOrderByValidUntilDesc(String customerId);
+
     List<PromoCode> findByCampaignId(UUID campaignId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

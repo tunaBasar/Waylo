@@ -1,0 +1,71 @@
+/** FLIGHT-AGENT-CONTRACT.md section 1: per passenger per flight leg platform service fee. Pure helpers (api in lib/pricing.ts). */
+export interface ServiceFee {
+  vertical: string;
+  amount: number;
+  currency: string;
+  enabled: boolean;
+  updatedBy?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface ServiceFeeChange {
+  oldAmount: number | null;
+  newAmount: number;
+  oldEnabled: boolean | null;
+  newEnabled: boolean;
+  changedBy: string | null;
+  changedAt: string;
+}
+
+export const SERVICE_FEE_NOT_REFUNDED = 'Hizmet bedeli iade edilmez.';
+export const FEE_ITEM_NOTE = 'müşteri iptalinde iade edilmez, havayolu veya Waylo iptalinde iade edilir';
+export const SERVICE_FEE_TOTAL_LABEL = 'Hizmet bedeli dahil toplam';
+export const FLIGHT_AGENT_NAME = 'Waylo Uçuş Satış';
+
+const tl = (v: number) => v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** The fee that applies, 0 when switched off or unknown. */
+export function effectiveFee(fee: ServiceFee | null | undefined): number {
+  return fee && fee.enabled && Number(fee.amount) > 0 ? Number(fee.amount) : 0;
+}
+
+/** "Hizmet bedeli (yolcu başına 49,00 TL)" (section 1.2), null when there is no fee. */
+export function serviceFeeLabel(perPassenger: number): string | null {
+  return perPassenger > 0 ? `Hizmet bedeli (yolcu başına ${tl(perPassenger)} TL)` : null;
+}
+
+/** Fee of a booking: per passenger x passengers x legs. */
+export function serviceFeeTotal(perPassenger: number, passengers: number, legs = 1): number {
+  return Math.round(perPassenger * passengers * legs * 100) / 100;
+}
+
+/** Section 2: carrier and selling agent lines on every flight document. */
+export function carrierAgentLines(airline: string | null | undefined): string[] {
+  return [`Taşıyıcı: ${airline && airline.trim() ? airline.trim() : 'Havayolu'}`, `Satıcı acente: ${FLIGHT_AGENT_NAME}`];
+}
+
+const AIRLINES: Record<string, string> = {
+  TK: 'Türk Hava Yolları', PC: 'Pegasus', XQ: 'SunExpress', VF: 'AJet', '2B': 'AJet', LH: 'Lufthansa', KK: 'AtlasGlobal',
+};
+
+/** Carrier name from the flight number prefix ("TK100" -> "Türk Hava Yolları"), else the two-letter code. */
+export function airlineFromFlightNumber(flightNumber: string | null | undefined): string | null {
+  const code = (flightNumber ?? '').trim().toUpperCase().slice(0, 2);
+  if (!/^[A-Z0-9]{2}$/.test(code)) return null;
+  return AIRLINES[code] ?? code;
+}
+
+/** Flight passenger legs in a cart: group items count their passengers, an old single-passenger item counts 1. */
+export function cartFlightLegs(items: { vertical: string; request: Record<string, unknown> }[]): number {
+  return items.filter(i => i.vertical === 'FLIGHT')
+    .reduce((n, i) => n + (Array.isArray(i.request.flightPassengers) ? i.request.flightPassengers.length : 1), 0);
+}
+
+/** Parses "49", "49,5" or "49.50" into a fee 0..10000 with at most two decimals, else null. */
+export function parseFee(input: string): number | null {
+  const raw = input.trim();
+  const s = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw;
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const v = Number(s);
+  return v >= 0 && v <= 10000 ? v : null;
+}

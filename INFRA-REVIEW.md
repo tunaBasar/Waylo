@@ -20,7 +20,7 @@ Fixed in this pass: gateway `gateway` actuator endpoint removed, order-create an
 ## Public routes (no token), all GET unless noted
 - `/api/auth/**`: login/register/refresh etc. (rate limited).
 - `/actuator/health`: liveness, details only when authorized.
-- `/api/hotels`, `/api/flights`, `/api/airports`, `/api/seat-inventory`, `/api/flight-offers`, `/api/car-branches`, `/api/car-offers`, `/api/bus-terminals`, `/api/bus-sales-status`, `/api/bus-trips` and `/seats`: read-only catalog/search. Optional identity forwarded if a valid access token is present.
+- `/api/hotels`, `/api/flights`, `/api/airports`, `/api/seat-inventory`, `/api/flight-offers`, `/api/car-branches`, `/api/car-offers`, `/api/bus-terminals`, `/api/bus-sales-status`, `/api/bus-trips` and `/seats`, `/api/cancellation-policies`, `/api/service-fees/FLIGHT`: read-only catalog/search. Optional identity forwarded if a valid access token is present.
 - OPTIONS: CORS preflight.
 - Everything else needs a valid access token (`typ=access`, issuer `waylo-auth`). Refresh tokens rejected (verified live). `/api/actuator/*`, `/internal/**` return 404/401 from outside (no route; verified live). Note `/actuator/info` is public (200) and harmless.
 
@@ -29,3 +29,8 @@ Fixed in this pass: gateway `gateway` actuator endpoint removed, order-create an
 - All services expose only `health,info`; `/actuator/env|heapdump|configprops` 404 via gateway.
 - (INTERNAL_API_TOKEN retired, signed service tokens only); healthchecks and memory limits present on all; saga orchestrator is under `profiles: ["legacy-saga"]`.
 - Secrets in git: no private keys or real secrets found. Only `.env.example` (placeholders) and `${ENV}` references with no defaults. Not exhaustive for binary or history. `.env` is untracked. No rotation needed from this scan.
+- 2026-12-08 (live gate verify88): pricing-service `AdminRoleFilter` let any signed-in user GET `/api/admin/**`
+  (campaigns, campaign promo codes, tax rates); writes were already admin-only. Fixed: every method but OPTIONS needs
+  `X-User-Role: ADMIN` (AdminRoleFilterTest). The customer-facing reads live outside `/api/admin`
+  (`/api/pricing/preview`, `/api/open-tickets/me`, `/api/service-fees/{vertical}`). Other services' admin reads
+  checked the same day: payment, package-booking and bus answer 403 to a customer.

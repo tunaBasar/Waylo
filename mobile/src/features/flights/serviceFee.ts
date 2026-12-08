@@ -1,0 +1,41 @@
+/** FLIGHT-AGENT-CONTRACT.md: flight service fee per passenger per leg and carrier/agent lines. Same texts as web lib/service-fee.ts.
+ *  Pure (unit tested); the fetch is flightsApi.serviceFee. */
+export interface ServiceFee { vertical: string; amount: number; currency: string; enabled: boolean }
+
+export const SERVICE_FEE_NOT_REFUNDED = 'Hizmet bedeli iade edilmez.';
+export const SERVICE_FEE_TOTAL_LABEL = 'Hizmet bedeli dahil toplam';
+export const FEE_ITEM_NOTE = 'müşteri iptalinde iade edilmez, havayolu veya Waylo iptalinde iade edilir';
+export const FLIGHT_AGENT_NAME = 'Waylo Uçuş Satış';
+
+const tl = (v: number) => v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function effectiveFee(fee: ServiceFee | null | undefined): number {
+  return fee && fee.enabled && Number(fee.amount) > 0 ? Number(fee.amount) : 0;
+}
+
+export function serviceFeeLabel(perPassenger: number): string | null {
+  return perPassenger > 0 ? `Hizmet bedeli (yolcu başına ${tl(perPassenger)} TL)` : null;
+}
+
+export function serviceFeeTotal(perPassenger: number, passengers: number, legs = 1): number {
+  return Math.round(perPassenger * passengers * legs * 100) / 100;
+}
+
+export function carrierAgentLines(airline: string | null | undefined): string[] {
+  return [`Taşıyıcı: ${airline && airline.trim() ? airline.trim() : 'Havayolu'}`, `Satıcı acente: ${FLIGHT_AGENT_NAME}`];
+}
+
+const AIRLINES: Record<string, string> = {
+  TK: 'Türk Hava Yolları', PC: 'Pegasus', XQ: 'SunExpress', VF: 'AJet', '2B': 'AJet', LH: 'Lufthansa', KK: 'AtlasGlobal',
+};
+
+export function airlineFromFlightNumber(flightNumber: string | null | undefined): string | null {
+  const code = (flightNumber ?? '').trim().toUpperCase().slice(0, 2);
+  if (!/^[A-Z0-9]{2}$/.test(code)) return null;
+  return AIRLINES[code] ?? code;
+}
+
+export function cartFlightLegs(items: { vertical: string; request: Record<string, unknown> }[]): number {
+  return items.filter((i) => i.vertical === 'FLIGHT')
+    .reduce((n, i) => n + (Array.isArray(i.request.flightPassengers) ? i.request.flightPassengers.length : 1), 0);
+}

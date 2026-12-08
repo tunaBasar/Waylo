@@ -12,7 +12,13 @@ public record InternalOrderResponse(UUID id, UUID customerId, String status, Str
         this(id, customerId, status, currency, totalAmount, items, refundItemIds, false);
     }
 
-    /** amount = net (unit amount x quantity, what the customer pays). grossAmount = supplier price, commission base. */
+    /** amount = net (unit amount x quantity, what the customer pays). grossAmount = supplier price, commission base.
+     *  serviceFee: FLIGHT-AGENT section 1, platform revenue on top of amount (null for other verticals). */
     public record Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
-                       BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy) {}
+                       BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee) {
+        public Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
+                    BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy) {
+            this(orderItemId, vertical, supplierOrganizationId, amount, currency, grossAmount, discountAmount, discountFundedBy, null);
+        }
+    }
 }

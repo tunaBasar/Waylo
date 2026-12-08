@@ -61,7 +61,11 @@ async function uploadRow(orgId: string, type: BusinessType, row: DocRow, up: Til
   if (type === 'HOTEL') {
     await hotelDocumentsApi.upload(orgId, { file: up.file, type: row.type as HotelDocumentType, documentNumber: up.documentNumber, validUntil: up.validUntil, hotelId: row.hotelId });
   } else if (type === 'BUS') {
-    await partnerBusApi.uploadDocument(orgId, { file: up.file, type: row.type as BusDocType, documentNumber: up.documentNumber, validUntil: up.validUntil, busId: null });
+    // the wizard asks for a D1 document (label "Yetki belgesi (D1)"); B1 carriers upload theirs on the Belgeler page
+    await partnerBusApi.uploadDocument(orgId, {
+      file: up.file, type: row.type as BusDocType, documentNumber: up.documentNumber, validUntil: up.validUntil, busId: null,
+      authorizationType: row.type === 'TRANSPORT_AUTHORIZATION' ? 'D1' : null,
+    });
   } else {
     await partnerCarApi.uploadDocument(orgId, { file: up.file, type: row.type as OrgDocumentType, documentNumber: up.documentNumber, validUntil: up.validUntil, vehicleId: null });
   }

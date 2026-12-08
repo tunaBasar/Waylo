@@ -69,3 +69,77 @@ export function refundText(amount: number, currency: string): string {
   const formatted = new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
   return `${formatted} iade edilecek`;
 }
+
+/**
+ * Cancel dialog text (BUS-COMPLIANCE-CONTRACT.md section 5): money refund and, for a late bus cancellation, the
+ * 6-month open ticket worth the amount paid for those tickets. Shown before the customer confirms.
+ */
+export function cancelPreviewText(totalRefund: number, currency: string,
+  items: { outcome?: string | null; chargedAmount?: number | null }[] | null | undefined): string {
+  const open = (items ?? []).filter(i => i.outcome === 'OPEN_TICKET').reduce((s, i) => s + (i.chargedAmount ?? 0), 0);
+  if (!(open > 0)) return refundText(totalRefund, currency);
+  const fmt = (n: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(n);
+  const ticket = `Tam iade süresi geçtiği için para iadesi yapılmaz. ${fmt(open)} tutarında, 6 ay geçerli ve tüm otobüs firmalarında kullanılabilen açık bilet verilecek.`;
+  return totalRefund > 0 ? `${refundText(totalRefund, currency)}. ${ticket}` : ticket;
+}
+
+/** Reason codes of a blocked cancel in Turkish. */
+export function cancelBlockedText(reason: string | null | undefined): string {
+  if (reason === 'DEPARTED') return 'Otobüs kalkış yaptı, bilet iptal edilemez.';
+  return `Bu sipariş iptal edilemez (${reason ?? 'bilinmeyen neden'}).`;
+}
+
+/** Order item result after cancel, including the open ticket code (section 5.2). */
+export function itemOutcomeText(outcome: string, refund: string, openTicketCode?: string | null): string {
+  if (outcome === 'REFUND') return `İade edildi: ${refund}`;
+  if (outcome === 'NO_SHOW') return 'Gelinmedi, iade yapılmadı';
+  if (outcome === 'OPEN_TICKET') return openTicketCode ? `Açık bilet verildi: ${openTicketCode} (6 ay geçerli)` : 'Açık bilet verildi (6 ay geçerli)';
+  return 'İade yapılmadı';
+}
+
+export interface PlatformPolicy { policy: string | null; freeHoursBefore: number | null }
+export type PlatformPolicies = Record<string, PlatformPolicy | undefined>;
+
+/**
+ * Rule shown before booking (USER-DECISIONS-0812 section 1.4) from GET /api/cancellation-policies.
+ * With a known service start it shows the deadline in Istanbul time, otherwise the generic rule. Null without a rule.
+ */
+export function platformPolicyText(
+  vertical: 'FLIGHT' | 'CAR' | 'BUS',
+  rule: PlatformPolicy | null | undefined,
+  startInstant?: string | null,
+  now: Date = new Date(),
+): string | null {
+  if (!rule) return null;
+  if (vertical === 'BUS') return busPolicyText(rule, startInstant, now);
+  if (rule.policy === 'NON_REFUNDABLE') return 'İade edilmez';
+  if (rule.policy !== 'FREE_UNTIL' || rule.freeHoursBefore == null) return 'Hizmet başlangıcına kadar ücretsiz iptal';
+  const start = startInstant ? new Date(startInstant).getTime() : NaN;
+  if (!Number.isNaN(start)) {
+    const deadline = start - rule.freeHoursBefore * 3_600_000;
+    if (deadline <= now.getTime()) return 'İade edilmez (ücretsiz iptal süresi geçti)';
+    return `${fmtIstanbul(new Date(deadline).toISOString())} saatine kadar ücretsiz iptal`;
+  }
+  const word = vertical === 'CAR' ? 'Teslimden' : 'Kalkıştan';
+  return `${word} ${rule.freeHoursBefore} saat öncesine kadar ücretsiz iptal`;
+}
+
+const OPEN_TICKET_SENTENCE = 'Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.';
+
+/**
+ * Bus rule (BUS-COMPLIANCE-CONTRACT.md section 5.1-5.3, Karayolu Taşıma Yön. md. 36/8): full refund until N hours before
+ * departure, then a 6-month open ticket until departure, nothing after. N comes from GET /api/cancellation-policies.
+ */
+export function busPolicyText(rule: PlatformPolicy, startInstant?: string | null, now: Date = new Date()): string {
+  const hours = rule.policy === 'FREE_UNTIL' && rule.freeHoursBefore != null ? rule.freeHoursBefore : null;
+  const start = startInstant ? new Date(startInstant).getTime() : NaN;
+  if (!Number.isNaN(start)) {
+    if (start <= now.getTime()) return 'Kalkış gerçekleşti, iptal yapılamaz';
+    const deadline = hours == null ? start : start - hours * 3_600_000;
+    if (deadline <= now.getTime()) return 'Tam iade süresi geçti: kalkışa kadar iptalde 6 ay geçerli açık bilet verilir';
+    return `${fmtIstanbul(new Date(deadline).toISOString())} saatine kadar tam iade. ${OPEN_TICKET_SENTENCE}`;
+  }
+  return hours == null
+    ? 'Kalkışa kadar tam iade'
+    : `Kalkıştan ${hours} saat öncesine kadar tam iade. ${OPEN_TICKET_SENTENCE}`;
+}

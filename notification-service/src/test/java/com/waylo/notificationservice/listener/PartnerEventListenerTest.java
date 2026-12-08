@@ -146,7 +146,7 @@ class PartnerEventListenerTest {
 
     @Test
     void processedRowIsSavedUnderPartnerGroup() {
-        when(auth.contacts(any())).thenReturn(new AuthOrganizationClient.OrganizationContacts(List.of("a@partner.test")));
+        when(auth.contactsWithManagers(any(), eq(true))).thenReturn(new AuthOrganizationClient.OrganizationContacts(List.of("a@partner.test")));
         handleSupport(support("CREATED", orgA));
         ArgumentCaptor<com.waylo.notificationservice.domain.ProcessedEvent> c = ArgumentCaptor.forClass(com.waylo.notificationservice.domain.ProcessedEvent.class);
         verify(processed).save(c.capture());
@@ -155,13 +155,23 @@ class PartnerEventListenerTest {
 
     @Test
     void createdAndCustomerMessageMailPartnerWithSupportLink() {
-        when(auth.contacts(orgA)).thenReturn(new AuthOrganizationClient.OrganizationContacts(List.of("a@partner.test", "o@partner.test")));
+        when(auth.contactsWithManagers(orgA, true)).thenReturn(new AuthOrganizationClient.OrganizationContacts(List.of("a@partner.test", "o@partner.test")));
         handleSupport(support("CREATED", orgA));
         handleSupport(support("CUSTOMER_MESSAGE", orgA));
         List<NotificationRequest> r = sent(4);
         assertThat(r).allSatisfy(x -> assertThat(x.body()).contains("https://waylo.test/partner/support").contains("Geç kaldı"));
         assertThat(r.get(0).subject()).isEqualTo("Yeni müşteri destek talebi");
         assertThat(r.get(2).subject()).isEqualTo("Destek talebinde yeni müşteri mesajı");
+        // support mails ask for owners and managers, never the owners-only lookup
+        verify(auth, never()).contacts(any());
+    }
+
+    @Test
+    void bookingMailsKeepTheOwnersOnlyLookup() {
+        when(auth.contacts(orgA)).thenReturn(new AuthOrganizationClient.OrganizationContacts(List.of("a@partner.test")));
+        when(auth.contacts(orgB)).thenReturn(new AuthOrganizationClient.OrganizationContacts(List.of("b@partner.test")));
+        handleOrder(order("ORDER_PAID", false));
+        verify(auth, never()).contactsWithManagers(any(), eq(true));
     }
 
     @Test

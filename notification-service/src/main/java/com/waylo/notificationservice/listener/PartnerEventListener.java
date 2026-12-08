@@ -103,7 +103,7 @@ public class PartnerEventListener {
                 }
                 boolean created = "CREATED".equals(e.getKind());
                 send(e.getSupplierOrganizationId(), e.getOrderId(),
-                        created ? NEW_CASE_SUBJECT : NEW_MESSAGE_SUBJECT, supportBody(e, created, appBaseUrl));
+                        created ? NEW_CASE_SUBJECT : NEW_MESSAGE_SUBJECT, supportBody(e, created, appBaseUrl), true);
                 processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
             }
         } catch (RuntimeException ex) {
@@ -129,9 +129,16 @@ public class PartnerEventListener {
 
     /** Fails soft like the customer mail: lookup failure or no owners means log and skip, never fail the event. */
     private void send(UUID organizationId, UUID orderId, String subject, String body) {
+        send(organizationId, orderId, subject, body, false);
+    }
+
+    /** includeManagers: support case mails also go to the organization's managers; booking mails stay with the owners. */
+    private void send(UUID organizationId, UUID orderId, String subject, String body, boolean includeManagers) {
         List<String> emails;
         try {
-            AuthOrganizationClient.OrganizationContacts c = authOrganizationClient.contacts(organizationId);
+            AuthOrganizationClient.OrganizationContacts c = includeManagers
+                    ? authOrganizationClient.contactsWithManagers(organizationId, true)
+                    : authOrganizationClient.contacts(organizationId);
             emails = c == null || c.emails() == null ? List.of() : c.emails();
         } catch (Exception ex) {
             log.warn("Partner contacts lookup failed for organizationId={}: {}, skipping notification", organizationId, ex.getMessage());

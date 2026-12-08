@@ -33,7 +33,19 @@ public class OrderEvent extends BaseEvent {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
-                       UUID supplierOrganizationId, BigDecimal refundAmount) {
+                       UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee) {
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, null, null);
+        }
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, null);
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record TaxLine(String type, BigDecimal amount) {
     }
 
     public UUID getOrderId() { return orderId; }
@@ -50,6 +62,17 @@ public class OrderEvent extends BaseEvent {
     public void setPaid(boolean v) { this.paid = v; }
     public BigDecimal getRefundAmount() { return refundAmount; }
     public void setRefundAmount(BigDecimal v) { this.refundAmount = v; }
+    /** ORDER_CANCELLED: carrier text when the bus company cancelled the trip (BUS-COMPLIANCE 5.4), else null. */
+    private String cancelReason;
+    /** ORDER_CANCELLED: "Açık bilet" coupon of a late bus cancellation (BUS-COMPLIANCE 5.2), else null. */
+    private String openTicketCode;
+    private BigDecimal openTicketAmount;
+    public String getCancelReason() { return cancelReason; }
+    public void setCancelReason(String v) { this.cancelReason = v; }
+    public String getOpenTicketCode() { return openTicketCode; }
+    public void setOpenTicketCode(String v) { this.openTicketCode = v; }
+    public BigDecimal getOpenTicketAmount() { return openTicketAmount; }
+    public void setOpenTicketAmount(BigDecimal v) { this.openTicketAmount = v; }
     public UUID getRecipientId() { return recipientId; }
     public void setRecipientId(UUID v) { this.recipientId = v; }
     public List<UUID> getRecipientIds() { return recipientIds; }

@@ -22,6 +22,28 @@ public interface PricingClient {
     @PostMapping("/reservations/{orderId}/release")
     void release(@PathVariable("orderId") UUID orderId);
 
+    /** BUS-COMPLIANCE section 5.2 "Açık bilet": idempotent per sourceOrderId (one coupon per purchase). */
+    @PostMapping("/open-tickets")
+    OpenTicket issueOpenTicket(@RequestBody OpenTicketRequest request);
+
+    record OpenTicketRequest(UUID sourceOrderId, String customerId, BigDecimal amount, String currency) { }
+
+    record OpenTicket(String code, BigDecimal amount, String currency, java.time.LocalDateTime validUntil, boolean used,
+                      UUID sourceOrderId) { }
+
+    /** FLIGHT-AGENT-CONTRACT.md section 1.1: the fee a new order charges per passenger and leg. */
+    @org.springframework.web.bind.annotation.GetMapping("/service-fees/{vertical}")
+    ServiceFee serviceFee(@PathVariable("vertical") String vertical);
+
+    record ServiceFee(String vertical, BigDecimal amount, String currency, boolean enabled) {
+        public BigDecimal effective() { return enabled && amount != null ? amount : BigDecimal.ZERO; }
+    }
+
     record QuoteRequest(String vertical, UUID supplierOrganizationId, BigDecimal grossAmount, String currency,
-                        String customerId, String promoCode, UUID orderId) {}
+                        String customerId, String promoCode, UUID orderId, java.time.LocalDate serviceDate) {
+        public QuoteRequest(String vertical, UUID supplierOrganizationId, BigDecimal grossAmount, String currency,
+                            String customerId, String promoCode, UUID orderId) {
+            this(vertical, supplierOrganizationId, grossAmount, currency, customerId, promoCode, orderId, null);
+        }
+    }
 }

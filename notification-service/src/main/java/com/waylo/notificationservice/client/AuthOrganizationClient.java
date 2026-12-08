@@ -16,6 +16,11 @@ public interface AuthOrganizationClient {
     @GetMapping("/{id}/contacts")
     OrganizationContacts contacts(@PathVariable("id") UUID organizationId);
 
+    /** Owners plus ACTIVE HOTEL_MANAGER members: used for support case mails only. */
+    @GetMapping("/{id}/contacts")
+    OrganizationContacts contactsWithManagers(@PathVariable("id") UUID organizationId,
+                                              @org.springframework.web.bind.annotation.RequestParam("includeManagers") boolean includeManagers);
+
     /** Organization name for admin mails. Plain body, no ApiResponse wrapper. */
     @GetMapping("/{id}")
     OrganizationDetail organization(@PathVariable("id") UUID organizationId);

@@ -49,14 +49,47 @@ public final class BusDtos {
 
     public record RejectRequest(@NotBlank @Size(max = 500) String reason) { }
 
+    /** Agent identity (BUS-COMPLIANCE-CONTRACT.md section 1). Every field is required: one gap closes bus sales. */
+    public record AgentProfileRequest(@NotBlank @Size(max = 200) String tradeName, @NotBlank @Size(max = 500) String address,
+                                      @NotBlank @Size(max = 100) String authorizationNumber,
+                                      @NotBlank @Size(max = 100) String taxOffice,
+                                      @NotBlank @Pattern(regexp = "\\d{10,11}") String taxNumber,
+                                      @NotBlank @Pattern(regexp = "\\d{16}") String mersisNumber,
+                                      @NotBlank @Size(max = 30) String phone,
+                                      @NotBlank @Email @Size(max = 200) String email) { }
+
+    public record AgentProfileResponse(String tradeName, String address, String authorizationNumber, String taxOffice,
+                                       String taxNumber, String mersisNumber, String phone, String email,
+                                       boolean complete, UUID updatedBy, Instant updatedAt) {
+        public static AgentProfileResponse of(AgentProfile p) {
+            if (p == null) return new AgentProfileResponse(null, null, null, null, null, null, null, null, false, null, null);
+            return new AgentProfileResponse(p.tradeName, p.address, p.authorizationNumber, p.taxOffice, p.taxNumber,
+                    p.mersisNumber, p.phone, p.email, p.complete(), p.updatedBy, p.updatedAt);
+        }
+    }
+
     public record PassengerItem(@Min(1) int seatNo, @NotBlank @Size(min = 2, max = 150) String name,
                                 @NotNull Gender gender, @NotBlank @Size(max = 10) String identityType,
-                                @NotBlank @Size(max = 30) String identityNumber, @Size(max = 2) String nationality) { }
+                                @NotBlank @Size(max = 30) String identityNumber, @Size(max = 2) String nationality,
+                                Boolean disabled) {
+        public PassengerItem(int seatNo, String name, Gender gender, String identityType, String identityNumber,
+                             String nationality) {
+            this(seatNo, name, gender, identityType, identityNumber, nationality, null);
+        }
+    }
 
+    /** contactPhone/contactEmail/kvkkConsent: BUS-COMPLIANCE section 3, required for new holds (checked in HoldService). */
     public record HoldRequest(@NotNull UUID tripId, @Min(0) int fromSeq, @Min(1) int toSeq,
                               @NotNull @Size(min = 1, max = 5) List<@Valid PassengerItem> passengers,
                               @NotNull UUID principalUserId, @NotBlank @Size(max = 100) String idempotencyKey,
-                              @Size(max = 100) String orderCorrelationId) { }
+                              @Size(max = 100) String orderCorrelationId,
+                              @Size(max = 30) String contactPhone, @Size(max = 200) String contactEmail,
+                              Boolean kvkkConsent) {
+        public HoldRequest(UUID tripId, int fromSeq, int toSeq, List<PassengerItem> passengers, UUID principalUserId,
+                           String idempotencyKey, String orderCorrelationId) {
+            this(tripId, fromSeq, toSeq, passengers, principalUserId, idempotencyKey, orderCorrelationId, null, null, null);
+        }
+    }
 
     // ---- responses ----
 
@@ -109,11 +142,12 @@ public final class BusDtos {
                                    String documentNumber, LocalDate validUntil, DocumentStatus status,
                                    String rejectReason, UUID reviewedBy, Instant reviewedAt, String fileName,
                                    String contentType, long sizeBytes, UUID uploadedBy,
-                                   Instant createdAt, Instant updatedAt) {
+                                   Instant createdAt, Instant updatedAt,
+                                   AuthorizationType authorizationType, String authorizationNumber) {
         public static DocumentResponse of(BusDocument d) {
             return new DocumentResponse(d.id, d.organizationId, d.busId, d.type, d.documentNumber, d.validUntil,
                     d.status, d.rejectReason, d.reviewedBy, d.reviewedAt, d.fileName, d.contentType, d.sizeBytes,
-                    d.uploadedBy, d.createdAt, d.updatedAt);
+                    d.uploadedBy, d.createdAt, d.updatedAt, d.authorizationType, d.authorizationNumber);
         }
     }
 
@@ -125,12 +159,14 @@ public final class BusDtos {
 
     /** identityNumber is masked for customers and full for the partner manifest and admin. */
     public record TicketResponse(UUID id, int seatNo, String passengerName, Gender gender, BigDecimal price,
-                                 BookingStatus status, String identityType, String identityNumber, String nationality) { }
+                                 BookingStatus status, String identityType, String identityNumber, String nationality,
+                                 boolean disabled) { }
 
+    /** contactPhone/contactEmail are null on bookings sold before BUS-COMPLIANCE section 3. */
     public record BookingResponse(UUID id, UUID organizationId, UUID customerId, UUID tripId, int fromSeq, int toSeq,
                                   String currency, BigDecimal totalAmount, BookingStatus status,
                                   Instant holdExpiresAt, LocalDateTime boardingAt, List<TicketResponse> tickets,
-                                  Instant createdAt) { }
+                                  Instant createdAt, String contactPhone, String contactEmail) { }
 
     public record TripOffer(UUID tripId, UUID organizationId, String companyName, String code, int fromSeq, int toSeq,
                             UUID fromTerminalId, UUID toTerminalId, String fromCity, String toCity,
@@ -147,8 +183,43 @@ public final class BusDtos {
 
     public record SeatState(int seatNo, boolean available, Gender occupantGender) { }
 
+    /**
+     * seats: occupancy; allowMixedGenderNeighbours: the company's seat rule (section 4) for the UI hint; saleInfo: the
+     * pre-contract information shown before payment (section 6.1).
+     */
     public record SeatMap(UUID tripId, SeatLayout layout, int rowCount, int fromSeq, int toSeq,
-                          List<SeatState> seats) { }
+                          List<SeatState> seats, boolean allowMixedGenderNeighbours, SaleInfo saleInfo) { }
+
+    /**
+     * BUS-COMPLIANCE-CONTRACT.md section 6.1: carrier name and authorization number, the seller (Waylo as agent) line.
+     * Null fields when the data is missing (sales are closed then anyway).
+     */
+    public record SaleInfo(String carrierName, String carrierAuthorizationType, String carrierAuthorizationNumber,
+                           String agentTradeName, String agentMersisNumber, String agentAuthorizationNumber,
+                           String agentAddress) { }
+
+    /** Partner bus settings (BUS-COMPLIANCE-CONTRACT.md section 4). */
+    public record CompanySettings(boolean allowMixedGenderNeighbours) { }
+
+    /**
+     * One seat on the carrier's trip manifest (BUS-COMPLIANCE-CONTRACT.md section 7, for U-ETDS): full identity,
+     * contact of the booking, disability flag, booking time and the ticket status (cancellations show at once).
+     */
+    public record ManifestRow(UUID ticketId, UUID bookingId, int seatNo, String passengerName, Gender gender,
+                              String identityType, String identityNumber, String nationality, boolean disabled,
+                              String contactPhone, String contactEmail, String boardingStop, String alightingStop,
+                              BigDecimal price, BookingStatus status, Instant bookedAt) { }
+
+    public record TripManifest(UUID tripId, String code, LocalDateTime departureAt, TripStatus tripStatus,
+                               List<ManifestRow> rows) { }
+
+    /**
+     * E-ticket (BUS-COMPLIANCE-CONTRACT.md section 6.2): the booking with masked identities, a ticket number per seat
+     * (ticket id) and the booking PNR, the boarding and alighting stops, the carrier and the agent (Waylo) data.
+     */
+    public record ETicket(BookingResponse booking, String pnr, String boardingStop, LocalDateTime boardingAt,
+                          String alightingStop, LocalDateTime arrivalAt, SaleInfo sale, String agentTaxOffice,
+                          String agentTaxNumber) { }
 
     public record HoldDto(UUID holdId, UUID organizationId, UUID tripId, int fromSeq, int toSeq,
                           UUID fromTerminalId, UUID toTerminalId, String fromCity, String toCity,

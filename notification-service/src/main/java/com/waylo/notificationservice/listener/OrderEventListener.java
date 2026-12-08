@@ -60,7 +60,7 @@ public class OrderEventListener {
                 if ("ORDER_PAID".equals(e.getEventType())) {
                     handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl));
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
-                    handle(e, "Siparişiniz iptal edildi", refundBody(e));
+                    handle(e, e.getCancelReason() != null ? "Seferiniz iptal edildi" : "Siparişiniz iptal edildi", refundBody(e));
                 } else if (e.getEventType() != null && e.getEventType().startsWith("SPLIT_")) {
                     handleSplit(e);
                 }
@@ -132,6 +132,18 @@ public class OrderEventListener {
         }
     }
 
+    /** "KDV 1.000,00 TL, Konaklama vergisi 100,00 TL"; empty without lines (TAX-ADMIN-CONTRACT.md section 4). */
+    static String taxText(java.util.List<OrderEvent.TaxLine> lines, String currency) {
+        if (lines == null || lines.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (OrderEvent.TaxLine l : lines) {
+            if (l == null || l.amount() == null) continue;
+            if (sb.length() > 0) sb.append(", ");
+            sb.append("KONAKLAMA_VERGISI".equals(l.type()) ? "Konaklama vergisi" : l.type()).append(" ").append(money(l.amount(), currency));
+        }
+        return sb.toString();
+    }
+
     static String confirmationBody(OrderEvent e, String appBaseUrl) {
         StringBuilder sb = new StringBuilder("Siparişiniz onaylandı. Sipariş no: ").append(e.getOrderId()).append("\n");
         if (e.getItems() != null) {
@@ -143,6 +155,17 @@ public class OrderEventListener {
                     sb.append(")");
                 }
                 sb.append(": ").append(money(i.amount(), e.getCurrency())).append("\n");
+                String taxes = taxText(i.taxLines(), e.getCurrency());
+                if (!taxes.isEmpty()) sb.append("  Vergiler dahil: ").append(taxes).append("\n");
+                if ("FLIGHT".equals(i.vertical())) {
+                    // FLIGHT-AGENT-CONTRACT.md 2: Waylo sells as the airline's agent, the airline carries
+                    sb.append("  Taşıyıcı: ").append(i.airline() == null || i.airline().isBlank() ? "Havayolu" : i.airline().trim()).append("\n");
+                    sb.append("  Satıcı acente: Waylo Uçuş Satış\n");
+                    if (i.serviceFee() != null && i.serviceFee().signum() > 0) {
+                        sb.append("  Hizmet bedeli: ").append(money(i.serviceFee(), e.getCurrency()))
+                                .append(" (müşteri iptalinde iade edilmez)\n");
+                    }
+                }
             }
         }
         sb.append("Toplam: ").append(money(e.getTotalAmount(), e.getCurrency())).append("\n");
@@ -155,10 +178,20 @@ public class OrderEventListener {
 
     static String refundBody(OrderEvent e) {
         boolean refunded = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
-        return "Siparişiniz iptal edildi. Sipariş no: " + e.getOrderId() + "\n"
+        // BUS-COMPLIANCE section 5.4: the bus company cancelled the trip, the first line names it (push text too)
+        String head = e.getCancelReason() != null && !e.getCancelReason().isBlank()
+                ? e.getCancelReason() + "\nSipariş no: " + e.getOrderId() + "\n"
+                : "Siparişiniz iptal edildi. Sipariş no: " + e.getOrderId() + "\n";
+        // section 5.2: a late bus cancellation gives an open ticket instead of money
+        String openTicket = e.getOpenTicketCode() == null ? ""
+                : "\nAçık bilet kodunuz: " + e.getOpenTicketCode()
+                        + (e.getOpenTicketAmount() != null ? " (" + money(e.getOpenTicketAmount(), e.getCurrency()) + ")" : "")
+                        + ". 6 ay içinde Waylo'da tüm otobüs firmalarının biletlerinde kullanabilirsiniz.";
+        return head
                 + (refunded ? "İade tutarı: " + money(e.getRefundAmount(), e.getCurrency())
                         + ". İade, ödeme yönteminize bankanıza bağlı olarak birkaç iş günü içinde yansır."
-                        : "İptal koşulları gereği iade yapılmayacaktır.");
+                        : e.getOpenTicketCode() != null ? "Para iadesi yapılmaz." : "İptal koşulları gereği iade yapılmayacaktır.")
+                + openTicket;
     }
 
     private String lookupEmail(UUID customerId) {

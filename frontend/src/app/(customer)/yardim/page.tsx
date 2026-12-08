@@ -1,0 +1,52 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { FAQ_GROUPS, filterFaq } from '@/lib/faq';
+import { SUPPORT_HOURS_TEXT } from '@/lib/support-hours';
+import { inputClass } from '@/components/partner/ui';
+
+export default function HelpPage() {
+  const [query, setQuery] = useState('');
+  const groups = useMemo(() => filterFaq(FAQ_GROUPS, query), [query]);
+  const searching = query.trim().length > 0;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-space-md">
+      <header className="space-y-1">
+        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">Yardım ve sık sorulan sorular</h2>
+        <p className="text-sm text-on-surface-variant">{SUPPORT_HOURS_TEXT}</p>
+      </header>
+
+      <div role="search">
+        <label htmlFor="faq-search" className="sr-only">Sorularda ara</label>
+        <input id="faq-search" type="search" value={query} onChange={e => setQuery(e.target.value)}
+          placeholder="Örneğin: iptal, otobüs, check-in" className={inputClass} data-testid="faq-search" autoComplete="off" />
+      </div>
+
+      {groups.length === 0 && (
+        <p className="rounded-xl bg-surface-container p-4 text-sm text-on-surface-variant" data-testid="faq-empty">
+          Aramanızla eşleşen soru yok. Başka bir sözcük deneyin ya da <Link href="/support" className="font-medium text-primary underline">destek taleplerinize</Link> bakın.
+        </p>
+      )}
+
+      {groups.map(g => (
+        <section key={g.id} aria-labelledby={`faq-${g.id}`} className="space-y-2" data-testid="faq-group">
+          <h3 id={`faq-${g.id}`} className="text-base font-semibold text-on-surface">{g.title}</h3>
+          <div className="divide-y divide-outline-variant/40 rounded-xl border border-outline-variant/40 bg-surface-container-lowest">
+            {g.items.map(i => (
+              <details key={i.q} open={searching} className="group px-4 py-3" data-testid="faq-item">
+                <summary className="cursor-pointer list-none text-sm font-medium text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{i.q}</summary>
+                <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-on-surface-variant">{i.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <p className="text-sm text-on-surface-variant">
+        Cevabı bulamadınız mı? Siparişlerim sayfasından talep açabilir, yanıtları <Link href="/support" className="font-medium text-primary underline">Destek taleplerim</Link> sayfasında görebilirsiniz.
+      </p>
+    </div>
+  );
+}

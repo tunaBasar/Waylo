@@ -40,6 +40,23 @@ export default function BookingsPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(0);
+  const [reload, setReload] = useState(0);
+  const [actionMsg, setActionMsg] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  // FLIGHT-AGENT 1.4: the airline cancelled the flight, so fare and service fee go back to the customer
+  async function airlineCancel(o: AdminOrder) {
+    if (busyId) return;
+    if (!window.confirm('Havayolu bu uçuşu iptal etti mi? Müşteriye bilet bedeli ve hizmet bedeli tam iade edilir.')) return;
+    setBusyId(o.id); setActionMsg('');
+    try {
+      await adminApi.airlineCancel(o.id);
+      setActionMsg(`#${o.id.slice(0, 8)}: uçuş bedeli ve hizmet bedeli iade edildi.`);
+      setReload(r => r + 1);
+    } catch {
+      setActionMsg(`#${o.id.slice(0, 8)}: iade yapılamadı, tekrar deneyin.`);
+    } finally { setBusyId(null); }
+  }
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
@@ -51,7 +68,7 @@ export default function BookingsPage() {
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [isAdmin, status, vertical, from, to, page]);
+  }, [isAdmin, status, vertical, from, to, page, reload]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   if (!isAdmin) return <AdminOnly />;
@@ -80,6 +97,7 @@ export default function BookingsPage() {
       </div>
 
       {failed && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Siparişler yüklenemedi</p>}
+      {actionMsg && <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface">{actionMsg}</p>}
       {loading ? (
         <p className="text-sm text-on-surface-variant">Yükleniyor...</p>
       ) : orders.length === 0 ? (
@@ -109,6 +127,12 @@ export default function BookingsPage() {
                   ))}
                 </ul>
                 <p className="text-lg font-bold text-primary">{o.totalAmount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} {o.currency}</p>
+                {o.status === 'CONFIRMED' && o.items.some(i => i.vertical === 'FLIGHT' && !i.cancelOutcome) && (
+                  <button type="button" disabled={busyId === o.id} onClick={() => void airlineCancel(o)} data-testid="airline-cancel"
+                    className="mt-2 rounded-lg px-3 py-1.5 text-xs font-medium text-error bg-surface-container disabled:opacity-50">
+                    {busyId === o.id ? 'İşleniyor...' : 'Havayolu iptal etti'}
+                  </button>
+                )}
               </div>
             );
           })}

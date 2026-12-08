@@ -37,6 +37,18 @@ public interface OrderService {
 
     OrderResponse cancel(UUID actorUserId, UUID orderId, Long expectedVersion);
 
+    /** BUS-COMPLIANCE section 5.4: bus company cancelled the trip; full refund of the given bus holds, carrier text to the customer. */
+    void carrierCancelBus(UUID orderId, java.util.Collection<UUID> busHoldIds, String message);
+
+    /**
+     * FLIGHT-AGENT-CONTRACT.md 1.4: the airline or Waylo cancelled the flight (flightNumber null = every flight item).
+     * Full fare refund whatever the policy says; the items are marked carrier_cancelled. Returns the service fees of every
+     * carrier-cancelled item of the order (also earlier ones, so a retry finishes a failed fee refund; payment is idempotent).
+     */
+    java.util.List<CarrierFee> carrierCancelFlight(UUID orderId, String flightNumber, String message);
+
+    record CarrierFee(UUID orderItemId, java.math.BigDecimal amount) { }
+
     /** Internal (payment-service): authoritative order with item amounts. */
     InternalOrderResponse getInternal(UUID orderId);
 

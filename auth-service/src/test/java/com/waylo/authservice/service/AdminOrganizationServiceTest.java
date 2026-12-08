@@ -130,11 +130,12 @@ class AdminOrganizationServiceTest {
     }
 
     @Test
-    void list_statusAll_returnsEveryStatus() {
-        when(organizationRepository.findAll(any(org.springframework.data.domain.Pageable.class)))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(pendingOrg, activeOrg, archivedOrg)));
+    void list_statusAll_excludesArchive() {
+        when(organizationRepository.findByStatusNot(eq(OrganizationStatus.ARCHIVED), any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(pendingOrg, activeOrg)));
         var result = adminOrganizationService.list("all", 0, 20);
-        assertEquals(3, result.getContent().size());
+        assertEquals(2, result.getContent().size());
+        verify(organizationRepository, never()).findAll(any(org.springframework.data.domain.Pageable.class));
         verify(organizationRepository, never()).findByStatus(any(OrganizationStatus.class), any(org.springframework.data.domain.Pageable.class));
     }
 

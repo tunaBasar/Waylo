@@ -37,6 +37,9 @@ public class DocumentService {
 
     public record StoredFile(byte[] content, String contentType, String fileName) { }
 
+    /** Turkish text of BUS-COMPLIANCE-CONTRACT.md section 2.1, shown as is by the partner UI. */
+    public static final String UNSCHEDULED_MESSAGE = "Tarifesiz taşımacılık belgesiyle bilet satılamaz.";
+
     private final AuthGateway auth;
     private final BusDocumentRepository documents;
     private final BusRepository buses;
@@ -61,7 +64,8 @@ public class DocumentService {
 
     @Transactional
     public DocumentResponse upload(UUID userId, UUID orgId, MultipartFile file, DocumentType type,
-                                   String documentNumber, LocalDate validUntil, UUID busId) {
+                                   String documentNumber, LocalDate validUntil, UUID busId,
+                                   AuthorizationType authorizationType, String authorizationNumber) {
         OrgInfo org = auth.requireBusManager(userId, orgId);
         if (file == null || file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_FILE", "Uploaded file is empty");
@@ -93,6 +97,25 @@ public class DocumentService {
         if (type.isValidUntilRequired() && validUntil == null) {
             throw new BusinessRuleException("INVALID_DOCUMENT", "validUntil is required for " + type);
         }
+        String authNumber = null;
+        if (type == DocumentType.TRANSPORT_AUTHORIZATION) {
+            if (authorizationType == null) {
+                throw new BusinessRuleException("INVALID_DOCUMENT", "authorizationType is required for " + type);
+            }
+            if (!authorizationType.scheduled()) {
+                throw new BusinessRuleException("UNSCHEDULED_AUTHORIZATION", UNSCHEDULED_MESSAGE);
+            }
+            authNumber = authorizationNumber == null || authorizationNumber.isBlank()
+                    ? documentNumber.trim() : authorizationNumber.trim();
+            if (authNumber.length() > 100) {
+                throw new BusinessRuleException("INVALID_DOCUMENT", "authorizationNumber is too long (max 100 characters)");
+            }
+        } else if (authorizationType != null) {
+            throw new BusinessRuleException("INVALID_DOCUMENT", "authorizationType is only for TRANSPORT_AUTHORIZATION");
+        }
+        if (type == DocumentType.AGENCY_CONTRACT && !"application/pdf".equals(contentType)) {
+            throw new BusinessRuleException("INVALID_DOCUMENT", "The agency contract must be a PDF");
+        }
 
         BusDocument d = new BusDocument();
         d.id = UUID.randomUUID();
@@ -101,6 +124,8 @@ public class DocumentService {
         d.type = type;
         d.documentNumber = documentNumber.trim();
         d.validUntil = validUntil;
+        d.authorizationType = type == DocumentType.TRANSPORT_AUTHORIZATION ? authorizationType : null;
+        d.authorizationNumber = authNumber;
         d.status = DocumentStatus.PENDING;
         d.fileName = DocumentFiles.sanitizeName(file.getOriginalFilename());
         d.contentType = contentType;

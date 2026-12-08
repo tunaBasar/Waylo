@@ -33,10 +33,13 @@ import { NO_BUS_TEXT, noBusLinks } from '@/lib/no-bus';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import {
   customerBusApi, busErrorMessage, seatRows, seatBlockedByGender, formatClock, formatMoney,
-  GENDER_LABEL, LAYOUT_LABEL,
+  GENDER_LABEL, LAYOUT_LABEL, BUS_PRIVACY_PATH, KVKK_CONSENT_TEXT, SEAT_GENDER_CONFLICT_TEXT, contactErrors, nameComplete,
+  passengerFullName, seatRuleText, saleInfoLines, NO_WITHDRAWAL_NOTE,
   type Gender, type SeatMap, type TripOffer,
 } from '@/lib/bus';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
+import { usePlatformPolicies } from '@/lib/use-platform-policies';
+import { platformPolicyText } from '@/lib/cancellation';
 import { BusRoute } from '@/components/BusRoute';
 import { terminalsLine } from '@/lib/bus-route';
 import { applyFilters, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
@@ -48,7 +51,7 @@ const busRow = (o: TripOffer): ResultRow => ({
 
 /** Identity values are personal data: component state only, never persisted. */
 interface Picked {
-  seatNo: number; name: string; gender: Gender;
+  seatNo: number; firstName: string; lastName: string; gender: Gender; disabled: boolean;
   identityType: IdentityType; identityNumber: string; nationality: string; nationalityQuery: string;
 }
 
@@ -61,6 +64,7 @@ function BusContent() {
   const saveRecent = recent.save;
   const ranKey = useRef('');
   const { user, loading: authLoading } = useAuth();
+  const policies = usePlatformPolicies();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
@@ -75,6 +79,10 @@ function BusContent() {
   const [seatMap, setSeatMap] = useState<SeatMap | null>(null);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [defaultGender, setDefaultGender] = useState<Gender>('MALE');
+  // booking contact and KVKK consent (BUS-COMPLIANCE section 3); e-mail prefilled from the account
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactEmail, setContactEmail] = useState<string | null>(null);
+  const [kvkkConsent, setKvkkConsent] = useState(false);
   const [buying, setBuying] = useState(false);
   const [fares, setFares] = useState<FareDay[] | null>(null);
   const [faresLoading, setFaresLoading] = useState(false);
@@ -190,7 +198,7 @@ function BusContent() {
       if (p.some(x => x.seatNo === seatNo)) return p.filter(x => x.seatNo !== seatNo);
       if (p.length >= 5) { setError('Tek seferde en fazla 5 koltuk seçilebilir.'); return p; }
       const pre = p.length === 0 ? passengerPrefill(user, authLoading) : null;
-      return [...p, { seatNo, name: pre ? `${pre.firstName} ${pre.lastName}`.trim() : '', gender: defaultGender, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' }];
+      return [...p, { seatNo, firstName: pre?.firstName ?? '', lastName: pre?.lastName ?? '', gender: defaultGender, disabled: false, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' }];
     });
   }
 
@@ -201,13 +209,22 @@ function BusContent() {
   const conflicts = useMemo(() => {
     if (!seatMap) return new Set<number>();
     const nos = picked.map(p => p.seatNo);
-    return new Set(picked.filter(p => seatBlockedByGender(seatMap.layout, seatMap.seats, p.seatNo, p.gender, nos)).map(p => p.seatNo));
+    return new Set(picked.filter(p => seatBlockedByGender(seatMap.layout, seatMap.seats, p.seatNo, p.gender, nos,
+      seatMap.allowMixedGenderNeighbours)).map(p => p.seatNo));
   }, [picked, seatMap]);
 
+  const email = contactEmail ?? user?.email ?? '';
+  const contactErr = contactErrors(contactPhone, email);
   const identities = picked.map(p => ({ identityType: p.identityType, identityNumber: p.identityNumber, nationality: p.nationality }));
   const duplicateAt = duplicateIdentityIndex(identities);
-  const ready = picked.length > 0 && picked.every(p => p.name.trim().length >= 2) && conflicts.size === 0
-    && identities.every(i => identityError(i) === null) && duplicateAt < 0;
+  const ready = picked.length > 0 && picked.every(p => nameComplete(p.firstName, p.lastName)) && conflicts.size === 0
+    && identities.every(i => identityError(i) === null) && duplicateAt < 0
+    && !contactErr.phone && !contactErr.email && kvkkConsent;
+  const passengersPayload = () => picked.map(p => ({
+    seatNo: p.seatNo, name: passengerFullName(p.firstName, p.lastName), gender: p.gender, ...identityPayload(p),
+    ...(p.disabled ? { disabled: true } : {}),
+  }));
+  const contactPayload = () => ({ contactPhone: contactPhone.trim(), contactEmail: email.trim(), kvkkConsent });
 
   async function buy() {
     if (!selected || !ready) return;
@@ -217,7 +234,7 @@ function BusContent() {
     try {
       const res = await customerBusApi.order({
         tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
-        passengers: picked.map(p => ({ seatNo: p.seatNo, name: p.name.trim(), gender: p.gender, ...identityPayload(p) })),
+        passengers: passengersPayload(), ...contactPayload(),
         ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
@@ -234,7 +251,7 @@ function BusContent() {
     return (
       <div className="text-center py-16 space-y-2">
         <span className="material-symbols-outlined text-outline text-5xl block">directions_bus</span>
-        <h1 className="text-lg font-semibold text-on-surface">Otobüs bileti yakinda</h1>
+        <h1 className="text-lg font-semibold text-on-surface">Otobüs bileti yakında</h1>
         <p className="text-sm text-on-surface-variant">Otobüs bileti satışı henüz açık değil.</p>
         {error && <p className="text-sm text-error">{error}</p>}
       </div>
@@ -328,7 +345,8 @@ function BusContent() {
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-on-surface-variant">Dolu koltuklar: pembe kadın, mavi erkek. Yan yana farklı cinsiyetten tanımadığı yolcu oturamaz.</p>
+            <p className="text-[11px] text-on-surface-variant">Dolu koltuklar: pembe kadın, mavi erkek.</p>
+            <p className="text-[11px] text-on-surface-variant" data-testid="bus-seat-rule">{seatRuleText(seatMap.allowMixedGenderNeighbours)}</p>
           </div>
 
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
@@ -339,13 +357,13 @@ function BusContent() {
               return (
               <div key={p.seatNo} className="flex flex-wrap items-center gap-2">
                 <span className="num w-20 text-sm text-on-surface">Koltuk {p.seatNo}</span>
-                <input value={p.name} onChange={e => setPassenger(p.seatNo, { name: e.target.value })} placeholder="Ad soyad" aria-label={`Koltuk ${p.seatNo} ad soyad`} maxLength={150}
-                  className="flex-1 min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                <select value={p.gender} aria-label={`Koltuk ${p.seatNo} cinsiyet`} onChange={e => setPassenger(p.seatNo, { gender: e.target.value as Gender })}
-                  className="rounded-lg bg-surface-container px-2 py-2 text-sm">
-                  {(['MALE', 'FEMALE'] as Gender[]).map(g => <option key={g} value={g}>{GENDER_LABEL[g]}</option>)}
-                </select>
-                {conflicts.has(p.seatNo) && <span className="text-xs text-error">Yan koltukta farklı cinsiyet var</span>}
+                <input value={p.firstName} onChange={e => setPassenger(p.seatNo, { firstName: e.target.value })} placeholder="Ad" aria-label={`Koltuk ${p.seatNo} ad`} maxLength={74}
+                  className="flex-1 min-w-[110px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                <input value={p.lastName} onChange={e => setPassenger(p.seatNo, { lastName: e.target.value })} placeholder="Soyad" aria-label={`Koltuk ${p.seatNo} soyad`} maxLength={74}
+                  className="flex-1 min-w-[110px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                {/* gender comes from the seat choice and stays locked; to change it, drop the seat and pick it again */}
+                <span className="text-sm text-on-surface-variant" aria-label={`Koltuk ${p.seatNo} cinsiyet`}>{GENDER_LABEL[p.gender]}</span>
+                {conflicts.has(p.seatNo) && <span className="w-full pl-16 text-xs text-error">{SEAT_GENDER_CONFLICT_TEXT}</span>}
                 <div className="w-full flex flex-wrap items-center gap-2 pl-16">
                   {p.identityType === 'TCKN' ? (
                     <input value={p.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
@@ -362,7 +380,7 @@ function BusContent() {
                         aria-label={`Koltuk ${p.seatNo} Uyruk`}
                         onChange={e => {
                           const q = e.target.value;
-                          const hit = filterNationalities(q).find(n => n.name.toLocaleLowerCase('en') === q.trim().toLocaleLowerCase('en'));
+                          const hit = filterNationalities(q).find(n => n.name.toLocaleLowerCase('tr') === q.trim().toLocaleLowerCase('tr'));
                           setPassenger(p.seatNo, { nationalityQuery: q, nationality: hit ? hit.code : '' });
                         }}
                         className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
@@ -376,14 +394,47 @@ function BusContent() {
                       onChange={e => setPassenger(p.seatNo, { identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' })} />
                     T.C. vatandaşı değilim
                   </label>
+                  <label className="flex items-center gap-1 text-xs text-on-surface-variant">
+                    <input type="checkbox" checked={p.disabled} onChange={e => setPassenger(p.seatNo, { disabled: e.target.checked })} />
+                    Engelli yolcu
+                  </label>
                 </div>
                 {idErr && <p className="w-full pl-16 text-xs text-error">{idErr}</p>}
                 {duplicateAt === idx && <p className="w-full pl-16 text-xs text-error">Aynı kimlik bilgisi başka bir yolcuda var.</p>}
               </div>
               );
             })}
+            {picked.length > 0 && (
+              <div className="space-y-2 border-t border-outline-variant pt-3">
+                <h3 className="text-sm font-semibold text-on-surface">İletişim bilgileri</h3>
+                <div className="flex flex-wrap gap-2">
+                  <input value={contactPhone} onChange={e => setContactPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel"
+                    placeholder="Telefon" aria-label="İletişim telefonu" maxLength={30}
+                    className="flex-1 min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                  <input value={email} onChange={e => setContactEmail(e.target.value)} type="email" autoComplete="email"
+                    placeholder="E-posta" aria-label="İletişim e-postası" maxLength={200}
+                    className="flex-1 min-w-[180px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+                </div>
+                {contactPhone.trim() && contactErr.phone && <p className="text-xs text-error">{contactErr.phone}</p>}
+                {email.trim() && contactErr.email && <p className="text-xs text-error">{contactErr.email}</p>}
+                <label className="flex items-start gap-2 text-xs text-on-surface-variant">
+                  <input type="checkbox" className="mt-0.5" checked={kvkkConsent} onChange={e => setKvkkConsent(e.target.checked)} />
+                  <span>{KVKK_CONSENT_TEXT}{' '}
+                    <Link href={BUS_PRIVACY_PATH} target="_blank" className="text-primary underline">Yolcu aydınlatma metni</Link>
+                  </span>
+                </label>
+              </div>
+            )}
             <PromoCodeField vertical="OTOBÜS" supplierOrganizationId={selected.organizationId} grossAmount={total}
               currency={selected.currency} code={promoCode} onCodeChange={setPromoCode} />
+            {picked.length > 0 && (
+              <div className="rounded-lg bg-surface-container px-3 py-2 text-xs text-on-surface-variant space-y-1" data-testid="bus-pre-contract">
+                {saleInfoLines(seatMap.saleInfo).map(l => <p key={l}>{l}</p>)}
+                <p>Bilet fiyatlarına vergiler dahildir.</p>
+                {platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`) && <p>{platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`)}</p>}
+                <p>{NO_WITHDRAWAL_NOTE}</p>
+              </div>
+            )}
             <div className="flex items-center justify-between pt-2">
               <span className="num-strong text-on-surface">{formatMoney(total, selected.currency)}</span>
               <button onClick={buy} disabled={!ready || buying}
@@ -394,7 +445,7 @@ function BusContent() {
                 amount: total, currency: selected.currency,
                 request: {
                   tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
-                  passengers: picked.map(p => ({ seatNo: p.seatNo, name: p.name.trim(), gender: p.gender, ...identityPayload(p) })),
+                  passengers: passengersPayload(), ...contactPayload(),
                 },
               })} />
             </div>

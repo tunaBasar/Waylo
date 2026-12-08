@@ -73,6 +73,27 @@ public class CancellationPolicyResolver {
         item.setCancelFreeHoursBefore(hours[i]);
     }
 
+    /** Effective platform configuration of one vertical (CAR, BUS, FLIGHT) for the public policy read. Null for others. */
+    public Integer[] effective(OrderItemVertical v) {
+        int i = switch (v) {
+            case CAR -> 0;
+            case BUS -> 1;
+            case FLIGHT -> 2;
+            default -> -1;
+        };
+        return i < 0 ? null : new Integer[]{i};
+    }
+
+    public String policyOf(OrderItemVertical v) {
+        Integer[] i = effective(v);
+        return i == null ? null : policy[i[0]];
+    }
+
+    public Integer freeHoursOf(OrderItemVertical v) {
+        Integer[] i = effective(v);
+        return i == null ? null : hours[i[0]];
+    }
+
     /** Start of the service, the reference point of FREE_UNTIL. Null when unknown. */
     public static Instant serviceStart(OrderItem item) {
         if (item.getVertical() == OrderItemVertical.HOTEL && item.getCheckIn() != null) {

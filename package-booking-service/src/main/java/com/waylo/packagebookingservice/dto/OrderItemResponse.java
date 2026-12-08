@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import tools.jackson.databind.JsonNode;
 
 public record OrderItemResponse(
         UUID id,
@@ -39,5 +40,53 @@ public record OrderItemResponse(
         Integer adults,
         Integer childrenCount,
         String guestFirstName,
-        String guestLastName
-) {}
+        String guestLastName,
+        /** Taxes inside the paid price, [{type, rate, amount}] as kept at the sale; null when no rate applied. */
+        JsonNode taxLines,
+        /** BUS-COMPLIANCE section 5.2: "Açık bilet" coupon code of a late bus cancellation, else null. */
+        String openTicketCode,
+        /** FLIGHT-AGENT-CONTRACT.md section 1: service fee of this passenger leg on top of the fare, never refunded on a customer cancel. */
+        BigDecimal serviceFeeAmount
+) {
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode, null);
+    }
+
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, null);
+    }
+
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, null, null);
+    }
+}

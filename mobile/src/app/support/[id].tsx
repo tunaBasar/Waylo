@@ -6,6 +6,7 @@ import { canClose, canReply, ROLE_LABEL, STATUS_LABEL, supportApi, supportErrorM
 import { AsyncView, Button, ErrorBanner, Field } from '@/components/ui';
 import { StatusPill } from '@/components/StatusPill';
 import { Hint, StackScreen, useAccountStyles } from '@/features/account/AccountUi';
+import { expectedReplyText } from '@/features/support/hours';
 import { space, type Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 
@@ -16,7 +17,7 @@ const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
 });
 
 export default function SupportThread() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const accountStyles = useAccountStyles();
@@ -47,6 +48,7 @@ export default function SupportThread() {
           <>
             <Text accessibilityRole="header" style={[type.headlineLg, { color: color.onSurface }]}>{c.subject}</Text>
             <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={`Durum: ${STATUS_LABEL[c.status]}`} />
+            {created === '1' ? <Hint>{expectedReplyText(new Date(c.createdAt), c.id.slice(0, 8))}</Hint> : null}
             {(c.messages ?? []).map((m) => {
               const mine = m.authorRole === 'CUSTOMER';
               return (

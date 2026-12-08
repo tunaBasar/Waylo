@@ -2,6 +2,7 @@
 
 /** Trips (seferler): stops with times and a fare table per (from stop, to stop) pair. */
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePartner } from '@/lib/partner-context';
 import {
   busErrorMessage, partnerBusApi, formatTripTime, formatMoney, tripBadge, validateFares, sortTripsForPartner, istanbulNowLocal,
@@ -120,6 +121,7 @@ export default function TripsPage() {
   const [terminals, setTerminals] = useState<Terminal[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [version, setVersion] = useState(0);
+  const [cancelling, setCancelling] = useState<{ id: string; reason: string } | null>(null);
   // Sellability for the trip badge: company status plus every bus (inactive ones too, a trip may still point at one).
   const [companySellable, setCompanySellable] = useState<boolean | null>(null);
   const [busSellable, setBusSellable] = useState<Record<string, boolean>>({});
@@ -144,10 +146,14 @@ export default function TripsPage() {
     return () => { alive = false; };
   }, [organizationId, version]);
 
-  async function cancel(t: Trip) {
-    if (!organizationId || !window.confirm(`${t.code} seferi iptal edilsin mi?`)) return;
+  async function cancel(t: Trip, reason?: string) {
+    if (!organizationId) return;
+    // BUS-COMPLIANCE section 5.4: a trip with sold tickets needs a reason; every ticket is refunded in full
+    if (t.soldSeats > 0 && reason === undefined) { setCancelling({ id: t.id, reason: '' }); return; }
+    if (t.soldSeats === 0 && !window.confirm(`${t.code} seferi iptal edilsin mi?`)) return;
     try {
-      await partnerBusApi.cancelTrip(organizationId, t.id);
+      await partnerBusApi.cancelTrip(organizationId, t.id, reason);
+      setCancelling(null);
       setVersion(v => v + 1);
     } catch (e) {
       toast.error(busErrorMessage(e, 'İptal edilemedi'));
@@ -186,9 +192,26 @@ export default function TripsPage() {
                 </p>
                 <span className="text-xs text-outline">{t.soldSeats}/{t.seatCount} koltuk dolu</span>
                 <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                <Link href={`/partner/bus/manifest?trip=${encodeURIComponent(t.id)}`}
+                  className="rounded-lg border border-outline-variant px-3 py-1 text-xs font-medium text-primary">Yolcu listesi</Link>
                 {t.status === 'PUBLISHED' && <Button variant="ghost" icon="cancel" onClick={() => cancel(t)}>İptal et</Button>}
               </div>
               {t.scheduleId && <p className="text-xs text-on-surface-variant">Plan: {t.code}</p>}
+              {cancelling?.id === t.id && (
+                <div className="rounded-lg bg-error-container/40 p-3 space-y-2">
+                  <p className="text-xs text-on-surface">
+                    Bu seferde {t.soldSeats} satılmış koltuk var. İptalde tüm biletlerin ücreti yolculara tam olarak iade edilir ve
+                    yolculara bildirim gider.
+                  </p>
+                  <input className={inputClass} value={cancelling.reason} maxLength={500} placeholder="İptal nedeni (ör. araç arızası)"
+                    aria-label="İptal nedeni" onChange={e => setCancelling({ id: t.id, reason: e.target.value })} />
+                  <div className="flex gap-2">
+                    <Button variant="ghost" icon="cancel" disabled={!cancelling.reason.trim()}
+                      onClick={() => cancel(t, cancelling.reason.trim())}>Seferi iptal et ve iade et</Button>
+                    <Button variant="ghost" onClick={() => setCancelling(null)}>Vazgeç</Button>
+                  </div>
+                </div>
+              )}
               {badge.hint && <p className="text-xs text-on-surface-variant">{badge.hint}</p>}
               <p className="text-xs text-on-surface-variant">
                 {t.stops.map(s => `${s.city} ${formatTripTime(s.departureAt).slice(11)}`).join(' > ')}

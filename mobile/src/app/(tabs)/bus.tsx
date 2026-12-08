@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Gender, SeatMap, TripOffer } from '@/api';
 import { busApi } from '@/features/bus/api';
-import { busCartRequest, busErrorMessage, conflictSeats, GENDER_LABEL, GENDER_RULE_TEXT, MAX_SEATS, newPassenger, passengersReady, seatRows, type Picked } from '@/features/bus/seats';
+import { busCartRequest, busErrorMessage, conflictSeats, contactReady, GENDER_LABEL, MAX_SEATS, newPassenger, NO_WITHDRAWAL_NOTE, passengersReady, saleInfoLines, SEAT_GENDER_CONFLICT_TEXT, seatRows, seatRuleText, type BusContact, type Picked } from '@/features/bus/seats';
+import { usePlatformPolicies } from '@/features/platformPolicies';
+import { ContactFields } from '@/features/bus/ContactFields';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
 import { routeRowLabel, routeRows, showRoute, terminalLine } from '@/features/bus/route';
 import { IdentityFields } from '@/features/bus/IdentityFields';
@@ -43,7 +45,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { DateField } from '@/components/DateField';
 import { addDays, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate } from '@/features/dates';
-import { fmtLocal, money } from '@/features/format';
+import { fmtLocal, money, platformPolicyText } from '@/features/format';
 
 const GENDERS: Gender[] = ['FEMALE', 'MALE'];
 
@@ -99,14 +101,17 @@ function SeatPicker({ offer, search, onBar, register }: {
   const { user } = useAuth();
   const seat = seatSize(useWindowDimensions().width);
   const cart = useCart();
+  const rules = usePlatformPolicies();
   const map = useAsync<SeatMap>(() => busApi.seats(offer.tripId, offer.fromSeq, offer.toSeq), [offer.tripId, offer.fromSeq, offer.toSeq]);
   const [picked, setPicked] = useState<Picked[]>(() => takeBusDraft(busTripKey(offer)) ?? []);
   const [defaultGender, setDefaultGender] = useState<Gender>('MALE');
+  // booking contact and KVKK consent (BUS-COMPLIANCE section 3), e-mail prefilled from the account
+  const [contact, setContact] = useState<BusContact>(() => ({ phone: '', email: user?.email ?? '', kvkkConsent: false }));
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const seatData = map.data;
-  const conflicts = useMemo(() => (seatData ? conflictSeats(seatData.layout, seatData.seats, picked) : new Set<number>()), [seatData, picked]);
-  const ready = passengersReady(picked, conflicts);
+  const conflicts = useMemo(() => (seatData ? conflictSeats(seatData.layout, seatData.seats, picked, seatData.allowMixedGenderNeighbours) : new Set<number>()), [seatData, picked]);
+  const ready = passengersReady(picked, conflicts) && contactReady(contact);
   const total = picked.length * offer.price;
 
   function toggle(seatNo: number) {
@@ -115,7 +120,7 @@ function SeatPicker({ offer, search, onBar, register }: {
     if (picked.length >= MAX_SEATS) { setErr('Tek seferde en fazla 5 koltuk seçilebilir.'); return; }
     const fresh = newPassenger(seatNo, defaultGender);
     // Passenger 1 only, and only when its name is still empty: prefill from the account (name only, never identity).
-    if (picked.length === 0) fresh.name = passengerPrefill(user).full;
+    if (picked.length === 0) { const pre = passengerPrefill(user); fresh.firstName = pre.first; fresh.lastName = pre.last; }
     setPicked([...picked, fresh]);
   }
   const patch = (seatNo: number, d: Partial<Picked>) => setPicked(picked.map((p) => (p.seatNo === seatNo ? { ...p, ...d } : p)));
@@ -125,7 +130,7 @@ function SeatPicker({ offer, search, onBar, register }: {
     if (!user) { saveBusDraft(busTripKey(offer), picked); setReturnTo(buildBusReturn({ ...search, tripKey: busTripKey(offer) })); router.navigate('/(auth)/login'); return; }
     const ok = cart.add({
       vertical: 'BUS', label: `${offer.fromCity} - ${offer.toCity} koltuk ${picked.map((p) => p.seatNo).join(', ')}`,
-      amount: total, currency: offer.currency, request: busCartRequest(offer, picked),
+      amount: total, currency: offer.currency, request: busCartRequest(offer, picked, contact),
     });
     setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
   }
@@ -150,7 +155,7 @@ function SeatPicker({ offer, search, onBar, register }: {
           <View style={s.infoBox}>
             <MaterialCommunityIcons name="information-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
             <View style={s.infoText}>
-              <Text style={s.body}>{GENDER_RULE_TEXT}</Text>
+              <Text style={s.body}>{seatRuleText(m.allowMixedGenderNeighbours)}</Text>
               <Text style={s.label}>{`En fazla ${MAX_SEATS} koltuk seçebilirsiniz.`}</Text>
             </View>
           </View>
@@ -208,12 +213,30 @@ function SeatPicker({ offer, search, onBar, register }: {
                 <Text style={s.seatTitle}>{`Koltuk ${p.seatNo}`}</Text>
                 <Text style={s.monoMd}>{money(offer.price, offer.currency)}</Text>
               </View>
-              <Field label="Ad soyad" value={p.name} onChangeText={(t) => patch(p.seatNo, { name: t })} maxLength={150} />
-              <GenderToggle value={p.gender} onChange={(g) => patch(p.seatNo, { gender: g })} />
-              {conflicts.has(p.seatNo) ? <Text accessibilityRole="alert" style={s.conflict}>Yan koltukta farklı cinsiyet var</Text> : null}
+              <Field label="Ad" value={p.firstName} onChangeText={(t) => patch(p.seatNo, { firstName: t })} maxLength={74} />
+              <Field label="Soyad" value={p.lastName} onChangeText={(t) => patch(p.seatNo, { lastName: t })} maxLength={74} />
+              {/* gender comes from the seat choice and stays locked: drop the seat and pick it again to change it */}
+              <Text style={s.body} accessibilityLabel={`Koltuk ${p.seatNo} cinsiyet ${GENDER_LABEL[p.gender]}`}>{`Cinsiyet: ${GENDER_LABEL[p.gender]}`}</Text>
+              {conflicts.has(p.seatNo) ? <Text accessibilityRole="alert" style={s.conflict}>{SEAT_GENDER_CONFLICT_TEXT}</Text> : null}
               <IdentityFields value={p} onChange={(d) => patch(p.seatNo, d)} duplicate={duplicateIdentityIndex(picked) === idx} />
+              <View style={s.switchRow}>
+                <Text style={s.body}>Engelli yolcu</Text>
+                <Switch value={p.disabled} accessibilityLabel={`Koltuk ${p.seatNo} engelli yolcu`} accessibilityRole="switch"
+                  trackColor={{ true: color.primary }} onValueChange={(on) => patch(p.seatNo, { disabled: on })} />
+              </View>
             </View>
           ))}
+          {picked.length > 0 ? <View style={s.card}><ContactFields value={contact} onChange={(d) => setContact({ ...contact, ...d })} /></View> : null}
+          {picked.length > 0 ? (
+            <View style={s.infoBox}>
+              <View style={s.infoText}>
+                {saleInfoLines(m.saleInfo).map((l) => <Text key={l} style={s.label}>{l}</Text>)}
+                <Text style={s.label}>Bilet fiyatlarına vergiler dahildir.</Text>
+                {platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`) ? <Text style={s.label}>{platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`)}</Text> : null}
+                <Text style={s.label}>{NO_WITHDRAWAL_NOTE}</Text>
+              </View>
+            </View>
+          ) : null}
           <ErrorBanner message={err} />
           {msg ? <Muted>{msg}</Muted> : null}
         </>
@@ -471,6 +494,7 @@ const makeStyles = ({ color, type, radius, card }: Theme) => StyleSheet.create({
   passHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   seatTitle: { ...type.titleMd, color: color.primary },
   conflict: { ...type.bodyMd, color: color.error },
+  switchRow: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   toggleRow: { flexDirection: 'row', gap: space.sm },
   toggle: { flex: 1, minHeight: MIN_TOUCH, borderRadius: radius.md, flexDirection: 'row', gap: space.xs, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceLowest, borderWidth: 1, borderColor: color.outlineVariant },
   toggleText: { ...type.labelLg },

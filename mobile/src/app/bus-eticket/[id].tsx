@@ -1,0 +1,135 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { busApi } from '@/features/bus/api';
+import {
+  boardingInstant, eTicketPartyLines, eTicketTime, ETICKET_CANCELLED_BAND, isETicketCancelled, type BusETicket,
+} from '@/features/bus/eticket';
+import { GENDER_LABEL } from '@/features/bus/seats';
+import { busPolicyText, money } from '@/features/format';
+import { useAsync } from '@/features/useAsync';
+import { AsyncView, Muted, Screen } from '@/components/ui';
+import { AppHeader } from '@/components/AppHeader';
+import { space } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
+import { useStyles, useTheme } from '@/theme/ThemeContext';
+
+/** The part of a local "dd.MM.yyyy HH:mm" string left of / right of the blank. */
+function splitTime(iso: string | null): { date: string; clock: string } {
+  const [date = '', clock = ''] = eTicketTime(iso).split(' ');
+  return { date, clock };
+}
+
+function Perforation() {
+  const s = useStyles(makeStyles);
+  return (
+    <View style={s.perfRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[s.notch, { left: -(space.lg + 10) }]} />
+      <View style={s.perfClip}><View style={s.perfLine} /></View>
+      <View style={[s.notch, { right: -(space.lg + 10) }]} />
+    </View>
+  );
+}
+
+export function BusETicketCard({ ticket, policy }: { ticket: BusETicket; policy?: string | null }) {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const cancelled = isETicketCancelled(ticket);
+  const dep = splitTime(ticket.boardingAt);
+  const arr = splitTime(ticket.arrivalAt);
+  const party = eTicketPartyLines(ticket);
+  return (
+    <View style={s.ticket} testID="bus-eticket">
+      {cancelled ? (
+        <View style={s.band} accessibilityRole="alert" testID="bus-eticket-cancelled">
+          <Text style={s.bandText}>{ETICKET_CANCELLED_BAND}</Text>
+        </View>
+      ) : null}
+      <View style={[s.body, cancelled && s.dim]}>
+        <View style={s.route}>
+          <View style={s.end}>
+            <Text style={[type.displayLgMobile, { color: color.onSurface }]}>{dep.clock || '-'}</Text>
+            <Text style={[type.labelLg, { color: color.onSurface }]} numberOfLines={2}>{ticket.boardingStop ?? 'Biniş durağı'}</Text>
+            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{dep.date}</Text>
+          </View>
+          <View style={s.line} accessibilityElementsHidden importantForAccessibility="no" />
+          <View style={[s.end, { alignItems: 'flex-end' }]}>
+            <Text style={[type.displayLgMobile, { color: color.onSurface }]}>{arr.clock || '-'}</Text>
+            <Text style={[type.labelLg, { color: color.onSurface, textAlign: 'right' }]} numberOfLines={2}>{ticket.alightingStop ?? 'İniş durağı'}</Text>
+            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{arr.date}</Text>
+          </View>
+        </View>
+      </View>
+      <Perforation />
+      <View style={[s.body, cancelled && s.dim]}>
+        <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>PNR</Text>
+        <Text style={[s.pnr, { fontFamily: type.monoMd.fontFamily, color: color.onSurface }, cancelled && s.struck]} accessibilityLabel={`PNR ${ticket.pnr}`} selectable>{ticket.pnr}</Text>
+        {ticket.booking.tickets.map((t) => (
+          <View key={t.id} style={s.seat} testID={`bus-eticket-seat-${t.seatNo}`}>
+            <View style={s.seatNo}><Text style={[type.titleMd, { color: color.onPrimaryContainer }]}>{t.seatNo}</Text></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[type.titleMd, { color: color.onSurface }]}>{t.passengerName}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>
+                {`${GENDER_LABEL[t.gender]}${t.identityNumber ? ` · ${t.identityNumber}` : ''} · ${money(t.price, ticket.booking.currency)}`}
+              </Text>
+              <Text style={[type.monoSm, { color: color.onSurfaceVariant }]} selectable>{`Bilet no: ${t.id}`}</Text>
+            </View>
+          </View>
+        ))}
+        <Text style={[type.titleMd, { color: color.onSurface }]}>{`Toplam: ${money(ticket.booking.totalAmount, ticket.booking.currency)}`}</Text>
+      </View>
+      {party.length > 0 || (!cancelled && policy) ? (
+        <View style={[s.body, s.fine]}>
+          {party.map((l) => <Text key={l} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{l}</Text>)}
+          {!cancelled && policy ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`İptal koşulları: ${policy}`}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Bus e-ticket (BUS-COMPLIANCE-CONTRACT.md section 6.2), opened from the bus item of an order. id = bus booking id. */
+export default function BusETicketScreen() {
+  const router = useRouter();
+  const { id, policy, hours } = useLocalSearchParams<{ id: string; policy?: string; hours?: string }>();
+  const state = useAsync(() => busApi.eTicket(id), [id]);
+  const rule = policy ? { policy, freeHoursBefore: hours ? Number(hours) : null } : null;
+  return (
+    <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title="Otobüs e-bileti" onBack={() => (router.canGoBack() ? router.back() : router.replace('/orders'))} />
+      <Screen>
+        <AsyncView<BusETicket> state={state} emptyText="E-bilet bulunamadı.">
+          {(t) => (
+            <>
+              <BusETicketCard ticket={t} policy={rule ? busPolicyText(rule, boardingInstant(t.boardingAt)) : null} />
+              <Muted>Biniş sırasında bu ekranı ve kimliğinizi gösterin.</Muted>
+            </>
+          )}
+        </AsyncView>
+      </Screen>
+    </View>
+  );
+}
+
+const makeStyles = ({ color, radius, name }: Theme) => StyleSheet.create({
+  ticket: {
+    backgroundColor: name === 'light' ? color.surfaceLowest : color.surfaceLow, borderRadius: radius.lg, overflow: 'hidden',
+    borderWidth: name === 'light' ? 1 : 0, borderColor: color.outlineVariant,
+  },
+  band: { backgroundColor: color.error, paddingVertical: space.md, alignItems: 'center' },
+  bandText: { color: color.onError, fontSize: 18, fontWeight: '700', letterSpacing: 3 },
+  body: { padding: space.lg, gap: space.sm },
+  dim: { opacity: 0.55 },
+  fine: { gap: space.xs, borderTopWidth: 1, borderTopColor: color.outlineVariant },
+  route: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  end: { flex: 1, gap: 2 },
+  line: { width: 28, height: 2, marginTop: 16, backgroundColor: color.outline },
+  perfRow: { height: 20, justifyContent: 'center', marginHorizontal: space.lg },
+  perfClip: { height: 1, overflow: 'hidden' },
+  perfLine: { height: 3, borderWidth: 1, borderStyle: 'dashed', borderColor: color.outline },
+  notch: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: color.surface, top: 0 },
+  pnr: { fontSize: 30, lineHeight: 36, letterSpacing: 4, fontWeight: '700' },
+  struck: { textDecorationLine: 'line-through' },
+  seat: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', paddingTop: space.sm },
+  seatNo: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: color.primaryContainer, alignItems: 'center', justifyContent: 'center' },
+});

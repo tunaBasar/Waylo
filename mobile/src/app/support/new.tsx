@@ -35,7 +35,7 @@ export default function NewSupportCase() {
     setBusy(true); setMsg(null);
     try {
       const c = await supportApi.open({ orderId, ...(itemId ? { orderItemId: itemId } : {}), subject: subject.trim(), message: message.trim() });
-      router.replace(`/support/${c.id}` as Href);
+      router.replace(`/support/${c.id}?created=1` as Href);
     } catch (e) { setMsg(supportErrorMessage(e as Error & { status?: number; code?: string | null })); }
     finally { setBusy(false); }
   }

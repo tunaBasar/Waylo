@@ -204,7 +204,7 @@ public class HotelDocumentService {
         List<Hotel> missing = hotels.findByPublicationStatus(PublicationStatus.PUBLISHED).stream()
                 .filter(h -> !covered.contains(h.getId())).toList();
         Map<UUID, String> orgNames = new HashMap<>();
-        for (UUID orgId : missing.stream().map(Hotel::getOrganizationId).filter(x -> x != null).distinct().toList()) {
+        for (UUID orgId : missing.stream().map(Hotel::getOrganizationId).distinct().toList()) {
             String name = null;
             try {
                 OrgInfo info = auth.organization(orgId);
@@ -217,7 +217,7 @@ public class HotelDocumentService {
         Comparator<String> byText = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
         return missing.stream()
                 .map(h -> new HotelDocumentDtos.HotelWithoutCertificate(h.getId(), h.getName(), h.getCity(),
-                        h.getOrganizationId(), h.getOrganizationId() == null ? null : orgNames.get(h.getOrganizationId()),
+                        h.getOrganizationId(), orgNames.get(h.getOrganizationId()),
                         expired.contains(h.getId()) ? "EXPIRED" : "MISSING"))
                 .sorted(Comparator.comparing(HotelDocumentDtos.HotelWithoutCertificate::organizationName, byText)
                         .thenComparing(HotelDocumentDtos.HotelWithoutCertificate::name, byText))

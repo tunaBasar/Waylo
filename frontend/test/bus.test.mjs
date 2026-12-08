@@ -72,8 +72,8 @@ test('busErrorMessage maps known codes and falls back', () => {
 });
 
 test('missingBusDocumentsText uses Turkish labels, never the raw enum (F70)', () => {
-  const t = m.missingBusDocumentsText(['TRANSPORT_AUTHORIZATION', 'TAX_CERTIFICATE']);
-  assert.equal(t, 'Eksik firma belgeleri: Yetki belgesi (D1), Vergi levhası. Belgeler sayfasından yükleyin.');
+  const t = m.missingBusDocumentsText(['TRANSPORT_AUTHORIZATION', 'TAX_CERTIFICATE', 'AGENCY_CONTRACT']);
+  assert.equal(t, 'Eksik firma belgeleri: Yetki belgesi (D1/B1), Vergi levhası, Acentelik sözleşmesi. Belgeler sayfasından yükleyin.');
   assert.ok(!t.includes('TRANSPORT_AUTHORIZATION'));
   assert.match(m.missingBusDocumentsText(['SOMETHING_NEW']), /SOMETHING_NEW/);
 });
@@ -99,4 +99,87 @@ test('tripBadge: a published trip of a company or bus that cannot sell is not sh
   assert.match(bus.hint, /Otobüsün belgeleri/);
   // unknown (status call failed) does not claim anything negative
   assert.equal(m.tripBadge('PUBLISHED', null, null).label, 'Satışta');
+});
+
+test('authorization types: only D1 and B1 are scheduled, D2/B2 get the section 2.1 text', () => {
+  assert.equal(m.isScheduledAuthorization('D1'), true);
+  assert.equal(m.isScheduledAuthorization('B1'), true);
+  assert.equal(m.isScheduledAuthorization('D2'), false);
+  assert.equal(m.isScheduledAuthorization('B2'), false);
+  assert.deepEqual(m.AUTHORIZATION_TYPES.map(a => a.value), ['D1', 'B1', 'D2', 'B2']);
+  assert.ok(m.ORG_BUS_DOC_TYPES.includes('AGENCY_CONTRACT'));
+  assert.match(m.BUS_DOC_HINT.AGENCY_CONTRACT, /adınıza bilet satabilmesi için acentelik sözleşmesi/);
+  assert.equal(m.UNSCHEDULED_AUTHORIZATION_MESSAGE, 'Tarifesiz taşımacılık belgesiyle bilet satılamaz.');
+});
+
+test('validateAgentProfile: all fields required, tax 10-11 digits, MERSİS 16 digits, e-mail', () => {
+  const ok = {
+    tradeName: 'Waylo Seyahat Acentası (DEMO)', address: 'Demo Mah. 1, Ankara', authorizationNumber: 'F1-DEMO-0001',
+    taxOffice: 'Demo VD', taxNumber: '1234567890', mersisNumber: '0123456789012345', phone: '+90 312 000 00 00',
+    email: 'acente@waylo.demo',
+  };
+  assert.deepEqual(m.validateAgentProfile(ok), {});
+  assert.equal(m.validateAgentProfile({ ...ok, tradeName: ' ' }).tradeName, 'Ticaret unvanı zorunlu.');
+  assert.equal(m.validateAgentProfile({ ...ok, taxNumber: '123' }).taxNumber, 'Vergi no 10 veya 11 haneli olmalı.');
+  assert.equal(m.validateAgentProfile({ ...ok, mersisNumber: '12345' }).mersisNumber, 'MERSİS no 16 haneli olmalı.');
+  assert.equal(m.validateAgentProfile({ ...ok, email: 'yok' }).email, 'Geçerli bir e-posta girin.');
+});
+
+test('section 4: company setting lifts the client gender check, texts name it as the company rule', () => {
+  const s = seats(4);
+  s[0] = { seatNo: 1, available: false, occupantGender: 'FEMALE' };
+  assert.equal(m.seatBlockedByGender('TWO_PLUS_TWO', s, 2, 'MALE', [2]), true);
+  assert.equal(m.seatBlockedByGender('TWO_PLUS_TWO', s, 2, 'MALE', [2], false), true);
+  assert.equal(m.seatBlockedByGender('TWO_PLUS_TWO', s, 2, 'MALE', [2], true), false);
+  assert.match(m.seatRuleText(false), /^Firma kuralı: /);
+  assert.match(m.seatRuleText(undefined), /oturamaz/);
+  assert.match(m.seatRuleText(true), /izin veriyor/);
+  assert.match(m.SEAT_GENDER_CONFLICT_TEXT, /^Firma kuralı: /);
+});
+
+test('section 3: contact errors mirror the backend, KVKK texts and names', () => {
+  assert.deepEqual(m.contactErrors('+90 532 000 00 00', 'a@b.co'), {});
+  assert.deepEqual(m.contactErrors('(0532) 000-0000', ' a@b.co '), {});
+  assert.equal(m.contactErrors('', 'a@b.co').phone, 'Geçerli bir telefon numarası girin.');
+  assert.equal(m.contactErrors('12ab345', 'a@b.co').phone, 'Geçerli bir telefon numarası girin.');
+  assert.equal(m.contactErrors('123456', 'a@b.co').phone, 'Geçerli bir telefon numarası girin.');
+  assert.equal(m.contactErrors('05320000000', 'yok').email, 'Geçerli bir e-posta adresi girin.');
+  assert.match(m.KVKK_CONSENT_TEXT, /U-ETDS/);
+  assert.equal(m.BUS_PRIVACY_PATH, '/bus/yolcu-aydinlatma');
+  assert.equal(m.passengerFullName(' Ayşe ', ' Yılmaz '), 'Ayşe Yılmaz');
+  assert.equal(m.nameComplete('Ayşe', ''), false);
+  assert.equal(m.nameComplete('A', 'B'), true);
+});
+
+test('section 6.1: pre-contract lines, cancellation summary and withdrawal note', () => {
+  const full = {
+    carrierName: 'Acme Turizm', carrierAuthorizationType: 'D1', carrierAuthorizationNumber: 'D1-123',
+    agentTradeName: 'Waylo Seyahat Acentası (DEMO)', agentMersisNumber: '0000000000000000', agentAuthorizationNumber: 'F1-DEMO-0001',
+    agentAddress: 'DEMO',
+  };
+  assert.deepEqual(m.saleInfoLines(full), [
+    'Taşıyıcı: Acme Turizm, yetki belgesi D1 D1-123',
+    'Satıcı: Waylo Seyahat Acentası (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
+  ]);
+  assert.deepEqual(m.saleInfoLines({ ...full, carrierAuthorizationNumber: null, agentTradeName: null }), ['Taşıyıcı: Acme Turizm']);
+  assert.deepEqual(m.saleInfoLines(null), []);
+  assert.equal(m.BUS_CANCEL_SUMMARY, undefined, 'cancellation text comes only from lib/cancellation');
+  assert.equal(m.NO_WITHDRAWAL_NOTE, 'Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.');
+});
+
+test('section 6.2: e-ticket party lines carry carrier, agent, address and tax data', () => {
+  const t = {
+    booking: { tickets: [] }, pnr: 'ABCD1234', boardingStop: null, boardingAt: null, alightingStop: null, arrivalAt: null,
+    sale: {
+      carrierName: 'Acme Turizm', carrierAuthorizationType: 'D1', carrierAuthorizationNumber: 'D1-1',
+      agentTradeName: 'Waylo (DEMO)', agentMersisNumber: '0000000000000000', agentAuthorizationNumber: 'F1-DEMO-0001', agentAddress: 'DEMO adres',
+    },
+    agentTaxOffice: 'DEMO VD', agentTaxNumber: '0000000000',
+  };
+  assert.deepEqual(m.eTicketPartyLines(t), [
+    'Taşıyıcı: Acme Turizm, yetki belgesi D1 D1-1',
+    'Satıcı: Waylo (DEMO), MERSİS 0000000000000000, acente yetki belgesi F1-DEMO-0001',
+    'Acente adresi: DEMO adres',
+    'Acente vergi: DEMO VD 0000000000',
+  ]);
 });

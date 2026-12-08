@@ -202,6 +202,14 @@ export default function ProfilePage() {
       </div>
 
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
+        <h4 className="text-sm font-semibold text-on-surface">Yardım</h4>
+        <span className="flex gap-3 text-xs font-medium text-primary">
+          <Link href="/yardim">Sık sorulan sorular</Link>
+          <Link href="/support">Destek taleplerim</Link>
+        </span>
+      </div>
+
+      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
         <h4 className="text-sm font-semibold text-on-surface">Favori otellerim</h4>
         <Link href="/favourites" className="text-xs font-medium text-primary">Favorilerim</Link>
       </div>

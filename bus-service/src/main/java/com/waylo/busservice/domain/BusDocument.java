@@ -24,5 +24,8 @@ public class BusDocument extends Audited {
     @Column(name = "size_bytes", nullable = false) public long sizeBytes;
     @Column(name = "storage_key", nullable = false) public String storageKey;
     @Column(name = "uploaded_by", nullable = false) public UUID uploadedBy;
+    /** TRANSPORT_AUTHORIZATION only (BUS-COMPLIANCE-CONTRACT.md section 2.1); null on other types and legacy rows. */
+    @Enumerated(EnumType.STRING) @Column(name = "authorization_type") public AuthorizationType authorizationType;
+    @Column(name = "authorization_number") public String authorizationNumber;
     @Version public Long version;
 }

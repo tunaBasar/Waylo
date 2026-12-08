@@ -5,6 +5,7 @@ import com.waylo.busservice.dto.BusDtos.*;
 import com.waylo.busservice.service.BusService;
 import com.waylo.busservice.service.HoldService;
 import com.waylo.busservice.service.OfferService;
+import com.waylo.busservice.service.SalesGate;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,11 +19,10 @@ public class BusPublicController {
     private final OfferService offers;
     private final HoldService holds;
     private final BusService service;
-    private final com.waylo.busservice.config.BusSettings settings;
+    private final SalesGate gate;
 
-    public BusPublicController(OfferService offers, HoldService holds, BusService service,
-                               com.waylo.busservice.config.BusSettings settings) {
-        this.settings = settings;
+    public BusPublicController(OfferService offers, HoldService holds, BusService service, SalesGate gate) {
+        this.gate = gate;
         this.offers = offers;
         this.holds = holds;
         this.service = service;
@@ -31,13 +31,13 @@ public class BusPublicController {
     /** Lets the customer UI show "not open yet" instead of an empty search (legal gate). */
     @GetMapping("/api/bus-sales-status")
     public ApiResponse<java.util.Map<String, Boolean>> salesStatus() {
-        return ApiResponse.of(java.util.Map.of("enabled", settings.salesEnabled()));
+        return ApiResponse.of(java.util.Map.of("enabled", gate.open()));
     }
 
     @GetMapping("/api/bus-terminals")
     public ApiResponse<List<TerminalResponse>> terminals(@RequestParam(value = "q", required = false) String q,
                                                         @RequestParam(value = "limit", required = false) Integer limit) {
-        return ApiResponse.of(settings.salesEnabled() ? service.searchTerminals(q, limit) : List.of());
+        return ApiResponse.of(gate.open() ? service.searchTerminals(q, limit) : List.of());
     }
 
     @GetMapping("/api/bus-trips")

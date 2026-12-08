@@ -240,12 +240,6 @@ class HotelPublicationServiceTest {
     }
 
     @Test
-    void submit_legacyHotelWithoutOrg_forbidden() {
-        hotel.setOrganizationId(null);
-        assertThatThrownBy(() -> service.submit(partnerId, hotelId, null)).isInstanceOf(AccessDeniedException.class);
-    }
-
-    @Test
     void submit_unknownHotel_404() {
         UUID other = UUID.randomUUID();
         when(hotelRepository.findByIdForUpdate(other)).thenReturn(Optional.empty());
@@ -600,15 +594,6 @@ class HotelPublicationServiceTest {
         hotel.setPublicationStatus(PublicationStatus.ARCHIVED);
         assertThatThrownBy(() -> service.adminSetStatus(adminId, hotelId, new AdminStatusRequest("REINSTATE", "Temizlendi tamam")))
                 .isInstanceOf(PublicationException.class);
-    }
-
-    @Test
-    void adminSetStatus_legacyHotelWithoutOrg_allowedForAdmin() {
-        hotel.setOrganizationId(null);
-        hotel.setPublicationStatus(PublicationStatus.PUBLISHED);
-        service.adminSetStatus(adminId, hotelId, new AdminStatusRequest("SUSPEND", "Sikayet incelemesi"));
-        assertThat(hotel.getPublicationStatus()).isEqualTo(PublicationStatus.SUSPENDED);
-        assertThat(lastDecision(1, 0).getOrganizationId()).isNull();
     }
 
     // ---- content revision (U9)

@@ -9,6 +9,10 @@ import java.util.UUID;
 
 public interface TaxRateRepository extends JpaRepository<TaxRate, UUID> {
 
+    List<TaxRate> findByVertical(String vertical);
+
+    List<TaxRate> findByVerticalAndTaxType(String vertical, String taxType);
+
     @Query("""
         SELECT t FROM TaxRate t
         WHERE t.vertical = :vertical

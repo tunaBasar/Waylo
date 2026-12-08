@@ -34,6 +34,8 @@ import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type CarRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
 import { buildCarsReturn, carsReturnSignature, parseCarsReturn, type CarsReturn } from '@/features/returnState';
+import { platformPolicyText } from '@/features/format';
+import { usePlatformPolicies } from '@/features/platformPolicies';
 
 /** Branch mode: pickupBranchId set. City mode (section 26, "Tüm şubeler"): pickupBranchId null, city set. */
 type Q = { city: string | null; pickupBranchId: string | null; returnBranchId: string | null; pickupAt: string; returnAt: string; driverAge: number };
@@ -48,6 +50,7 @@ function queryOf(r: CarsReturn | null): Q | null {
 const returnUrl = (q: Q | null): string => (q ? buildCarsReturn({ pickupBranchId: q.pickupBranchId, returnBranchId: q.returnBranchId, city: q.city, pickupAt: new Date(q.pickupAt), returnAt: new Date(q.returnAt), driverAge: q.driverAge }) : '/cars');
 
 export default function Cars() {
+  const rules = usePlatformPolicies();
   const cart = useCart();
   const s = useStyles(makeStyles);
   const router = useRouter();
@@ -224,6 +227,7 @@ export default function Cars() {
                   <Text style={s.muted}>Depozito</Text>
                   <Price amount={o.depositAmount} currency={o.currency} size="sm" />
                 </View>
+                {platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null) ? <Text style={s.muted}>{platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null)}</Text> : null}
                 {licenceNote ? (
                   <>
                     <Text style={s.muted}>{licenceNote}</Text>

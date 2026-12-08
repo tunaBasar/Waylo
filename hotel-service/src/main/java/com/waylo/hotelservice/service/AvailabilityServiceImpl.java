@@ -317,9 +317,6 @@ public class AvailabilityServiceImpl implements AvailabilityService {
     }
 
     private boolean checkOrganizationActive(UUID organizationId) {
-        if (organizationId == null) {
-            return false; // legacy null-org: return empty offers
-        }
         List<UUID> activeOrgs;
         try {
             activeOrgs = authAccessClient.activeOrganizationIds();

@@ -23,7 +23,7 @@ class BusServiceTerminalProvinceTest {
         BusService service = new BusService(mock(AuthGateway.class), Clock.systemUTC(), terminals,
                 mock(BusRepository.class), mock(TripRepository.class), mock(TripStopRepository.class),
                 mock(TripFareRepository.class), mock(BusDocumentRepository.class), mock(BookingRepository.class),
-                mock(TicketRepository.class), new BusSettings(true, 15, 30));
+                mock(TicketRepository.class), mock(SalesGate.class));
         when(terminals.save(any(Terminal.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TerminalResponse created = service.createTerminal(new TerminalRequest("Istanbul", "Esenler Otogarı", true));

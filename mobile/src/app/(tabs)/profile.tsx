@@ -84,6 +84,7 @@ export default function ProfileScreen() {
           <NavRow icon="receipt-text-outline" label="Bölüşme davetleri" onPress={() => router.push('/split-invitations' as Href)} />
           <NavRow icon="bell-outline" label="Bildirimler" onPress={() => router.push('/notifications')} />
           <NavRow icon="lifebuoy" label="Destek taleplerim" onPress={() => router.push('/support' as Href)} />
+          <NavRow icon="help-circle-outline" label="Yardım ve sık sorulan sorular" onPress={() => router.push('/yardim' as Href)} />
           <NavRow icon="cog-outline" label="Ayarlar" onPress={() => router.push('/settings')} last />
         </Section>
         <Button kind="danger" title="Çıkış yap" onPress={() => { void logout(logoutExit(pathname) === 'home' ? () => leaveForPlanner(router) : undefined); }} />

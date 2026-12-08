@@ -288,44 +288,6 @@ class AvailabilityServiceImplTest {
     }
 
     @Test
-    void nullOrganizationReturnsEmptyOffers() {
-        // Regression: null-org legacy should return empty offers, not throw
-        Hotel hotel = buildHotel(hotelId, true);
-        hotel.setOrganizationId(null);
-
-        HotelRoomType rt = buildRoomType(roomTypeId, 2, 4, 2);
-        RatePlan rp = buildRatePlan(ratePlanId);
-
-        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
-        when(roomTypeRepository.findByHotelIdAndStatusOrderByNameAsc(eq(hotelId), eq(CatalogStatus.ACTIVE)))
-                .thenReturn(List.of(rt));
-        when(ratePlanRepository.findByHotelIdAndStatusOrderByNameAsc(eq(hotelId), eq(CatalogStatus.ACTIVE)))
-                .thenReturn(List.of(rp));
-
-        LocalDate lastNight = checkOut.minusDays(1);
-        List<DailyInventory> inventories = List.of(
-                buildDailyInventory(hotelId, roomTypeId, checkIn, 5, false),
-                buildDailyInventory(hotelId, roomTypeId, lastNight, 5, false)
-        );
-        List<DailyRate> rates = List.of(
-                buildDailyRate(hotelId, roomTypeId, ratePlanId, checkIn, 2, BigDecimal.valueOf(100)),
-                buildDailyRate(hotelId, roomTypeId, ratePlanId, lastNight, 2, BigDecimal.valueOf(100))
-        );
-
-        when(dailyInventoryRepository.findByHotelIdAndStayDateBetween(hotelId, checkIn, lastNight))
-                .thenReturn(inventories);
-        when(dailyRateRepository.findByHotelIdAndDateRange(hotelId, checkIn, lastNight, null, null))
-                .thenReturn(rates);
-
-        // Should NOT throw for null org - should return empty offers
-        AvailabilityResponse response = availabilityService.getAvailability(hotelId, checkIn, checkOut, 1, 2, List.of());
-
-        assertThat(response.offers()).isEmpty();
-        // Auth client should never be called for null org
-        verify(authAccessClient, never()).activeOrganizationIds();
-    }
-
-    @Test
     void inactiveHotel_throws() {
         Hotel hotel = buildHotel(hotelId, false);
         when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));

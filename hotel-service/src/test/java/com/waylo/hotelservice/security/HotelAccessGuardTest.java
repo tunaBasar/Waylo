@@ -115,20 +115,6 @@ class HotelAccessGuardTest {
     }
 
     @Test
-    void requireHotelManage_nullOrganizationId_throwsAccessDenied() {
-        Hotel hotel = new Hotel();
-        hotel.setId(hotelId);
-        hotel.setOrganizationId(null);
-        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
-
-        assertThatThrownBy(() -> guard.requireHotelManage(userId, hotelId))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessage("Hotel has no owning organization; changes are locked until it is assigned");
-
-        verify(authAccessClient, never()).check(any(), any(), any(), any());
-    }
-
-    @Test
     void requireHotelManage_usesHotelOwnOrganizationId_notClientSupplied() {
         Hotel hotel = new Hotel();
         hotel.setId(hotelId);
@@ -155,20 +141,6 @@ class HotelAccessGuardTest {
         guard.requireRoomManage(userId, hotelId);
 
         verify(authAccessClient).check(userId, orgId, hotelId, "ROOM_MANAGE");
-    }
-
-    @Test
-    void requireRoomManage_nullOrganizationId_throwsAccessDenied() {
-        Hotel hotel = new Hotel();
-        hotel.setId(hotelId);
-        hotel.setOrganizationId(null);
-        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
-
-        assertThatThrownBy(() -> guard.requireRoomManage(userId, hotelId))
-                .isInstanceOf(AccessDeniedException.class)
-                .hasMessage("Hotel has no owning organization; changes are locked until it is assigned");
-
-        verify(authAccessClient, never()).check(any(), any(), any(), any());
     }
 
     @Test
@@ -214,12 +186,6 @@ class HotelAccessGuardTest {
         when(authAccessClient.activeOrganizationIds()).thenReturn(List.of(orgId));
         guard.requireReadable(null, null, hotelId);
         verify(authAccessClient, never()).check(any(), any(), any(), any());
-    }
-
-    @Test
-    void requireReadable_publishedLegacyHotel_passes() {
-        readableHotel(com.waylo.hotelservice.domain.PublicationStatus.PUBLISHED, true, null);
-        guard.requireReadable(null, null, hotelId);
     }
 
     @Test

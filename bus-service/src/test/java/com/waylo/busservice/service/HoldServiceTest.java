@@ -36,6 +36,7 @@ class HoldServiceTest {
     private final BusDocumentRepository documents = mock(BusDocumentRepository.class);
     private final BookingRepository bookings = mock(BookingRepository.class);
     private final TicketRepository tickets = mock(TicketRepository.class);
+    private final OrganizationSettingsRepository orgSettings = mock(OrganizationSettingsRepository.class);
     private final Clock clock = Clock.fixed(Instant.parse("2027-02-01T00:00:00Z"), ZoneOffset.UTC);
 
     private final UUID orgId = UUID.randomUUID();
@@ -67,7 +68,7 @@ class HoldServiceTest {
         bus.seatCount = 40;
         bus.active = true;
         service = new HoldService(auth, new BusSettings(true, 15, 30), clock, trips, stops, fares, buses,
-                terminals, documents, bookings, tickets);
+                terminals, documents, bookings, tickets, openGate(true), orgSettings);
 
         UUID t1 = UUID.randomUUID(), t2 = UUID.randomUUID(), t3 = UUID.randomUUID();
         List<TripStop> ss = List.of(stop(0, t1, "2027-02-02T19:00:00Z"), stop(1, t2, "2027-02-02T22:00:00Z"),
@@ -82,7 +83,8 @@ class HoldServiceTest {
         when(auth.lookupOrEmpty(orgId)).thenReturn(Optional.of(new OrgInfo(orgId, "Acme Bus", "ACTIVE", "BUS", "COMPANY")));
         LocalDate far = LocalDate.of(2030, 1, 1);
         when(documents.findByOrganizationIdAndBusIdIsNull(orgId)).thenReturn(List.of(
-                doc(DocumentType.TRANSPORT_AUTHORIZATION, far), doc(DocumentType.TAX_CERTIFICATE, null)));
+                doc(DocumentType.TRANSPORT_AUTHORIZATION, far), doc(DocumentType.TAX_CERTIFICATE, null),
+                doc(DocumentType.AGENCY_CONTRACT, null)));
         when(documents.findByBusId(bus.id)).thenReturn(List.of(doc(DocumentType.VEHICLE_REGISTRATION, far),
                 doc(DocumentType.VEHICLE_CARD, far), doc(DocumentType.TRAFFIC_INSURANCE, far),
                 doc(DocumentType.SEAT_ACCIDENT_INSURANCE, far)));
@@ -148,12 +150,48 @@ class HoldServiceTest {
         d.type = type;
         d.status = DocumentStatus.APPROVED;
         d.validUntil = until;
+        if (type == DocumentType.TRANSPORT_AUTHORIZATION) d.authorizationType = AuthorizationType.D1;
         d.createdAt = Instant.now();
         return d;
     }
 
     private HoldRequest req(String key, int from, int to, PassengerItem... ps) {
-        return new HoldRequest(trip.id, from, to, List.of(ps), UUID.randomUUID(), key, "corr");
+        return new HoldRequest(trip.id, from, to, List.of(ps), UUID.randomUUID(), key, "corr",
+                "+90 532 000 00 00", "ayse@example.com", true);
+    }
+
+    @Test
+    void holdWithoutKvkkConsentIsRejected() {
+        HoldRequest noConsent = new HoldRequest(trip.id, 0, 2, List.of(p(1, Gender.MALE)), UUID.randomUUID(), "k-kvkk",
+                "corr", "+90 532 000 00 00", "ayse@example.com", false);
+        assertThatThrownBy(() -> tx(noConsent))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("KVKK_CONSENT_REQUIRED");
+        assertThat(byKey).isEmpty();
+    }
+
+    @Test
+    void holdStoresContactConsentTimeAndDisabilityFlag() {
+        HoldRequest r = new HoldRequest(trip.id, 0, 2,
+                List.of(new PassengerItem(1, "Ayse Yilmaz", Gender.FEMALE, "TCKN", tckn(1), null, true)),
+                UUID.randomUUID(), "k-contact", "corr", " +90 532 000 00 00 ", "ayse@example.com", true);
+        tx(r);
+        Booking b = byKey.get("k-contact");
+        assertThat(b.contactPhone).isEqualTo("+90 532 000 00 00");
+        assertThat(b.contactEmail).isEqualTo("ayse@example.com");
+        assertThat(b.kvkkConsentAt).isEqualTo(clock.instant());
+        assertThat(ticketStore).singleElement().satisfies(t -> assertThat(t.disabled).isTrue());
+    }
+
+    @Test
+    void companyThatAllowsMixedNeighboursSellsTheSeatNextToTheOtherGender() {
+        tx(req("k-a", 0, 2, p(1, Gender.FEMALE)));
+        assertThatThrownBy(() -> tx(req("k-b", 0, 2, p(2, Gender.MALE))))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("SEAT_GENDER_CONFLICT");
+        when(orgSettings.allowsMixedNeighbours(orgId)).thenReturn(true);
+        tx(req("k-c", 0, 2, p(2, Gender.MALE)));
+        assertThat(byKey).containsKey("k-c");
     }
 
     private PassengerItem p(int seat, Gender g) { return new PassengerItem(seat, "Ayse Yilmaz", g, "TCKN", tckn(seat), null); }
@@ -193,10 +231,16 @@ class HoldServiceTest {
         assertThat(h.expiresAt()).isEqualTo(Instant.parse("2027-02-01T00:15:00Z"));
     }
 
+    private static SalesGate openGate(boolean open) {
+        SalesGate gate = mock(SalesGate.class);
+        when(gate.open()).thenReturn(open);
+        return gate;
+    }
+
     @Test
     void salesDisabledRejectsHoldWith422Code() {
         service = new HoldService(auth, new BusSettings(false, 15, 30), clock, trips, stops, fares, buses,
-                terminals, documents, bookings, tickets);
+                terminals, documents, bookings, tickets, openGate(false), orgSettings);
         assertThatThrownBy(() -> tx(req("k1", 0, 2, p(1, Gender.MALE))))
                 .isInstanceOf(BusinessRuleException.class)
                 .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("BUS_SALES_DISABLED");

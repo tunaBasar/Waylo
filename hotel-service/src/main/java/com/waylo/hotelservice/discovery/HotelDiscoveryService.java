@@ -79,10 +79,7 @@ public class HotelDiscoveryService {
         BigDecimal maxPrice = parseMaxPrice(maxPriceParam);
         Comparator<HotelDiscoveryItem> order = sortOrder(sortParam == null ? "price" : sortParam);
 
-        // Legacy hotels without an organization are public but AvailabilityService never offers them.
-        List<HotelResponse> candidates = hotelService.search(city, null, minStars).stream()
-                .filter(h -> h.organizationId() != null)
-                .toList();
+        List<HotelResponse> candidates = hotelService.search(city, null, minStars);
         Map<UUID, OneNightPricer> pricers = OneNightPricer.perHotel(
                 repository.load(candidates.stream().map(HotelResponse::id).toList(), from, from.plusDays(days - 1L)),
                 resolver, 1, adults, 0);
@@ -152,9 +149,8 @@ public class HotelDiscoveryService {
             throw new ResourceNotFoundException("Hotel", "id", hotelId);
         }
         HotelResponse hotel = hotelService.getById(hotelId);
-        OneNightPricer pricer = hotel.organizationId() == null ? null
-                : OneNightPricer.perHotel(repository.load(List.of(hotelId), from, from.plusDays(days - 1L)),
-                        resolver, rooms, adults, ages.size()).get(hotelId);
+        OneNightPricer pricer = OneNightPricer.perHotel(repository.load(List.of(hotelId), from, from.plusDays(days - 1L)),
+                resolver, rooms, adults, ages.size()).get(hotelId);
         List<CalendarDay> out = new ArrayList<>(days);
         for (int i = 0; i < days; i++) {
             LocalDate night = from.plusDays(i);

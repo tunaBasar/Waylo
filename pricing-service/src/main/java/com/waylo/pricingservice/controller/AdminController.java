@@ -92,6 +92,13 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getTaxRate(id));
     }
 
+    @PatchMapping("/tax-rates/{id}")
+    public ResponseEntity<TaxRateResponse> updateTaxRate(
+            @PathVariable UUID id,
+            @RequestBody @Valid TaxRateUpdateRequest req) {
+        return ResponseEntity.ok(adminService.updateTaxRate(id, req));
+    }
+
     @DeleteMapping("/tax-rates/{id}")
     public ResponseEntity<Void> deleteTaxRate(@PathVariable UUID id) {
         adminService.deleteTaxRate(id);

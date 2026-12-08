@@ -53,6 +53,10 @@ waylo:
   # D72: HMAC key for e-mailed 6-digit codes (falls back to the JWT secret when not set separately).
   email-code:
     secret: ${EMAIL_CODE_SECRET:${JWT_SECRET}}
+  # GOOGLE-SIGNIN-CONTRACT.md: comma list of accepted OAuth client IDs (web, Android). Empty = feature off, endpoint answers 404.
+  auth:
+    google:
+      client-ids: ${GOOGLE_CLIENT_ID:},${GOOGLE_ANDROID_CLIENT_ID:}
 
   cloud:
     openfeign:

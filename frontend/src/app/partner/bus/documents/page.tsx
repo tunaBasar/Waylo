@@ -7,8 +7,9 @@ import { FileDrop } from '@/components/FileDrop';
 import { useEffect, useRef, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import {
-  busErrorMessage, partnerBusApi, BUS_DOC_LABEL, ORG_BUS_DOC_TYPES, BUS_BUS_DOC_TYPES, formatTripTime,
-  type BusDocType, type BusDocument, type BusUnit,
+  busErrorMessage, partnerBusApi, BUS_DOC_LABEL, BUS_DOC_HINT, ORG_BUS_DOC_TYPES, BUS_BUS_DOC_TYPES, formatTripTime,
+  AUTHORIZATION_TYPES, UNSCHEDULED_AUTHORIZATION_MESSAGE, isScheduledAuthorization,
+  type AuthorizationType, type BusDocType, type BusDocument, type BusUnit,
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
 import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
@@ -23,12 +24,15 @@ function UploadForm({ organizationId, buses, onDone }: {
   const [validUntil, setValidUntil] = useState('');
   const [busId, setBusId] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [authorizationType, setAuthorizationType] = useState<AuthorizationType>('D1');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
   const busLevel = BUS_BUS_DOC_TYPES.includes(type);
-  const needsDate = type !== 'TAX_CERTIFICATE';
-  const ready = !!file && documentNumber.trim() && (!busLevel || busId) && (!needsDate || validUntil);
+  const needsDate = type !== 'TAX_CERTIFICATE' && type !== 'AGENCY_CONTRACT';
+  const isAuthorization = type === 'TRANSPORT_AUTHORIZATION';
+  const unscheduled = isAuthorization && !isScheduledAuthorization(authorizationType);
+  const ready = !!file && documentNumber.trim() && (!busLevel || busId) && (!needsDate || validUntil) && !unscheduled;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,6 +43,7 @@ function UploadForm({ organizationId, buses, onDone }: {
     try {
       await partnerBusApi.uploadDocument(organizationId, {
         file, type, documentNumber: documentNumber.trim(), validUntil: validUntil || null, busId: busLevel ? busId : null,
+        authorizationType: isAuthorization ? authorizationType : null,
       });
       onDone(true);
     } catch (err) {
@@ -52,13 +57,24 @@ function UploadForm({ organizationId, buses, onDone }: {
   return (
     <Card className="p-4">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Belge tipi">
+        <Field label="Belge tipi" hint={BUS_DOC_HINT[type]}>
           <select className={inputClass} value={type} onChange={e => setType(e.target.value as BusDocType)}>
             {ALL_TYPES.map(t => <option key={t} value={t}>{BUS_DOC_LABEL[t]}</option>)}
           </select>
         </Field>
-        <Field label="Belge no"><input className={inputClass} value={documentNumber} maxLength={100}
+        {isAuthorization && (
+          <Field label="Yetki belgesi türü">
+            <select className={inputClass} value={authorizationType}
+              onChange={e => setAuthorizationType(e.target.value as AuthorizationType)}>
+              {AUTHORIZATION_TYPES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </select>
+          </Field>
+        )}
+        <Field label={isAuthorization ? 'Yetki belgesi no' : 'Belge no'}
+          hint={isAuthorization ? 'Biletlerde yetki belgesi numarası olarak yazılır.' : undefined}>
+          <input className={inputClass} value={documentNumber} maxLength={100}
           onChange={e => setDocumentNumber(e.target.value)} /></Field>
+        {unscheduled && <p className="sm:col-span-2 text-sm text-error">{UNSCHEDULED_AUTHORIZATION_MESSAGE}</p>}
         <Field label="Geçerlilik bitiş" hint={needsDate ? 'Gerekli' : 'İsteğe bağlı'}>
           <DateField ariaLabel="Geçerlilik bitiş" value={validUntil} onChange={setValidUntil} />
         </Field>
@@ -140,7 +156,15 @@ export default function BusDocumentsPage() {
               <Card key={d.id} className="p-3 flex flex-wrap items-center gap-4">
                 <span className="text-sm text-on-surface flex-1 min-w-0 truncate">
                   {BUS_DOC_LABEL[d.type]}{bus && <span className="text-on-surface-variant"> ({bus.plateNumber})</span>}
-                  <span className="text-xs text-outline block">{d.documentNumber}</span>
+                  <span className="text-xs text-outline block">
+                    {d.authorizationType ? `${d.authorizationType} · ` : ''}{d.documentNumber}
+                  </span>
+                  {d.type === 'TRANSPORT_AUTHORIZATION' && !d.authorizationType && (
+                    <span className="text-xs text-error block">Belge türü (D1/B1) kayıtlı değil, yeniden yükleyin.</span>
+                  )}
+                  {BUS_DOC_HINT[d.type] && d.type === 'AGENCY_CONTRACT' && (
+                    <span className="text-xs text-on-surface-variant block">{BUS_DOC_HINT[d.type]}</span>
+                  )}
                 </span>
                 {d.validUntil && <span className="text-xs text-outline">Geçerlilik: {formatTripTime(d.validUntil + 'T00:00').slice(0, 10)}</span>}
                 <StatusPill tone={expired || d.status === 'REJECTED' ? 'error' : d.status === 'APPROVED' ? 'success' : 'neutral'}>

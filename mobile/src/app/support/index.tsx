@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { useRouter, type Href } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
 import { capabilitiesText, STATUS_LABEL, supportApi, type SupportCase } from '@/features/support/api';
+import { SUPPORT_HOURS_TEXT } from '@/features/support/hours';
 import { AsyncView } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { StatusPill } from '@/components/StatusPill';
@@ -39,6 +40,12 @@ export default function SupportList() {
     <AppHeader title="Destek taleplerim" onBack={() => (router.canGoBack() ? router.back() : router.replace('/hotels'))} />
     <ScrollView style={s.root} contentContainerStyle={s.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} accessibilityLabel="Yenile" />}>
+      <Section>
+        <Hint>{SUPPORT_HOURS_TEXT}</Hint>
+        <Pressable accessibilityRole="link" accessibilityLabel="Yardım ve sık sorulan sorular" onPress={() => router.push('/yardim' as Href)}>
+          <Text style={accountStyles.strong}>Yardım ve sık sorulan sorular</Text>
+        </Pressable>
+      </Section>
       {caps.data ? <Section><Hint>{capabilitiesText(caps.data)}</Hint></Section> : null}
       <AsyncView<SupportCase[]> state={cases} isEmpty={(d) => d.length === 0} emptyText="Henüz destek talebiniz yok. Bir siparişin detayından talep açabilirsiniz.">
         {(list) => list.map((c) => (

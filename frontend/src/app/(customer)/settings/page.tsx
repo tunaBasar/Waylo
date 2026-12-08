@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import CodeInput from '@/components/CodeInput';
+import { GoogleLinkSection } from '@/components/GoogleLinkSection';
 
 export default function SettingsPage() {
   const { logout } = useAuth();
@@ -83,6 +84,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-space-md max-w-lg mx-auto">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ayarlar</h2>
+
+      <GoogleLinkSection />
 
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
         <div className="flex items-center gap-2 mb-3">

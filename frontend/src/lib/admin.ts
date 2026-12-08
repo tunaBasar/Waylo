@@ -202,6 +202,8 @@ export const adminApi = {
     api.post<{ id: string; publicationStatus: PublicationStatus }>(`/api/admin/hotels/${enc(hotelId)}/publication-status`, body),
 
   orders: (f: AdminOrderFilter = {}) => api.get<AdminOrderPage>(`/api/admin/orders${adminOrdersQuery(f)}`),
+  /** FLIGHT-AGENT 1.4 "Havayolu iptal etti": full fare and service fee refund of the order's flight items. */
+  airlineCancel: (orderId: string) => api.post<null>(`/api/admin/orders/${enc(orderId)}/airline-cancel`, {}),
   organizations: (status: OrgStatus) => api.get<AdminOrganization[]>(`/api/admin/organizations?status=${status}`),
   approveOrganization: (id: string) => api.post<null>(`/api/admin/organizations/${enc(id)}/approve`, {}),
   suspendOrganization: (id: string, reason: string) => api.post<null>(`/api/admin/organizations/${enc(id)}/suspend`, { reason }),

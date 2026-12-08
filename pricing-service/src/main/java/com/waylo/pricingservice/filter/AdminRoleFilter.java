@@ -13,15 +13,14 @@ import java.io.IOException;
 import java.util.Map;
 
 /**
- * Protects /api/admin/* writes: GET/HEAD/OPTIONS always allowed,
- * POST/PUT/DELETE require X-User-Role header = "ADMIN".
+ * Protects every /api/admin/* endpoint: all methods except OPTIONS (CORS preflight) require X-User-Role = "ADMIN".
+ * Reads are admin-only too: GET /api/admin/campaigns, /promo-codes and /tax-rates must not be readable by customers.
  */
 @Component
 public class AdminRoleFilter extends OncePerRequestFilter {
 
     private static final String HEADER_USER_ROLE = "X-User-Role";
     private static final String[] WRITE_METHODS = {"POST", "PUT", "DELETE", "PATCH"};
-    private static final String[] SAFE_METHODS = {"GET", "HEAD", "OPTIONS"};
 
     private final ObjectMapper objectMapper;
 
@@ -42,12 +41,10 @@ public class AdminRoleFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Allow safe methods unconditionally
-        for (String safe : SAFE_METHODS) {
-            if (safe.equalsIgnoreCase(method)) {
-                filterChain.doFilter(request, response);
-                return;
-            }
+        // CORS preflight carries no credentials
+        if ("OPTIONS".equalsIgnoreCase(method)) {
+            filterChain.doFilter(request, response);
+            return;
         }
 
         // Check admin role

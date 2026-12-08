@@ -127,16 +127,6 @@ class HotelMediaServiceTest {
                 .isInstanceOf(PublicationException.class);
     }
 
-    @Test
-    void legacyHotelWithoutOrganizationCannotGetPhotos() {
-        UUID legacy = UUID.randomUUID();
-        Hotel h = mock(Hotel.class);
-        when(h.getOrganizationId()).thenReturn(null);
-        when(hotels.findById(legacy)).thenReturn(Optional.of(h));
-        assertThatThrownBy(() -> service.upload(user, legacy, file("a.png", TestImages.png(900, 700, false)), null, null, null))
-                .isInstanceOf(PublicationException.class);
-    }
-
     // ---- public serving matrix: scan x review x hotel public
 
     @Test

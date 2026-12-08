@@ -42,3 +42,34 @@ test('order text', async () => {
   assert.equal(orderPolicyText('FREE_CANCELLATION', null, '2026-11-25T21:00:00Z', now), 'İade edilmez (ücretsiz iptal süresi geçti)');
   assert.equal(orderPolicyText('FREE_UNTIL', 24, '2026-11-27T10:30:00Z', now), '27.11.2026 13:30 saatine kadar ücretsiz iptal');
 });
+test('platform rule before booking: generic, dated, past, override', async () => {
+  const { platformPolicyText } = await load();
+  const f = { policy: 'FREE_UNTIL', freeHoursBefore: 24 };
+  const now = new Date('2026-11-20T00:00:00Z');
+  assert.equal(platformPolicyText('FLIGHT', f), 'Kalkıştan 24 saat öncesine kadar ücretsiz iptal');
+  assert.equal(platformPolicyText('CAR', f), 'Teslimden 24 saat öncesine kadar ücretsiz iptal');
+  assert.equal(platformPolicyText('BUS', { policy: 'FREE_UNTIL', freeHoursBefore: 12 }),
+    'Kalkıştan 12 saat öncesine kadar tam iade. Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.');
+  assert.equal(platformPolicyText('FLIGHT', f, '2026-11-28T08:45:00Z', now), '27.11.2026 11:45 saatine kadar ücretsiz iptal');
+  assert.equal(platformPolicyText('FLIGHT', f, '2026-11-20T10:00:00Z', now), 'İade edilmez (ücretsiz iptal süresi geçti)');
+  assert.equal(platformPolicyText('FLIGHT', null), null);
+  assert.equal(platformPolicyText('CAR', { policy: 'NON_REFUNDABLE', freeHoursBefore: null }), 'İade edilmez');
+});
+test('bus rule (BUS-COMPLIANCE 5.1-5.3): refund until the deadline, then open ticket, nothing after departure', async () => {
+  const { busPolicyText } = await load();
+  const r = { policy: 'FREE_UNTIL', freeHoursBefore: 12 };
+  const dep = '2027-03-10T17:00:00Z'; // 20:00 Istanbul, deadline 08:00
+  assert.match(busPolicyText(r, dep, new Date('2027-03-10T04:59:00Z')), /^10\.03\.2027 08:00 saatine kadar tam iade\. Sonrasında .*6 ay geçerli açık bilet/);
+  assert.equal(busPolicyText(r, dep, new Date('2027-03-10T05:00:00Z')), 'Tam iade süresi geçti: kalkışa kadar iptalde 6 ay geçerli açık bilet verilir');
+  assert.equal(busPolicyText(r, dep, new Date('2027-03-10T17:00:00Z')), 'Kalkış gerçekleşti, iptal yapılamaz');
+  assert.equal(busPolicyText({ policy: 'FREE_CANCELLATION', freeHoursBefore: null }), 'Kalkışa kadar tam iade');
+});
+test('cancel dialog: open ticket amount, departed reason, item outcome with code', async () => {
+  const { cancelPreviewText, cancelBlockedText, itemOutcomeText } = await load();
+  const t = cancelPreviewText(0, 'TRY', [{ outcome: 'OPEN_TICKET', chargedAmount: 850 }]);
+  assert.match(t, /^Tam iade süresi geçtiği için para iadesi yapılmaz\. .*850.*6 ay geçerli .*açık bilet verilecek\.$/);
+  assert.match(cancelPreviewText(100, 'TRY', [{ outcome: 'REFUND', chargedAmount: 100 }]), /iade edilecek$/);
+  assert.equal(cancelBlockedText('DEPARTED'), 'Otobüs kalkış yaptı, bilet iptal edilemez.');
+  assert.equal(itemOutcomeText('OPEN_TICKET', '0 TL', 'ACIK-ABC'), 'Açık bilet verildi: ACIK-ABC (6 ay geçerli)');
+  assert.equal(itemOutcomeText('REFUND', '10 TL'), 'İade edildi: 10 TL');
+});

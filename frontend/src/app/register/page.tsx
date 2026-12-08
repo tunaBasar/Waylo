@@ -5,13 +5,15 @@ import { useAuth } from '@/lib/auth';
 import Link from 'next/link';
 import PhotoBackground from '@/components/PhotoBackground';
 import { KeepNextLink } from '@/components/KeepNextLink';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { GOOGLE_FAILED_MESSAGE, googleButtonVisible } from '@/lib/google-signin';
 
 const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
 const isStrongPassword = (p: string, email?: string) =>
   p.length >= 10 && p.length <= 128 && /\p{L}/u.test(p) && /\p{N}/u.test(p) && (!email || p.toLowerCase() !== email.trim().toLowerCase());
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const uid = useId();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '' });
   const [error, setError] = useState('');
@@ -28,6 +30,18 @@ export default function RegisterPage() {
       await register({ firstName: form.firstName, lastName: form.lastName, email: form.email, password: form.password }, new URLSearchParams(window.location.search).get('next'));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Kayıt oluşturulamadı. Bu e-posta zaten kullanılmış olabilir.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogle = async (idToken: string) => {
+    setError('');
+    setLoading(true);
+    try {
+      await loginWithGoogle(idToken, new URLSearchParams(window.location.search).get('next'), false);
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message ? cause.message : GOOGLE_FAILED_MESSAGE);
     } finally {
       setLoading(false);
     }
@@ -118,6 +132,15 @@ export default function RegisterPage() {
               ) : 'Kayıt Ol'}
             </button>
           </form>
+
+          {googleButtonVisible(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) && (
+            <div className="mt-4 flex flex-col gap-3">
+              <div className="flex items-center gap-3 text-xs text-on-surface-variant" aria-hidden="true">
+                <span className="h-px flex-1 bg-outline-variant" />veya<span className="h-px flex-1 bg-outline-variant" />
+              </div>
+              <GoogleSignInButton onCredential={handleGoogle} onError={setError} />
+            </div>
+          )}
 
           <p className="mt-4 text-center text-xs text-on-surface-variant">
             Otel, araç kiralama veya otobüs işletmen mi? <Link href="/isletme" className="font-semibold text-primary">Waylo İşletme</Link> sayfasından başvur.

@@ -36,10 +36,15 @@ public class OfferService {
     private final TerminalRepository terminals;
     private final BusDocumentRepository documents;
     private final TicketRepository tickets;
+    private final SalesGate gate;
+    private final OrganizationSettingsRepository orgSettings;
 
     public OfferService(AuthGateway auth, BusSettings settings, Clock clock, TripRepository trips,
                         TripStopRepository stops, TripFareRepository fares, BusRepository buses,
-                        TerminalRepository terminals, BusDocumentRepository documents, TicketRepository tickets) {
+                        TerminalRepository terminals, BusDocumentRepository documents, TicketRepository tickets,
+                        SalesGate gate, OrganizationSettingsRepository orgSettings) {
+        this.gate = gate;
+        this.orgSettings = orgSettings;
         this.auth = auth;
         this.settings = settings;
         this.clock = clock;
@@ -54,7 +59,7 @@ public class OfferService {
 
     @Transactional(readOnly = true)
     public List<TripOffer> search(String fromCity, String toCity, LocalDate date) {
-        if (!settings.salesEnabled()) return List.of();
+        if (!gate.open()) return List.of();
         return window(fromCity, toCity, date, date.plusDays(1));
     }
 
@@ -72,7 +77,7 @@ public class OfferService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DATE_RANGE",
                     "start must be today or later and days between 1 and 31");
         }
-        List<TripOffer> offers = settings.salesEnabled() ? window(fromCity, toCity, start, start.plusDays(n)) : List.of();
+        List<TripOffer> offers = gate.open() ? window(fromCity, toCity, start, start.plusDays(n)) : List.of();
         Map<LocalDate, List<TripOffer>> byDay = offers.stream().filter(o -> o.availableSeats() > 0)
                 .collect(Collectors.groupingBy(o -> o.departureAt().toLocalDate()));
         List<BusFareDay> result = new ArrayList<>(n);
@@ -167,7 +172,7 @@ public class OfferService {
 
     @Transactional(readOnly = true)
     public SeatMap seatMap(UUID tripId, int fromSeq, int toSeq) {
-        if (!settings.salesEnabled()) throw new ResourceNotFoundException("Trip not found: " + tripId);
+        if (!gate.open()) throw new ResourceNotFoundException("Trip not found: " + tripId);
         Trip trip = trips.findById(tripId).filter(t -> t.status == TripStatus.PUBLISHED)
                 .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
         Bus bus = buses.findById(trip.busId).orElseThrow();
@@ -176,6 +181,20 @@ public class OfferService {
         for (int n = 1; n <= bus.seatCount; n++) {
             seats.add(new SeatState(n, !occupied.containsKey(n), occupied.get(n)));
         }
-        return new SeatMap(tripId, bus.layout, bus.rowCount, fromSeq, toSeq, seats);
+        return new SeatMap(tripId, bus.layout, bus.rowCount, fromSeq, toSeq, seats,
+                orgSettings.allowsMixedNeighbours(trip.organizationId), saleInfo(trip));
+    }
+
+    /** Section 6.1: who carries (name, D1/B1 number) and who sells (Waylo as agent), shown before payment. */
+    SaleInfo saleInfo(Trip trip) {
+        Optional<BusDocument> authDoc = Sellability.effective(documents.findByOrganizationIdAndBusIdIsNull(trip.organizationId),
+                DocumentType.TRANSPORT_AUTHORIZATION);
+        String carrier = auth.lookupOrEmpty(trip.organizationId).map(OrgInfo::name).orElse(null);
+        AgentProfile agent = gate.agent().orElse(null);
+        return new SaleInfo(carrier,
+                authDoc.map(d -> d.authorizationType == null ? null : d.authorizationType.name()).orElse(null),
+                authDoc.map(d -> d.authorizationNumber).orElse(null),
+                agent == null ? null : agent.tradeName, agent == null ? null : agent.mersisNumber,
+                agent == null ? null : agent.authorizationNumber, agent == null ? null : agent.address);
     }
 }

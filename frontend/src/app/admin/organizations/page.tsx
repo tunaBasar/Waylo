@@ -9,15 +9,8 @@ import {
 } from '@/lib/commission';
 import { adminApi, type AdminOrganization, type OrgStatus } from '@/lib/admin';
 import { submissionLabel } from '@/lib/org-application';
+import { ORG_STATUSES as STATUSES, ORG_TONE as TONE, orgActions } from '@/lib/org-status';
 import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
-
-const STATUSES: Array<{ key: OrgStatus; label: string }> = [
-  { key: 'PENDING', label: 'Onay bekleyen' },
-  { key: 'ACTIVE', label: 'Aktif' },
-  { key: 'SUSPENDED', label: 'Askıya alınmış' },
-  { key: 'ARCHIVED', label: 'Arşiv' },
-];
-const TONE: Record<OrgStatus, 'success' | 'warning' | 'error' | 'neutral'> = { ACTIVE: 'success', PENDING: 'warning', SUSPENDED: 'error', ARCHIVED: 'neutral' };
 
 const BUSINESS_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR_RENTAL: 'Araç kiralama', BUS: 'Otobüs firması' };
 const LEGAL_LABEL: Record<string, string> = { COMPANY: 'Şirket', INDIVIDUAL: 'Şahıs' };
@@ -173,11 +166,11 @@ export default function AdminOrganizationsPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusPill tone={TONE[o.status]}>{STATUSES.find(s => s.key === o.status)?.label ?? o.status}</StatusPill>
-                    {o.status === 'PENDING' && (
+                    {orgActions(o.status).approve && (
                       <Button icon="check" disabled={busy === o.id}
                         onClick={() => void openApprove(o)}>Onayla</Button>
                     )}
-                    {(o.status === 'PENDING' || o.status === 'ACTIVE') && (
+                    {orgActions(o.status).suspend && (
                       <Button variant="danger" icon="block" disabled={busy === o.id}
                         onClick={() => { setSuspending(suspending === o.id ? null : o.id); setReason(''); }}>Askıya al</Button>
                     )}

@@ -23,9 +23,22 @@ public class OrderPaidEvent extends BaseEvent {
         this.items = items;
     }
 
-    /** startsAt/endsAt: ISO date or date-time text of the service (hotel stay, car pickup/return, flight departure), may be null. */
+    /** startsAt/endsAt: ISO date or date-time text of the service (hotel stay, car pickup/return, flight departure), may be null.
+     *  FLIGHT-AGENT: airline (carrier) and serviceFee of a flight item for the confirmation e-mail, null otherwise. */
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
-                       UUID supplierOrganizationId, BigDecimal refundAmount) {
+                       UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee) {
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, null, null);
+        }
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, null);
+        }
+    }
+
+    /** Tax inside the paid price of an item (type KDV or KONAKLAMA_VERGISI), for the confirmation e-mail. */
+    public record TaxLine(String type, BigDecimal amount) {
     }
 
     public UUID getOrderId() { return orderId; }

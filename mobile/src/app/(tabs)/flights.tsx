@@ -18,7 +18,8 @@ import { ModeTabs } from '@/components/ModeTabs';
 import { Price } from '@/components/Price';
 import { DateField } from '@/components/DateField';
 import { addDays, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate } from '@/features/dates';
-import { fmtLocal } from '@/features/format';
+import { fmtLocal, platformPolicyText } from '@/features/format';
+import { usePlatformPolicies } from '@/features/platformPolicies';
 import { FareStrip } from '@/components/FareStrip';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
 import { clampAdults, totalsText } from '@/features/flights/passengers';
@@ -203,6 +204,7 @@ function ReturnSection({ q, state, onPick, filters, onClear }: { q: Q; state: As
 }
 
 function OfferList({ state, adults, filters, onClear }: { state: AsyncState<FlightOffer[]>; adults: number; filters: ResultFilters; onClear: () => void }) {
+  const rules = usePlatformPolicies();
   const router = useRouter();
   const { color } = useTheme();
   const s = useStyles(makeStyles);
@@ -233,6 +235,7 @@ function OfferList({ state, adults, filters, onClear }: { state: AsyncState<Flig
                 </View>
                 <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
                 <Text style={s.muted}>{`${cabinLabel(o.cabin)} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
+                {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</Text> : null}
                 {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
                 {here ? <Text style={[s.muted, { color: color.success }]}>Sepette</Text> : null}
               </Card>

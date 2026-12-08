@@ -1,8 +1,8 @@
-import { gateDecision, logoutExit, needsLogin, peekReturnTo, returnStep, setReturnTo, takeReturnTo } from '@/features/auth/gate';
+import { gateDecision, leaveForPlanner, loginExit, logoutExit, needsLogin, peekReturnTo, returnStep, setReturnTo, takeReturnTo } from '@/features/auth/gate';
 
 describe('auth gate', () => {
   it('guests browse the catalog, account pages need login', () => {
-    for (const p of ['/', '/hotels', '/flights', '/cars', '/bus', '/hotel/h1?checkIn=2026-12-01', '/flight/o1']) expect(needsLogin(p)).toBe(false);
+    for (const p of ['/', '/hotels', '/flights', '/cars', '/bus', '/hotel/h1?checkIn=2026-12-01', '/flight/o1', '/yardim', '/bus-privacy']) expect(needsLogin(p)).toBe(false);
     for (const p of ['/orders', '/profile', '/cart', '/order/o1', '/quote/q1', '/settings', '/support/new', '/reviews', '/notifications']) expect(needsLogin(p)).toBe(true);
   });
 
@@ -30,8 +30,6 @@ describe('auth gate', () => {
     expect(peekReturnTo()).toBeNull();
   });
 });
-
-import { loginExit } from '@/features/auth/gate';
 
 describe('loginExit', () => {
   it('login pushed over the catalog pops back to the existing tabs entry', () => {
@@ -71,8 +69,6 @@ describe('logoutExit', () => {
     expect(logoutExit(null)).toBe('stay');
   });
 });
-
-import { leaveForPlanner } from '@/features/auth/gate';
 
 describe('leaveForPlanner', () => {
   const mk = (canDismiss: boolean) => ({ canDismiss: jest.fn(() => canDismiss), dismissAll: jest.fn(), navigate: jest.fn() });

@@ -160,13 +160,11 @@ public class HotelServiceImpl implements HotelService {
     }
 
     /**
-     * Public projection: PUBLISHED + active hotels whose organization is ACTIVE. Hotels without an
-     * organization are never public. Fails closed (empty) when the active organization lookup fails.
+     * Public projection: PUBLISHED + active hotels whose organization is ACTIVE. Fails closed (empty) when the active organization lookup fails.
      */
     private List<Hotel> filterPublic(List<Hotel> hotels) {
         List<Hotel> orgOwned = hotels.stream()
                 .filter(h -> h.getPublicationStatus() == PublicationStatus.PUBLISHED && h.isActive())
-                .filter(h -> h.getOrganizationId() != null)
                 .toList();
         if (orgOwned.isEmpty()) {
             return List.of();

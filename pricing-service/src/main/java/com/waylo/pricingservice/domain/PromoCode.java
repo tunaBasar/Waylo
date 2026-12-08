@@ -34,6 +34,19 @@ public class PromoCode {
     @Column(name = "valid_until", nullable = false)
     private LocalDateTime validUntil;
 
+    /** BUS-COMPLIANCE section 5.2 open ticket: only this customer may use the code (null = everyone). */
+    @Column(name = "customer_id", length = 100)
+    private String customerId;
+
+    /** Open ticket: the cancelled order it was issued for, one coupon per purchase (null on ordinary codes). */
+    @Column(name = "source_order_id")
+    private UUID sourceOrderId;
+
+    public String getCustomerId() { return customerId; }
+    public void setCustomerId(String customerId) { this.customerId = customerId; }
+    public UUID getSourceOrderId() { return sourceOrderId; }
+    public void setSourceOrderId(UUID sourceOrderId) { this.sourceOrderId = sourceOrderId; }
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 

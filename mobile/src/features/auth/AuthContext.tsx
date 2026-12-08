@@ -6,6 +6,7 @@ import { clearRecentHotels } from '@/features/recentHotels/storage';
 import { clearOrdersSnapshot } from '@/features/orders/cache';
 import { defaultPushDeps, registerForPush, unregisterFromPush } from '@/features/push/registration';
 import { loginBody, resetPasswordBody, verifyEmailBody } from '@/features/auth/code';
+import { googleLoginBody } from '@/features/auth/google';
 
 interface AuthState {
   user: Profile | null;
@@ -16,6 +17,8 @@ interface AuthState {
    * login screen can take itself off the stack while it is still allowed; the auth guard then has nothing to evict.
    */
   login(email: string, password: string, leaveAuthScreens?: () => void): Promise<void>;
+  /** GOOGLE-SIGNIN-CONTRACT.md: signs in with a Google ID token (Android development build). */
+  loginWithGoogle(idToken: string, leaveAuthScreens?: () => void): Promise<void>;
   register(d: { firstName: string; lastName: string; email: string; password: string }): Promise<{ email: string }>;
   /** `leaveProtectedScreens` runs before the user is cleared (same idea as login), so the guard has nothing to evict. */
   logout(leaveProtectedScreens?: () => void): Promise<void>;
@@ -76,6 +79,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signIn(await api.publicPost<AuthData>('/api/auth/login', loginBody(email, password)), leaveAuthScreens);
   }, [signIn]);
 
+  const loginWithGoogle = useCallback(async (idToken: string, leaveAuthScreens?: () => void) => {
+    await signIn(await api.publicPost<AuthData>('/api/auth/google', googleLoginBody(idToken)), leaveAuthScreens);
+  }, [signIn]);
+
   const verifyEmailCode = useCallback(async (email: string, code: string, leaveAuthScreens?: () => void) => {
     await signIn(await api.publicPost<AuthData>('/api/auth/verify-email', verifyEmailBody(email, code)), leaveAuthScreens);
   }, [signIn]);
@@ -118,8 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession }),
-    [user, loading, login, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession],
+    () => ({ user, loading, login, loginWithGoogle, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession }),
+    [user, loading, login, loginWithGoogle, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -197,19 +197,6 @@ class QuoteServiceImplTest {
     }
 
     @Test
-    void nullOrg_throwsHotelNotBookable() {
-        Hotel hotel = buildHotel(true);
-        hotel.setOrganizationId(null);
-
-        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
-
-        assertThatThrownBy(() -> service.createQuote(buildRequest(1, 2, List.of()), principalUserId))
-                .isInstanceOf(BusinessRuleException.class)
-                .hasMessageContaining("organization is not active")
-                .extracting("ruleCode").isEqualTo("HOTEL_NOT_BOOKABLE");
-    }
-
-    @Test
     void authClientThrows_failsClosed() {
         Hotel hotel = buildHotel(true);
 

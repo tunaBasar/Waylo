@@ -54,7 +54,8 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
           </div>
         )}>
         {children}
-        <footer className="mt-12 border-t border-outline-variant pt-4 text-sm text-on-surface-variant">
+        <footer className="mt-12 flex gap-4 border-t border-outline-variant pt-4 text-sm text-on-surface-variant">
+          <Link href="/yardim" className="font-semibold hover:text-on-surface">Yardım</Link>
           <Link href="/isletme" className="font-semibold hover:text-on-surface">Waylo İşletme</Link>
         </footer>
       </SurfaceShell>

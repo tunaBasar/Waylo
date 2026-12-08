@@ -2,11 +2,12 @@ package com.waylo.pricingservice.domain;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * Tax rate configuration.
+ * Dated tax rate row (TAX-ADMIN-CONTRACT.md). A row in effect is never edited; a change is a new dated row.
  * Maps to tax_rates table.
  */
 @Entity
@@ -34,6 +35,21 @@ public class TaxRate {
     @Column(name = "valid_from", nullable = false)
     private LocalDateTime validFrom;
 
+    @Column(length = 300)
+    private String note;
+
+    @Column(name = "created_by", length = 100)
+    private String createdBy;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @Column(name = "updated_by", length = 100)
+    private String updatedBy;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt = Instant.now();
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
@@ -54,4 +70,19 @@ public class TaxRate {
 
     public LocalDateTime getValidFrom() { return validFrom; }
     public void setValidFrom(LocalDateTime validFrom) { this.validFrom = validFrom; }
+
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
+
+    public String getCreatedBy() { return createdBy; }
+    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
+
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+
+    public String getUpdatedBy() { return updatedBy; }
+    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
+
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

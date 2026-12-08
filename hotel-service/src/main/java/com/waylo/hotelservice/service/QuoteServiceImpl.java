@@ -349,10 +349,6 @@ public class QuoteServiceImpl implements QuoteService {
     }
 
     private void checkOrganizationActive(UUID organizationId) {
-        if (organizationId == null) {
-            throw new BusinessRuleException("HOTEL_NOT_BOOKABLE",
-                    "Hotel's organization is not active");
-        }
         List<UUID> activeOrgs;
         try {
             activeOrgs = authAccessClient.activeOrganizationIds();

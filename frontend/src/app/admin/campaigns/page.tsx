@@ -146,7 +146,7 @@ export default function CampaignsPage() {
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Kampanyalar</h2>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {taxRates !== null && taxRates.length === 0 && (
-        <p className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">Vergi oranları tanımlı değil. Fiyatlar vergiler dahil gösterilir, fatura dökümü için oran tanımlayın.</p>
+        <p className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">Vergi oranları tanımlı değil. Fiyatlar vergiler dahil gösterilir, fatura dökümü için <a href="/admin/tax-rates" className="underline">oran tanımlayın</a>.</p>
       )}
 
       <form onSubmit={create} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-3">

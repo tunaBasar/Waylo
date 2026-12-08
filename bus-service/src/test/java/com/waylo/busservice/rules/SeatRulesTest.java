@@ -92,4 +92,17 @@ class SeatRulesTest {
         Bus b = bus(SeatLayout.TWO_PLUS_TWO);
         SeatRules.validate(b, 0, 1, List.of(p(1, Gender.FEMALE), p(2, Gender.MALE)), List.of());
     }
+
+    @Test
+    void companySettingDecidesTheNeighbourRuleBothWays() {
+        Bus b = bus(SeatLayout.TWO_PLUS_TWO);
+        List<Ticket> blocking = List.of(ticket(1, 0, 2, Gender.FEMALE));
+        assertThatThrownBy(() -> SeatRules.validate(b, 0, 2, List.of(p(2, Gender.MALE)), blocking, false))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("SEAT_GENDER_CONFLICT");
+        SeatRules.validate(b, 0, 2, List.of(p(2, Gender.MALE)), blocking, true);
+        // the setting never lets a taken seat be sold again
+        assertThatThrownBy(() -> SeatRules.validate(b, 0, 2, List.of(p(1, Gender.MALE)), blocking, true))
+                .hasMessageContaining("no longer available");
+    }
 }

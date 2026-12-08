@@ -28,6 +28,15 @@ public final class SeatRules {
      * Throws 422 INVALID_SEAT / DUPLICATE_SEAT / SEAT_GENDER_CONFLICT, 409 SEAT_TAKEN.
      */
     public static void validate(Bus bus, int fromSeq, int toSeq, List<PassengerItem> passengers, List<Ticket> blocking) {
+        validate(bus, fromSeq, toSeq, passengers, blocking, false);
+    }
+
+    /**
+     * allowMixedNeighbours is the company setting of BUS-COMPLIANCE-CONTRACT.md section 4: when true the neighbour
+     * gender check is skipped (seat existence and availability still apply).
+     */
+    public static void validate(Bus bus, int fromSeq, int toSeq, List<PassengerItem> passengers, List<Ticket> blocking,
+                                boolean allowMixedNeighbours) {
         Set<Integer> requested = new HashSet<>();
         for (PassengerItem p : passengers) {
             if (p.seatNo() < 1 || p.seatNo() > bus.seatCount) {
@@ -45,6 +54,7 @@ public final class SeatRules {
             }
             occupiedNeighbors.put(t.seatNo, t.gender);
         }
+        if (allowMixedNeighbours) return;
         Map<Integer, Gender> own = new HashMap<>();
         passengers.forEach(p -> own.put(p.seatNo(), p.gender()));
         for (PassengerItem p : passengers) {

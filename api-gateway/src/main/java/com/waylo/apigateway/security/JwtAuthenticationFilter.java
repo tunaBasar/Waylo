@@ -153,6 +153,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 || (path.startsWith("/api/bus-trips/") && path.endsWith("/seats"))) {
             return true;
         }
+        // Platform cancellation rules per vertical (USER-DECISIONS-0812 1.4): static configuration, no customer data.
+        if (path.equals("/api/cancellation-policies")) {
+            return true;
+        }
+        // Platform service fee shown before booking (FLIGHT-AGENT-CONTRACT.md 1.2): static configuration, no customer data.
+        if (path.equals("/api/service-fees/FLIGHT")) {
+            return true;
+        }
         // Support channel capabilities (RM-36): static, public, no customer data. Support cases stay authenticated.
         if (path.equals("/api/support/capabilities")) {
             return true;

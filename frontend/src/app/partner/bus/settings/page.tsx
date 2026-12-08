@@ -1,0 +1,62 @@
+'use client';
+
+/** Partner bus settings (BUS-COMPLIANCE-CONTRACT.md section 4): the company's own seat rule. */
+import { useEffect, useState } from 'react';
+import { usePartner } from '@/lib/partner-context';
+import { busErrorMessage, partnerBusApi, seatRuleText } from '@/lib/bus';
+import { useToast } from '@/components/Toast';
+import { Button, Card, EmptyState, LoadingRows, PageHeader } from '@/components/partner/ui';
+
+export default function BusSettingsPage() {
+  const { organizationId, loading: workspaceLoading } = usePartner();
+  const toast = useToast();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [allowMixed, setAllowMixed] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    if (!organizationId) return;
+    partnerBusApi.settings(organizationId)
+      .then(r => { if (alive) { setAllowMixed(r.data.allowMixedGenderNeighbours); setSaved(r.data.allowMixedGenderNeighbours); setError(null); } })
+      .catch(e => { if (alive) setError(busErrorMessage(e, 'Yüklenemedi')); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [organizationId]);
+
+  async function save() {
+    if (!organizationId || saving) return;
+    setSaving(true);
+    try {
+      const r = await partnerBusApi.saveSettings(organizationId, { allowMixedGenderNeighbours: allowMixed });
+      setSaved(r.data.allowMixedGenderNeighbours);
+      toast.success('Ayarlar kaydedildi');
+    } catch (e) {
+      toast.error(busErrorMessage(e, 'Kaydedilemedi'));
+    } finally { setSaving(false); }
+  }
+
+  if (workspaceLoading || loading) return <LoadingRows />;
+  if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
+  return (
+    <div className="space-y-space-lg">
+      <PageHeader title="Satış ayarları" subtitle="Firmanızın bilet satış kuralları, müşteriye firma kuralı olarak gösterilir" />
+      <Card className="p-4 space-y-3">
+        <label className="flex items-start gap-3 text-sm text-on-surface">
+          <input type="checkbox" className="mt-1" checked={allowMixed} onChange={e => setAllowMixed(e.target.checked)} />
+          <span>
+            Yan yana farklı cinsiyet satışına izin ver
+            <span className="block text-xs text-on-surface-variant">
+              Kapalıyken ikili koltukta yanı dolu olan koltuk yalnız aynı cinsiyetten yolcuya satılır. Aynı biletlemedeki
+              yolcular her durumda yan yana oturabilir.
+            </span>
+          </span>
+        </label>
+        <p className="text-xs text-on-surface-variant">Müşterinin göreceği metin: {seatRuleText(allowMixed)}</p>
+        <Button icon="save" onClick={save} disabled={saving || allowMixed === saved}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
+      </Card>
+    </div>
+  );
+}

@@ -220,6 +220,15 @@ def main():
                     {'vertical': 'FLIGHT', 'supplierOrganizationId': seller, 'rate': 0.05}, admin)
         check('FLIGHT commission created', s in (200, 201), s)
 
+    # FLIGHT-AGENT-CONTRACT.md 1: per passenger per leg service fee, read publicly (never via /api/admin as a customer)
+    s, fee_body = call('GET', '/api/service-fees/FLIGHT')
+    check('service fee is public (200)', s == 200 and fee_body.get('vertical') == 'FLIGHT', (s, fee_body))
+    fee = float(fee_body.get('amount') or 0) if fee_body.get('enabled') else 0.0
+    s, _ = call('GET', '/api/admin/service-fees/FLIGHT', token=t1)
+    check('customer cannot read the admin fee setting (403)', s == 403, s)
+    s, _ = call('PUT', '/api/admin/service-fees/FLIGHT', {'amount': 1, 'enabled': True}, t1)
+    check('customer cannot change the fee (403)', s == 403, s)
+
     fno = 'WT' + str(secrets.randbelow(9000) + 1000)
     flight_numbers.append(fno)
     dep = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=3)).replace(hour=9, minute=30, second=0, microsecond=0)
@@ -301,7 +310,9 @@ def main():
     order_ids.append(order_id)
     item = order['items'][0]
     check('order PENDING, FLIGHT item', order['status'] == 'PENDING' and item['vertical'] == 'FLIGHT', order)
-    check('amount from hold (150.00)', float(order['totalAmount']) == 150.0 and float(item['unitAmount']) == 150.0, order)
+    check('fare from hold (150.00) plus the service fee in the total',
+          abs(float(order['totalAmount']) - (150.0 + fee)) < 0.005 and float(item['unitAmount']) == 150.0, (order['totalAmount'], fee))
+    check('item carries the service fee', abs(float(item.get('serviceFeeAmount') or 0) - fee) < 0.005, item.get('serviceFeeAmount'))
     fl = item.get('flight') or {}
     check('item has passenger, flight number, seat, departure',
           fl.get('passengerFirstName') == 'Ayse' and fl.get('passengerLastName') == 'Demir' and fl.get('flightNumber') == fno
@@ -309,6 +320,7 @@ def main():
     check('customer view masks the identity', fl.get('identityType') == 'TCKN'
           and fl.get('identityNumber') == '*******' + ident['identityNumber'][-4:], fl.get('identityNumber', '')[:7])
     check('no ticket before payment', fl.get('pnr') is None and fl.get('ticketNumber') is None, fl)
+    check('item keeps the carrier name (FLIGHT-AGENT 2)', fl.get('airline') == 'Waylo Test Air', fl.get('airline'))
     check('description has flight and seat', fno in item['description'] and 'koltuk 2B' in item['description'], item['description'])
     check('item supplier org = seller', item['supplierOrganizationId'] == seller, item['supplierOrganizationId'])
 
@@ -333,8 +345,11 @@ def main():
     pfl = paid['items'][0].get('flight') or {}
     check('order CONFIRMED', paid['status'] == 'CONFIRMED', paid['status'])
     check('PNR (6) and e-ticket number on the item', len(pfl.get('pnr') or '') == 6 and (pfl.get('ticketNumber') or '').startswith('WL'), pfl)
-    esc = psql('payment_db', f"SELECT vertical||'|'||release_trigger||'|'||commission_rate FROM escrow_items WHERE order_id='{order_id}'")
-    check('escrow FLIGHT / REDEMPTION / 5%', esc.startswith('FLIGHT|REDEMPTION|0.05'), esc)
+    esc = psql('payment_db', f"SELECT vertical||'|'||release_trigger||'|'||commission_rate||'|'||charged_amount FROM escrow_items WHERE order_id='{order_id}'")
+    check('escrow FLIGHT / REDEMPTION / no commission (agent model)', esc.startswith('FLIGHT|REDEMPTION|0'), esc)
+    check('escrow holds the fare only, never the fee', esc.endswith('|150.00'), esc)
+    fee_led = psql('payment_db', f"SELECT coalesce(sum(credit_amount)-sum(debit_amount),0) FROM ledger_entries WHERE order_id='{order_id}' AND account='PLATFORM_SERVICE_FEE'")
+    check('service fee booked to platform revenue at capture', abs(float(fee_led or 0) - fee) < 0.005, (fee_led, fee))
     bal = psql('payment_db', f"SELECT sum(debit_amount)-sum(credit_amount) FROM ledger_entries WHERE order_id='{order_id}'")
     check('ledger balanced', bal in ('0', '0.00'), bal)
 
@@ -380,6 +395,32 @@ def main():
             seat_free = psql('flight_seat_inventory_db',
                              f"SELECT is_available FROM flight_seats WHERE flight_number='{fno}' AND seat_number='2C'")
             check('seat free again after refund', seat_free == 't', seat_free)
+            kept = psql('payment_db', f"SELECT coalesce(sum(credit_amount)-sum(debit_amount),0) FROM ledger_entries WHERE order_id='{o3['id']}' AND account='PLATFORM_SERVICE_FEE'")
+            check('customer cancel keeps the service fee', abs(float(kept or 0) - fee) < 0.005, (kept, fee))
+
+    print('\n=== CHECK 8b: Airline cancel refunds fare and service fee (FLIGHT-AGENT 1.4) ===')
+    s, b = call('POST', '/api/orders/flight', {**req, 'seatNumber': '1A', **flight_identity()}, t2)
+    check('order for the airline cancel', s == 201, (s, b.get('error')))
+    if s == 201:
+        o4 = data((s, b))
+        order_ids.append(o4['id'])
+        ps, _, pint = pay(o4['id'], t2)
+        check('pay airline-cancel order', ps == 200 and pint and pint.get('status') == 'AUTHORIZED', ps)
+        s, _ = call('POST', f"/api/admin/orders/{o4['id']}/airline-cancel", {}, t2)
+        check('customer cannot trigger airline cancel (403)', s == 403, s)
+        s, b = call('POST', f"/api/admin/orders/{o4['id']}/airline-cancel", {}, admin)
+        check('admin airline cancel 200', s == 200, (s, b.get('error')))
+        got = data(call('GET', f"/api/orders/{o4['id']}", token=t2))
+        it = got['items'][0]
+        check('order CANCELLED, fare fully refunded', got['status'] == 'CANCELLED' and it.get('cancelOutcome') == 'REFUND'
+              and abs(float(it.get('refundAmount') or 0) - 150.0) < 0.005, (got['status'], it.get('cancelOutcome'), it.get('refundAmount')))
+        left = psql('payment_db', f"SELECT coalesce(sum(credit_amount)-sum(debit_amount),0) FROM ledger_entries WHERE order_id='{o4['id']}' AND account='PLATFORM_SERVICE_FEE'")
+        check('service fee refunded on airline cancel', abs(float(left or 0)) < 0.005, left)
+        s, _ = call('POST', f"/api/admin/orders/{o4['id']}/airline-cancel", {}, admin)
+        left2 = psql('payment_db', f"SELECT count(*) FROM ledger_entries WHERE order_id='{o4['id']}' AND account='PLATFORM_SERVICE_FEE' AND debit_amount > 0")
+        check('second airline cancel is idempotent (one fee refund row)', s == 200 and left2 == ('1' if fee > 0 else '0'), (s, left2))
+        bal = psql('payment_db', f"SELECT sum(debit_amount)-sum(credit_amount) FROM ledger_entries WHERE order_id='{o4['id']}'")
+        check('ledger balanced after airline cancel', bal in ('0', '0.00'), bal)
 
     print('\n=== CHECK 9: Supplier balance ===')
     sup = 'TESTSUP' + secrets.token_hex(3).upper()

@@ -97,7 +97,20 @@ class InternalOrganizationControllerTest {
     void contacts_returnsOwnerEmailsFromRepository() {
         UUID orgId = UUID.randomUUID();
         when(roleAssignmentRepository.findOwnerEmails(orgId)).thenReturn(List.of("a@x.com", "b@x.com"));
-        assertEquals(List.of("a@x.com", "b@x.com"), controller.contacts(orgId).emails());
+        assertEquals(List.of("a@x.com", "b@x.com"), controller.contacts(orgId, false).emails());
+    }
+
+    @Test
+    void contacts_withManagersUsesTheOwnerAndManagerQuery_defaultStaysOwnersOnly() throws Exception {
+        UUID orgId = UUID.randomUUID();
+        when(roleAssignmentRepository.findOwnerEmails(orgId)).thenReturn(List.of("owner@x.com"));
+        when(roleAssignmentRepository.findOwnerAndManagerEmails(orgId)).thenReturn(List.of("manager@x.com", "owner@x.com"));
+        assertEquals(List.of("owner@x.com"), controller.contacts(orgId, false).emails());
+        assertEquals(List.of("manager@x.com", "owner@x.com"), controller.contacts(orgId, true).emails());
+        String q = RoleAssignmentRepository.class.getMethod("findOwnerAndManagerEmails", UUID.class)
+                .getAnnotation(org.springframework.data.jpa.repository.Query.class).value();
+        org.junit.jupiter.api.Assertions.assertTrue(q.contains("MembershipStatus.ACTIVE") && q.contains("Role.HOTEL_MANAGER"));
+        org.junit.jupiter.api.Assertions.assertFalse(q.contains("HOTEL_STAFF"));
     }
 
     @Test

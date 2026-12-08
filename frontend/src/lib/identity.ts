@@ -15,11 +15,11 @@ export const NATIONALITY_ERROR = 'Uyruk seçin.';
 export const NATIONALITIES: { code: string; name: string }[] = [
   { code: 'AF', name: 'Afganistan' }, { code: 'DE', name: 'Almanya' }, { code: 'US', name: 'Amerika Birleşik Devletleri' },
   { code: 'AZ', name: 'Azerbaycan' }, { code: 'BE', name: 'Belçika' }, { code: 'BA', name: 'Bosna Hersek' },
-  { code: 'BG', name: 'Bulgaristan' }, { code: 'CN', name: 'Cin' }, { code: 'DK', name: 'Danimarka' },
+  { code: 'BG', name: 'Bulgaristan' }, { code: 'CN', name: 'Çin' }, { code: 'DK', name: 'Danimarka' },
   { code: 'ID', name: 'Endonezya' }, { code: 'FR', name: 'Fransa' }, { code: 'ZA', name: 'Güney Afrika' },
   { code: 'GE', name: 'Gürcistan' }, { code: 'IN', name: 'Hindistan' }, { code: 'NL', name: 'Hollanda' },
-  { code: 'GB', name: 'Birleşik Krallık' }, { code: 'IR', name: 'Iran' }, { code: 'ES', name: 'Ispanya' },
-  { code: 'SE', name: 'Isvec' }, { code: 'CH', name: 'İsviçre' }, { code: 'IT', name: 'Italya' },
+  { code: 'GB', name: 'Birleşik Krallık' }, { code: 'IR', name: 'İran' }, { code: 'ES', name: 'İspanya' },
+  { code: 'SE', name: 'İsveç' }, { code: 'CH', name: 'İsviçre' }, { code: 'IT', name: 'İtalya' },
   { code: 'JP', name: 'Japonya' }, { code: 'KZ', name: 'Kazakistan' }, { code: 'KG', name: 'Kırgızistan' },
   { code: 'CY', name: 'Kıbrıs' }, { code: 'KR', name: 'Güney Kore' }, { code: 'XK', name: 'Kosova' },
   { code: 'HU', name: 'Macaristan' }, { code: 'MK', name: 'Kuzey Makedonya' }, { code: 'EG', name: 'Mısır' },
@@ -29,13 +29,13 @@ export const NATIONALITIES: { code: string; name: string }[] = [
   { code: 'TM', name: 'Türkmenistan' }, { code: 'UA', name: 'Ukrayna' }, { code: 'IQ', name: 'Irak' },
   { code: 'GR', name: 'Yunanistan' }, { code: 'AT', name: 'Avusturya' }, { code: 'AL', name: 'Arnavutluk' },
   { code: 'CA', name: 'Kanada' }, { code: 'AU', name: 'Avustralya' }, { code: 'LB', name: 'Lübnan' },
-].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
 
 /** Filters nationalities by name or code, ignoring case. */
 export function filterNationalities(query: string): { code: string; name: string }[] {
-  const q = query.trim().toLocaleLowerCase('en');
+  const q = query.trim().toLocaleLowerCase('tr');
   if (!q) return NATIONALITIES;
-  return NATIONALITIES.filter(n => n.name.toLocaleLowerCase('en').includes(q) || n.code.toLowerCase() === q);
+  return NATIONALITIES.filter(n => n.name.toLocaleLowerCase('tr').includes(q) || n.code.toLowerCase() === q);
 }
 
 /** 11 digits, first digit not 0, both check digits correct. */
@@ -88,18 +88,29 @@ function csvCell(v: string | number | null | undefined): string {
   return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** Optional fields come from the trip manifest endpoint (BUS-COMPLIANCE section 7); blank when missing. */
 export interface ManifestRow {
   seatNo: number; passengerName: string; identityType: string | null; identityNumber: string | null;
   nationality: string | null; gender: string; price: number;
+  disabled?: boolean; contactPhone?: string | null; contactEmail?: string | null;
+  boardingStop?: string | null; alightingStop?: string | null; bookedAt?: string | null; status?: string | null;
 }
 
-/** U-ETDS CSV of a manifest: seat, name, identity type, identity number, nationality, gender, fare. */
+const MANIFEST_STATUS: Record<string, string> = { CONFIRMED: 'Satıldı', CANCELLED: 'İptal edildi' };
+
+/**
+ * U-ETDS CSV of a manifest: seat, name, identity type, identity number, nationality, gender, fare, then disability,
+ * contact, stops, booking time and status (section 7).
+ */
 export function manifestCsv(rows: ManifestRow[]): string {
-  const head = ['Koltuk', 'Ad Soyad', 'Kimlik Tipi', 'Kimlik No', 'Uyruk', 'Cinsiyet', 'Ücret'];
+  const head = ['Koltuk', 'Ad Soyad', 'Kimlik Tipi', 'Kimlik No', 'Uyruk', 'Cinsiyet', 'Ücret',
+    'Engelli', 'Telefon', 'E-posta', 'Biniş', 'İniş', 'Bilet zamanı', 'Durum'];
   const lines = [head.join(',')];
   for (const r of [...rows].sort((a, b) => a.seatNo - b.seatNo)) {
     lines.push([r.seatNo, r.passengerName, r.identityType ?? '', r.identityNumber ?? '', r.nationality ?? '',
-      r.gender, r.price.toFixed(2)].map(csvCell).join(','));
+      r.gender, r.price.toFixed(2), r.disabled ? 'Evet' : 'Hayır', r.contactPhone ?? '', r.contactEmail ?? '',
+      r.boardingStop ?? '', r.alightingStop ?? '', r.bookedAt ?? '', r.status ? (MANIFEST_STATUS[r.status] ?? r.status) : '',
+    ].map(csvCell).join(','));
   }
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }

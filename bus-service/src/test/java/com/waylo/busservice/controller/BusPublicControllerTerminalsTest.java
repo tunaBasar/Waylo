@@ -1,6 +1,6 @@
 package com.waylo.busservice.controller;
 
-import com.waylo.busservice.config.BusSettings;
+import com.waylo.busservice.service.SalesGate;
 import com.waylo.busservice.dto.ApiResponse;
 import com.waylo.busservice.dto.BusDtos.TerminalResponse;
 import com.waylo.busservice.service.BusService;
@@ -20,8 +20,9 @@ class BusPublicControllerTerminalsTest {
     private final TerminalResponse ankara = new TerminalResponse(UUID.randomUUID(), "Ankara", "AŞTİ", true);
 
     private BusPublicController controller(boolean salesEnabled) {
-        return new BusPublicController(mock(OfferService.class), mock(HoldService.class), service,
-                new BusSettings(salesEnabled, 15, 30));
+        SalesGate gate = mock(SalesGate.class);
+        when(gate.open()).thenReturn(salesEnabled);
+        return new BusPublicController(mock(OfferService.class), mock(HoldService.class), service, gate);
     }
 
     @Test

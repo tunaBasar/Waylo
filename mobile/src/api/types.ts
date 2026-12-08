@@ -172,8 +172,14 @@ export interface Terminal {
 export type SeatLayout = 'TWO_PLUS_TWO' | 'TWO_PLUS_ONE';
 export type Gender = 'FEMALE' | 'MALE';
 export interface SeatState { seatNo: number; available: boolean; occupantGender: Gender | null }
-export interface SeatMap { tripId: string; layout: SeatLayout; rowCount: number; fromSeq: number; toSeq: number; seats: SeatState[] }
-export interface PassengerInput { seatNo: number; name: string; gender: Gender; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string }
+/** allowMixedGenderNeighbours: the company's seat rule (BUS-COMPLIANCE section 4); missing on older responses = false. */
+export interface SeatMap { tripId: string; layout: SeatLayout; rowCount: number; fromSeq: number; toSeq: number; seats: SeatState[]; allowMixedGenderNeighbours?: boolean; saleInfo?: BusSaleInfo | null }
+/** Section 6.1: carrier and seller shown before payment; fields null when unknown. */
+export interface BusSaleInfo {
+  carrierName: string | null; carrierAuthorizationType: string | null; carrierAuthorizationNumber: string | null;
+  agentTradeName: string | null; agentMersisNumber: string | null; agentAuthorizationNumber: string | null; agentAddress: string | null;
+}
+export interface PassengerInput { seatNo: number; name: string; gender: Gender; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string; disabled?: boolean }
 
 export interface TripStop {
   seq: number;
@@ -214,12 +220,19 @@ export interface OrderItem {
   cancellationPolicy?: string | null;
   cancelFreeHoursBefore?: number | null;
   freeCancellationUntil?: string | null;
+  taxLines?: { type: string; rate: number; amount: number }[] | null;
   cancelOutcome?: string | null;
   refundAmount?: number | null;
+  /** BUS-COMPLIANCE 5.2: "Açık bilet" code of a late bus cancellation */
+  openTicketCode?: string | null;
+  /** FLIGHT-AGENT 1: service fee of this passenger leg, kept on a customer cancel */
+  serviceFeeAmount?: number | null;
   pickupAt?: string | null;
   returnAt?: string | null;
+  /** Id of the booking in the vertical service (bus: bus booking id, used for GET /api/bus-bookings/{id}/e-ticket) */
+  fulfillmentRef?: string | null;
   flight?: {
-    departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; flightNumber: string;
+    departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string;
     passengerFirstName: string; passengerLastName: string; seatNumber: string | null; pnr: string | null; ticketNumber: string | null;
   } | null;
 }
@@ -254,6 +267,8 @@ export interface CancellationPreview {
   blockedReason: string | null;
   currency: string;
   totalRefund: number;
+  /** per item outcome: REFUND | NO_REFUND | OPEN_TICKET (late bus cancel, chargedAmount = coupon value) */
+  items?: { outcome?: string | null; chargedAmount?: number | null }[];
 }
 
 export interface PaymentIntent {

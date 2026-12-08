@@ -11,20 +11,66 @@ export type Gender = 'FEMALE' | 'MALE';
 export type BookingStatus = 'HELD' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
 export type BusDocStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type BusDocType =
-  | 'TRANSPORT_AUTHORIZATION' | 'TAX_CERTIFICATE'
+  | 'TRANSPORT_AUTHORIZATION' | 'TAX_CERTIFICATE' | 'AGENCY_CONTRACT'
   | 'VEHICLE_REGISTRATION' | 'VEHICLE_CARD' | 'TRAFFIC_INSURANCE' | 'SEAT_ACCIDENT_INSURANCE';
 
-export const ORG_BUS_DOC_TYPES: BusDocType[] = ['TRANSPORT_AUTHORIZATION', 'TAX_CERTIFICATE'];
+export const ORG_BUS_DOC_TYPES: BusDocType[] = ['TRANSPORT_AUTHORIZATION', 'TAX_CERTIFICATE', 'AGENCY_CONTRACT'];
 export const BUS_BUS_DOC_TYPES: BusDocType[] = ['VEHICLE_REGISTRATION', 'VEHICLE_CARD', 'TRAFFIC_INSURANCE', 'SEAT_ACCIDENT_INSURANCE'];
 
 export const BUS_DOC_LABEL: Record<BusDocType, string> = {
-  TRANSPORT_AUTHORIZATION: 'Yetki belgesi (D1)',
+  TRANSPORT_AUTHORIZATION: 'Yetki belgesi (D1/B1)',
   TAX_CERTIFICATE: 'Vergi levhası',
+  AGENCY_CONTRACT: 'Acentelik sözleşmesi',
   VEHICLE_REGISTRATION: 'Araç ruhsatı',
   VEHICLE_CARD: 'Taşıt kartı',
   TRAFFIC_INSURANCE: 'Zorunlu trafik sigortası',
   SEAT_ACCIDENT_INSURANCE: 'Zorunlu koltuk ferdi kaza sigortası',
 };
+
+/** Explanations shown next to company documents (BUS-COMPLIANCE-CONTRACT.md section 2.2). */
+export const BUS_DOC_HINT: Partial<Record<BusDocType, string>> = {
+  TRANSPORT_AUTHORIZATION: 'Ulaştırma Bakanlığı yetki belgesi. Yalnız tarifeli taşımacılık belgeleri (D1, B1) kabul edilir.',
+  AGENCY_CONTRACT: 'Waylo\'nun sizin adınıza bilet satabilmesi için acentelik sözleşmesi (PDF).',
+};
+
+/** Section 2.1: D1/B1 scheduled carriers only; D2/B2 are listed so the partner sees why they are refused. */
+export type AuthorizationType = 'D1' | 'B1' | 'D2' | 'B2';
+export const AUTHORIZATION_TYPES: { value: AuthorizationType; label: string }[] = [
+  { value: 'D1', label: 'D1 (yurt içi tarifeli yolcu taşımacılığı)' },
+  { value: 'B1', label: 'B1 (uluslararası tarifeli yolcu taşımacılığı)' },
+  { value: 'D2', label: 'D2 (yurt içi tarifesiz)' },
+  { value: 'B2', label: 'B2 (uluslararası tarifesiz)' },
+];
+export const UNSCHEDULED_AUTHORIZATION_MESSAGE = 'Tarifesiz taşımacılık belgesiyle bilet satılamaz.';
+export function isScheduledAuthorization(t: AuthorizationType): boolean {
+  return t === 'D1' || t === 'B1';
+}
+
+export const AGENT_PROFILE_FIELDS: { key: keyof AgentProfileInput; label: string; hint?: string }[] = [
+  { key: 'tradeName', label: 'Ticaret unvanı' },
+  { key: 'address', label: 'Adres' },
+  { key: 'authorizationNumber', label: 'F1 yetki belgesi no' },
+  { key: 'taxOffice', label: 'Vergi dairesi' },
+  { key: 'taxNumber', label: 'Vergi no', hint: '10 veya 11 hane' },
+  { key: 'mersisNumber', label: 'MERSİS no', hint: '16 hane' },
+  { key: 'phone', label: 'Telefon' },
+  { key: 'email', label: 'E-posta' },
+];
+
+/** Mirrors the backend AgentProfileRequest checks; returns Turkish errors per field (empty object when valid). */
+export function validateAgentProfile(p: AgentProfileInput): Partial<Record<keyof AgentProfileInput, string>> {
+  const errors: Partial<Record<keyof AgentProfileInput, string>> = {};
+  for (const f of AGENT_PROFILE_FIELDS) {
+    if (!p[f.key]?.trim()) errors[f.key] = `${f.label} zorunlu.`;
+  }
+  if (!errors.taxNumber && !/^\d{10,11}$/.test(p.taxNumber.trim())) errors.taxNumber = 'Vergi no 10 veya 11 haneli olmalı.';
+  if (!errors.mersisNumber && !/^\d{16}$/.test(p.mersisNumber.trim())) errors.mersisNumber = 'MERSİS no 16 haneli olmalı.';
+  if (!errors.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) errors.email = 'Geçerli bir e-posta girin.';
+  return errors;
+}
+
+export const AGENT_PROFILE_MISSING_WARNING =
+  'Acente bilgileri eksik: otobüs bileti satışı kapalı. Biletlerde ve ödeme sayfasında gösterilecek tüm alanları doldurun.';
 
 /** Banner text for missing company documents (F70): Turkish labels, never the raw enum. */
 export function missingBusDocumentsText(types: string[]): string {
@@ -74,6 +120,15 @@ export interface ScheduleResult { schedule: TripSchedule; summary: ScheduleSumma
 export interface BusDocument {
   id: string; organizationId: string; busId: string | null; type: BusDocType; documentNumber: string;
   validUntil: string | null; status: BusDocStatus; rejectReason: string | null; fileName: string;
+  authorizationType?: AuthorizationType | null; authorizationNumber?: string | null;
+}
+/** Waylo's agent identity (section 1), ADMIN only. `complete` false means bus sales are closed. */
+export interface AgentProfileInput {
+  tradeName: string; address: string; authorizationNumber: string; taxOffice: string; taxNumber: string;
+  mersisNumber: string; phone: string; email: string;
+}
+export interface AgentProfile extends Partial<Record<keyof AgentProfileInput, string | null>> {
+  complete: boolean; updatedBy: string | null; updatedAt: string | null;
 }
 export interface AdminBusDocument { document: BusDocument; organizationName: string | null; busLabel: string | null }
 export interface BusPartnerStatus { sellable: boolean; missingOrgDocuments: BusDocType[]; salesEnabled: boolean }
@@ -97,10 +152,14 @@ export function tripBadge(tripStatus: string, companySellable: boolean | null, b
 export interface Ticket {
   id: string; seatNo: number; passengerName: string; gender: Gender; price: number; status: BookingStatus;
   identityType?: IdentityType | null; identityNumber?: string | null; nationality?: string | null;
+  /** "Engelli yolcu" (BUS-COMPLIANCE section 3) */
+  disabled?: boolean;
 }
 export interface BusBooking {
   id: string; organizationId: string; tripId: string; fromSeq: number; toSeq: number; currency: string;
   totalAmount: number; status: BookingStatus; boardingAt: string | null; tickets: Ticket[]; createdAt: string | null;
+  /** null on bookings sold before BUS-COMPLIANCE section 3 */
+  contactPhone?: string | null; contactEmail?: string | null;
 }
 import type { BusStop } from './bus-route';
 export interface TripOffer {
@@ -111,11 +170,36 @@ export interface TripOffer {
   fromTerminalName?: string | null; toTerminalName?: string | null; stops?: BusStop[] | null;
 }
 export interface SeatState { seatNo: number; available: boolean; occupantGender: Gender | null }
-export interface SeatMap { tripId: string; layout: SeatLayout; rowCount: number; fromSeq: number; toSeq: number; seats: SeatState[] }
+/** allowMixedGenderNeighbours: the company's seat rule (BUS-COMPLIANCE section 4); missing on older responses = false. */
+export interface SeatMap {
+  tripId: string; layout: SeatLayout; rowCount: number; fromSeq: number; toSeq: number; seats: SeatState[];
+  allowMixedGenderNeighbours?: boolean; saleInfo?: BusSaleInfo | null;
+}
+/** Section 6.1: carrier and seller shown before payment; fields null when unknown. */
+export interface BusSaleInfo {
+  carrierName: string | null; carrierAuthorizationType: string | null; carrierAuthorizationNumber: string | null;
+  agentTradeName: string | null; agentMersisNumber: string | null; agentAuthorizationNumber: string | null;
+  agentAddress: string | null;
+}
 export interface PassengerInput {
   seatNo: number; name: string; gender: Gender; identityType: IdentityType; identityNumber: string; nationality?: string;
+  disabled?: boolean;
 }
-export interface BusOrderRequest { tripId: string; fromSeq: number; toSeq: number; passengers: PassengerInput[]; promoCode?: string }
+/** contactPhone/contactEmail/kvkkConsent: BUS-COMPLIANCE section 3, required by the backend for new bookings. */
+export interface BusOrderRequest {
+  tripId: string; fromSeq: number; toSeq: number; passengers: PassengerInput[]; promoCode?: string;
+  contactPhone: string; contactEmail: string; kvkkConsent: boolean;
+}
+/** Partner bus settings (section 4). */
+export interface BusCompanySettings { allowMixedGenderNeighbours: boolean }
+/** Carrier manifest row (section 7): full identity, only on this screen. */
+export interface ManifestPassenger {
+  ticketId: string; bookingId: string; seatNo: number; passengerName: string; gender: Gender;
+  identityType: IdentityType | null; identityNumber: string | null; nationality: string | null; disabled: boolean;
+  contactPhone: string | null; contactEmail: string | null; boardingStop: string | null; alightingStop: string | null;
+  price: number; status: BookingStatus; bookedAt: string | null;
+}
+export interface TripManifest { tripId: string; code: string; departureAt: string; tripStatus: 'PUBLISHED' | 'CANCELLED'; rows: ManifestPassenger[] }
 
 const enc = encodeURIComponent;
 const P = (orgId: string) => `/api/bus-partner/organizations/${enc(orgId)}`;
@@ -129,7 +213,9 @@ export const partnerBusApi = {
     api.post<BusUnit>(`${P(orgId)}/buses/${enc(id)}/${active ? 'activate' : 'deactivate'}`, {}),
   trips: (orgId: string) => api.get<Trip[]>(`${P(orgId)}/trips`),
   createTrip: (orgId: string, body: TripRequest) => api.post<Trip>(`${P(orgId)}/trips`, body),
-  cancelTrip: (orgId: string, id: string) => api.post<Trip>(`${P(orgId)}/trips/${enc(id)}/cancel`, {}),
+  /** reason: required by the backend when the trip has sold tickets (BUS-COMPLIANCE section 5.4, full refunds). */
+  cancelTrip: (orgId: string, id: string, reason?: string) =>
+    api.post<Trip>(`${P(orgId)}/trips/${enc(id)}/cancel`, reason ? { reason } : {}),
   schedules: (orgId: string) => api.get<TripSchedule[]>(`${P(orgId)}/trip-schedules`),
   createSchedule: (orgId: string, body: ScheduleRequest) => api.post<ScheduleResult>(`${P(orgId)}/trip-schedules`, body),
   updateSchedule: (orgId: string, id: string, body: ScheduleRequest) =>
@@ -138,17 +224,25 @@ export const partnerBusApi = {
     api.post<ScheduleResult | { schedule: TripSchedule }>(`${P(orgId)}/trip-schedules/${enc(id)}/${active ? 'activate' : 'deactivate'}`, {}),
   applySchedules: (orgId: string) => api.post<ScheduleSummary>(`${P(orgId)}/trip-schedules/apply`, {}),
   documents: (orgId: string) => api.get<BusDocument[]>(`${P(orgId)}/documents`),
-  uploadDocument: (orgId: string, body: { file: File; type: BusDocType; documentNumber: string; validUntil: string | null; busId: string | null }) => {
+  uploadDocument: (orgId: string, body: {
+    file: File; type: BusDocType; documentNumber: string; validUntil: string | null; busId: string | null;
+    authorizationType?: AuthorizationType | null; authorizationNumber?: string | null;
+  }) => {
     const fd = new FormData();
     fd.append('file', body.file);
     fd.append('type', body.type);
     fd.append('documentNumber', body.documentNumber);
     if (body.validUntil) fd.append('validUntil', body.validUntil);
     if (body.busId) fd.append('busId', body.busId);
+    if (body.authorizationType) fd.append('authorizationType', body.authorizationType);
+    if (body.authorizationNumber) fd.append('authorizationNumber', body.authorizationNumber);
     return api.postForm<BusDocument>(`${P(orgId)}/documents`, fd);
   },
   downloadDocument: (orgId: string, id: string) => api.getBlob(`${P(orgId)}/documents/${enc(id)}/file`),
+  settings: (orgId: string) => api.get<BusCompanySettings>(`${P(orgId)}/settings`),
+  saveSettings: (orgId: string, body: BusCompanySettings) => api.put<BusCompanySettings>(`${P(orgId)}/settings`, body),
   bookings: (orgId: string) => api.get<BusBooking[]>(`${P(orgId)}/bookings`),
+  manifest: (orgId: string, tripId: string) => api.get<TripManifest>(`${P(orgId)}/trips/${enc(tripId)}/manifest`),
 };
 
 export const adminBusApi = {
@@ -157,6 +251,8 @@ export const adminBusApi = {
   reject: (id: string, reason: string) => api.post<BusDocument>(`/api/admin/bus-documents/${enc(id)}/reject`, { reason }),
   terminals: () => api.get<Terminal[]>('/api/admin/bus-terminals'),
   createTerminal: (city: string, name: string) => api.post<Terminal>('/api/admin/bus-terminals', { city, name }),
+  agentProfile: () => api.get<AgentProfile>('/api/admin/bus-agent-profile'),
+  saveAgentProfile: (body: AgentProfileInput) => api.put<AgentProfile>('/api/admin/bus-agent-profile', body),
 };
 
 export const customerBusApi = {
@@ -170,7 +266,24 @@ export const customerBusApi = {
     api.get<SeatMap>(`/api/bus-trips/${enc(tripId)}/seats?fromSeq=${fromSeq}&toSeq=${toSeq}`),
   order: (body: BusOrderRequest) => api.post<{ id: string }>('/api/orders/bus', body),
   mine: () => api.get<BusBooking[]>('/api/bus-bookings/me'),
+  eTicket: (bookingId: string) => api.get<BusETicket>(`/api/bus-bookings/${enc(bookingId)}/e-ticket`),
 };
+
+/** Section 6.2 e-ticket: masked identities, a ticket number per seat, PNR, stops, carrier and agent data. */
+export interface BusETicket {
+  booking: BusBooking & { id: string };
+  pnr: string; boardingStop: string | null; boardingAt: string | null; alightingStop: string | null; arrivalAt: string | null;
+  sale: BusSaleInfo | null; agentTaxOffice: string | null; agentTaxNumber: string | null;
+}
+
+/** Seller and carrier lines of the e-ticket (md. 36/3): agent name/title, address, F1, tax; carrier and its authorization. */
+export function eTicketPartyLines(t: BusETicket): string[] {
+  const s = t.sale;
+  const out = [...saleInfoLines(s)];
+  if (s?.agentAddress) out.push(`Acente adresi: ${s.agentAddress}`);
+  if (t.agentTaxNumber) out.push(`Acente vergi: ${t.agentTaxOffice ? `${t.agentTaxOffice} ` : ''}${t.agentTaxNumber}`);
+  return out;
+}
 
 // ── pure helpers (no DOM, unit tested) ───────────────────────────────────────
 
@@ -201,15 +314,68 @@ export function neighborSeat(layout: SeatLayout, seatNo: number): number | null 
 /**
  * Client side mirror of the backend gender rule, for early feedback only (the server decides).
  * A seat is blocked for `gender` when its neighbour is taken by the other gender and is not
- * one of the seats the user already picked in this booking.
+ * one of the seats the user already picked in this booking. allowMixed: the company allows mixed neighbours (section 4).
  */
 export function seatBlockedByGender(
-  layout: SeatLayout, seats: SeatState[], seatNo: number, gender: Gender, picked: number[],
+  layout: SeatLayout, seats: SeatState[], seatNo: number, gender: Gender, picked: number[], allowMixed = false,
 ): boolean {
+  if (allowMixed) return false;
   const n = neighborSeat(layout, seatNo);
   if (n === null || picked.includes(n)) return false;
   const other = seats.find(s => s.seatNo === n);
   return !!other && !other.available && other.occupantGender !== null && other.occupantGender !== gender;
+}
+
+/** Seat-map legend (section 4): the gender rule belongs to the company, not to Waylo. */
+export function seatRuleText(allowMixedGenderNeighbours: boolean | undefined): string {
+  return allowMixedGenderNeighbours
+    ? 'Firma kuralı: bu firma yan yana farklı cinsiyetten yolcu satışına izin veriyor.'
+    : 'Firma kuralı: yan yana farklı cinsiyetten, aynı biletlemede olmayan yolcular oturamaz.';
+}
+export const SEAT_GENDER_CONFLICT_TEXT = 'Firma kuralı: yan koltukta farklı cinsiyetten yolcu var. Başka koltuk seçin.';
+
+/** Section 3.2: KVKK consent next to the passenger form; the link opens the bus passenger privacy notice. */
+export const BUS_PRIVACY_PATH = '/bus/yolcu-aydinlatma';
+export const KVKK_CONSENT_TEXT =
+  'Yolcu bilgilerinin bilet düzenlenmesi ve otobüs firmasının U-ETDS bildirimi için firmaya aktarılmasını kabul ediyorum.';
+export const KVKK_CONSENT_ERROR = 'Devam etmek için yolcu bilgileri aydınlatma metnini onaylayın.';
+
+/** Mirrors bus-service PassengerContact: Turkish error per field, empty object when valid. */
+export function contactErrors(phone: string, email: string): { phone?: string; email?: string } {
+  const out: { phone?: string; email?: string } = {};
+  const p = phone.trim();
+  const digits = p.replace(/[\s()+-]/g, '');
+  if (!/^[0-9+()\s-]{7,30}$/.test(p) || !/^[0-9]{7,15}$/.test(digits)) out.phone = 'Geçerli bir telefon numarası girin.';
+  const e = email.trim();
+  if (e.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) out.email = 'Geçerli bir e-posta adresi girin.';
+  return out;
+}
+
+/** Section 3.1: first and last name per seat, sent as one name (backend field). */
+export function passengerFullName(firstName: string, lastName: string): string {
+  return `${firstName.trim()} ${lastName.trim()}`.trim();
+}
+export function nameComplete(firstName: string, lastName: string): boolean {
+  return firstName.trim().length >= 1 && lastName.trim().length >= 1 && passengerFullName(firstName, lastName).length >= 2;
+}
+
+/** Section 6.1: the missing withdrawal right; the cancellation rule comes from GET /api/cancellation-policies (lib/cancellation). */
+export const NO_WITHDRAWAL_NOTE = 'Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.';
+
+/** Section 6.1 lines: carrier with authorization, seller (agent) with MERSİS. Lines with unknown data are left out. */
+export function saleInfoLines(i: BusSaleInfo | null | undefined): string[] {
+  if (!i) return [];
+  const out: string[] = [];
+  if (i.carrierName) {
+    const auth = i.carrierAuthorizationNumber
+      ? `, yetki belgesi ${i.carrierAuthorizationType ? `${i.carrierAuthorizationType} ` : ''}${i.carrierAuthorizationNumber}` : '';
+    out.push(`Taşıyıcı: ${i.carrierName}${auth}`);
+  }
+  if (i.agentTradeName) {
+    out.push(`Satıcı: ${i.agentTradeName}${i.agentMersisNumber ? `, MERSİS ${i.agentMersisNumber}` : ''}`
+      + `${i.agentAuthorizationNumber ? `, acente yetki belgesi ${i.agentAuthorizationNumber}` : ''}`);
+  }
+  return out;
 }
 
 export function formatTripTime(iso: string | null | undefined): string {
@@ -291,8 +457,14 @@ export function validateFares(stopCount: number, fares: TripFareInput[]): string
 
 const ERROR_TEXT: Record<string, string> = {
   BUS_SALES_DISABLED: 'Otobüs bileti satışı henüz açık değil.',
+  UNSCHEDULED_AUTHORIZATION: UNSCHEDULED_AUTHORIZATION_MESSAGE,
   SEAT_TAKEN: 'Seçilen koltuk az önce satıldı. Başka koltuk seçin.',
-  SEAT_GENDER_CONFLICT: 'Yan koltukta farklı cinsiyetten yolcu var. Başka koltuk seçin.',
+  SEAT_GENDER_CONFLICT: SEAT_GENDER_CONFLICT_TEXT,
+  KVKK_CONSENT_REQUIRED: KVKK_CONSENT_ERROR,
+  INVALID_CONTACT: 'İletişim bilgileri geçersiz. Telefon ve e-posta adresini kontrol edin.',
+  CANCEL_REASON_REQUIRED: 'Satılmış bileti olan seferi iptal etmek için neden yazın. Tüm biletler tam iade edilir.',
+  TRIP_DEPARTED: 'Kalkışı geçmiş sefer iptal edilemez.',
+  BUS_DEPARTED: 'Otobüs kalkış yaptı, bilet iptal edilemez.',
   SALES_CLOSED: 'Bu sefer için bilet satışı kapandı.',
   PARTNER_NOT_SELLABLE: 'Bu firmanın seferi şu an satışa kapalı.',
   INVALID_SEAT: 'Geçersiz koltuk.',

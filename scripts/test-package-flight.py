@@ -81,7 +81,10 @@ def main():
     car.order_ids.append(oid)
     items = order['items']
     check('items FLIGHT+CAR', [i['vertical'] for i in items] == ['FLIGHT', 'CAR'], items)
-    check('total == sum of items', abs(float(order['totalAmount']) - sum(float(i['unitAmount']) for i in items)) < 0.005)
+    fees = sum(float(i.get('serviceFeeAmount') or 0) for i in items)
+    check('total == sum of items + flight service fee (FLIGHT-AGENT 1)',
+          abs(float(order['totalAmount']) - sum(float(i['unitAmount']) for i in items) - fees) < 0.005, (order['totalAmount'], fees))
+    check('service fee only on the flight item', not items[1].get('serviceFeeAmount'), items[1].get('serviceFeeAmount'))
     check('flight item 150.00 from hold', float(items[0]['unitAmount']) == 150.0, items[0]['unitAmount'])
     check('no PNR before payment', (items[0].get('flight') or {}).get('pnr') is None)
 
@@ -127,6 +130,8 @@ def main():
     check('seat free again', seat_free == 't', seat_free)
     bal = psql('payment_db', f"SELECT sum(debit_amount)-sum(credit_amount) FROM ledger_entries WHERE order_id='{oid}'")
     check('ledger balanced after refund', bal in ('0', '0.00'), bal)
+    kept = psql('payment_db', f"SELECT coalesce(sum(credit_amount)-sum(debit_amount),0) FROM ledger_entries WHERE order_id='{oid}' AND account='PLATFORM_SERVICE_FEE'")
+    check('customer cancel keeps the service fee (FLIGHT-AGENT 1.4)', abs(float(kept or 0) - fees) < 0.005, (kept, fees))
 
     failed = [n for n, ok in car.results if not ok]
     print(f'\n{len(car.results) - len(failed)}/{len(car.results)} checks passed')

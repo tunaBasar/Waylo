@@ -5,6 +5,8 @@ import { Card } from '@/components/partner/ui';
 import { SupportStatusPill, SupportThread } from '@/components/SupportThread';
 import { ApiError } from '@/lib/api';
 import { capabilitiesText, supportApi, type SupportCapabilities, type SupportCase } from '@/lib/support';
+import { SUPPORT_HOURS_TEXT } from '@/lib/support-hours';
+import Link from 'next/link';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -39,6 +41,7 @@ export default function CustomerSupportPage() {
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Destek taleplerim</h2>
+      <p className="text-sm text-on-surface-variant" data-testid="support-hours">{SUPPORT_HOURS_TEXT} Sorularınızın cevabı <Link href="/yardim" className="font-medium text-primary underline">Yardım sayfasında</Link> olabilir.</p>
       {capFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Destek kapsamı bilgisi şu an yüklenemedi.</p>}
       {cap && <p className="rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container" data-testid="support-capabilities">{capabilitiesText(cap)}</p>}
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}

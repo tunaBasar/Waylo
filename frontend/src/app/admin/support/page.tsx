@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, Field, inputClass } from '@/components/partner/ui';
 import { SupportStatusPill, SupportThread } from '@/components/SupportThread';
 import { useSingleFlight } from '@/lib/use-single-flight';
+import { isDelayed } from '@/lib/support-hours';
 import { STATUS_LABEL, supportApi, type SupportCase, type SupportStatus } from '@/lib/support';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
@@ -55,7 +56,10 @@ export default function AdminSupportPage() {
                 <span className="block text-sm font-medium text-on-surface">{c.subject}</span>
                 <span className="block text-xs text-on-surface-variant">Sipariş #{c.orderId} · {fmt(c.updatedAt)}</span>
               </span>
-              <SupportStatusPill status={c.status} />
+              <span className="flex items-center gap-2">
+                {isDelayed(c.status, c.updatedAt) && <span data-testid="support-delayed" className="rounded-full bg-error-container px-2 py-0.5 text-xs font-semibold text-on-error-container">Gecikti</span>}
+                <SupportStatusPill status={c.status} />
+              </span>
             </Card>
           </button>
         ))}

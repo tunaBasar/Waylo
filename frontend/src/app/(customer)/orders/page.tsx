@@ -8,7 +8,13 @@ import { api, ApiError } from '@/lib/api';
 import { displayItemText } from '@/lib/order-text';
 import { canOfferCancel } from '@/lib/order-actions';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
-import { orderPolicyText, refundText } from '@/lib/cancellation';
+import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderPolicyText } from '@/lib/cancellation';
+import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/lib/service-fee';
+import { BusETicketView } from '@/components/BusETicket';
+import { usePlatformPolicies } from '@/lib/use-platform-policies';
+import { taxLinesText } from '@/lib/tax-rates';
+import { unwrapBody } from '@/lib/unwrap';
+import { expectedReplyText } from '@/lib/support-hours';
 import { checkinWindow, checkinDoneText, hasCheckedInFlight, CHECKED_IN_NO_CANCEL_TEXT } from '@/lib/checkin';
 import { orderStatusText } from '@/lib/order-status';
 import { orderTravelText } from '@/lib/travel-time';
@@ -38,11 +44,18 @@ interface OrderItem {
   cancellationPolicy?: string | null;
   cancelFreeHoursBefore?: number | null;
   freeCancellationUntil?: string | null;
+  taxLines?: Array<{ type: string; rate: number; amount: number }> | null;
   cancelOutcome?: string | null;
   refundAmount?: number | null;
+  /** BUS-COMPLIANCE 5.2: "Açık bilet" code of a late bus cancellation */
+  openTicketCode?: string | null;
+  /** BUS: the bus booking id (e-ticket, section 6.2) */
+  fulfillmentRef?: string | null;
+  /** FLIGHT-AGENT 1: service fee of this passenger leg, kept on a customer cancel */
+  serviceFeeAmount?: number | null;
   pickupAt: string | null;
   returnAt: string | null;
-  flight?: { departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null } | null;
+  flight?: { departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null } | null;
 }
 
 interface Order {
@@ -64,6 +77,7 @@ interface CancellationPreview {
   blockedReason: string | null;
   currency: string;
   totalRefund: number;
+  items?: { outcome?: string | null; chargedAmount?: number | null }[];
 }
 
 interface Voucher {
@@ -253,10 +267,11 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="cancel-confirm">
       {preview.cancellable ? (
         <p className="text-sm font-semibold text-on-surface" data-testid="refund-preview">
-          {order.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.' : refundText(preview.totalRefund, preview.currency)}
+          {order.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.' : cancelPreviewText(preview.totalRefund, preview.currency, preview.items)}
+          {order.status !== 'PENDING' && order.items?.some(i => (i.serviceFeeAmount ?? 0) > 0) && ` ${SERVICE_FEE_NOT_REFUNDED}`}
         </p>
       ) : (
-        <p className="text-sm font-semibold text-error">Bu sipariş iptal edilemez ({preview.blockedReason}).</p>
+        <p className="text-sm font-semibold text-error">{cancelBlockedText(preview.blockedReason)}</p>
       )}
       <div className="flex gap-2">
         {preview.cancellable && (
@@ -322,6 +337,7 @@ function SupportCasePanel({ order }: { order: Order }) {
   const [errors, setErrors] = useState<{ subject: string | null; message: string | null }>({ subject: null, message: null });
   const [msg, setMsg] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [receipt, setReceipt] = useState<string | null>(null);
 
   const submit = async () => {
     const v = validateNewCase(subject, message);
@@ -330,8 +346,10 @@ function SupportCasePanel({ order }: { order: Order }) {
     setBusy(true);
     setMsg(null);
     try {
-      await supportApi.open({ orderId: order.id, ...(itemId ? { orderItemId: itemId } : {}), subject: subject.trim(), message: message.trim() });
+      const res = await supportApi.open({ orderId: order.id, ...(itemId ? { orderItemId: itemId } : {}), subject: subject.trim(), message: message.trim() });
+      const created = unwrapBody<{ id?: string; createdAt?: string } | undefined>(res);
       setDone(true);
+      setReceipt(created?.id ? expectedReplyText(created.createdAt ? new Date(created.createdAt) : new Date(), created.id.slice(0, 8)) : null);
       setOpen(false);
       setSubject('');
       setMessage('');
@@ -345,6 +363,7 @@ function SupportCasePanel({ order }: { order: Order }) {
   return (
     <div className="mt-3 space-y-2">
       {done && <p className="text-xs font-semibold text-success" data-testid="support-case-success">Destek talebiniz oluşturuldu. Yanıtları Destek sayfasından takip edebilirsiniz.</p>}
+      {done && receipt && <p className="text-xs text-on-surface-variant" data-testid="support-case-expected">{receipt}</p>}
       {!open ? (
         <button type="button" onClick={() => { setOpen(true); setDone(false); }} data-testid="support-case-open"
           className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">Destek talebi aç</button>
@@ -379,6 +398,7 @@ function SupportCasePanel({ order }: { order: Order }) {
 
 function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order; onChanged: () => void; reviewable: ReviewableItem[]; onReviewed: () => void }) {
   const [testMode, setTestMode] = useState(false);
+  const busRule = usePlatformPolicies().BUS;
   const [testModeUnknown, setTestModeUnknown] = useState(false);
   const [vouchers, setVouchers] = useState<Voucher[] | null>(null);
   const [reviewedScores, setReviewedScores] = useState<Record<string, number>>({});
@@ -438,14 +458,20 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
             </p>
           )}
           <p data-testid="item-policy">İptal koşulu: {orderPolicyText(item.cancellationPolicy, item.cancelFreeHoursBefore, item.freeCancellationUntil)}</p>
+          {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">Vergiler dahil: {taxLinesText(item.taxLines, item.currency)}</p>}
           {item.cancelOutcome && (
             <p data-testid="item-cancel-outcome">
-              {item.cancelOutcome === 'REFUND' ? `İade edildi: ${money(item.refundAmount ?? 0, item.currency)}` : item.cancelOutcome === 'NO_SHOW' ? 'Gelinmedi, iade yapılmadı' : 'İade yapılmadı'}
+              {itemOutcomeText(item.cancelOutcome, money(item.refundAmount ?? 0, item.currency), item.openTicketCode)}
             </p>
           )}
+          {item.vertical === 'BUS' && item.fulfillmentRef && <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />}
           {item.vertical === 'FLIGHT' && item.flight && (
             <>
               <p>Yolcu: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>
+              {carrierAgentLines(item.flight.airline || airlineFromFlightNumber(item.flight.flightNumber)).map(l => <p key={l} data-testid="item-carrier-agent">{l}</p>)}
+              {item.serviceFeeAmount != null && item.serviceFeeAmount > 0 && (
+                <p data-testid="item-service-fee" className="num">Hizmet bedeli: {money(item.serviceFeeAmount, item.currency)} ({FEE_ITEM_NOTE})</p>
+              )}
               {orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight') && (
                 <p data-testid="item-travel-time">{orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight')}</p>
               )}

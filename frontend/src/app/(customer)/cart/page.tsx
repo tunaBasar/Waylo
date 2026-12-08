@@ -12,7 +12,10 @@ import {
 import {
   NATIONALITIES, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
 } from '@/lib/identity';
-import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
+import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
+import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
+import { platformPolicyText } from '@/lib/cancellation';
+import { usePlatformPolicies } from '@/lib/use-platform-policies';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -86,6 +89,7 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
 const money = (amount: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
 
 export default function CartPage() {
+  const rules = usePlatformPolicies();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState<CartItem[]>([]);
@@ -95,6 +99,14 @@ export default function CartPage() {
   const buyInFlight = useRef(false);
   const [error, setError] = useState('');
   const [licenceErr, setLicenceErr] = useState(false);
+  const [feePerPax, setFeePerPax] = useState(0);
+
+  // FLIGHT-AGENT 1.2: show the flight service fee before payment
+  useEffect(() => {
+    let alive = true;
+    serviceFeeApi.publicFlight().then(f => { if (alive) setFeePerPax(effectiveFee(f)); }).catch(() => { /* line hidden */ });
+    return () => { alive = false; };
+  }, []);
 
   const refresh = useCallback(() => setItems(loadCart()), []);
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -142,6 +154,8 @@ export default function CartPage() {
   const totals = Object.entries(totalsByCurrency(items));
   const mixed = hasMixedCurrency(items);
   const identitiesOk = items.every(itemIdentitiesOk);
+  const feeLegs = cartFlightLegs(items);
+  const fee = serviceFeeTotal(feePerPax, feeLegs);
 
   return (
     <div className="space-y-space-md">
@@ -160,6 +174,9 @@ export default function CartPage() {
                   <p className="text-xs font-semibold uppercase text-on-surface-variant">{VERTICAL_LABEL[i.vertical] ?? i.vertical}</p>
                   <p className="text-sm text-on-surface">{i.label}</p>
                   {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(i.amount, i.currency)}</p>}
+                  {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
+                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{platformPolicyText(i.vertical, rules[i.vertical], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
+                  )}
                 </div>
                 <button onClick={() => saveCart(removeItem(items, i.id))} className="text-sm text-error underline">Kaldır</button>
                 {i.identityPending && (
@@ -176,8 +193,11 @@ export default function CartPage() {
               <p className="mt-1 text-xs text-on-surface-variant">Kod sepette bir kalemde uygulanır.</p>
             </div>
             {mixed && <p className="text-sm text-error">Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.</p>}
+            {fee > 0 && (
+              <p className="text-sm text-on-surface-variant" data-testid="cart-service-fee">{serviceFeeLabel(feePerPax)} × {feeLegs}: <span className="num-strong">{money(fee, 'TRY')}</span></p>
+            )}
             {totals.map(([cur, amt]) => (
-              <p key={cur} className="text-sm text-on-surface">Toplam (indirim öncesi): <span className="num-strong">{money(amt, cur)}</span></p>
+              <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${SERVICE_FEE_TOTAL_LABEL} (indirim öncesi)` : 'Toplam (indirim öncesi)'}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span></p>
             ))}
             <p className="text-xs text-on-surface-variant">Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.</p>
             {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</p>}

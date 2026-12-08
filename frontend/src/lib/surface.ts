@@ -48,6 +48,8 @@ export function isPublicBrowsePath(pathname: string): boolean {
     || pathname === '/vehicles'
     || pathname === '/bus'
     || under(pathname, '/plan')
+    || pathname === '/yardim'
+    || pathname === '/bus/yolcu-aydinlatma'
     || pathname === '/isletme';
 }
 

@@ -30,14 +30,14 @@ public class AdminOrganizationService {
         this.organizationRepository = organizationRepository;
     }
 
-    /** status absent -> PENDING (legacy default), status=ALL -> every status. */
+    /** status absent -> PENDING (legacy default), status=ALL -> every status except ARCHIVED (archive only under status=ARCHIVED). */
     @Transactional(readOnly = true)
     public Page<OrganizationResponse> list(String statusParam, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("id")));
         Page<Organization> result;
         if (statusParam != null && statusParam.trim().equalsIgnoreCase("ALL")) {
-            result = organizationRepository.findAll(pageable);
+            result = organizationRepository.findByStatusNot(OrganizationStatus.ARCHIVED, pageable);
         } else {
             OrganizationStatus status = OrganizationStatus.PENDING;
             if (statusParam != null && !statusParam.isBlank()) {

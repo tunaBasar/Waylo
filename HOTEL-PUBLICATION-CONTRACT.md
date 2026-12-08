@@ -561,3 +561,38 @@ frontend: `src/lib/partner.ts`, `src/lib/admin.ts`, `src/app/partner/page.tsx`, 
 scripts: `test-public-projection.py`, `test-quote-hold.py`, `test-order.py`, `test-package-order.py`, `test-cancellation.py`, `test-payments.py`, `test-reviews.py`, `test-rls.py`, `test-hotel-calendar.py` (if it uses public quotes), `seed-data.sh`, `ui-fixture.py`, new `test-hotel-publication.py`.
 Optional phase 2: `docker-compose.yml` (volume line only), hotel-service media classes.
 Not touched: auth-service (no new permission), package-booking-service, payment, mobile code.
+
+## 11. Archived legacy hotels and how to restore one (D76, LEGACY-ARCHIVE-CONTRACT.md)
+
+hotel-service V19 moved every hotel without an organisation to the "Waylo Arşiv" organisation
+(`5a1e7a2c-0000-4000-8000-000000000001`, auth-service V13, status `ARCHIVED`, no members) and set it to `ARCHIVED`.
+Unsellable copies (`SUSPENDED`, no room types, same name and city as an archived legacy hotel) became `ARCHIVED` and
+kept their organisation. Each change has a `MIGRATION` row in `hotel_publication_decisions`. `hotels.organization_id` is
+NOT NULL from V19 on, so the "hotel without organisation" branches (D48 fallbacks) no longer exist.
+
+Restoring an archived hotel today is possible only with SQL that the operator runs by hand. There is no admin move
+endpoint, and REINSTATE is rejected for an `ARCHIVED` hotel. The admin screen has no move button, if needed this is a
+separate task. The original owner of a legacy hotel is not recorded, the operator chooses a real `ACTIVE` organisation.
+One transaction (`:hotel_id`, `:org_id` are filled in by the operator; for a copy that kept its organisation `:org_id`
+is its own organisation, so only the status changes):
+
+```sql
+BEGIN;
+SELECT set_config('app.mode', 'service', true);  -- hotels and decisions are FORCE RLS tables
+
+WITH restored AS (
+    UPDATE hotels
+       SET organization_id = :'org_id', publication_status = 'DRAFT', updated_at = now()
+     WHERE id = :'hotel_id' AND publication_status = 'ARCHIVED'
+    RETURNING id, organization_id
+)
+INSERT INTO hotel_publication_decisions
+       (id, hotel_id, organization_id, request_id, decision, from_status, to_status, actor_user_id, actor_role, reason)
+SELECT gen_random_uuid(), id, organization_id, NULL, 'MIGRATION', 'ARCHIVED', 'DRAFT', NULL, 'SYSTEM',
+       'Manual restore from Waylo Arşiv by operator'
+  FROM restored;
+COMMIT;
+```
+
+Check that exactly one row was restored (`INSERT 0 1`), otherwise `ROLLBACK`. After that the partner of the target
+organisation starts the normal publication flow again (submit, admin approval, publish). Nothing is deleted.

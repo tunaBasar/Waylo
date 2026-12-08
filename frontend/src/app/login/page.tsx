@@ -8,9 +8,11 @@ import { cooldownSeconds, isEmailNotVerified, verifyPath } from '@/lib/email-ver
 import PhotoBackground from '@/components/PhotoBackground';
 import LoginMessage from './LoginMessage';
 import { KeepNextLink } from '@/components/KeepNextLink';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { GOOGLE_FAILED_MESSAGE, googleButtonVisible } from '@/lib/google-signin';
 
 export default function LoginPage() {
-  const { login, resendVerification } = useAuth();
+  const { login, resendVerification, loginWithGoogle } = useAuth();
   const router = useRouter();
   const uid = useId();
   const [email, setEmail] = useState('');
@@ -33,6 +35,19 @@ export default function LoginPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Giriş başarısız');
       setUnverified(isEmailNotVerified(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /** The Google credential is posted to the backend; "Beni hatırla" applies to it too. */
+  async function handleGoogle(idToken: string) {
+    setError('');
+    setLoading(true);
+    try {
+      await loginWithGoogle(idToken, new URLSearchParams(window.location.search).get('next'), rememberMe);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : GOOGLE_FAILED_MESSAGE);
     } finally {
       setLoading(false);
     }
@@ -141,6 +156,15 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          {googleButtonVisible(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) && (
+            <div className="mt-4 flex flex-col gap-3">
+              <div className="flex items-center gap-3 text-xs text-on-surface-variant" aria-hidden="true">
+                <span className="h-px flex-1 bg-outline-variant" />veya<span className="h-px flex-1 bg-outline-variant" />
+              </div>
+              <GoogleSignInButton onCredential={handleGoogle} onError={setError} />
+            </div>
+          )}
 
           <div className="mt-5 text-center">
             <p className="text-sm text-on-surface-variant">

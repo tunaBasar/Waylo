@@ -48,6 +48,9 @@ public class PromoReservation {
     @Column(name = "discount_json")
     private String discountJson;
 
+    @Column(name = "tax_lines_json")
+    private String taxLinesJson;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -94,6 +97,9 @@ public class PromoReservation {
 
     public BigDecimal getTaxAmount() { return taxAmount; }
     public void setTaxAmount(BigDecimal taxAmount) { this.taxAmount = taxAmount; }
+
+    public String getTaxLinesJson() { return taxLinesJson; }
+    public void setTaxLinesJson(String taxLinesJson) { this.taxLinesJson = taxLinesJson; }
 
     public String getDiscountJson() { return discountJson; }
     public void setDiscountJson(String discountJson) { this.discountJson = discountJson; }

@@ -33,6 +33,8 @@ public class CommissionService {
 
     @Transactional(readOnly = true)
     public BigDecimal resolveRate(Vertical vertical, UUID supplierOrganizationId, Instant at) {
+        // FLIGHT-AGENT-CONTRACT.md section 1.5: flights earn the service fee, never a commission on the fare
+        if (vertical == Vertical.FLIGHT) return BigDecimal.ZERO.setScale(4);
         if (supplierOrganizationId != null) {
             var override = repository
                     .findFirstByVerticalAndSupplierOrganizationIdAndValidFromLessThanEqualOrderByValidFromDescCreatedAtDesc(

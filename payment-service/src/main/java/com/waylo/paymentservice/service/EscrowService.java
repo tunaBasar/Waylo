@@ -6,6 +6,7 @@ import com.waylo.paymentservice.domain.PaymentIntent;
 import com.waylo.paymentservice.domain.PaymentIntentStatus;
 import com.waylo.paymentservice.domain.ShareItemAllocation;
 import com.waylo.paymentservice.domain.SupplierPayoutAccount;
+import com.waylo.paymentservice.domain.Vertical;
 import com.waylo.paymentservice.dto.CancellationDtos.CancellationResult;
 import com.waylo.paymentservice.dto.CancellationDtos.PolicyRequest;
 import com.waylo.paymentservice.dto.EscrowItemResponse;
@@ -133,6 +134,11 @@ public class EscrowService {
     public CancellationResult previewCancel(UUID orderItemId, PolicyRequest policy) {
         EscrowItem item = escrowRepository.findByOrderItemId(orderItemId)
                 .orElseThrow(() -> new ResourceNotFoundException("EscrowItem", "orderItemId", orderItemId));
+        if (item.getStatus() == EscrowStatus.HELD && item.getVertical() == Vertical.BUS) {
+            BusOutcome b = busOutcome(policy, Instant.now());
+            if (b == BusOutcome.DEPARTED) return result(item, CancellationEvaluator.Decision.NO_REFUND, false, "DEPARTED");
+            if (b == BusOutcome.OPEN_TICKET) return openTicketResult(item);
+        }
         if (item.getStatus() == EscrowStatus.HELD) {
             return result(item, CancellationEvaluator.decide(policy.policy(), policy.freeHoursBefore(), policy.serviceStartAt(), Instant.now()), true, null);
         }
@@ -155,6 +161,21 @@ public class EscrowService {
             return r;
         }
         CancellationEvaluator.Decision d = CancellationEvaluator.decide(policy.policy(), policy.freeHoursBefore(), policy.serviceStartAt(), Instant.now());
+        if (item.getVertical() == Vertical.BUS) {
+            BusOutcome b = busOutcome(policy, Instant.now());
+            if (b == BusOutcome.DEPARTED) {
+                throw new BusinessRuleException("BUS_DEPARTED", "The bus has departed, the ticket cannot be cancelled");
+            }
+            if (b == BusOutcome.OPEN_TICKET) {
+                if (lockIntent(item).getShareId() != null) {
+                    // split bill: no single payer to own the coupon, the customers get their money back instead
+                    doRefund(item, "refund to customer (late bus cancellation, split bill)");
+                    return result(item, CancellationEvaluator.Decision.FULL_REFUND, true, null);
+                }
+                doOpenTicket(item);
+                return openTicketResult(item);
+            }
+        }
         if (d == CancellationEvaluator.Decision.FULL_REFUND) {
             doRefund(item, "refund to customer (cancellation)");
         } else {
@@ -177,8 +198,45 @@ public class EscrowService {
         if (item.getStatus() == EscrowStatus.REFUNDED) {
             return result(item, CancellationEvaluator.Decision.FULL_REFUND, true, null);
         }
+        if ("CANCEL_OPEN_TICKET".equals(item.getSettlementReason())) return openTicketResult(item);
         boolean viaCancel = "CANCEL_NO_REFUND".equals(item.getSettlementReason());
         return result(item, CancellationEvaluator.Decision.NO_REFUND, viaCancel, viaCancel ? null : "ALREADY_RELEASED");
+    }
+
+    /** Bus cancellation (BUS-COMPLIANCE-CONTRACT.md section 5, Karayolu Taşıma Yön. md. 36/8). */
+    enum BusOutcome { REFUND, OPEN_TICKET, DEPARTED }
+
+    /**
+     * Before the policy deadline (12 h before the boarding stop): full refund. Later, until departure: open ticket.
+     * From departure on: no cancellation. A FREE_CANCELLATION policy (company cancelled the trip) refunds until departure.
+     */
+    static BusOutcome busOutcome(PolicyRequest policy, Instant now) {
+        if (policy.serviceStartAt() != null && !now.isBefore(policy.serviceStartAt())) return BusOutcome.DEPARTED;
+        CancellationEvaluator.Decision d = CancellationEvaluator.decide(policy.policy(), policy.freeHoursBefore(), policy.serviceStartAt(), now);
+        return d == CancellationEvaluator.Decision.FULL_REFUND ? BusOutcome.REFUND : BusOutcome.OPEN_TICKET;
+    }
+
+    /** HELD -> RELEASED with reason CANCEL_OPEN_TICKET: the whole charged amount goes to the platform, nothing to the supplier. */
+    private void doOpenTicket(EscrowItem item) {
+        PaymentIntent intent = lockIntent(item);
+        String subMerchantKey = payoutAccountRepository.findByOrganizationId(item.getSupplierOrganizationId())
+                .map(SupplierPayoutAccount::getSubMerchantKey)
+                .orElse("TEST-SUBMERCHANT-" + item.getSupplierOrganizationId());
+        provider.releaseItem(new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+                subMerchantKey, BigDecimal.ZERO.setScale(2), item.getChargedAmount(), item.getCurrency()));
+        ledgerService.recordOpenTicket(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(), intent.getId());
+        item.setStatus(EscrowStatus.RELEASED);
+        item.setSettlementReason("CANCEL_OPEN_TICKET");
+        item.setReleasedAt(Instant.now());
+        escrowRepository.saveAndFlush(item);
+        refreshIntentStatus(intent);
+    }
+
+    /** outcome OPEN_TICKET: no money back, chargedAmount is the coupon value; supplier and commission shares are zero. */
+    private static CancellationResult openTicketResult(EscrowItem item) {
+        BigDecimal zero = BigDecimal.ZERO.setScale(2);
+        return new CancellationResult(item.getOrderItemId(), "OPEN_TICKET", true, null, item.getChargedAmount(), zero,
+                zero, zero, item.getCurrency(), item.getStatus());
     }
 
     private static CancellationResult result(EscrowItem item, CancellationEvaluator.Decision d, boolean cancellable, String blocked) {

@@ -4,9 +4,16 @@ import test from 'node:test';
 import ts from 'typescript';
 
 let sequence = 0;
+const transpile = (source) => ts.transpileModule(source, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
+}).outputText;
 async function mod() {
   const source = await readFile(new URL('../src/lib/pricing.ts', import.meta.url), 'utf8');
-  const stripped = source.replace(/import \{[^}]+\} from '\.\/api';\n?/, 'const api = {};\n');
+  const unwrapJs = transpile(await readFile(new URL('../src/lib/unwrap.ts', import.meta.url), 'utf8'));
+  const unwrapUrl = `data:text/javascript;base64,${Buffer.from(unwrapJs).toString('base64')}`;
+  const stripped = source
+    .replace(/import \{[^}]+\} from '\.\/api';\n?/, 'const api = {};\n')
+    .replace(/from '\.\/unwrap'/, `from '${unwrapUrl}'`);
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });

@@ -245,8 +245,7 @@ class HotelDiscoveryServiceTest {
     void discoverListsOnlyHotelsWithABookableNightAndComputesFromPriceDateAndNights() {
         HotelResponse a = hotel("A", 3, orgId);
         HotelResponse noStock = hotel("NoStock", 3, orgId);
-        HotelResponse legacy = hotel("Legacy", 3, null);
-        when(hotelService.search("istanbul", null, null)).thenReturn(List.of(a, noStock, legacy));
+        when(hotelService.search("istanbul", null, null)).thenReturn(List.of(a, noStock));
 
         HotelRoomType rt = roomType(a.id(), 2, 0, 2);
         RatePlan rp = ratePlan(a.id(), CatalogStatus.ACTIVE);
@@ -262,7 +261,6 @@ class HotelDiscoveryServiceTest {
         RatePlan rp2 = ratePlan(noStock.id(), CatalogStatus.ACTIVE);
         stock(rt2, TODAY, 1, 1, false); // fully held
         rate(rt2, rp2, TODAY, 2, "100.00", "TRY");
-        sellable(legacy, TODAY, "50.00"); // legacy hotel: AvailabilityService never offers it
 
         DiscoveryPage page = discover(null);
         assertThat(page.total()).isEqualTo(1);

@@ -20,9 +20,12 @@ import {
 import { istanbulDay } from '@/lib/plan';
 import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
-import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
+import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
+import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { durationText, travelMinutes } from '@/lib/travel-time';
 import { safeBack } from '@/lib/flight-round';
+import { platformPolicyText } from '@/lib/cancellation';
+import { usePlatformPolicies } from '@/lib/use-platform-policies';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -111,6 +114,7 @@ function PassengerCard({ index, pax, firstName, lastName, seats, currency, chose
 }
 
 function OfferContent() {
+  const rules = usePlatformPolicies();
   const params = useSearchParams();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -134,6 +138,14 @@ function OfferContent() {
   const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [feePerPax, setFeePerPax] = useState(0);
+
+  // FLIGHT-AGENT 1.2: the fee is shown before payment; the order applies the fee in effect when it is created
+  useEffect(() => {
+    let alive = true;
+    serviceFeeApi.publicFlight().then(f => { if (alive) setFeePerPax(effectiveFee(f)); }).catch(() => { /* line hidden, order still states the fee */ });
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     if (!offerId) return;
@@ -232,8 +244,10 @@ function OfferContent() {
               </div>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {CABIN_LABEL[offer.cabin] ?? offer.cabin}</p>
+            {carrierAgentLines(offer.airline).map(l => <p key={l} className="text-xs text-on-surface-variant" data-testid="flight-carrier-agent">{l}</p>)}
             <p className="mt-1 text-xs text-on-surface-variant">Kalkış {dateTime(offer.departureTime)} · Varış {dateTime(offer.arrivalTime)} · {durationText(travelMinutes(offer.departureTime, offer.arrivalTime))} · Aktarmasız</p>
             {adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency)}</p>}
+            <p className="mt-1 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, offer.departureTime)}{feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
             <p className={`mt-2 text-xs font-medium ${timedOut ? 'text-error' : 'text-on-surface-variant'}`}>
               {timedOut ? 'Teklifin süresi doldu' : `Teklif ${formatCountdown(left)} daha geçerli`}
             </p>
@@ -250,7 +264,14 @@ function OfferContent() {
                 <PromoCodeField vertical="UÇUŞ" grossAmount={offer.groupTotal} currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />
               </div>
               <div>
-                <p className="mb-2 text-sm font-semibold text-on-surface">Toplam: {money(offer.groupTotal, offer.currency)}</p>
+                {feePerPax > 0 && (
+                  <p className="mb-1 flex justify-between text-sm text-on-surface-variant" data-testid="flight-service-fee">
+                    <span>{serviceFeeLabel(feePerPax)}</span><span>{money(serviceFeeTotal(feePerPax, adults), offer.currency)}</span>
+                  </p>
+                )}
+                <p className="mb-2 text-sm font-semibold text-on-surface">
+                  {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + serviceFeeTotal(feePerPax, adults), offer.currency)}
+                </p>
                 <button disabled={busy} className="w-full rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary disabled:opacity-60">
                   {busy ? 'Sipariş oluşturuluyor...' : 'Sipariş Oluştur ve Öde'}
                 </button>

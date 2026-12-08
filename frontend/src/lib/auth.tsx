@@ -38,6 +38,8 @@ interface AuthContextType {
   resendVerification: (email: string) => Promise<void>;
   updateUser: (patch: Partial<User>) => void;
   applyAuthResponse: (authData: AuthData) => void;
+  /** GOOGLE-SIGNIN-CONTRACT.md: posts the Google ID token and signs the user in like login does. */
+  loginWithGoogle: (idToken: string, next?: string | null, rememberMe?: boolean) => Promise<void>;
 }
 
 interface RegisterData {
@@ -246,12 +248,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     persistAuth(authData);
   }, [persistAuth]);
 
+  const loginWithGoogle = useCallback(async (idToken: string, next?: string | null, rememberMe = false) => {
+    const res = await authFetch<AuthData>('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ idToken, rememberMe }),
+    });
+    if (!res.success || !res.data) {
+      throw new AuthError(res.message || 'Google ile giriş yapılamadı. Lütfen tekrar deneyin.', res.code);
+    }
+    persistAuth(res.data, rememberMe);
+    const target = next || readPendingNext();
+    clearPendingNext();
+    router.push(postLoginTarget(res.data.role, target));
+  }, [router, persistAuth]);
+
   return (
     <AuthContext.Provider value={{
       user, loading, token,
       login, register, logout,
       forgotPassword, resetPassword, verifyEmailCode, resendVerification,
-      updateUser, applyAuthResponse,
+      updateUser, applyAuthResponse, loginWithGoogle,
     }}>
       {children}
     </AuthContext.Provider>

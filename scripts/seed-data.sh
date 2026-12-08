@@ -444,6 +444,16 @@ fi
 echo ""
 
 # =============================================
+# 5b. VERGI ORANLARI (TAX-ADMIN-CONTRACT.md bolum 3, idempotent)
+# =============================================
+echo "--- 5b. VERGI ORANLARI ---"
+if ! SEED_ADMIN_EMAIL="$SEED_ADMIN_EMAIL" SEED_ADMIN_PASSWORD="$SEED_ADMIN_PASSWORD" python3 "$ROOT_DIR/scripts/seed-tax-rates.py"; then
+  printf '%s\n' "$(( $(cat "$FAIL_COUNT_FILE") + 1 ))" > "$FAIL_COUNT_FILE"
+fi
+
+echo ""
+
+# =============================================
 # 6. CUSTOMERS
 # =============================================
 echo "--- 6. MUSTERILER ---"

@@ -218,7 +218,7 @@ class HotelHoldServiceImplTest {
     }
 
     @Test
-    void hold_response_carriesHotelOrganizationId_nullForLegacyHotel() {
+    void hold_response_carriesHotelOrganizationId() {
         HotelQuote quote = createQuote(QUOTE_ID);
         when(quoteRepository.findByIdWithNights(QUOTE_ID)).thenReturn(Optional.of(quote));
         HotelHold existing = createHeldHold(UUID.randomUUID(), QUOTE_ID);
@@ -229,9 +229,6 @@ class HotelHoldServiceImplTest {
         hotel.setOrganizationId(orgId);
         when(hotelRepository.findById(existing.getHotelId())).thenReturn(Optional.of(hotel));
         assertThat(service.hold(createHoldRequest()).organizationId()).isEqualTo(orgId);
-
-        hotel.setOrganizationId(null);
-        assertThat(service.hold(createHoldRequest()).organizationId()).isNull();
     }
 
     @Test

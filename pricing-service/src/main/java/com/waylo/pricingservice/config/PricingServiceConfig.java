@@ -9,9 +9,11 @@ import com.waylo.pricingservice.service.AdminService;
 import com.waylo.pricingservice.service.PreviewService;
 import com.waylo.pricingservice.service.QuoteLogic;
 import com.waylo.pricingservice.service.QuoteService;
+import com.waylo.pricingservice.service.TaxService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.time.Clock;
 import java.util.Optional;
 
 @Configuration
@@ -23,24 +25,37 @@ public class PricingServiceConfig {
     }
 
     @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    public TaxService taxService(TaxRateRepository taxRateRepo, Clock clock) {
+        return new TaxService(taxRateRepo, clock);
+    }
+
+    @Bean
     public QuoteService quoteService(QuoteLogic quoteLogic,
                                      CampaignRepository campaignRepo,
                                      PromoCodeRepository promoCodeRepo,
-                                     PromoReservationRepository reservationRepo) {
-        return new QuoteService(quoteLogic, campaignRepo, promoCodeRepo, reservationRepo);
+                                     PromoReservationRepository reservationRepo,
+                                     TaxService taxService) {
+        return new QuoteService(quoteLogic, campaignRepo, promoCodeRepo, reservationRepo, taxService);
     }
 
     @Bean
     public PreviewService previewService(QuoteLogic quoteLogic,
-                                         CampaignRepository campaignRepo) {
-        return new PreviewService(quoteLogic, campaignRepo);
+                                         CampaignRepository campaignRepo,
+                                         TaxService taxService) {
+        return new PreviewService(quoteLogic, campaignRepo, taxService);
     }
 
     @Bean
     public AdminService adminService(CampaignRepository campaignRepo,
                                      PromoCodeRepository promoCodeRepo,
-                                     TaxRateRepository taxRateRepo) {
-        return new AdminService(campaignRepo, promoCodeRepo, taxRateRepo);
+                                     TaxRateRepository taxRateRepo,
+                                     Clock clock) {
+        return new AdminService(campaignRepo, promoCodeRepo, taxRateRepo, clock);
     }
 
     // AdminRoleFilter is a @Component bean, auto-discovered. /internal is guarded by service-auth-common.

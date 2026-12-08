@@ -229,6 +229,78 @@ class OrderServiceImplTest {
         assertThat(item.flight().identityNumber()).isEqualTo("*******" + TCKN.substring(7));
     }
 
+    // FLIGHT-AGENT-CONTRACT.md 1.1: one passenger leg carries the service fee, the order total includes it
+    @Test
+    void createFlight_addsServiceFeeToTotalAndItem() {
+        UUID holdId = UUID.randomUUID();
+        when(pricingClient.serviceFee("FLIGHT")).thenReturn(new com.waylo.packagebookingservice.client.PricingClient.ServiceFee("FLIGHT", new BigDecimal("49.00"), "TRY", true));
+        when(flightHoldClient.hold(any())).thenReturn(new com.waylo.packagebookingservice.client.FlightHoldClient.Envelope<>(true, flightHold(holdId), null));
+        when(orderItemRepository.findByFulfillmentRef(holdId)).thenReturn(List.of());
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderItemRepository.saveAndFlush(any(OrderItem.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        OrderResponse response = service.createFlightOrder(customerId, flightRequest());
+
+        assertThat(response.totalAmount()).isEqualByComparingTo("199.00");
+        assertThat(response.items().get(0).serviceFeeAmount()).isEqualByComparingTo("49.00");
+        assertThat(response.items().get(0).subtotal()).isEqualByComparingTo("150.00"); // escrow base stays the fare
+    }
+
+    @Test
+    void createFlight_serviceFeeOff_noFeeLine() {
+        UUID holdId = UUID.randomUUID();
+        when(pricingClient.serviceFee("FLIGHT")).thenReturn(new com.waylo.packagebookingservice.client.PricingClient.ServiceFee("FLIGHT", new BigDecimal("49.00"), "TRY", false));
+        when(flightHoldClient.hold(any())).thenReturn(new com.waylo.packagebookingservice.client.FlightHoldClient.Envelope<>(true, flightHold(holdId), null));
+        when(orderItemRepository.findByFulfillmentRef(holdId)).thenReturn(List.of());
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderItemRepository.saveAndFlush(any(OrderItem.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        OrderResponse response = service.createFlightOrder(customerId, flightRequest());
+
+        assertThat(response.totalAmount()).isEqualByComparingTo("150.00");
+        assertThat(response.items().get(0).serviceFeeAmount()).isNull();
+    }
+
+    // FLIGHT-AGENT-CONTRACT.md 1.4: airline/Waylo cancel refunds the fare in full whatever the policy, fee goes into the event
+    @Test
+    void carrierCancelFlight_fullRefundAndEventIncludesFee() {
+        UUID orderId = UUID.randomUUID();
+        OrderItem item = new OrderItem();
+        item.setId(UUID.randomUUID());
+        item.setOrderId(orderId);
+        item.setVertical(OrderItemVertical.FLIGHT);
+        item.setFlightNumber("TK100");
+        item.setDepartureAt(Instant.parse("2026-11-10T06:30:00Z"));
+        item.setUnitAmount(new BigDecimal("100.00"));
+        item.setQuantity(1);
+        item.setCurrency("TRY");
+        item.setDescription("x");
+        item.setServiceFeeAmount(new BigDecimal("49.00"));
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(persistedOrder(orderId, customerId, OrderStatus.CONFIRMED, 0L)));
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderItemRepository.findByOrderId(orderId)).thenReturn(List.of(item));
+        when(paymentEscrowClient.cancel(eq(item.getId()), argThat(p -> "FREE_CANCELLATION".equals(p.policy()))))
+                .thenReturn(env(dto(true, "REFUND", "100.00")));
+
+        assertThat(service.carrierCancelFlight(orderId, "tk100", "Uçuş havayolu tarafından iptal edildi"))
+                .containsExactly(new OrderService.CarrierFee(item.getId(), new BigDecimal("49.00")));
+
+        assertThat(item.getCancelOutcome()).isEqualTo("REFUND");
+        assertThat(item.isCarrierCancelled()).isTrue();
+        var ev = ArgumentCaptor.forClass(com.waylo.packagebookingservice.event.OrderCancelledEvent.class);
+        verify(eventPublisher).publishOrderCancelled(ev.capture());
+        assertThat(ev.getValue().getRefundAmount()).isEqualByComparingTo("149.00");
+    }
+
+    @Test
+    void carrierCancelFlight_otherFlightOrUnpaid_noop() {
+        UUID orderId = UUID.randomUUID();
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(persistedOrder(orderId, customerId, OrderStatus.PENDING, 0L)));
+
+        assertThat(service.carrierCancelFlight(orderId, null, null)).isEmpty();
+        verifyNoInteractions(paymentEscrowClient);
+    }
+
     @Test
     void createFlight_passesNormalizedIdentityToHoldAndStoresItFull() {
         UUID holdId = UUID.randomUUID();

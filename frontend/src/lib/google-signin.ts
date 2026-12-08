@@ -1,0 +1,16 @@
+/**
+ * Google sign-in switches (GOOGLE-SIGNIN-CONTRACT.md section 2). Pure and import-free so node tests can load it.
+ * The OAuth client id is public (it is in every Google page source); with no id nothing is shown.
+ */
+export const GOOGLE_FAILED_MESSAGE = 'Google ile giriş yapılamadı. Lütfen tekrar deneyin.';
+export const GOOGLE_BUTTON_TEXT = 'Google ile devam et';
+
+/** The configured client id, or '' when the feature is off. */
+export function googleClientId(raw: string | undefined | null): string {
+  return (raw ?? '').trim();
+}
+
+/** The button (and the Google script) exist only with a client id. */
+export function googleButtonVisible(raw: string | undefined | null): boolean {
+  return googleClientId(raw) !== '';
+}

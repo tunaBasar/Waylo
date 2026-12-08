@@ -22,6 +22,8 @@ import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence'
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { CarRecent } from '@/lib/recent-searches';
 import { PromoCodeField } from '@/components/PromoCodeField';
+import { platformPolicyText } from '@/lib/cancellation';
+import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 
 const TIME_SLOTS = generateTimeSlots();
@@ -29,6 +31,7 @@ const TIME_SLOTS = generateTimeSlots();
 const ALL_BRANCHES = 'all';
 
 function VehiclesContent() {
+  const rules = usePlatformPolicies();
   const router = useRouter();
   const params = useSearchParams();
   const { user, loading: authLoading } = useAuth();
@@ -382,6 +385,9 @@ function VehiclesContent() {
                 </div>
                 <p className="num-strong text-lg text-primary">{money(offer.totalAmount, offer.currency)}</p>
               </div>
+              {platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null) && (
+                <p className="mt-2 text-xs text-on-surface-variant" data-testid="car-cancel-rule">{platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null)}</p>
+              )}
               <div className="mt-3">
                 <PromoCodeField vertical="ARAÇ" supplierOrganizationId={offer.organizationId} grossAmount={offer.totalAmount}
                   currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />

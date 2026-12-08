@@ -21,6 +21,8 @@ public class Ticket extends Audited {
     @Column(name = "identity_number") public String identityNumber;
     @Column(name = "identity_type") public String identityType;
     @Column(name = "nationality") public String nationality;
+    /** "Engelli yolcu" flag (BUS-COMPLIANCE section 3), for the carrier's U-ETDS list. */
+    @Column(nullable = false) public boolean disabled;
     @Column(nullable = false) public BigDecimal price;
     @Enumerated(EnumType.STRING) @Column(nullable = false) public BookingStatus status;
     @Column(name = "hold_expires_at", nullable = false) public Instant holdExpiresAt;

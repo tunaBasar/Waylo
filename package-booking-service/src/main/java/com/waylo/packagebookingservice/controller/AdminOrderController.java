@@ -20,9 +20,33 @@ import java.time.LocalDate;
 public class AdminOrderController {
 
     private final AdminOrderService adminOrderService;
+    private final com.waylo.packagebookingservice.service.FlightCarrierCancelService flightCarrierCancel;
 
-    public AdminOrderController(AdminOrderService adminOrderService) {
+    public AdminOrderController(AdminOrderService adminOrderService,
+                                com.waylo.packagebookingservice.service.FlightCarrierCancelService flightCarrierCancel) {
         this.adminOrderService = adminOrderService;
+        this.flightCarrierCancel = flightCarrierCancel;
+    }
+
+    public record AirlineCancelRequest(String flightNumber, String message) { }
+
+    /**
+     * FLIGHT-AGENT-CONTRACT.md 1.4 admin action "Havayolu iptal etti": full fare and service fee refund of the order's flight
+     * items (flightNumber null = all). ADMIN only. Idempotent, so it also finishes an earlier failed refund.
+     */
+    @org.springframework.web.bind.annotation.PostMapping("/{id}/airline-cancel")
+    public ResponseEntity<ApiResponse<Void>> airlineCancel(
+            @RequestHeader(value = "X-User-Role", required = false) String role,
+            @org.springframework.web.bind.annotation.PathVariable java.util.UUID id,
+            @org.springframework.web.bind.annotation.RequestBody(required = false) AirlineCancelRequest req) {
+        if (!"ADMIN".equals(role)) {
+            throw new com.waylo.packagebookingservice.exception.AccessDeniedException("Administrator role required");
+        }
+        String fn = req == null || req.flightNumber() == null || req.flightNumber().isBlank() ? null : req.flightNumber().trim();
+        String msg = req == null || req.message() == null || req.message().isBlank()
+                ? "Uçuşunuz havayolu tarafından iptal edildi. Bilet bedeli ve hizmet bedeli iade edildi." : req.message().trim();
+        flightCarrierCancel.cancel(id, fn, msg);
+        return ResponseEntity.ok(ApiResponse.of(null, "Flight items and service fee refunded"));
     }
 
     @GetMapping

@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -56,10 +57,16 @@ public class InternalOrganizationController {
                 org.getBusinessType(), org.getLegalType());
     }
 
-    /** E-mails of ACTIVE ORGANIZATION_OWNER / HOTEL_OWNER members, for partner notifications. Service-token only (/internal). */
+    /**
+     * E-mails of ACTIVE ORGANIZATION_OWNER / HOTEL_OWNER members, for partner notifications. With includeManagers=true
+     * ACTIVE HOTEL_MANAGER members are added (support case mails only; booking mails keep the default). Service-token only (/internal).
+     */
     @GetMapping("/{id}/contacts")
-    public OrganizationContacts contacts(@PathVariable UUID id) {
-        return new OrganizationContacts(roleAssignmentRepository.findOwnerEmails(id));
+    public OrganizationContacts contacts(@PathVariable UUID id,
+                                         @RequestParam(name = "includeManagers", defaultValue = "false") boolean includeManagers) {
+        return new OrganizationContacts(includeManagers
+                ? roleAssignmentRepository.findOwnerAndManagerEmails(id)
+                : roleAssignmentRepository.findOwnerEmails(id));
     }
 
     record OrganizationContacts(List<String> emails) {}

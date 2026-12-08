@@ -72,7 +72,8 @@ class OfferServiceCalendarTest {
         when(auth.lookupOrEmpty(orgId)).thenReturn(Optional.of(new OrgInfo(orgId, "Acme Bus", "ACTIVE", "BUS", "COMPANY")));
         LocalDate far = LocalDate.of(2030, 1, 1);
         when(documents.findByOrganizationIdAndBusIdIsNull(orgId)).thenReturn(List.of(
-                doc(DocumentType.TRANSPORT_AUTHORIZATION, far), doc(DocumentType.TAX_CERTIFICATE, null)));
+                doc(DocumentType.TRANSPORT_AUTHORIZATION, far), doc(DocumentType.TAX_CERTIFICATE, null),
+                doc(DocumentType.AGENCY_CONTRACT, null)));
         when(documents.findByBusId(any())).thenReturn(List.of(doc(DocumentType.VEHICLE_REGISTRATION, far),
                 doc(DocumentType.VEHICLE_CARD, far), doc(DocumentType.TRAFFIC_INSURANCE, far),
                 doc(DocumentType.SEAT_ACCIDENT_INSURANCE, far)));
@@ -108,8 +109,10 @@ class OfferServiceCalendarTest {
     }
 
     private OfferService service(boolean salesEnabled) {
+        SalesGate gate = mock(SalesGate.class);
+        when(gate.open()).thenReturn(salesEnabled);
         return new OfferService(auth, new BusSettings(salesEnabled, 15, 30), clock, trips, stops, fares, buses,
-                terminals, documents, tickets);
+                terminals, documents, tickets, gate, mock(OrganizationSettingsRepository.class));
     }
 
     @Test
@@ -322,6 +325,7 @@ class OfferServiceCalendarTest {
         d.type = type;
         d.status = DocumentStatus.APPROVED;
         d.validUntil = until;
+        if (type == DocumentType.TRANSPORT_AUTHORIZATION) d.authorizationType = AuthorizationType.D1;
         d.createdAt = Instant.now();
         return d;
     }
