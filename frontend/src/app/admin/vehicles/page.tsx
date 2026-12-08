@@ -33,7 +33,7 @@ type AdminVehicle = {
 function AdminOnly() {
   return (
     <div className="text-center py-12">
-      <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
       <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
@@ -95,7 +95,7 @@ export default function AdminVehiclesPage() {
       {loading ? (
         <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-1/2"/></div>)}</div>
       ) : vehicles.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">directions_car</span><p className="text-on-surface-variant text-sm">Araç bulunamadı</p></div>
+        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">directions_car</span><p className="text-on-surface-variant text-sm">Araç bulunamadı</p></div>
       ) : (
         <div className="space-y-space-sm">
           {vehicles.map(vehicle => (

@@ -250,7 +250,7 @@ function BusContent() {
   if (!enabled) {
     return (
       <div className="text-center py-16 space-y-2">
-        <span className="material-symbols-outlined text-outline text-5xl block">directions_bus</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl block">directions_bus</span>
         <h1 className="text-lg font-semibold text-on-surface">Otobüs bileti yakında</h1>
         <p className="text-sm text-on-surface-variant">Otobüs bileti satışı henüz açık değil.</p>
         {error && <p className="text-sm text-error">{error}</p>}

@@ -37,10 +37,10 @@ function dative(city: string): string {
 function ErrorState({ message }: { message: string }) {
   return (
     <div className="text-center py-16">
-      <span className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">error</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">error</span>
       <p className="text-on-surface-variant text-sm">{message}</p>
       <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
     </div>
   );
@@ -91,7 +91,7 @@ function Countdown({ expiresAt, onExpire }: { expiresAt: string; onExpire: () =>
 function QuoteExpired({ quote }: { quote: Quote }) {
   return (
     <div className="text-center py-8">
-      <span className="material-symbols-outlined text-error text-5xl mb-4 block">hourglass_disabled</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-error text-5xl mb-4 block">hourglass_disabled</span>
       <h3 className="text-lg font-semibold text-on-surface mb-2">Teklifin süresi doldu</h3>
       <p className="text-sm text-on-surface-variant mb-4">
         Bu teklif için yeni fiyatlar geçerli olmayabilir.
@@ -106,7 +106,7 @@ function QuoteExpired({ quote }: { quote: Quote }) {
         })}`}
         className="inline-flex min-h-11 items-center gap-1 text-primary text-sm font-medium hover:underline"
       >
-        <span className="material-symbols-outlined text-[18px]">search</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">search</span>
         Tekrar ara
       </Link>
     </div>
@@ -258,7 +258,7 @@ function QuoteContent() {
   return (
     <div className="space-y-space-md">
       <Link href="/hotels" className="inline-flex min-h-11 items-center gap-1 text-primary text-sm font-medium hover:underline">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
 
       <div className={`grid gap-6 items-start ${showHero ? 'lg:grid-cols-[minmax(0,1fr)_380px]' : 'max-w-xl'}`}>
@@ -273,7 +273,7 @@ function QuoteContent() {
                 <button key={m.key} type="button" onClick={() => chooseMode(m.key, m.href)}
                   className="flex min-h-11 flex-col items-start gap-2 rounded-2xl bg-surface-container-lowest p-4 text-left text-on-surface transition-shadow hover:shadow-lg focus-visible:outline-offset-4">
                   <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-fixed text-primary" aria-hidden="true">
-                    <span className="material-symbols-outlined">{m.icon}</span>
+                    <span aria-hidden="true" className="material-symbols-outlined">{m.icon}</span>
                   </span>
                   <span className="text-lg font-bold">{m.label}</span>
                   <span className="text-sm text-on-surface-variant">{m.text(city, ddMMyyyy(quote.checkIn))}</span>

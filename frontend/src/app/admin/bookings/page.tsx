@@ -23,7 +23,7 @@ const PAGE_SIZE = 20;
 function AdminOnly() {
   return (
     <div className="text-center py-12">
-      <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
       <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
@@ -101,7 +101,7 @@ export default function BookingsPage() {
       {loading ? (
         <p className="text-sm text-on-surface-variant">Yükleniyor...</p>
       ) : orders.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">inventory_2</span><p className="text-on-surface-variant text-sm">Sipariş bulunamadı</p></div>
+        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">inventory_2</span><p className="text-on-surface-variant text-sm">Sipariş bulunamadı</p></div>
       ) : (
         <div className="space-y-space-sm">
           {orders.map(o => {

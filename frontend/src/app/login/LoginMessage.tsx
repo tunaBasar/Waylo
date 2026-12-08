@@ -8,7 +8,7 @@ export default function LoginMessage() {
 
   return (
     <div role="status" className="mb-4 p-3 bg-success-container rounded-lg text-on-success-container text-sm flex items-center gap-2">
-      <span className="material-symbols-outlined text-base text-success">check_circle</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-base text-success">check_circle</span>
       {message.slice(0, 200)}
     </div>
   );

@@ -52,7 +52,7 @@ export default function AdminOverview() {
           {stats.filter(s => counts[s.key] !== undefined).map(s => (
             <Link key={s.key} href={s.href}>
               <Card className="p-space-sm hover:shadow-md transition-shadow">
-                <span className="material-symbols-outlined text-primary text-[20px]">{s.icon}</span>
+                <span aria-hidden="true" className="material-symbols-outlined text-primary text-[20px]">{s.icon}</span>
                 <p className="text-xs text-on-surface-variant mt-1">{s.label}</p>
                 <p className="text-2xl font-bold text-on-surface tracking-tight">{counts[s.key]}</p>
               </Card>

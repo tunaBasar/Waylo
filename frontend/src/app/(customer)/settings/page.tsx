@@ -89,18 +89,18 @@ export default function SettingsPage() {
 
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
         <div className="flex items-center gap-2 mb-3">
-          <span className="material-symbols-outlined text-primary text-lg">person</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">person</span>
           <h4 className="text-sm font-semibold text-on-surface">Profil</h4>
         </div>
         <p className="text-xs text-on-surface-variant mb-4">Adınızı ve şifrenizi profil sayfasından değiştirebilirsiniz.</p>
         <Link href="/profile" className="inline-flex min-h-11 items-center gap-1 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-medium">
-          Profile git <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+          Profile git <span aria-hidden="true" className="material-symbols-outlined text-[16px]">arrow_forward</span>
         </Link>
       </div>
 
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
         <div className="flex items-center gap-2 mb-3">
-          <span className="material-symbols-outlined text-primary text-lg">mail</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">mail</span>
           <h4 className="text-sm font-semibold text-on-surface">E-posta adresini değiştir</h4>
         </div>
         {pendingEmail ? (
@@ -134,7 +134,7 @@ export default function SettingsPage() {
 
       <div className="bg-error-container/30 rounded-2xl p-5">
         <div className="flex items-center gap-2 mb-3">
-          <span className="material-symbols-outlined text-error text-lg">warning</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-error text-lg">warning</span>
           <h4 className="text-sm font-semibold text-error">Tehlikeli Bölge</h4>
         </div>
         <p className="text-xs text-on-surface-variant mb-3">Hesabınızı silmek geri alınamaz bir işlemdir.</p>

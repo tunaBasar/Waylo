@@ -162,7 +162,7 @@ export default function CustomerHome() {
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all ${
                 tab === t.key ? 'bg-surface-container-lowest text-primary font-semibold shadow-sm' : 'text-on-surface-variant'
               }`}>
-              <span className="material-symbols-outlined text-[18px]">{t.icon}</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{t.icon}</span>
               {t.label}
             </button>
           ))}
@@ -195,7 +195,7 @@ export default function CustomerHome() {
           )}
           <div className="flex items-end">
             <button className="flex min-h-11 w-full items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary shadow-sm active:scale-95 transition-all">
-              <span className="material-symbols-outlined text-[18px]">search</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">search</span>
               Ara
             </button>
           </div>
@@ -206,7 +206,7 @@ export default function CustomerHome() {
         <section>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-base font-semibold text-on-surface flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-xl">luggage</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl">luggage</span>
               Yaklaşan yolculukların
             </h3>
             <Link href="/orders" className="text-xs font-medium text-primary">Tüm siparişler</Link>

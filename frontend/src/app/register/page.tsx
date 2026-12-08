@@ -56,7 +56,7 @@ export default function RegisterPage() {
           {/* Logo */}
           <div className="flex flex-col items-center text-center mb-5">
             <div className="flex items-center gap-2 mb-2">
-              <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
               <span className="text-2xl font-bold text-on-surface">Waylo</span>
             </div>
             <h1 className="text-lg font-semibold text-on-surface mb-1">Hesap Oluştur</h1>
@@ -65,7 +65,7 @@ export default function RegisterPage() {
 
           {error && (
             <div className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">error</span> {error}
+              <span aria-hidden="true" className="material-symbols-outlined text-base">error</span> {error}
             </div>
           )}
 
@@ -74,7 +74,7 @@ export default function RegisterPage() {
               <div className="flex flex-col gap-1">
                 <label htmlFor={`${uid}-first`} className="text-xs font-medium text-on-surface-variant">Ad</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">person</span>
+                  <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">person</span>
                   <input id={`${uid}-first`} type="text" value={form.firstName} onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} required
                     className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                     placeholder="Adınız" />
@@ -83,7 +83,7 @@ export default function RegisterPage() {
               <div className="flex flex-col gap-1">
                 <label htmlFor={`${uid}-last`} className="text-xs font-medium text-on-surface-variant">Soyad</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">badge</span>
+                  <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">badge</span>
                   <input id={`${uid}-last`} type="text" value={form.lastName} onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} required
                     className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                     placeholder="Soyadınız" />
@@ -94,7 +94,7 @@ export default function RegisterPage() {
             <div className="flex flex-col gap-1">
               <label htmlFor={`${uid}-email`} className="text-xs font-medium text-on-surface-variant">E-posta</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">alternate_email</span>
+                <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">alternate_email</span>
                 <input id={`${uid}-email`} type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="ornek@waylo.com" />
@@ -104,12 +104,12 @@ export default function RegisterPage() {
             <div className="flex flex-col gap-1">
               <label htmlFor={`${uid}-pass`} className="text-xs font-medium text-on-surface-variant">Şifre</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
+                <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-pass`} type={showPass ? 'text' : 'password'} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} required
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="En az 10 karakter" />
-                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <span className="material-symbols-outlined text-outline text-[18px]">{showPass ? 'visibility_off' : 'visibility'}</span>
+                <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <span aria-hidden="true" className="material-symbols-outlined text-outline text-[18px]">{showPass ? 'visibility_off' : 'visibility'}</span>
                 </button>
               </div>
                 <p className="text-xs text-on-surface-variant">{PASSWORD_HINT}</p>
@@ -118,7 +118,7 @@ export default function RegisterPage() {
             <div className="flex flex-col gap-1">
               <label htmlFor={`${uid}-confirm`} className="text-xs font-medium text-on-surface-variant">Şifre Tekrar</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
+                <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-confirm`} type="password" value={form.confirm} onChange={e => setForm(f => ({ ...f, confirm: e.target.value }))} required
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="Şifreyi tekrar girin" />

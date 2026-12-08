@@ -23,7 +23,7 @@ export function RecentHotels() {
               <img src={h.coverUrl} alt="" className="h-24 w-full object-cover" />
             ) : (
               <div className="flex h-24 w-full items-center justify-center bg-surface-container text-on-surface-variant" aria-hidden="true">
-                <span className="material-symbols-outlined">hotel</span>
+                <span aria-hidden="true" className="material-symbols-outlined">hotel</span>
               </div>
             )}
             {h.coverUrl && <CoverCredit credit={h.coverCredit} className="px-2 pt-1 text-[11px]" />}

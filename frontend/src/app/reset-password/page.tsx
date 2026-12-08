@@ -51,14 +51,14 @@ function ResetContent() {
     <div className="relative w-full max-w-md mx-4 z-10">
       <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 flex flex-col items-center border border-outline-variant">
         <div className="flex items-center gap-2 mb-6">
-          <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
           <span className="text-2xl font-bold text-on-surface">Waylo</span>
         </div>
 
         {success ? (
           <div className="text-center">
             <div className="w-16 h-16 rounded-full bg-success-container flex items-center justify-center mx-auto mb-4">
-              <span className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
             </div>
             <h2 className="text-lg font-semibold text-on-surface mb-2">Şifre Güncellendi!</h2>
             <p className="text-sm text-on-surface-variant mb-6">Yeni şifrenizle giriş yapabilirsiniz.</p>
@@ -76,7 +76,7 @@ function ResetContent() {
 
             {error && (
               <div className="w-full mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2">
-                <span className="material-symbols-outlined text-base">error</span> {error}
+                <span aria-hidden="true" className="material-symbols-outlined text-base">error</span> {error}
               </div>
             )}
 
@@ -89,13 +89,13 @@ function ResetContent() {
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-on-surface-variant">Yeni Şifre</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
+                  <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                   <input type={showPass ? 'text' : 'password'} value={password}
                     onChange={e => setPassword(e.target.value)} required
                     className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                     placeholder="En az 10 karakter" />
-                  <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <span className="material-symbols-outlined text-outline text-[18px]">{showPass ? 'visibility_off' : 'visibility'}</span>
+                  <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-3 top-1/2 -translate-y-1/2">
+                    <span aria-hidden="true" className="material-symbols-outlined text-outline text-[18px]">{showPass ? 'visibility_off' : 'visibility'}</span>
                   </button>
                 </div>
                 <p className="text-xs text-on-surface-variant">{PASSWORD_HINT}</p>
@@ -104,7 +104,7 @@ function ResetContent() {
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-on-surface-variant">Şifre Tekrar</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
+                  <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                   <input type="password" value={confirm}
                     onChange={e => setConfirm(e.target.value)} required
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"

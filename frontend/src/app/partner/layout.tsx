@@ -42,21 +42,21 @@ function CarStatusBanner() {
       {/* Individual gate message (shown alongside other messages) */}
       {gateClosed && (
         <div className="flex items-start gap-2">
-          <span className="material-symbols-outlined text-[20px]">lock</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">lock</span>
           <span>Şahıs işletmelerin ilanları yasal düzenleme tamamlanana kadar satışa kapalı. Şube, filo ve belgelerinizi şimdiden hazırlayabilirsiniz.</span>
         </div>
       )}
       {/* Missing org documents */}
       {status.missingOrgDocuments.length > 0 && (
         <div className="flex items-start gap-2">
-          <span className="material-symbols-outlined text-[20px]">description</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">description</span>
           <span>{missingOrgDocumentsText(status.missingOrgDocuments)} <a href="/partner/car/documents" className="font-semibold underline">Belgelere git</a></span>
         </div>
       )}
       {/* No sellable vehicles (missingOrgDocuments empty) */}
       {!status.sellable && status.missingOrgDocuments.length === 0 && (
         <div className="flex items-start gap-2">
-          <span className="material-symbols-outlined text-[20px]">directions_car</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">directions_car</span>
           <span>Satışa açık araç yok: Filo sayfasında eksik araç belgelerini tamamlayın.</span>
         </div>
       )}
@@ -85,13 +85,13 @@ function BusStatusBanner() {
     <div className="space-y-2 rounded-xl bg-warning-container px-4 py-3 text-sm text-on-warning-container">
       {!status.salesEnabled && (
         <div className="flex items-start gap-2">
-          <span className="material-symbols-outlined text-[20px]">lock</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">lock</span>
           <span>Otobüs bileti satışı yasal onay tamamlanana kadar kapalı. Otobüs, sefer ve belgelerinizi şimdiden hazırlayabilirsiniz.</span>
         </div>
       )}
       {status.missingOrgDocuments.length > 0 && (
         <div className="flex items-start gap-2">
-          <span className="material-symbols-outlined text-[20px]">description</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">description</span>
           <span>{missingBusDocumentsText(status.missingOrgDocuments)} <a href="/partner/bus/documents" className="font-semibold underline">Belgelere git</a></span>
         </div>
       )}
@@ -156,7 +156,7 @@ function WorkspaceBar() {
   if (error) {
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-xl bg-error-container text-on-error-container px-4 py-3 text-sm">
-        <span className="material-symbols-outlined text-[20px]">error</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">error</span>
         <span className="flex-1 min-w-0">İşletme bilgileri yüklenemedi: {error}</span>
         <button onClick={() => void reload()} className="font-semibold underline">Tekrar dene</button>
       </div>

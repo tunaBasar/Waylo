@@ -375,7 +375,7 @@ export default function CalendarPage() {
           <Button variant="ghost" disabled={changeCount > 0 || saving || gridLoading || from === today} onClick={() => setFrom(today)}>Bugün</Button>
           <Button variant="ghost" disabled={changeCount > 0 || saving || gridLoading || daysBetween(today, to) >= MAX_AHEAD_DAYS}
             onClick={() => setFrom(f => addDays(f, WINDOW_DAYS))}>
-            Sonraki<span className="material-symbols-outlined text-[18px]">chevron_right</span>
+            Sonraki<span aria-hidden="true" className="material-symbols-outlined text-[18px]">chevron_right</span>
           </Button>
         </div>
         <div className="flex items-end gap-2 ml-auto">
@@ -480,7 +480,7 @@ export default function CalendarPage() {
                         edits.stopSell[d] !== undefined && 'ring-2 ring-primary',
                       )}>
                       {closed
-                        ? <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold"><span className="material-symbols-outlined text-[14px]">block</span>Kapalı</span>
+                        ? <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold"><span aria-hidden="true" className="material-symbols-outlined text-[14px]">block</span>Kapalı</span>
                         : <span className="text-[11px] font-medium">Açık</span>}
                     </button>
                     {needsAllot && <div className="text-[10px] text-error mt-0.5 leading-tight">Önce kontenjan</div>}

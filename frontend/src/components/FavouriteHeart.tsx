@@ -88,7 +88,7 @@ interface HeartProps {
 /** Heart toggle for a hotel. Place it next to (not inside) a link: it stops the click from opening the hotel. */
 export function FavouriteHeart({ hotelId, favourite, busy = false, onToggle, className = '' }: HeartProps) {
   return (
-    <button type="button" aria-pressed={favourite} aria-busy={busy} aria-label={favouriteLabel(favourite)} data-testid="favourite-heart"
+    <button type="button" aria-busy={busy} aria-label={favouriteLabel(favourite)} data-testid="favourite-heart"
       onClick={e => { e.preventDefault(); e.stopPropagation(); onToggle(hotelId); }}
       className={`flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-lowest/90 shadow-sm ${favourite ? 'text-error' : 'text-on-surface-variant'} ${className}`}>
       <span className="material-symbols-outlined text-[22px]" aria-hidden="true"

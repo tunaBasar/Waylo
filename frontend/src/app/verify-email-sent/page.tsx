@@ -36,11 +36,11 @@ function SentContent() {
     <div className="relative w-full max-w-md mx-4 z-10">
       <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-8 flex flex-col items-center text-center border border-outline-variant">
         <div className="flex items-center gap-2 mb-6">
-          <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
           <span className="text-2xl font-bold text-on-surface">Waylo</span>
         </div>
         <div className="w-16 h-16 rounded-full bg-warning-container flex items-center justify-center mb-4">
-          <span className="material-symbols-outlined text-on-warning-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mail</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-on-warning-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mail</span>
         </div>
         <h1 className="text-lg font-semibold text-on-surface">E-postanızı Doğrulayın</h1>
         <p className="text-sm text-on-surface-variant mt-2 mb-6">

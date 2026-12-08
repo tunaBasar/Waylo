@@ -78,11 +78,11 @@ export default function LoginPage() {
           {/* Logo */}
           <div className="flex flex-col items-center text-center mb-6">
             <div className="flex items-center gap-2 mb-2">
-              <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
               <span className="text-2xl font-bold text-on-surface">Waylo</span>
             </div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container mb-3">
-              <span className="material-symbols-outlined text-secondary text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>luggage</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-secondary text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>luggage</span>
               <span className="text-xs text-secondary uppercase tracking-wider font-semibold">Seyahatini Paketle</span>
             </div>
             <h1 className="text-lg font-semibold text-on-surface mb-1">Giriş Yap</h1>
@@ -95,7 +95,7 @@ export default function LoginPage() {
 
           {error && (
             <div className="mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">error</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-base">error</span>
               {error}
             </div>
           )}
@@ -114,7 +114,7 @@ export default function LoginPage() {
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${uid}-email`} className="text-sm font-medium text-on-surface">E-posta</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">alternate_email</span>
+                <span aria-hidden="true" className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">alternate_email</span>
                 <input id={`${uid}-email`} type="email" value={email} onChange={e => setEmail(e.target.value)}
                   placeholder="ornek@eposta.com" required
                   className="w-full pl-11 pr-4 py-3 bg-surface-container-low rounded-xl text-on-surface text-sm placeholder:text-outline outline-none focus:ring-2 focus:ring-primary/30 transition-all" />
@@ -124,14 +124,14 @@ export default function LoginPage() {
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${uid}-pass`} className="text-sm font-medium text-on-surface">Şifre</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">lock</span>
+                <span aria-hidden="true" className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none">lock</span>
                 <input id={`${uid}-pass`} type={showPassword ? 'text' : 'password'} value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Şifrenizi girin" required
                   className="w-full pl-11 pr-12 py-3 bg-surface-container-low rounded-xl text-on-surface text-sm placeholder:text-outline outline-none focus:ring-2 focus:ring-primary/30 transition-all" />
-                <button type="button" onClick={() => setShowPassword(!showPassword)}
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface transition-colors">
-                  <span className="material-symbols-outlined text-xl">{showPassword ? 'visibility_off' : 'visibility'}</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-xl">{showPassword ? 'visibility_off' : 'visibility'}</span>
                 </button>
               </div>
             </div>
@@ -152,7 +152,7 @@ export default function LoginPage() {
               {loading ? (
                 <div className="w-5 h-5 border-2 border-on-primary/30 border-t-on-primary rounded-full animate-spin" />
               ) : (
-                <>Giriş Yap <span className="material-symbols-outlined text-lg">arrow_forward</span></>
+                <>Giriş Yap <span aria-hidden="true" className="material-symbols-outlined text-lg">arrow_forward</span></>
               )}
             </button>
           </form>

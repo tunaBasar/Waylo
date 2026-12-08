@@ -37,7 +37,7 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
     <div className="relative w-full max-w-md mx-4 z-10">
       <form onSubmit={submit} className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-8 flex flex-col items-center text-center border border-outline-variant gap-4">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
           <span className="text-2xl font-bold text-on-surface">Waylo</span>
         </div>
         <h1 className="text-lg font-semibold text-on-surface">E-postanızı doğrulayın</h1>
@@ -113,7 +113,7 @@ function LegacyContent() {
     <div className="relative w-full max-w-md mx-4 z-10">
       <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-8 flex flex-col items-center text-center border border-outline-variant">
         <div className="flex items-center gap-2 mb-6">
-          <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
           <span className="text-2xl font-bold text-on-surface">Waylo</span>
         </div>
 
@@ -128,7 +128,7 @@ function LegacyContent() {
         {displayStatus === 'success' && (
           <>
             <div className="w-16 h-16 rounded-full bg-success-container flex items-center justify-center mb-4">
-              <span className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
             </div>
             <h2 className="text-lg font-semibold text-on-surface">E-posta Doğrulandı!</h2>
             <p className="text-sm text-on-surface-variant mt-2 mb-6">{displayMessage}</p>
@@ -142,7 +142,7 @@ function LegacyContent() {
         {displayStatus === 'error' && (
           <>
             <div className="w-16 h-16 rounded-full bg-error-container flex items-center justify-center mb-4">
-              <span className="material-symbols-outlined text-on-error-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>error</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-on-error-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>error</span>
             </div>
             <h2 className="text-lg font-semibold text-on-surface">Doğrulama Başarısız</h2>
             <p className="text-sm text-on-surface-variant mt-2 mb-6">{displayMessage}</p>

@@ -145,7 +145,7 @@ export default function ProfilePage() {
       <div className="space-y-space-md max-w-lg mx-auto">
         <h2 className="text-xl font-semibold text-on-surface tracking-tight">Profil</h2>
         <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-6 text-center">
-          <span className="material-symbols-outlined text-[48px] text-error">error</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[48px] text-error">error</span>
           <p className="text-sm text-on-surface-variant mt-2">{error}</p>
         </div>
       </div>
@@ -219,7 +219,7 @@ export default function ProfilePage() {
             setEditing(!editing); setSaveMsg(null); setFormError(null);
           }}
             className="text-xs text-primary font-medium flex items-center gap-1">
-            <span className="material-symbols-outlined text-[16px]">{editing ? 'close' : 'edit'}</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">{editing ? 'close' : 'edit'}</span>
             {editing ? 'İptal' : 'Düzenle'}
           </button>
         </div>
@@ -260,7 +260,7 @@ export default function ProfilePage() {
             ].map(item => (
               <div key={item.label} className="flex items-center gap-3 py-2">
                 <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center">
-                  <span className="material-symbols-outlined text-on-surface-variant text-[16px]">{item.icon}</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-[16px]">{item.icon}</span>
                 </div>
                 <div>
                   <p className="text-[10px] text-on-surface-variant">{item.label}</p>

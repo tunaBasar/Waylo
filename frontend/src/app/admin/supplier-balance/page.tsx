@@ -64,7 +64,7 @@ export default function SupplierBalancePage() {
   }
 
   if (user?.role !== 'ADMIN') {
-    return <div className="py-12 text-center"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span><p className="text-sm text-on-surface-variant">Bu sayfa yalnızca yöneticiler içindir</p></div>;
+    return <div className="py-12 text-center"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span><p className="text-sm text-on-surface-variant">Bu sayfa yalnızca yöneticiler içindir</p></div>;
   }
 
   return (

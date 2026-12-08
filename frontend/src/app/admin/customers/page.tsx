@@ -17,7 +17,7 @@ const tierConfig: Record<string, { color: string; bg: string }> = {
 function AdminOnly() {
   return (
     <div className="text-center py-12">
-      <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
       <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
@@ -64,7 +64,7 @@ export default function CustomersPage() {
       </div>
 
       <div className="relative shadow-sm rounded-xl bg-surface-container-lowest">
-        <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none">search</span>
+        <span aria-hidden="true" className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none">search</span>
         <input value={search} onChange={e => setSearch(e.target.value)}
           className="w-full pl-11 pr-4 py-3 bg-transparent rounded-xl text-on-surface text-sm placeholder:text-outline focus:outline-none"
           placeholder="İsim veya e-posta ara..." />
@@ -83,9 +83,9 @@ export default function CustomersPage() {
       {loading ? (
         <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-1/2"/></div>)}</div>
       ) : error ? (
-        <div className="text-center py-12" data-testid="load-error"><span className="material-symbols-outlined text-error text-5xl mb-3 block">error</span><p className="text-error text-sm mb-3">{error}</p><button onClick={load} className="px-4 py-2 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button></div>
+        <div className="text-center py-12" data-testid="load-error"><span aria-hidden="true" className="material-symbols-outlined text-error text-5xl mb-3 block">error</span><p className="text-error text-sm mb-3">{error}</p><button onClick={load} className="px-4 py-2 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button></div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">people</span><p className="text-on-surface-variant text-sm">Müşteri bulunamadı</p></div>
+        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">people</span><p className="text-on-surface-variant text-sm">Müşteri bulunamadı</p></div>
       ) : (
         <div className="space-y-space-sm">
           {filtered.map(c => {
@@ -102,8 +102,8 @@ export default function CustomersPage() {
                     </div>
                     <p className="text-xs text-on-surface-variant truncate">{c.email}</p>
                     <div className="flex items-center gap-3 mt-1 text-[10px] text-on-surface-variant">
-                      {c.phone && <span className="flex items-center gap-0.5"><span className="material-symbols-outlined text-[12px]">call</span> {c.phone}</span>}
-                      <span className="flex items-center gap-0.5"><span className="material-symbols-outlined text-[12px]">star</span> {c.loyaltyPoints.toLocaleString('tr-TR')} puan</span>
+                      {c.phone && <span className="flex items-center gap-0.5"><span aria-hidden="true" className="material-symbols-outlined text-[12px]">call</span> {c.phone}</span>}
+                      <span className="flex items-center gap-0.5"><span aria-hidden="true" className="material-symbols-outlined text-[12px]">star</span> {c.loyaltyPoints.toLocaleString('tr-TR')} puan</span>
                     </div>
                     <LoyaltyAdjust customerId={c.id} points={c.loyaltyPoints}
                       onDone={p => setCustomers(cs => cs.map(x => (x.id === c.id ? { ...x, loyaltyPoints: p } : x)))} />

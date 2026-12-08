@@ -53,7 +53,7 @@ const ACCOUNT_LABELS: Record<string, string> = {
 function AdminOnly() {
   return (
     <div className="text-center py-12">
-      <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
       <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
@@ -113,7 +113,7 @@ function ReconciliationSection() {
   return (
     <section className="mt-6">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight flex items-center gap-2">
-        <span className="material-symbols-outlined text-primary">fact_check</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-primary">fact_check</span>
         Mutabakat
       </h2>
       <p className="mt-1 text-xs text-on-surface-variant">
@@ -293,7 +293,7 @@ export default function PaymentsPage() {
       {/* Commission Rates Section */}
       <section>
         <h2 className="text-xl font-semibold text-on-surface tracking-tight flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">percent</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary">percent</span>
           Komisyon oranları
         </h2>
 
@@ -434,7 +434,7 @@ export default function PaymentsPage() {
       {/* Ledger Lookup Section */}
       <section className="mt-6">
         <h2 className="text-xl font-semibold text-on-surface tracking-tight flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">book_online</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary">book_online</span>
           Hesap hareketleri
         </h2>
 
@@ -453,7 +453,7 @@ export default function PaymentsPage() {
             disabled={ledgerLoading}
             className="px-4 py-2 bg-secondary text-on-secondary rounded-lg text-sm font-semibold hover:bg-secondary-container hover:text-on-secondary-container transition-colors disabled:opacity-50 flex items-center gap-1"
           >
-            <span className="material-symbols-outlined text-[18px]">search</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[18px]">search</span>
             Ara
           </button>
         </div>

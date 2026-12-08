@@ -47,7 +47,7 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
     <>
       <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 bg-surface-container-lowest border-r border-outline-variant flex-col">
         <div className="flex items-center gap-2.5 px-6 py-5 border-b border-outline-variant">
-          <span className="material-symbols-outlined text-primary text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>{icon}</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>{icon}</span>
           <div>
             <span className="font-display text-2xl font-semibold text-on-surface tracking-tight">{brand}</span>
             <p className="text-[10px] text-on-surface-variant -mt-0.5">{subtitle}</p>
@@ -65,7 +65,7 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
                     ? 'bg-primary-fixed text-primary font-bold border-primary'
                     : 'border-transparent text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
                 )}>
-                <span className={cn('material-symbols-outlined text-[20px]', active && 'text-primary')}
+                <span aria-hidden="true" className={cn('material-symbols-outlined text-[20px]', active && 'text-primary')}
                   style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}>
                   {item.icon}
                 </span>
@@ -90,7 +90,7 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
           {user ? (
             <button onClick={() => logout()}
               className="flex items-center gap-2 w-full px-3 py-2 text-sm text-on-surface-variant hover:text-error hover:bg-error-container/50 rounded-xl transition-colors">
-              <span className="material-symbols-outlined text-[18px]">logout</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[18px]">logout</span>
               Çıkış Yap
             </button>
           ) : (
@@ -104,7 +104,7 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
 
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-surface-container-lowest border-b border-outline-variant px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>{icon}</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>{icon}</span>
           <span className="font-display text-xl font-semibold text-on-surface">{brand}</span>
         </div>
         {user ? (
@@ -129,7 +129,7 @@ export function SurfaceShell({ brand, subtitle, icon, nav, bottomNav, headerExtr
                 'flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-colors min-w-[60px] shrink-0 flex-1 border-b-2',
                 active ? 'text-primary font-bold border-primary' : 'text-on-surface-variant border-transparent',
               )}>
-              <span className={cn('material-symbols-outlined text-[22px]', active && 'text-primary')}
+              <span aria-hidden="true" className={cn('material-symbols-outlined text-[22px]', active && 'text-primary')}
                 style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}>
                 {item.icon}
               </span>

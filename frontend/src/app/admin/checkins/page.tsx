@@ -17,7 +17,7 @@ const statusConfig: Record<string, { label: string; class: string; icon: string 
 function AdminOnly() {
   return (
     <div className="text-center py-12">
-      <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
       <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
@@ -65,7 +65,7 @@ export default function CheckinsPage() {
           { label: 'Bekleyen', value: checkins.filter(c => c.status === 'NOT_CHECKED_IN').length, icon: 'schedule', color: 'text-outline' },
         ].map(s => (
           <div key={s.label} className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
-            <span className={`material-symbols-outlined ${s.color} text-xl mb-1 block`}>{s.icon}</span>
+            <span aria-hidden="true" className={`material-symbols-outlined ${s.color} text-xl mb-1 block`}>{s.icon}</span>
             <p className="text-lg font-bold text-on-surface">{s.value}</p>
             <p className="text-[10px] text-on-surface-variant">{s.label}</p>
           </div>
@@ -75,9 +75,9 @@ export default function CheckinsPage() {
       {loading ? (
         <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-1/2"/></div>)}</div>
       ) : error ? (
-        <div className="text-center py-12" data-testid="load-error"><span className="material-symbols-outlined text-error text-5xl mb-3 block">error</span><p className="text-error text-sm mb-3">{error}</p><button onClick={load} className="px-4 py-2 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button></div>
+        <div className="text-center py-12" data-testid="load-error"><span aria-hidden="true" className="material-symbols-outlined text-error text-5xl mb-3 block">error</span><p className="text-error text-sm mb-3">{error}</p><button onClick={load} className="px-4 py-2 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button></div>
       ) : checkins.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">airplane_ticket</span><p className="text-on-surface-variant text-sm">Check-in bulunamadı</p></div>
+        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">airplane_ticket</span><p className="text-on-surface-variant text-sm">Check-in bulunamadı</p></div>
       ) : (
         <div className="space-y-space-sm">
           {checkins.map(c => {
@@ -87,7 +87,7 @@ export default function CheckinsPage() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <div className="w-9 h-9 rounded-lg bg-secondary-container flex items-center justify-center">
-                      <span className="material-symbols-outlined text-secondary text-lg">{sc.icon}</span>
+                      <span aria-hidden="true" className="material-symbols-outlined text-secondary text-lg">{sc.icon}</span>
                     </div>
                     <div>
                       <p className="text-sm font-bold text-on-surface">Uçuş: {c.flightNumber ?? '-'} · {c.passengerName ?? '-'}</p>
@@ -98,10 +98,10 @@ export default function CheckinsPage() {
                 </div>
                 <div className="flex items-center gap-3 text-xs text-on-surface-variant">
                   {c.seatNumber && (
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">airline_seat_recline_normal</span> Koltuk: {c.seatNumber}</span>
+                    <span className="flex items-center gap-1"><span aria-hidden="true" className="material-symbols-outlined text-[14px]">airline_seat_recline_normal</span> Koltuk: {c.seatNumber}</span>
                   )}
                   {c.checkedInAt && (
-                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">schedule</span> {new Date(c.checkedInAt).toLocaleString('tr-TR')}</span>
+                    <span className="flex items-center gap-1"><span aria-hidden="true" className="material-symbols-outlined text-[14px]">schedule</span> {new Date(c.checkedInAt).toLocaleString('tr-TR')}</span>
                   )}
                 </div>
               </div>

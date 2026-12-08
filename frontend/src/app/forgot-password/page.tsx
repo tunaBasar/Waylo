@@ -41,21 +41,21 @@ export default function ForgotPasswordPage() {
       <div className="relative w-full max-w-md mx-4 z-10">
         <div className="bg-surface-container-lowest/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 flex flex-col items-center border border-outline-variant">
           <div className="flex items-center gap-2 mb-6">
-            <span className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
             <span className="text-2xl font-bold text-on-surface">Waylo</span>
           </div>
 
           {sent ? (
             <div className="text-center">
               <div className="w-16 h-16 mx-auto rounded-full bg-success-container flex items-center justify-center mb-4">
-                <span className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mark_email_read</span>
+                <span aria-hidden="true" className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mark_email_read</span>
               </div>
               <h2 className="text-lg font-semibold text-on-surface mb-2">E-posta Gönderildi</h2>
               <p className="text-sm text-on-surface-variant mb-1"><strong>{email}</strong> adresine 6 haneli bir şifre sıfırlama kodu gönderildi.</p>
               <p className="text-xs text-on-surface-variant mb-6">E-postanızı kontrol edin. Spam klasörüne de bakmayı unutmayın.</p>
               <Link href="/login"
                 className="inline-flex min-h-11 items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-md hover:shadow-lg transition-all">
-                <span className="material-symbols-outlined text-[16px]">arrow_back</span> Giriş Sayfasına Dön
+                <span aria-hidden="true" className="material-symbols-outlined text-[16px]">arrow_back</span> Giriş Sayfasına Dön
               </Link>
             </div>
           ) : (
@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
 
               {error && (
                 <div className="w-full mb-4 p-3 bg-error-container rounded-lg text-on-error-container text-sm flex items-center gap-2">
-                  <span className="material-symbols-outlined text-base">error</span> {error}
+                  <span aria-hidden="true" className="material-symbols-outlined text-base">error</span> {error}
                 </div>
               )}
 
@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-on-surface-variant">E-posta Adresi</label>
                   <div className="relative">
-                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">alternate_email</span>
+                    <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">alternate_email</span>
                     <input type="email" value={email} onChange={e => setEmail(e.target.value)} required
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                       placeholder="ornek@waylo.com" />

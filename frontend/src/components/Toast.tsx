@@ -64,10 +64,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div key={t.id}
               className={`flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg animate-in slide-in-from-right-5 fade-in duration-200 ${cfg.bg}`}>
-              <span className={`material-symbols-outlined text-[18px] mt-0.5 shrink-0 ${cfg.iconColor}`}>{cfg.icon}</span>
+              <span aria-hidden="true" className={`material-symbols-outlined text-[18px] mt-0.5 shrink-0 ${cfg.iconColor}`}>{cfg.icon}</span>
               <p className="text-sm flex-1">{t.message}</p>
-              <button onClick={() => removeToast(t.id)} className="shrink-0 opacity-60 hover:opacity-100">
-                <span className="material-symbols-outlined text-[14px]">close</span>
+              <button onClick={() => removeToast(t.id)} aria-label="Bildirimi kapat" className="shrink-0 opacity-60 hover:opacity-100">
+                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">close</span>
               </button>
             </div>
           );

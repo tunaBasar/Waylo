@@ -69,7 +69,7 @@ export default function DriverLicencesPage() {
   if (!isAdmin) {
     return (
       <div className="text-center py-12">
-        <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
         <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
       </div>
     );
@@ -88,7 +88,7 @@ export default function DriverLicencesPage() {
         <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse h-24" />
       ) : items.length === 0 ? (
         <div className="text-center py-12">
-          <span className="material-symbols-outlined text-outline text-5xl mb-3 block">badge</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">badge</span>
           <p className="text-on-surface-variant text-sm">Yüklenmiş ehliyet yok.</p>
         </div>
       ) : (

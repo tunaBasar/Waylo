@@ -52,7 +52,7 @@ const statusConfig: Record<string, { label: string; class: string; icon: string 
 function AdminOnly() {
   return (
     <div className="text-center py-12">
-      <span className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">lock</span>
       <p className="text-on-surface-variant text-sm">Bu sayfa yalnızca yöneticiler içindir</p>
     </div>
   );
@@ -154,7 +154,7 @@ export default function CarDocumentsPage() {
           { label: 'Reddedilen', value: documents.filter(d => d.status === 'REJECTED').length, icon: 'cancel', color: 'text-error' },
         ].map(s => (
           <div key={s.label} className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
-            <span className={`material-symbols-outlined ${s.color} text-xl mb-1 block`}>{s.icon}</span>
+            <span aria-hidden="true" className={`material-symbols-outlined ${s.color} text-xl mb-1 block`}>{s.icon}</span>
             <p className="text-lg font-bold text-on-surface">{s.value}</p>
             <p className="text-[10px] text-on-surface-variant">{s.label}</p>
           </div>
@@ -183,7 +183,7 @@ export default function CarDocumentsPage() {
       {loading ? (
         <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-1/2"/></div>)}</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12"><span className="material-symbols-outlined text-outline text-5xl mb-3 block">description</span><p className="text-on-surface-variant text-sm">{documentQueueEmptyText(filter)}</p></div>
+        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">description</span><p className="text-on-surface-variant text-sm">{documentQueueEmptyText(filter)}</p></div>
       ) : (
         <div className="space-y-space-sm">
           {filtered.map(doc => {
@@ -193,7 +193,7 @@ export default function CarDocumentsPage() {
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div className="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center">
-                      <span className="material-symbols-outlined text-on-surface-variant text-lg">{sc.icon}</span>
+                      <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-lg">{sc.icon}</span>
                     </div>
                     <div>
                       <p className="text-sm font-bold text-on-surface">{DOC_TYPE_LABEL[doc.type] || doc.type}</p>

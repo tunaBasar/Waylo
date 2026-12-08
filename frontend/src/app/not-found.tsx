@@ -8,7 +8,7 @@ export default function NotFound() {
 
       <div className="text-center relative z-10">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary shadow-lg mb-6">
-          <span className="material-symbols-outlined text-on-primary text-2xl">flight</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-on-primary text-2xl">flight</span>
         </div>
 
         <h1 className="text-8xl font-bold text-outline/20 mb-4">404</h1>
@@ -19,7 +19,7 @@ export default function NotFound() {
 
         <Link href="/"
           className="inline-flex min-h-11 items-center gap-2 px-6 py-3 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg active:scale-[0.98] transition-all text-sm">
-          <span className="material-symbols-outlined text-[18px]">home</span> Ana Sayfaya Dön
+          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">home</span> Ana Sayfaya Dön
         </Link>
       </div>
     </div>

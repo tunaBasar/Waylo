@@ -259,7 +259,7 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true">
       <div className="w-full max-w-md space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
         <div className="flex items-center justify-between"><h3 className="font-semibold text-on-surface">{title}</h3>
-          <button aria-label="Kapat" onClick={onClose} className="material-symbols-outlined text-outline">close</button></div>
+          <button aria-label="Kapat" onClick={onClose} className="text-outline"><span className="material-symbols-outlined" aria-hidden="true">close</span></button></div>
         {children}
       </div>
     </div>

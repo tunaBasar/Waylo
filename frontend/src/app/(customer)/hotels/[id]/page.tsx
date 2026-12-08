@@ -32,10 +32,10 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 function ErrorState({ message }: { message: string }) {
   return (
     <div className="text-center py-16">
-      <span className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">error</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">error</span>
       <p className="text-on-surface-variant text-sm">{message}</p>
       <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
     </div>
   );
@@ -96,7 +96,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
   return (
     <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm">
       <div className="flex items-center gap-2 mb-4">
-        <span className="material-symbols-outlined text-primary text-[20px]">calendar_month</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-primary text-[20px]">calendar_month</span>
         <h3 className="text-sm font-semibold text-on-surface">Konaklama Araması</h3>
       </div>
 
@@ -163,7 +163,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
                   className="text-on-surface-variant hover:text-on-surface"
                   aria-label="Çocuk sil"
                 >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
                 </button>
               </div>
             ))}
@@ -215,19 +215,19 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3 text-xs text-on-surface-variant">
           <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">restaurant</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">restaurant</span>
             {MEAL_PLAN_LABEL[offer.mealPlan] ?? ''}
           </span>
           <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">cancel</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">cancel</span>
             {cancellationText}
           </span>
           <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">person</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">person</span>
             En fazla {offer.maxAdults} yetişkin, {offer.maxChildren} çocuk ({offer.maxOccupancy} kişi)
           </span>
           <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">calendar_today</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">calendar_today</span>
             {offer.nights} gece, {offer.rooms} oda
           </span>
         </div>
@@ -238,7 +238,7 @@ function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
               onClick={() => setExpanded(!expanded)}
               className="flex items-center gap-1 text-xs text-primary font-medium hover:underline mb-2"
             >
-              <span className={`material-symbols-outlined text-[16px] transition-transform ${expanded ? 'rotate-90' : ''}`}>
+              <span aria-hidden="true" className={`material-symbols-outlined text-[16px] transition-transform ${expanded ? 'rotate-90' : ''}`}>
                 chevron_right
               </span>
               Gecelik fiyatları
@@ -402,11 +402,11 @@ function HotelsDetailContent() {
   if (notPublished) {
     return (
       <div className="text-center py-16" data-testid="hotel-not-published">
-        <span className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">visibility_off</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">visibility_off</span>
         <h2 className="text-lg font-semibold text-on-surface">Bu otel şu anda yayında değil</h2>
         <p className="text-on-surface-variant text-sm mt-1">Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.</p>
         <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
         </Link>
       </div>
     );
@@ -419,7 +419,7 @@ function HotelsDetailContent() {
     <div className="space-y-space-md">
       {/* Back link */}
       <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium hover:underline">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
 
       {photos.length > 0 && hotel && (
@@ -462,7 +462,7 @@ function HotelsDetailContent() {
         </div>
         {hotel.address && (
           <div className="flex items-center gap-1 text-xs text-on-surface-variant mb-3">
-            <span className="material-symbols-outlined text-[14px]">location_on</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">location_on</span>
             {hotel.address}
           </div>
         )}
@@ -512,7 +512,7 @@ function HotelsDetailContent() {
       {/* No offers */}
       {!offerLoading && searchQuery && loadedKey === stayQueryString(searchQuery) && offers.length === 0 && !offerError && (
         <div className="text-center py-12">
-          <span className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
           <p className="text-on-surface-variant text-sm">{emptyReasonText(emptyReason)}</p>
           {nextCheckIn && (
             <button

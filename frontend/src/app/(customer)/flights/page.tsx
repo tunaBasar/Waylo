@@ -308,7 +308,7 @@ function FlightsContent() {
         <p className="py-12 text-center text-sm text-on-surface-variant">Teklifler aranıyor...</p>
       ) : offers && offers.length === 0 ? (
         <div className="py-12 text-center">
-          <span className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
           <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>
           {initialFrom && initialTo && date && (
             <button type="button" onClick={() => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults))}`)}
