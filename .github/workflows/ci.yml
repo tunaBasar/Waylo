@@ -29,7 +29,7 @@ jobs:
           python3 scripts/check-service-keys.py
           python3 scripts/check-gateway-routes.py
       - name: Gradle test (all modules)
-        run: ./gradlew test --no-daemon
+        run: ./gradlew test --no-daemon --continue
 
   frontend:
     runs-on: ubuntu-latest

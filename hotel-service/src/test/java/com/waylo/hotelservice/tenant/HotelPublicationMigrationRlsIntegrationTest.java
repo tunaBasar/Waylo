@@ -56,6 +56,9 @@ class HotelPublicationMigrationRlsIntegrationTest {
 
     static long legacyBefore;
     static long hotelsBefore;
+    /** What V10 alone did, measured right after V10 and before V19 archived the legacy hotel. */
+    static Map<String, Long> v10;
+    static final UUID ARCHIVE_ORG = UUID.fromString("5a1e7a2c-0000-4000-8000-000000000001");
     static HikariDataSource dataSource;
     static EntityManagerFactory emf;
     static TransactionTemplate tx;
@@ -81,7 +84,22 @@ class HotelPublicationMigrationRlsIntegrationTest {
             hotelsBefore = count(s, "SELECT count(*) FROM hotels");
         }
 
-        // 2. apply V10 on top of the populated schema
+        // 2a. V10 alone on top of the populated schema: the backfill is the subject of the first test
+        Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+                .locations("classpath:db/migration").target("10").load().migrate();
+        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            v10 = Map.of(
+                    "hotels", count(s, "SELECT count(*) FROM hotels"),
+                    "published", count(s, "SELECT count(*) FROM hotels WHERE publication_status = 'PUBLISHED' AND published_at IS NOT NULL"),
+                    "orgLess", count(s, "SELECT count(*) FROM hotels WHERE organization_id IS NULL"),
+                    "orgLessPublished", count(s, "SELECT count(*) FROM hotels WHERE organization_id IS NULL AND publication_status = 'PUBLISHED'"),
+                    "inactiveKept", count(s, "SELECT count(*) FROM hotels WHERE id = '" + HOTEL_INACTIVE + "' AND active = false"),
+                    "defaults", count(s, "SELECT count(*) FROM hotels WHERE content_version = 0 AND source_type = 'DIRECT' AND published_revision_id IS NULL"),
+                    "migrationDecisions", count(s, "SELECT count(*) FROM hotel_publication_decisions WHERE decision = 'MIGRATION' AND actor_role = 'SYSTEM' AND actor_user_id IS NULL AND to_status = 'PUBLISHED'"),
+                    "orgLessDecisions", count(s, "SELECT count(*) FROM hotel_publication_decisions WHERE decision = 'MIGRATION' AND organization_id IS NULL"));
+        }
+
+        // 2b. then everything that came later (V19 moves the org-less hotel to the archive organisation as ARCHIVED)
         Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration").load().migrate();
 
@@ -180,21 +198,31 @@ class HotelPublicationMigrationRlsIntegrationTest {
 
     @Test
     void v10_backfill_keepsEveryExistingHotelPublished_andRecordsMigrationDecision() throws Exception {
+        // what V10 did (measured right after V10): every existing hotel stays published, one MIGRATION decision each
+        assertThat(v10.get("hotels")).isEqualTo(hotelsBefore);
+        assertThat(v10.get("published")).isEqualTo(hotelsBefore);
+        assertThat(v10.get("orgLess")).isEqualTo(legacyBefore);
+        assertThat(v10.get("orgLessPublished")).isEqualTo(legacyBefore);
+        // active flag untouched by the migration
+        assertThat(v10.get("inactiveKept")).isEqualTo(1);
+        assertThat(v10.get("defaults")).isEqualTo(hotelsBefore);
+        assertThat(v10.get("migrationDecisions")).isEqualTo(hotelsBefore);
+        assertThat(v10.get("orgLessDecisions")).isEqualTo(legacyBefore);
+
+        // what V19 (LEGACY-ARCHIVE) did on top of it: the org-less hotel is in the archive organisation as ARCHIVED, the
+        // others are still PUBLISHED, nothing was lost, and V10's decisions are still there next to V19's new one
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             assertThat(count(s, "SELECT count(*) FROM hotels")).isEqualTo(hotelsBefore);
+            assertThat(count(s, "SELECT count(*) FROM hotels WHERE organization_id IS NULL")).isZero();
+            assertThat(count(s, "SELECT count(*) FROM hotels WHERE id = '" + HOTEL_LEGACY + "' AND organization_id = '" + ARCHIVE_ORG
+                    + "' AND publication_status = 'ARCHIVED'")).isEqualTo(1);
             assertThat(count(s, "SELECT count(*) FROM hotels WHERE publication_status = 'PUBLISHED' AND published_at IS NOT NULL"))
-                    .isEqualTo(hotelsBefore);
-            assertThat(count(s, "SELECT count(*) FROM hotels WHERE organization_id IS NULL")).isEqualTo(legacyBefore);
-            assertThat(count(s, "SELECT count(*) FROM hotels WHERE organization_id IS NULL AND publication_status = 'PUBLISHED'"))
-                    .isEqualTo(legacyBefore);
-            // active flag untouched by the migration
+                    .isEqualTo(hotelsBefore - legacyBefore);
             assertThat(count(s, "SELECT count(*) FROM hotels WHERE id = '" + HOTEL_INACTIVE + "' AND active = false")).isEqualTo(1);
-            assertThat(count(s, "SELECT count(*) FROM hotels WHERE content_version = 0 AND source_type = 'DIRECT' AND published_revision_id IS NULL"))
+            assertThat(count(s, "SELECT count(*) FROM hotel_publication_decisions WHERE decision = 'MIGRATION' AND actor_role = 'SYSTEM' AND to_status = 'PUBLISHED'"))
                     .isEqualTo(hotelsBefore);
-            assertThat(count(s, "SELECT count(*) FROM hotel_publication_decisions WHERE decision = 'MIGRATION' AND actor_role = 'SYSTEM' AND actor_user_id IS NULL AND to_status = 'PUBLISHED'"))
-                    .isEqualTo(hotelsBefore);
-            assertThat(count(s, "SELECT count(*) FROM hotel_publication_decisions WHERE decision = 'MIGRATION' AND organization_id IS NULL"))
-                    .isEqualTo(legacyBefore);
+            assertThat(count(s, "SELECT count(*) FROM hotel_publication_decisions WHERE decision = 'MIGRATION' AND to_status = 'ARCHIVED' AND organization_id = '"
+                    + ARCHIVE_ORG + "'")).isEqualTo(legacyBefore);
         }
     }
 

@@ -40,7 +40,9 @@ class TenantRlsPoolLeakIntegrationTest {
     static final UUID ORG_B = UUID.randomUUID();
     static final UUID HOTEL_A = UUID.randomUUID();
     static final UUID HOTEL_B = UUID.randomUUID();
-    static final UUID HOTEL_LEGACY = UUID.randomUUID();
+    static final UUID HOTEL_ARCHIVED = UUID.randomUUID();
+    /** "Waylo Arşiv" organisation (auth V13): since hotel V19 every hotel has an owner, former org-less hotels live here as ARCHIVED. */
+    static final UUID ARCHIVE_ORG = UUID.fromString("5a1e7a2c-0000-4000-8000-000000000001");
 
     static HikariDataSource dataSource;
     static EntityManagerFactory emf;
@@ -60,7 +62,8 @@ class TenantRlsPoolLeakIntegrationTest {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             insertHotel(s, HOTEL_A, "'" + ORG_A + "'");
             insertHotel(s, HOTEL_B, "'" + ORG_B + "'");
-            insertHotel(s, HOTEL_LEGACY, "NULL");
+            insertHotel(s, HOTEL_ARCHIVED, "'" + ARCHIVE_ORG + "'");
+            s.execute("UPDATE hotels SET publication_status = 'ARCHIVED' WHERE id = '" + HOTEL_ARCHIVED + "'");
         }
 
         LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
@@ -121,9 +124,10 @@ class TenantRlsPoolLeakIntegrationTest {
         TenantContext.authorizePartner(ORG_B);
         assertThat(visibleHotels()).containsExactly(HOTEL_B);
 
-        // anonymous public request: sees the catalog (public projection is filtered in code), not "B only"
+        // anonymous public request: RLS lets every row through (publication status filtering is done in code, so the
+        // ARCHIVED hotel of the archive organisation is still a row here), it is not "B only" and not "A only"
         TenantContext.set(TenantContext.Mode.PUBLIC);
-        assertThat(visibleHotels()).containsExactlyInAnyOrder(HOTEL_A, HOTEL_B, HOTEL_LEGACY);
+        assertThat(visibleHotels()).containsExactlyInAnyOrder(HOTEL_A, HOTEL_B, HOTEL_ARCHIVED);
 
         // partner A transaction that fails: rollback must drop the context too
         TenantContext.set(TenantContext.Mode.PUBLIC);
@@ -159,7 +163,7 @@ class TenantRlsPoolLeakIntegrationTest {
         TenantContext.authorizePartner(ORG_A);
         int updated = tx.execute(status -> EntityManagerFactoryUtils.getTransactionalEntityManager(emf)
                 .createNativeQuery("UPDATE hotels SET name = 'pwned' WHERE id IN (?1, ?2)")
-                .setParameter(1, HOTEL_B).setParameter(2, HOTEL_LEGACY).executeUpdate());
+                .setParameter(1, HOTEL_B).setParameter(2, HOTEL_ARCHIVED).executeUpdate());
         assertThat(updated).isZero();
 
         TenantContext.set(TenantContext.Mode.PUBLIC);
