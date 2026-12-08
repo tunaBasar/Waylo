@@ -125,6 +125,10 @@ public class PaymentIntentService {
             case CANCELLED -> throw new BusinessRuleException("INTENT_CANCELLED", "Payment intent was cancelled");
             default -> { return IntentResponse.from(intent); } // already captured: idempotent
         }
+        if (provider.hostedCheckout()) {
+            // IYZICO-CONTRACT.md 3.1: a HOSTED_PAGE intent is paid on the provider's page, never with a token
+            throw new ConflictException("CHECKOUT_REQUIRED", "This payment runs on the hosted payment page");
+        }
         if (intent.getShareId() != null) return confirmShare(userId, intent, paymentToken);
 
         OrderClient.OrderDto order = loadOrder(intent.getOrderId());
@@ -171,6 +175,7 @@ public class PaymentIntentService {
         try {
             OrderClient.Envelope<OrderClient.OrderDto> paid = orderClient.markPaid(intent.getOrderId());
             refundFailedItems(intent, paid == null || paid.data() == null ? null : paid.data().refundItemIds());
+            settlePaidSupplierItems(intent, paid == null ? null : paid.data());
         } catch (RuntimeException e) {
             try {
                 ZeroPayment.cancel(provider, result.providerPaymentId());
@@ -270,6 +275,40 @@ public class PaymentIntentService {
         holdInEscrow(intent, plans, null, Instant.now());
         List<EscrowItem> held = escrowRepository.findByPaymentIntentId(intent.getId());
         if (!held.isEmpty()) intent.setStatus(EscrowService.deriveStatus(held.stream().map(EscrowItem::getStatus).toList()));
+        intentRepository.saveAndFlush(intent);
+    }
+
+    /**
+     * After the order is paid (single payment): a ticketed DUFFEL item leaves escrow in one step to SUPPLIER_SETTLEMENT
+     * (DUFFEL-ADAPTER-CONTRACT.md 4: no commission, no partner payout), and a FLIGHT item whose ticket could not be issued
+     * gets its service fee back too (Waylo failed, D81). Both idempotent.
+     */
+    private void settlePaidSupplierItems(PaymentIntent intent, OrderClient.OrderDto paid) {
+        if (paid == null || paid.items() == null || intent.getShareId() != null) return;
+        List<UUID> failed = paid.refundItemIds() == null ? List.of() : paid.refundItemIds();
+        for (OrderClient.OrderItemDto i : paid.items()) {
+            if (failed.contains(i.orderItemId())) {
+                BigDecimal fee = i.effectiveServiceFee();
+                if (fee.signum() > 0 && !ledgerService.serviceFeeRefunded(intent.getOrderId(), i.orderItemId())) {
+                    ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), null, fee,
+                            intent.getCurrency()));
+                    ledgerService.recordServiceFeeRefund(intent.getOrderId(), i.orderItemId(), fee, intent.getCurrency(), intent.getId());
+                }
+                continue;
+            }
+            if (!"DUFFEL".equals(i.supplier()) || i.isTicketingPending()) continue; // pending: settled by settle-ticketed
+            EscrowItem e = escrowRepository.findByOrderItemId(i.orderItemId()).orElse(null);
+            if (e == null || e.getStatus() != EscrowStatus.HELD) continue;
+            ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), e.getProviderItemRef(),
+                    "WAYLO-PLATFORM", BigDecimal.ZERO.setScale(2), e.getChargedAmount(), e.getCurrency()));
+            ledgerService.recordSupplierSettlement(e.getOrderId(), e.getOrderItemId(), e.getChargedAmount(), e.getCurrency(), intent.getId());
+            e.setStatus(EscrowStatus.RELEASED);
+            e.setSettlementReason("TICKETING");
+            e.setReleasedAt(Instant.now());
+            escrowRepository.saveAndFlush(e);
+        }
+        intent.setStatus(EscrowService.deriveStatus(escrowRepository.findByPaymentIntentId(intent.getId()).stream()
+                .map(EscrowItem::getStatus).toList()));
         intentRepository.saveAndFlush(intent);
     }
 
@@ -530,7 +569,14 @@ public class PaymentIntentService {
     public void refundShareInFull(PaymentIntent p) {
         switch (p.getStatus()) {
             case AUTHORIZED -> {
-                ZeroPayment.cancel(provider, p.getProviderPaymentId());
+                // IYZICO-CONTRACT.md 4.4: cancel the same day, afterwards refund every item ref of the share payment
+                List<ShareItemAllocation> paidRows = allocationRepository.findByPaymentIntentId(p.getId());
+                PaymentVoids.voidPayment(provider, p.getProviderPaymentId(),
+                        paidRows.isEmpty() ? null : paidRows.get(0).getCreatedAt(),
+                        paidRows.stream().filter(r -> r.getProviderItemRef() != null)
+                                .map(r -> new PaymentProvider.RefundRequest(p.getProviderPaymentId(), r.getProviderItemRef(),
+                                        r.getAmount(), p.getCurrency())).toList(),
+                        java.time.Clock.systemUTC());
                 p.setStatus(PaymentIntentStatus.REFUNDED);
                 SplitShares.markRows(allocationRepository.findByPaymentIntentId(p.getId()), EscrowStatus.REFUNDED, Instant.now(),
                         allocationRepository);
@@ -540,6 +586,150 @@ public class PaymentIntentService {
             default -> { return; }
         }
         intentRepository.saveAndFlush(p);
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Hosted payment page (IYZICO-CONTRACT.md 3). CheckoutService builds the basket from prepareHosted and, after the
+    // provider reported a captured payment, books it through captureHosted (same escrow and ledger as confirm).
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /** The locked intent and its basket lines (one per order item, this payment's part). */
+    public record HostedPlan(PaymentIntent intent, List<HostedBasket.Line> lines) {}
+
+    /**
+     * Locks the intent and runs confirm's checks (owner, role, order PENDING, split rules, commission and sub-merchant of
+     * every seller: 409 SUPPLIER_NOT_PAYABLE before anything is sent to the provider). Runs inside the caller's transaction.
+     */
+    public HostedPlan prepareHosted(UUID userId, String role, UUID intentId) {
+        requireCustomer(userId, role);
+        PaymentIntent intent = intentRepository.findByIdForUpdate(intentId)
+                .orElseThrow(() -> new ResourceNotFoundException("PaymentIntent", "id", intentId));
+        requireOwner(userId, intent);
+        switch (intent.getStatus()) {
+            case REQUIRES_PAYMENT, FAILED -> { /* payable */ }
+            case CANCELLED -> throw new BusinessRuleException("INTENT_CANCELLED", "Payment intent was cancelled");
+            case PROCESSING -> throw new ConflictException("PAYMENT_PROCESSING", "The payment is being checked by the provider");
+            default -> throw new ConflictException("INTENT_ALREADY_PAID", "This payment is already captured");
+        }
+        OrderClient.OrderDto order = loadOrder(intent.getOrderId());
+        if (!"PENDING".equals(order.status())) {
+            throw new BusinessRuleException("ORDER_NOT_PAYABLE", "Order is " + order.status() + ", it cannot be paid");
+        }
+        List<HostedBasket.Line> lines = new ArrayList<>();
+        if (intent.getShareId() == null) {
+            if (!userId.equals(order.customerId())) {
+                throw new AccessDeniedException("Order does not belong to the authenticated customer");
+            }
+            if (order.isSplit() || !intentRepository.findByOrderIdAndShareIdIsNotNull(intent.getOrderId()).isEmpty()) {
+                throw new OrderIsSplitException();
+            }
+            List<Plan> plans = plan(order);
+            intent.setAmount(order.totalAmount());
+            intent.setCurrency(order.currency());
+            for (Plan p : plans) {
+                lines.add(new HostedBasket.Line(p.item().orderItemId(), p.vertical().name(), p.item().amount(),
+                        p.item().effectiveServiceFee(), subMerchantKey(p.item().supplierOrganizationId()), p.split().supplier()));
+            }
+            return new HostedPlan(intent, lines);
+        }
+        boolean paidByOther = intentRepository.findByShareId(intent.getShareId()).stream()
+                .anyMatch(p -> !p.getId().equals(intent.getId()) && SplitShares.captured(p));
+        if (paidByOther) throw new ConflictException("SHARE_ALREADY_PAID", "This share is already paid");
+        List<Plan> plans = plan(order);
+        if (intent.getShareOffset() != null) {
+            for (ShareAllocation.Part part : exactAllocation(intent, order, plans)) {
+                Plan p = plans.stream().filter(x -> x.item().orderItemId().equals(part.orderItemId())).findFirst().orElseThrow();
+                lines.add(new HostedBasket.Line(part.orderItemId(), p.vertical().name(), part.amount(), BigDecimal.ZERO,
+                        subMerchantKey(p.item().supplierOrganizationId()), part.supplier()));
+            }
+        } else {
+            List<BigDecimal> parts = SplitShares.proRata(intent.getAmount(), plans.stream().map(p -> p.item().amount()).toList());
+            for (int i = 0; i < plans.size(); i++) {
+                Plan p = plans.get(i);
+                BigDecimal part = parts.get(i);
+                BigDecimal supplier = p.item().amount().signum() == 0 ? BigDecimal.ZERO
+                        : p.split().supplier().multiply(part).divide(p.item().amount(), 2, java.math.RoundingMode.DOWN);
+                lines.add(new HostedBasket.Line(p.item().orderItemId(), p.vertical().name(), part, BigDecimal.ZERO,
+                        subMerchantKey(p.item().supplierOrganizationId()), supplier));
+            }
+        }
+        return new HostedPlan(intent, withFeeRemainder(lines, intent.getAmount(), plans));
+    }
+
+    /**
+     * A share's range can cover service fees (they are part of the order total, not of the items): the part of the share
+     * above its item parts goes into the line of the item that carries the fee (the flight item, 3.2), else the last line.
+     */
+    private static List<HostedBasket.Line> withFeeRemainder(List<HostedBasket.Line> lines, BigDecimal amount, List<Plan> plans) {
+        BigDecimal sum = lines.stream().map(HostedBasket.Line::part).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal rest = amount.subtract(sum);
+        if (rest.signum() == 0 || lines.isEmpty()) return lines;
+        int target = lines.size() - 1;
+        for (int i = 0; i < lines.size(); i++) {
+            UUID id = lines.get(i).orderItemId();
+            if (plans.stream().anyMatch(p -> p.item().orderItemId().equals(id) && p.item().effectiveServiceFee().signum() > 0)) {
+                target = i;
+                break;
+            }
+        }
+        List<HostedBasket.Line> out = new ArrayList<>(lines);
+        HostedBasket.Line l = out.get(target);
+        out.set(target, new HostedBasket.Line(l.orderItemId(), l.vertical(), l.part(), l.feePart().add(rest), l.subMerchantKey(),
+                l.supplierPart()));
+        return out;
+    }
+
+    /**
+     * IYZICO-CONTRACT.md 3.3 capture of a hosted payment (intent locked by the caller). The order is marked paid FIRST, so a
+     * refused paid call (hold expired: 409 ORDER_EXPIRED or a 422) leaves nothing booked here and the caller voids the
+     * provider payment. Then escrow + ledger as confirm books them (itemRefs: orderItemId -> paymentTransactionId or
+     * ZERO-ITEM ref) and failed-item refunds. A crash after the paid call rolls back the local part; reconciliation
+     * retrieves the payment again and the idempotent paid call lets it book the same rows.
+     */
+    public void captureHosted(PaymentIntent intent, String providerPaymentId, java.util.Map<UUID, String> itemRefs,
+                              java.util.Map<UUID, BigDecimal> providerSettled) {
+        OrderClient.OrderDto order = loadOrder(intent.getOrderId());
+        List<Plan> plans = plan(order);
+        intent.setProviderPaymentId(providerPaymentId);
+        if (intent.getShareId() == null) {
+            OrderClient.Envelope<OrderClient.OrderDto> paid = orderClient.markPaid(intent.getOrderId());
+            intent.setStatus(PaymentIntentStatus.AUTHORIZED);
+            intent.setFailureCode(null);
+            intent.setFailureMessage(null);
+            holdInEscrow(intent, plans, itemRefs, Instant.now());
+            // IYZICO-CONTRACT.md 4.1: snapshot of what the provider pays the sub-merchant itself
+            for (EscrowItem e : escrowRepository.findByPaymentIntentId(intent.getId())) {
+                BigDecimal settled = providerSettled.getOrDefault(e.getOrderItemId(), BigDecimal.ZERO);
+                e.setProviderSettledAmount(settled.min(e.getSupplierAmount()).max(BigDecimal.ZERO));
+                escrowRepository.save(e);
+            }
+            intentRepository.saveAndFlush(intent);
+            refundFailedItems(intent, paid == null || paid.data() == null ? null : paid.data().refundItemIds());
+        } else {
+            OrderClient.Envelope<OrderClient.OrderDto> paid = orderClient.markSharePaid(intent.getOrderId(), intent.getShareId(),
+                    new OrderClient.SharePaidRequest(intent.getId(), intent.getCustomerId()));
+            intent.setStatus(PaymentIntentStatus.AUTHORIZED);
+            intent.setFailureCode(null);
+            intent.setFailureMessage(null);
+            intentRepository.saveAndFlush(intent);
+            if (intent.getShareOffset() != null) {
+                storeAllocations(intent, exactAllocation(intent, order, plans), itemRefs);
+                for (ShareItemAllocation row : allocationRepository.findByPaymentIntentId(intent.getId())) {
+                    row.setProviderSettledAmount(providerSettled.getOrDefault(row.getOrderItemId(), BigDecimal.ZERO)
+                            .min(row.getSupplierAmount()).max(BigDecimal.ZERO));
+                    allocationRepository.save(row);
+                }
+            }
+            fundSplitIfComplete(intent.getOrderId(), order, paid == null || paid.data() == null ? null : paid.data().refundItemIds());
+            // 4.1 split: an item's provider part is the sum of its rows' parts (every share is its own payment)
+            for (EscrowItem e : escrowRepository.findByOrderId(intent.getOrderId())) {
+                BigDecimal sum = allocationRepository.findByOrderIdAndOrderItemId(intent.getOrderId(), e.getOrderItemId()).stream()
+                        .map(ShareItemAllocation::getProviderSettledAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                e.setProviderSettledAmount(sum.min(e.getSupplierAmount()));
+                escrowRepository.save(e);
+            }
+        }
+        BusinessMetrics.increment("waylo.payments", "outcome", "confirmed");
     }
 
     @Transactional(readOnly = true)
@@ -588,10 +778,13 @@ public class PaymentIntentService {
                 // BUS-COMPLIANCE 10.2: 0 only when the whole price is a discount (open-ticket coupon covering the ticket)
                 throw new BusinessRuleException("INVALID_ITEM_AMOUNT", "Order item amount must be positive");
             }
-            if (provider.requiresPayoutAccount()) {
+            // DUFFEL-ADAPTER-CONTRACT.md 4: a paid-supplier ticket settles in one step to SUPPLIER_SETTLEMENT: no commission, no payout
+            boolean paidSupplier = "DUFFEL".equals(item.supplier());
+            if (provider.requiresPayoutAccount() && !paidSupplier) {
                 requireActivePayoutAccount(item.supplierOrganizationId());
             }
-            BigDecimal rate = commissionService.resolveRate(vertical, item.supplierOrganizationId(), now);
+            BigDecimal rate = paidSupplier ? BigDecimal.ZERO
+                    : commissionService.resolveRate(vertical, item.supplierOrganizationId(), now);
             BigDecimal discount = item.effectiveDiscount();
             BigDecimal gross = item.effectiveGross();
             if (discount.signum() < 0 || gross.subtract(discount).compareTo(item.amount()) != 0) {
@@ -620,9 +813,10 @@ public class PaymentIntentService {
 
     private void requireActivePayoutAccount(UUID organizationId) {
         SupplierPayoutAccount acc = payoutAccountRepository.findByOrganizationId(organizationId).orElse(null);
-        if (acc == null || acc.getStatus() != PayoutAccountStatus.ACTIVE) {
-            throw new BusinessRuleException("PAYOUT_ACCOUNT_MISSING",
-                    "Supplier " + organizationId + " has no active payout account");
+        if (acc == null || acc.getStatus() != PayoutAccountStatus.ACTIVE || !provider.name().equals(acc.getProvider())) {
+            // IYZICO-CONTRACT.md 2.6: before anything is sent to the provider
+            throw new ConflictException("SUPPLIER_NOT_PAYABLE", "Bu ürünün satıcısı ödeme almaya henüz hazır değil.",
+                    java.util.Map.of("organizationId", organizationId));
         }
     }
 

@@ -53,7 +53,7 @@ spring:
                   - OPTIONS
                   - PATCH
                 allowed-headers: "*"
-                exposed-headers: X-Total-Count
+                exposed-headers: X-Total-Count,X-Waylo-Partial
                 allow-credentials: true
                 max-age: 3600
           routes:
@@ -65,7 +65,7 @@ spring:
             - id: flight-seat-inventory-service
               uri: lb://flight-seat-inventory-service
               predicates:
-                - Path=/api/seat-inventory/**,/api/flight-offers,/api/flight-offers/**
+                - Path=/api/seat-inventory/**,/api/flight-offers,/api/flight-offers/**,/api/flight-places,/api/admin/duffel-tickets,/api/admin/duffel-tickets/**
             - id: hotel-service
               uri: lb://hotel-service
               predicates:
@@ -89,7 +89,7 @@ spring:
             - id: payment-service
               uri: lb://payment-service
               predicates:
-                - Path=/api/payments/**,/api/partner/organizations/*/earnings,/api/admin/commission-rates,/api/admin/ledger,/api/admin/supplier-accounts,/api/admin/supplier-accounts/**,/api/partner/organizations/*/payouts,/api/partner/organizations/*/payouts/**,/api/partner/organizations/*/bank-account,/api/admin/payouts,/api/admin/payouts/**,/api/admin/bank-accounts,/api/admin/bank-accounts/**,/api/admin/organizations/*/payout-balance,/api/admin/organizations/*/payout-adjustments,/api/admin/payment-reconciliation
+                - Path=/api/payments/**,/api/partner/organizations/*/earnings,/api/admin/commission-rates,/api/admin/ledger,/api/admin/supplier-accounts,/api/admin/supplier-accounts/**,/api/partner/organizations/*/payouts,/api/partner/organizations/*/payouts/**,/api/partner/organizations/*/bank-account,/api/admin/payouts,/api/admin/payouts/**,/api/admin/bank-accounts,/api/admin/bank-accounts/**,/api/admin/organizations/*/payout-balance,/api/admin/organizations/*/payout-adjustments,/api/admin/payment-reconciliation,/api/partner/organizations/*/payout-profile,/api/partner/organizations/*/payout-profile/**,/api/admin/payout-profiles,/api/admin/payout-profiles/**,/api/admin/organizations/*/payout-profile,/api/admin/payout-readiness,/api/admin/payments/reconciliation-queue
             - id: crm-service
               uri: lb://crm-service
               predicates:

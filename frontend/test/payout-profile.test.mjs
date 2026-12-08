@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+const src = (await readFile(new URL('../src/lib/payout-profile.ts', import.meta.url), 'utf8'))
+  .replace("import { api } from './api';", 'const api = {};')
+  .replace("import type { BankAccountStatus, LegalType } from './partner';", '');
+const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+
+const goodForm = {
+  legalForm: 'LIMITED_OR_JOINT_STOCK_COMPANY', legalTitle: 'Örnek Turizm A.Ş.', contactFirstName: 'Ayşe', contactLastName: 'Yılmaz',
+  identityNumber: '10000000146', taxOffice: 'Kadıköy', taxNumber: '1234567890', address: 'Atatürk Caddesi No 1', city: 'İstanbul',
+  email: 'ayse@example.com', gsmNumber: '0532 111 22 33',
+};
+
+test('status badges use the contract texts', () => {
+  assert.deepEqual(m.profileBadge({ status: 'DRAFT' }), { label: 'Taslak', tone: 'neutral' });
+  assert.deepEqual(m.profileBadge({ status: 'SUBMITTED' }), { label: 'İncelemede', tone: 'warning' });
+  assert.deepEqual(m.profileBadge({ status: 'ACTIVE' }), { label: 'Etkin', tone: 'success' });
+  assert.deepEqual(m.profileBadge({ status: 'REJECTED', rejectReason: 'Vergi levhası okunmuyor' }), { label: 'Reddedildi: Vergi levhası okunmuyor', tone: 'error' });
+  assert.deepEqual(m.profileBadge({ status: 'SYNC_FAILED' }), { label: 'iyzico kaydı başarısız', tone: 'error' });
+});
+
+test('admin sees the provider message as "iyzico: ..."', () => {
+  assert.equal(m.syncErrorText('IBAN eksik'), 'iyzico: IBAN eksik');
+  assert.equal(m.syncErrorText('  '), null);
+  assert.equal(m.syncErrorText(null), null);
+});
+
+test('TCKN and VKN checksums', () => {
+  assert.equal(m.isTckn('10000000146'), true);
+  assert.equal(m.isTckn('10000000147'), false);
+  assert.equal(m.isTckn('00000000000'), false);
+  assert.equal(m.isTckn('1234'), false);
+  assert.equal(m.isVkn('1234567890'), true);
+  assert.equal(m.isVkn('1234567891'), false);
+  assert.equal(m.isVkn('123'), false);
+});
+
+test('gsm numbers become E.164 with +90 as default', () => {
+  assert.equal(m.normalizeGsmE164('0532 111 22 33'), '+905321112233');
+  assert.equal(m.normalizeGsmE164('5321112233'), '+905321112233');
+  assert.equal(m.normalizeGsmE164('+4915112345678'), '+4915112345678');
+  assert.equal(m.normalizeGsmE164('212 111 22 33'), null);
+});
+
+test('profile validation: required fields and kept secrets', () => {
+  const bad = m.validateProfile({ ...goodForm, identityNumber: '123', taxNumber: '', address: 'abc', email: 'x', gsmNumber: '1' });
+  assert.equal(bad.input, null);
+  assert.deepEqual(Object.keys(bad.errors).sort(), ['address', 'email', 'gsmNumber', 'identityNumber', 'taxNumber']);
+  // a stored identity and tax number may stay blank
+  const kept = m.validateProfile({ ...goodForm, identityNumber: '', taxNumber: '' }, { identity: true, tax: true });
+  assert.deepEqual(kept.errors, {});
+  assert.equal(kept.input.identityNumber, undefined);
+  assert.equal(kept.input.taxNumber, undefined);
+  assert.equal(kept.input.gsmNumber, '+905321112233');
+  // PERSONAL has no tax office
+  const personal = m.validateProfile({ ...goodForm, legalForm: 'PERSONAL', taxOffice: '', taxNumber: '' });
+  assert.deepEqual(personal.errors, {});
+  assert.equal(personal.input.taxOffice, undefined);
+});
+
+test('form is prefilled from the organisation', () => {
+  const f = m.initialProfileForm(null, { organizationName: 'Güneş Otel Ltd.', organizationLegalType: 'COMPANY', contactName: 'Ayşe Nur Yılmaz', contactPhone: '0532 111 22 33' });
+  assert.equal(f.legalForm, 'LIMITED_OR_JOINT_STOCK_COMPANY');
+  assert.equal(f.legalTitle, 'Güneş Otel Ltd.');
+  assert.equal(f.contactFirstName, 'Ayşe Nur');
+  assert.equal(f.contactLastName, 'Yılmaz');
+  assert.equal(f.gsmNumber, '+905321112233');
+  const p = m.initialProfileForm(null, { organizationName: 'X', organizationLegalType: 'INDIVIDUAL', contactName: 'Ali Veli' });
+  assert.equal(p.legalForm, 'PERSONAL');
+  assert.equal(p.legalTitle, 'Ali Veli');
+});
+
+test('only the owner edits and submits', () => {
+  assert.equal(m.canEditProfile(false, null), false);
+  assert.equal(m.canEditProfile(true, null), true);
+  assert.equal(m.canSubmitProfile(true, { status: 'DRAFT' }), true);
+  assert.equal(m.canSubmitProfile(true, { status: 'SUBMITTED' }), false);
+  assert.equal(m.canSubmitProfile(false, { status: 'REJECTED' }), false);
+});
+
+test('earnings show the iyzico and Waylo parts only when they are above 0', () => {
+  assert.deepEqual(m.settlementLines({}), []);
+  assert.deepEqual(m.settlementLines({ providerSettledAmount: 0, wayloPayableAmount: 0 }), []);
+  assert.deepEqual(m.settlementLines({ providerSettledAmount: 80, wayloPayableAmount: 5 }), [
+    { label: 'iyzico tarafından aktarılan', amount: 80 }, { label: 'Waylo tarafından ödenecek', amount: 5 },
+  ]);
+});
+
+test('queue total counts the three lists', () => {
+  assert.equal(m.queueTotal(null), 0);
+  assert.equal(m.queueTotal({ processingIntents: [{}], manualReviews: [{}, {}], refundNeedsAdmin: [] }), 3);
+});

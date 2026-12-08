@@ -2,9 +2,11 @@ package com.waylo.packagebookingservice.client;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.JsonNode;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @FeignClient(name = "flight-seat-inventory-service", contextId = "flightHoldClient", path = "/internal/flight-holds",
@@ -16,13 +18,62 @@ public interface FlightHoldClient {
     @PostMapping("/{holdId}/extend") Envelope<Object> extend(@PathVariable("holdId") UUID holdId, @RequestBody ExtendRequest request);
     record ExtendRequest(Instant until) {}
 
+    /** DUFFEL-ADAPTER-CONTRACT.md 3.5: a fresh airline cancellation quote of a ticketed DUFFEL item. */
+    @GetMapping("/{holdId}/refund-quote") Envelope<RefundQuoteDto> refundQuote(@PathVariable("holdId") UUID holdId);
+    /** Confirms exactly this quote; 409 REFUND_QUOTE_EXPIRED when expired or replaced. */
+    @PostMapping("/{holdId}/refund-quote/{quoteId}/confirm")
+    Envelope<RefundQuoteDto> confirmRefund(@PathVariable("holdId") UUID holdId, @PathVariable("quoteId") String quoteId);
+
+    /** Passenger fields of DUFFEL offers (DUFFEL-ADAPTER-CONTRACT.md 5); all null for INTERNAL offers. */
+    record PassengerData(String passengerGender, LocalDate passengerBirthDate, String passengerEmail, String passengerPhone,
+                         String passportNumber, String passportCountry, LocalDate passportExpiry) {
+        public static final PassengerData NONE = new PassengerData(null, null, null, null, null, null, null);
+    }
+
     record HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
                        UUID principalUserId, String idempotencyKey, String orderCorrelationId,
-                       String identityType, String identityNumber, String nationality) {}
+                       String identityType, String identityNumber, String nationality, String passengerGender,
+                       LocalDate passengerBirthDate, String passengerEmail, String passengerPhone, String passportNumber,
+                       String passportCountry, LocalDate passportExpiry) {
+        public HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
+                           UUID principalUserId, String idempotencyKey, String orderCorrelationId,
+                           String identityType, String identityNumber, String nationality, PassengerData p) {
+            this(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
+                    orderCorrelationId, identityType, identityNumber, nationality, p.passengerGender(),
+                    p.passengerBirthDate(), p.passengerEmail(), p.passengerPhone(), p.passportNumber(),
+                    p.passportCountry(), p.passportExpiry());
+        }
+
+        public HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
+                           UUID principalUserId, String idempotencyKey, String orderCorrelationId,
+                           String identityType, String identityNumber, String nationality) {
+            this(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
+                    orderCorrelationId, identityType, identityNumber, nationality, PassengerData.NONE);
+        }
+    }
     record Envelope<T>(boolean success, T data, String message) {}
+    /** supplierCurrency..conditionsOfCarriageUrl: DUFFEL fields (DUFFEL-ADAPTER-CONTRACT.md 3.2), null/false for INTERNAL. */
     record HoldDto(UUID holdId, String supplier, String flightNumber, String airline, String departureAirport,
                    String arrivalAirport, Instant departureTime, Instant arrivalTime, String cabin, String seatNumber,
                    String passengerFirstName, String passengerLastName, String currency, BigDecimal totalAmount,
                    BigDecimal supplierNetAmount, String status, Instant expiresAt, String pnr, String ticketNumber,
-                   String identityType, String identityNumber, String nationality) {}
+                   String identityType, String identityNumber, String nationality, String supplierCurrency,
+                   BigDecimal supplierAmount, BigDecimal fxRate, Boolean international, JsonNode segments,
+                   String conditionsOfCarriageUrl, Boolean testMode) {
+        public HoldDto(UUID holdId, String supplier, String flightNumber, String airline, String departureAirport,
+                       String arrivalAirport, Instant departureTime, Instant arrivalTime, String cabin, String seatNumber,
+                       String passengerFirstName, String passengerLastName, String currency, BigDecimal totalAmount,
+                       BigDecimal supplierNetAmount, String status, Instant expiresAt, String pnr, String ticketNumber,
+                       String identityType, String identityNumber, String nationality) {
+            this(holdId, supplier, flightNumber, airline, departureAirport, arrivalAirport, departureTime, arrivalTime, cabin,
+                    seatNumber, passengerFirstName, passengerLastName, currency, totalAmount, supplierNetAmount, status,
+                    expiresAt, pnr, ticketNumber, identityType, identityNumber, nationality, null, null, null, null, null, null, null);
+        }
+
+        public boolean isInternational() { return Boolean.TRUE.equals(international); }
+    }
+
+    /** customerRefundAmount = refundTry, supplierRecoverableAmount = supplier refund in supplierCurrency. */
+    record RefundQuoteDto(UUID holdId, String currency, BigDecimal customerRefundAmount, BigDecimal supplierRecoverableAmount,
+                          String rule, String quoteId, String refundTo, Instant expiresAt, String supplierCurrency) {}
 }

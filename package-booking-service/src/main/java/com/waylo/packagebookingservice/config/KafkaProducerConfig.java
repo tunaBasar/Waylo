@@ -34,6 +34,7 @@ public class KafkaProducerConfig {
           + "orderCancelled:com.waylo.packagebookingservice.event.OrderCancelledEvent,"
           + "orderItemRedeemed:com.waylo.packagebookingservice.event.OrderItemRedeemedEvent,"
           + "orderExpired:com.waylo.packagebookingservice.event.OrderExpiredEvent,"
+          + "flightTicketing:com.waylo.packagebookingservice.event.FlightTicketingEvent,"
           + "splitInvited:com.waylo.packagebookingservice.event.SplitInvitedEvent,"
           + "splitShareDeclined:com.waylo.packagebookingservice.event.SplitShareDeclinedEvent,"
           + "splitConsentCode:com.waylo.packagebookingservice.event.SplitConsentCodeEvent,"

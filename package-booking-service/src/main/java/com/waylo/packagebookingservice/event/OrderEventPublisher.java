@@ -28,6 +28,12 @@ public class OrderEventPublisher {
         BusinessMetrics.increment("waylo.orders", "event", "paid");
     }
 
+    /** fox 08.12: late DUFFEL ticketing outcome ("Biletiniz kesildi" / "Biletiniz kesilemedi" mails). */
+    public void publishFlightTicketing(FlightTicketingEvent event) {
+        log.info("Queueing FlightTicketingEvent {}: {}", event.getEventType(), event.getOrderId());
+        outbox.write("ORDER", event.getOrderId().toString(), KafkaTopics.ORDER_EVENTS, event.getOrderId().toString(), event);
+    }
+
     public void publishOrderCancelled(OrderCancelledEvent event) {
         log.info("Queueing OrderCancelledEvent: {}", event.getOrderId());
         outbox.write("ORDER", event.getOrderId().toString(), KafkaTopics.ORDER_EVENTS, event.getOrderId().toString(), event);

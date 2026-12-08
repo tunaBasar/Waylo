@@ -1,0 +1,55 @@
+{
+  "data": {
+    "id": "orq_0000AEdGRhtp5AUUdJqMxn",
+    "offers": [
+      {
+        "id": "off_cheap",
+        "total_amount": "50.00",
+        "total_currency": "USD",
+        "expires_at": "2026-12-20T09:30:00Z",
+        "passenger_identity_documents_required": false,
+        "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+        "payment_requirements": {"requires_instant_payment": true},
+        "conditions": {},
+        "passengers": [{"id": "pas_1", "type": "adult"}],
+        "slices": [{"duration": "PT4H", "segments": [{
+          "origin": {"iata_code": "IST", "iata_country_code": "TR", "time_zone": "Europe/Istanbul"},
+          "destination": {"iata_code": "LHR", "iata_country_code": "GB", "time_zone": "Europe/London"},
+          "departing_at": "2026-12-22T14:00:00", "arriving_at": "2026-12-22T15:00:00",
+          "marketing_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+          "marketing_carrier_flight_number": "1", "operating_carrier": {"name": "Duffel Airways"}}]}]
+      },
+      {
+        "id": "off_dear",
+        "total_amount": "90.00",
+        "total_currency": "USD",
+        "expires_at": "2026-12-20T09:30:00Z",
+        "passenger_identity_documents_required": false,
+        "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+        "payment_requirements": {"requires_instant_payment": true},
+        "conditions": {},
+        "passengers": [{"id": "pas_1", "type": "adult"}],
+        "slices": [{"duration": "PT4H", "segments": [{
+          "origin": {"iata_code": "IST", "iata_country_code": "TR", "time_zone": "Europe/Istanbul"},
+          "destination": {"iata_code": "LHR", "iata_country_code": "GB", "time_zone": "Europe/London"},
+          "departing_at": "2026-12-22T08:00:00", "arriving_at": "2026-12-22T09:00:00",
+          "marketing_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+          "marketing_carrier_flight_number": "2", "operating_carrier": {"name": "Duffel Airways"}}]}]
+      },
+      {
+        "id": "off_too_soon",
+        "total_amount": "30.00",
+        "total_currency": "USD",
+        "expires_at": "2026-12-20T09:30:00Z",
+        "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+        "passengers": [{"id": "pas_1", "type": "adult"}],
+        "slices": [{"duration": "PT4H", "segments": [{
+          "origin": {"iata_code": "IST", "iata_country_code": "TR", "time_zone": "Europe/Istanbul"},
+          "destination": {"iata_code": "LHR", "iata_country_code": "GB", "time_zone": "Europe/London"},
+          "departing_at": "2026-12-20T12:30:00", "arriving_at": "2026-12-20T13:30:00",
+          "marketing_carrier": {"name": "Duffel Airways", "iata_code": "ZZ"},
+          "marketing_carrier_flight_number": "3", "operating_carrier": {"name": "Duffel Airways"}}]}]
+      }
+    ]
+  }
+}

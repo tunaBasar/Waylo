@@ -25,6 +25,7 @@ public class SeatAccessFilter extends OncePerRequestFilter {
     private static final String HEADER_USER_ROLE = "X-User-Role";
     private static final String BASE = "/api/seat-inventory";
     private static final String DLT_BASE = "/api/admin/kafka-dlt";
+    private static final String DUFFEL_TICKETS = "/api/admin/duffel-tickets";
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS");
 
     @Override
@@ -34,8 +35,9 @@ public class SeatAccessFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         String method = request.getMethod().toUpperCase();
 
-        if (path.equals(DLT_BASE) || path.startsWith(DLT_BASE + "/")) {
-            // Kafka DLT admin: ADMIN only for every method (reads expose payloads).
+        if (path.equals(DLT_BASE) || path.startsWith(DLT_BASE + "/")
+                || path.equals(DUFFEL_TICKETS) || path.startsWith(DUFFEL_TICKETS + "/")) {
+            // Kafka DLT admin and late Duffel tickets: ADMIN only for every method (reads expose payloads).
             if (!"ADMIN".equals(request.getHeader(HEADER_USER_ROLE))) {
                 send(response, 403, "FORBIDDEN", "Admin role required for this operation", path);
                 return;

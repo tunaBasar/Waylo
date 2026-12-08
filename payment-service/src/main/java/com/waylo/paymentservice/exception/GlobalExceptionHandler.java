@@ -38,12 +38,24 @@ public class GlobalExceptionHandler {
                 new ErrorResponse(403, ex.getCode(), ex.getMessage(), request.getRequestURI()));
     }
 
-    @ExceptionHandler({OrderServiceUnavailableException.class, feign.FeignException.class,
-            com.waylo.paymentservice.provider.ProviderException.class})
+    @ExceptionHandler({OrderServiceUnavailableException.class, feign.FeignException.class})
     public ResponseEntity<ErrorResponse> handleDependencyUnavailable(RuntimeException ex, HttpServletRequest request) {
         log.error("Dependency unavailable: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new ErrorResponse(503, "DEPENDENCY_UNAVAILABLE",
                 "A dependent service is temporarily unavailable, please retry", request.getRequestURI()));
+    }
+
+    /** IYZICO-CONTRACT.md 6: provider unreachable or 5xx -> 503 PROVIDER_UNAVAILABLE; an answered error -> 422 with its text. */
+    @ExceptionHandler(com.waylo.paymentservice.provider.ProviderException.class)
+    public ResponseEntity<ErrorResponse> handleProvider(com.waylo.paymentservice.provider.ProviderException ex, HttpServletRequest request) {
+        if (ex.unavailable()) {
+            log.error("Payment provider unavailable at {}", request.getRequestURI());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new ErrorResponse(503, "PROVIDER_UNAVAILABLE",
+                    "Ödeme sağlayıcısına şu an ulaşılamıyor, birkaç dakika sonra tekrar deneyin.", request.getRequestURI()));
+        }
+        log.warn("Payment provider error [{}] at {}", ex.getCode(), request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(new ErrorResponse(422, "PROVIDER_ERROR",
+                ex.getMessage(), request.getRequestURI(), java.util.Map.of("providerCode", ex.getCode() == null ? "" : ex.getCode())));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

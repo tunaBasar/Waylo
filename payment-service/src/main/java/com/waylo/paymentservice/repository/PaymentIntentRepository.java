@@ -26,6 +26,9 @@ public interface PaymentIntentRepository extends JpaRepository<PaymentIntent, UU
     @Query("select p from PaymentIntent p where p.id = :id")
     Optional<PaymentIntent> findByIdForUpdate(@Param("id") UUID id);
 
+    /** IYZICO-CONTRACT.md 5: PROCESSING intents (provider fraud review) for the admin reconciliation view. */
+    java.util.List<PaymentIntent> findByStatusOrderByUpdatedAtAsc(com.waylo.paymentservice.domain.PaymentIntentStatus status);
+
     /**
      * RM-27: AUTHORIZED intents (the provider holds the money) older than the cutoff that have no escrow item and were not
      * already sent to manual review. Oldest first.

@@ -40,7 +40,13 @@ public interface PricingClient {
     }
 
     record QuoteRequest(String vertical, UUID supplierOrganizationId, BigDecimal grossAmount, String currency,
-                        String customerId, String promoCode, UUID orderId, java.time.LocalDate serviceDate) {
+                        String customerId, String promoCode, UUID orderId, java.time.LocalDate serviceDate,
+                        Boolean international) {
+        public QuoteRequest(String vertical, UUID supplierOrganizationId, BigDecimal grossAmount, String currency,
+                            String customerId, String promoCode, UUID orderId, java.time.LocalDate serviceDate) {
+            this(vertical, supplierOrganizationId, grossAmount, currency, customerId, promoCode, orderId, serviceDate, null);
+        }
+
         public QuoteRequest(String vertical, UUID supplierOrganizationId, BigDecimal grossAmount, String currency,
                             String customerId, String promoCode, UUID orderId) {
             this(vertical, supplierOrganizationId, grossAmount, currency, customerId, promoCode, orderId, null);

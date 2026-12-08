@@ -28,6 +28,8 @@ final class SplitShares {
     static boolean captured(PaymentIntent p) {
         return p.getProviderPaymentId() != null && switch (p.getStatus()) {
             case AUTHORIZED, PARTIALLY_RELEASED, RELEASED, REFUNDED, PARTIALLY_REFUNDED -> true;
+            // IYZICO-CONTRACT.md 3.3: the provider took the money and is still reviewing it
+            case PROCESSING -> true;
             case REQUIRES_PAYMENT, FAILED, CANCELLED -> false;
         };
     }

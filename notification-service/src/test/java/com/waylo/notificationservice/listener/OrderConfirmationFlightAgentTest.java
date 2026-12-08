@@ -42,4 +42,22 @@ class OrderConfirmationFlightAgentTest {
                 new BigDecimal("100.00"), null, null)), "");
         assertThat(body).doesNotContain("Taşıyıcı").doesNotContain("Satıcı acente");
     }
+
+    @Test
+    void duffelFlightShowsPnrTicketsTestModeAndNoQr() {
+        String body = OrderEventListener.confirmationBody(event(new OrderEvent.Item("FLIGHT", "ZZ6075 IST-LHR, 29.12.2026 21:40", "2026-12-29T18:40:00Z", null,
+                new BigDecimal("150.00"), null, null, null, "Duffel Airways", new BigDecimal("49.00"), null,
+                "ABC123", List.of("123-4567890", "123-4567891"), Boolean.TRUE)), "");
+        assertThat(body).contains("Rezervasyon kodu (PNR): ABC123").contains("E-bilet no: 123-4567890, 123-4567891")
+                .contains("Test modu: gerçek bilet kesilmez").contains("E-biletiniz ve rezervasyon kodunuz Siparişlerim sayfasında.")
+                .doesNotContain("QR kodunuz").doesNotContain("(29.12.2026").doesNotContain("null");
+    }
+
+    @Test
+    void internalFlightHasSingleDateAndQr() {
+        String body = OrderEventListener.confirmationBody(event(new OrderEvent.Item("FLIGHT", "CS9731 IST-ESB, 09.12.2026 04:52, koltuk 1B", "2026-12-09T01:52:00Z", null,
+                new BigDecimal("150.00"), null, null, null, "Corendon", null)), "");
+        assertThat(body).contains("CS9731 IST-ESB, 09.12.2026 04:52, koltuk 1B: ").contains("QR kodunuz Siparişlerim sayfasında.")
+                .doesNotContain("(09.12.2026").doesNotContain("PNR").doesNotContain("E-biletiniz");
+    }
 }

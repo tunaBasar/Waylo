@@ -24,7 +24,8 @@ public class FlightHoldFeignConfig {
                 if (n.hasNonNull("error")) code = n.get("error").asString();
                 if (n.hasNonNull("message")) message = n.get("message").asString();
             } catch (Exception ignored) { }
-            if (status == 404 || status == 409 || status == 422 || status == 400) {
+            // 503 carries the seat service's code (SUPPLIER_UNAVAILABLE for DUFFEL, DUFFEL-ADAPTER-CONTRACT.md 3.3)
+            if (status == 404 || status == 409 || status == 422 || status == 400 || (status == 503 && code.equals("SUPPLIER_UNAVAILABLE"))) {
                 return new FlightRejectedException(status, code, message);
             }
             return new RuntimeException("Flight service returned HTTP " + status);

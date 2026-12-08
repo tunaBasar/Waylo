@@ -23,10 +23,12 @@ import com.waylo.packagebookingservice.dto.VoucherResponse;
 import com.waylo.packagebookingservice.event.OrderCancelledEvent;
 import com.waylo.packagebookingservice.event.OrderCreatedEvent;
 import com.waylo.packagebookingservice.event.OrderEventPublisher;
+import com.waylo.packagebookingservice.event.FlightTicketingEvent;
 import com.waylo.packagebookingservice.event.OrderPaidEvent;
 import com.waylo.packagebookingservice.exception.AccessDeniedException;
 import com.waylo.packagebookingservice.exception.AuthenticationRequiredException;
 import com.waylo.packagebookingservice.exception.BusinessRuleException;
+import com.waylo.packagebookingservice.exception.FlightRejectedException;
 import com.waylo.packagebookingservice.exception.HotelRejectedException;
 import com.waylo.packagebookingservice.exception.ResourceNotFoundException;
 import com.waylo.packagebookingservice.repository.OrderItemRepository;
@@ -233,7 +235,7 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessRuleException("FLIGHT_SELLER_NOT_CONFIGURED",
                     "Flight sales are not open: no seller organization is configured");
         }
-        PassengerIdentity.Identity identity = PassengerIdentity.normalize("Passenger 1: ", request.identityType(),
+        PassengerIdentity.Identity identity = identityFor("Passenger 1: ", request.offerId(), request.identityType(),
                 request.identityNumber(), request.nationality());
         UUID orderId = UUID.randomUUID();
         String seat = request.seatNumber() == null || request.seatNumber().isBlank() ? "" : request.seatNumber().trim().toUpperCase();
@@ -243,7 +245,10 @@ public class OrderServiceImpl implements OrderService {
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         FlightHoldClient.HoldDto hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(request.offerId(),
                 seat.isEmpty() ? null : seat, request.passengerFirstName().trim(), request.passengerLastName().trim(),
-                actorUserId, key, orderId.toString(), identity.type(), identity.number(), identity.nationality())).data();
+                actorUserId, key, orderId.toString(), identity.type(), identity.number(), identity.nationality(),
+                new FlightHoldClient.PassengerData(request.passengerGender(), request.passengerBirthDate(),
+                        request.passengerEmail(), request.passengerPhone(), request.passportNumber(),
+                        request.passportCountry(), request.passportExpiry()))).data();
         if (!orderItemRepository.findByFulfillmentRef(hold.holdId()).isEmpty()) {
             // idempotent replay of an earlier request: return the order that already owns this hold
             OrderItem prior = orderItemRepository.findByFulfillmentRef(hold.holdId()).get(0);
@@ -255,9 +260,9 @@ public class OrderServiceImpl implements OrderService {
             order.setId(orderId);
             order.setCustomerId(actorUserId);
             order.setCurrency(hold.currency());
-            PricingApplier.Priced priced = pricingApplier.price("UÇUŞ", flightSellerOrganizationId, hold.totalAmount(),
+            PricingApplier.Priced priced = priceHeld("UÇUŞ", flightSellerOrganizationId, hold.totalAmount(),
                     hold.currency(), actorUserId, request.promoCode(), orderId,
-                    hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate());
+                    hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate(), hold.isInternational());
             BigDecimal fee = pricingApplier.flightServiceFee(); // FLIGHT-AGENT 1.1: one passenger, one leg
             order.setTotalAmount(fee == null ? priced.net() : priced.net().add(fee));
             order.setStatus(OrderStatus.PENDING);
@@ -278,6 +283,7 @@ public class OrderServiceImpl implements OrderService {
             applyFlight(item, hold);
             applyIdentity(item, identity);
             policyResolver.applyConfigured(item);
+            airlineRulesPolicy(item);
             OrderItem saved = orderItemRepository.saveAndFlush(item);
             eventPublisher.publishOrderCreated(new OrderCreatedEvent(order.getId(), order.getCustomerId(), order.getCurrency(), order.getTotalAmount()));
             return toResponse(order, List.of(saved));
@@ -303,6 +309,43 @@ public class OrderServiceImpl implements OrderService {
         item.setTicketNumber(hold.ticketNumber());
         item.setSupplier(hold.supplier());
         if (hold.airline() != null && !hold.airline().isBlank()) item.setAirlineName(hold.airline().trim()); // FLIGHT-AGENT 2
+        // DUFFEL-ADAPTER-CONTRACT.md 2.5, 6: itinerary, carrier conditions and the international flag (no FLIGHT KDV)
+        item.setInternational(hold.isInternational());
+        if (hold.segments() != null && hold.segments().isArray()) item.setFlightSegmentsJson(hold.segments().toString());
+        if (hold.conditionsOfCarriageUrl() != null) item.setConditionsOfCarriageUrl(hold.conditionsOfCarriageUrl());
+        item.setTestMode(Boolean.TRUE.equals(hold.testMode()));
+    }
+
+    /** A DUFFEL offer id (DUFFEL-ADAPTER-CONTRACT.md 2.3). */
+    static boolean duffelOffer(String offerId) {
+        return offerId != null && offerId.trim().startsWith("DFL.");
+    }
+
+    /**
+     * The passenger identity of a flight item: required (SHGM) for INTERNAL offers, optional for DUFFEL offers where the
+     * airline gets the passport through the seat service when the offer needs one.
+     */
+    static PassengerIdentity.Identity identityFor(String who, String offerId, String type, String number, String nationality) {
+        if (duffelOffer(offerId) && blank(type) && blank(number)) return new PassengerIdentity.Identity(null, null, null);
+        return PassengerIdentity.normalize(who, type, number, nationality);
+    }
+
+    /** Prices one held item; international flights go to pricing with the flag (D93), others as before. */
+    private PricingApplier.Priced priceHeld(String vertical, UUID org, BigDecimal gross, String currency, UUID customerId,
+                                            String promo, UUID orderId, java.time.LocalDate serviceDate, boolean international) {
+        return international
+                ? pricingApplier.price(vertical, org, gross, currency, customerId, promo, orderId, serviceDate, true)
+                : pricingApplier.price(vertical, org, gross, currency, customerId, promo, orderId, serviceDate);
+    }
+
+    /**
+     * DUFFEL-ADAPTER-CONTRACT.md 3.5: no Waylo free cancellation (D67/D70) for DUFFEL items, the airline's fare rules apply
+     * through the two-step refund quote. Stored as NON_REFUNDABLE so no free-cancellation deadline is shown.
+     */
+    private static void airlineRulesPolicy(OrderItem item) {
+        if (!DUFFEL.equals(item.getSupplier())) return;
+        item.setCancellationPolicy("NON_REFUNDABLE");
+        item.setCancelFreeHoursBefore(null);
     }
 
     private static void applyIdentity(OrderItem item, PassengerIdentity.Identity identity) {
@@ -314,15 +357,21 @@ public class OrderServiceImpl implements OrderService {
     static String flightDescription(FlightHoldClient.HoldDto hold) {
         String when = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
                 .format(hold.departureTime().atZone(VoucherService.DEFAULT_ZONE));
-        return hold.flightNumber() + " " + hold.departureAirport() + "-" + hold.arrivalAirport() + ", " + when
-                + ", koltuk " + hold.seatNumber();
+        String seat = hold.seatNumber() == null || hold.seatNumber().isBlank() ? "" : ", koltuk " + hold.seatNumber().trim();
+        return hold.flightNumber() + " " + hold.departureAirport() + "-" + hold.arrivalAirport() + ", " + when + seat;
     }
 
     // ---- package (cart) order: PACKAGE-ORDER-CONTRACT.md ----
 
     /** One taken hold plus what is needed to price it and to write its order item. */
     private record Held(int itemIndex, OrderItemVertical vertical, String pricingName, UUID supplierOrganizationId, BigDecimal gross,
-                        String currency, java.time.LocalDate serviceDate, java.time.Instant expiresAt, UUID holdId, java.util.function.Consumer<OrderItem> fill) {}
+                        String currency, java.time.LocalDate serviceDate, java.time.Instant expiresAt, UUID holdId, java.util.function.Consumer<OrderItem> fill,
+                        boolean international) {
+        Held(int itemIndex, OrderItemVertical vertical, String pricingName, UUID supplierOrganizationId, BigDecimal gross,
+             String currency, java.time.LocalDate serviceDate, java.time.Instant expiresAt, UUID holdId, java.util.function.Consumer<OrderItem> fill) {
+            this(itemIndex, vertical, pricingName, supplierOrganizationId, gross, currency, serviceDate, expiresAt, holdId, fill, false);
+        }
+    }
 
     @Override
     public OrderResponse createPackageOrder(UUID actorUserId, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest request) {
@@ -335,6 +384,11 @@ public class OrderServiceImpl implements OrderService {
                 throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i,
                         new IllegalArgumentException("Use either flightPassengers or the single passenger fields"));
             }
+            if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null && duffelOffer(it.offerId())) {
+                // DUFFEL-ADAPTER-CONTRACT.md 2.2: one adult per DUFFEL offer, with the flat passenger fields
+                throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, new BusinessRuleException(
+                        "PASSENGER_COUNT_UNSUPPORTED", "A DUFFEL offer is sold for one adult, use the single passenger fields"));
+            }
             String missing = missingField(it);
             if (missing != null) {
                 throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i,
@@ -344,9 +398,9 @@ public class OrderServiceImpl implements OrderService {
                 try { // reject a bad flight identity, a duplicate identity or seat before any hold is taken
                     var seen = identitiesByOffer.computeIfAbsent(it.offerId().trim(), k -> new java.util.HashSet<>());
                     if (it.flightPassengers() == null) {
-                        PassengerIdentity.Identity id = PassengerIdentity.normalize("Item " + (i + 1) + " (flight passenger): ",
-                                it.identityType(), it.identityNumber(), it.nationality());
-                        if (!seen.add(id.number())) {
+                        PassengerIdentity.Identity id = identityFor("Item " + (i + 1) + " (flight passenger): ",
+                                it.offerId(), it.identityType(), it.identityNumber(), it.nationality());
+                        if (id.number() != null && !seen.add(id.number())) {
                             throw new com.waylo.packagebookingservice.exception.InvalidIdentityException("DUPLICATE_IDENTITY", "Item " + (i + 1)
                                     + " (flight passenger): the same identity number is already used on this flight");
                         }
@@ -487,7 +541,7 @@ public class OrderServiceImpl implements OrderService {
                 throw e;
             }
             holds.set(i, new Held(h.itemIndex(), h.vertical(), h.pricingName(), h.supplierOrganizationId(), h.gross(),
-                    h.currency(), h.serviceDate(), until, h.holdId(), h.fill()));
+                    h.currency(), h.serviceDate(), until, h.holdId(), h.fill(), h.international()));
         }
     }
 
@@ -499,8 +553,8 @@ public class OrderServiceImpl implements OrderService {
         for (int i = 0; i < holds.size(); i++) {
             Held h = holds.get(i);
             try {
-                PricingApplier.Priced p = pricingApplier.price(h.pricingName(), h.supplierOrganizationId(), h.gross(),
-                        h.currency(), customerId, promo, orderId, h.serviceDate());
+                PricingApplier.Priced p = priceHeld(h.pricingName(), h.supplierOrganizationId(), h.gross(),
+                        h.currency(), customerId, promo, orderId, h.serviceDate(), h.international());
                 if (promo != null) promo = null; // consumed: pricing-service allows one reservation per order
                 out.add(p);
             } catch (BusinessRuleException e) {
@@ -549,17 +603,18 @@ public class OrderServiceImpl implements OrderService {
         String seat = blank(p.seatNumber()) ? null : p.seatNumber().trim().toUpperCase();
         PassengerIdentity.Identity identity = PassengerIdentity.normalize("Item " + (index + 1) + " passenger " + (k + 1) + ": ",
                 p.identityType(), p.identityNumber(), p.nationality());
-        return flightHeld(user, orderId, index, key, offerId, seat, p.firstName().trim(), p.lastName().trim(), identity);
+        return flightHeld(user, orderId, index, key, offerId, seat, p.firstName().trim(), p.lastName().trim(), identity,
+                FlightHoldClient.PassengerData.NONE);
     }
 
     private Held flightHeld(UUID user, UUID orderId, int index, String key, String offerId, String seat, String firstName,
-                            String lastName, PassengerIdentity.Identity identity) {
+                            String lastName, PassengerIdentity.Identity identity, FlightHoldClient.PassengerData passenger) {
         if (flightSellerOrganizationId == null) {
             throw new BusinessRuleException("FLIGHT_SELLER_NOT_CONFIGURED",
                     "Flight sales are not open: no seller organization is configured");
         }
         var hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(offerId, seat, firstName, lastName, user, key,
-                orderId.toString(), identity.type(), identity.number(), identity.nationality())).data();
+                orderId.toString(), identity.type(), identity.number(), identity.nationality(), passenger)).data();
         return new Held(index, OrderItemVertical.FLIGHT, "UÇUŞ", flightSellerOrganizationId, hold.totalAmount(), hold.currency(),
                 hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate(),
                 hold.expiresAt(), hold.holdId(), item -> {
@@ -568,7 +623,8 @@ public class OrderServiceImpl implements OrderService {
                     applyFlight(item, hold);
                     applyIdentity(item, identity);
                     policyResolver.applyConfigured(item);
-                });
+                    airlineRulesPolicy(item);
+                }, hold.isInternational());
     }
 
     private Held takeHold(UUID user, UUID orderId, int index, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item r) {
@@ -621,10 +677,12 @@ public class OrderServiceImpl implements OrderService {
                             "Flight sales are not open: no seller organization is configured");
                 }
                 String seat = blank(r.seatNumber()) ? null : r.seatNumber().trim().toUpperCase();
-                PassengerIdentity.Identity identity = PassengerIdentity.normalize("Item " + (index + 1) + " (flight passenger): ",
-                        r.identityType(), r.identityNumber(), r.nationality());
+                PassengerIdentity.Identity identity = identityFor("Item " + (index + 1) + " (flight passenger): ",
+                        r.offerId(), r.identityType(), r.identityNumber(), r.nationality());
                 return flightHeld(user, orderId, index, key, r.offerId(), seat, r.passengerFirstName().trim(),
-                        r.passengerLastName().trim(), identity);
+                        r.passengerLastName().trim(), identity, new FlightHoldClient.PassengerData(r.passengerGender(),
+                                r.passengerBirthDate(), r.passengerEmail(), r.passengerPhone(), r.passportNumber(),
+                                r.passportCountry(), r.passportExpiry()));
             }
         }
         throw new IllegalStateException("unreachable");
@@ -1067,6 +1125,8 @@ public class OrderServiceImpl implements OrderService {
                 if (firstFailure == null) firstFailure = e;
                 item.setCancelOutcome("REFUND");
                 item.setRefundAmount(item.getNetAmount() != null ? item.getNetAmount() : item.getSubtotal());
+                // a failed ticket is Waylo's failure: the flight service fee goes back too (D81); payment refunds it per item
+                if (item.getVertical() == OrderItemVertical.FLIGHT) item.setCarrierCancelled(true);
                 orderItemRepository.save(item);
                 releaseHoldQuietly(item.getVertical(), item.getFulfillmentRef());
             }
@@ -1144,9 +1204,16 @@ public class OrderServiceImpl implements OrderService {
             if ("null".equals(start)) start = null;
             if ("null".equals(end)) end = null;
             BigDecimal refund = i.getRefundAmount() == null || !"REFUND".equals(i.getCancelOutcome()) ? null : i.getRefundAmount();
+            boolean duffel = i.getVertical() == OrderItemVertical.FLIGHT && DUFFEL.equals(i.getSupplier());
+            boolean pending = TICKETING_PENDING.equals(i.getTicketingStatus());
+            java.util.List<String> tickets = duffel && !pending ? ticketNumbers(i.getTicketNumber()) : null;
             return new OrderPaidEvent.Item(i.getVertical().name(), i.getDescription(), start, end, i.getSubtotal(),
                     i.getSupplierOrganizationId(), refund, paidTaxLines(i.getTaxLinesJson()),
-                    i.getVertical() == OrderItemVertical.FLIGHT ? i.getAirlineName() : null, i.getServiceFeeAmount());
+                    i.getVertical() == OrderItemVertical.FLIGHT ? i.getAirlineName() : null, i.getServiceFeeAmount(),
+                    pending ? Boolean.TRUE : null,
+                    duffel && !pending && i.getPnr() != null && !i.getPnr().isBlank() ? i.getPnr().trim() : null,
+                    tickets == null || tickets.isEmpty() ? null : tickets,
+                    duffel && i.isTestMode() ? Boolean.TRUE : null);
         }
     }
 
@@ -1158,10 +1225,111 @@ public class OrderServiceImpl implements OrderService {
             case BUS -> busHoldClient.confirm(item.getFulfillmentRef());
             case FLIGHT -> {
                 // confirm issues the ticket (PNR + e-ticket number), copy them onto the item
-                applyFlight(item, flightHoldClient.confirm(item.getFulfillmentRef()).data());
+                FlightHoldClient.HoldDto ticketed;
+                try {
+                    ticketed = flightHoldClient.confirm(item.getFulfillmentRef()).data();
+                } catch (FlightRejectedException e) {
+                    if (!DUFFEL.equals(item.getSupplier())) throw e;
+                    throw new FlightRejectedException(e.getFlightStatus(), e.getCode(), ticketFailureText(e.getCode()));
+                }
+                applyFlight(item, ticketed);
+                // fox 08.12: unknown outcome at Duffel: the item stays paid and PENDING, the seat service reports the result
+                if ("TICKETING_UNKNOWN".equals(ticketed.status())) item.setTicketingStatus(TICKETING_PENDING);
                 orderItemRepository.save(item);
             }
         }
+    }
+
+    static final String DUFFEL = "DUFFEL";
+    static final String TICKETING_PENDING = "PENDING";
+    /** fox 08.12: shown while a DUFFEL ticket is being issued (no screen text here, API field only). */
+    static final String TICKETING_PENDING_TEXT = "Biletiniz kesiliyor. Birkaç dakika içinde e-postayla bildireceğiz.";
+
+    @Override
+    public TicketingResult ticketingOutcome(UUID holdId, String status, String pnr, String ticketNumber, String airline,
+                                            String failureCode) {
+        OrderItem item = orderItemRepository.findByFulfillmentRef(holdId).stream()
+                .filter(i -> i.getTicketingStatus() != null).findFirst().orElse(null);
+        if (item == null) return new TicketingResult(null, null, false, null);
+        Order order = findOrThrow(item.getOrderId());
+        if (TICKETING_PENDING.equals(item.getTicketingStatus())) {
+            if ("CONFIRMED".equals(status)) {
+                item.setPnr(pnr);
+                item.setTicketNumber(ticketNumber);
+                if (airline != null && !airline.isBlank()) item.setAirlineName(airline.trim());
+                item.setTicketingStatus("TICKETED");
+                orderItemRepository.saveAndFlush(item);
+                eventPublisher.publishFlightTicketing(ticketingEvent(FlightTicketingEvent.TICKETED, order, item)); // "Biletiniz kesildi"
+            } else {
+                item.setTicketingStatus("FAILED");
+                item.setCancelOutcome("REFUND");
+                item.setRefundAmount(item.getNetAmount() != null ? item.getNetAmount() : item.getSubtotal());
+                item.setCarrierCancelled(true); // Waylo failed: the service fee goes back too (D81)
+                orderItemRepository.saveAndFlush(item);
+                paymentEscrowClient.refund(item.getId()); // HELD -> REFUNDED, idempotent
+                pricingApplier.returnLoyalty(order.getId(), item, item.getRefundAmount());
+                List<OrderItem> all = orderItemRepository.findByOrderId(order.getId());
+                if (all.stream().allMatch(i -> i.getCancelOutcome() != null)) {
+                    order.setStatus(OrderStatus.CANCELLED);
+                    order = orderRepository.saveAndFlush(order);
+                }
+                BigDecimal fee = item.getServiceFeeAmount() == null ? BigDecimal.ZERO : item.getServiceFeeAmount();
+                FlightTicketingEvent e = ticketingEvent(FlightTicketingEvent.FAILED, order, item); // "Biletiniz kesilemedi"
+                e.setRefundAmount(item.getRefundAmount().add(fee));
+                e.setCancelReason(ticketFailureText(failureCode));
+                eventPublisher.publishFlightTicketing(e);
+            }
+        }
+        boolean failed = "FAILED".equals(item.getTicketingStatus());
+        CarrierFee fee = failed && item.getServiceFeeAmount() != null && item.getServiceFeeAmount().signum() > 0
+                ? new CarrierFee(item.getId(), item.getServiceFeeAmount()) : null;
+        return new TicketingResult(order.getId(), item.getId(), "TICKETED".equals(item.getTicketingStatus()), fee);
+    }
+
+    /** The late ticketing mail's facts: PNR, e-tickets, flown segments, carrier, test mode (fox 08.12). */
+    static FlightTicketingEvent ticketingEvent(String type, Order order, OrderItem item) {
+        FlightTicketingEvent e = new FlightTicketingEvent(type);
+        e.setOrderId(order.getId());
+        e.setOrderItemId(item.getId());
+        e.setCustomerId(order.getCustomerId());
+        e.setCurrency(order.getCurrency());
+        e.setPnr(item.getPnr());
+        e.setTicketNumbers(ticketNumbers(item.getTicketNumber()));
+        e.setAirline(item.getAirlineName());
+        e.setTestMode(item.isTestMode());
+        List<FlightTicketingEvent.Segment> segments = new java.util.ArrayList<>();
+        tools.jackson.databind.JsonNode json = taxLines(item.getFlightSegmentsJson());
+        if (json != null && json.isArray()) {
+            for (tools.jackson.databind.JsonNode s : json) {
+                segments.add(new FlightTicketingEvent.Segment(text(s, "flightNumber"), text(s, "carrierName"),
+                        text(s, "departureAirport"), text(s, "arrivalAirport"), text(s, "departureTime"), text(s, "arrivalTime")));
+            }
+        }
+        if (segments.isEmpty() && item.getFlightNumber() != null) {
+            segments.add(new FlightTicketingEvent.Segment(item.getFlightNumber(), item.getAirlineName(), null, null,
+                    item.getDepartureAt() == null ? null : item.getDepartureAt().toString(),
+                    item.getArrivalAt() == null ? null : item.getArrivalAt().toString()));
+        }
+        e.setFlightSegments(segments);
+        return e;
+    }
+
+    private static String text(tools.jackson.databind.JsonNode n, String field) {
+        tools.jackson.databind.JsonNode v = n.get(field);
+        return v == null || v.isNull() ? null : v.asString();
+    }
+
+    /** Customer text of a DUFFEL ticket that could not be issued after payment (DUFFEL-ADAPTER-CONTRACT.md 3.3). */
+    static String ticketFailureText(String code) {
+        String reason = switch (code == null ? "" : code) {
+            case "FARE_CHANGED" -> "uçuşun fiyatı değişti";
+            case "OFFER_EXPIRED" -> "teklifin süresi doldu";
+            case "SCHEDULE_CHANGED" -> "uçuşun saatleri değişti";
+            case "PASSENGER_DATA_INVALID" -> "yolcu bilgileri havayolu tarafından kabul edilmedi";
+            case "SUPPLIER_BALANCE_INSUFFICIENT" -> "havayoluna ödeme şu an yapılamıyor";
+            default -> "havayoluna şu an ulaşılamıyor";
+        };
+        return "Bilet kesilemedi: " + reason + ". Ödemeniz iade edildi.";
     }
 
     private InternalOrderResponse toInternal(Order order, List<OrderItem> items) {
@@ -1171,7 +1339,9 @@ public class OrderServiceImpl implements OrderService {
                         i.getSupplierOrganizationId(), i.getSubtotal(), i.getCurrency(),
                         i.getGrossAmount() != null ? i.getGrossAmount() : i.getSubtotal(),
                         i.getDiscountAmount() != null ? i.getDiscountAmount() : BigDecimal.ZERO,
-                        i.getDiscountFundedBy(), i.getServiceFeeAmount(), i.getOpenTicketSourceOrderId(), i.getOpenTicketAmount())).toList(),
+                        i.getDiscountFundedBy(), i.getServiceFeeAmount(), i.getOpenTicketSourceOrderId(), i.getOpenTicketAmount(),
+                        i.getVertical() == OrderItemVertical.FLIGHT ? i.getSupplier() : null,
+                        TICKETING_PENDING.equals(i.getTicketingStatus()))).toList(),
                 order.getStatus() == OrderStatus.CONFIRMED
                         ? items.stream().filter(i -> "REFUND".equals(i.getCancelOutcome())).map(OrderItem::getId).toList()
                         : List.of());
@@ -1299,7 +1469,8 @@ public class OrderServiceImpl implements OrderService {
                                 item.getPassengerFirstName(), item.getPassengerLastName(), item.getPnr(),
                                 item.getTicketNumber(), item.getSupplier(), item.getPassengerIdentityType(),
                                 PassengerIdentity.mask(item.getPassengerIdentityType(), item.getPassengerIdentityNumber()),
-                                item.getPassengerNationality(), item.getAirlineName())
+                                item.getPassengerNationality(), item.getAirlineName(), ticketNumbers(item.getTicketNumber()),
+                                taxLines(item.getFlightSegmentsJson()), item.getConditionsOfCarriageUrl())
                         : null,
                 item.getGrossAmount() != null ? item.getGrossAmount() : item.getSubtotal(),
                 item.getDiscountAmount() != null ? item.getDiscountAmount() : BigDecimal.ZERO,
@@ -1319,8 +1490,21 @@ public class OrderServiceImpl implements OrderService {
                 taxLines(item.getTaxLinesJson()),
                 item.getOpenTicketCode(),
                 item.getServiceFeeAmount(),
-                item.getLoyaltyPoints()
+                item.getLoyaltyPoints(),
+                item.isInternational(),
+                item.getVertical() == OrderItemVertical.FLIGHT && item.isInternational() ? INTERNATIONAL_TAX_NOTE : null,
+                item.getTicketingStatus(),
+                TICKETING_PENDING.equals(item.getTicketingStatus()) ? TICKETING_PENDING_TEXT : null,
+                item.isTestMode()
         );
+    }
+
+    /** D93, same text as pricing-service TaxService.INTERNATIONAL_NOTE. */
+    static final String INTERNATIONAL_TAX_NOTE = "Uluslararası taşımacılık KDV'den istisnadır (KDV Kanunu md. 14).";
+
+    private static List<String> ticketNumbers(String joined) {
+        if (joined == null || joined.isBlank()) return null;
+        return java.util.Arrays.stream(joined.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 
     private static final tools.jackson.databind.json.JsonMapper TAX_MAPPER = tools.jackson.databind.json.JsonMapper.builder().build();

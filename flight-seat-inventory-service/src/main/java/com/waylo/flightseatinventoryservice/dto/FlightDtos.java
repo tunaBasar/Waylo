@@ -10,7 +10,8 @@ import java.util.UUID;
 public final class FlightDtos {
     private FlightDtos() {}
 
-    /** seatNumber optional: omitted = cheapest free seat of the offered cabin. Identity is validated by package-booking, stored as given. */
+    /** seatNumber optional: omitted = cheapest free seat of the offered cabin. Identity is validated by package-booking, stored as given.
+     *  The passenger fields after nationality are for DUFFEL offers (DUFFEL-ADAPTER-CONTRACT.md 5) and validated here. */
     public record HoldRequest(
             @NotBlank String offerId,
             String seatNumber,
@@ -21,5 +22,12 @@ public final class FlightDtos {
             @Size(max = 100) String orderCorrelationId,
             @Pattern(regexp = "TCKN|PASSPORT") String identityType,
             @Size(max = 30) String identityNumber,
-            @Size(max = 2) String nationality) {}
+            @Size(max = 2) String nationality,
+            @Pattern(regexp = "MALE|FEMALE") String passengerGender,
+            java.time.LocalDate passengerBirthDate,
+            @Size(max = 254) String passengerEmail,
+            @Size(max = 20) String passengerPhone,
+            @Size(max = 30) String passportNumber,
+            @Size(max = 2) String passportCountry,
+            java.time.LocalDate passportExpiry) {}
 }

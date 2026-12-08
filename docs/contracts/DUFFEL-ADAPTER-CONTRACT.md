@@ -116,6 +116,20 @@ in the returned `FlightHold` = supplier amount converted with the hold's rate (T
    `duffel-ticket-credit-{holdId}`) and the mapped error. A timeout or 5xx on the order call is NOT retried blindly:
    the hold becomes `TICKETING_UNKNOWN`, the next confirm call first checks `GET /air/orders?offer_id=`, and a WARN
    log names the hold for the admin.
+5. Ticketing job (minute, fox verify102): a `TICKETING_UNKNOWN` hold with a Duffel hold order reads
+   `GET /air/orders/{duffel_order_id}`: `paid_at` set with documents -> CONFIRMED; `paid_at` set without documents ->
+   never failed early (D98, the airline may ticket late): at 30 minutes an admin warning ("Bilet gecikiyor" in
+   `GET /api/admin/duffel-tickets`, WARN log), then hourly checks, the customer keeps "Biletiniz kesiliyor"; at 24
+   hours the order is cancelled at Duffel (quote + confirm): done -> supplier credited with Duffel's refund_amount when
+   refund_to=balance, customer refunded in full, "Biletiniz kesilemedi", FAILED; not cancellable or an error ->
+   `TICKETING_REVIEW` in the same admin list, no automatic refund. `POST /api/admin/duffel-tickets/{holdId}/cancel-at-duffel`
+   runs the 24-hour path at once. `awaiting_payment=true` and no `paid_at` -> pay again at most twice
+   (latest total checked, higher = FARE_CHANGED), then FAILED at once: the hold order is cancelled
+   (`order_cancellations` + confirm), the supplier balance credited back, and package-booking refunds the customer
+   including the service fee and sends "Biletiniz kesilemedi". An instant order (no duffel_order_id) is still looked
+   up by `offer_id`. Calls: POST /air/orders, POST /air/payments and a cancellation confirm time out after 90 s.
+6. A failed supplier credit is not left to the admin: `supplier_credit_pending` is set and the job retries with the
+   same key every run; ERROR is logged only the first time.
 Error mapping: `offer_no_longer_available`, expired offer -> 409 `OFFER_EXPIRED`; `price_changed` -> 409
 `FARE_CHANGED`; `schedule_changed` -> 409 `SCHEDULE_CHANGED`; Duffel balance too low -> 422
 `SUPPLIER_BALANCE_INSUFFICIENT`; passenger validation -> 422 `PASSENGER_DATA_INVALID` (Duffel message kept in the

@@ -18,6 +18,7 @@ import { applyPoints, balanceText } from '@/lib/loyalty';
 import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
+import { policyKey, TEST_MODE_BADGE } from '@/lib/flight-duffel';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -219,9 +220,10 @@ export default function CartPage() {
                 <div>
                   <p className="text-xs font-semibold uppercase text-on-surface-variant">{VERTICAL_LABEL[i.vertical] ?? i.vertical}</p>
                   <p className="text-sm text-on-surface">{i.label}</p>
+                  {i.vertical === 'FLIGHT' && i.testMode && <p className="text-xs font-semibold text-on-tertiary-container" data-testid="cart-test-mode">{TEST_MODE_BADGE}</p>}
                   {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(i.amount, i.currency)}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
-                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{platformPolicyText(i.vertical, rules[i.vertical], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
+                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
                   )}
                 </div>
                 <button onClick={() => saveCart(removeItem(items, i.id))} className="text-sm text-error underline">Kaldır</button>

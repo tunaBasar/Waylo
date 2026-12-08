@@ -500,6 +500,9 @@ export interface EarningsRow {
   escrowState: EscrowState;
   /** Not in the contract's earnings spec: used when present, else the single response currency. */
   currency?: string | null;
+  /** IYZICO-CONTRACT 4.2: part transferred by iyzico and part Waylo pays itself; absent or 0 on the TEST provider. */
+  providerSettledAmount?: Money | null;
+  wayloPayableAmount?: Money | null;
   heldAt: string | null;
   releasedAt: string | null;
 }

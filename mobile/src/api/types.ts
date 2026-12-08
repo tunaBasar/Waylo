@@ -1,4 +1,5 @@
 /** Wire contracts, mirrored from frontend/src/lib/*.ts. No business logic here. */
+import type { DuffelSegment, FareCondition, OfferBaggage } from '@/features/flights/duffel';
 export interface ApiEnvelope<T> {
   success: boolean;
   data: T;
@@ -116,12 +117,33 @@ export interface FlightOffer {
   cabin: string;
   currency: string;
   totalAmount: number;
-  availableSeats: number;
+  /** null on DUFFEL offers: never shown */
+  availableSeats: number | null;
   expiresAt: string;
   /** Passengers the offer was priced for (1..9). totalAmount stays the per-passenger price. */
   adults?: number;
   /** totalAmount x adults. */
   groupTotal?: number;
+  /** DUFFEL-ADAPTER-CONTRACT 2.5, all nullable (INTERNAL fills segments with one direct segment and international=false) */
+  segments?: DuffelSegment[] | null;
+  stops?: number | null;
+  durationMinutes?: number | null;
+  airlineIata?: string | null;
+  airlineLogoUrl?: string | null;
+  conditionsOfCarriageUrl?: string | null;
+  international?: boolean | null;
+  baggage?: OfferBaggage | null;
+  refund?: FareCondition | null;
+  change?: FareCondition | null;
+  supplierCurrency?: string | null;
+  supplierTotal?: number | null;
+  fxRate?: number | null;
+  fxDate?: string | null;
+  testAirline?: boolean | null;
+  /** true on the Duffel test API: no real ticket is issued */
+  testMode?: boolean | null;
+  /** subset of BIRTH_DATE, GENDER, EMAIL, PHONE, PASSPORT */
+  passengerFields?: string[] | null;
 }
 
 export interface Branch {
@@ -228,6 +250,11 @@ export interface OrderItem {
   taxLines?: { type: string; rate: number; amount: number }[] | null;
   cancelOutcome?: string | null;
   refundAmount?: number | null;
+  /** DUFFEL ticketing: PENDING | TICKETED | FAILED, with the airline's Turkish reason on FAILED */
+  ticketingStatus?: 'PENDING' | 'TICKETED' | 'FAILED' | null;
+  ticketingMessage?: string | null;
+  /** DUFFEL test API: no real ticket is issued */
+  testMode?: boolean | null;
   /** BUS-COMPLIANCE 5.2: "Açık bilet" code of a late bus cancellation */
   openTicketCode?: string | null;
   /** FLIGHT-AGENT 1: service fee of this passenger leg, kept on a customer cancel */
@@ -236,9 +263,14 @@ export interface OrderItem {
   returnAt?: string | null;
   /** Id of the booking in the vertical service (bus: bus booking id, used for GET /api/bus-bookings/{id}/e-ticket) */
   fulfillmentRef?: string | null;
+  /** DUFFEL-ADAPTER-CONTRACT 6: international items carry taxNote instead of tax lines */
+  international?: boolean | null;
+  taxNote?: string | null;
   flight?: {
     departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string;
     passengerFirstName: string; passengerLastName: string; seatNumber: string | null; pnr: string | null; ticketNumber: string | null;
+    /** DUFFEL: e-ticket numbers, segments and the carrier's Conditions of Carriage link */
+    ticketNumbers?: string[] | null; segments?: DuffelSegment[] | null; conditionsOfCarriageUrl?: string | null;
   } | null;
 }
 
@@ -280,6 +312,7 @@ export interface PaymentIntent {
   id: string;
   testMode: boolean;
   status: string;
+  checkoutMode?: 'TEST_BUTTONS' | 'HOSTED_PAGE';
 }
 
 export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS';
@@ -297,6 +330,8 @@ export interface CartItem {
   request: Record<string, unknown>;
   /** Flight items added from an offer: lets the planner show the leg as in the cart. Old items lack it. */
   trip?: CartTrip;
+  /** Display-only: the flight offer came from the Duffel test API (never sent). */
+  testMode?: boolean;
   /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */
   identityPending?: boolean;
 }
@@ -359,4 +394,4 @@ export interface SplitInvitation {
   deadlineAt: string;
 }
 export interface ConsentRequest { shareId: string; expiresAt: string }
-export interface ShareIntent { intentId: string; amount: number; currency: string }
+export interface ShareIntent { intentId: string; amount: number; currency: string; checkoutMode?: 'TEST_BUTTONS' | 'HOSTED_PAGE' }

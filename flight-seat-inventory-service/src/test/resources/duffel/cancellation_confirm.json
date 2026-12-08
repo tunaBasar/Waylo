@@ -1,0 +1,11 @@
+{
+  "data": {
+    "id": "ore_0000QUOTE000000000001",
+    "order_id": "ord_0000INSTANT0000000001",
+    "refund_amount": "77.40",
+    "refund_currency": "USD",
+    "refund_to": "balance",
+    "expires_at": "2026-12-20T09:15:00Z",
+    "confirmed_at": "2026-12-20T09:01:00Z"
+  }
+}

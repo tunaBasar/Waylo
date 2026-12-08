@@ -8,6 +8,8 @@ async function mod() {
   const source = await readFile(new URL('../src/lib/flight.ts', import.meta.url), 'utf8');
   const stripped = source
     .replace(/import \{[^}]+\} from '\.\/api';\n?/, '')
+    .replace(/import \{ DUFFEL_ERROR_MESSAGES \} from '\.\/flight-duffel';\n?/, '')
+    .replace(/\.\.\.DUFFEL_ERROR_MESSAGES,/, '')
     .replace(/ADMIN_CANNOT_PURCHASE_MESSAGE/g, "'admin yasak'")
     .replace(/SALES_CLOSED_MESSAGE/g, "'satışa kapalı'");
   const { outputText } = ts.transpileModule(stripped, {

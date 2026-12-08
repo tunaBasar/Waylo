@@ -1,0 +1,10 @@
+# Override for the TEST hosted mode (IYZICO-CONTRACT.md 3.7): the TEST provider answers HOSTED_PAGE and serves the
+# "TEST ÖDEME SAYFASI" at /api/payments/test-checkout/{sessionId}, so the hosted flow (checkout, callback, completion,
+# reconciliation, return URLs, screens) runs end to end without iyzico. Never part of the default stack.
+#   docker compose -f docker-compose.yml -f scripts/docker-compose.hosted-test.yml up -d --no-deps --no-build payment-service
+# restore afterwards with: docker compose up -d --no-deps --no-build payment-service
+services:
+  payment-service:
+    environment:
+      WAYLO_PAYMENTS_PROVIDER: TEST
+      WAYLO_PAYMENTS_TEST_HOSTED: "true"

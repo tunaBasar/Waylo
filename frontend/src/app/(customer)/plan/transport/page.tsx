@@ -10,6 +10,7 @@ import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers,
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
 import { airportByCode, airportDecision, fallbackPlace, terminalFallbackNote } from '@/lib/plan-area';
+import { isDuffelOffer } from '@/lib/flight-duffel';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
   airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, offersInCart, planApi, shiftDate, stayText,
@@ -92,7 +93,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { titl
         <div key={o.offerId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
           <div>
             <p className="num text-sm text-on-surface">{time(o.departureTime)} - {time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>} · {durationText(travelMinutes(o.departureTime, o.arrivalTime))} · {o.flightNumber}</p>
-            <p className="text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin} · {o.availableSeats} koltuk kaldı</p>
+            <p className="text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin}{o.availableSeats != null && !isDuffelOffer(o) ? ` · ${o.availableSeats} koltuk kaldı` : ''}</p>
           </div>
           <div className="flex items-center gap-2">
             <span className="num-strong text-sm text-primary">{money(o.totalAmount, o.currency)}{adults > 1 ? ' kişi başı' : ''}</span>

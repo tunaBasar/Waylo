@@ -48,8 +48,67 @@ public record OrderItemResponse(
         /** FLIGHT-AGENT-CONTRACT.md section 1: service fee of this passenger leg on top of the fare, never refunded on a customer cancel. */
         BigDecimal serviceFeeAmount,
         /** LOYALTY-CONTRACT.md 3.3: points spent on this item (their TL is inside discountAmount), null = none. */
-        Integer loyaltyPoints
+        Integer loyaltyPoints,
+        /** DUFFEL-ADAPTER-CONTRACT.md 6 (D93): international flight, shown with taxNote instead of KDV lines. */
+        boolean international,
+        /** "Uluslararası taşımacılık KDV'den istisnadır (KDV Kanunu md. 14)." for an international flight, else null. */
+        String taxNote,
+        /** fox 08.12: PENDING while a DUFFEL ticket is being issued, then TICKETED or FAILED; null for every other item. */
+        String ticketingStatus,
+        /** "Biletiniz kesiliyor. Birkaç dakika içinde e-postayla bildireceğiz." while PENDING, else null. */
+        String ticketingMessage,
+        /** fox 08.12: DUFFEL item booked with a test key ("Test modu: gerçek bilet kesilmez"); false otherwise. */
+        boolean testMode
 ) {
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode, BigDecimal serviceFeeAmount,
+                             Integer loyaltyPoints, boolean international, String taxNote, String ticketingStatus,
+                             String ticketingMessage) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
+                serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, false);
+    }
+
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode, BigDecimal serviceFeeAmount,
+                             Integer loyaltyPoints, boolean international, String taxNote) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
+                serviceFeeAmount, loyaltyPoints, international, taxNote, null, null);
+    }
+
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode, BigDecimal serviceFeeAmount,
+                             Integer loyaltyPoints) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
+                serviceFeeAmount, loyaltyPoints, false, null);
+    }
+
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
                              String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,

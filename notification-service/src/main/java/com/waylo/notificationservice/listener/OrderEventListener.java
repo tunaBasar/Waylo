@@ -73,6 +73,10 @@ public class OrderEventListener {
                     handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl));
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
                     handle(e, cancelSubject(e), refundBody(e));
+                } else if ("FLIGHT_TICKETED".equals(e.getEventType())) {
+                    handle(e, "Biletiniz kesildi", ticketedBody(e));
+                } else if ("FLIGHT_TICKETING_FAILED".equals(e.getEventType())) {
+                    handle(e, "Biletiniz kesilemedi", ticketFailedBody(e));
                 } else if (e.getEventType() != null && e.getEventType().startsWith("SPLIT_")) {
                     handleSplit(e);
                 }
@@ -131,6 +135,11 @@ public class OrderEventListener {
     }
 
     /** Instants (trailing Z/offset) are shown in Europe/Istanbul, local date-times as is, dates as dd.MM.yyyy. Unknown text is returned unchanged. */
+    private static boolean descriptionHasDate(String description, String startsAt) {
+        String w = when(startsAt);
+        return description != null && w != null && description.contains(w);
+    }
+
     static String when(String s) {
         if (s == null) return null;
         try {
@@ -161,7 +170,7 @@ public class OrderEventListener {
         if (e.getItems() != null) {
             for (OrderEvent.Item i : e.getItems()) {
                 sb.append("- ").append(i.description());
-                if (i.startsAt() != null) {
+                if (i.startsAt() != null && !descriptionHasDate(i.description(), i.startsAt())) { // skip when the description already has the date
                     sb.append(" (").append(when(i.startsAt()));
                     if (i.endsAt() != null) sb.append(" - ").append(when(i.endsAt()));
                     sb.append(")");
@@ -177,14 +186,69 @@ public class OrderEventListener {
                         sb.append("  Hizmet bedeli: ").append(money(i.serviceFee(), e.getCurrency()))
                                 .append(" (müşteri iptalinde iade edilmez)\n");
                     }
+                    if (Boolean.TRUE.equals(i.ticketingPending())) {
+                        sb.append("  Biletiniz kesiliyor, kesilince ayrıca e-posta göndereceğiz.\n");
+                    }
+                    if (i.pnr() != null && !i.pnr().isBlank()) sb.append("  Rezervasyon kodu (PNR): ").append(i.pnr().trim()).append("\n");
+                    if (i.ticketNumbers() != null && !i.ticketNumbers().isEmpty()) {
+                        sb.append("  E-bilet no: ").append(String.join(", ", i.ticketNumbers())).append("\n");
+                    }
+                    if (Boolean.TRUE.equals(i.testMode())) sb.append("  Test modu: gerçek bilet kesilmez\n");
                 }
             }
         }
         sb.append("Toplam: ").append(money(e.getTotalAmount(), e.getCurrency())).append("\n");
-        sb.append("QR kodunuz Siparişlerim sayfasında.");
+        boolean qr = false, eTicket = false;
+        if (e.getItems() != null) {
+            for (OrderEvent.Item i : e.getItems()) {
+                boolean duffel = "FLIGHT".equals(i.vertical()) && (i.pnr() != null || Boolean.TRUE.equals(i.testMode())
+                        || Boolean.TRUE.equals(i.ticketingPending()) || (i.ticketNumbers() != null && !i.ticketNumbers().isEmpty()));
+                if (duffel) eTicket = true; else qr = true;
+            }
+        }
+        if (e.getItems() == null || e.getItems().isEmpty()) qr = true;
+        if (qr) sb.append("QR kodunuz Siparişlerim sayfasında.");
+        if (qr && eTicket) sb.append("\n");
+        if (eTicket) sb.append("E-biletiniz ve rezervasyon kodunuz Siparişlerim sayfasında.");
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (!base.isEmpty()) sb.append("\nSiparişinizi görmek için: ").append(base).append("/orders");
+        return sb.toString();
+    }
+
+    /** FLIGHT_TICKETED: the late "Biletiniz kesildi" mail of a DUFFEL ticket (fox 08.12). */
+    static String ticketedBody(OrderEvent e) {
+        StringBuilder sb = new StringBuilder("Biletiniz kesildi. Sipariş no: ").append(e.getOrderId()).append("\n");
+        if (e.getPnr() != null && !e.getPnr().isBlank()) sb.append("PNR: ").append(e.getPnr().trim()).append("\n");
+        if (e.getTicketNumbers() != null && !e.getTicketNumbers().isEmpty()) {
+            sb.append("E-bilet no: ").append(String.join(", ", e.getTicketNumbers())).append("\n");
+        }
+        if (e.getFlightSegments() != null) {
+            for (OrderEvent.Segment s : e.getFlightSegments()) {
+                sb.append("- ").append(s.flightNumber() == null ? "Uçuş" : s.flightNumber());
+                if (s.departureAirport() != null && s.arrivalAirport() != null) {
+                    sb.append(" ").append(s.departureAirport()).append(" - ").append(s.arrivalAirport());
+                }
+                if (s.departureTime() != null) {
+                    sb.append(", ").append(when(s.departureTime()));
+                    if (s.arrivalTime() != null) sb.append(" - ").append(when(s.arrivalTime()));
+                }
+                sb.append("\n");
+            }
+        }
+        sb.append("Taşıyıcı: ").append(e.getAirline() == null || e.getAirline().isBlank() ? "Havayolu" : e.getAirline().trim()).append("\n");
+        sb.append("Satıcı acente: Waylo Uçuş Satış");
+        if (e.isTestMode()) sb.append("\nTest modu: gerçek bilet kesilmez");
+        return sb.toString();
+    }
+
+    /** FLIGHT_TICKETING_FAILED: reason, refund incl. service fee, card timing (fox 08.12). */
+    static String ticketFailedBody(OrderEvent e) {
+        StringBuilder sb = new StringBuilder("Biletiniz kesilemedi. Sipariş no: ").append(e.getOrderId()).append("\n");
+        if (e.getCancelReason() != null && !e.getCancelReason().isBlank()) sb.append(e.getCancelReason().trim()).append("\n");
+        sb.append("İade tutarı (hizmet bedeli dahil): ").append(money(e.getRefundAmount(), e.getCurrency())).append("\n");
+        sb.append("İade 1-7 iş günü içinde kartınıza yansır.");
+        if (e.isTestMode()) sb.append("\nTest modu: gerçek bilet kesilmez");
         return sb.toString();
     }
 

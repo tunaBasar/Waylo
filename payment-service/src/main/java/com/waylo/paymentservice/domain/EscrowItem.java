@@ -125,6 +125,21 @@ public class EscrowItem {
     public void setCommissionAmount(BigDecimal commissionAmount) { this.commissionAmount = commissionAmount; }
     public BigDecimal getSupplierAmount() { return supplierAmount; }
     public void setSupplierAmount(BigDecimal supplierAmount) { this.supplierAmount = supplierAmount; }
+
+    /** IYZICO-CONTRACT.md 4.1: paid by the provider to the sub-merchant on approval; the payout wallet owes only the rest. */
+    @Column(name = "provider_settled_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal providerSettledAmount = BigDecimal.ZERO;
+
+    /** 4.3: the provider refused the refund of this released item; an admin refunds it in the provider's panel. */
+    @Column(name = "refund_needs_admin", nullable = false)
+    private boolean refundNeedsAdmin;
+
+    public BigDecimal getProviderSettledAmount() { return providerSettledAmount == null ? BigDecimal.ZERO : providerSettledAmount; }
+    public void setProviderSettledAmount(BigDecimal providerSettledAmount) { this.providerSettledAmount = providerSettledAmount; }
+    public boolean isRefundNeedsAdmin() { return refundNeedsAdmin; }
+    public void setRefundNeedsAdmin(boolean refundNeedsAdmin) { this.refundNeedsAdmin = refundNeedsAdmin; }
+    /** 4.2: the part of the supplier share the payout wallet pays ("Waylo tarafından ödenecek"). */
+    public BigDecimal getWayloPayableAmount() { return supplierAmount == null ? BigDecimal.ZERO : supplierAmount.subtract(getProviderSettledAmount()); }
     public String getCurrency() { return currency; }
     public void setCurrency(String currency) { this.currency = currency; }
     public EscrowStatus getStatus() { return status; }

@@ -20,6 +20,8 @@ export interface ApiClientOptions {
 
 export interface ApiClient {
   get<T>(path: string): Promise<T>;
+  /** GET that also returns one response header (flight search: X-Waylo-Partial). */
+  getWithHeader<T>(path: string, name: string): Promise<{ data: T; header: string | null }>;
   post<T>(path: string, body?: unknown): Promise<T>;
   /** Authenticated multipart POST (the runtime sets the boundary Content-Type). */
   postForm<T>(path: string, form: FormData): Promise<T>;
@@ -120,6 +122,18 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
     tokens: opts.tokens,
     refresh,
     get: (p) => request(p, 'GET'),
+    getWithHeader: async <T,>(p: string, name: string) => {
+      let res = await send(p, 'GET', undefined, true);
+      if (res.status === 401) {
+        if (await refresh()) res = await send(p, 'GET', undefined, true);
+        if (res.status === 401) {
+          await opts.tokens.clear();
+          opts.onSessionExpired?.();
+        }
+      }
+      const header = res.headers.get(name);
+      return { data: await parse<T>(res), header };
+    },
     post: (p, b) => request(p, 'POST', b ?? {}),
     postForm: (p, f) => request(p, 'POST', f),
     patch: (p, b) => request(p, 'PATCH', b ?? {}),

@@ -27,6 +27,7 @@ export default async function globalTeardown(force = false) {
       psql('payment_db', `DELETE FROM escrow_items WHERE order_id IN (${ids})`);
       // split-bill share payments (spec 17) hold allocation rows that reference the intents
       psql('payment_db', `DELETE FROM share_item_allocations WHERE payment_intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
+      psql('payment_db', `DELETE FROM payment_checkout_sessions WHERE intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
       psql('payment_db', `DELETE FROM payment_intents WHERE order_id IN (${ids})`);
     } finally {
       psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete');

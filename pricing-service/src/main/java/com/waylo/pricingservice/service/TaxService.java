@@ -41,6 +41,26 @@ public class TaxService {
         };
     }
 
+    /** D93: the note shown instead of KDV lines on an international flight. */
+    public static final String INTERNATIONAL_NOTE = "Uluslararası taşımacılık KDV'den istisnadır (KDV Kanunu md. 14).";
+
+    /** True for an international flight: no FLIGHT KDV applies (D93). */
+    public static boolean exemptInternational(String vertical, boolean international) {
+        return international && "FLIGHT".equals(taxVertical(vertical));
+    }
+
+    /** Tax note for the sale, null when the normal lines apply. */
+    public static String taxNote(String vertical, boolean international) {
+        return exemptInternational(vertical, international) ? INTERNATIONAL_NOTE : null;
+    }
+
+    /** Lines of a sale; an international flight has none (D93). */
+    public List<TaxLine> linesFor(String vertical, UUID orgId, LocalDate serviceDate, BigDecimal paidAmount,
+                                  boolean international) {
+        if (exemptInternational(vertical, international)) return List.of();
+        return linesFor(vertical, orgId, serviceDate, paidAmount);
+    }
+
     public List<TaxLine> linesFor(String vertical, UUID orgId, LocalDate serviceDate, BigDecimal paidAmount) {
         String v = taxVertical(vertical);
         if (v == null || paidAmount == null || paidAmount.signum() <= 0) return List.of();

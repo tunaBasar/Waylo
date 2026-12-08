@@ -62,6 +62,14 @@ public class PaymentIntent {
     @Column(name = "failure_code")
     private String failureCode;
 
+    /** IYZICO-CONTRACT.md 3.3: provider's customer text of a failed hosted payment. */
+    @Column(name = "failure_message", length = 500)
+    private String failureMessage;
+
+    /** IYZICO-CONTRACT.md 3.3 and 5: iyzico fee of the capture. */
+    @Column(name = "provider_fee_amount", precision = 12, scale = 2)
+    private BigDecimal providerFeeAmount;
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
@@ -100,6 +108,12 @@ public class PaymentIntent {
     public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
     public String getFailureCode() { return failureCode; }
     public void setFailureCode(String failureCode) { this.failureCode = failureCode; }
+    public String getFailureMessage() { return failureMessage; }
+    public void setFailureMessage(String failureMessage) {
+        this.failureMessage = failureMessage == null || failureMessage.length() <= 500 ? failureMessage : failureMessage.substring(0, 500);
+    }
+    public BigDecimal getProviderFeeAmount() { return providerFeeAmount; }
+    public void setProviderFeeAmount(BigDecimal providerFeeAmount) { this.providerFeeAmount = providerFeeAmount; }
     public Long getVersion() { return version; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

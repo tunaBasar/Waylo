@@ -56,6 +56,11 @@ public class QuoteService {
      * Idempotent on same orderId.
      */
     public QuoteResponse computeQuote(QuoteRequest request) {
+        // D93: an international flight carries the exemption note instead of KDV lines
+        return computeQuoteLines(request).withTaxNote(TaxService.taxNote(request.vertical(), request.isInternational()));
+    }
+
+    private QuoteResponse computeQuoteLines(QuoteRequest request) {
         // No promo code -> zero discount, no reservation
         if (request.promoCode() == null || request.promoCode().isEmpty()) {
             return withTax(zeroDiscountQuote(request), request);
@@ -205,7 +210,7 @@ public class QuoteService {
     /** Adds the taxes inside the paid (net) amount; no rates means no lines and a null taxAmount. */
     private QuoteResponse withTax(QuoteResponse q, QuoteRequest request) {
         List<TaxLine> lines = taxService.linesFor(request.vertical(), request.supplierOrganizationId(),
-                request.serviceDate(), q.netAmount());
+                request.serviceDate(), q.netAmount(), request.isInternational());
         return new QuoteResponse(q.netAmount(), q.discountLines(), TaxCalculator.total(lines), q.promoReservationId(), lines);
     }
 

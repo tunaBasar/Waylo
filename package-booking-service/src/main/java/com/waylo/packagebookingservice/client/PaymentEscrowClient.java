@@ -15,6 +15,17 @@ public interface PaymentEscrowClient {
     @PostMapping("/{orderItemId}/refund")
     Envelope<Object> refund(@PathVariable("orderItemId") UUID orderItemId);
 
+    /** DUFFEL-ADAPTER-CONTRACT.md 3.5/4: refund of a ticketed DUFFEL item from SUPPLIER_SETTLEMENT, idempotent per item. */
+    @PostMapping("/{orderItemId}/settled-refund")
+    Envelope<java.math.BigDecimal> settledRefund(@PathVariable("orderItemId") UUID orderItemId,
+                                                 @org.springframework.web.bind.annotation.RequestBody SettledRefund body);
+
+    record SettledRefund(java.math.BigDecimal amount) {}
+
+    /** fox 08.12: a DUFFEL ticket issued late (after TICKETING_UNKNOWN): HELD -> RELEASED to SUPPLIER_SETTLEMENT, idempotent. */
+    @PostMapping("/{orderItemId}/settle-ticketed")
+    Envelope<Object> settleTicketed(@PathVariable("orderItemId") UUID orderItemId);
+
     /** HELD -> RELEASED (idempotent). Pays the supplier share. */
     @PostMapping("/{orderItemId}/release")
     Envelope<EscrowDto> release(@PathVariable("orderItemId") UUID orderItemId);

@@ -25,7 +25,11 @@ class ServiceFeeRefundServiceTest {
     private final LedgerService ledger = mock(LedgerService.class);
     private final PaymentIntentRepository intents = mock(PaymentIntentRepository.class);
     private final PaymentProvider provider = mock(PaymentProvider.class);
-    private final ServiceFeeRefundService service = new ServiceFeeRefundService(ledger, intents, provider);
+    private final com.waylo.paymentservice.repository.EscrowItemRepository escrowItems =
+            mock(com.waylo.paymentservice.repository.EscrowItemRepository.class);
+    private final com.waylo.paymentservice.repository.ShareItemAllocationRepository allocations =
+            mock(com.waylo.paymentservice.repository.ShareItemAllocationRepository.class);
+    private final ServiceFeeRefundService service = new ServiceFeeRefundService(ledger, intents, provider, escrowItems, allocations);
     private final UUID orderId = UUID.randomUUID();
 
     @Test

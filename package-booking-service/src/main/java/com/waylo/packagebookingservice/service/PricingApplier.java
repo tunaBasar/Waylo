@@ -105,11 +105,18 @@ public class PricingApplier {
     /** serviceDate (Istanbul date of check-in, departure or pickup) selects the tax rate; null = sale date. */
     public Priced price(String vertical, UUID supplierOrganizationId, BigDecimal gross, String currency,
                         UUID customerId, String promoCode, UUID orderId, java.time.LocalDate serviceDate) {
+        return price(vertical, supplierOrganizationId, gross, currency, customerId, promoCode, orderId, serviceDate, false);
+    }
+
+    /** international: an international flight, priced without FLIGHT KDV (D93, DUFFEL-ADAPTER-CONTRACT.md 6). */
+    public Priced price(String vertical, UUID supplierOrganizationId, BigDecimal gross, String currency,
+                        UUID customerId, String promoCode, UUID orderId, java.time.LocalDate serviceDate,
+                        boolean international) {
         String promo = promoCode == null || promoCode.isBlank() ? null : promoCode.trim();
         JsonNode quote;
         try {
             quote = pricingClient.quote(new PricingClient.QuoteRequest(vertical, supplierOrganizationId, gross, currency,
-                    customerId.toString(), promo, orderId, serviceDate));
+                    customerId.toString(), promo, orderId, serviceDate, international ? Boolean.TRUE : null));
         } catch (BusinessRuleException e) {
             if (promo != null) throw e;
             log.warn("Pricing rejected a no-promo quote for order {} ({}), selling at gross", orderId, e.getRuleCode());

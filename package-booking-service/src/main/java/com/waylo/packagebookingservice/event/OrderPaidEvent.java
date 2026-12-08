@@ -26,7 +26,20 @@ public class OrderPaidEvent extends BaseEvent {
     /** startsAt/endsAt: ISO date or date-time text of the service (hotel stay, car pickup/return, flight departure), may be null.
      *  FLIGHT-AGENT: airline (carrier) and serviceFee of a flight item for the confirmation e-mail, null otherwise. */
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
-                       UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee) {
+                       UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                       Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode) {
+        /** pnr/ticketNumbers/testMode: only a DUFFEL flight item (confirmation mail shows them), null otherwise. */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, null, null, null);
+        }
+        /** ticketingPending: a DUFFEL ticket still being issued; the mail says a separate one follows (fox 08.12). */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee, null, null, null, null);
+        }
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines) {
             this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, null, null);

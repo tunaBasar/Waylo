@@ -1,0 +1,128 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ApiError } from '@/lib/api';
+import { useSingleFlight } from '@/lib/use-single-flight';
+import {
+  LEGAL_FORM_LABEL, adminProfileApi, profileBadge, profileItems, syncErrorText, type PayoutProfile,
+} from '@/lib/payout-profile';
+import { BANK_STATUS_LABEL } from '@/lib/partner';
+import { formatDate } from '@/lib/utils';
+import { Button, Card, EmptyState, Field, inputClass, LoadingRows, StatusPill } from '@/components/partner/ui';
+
+/** Admin review of "Ödeme alma bilgileri" (IYZICO-CONTRACT 2.4): submitted profiles and the ones whose iyzico sync failed. */
+export function PayoutProfilesReview({ orgName }: { orgName: (organizationId: string) => string }) {
+  const flight = useSingleFlight();
+  const [items, setItems] = useState<PayoutProfile[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<PayoutProfile | null>(null);
+  const [reason, setReason] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const [sub, failed] = await Promise.all([adminProfileApi.list('SUBMITTED'), adminProfileApi.list('SYNC_FAILED')]);
+      setItems([...profileItems(sub.data), ...profileItems(failed.data)]);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Ödeme alma bilgileri yüklenemedi');
+      setItems(prev => prev ?? []);
+    }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void Promise.resolve().then(() => { if (alive) return load(); });
+    return () => { alive = false; };
+  }, [load]);
+
+  const act = async (p: PayoutProfile, kind: 'approve' | 'retry' | 'reject', text?: string) => {
+    await flight(`profile-${kind}:${p.id}`, async () => {
+      setBusy(p.id);
+      setNotice(null);
+      try {
+        if (kind === 'approve') await adminProfileApi.approve(p.id);
+        else if (kind === 'retry') await adminProfileApi.retrySync(p.id);
+        else await adminProfileApi.reject(p.id, text ?? '');
+        setRejecting(null);
+        setReason('');
+        setNotice(kind === 'reject' ? 'Bilgiler reddedildi.' : kind === 'retry' ? 'iyzico kaydı yeniden denendi.' : 'Bilgiler onaylandı.');
+        await load();
+      } catch (e) {
+        setError(e instanceof ApiError ? e.message : 'İşlem tamamlanamadı');
+        await load();
+      } finally { setBusy(null); }
+    });
+  };
+
+  return (
+    <section className="space-y-2" data-testid="payout-profiles-review">
+      <h2 className="text-base font-semibold text-on-surface">Ödeme alma bilgileri</h2>
+      {notice && <p className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{notice}</p>}
+      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {items === null ? <LoadingRows rows={2} /> : items.length === 0 ? (
+        <EmptyState icon="badge" title="İncelenecek ödeme alma bilgisi yok" />
+      ) : (
+        <div className="space-y-2">
+          {items.map(p => {
+            const badge = profileBadge(p);
+            const syncText = p.status === 'SYNC_FAILED' ? syncErrorText(p.lastSyncError) : null;
+            return (
+              <Card key={p.id} className="space-y-2 p-4 text-sm" >
+                <div className="flex flex-wrap items-start justify-between gap-2" data-testid="payout-profile-review">
+                  <div>
+                    <p className="font-semibold text-on-surface">{orgName(p.organizationId)}</p>
+                    <p className="text-xs text-on-surface-variant">{LEGAL_FORM_LABEL[p.legalForm]} · {p.legalTitle} · {formatDate(p.updatedAt)}</p>
+                  </div>
+                  <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                </div>
+                <dl className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
+                  <Item k="Yetkili" v={`${p.contactFirstName} ${p.contactLastName}`} />
+                  <Item k="T.C. kimlik no" v={p.identityLast4 ? `*******${p.identityLast4}` : null} />
+                  <Item k="Vergi dairesi" v={p.taxOffice} />
+                  <Item k="Vergi no" v={p.taxNumberLast4 ? `******${p.taxNumberLast4}` : null} />
+                  <Item k="Adres" v={`${p.address}, ${p.city}`} />
+                  <Item k="E-posta" v={p.email} />
+                  <Item k="Cep telefonu" v={p.gsmNumber} />
+                  <Item k="Banka hesabı"
+                    v={p.bankAccount ? `${p.bankAccount.ibanMasked} · ${p.bankAccount.accountHolderName} · ${BANK_STATUS_LABEL[p.bankAccount.status]}` : 'Banka hesabı yok'} />
+                </dl>
+                {syncText && <p className="rounded-lg bg-error-container px-3 py-2 text-xs text-on-error-container" data-testid="profile-sync-error">{syncText}</p>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href="/admin/organizations" className="text-xs text-primary underline">Belgeleri incele</Link>
+                  <span className="flex-1" />
+                  {p.status === 'SYNC_FAILED' ? (
+                    <Button disabled={busy === p.id} onClick={() => void act(p, 'retry')} data-testid="profile-retry">Yeniden dene</Button>
+                  ) : (
+                    <>
+                      <Button disabled={busy === p.id} onClick={() => void act(p, 'approve')} data-testid="profile-approve">Onayla</Button>
+                      <Button variant="danger" disabled={busy === p.id} onClick={() => { setRejecting(p); setReason(''); }} data-testid="profile-reject">Reddet</Button>
+                    </>
+                  )}
+                </div>
+                {rejecting?.id === p.id && (
+                  <form className="space-y-2 rounded-lg bg-surface-container p-3" onSubmit={e => { e.preventDefault(); if (reason.trim().length >= 3) void act(p, 'reject', reason.trim()); }}>
+                    <Field label="Red gerekçesi" hint="İşletme sahibi bu gerekçeyi görür. En az 3 karakter.">
+                      <input className={inputClass} value={reason} onChange={e => setReason(e.target.value)} data-testid="profile-reject-reason" />
+                    </Field>
+                    <div className="flex gap-2">
+                      <Button type="submit" variant="danger" disabled={busy === p.id || reason.trim().length < 3} data-testid="profile-reject-confirm">Reddet</Button>
+                      <Button type="button" variant="ghost" onClick={() => setRejecting(null)}>Vazgeç</Button>
+                    </div>
+                  </form>
+                )}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Item({ k, v }: { k: string; v: string | null | undefined }) {
+  if (!v) return null;
+  return <div><dt className="text-on-surface-variant">{k}</dt><dd className="text-on-surface">{v}</dd></div>;
+}

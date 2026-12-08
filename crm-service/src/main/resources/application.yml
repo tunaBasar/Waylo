@@ -61,7 +61,7 @@ waylo:
       - path: /internal/friends
         callers: [package-booking-service]
       - path: /internal/customers
-        callers: [package-booking-service]
+        callers: [package-booking-service, payment-service]
       # LOYALTY-CONTRACT.md 3.4/4: hold at order creation, commit on capture, release on failure/expiry, return/reversal on refunds
       - path: /internal/loyalty
         callers: [package-booking-service]

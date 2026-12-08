@@ -33,7 +33,19 @@ public class OrderEvent extends BaseEvent {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
-                       UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee) {
+                       UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                       Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode) {
+        /** pnr/ticketNumbers/testMode: only a DUFFEL flight item (confirmation mail shows them), null otherwise. */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, null, null, null);
+        }
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee, null, null, null, null);
+        }
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines) {
             this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, null, null);
@@ -47,6 +59,28 @@ public class OrderEvent extends BaseEvent {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record TaxLine(String type, BigDecimal amount) {
     }
+
+    /** FLIGHT_TICKETED / FLIGHT_TICKETING_FAILED (token flightTicketing): one flown leg, ISO instants. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Segment(String flightNumber, String carrierName, String departureAirport, String arrivalAirport,
+                          String departureTime, String arrivalTime) {
+    }
+
+    private String pnr;
+    private List<String> ticketNumbers;
+    private List<Segment> flightSegments;
+    private String airline;
+    private boolean testMode;
+    public String getPnr() { return pnr; }
+    public void setPnr(String v) { this.pnr = v; }
+    public List<String> getTicketNumbers() { return ticketNumbers; }
+    public void setTicketNumbers(List<String> v) { this.ticketNumbers = v; }
+    public List<Segment> getFlightSegments() { return flightSegments; }
+    public void setFlightSegments(List<Segment> v) { this.flightSegments = v; }
+    public String getAirline() { return airline; }
+    public void setAirline(String v) { this.airline = v; }
+    public boolean isTestMode() { return testMode; }
+    public void setTestMode(boolean v) { this.testMode = v; }
 
     public UUID getOrderId() { return orderId; }
     public void setOrderId(UUID v) { this.orderId = v; }

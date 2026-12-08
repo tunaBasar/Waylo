@@ -1,0 +1,48 @@
+import { Image, StyleSheet, Text, View } from 'react-native';
+import type { FlightOffer } from '@/api';
+import { StatusPill } from '@/components/StatusPill';
+import { baggageText, changeText, AIRLINE_RULES_SHORT, isDuffelOffer, refundText, stopsText, testBadgeText, totalDurationText } from '@/features/flights/duffel';
+import { durationText, travelMinutes } from '@/features/travelTime';
+import { space } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
+import { useStyles } from '@/theme/ThemeContext';
+
+/** Text under the route line: INTERNAL keeps "duration · Aktarmasız", DUFFEL shows total duration and the stops. */
+export function offerMiddleText(o: FlightOffer): string {
+  if (!isDuffelOffer(o)) return `${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`;
+  return [totalDurationText(o), stopsText(o.segments)].filter(Boolean).join(' · ');
+}
+
+/** Airline logo and the test badge of a DUFFEL offer (nothing for INTERNAL offers). */
+export function DuffelOfferHead({ o }: { o: FlightOffer }) {
+  const s = useStyles(makeStyles);
+  const badge = testBadgeText(o);
+  if (!isDuffelOffer(o) || (!o.airlineLogoUrl && !badge)) return null;
+  return (
+    <View style={s.head}>
+      {o.airlineLogoUrl ? <Image source={{ uri: o.airlineLogoUrl }} style={s.logo} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no" /> : null}
+      {badge ? <StatusPill tone="warning" text={badge} /> : null}
+    </View>
+  );
+}
+
+/** Baggage, refund and change conditions plus the airline rules line of a DUFFEL offer. */
+export function DuffelOfferRules({ o, rule }: { o: FlightOffer; rule?: string | null }) {
+  const s = useStyles(makeStyles);
+  if (!isDuffelOffer(o)) return null;
+  const lines = [baggageText(o.baggage), refundText(o.refund), changeText(o.change)].filter((x): x is string => !!x);
+  return (
+    <View style={s.rules}>
+      {lines.map((l) => <Text key={l} style={s.muted}>{l}</Text>)}
+      {rule ? <Text style={s.muted}>{rule}</Text> : null}
+      <Text style={s.muted}>{AIRLINE_RULES_SHORT}</Text>
+    </View>
+  );
+}
+
+const makeStyles = ({ color, type }: Theme) => StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  logo: { width: 24, height: 24 },
+  rules: { gap: 2 },
+  muted: { ...type.bodyMd, color: color.onSurfaceVariant },
+});

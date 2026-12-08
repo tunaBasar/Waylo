@@ -1,0 +1,5 @@
+{"data":[
+  {"type":"city","iata_code":"LON","name":"London","city_name":null,"iata_country_code":"GB"},
+  {"type":"airport","iata_code":"LHR","name":"Heathrow Airport","city_name":"London","iata_country_code":"GB"},
+  {"type":"airport","iata_code":null,"name":"No Code Field","city_name":"London","iata_country_code":"GB"}
+]}

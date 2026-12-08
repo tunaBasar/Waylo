@@ -143,6 +143,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         if (path.equals("/api/flight-offers") || path.startsWith("/api/flight-offers/")) {
             return true;
         }
+        // Flight place search for the from/to fields (DUFFEL-ADAPTER-CONTRACT.md 2.6)
+        if (path.equals("/api/flight-places")) {
+            return true;
+        }
         // Car rental catalog (sellable branches and offers)
         if (path.equals("/api/car-branches") || path.equals("/api/car-offers") || path.equals("/api/car-offers/city") || path.equals("/api/car-offers/unavailable")) {
             return true;
@@ -226,6 +230,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
         // Public catalog browse (GET only, exact segment match)
         if ("GET".equalsIgnoreCase(method) && isPublicCatalogBrowsePath(path)) {
+            return true;
+        }
+        // IYZICO-CONTRACT.md 3.1 and 3.7: the hosted payment callback (form POST of the customer's browser, carries only the
+        // provider token; the result is read from the provider) and the TEST hosted mode's page (404 in every other mode)
+        if ("POST".equalsIgnoreCase(method) && "/api/payments/hosted/callback".equals(path)) {
+            return true;
+        }
+        if ("GET".equalsIgnoreCase(method) && path.startsWith("/api/payments/test-checkout/")) {
             return true;
         }
         return false;

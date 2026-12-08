@@ -18,6 +18,8 @@ export interface CartItem {
   identityPending?: boolean;
   /** flight items: display-only trip identity for the planner ("Sepette"), never part of `request`, never sent */
   trip?: { flightNumber: string; departureDate: string; cabin?: string; /** passenger count, missing in old items = 1 */ passengers?: number };
+  /** flight items: the offer came from the Duffel test API (display-only, never sent) */
+  testMode?: boolean;
   /** fields of the single-order endpoint of the vertical, flat */
   request: Record<string, unknown>;
 }
@@ -147,8 +149,16 @@ export function flightItemPassengers(item: CartItem): number {
  * Identity numbers are personal data (PASSENGER-IDENTITY-CONTRACT): never persisted. Copy of the cart safe to store,
  * no bus passenger carries identityNumber. Input is not mutated.
  */
+/** DUFFEL flight items carry the passport number at item level: personal data, never persisted either. */
+function dropPassportNumber(item: CartItem): CartItem {
+  if (item.vertical !== 'FLIGHT' || !('passportNumber' in item.request)) return item;
+  const { passportNumber: _pp, ...rest } = item.request;
+  void _pp;
+  return { ...item, request: rest };
+}
+
 export function stripIdentities(items: CartItem[]): CartItem[] {
-  return items.map(item => {
+  return items.map(dropPassportNumber).map(item => {
     const list = busPassengers(item);
     if (!list) return item;
     if (item.vertical === 'FLIGHT' && !passengerKey(item)) { const { identityNumber: _fd, ...rest } = item.request; void _fd; return { ...item, request: rest }; }
@@ -160,6 +170,7 @@ export function stripIdentities(items: CartItem[]): CartItem[] {
 
 /** True when a BUS item has a passenger without an identity number. */
 export function needsIdentity(item: CartItem): boolean {
+  if (typeof item.request.offerId === 'string' && item.request.offerId.startsWith('DFL.')) return false; // DUFFEL asks no TCKN
   const list = busPassengers(item);
   if (!list) return false;
   return list.length === 0 || list.some(p => typeof p.identityNumber !== 'string' || p.identityNumber.trim() === '');

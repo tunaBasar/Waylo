@@ -16,6 +16,16 @@ import java.util.UUID;
 
 public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
 
+    /** fox 08.12: ticketed DUFFEL items departed before {@code departedBefore} whose loyalty earn event is not out yet. */
+    @Query("""
+            select i from OrderItem i, Order o
+            where o.id = i.orderId and o.status = com.waylo.packagebookingservice.domain.OrderStatus.CONFIRMED
+              and i.vertical = com.waylo.packagebookingservice.domain.OrderItemVertical.FLIGHT and i.supplier = 'DUFFEL'
+              and i.pnr is not null and i.cancelOutcome is null and i.earnEventPublishedAt is null
+              and i.departureAt < :departedBefore
+            """)
+    List<OrderItem> findDuffelItemsToEarn(@Param("departedBefore") Instant departedBefore);
+
     List<OrderItem> findByFulfillmentRef(UUID fulfillmentRef);
 
 

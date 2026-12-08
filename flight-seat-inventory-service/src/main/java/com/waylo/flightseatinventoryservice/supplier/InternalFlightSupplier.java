@@ -138,9 +138,14 @@ public class InternalFlightSupplier implements FlightSupplier {
     private FlightOffer toOffer(FlightSummary f, String cabin, BigDecimal price, int available, int adults, Instant now) {
         Instant expires = now.plus(Duration.ofMinutes(offerTtlMinutes));
         String id = offerCodec.encode(f.flightNumber(), cabin, price, CURRENCY, expires);
+        Segment segment = new Segment(f.flightNumber(), f.airline(), null, null, f.departureAirportCode(),
+                f.arrivalAirportCode(), f.departureTime(), f.arrivalTime());
+        Integer duration = f.departureTime() == null || f.arrivalTime() == null ? null
+                : (int) Duration.between(f.departureTime(), f.arrivalTime()).toMinutes();
         return new FlightOffer(id, CODE, f.flightNumber(), f.airline(), f.departureAirportCode(),
                 f.arrivalAirportCode(), f.departureTime(), f.arrivalTime(), cabin, CURRENCY, price, available, expires,
-                adults, money(price.multiply(BigDecimal.valueOf(adults))));
+                adults, money(price.multiply(BigDecimal.valueOf(adults))), List.of(segment), 0, duration, null, null,
+                null, false, null, null, null, null, null, null, null, false, null, false);
     }
 
     // ---------- hold ----------
@@ -405,7 +410,9 @@ public class InternalFlightSupplier implements FlightSupplier {
                 h.getArrivalAirport(), h.getDepartureTime(), h.getArrivalTime(), h.getCabin(), h.getSeatNumber(),
                 h.getPassengerFirstName(), h.getPassengerLastName(), h.getCurrency(), h.getTotalAmount(),
                 BigDecimal.ZERO.setScale(2), h.getStatus().name(), h.getHoldExpiresAt(), h.getPnr(), h.getTicketNumber(),
-                h.getIdentityType(), h.getIdentityNumber(), h.getNationality());
+                h.getIdentityType(), h.getIdentityNumber(), h.getNationality(), null, null, null, false,
+                List.of(new Segment(h.getFlightNumber(), h.getAirline(), null, null, h.getDepartureAirport(),
+                        h.getArrivalAirport(), h.getDepartureTime(), h.getArrivalTime())), null, false);
     }
 
     private static ResourceNotFoundException notFound(UUID id) {

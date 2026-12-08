@@ -83,8 +83,8 @@ public class OrderItem {
     @Column(name = "passenger_nationality", length = 2) private String passengerNationality;
     @Column(name = "adults") private Integer adults;
     @Column(name = "children_count") private Integer childrenCount;
-    @Column(name = "pnr", length = 8) private String pnr;
-    @Column(name = "ticket_number", length = 20) private String ticketNumber;
+    @Column(name = "pnr", length = 20) private String pnr;
+    @Column(name = "ticket_number", length = 400) private String ticketNumber;
     @Column(name = "supplier", length = 20) private String supplier;
     @Column(name = "supplier_order_ref", length = 100) private String supplierOrderRef;
 
@@ -110,6 +110,17 @@ public class OrderItem {
     @Column(name = "carrier_cancelled", nullable = false) private boolean carrierCancelled;
     /** FLIGHT-AGENT 2: carrier name at the sale ("Taşıyıcı" line). */
     @Column(name = "airline_name", length = 100) private String airlineName;
+    /** DUFFEL-ADAPTER-CONTRACT.md 6 (D93): international flight, no FLIGHT KDV, the exemption note instead. */
+    @Column(name = "international", nullable = false) private boolean international;
+    /** DUFFEL-ADAPTER-CONTRACT.md 2.5: flown segments as returned by the seat service (JSON array), null for old items. */
+    @Column(name = "flight_segments_json") private String flightSegmentsJson;
+    @Column(name = "conditions_of_carriage_url", length = 500) private String conditionsOfCarriageUrl;
+    /** fox 08.12: PENDING while a DUFFEL ticket's outcome is unknown, then TICKETED or FAILED; null otherwise. */
+    @Column(name = "ticketing_status", length = 20) private String ticketingStatus;
+    /** DUFFEL items have no voucher: when the loyalty earn (redeemed) event was published 24 h after departure. */
+    @Column(name = "earn_event_published_at") private Instant earnEventPublishedAt;
+    /** fox 08.12: DUFFEL item booked with a test key (no real ticket). */
+    @Column(name = "test_mode", nullable = false) private boolean testMode;
     /** LOYALTY-CONTRACT.md 3.3: points spent on this item (TL value is inside discountAmount, PLATFORM funded). */
     @Column(name = "loyalty_points") private Integer loyaltyPoints;
     /** BUS-COMPLIANCE 10.2: the promo was an open-ticket coupon from this source order, worth openTicketAmount. */
@@ -228,6 +239,18 @@ public class OrderItem {
     public void setCarrierCancelled(boolean v) { this.carrierCancelled = v; }
     public String getAirlineName() { return airlineName; }
     public void setAirlineName(String v) { this.airlineName = v; }
+    public boolean isInternational() { return international; }
+    public void setInternational(boolean v) { this.international = v; }
+    public String getFlightSegmentsJson() { return flightSegmentsJson; }
+    public void setFlightSegmentsJson(String v) { this.flightSegmentsJson = v; }
+    public String getConditionsOfCarriageUrl() { return conditionsOfCarriageUrl; }
+    public void setConditionsOfCarriageUrl(String v) { this.conditionsOfCarriageUrl = v; }
+    public String getTicketingStatus() { return ticketingStatus; }
+    public void setTicketingStatus(String v) { this.ticketingStatus = v; }
+    public Instant getEarnEventPublishedAt() { return earnEventPublishedAt; }
+    public void setEarnEventPublishedAt(Instant v) { this.earnEventPublishedAt = v; }
+    public boolean isTestMode() { return testMode; }
+    public void setTestMode(boolean v) { this.testMode = v; }
     public Integer getLoyaltyPoints() { return loyaltyPoints; }
     public void setLoyaltyPoints(Integer v) { this.loyaltyPoints = v; }
     public UUID getOpenTicketSourceOrderId() { return openTicketSourceOrderId; }

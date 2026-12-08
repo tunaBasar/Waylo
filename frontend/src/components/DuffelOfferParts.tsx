@@ -1,0 +1,37 @@
+import { baggageText, changeText, AIRLINE_RULES_SHORT, isDuffelOffer, refundText, stopsText, testBadgeText, totalDurationText } from '@/lib/flight-duffel';
+import type { FlightOffer } from '@/lib/flight';
+import { durationText, travelMinutes } from '@/lib/travel-time';
+
+/** Text under the route line: INTERNAL keeps "duration · Aktarmasız", DUFFEL shows total duration and the stops. */
+export function offerMiddleText(o: FlightOffer): string {
+  if (!isDuffelOffer(o)) return `${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`;
+  return [totalDurationText(o), stopsText(o.segments)].filter(Boolean).join(' · ');
+}
+
+/** Airline logo and the test badge of a DUFFEL offer card (the airline name is in the card title). Nothing for INTERNAL offers. */
+export function DuffelCardHead({ o }: { o: FlightOffer }) {
+  const badge = testBadgeText(o);
+  if (!isDuffelOffer(o) || (!o.airlineLogoUrl && !badge)) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="duffel-head">
+      {o.airlineLogoUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={o.airlineLogoUrl} alt="" width={24} height={24} className="h-6 w-6 object-contain" />
+      )}
+      {badge && <span className="rounded-full bg-tertiary-container px-2 py-0.5 text-xs font-semibold text-on-tertiary-container" data-testid={o.testMode ? 'test-mode-badge' : 'test-airline-badge'}>{badge}</span>}
+    </div>
+  );
+}
+
+/** Baggage, refund and change conditions of a DUFFEL offer card, plus the airline rules line. */
+export function DuffelCardRules({ o, rule }: { o: FlightOffer; rule?: string | null }) {
+  if (!isDuffelOffer(o)) return null;
+  const lines = [baggageText(o.baggage), refundText(o.refund), changeText(o.change)].filter((x): x is string => !!x);
+  return (
+    <div className="mt-3 space-y-0.5 text-xs text-on-surface-variant" data-testid="duffel-rules">
+      {lines.map(l => <p key={l}>{l}</p>)}
+      {rule && <p data-testid="flight-platform-rule">{rule}</p>}
+      <p data-testid="flight-cancel-rule">{AIRLINE_RULES_SHORT}</p>
+    </div>
+  );
+}

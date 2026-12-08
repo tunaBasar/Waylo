@@ -74,6 +74,13 @@ public class ShareItemAllocation {
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public BigDecimal getSupplierAmount() { return supplierAmount; }
     public void setSupplierAmount(BigDecimal supplierAmount) { this.supplierAmount = supplierAmount; }
+
+    /** IYZICO-CONTRACT.md 4.1: this share payment's subMerchantPrice for the item (0 for TEST). */
+    @Column(name = "provider_settled_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal providerSettledAmount = BigDecimal.ZERO;
+
+    public BigDecimal getProviderSettledAmount() { return providerSettledAmount == null ? BigDecimal.ZERO : providerSettledAmount; }
+    public void setProviderSettledAmount(BigDecimal providerSettledAmount) { this.providerSettledAmount = providerSettledAmount; }
     public BigDecimal getPlatformCost() { return platformCost; }
     public void setPlatformCost(BigDecimal platformCost) { this.platformCost = platformCost; }
     public String getProviderItemRef() { return providerItemRef; }

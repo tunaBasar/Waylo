@@ -49,6 +49,17 @@ public interface OrderService {
 
     record CarrierFee(UUID orderItemId, java.math.BigDecimal amount) { }
 
+    /**
+     * Late outcome of a DUFFEL ticket whose first try ended TICKETING_UNKNOWN (DUFFEL-ADAPTER-CONTRACT.md 3.3, fox 08.12).
+     * CONFIRMED: PNR and tickets on the item, confirmation mail. FAILED: fare refunded from escrow, Turkish reason mailed;
+     * the returned fee is refunded by the caller (Waylo failed, D81). Idempotent: an item no longer pending returns nothing.
+     * Returns the item id (null when no pending item holds this hold) and the fee to refund (null when none).
+     */
+    TicketingResult ticketingOutcome(UUID holdId, String status, String pnr, String ticketNumber, String airline,
+                                     String failureCode);
+
+    record TicketingResult(UUID orderId, UUID orderItemId, boolean confirmed, CarrierFee feeToRefund) { }
+
     /** Internal (payment-service): authoritative order with item amounts. */
     InternalOrderResponse getInternal(UUID orderId);
 

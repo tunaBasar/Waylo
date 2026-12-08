@@ -3,6 +3,8 @@
  * Pure helpers live at the bottom so tests can import them without the api dependency.
  */
 import type { FareDay } from './flight-fares';
+import { DUFFEL_ERROR_MESSAGES } from './flight-duffel';
+import type { CancelQuote, DuffelSegment, FareCondition, OfferBaggage } from './flight-duffel';
 import { api, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE } from './api';
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -20,12 +22,32 @@ export interface FlightOffer {
   currency: string;
   /** per-passenger price */
   totalAmount: number;
-  availableSeats: number;
+  availableSeats: number | null;
   expiresAt: string;
   /** passengers the price was computed for (1..9) */
   adults: number;
   /** totalAmount x adults */
   groupTotal: number;
+  /** DUFFEL-ADAPTER-CONTRACT 2.5: nullable, INTERNAL fills only segments (one direct segment) and international=false */
+  segments?: DuffelSegment[] | null;
+  stops?: number | null;
+  durationMinutes?: number | null;
+  airlineIata?: string | null;
+  airlineLogoUrl?: string | null;
+  conditionsOfCarriageUrl?: string | null;
+  international?: boolean | null;
+  baggage?: OfferBaggage | null;
+  refund?: FareCondition | null;
+  change?: FareCondition | null;
+  supplierCurrency?: string | null;
+  supplierTotal?: number | null;
+  fxRate?: number | null;
+  fxDate?: string | null;
+  testAirline?: boolean | null;
+  /** true on the Duffel test API: no real ticket is issued */
+  testMode?: boolean | null;
+  /** subset of BIRTH_DATE, GENDER, EMAIL, PHONE, PASSPORT */
+  passengerFields?: string[] | null;
 }
 
 export interface FlightOrderRequest {
@@ -34,10 +56,18 @@ export interface FlightOrderRequest {
   passengerFirstName: string;
   passengerLastName: string;
   /** identity (SHGM): TCKN, or passport + nationality; personal data, never persisted */
-  identityType: 'TCKN' | 'PASSPORT';
-  identityNumber: string;
+  identityType?: 'TCKN' | 'PASSPORT';
+  identityNumber?: string;
   nationality?: string;
   promoCode?: string;
+  /** DUFFEL offers only (contract section 5): sent exactly when the offer's passengerFields ask for them */
+  passengerGender?: string;
+  passengerBirthDate?: string;
+  passengerEmail?: string;
+  passengerPhone?: string;
+  passportNumber?: string;
+  passportCountry?: string;
+  passportExpiry?: string;
 }
 
 /** One passenger of a group booking (FLIGHT-SUPPLIER-CONTRACT.md 10.2); identity is personal data, never persisted. */
@@ -98,9 +128,20 @@ export interface SupplierLedgerPage {
 
 const enc = encodeURIComponent;
 
-export function searchFlightOffers(params: { from: string; to: string; date: string; adults?: number }): Promise<{ data: FlightOffer[] }> {
+/** `partial` is true when the X-Waylo-Partial header says a paid supplier did not answer (INTERNAL offers still came back). */
+export async function searchFlightOffers(params: { from: string; to: string; date: string; adults?: number }): Promise<{ data: FlightOffer[]; partial: boolean }> {
   const qs = new URLSearchParams({ from: params.from, to: params.to, date: params.date, adults: String(parseAdults(params.adults)) }).toString();
-  return api.get<FlightOffer[]>(`/api/flight-offers?${qs}`);
+  const res = await api.getWithHeader<FlightOffer[]>(`/api/flight-offers?${qs}`, 'X-Waylo-Partial');
+  return { data: res.body.data, partial: !!res.header };
+}
+
+/** Two step cancel of a ticketed DUFFEL item (contract 3.5): the quote first, then the confirm of exactly that quote. */
+export function getCancelQuote(orderId: string, itemId: string): Promise<{ data: CancelQuote }> {
+  return api.get<CancelQuote>(`/api/orders/${enc(orderId)}/items/${enc(itemId)}/cancel-quote`);
+}
+
+export function confirmItemCancel(orderId: string, itemId: string, quoteId: string): Promise<{ data: unknown }> {
+  return api.post<unknown>(`/api/orders/${enc(orderId)}/items/${enc(itemId)}/cancel`, { quoteId });
 }
 
 export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number; adults?: number }): Promise<{ data: FareDay[] }> {
@@ -175,6 +216,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   SUPPLIER_BALANCE_INSUFFICIENT: 'Tedarikçi bakiyesi yetersiz.',
   SUPPLIER_CURRENCY_MISMATCH: 'Para birimi tedarikçi hesabıyla uyuşmuyor.',
   VALIDATION_ERROR: 'Girdiğiniz bilgileri kontrol edin.',
+  ...DUFFEL_ERROR_MESSAGES,
 };
 
 /** Customer-facing message for a flight API error code, falling back to `fallback`. */
@@ -184,7 +226,7 @@ export function flightErrorMessage(code: string | null | undefined, fallback: st
 
 /** Offer codes after which the customer must search again. */
 export function mustSearchAgain(code: string | null | undefined): boolean {
-  return code === 'OFFER_EXPIRED' || code === 'INVALID_OFFER' || code === 'FARE_CHANGED';
+  return code === 'OFFER_EXPIRED' || code === 'INVALID_OFFER' || code === 'FARE_CHANGED' || code === 'SCHEDULE_CHANGED';
 }
 
 export const MAX_FLIGHT_ADULTS = 9;

@@ -24,9 +24,17 @@ function passengersOf(item: CartItem): Row[] | null {
   return null;
 }
 
+/** DUFFEL flight items carry the passport number at item level: personal data, never persisted either. */
+function dropPassportNumber(item: CartItem): CartItem {
+  if (item.vertical !== 'FLIGHT' || !('passportNumber' in item.request)) return item;
+  const { passportNumber: _pp, ...rest } = item.request;
+  void _pp;
+  return { ...item, request: rest };
+}
+
 /** Copy of the cart safe to persist: no bus passenger carries identityNumber. Input is not mutated. */
 export function stripIdentities(items: CartItem[]): CartItem[] {
-  return items.map((item) => {
+  return items.map(dropPassportNumber).map((item) => {
     const list = passengersOf(item);
     if (!list) return item;
     if (item.vertical === 'FLIGHT' && !groupKey(item)) { const { identityNumber: _drop, ...rest } = item.request; return { ...item, request: rest }; }
@@ -38,6 +46,7 @@ export function stripIdentities(items: CartItem[]): CartItem[] {
 
 /** True when a BUS item has a passenger without an identity number (restored from storage). */
 export function needsIdentity(item: CartItem): boolean {
+  if (typeof item.request.offerId === 'string' && item.request.offerId.startsWith('DFL.')) return false; // DUFFEL asks no TCKN
   const list = passengersOf(item);
   if (!list) return false;
   return list.length === 0 || list.some((p) => typeof p.identityNumber !== 'string' || p.identityNumber.trim() === '');

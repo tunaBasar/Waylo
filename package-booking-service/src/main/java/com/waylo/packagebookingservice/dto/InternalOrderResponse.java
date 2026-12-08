@@ -16,7 +16,21 @@ public record InternalOrderResponse(UUID id, UUID customerId, String status, Str
      *  serviceFee: FLIGHT-AGENT section 1, platform revenue on top of amount (null for other verticals). */
     public record Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                        BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
-                       UUID openTicketSourceOrderId, BigDecimal openTicketAmount) {
+                       UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, boolean ticketingPending) {
+        /** ticketingPending: a DUFFEL ticket whose outcome is still unknown; payment keeps its escrow HELD (fox 08.12). */
+        public Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
+                    BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
+                    UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier) {
+            this(orderItemId, vertical, supplierOrganizationId, amount, currency, grossAmount, discountAmount, discountFundedBy,
+                    serviceFee, openTicketSourceOrderId, openTicketAmount, supplier, false);
+        }
+        /** supplier: flight supplier code (INTERNAL, DUFFEL), null for other verticals (DUFFEL-ADAPTER-CONTRACT.md 4). */
+        public Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
+                    BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
+                    UUID openTicketSourceOrderId, BigDecimal openTicketAmount) {
+            this(orderItemId, vertical, supplierOrganizationId, amount, currency, grossAmount, discountAmount, discountFundedBy,
+                    serviceFee, openTicketSourceOrderId, openTicketAmount, null);
+        }
         public Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                     BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee) {
             this(orderItemId, vertical, supplierOrganizationId, amount, currency, grossAmount, discountAmount, discountFundedBy,

@@ -55,6 +55,22 @@ export const fetchAirportOptions: PlaceFetcher = async q => {
   return (res.data ?? []).map(airportOption);
 };
 
+/** DUFFEL-ADAPTER-CONTRACT 2.6: Turkish airports first, then Duffel airports and cities. Falls back to the airport list when the route is not there. */
+export const fetchFlightPlaceOptions: PlaceFetcher = async q => {
+  const text = q.trim().slice(0, 50);
+  if (text.length < 2) return [];
+  try {
+    const res = await api.get<Array<{ iataCode: string; name: string; cityName?: string | null; countryCode?: string | null; type?: string | null }>>(`/api/flight-places?q=${enc(text)}`);
+    return (res.data ?? []).map(p => {
+      const city = p.type === 'city';
+      const where = p.countryCode && p.countryCode !== 'TR' && p.cityName && p.cityName !== p.name ? `, ${p.cityName}` : '';
+      return { key: `${p.type ?? 'airport'}-${p.iataCode}`, label: city ? `${p.name} (tüm havalimanları, ${p.iataCode})` : `${p.name} (${p.iataCode})${where}`, value: p.iataCode };
+    });
+  } catch {
+    return fetchAirportOptions(q);
+  }
+};
+
 export const fetchBusCityOptions: PlaceFetcher = async q => {
   const res = await api.get<Array<{ city: string }>>(`/api/bus-terminals?q=${enc(q.trim())}&limit=50`);
   return distinctPlaces((res.data ?? []).map(t => cityOption(t.city)));

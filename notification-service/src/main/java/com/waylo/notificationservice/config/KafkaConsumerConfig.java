@@ -47,6 +47,7 @@ public class KafkaConsumerConfig {
           + "orderCreated:com.waylo.notificationservice.event.OrderEvent,"
           + "orderItemRedeemed:com.waylo.notificationservice.event.OrderEvent,"
           + "orderExpired:com.waylo.notificationservice.event.OrderEvent,"
+          + "flightTicketing:com.waylo.notificationservice.event.OrderEvent,"
           + "splitInvited:com.waylo.notificationservice.event.OrderEvent,"
           + "splitShareDeclined:com.waylo.notificationservice.event.OrderEvent,"
           + "splitConsentCode:com.waylo.notificationservice.event.OrderEvent,"

@@ -43,6 +43,9 @@ waylo:
         callers: [hotel-service, checkin-service]
       - path: /internal/orders
         callers: [payment-service, notification-service, crm-service, bus-service]
+      # DUFFEL-ADAPTER-CONTRACT.md 3.3: late ticketing outcome (TICKETING_UNKNOWN resolved) from the seat service
+      - path: /internal/flight-ticketing
+        callers: [flight-seat-inventory-service]
       - path: /api/bookings
         callers: [package-booking-saga-orchestrator]
         required: false

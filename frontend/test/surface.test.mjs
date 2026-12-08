@@ -52,7 +52,7 @@ test('post-login redirect', () => {
 });
 
 test('public browse paths for guests', () => {
-  for (const p of ['/', '/hotels', '/hotels/abc', '/flights', '/vehicles', '/bus', '/plan', '/plan/hotel/abc', '/plan/transport', '/plan/car', '/isletme', '/yardim', '/bus/yolcu-aydinlatma']) assert.equal(m.isPublicBrowsePath(p), true, p);
+  for (const p of ['/', '/hotels', '/hotels/abc', '/flights', '/vehicles', '/bus', '/plan', '/plan/hotel/abc', '/plan/transport', '/plan/car', '/isletme', '/yardim', '/bus/yolcu-aydinlatma', '/ucus/yolcu-aydinlatma']) assert.equal(m.isPublicBrowsePath(p), true, p);
   for (const p of ['/cart', '/orders', '/quotes/1', '/support', '/rentals', '/profile', '/settings', '/flights/offer', '/partner', '/admin', '/hotelsx', '/plans', '/isletme/basvuru', '/planner-not-a-route']) {
     assert.equal(m.isPublicBrowsePath(p), false, p);
   }

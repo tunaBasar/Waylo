@@ -18,6 +18,7 @@ import { useOnline } from '@/features/network/NetworkContext';
 import { verticalText, platformPolicyText, money } from '@/features/format';
 import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
+import { policyKey, TEST_MODE_BADGE } from '@/features/flights/duffel';
 import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
@@ -125,9 +126,10 @@ export default function CartScreen() {
               <MaterialCommunityIcons name={VERTICAL_ICON[i.vertical] ?? 'tag-outline'} size={24} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
               <View style={s.rowText}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical)} · ${i.label}`}</Text>
+                {i.vertical === 'FLIGHT' && i.testMode ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{TEST_MODE_BADGE}</Text> : null}
                 {i.amount != null && i.currency ? <Price amount={i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
-                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${platformPolicyText(i.vertical, rules[i.vertical], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}${i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text>
+                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}${i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text>
                 ) : null}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Kaldır: ${i.label}`} onPress={() => cart.remove(i.id)} style={s.remove}>

@@ -16,6 +16,8 @@ import { canViewFinance, FINANCE_FORBIDDEN_TEXT } from '@/lib/partner-permission
 import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
+import { settlementLines } from '@/lib/payout-profile';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -122,6 +124,8 @@ function PartnerEarningsPage() {
             </div>
           )}
 
+          <PayoutProfileSection key={organizationId} orgId={organizationId!} owner={isOwner} />
+
           <BankSection bank={ps.bank} orgId={organizationId!} owner={isOwner}
             onDone={async msg => { setNotice({ tone: 'ok', text: msg }); await refreshPayouts(organizationId!); }}
             onError={text => setNotice({ tone: 'err', text })} />
@@ -187,6 +191,9 @@ function PartnerEarningsPage() {
                     <div className="flex justify-between"><span className="text-outline">Brut</span><span className="num">{money(r.gross, rowCurrency(r))}</span></div>
                     <div className="flex justify-between"><span className="text-outline">Komisyon</span><span className="num">{money(r.commission, rowCurrency(r))}</span></div>
                     <div className="flex justify-between font-semibold"><span>Net</span><span className="num-strong">{money(r.partnerNet, rowCurrency(r))}</span></div>
+                    {settlementLines(r).map(l => (
+                      <div key={l.label} className="flex justify-between text-xs" data-testid="settlement-line"><span className="text-outline">{l.label}</span><span className="num">{money(l.amount, rowCurrency(r))}</span></div>
+                    ))}
                   </div>
                 </Card>
               ))}

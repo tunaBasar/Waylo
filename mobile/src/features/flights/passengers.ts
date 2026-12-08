@@ -1,6 +1,7 @@
 import type { CartTrip } from '@/api';
 import { identityError, identityPayload, type IdentityInput } from '@/features/bus/identity';
 import { money } from '@/features/format';
+import { DUFFEL_ERROR_MESSAGES } from './duffel';
 
 /** Several passengers per flight booking (FLIGHT-SUPPLIER-CONTRACT.md section 10). Pure helpers, unit tested. */
 export const MIN_FLIGHT_PASSENGERS = 1;
@@ -98,6 +99,7 @@ export function flightPassengersRequest(list: FlightPassengerForm[], seats: stri
 
 /** Server error codes of flight offers and orders in Turkish. */
 export const FLIGHT_ERROR_TEXT: Record<string, string> = {
+  ...DUFFEL_ERROR_MESSAGES,
   PASSENGER_COUNT_UNSUPPORTED: 'En fazla 9 yolcu seçilebilir.',
   DUPLICATE_IDENTITY: DUPLICATE_IDENTITY_TEXT,
   DUPLICATE_SEAT: 'Aynı koltuk iki yolcuya seçilemez.',

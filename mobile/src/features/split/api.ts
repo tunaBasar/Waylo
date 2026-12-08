@@ -30,8 +30,10 @@ export const splitApi = {
     api.post<ShareIntent>(`${sh(orderId, shareId)}/payment-intent`, consentCode ? { consentCode: consentCode.trim() } : {}),
 };
 
-/** Creates the share intent and confirms it with the TEST provider (same sandbox as the whole-order payment). */
-export async function payShareSandbox(orderId: string, shareId: string, consentCode?: string): Promise<void> {
+/** Creates the share intent and confirms it with the TEST provider (same sandbox as the whole-order payment). A HOSTED_PAGE intent is not confirmed: its id is returned for the hosted payment. */
+export async function payShareSandbox(orderId: string, shareId: string, consentCode?: string): Promise<string | null> {
   const intent = await splitApi.paymentIntent(orderId, shareId, consentCode);
+  if (intent.checkoutMode === 'HOSTED_PAGE') return intent.intentId;
   await api.post(`/api/payments/intents/${e(intent.intentId)}/confirm`, { paymentToken: 'TEST_OK' });
+  return null;
 }

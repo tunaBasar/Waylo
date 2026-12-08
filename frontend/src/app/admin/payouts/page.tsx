@@ -14,6 +14,7 @@ import {
 import { formatMoney } from '@/lib/partner-car';
 import { formatDate } from '@/lib/utils';
 import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { PayoutProfilesReview } from '@/components/admin/PayoutProfilesReview';
 
 type Tab = 'REQUESTED' | 'APPROVED' | 'PROCESSING' | 'HISTORY' | 'BANKS';
 const TABS: Array<{ key: Tab; label: string; status?: string }> = [
@@ -21,7 +22,7 @@ const TABS: Array<{ key: Tab; label: string; status?: string }> = [
   { key: 'APPROVED', label: 'Onaylı', status: 'APPROVED' },
   { key: 'PROCESSING', label: 'İşleniyor', status: 'PROCESSING' },
   { key: 'HISTORY', label: 'Geçmiş', status: 'PAID,FAILED,CANCELLED' },
-  { key: 'BANKS', label: 'Banka hesapları' },
+  { key: 'BANKS', label: 'Ödeme alma bilgileri' },
 ];
 
 type Dialog =
@@ -144,6 +145,9 @@ export default function AdminPayoutsPage() {
         </p>
       )}
       {error && !conflict && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+
+      {tab === 'BANKS' && <PayoutProfilesReview orgName={orgName} />}
+      {tab === 'BANKS' && !loading && <h2 className="text-base font-semibold text-on-surface">Banka hesapları</h2>}
 
       {loading ? <LoadingRows /> : tab === 'BANKS' ? (
         banks.length === 0 ? <EmptyState icon="account_balance" title="Onay bekleyen hesap yok" /> : (

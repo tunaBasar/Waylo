@@ -12,6 +12,7 @@ import { StatusPill } from '@/components/StatusPill';
 import { money } from '@/features/format';
 import { friendsApi, payShareSandbox, splitApi } from './api';
 import { RowButton } from './SplitUi';
+import { HostedPay } from '@/features/orders/HostedPay';
 import { deadlineText, isConsentCode, sharePreview, shareStatusText, shareTone, splitErrorMessage, splitStatusText } from './rules';
 
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? splitErrorMessage(e) : fallback);
@@ -79,6 +80,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState('');
   const [reassign, setReassign] = useState(false);
+  const [hostedIntent, setHostedIntent] = useState<string | null>(null);
   const friends = useAsync(() => friendsApi.list(), [], reassign);
   const open = split.status === 'OPEN';
   const payable = open && (share.status === 'ACCEPTED' || (!mine && share.status === 'INVITED'));
@@ -108,7 +110,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
           </>
         ) : null}
         {mine && open && share.status === 'ACCEPTED' ? (
-          <RowButton title="Payımı öde" disabled={busy || !online} onPress={() => run(() => payShareSandbox(order.id, share.shareId), 'Ödeme başarısız')} />
+          <RowButton title="Payımı öde" disabled={busy || !online} onPress={() => run(async () => { setHostedIntent(await payShareSandbox(order.id, share.shareId)); }, 'Ödeme başarısız')} />
         ) : null}
         {!mine && payable && !codeSent ? (
           <RowButton tone="neutral" title="Başkasının payını öde" label={`${share.displayName} payını öde`} disabled={busy || !online}
@@ -122,11 +124,12 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
           <Field label="6 haneli kod" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
           <View style={s.wrap}>
             <RowButton title="Öde" label="Kodla payı öde" disabled={busy || !online || !isConsentCode(code)}
-              onPress={() => run(async () => { await payShareSandbox(order.id, share.shareId, code); setCodeSent(false); setCode(''); }, 'Ödeme başarısız')} />
+              onPress={() => run(async () => { setHostedIntent(await payShareSandbox(order.id, share.shareId, code)); setCodeSent(false); setCode(''); }, 'Ödeme başarısız')} />
             <RowButton tone="neutral" title="Vazgeç" onPress={() => { setCodeSent(false); setCode(''); }} />
           </View>
         </View>
       ) : null}
+      {hostedIntent ? <HostedPay orderId={order.id} createIntent={async () => hostedIntent} onDone={onChanged} disabled={busy || !online} /> : null}
       {reassign ? (
         <View style={s.code}>
           <Muted>Payı kime atayalım?</Muted>

@@ -38,8 +38,9 @@ public class PreviewService {
     public PreviewResponse preview(PreviewRequest request, String promoCode) {
         PreviewResponse p = discountPreview(request, promoCode);
         List<TaxLine> lines = taxService.linesFor(request.vertical(), request.supplierOrganizationId(),
-                request.serviceDate(), p.netAmount());
-        return new PreviewResponse(p.netAmount(), p.discountLines(), TaxCalculator.total(lines), lines);
+                request.serviceDate(), p.netAmount(), request.isInternational());
+        return new PreviewResponse(p.netAmount(), p.discountLines(), TaxCalculator.total(lines), lines,
+                TaxService.taxNote(request.vertical(), request.isInternational()));
     }
 
     /**

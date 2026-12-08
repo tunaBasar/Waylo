@@ -63,4 +63,12 @@ waylo:
     hold-ttl-minutes: 15
     sales-cutoff-minutes: 120
     paid-supplier:
-      enabled: false
+      enabled: true
+    # DUFFEL-ADAPTER-CONTRACT.md section 1: the Duffel adapter exists only when the token is set (never logged)
+    duffel:
+      access-token: ${DUFFEL_ACCESS_TOKEN:}
+      base-url: https://api.duffel.com
+      supplier-timeout-ms: 8000
+      request-timeout-ms: 15000
+      fx-buffer-percent: 0
+      allow-live: false

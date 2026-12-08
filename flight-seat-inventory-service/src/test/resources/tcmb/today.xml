@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Tarih_Date Tarih="08.12.2026" Date="12/08/2026" Bulten_No="2026/233">
+  <Currency CrossOrder="0" Kod="USD" CurrencyCode="USD">
+    <Unit>1</Unit>
+    <Isim>ABD DOLARI</Isim>
+    <CurrencyName>US DOLLAR</CurrencyName>
+    <ForexBuying>50.9550</ForexBuying>
+    <ForexSelling>51.0468</ForexSelling>
+  </Currency>
+  <Currency CrossOrder="12" Kod="JPY" CurrencyCode="JPY">
+    <Unit>100</Unit>
+    <Isim>JAPON YENI</Isim>
+    <CurrencyName>JAPENESE YEN</CurrencyName>
+    <ForexBuying>32.8000</ForexBuying>
+    <ForexSelling>33.0100</ForexSelling>
+  </Currency>
+  <Currency CrossOrder="20" Kod="XDR" CurrencyCode="XDR">
+    <Unit>1</Unit>
+    <Isim>OZEL CEKME HAKKI (SDR)</Isim>
+    <CurrencyName>SPECIAL DRAWING RIGHT (SDR)</CurrencyName>
+    <ForexBuying>68.1000</ForexBuying>
+    <ForexSelling></ForexSelling>
+  </Currency>
+</Tarih_Date>

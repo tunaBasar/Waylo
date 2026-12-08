@@ -48,7 +48,7 @@ public class PartnerEarningsService {
 
         List<PartnerEarningsResponse.Row> rows = items.stream().map(e -> new PartnerEarningsResponse.Row(
                 e.getOrderItemId(), e.getVertical(), e.getGrossAmount(), e.getCommissionAmount(), e.getSupplierAmount(),
-                e.getStatus(), e.getHeldAt(), e.getReleasedAt())).toList();
+                e.getStatus(), e.getHeldAt(), e.getReleasedAt(), e.getProviderSettledAmount(), e.getWayloPayableAmount())).toList();
         Map<String, List<EscrowItem>> byCurrency = new TreeMap<>();
         for (EscrowItem e : items) byCurrency.computeIfAbsent(e.getCurrency().trim(), k -> new ArrayList<>()).add(e);
         List<PartnerEarningsResponse.CurrencyTotals> totals = byCurrency.entrySet().stream()

@@ -50,4 +50,20 @@ public class InternalEscrowController {
     public ResponseEntity<ApiResponse<EscrowItemResponse>> refund(@PathVariable UUID orderItemId) {
         return ResponseEntity.ok(ApiResponse.of(escrowService.refund(orderItemId), "Escrow item refunded"));
     }
+
+    /** fox 08.12: a late-issued DUFFEL ticket leaves escrow in one step to SUPPLIER_SETTLEMENT. Idempotent. */
+    @PostMapping("/{orderItemId}/settle-ticketed")
+    public ResponseEntity<ApiResponse<EscrowItemResponse>> settleTicketed(@PathVariable UUID orderItemId) {
+        return ResponseEntity.ok(ApiResponse.of(escrowService.settleTicketed(orderItemId), "Escrow item settled to the paid supplier"));
+    }
+
+    public record SettledRefundRequest(@jakarta.validation.constraints.NotNull
+                                       @jakarta.validation.constraints.DecimalMin("0.00") java.math.BigDecimal amount) {}
+
+    /** DUFFEL-ADAPTER-CONTRACT.md 3.5 and 4: customer refund of a cancelled ticket from SUPPLIER_SETTLEMENT. Idempotent. */
+    @PostMapping("/{orderItemId}/settled-refund")
+    public ResponseEntity<ApiResponse<java.math.BigDecimal>> settledRefund(@PathVariable UUID orderItemId,
+                                                                           @Valid @RequestBody SettledRefundRequest r) {
+        return ResponseEntity.ok(ApiResponse.of(escrowService.refundSettled(orderItemId, r.amount()), "Settled item refunded"));
+    }
 }

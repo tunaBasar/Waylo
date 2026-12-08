@@ -19,8 +19,14 @@ import java.util.Map;
 @RestController
 public class CancellationPolicyController {
 
-    public record VerticalPolicy(String policy, Integer freeHoursBefore) {
+    public record VerticalPolicy(String policy, Integer freeHoursBefore, String note) {
+        public VerticalPolicy(String policy, Integer freeHoursBefore) {
+            this(policy, freeHoursBefore, null);
+        }
     }
+
+    /** DUFFEL flights (DUFFEL-ADAPTER-CONTRACT.md 3.5): the airline's fare rules, refund through a two-step quote. */
+    static final String AIRLINE_RULES_NOTE = "Havayolunun ücret kuralları geçerlidir";
 
     private final CancellationPolicyResolver resolver;
 
@@ -34,6 +40,7 @@ public class CancellationPolicyController {
         for (OrderItemVertical v : new OrderItemVertical[]{OrderItemVertical.FLIGHT, OrderItemVertical.CAR, OrderItemVertical.BUS}) {
             out.put(v.name(), new VerticalPolicy(resolver.policyOf(v), resolver.freeHoursOf(v)));
         }
+        out.put("FLIGHT_DUFFEL", new VerticalPolicy("AIRLINE_RULES", null, AIRLINE_RULES_NOTE));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic())
                 .body(ApiResponse.of(out));

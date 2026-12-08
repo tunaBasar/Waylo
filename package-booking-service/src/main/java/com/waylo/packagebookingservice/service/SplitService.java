@@ -152,6 +152,10 @@ public class SplitService {
             throw notSplittable("HOLD_EXPIRED", "The holds of this order have expired");
         }
         if (splitRepository.existsById(orderId)) throw new SplitException(409, "SPLIT_EXISTS", "Order is already split");
+        // fox 08.12: a DUFFEL hold cannot wait for a split deadline and its money settles in one step
+        if (orderItemRepository.findByOrderId(orderId).stream().anyMatch(i -> "DUFFEL".equals(i.getSupplier()))) {
+            throw new SplitException(409, "SPLIT_NOT_AVAILABLE", "Bu siparişte bölüşerek ödeme şu an kullanılamıyor.");
+        }
         // The window counts from the order (holds are created with it), so the extension always fits the verticals' cap.
         Instant deadline = order.getCreatedAt().plus(splitWindow);
         if (deadline.isBefore(now.plus(Duration.ofMinutes(1)))) {

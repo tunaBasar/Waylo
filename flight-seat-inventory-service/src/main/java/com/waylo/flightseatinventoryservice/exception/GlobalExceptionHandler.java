@@ -59,7 +59,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnavailable(ServiceUnavailableException ex,
                                                            HttpServletRequest request) {
         log.error("Dependency unavailable: {}", ex.getMessage());
-        return build(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", ex.getMessage(), request);
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getCode(), ex.getMessage(), request);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

@@ -60,6 +60,7 @@ const SPLIT_ERRORS: Record<string, string> = {
   FRIEND_REQUEST_LIMIT: 'Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.',
   CONSENT_REQUEST_LIMIT: 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.',
   ORDER_IS_SPLIT: 'Bu sipariş bölüştürüldü, herkes kendi payını öder.',
+  SPLIT_NOT_AVAILABLE: 'Bu siparişte bölüşerek ödeme şu an kullanılamıyor.',
 };
 
 /** ORDER_NOT_SPLITTABLE reasons (UX-FIXES-CONTRACT 6). */

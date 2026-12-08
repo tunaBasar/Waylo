@@ -17,8 +17,13 @@ public record PartnerEarningsResponse(String currency, Totals totals, List<Curre
     public record CurrencyTotals(String currency, BigDecimal held, BigDecimal released, BigDecimal refunded) {}
 
 
+    /**
+     * providerSettledAmount: paid by iyzico to the partner on approval; wayloPayableAmount: paid from Waylo's payout wallet
+     * ("Waylo tarafından ödenecek", IYZICO-CONTRACT.md 4.1-4.2). They add up to partnerNet; TEST: provider part 0.
+     */
     public record Row(UUID orderItemId, Vertical vertical, BigDecimal gross, BigDecimal commission,
-                      BigDecimal partnerNet, EscrowStatus escrowState, Instant heldAt, Instant releasedAt) {}
+                      BigDecimal partnerNet, EscrowStatus escrowState, Instant heldAt, Instant releasedAt,
+                      BigDecimal providerSettledAmount, BigDecimal wayloPayableAmount) {}
 
     public record Totals(BigDecimal held, BigDecimal released, BigDecimal refunded) {}
 }

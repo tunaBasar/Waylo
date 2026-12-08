@@ -1,0 +1,9 @@
+{
+  "data": {
+    "id": "pay_0000PAYMENT00000000001",
+    "type": "balance",
+    "amount": "40.00",
+    "currency": "USD",
+    "created_at": "2026-12-20T08:50:00Z"
+  }
+}

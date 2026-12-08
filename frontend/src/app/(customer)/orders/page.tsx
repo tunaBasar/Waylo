@@ -21,10 +21,19 @@ import { orderTravelText } from '@/lib/travel-time';
 import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews';
 import { ReviewForm } from '@/components/ReviewForm';
 import { SplitCreate, SplitPanel } from './SplitPanel';
+import { TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE } from '@/lib/flight-duffel';
+import { confirmItemCancel, flightErrorMessage, formatCountdown, getCancelQuote, secondsLeft } from '@/lib/flight';
+import {
+  AIRLINE_RULES_NOTICE_AFTER, AIRLINE_RULES_NOTICE_BEFORE, AIRLINE_RULES_NOTICE_LINK, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_PATH,
+  refundQuoteText, type CancelQuote, type DuffelSegment,
+} from '@/lib/flight-duffel';
 import { expiredSplitReason, orderIsSplit, payTimeLeft, splitApi, splitErrorText, type SplitView } from '@/lib/split';
 import { Field, inputClass } from '@/components/partner/ui';
 import { supportApi, validateNewCase, SUBJECT_MAX, BODY_MAX } from '@/lib/support';
 import { OrderLoyaltyLines } from '@/components/OrderLoyaltyLines';
+import { HostedPay } from '@/components/HostedPay';
+import { type CheckoutMode } from '@/lib/hosted-pay';
+import { useCheckoutMode } from '@/lib/use-checkout-mode';
 
 // ── Local types ───────────────────────────────────────────────────────────────
 
@@ -48,6 +57,11 @@ interface OrderItem {
   taxLines?: Array<{ type: string; rate: number; amount: number }> | null;
   cancelOutcome?: string | null;
   refundAmount?: number | null;
+  /** DUFFEL ticketing: PENDING | TICKETED | FAILED, with the airline's Turkish reason on FAILED */
+  ticketingStatus?: 'PENDING' | 'TICKETED' | 'FAILED' | null;
+  ticketingMessage?: string | null;
+  /** DUFFEL test API: no real ticket is issued */
+  testMode?: boolean | null;
   /** BUS-COMPLIANCE 5.2: "Açık bilet" code of a late bus cancellation */
   openTicketCode?: string | null;
   /** BUS: the bus booking id (e-ticket, section 6.2) */
@@ -58,7 +72,12 @@ interface OrderItem {
   loyaltyPoints?: number | null;
   pickupAt: string | null;
   returnAt: string | null;
-  flight?: { departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null } | null;
+  /** DUFFEL-ADAPTER-CONTRACT 6: true when the item touches an airport outside Turkey; taxNote then replaces the tax lines */
+  international?: boolean | null;
+  taxNote?: string | null;
+  flight?: { departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null;
+    /** DUFFEL: e-ticket numbers, segments and the carrier's Conditions of Carriage link */
+    ticketNumbers?: string[] | null; segments?: DuffelSegment[] | null; conditionsOfCarriageUrl?: string | null } | null;
 }
 
 interface Order {
@@ -100,6 +119,7 @@ interface Intent {
   id: string;
   testMode: boolean;
   status: string;
+  checkoutMode?: CheckoutMode;
 }
 
 interface OrderPayment {
@@ -191,6 +211,12 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
   const [busy, setBusy] = useState(false);
   const payInFlight = useRef(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // IYZICO-CONTRACT 3.1: GET /api/payments/checkout-mode (no side effect) tells whether to show the TEST buttons or the hosted payment page.
+  const mode = useCheckoutMode();
+  const intentCreate = useCallback(
+    async () => (await api.post<Intent>(`/api/payments/orders/${encodeURIComponent(order.id)}/intent`, {})).data,
+    [order.id],
+  );
 
   const pay = async (token: 'TEST_OK' | 'TEST_DECLINE') => {
     if (payInFlight.current) return;
@@ -211,6 +237,9 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       payInFlight.current = false;
     }
   };
+
+  if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">Ödeme seçenekleri hazırlanıyor…</p>;
+  if (mode === 'HOSTED_PAGE') return <HostedPay createIntent={async () => (await intentCreate()).id} />;
 
   return (
     <div className="mt-3 space-y-2">
@@ -290,6 +319,101 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
 }
 
 interface FlightCheckin { orderItemId: string; seatNumber: string | null; status: string }
+
+const isDuffelItem = (item: OrderItem) => item.vertical === 'FLIGHT' && item.flight?.supplier === 'DUFFEL';
+
+/** Ticketed DUFFEL item: PNR, e-tickets, segments, airline notices and the two step cancel (quote, then confirm that quote). No QR, no Waylo check-in. */
+function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; item: OrderItem; canCancel: boolean; onChanged: () => void }) {
+  const f = item.flight;
+  const [quote, setQuote] = useState<CancelQuote | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!quote) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [quote]);
+  if (!f) return null;
+  const tickets = f.ticketNumbers && f.ticketNumbers.length > 0 ? f.ticketNumbers : f.ticketNumber ? [f.ticketNumber] : [];
+  const left = quote ? secondsLeft(quote.expiresAt, now) : 0;
+  const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback) : fallback);
+  const loadQuote = async (note?: string) => {
+    setBusy(true);
+    setMsg(note ?? null);
+    try {
+      const res = await getCancelQuote(order.id, item.id);
+      setQuote(res.data);
+      setNow(Date.now());
+    } catch (err) {
+      setQuote(null);
+      setMsg(fail(err, 'İade tutarı alınamadı.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const confirm = async () => {
+    if (!quote) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await confirmItemCancel(order.id, item.id, quote.quoteId);
+      setQuote(null);
+      onChanged();
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'REFUND_QUOTE_EXPIRED') {
+        setBusy(false);
+        await loadQuote(fail(err, ''));
+        return;
+      }
+      setMsg(fail(err, 'Bilet iptal edilemedi.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-1 space-y-1" data-testid="duffel-item">
+      {f.pnr && <p>PNR: {f.pnr}</p>}
+      {tickets.length > 0 && <p data-testid="eticket-numbers">E-bilet: {tickets.join(', ')}</p>}
+      {f.segments && f.segments.length > 0 && (
+        <ul className="space-y-0.5" data-testid="duffel-segments">
+          {f.segments.map(s => (
+            <li key={`${s.flightNumber}-${s.departureTime}`} className="num">
+              {s.carrierName ? `${s.carrierName} ` : ''}{s.flightNumber}: {s.departureAirport} {fmt(s.departureTime)} - {s.arrivalAirport} {fmt(s.arrivalTime)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {order.status === 'CONFIRMED' && <p data-testid="airline-checkin">{CHECKIN_AIRLINE_TEXT}</p>}
+      <p data-testid="duffel-rules-notice">
+        {AIRLINE_RULES_NOTICE_BEFORE}
+        {f.conditionsOfCarriageUrl
+          ? <a href={f.conditionsOfCarriageUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">{AIRLINE_RULES_NOTICE_LINK}</a>
+          : AIRLINE_RULES_NOTICE_LINK}
+        {AIRLINE_RULES_NOTICE_AFTER} <Link href={PRIVACY_PATH} className="text-primary underline">{KVKK_LINK_TEXT}</Link>
+      </p>
+      {canCancel && !quote && (
+        <button type="button" disabled={busy} onClick={() => void loadQuote()} data-testid="duffel-cancel-quote"
+          className="min-h-11 rounded-xl border border-error px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">
+          {busy ? 'İade tutarı hesaplanıyor...' : 'Bileti iptal et'}
+        </button>
+      )}
+      {quote && (
+        <div className="space-y-1 rounded-lg bg-surface-container p-3" data-testid="duffel-quote">
+          <p className="font-semibold text-on-surface">{refundQuoteText(quote)}</p>
+          <p className={left === 0 ? 'text-error' : ''}>{left === 0 ? 'İade teklifinin süresi doldu.' : `Teklif ${formatCountdown(left)} daha geçerli.`}</p>
+          <div className="flex flex-wrap gap-2">
+            {left === 0
+              ? <button type="button" disabled={busy} onClick={() => void loadQuote()} className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Tutarı yeniden hesapla</button>
+              : <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="duffel-cancel-confirm" className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">{busy ? 'İşleniyor...' : 'İptali onayla'}</button>}
+            <button type="button" disabled={busy} onClick={() => { setQuote(null); setMsg(null); }} className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">Vazgeç</button>
+          </div>
+        </div>
+      )}
+      {msg && <p className="text-error" data-testid="duffel-cancel-msg">{msg}</p>}
+    </div>
+  );
+}
 
 function FlightCheckinPanel({ item, checkin, unknown, onDone }: { item: OrderItem; checkin: FlightCheckin | undefined; unknown?: boolean; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -465,6 +589,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           )}
           <p data-testid="item-policy">İptal koşulu: {orderPolicyText(item.cancellationPolicy, item.cancelFreeHoursBefore, item.freeCancellationUntil)}</p>
           {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">Vergiler dahil: {taxLinesText(item.taxLines, item.currency)}</p>}
+          {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
           {item.cancelOutcome && (
             <p data-testid="item-cancel-outcome">
               {itemOutcomeText(item.cancelOutcome, money(item.refundAmount ?? 0, item.currency), item.openTicketCode)}
@@ -481,8 +606,15 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
               {orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight') && (
                 <p data-testid="item-travel-time">{orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight')}</p>
               )}
-              {item.flight.pnr && item.flight.ticketNumber && <p>PNR: {item.flight.pnr} · E-bilet: {item.flight.ticketNumber}</p>}
-              {order.status === 'CONFIRMED' && (
+              {item.flight.pnr && item.flight.ticketNumber && !isDuffelItem(item) && <p>PNR: {item.flight.pnr} · E-bilet: {item.flight.ticketNumber}</p>}
+              {isDuffelItem(item) && item.testMode === true && <p data-testid="item-test-mode" className="font-semibold text-on-tertiary-container">{TEST_MODE_BADGE}</p>}
+              {isDuffelItem(item) && ticketingFailedText(item) && <p data-testid="item-ticketing-failed" className="font-medium text-error">{ticketingFailedText(item)}</p>}
+              {isDuffelItem(item) && isTicketingPending(item) && <p data-testid="item-ticketing-pending" className="font-medium text-on-surface">{TICKETING_PENDING_TEXT}</p>}
+              {isDuffelItem(item) && (
+                <DuffelItemPanel order={order} item={item} onChanged={onChanged}
+                  canCancel={isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && !item.cancelOutcome && !isTicketingPending(item) && item.ticketingStatus !== 'FAILED'} />
+              )}
+              {order.status === 'CONFIRMED' && !isDuffelItem(item) && (
                 <FlightCheckinPanel item={item} checkin={checkins?.find(c => c.orderItemId === item.id)} unknown={checkins === null} onDone={loadCheckins} />
               )}
             </>
@@ -523,7 +655,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (
         <p className="mt-3 text-sm text-on-surface-variant" data-testid="checked-in-no-cancel">{CHECKED_IN_NO_CANCEL_TEXT}</p>
       )}
-      {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && !(order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins)) && <CancelPanel order={order} onChanged={onChanged} />}
+      {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && !(order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins)) && !(order.status === 'CONFIRMED' && order.items?.some(isDuffelItem)) && <CancelPanel order={order} onChanged={onChanged} />}
       <SupportCasePanel order={order} />
       {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Ödeme modu doğrulanamadı.</p>}
       {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} testMode={testMode} onLoaded={setVouchers} />}

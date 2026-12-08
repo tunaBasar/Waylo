@@ -28,10 +28,11 @@ public final class ShareIntentDtos {
 
     /** intentId is confirmed by the payer with POST /api/payments/intents/{intentId}/confirm. */
     public record ShareIntentResponse(UUID intentId, UUID orderId, UUID shareId, UUID payerId, BigDecimal amount, String currency,
-                                      PaymentIntentStatus status, String provider, boolean testMode) {
+                                      PaymentIntentStatus status, String provider, boolean testMode, String checkoutMode) {
         public static ShareIntentResponse from(PaymentIntent p) {
             return new ShareIntentResponse(p.getId(), p.getOrderId(), p.getShareId(), p.getCustomerId(), p.getAmount(),
-                    p.getCurrency(), p.getStatus(), p.getProvider(), "TEST".equals(p.getProvider()));
+                    p.getCurrency(), p.getStatus(), p.getProvider(), "TEST".equals(p.getProvider()),
+                    com.waylo.paymentservice.provider.CheckoutMode.of(p.getProvider()));
         }
     }
 }

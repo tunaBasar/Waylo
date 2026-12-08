@@ -23,6 +23,29 @@ const qs = (q: string, limit: number) => new URLSearchParams({ q: q.trim(), limi
 export const airportSuggestions = async (q: string): Promise<Suggestion[]> =>
   (await api.get<AirportSuggestion[]>(`/api/airports/search?${qs(q, MAX_SUGGESTIONS)}`)).map(airportToSuggestion);
 
+export interface FlightPlace { iataCode: string; name: string; cityName?: string | null; countryCode?: string | null; type?: string | null }
+
+export function flightPlaceToSuggestion(p: FlightPlace): Suggestion {
+  const city = p.type === 'city';
+  return {
+    key: `${p.type ?? 'airport'}-${p.iataCode}`,
+    title: city ? `${p.name} (tüm havalimanları, ${p.iataCode})` : `${p.name} (${p.iataCode})`,
+    ...(p.cityName ? { subtitle: p.cityName } : {}),
+    value: p.iataCode,
+  };
+}
+
+/** DUFFEL-ADAPTER-CONTRACT 2.6: Turkish airports first, then Duffel airports and cities. Falls back to the airport list when the route is not there. */
+export const flightPlaceSuggestions = async (q: string): Promise<Suggestion[]> => {
+  const text = q.trim().slice(0, 50);
+  if (text.length < 2) return [];
+  try {
+    return (await api.get<FlightPlace[]>(`/api/flight-places?${new URLSearchParams({ q: text }).toString()}`)).map(flightPlaceToSuggestion);
+  } catch {
+    return airportSuggestions(q);
+  }
+};
+
 export const hotelCitySuggestions = async (q: string): Promise<Suggestion[]> =>
   (await api.get<CitySuggestion[]>(`/api/hotels/cities?${qs(q, MAX_SUGGESTIONS)}`)).map(hotelCityToSuggestion);
 

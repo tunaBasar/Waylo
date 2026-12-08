@@ -2,11 +2,12 @@ package com.waylo.flightseatinventoryservice.controller;
 
 import com.waylo.flightseatinventoryservice.dto.ApiResponse;
 import com.waylo.flightseatinventoryservice.supplier.FareCalendarService;
-import com.waylo.flightseatinventoryservice.supplier.InternalFlightSupplier;
+import com.waylo.flightseatinventoryservice.supplier.FlightSupplierRouter;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FareDay;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FlightOffer;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.OfferSearch;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -17,20 +18,26 @@ import java.util.List;
 @RequestMapping("/api/flight-offers")
 public class FlightOfferController {
 
-    private final InternalFlightSupplier supplier;
+    /** Set when Duffel did not answer and only INTERNAL offers are returned (DUFFEL-ADAPTER-CONTRACT.md 2.1). */
+    static final String PARTIAL_HEADER = "X-Waylo-Partial";
+
+    private final FlightSupplierRouter supplier;
     private final FareCalendarService fareCalendar;
 
-    public FlightOfferController(InternalFlightSupplier supplier, FareCalendarService fareCalendar) {
+    public FlightOfferController(FlightSupplierRouter supplier, FareCalendarService fareCalendar) {
         this.supplier = supplier;
         this.fareCalendar = fareCalendar;
     }
 
     @GetMapping
-    public ApiResponse<List<FlightOffer>> search(
+    public ResponseEntity<ApiResponse<List<FlightOffer>>> search(
             @RequestParam String from, @RequestParam String to,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(defaultValue = "1") int adults) {
-        return ApiResponse.of(supplier.searchOffers(new OfferSearch(from, to, date, adults)));
+        FlightSupplierRouter.SearchResult r = supplier.search(new OfferSearch(from, to, date, adults));
+        var response = ResponseEntity.ok();
+        if (r.partial()) response.header(PARTIAL_HEADER, "DUFFEL");
+        return response.body(ApiResponse.of(r.offers()));
     }
 
     /** Low-fare date strip, see SEARCH-DISCOVERY-CONTRACT.md section 10. */

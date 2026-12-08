@@ -4,15 +4,18 @@ import { Stack, useRouter } from 'expo-router';
 import { setReturnTo } from '@/features/auth/gate';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { FlightOffer } from '@/api';
-import { flightsApi } from '@/features/flights/api';
+import { flightsApi, noOffers } from '@/features/flights/api';
+import type { FlightSearchResult } from '@/features/flights/api';
 import { useAsync, type AsyncState } from '@/features/useAsync';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
 import { AsyncView, Button, Card, ErrorBanner, Muted, Screen } from '@/components/ui';
 import { PlaceField, SwapButton } from '@/components/PlaceField';
-import { airportSuggestions } from '@/features/places/api';
+import { flightPlaceSuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
+import { DuffelOfferHead, DuffelOfferRules, offerMiddleText } from '@/components/DuffelOffer';
+import { isDuffelOffer, PARTIAL_TEXT } from '@/features/flights/duffel';
 import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
 import { Price } from '@/components/Price';
@@ -56,7 +59,7 @@ export default function Flights() {
   const recent = useRecent('flight');
   const swap = () => { setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
   const search = async () => {
-    const [f, t] = await Promise.all([resolvePlace(from, fromSel, airportSuggestions), resolvePlace(to, toSel, airportSuggestions)]);
+    const [f, t] = await Promise.all([resolvePlace(from, fromSel, flightPlaceSuggestions), resolvePlace(to, toSel, flightPlaceSuggestions)]);
     setFromError(f ? undefined : 'Havalimanı seçin'); setToError(t ? undefined : 'Havalimanı seçin');
     if (!f || !t) return;
     setFromSel(f); setToSel(t);
@@ -97,9 +100,9 @@ export default function Flights() {
   const clearFilters = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
   const qAdults = q ? q.adults : 1;
   const round = !!q?.returnDate;
-  const state = useAsync(() => (q ? flightsApi.search({ from: q.from, to: q.to, date: q.date, adults: q.adults }) : Promise.resolve([] as FlightOffer[])), [q?.from, q?.to, q?.date, q?.adults], q !== null);
+  const state = useAsync(() => (q ? flightsApi.searchMeta({ from: q.from, to: q.to, date: q.date, adults: q.adults }) : Promise.resolve(noOffers())), [q?.from, q?.to, q?.date, q?.adults], q !== null);
   const backState = useAsync(
-    () => (q?.returnDate ? flightsApi.search({ from: q.to, to: q.from, date: q.returnDate, adults: q.adults }) : Promise.resolve([] as FlightOffer[])),
+    () => (q?.returnDate ? flightsApi.searchMeta({ from: q.to, to: q.from, date: q.returnDate, adults: q.adults }) : Promise.resolve(noOffers())),
     [q?.from, q?.to, q?.returnDate, q?.adults], !!q?.returnDate);
   const strip = useAsync(() => {
     const start = q ? stripStart(q.date, istanbulTodayIso()) : null;
@@ -140,12 +143,12 @@ export default function Flights() {
             ))}
           </View>
           <PlaceField label="Nereden" placeholder="Şehir veya havalimanı" required value={from} selected={fromSel} error={fromError}
-            fetchSuggestions={airportSuggestions}
+            fetchSuggestions={flightPlaceSuggestions}
             onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
             onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />
           <SwapButton onPress={swap} />
           <PlaceField label="Nereye" placeholder="Şehir veya havalimanı" required value={to} selected={toSel} error={toError}
-            fetchSuggestions={airportSuggestions}
+            fetchSuggestions={flightPlaceSuggestions}
             onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
             onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
           <DateField label={mode === 'round' ? 'Gidiş' : 'Tarih'} value={date} minimumDate={istanbulToday()}
@@ -213,6 +216,7 @@ function OfferList({ state, adults, filters, onClear }: { state: AsyncState<Flig
   return (
     <>
       {inCart ? <Muted>{`\u2713 ${inCart.text}`}</Muted> : null}
+      {(state.data as FlightSearchResult | null)?.partial ? <Muted>{PARTIAL_TEXT}</Muted> : null}
       <AsyncView<FlightOffer[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarih için uçuş bulunamadı.">
         {(all) => {
           const offers = applyFilters(all, (o) => flightRow(o, adults), filters);
@@ -222,20 +226,25 @@ function OfferList({ state, adults, filters, onClear }: { state: AsyncState<Flig
           {offers.map((o) => {
           const here = offerInCart(items, o);
           return (
-            <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız${here ? ', sepette' : ''}`} onPress={() => router.push(`/flight/${o.offerId}?adults=${adults}`)}>
+            <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${isDuffelOffer(o) ? offerMiddleText(o) : `${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`}${here ? ', sepette' : ''}`} onPress={() => router.push(`/flight/${o.offerId}?adults=${adults}`)}>
               <Card>
                 <View style={s.rowBetween}>
                   <Text style={s.title}>{`${o.airline} ${o.flightNumber}`}</Text>
                   <Price amount={o.totalAmount} currency={o.currency} />
                 </View>
+                <DuffelOfferHead o={o} />
                 <View style={s.route}>
                   <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
                   <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                   <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' +1' : ''}`}</Text>
                 </View>
-                <Text style={s.muted}>{`${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
-                <Text style={s.muted}>{`${cabinLabel(o.cabin)} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
-                {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</Text> : null}
+                <Text style={s.muted}>{offerMiddleText(o)}</Text>
+                {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : (
+                  <>
+                    <Text style={s.muted}>{`${cabinLabel(o.cabin)} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
+                    {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</Text> : null}
+                  </>
+                )}
                 {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
                 {here ? <Text style={[s.muted, { color: color.success }]}>Sepette</Text> : null}
               </Card>

@@ -1,0 +1,9 @@
+# Override for the live iyzico run (IYZICO-CONTRACT.md 1 and 7, scripts/test-iyzico.py). Never part of the default stack.
+# Needs IYZICO_API_KEY and IYZICO_SECRET_KEY (sandbox-) in .env; the service refuses to start without them.
+#   docker compose -f docker-compose.yml -f scripts/docker-compose.iyzico.yml up -d --no-deps --no-build payment-service
+# restore afterwards with: docker compose up -d --no-deps --no-build payment-service
+services:
+  payment-service:
+    environment:
+      WAYLO_PAYMENTS_PROVIDER: IYZICO
+      WAYLO_PAYMENTS_PLATFORM_ORGANIZATION_IDS: "${FLIGHT_SELLER_ORGANIZATION_ID:-}"

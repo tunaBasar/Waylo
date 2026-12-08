@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
-import { fetchAirportOptions, resolvePlace } from '@/lib/places';
+import { fetchFlightPlaceOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import { flightRecentAdults, flightRecentReturn, type FlightRecent } from '@/lib/recent-searches';
@@ -19,7 +19,9 @@ import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, groupTotalText, MAX
 import type { FlightOffer } from '@/lib/flight';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromFlightSearch } from '@/lib/price-alerts';
-import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
+import { arrivalDayOffset } from '@/lib/travel-time';
+import { DuffelCardHead, DuffelCardRules, offerMiddleText } from '@/components/DuffelOfferParts';
+import { isDuffelOffer, PARTIAL_TEXT } from '@/lib/flight-duffel';
 import { offersInCart } from '@/lib/plan';
 import { bothInCartText, clampReturn, flightsQuery, legTitle, offerHref, returnDateError, returnDateOf } from '@/lib/flight-round';
 import { useCartItems } from '../plan/usePlan';
@@ -56,17 +58,18 @@ function OfferCard({ o, adults, back, inCart }: { o: FlightOffer; adults: number
           {o.adults > 1 && <p className="num text-xs text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency)}</p>}
         </div>
       </div>
+      <DuffelCardHead o={o} />
       <div className="mt-3 flex items-center justify-between">
         <div><p className="num-strong text-xl text-on-surface">{time(o.departureTime)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
         <div className="mx-4 flex-1 text-center">
           <div className="h-px bg-primary-fixed" />
-          <p className="num mt-1 text-xs text-on-surface-variant">{durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız</p>
+          <p className="num mt-1 text-xs text-on-surface-variant">{offerMiddleText(o)}</p>
         </div>
         <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
       </div>
-      <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</p>
+      {isDuffelOffer(o) ? <DuffelCardRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</p>}
       <div className="mt-3 flex items-center justify-between">
-        <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>
+        {isDuffelOffer(o) ? <span /> : <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>}
         {inCart
           ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">Sepette</span>
           : <Link href={offerHref(o.offerId, adults, back)} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Seç</Link>}
@@ -81,13 +84,13 @@ function RoundLeg({ leg, from, to, date, adults, back, cart, filters, onDate, on
   onDate: (iso: string) => void; onOffers: (offers: FlightOffer[]) => void;
 }) {
   const key = `${from}|${to}|${date}|${adults}`;
-  const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string } | null>(null);
+  const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string; partial: boolean } | null>(null);
   const [fares, setFares] = useState<{ key: string; days: FareDay[] | null } | null>(null);
   useEffect(() => {
     let alive = true;
     searchFlightOffers({ from, to, date, adults })
-      .then(r => { if (alive) { setRes({ key, offers: r.data ?? [], error: '' }); onOffers(r.data ?? []); } })
-      .catch((cause: unknown) => { if (alive) { setRes({ key, offers: [], error: flightErrorMessage((cause as ApiError).code, 'Uçuş araması yapılamadı.') }); onOffers([]); } });
+      .then(r => { if (alive) { setRes({ key, offers: r.data ?? [], error: '', partial: r.partial }); onOffers(r.data ?? []); } })
+      .catch((cause: unknown) => { if (alive) { setRes({ key, offers: [], error: flightErrorMessage((cause as ApiError).code, 'Uçuş araması yapılamadı.'), partial: false }); onOffers([]); } });
     return () => { alive = false; };
   }, [from, to, date, adults, key, onOffers]);
   useEffect(() => {
@@ -111,6 +114,7 @@ function RoundLeg({ leg, from, to, date, adults, back, cart, filters, onDate, on
       )}
       {!cur && <p className="text-sm text-on-surface-variant">Teklifler aranıyor...</p>}
       {cur?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{cur.error}</p>}
+      {cur?.partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{PARTIAL_TEXT}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
       {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">Bu filtrelerle sonuç yok.</p>}
       {visible.map(o => <OfferCard key={o.offerId} o={o} adults={adults} back={back} inCart={inCart.includes(o)} />)}
@@ -142,6 +146,7 @@ function FlightsContent() {
   const [outOffers, setOutOffers] = useState<FlightOffer[]>([]);
   const [backOffers, setBackOffers] = useState<FlightOffer[]>([]);
   const [offers, setOffers] = useState<FlightOffer[] | null>(null);
+  const [partial, setPartial] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [fares, setFares] = useState<FareDay[] | null>(null);
@@ -163,8 +168,10 @@ function FlightsContent() {
     try {
       const res = await searchFlightOffers({ from: f, to: t, date: d, adults: n });
       setOffers(res.data);
+      setPartial(res.partial);
     } catch (cause) {
       setOffers(null);
+      setPartial(false);
       setError(flightErrorMessage((cause as ApiError).code, 'Uçuş araması yapılamadı.'));
     } finally {
       setLoading(false);
@@ -203,7 +210,7 @@ function FlightsContent() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const [fromPick, toPick] = await Promise.all([resolvePlace(fromText, fromSel, fetchAirportOptions), resolvePlace(toText, toSel, fetchAirportOptions)]);
+    const [fromPick, toPick] = await Promise.all([resolvePlace(fromText, fromSel, fetchFlightPlaceOptions), resolvePlace(toText, toSel, fetchFlightPlaceOptions)]);
     const from = fromPick?.value ?? '', to = toPick?.value ?? '';
     if (!from || !to || !date) { setError('Kalkış, varış ve tarih seçin.'); return; }
     if (from === to) { setError('Kalkış ve varış aynı olamaz.'); return; }
@@ -260,9 +267,9 @@ function FlightsContent() {
         })}
       </div>
       <form onSubmit={submit} className={`grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto]'}`}>
-        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchAirportOptions} placeholder="Havalimanı veya şehir" />
+        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchAirportOptions} placeholder="Havalimanı veya şehir" />
+        <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
         <div>
           <DateField label={round ? 'Gidiş' : 'Tarih'} id={dateId} value={date} onChange={d => { setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
         </div>
@@ -284,6 +291,7 @@ function FlightsContent() {
       </form>
       <RecentSearches kind="flight" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {!roundView && !loading && partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{PARTIAL_TEXT}</p>}
       {roundView && urlReturn && (
         <div className="space-y-space-md" data-testid="round-results">
           {filterBar}
@@ -332,17 +340,18 @@ function FlightsContent() {
                   {o.adults > 1 && <p className="num text-xs text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency)}</p>}
                 </div>
               </div>
+              <DuffelCardHead o={o} />
               <div className="mt-3 flex items-center justify-between">
                 <div><p className="num-strong text-xl text-on-surface">{time(o.departureTime)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
                 <div className="mx-4 flex-1 text-center">
                   <div className="h-px bg-primary-fixed" />
-                  <p className="num mt-1 text-xs text-on-surface-variant">{durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız</p>
+                  <p className="num mt-1 text-xs text-on-surface-variant">{offerMiddleText(o)}</p>
                 </div>
                 <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
               </div>
-              <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</p>
+              {isDuffelOffer(o) ? <DuffelCardRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</p>}
               <div className="mt-3 flex items-center justify-between">
-                <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>
+                {isDuffelOffer(o) ? <span /> : <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>}
                 <Link href={offerHref(o.offerId, urlAdults, backHref)} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Seç</Link>
               </div>
             </div>

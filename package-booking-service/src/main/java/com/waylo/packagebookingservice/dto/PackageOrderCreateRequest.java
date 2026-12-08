@@ -37,7 +37,27 @@ public record PackageOrderCreateRequest(
             /** FLIGHT only: 1..9 passengers, one order item and hold each; never together with the flat passenger fields. */
             @Size(min = 1, max = 9) List<@NotNull @Valid FlightPassenger> flightPassengers,
             /** BUS only (BUS-COMPLIANCE section 3): booking contact and KVKK consent, enforced by bus-service. */
-            @Size(max = 30) String contactPhone, @Size(max = 200) String contactEmail, Boolean kvkkConsent) {
+            @Size(max = 30) String contactPhone, @Size(max = 200) String contactEmail, Boolean kvkkConsent,
+            /** FLIGHT with a DUFFEL ("DFL.") offer only (DUFFEL-ADAPTER-CONTRACT.md 5): flat passenger fields, checked by the seat service. */
+            @jakarta.validation.constraints.Pattern(regexp = "MALE|FEMALE") String passengerGender,
+            java.time.LocalDate passengerBirthDate,
+            @Size(max = 254) String passengerEmail,
+            @Size(max = 20) String passengerPhone,
+            @Size(max = 30) String passportNumber,
+            @Size(max = 2) String passportCountry,
+            java.time.LocalDate passportExpiry) {
+        public Item(OrderItemVertical vertical, UUID quoteId, UUID pickupBranchId, UUID returnBranchId, String category,
+                    String transmission, LocalDateTime pickupAt, LocalDateTime returnAt, Integer driverAge, String offerId,
+                    String seatNumber, String passengerFirstName, String passengerLastName, String identityType,
+                    String identityNumber, String nationality, UUID tripId, Integer fromSeq, Integer toSeq,
+                    List<BusOrderCreateRequest.Passenger> passengers, String guestFirstName, String guestLastName,
+                    List<FlightPassenger> flightPassengers, String contactPhone, String contactEmail, Boolean kvkkConsent) {
+            this(vertical, quoteId, pickupBranchId, returnBranchId, category, transmission, pickupAt, returnAt, driverAge,
+                    offerId, seatNumber, passengerFirstName, passengerLastName, identityType, identityNumber, nationality,
+                    tripId, fromSeq, toSeq, passengers, guestFirstName, guestLastName, flightPassengers, contactPhone,
+                    contactEmail, kvkkConsent, null, null, null, null, null, null, null);
+        }
+
         public Item(OrderItemVertical vertical, UUID quoteId, UUID pickupBranchId, UUID returnBranchId, String category,
                     String transmission, LocalDateTime pickupAt, LocalDateTime returnAt, Integer driverAge, String offerId,
                     String seatNumber, String passengerFirstName, String passengerLastName, String identityType,

@@ -1,0 +1,12 @@
+{
+  "data": {
+    "id": "ord_0000INSTANT0000000001",
+    "type": "instant",
+    "booking_reference": "RZPNX8",
+    "total_amount": "102.40",
+    "total_currency": "USD",
+    "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+    "documents": [{"type": "electronic_ticket", "unique_identifier": "1252328312807"}],
+    "available_actions": ["update"]
+  }
+}

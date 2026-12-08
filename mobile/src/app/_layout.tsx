@@ -48,6 +48,7 @@ function Routes() {
       <Stack.Screen name="plan/car" options={{ title: 'Araç kiralama' }} />
       <Stack.Screen name="yardim" options={{ title: 'Yardım' }} />
       <Stack.Screen name="bus-privacy" options={{ title: 'Yolcu aydınlatma metni' }} />
+      <Stack.Screen name="ucus-privacy" options={{ title: 'Yolcu aydınlatma metni' }} />
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="quote/[id]" options={{ title: 'Teklif' }} />
         <Stack.Screen name="cart" options={{ title: 'Sepet' }} />

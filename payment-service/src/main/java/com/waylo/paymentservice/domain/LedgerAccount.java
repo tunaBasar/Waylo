@@ -9,7 +9,8 @@ package com.waylo.paymentservice.domain;
 /** OPEN_TICKET_LIABILITY: credit side, a late bus cancellation kept as an "Açık bilet" coupon owed to the customer. */
 /** PLATFORM_SERVICE_FEE: credit side, the flight service fee (agent model) earned by the platform at capture. */
 /** OPEN_TICKET_INCOME: credit side, an expired unused coupon or the lost remainder of a bigger coupon (BUS 10.2). */
+/** SUPPLIER_SETTLEMENT: credit side, a ticketed DUFFEL item's TRY value owed to the paid supplier (DUFFEL-ADAPTER-CONTRACT.md 4). */
 public enum LedgerAccount {
     CUSTOMER_PAYMENT, CUSTOMER_FUNDS_HELD, PLATFORM_COMMISSION, SUPPLIER_PAYABLE, SUPPLIER_PAID, CUSTOMER_REFUND, PROVIDER_FEE, PLATFORM_DISCOUNT_COST,
-    OPEN_TICKET_LIABILITY, PLATFORM_SERVICE_FEE, OPEN_TICKET_INCOME
+    OPEN_TICKET_LIABILITY, PLATFORM_SERVICE_FEE, OPEN_TICKET_INCOME, SUPPLIER_SETTLEMENT
 }

@@ -12,4 +12,12 @@ public interface AirportClient {
 
     @GetMapping("/iata/{iataCode}")
     ApiResponse<AirportSummary> getByIata(@PathVariable("iataCode") String iataCode);
+
+    /** Name/city/IATA search of our airports (DUFFEL-ADAPTER-CONTRACT.md 2.6). */
+    @GetMapping("/search")
+    ApiResponse<java.util.List<AirportDetail>> search(@org.springframework.web.bind.annotation.RequestParam("q") String q,
+                                                       @org.springframework.web.bind.annotation.RequestParam("limit") int limit);
+
+    /** Subset of flight-service AirportResponse used by the place search. */
+    record AirportDetail(String iataCode, String name, String city, String country) {}
 }

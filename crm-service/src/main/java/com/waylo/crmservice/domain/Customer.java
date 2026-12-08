@@ -92,6 +92,18 @@ public class Customer {
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
 
+    /** IYZICO-CONTRACT.md 3.1: billing address for hosted payments (crm V9). */
+    @Column(name = "billing_address", length = 255)
+    private String billingAddress;
+
+    @Column(name = "billing_city", length = 100)
+    private String billingCity;
+
+    public String getBillingAddress() { return billingAddress; }
+    public void setBillingAddress(String billingAddress) { this.billingAddress = billingAddress; }
+    public String getBillingCity() { return billingCity; }
+    public void setBillingCity(String billingCity) { this.billingCity = billingCity; }
+
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

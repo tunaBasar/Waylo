@@ -1,0 +1,13 @@
+{
+  "data": {
+    "id": "ord_0000HOLD000000000001",
+    "type": "hold",
+    "booking_reference": "HLDPNR",
+    "total_amount": "40.00",
+    "total_currency": "USD",
+    "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+    "payment_status": {"awaiting_payment": false, "paid_at": "2026-12-20T08:50:00Z"},
+    "documents": [],
+    "available_actions": ["cancel"]
+  }
+}

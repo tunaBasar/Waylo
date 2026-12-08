@@ -1,0 +1,173 @@
+package com.waylo.flightseatinventoryservice.supplier.duffel;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
+import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.Optional;
+
+/**
+ * Duffel API v2 calls used by the adapter (DUFFEL-ADAPTER-CONTRACT.md section 0). Bodies are wrapped in "data";
+ * every method returns the unwrapped "data" node or throws {@link DuffelApiException}.
+ */
+@Component
+@Conditional(DuffelEnabledCondition.class)
+public class DuffelClient {
+
+    static final JsonMapper MAPPER = JsonMapper.builder().build();
+
+    /** Passenger as sent to the airline: names already in Latin capitals (DUFFEL-ADAPTER-CONTRACT.md 5). */
+    public record Passenger(String id, String title, String gender, String givenName, String familyName,
+                            LocalDate bornOn, String email, String phoneNumber, String passportNumber,
+                            String passportCountry, LocalDate passportExpiry) {}
+
+    private final DuffelTransport transport;
+    private final long supplierTimeoutMs;
+
+    public DuffelClient(DuffelTransport transport,
+                        @Value("${waylo.flight.duffel.supplier-timeout-ms:8000}") long supplierTimeoutMs) {
+        this.transport = transport;
+        this.supplierTimeoutMs = Math.max(2000, Math.min(60000, supplierTimeoutMs));
+    }
+
+    /** True with a duffel_test_ token: test bookings only. */
+    public boolean testMode() { return transport.testMode(); }
+
+    /** One-way, one adult, economy, at most one connection; returns the offer request with its offers. */
+    public JsonNode searchOffers(String origin, String destination, LocalDate date) {
+        ObjectNode data = MAPPER.createObjectNode();
+        ObjectNode slice = data.putArray("slices").addObject();
+        slice.put("origin", origin);
+        slice.put("destination", destination);
+        slice.put("departure_date", date.toString());
+        data.putArray("passengers").addObject().put("type", "adult");
+        data.put("cabin_class", "economy");
+        data.put("max_connections", 1);
+        return call("POST", "/air/offer_requests?return_offers=true&supplier_timeout=" + supplierTimeoutMs, data);
+    }
+
+    public JsonNode getOffer(String offerId) {
+        return call("GET", "/air/offers/" + enc(offerId), null);
+    }
+
+    /** Instant order paid from the Duffel balance. */
+    public JsonNode createInstantOrder(String offerId, Passenger p, BigDecimal amount, String currency) {
+        ObjectNode data = orderBody("instant", offerId, p);
+        ObjectNode payment = data.putArray("payments").addObject();
+        payment.put("type", "balance");
+        payment.put("currency", currency);
+        payment.put("amount", amount.toPlainString());
+        return call("POST", "/air/orders", data);
+    }
+
+    /** Hold order without payment (only when the offer does not require instant payment). */
+    public JsonNode createHoldOrder(String offerId, Passenger p) {
+        return call("POST", "/air/orders", orderBody("hold", offerId, p));
+    }
+
+    public JsonNode getOrder(String orderId) {
+        return call("GET", "/air/orders/" + enc(orderId), null);
+    }
+
+    /** The order made from an offer, if any (Duffel has no idempotency key). */
+    public Optional<JsonNode> findOrderByOffer(String offerId) {
+        JsonNode list = call("GET", "/air/orders?offer_id=" + enc(offerId), null);
+        return list != null && list.isArray() && !list.isEmpty() ? Optional.of(list.get(0)) : Optional.empty();
+    }
+
+    /** Pays a hold order from the balance. */
+    public JsonNode payOrder(String orderId, BigDecimal amount, String currency) {
+        ObjectNode data = MAPPER.createObjectNode();
+        data.put("order_id", orderId);
+        ObjectNode payment = data.putObject("payment");
+        payment.put("type", "balance");
+        payment.put("amount", amount.toPlainString());
+        payment.put("currency", currency);
+        return call("POST", "/air/payments", data);
+    }
+
+    public JsonNode createCancellation(String orderId) {
+        ObjectNode data = MAPPER.createObjectNode();
+        data.put("order_id", orderId);
+        return call("POST", "/air/order_cancellations", data);
+    }
+
+    public JsonNode confirmCancellation(String cancellationId) {
+        return call("POST", "/air/order_cancellations/" + enc(cancellationId) + "/actions/confirm", null);
+    }
+
+    public JsonNode placeSuggestions(String query) {
+        return call("GET", "/places/suggestions?query=" + enc(query), null);
+    }
+
+    static ObjectNode orderBody(String type, String offerId, Passenger p) {
+        ObjectNode data = MAPPER.createObjectNode();
+        data.put("type", type);
+        data.putArray("selected_offers").add(offerId);
+        ObjectNode pax = data.putArray("passengers").addObject();
+        pax.put("id", p.id());
+        pax.put("title", p.title());
+        pax.put("gender", p.gender());
+        pax.put("given_name", p.givenName());
+        pax.put("family_name", p.familyName());
+        pax.put("born_on", p.bornOn().toString());
+        pax.put("email", p.email());
+        pax.put("phone_number", p.phoneNumber());
+        if (p.passportNumber() != null) {
+            ArrayNode docs = pax.putArray("identity_documents");
+            ObjectNode doc = docs.addObject();
+            doc.put("type", "passport");
+            doc.put("unique_identifier", p.passportNumber());
+            doc.put("issuing_country_code", p.passportCountry());
+            doc.put("expires_on", p.passportExpiry().toString());
+        }
+        return data;
+    }
+
+    private JsonNode call(String method, String path, ObjectNode data) {
+        String body = null;
+        if (data != null) {
+            ObjectNode wrapper = MAPPER.createObjectNode();
+            wrapper.set("data", data);
+            body = MAPPER.writeValueAsString(wrapper);
+        } else if ("POST".equals(method)) {
+            body = "{}";
+        }
+        DuffelTransport.Response r = transport.send(method, path, body);
+        if (r.status() >= 200 && r.status() < 300) {
+            return parse(r.body()).path("data");
+        }
+        throw error(r.status(), r.body());
+    }
+
+    /** Maps Duffel's {"errors":[{type, title, message, code}]} to an exception carrying the first error. */
+    static DuffelApiException error(int status, String body) {
+        JsonNode first = parse(body).path("errors").path(0);
+        String type = first.path("type").asString("");
+        String code = first.path("code").asString("");
+        String message = first.path("message").asString(first.path("title").asString("HTTP " + status));
+        return new DuffelApiException(status, type, code, message, null);
+    }
+
+    private static JsonNode parse(String body) {
+        if (body == null || body.isBlank()) return MAPPER.createObjectNode();
+        try {
+            return MAPPER.readTree(body);
+        } catch (JacksonException e) {
+            return MAPPER.createObjectNode();
+        }
+    }
+
+    private static String enc(String v) {
+        return URLEncoder.encode(v, StandardCharsets.UTF_8);
+    }
+}

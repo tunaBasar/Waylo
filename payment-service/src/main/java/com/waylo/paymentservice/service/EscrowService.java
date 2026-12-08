@@ -84,6 +84,9 @@ public class EscrowService {
                         subMerchantKey, row.getSupplierAmount(), row.commissionAmount(), item.getCurrency()));
                 ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), row.getAmount(), row.getSupplierAmount(),
                         row.commissionAmount(), row.getPlatformCost(), item.getCurrency(), payer.getId(), description);
+                // IYZICO-CONTRACT.md 4.2: the provider paid this part to the sub-merchant itself
+                ledgerService.recordProviderSettlement(item.getOrderId(), item.getOrderItemId(), row.getProviderSettledAmount(),
+                        item.getCurrency(), payer.getId());
             }
             SplitShares.markRows(rows, EscrowStatus.RELEASED, Instant.now(), allocationRepository);
         } else {
@@ -92,6 +95,9 @@ public class EscrowService {
             BigDecimal platformCost = "PLATFORM".equals(item.getDiscountFundedBy()) ? item.getDiscountAmount() : BigDecimal.ZERO;
             ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getSupplierAmount(),
                     item.getCommissionAmount(), platformCost, item.getCurrency(), intent.getId(), description);
+            // IYZICO-CONTRACT.md 4.2: the provider paid this part to the sub-merchant itself (0 for TEST)
+            ledgerService.recordProviderSettlement(item.getOrderId(), item.getOrderItemId(), item.getProviderSettledAmount(),
+                    item.getCurrency(), intent.getId());
         }
         // BUS-COMPLIANCE 10.2: the discount was an open-ticket coupon: clear its liability instead of a marketing cost
         if (item.getOpenTicketSourceOrderId() != null && "PLATFORM".equals(item.getDiscountFundedBy())
@@ -225,12 +231,16 @@ public class EscrowService {
     /** HELD -> RELEASED with reason CANCEL_OPEN_TICKET: the whole charged amount goes to the platform, nothing to the supplier. */
     private void doOpenTicket(EscrowItem item) {
         PaymentIntent intent = lockIntent(item);
-        String subMerchantKey = payoutAccountRepository.findByOrganizationId(item.getSupplierOrganizationId())
+        String subMerchantKey = provider.requiresPayoutAccount()
+                // IYZICO-CONTRACT.md 4.5: the platform keeps the whole charge, the item moves to Waylo's own sub-merchant
+                ? PaymentProvider.PLATFORM_SUB_MERCHANT
+                : payoutAccountRepository.findByOrganizationId(item.getSupplierOrganizationId())
                 .map(SupplierPayoutAccount::getSubMerchantKey)
                 .orElse("TEST-SUBMERCHANT-" + item.getSupplierOrganizationId());
         ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
                 subMerchantKey, BigDecimal.ZERO.setScale(2), item.getChargedAmount(), item.getCurrency()));
         ledgerService.recordOpenTicket(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(), intent.getId());
+        item.setProviderSettledAmount(BigDecimal.ZERO.setScale(2));
         item.setStatus(EscrowStatus.RELEASED);
         item.setSettlementReason("CANCEL_OPEN_TICKET");
         item.setReleasedAt(Instant.now());
@@ -286,6 +296,63 @@ public class EscrowService {
     private EscrowItem lock(UUID orderItemId) {
         return escrowRepository.findByOrderItemIdForUpdate(orderItemId)
                 .orElseThrow(() -> new ResourceNotFoundException("EscrowItem", "orderItemId", orderItemId));
+    }
+
+    /**
+     * fox 08.12: a DUFFEL ticket issued after an unknown first outcome leaves escrow in one step to SUPPLIER_SETTLEMENT (no
+     * commission, no partner payout; DUFFEL-ADAPTER-CONTRACT.md 4). Idempotent: an already settled item is returned as is.
+     */
+    @Transactional
+    public EscrowItemResponse settleTicketed(UUID orderItemId) {
+        EscrowItem item = lock(orderItemId);
+        if (item.getStatus() == EscrowStatus.RELEASED) return EscrowItemResponse.from(item);
+        if (item.getStatus() == EscrowStatus.REFUNDED) {
+            throw new BusinessRuleException("ESCROW_ALREADY_REFUNDED", "Escrow item was already refunded, it cannot be settled");
+        }
+        PaymentIntent intent = lockIntent(item);
+        if (intent.getShareId() != null) {
+            throw new BusinessRuleException("SPLIT_REFUND_UNSUPPORTED", "A split order item cannot be settled to a paid supplier");
+        }
+        ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+                "WAYLO-PLATFORM", BigDecimal.ZERO.setScale(2), item.getChargedAmount(), item.getCurrency()));
+        ledgerService.recordSupplierSettlement(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(),
+                intent.getId());
+        item.setStatus(EscrowStatus.RELEASED);
+        item.setSettlementReason("TICKETING");
+        item.setReleasedAt(Instant.now());
+        escrowRepository.saveAndFlush(item);
+        refreshIntentStatus(intent);
+        return EscrowItemResponse.from(item);
+    }
+
+    /**
+     * DUFFEL-ADAPTER-CONTRACT.md 3.5 and 4: refund of a cancelled DUFFEL ticket, at most what was charged for the item.
+     * Provider refund plus DR SUPPLIER_SETTLEMENT / CR CUSTOMER_REFUND. Idempotent per item. Split orders: not supported.
+     */
+    @Transactional
+    public BigDecimal refundSettled(UUID orderItemId, BigDecimal amount) {
+        EscrowItem item = lock(orderItemId);
+        if (item.getStatus() != EscrowStatus.RELEASED || !"TICKETING".equals(item.getSettlementReason())) {
+            throw new BusinessRuleException("ESCROW_NOT_SETTLED", "Only a ticketed paid-supplier item can be refunded this way");
+        }
+        if (ledgerService.supplierSettlementRefunded(item.getOrderId(), item.getOrderItemId())) return BigDecimal.ZERO.setScale(2);
+        BigDecimal refund = amount == null ? BigDecimal.ZERO : amount.min(item.getChargedAmount()).setScale(2, java.math.RoundingMode.DOWN);
+        if (refund.signum() <= 0) return BigDecimal.ZERO.setScale(2);
+        PaymentIntent intent = lockIntent(item);
+        if (intent.getShareId() != null) {
+            throw new BusinessRuleException("SPLIT_REFUND_UNSUPPORTED", "A split order item cannot be refunded by airline quote yet");
+        }
+        // IYZICO-CONTRACT.md 4.3: the item was approved at ticketing; iyzico disapproves first, a refusal goes to an admin
+        if (!ReleasedRefunds.refund(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+                refund, item.getCurrency()))) {
+            item.setRefundNeedsAdmin(true);
+            escrowRepository.saveAndFlush(item);
+            return BigDecimal.ZERO.setScale(2);
+        }
+        ledgerService.recordSupplierSettlementRefund(item.getOrderId(), item.getOrderItemId(), refund, item.getCurrency(), intent.getId());
+        item.setRefundedAt(Instant.now());
+        escrowRepository.saveAndFlush(item);
+        return refund;
     }
 
     private PaymentIntent lockIntent(EscrowItem item) {

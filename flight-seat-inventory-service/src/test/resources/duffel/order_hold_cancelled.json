@@ -1,0 +1,14 @@
+{
+  "data": {
+    "id": "ord_0000HOLD000000000001",
+    "type": "hold",
+    "booking_reference": "HLDPNR",
+    "total_amount": "40.00",
+    "total_currency": "USD",
+    "owner": {"name": "Pegasus", "iata_code": "PC"},
+    "cancelled_at": "2026-12-20T09:05:00Z",
+    "payment_status": {"awaiting_payment": false, "paid_at": null},
+    "documents": [],
+    "available_actions": []
+  }
+}

@@ -230,6 +230,7 @@ public class GlobalExceptionHandler {
             case 409 -> HttpStatus.CONFLICT;
             case 404 -> HttpStatus.NOT_FOUND;
             case 400 -> HttpStatus.BAD_REQUEST;
+            case 503 -> HttpStatus.SERVICE_UNAVAILABLE;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
         };
         var response = new ErrorResponse(status.value(), ex.getCode(), ex.getMessage(), request.getRequestURI());

@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { VERTICAL_TR, defaultRateRows, verticalsWithoutDefault } from '@/lib/commission';
 import { reconciliationLabel, reconciliationPath, reconciliationTone, shortId } from '@/lib/reconciliation';
+import { ReconciliationQueueSection } from '@/components/admin/ReconciliationQueueSection';
 
 interface CommissionRate {
   id: string;
@@ -524,6 +525,7 @@ export default function PaymentsPage() {
         )}
       </section>
       <ReconciliationSection />
+      <ReconciliationQueueSection />
     </div>
   );
 }

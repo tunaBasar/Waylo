@@ -1022,4 +1022,15 @@ class OrderServiceImplTest {
         verify(orderItemRepository).findConfirmedFlightItems("WY123", java.time.Instant.EPOCH,
                 java.time.Instant.parse("9999-01-01T00:00:00Z"));
     }
+
+    @Test
+    void flightDescriptionHasSeatOnlyWhenPresent() {
+        var h = flightHold(UUID.randomUUID());
+        assertThat(OrderServiceImpl.flightDescription(h)).contains("TK100 IST-ESB").contains(", koltuk 12A");
+        var noSeat = new com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto(h.holdId(), "DUFFEL", "ZZ6075", "Duffel Airways", "IST", "LHR",
+                h.departureTime(), h.arrivalTime(), "ECONOMY", null, "Ali", "Yilmaz",
+                "TRY", new BigDecimal("150.00"), BigDecimal.ZERO, "HELD", Instant.now().plusSeconds(900), null, null,
+                "TCKN", TCKN, null);
+        assertThat(OrderServiceImpl.flightDescription(noSeat)).startsWith("ZZ6075 IST-LHR").doesNotContain("koltuk").doesNotContain("null");
+    }
 }

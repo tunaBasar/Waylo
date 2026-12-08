@@ -30,11 +30,12 @@ def main() -> int:
     for app in sorted(ROOT.glob('*/src/main/resources/application.yml')):
         name = app.relative_to(ROOT).parts[0]
         try:
-            conf = yaml.safe_load(app.read_text()) or {}
+            # Spring allows several YAML documents (profile documents after '---'): scan all of them with the same rules
+            docs = [d or {} for d in yaml.safe_load_all(app.read_text())]
         except yaml.YAMLError as e:
             problems.append(f'{name}: application.yml does not parse ({e.__class__.__name__})')
             continue
-        routes = ((conf.get('waylo') or {}).get('service-auth') or {}).get('routes') or []
+        routes = [r for conf in docs for r in (((conf.get('waylo') or {}).get('service-auth') or {}).get('routes') or [])]
         callers = sorted({c for r in routes for c in (r.get('callers') or [])})
         if not callers or name not in services:
             continue

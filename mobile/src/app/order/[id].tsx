@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { ApiError, type CancellationPreview, type Order, type OrderItem, type Voucher } from '@/api';
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
+import { OrderPayMode } from '@/features/orders/HostedPay';
 import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
 import { splitApi } from '@/features/split/api';
@@ -24,6 +25,11 @@ import { orderTravelText } from '@/features/travelTime';
 import { busETicketHref } from '@/features/bus/eticket';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/features/flights/serviceFee';
 import { OrderLoyaltyLines } from '@/features/loyalty/LoyaltySection';
+import { flightsApi } from '@/features/flights/api';
+import { flightErrorText } from '@/features/flights/passengers';
+import {
+  AIRLINE_RULES_NOTICE_PLAIN, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_ROUTE, TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE, refundQuoteText, type CancelQuote,
+} from '@/features/flights/duffel';
 import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, ORDER_STATUS_TR, orderStatusInfo, orderPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
@@ -54,6 +60,69 @@ function SplitGate({ order, children }: { order: Order; children: ReactNode }) {
   const reason = expiredSplitReason(order.status, order.holdExpiresAt, now);
   if (reason) return <Muted>{reason}</Muted>;
   return <>{left ? <Muted>{left}</Muted> : null}{children}</>;
+}
+
+const isDuffelItem = (i: OrderItem) => i.vertical === 'FLIGHT' && i.flight?.supplier === 'DUFFEL';
+
+/** Ticketed DUFFEL item: e-tickets, segments, airline notices and the two step cancel (quote, then confirm that quote). No QR, no Waylo check-in. */
+function DuffelItem({ order, item, canCancel, onChanged }: { order: Order; item: OrderItem; canCancel: boolean; onChanged: () => void }) {
+  const router = useRouter();
+  const { color, type } = useTheme();
+  const f = item.flight;
+  const [quote, setQuote] = useState<CancelQuote | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!quote) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [quote]);
+  if (!f) return null;
+  const tickets = f.ticketNumbers && f.ticketNumbers.length > 0 ? f.ticketNumbers : f.ticketNumber ? [f.ticketNumber] : [];
+  const left = quote ? Math.max(0, Math.floor((new Date(quote.expiresAt).getTime() - now) / 1000)) : 0;
+  const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  const fail = (e: unknown, fallback: string) => (e instanceof ApiError ? flightErrorText(e.code) ?? (e.message || fallback) : fallback);
+  async function loadQuote(note?: string) {
+    setBusy(true); setMsg(note ?? null);
+    try { setQuote(await flightsApi.cancelQuote(order.id, item.id)); setNow(Date.now()); }
+    catch (e) { setQuote(null); setMsg(fail(e, 'İade tutarı alınamadı.')); }
+    finally { setBusy(false); }
+  }
+  async function confirm() {
+    if (!quote) return;
+    setBusy(true); setMsg(null);
+    try { await flightsApi.confirmCancel(order.id, item.id, quote.quoteId); setQuote(null); onChanged(); }
+    catch (e) {
+      if (e instanceof ApiError && e.code === 'REFUND_QUOTE_EXPIRED') { setBusy(false); await loadQuote(fail(e, '')); return; }
+      setMsg(fail(e, 'Bilet iptal edilemedi.'));
+    }
+    finally { setBusy(false); }
+  }
+  return (
+    <>
+      {tickets.length > 0 ? <Muted>{`E-bilet: ${tickets.join(', ')}`}</Muted> : null}
+      {(f.segments ?? []).map((g) => (
+        <Muted key={`${g.flightNumber}-${g.departureTime}`}>{`${g.carrierName ? `${g.carrierName} ` : ''}${g.flightNumber}: ${g.departureAirport} ${fmtLocal(g.departureTime)} - ${g.arrivalAirport} ${fmtLocal(g.arrivalTime)}`}</Muted>
+      ))}
+      {order.status === 'CONFIRMED' ? <Muted>{CHECKIN_AIRLINE_TEXT}</Muted> : null}
+      <Muted>{AIRLINE_RULES_NOTICE_PLAIN}</Muted>
+      {f.conditionsOfCarriageUrl ? <ActionButton kind="secondary" title="Taşıma Koşulları" onPress={() => { void Linking.openURL(f.conditionsOfCarriageUrl as string); }} /> : null}
+      <ActionButton kind="secondary" title={KVKK_LINK_TEXT} onPress={() => router.push(PRIVACY_ROUTE as Href)} />
+      {canCancel && !quote ? <ActionButton kind="tonalError" title={busy ? 'İade tutarı hesaplanıyor...' : 'Bileti iptal et'} disabled={busy} onPress={() => { void loadQuote(); }} /> : null}
+      {quote ? (
+        <Card>
+          <Text style={{ ...type.titleMd, color: color.onSurface }}>{refundQuoteText(quote)}</Text>
+          <Muted>{left === 0 ? 'İade teklifinin süresi doldu.' : `Teklif ${clock} daha geçerli.`}</Muted>
+          {left === 0
+            ? <Button title="Tutarı yeniden hesapla" disabled={busy} onPress={() => { void loadQuote(); }} />
+            : <Button kind="danger" title={busy ? 'İşleniyor...' : 'İptali onayla'} disabled={busy} onPress={() => { void confirm(); }} />}
+          <Button kind="secondary" title="Vazgeç" disabled={busy} onPress={() => { setQuote(null); setMsg(null); }} />
+        </Card>
+      ) : null}
+      <ErrorBanner message={msg} />
+    </>
+  );
 }
 
 function FlightCheckin({ item, checkin, onDone }: { item: OrderItem; checkin: OrderCheckin | undefined; onDone: () => void }) {
@@ -171,6 +240,7 @@ export default function OrderDetail() {
                 <View key={i.id} style={{ gap: 4 }}>
                   <Muted>{`${displayItemText(i.description)} · ${orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)}`}</Muted>
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`Vergiler dahil: ${taxLinesText(i.taxLines, i.currency)}`}</Muted> : null}
+                  {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
                   {i.cancelOutcome ? <Muted>{itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency), i.openTicketCode)}</Muted> : null}
                   {i.vertical === 'FLIGHT' && orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight') ? <Muted>{orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight')}</Muted> : null}
                   {i.vertical === 'BUS' && orderTravelText(i.pickupAt, i.returnAt, 'bus') ? <Muted>{orderTravelText(i.pickupAt, i.returnAt, 'bus')}</Muted> : null}
@@ -183,7 +253,11 @@ export default function OrderDetail() {
                       <Muted>{`Yolcu: ${i.flight.passengerFirstName} ${i.flight.passengerLastName}${i.flight.pnr ? ` · PNR ${i.flight.pnr}` : ''}`}</Muted>
                       {carrierAgentLines(i.flight.airline || airlineFromFlightNumber(i.flight.flightNumber)).map((l) => <Muted key={l}>{l}</Muted>)}
                       {i.serviceFeeAmount != null && i.serviceFeeAmount > 0 ? <Muted>{`Hizmet bedeli: ${money(i.serviceFeeAmount, i.currency)} (${FEE_ITEM_NOTE})`}</Muted> : null}
-                      {o.status === 'CONFIRMED' ? <FlightCheckin item={i} checkin={(checkins.data ?? []).find((c) => c.orderItemId === i.id)} onDone={checkins.reload} /> : null}
+                      {o.status === 'CONFIRMED' && !isDuffelItem(i) ? <FlightCheckin item={i} checkin={(checkins.data ?? []).find((c) => c.orderItemId === i.id)} onDone={checkins.reload} /> : null}
+                      {isDuffelItem(i) && i.testMode === true ? <Muted>{TEST_MODE_BADGE}</Muted> : null}
+                      {isDuffelItem(i) && ticketingFailedText(i) ? <Muted>{ticketingFailedText(i)}</Muted> : null}
+                      {isDuffelItem(i) && isTicketingPending(i) ? <Muted>{TICKETING_PENDING_TEXT}</Muted> : null}
+                      {isDuffelItem(i) ? <DuffelItem order={o} item={i} onChanged={state.reload} canCancel={!o.shared && o.status === 'CONFIRMED' && !i.cancelOutcome && !isTicketingPending(i) && i.ticketingStatus !== 'FAILED'} /> : null}
                     </>
                   ) : null}
                 </View>
@@ -194,16 +268,16 @@ export default function OrderDetail() {
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} onChanged={() => { state.reload(); split.reload(); }} /> : null}
             {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <SplitGate order={o}><StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /></SplitGate> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && (
-              <>
+              <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online}>
                 <TestBanner />
                 <Button title={busy ? 'İşleniyor...' : 'Öde (TEST ÖDEME)'} disabled={busy || !online} onPress={() => pay('TEST_OK')} />
                 <Button kind="secondary" title="Reddedilen test ödemesi" disabled={busy || !online} onPress={() => pay('TEST_DECLINE')} />
-              </>
+              </OrderPayMode>
             )}
             <ActionButton kind="secondary" title="Destek talebi aç" onPress={() => router.push(`/support/new?orderId=${o.id}` as Href)} />
             {o.status === 'CONFIRMED' && <Vouchers orderId={o.id} items={o.items ?? []} checkedInItemIds={new Set((checkins.data ?? []).map((c) => c.orderItemId))} freeCancel={Object.fromEntries((o.items ?? []).map((i) => [i.id, orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)]))} />}
             {o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data) && <Muted>{CHECKED_IN_NO_CANCEL_TEXT}</Muted>}
-            {(o.status === 'PENDING' || o.status === 'CONFIRMED') && !preview && canOfferCancel(o, vouchers.data) && !(o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data)) && (
+            {(o.status === 'PENDING' || o.status === 'CONFIRMED') && !preview && canOfferCancel(o, vouchers.data) && !(o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data)) && !(o.status === 'CONFIRMED' && (o.items ?? []).some(isDuffelItem)) && (
               <ActionButton kind="tonalError" title="Siparişi iptal et" disabled={busy} onPress={loadPreview} />
             )}
             {preview && (

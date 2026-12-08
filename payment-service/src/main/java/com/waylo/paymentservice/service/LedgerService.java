@@ -24,6 +24,18 @@ public class LedgerService {
         this.repository = repository;
     }
 
+    /**
+     * IYZICO-CONTRACT.md 4.2: on approval the provider pays the sub-merchant its subMerchantPrice itself ("iyzico aktarımı").
+     * DR SUPPLIER_PAYABLE, CR SUPPLIER_PAID; the payout wallet keeps only the rest. Nothing for 0.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordProviderSettlement(UUID orderId, UUID orderItemId, BigDecimal amount, String currency, UUID correlationId) {
+        if (amount == null || amount.signum() <= 0) return;
+        write(orderId, orderItemId, currency, correlationId, "iyzico aktarımı", List.of(
+                Leg.debit(LedgerAccount.SUPPLIER_PAYABLE, amount),
+                Leg.credit(LedgerAccount.SUPPLIER_PAID, amount)));
+    }
+
     /** Customer money enters escrow: DR CUSTOMER_PAYMENT, CR CUSTOMER_FUNDS_HELD. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordCapture(UUID orderId, UUID orderItemId, BigDecimal gross, String currency, UUID correlationId) {
@@ -133,6 +145,33 @@ public class LedgerService {
     public boolean serviceFeeRefunded(UUID orderId, UUID orderItemId) {
         return repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(orderId).stream()
                 .anyMatch(e -> e.getAccount() == LedgerAccount.PLATFORM_SERVICE_FEE && orderItemId.equals(e.getOrderItemId())
+                        && e.getDebitAmount().signum() > 0);
+    }
+
+    /**
+     * DUFFEL-ADAPTER-CONTRACT.md 4: a ticketed DUFFEL item leaves escrow in one step, its TRY value is owed to the paid
+     * supplier. DR CUSTOMER_FUNDS_HELD, CR SUPPLIER_SETTLEMENT. No commission, no partner payout row.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSupplierSettlement(UUID orderId, UUID orderItemId, BigDecimal charged, String currency, UUID correlationId) {
+        write(orderId, orderItemId, currency, correlationId, "settled to paid supplier (ticketed)", List.of(
+                Leg.debit(LedgerAccount.CUSTOMER_FUNDS_HELD, charged),
+                Leg.credit(LedgerAccount.SUPPLIER_SETTLEMENT, charged)));
+    }
+
+    /** Customer refund of a cancelled DUFFEL ticket: DR SUPPLIER_SETTLEMENT, CR CUSTOMER_REFUND. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSupplierSettlementRefund(UUID orderId, UUID orderItemId, BigDecimal amount, String currency, UUID correlationId) {
+        write(orderId, orderItemId, currency, correlationId, "refund to customer (airline cancellation quote)", List.of(
+                Leg.debit(LedgerAccount.SUPPLIER_SETTLEMENT, amount),
+                Leg.credit(LedgerAccount.CUSTOMER_REFUND, amount)));
+    }
+
+    /** True when the settlement of this item was already refunded to the customer (per item idempotency). */
+    @Transactional(readOnly = true)
+    public boolean supplierSettlementRefunded(UUID orderId, UUID orderItemId) {
+        return repository.findByOrderIdOrderByOccurredAtAscEntryIdAsc(orderId).stream()
+                .anyMatch(e -> e.getAccount() == LedgerAccount.SUPPLIER_SETTLEMENT && orderItemId.equals(e.getOrderItemId())
                         && e.getDebitAmount().signum() > 0);
     }
 

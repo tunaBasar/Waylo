@@ -41,7 +41,7 @@ export interface SplitInvitation {
 }
 
 export interface ConsentRequest { shareId: string; expiresAt: string }
-export interface ShareIntent { intentId: string; amount: number; currency: string }
+export interface ShareIntent { intentId: string; amount: number; currency: string; checkoutMode?: 'TEST_BUTTONS' | 'HOSTED_PAGE' }
 
 export const SPLIT_DEADLINE_NOTE = 'Herkesin 24 saat içinde payını ödemesi gerekir. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.';
 export const MAX_SPLIT_PARTICIPANTS = 9;
@@ -109,6 +109,7 @@ const SPLIT_ERRORS_TR: Record<string, string> = {
   FRIEND_REQUEST_LIMIT: 'Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.',
   CONSENT_REQUEST_LIMIT: 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.',
   ORDER_IS_SPLIT: 'Bu sipariş bölüştürüldü, herkes kendi payını öder.',
+  SPLIT_NOT_AVAILABLE: 'Bu siparişte bölüşerek ödeme şu an kullanılamıyor.',
 };
 
 /** ORDER_NOT_SPLITTABLE reasons (UX-FIXES-CONTRACT 6). */

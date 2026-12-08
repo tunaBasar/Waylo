@@ -50,6 +50,7 @@ export function isPublicBrowsePath(pathname: string): boolean {
     || under(pathname, '/plan')
     || pathname === '/yardim'
     || pathname === '/bus/yolcu-aydinlatma'
+    || pathname === '/ucus/yolcu-aydinlatma'
     || pathname === '/isletme';
 }
 

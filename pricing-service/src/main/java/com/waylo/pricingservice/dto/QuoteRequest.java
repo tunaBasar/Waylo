@@ -20,10 +20,21 @@ public record QuoteRequest(
         String promoCode,
         UUID orderId,
         BigDecimal commissionRate,
-        LocalDate serviceDate
+        LocalDate serviceDate,
+        Boolean international
 ) {
+    public QuoteRequest(String vertical, UUID supplierOrganizationId, BigDecimal grossAmount, String currency,
+                        String customerId, String promoCode, UUID orderId, BigDecimal commissionRate,
+                        LocalDate serviceDate) {
+        this(vertical, supplierOrganizationId, grossAmount, currency, customerId, promoCode, orderId, commissionRate,
+                serviceDate, null);
+    }
+
     public QuoteRequest(String vertical, UUID supplierOrganizationId, BigDecimal grossAmount, String currency,
                         String customerId, String promoCode, UUID orderId, BigDecimal commissionRate) {
         this(vertical, supplierOrganizationId, grossAmount, currency, customerId, promoCode, orderId, commissionRate, null);
     }
+
+    /** International flight (D93): no FLIGHT KDV. Absent = false. */
+    public boolean isInternational() { return Boolean.TRUE.equals(international); }
 }

@@ -63,6 +63,8 @@ public class VoucherService {
     @Transactional
     public void createForItems(List<OrderItem> items) {
         for (OrderItem item : items) {
+            // fox 08.12: a DUFFEL ticket has no Waylo voucher or QR; the airline handles boarding (DUFFEL-ADAPTER-CONTRACT.md 3.5)
+            if ("DUFFEL".equals(item.getSupplier())) continue;
             if (voucherRepository.findByOrderItemId(item.getId()).isPresent()) continue;
             Voucher v = new Voucher();
             v.setId(UUID.randomUUID());

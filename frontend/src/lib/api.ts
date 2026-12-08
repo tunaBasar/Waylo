@@ -230,6 +230,11 @@ export const api = {
     const total = header === null || header.trim() === '' ? NaN : Number(header);
     return { body, total: Number.isFinite(total) ? total : null };
   },
+  /** GET that also returns one response header (flight search: X-Waylo-Partial). Same auth, refresh and errors as get(). */
+  getWithHeader: async <T>(path: string, name: string): Promise<{ body: ApiResponse<T>; header: string | null }> => {
+    const res = await send(path);
+    return { header: res.headers.get(name), body: await parseBody<ApiResponse<T>>(res) };
+  },
   /** POST that also returns the HTTP status (201 created vs 200 already existing). Same auth, refresh and errors as post(). */
   postWithStatus: async <T>(path: string, body: unknown): Promise<{ status: number; body: ApiResponse<T> }> => {
     const res = await send(path, { method: 'POST', body: JSON.stringify(body) });

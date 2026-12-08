@@ -8,6 +8,8 @@ import {
   MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitErrorText, deadlineCountdown, equalShares, isValidConsentCode,
   shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
 } from '@/lib/split';
+import { HostedPay } from '@/components/HostedPay';
+import { useCheckoutMode } from '@/lib/use-checkout-mode';
 
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
 const btn = 'rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary disabled:opacity-50';
@@ -87,6 +89,10 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
   const [code, setCode] = useState('');
   const [friends, setFriends] = useState<Friend[]>([]);
   const [reassignFor, setReassignFor] = useState<string | null>(null);
+  /** Share whose intent is HOSTED_PAGE: the customer continues on iyzico's page (IYZICO-CONTRACT 3.5, 3.6). */
+  const [hostedFor, setHostedFor] = useState<{ shareId: string; intentId: string } | null>(null);
+  // the "(TEST ÖDEME)" label belongs to the TEST buttons only
+  const testLabel = useCheckoutMode() === 'HOSTED_PAGE' ? '' : ' (TEST ÖDEME)';
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
   const open = split.status === 'OPEN';
@@ -101,6 +107,10 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
 
   const payShare = (share: SplitShare, consentCode?: string) => run(async () => {
     const intent = (await splitApi.shareIntent(orderId, share.shareId, consentCode)).data;
+    if (intent.checkoutMode === 'HOSTED_PAGE') {
+      setHostedFor({ shareId: share.shareId, intentId: intent.intentId });
+      return;
+    }
     const confirmed = (await splitApi.confirm(intent.intentId)).data;
     if (confirmed.status === 'FAILED') throw new ApiError('Ödeme başarısız oldu. Tekrar deneyebilirsiniz.', 402, null);
   }, 'Ödeme başarısız', () => { setConsentFor(null); setCodeSent(false); setCode(''); });
@@ -131,7 +141,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
             {open && (
               <div className="flex flex-wrap gap-2">
                 {mine && s.status === 'ACCEPTED' && (
-                  <button type="button" disabled={busy} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}>Payımı öde (TEST ÖDEME)</button>
+                  <button type="button" disabled={busy} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}>{`Payımı öde${testLabel}`}</button>
                 )}
                 {!mine && (s.status === 'ACCEPTED' || s.status === 'INVITED') && (
                   <button type="button" disabled={busy} onClick={() => { setConsentFor(s.shareId); setCodeSent(false); setCode(''); setMsg(null); }}
@@ -156,12 +166,15 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
                   <div className="flex flex-wrap items-center gap-2">
                     <input inputMode="numeric" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="6 haneli kod" aria-label="Onay kodu" data-testid="split-code" className={`w-32 ${input}`} />
-                    <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>Öde (TEST ÖDEME)</button>
+                    <button type="button" disabled={busy || !isValidConsentCode(code)} onClick={() => void payShare(s, code.trim())} data-testid="split-code-pay" className={btn}>{`Öde${testLabel}`}</button>
                   </div>
                   </>
                 )}
                 <button type="button" onClick={() => setConsentFor(null)} className="text-xs text-primary underline">Vazgeç</button>
               </div>
+            )}
+            {hostedFor?.shareId === s.shareId && (
+              <HostedPay className="space-y-2" createIntent={async () => hostedFor.intentId} />
             )}
             {reassignFor === s.shareId && (
               <div className="flex flex-wrap gap-2" data-testid="split-reassign">

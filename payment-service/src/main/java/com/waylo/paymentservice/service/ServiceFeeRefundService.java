@@ -26,11 +26,30 @@ public class ServiceFeeRefundService {
     private final LedgerService ledger;
     private final PaymentIntentRepository intents;
     private final PaymentProvider provider;
+    private final com.waylo.paymentservice.repository.EscrowItemRepository escrowItems;
+    private final com.waylo.paymentservice.repository.ShareItemAllocationRepository allocations;
 
-    public ServiceFeeRefundService(LedgerService ledger, PaymentIntentRepository intents, PaymentProvider provider) {
+    public ServiceFeeRefundService(LedgerService ledger, PaymentIntentRepository intents, PaymentProvider provider,
+                                   com.waylo.paymentservice.repository.EscrowItemRepository escrowItems,
+                                   com.waylo.paymentservice.repository.ShareItemAllocationRepository allocations) {
         this.ledger = ledger;
         this.intents = intents;
         this.provider = provider;
+        this.escrowItems = escrowItems;
+        this.allocations = allocations;
+    }
+
+    /**
+     * IYZICO-CONTRACT.md 4.3: the fee is inside the flight item's basket line (3.2), so it goes back as a partial refund on
+     * that item's provider ref (split: the first share row of the item), never as a whole-payment refund.
+     */
+    private String itemRef(UUID orderId, UUID orderItemId) {
+        String ref = escrowItems.findByOrderItemId(orderItemId).map(com.waylo.paymentservice.domain.EscrowItem::getProviderItemRef)
+                .orElse(null);
+        if (ref != null) return ref;
+        return allocations.findByOrderIdAndOrderItemId(orderId, orderItemId).stream()
+                .map(com.waylo.paymentservice.domain.ShareItemAllocation::getProviderItemRef)
+                .filter(r -> r != null && !r.startsWith("ZERO-ITEM-")).findFirst().orElse(null);
     }
 
     @Transactional
@@ -46,7 +65,8 @@ public class ServiceFeeRefundService {
             if (ledger.serviceFeeRefunded(orderId, i.orderItemId())) continue;
             BigDecimal amount = i.amount().min(left).setScale(2, RoundingMode.HALF_EVEN);
             if (amount.signum() <= 0) break;
-            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(), null, amount, intent.getCurrency()));
+            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(),
+                    itemRef(orderId, i.orderItemId()), amount, intent.getCurrency()));
             ledger.recordServiceFeeRefund(orderId, i.orderItemId(), amount, intent.getCurrency(), intent.getId());
             left = left.subtract(amount);
             total = total.add(amount);
