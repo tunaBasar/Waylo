@@ -64,4 +64,6 @@ PRODUCT-DISCUSSION-NOTES.md
 .jcode/
 .aider*
 PROMPT.md
+# Local working notes of the agents (decisions log, blockers, status, overnight progress), never committed
+/notes/
 scripts/acceptance/out/
