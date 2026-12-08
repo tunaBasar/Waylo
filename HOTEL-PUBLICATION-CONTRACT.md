@@ -541,6 +541,8 @@ Extend `scripts/test-public-projection.py` (R1) and add `scripts/test-hotel-publ
 
 ## 9. Open decisions for the user
 
+Confirmed by the user 2026-12-08 (D77): D1-D8 stay as implemented.
+
 Defaults below are what the implementer should do unless told otherwise.
 - D1. Hotels of PENDING/SUSPENDED orgs that exist before V10 are backfilled PUBLISHED (hidden today by org status, visible once org is ACTIVE with no hotel review). Default: accept (dev/test data only). Alternative: a one-off pre-deploy script that sets them DRAFT.
 - D2. `HOTEL_STAFF` cannot submit or edit content (only `HOTEL_MANAGE` holders). Default: yes.

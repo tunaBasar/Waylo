@@ -83,6 +83,10 @@ Internal (X-Service-Token), `/internal/bus-holds`:
 
 ## 8. Needs legal confirmation
 
+Researched 2026-12-08 (D82): the answers and the resulting product rules are in BUS-COMPLIANCE-CONTRACT.md (agency
+document F1/F2 and contracts, carrier U-ETDS duty with agent-collected passenger data, md. 36/8 refund and open ticket,
+gender seating as a company rule, pre-contract information). A lawyer still confirms before real sales.
+
 1. Authorization type: is D1 the exact required document for a company selling scheduled intercity tickets, and are D2/other types ever acceptable? Document naming (yetki belgesi, tasit karti) and whether the platform must display the authorization number to buyers (as car rental does).
 2. Zorunlu koltuk ferdi kaza sigortasi and tasimacilik mali sorumluluk sigortasi: confirmed mandatory in sources, but the precise validity checks the platform must do (policy per vehicle, per period) need a lawyer's reading.
 3. U-ETDS: scheduled operators must notify the passenger list to the Ministry system before departure. Who sends it (company or platform), and whether we must hand over TC kimlik no. We store `identity_number` as optional only. If required, it becomes mandatory and needs KVKK consent text and retention rules.

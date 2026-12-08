@@ -39,7 +39,7 @@ Scheduled job in package-booking-service (`waylo.cancellation.no-show-interval-m
 
 ## Open user decisions
 
-1. CAR, BUS and FLIGHT have no configured cancellation policy, so they default to `FREE_CANCELLATION`. Provide per-vertical policy and hours (and whether suppliers should supply them).
+1. RESOLVED 2026-12-08 (D67-D71, USER-DECISIONS-0812-CONTRACT.md §1): FLIGHT FREE_UNTIL 24 h before departure and no cancel after online check-in, CAR FREE_UNTIL 24 h before pickup, BUS FREE_UNTIL 12 h (Karayolu Taşıma Yön. md. 36/8; the 6-month open ticket after 12 h is BUS-COMPLIANCE-CONTRACT.md §5). Platform configuration for now; bounded supplier choice later.
 2. RESOLVED 2026-11-26: hotel `freeCancellationDaysBefore` N is evaluated as `FREE_UNTIL` with N*24 hours before check-in 00:00 Europe/Istanbul. Old orders keep their stored snapshot.
 3. Partial refunds (e.g. keep first night or a cancellation fee) are out of scope.
 4. A refund of an already released flight ticket with the external supplier is not handled.

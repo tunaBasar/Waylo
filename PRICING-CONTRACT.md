@@ -159,6 +159,11 @@ Refunds reverse the same lines proportionally; the promo usage is released on fu
 
 ## 9. Open user decisions
 
+Resolved 2026-12-08: tax rates get an admin page with dated rows and are used by the quote (D64,
+TAX-ADMIN-CONTRACT.md); the pricing model stays supplier price + commission or flight service fee + campaigns and promo
+codes, `pricing_rules__old` is archived (D65); loyalty points become a platform-funded discount line (D66,
+LOYALTY-CONTRACT.md). The table below is kept for history.
+
 | Decision | Recommendation | Rationale |
 |----------|---------------|-----------|
 | **Vergi oranlari (KDV, konaklama vergisi)** | Supplier prices are tax-inclusive consumer prices. Missing tax rate does NOT block sales; the receipt simply shows no tax breakdown (`tax_amount` null) and the admin dashboard shows a warning "Vergi oranlari tanimli degil". Rates are entered by the user via `/api/admin/tax-rates`; the system never ships default numbers. | Blocking all sales on an unconfigured rate would stop the product for a reporting field; the customer price does not change with the rate because it is inclusive. Invoice/e-arsiv requirements are a separate decision (needs accountant). |
