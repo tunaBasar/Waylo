@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { flightErrorMessage, getSupplierAccounts, getSupplierLedger, LEDGER_TYPE_LABEL, newIdempotencyKey, topUpSupplier } from '@/lib/flight';
+import { LateDuffelTickets } from '@/components/admin/LateDuffelTickets';
 import type { SupplierAccount, SupplierLedgerRow } from '@/lib/flight';
 
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -117,6 +118,8 @@ export default function SupplierBalancePage() {
           )}
         </div>
       )}
+
+      <LateDuffelTickets />
     </div>
   );
 }

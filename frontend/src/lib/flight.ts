@@ -181,6 +181,14 @@ export function getSupplierLedger(supplier: string, page = 0, size = 20): Promis
   return api.get<SupplierLedgerPage>(`/api/admin/supplier-accounts/${enc(supplier)}/ledger?page=${page}&size=${size}`);
 }
 
+export function getLateDuffelTickets(): Promise<{ data: import('./duffel-tickets').LateTicket[] }> {
+  return api.get<import('./duffel-tickets').LateTicket[]>('/api/admin/duffel-tickets');
+}
+
+export function cancelLateDuffelTicket(holdId: string): Promise<{ data: { holdId: string; status: string } }> {
+  return api.post<{ holdId: string; status: string }>(`/api/admin/duffel-tickets/${enc(holdId)}/cancel-at-duffel`, {});
+}
+
 // ── Pure helpers ────────────────────────────────────────────────────────────
 
 export const CABIN_LABEL: Record<string, string> = {
