@@ -56,6 +56,24 @@ class PartnerEarningsServiceTest {
     }
 
     @Test
+    void partnerNetIsAfterWithholdingAndTotalWithholdingSkipsRefunds() {
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+        EscrowItem held = item(EscrowStatus.HELD, "89.00");
+        held.setWithholdingTaxAmount(new BigDecimal("1.00"));
+        EscrowItem released = item(EscrowStatus.RELEASED, "89.17");
+        released.setWithholdingTaxAmount(new BigDecimal("0.83"));
+        EscrowItem refunded = item(EscrowStatus.REFUNDED, "89.00");
+        refunded.setWithholdingTaxAmount(new BigDecimal("1.00"));
+        when(repo.findForSupplier(eq(org), any(), any())).thenReturn(List.of(held, released, refunded));
+
+        var r = service.earnings(user, org, null, null);
+
+        assertThat(r.items().get(0).partnerNet()).isEqualByComparingTo("89.00");
+        assertThat(r.items().get(0).withholdingTaxAmount()).isEqualByComparingTo("1.00");
+        assertThat(r.totalsByCurrency().get(0).totalWithholdingTax()).isEqualByComparingTo("1.83");
+    }
+
+    @Test
     void nonMember_denied_andNothingQueried() {
         when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(false, List.of()));
         assertThatThrownBy(() -> service.earnings(user, org, null, null)).isInstanceOf(AccessDeniedException.class);

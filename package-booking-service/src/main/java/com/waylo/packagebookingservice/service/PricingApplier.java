@@ -30,6 +30,43 @@ public class PricingApplier {
         this.pricingClient = pricingClient;
     }
 
+    private static final java.util.Set<UUID> WARNED_WITHOUT_TAX_LINES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * IYZICO-CONTRACT.md 9.1: a HOTEL/CAR/BUS item sold at gross while pricing was unavailable has no tax lines, so its
+     * stopaj base cannot split the taxes out. Asks pricing for the item's dated lines (same rates and split as a quote)
+     * and stores them on the item; when pricing still does not answer, the base falls back to the sale price and a WARN
+     * is logged once per item.
+     */
+    public void ensureTaxLines(OrderItem item) {
+        if (item.getTaxLinesJson() != null && !item.getTaxLinesJson().isBlank()) return;
+        String vertical = switch (item.getVertical()) {
+            case HOTEL -> "OTEL";
+            case CAR -> "ARAÇ";
+            case BUS -> "OTOBÜS";
+            default -> null;
+        };
+        if (vertical == null) return;
+        java.time.LocalDate day = item.getCheckIn() != null ? item.getCheckIn()
+                : item.getPickupAt() != null ? item.getPickupAt().toLocalDate()
+                : item.getDepartureAt() != null ? item.getDepartureAt().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate()
+                : null;
+        BigDecimal amount = item.getGrossAmount() != null ? item.getGrossAmount() : item.getSubtotal();
+        try {
+            JsonNode lines = pricingClient.taxLines(new PricingClient.TaxLinesRequest(vertical, item.getSupplierOrganizationId(), day,
+                    amount));
+            if (lines != null && lines.isArray() && !lines.isEmpty()) {
+                item.setTaxLinesJson(lines.toString());
+                return;
+            }
+        } catch (RuntimeException e) {
+            // fall through to the WARN below
+        }
+        if (item.getId() == null || WARNED_WITHOUT_TAX_LINES.add(item.getId())) {
+            log.warn("Order item {} ({}) has no tax lines: stopaj base falls back to the sale price", item.getId(), item.getVertical());
+        }
+    }
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setLoyaltyClient(com.waylo.packagebookingservice.client.LoyaltyClient loyaltyClient) {
         this.loyaltyClient = loyaltyClient;

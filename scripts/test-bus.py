@@ -447,7 +447,8 @@ def main():
         check('6.2 e-ticket shows the carrier address from the bus settings', (et.get('sale') or {}).get('carrierAddress') == addr, et.get('sale'))
         call('PUT', f'{P}/settings', {'allowMixedGenderNeighbours': prev.get('allowMixedGenderNeighbours', False),
                                       'address': prev.get('address') or ''}, partner)  # null would mean unchanged
-    esc = psql('payment_db', f"SELECT vertical||'|'||gross_amount||'|'||commission_rate||'|'||commission_amount||'|'||supplier_amount||'|'||status FROM escrow_items WHERE order_id='{oid_order}'")
+    esc = psql('payment_db', f"SELECT vertical||'|'||gross_amount||'|'||commission_rate||'|'||commission_amount||'|'||(supplier_amount + withholding_tax_amount)||'|'||status FROM escrow_items WHERE order_id='{oid_order}'")
+    # IYZICO-CONTRACT.md 9.1: supplier_amount is net of the stopaj; supplier + stopaj is the 920.00 share
     check('escrow BUS HELD, 8% commission 80.00 / 920.00', esc.startswith('BUS|1000') and esc.endswith('|HELD') and '|80.00|920.00|' in esc, esc)
 
     # section 3.3 + 7: customer and partner lists masked, carrier manifest full, own trips only

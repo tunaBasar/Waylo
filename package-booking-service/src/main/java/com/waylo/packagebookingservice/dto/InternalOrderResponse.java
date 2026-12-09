@@ -16,7 +16,15 @@ public record InternalOrderResponse(UUID id, UUID customerId, String status, Str
      *  serviceFee: FLIGHT-AGENT section 1, platform revenue on top of amount (null for other verticals). */
     public record Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                        BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
-                       UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, boolean ticketingPending) {
+                       UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, boolean ticketingPending,
+                       BigDecimal withholdingBase) {
+        /** withholdingBase: e-ticaret stopajı base (IYZICO-CONTRACT.md 9.1), HOTEL/CAR/BUS only, null for FLIGHT. */
+        public Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
+                    BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
+                    UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, boolean ticketingPending) {
+            this(orderItemId, vertical, supplierOrganizationId, amount, currency, grossAmount, discountAmount, discountFundedBy,
+                    serviceFee, openTicketSourceOrderId, openTicketAmount, supplier, ticketingPending, null);
+        }
         /** ticketingPending: a DUFFEL ticket whose outcome is still unknown; payment keeps its escrow HELD (fox 08.12). */
         public Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                     BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,

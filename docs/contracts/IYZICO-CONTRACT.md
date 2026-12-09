@@ -272,6 +272,40 @@ electronic environment for others' services is an "aracı hizmet sağlayıcı" a
   beyannamesi (due by the 26th of the next month).
 - Rate is a dated row (valid_from 2025-01-01, 0.01, source note), a new rate is a new row.
 
+9.1 Build rulings (D99, architect 08.12 20:30)
+- Base source: package-booking computes `withholdingBase` per HOTEL/CAR/BUS item at capture (seller sale price after
+  the partner-funded discount, without KDV and konaklama vergisi, with the same split it uses for the item's tax lines)
+  and sends it on the escrow item; FLIGHT items send null. payment decides who is withheld: not the platform
+  organisations, not payout profiles with `withholding_status = EXEMPT`; it applies the dated rate, rounds per item
+  (2 decimals, half up) and snapshots `withholding_base`, `withholding_rate`, `withholding_tax_amount` on the escrow
+  item. The escrow split check includes the withheld amount. The TEST provider withholds the same way (tax rule, not
+  a PSP rule).
+- Tax point: the release. The ledger books WITHHOLDING_TAX_PAYABLE at release; the report month is the release month
+  (Europe/Istanbul). Refund before release: nothing. Refund after release in the same calendar month: a reversal row
+  and `withholding_reversed_at`; in a later month: no correction.
+- API (ADMIN role like the other admin money screens; FINANCE_READ stays the partner-side permission):
+  `GET /api/admin/withholding-tax?month=YYYY-MM` -> {month, dueDate (26th of the next month),
+  totalBase, totalWithheld, rows: [{organizationId, legalTitle, taxIdType VKN|TCKN, taxId, itemCount, base,
+  withheld}]}; `GET /api/admin/withholding-tax.csv?month=YYYY-MM` -> UTF-8 with BOM, `;` separated, decimal comma,
+  columns Unvan;VKN/TCKN;Matrah;Stopaj;Kalem sayısı, file `stopaj-YYYY-MM.csv`. The full tax id appears only in this
+  report, never in logs. Partner earnings items carry `withholdingTaxAmount` ("Stopaj (%1)") next to the net payout.
+- iyzico: `withholdingTax` per basket item = the snapshot amount (reporting); `subMerchantPrice` is already net.
+- Flyway: payment V21 (rates table with the 2025-01-01 row, escrow columns, ledger account); package-booking V25 only
+  if a column is needed.
+- Built (08.12): package-booking sends `withholdingBase` on the internal order item (no column, V25 not needed);
+  payment `WithholdingTaxService`; never withheld besides `platform-organization-ids`:
+  `waylo.payments.withholding.excluded-organization-ids` (default Waylo Arşiv `5a1e7a2c-...0001` plus
+  `WAYLO_WITHHOLDING_EXCLUDED_ORGANIZATION_IDS`, compose fills it with `FLIGHT_SELLER_ORGANIZATION_ID`), so the TEST stack
+  excludes them without changing `platform-organization-ids`. Split bill: the item's withholding is spread over its rows
+  pro rata (last row takes the rest). A same-month reversal hook exists on the released-item refund path
+  (`EscrowService.reverseWithholdingIfSameMonth`); today only DUFFEL items are refunded after release, so a HOTEL,
+  CAR or BUS refund after release (admin path) needs the reversal wired in when that path is built.
+- Built (09.12): open ticket: a CANCEL_OPEN_TICKET item is never withheld (snapshot marked reversed, no ledger row) and
+  is no payout either (wallet queries and partner earnings totals skip it); the item later paid with the coupon is
+  withheld at its release like any other. An item without tax lines (sold at gross while pricing was down) fetches them
+  from `POST /internal/pricing/tax-lines` (service-auth, package-booking caller) right before the base is computed;
+  without an answer the base is the sale price and a WARN is logged once per item.
+
 ## 10. Lanes
 
 - `iyzico-arka` (Opus): 1, 2 (backend, 2.7), 3.1-3.5 and 3.7 backend, 4, 5, 6, 7 backend tests and

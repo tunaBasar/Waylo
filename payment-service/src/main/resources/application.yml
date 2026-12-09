@@ -66,6 +66,10 @@ waylo:
     provider: ${WAYLO_PAYMENTS_PROVIDER:TEST}
     # IYZICO-CONTRACT.md 2.5: organisations that are Waylo itself (Waylo's own sub-merchant, never withheld)
     platform-organization-ids: ${FLIGHT_SELLER_ORGANIZATION_ID:}
+    withholding:
+      # IYZICO-CONTRACT.md 9.1: never withheld besides platform-organization-ids (Waylo Arşiv and the flight seller, also
+      # when the TEST stack leaves platform-organization-ids empty). Comma separated UUIDs.
+      excluded-organization-ids: 5a1e7a2c-0000-4000-8000-000000000001,${WAYLO_WITHHOLDING_EXCLUDED_ORGANIZATION_IDS:}
     iyzico:
       # Required with provider IYZICO, the service refuses to start without them (names the variable, never the value)
       api-key: ${IYZICO_API_KEY:}

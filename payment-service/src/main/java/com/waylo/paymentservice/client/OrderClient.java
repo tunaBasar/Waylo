@@ -56,7 +56,15 @@ public interface OrderClient {
      */
     record OrderItemDto(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                         BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
-                        UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, Boolean ticketingPending) {
+                        UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, Boolean ticketingPending,
+                        BigDecimal withholdingBase) {
+        /** withholdingBase: e-ticaret stopajı base from package-booking (IYZICO-CONTRACT.md 9.1), null for FLIGHT. */
+        public OrderItemDto(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
+                            BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
+                            UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, Boolean ticketingPending) {
+            this(orderItemId, vertical, supplierOrganizationId, amount, currency, grossAmount, discountAmount, discountFundedBy,
+                    serviceFee, openTicketSourceOrderId, openTicketAmount, supplier, ticketingPending, null);
+        }
         /** ticketingPending: a DUFFEL ticket whose outcome is still unknown; its escrow stays HELD (fox 08.12). */
         public OrderItemDto(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                             BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,

@@ -28,8 +28,14 @@ public final class HostedBasket {
     private HostedBasket() {}
 
     /** One order item's share of this payment. feePart: its D81 service fee part (flight items), 0 otherwise. */
+    /** withholdingTax: e-ticaret stopajı snapshot of the item (IYZICO-CONTRACT.md 9.1, reporting only), null when none. */
     public record Line(UUID orderItemId, String vertical, BigDecimal part, BigDecimal feePart, String subMerchantKey,
-                       BigDecimal supplierPart) {}
+                       BigDecimal supplierPart, BigDecimal withholdingTax) {
+        public Line(UUID orderItemId, String vertical, BigDecimal part, BigDecimal feePart, String subMerchantKey,
+                    BigDecimal supplierPart) {
+            this(orderItemId, vertical, part, feePart, subMerchantKey, supplierPart, null);
+        }
+    }
 
     /** zeroRefs: orderItemId -> ZERO-ITEM ref of the items left out. */
     public record Basket(List<PaymentProvider.BasketItem> items, Map<UUID, String> zeroRefs) {}
@@ -56,7 +62,7 @@ public final class HostedBasket {
             BigDecimal cap = price.multiply(keep).setScale(2, RoundingMode.DOWN);
             BigDecimal supplier = l.supplierPart() == null ? BigDecimal.ZERO : l.supplierPart().max(BigDecimal.ZERO);
             items.add(new PaymentProvider.BasketItem(l.orderItemId(), name(l), category(l.vertical()), price, l.subMerchantKey(),
-                    supplier.min(cap).setScale(2, RoundingMode.DOWN)));
+                    supplier.min(cap).setScale(2, RoundingMode.DOWN), l.withholdingTax()));
             sum = sum.add(price);
         }
         if (sum.compareTo(amount) != 0) {

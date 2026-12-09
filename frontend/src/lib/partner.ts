@@ -503,11 +503,13 @@ export interface EarningsRow {
   /** IYZICO-CONTRACT 4.2: part transferred by iyzico and part Waylo pays itself; absent or 0 on the TEST provider. */
   providerSettledAmount?: Money | null;
   wayloPayableAmount?: Money | null;
+  /** IYZICO-CONTRACT 9.1: 1 % e-commerce withholding already inside partnerNet; absent or 0 for exempt partners. */
+  withholdingTaxAmount?: Money | null;
   heldAt: string | null;
   releasedAt: string | null;
 }
 
-export interface EarningsCurrencyTotals { currency: string; held: Money; released: Money; refunded: Money }
+export interface EarningsCurrencyTotals { currency: string; held: Money; released: Money; refunded: Money; /** Only when something was withheld (IYZICO-CONTRACT 9.1). */ totalWithholdingTax?: Money | null }
 
 export interface PartnerEarnings {
   /** Only present when exactly one currency exists (backward compatibility). Totals are per currency. */

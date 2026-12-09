@@ -14,16 +14,19 @@ import java.util.UUID;
  */
 public record PartnerEarningsResponse(String currency, Totals totals, List<CurrencyTotals> totalsByCurrency, List<Row> items) {
 
-    public record CurrencyTotals(String currency, BigDecimal held, BigDecimal released, BigDecimal refunded) {}
+    /** totalWithholdingTax: e-ticaret stopajı of the non-refunded items of this currency (IYZICO-CONTRACT.md 9.1). */
+    public record CurrencyTotals(String currency, BigDecimal held, BigDecimal released, BigDecimal refunded,
+                                 BigDecimal totalWithholdingTax) {}
 
 
     /**
      * providerSettledAmount: paid by iyzico to the partner on approval; wayloPayableAmount: paid from Waylo's payout wallet
      * ("Waylo tarafından ödenecek", IYZICO-CONTRACT.md 4.1-4.2). They add up to partnerNet; TEST: provider part 0.
+     * withholdingTaxAmount: e-ticaret stopajı ("Stopaj (%1)", IYZICO-CONTRACT.md 9.1), already deducted from partnerNet.
      */
     public record Row(UUID orderItemId, Vertical vertical, BigDecimal gross, BigDecimal commission,
                       BigDecimal partnerNet, EscrowStatus escrowState, Instant heldAt, Instant releasedAt,
-                      BigDecimal providerSettledAmount, BigDecimal wayloPayableAmount) {}
+                      BigDecimal providerSettledAmount, BigDecimal wayloPayableAmount, BigDecimal withholdingTaxAmount) {}
 
     public record Totals(BigDecimal held, BigDecimal released, BigDecimal refunded) {}
 }

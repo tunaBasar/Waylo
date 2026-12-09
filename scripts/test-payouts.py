@@ -171,14 +171,21 @@ def main():
         psql('package_booking_db', f"UPDATE vouchers SET valid_from = now() - interval '1 hour' WHERE id='{v['voucherId']}'")
         s, _, _ = call('POST', f'{base}/vouchers/redeem', {'payload': v['payload']}, owner)
         ok(s == 200, f'1 redeem ok ({s})')
+        # IYZICO-CONTRACT.md 9.1: supplier_amount is net of the e-ticaret stopajı; read the snapshot instead of 900.00/1350.00
+        def net_of(order_id):
+            return d2(psql('payment_db', f"SELECT coalesce(sum(supplier_amount),0) FROM escrow_items WHERE order_id='{order_id}'"))
+        net_a = net_of(redeemed)
+        held_net = net_of(held_order)
+        wh = d2(psql('payment_db', f"SELECT coalesce(sum(withholding_tax_amount),0) FROM escrow_items WHERE order_id='{redeemed}'"))
+        ok(net_a + wh == Decimal('900.00'), f'1 net supplier share + stopaj = 900.00 ({net_a} + {wh})')
         b = balance(org_a, owner)
-        ok(d2(b['payable']) == Decimal('900.00'), f"1 payable == 900.00 ({b['payable']})")
-        ok(d2(b['held']) == Decimal('1350.00'), f"1 held (estimated) shown 1350.00 and not in payable ({b['held']})")
+        ok(d2(b['payable']) == net_a, f"1 payable == {net_a} ({b['payable']})")
+        ok(d2(b['held']) == held_net, f"1 held (estimated) shown {held_net} and not in payable ({b['held']})")
         s, d, _ = call('GET', f'{base}/earnings', token=owner)
         totals = {t['currency']: t for t in data(d).get('totalsByCurrency', [])}
-        ok(s == 200 and d2(totals['TRY']['released']) == Decimal('900.00'), f"1 earnings released agrees (900.00)")
+        ok(s == 200 and d2(totals['TRY']['released']) == net_a, f"1 earnings released agrees ({net_a})")
         ok(psql('payment_db', f"SELECT coalesce(sum(credit_amount),0) FROM ledger_entries l JOIN escrow_items e ON e.order_item_id=l.order_item_id "
-                              f"WHERE e.supplier_organization_id='{org_a}' AND l.account='SUPPLIER_PAYABLE'") in ('900.00', '900'), '1 ledger SUPPLIER_PAYABLE credits equal released')
+                              f"WHERE e.supplier_organization_id='{org_a}' AND l.account='SUPPLIER_PAYABLE'") == str(net_a), '1 ledger SUPPLIER_PAYABLE credits equal released')
 
         # ---- 3. bank account
         s, d, _ = call('PUT', f'{base}/bank-account', {'accountHolderName': 'Acme Otel AS', 'iban': 'TR33 0006 1005 1978 6457 8413 27'}, owner)
@@ -211,11 +218,13 @@ def main():
 
         # ---- 5. lifecycle
         key = str(uuid.uuid4())
-        s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': 900.00}, owner, {'Idempotency-Key': key})
+        s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': float(net_a)}, owner, {'Idempotency-Key': key})
         p1 = data(d) or {}
-        ok(s == 201 and p1.get('status') == 'REQUESTED' and d2(p1.get('amount')) == Decimal('900.00'), f'5 request 900.00 -> 201 REQUESTED ({s})')
+        ok(s == 201 and p1.get('status') == 'REQUESTED' and d2(p1.get('amount')) == net_a, f'5 request {net_a} -> 201 REQUESTED ({s})')
+        if 'id' not in p1:
+            raise SystemExit(f'5 payout request failed ({s}), later sections need it')
         payout_ids.append(p1['id'])
-        s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': 900.00}, owner, {'Idempotency-Key': key})
+        s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': float(net_a)}, owner, {'Idempotency-Key': key})
         ok(s == 200 and data(d)['id'] == p1['id'], f'5 same key + body replay -> 200 same id ({s})')
         s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': 800.00}, owner, {'Idempotency-Key': key})
         ok(s == 409 and code(d) == 'IDEMPOTENCY_KEY_REUSED', f'5 same key different amount -> 409 IDEMPOTENCY_KEY_REUSED ({s})')
@@ -224,7 +233,7 @@ def main():
         s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': 100.00}, owner)
         ok(s == 400 and code(d) == 'VALIDATION_ERROR', f'5 missing Idempotency-Key -> 400 VALIDATION_ERROR ({s})')
         b = balance(org_a, owner)
-        ok(d2(b['payable']) == Decimal('0.00') and d2(b['reserved']) == Decimal('900.00'), '5 payable 0.00 and reserved 900.00')
+        ok(d2(b['payable']) == Decimal('0.00') and d2(b['reserved']) == net_a, f'5 payable 0.00 and reserved {net_a}')
         s, _, _ = call('GET', f"{adm}/payouts/{p1['id']}/bank-details", token=admin)
         ok(s == 409, f'5 bank-details of a REQUESTED payout -> 409 ({s})')
         s, d, _ = call('POST', f"{adm}/payouts/{p1['id']}/processing", {}, admin)
@@ -253,15 +262,15 @@ def main():
         s, _, _ = call('GET', f"{adm}/payouts/{p1['id']}/bank-details", token=admin)
         ok(s == 409, f'5 bank-details of a PAID payout -> 409 ({s})')
         rows = psql('payment_db', f"SELECT entry_type||':'||payable_delta||':'||coalesce(account,'-')||':'||debit_amount||':'||credit_amount FROM payout_ledger WHERE payout_id='{p1['id']}' ORDER BY entry_type, account")
-        ok('RESERVE:-900.00' in rows, '5 ledger RESERVE -900')
-        ok('PAID:0.00:SUPPLIER_PAYABLE:900.00:0.00' in rows and 'PAID:0.00:SUPPLIER_PAID:0.00:900.00' in rows, '5 ledger PAID legs DR SUPPLIER_PAYABLE 900 / CR SUPPLIER_PAID 900')
+        ok(f'RESERVE:-{net_a}' in rows, f'5 ledger RESERVE -{net_a}')
+        ok(f'PAID:0.00:SUPPLIER_PAYABLE:{net_a}:0.00' in rows and f'PAID:0.00:SUPPLIER_PAID:0.00:{net_a}' in rows, f'5 ledger PAID legs DR SUPPLIER_PAYABLE {net_a} / CR SUPPLIER_PAID {net_a}')
         ok(psql('payment_db', f"SELECT sum(debit_amount)=sum(credit_amount) FROM payout_ledger WHERE payout_id='{p1['id']}' AND entry_type='PAID'") == 't', '5 PAID group balanced')
         ok(psql('payment_db', f"SELECT count(*) FROM payout_events WHERE payout_id='{p1['id']}'") == '4', '5 four payout_events rows')
         upd = psql('payment_db', f"UPDATE payout_ledger SET payable_delta = 0 WHERE payout_id='{p1['id']}'")
-        ok(psql('payment_db', f"SELECT sum(payable_delta) FROM payout_ledger WHERE payout_id='{p1['id']}'") in ('-900.00', '-900') and not upd.startswith('UPDATE'),
+        ok(psql('payment_db', f"SELECT sum(payable_delta) FROM payout_ledger WHERE payout_id='{p1['id']}'") == f'-{net_a}' and not upd.startswith('UPDATE'),
            '5 UPDATE on payout_ledger is rejected by the trigger')
         b = balance(org_a, owner)
-        ok(d2(b['paidTotal']) == Decimal('900.00') and d2(b['payable']) == Decimal('0.00'), '5 paidTotal 900.00, payable 0.00')
+        ok(d2(b['paidTotal']) == net_a and d2(b['payable']) == Decimal('0.00'), f'5 paidTotal {net_a}, payable 0.00')
 
         # ---- 5b/6. same reference on another payout, then the failure path
         add_released(org_a, '500.00')

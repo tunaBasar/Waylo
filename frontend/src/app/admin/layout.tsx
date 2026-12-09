@@ -26,6 +26,7 @@ const nav: NavItem[] = [
   { href: '/admin/campaigns', label: 'Kampanyalar', icon: 'sell' },
   { href: '/admin/tax-rates', label: 'Vergi oranları', icon: 'receipt_long' },
   { href: '/admin/service-fee', label: 'Uçuş hizmet bedeli', icon: 'flight_takeoff' },
+  { href: '/admin/withholding-tax', label: 'Stopaj raporu', icon: 'request_quote' },
   { href: '/admin/payments', label: 'Ödemeler', icon: 'payments' },
   { href: '/admin/notifications', label: 'Bildirimler', icon: 'notifications' },
   { href: '/admin/checkins', label: 'Check-in', icon: 'check_circle' },

@@ -78,12 +78,17 @@ public class EscrowService {
         }
         if (!rows.isEmpty()) {
             // SPLIT-BILL-CONTRACT.md 7.2: every share payment releases its own part of the item, ledger group per row
-            for (ShareItemAllocation row : rows) {
+            List<BigDecimal> withheldParts = withheldParts(item, rows);
+            for (int i = 0; i < rows.size(); i++) {
+                ShareItemAllocation row = rows.get(i);
+                BigDecimal rowWithheld = withheldParts.get(i);
                 PaymentIntent payer = SplitShares.funderOf(row, funders);
                 ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
-                        subMerchantKey, row.getSupplierAmount(), row.commissionAmount(), item.getCurrency()));
+                        subMerchantKey, row.getSupplierAmount(), row.commissionAmount().subtract(rowWithheld), item.getCurrency()));
+                // IYZICO-CONTRACT.md 9.1: the row's share of the withheld tax is not commission
                 ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), row.getAmount(), row.getSupplierAmount(),
-                        row.commissionAmount(), row.getPlatformCost(), item.getCurrency(), payer.getId(), description);
+                        row.commissionAmount().subtract(rowWithheld), row.getPlatformCost(), rowWithheld, item.getCurrency(),
+                        payer.getId(), description);
                 // IYZICO-CONTRACT.md 4.2: the provider paid this part to the sub-merchant itself
                 ledgerService.recordProviderSettlement(item.getOrderId(), item.getOrderItemId(), row.getProviderSettledAmount(),
                         item.getCurrency(), payer.getId());
@@ -94,7 +99,8 @@ public class EscrowService {
                     subMerchantKey, item.getSupplierAmount(), item.getCommissionAmount(), item.getCurrency()));
             BigDecimal platformCost = "PLATFORM".equals(item.getDiscountFundedBy()) ? item.getDiscountAmount() : BigDecimal.ZERO;
             ledgerService.recordRelease(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getSupplierAmount(),
-                    item.getCommissionAmount(), platformCost, item.getCurrency(), intent.getId(), description);
+                    item.getCommissionAmount(), platformCost, item.getWithholdingTaxAmount(), item.getCurrency(), intent.getId(),
+                    description);
             // IYZICO-CONTRACT.md 4.2: the provider paid this part to the sub-merchant itself (0 for TEST)
             ledgerService.recordProviderSettlement(item.getOrderId(), item.getOrderItemId(), item.getProviderSettledAmount(),
                     item.getCurrency(), intent.getId());
@@ -240,6 +246,11 @@ public class EscrowService {
         ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
                 subMerchantKey, BigDecimal.ZERO.setScale(2), item.getChargedAmount(), item.getCurrency()));
         ledgerService.recordOpenTicket(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(), intent.getId());
+        // IYZICO-CONTRACT.md 9.1: the partner is never paid for this item, so its capture snapshot is not withheld. Nothing was
+        // booked to WITHHOLDING_TAX_PAYABLE (that happens only at a partner release); mark it reversed so no report counts it.
+        if (item.getWithholdingTaxAmount() != null && item.getWithholdingTaxAmount().signum() > 0 && item.getWithholdingReversedAt() == null) {
+            item.setWithholdingReversedAt(Instant.now());
+        }
         item.setProviderSettledAmount(BigDecimal.ZERO.setScale(2));
         item.setStatus(EscrowStatus.RELEASED);
         item.setSettlementReason("CANCEL_OPEN_TICKET");
@@ -351,8 +362,44 @@ public class EscrowService {
         }
         ledgerService.recordSupplierSettlementRefund(item.getOrderId(), item.getOrderItemId(), refund, item.getCurrency(), intent.getId());
         item.setRefundedAt(Instant.now());
+        reverseWithholdingIfSameMonth(item, intent.getId(), item.getRefundedAt());
         escrowRepository.saveAndFlush(item);
         return refund;
+    }
+
+    /**
+     * IYZICO-CONTRACT.md 9.1: the item's withheld tax spread over its split rows pro rata to the row amounts (DOWN), the last
+     * row takes the rest, so the rows add up to the snapshot exactly.
+     */
+    static List<BigDecimal> withheldParts(EscrowItem item, List<ShareItemAllocation> rows) {
+        BigDecimal total = item.getWithholdingTaxAmount() == null ? BigDecimal.ZERO : item.getWithholdingTaxAmount();
+        BigDecimal charged = item.getChargedAmount();
+        List<BigDecimal> out = new java.util.ArrayList<>();
+        BigDecimal used = BigDecimal.ZERO;
+        for (int i = 0; i < rows.size(); i++) {
+            BigDecimal part;
+            if (total.signum() <= 0 || charged == null || charged.signum() <= 0) {
+                part = BigDecimal.ZERO.setScale(2);
+            } else if (i == rows.size() - 1) {
+                part = total.subtract(used);
+            } else {
+                part = total.multiply(rows.get(i).getAmount()).divide(charged, 2, java.math.RoundingMode.DOWN);
+            }
+            used = used.add(part);
+            out.add(part);
+        }
+        return out;
+    }
+
+    /**
+     * IYZICO-CONTRACT.md 9.1: a released item refunded in its release month (Europe/Istanbul) reverses its withheld tax
+     * once; a later month is not corrected. Callers of a released-item refund call this after the refund.
+     */
+    void reverseWithholdingIfSameMonth(EscrowItem item, UUID correlationId, Instant refundAt) {
+        if (!WithholdingTaxService.reversible(item, refundAt)) return;
+        ledgerService.recordWithholdingReversal(item.getOrderId(), item.getOrderItemId(), item.getWithholdingTaxAmount(),
+                item.getCurrency(), correlationId);
+        item.setWithholdingReversedAt(refundAt);
     }
 
     private PaymentIntent lockIntent(EscrowItem item) {

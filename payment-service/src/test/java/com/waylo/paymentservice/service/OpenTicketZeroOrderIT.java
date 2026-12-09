@@ -47,7 +47,7 @@ class OpenTicketZeroOrderIT extends PayoutDbSupport {
         PaymentProvider provider = mock(PaymentProvider.class);
         when(provider.name()).thenReturn("TEST");
         TransactionTemplate tx = new TransactionTemplate(ctx.getBean(PlatformTransactionManager.class));
-        PaymentIntentService intentService = new PaymentIntentService(intents, escrows, payoutAccounts, commissions, ledger, orders, provider, allocations);
+        PaymentIntentService intentService = new PaymentIntentService(intents, escrows, payoutAccounts, commissions, ledger, orders, provider, allocations, NoWithholding.service());
         EscrowService escrowService = new EscrowService(escrows, intents, payoutAccounts, ledger, provider, allocations);
 
         UUID org = UUID.randomUUID(), customer = UUID.randomUUID(), source = UUID.randomUUID(), order = UUID.randomUUID(), item = UUID.randomUUID();

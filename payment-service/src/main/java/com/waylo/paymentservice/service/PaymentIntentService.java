@@ -61,7 +61,8 @@ public class PaymentIntentService {
                                 LedgerService ledgerService,
                                 OrderClient orderClient,
                                 PaymentProvider provider,
-                                ShareItemAllocationRepository allocationRepository) {
+                                ShareItemAllocationRepository allocationRepository,
+                                WithholdingTaxService withholdingTax) {
         this.intentRepository = intentRepository;
         this.escrowRepository = escrowRepository;
         this.payoutAccountRepository = payoutAccountRepository;
@@ -70,10 +71,17 @@ public class PaymentIntentService {
         this.orderClient = orderClient;
         this.provider = provider;
         this.allocationRepository = allocationRepository;
+        this.withholdingTax = withholdingTax;
     }
 
-    /** One planned escrow item: validated order item plus its commission snapshot. */
-    record Plan(OrderClient.OrderItemDto item, Vertical vertical, BigDecimal rate, CommissionService.DiscountSplit split) {}
+    /**
+     * One planned escrow item: validated order item plus its commission snapshot. {@code split.supplier()} is already net
+     * of the e-ticaret stopajı in {@code withholding} (IYZICO-CONTRACT.md 9.1), so subMerchantPrice is net too.
+     */
+    record Plan(OrderClient.OrderItemDto item, Vertical vertical, BigDecimal rate, CommissionService.DiscountSplit split,
+                WithholdingTaxService.Withholding withholding) {}
+
+    private final WithholdingTaxService withholdingTax;
 
     @Transactional
     public IntentResponse createIntent(UUID userId, String role, UUID orderId) {
@@ -223,6 +231,9 @@ public class PaymentIntentService {
                 e.setCommissionRate(p.rate());
                 e.setCommissionAmount(p.split().commission());
                 e.setSupplierAmount(p.split().supplier());
+                e.setWithholdingBase(p.withholding().base());
+                e.setWithholdingRate(p.withholding().rate());
+                e.setWithholdingTaxAmount(p.withholding().amount());
                 e.setCurrency(p.item().currency());
                 e.setStatus(EscrowStatus.HELD);
                 e.setReleaseTrigger(triggerFor(p.vertical()));
@@ -628,7 +639,8 @@ public class PaymentIntentService {
             intent.setCurrency(order.currency());
             for (Plan p : plans) {
                 lines.add(new HostedBasket.Line(p.item().orderItemId(), p.vertical().name(), p.item().amount(),
-                        p.item().effectiveServiceFee(), subMerchantKey(p.item().supplierOrganizationId()), p.split().supplier()));
+                        p.item().effectiveServiceFee(), subMerchantKey(p.item().supplierOrganizationId()), p.split().supplier(),
+                        p.withholding().amount()));
             }
             return new HostedPlan(intent, lines);
         }
@@ -675,7 +687,7 @@ public class PaymentIntentService {
         List<HostedBasket.Line> out = new ArrayList<>(lines);
         HostedBasket.Line l = out.get(target);
         out.set(target, new HostedBasket.Line(l.orderItemId(), l.vertical(), l.part(), l.feePart().add(rest), l.subMerchantKey(),
-                l.supplierPart()));
+                l.supplierPart(), l.withholdingTax()));
         return out;
     }
 
@@ -793,8 +805,14 @@ public class PaymentIntentService {
             if (discount.signum() > 0 && !"PLATFORM".equals(item.discountFundedBy()) && !"PARTNER".equals(item.discountFundedBy())) {
                 throw new BusinessRuleException("ORDER_ITEM_PRICING_MISMATCH", "Discounted order item has no funding party");
             }
+            CommissionService.DiscountSplit split = CommissionService.splitWithDiscount(gross, discount, item.discountFundedBy(), rate);
+            WithholdingTaxService.Withholding w = paidSupplier
+                    ? WithholdingTaxService.Withholding.none(null)
+                    : withholdingTax.decide(item.supplierOrganizationId(), item.withholdingBase(), now);
+            BigDecimal withheld = w.amount().min(split.supplier().max(BigDecimal.ZERO));
+            if (withheld.compareTo(w.amount()) != 0) w = new WithholdingTaxService.Withholding(w.base(), w.rate(), withheld);
             plans.add(new Plan(item, vertical, rate,
-                    CommissionService.splitWithDiscount(gross, discount, item.discountFundedBy(), rate)));
+                    new CommissionService.DiscountSplit(split.commission(), split.supplier().subtract(withheld), split.platformCost()), w));
             sum = sum.add(item.amount()).add(item.effectiveServiceFee());
         }
         if (sum.compareTo(order.totalAmount()) != 0) {

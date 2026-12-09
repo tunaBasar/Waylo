@@ -116,7 +116,7 @@ class SplitPaymentTest {
                 .thenAnswer(i -> Optional.of(rate("0.1000")));
         LedgerService ledger = new LedgerService(ledgerRepo);
         intentService = new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates), ledger, orderClient, provider,
-                allocations);
+                allocations, NoWithholding.service());
         escrowService = new EscrowService(escrows, intents, payoutAccounts, ledger, provider, allocations);
     }
 

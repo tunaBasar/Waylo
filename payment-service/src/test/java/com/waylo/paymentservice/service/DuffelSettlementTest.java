@@ -87,7 +87,7 @@ class DuffelSettlementTest {
                 .thenReturn(Optional.empty());
         ledger = new LedgerService(ledgerRepo);
         intentService = new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates), ledger, orderClient,
-                provider, allocations);
+                provider, allocations, NoWithholding.service());
         escrowService = new EscrowService(escrows, intents, payoutAccounts, ledger, provider, allocations);
     }
 

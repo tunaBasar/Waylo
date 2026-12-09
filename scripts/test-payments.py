@@ -7,6 +7,7 @@ Commission rates it creates are scoped to the fixture organization (partner over
 level rates are never touched. Cleans up every row it created.
 """
 import json
+from decimal import Decimal
 import pathlib
 import secrets
 import subprocess
@@ -184,8 +185,9 @@ def main():
         hold = psql('hotel_db', f"SELECT status FROM hotel_holds WHERE order_correlation_id='{order2['id']}'")
         ok(hold == 'CONFIRMED', f'hotel hold CONFIRMED (got {hold})')
         esc = psql('payment_db', f"SELECT gross_amount||'|'||commission_rate||'|'||commission_amount||'|'||"
-                                 f"supplier_amount||'|'||status FROM escrow_items WHERE order_id='{order2['id']}'")
-        ok(esc == '2500.00|0.1250|312.50|2187.50|HELD', f'escrow item 2500 / 12.5% / 312.50 / 2187.50 HELD ({esc})')
+                                 f"(supplier_amount + withholding_tax_amount)||'|'||status FROM escrow_items WHERE order_id='{order2['id']}'")
+        # IYZICO-CONTRACT.md 9.1: supplier_amount is net of the stopaj; supplier + stopaj is the old 2187.50
+        ok(esc == '2500.00|0.1250|312.50|2187.50|HELD', f'escrow item 2500 / 12.5% / 312.50 / 2187.50 (incl. stopaj) HELD ({esc})')
         bal = psql('payment_db', f"SELECT sum(debit_amount)-sum(credit_amount) FROM ledger_entries "
                                  f"WHERE order_id='{order2['id']}'")
         ok(bal in ('0', '0.00'), f'ledger balanced after capture ({bal})')
@@ -207,9 +209,12 @@ def main():
            'escrow RELEASED')
         acc = psql('payment_db', f"SELECT string_agg(account||':'||(credit_amount-debit_amount), ',' ORDER BY account) "
                                  f"FROM ledger_entries WHERE order_id='{order2['id']}' "
-                                 f"AND account IN ('PLATFORM_COMMISSION','SUPPLIER_PAYABLE')")
-        ok('PLATFORM_COMMISSION:312.50' in acc and 'SUPPLIER_PAYABLE:2187.50' in acc,
-           f'ledger commission 312.50 + supplier 2187.50 ({acc})')
+                                 f"AND account IN ('PLATFORM_COMMISSION','SUPPLIER_PAYABLE','WITHHOLDING_TAX_PAYABLE')")
+        wh = psql('payment_db', f"SELECT withholding_tax_amount FROM escrow_items WHERE order_id='{order2['id']}'")
+        sup = (Decimal('2187.50') - Decimal(wh or '0')).quantize(Decimal('0.01'))
+        ok('PLATFORM_COMMISSION:312.50' in acc and f'SUPPLIER_PAYABLE:{sup}' in acc
+           and (Decimal(wh or '0') == 0 or f'WITHHOLDING_TAX_PAYABLE:{wh}' in acc),
+           f'ledger commission 312.50 + supplier {sup} + stopaj {wh} ({acc})')
         ok(req('POST', f"/api/orders/{order2['id']}/cancel", None, cust)[0] == 422,
            'cancel after release rejected 422')
         ok(req('POST', f'/internal/escrow-items/{item_id}/release')[0] in (401, 403, 404),
@@ -262,7 +267,10 @@ def main():
         ok(codes.count(200) == 1 and all(c == 409 for c in codes if c != 200),
            f'6 concurrent scans -> exactly one 200, rest 409 ({codes})')
         win = next(r[1]['data'] for r in results if r[0] == 200)
-        ok(Decimal(str(win['amountReleased'])) == Decimal('2187.50'), f"redeem releases supplier share 2187.50 ({win['amountReleased']})")
+        # IYZICO-CONTRACT.md 9.1: the released share is net of the stopaj snapshot
+        wh4 = Decimal(psql('payment_db', f"SELECT coalesce(withholding_tax_amount,0) FROM escrow_items WHERE order_id='{order4['id']}'") or '0')
+        net4 = (Decimal('2187.50') - wh4).quantize(Decimal('0.01'))
+        ok(Decimal(str(win['amountReleased'])) == net4, f"redeem releases supplier share 2187.50 - stopaj {wh4} = {net4} ({win['amountReleased']})")
         ok(psql('payment_db', f"SELECT status FROM escrow_items WHERE order_id='{order4['id']}'") == 'RELEASED',
            'escrow RELEASED by QR redemption')
         ok(psql('package_booking_db', f"SELECT status FROM vouchers WHERE id='{vid}'") == 'REDEEMED', 'voucher REDEEMED')

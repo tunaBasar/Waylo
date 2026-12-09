@@ -61,8 +61,14 @@ public interface PaymentProvider {
     }
 
     /** One basket line: price is the item's part of this payment plus its service-fee part (3.2). */
+    /** withholdingTax: e-ticaret stopajı of the item, sent to iyzico for its reports only; subMerchantPrice is already net. */
     record BasketItem(UUID orderItemId, String name, String category, BigDecimal price, String subMerchantKey,
-                      BigDecimal subMerchantPrice) {}
+                      BigDecimal subMerchantPrice, BigDecimal withholdingTax) {
+        public BasketItem(UUID orderItemId, String name, String category, BigDecimal price, String subMerchantKey,
+                          BigDecimal subMerchantPrice) {
+            this(orderItemId, name, category, price, subMerchantKey, subMerchantPrice, null);
+        }
+    }
 
     /** identityNumber is a secret: toString never prints it (nor phone, e-mail or address). */
     record Buyer(UUID id, String name, String surname, String identityNumber, String email, String gsmNumber,

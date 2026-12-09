@@ -134,6 +134,28 @@ public class EscrowItem {
     @Column(name = "refund_needs_admin", nullable = false)
     private boolean refundNeedsAdmin;
 
+    /** IYZICO-CONTRACT.md 9.1: e-ticaret stopajı snapshot at capture (null base: not withheld, e.g. FLIGHT). */
+    @Column(name = "withholding_base", precision = 12, scale = 2, updatable = false)
+    private BigDecimal withholdingBase;
+
+    @Column(name = "withholding_rate", precision = 6, scale = 4, updatable = false)
+    private BigDecimal withholdingRate;
+
+    @Column(name = "withholding_tax_amount", nullable = false, precision = 12, scale = 2, updatable = false)
+    private BigDecimal withholdingTaxAmount = BigDecimal.ZERO;
+
+    @Column(name = "withholding_reversed_at")
+    private Instant withholdingReversedAt;
+
+    public BigDecimal getWithholdingBase() { return withholdingBase; }
+    public void setWithholdingBase(BigDecimal v) { this.withholdingBase = v; }
+    public BigDecimal getWithholdingRate() { return withholdingRate; }
+    public void setWithholdingRate(BigDecimal v) { this.withholdingRate = v; }
+    public BigDecimal getWithholdingTaxAmount() { return withholdingTaxAmount; }
+    public void setWithholdingTaxAmount(BigDecimal v) { this.withholdingTaxAmount = v; }
+    public Instant getWithholdingReversedAt() { return withholdingReversedAt; }
+    public void setWithholdingReversedAt(Instant v) { this.withholdingReversedAt = v; }
+
     public BigDecimal getProviderSettledAmount() { return providerSettledAmount == null ? BigDecimal.ZERO : providerSettledAmount; }
     public void setProviderSettledAmount(BigDecimal providerSettledAmount) { this.providerSettledAmount = providerSettledAmount; }
     public boolean isRefundNeedsAdmin() { return refundNeedsAdmin; }

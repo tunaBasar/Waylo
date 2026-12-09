@@ -65,11 +65,23 @@ public class LedgerService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordRelease(UUID orderId, UUID orderItemId, BigDecimal charged, BigDecimal supplier, BigDecimal commission,
                               BigDecimal platformCost, String currency, UUID correlationId, String description) {
+        recordRelease(orderId, orderItemId, charged, supplier, commission, platformCost, BigDecimal.ZERO, currency, correlationId,
+                description);
+    }
+
+    /**
+     * Release with e-ticaret stopajı (IYZICO-CONTRACT.md 9.1, tax point = release): CR WITHHOLDING_TAX_PAYABLE withheld.
+     * Balanced: charged + platformCost = supplier + commission + withheld.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordRelease(UUID orderId, UUID orderItemId, BigDecimal charged, BigDecimal supplier, BigDecimal commission,
+                              BigDecimal platformCost, BigDecimal withheld, String currency, UUID correlationId, String description) {
         BigDecimal gross = charged;
         List<Leg> legs = new ArrayList<>();
         legs.add(Leg.debit(LedgerAccount.CUSTOMER_FUNDS_HELD, gross));
         if (platformCost != null && platformCost.signum() > 0) legs.add(Leg.debit(LedgerAccount.PLATFORM_DISCOUNT_COST, platformCost));
         legs.add(Leg.credit(LedgerAccount.SUPPLIER_PAYABLE, supplier));
+        if (withheld != null && withheld.signum() > 0) legs.add(Leg.credit(LedgerAccount.WITHHOLDING_TAX_PAYABLE, withheld));
         if (commission.signum() > 0) legs.add(Leg.credit(LedgerAccount.PLATFORM_COMMISSION, commission));
         // split bill allocation rows (SPLIT-BILL-CONTRACT.md 7.1) with a platform-funded discount can carry a -0.01 commission part
         if (commission.signum() < 0) legs.add(Leg.debit(LedgerAccount.PLATFORM_COMMISSION, commission.negate()));
@@ -80,6 +92,18 @@ public class LedgerService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordRefund(UUID orderId, UUID orderItemId, BigDecimal gross, String currency, UUID correlationId) {
         recordRefund(orderId, orderItemId, gross, currency, correlationId, "refund to customer");
+    }
+
+    /**
+     * IYZICO-CONTRACT.md 9.1: a released item refunded in its release month gives the withheld tax back toward the refund.
+     * DR WITHHOLDING_TAX_PAYABLE, CR CUSTOMER_REFUND. A later month is never corrected (the caller decides).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordWithholdingReversal(UUID orderId, UUID orderItemId, BigDecimal withheld, String currency, UUID correlationId) {
+        if (withheld == null || withheld.signum() <= 0) return;
+        write(orderId, orderItemId, currency, correlationId, "stopaj ters kaydı (aynı ay iade)", List.of(
+                Leg.debit(LedgerAccount.WITHHOLDING_TAX_PAYABLE, withheld),
+                Leg.credit(LedgerAccount.CUSTOMER_REFUND, withheld)));
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

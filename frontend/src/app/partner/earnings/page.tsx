@@ -18,6 +18,7 @@ import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
 import { settlementLines } from '@/lib/payout-profile';
+import { withholdingLine, withholdingTotalLine } from '@/lib/withholding';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -167,6 +168,11 @@ function PartnerEarningsPage() {
                 <Card className="p-4"><p className="text-xs text-on-surface-variant">İade edilen</p>
                   <p className="num-strong text-xl">{money(t.refunded, t.currency)}</p></Card>
               </div>
+              {withholdingTotalLine(t) && (
+                <p className="text-xs text-on-surface-variant" data-testid="withholding-total">
+                  {withholdingTotalLine(t)!.label}: {money(withholdingTotalLine(t)!.amount, t.currency)}
+                </p>
+              )}
             </div>
           ))}
 
@@ -190,7 +196,10 @@ function PartnerEarningsPage() {
                   <div className="mt-2 grid gap-1 text-sm">
                     <div className="flex justify-between"><span className="text-outline">Brut</span><span className="num">{money(r.gross, rowCurrency(r))}</span></div>
                     <div className="flex justify-between"><span className="text-outline">Komisyon</span><span className="num">{money(r.commission, rowCurrency(r))}</span></div>
-                    <div className="flex justify-between font-semibold"><span>Net</span><span className="num-strong">{money(r.partnerNet, rowCurrency(r))}</span></div>
+                    {withholdingLine(r) && (
+                      <div className="flex justify-between" data-testid="withholding-line"><span className="text-outline">{withholdingLine(r)!.label}</span><span className="num">{money(withholdingLine(r)!.amount, rowCurrency(r))}</span></div>
+                    )}
+                    <div className="flex justify-between font-semibold"><span>{withholdingLine(r) ? 'Net ödeme' : 'Net'}</span><span className="num-strong">{money(r.partnerNet, rowCurrency(r))}</span></div>
                     {settlementLines(r).map(l => (
                       <div key={l.label} className="flex justify-between text-xs" data-testid="settlement-line"><span className="text-outline">{l.label}</span><span className="num">{money(l.amount, rowCurrency(r))}</span></div>
                     ))}

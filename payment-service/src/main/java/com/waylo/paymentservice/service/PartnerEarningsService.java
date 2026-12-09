@@ -48,12 +48,13 @@ public class PartnerEarningsService {
 
         List<PartnerEarningsResponse.Row> rows = items.stream().map(e -> new PartnerEarningsResponse.Row(
                 e.getOrderItemId(), e.getVertical(), e.getGrossAmount(), e.getCommissionAmount(), e.getSupplierAmount(),
-                e.getStatus(), e.getHeldAt(), e.getReleasedAt(), e.getProviderSettledAmount(), e.getWayloPayableAmount())).toList();
+                e.getStatus(), e.getHeldAt(), e.getReleasedAt(), e.getProviderSettledAmount(), e.getWayloPayableAmount(), effectiveWithholding(e))).toList();
         Map<String, List<EscrowItem>> byCurrency = new TreeMap<>();
         for (EscrowItem e : items) byCurrency.computeIfAbsent(e.getCurrency().trim(), k -> new ArrayList<>()).add(e);
         List<PartnerEarningsResponse.CurrencyTotals> totals = byCurrency.entrySet().stream()
                 .map(en -> new PartnerEarningsResponse.CurrencyTotals(en.getKey(), sum(en.getValue(), EscrowStatus.HELD),
-                        sum(en.getValue(), EscrowStatus.RELEASED), sum(en.getValue(), EscrowStatus.REFUNDED))).toList();
+                        sum(en.getValue(), EscrowStatus.RELEASED), sum(en.getValue(), EscrowStatus.REFUNDED),
+                        withheld(en.getValue()))).toList();
         if (byCurrency.size() > 1) return new PartnerEarningsResponse(null, null, totals, rows);
         PartnerEarningsResponse.CurrencyTotals only = totals.isEmpty() ? null : totals.get(0);
         return new PartnerEarningsResponse(only == null ? "TRY" : only.currency(),
@@ -61,8 +62,22 @@ public class PartnerEarningsService {
                         only == null ? ZERO : only.refunded()), totals, rows);
     }
 
+    private static BigDecimal withheld(List<EscrowItem> items) {
+        return items.stream().filter(e -> e.getStatus() != EscrowStatus.REFUNDED)
+                .map(PartnerEarningsService::effectiveWithholding)
+                .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+    }
+
+    /** Stopaj that is or will be booked for the partner: 0 once reversed (open ticket, same-month refund). */
+    static BigDecimal effectiveWithholding(EscrowItem e) {
+        if (e.getWithholdingTaxAmount() == null || e.getWithholdingReversedAt() != null) return BigDecimal.ZERO.setScale(2);
+        return e.getWithholdingTaxAmount();
+    }
+
     private static BigDecimal sum(List<EscrowItem> items, EscrowStatus status) {
-        return items.stream().filter(e -> e.getStatus() == status).map(EscrowItem::getSupplierAmount)
+        // an open-ticket item is RELEASED with no payout to the partner (EscrowItemRepository.NOT_OPEN_TICKET)
+        return items.stream().filter(e -> e.getStatus() == status && !"CANCEL_OPEN_TICKET".equals(e.getSettlementReason()))
+                .map(EscrowItem::getSupplierAmount)
                 .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
     }
 }

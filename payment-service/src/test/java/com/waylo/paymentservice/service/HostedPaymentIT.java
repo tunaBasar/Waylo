@@ -85,7 +85,7 @@ class HostedPaymentIT extends PayoutDbSupport {
         StubMarketplace provider = new StubMarketplace();
         TransactionTemplate tx = new TransactionTemplate(ctx.getBean(PlatformTransactionManager.class));
         PaymentIntentService intentService = new PaymentIntentService(intents, escrows, payoutAccounts, commissions, ledger, orders,
-                provider, allocations);
+                provider, allocations, NoWithholding.service());
         EscrowService escrowService = new EscrowService(escrows, intents, payoutAccounts, ledger, provider, allocations);
         CheckoutService checkout = new CheckoutService(intentService, intents, ctx.getBean(CheckoutSessionRepository.class),
                 ctx.getBean(PaymentReconciliationRepository.class), crm, provider, Clock.systemUTC(), new BigDecimal("0.05"), "",

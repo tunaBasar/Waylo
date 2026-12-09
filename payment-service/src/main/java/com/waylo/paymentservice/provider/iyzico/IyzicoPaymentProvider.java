@@ -112,6 +112,8 @@ public class IyzicoPaymentProvider implements PaymentProvider {
             m.put("price", amount(i.price()));
             m.put("subMerchantKey", i.subMerchantKey());
             m.put("subMerchantPrice", amount(i.subMerchantPrice()));
+            // IYZICO-CONTRACT.md 9.1: reporting only, the withheld tax is already out of subMerchantPrice
+            if (i.withholdingTax() != null && i.withholdingTax().signum() > 0) m.put("withholdingTax", amount(i.withholdingTax()));
             items.add(m);
         }
         b.put("basketItems", items);

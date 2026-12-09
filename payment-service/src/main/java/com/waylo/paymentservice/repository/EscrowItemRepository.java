@@ -13,6 +13,21 @@ import java.util.UUID;
 
 public interface EscrowItemRepository extends JpaRepository<EscrowItem, UUID> {
 
+    /**
+     * An open-ticket item (CANCEL_OPEN_TICKET) is RELEASED but the partner is never paid for it: the money is the customer's
+     * coupon (OPEN_TICKET_LIABILITY), so its supplier_amount is no payout and its stopaj is never booked (IYZICO-CONTRACT.md 9.1).
+     */
+    String NOT_OPEN_TICKET = "and (e.settlementReason is null or e.settlementReason <> 'CANCEL_OPEN_TICKET') ";
+
+    /**
+     * IYZICO-CONTRACT.md 9.1 report: items whose withholding was booked at a release in [from, to) and not reversed in the
+     * release month. An open-ticket release (the partner got nothing) books no withholding.
+     */
+    @Query("select e from EscrowItem e where e.withholdingTaxAmount > 0 and e.releasedAt >= :from and e.releasedAt < :to "
+            + "and e.withholdingReversedAt is null and (e.settlementReason is null or e.settlementReason <> 'CANCEL_OPEN_TICKET') "
+            + "order by e.releasedAt")
+    List<EscrowItem> findWithheldReleasedBetween(@Param("from") java.time.Instant from, @Param("to") java.time.Instant to);
+
     Optional<EscrowItem> findByOrderItemId(UUID orderItemId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -33,12 +48,12 @@ public interface EscrowItemRepository extends JpaRepository<EscrowItem, UUID> {
      */
     @Query("select e.currency, coalesce(sum(e.supplierAmount - e.providerSettledAmount), 0) from EscrowItem e " +
             "where e.supplierOrganizationId = :orgId and e.status = com.waylo.paymentservice.domain.EscrowStatus.RELEASED " +
-            "and e.releasedAt <= :cutoff group by e.currency")
+            "and e.releasedAt <= :cutoff " + NOT_OPEN_TICKET + "group by e.currency")
     List<Object[]> eligibleReleasedByCurrency(@Param("orgId") UUID orgId, @Param("cutoff") java.time.Instant cutoff);
 
     @Query("select e.currency, coalesce(sum(e.supplierAmount - e.providerSettledAmount), 0) from EscrowItem e " +
             "where e.supplierOrganizationId = :orgId and e.status = com.waylo.paymentservice.domain.EscrowStatus.RELEASED " +
-            "and e.releasedAt > :cutoff group by e.currency")
+            "and e.releasedAt > :cutoff " + NOT_OPEN_TICKET + "group by e.currency")
     List<Object[]> releasedInHoldbackByCurrency(@Param("orgId") UUID orgId, @Param("cutoff") java.time.Instant cutoff);
 
     @Query("select e.currency, coalesce(sum(e.supplierAmount - e.providerSettledAmount), 0) from EscrowItem e " +

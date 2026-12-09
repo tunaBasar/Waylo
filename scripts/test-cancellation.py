@@ -129,8 +129,10 @@ def main():
         ib = item_of(b)
         ok(ib['cancelOutcome'] == 'NO_REFUND' and Decimal(str(ib['refundAmount'])) == 0, 'actual nr refund 0 equals preview')
         ok(psql('payment_db', f"SELECT status||'|'||settlement_reason FROM escrow_items WHERE order_id='{b}'") == 'RELEASED|CANCEL_NO_REFUND', 'escrow RELEASED to partner')
-        ok(ledger_net(b, 'SUPPLIER_PAYABLE') == Decimal('2250.00') and ledger_net(b, 'PLATFORM_COMMISSION') == Decimal('250.00'),
-           'supplier payable 2250 + commission 250')
+        wb = Decimal(psql('payment_db', f"SELECT coalesce(sum(withholding_tax_amount),0) FROM escrow_items WHERE order_id='{b}'") or '0')
+        ok(ledger_net(b, 'SUPPLIER_PAYABLE') == Decimal('2250.00') - wb and ledger_net(b, 'PLATFORM_COMMISSION') == Decimal('250.00')
+           and ledger_net(b, 'WITHHOLDING_TAX_PAYABLE') == wb,
+           f'supplier payable 2250 - stopaj {wb} + commission 250 + stopaj {wb} (IYZICO 9.1)')
         ok(ledger_net(b, 'CUSTOMER_REFUND') == 0 and ledger_balance(b) in ('0', '0.00'), 'no customer refund, balanced')
         ok(psql('hotel_db', f"SELECT status FROM hotel_holds WHERE order_correlation_id='{b}'") in ('RELEASED', 'CONFIRMED'), 'hotel hold handled')
         n = ledger_count(b)
@@ -162,7 +164,9 @@ def main():
         for oid, name in ((d1, 'flex'), (d2, 'nr')):
             ok(psql('payment_db', f"SELECT status||'|'||settlement_reason FROM escrow_items WHERE order_id='{oid}'") == 'RELEASED|NO_SHOW',
                f'no-show {name}: escrow RELEASED (NO_SHOW)')
-            ok(ledger_net(oid, 'SUPPLIER_PAYABLE') == Decimal('2250.00') and ledger_balance(oid) in ('0', '0.00'), f'no-show {name}: payable 2250, balanced')
+            wo = Decimal(psql('payment_db', f"SELECT coalesce(sum(withholding_tax_amount),0) FROM escrow_items WHERE order_id='{oid}'") or '0')
+            ok(ledger_net(oid, 'SUPPLIER_PAYABLE') == Decimal('2250.00') - wo and ledger_balance(oid) in ('0', '0.00'),
+               f'no-show {name}: payable 2250 - stopaj {wo}, balanced')
             ok(psql('package_booking_db', f"SELECT v.status FROM vouchers v JOIN order_items i ON i.id=v.order_item_id WHERE i.order_id='{oid}'") == 'NO_SHOW',
                f'no-show {name}: voucher NO_SHOW')
             ok(item_of(oid)['cancelOutcome'] == 'NO_SHOW', f'no-show {name}: item outcome NO_SHOW')

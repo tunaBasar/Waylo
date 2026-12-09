@@ -9,6 +9,7 @@ import {
 } from '@/lib/payout-profile';
 import { BANK_STATUS_LABEL } from '@/lib/partner';
 import { formatDate } from '@/lib/utils';
+import { withholdingStatusText } from '@/lib/withholding';
 import { Button, Card, EmptyState, Field, inputClass, LoadingRows, StatusPill } from '@/components/partner/ui';
 
 /** Admin review of "Ödeme alma bilgileri" (IYZICO-CONTRACT 2.4): submitted profiles and the ones whose iyzico sync failed. */
@@ -86,6 +87,7 @@ export function PayoutProfilesReview({ orgName }: { orgName: (organizationId: st
                   <Item k="Adres" v={`${p.address}, ${p.city}`} />
                   <Item k="E-posta" v={p.email} />
                   <Item k="Cep telefonu" v={p.gsmNumber} />
+                  <Item k="Stopaj" v={withholdingStatusText(p.withholdingStatus, p.exemptionReason, p.exemptionDocumentId)} />
                   <Item k="Banka hesabı"
                     v={p.bankAccount ? `${p.bankAccount.ibanMasked} · ${p.bankAccount.accountHolderName} · ${BANK_STATUS_LABEL[p.bankAccount.status]}` : 'Banka hesabı yok'} />
                 </dl>

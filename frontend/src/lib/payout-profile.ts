@@ -24,6 +24,7 @@ export interface PayoutProfile {
   gsmNumber: string;
   withholdingStatus: WithholdingStatus;
   exemptionReason: string | null;
+  exemptionDocumentId?: string | null;
   status: PayoutProfileStatus;
   rejectReason: string | null;
   lastSyncError: string | null;

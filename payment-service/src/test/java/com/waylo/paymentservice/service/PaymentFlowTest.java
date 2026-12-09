@@ -89,7 +89,7 @@ class PaymentFlowTest {
 
     class IntentServiceFactory {
         PaymentIntentService create() {
-            return new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates), ledger, orderClient, provider, allocations);
+            return new PaymentIntentService(intents, escrows, payoutAccounts, new CommissionService(rates), ledger, orderClient, provider, allocations, NoWithholding.service());
         }
     }
 

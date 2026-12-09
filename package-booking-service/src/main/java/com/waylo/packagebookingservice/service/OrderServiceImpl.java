@@ -190,7 +190,7 @@ public class OrderServiceImpl implements OrderService {
             order = orderRepository.saveAndFlush(order);
             OrderItem item = new OrderItem(); item.setOrderId(order.getId()); item.setVertical(OrderItemVertical.CAR); item.setSupplierOrganizationId(hold.organizationId()); item.setProductRef(hold.pickupBranchId()); item.setFulfillmentRef(hold.holdId());
             String transmission = "AUTOMATIC".equalsIgnoreCase(hold.transmission()) ? "Otomatik" : "Manuel";
-            item.setDescription(hold.exampleModel() + " (" + carCategoryLabel(hold.category()) + ", " + transmission + "), " + hold.chargeableDays() + " gun"); priced.applyTo(item); item.setQuantity(1); item.setCurrency(hold.currency()); item.setPickupAt(hold.pickupAt()); item.setReturnAt(hold.returnAt()); policyResolver.applyConfigured(item);
+            item.setDescription(hold.exampleModel() + " (" + carCategoryLabel(hold.category()) + ", " + transmission + "), " + hold.chargeableDays() + " gün"); priced.applyTo(item); item.setQuantity(1); item.setCurrency(hold.currency()); item.setPickupAt(hold.pickupAt()); item.setReturnAt(hold.returnAt()); policyResolver.applyConfigured(item);
             OrderItem saved = orderItemRepository.saveAndFlush(item);
             eventPublisher.publishOrderCreated(new OrderCreatedEvent(order.getId(), order.getCustomerId(), order.getCurrency(), order.getTotalAmount()));
             return toResponse(order, List.of(saved));
@@ -652,7 +652,7 @@ public class OrderServiceImpl implements OrderService {
                             item.setProductRef(hold.pickupBranchId());
                             String transmission = "AUTOMATIC".equalsIgnoreCase(hold.transmission()) ? "Otomatik" : "Manuel";
                             item.setDescription(hold.exampleModel() + " (" + carCategoryLabel(hold.category()) + ", " + transmission
-                                    + "), " + hold.chargeableDays() + " gun");
+                                    + "), " + hold.chargeableDays() + " gün");
                             item.setPickupAt(hold.pickupAt());
                             item.setReturnAt(hold.returnAt());
                             policyResolver.applyConfigured(item);
@@ -1332,6 +1332,16 @@ public class OrderServiceImpl implements OrderService {
         return "Bilet kesilemedi: " + reason + ". Ödemeniz iade edildi.";
     }
 
+    /**
+     * IYZICO-CONTRACT.md 9.1: stopaj base of the item. An item sold at gross while pricing was down has no tax lines: they
+     * are fetched right before the base is computed; if pricing still does not answer the base is the sale price (WARN once).
+     */
+    private BigDecimal withholdingBase(OrderItem i) {
+        if (i.getVertical() != OrderItemVertical.FLIGHT && pricingApplier != null) pricingApplier.ensureTaxLines(i);
+        return WithholdingBase.of(i.getVertical(), i.getGrossAmount() != null ? i.getGrossAmount() : i.getSubtotal(),
+                i.getDiscountAmount(), i.getDiscountFundedBy(), i.getTaxLinesJson());
+    }
+
     private InternalOrderResponse toInternal(Order order, List<OrderItem> items) {
         return new InternalOrderResponse(order.getId(), order.getCustomerId(), order.getStatus().name(), order.getCurrency(),
                 order.getTotalAmount(),
@@ -1341,7 +1351,8 @@ public class OrderServiceImpl implements OrderService {
                         i.getDiscountAmount() != null ? i.getDiscountAmount() : BigDecimal.ZERO,
                         i.getDiscountFundedBy(), i.getServiceFeeAmount(), i.getOpenTicketSourceOrderId(), i.getOpenTicketAmount(),
                         i.getVertical() == OrderItemVertical.FLIGHT ? i.getSupplier() : null,
-                        TICKETING_PENDING.equals(i.getTicketingStatus()))).toList(),
+                        TICKETING_PENDING.equals(i.getTicketingStatus()),
+                        withholdingBase(i))).toList(),
                 order.getStatus() == OrderStatus.CONFIRMED
                         ? items.stream().filter(i -> "REFUND".equals(i.getCancelOutcome())).map(OrderItem::getId).toList()
                         : List.of());

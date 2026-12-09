@@ -18,6 +18,12 @@ public interface PricingClient {
     @PostMapping("/quote")
     JsonNode quote(@RequestBody QuoteRequest request);
 
+    /** IYZICO-CONTRACT.md 9.1: dated tax lines of a sale that got none at order time. */
+    @PostMapping("/tax-lines")
+    JsonNode taxLines(@RequestBody TaxLinesRequest request);
+
+    record TaxLinesRequest(String vertical, UUID supplierOrganizationId, java.time.LocalDate serviceDate, BigDecimal amount) { }
+
     /** Idempotent. */
     @PostMapping("/reservations/{orderId}/release")
     void release(@PathVariable("orderId") UUID orderId);
