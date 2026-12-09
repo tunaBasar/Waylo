@@ -232,8 +232,8 @@ export const WIZARD_PATH = '/isletme/basvuru';
 export function applicationBanner(m: Pick<Membership, 'organizationStatus' | 'submittedAt'>):
   { tone: 'warning' | 'neutral'; text: string; href: string | null; action: string | null } | null {
   if (m.organizationStatus !== 'PENDING') return null;
-  if (!m.submittedAt) return { tone: 'warning', text: 'İşletme başvurunuz henüz gönderilmedi.', href: WIZARD_PATH, action: 'Başvurunu tamamla' };
-  return { tone: 'neutral', text: `Başvurun inceleniyor, gönderildi ${formatSubmittedDate(m.submittedAt)}`, href: null, action: null };
+  if (!m.submittedAt) return { tone: 'warning', text: 'İşletme başvurunuz henüz gönderilmedi.', href: WIZARD_PATH, action: 'Başvurunuzu tamamlayın' };
+  return { tone: 'neutral', text: `Başvurunuz inceleniyor, gönderildi ${formatSubmittedDate(m.submittedAt)}`, href: null, action: null };
 }
 
 /** Admin organizations list: "Başvuru gönderildi dd.MM.yyyy HH:mm" or "Taslak". */
@@ -282,27 +282,27 @@ export interface BusinessTypeInfo {
 export const BUSINESS_TYPE_INFO: BusinessTypeInfo[] = [
   {
     type: 'HOTEL', title: 'Otel',
-    blurb: 'Odalarını, fiyat planlarını ve müsaitliğini sen yönetirsin. Otelin, Waylo ekibi inceleyip onayladıktan sonra yayına girer.',
+    blurb: 'Odalarınızı, fiyat planlarınızı ve müsaitliğinizi siz yönetirsiniz. Oteliniz, Waylo ekibi inceleyip onayladıktan sonra yayına girer.',
     lists: ['Oda tipi', 'Fiyat planı', 'Müsaitlik ve fiyat', 'Yayın talebi'],
     documents: [WIZARD_DOC_LABEL.TAX_CERTIFICATE, WIZARD_DOC_LABEL.TOURISM_CERTIFICATE],
   },
   {
     type: 'CAR_RENTAL', title: 'Araç kiralama',
-    blurb: 'Şubelerini ve araçlarını ekle, kiralama taleplerini panelden yönet.',
+    blurb: 'Şubelerinizi ve araçlarınızı ekleyin, kiralama taleplerini panelden yönetin.',
     lists: ['Şube', 'Araç', 'Fiyat'],
     documents: [WIZARD_DOC_LABEL.RENTAL_AUTHORIZATION, WIZARD_DOC_LABEL.TAX_CERTIFICATE, `${WIZARD_DOC_LABEL.IDENTITY_DOCUMENT} (şahıs için)`],
   },
   {
     type: 'BUS', title: 'Otobüs firması',
-    blurb: 'Otobüslerini ve seferlerini gir, yolcular koltuğunu kendisi seçsin.',
+    blurb: 'Otobüslerinizi ve seferlerinizi girin, yolcular koltuğunu kendisi seçsin.',
     lists: ['Otobüs', 'Sefer'],
     documents: [WIZARD_DOC_LABEL.TRANSPORT_AUTHORIZATION, WIZARD_DOC_LABEL.TAX_CERTIFICATE],
   },
 ];
 
 export const APPROVAL_SEQUENCE: { title: string; text: string }[] = [
-  { title: 'Başvuru', text: 'İşletme türünü seç, firma ve yetkili bilgilerini gir. Otel için ilk tesisini de eklersin.' },
-  { title: 'Belgeler', text: 'Türüne göre istenen belgeleri PDF veya fotoğraf olarak yükle.' },
-  { title: 'Waylo incelemesi', text: 'Waylo ekibi işletmeni ve belgelerini inceler. Eksik veya reddedilen belgenin sebebini işletme panelinde görürsün.' },
-  { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarını eklersin: otel için oda tipi, fiyat planı, müsaitlik ve yayın talebi, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer.' },
+  { title: 'Başvuru', text: 'İşletme türünü seçin, firma ve yetkili bilgilerini girin. Otel için ilk tesisinizi de eklersiniz.' },
+  { title: 'Belgeler', text: 'Türüne göre istenen belgeleri PDF veya fotoğraf olarak yükleyin.' },
+  { title: 'Waylo incelemesi', text: 'Waylo ekibi işletmenizi ve belgelerinizi inceler. Eksik veya reddedilen belgenin sebebini işletme panelinde görürsünüz.' },
+  { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarınızı eklersiniz: otel için oda tipi, fiyat planı, müsaitlik ve yayın talebi, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer.' },
 ];

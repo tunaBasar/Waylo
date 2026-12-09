@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';

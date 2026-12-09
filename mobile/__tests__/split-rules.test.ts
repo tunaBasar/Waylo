@@ -2,7 +2,7 @@ import { sharePreview, deadlineText, isConsentCode, isEmail, shareStatusText, sp
 
 test('split reasons come from details and fall back to the code text', () => {
   const mk = (reason?: string) => ({ status: 422, code: 'ORDER_NOT_SPLITTABLE', message: 'x', details: reason ? { reason } : null });
-  expect(splitErrorMessage(mk('HOLD_EXPIRED'))).toBe('Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluştur.');
+  expect(splitErrorMessage(mk('HOLD_EXPIRED'))).toBe('Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluşturun.');
   expect(splitErrorMessage(mk('NOT_AWAITING_PAYMENT'))).toBe('Ödenmiş ya da iptal edilmiş sipariş bölüşülemez.');
   expect(splitErrorMessage(mk('PAYMENT_STARTED'))).toBe('Ödemesi başlamış sipariş bölüşülemez.');
   expect(splitErrorMessage(mk('WINDOW_PASSED'))).toBe('Bölüşme süresi geçti.');
@@ -18,7 +18,7 @@ test('time left to pay and expiry reason', () => {
   expect(payTimeLeft('PENDING', '2026-12-03T09:59:00Z', t0)).toBeNull();
   expect(payTimeLeft('CONFIRMED', '2026-12-03T10:12:00Z', t0)).toBeNull();
   expect(payTimeLeft('PENDING', null, t0)).toBeNull();
-  expect(expiredSplitReason('PENDING', '2026-12-03T09:59:00Z', t0)).toBe('Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluştur.');
+  expect(expiredSplitReason('PENDING', '2026-12-03T09:59:00Z', t0)).toBe('Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluşturun.');
   expect(expiredSplitReason('EXPIRED', null, t0)).not.toBeNull();
   expect(expiredSplitReason('PENDING', '2026-12-03T10:12:00Z', t0)).toBeNull();
   expect(expiredSplitReason('CONFIRMED', '2026-12-03T09:00:00Z', t0)).toBeNull();

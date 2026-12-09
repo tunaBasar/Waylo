@@ -215,7 +215,7 @@ export default function PlanHotelPage() {
                 )}
               </div>
             ) : (
-              <p className="text-sm text-on-surface-variant">{shownRange.checkIn ? 'Şimdi çıkış gününü seç.' : 'Takvimden giriş gününü seç.'}</p>
+              <p className="text-sm text-on-surface-variant">{shownRange.checkIn ? 'Şimdi çıkış gününü seçin.' : 'Takvimden giriş gününü seçin.'}</p>
             )}
             <div className="flex items-center gap-3">
               {(range.checkIn || planStay) && !cleared && (
@@ -224,7 +224,7 @@ export default function PlanHotelPage() {
               )}
               <button type="button" disabled={!stay}
                 onClick={() => document.getElementById('plan-offers')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="min-h-11 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary disabled:opacity-50">Bu tarihleri seç</button>
+                className="min-h-11 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary disabled:opacity-50">Bu tarihleri seçin</button>
             </div>
           </div>
         </section>
@@ -232,7 +232,7 @@ export default function PlanHotelPage() {
         <aside id="plan-offers" className="space-y-space-sm scroll-mt-4">
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
             <h3 className="text-sm font-semibold text-on-surface">Konaklama</h3>
-            {stay ? <p className="mt-1 font-mono text-sm text-on-surface">{stayText(stay.checkIn, stay.checkOut)}</p>
+            {stay ? <p className="mt-1 num text-sm text-on-surface">{stayText(stay.checkIn, stay.checkOut)}</p>
               : <p className="mt-1 text-sm text-on-surface-variant">{shownRange.checkIn ? 'Şimdi çıkış gününü seçin.' : 'Takvimden giriş gününü seçin.'}</p>}
             {inCart && (
               <div className="mt-3 space-y-2">

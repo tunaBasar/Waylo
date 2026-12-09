@@ -2,7 +2,8 @@
 
 import { DateField } from '@/components/calendar/DateField';
 
-import { AddToCartButton } from '@/components/AddToCartButton';
+import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
+import { carModelText } from '@/lib/cart-display';
 import { currentLoginUrl } from '@/lib/surface';
 import { FormEvent, Suspense, useEffect, useId, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -318,7 +319,7 @@ function VehiclesContent() {
 
         {/* Return branch: hidden in city mode (kept in the DOM so the field order stays stable) */}
         {cityMode && (
-          <p id="car-city-note" className="self-end pb-2 text-sm text-on-surface-variant">Aracı aldığın şubeye teslim edersin.</p>
+          <p id="car-city-note" className="self-end pb-2 text-sm text-on-surface-variant">Aracı aldığınız şubeye teslim edersiniz.</p>
         )}
         <div hidden={cityMode}>
           <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-return`}>Teslim şubesi</label>
@@ -411,7 +412,7 @@ function VehiclesContent() {
               )}
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-base font-bold text-on-surface">{offer.exampleModel}</p>
+                  <p className="text-base font-bold text-on-surface">{carModelText(offer.exampleModel)}</p>
                   <p className="text-xs text-on-surface-variant mt-1">
                     {CATEGORY_LABEL[offer.category]} · {TRANSMISSION_LABEL[offer.transmission]} · {FUEL_LABEL[offer.fuelType]} · {offer.seatCount} koltuk
                   </p>
@@ -459,19 +460,19 @@ function VehiclesContent() {
                 <span>Teslim: {formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}</span>
               </div>
 
-              <div className="mt-3 flex justify-end">
-                <button disabled={renting !== null} onClick={() => bookOffer(offer)}
-                  className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
-                  {renting === offerKey(offer) ? 'Kiralanıyor...' : 'Kirala'}
-                </button>
-                <span className="ml-2"><AddToCartButton disabled={renting !== null} build={() => ({
-                  vertical: 'CAR', label: `${offer.exampleModel}, ${formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))} - ${formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}`, amount: offer.totalAmount,
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                <AddToCartButton disabled={renting !== null} build={() => ({
+                  vertical: 'CAR', label: `${carModelText(offer.exampleModel)}, ${formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))} - ${formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}`, amount: offer.totalAmount,
+                  ...((('branchName' in offer ? offer.branchName : branches.find(x => x.id === offer.pickupBranchId)?.name)) ? { place: ('branchName' in offer ? offer.branchName : branches.find(x => x.id === offer.pickupBranchId)?.name) as string } : {}),
                   currency: offer.currency, request: {
                     pickupBranchId: offer.pickupBranchId, returnBranchId: offer.returnBranchId, category: offer.category,
                     transmission: offer.transmission, pickupAt: toLocalDateTime(pickupDate, pickupTime),
                     returnAt: toLocalDateTime(returnDate, returnTime), driverAge: Number(driverAge),
                   },
-                })} /></span>
+                })} />
+                <button disabled={renting !== null} onClick={() => bookOffer(offer)} className={OUTLINE_BUTTON}>
+                  {renting === offerKey(offer) ? 'Kiralanıyor...' : 'Kirala'}
+                </button>
               </div>
             </div>
           ))}

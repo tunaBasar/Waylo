@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { FAQ_GROUPS, filterFaq } from '@/features/help/faq';
 import { SUPPORT_HOURS_TEXT } from '@/features/support/hours';
 import { Hint, Icon, Section, StackScreen } from '@/features/account/AccountUi';

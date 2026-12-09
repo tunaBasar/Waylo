@@ -8,7 +8,7 @@ const { outputText } = ts.transpileModule(source, { compilerOptions: { target: t
 const N = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 test('texts offer the other modes with Turkish letters', () => {
-  assert.equal(N.NO_BUS_TEXT, 'Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bak.');
+  assert.equal(N.NO_BUS_TEXT, 'Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bakın.');
   assert.match(N.NO_BUS_CITY_TEXT, /^Bu şehre otobüs seferi yok\./);
 });
 

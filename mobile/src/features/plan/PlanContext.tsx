@@ -13,7 +13,13 @@ export interface Plan {
   checkIn?: string;
   checkOut?: string;
   transport?: PlanTransport;
+  /** Which transport leg the traveller is choosing (two-leg flow, TRIP-FLOW section 2). Absent = outbound. */
+  leg?: PlanLeg;
+  /** Departure place chosen on the transport step (kept for the return leg; place names only, no personal data). */
+  route?: PlanRoute;
 }
+export interface PlanRoute { mode: PlanTransport; origin: { key: string; title: string; value: string }; dest?: string | null }
+export type PlanLeg = 'OUT' | 'RETURN';
 
 interface PlanState {
   plan: Plan | null;
@@ -21,12 +27,14 @@ interface PlanState {
   /** Also starts a plan in the hotel city when none is active (a hotel screen opened directly). */
   setStay(stay: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number }): void;
   setTransport(t: PlanTransport): void;
+  setLeg(l: PlanLeg): void;
+  setRoute(r: PlanRoute): void;
   clearPlan(): void;
 }
 
 const noop = () => {};
 /** Without a provider (unit tests of single screens) there is simply no active plan. */
-const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noop, setTransport: noop, clearPlan: noop });
+const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noop, setTransport: noop, setLeg: noop, setRoute: noop, clearPlan: noop });
 
 /** In-memory only (never persisted, holds no personal data): survives the login detour, not an app restart. */
 export function PlanProvider({ children }: { children: ReactNode }) {
@@ -38,12 +46,14 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     setPlan((cur) => ({
       ...(cur ?? { city: s.hotel.city, adults: s.adults ?? 2 }),
       ...(s.adults ? { adults: s.adults } : {}),
-      hotel: s.hotel, checkIn: s.checkIn, checkOut: s.checkOut,
+      hotel: s.hotel, checkIn: s.checkIn, checkOut: s.checkOut, leg: 'OUT', route: undefined,
     }));
   }, []);
-  const setTransport = useCallback((t: PlanTransport) => setPlan((cur) => (cur ? { ...cur, transport: t } : cur)), []);
+  const setTransport = useCallback((t: PlanTransport) => setPlan((cur) => (cur ? { ...cur, transport: t, leg: cur.transport === t ? cur.leg : 'OUT' } : cur)), []);
+  const setLeg = useCallback((l: PlanLeg) => setPlan((cur) => (cur ? { ...cur, leg: l } : cur)), []);
+  const setRoute = useCallback((r: PlanRoute) => setPlan((cur) => (cur ? { ...cur, route: r } : cur)), []);
   const clearPlan = useCallback(() => setPlan(null), []);
-  const value = useMemo(() => ({ plan, startPlan, setStay, setTransport, clearPlan }), [plan, startPlan, setStay, setTransport, clearPlan]);
+  const value = useMemo(() => ({ plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan }), [plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

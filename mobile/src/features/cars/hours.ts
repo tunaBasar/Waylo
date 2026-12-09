@@ -38,3 +38,24 @@ export function closedReasonText(w: HoursWindow | null): string {
 }
 
 export const timeText = (d: Date): string => hhmm(d.getHours() * 60 + d.getMinutes());
+
+/** "Şube çalışma saatleri: 09:00–18:00" (empty without a window). */
+export function hoursLine(w: HoursWindow | null): string {
+  return w ? `Şube çalışma saatleri: ${w.open}–${w.close}` : '';
+}
+
+/** Stay default times squeezed into the pickup and return branch windows (user-chosen times are never passed here). */
+export function fitCarTimes(base: { pickupAt: Date; returnAt: Date }, pickupWindow: HoursWindow | null, returnWindow: HoursWindow | null): { pickupAt: Date; returnAt: Date } {
+  return { pickupAt: clampDate(base.pickupAt, pickupWindow).date, returnAt: clampDate(base.returnAt, returnWindow).date };
+}
+
+/** The nearest valid time on the same day when `d` is outside the window, otherwise null. */
+export function timeFix(d: Date, w: HoursWindow | null): Date | null {
+  const r = clampDate(d, w);
+  return r.changed ? r.date : null;
+}
+
+/** "Saati 09:00 olarak değiştir" */
+export function fixButtonText(time: string): string {
+  return `Saati ${time} olarak değiştir`;
+}

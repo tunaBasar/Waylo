@@ -23,7 +23,8 @@ import type { BusRecent } from '@/lib/recent-searches';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
-import { AddToCartButton } from '@/components/AddToCartButton';
+import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
+import { nextAfterAdd } from '@/lib/cart-add';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromBusSearch } from '@/lib/price-alerts';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
@@ -58,7 +59,6 @@ interface Picked {
 function BusContent() {
   const router = useRouter();
   const { plan } = usePlan();
-  const [addedToCart, setAddedToCart] = useState(false);
   const params = useSearchParams();
   const recent = useRecentSearches('bus');
   const saveRecent = recent.save;
@@ -435,23 +435,22 @@ function BusContent() {
                 <p>{NO_WITHDRAWAL_NOTE}</p>
               </div>
             )}
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <span className="num-strong text-on-surface">{formatMoney(total, selected.currency)}</span>
-              <button onClick={buy} disabled={!ready || buying}
-                className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
-                {buying ? 'İşleniyor' : 'Satın al'}</button>
-              <AddToCartButton disabled={!ready || buying} onAdded={() => setAddedToCart(true)} build={() => ({
+              <div className="flex flex-wrap items-center gap-2">
+              <AddToCartButton disabled={!ready || buying} next={nextAfterAdd(plan, 'BUS', { departureDay: selected.departureAt.slice(0, 10), arrivalDay: selected.arrivalAt.slice(0, 10) })} build={() => ({
                 vertical: 'BUS', label: `${selected.fromCity ?? ''} - ${selected.toCity ?? ''} koltuk ${picked.map(p => p.seatNo).join(', ')}`,
                 amount: total, currency: selected.currency,
+                ...(selected.companyName ? { place: selected.companyName } : {}),
                 request: {
                   tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
                   passengers: passengersPayload(), ...contactPayload(),
                 },
               })} />
+              <button onClick={buy} disabled={!ready || buying} className={OUTLINE_BUTTON}>
+                {buying ? 'İşleniyor' : 'Satın al'}</button>
+              </div>
             </div>
-            {addedToCart && plan?.hotel && plan.transport === 'BUS' && (
-              <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana dön: ulaşım</Link>
-            )}
           </div>
         </div>
       )}

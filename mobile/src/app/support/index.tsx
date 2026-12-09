@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { RefreshControl, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { Stack } from 'expo-router';
 import { useRouter, type Href } from 'expo-router';
 import { useAsync } from '@/features/useAsync';

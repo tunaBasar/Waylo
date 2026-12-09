@@ -18,7 +18,7 @@ test('the Google button is hidden without a client id', async () => {
 
 test('settings show the link button only while the feature is on and Google is not linked', async () => {
   const { googleLinkVisible, googleUnlinkVisible, GOOGLE_LINK_TITLE } = await load();
-  assert.equal(GOOGLE_LINK_TITLE, 'Google hesabını bağla');
+  assert.equal(GOOGLE_LINK_TITLE, 'Google hesabınızı bağlayın');
   const on = { enabled: true, linked: false, hasPassword: true };
   assert.equal(googleLinkVisible(on), true);
   assert.equal(googleUnlinkVisible(on), false);

@@ -334,6 +334,12 @@ export interface CartItem {
   testMode?: boolean;
   /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */
   identityPending?: boolean;
+  /** Display-only second line (Turkish dates, nights, branch); old items lack it and are rebuilt for display. */
+  detail?: string;
+  /** Hotel items: the stay of the offer (planner matching). */
+  stay?: { checkIn: string; checkOut: string };
+  /** Flight/bus items: local departure/arrival ("yyyy-MM-ddTHH:mm") and places, so the car step can follow the trip. */
+  when?: { departAt: string; arriveAt: string | null; from: string; to: string };
 }
 
 export interface MoneyAmount { amount: number; currency: string }

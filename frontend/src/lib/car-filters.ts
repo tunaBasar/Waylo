@@ -81,7 +81,7 @@ export function carSummaryText(total: number, shown: number): string {
 
 /** City mode without offers. */
 export const cityEmptyText = (city: string) =>
-  `Bu tarihlerde ${city} için müsait araç yok. Bir şube seçersen nedenlerini görürsün.`;
+  `Bu tarihlerde ${city} için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.`;
 
 export const isDefaultCar = (f: CarFilters) => f.sort === 'price' && f.companies.length === 0
   && f.transmissions.length === 0 && f.fuels.length === 0 && f.categories.length === 0;

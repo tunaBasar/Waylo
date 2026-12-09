@@ -109,10 +109,10 @@ test('resumeStep opens the first incomplete step', () => {
 test('application banner texts and dates use Istanbul time', () => {
   assert.equal(A.applicationBanner({ organizationStatus: 'ACTIVE', submittedAt: null }), null);
   const draft = A.applicationBanner({ organizationStatus: 'PENDING', submittedAt: null });
-  assert.equal(draft.action, 'Başvurunu tamamla');
+  assert.equal(draft.action, 'Başvurunuzu tamamlayın');
   assert.equal(draft.href, '/isletme/basvuru');
   const sent = A.applicationBanner({ organizationStatus: 'PENDING', submittedAt: '2026-12-01T21:30:00Z' });
-  assert.equal(sent.text, 'Başvurun inceleniyor, gönderildi 02.12.2026');
+  assert.equal(sent.text, 'Başvurunuz inceleniyor, gönderildi 02.12.2026');
   assert.equal(sent.href, null);
   assert.equal(A.formatSubmittedDateTime('2026-12-01T21:30:00Z'), '02.12.2026 00:30');
   assert.equal(A.submissionLabel(null), 'Taslak');

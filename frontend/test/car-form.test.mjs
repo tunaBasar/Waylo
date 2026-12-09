@@ -56,3 +56,20 @@ test('the promo code goes only to the opened offer', async () => {
   assert.equal(promoForOffer('YAZ25', null, 'a'), undefined);
   assert.equal(promoForOffer('  ', 'a', 'a'), undefined);
 });
+
+test('fitCarTimes squeezes the stay defaults into the branch hours', async () => {
+  const { fitCarTimes, timeFix, hoursLine, fixButtonText } = await load();
+  const base = { pickupDate: '2026-12-10', pickupTime: '12:00', returnDate: '2026-12-13', returnTime: '10:00' };
+  assert.deepEqual(fitCarTimes(base, { open: '09:00', close: '18:00' }, { open: '09:00', close: '18:00' }), base);
+  const late = fitCarTimes(base, { open: '13:00', close: '20:00' }, { open: '11:15', close: '16:45' });
+  assert.equal(late.pickupTime, '13:00');
+  assert.equal(late.returnTime, '11:30');
+  assert.equal(fitCarTimes(base, { open: '06:00', close: '09:40' }, null).pickupTime, '09:30');
+  assert.equal(fitCarTimes(base, null, null).returnTime, '10:00');
+  assert.equal(late.pickupDate, '2026-12-10');
+  assert.equal(timeFix('08:00', { open: '09:00', close: '18:00' }), '09:00');
+  assert.equal(timeFix('12:00', { open: '09:00', close: '18:00' }), null);
+  assert.equal(hoursLine({ open: '09:00', close: '18:00' }), 'Şube çalışma saatleri: 09:00–18:00');
+  assert.equal(hoursLine(null), '');
+  assert.equal(fixButtonText('09:00'), 'Saati 09:00 olarak değiştir');
+});

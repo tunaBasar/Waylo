@@ -698,8 +698,8 @@ function OrdersContent() {
       ) : orders.length === 0 && !error ? (
         <div data-testid="orders-empty" className="rounded-xl bg-surface-container p-6 text-center space-y-3">
           <span className="material-symbols-outlined text-outline text-5xl block" aria-hidden="true">receipt_long</span>
-          <p className="text-base font-semibold text-on-surface">Henüz siparişin yok.</p>
-          <p className="text-sm text-on-surface-variant">Otel, uçuş, araç ya da otobüs seçtiğinde siparişlerin burada görünür.</p>
+          <p className="text-base font-semibold text-on-surface">Henüz siparişiniz yok.</p>
+          <p className="text-sm text-on-surface-variant">Otel, uçuş, araç ya da otobüs seçtiğinizde siparişleriniz burada görünür.</p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <Link href="/" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Tatil planla</Link>
             <Link href="/hotels" className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-semibold text-on-surface">Otel ara</Link>

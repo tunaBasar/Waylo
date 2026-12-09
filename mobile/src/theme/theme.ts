@@ -1,4 +1,4 @@
-import type { TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 export type Scheme = 'light' | 'dark';
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -37,8 +37,9 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 }
 export const MIN_TOUCH = 44;
 export const PAGE_MARGIN = 20;
 
+// Android drops the last glyphs of Text with letterSpacing (RN measurement bug: "Aram", "Sepe"), so it is 0 there.
 const t = (fontFamily: string, fontSize: number, lineHeight: number, letterSpacing = 0, extra?: TextStyle): TextStyle =>
-  ({ fontFamily, fontSize, lineHeight, letterSpacing, ...extra });
+  ({ fontFamily, fontSize, lineHeight, letterSpacing: Platform.OS === 'android' ? 0 : letterSpacing, ...extra });
 const tab: TextStyle = { fontVariant: ['tabular-nums'] };
 
 const lightColor: ThemeColor = {
@@ -95,8 +96,9 @@ export const lightTheme: Theme = {
     bodyMd: t(lightFont.body, 14, 20),
     labelLg: t(lightFont.label, 14, 20),
     labelSm: t(lightFont.label, 12, 16),
-    monoMd: t(lightFont.monoSemi, 14, 20, 0, tab),
-    monoSm: t(lightFont.mono, 12, 16, 0, tab),
+    // "mono" keys keep their names for callers but use the text face with tabular digits (code font read as code).
+    monoMd: t(lightFont.bodyBold, 14, 20, 0, tab),
+    monoSm: t(lightFont.body, 13, 18, 0, tab),
   },
   radius: { sm: 6, md: 12, lg: 16, xl: 20, full: 9999 },
   card: { backgroundColor: lightColor.surfaceLowest, borderWidth: 1, borderColor: lightColor.outlineVariant },
@@ -116,8 +118,8 @@ export const darkTheme: Theme = {
     bodyMd: t(darkFont.body, 15, 21),
     labelLg: t(darkFont.label, 14, 20, 0.1),
     labelSm: t(darkFont.label, 12, 16, 0.2),
-    monoMd: t(darkFont.monoSemi, 14, 20, 0, tab),
-    monoSm: t(darkFont.mono, 12, 16, 0.1, tab),
+    monoMd: t(darkFont.label, 14, 20, 0, tab),
+    monoSm: t(darkFont.body, 13, 18, 0, tab),
   },
   radius: { sm: 8, md: 14, lg: 20, xl: 24, full: 9999 },
   card: { backgroundColor: darkColor.surfaceLow, borderWidth: 0, borderColor: 'transparent' },

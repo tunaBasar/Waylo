@@ -19,7 +19,7 @@ import { verticalText, platformPolicyText, money } from '@/features/format';
 import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
 import { policyKey, TEST_MODE_BADGE } from '@/features/flights/duffel';
-import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
+import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
 import { eligibleTotal, pointsFromQuote, pricingVertical, sumDiscounts } from '@/features/loyalty/cartPoints';
@@ -27,6 +27,7 @@ import { applyPoints, balanceText } from '@/features/loyalty/rules';
 import { space, MIN_TOUCH } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { cartItemView, feeLineLabel, joinSentences } from '@/features/cart/display';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -125,14 +126,15 @@ export default function CartScreen() {
             <View style={s.row}>
               <MaterialCommunityIcons name={VERTICAL_ICON[i.vertical] ?? 'tag-outline'} size={24} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
               <View style={s.rowText}>
-                <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical)} · ${i.label}`}</Text>
+                <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical)} · ${cartItemView(i).title}`}</Text>
+                {cartItemView(i).detail ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{cartItemView(i).detail}</Text> : null}
                 {i.vertical === 'FLIGHT' && i.testMode ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{TEST_MODE_BADGE}</Text> : null}
                 {i.amount != null && i.currency ? <Price amount={i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
-                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}${i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text>
+                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null), i.vertical === 'FLIGHT' && feePerPax > 0 ? SERVICE_FEE_NOT_REFUNDED : null)}</Text>
                 ) : null}
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Kaldır: ${i.label}`} onPress={() => cart.remove(i.id)} style={s.remove}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Kaldır: ${cartItemView(i).title}`} onPress={() => cart.remove(i.id)} style={s.remove}>
                 <Text style={[type.labelLg, { color: color.error }]}>Kaldır</Text>
               </Pressable>
             </View>
@@ -149,11 +151,24 @@ export default function CartScreen() {
               {usePoints && pointsUse.points > 0 ? (
                 <Muted>{`Kullanılacak: ${pointsUse.points.toLocaleString('tr-TR')} puan (-${money(pointsUse.discount, 'TRY')})`}</Muted>
               ) : null}
-              <Muted>{`Puanla siparişin en fazla yarısı ödenir; 100 puan = 1 TL.${promoCode ? ' Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.' : ''}`}</Muted>
+              <Muted>{`Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.${promoCode ? ' Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.' : ''}`}</Muted>
             </View>
           </View>
         ) : null}
-        {fee > 0 ? <Muted>{`${serviceFeeLabel(feePerPax)} × ${feeLegs}: ${money(fee, 'TRY')}`}</Muted> : null}
+        {fareSum != null && currency ? (
+          <View style={{ gap: space.xs }}>
+            <View style={s.sumRow}>
+              <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{`Ürünler (${cart.items.length})`}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurface }]}>{money(fareSum, currency)}</Text>
+            </View>
+            {fee > 0 ? (
+              <View style={s.sumRow}>
+                <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{feeLineLabel(feePerPax, feeLegs)}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurface }]}>{money(fee, 'TRY')}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : fee > 0 ? <Muted>{`${feeLineLabel(feePerPax, feeLegs)}: ${money(fee, 'TRY')}`}</Muted> : null}
         <View style={s.info}>
           <MaterialCommunityIcons name="information-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>Nihai fiyat sipariş oluşturulduğunda kesinleşir.</Text>
@@ -176,5 +191,6 @@ const makeStyles = ({ color, radius }: Theme) => StyleSheet.create({
   rowText: { flex: 1, gap: space.xs },
   remove: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm, borderRadius: radius.md },
   info: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  sumRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xxl },
 });

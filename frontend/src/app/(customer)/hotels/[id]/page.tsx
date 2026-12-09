@@ -469,7 +469,7 @@ function HotelsDetailContent() {
         {certificateLine(certNumber) && (
           <p className="flex items-center gap-1 text-xs text-on-surface-variant mb-3" data-testid="tourism-certificate">
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
-            <span className="font-mono tabular-nums">{certificateLine(certNumber)}</span>
+            <span className="num">{certificateLine(certNumber)}</span>
           </p>
         )}
         {hotel.description && (

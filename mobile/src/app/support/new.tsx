@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { Order } from '@/api';
 import { ordersApi } from '@/features/orders/api';

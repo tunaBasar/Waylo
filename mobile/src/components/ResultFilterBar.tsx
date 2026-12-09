@@ -1,7 +1,8 @@
 // Sort and filter bar above the flight and bus result lists (SEARCH-DISCOVERY-CONTRACT.md section 25).
 // Stateless: the screen owns the ResultFilters value, so it survives changing the day on the fare strip.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   activeFilterCount, cabinLabel, companyChipLabel, DEFAULT_FILTERS, NO_MATCH_TEXT, SLOT_OPTIONS, SORT_OPTIONS, sortLabel,
@@ -32,7 +33,7 @@ function Chip({ label, text, mono, on, onPress, radio }: { label: string; text: 
     <Pressable accessibilityRole={radio ? 'radio' : 'togglebutton'} accessibilityLabel={label}
       accessibilityState={radio ? { selected: on } : { checked: on }} onPress={onPress} style={[s.chip, on && s.chipOn]}>
       {on ? <MaterialCommunityIcons name="check" size={16} color={fg} accessibilityElementsHidden importantForAccessibility="no" /> : null}
-      <Text style={[s.chipText, { color: fg }]}>{text}</Text>
+      <Text textBreakStrategy="simple" numberOfLines={1} style={[s.chipText, { color: fg }]}>{text}</Text>
       {mono ? <Text style={[s.chipMono, { color: fg }]}>{mono}</Text> : null}
     </Pressable>
   );
@@ -295,7 +296,7 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   group: { gap: space.xs },
   groupTitle: { ...type.labelSm, color: color.onSurfaceVariant },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceContainer },
+  chip: { flexShrink: 0, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceContainer },
   chipOn: { backgroundColor: color.primary, borderColor: color.primary },
   chipText: { ...type.labelLg },
   chipMono: { ...type.monoSm },

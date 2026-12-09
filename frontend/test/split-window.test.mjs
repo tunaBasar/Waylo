@@ -15,7 +15,7 @@ const t0 = Date.parse('2026-12-03T10:00:00Z');
 
 test('splitErrorText uses the reason from the error details', () => {
   const err = reason => ({ status: 422, code: 'ORDER_NOT_SPLITTABLE', message: 'x', body: { details: reason ? { reason } : null } });
-  assert.equal(split.splitErrorText(err('HOLD_EXPIRED')), 'Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluştur.');
+  assert.equal(split.splitErrorText(err('HOLD_EXPIRED')), 'Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluşturun.');
   assert.equal(split.splitErrorText(err('NOT_AWAITING_PAYMENT')), 'Ödenmiş ya da iptal edilmiş sipariş bölüşülemez.');
   assert.equal(split.splitErrorText(err('PAYMENT_STARTED')), 'Ödemesi başlamış sipariş bölüşülemez.');
   assert.equal(split.splitErrorText(err('WINDOW_PASSED')), 'Bölüşme süresi geçti.');

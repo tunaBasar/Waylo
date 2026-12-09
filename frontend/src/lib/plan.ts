@@ -25,7 +25,7 @@ export interface DiscoverItem {
 }
 export interface PlanAirport { iataCode: string; name: string; city: string }
 export interface PlanTerminal { city: string }
-export interface PlanBranch { id: string; name: string; city: string }
+export interface PlanBranch { id: string; name: string; city: string; openTime?: string; closeTime?: string }
 
 export const PLAN_DISCOVER_DAYS = 30;
 export const PLAN_CALENDAR_DAYS = 60;
@@ -370,6 +370,43 @@ export const carInCart = (items: CartItem[], checkIn: string, checkOut: string) 
 
 export interface PlanProgress { hotel: boolean; flights: number; buses: number; car: boolean }
 
+export interface CartLegs { outbound: boolean; ret: boolean }
+
+/**
+ * Which legs of the stay the cart already covers. Flights are told apart by their departure day (on or before the
+ * check-in day = outbound, on or after the check-out day = return); a bus item carries only its route label
+ * "{from} - {to} koltuk ...", so a route into the hotel city is the outbound and out of it the return leg.
+ */
+export function cartLegs(items: CartItem[], plan: { checkIn?: string; checkOut?: string; city?: string; hotel?: { city: string } } | null | undefined): CartLegs {
+  const legs: CartLegs = { outbound: false, ret: false };
+  if (!plan?.checkIn || !plan.checkOut) return legs;
+  const city = foldPlace(plan.hotel?.city ?? plan.city);
+  for (const i of items) {
+    if (i.vertical === 'FLIGHT' && i.trip?.departureDate) {
+      const d = i.trip.departureDate;
+      if (d <= plan.checkIn) legs.outbound = true;
+      else if (d >= plan.checkOut) legs.ret = true;
+    } else if (i.vertical === 'BUS' && city) {
+      const m = /^(.+?) - (.+?) koltuk/.exec(foldPlace(i.label));
+      if (m && m[2] === city) legs.outbound = true;
+      else if (m && m[1] === city) legs.ret = true;
+    }
+  }
+  return legs;
+}
+
+/** The line of the transport step about the legs, null when nothing was added yet. */
+export function legStatusText(legs: CartLegs): string | null {
+  if (legs.outbound && legs.ret) return 'Gidiş ve dönüş seferleriniz sepette.';
+  if (legs.outbound) return 'Gidiş seferiniz sepette.';
+  if (legs.ret) return 'Dönüş seferiniz sepette.';
+  return null;
+}
+
+/** The call to action after the outbound leg: the return leg is next ("Dönüş seferinizi seçin"). */
+export const RETURN_PROMPT = 'Dönüş seferinizi seçin';
+export const RETURN_LATER = 'Dönüşü sonra seçerim';
+
 /** `busLegs`: the outbound/return legs with the trip ids listed for them (see busLegInCart). */
 export interface BusLegTrips { from: string; to: string; tripIds: string[] }
 
@@ -386,6 +423,8 @@ export function planProgress(items: CartItem[], plan: PlanState | null, flightId
 // ── Plan state (sessionStorage) ─────────────────────────────────────────────
 
 export type PlanTransport = 'FLIGHT' | 'BUS' | 'CAR' | 'SELF';
+/** Where the traveller starts (the "Nereden?" answer of the transport step), kept so the return leg opens ready. */
+export interface PlanOrigin { mode: 'FLIGHT' | 'BUS'; value: string; text: string; /** chosen arrival airport when the hotel city has several */ dest?: string }
 export interface PlanHotel { id: string; name: string; city: string }
 export interface PlanState {
   city: string;
@@ -398,6 +437,7 @@ export interface PlanState {
   checkIn?: string;
   checkOut?: string;
   transport?: PlanTransport;
+  origin?: PlanOrigin;
 }
 
 export const PLAN_KEY = 'waylo_plan';
@@ -421,7 +461,16 @@ export function parsePlan(raw: string | null): PlanState | null {
     plan.checkOut = o.checkOut;
   }
   if (TRANSPORTS.includes(o.transport as PlanTransport)) plan.transport = o.transport as PlanTransport;
+  const og = o.origin as Record<string, unknown> | undefined;
+  if (og && (og.mode === 'FLIGHT' || og.mode === 'BUS') && str(og.value) && str(og.text)) {
+    plan.origin = { mode: og.mode, value: og.value, text: og.text, ...(str(og.dest) ? { dest: og.dest } : {}) };
+  }
   return plan;
+}
+
+/** The saved origin when it belongs to the chosen transport mode, otherwise null. */
+export function savedOrigin(plan: PlanState | null | undefined, mode: PlanTransport | undefined): PlanOrigin | null {
+  return plan?.origin && mode && plan.origin.mode === mode ? plan.origin : null;
 }
 
 export function loadPlan(): PlanState | null {

@@ -1,5 +1,6 @@
 import { createElement, useState } from 'react';
-import { Platform, Pressable, Text, View, StyleSheet } from 'react-native';
+import { Platform, Text, View, StyleSheet } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { MAX_FLIGHT_PASSENGERS, MIN_FLIGHT_PASSENGERS } from '@/features/flights/passengers';
 import { MIN_TOUCH, space } from '@/theme/theme';

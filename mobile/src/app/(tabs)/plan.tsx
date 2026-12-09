@@ -99,7 +99,7 @@ export default function Plan() {
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         {!showResults || !search ? (
           <>
-            <Text accessibilityRole="header" style={[type.headlineLg, { color: color.onSurface }]}>Hadi, tatil yapmak istediğin şehri seç</Text>
+            <Text accessibilityRole="header" style={[type.headlineLg, { color: color.onSurface }]}>Tatil yapmak istediğiniz şehri seçin</Text>
             <View style={s.card}>
               <PlaceField label="Tatil şehri" placeholder="Şehir yazın, örn. Antalya" required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
@@ -113,7 +113,7 @@ export default function Plan() {
                   return (
                     <Pressable key={o.key} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ selected: on, checked: on }}
                       onPress={() => setWindowChoice(o.key)} style={[s.sortChip, on && s.sortChipOn]}>
-                      <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{o.label}</Text>
+                      <Text textBreakStrategy="simple" numberOfLines={1} style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{o.label}</Text>
                     </Pressable>
                   );
                 })}
@@ -125,7 +125,7 @@ export default function Plan() {
                   return (
                     <Pressable key={o.key} accessibilityRole="radio" accessibilityLabel={`Bütçe: ${o.label}`} accessibilityState={{ selected: on, checked: on }}
                       onPress={() => setBudgetChoice(o.key)} style={[s.sortChip, on && s.sortChipOn]}>
-                      <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{o.label}</Text>
+                      <Text textBreakStrategy="simple" numberOfLines={1} style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{o.label}</Text>
                     </Pressable>
                   );
                 })}
@@ -143,7 +143,7 @@ export default function Plan() {
                 return (
                   <Pressable key={o.key} accessibilityRole="radio" accessibilityLabel={`Sırala: ${o.label}`} accessibilityState={{ selected: on, checked: on }}
                     onPress={() => changeSort(o.key)} style={[s.sortChip, on && s.sortChipOn]}>
-                    <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{o.label}</Text>
+                    <Text textBreakStrategy="simple" numberOfLines={1} style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{o.label}</Text>
                   </Pressable>
                 );
               })}
@@ -204,8 +204,9 @@ const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
   content: { padding: space.xl, gap: space.lg },
   card: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, padding: space.lg, gap: space.md },
   whenRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  sortRow: { flexDirection: 'row', gap: space.sm },
-  sortChip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: space.lg, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceContainer, borderWidth: 1, borderColor: color.outlineVariant },
+  sortRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // flexShrink 0: a chip never narrows to fit the row (Android cut "1.500 TL'ye kadar"); the row wraps instead.
+  sortChip: { flexShrink: 0, minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: space.lg, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceContainer, borderWidth: 1, borderColor: color.outlineVariant },
   sortChipOn: { backgroundColor: color.primary, borderColor: color.primary },
   result: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, overflow: 'hidden', minHeight: MIN_TOUCH },
   cover: { width: '100%', aspectRatio: 16 / 9, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },

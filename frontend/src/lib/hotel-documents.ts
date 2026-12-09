@@ -23,7 +23,7 @@ export const TOURISM_CERTIFICATE_HINT =
 export const ADMIN_CHECK_HINT =
   'Belge numarasını e-Devlet\'teki Turizm İşletme Belgeli Tesis Sorgulama hizmetinde kontrol edin; belge sahibi firma unvanıyla aynı olmalı.';
 
-export const DOCUMENTS_MISSING_MESSAGE = 'Yayın talebi için belgelerin onaylanması gerekiyor.';
+export const DOCUMENTS_MISSING_MESSAGE = 'Yayın talebi için belgelerinizin onaylanması gerekiyor.';
 
 export const REQUIREMENT_STATE_LABEL: Record<RequirementState, string> = {
   APPROVED: 'Onaylandı',

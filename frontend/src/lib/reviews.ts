@@ -55,7 +55,7 @@ export function scoreLabel(score: number | null | undefined): string | null {
 }
 
 /** When a stay becomes reviewable (RM-29: a recorded check-out is required). */
-export const REVIEW_WHEN_HINT = 'Konaklamaniz tamamlanıp çıkışınız (check-out) kaydedildikten sonra değerlendirme yapabilirsiniz.';
+export const REVIEW_WHEN_HINT = 'Konaklamanız tamamlanıp çıkışınız (check-out) kaydedildikten sonra değerlendirme yapabilirsiniz.';
 
 export const REVIEW_REASON_MESSAGE: Record<string, string> = {
   REVIEW_NOT_CHECKED_OUT: 'Bu konaklama için çıkışınız (check-out) henüz kaydedilmedi. ' + REVIEW_WHEN_HINT,

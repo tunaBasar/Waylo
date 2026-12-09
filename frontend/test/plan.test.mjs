@@ -236,3 +236,38 @@ test('legCartEntries carry the passenger count, legEntryText shows it only above
   assert.equal(old.passengers, 1);
   assert.equal(m.legEntryText(old, '11:45', 'Ekonomi'), 'WD5335 11:45 Ekonomi');
 });
+
+test('savedOrigin and parsePlan keep the origin only for the chosen mode', () => {
+  const raw = JSON.stringify({ city: 'Antalya', adults: 2, transport: 'FLIGHT', origin: { mode: 'FLIGHT', value: 'IST', text: 'İstanbul (IST)', dest: 'AYT' } });
+  const plan = m.parsePlan(raw);
+  assert.deepEqual(plan.origin, { mode: 'FLIGHT', value: 'IST', text: 'İstanbul (IST)', dest: 'AYT' });
+  assert.equal(m.savedOrigin(plan, 'FLIGHT').value, 'IST');
+  assert.equal(m.savedOrigin(plan, 'BUS'), null);
+  assert.equal(m.savedOrigin(plan, undefined), null);
+  assert.equal(m.savedOrigin(null, 'FLIGHT'), null);
+  const bad = m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 1, origin: { mode: 'CAR', value: 'x', text: 'y' } }));
+  assert.equal(bad.origin, undefined);
+  const noDest = m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 1, origin: { mode: 'BUS', value: 'Ankara', text: 'Ankara' } }));
+  assert.deepEqual(noDest.origin, { mode: 'BUS', value: 'Ankara', text: 'Ankara' });
+});
+
+test('cartLegs tells outbound from return by flight day and bus route; legStatusText words it', () => {
+  const plan = { checkIn: '2026-12-10', checkOut: '2026-12-13', hotel: { city: 'Antalya' } };
+  const flight = (id, departureDate) => ({ id, vertical: 'FLIGHT', label: id, amount: 1, currency: 'TRY', trip: { flightNumber: 'X1', departureDate }, request: { offerId: id } });
+  const bus = (id, label) => ({ id, vertical: 'BUS', label, amount: 1, currency: 'TRY', request: { tripId: id } });
+  assert.deepEqual(m.cartLegs([], plan), { outbound: false, ret: false });
+  assert.deepEqual(m.cartLegs([flight('a', '2026-12-10')], plan), { outbound: true, ret: false });
+  assert.deepEqual(m.cartLegs([flight('a', '2026-12-09'), flight('b', '2026-12-13')], plan), { outbound: true, ret: true });
+  assert.deepEqual(m.cartLegs([flight('b', '2026-12-13')], plan), { outbound: false, ret: true });
+  assert.deepEqual(m.cartLegs([flight('c', '2026-12-11')], plan), { outbound: false, ret: false });
+  assert.deepEqual(m.cartLegs([bus('t1', 'İstanbul - Antalya koltuk 3')], plan), { outbound: true, ret: false });
+  assert.deepEqual(m.cartLegs([bus('t2', 'ANTALYA - Ankara koltuk 5')], plan), { outbound: false, ret: true });
+  assert.deepEqual(m.cartLegs([bus('t3', 'Ankara - Izmir koltuk 5')], plan), { outbound: false, ret: false });
+  assert.deepEqual(m.cartLegs([flight('a', '2026-12-10')], null), { outbound: false, ret: false });
+  assert.equal(m.legStatusText({ outbound: false, ret: false }), null);
+  assert.equal(m.legStatusText({ outbound: true, ret: false }), 'Gidiş seferiniz sepette.');
+  assert.equal(m.legStatusText({ outbound: false, ret: true }), 'Dönüş seferiniz sepette.');
+  assert.equal(m.legStatusText({ outbound: true, ret: true }), 'Gidiş ve dönüş seferleriniz sepette.');
+  assert.equal(m.RETURN_PROMPT, 'Dönüş seferinizi seçin');
+  assert.equal(m.RETURN_LATER, 'Dönüşü sonra seçerim');
+});

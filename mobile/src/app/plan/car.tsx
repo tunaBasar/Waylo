@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter, type Href } from 'expo-router';
 import type { Branch, CarOffer, CarUnavailable } from '@/api';
@@ -13,6 +14,7 @@ import {
 } from '@/features/cars/filters';
 import { CarFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { freeWindow, unavailableNote } from '@/features/cars/unavailable';
+import { fitCarTimes, fixButtonText, hoursLine, hoursWindow, timeFix, timeText } from '@/features/cars/hours';
 import { carErrorMessage, PICKUP_LEAD_HINT, pickupLeadError } from '@/features/cars/lead';
 import { addDays, isoLocalDateTime, validateRentalTimes } from '@/features/dates';
 import { fold } from '@/features/places/fold';
@@ -20,10 +22,15 @@ import { useAsync } from '@/features/useAsync';
 import { activeStay, usePlan } from '@/features/plan/PlanContext';
 import { planApi } from '@/features/plan/api';
 import { carInCart, carTimes, ddMM } from '@/features/plan/plan';
+import { addedToast, ADD_FAILED_TEXT } from '@/features/plan/flow';
+import { PlanSteps } from '@/components/PlanSteps';
+import { useToast } from '@/components/Toast';
+import { carModelText, rentalDetail } from '@/features/cart/display';
+import { arrivalBranch, arrivalFirst, tripCarTimes, tripTimesNote } from '@/features/plan/tripTimes';
 import { AppHeader } from '@/components/AppHeader';
 import { DateField } from '@/components/DateField';
 import { Price } from '@/components/Price';
-import { AsyncView, Button, ErrorBanner, Field, Muted } from '@/components/ui';
+import { AsyncView, Button, Field, FieldError, FieldHint, Muted } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -49,6 +56,7 @@ export default function PlanCar() {
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title="Araç kiralama" subtitle={stay ? `${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}` : undefined} onBack={back} />
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <PlanSteps current="CAR" />
         {!stay ? (
           <>
             <Muted>Önce bir otel ve tarih seçin.</Muted>
@@ -59,10 +67,10 @@ export default function PlanCar() {
             <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Araç kiralamak ister misiniz?</Text>
             <View style={s.row}>
               <View style={{ flex: 1 }}><Button title="Evet" kind={wants ? 'primary' : 'secondary'} onPress={() => setWants(true)} /></View>
-              <View style={{ flex: 1 }}><Button title="Hayır, sepete git" kind="secondary" onPress={goCart} /></View>
+              <View style={{ flex: 1 }}><Button title="Araç istemiyorum" kind="secondary" onPress={goCart} /></View>
             </View>
-            {wants ? <CarPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} /> : null}
-            {wants ? <Button title="Sepete git" onPress={goCart} /> : null}
+            {wants ? <CarPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} onAdded={goCart} /> : null}
+            {wants ? <Button kind="secondary" title="Araç istemiyorum, sepete git" onPress={goCart} /> : null}
           </>
         )}
       </ScrollView>
@@ -72,24 +80,49 @@ export default function PlanCar() {
 
 const nowMs = (): number => Date.now();
 
-function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; checkOut: string }) {
+function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: string; checkOut: string; onAdded: () => void }) {
+  const toast = useToast();
   const router = useRouter();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const { user } = useAuth();
   const cart = useCart();
   const branches = useAsync(() => planApi.branches(city).then((list) => list.filter((b) => fold(b.city) === fold(city))), [city]);
-  const [picked, setPicked] = useState<string | null>(null);
-  const list = branches.data ?? [];
-  const branchId = picked;
-  const [times] = useState(() => carTimes({ checkIn, checkOut }));
+  /** undefined = not chosen yet (the arrival branch of the trip, else the whole city). */
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const [timesEdited, setTimesEdited] = useState(false);
+  const list = useMemo(() => branches.data ?? [], [branches.data]);
+  // Planner trip with flights/buses in the cart: the car follows them (arrival + 45 min, return departure - 2 h / 1 h).
+  const [trip] = useState(() => tripCarTimes(cart.items, { checkIn, checkOut }));
+  const [times] = useState(() => (trip ? { pickupAt: trip.pickupAt, returnAt: trip.returnAt } : carTimes({ checkIn, checkOut })));
+  const arrival = useMemo(() => (trip ? arrivalBranch(list, trip.mode, trip.arrivalPlace) : null), [trip, list]);
+  const branchId = picked === undefined ? arrival?.id ?? null : picked;
   const [filters, setFilters] = useState<CarFilters>(DEFAULT_CAR_FILTERS);
+  /** Opening window of the chosen branch, or the widest one of the city; null while unknown. */
+  const win = useMemo(() => hoursWindow(branchId ? list.filter((b) => b.id === branchId) : list), [list, branchId]);
+  /** Set once the user edits a time: the branch hours then never move it. */
+  const touched = useRef(false);
   const [pAt, setPAt] = useState(() => times?.pickupAt ?? new Date());
   const [rAt, setRAt] = useState(() => times?.returnAt ?? addDays(new Date(), 1));
   const [age, setAge] = useState('25');
   const [formError, setFormError] = useState<string | null>(null);
   // The automatic first search: city mode with the stay's car times and the default age.
-  const [q, setQ] = useState<Q | null>(() => (times ? { pickupBranchId: null, pickupAt: isoLocalDateTime(times.pickupAt), returnAt: isoLocalDateTime(times.returnAt), driverAge: 25 } : null));
+  // Starts once the branches (and so their hours) are known, with the default times squeezed into them.
+  const [q, setQ] = useState<Q | null>(null);
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current || !times || !branches.data) return;
+    autoStarted.current = true;
+    const fit = fitCarTimes(times, win, win);
+    if (!touched.current) { setPAt(fit.pickupAt); setRAt(fit.returnAt); }
+    setQ({ pickupBranchId: arrival?.id ?? null, pickupAt: isoLocalDateTime(fit.pickupAt), returnAt: isoLocalDateTime(fit.returnAt), driverAge: 25 });
+  }, [times, branches.data, win, arrival]);
+  // Untouched defaults follow the chosen branch's hours.
+  useEffect(() => {
+    if (touched.current || !times || !autoStarted.current) return;
+    const fit = fitCarTimes(times, win, win);
+    setPAt(fit.pickupAt); setRAt(fit.returnAt);
+  }, [times, win]);
   const [msg, setMsg] = useState<string | null>(null);
   const offers = useAsync<Shown[]>(() => {
     if (!q) return Promise.resolve([]);
@@ -105,6 +138,18 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
     ? carsApi.unavailable({ pickupBranchId: q.pickupBranchId, returnBranchId: q.pickupBranchId, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge })
     : Promise.resolve([] as CarUnavailable[])), [q], branchMode);
   const unavailableList = branchMode ? (notOffered.data ?? []) : [];
+
+  const pickupFix = timeFix(pAt, win);
+  const returnFix = timeFix(rAt, win);
+  const showHours = !!q && !offers.loading && !!win && (pickupFix !== null || returnFix !== null) && (offers.error !== null || (offers.data?.length === 0));
+  /** One tap: move the closed time(s) to the nearest valid slot and search again. */
+  function applyFix() {
+    const pd = pickupFix ?? pAt;
+    const rd = returnFix ?? rAt;
+    touched.current = true;
+    setPAt(pd); setRAt(rd); setFormError(null);
+    run({ pickupBranchId: q?.pickupBranchId ?? branchId, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: parseInt(age, 10) || 25 });
+  }
 
   function run(next: Q) { setQ(next); setFilters(DEFAULT_CAR_FILTERS); }
 
@@ -133,12 +178,13 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
   return (
     <View style={s.card}>
       {done ? <Text style={[type.labelLg, { color: color.success }]}>Bu konaklama için araç sepette</Text> : null}
+      {trip && !timesEdited ? <FieldHint>{tripTimesNote({ pickupAt: pAt, returnAt: rAt, mode: trip.mode })}</FieldHint> : null}
       <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText="Bu şehirde kiralama şubesi yok.">
         {(found) => (
           <>
             <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Alış ve teslim şubesi</Text>
-            {[{ id: null, text: `${ALL_BRANCHES} · ${city}` }, ...found.map((b) => ({ id: b.id as string | null, text: `${b.name} · ${b.city}` }))].map((row) => {
-              const on = picked === row.id;
+            {[{ id: null, text: `${ALL_BRANCHES} · ${city}` }, ...arrivalFirst(found, arrival).map((b) => ({ id: b.id as string | null, text: `${b.name} · ${b.city}` }))].map((row) => {
+              const on = branchId === row.id;
               return (
                 <Pressable key={row.id ?? 'all'} accessibilityRole="radio" accessibilityLabel={row.text.replace(/ · /g, ', ')} accessibilityState={{ selected: on, checked: on }} onPress={() => setPicked(row.id)}
                   style={[s.branch, on && s.branchOn]}>
@@ -147,19 +193,28 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
                 </Pressable>
               );
             })}
-            {picked === null ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{CITY_MODE_NOTE}</Text> : null}
+            {branchId === null ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{CITY_MODE_NOTE}</Text> : null}
           </>
         )}
       </AsyncView>
       {list.length > 0 ? (
         <>
-          <DateField label="Alış" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
-          <DateField label="Teslim" mode="datetime" value={rAt} minimumDate={pAt} onChange={setRAt} />
-          {formError ? null : <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{PICKUP_LEAD_HINT}</Text>}
+          <DateField label="Alış" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { touched.current = true; setTimesEdited(true); setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
+          <DateField label="Teslim" mode="datetime" value={rAt} minimumDate={pAt} onChange={(d) => { touched.current = true; setTimesEdited(true); setRAt(d); }} />
+          {formError ? null : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
           <Field label="Sürücü yaşı" value={age} onChangeText={setAge} keyboardType="number-pad" />
-          <ErrorBanner message={formError} />
+          <FieldError message={formError} />
           <Button title="Araçları göster" onPress={search} />
         </>
+      ) : null}
+      {showHours ? (
+        <View style={s.offer} accessibilityRole="alert">
+          <Text style={[type.titleMd, { color: color.onSurface }]}>Seçtiğiniz saatte şube kapalı</Text>
+          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{hoursLine(win)}</Text>
+          <Button kind="secondary" title={pickupFix && returnFix && timeText(pickupFix) !== timeText(returnFix)
+            ? `Alış ${timeText(pickupFix)}, teslim ${timeText(returnFix)} olarak değiştir`
+            : fixButtonText(timeText((pickupFix ?? returnFix) as Date))} onPress={applyFix} />
+        </View>
       ) : null}
       {q ? (
         <AsyncView<Shown[]> state={offers} isEmpty={(d) => d.length === 0 && unavailableList.length === 0}
@@ -180,7 +235,7 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
               return (
             <View key={`${o.pickupBranchId}-${o.category}-${o.transmission}-${i}`} style={s.offer}>
               {where ? <Text style={[type.labelLg, { color: color.primary }]}>{where}</Text> : null}
-              <Text style={[type.titleMd, { color: color.onSurface }]}>{`${o.exampleModel} ve benzeri`}</Text>
+              <Text style={[type.titleMd, { color: color.onSurface }]}>{carModelText(o.exampleModel)}</Text>
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(o)}</Text>
               <View style={s.rowBetween}>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${o.chargeableDays} gün × `}</Text>
@@ -194,13 +249,15 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Depozito</Text>
                 <Price amount={o.depositAmount} currency={o.currency} size="sm" />
               </View>
-              <Button kind="secondary" title="Sepete ekle" onPress={() => {
+              <Button title="Aracı ekle" onPress={() => {
                 if (!user) { setReturnTo('/plan/car'); router.navigate('/(auth)/login'); return; }
                 const ok = cart.add({
-                  vertical: 'CAR', label: `${o.exampleModel}, ${q.pickupAt.slice(0, 16)}`, amount: o.totalAmount, currency: o.currency,
+                  vertical: 'CAR', label: carModelText(o.exampleModel), detail: rentalDetail(q.pickupAt, q.returnAt, o.branchName ?? null), amount: o.totalAmount, currency: o.currency,
                   request: { pickupBranchId: o.pickupBranchId, returnBranchId: o.returnBranchId, category: o.category, transmission: o.transmission, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge },
                 });
-                setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
+                if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+                toast.show(addedToast(carModelText(o.exampleModel)));
+                onAdded();
               }} />
             </View>
               );
@@ -212,7 +269,7 @@ function CarPart({ city, checkIn, checkOut }: { city: string; checkIn: string; c
                   const w = freeWindow(u);
                   return (
                     <View key={`na-${u.category}-${u.transmission}`} style={s.offer}>
-                      <Text style={[type.titleMd, { color: color.onSurface }]}>{`${u.exampleModel} ve benzeri`}</Text>
+                      <Text style={[type.titleMd, { color: color.onSurface }]}>{carModelText(u.exampleModel)}</Text>
                       <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(u)}</Text>
                       <View style={s.rowBetween}>
                         <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Günlük</Text>

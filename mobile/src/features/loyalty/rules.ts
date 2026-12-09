@@ -60,7 +60,7 @@ export function entryText(e: LoyaltyEntry): { text: string; delta: string } {
     case 'HOLD': return { text: 'Siparişte kullanılmak üzere ayrıldı', delta };
     case 'COMMIT': return { text: 'Siparişte kullanıldı', delta: e.points === 0 ? '' : delta };
     case 'RELEASE': return { text: 'Sipariş tamamlanmadı, puan geri yüklendi', delta };
-    case 'RETURN': return { text: 'İptal edilen siparişin puanı geri yüklendi', delta };
+    case 'RETURN': return { text: 'İptal edilen siparişinizin puanı geri yüklendi', delta };
     case 'REVERSAL': return { text: 'İade edilen hizmetin puanı geri alındı', delta };
     case 'ADJUST': return { text: e.note ? `Düzeltme: ${e.note}` : 'Düzeltme', delta };
   }

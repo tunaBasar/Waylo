@@ -7,8 +7,8 @@ export function NoBusAlternatives({ text, onFlights, onCars }: { text: string; o
   return (
     <View style={{ gap: space.sm }}>
       <Muted>{text}</Muted>
-      <Button kind="secondary" title="Uçak seçeneklerine bak" onPress={onFlights} />
-      <Button kind="secondary" title="Araç kiralama seçeneklerine bak" onPress={onCars} />
+      <Button kind="secondary" title="Uçak seçeneklerine bakın" onPress={onFlights} />
+      <Button kind="secondary" title="Araç kiralama seçeneklerine bakın" onPress={onCars} />
     </View>
   );
 }

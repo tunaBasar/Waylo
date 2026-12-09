@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -17,6 +18,11 @@ import { buildBusReturn, busReturnSignature, busTripKey, parseBusReturn } from '
 import { useAuth } from '@/features/auth/AuthContext';
 import { passengerPrefill } from '@/features/auth/prefill';
 import { setReturnTo } from '@/features/auth/gate';
+import { activeStay, usePlan } from '@/features/plan/PlanContext';
+import { addedToast, ADD_FAILED_TEXT, afterTransportAdd } from '@/features/plan/flow';
+import { useToast } from '@/components/Toast';
+import { tripDetail } from '@/features/cart/display';
+import { outboundTravellers } from '@/features/plan/travellers';
 import { useCart } from '@/features/cart/CartContext';
 import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, ErrorBanner, Field, Muted, Screen } from '@/components/ui';
@@ -109,6 +115,9 @@ function SeatPicker({ offer, search, onBar, register }: {
   const [contact, setContact] = useState<BusContact>(() => ({ phone: '', email: user?.email ?? '', kvkkConsent: false }));
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const toast = useToast();
+  const { plan, setLeg } = usePlan();
+  const inPlan = !!activeStay(plan) && plan?.transport === 'BUS';
   const seatData = map.data;
   const conflicts = useMemo(() => (seatData ? conflictSeats(seatData.layout, seatData.seats, picked, seatData.allowMixedGenderNeighbours) : new Set<number>()), [seatData, picked]);
   const ready = passengersReady(picked, conflicts) && contactReady(contact);
@@ -121,6 +130,9 @@ function SeatPicker({ offer, search, onBar, register }: {
     const fresh = newPassenger(seatNo, defaultGender);
     // Passenger 1 only, and only when its name is still empty: prefill from the account (name only, never identity).
     if (picked.length === 0) { const pre = passengerPrefill(user); fresh.firstName = pre.first; fresh.lastName = pre.last; }
+    // Planner return leg: passenger N takes the outbound passenger N (name, identity, gender; never the seat).
+    const back = inPlan && plan?.leg === 'RETURN' ? outboundTravellers(cart.items, 'BUS')[picked.length] : undefined;
+    if (back) Object.assign(fresh, { firstName: back.firstName, lastName: back.lastName, identityType: back.identityType, identityNumber: back.identityNumber, nationality: back.nationality }, back.gender === 'MALE' || back.gender === 'FEMALE' ? { gender: back.gender } : {});
     setPicked([...picked, fresh]);
   }
   const patch = (seatNo: number, d: Partial<Picked>) => setPicked(picked.map((p) => (p.seatNo === seatNo ? { ...p, ...d } : p)));
@@ -129,10 +141,17 @@ function SeatPicker({ offer, search, onBar, register }: {
     if (!ready) return;
     if (!user) { saveBusDraft(busTripKey(offer), picked); setReturnTo(buildBusReturn({ ...search, tripKey: busTripKey(offer) })); router.navigate('/(auth)/login'); return; }
     const ok = cart.add({
-      vertical: 'BUS', label: `${offer.fromCity} - ${offer.toCity} koltuk ${picked.map((p) => p.seatNo).join(', ')}`,
+      vertical: 'BUS', label: `${offer.companyName ? `${offer.companyName} · ` : ''}${offer.fromCity} - ${offer.toCity}`,
+      detail: `${tripDetail(offer.departureAt, offer.arrivalAt)} · koltuk ${picked.map((p) => p.seatNo).join(', ')}`,
+      when: { departAt: offer.departureAt.slice(0, 16), arriveAt: offer.arrivalAt ? offer.arrivalAt.slice(0, 16) : null, from: offer.fromCity, to: offer.toCity },
       amount: total, currency: offer.currency, request: busCartRequest(offer, picked, contact),
     });
-    setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
+    if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+    setMsg(null);
+    const next = afterTransportAdd(inPlan, plan?.leg);
+    toast.show(addedToast(`${offer.fromCity} - ${offer.toCity} otobüs bileti`));
+    if (next.nextLeg) setLeg(next.nextLeg);
+    if (next.route === '/plan/transport') router.navigate(next.route as never); else router.push(next.route as never);
   }
 
   // The sticky bar lives outside the scroll view: publish its data and the latest action to the screen.

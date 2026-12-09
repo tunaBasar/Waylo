@@ -298,10 +298,10 @@ export function Wizard() {
     return (
       <div className="mx-auto max-w-2xl px-5 py-12">
         <span className="material-symbols-outlined text-5xl text-success" aria-hidden="true">task_alt</span>
-        <h1 className="mt-3 font-display text-4xl text-on-surface">Başvurun alındı</h1>
+        <h1 className="mt-3 font-display text-4xl text-on-surface">Başvurunuz alındı</h1>
         <p className="mt-3 text-on-surface-variant">
-          Waylo ekibi işletmeni ve belgelerini inceler. Eksik veya reddedilen bir belge olursa sebebini işletme panelinde görürsün.
-          İşletmen onaylanınca ilanlarını eklemeye başlayabilirsin.
+          Waylo ekibi işletmenizi ve belgelerinizi inceler. Eksik veya reddedilen bir belge olursa sebebini işletme panelinde görürsünüz.
+          İşletmeniz onaylanınca ilanlarınızı eklemeye başlayabilirsiniz.
         </p>
         <p className="mt-2 text-sm text-on-surface-variant">Gönderildi <span className="font-mono tabular-nums">{formatSubmittedDate(submittedAt)}</span></p>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -315,11 +315,11 @@ export function Wizard() {
     const m = view.membership;
     return (
       <div className="mx-auto max-w-2xl px-5 py-12">
-        <h1 className="font-display text-4xl text-on-surface">{view.kind === 'submitted' ? 'Başvurun inceleniyor' : 'İşletmen onaylandı'}</h1>
+        <h1 className="font-display text-4xl text-on-surface">{view.kind === 'submitted' ? 'Başvurunuz inceleniyor' : 'İşletmeniz onaylandı'}</h1>
         <p className="mt-3 text-on-surface-variant">
           {view.kind === 'submitted'
-            ? `${m.organizationName} için başvurun ${formatSubmittedDate(m.submittedAt)} tarihinde gönderildi. Waylo ekibi işletmeni ve belgelerini inceliyor.`
-            : `${m.organizationName} onaylandı. İlanlarını işletme panelinden ekleyebilirsin.`}
+            ? `${m.organizationName} için başvurunuz ${formatSubmittedDate(m.submittedAt)} tarihinde gönderildi. Waylo ekibi işletmenizi ve belgelerinizi inceliyor.`
+            : `${m.organizationName} onaylandı. İlanlarınızı işletme panelinden ekleyebilirsiniz.`}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/partner" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary">İşletme paneline git</Link>
@@ -338,9 +338,9 @@ export function Wizard() {
       <main className="min-w-0">
         {step === 'type' && (
           <section>
-            <h1 className="font-display text-4xl leading-tight text-on-surface">Waylo&apos;da ne listelemek istiyorsun?</h1>
+            <h1 className="font-display text-4xl leading-tight text-on-surface">Waylo&apos;da ne listelemek istiyorsunuz?</h1>
             <p className="mt-3 max-w-prose text-on-surface-variant">
-              Seçimin, sonraki adımlarda istenen belgeleri belirler. Birden fazla türün varsa her biri için ayrı başvuru yaparsın.
+              Seçiminiz, sonraki adımlarda istenen belgeleri belirler. Birden fazla türünüz varsa her biri için ayrı başvuru yaparsınız.
             </p>
             <div role="radiogroup" aria-label="İşletme türü" className="mt-6 space-y-3">
               {(['HOTEL', 'CAR_RENTAL', 'BUS'] as BusinessType[]).map(t => (
@@ -416,9 +416,9 @@ export function Wizard() {
 
         {step === 'facility' && type === 'HOTEL' && (
           <section>
-            <h1 className="font-display text-4xl leading-tight text-on-surface">İlk tesisini ekle</h1>
+            <h1 className="font-display text-4xl leading-tight text-on-surface">İlk tesisinizi ekleyin</h1>
             <p className="mt-3 max-w-prose text-on-surface-variant">
-              Tesis önce taslak olarak kaydedilir. Oda tipi, fiyat ve yayın talebini işletmen onaylandıktan sonra eklersin.
+              Tesis önce taslak olarak kaydedilir. Oda tipi, fiyat ve yayın talebini işletmeniz onaylandıktan sonra eklersiniz.
             </p>
             {hotels.length > 0 && (
               <ul className="mt-5 space-y-2">
@@ -462,9 +462,9 @@ export function Wizard() {
 
         {step === 'documents' && type && (
           <section>
-            <h1 className="font-display text-4xl leading-tight text-on-surface">Belgelerini yükle</h1>
+            <h1 className="font-display text-4xl leading-tight text-on-surface">Belgelerinizi yükleyin</h1>
             <p className="mt-3 max-w-prose text-on-surface-variant">
-              Waylo ekibi her belgeyi ayrı inceler. Reddedilen olursa sebebini burada görürsün. Başvuruyu göndermeden önce her belgeyi yüklemen gerekir.
+              Waylo ekibi her belgeyi ayrı inceler. Reddedilen olursa sebebini burada görürsünüz. Başvuruyu göndermeden önce her belgeyi yüklemeniz gerekir.
             </p>
             <p className="mt-3 text-sm font-semibold text-on-surface">
               <span className="font-mono tabular-nums">{rows.filter(r => r.state === 'PENDING' || r.state === 'APPROVED').length} / {rows.length}</span> belge yüklendi
@@ -475,7 +475,7 @@ export function Wizard() {
                   needsDate={r.needsDate} dateOptional={r.dateOptional} onUpload={upload(r)} />
               ))}
             </ul>
-            {!allUploaded && <p className="mt-4 text-sm text-on-surface-variant">Devam etmek için eksik belgeleri yükle.</p>}
+            {!allUploaded && <p className="mt-4 text-sm text-on-surface-variant">Devam etmek için eksik belgeleri yükleyin.</p>}
             <StepFooter onBack={() => setStep(previousStep(type, 'documents'))} onNext={() => void guarded(() => go('summary'))}
               nextLabel="Özete geç" nextDisabled={!allUploaded} busy={busy} />
           </section>
@@ -484,7 +484,7 @@ export function Wizard() {
         {step === 'summary' && type && (
           <section>
             <h1 className="font-display text-4xl leading-tight text-on-surface">Özet ve gönder</h1>
-            <p className="mt-3 max-w-prose text-on-surface-variant">Bilgilerini kontrol et. Gönderdikten sonra firma ve yetkili bilgilerini değiştiremezsin.</p>
+            <p className="mt-3 max-w-prose text-on-surface-variant">Bilgilerinizi kontrol edin. Gönderdikten sonra firma ve yetkili bilgilerini değiştiremezsiniz.</p>
             <dl className="mt-5 rounded-xl border border-outline-variant bg-surface-container-lowest px-4">
               <SummaryRow label="İşletme türü">{BUSINESS_TYPE_LABEL[type]}</SummaryRow>
               <SummaryRow label="Firma unvanı">{company.name}</SummaryRow>

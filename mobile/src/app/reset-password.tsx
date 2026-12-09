@@ -40,7 +40,7 @@ export default function ResetPassword() {
         <SuccessNote text="Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz." />
       ) : email ? (
         <>
-          <Hint>{`${email} adresine gelen 6 haneli kodu ve yeni şifreni gir. Kod 15 dakika geçerli.`}</Hint>
+          <Hint>{`${email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.`}</Hint>
           <CodeField label="Sıfırlama kodu" value={code} onChange={setCode} />
           <ResendCodeButton send={() => forgotPassword(email)} onError={setError} />
           <Hint>{PASSWORD_HINT}</Hint>

@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ApiError, type Availability, type CalendarDay } from '@/api';
@@ -10,6 +11,9 @@ import { useRecordHotelView } from '@/features/recentHotels/useRecentHotels';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
 import { usePlan } from '@/features/plan/PlanContext';
+import { PlanSteps } from '@/components/PlanSteps';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { stayBarAction } from '@/features/plan/flow';
 import {
   cheapestNights, dayCellLabel, isDayTappable, monthGrid, monthIndexFor, nightsBetween, PLAN_CALENDAR_DAYS, PLAN_MAX_ADULTS, priceChip,
   rangeSummaryText, rangeTotal, tapDay, totalFromText, type StayRange,
@@ -64,6 +68,8 @@ export default function PlanHotel() {
   const [monthPick, setMonthPick] = useState<number | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const offersY = useRef(0);
+  const [atOffers, setAtOffers] = useState(false);
+  const insets = useSafeAreaInsets();
   const hotelName = hotel.data?.kind === 'ok' ? hotel.data.hotel.name : 'Otel';
 
   const onDay = (d: CalendarDay, days: CalendarDay[]) => {
@@ -93,7 +99,9 @@ export default function PlanHotel() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title={hotelName} subtitle={`${adults} yetişkin`} onBack={() => (router.canGoBack() ? router.back() : router.replace('/plan' as Href))} />
-      <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={100}
+        onScroll={(e) => { const past = offersY.current > 0 && e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height > offersY.current + 160; if (past !== atOffers) setAtOffers(past); }}>
+        <PlanSteps current="HOTEL" />
         <AsyncView<HotelResult> state={hotel} emptyText="Otel bulunamadı.">
           {(r) => r.kind === 'notPublic' ? (
             <>
@@ -195,15 +203,15 @@ export default function PlanHotel() {
           </>
         ) : hotel.data?.kind === 'notPublic' ? <Button title="Geri dön" kind="secondary" onPress={() => router.back()} /> : null}
       </ScrollView>
-      {checkIn && checkOut && calendar.data ? (() => {
+      {checkIn && checkOut && calendar.data && !atOffers ? (() => {
         const sum = rangeTotal(calendar.data, checkIn, checkOut);
         return (
-          <View style={s.bar} testID="range-summary-bar">
+          <View style={[s.bar, { paddingBottom: space.sm + insets.bottom }]} testID="range-summary-bar">
             <View style={{ flex: 1 }}>
               <Text style={[type.titleMd, { color: color.onSurface }]}>{rangeSummaryText(checkIn, checkOut)}</Text>
               {sum.complete ? <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{totalFromText(sum.total, sum.currency)}</Text> : null}
             </View>
-            <Button title="Bu tarihleri seç" onPress={() => scrollRef.current?.scrollTo({ y: Math.max(offersY.current - space.md, 0), animated: true })} />
+            <Button title={stayBarAction(!!avail.data)} onPress={() => scrollRef.current?.scrollTo({ y: Math.max(offersY.current - space.md, 0), animated: true })} />
           </View>
         );
       })() : null}

@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { Branch, CarOffer, CarUnavailable } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
+import { addedToast, ADD_FAILED_TEXT } from '@/features/plan/flow';
+import { useToast } from '@/components/Toast';
+import { carModelText, rentalDetail } from '@/features/cart/display';
 import { carsApi, type CityCarOffer } from '@/features/cars/api';
 import { clampDate, hoursNote, hoursWindow, timeText } from '@/features/cars/hours';
 import { branchCitySuggestions, branchesOfCity, resolveBranchCity } from '@/features/cars/city';
@@ -20,7 +24,7 @@ import { useAsync } from '@/features/useAsync';
 import { useLicence } from '@/features/licence/useLicence';
 import { precheckText } from '@/features/licence/rules';
 import { useCart } from '@/features/cart/CartContext';
-import { AsyncView, Button, Card, ErrorBanner, Field, Muted, Screen } from '@/components/ui';
+import { AsyncView, Button, Card, Field, FieldError, FieldHint, Muted, Screen } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { ModeTabs } from '@/components/ModeTabs';
 import { Price } from '@/components/Price';
@@ -91,6 +95,7 @@ export default function Cars() {
   const restoredBranch = !cityText && pickup ? branches.data?.find((b) => b.id === pickup) : undefined;
   if (restoredBranch) { setCityText(restoredBranch.city); setCitySel({ key: restoredBranch.city, title: restoredBranch.city, value: restoredBranch.city }); }
   const [msg, setMsg] = useState<string | null>(null);
+  const toast = useToast();
   const [hoursMsg, setHoursMsg] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const offers = useAsync<Shown[]>(() => {
@@ -202,10 +207,9 @@ export default function Cars() {
           </AsyncView>
           <DateField label="Alış" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
           <DateField label="Teslim" mode="datetime" value={rAt} minimumDate={pAt} onChange={setRAt} />
-          {formError ? null : <Text style={s.hint}>{PICKUP_LEAD_HINT}</Text>}
+          {formError ? <FieldError message={formError} /> : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
           <Field label="Sürücü yaşı" value={age} onChangeText={setAge} keyboardType="number-pad" />
-          <ErrorBanner message={formError} />
-          {hoursMsg ? <Text style={s.hint} accessibilityRole="alert">{hoursMsg}</Text> : null}
+          {hoursMsg ? <FieldHint>{hoursMsg}</FieldHint> : null}
           <Button title="Ara" disabled={!cityText.trim()} onPress={search} />
         </Card>
         <RecentSearches items={recent.items} text={(e) => chipText('car', e)} label={(e) => chipLabel('car', e)} onPick={pickRecent} onClear={recent.clear} />
@@ -228,7 +232,7 @@ export default function Cars() {
                 return (
               <Card key={`${o.pickupBranchId}-${o.category}-${o.transmission}-${i}`}>
                 {where ? <Text style={s.where}>{where}</Text> : null}
-                <Text style={s.title}>{`${o.exampleModel} ve benzeri`}</Text>
+                <Text style={s.title}>{carModelText(o.exampleModel)}</Text>
                 <Text style={s.muted}>{carSpecLine(o)}</Text>
                 <View style={s.rowBetween}>
                   <Text style={s.muted}>{`${o.chargeableDays} gün × `}</Text>
@@ -249,14 +253,17 @@ export default function Cars() {
                     <Button kind="secondary" title="Ehliyetimi yükle" onPress={() => router.push('/licence' as Href)} />
                   </>
                 ) : null}
-                <Button kind="secondary" title="Sepete ekle" onPress={() => {
+                <Button title="Sepete ekle" onPress={() => {
                   if (!user) { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); return; }
                   const ok = cart.add({
-                    vertical: 'CAR', label: `${o.exampleModel}${o.branchName ? `, ${o.branchName}` : ''}, ${q.pickupAt.slice(0, 16)}`, amount: o.totalAmount, currency: o.currency,
+                    vertical: 'CAR', label: carModelText(o.exampleModel), detail: rentalDetail(q.pickupAt, q.returnAt, o.branchName), amount: o.totalAmount, currency: o.currency,
                     // City mode: the offer's own branch (pickupBranchId == returnBranchId), never the search's.
                     request: { pickupBranchId: o.pickupBranchId, returnBranchId: o.returnBranchId, category: o.category, transmission: o.transmission, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge },
                   });
-                  setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
+                  if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+                  setMsg(null);
+                  toast.show(addedToast(carModelText(o.exampleModel)));
+                  router.push('/cart');
                 }} />
               </Card>
                 );
@@ -268,7 +275,7 @@ export default function Cars() {
                     const w = freeWindow(u);
                     return (
                       <Card key={`na-${u.category}-${u.transmission}`}>
-                        <Text style={s.title}>{`${u.exampleModel} ve benzeri`}</Text>
+                        <Text style={s.title}>{carModelText(u.exampleModel)}</Text>
                         <Text style={s.muted}>{carSpecLine(u)}</Text>
                         <View style={s.rowBetween}>
                           <Text style={s.muted}>Günlük</Text>

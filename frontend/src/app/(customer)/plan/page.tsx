@@ -79,7 +79,7 @@ function PlanResults() {
       </Link>
       <div>
         <h2 className="text-xl font-semibold tracking-tight text-on-surface">{city} otelleri</h2>
-        <p className="mt-0.5 font-mono text-xs text-on-surface-variant">{windowText(from, today)} · {adults} yetişkin{budgetText(maxPrice)}</p>
+        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {adults} yetişkin{budgetText(maxPrice)}</p>
       </div>
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Sıralama">

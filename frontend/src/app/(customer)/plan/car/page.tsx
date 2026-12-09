@@ -14,6 +14,8 @@ import {
 import { CarFilterBar } from '@/components/CarFilterBar';
 import { applyCarFilters, cityEmptyText, companyBranchLine, decodeCarFilters, type CarFilters } from '@/lib/car-filters';
 import { branchesForCity, carInCart, carTimes, planApi, stayText, type PlanBranch } from '@/lib/plan';
+import { fitCarTimes, fixButtonText, hoursLine, hoursWindow, timeFix, type HoursWindow } from '@/lib/car-form';
+import { carModelText } from '@/lib/cart-display';
 import { useCartItems, usePlan } from '../usePlan';
 
 const TIME_SLOTS = generateTimeSlots();
@@ -58,9 +60,15 @@ export default function PlanCarPage() {
   const list = branches && branches.city === city ? branches : null;
   const checkIn = plan?.checkIn;
   const checkOut = plan?.checkOut;
-  const t: Times | null = checkIn && checkOut ? (times ?? carTimes(checkIn, checkOut)) : null;
   // "Tüm şubeler" is the default; a chosen branch gives the branch search with the unavailable cards.
   const branch = branchId || ALL_BRANCHES;
+  /** Opening window of the chosen branch, or the widest one of the city; null while unknown. */
+  const win: HoursWindow | null = useMemo(() => {
+    const all = list?.list ?? [];
+    return hoursWindow(branch === ALL_BRANCHES ? all : all.filter(b => b.id === branch));
+  }, [list, branch]);
+  // Untouched times follow the branch hours; once the user edits a time, `times` wins.
+  const t: Times | null = checkIn && checkOut ? (times ?? fitCarTimes(carTimes(checkIn, checkOut), win, win)) : null;
   const shown = useMemo(
     () => (offers && cityResult ? applyCarFilters(offers as CityCarOffer[], filters) : offers ?? []),
     [offers, cityResult, filters],
@@ -106,9 +114,9 @@ export default function PlanCarPage() {
   useEffect(() => {
     if (autoSearched.current || !hasBranches || !checkIn || !checkOut) return;
     autoSearched.current = true;
-    const start = carTimes(checkIn, checkOut);
+    const start = times ?? fitCarTimes(carTimes(checkIn, checkOut), win, win);
     void Promise.resolve().then(() => runSearch(ALL_BRANCHES, start, '25'));
-  }, [hasBranches, checkIn, checkOut, runSearch]);
+  }, [hasBranches, checkIn, checkOut, runSearch, times, win]);
 
   if (!loaded) return null;
   if (!plan?.hotel || !checkIn || !checkOut || !t) {
@@ -121,6 +129,15 @@ export default function PlanCarPage() {
   }
   const { hotel } = plan;
   const setT = (patch: Partial<Times>) => setTimes({ ...t, ...patch });
+
+  const pickupFix = timeFix(t.pickupTime, win);
+  const returnFix = timeFix(t.returnTime, win);
+  const showHours = !loading && !!win && (pickupFix !== null || returnFix !== null) && (!!error || (!!searched && offers?.length === 0));
+  const applyFix = () => {
+    const next: Times = { ...t, pickupTime: pickupFix ?? t.pickupTime, returnTime: returnFix ?? t.returnTime };
+    setTimes(next);
+    void runSearch(branch, next, driverAge);
+  };
 
   function search(e: FormEvent) {
     e.preventDefault();
@@ -158,7 +175,7 @@ export default function PlanCarPage() {
             </label>
           )}
           {list && list.list.length > 0 && branch === ALL_BRANCHES && (
-            <p id="plan-car-city-note" className="mt-1 text-xs text-on-surface-variant">Aracı aldığın şubeye teslim edersin.</p>
+            <p id="plan-car-city-note" className="mt-1 text-xs text-on-surface-variant">Aracı aldığınız şubeye teslim edersiniz.</p>
           )}
         </div>
         <DateField label="Alış tarihi" value={t.pickupDate} onChange={v => setT({ pickupDate: v })} />
@@ -178,6 +195,19 @@ export default function PlanCarPage() {
         {error && <p className="text-sm text-error sm:col-span-2 lg:col-span-3" role="alert">{error}</p>}
       </form>
 
+      {showHours && (
+        <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4" data-testid="car-hours-card" role="status">
+          <p className="text-sm font-semibold text-on-surface">Seçtiğiniz saatte şube kapalı</p>
+          <p className="num mt-1 text-sm text-on-surface-variant">{hoursLine(win)}</p>
+          <button type="button" onClick={applyFix} data-testid="car-hours-fix"
+            className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg bg-secondary-container px-4 py-2 text-sm font-medium text-on-secondary-container">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+            <span className="num">{pickupFix && returnFix && pickupFix !== returnFix
+              ? `Alış ${pickupFix}, teslim ${returnFix} olarak değiştir`
+              : fixButtonText((pickupFix ?? returnFix) as string)}</span>
+          </button>
+        </div>
+      )}
       {offers && searched && cityResult && offers.length === 0 && (
         <p className="py-8 text-center text-sm text-on-surface-variant" data-testid="car-city-empty">{cityEmptyText(city)}</p>
       )}
@@ -198,7 +228,7 @@ export default function PlanCarPage() {
             )}
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="text-sm font-semibold text-on-surface">{o.exampleModel} veya benzeri</h4>
+                <h4 className="text-sm font-semibold text-on-surface">{carModelText(o.exampleModel)}</h4>
                 <p className="text-xs text-on-surface-variant">{CATEGORY_LABEL[o.category]} · {TRANSMISSION_LABEL[o.transmission]} · {FUEL_LABEL[o.fuelType]} · {o.seatCount} koltuk</p>
               </div>
               <span className="num-strong text-base text-primary">{money(o.totalAmount, o.currency)}</span>
@@ -206,7 +236,8 @@ export default function PlanCarPage() {
             <p className="mt-1 text-xs text-on-surface-variant">{o.chargeableDays} gün · Depozito <span className="num">{money(o.depositAmount, o.currency)}</span> · En az {o.minDriverAge} yaş, {o.minLicenseYears} yıl ehliyet</p>
             <div className="mt-3 flex justify-end">
               <AddToCartButton build={() => ({
-                vertical: 'CAR', label: `${o.exampleModel}, ${formatLocalDateTime(pickupAt)} - ${formatLocalDateTime(returnAt)}`, amount: o.totalAmount,
+                vertical: 'CAR', label: `${carModelText(o.exampleModel)}, ${formatLocalDateTime(pickupAt)} - ${formatLocalDateTime(returnAt)}`, amount: o.totalAmount,
+                ...('branchName' in o ? { place: o.branchName } : {}),
                 currency: o.currency, request: {
                   pickupBranchId: o.pickupBranchId, returnBranchId: o.returnBranchId, category: o.category,
                   transmission: o.transmission, pickupAt, returnAt, driverAge: Number(driverAge),

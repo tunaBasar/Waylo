@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import { CartProvider } from '@/features/cart/CartContext';
 import { FavouritesProvider } from '@/features/favourites/FavouritesContext';
 import { PlanProvider } from '@/features/plan/PlanContext';
+import { ToastProvider } from '@/components/Toast';
 import { NetworkProvider, OfflineBanner } from '@/features/network/NetworkContext';
 import { rememberOrderLink } from '@/features/deeplinks';
 
@@ -102,9 +103,11 @@ function Shell() {
             <FavouritesProvider>
             <View style={{ flex: 1, backgroundColor: color.surface }}>
               <OfflineBanner />
+              <ToastProvider>
               <PlanProvider>
                 <Routes />
               </PlanProvider>
+              </ToastProvider>
             </View>
             </FavouritesProvider>
           </CartProvider>

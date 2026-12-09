@@ -1,6 +1,7 @@
 'use client';
 
 import { CATEGORY_LABEL, FUEL_LABEL, TRANSMISSION_LABEL, dayMonthYear, freeWindowTimes, unavailableNote, type CarUnavailable } from '@/lib/car';
+import { carModelText } from '@/lib/cart-display';
 
 const money = (v: number, c: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: c }).format(v);
 
@@ -24,7 +25,7 @@ export function CarUnavailableCards({ items, title, onSearchDates }: {
             className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 opacity-90">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-base font-bold text-on-surface">{u.exampleModel} veya benzeri</p>
+                <p className="text-base font-bold text-on-surface">{carModelText(u.exampleModel)}</p>
                 <p className="mt-1 text-xs text-on-surface-variant">
                   {CATEGORY_LABEL[u.category]} · {TRANSMISSION_LABEL[u.transmission]} · {FUEL_LABEL[u.fuelType]} · {u.seatCount} koltuk
                 </p>

@@ -1,4 +1,5 @@
-import { Pressable, Share, StyleSheet } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { WEB_URL } from '@/config';
 import { MIN_TOUCH } from '@/theme/theme';

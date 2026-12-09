@@ -20,6 +20,10 @@ export interface CartItem {
   trip?: { flightNumber: string; departureDate: string; cabin?: string; /** passenger count, missing in old items = 1 */ passengers?: number };
   /** flight items: the offer came from the Duffel test API (display-only, never sent) */
   testMode?: boolean;
+  /** hotel items: the stay (display only, never sent) */
+  stay?: { checkIn: string; checkOut: string };
+  /** car items: pickup branch name, bus items: company name (display only, never sent) */
+  place?: string;
   /** fields of the single-order endpoint of the vertical, flat */
   request: Record<string, unknown>;
 }

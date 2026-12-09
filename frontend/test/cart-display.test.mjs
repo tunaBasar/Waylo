@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+async function load() {
+  const source = await readFile(new URL('../src/lib/cart-display.ts', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+}
+
+test('turkishDates converts ISO dates and times, leaves other text alone', async () => {
+  const { turkishDates } = await load();
+  assert.equal(turkishDates('2026-12-30 - 2027-01-01'), '30.12.2026 - 01.01.2027');
+  assert.equal(turkishDates('2026-12-30T12:00'), '30.12.2026 12:00');
+  assert.equal(turkishDates('2026-12-30T12:00:00 - 2027-01-01T10:00:00'), '30.12.2026 12:00 - 01.01.2027 10:00');
+  assert.equal(turkishDates('Hilton - Deluxe'), 'Hilton - Deluxe');
+  assert.equal(turkishDates(''), '');
+});
+
+test('carModelText adds the suffix once', async () => {
+  const { carModelText } = await load();
+  assert.equal(carModelText('Renault Clio'), 'Renault Clio veya benzeri');
+  assert.equal(carModelText('Renault Clio veya benzeri'), 'Renault Clio veya benzeri');
+  assert.equal(carModelText('Renault Clio veya benzeri veya benzeri'), 'Renault Clio veya benzeri');
+  assert.equal(carModelText('Fiat Egea ve benzeri veya benzeri'), 'Fiat Egea ve benzeri');
+  assert.equal(carModelText(' Dacia  Duster '), 'Dacia Duster veya benzeri');
+  assert.equal(carModelText(null), '');
+});
+
+test('stayLine shows Turkish dates and the night count', async () => {
+  const { stayLine } = await load();
+  assert.equal(stayLine('2026-12-30', '2027-01-01'), '30.12.2026 - 01.01.2027 · 2 gece');
+  assert.equal(stayLine('2026-12-30', '2026-12-30'), '30.12.2026 - 30.12.2026');
+});
+
+test('hotel: name as title, room and stay as second line, old ISO labels converted', async () => {
+  const { cartItemDisplay } = await load();
+  const fresh = cartItemDisplay({ vertical: 'HOTEL', label: 'Hilton Antalya - Deluxe Oda', stay: { checkIn: '2026-12-30', checkOut: '2027-01-01' }, request: {} });
+  assert.deepEqual(fresh, { title: 'Hilton Antalya', subtitle: 'Deluxe Oda · 30.12.2026 - 01.01.2027 · 2 gece' });
+  const old = cartItemDisplay({ vertical: 'HOTEL', label: 'Hilton Antalya - 2026-12-30 - 2027-01-01', request: {} });
+  assert.equal(old.title, 'Hilton Antalya');
+  assert.equal(old.subtitle, '30.12.2026 - 01.01.2027 · 2 gece');
+  const nameless = cartItemDisplay({ vertical: 'HOTEL', label: '2026-12-30 - 2027-01-01', request: {} });
+  assert.deepEqual(nameless, { title: 'Otel', subtitle: '30.12.2026 - 01.01.2027 · 2 gece' });
+});
+
+test('car: model title, dates and branch', async () => {
+  const { cartItemDisplay } = await load();
+  const item = {
+    vertical: 'CAR', label: 'Renault Clio veya benzeri, 30.12.2026 12:00 - 01.01.2027 10:00', place: 'Antalya Havalimanı',
+    request: { pickupAt: '2026-12-30T12:00:00', returnAt: '2027-01-01T10:00:00' },
+  };
+  assert.deepEqual(cartItemDisplay(item), { title: 'Renault Clio veya benzeri', subtitle: '30.12.2026 12:00 - 01.01.2027 10:00 · Antalya Havalimanı' });
+  const old = cartItemDisplay({ vertical: 'CAR', label: 'Fiat Egea veya benzeri ve benzeri, 2026-12-30T12:00', request: {} });
+  assert.equal(old.title, 'Fiat Egea veya benzeri');
+  assert.equal(old.subtitle, '30.12.2026 12:00');
+});
+
+test('flight and bus titles', async () => {
+  const { cartItemDisplay } = await load();
+  const flight = cartItemDisplay({ vertical: 'FLIGHT', label: 'TK123 IST -> AYT, 2 yolcu', trip: { flightNumber: 'TK123', departureDate: '2026-12-30', passengers: 2 }, request: {} });
+  assert.deepEqual(flight, { title: 'TK123 IST → AYT', subtitle: '30.12.2026 · 2 yolcu' });
+  const bus = cartItemDisplay({ vertical: 'BUS', label: 'Ankara - Antalya koltuk 3, 4', place: 'Pusula Turizm', request: {} });
+  assert.deepEqual(bus, { title: 'Pusula Turizm · Ankara → Antalya', subtitle: 'Koltuk 3, 4' });
+  assert.deepEqual(cartItemDisplay({ vertical: 'BUS', label: 'Ankara - Antalya koltuk 3', request: {} }), { title: 'Ankara → Antalya', subtitle: 'Koltuk 3' });
+});

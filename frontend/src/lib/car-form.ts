@@ -2,7 +2,7 @@
  * Car search form helpers: branch opening hours for the time pickers and the single promo code field.
  * Pure and import-free so node tests can load it. Backend rule (RentalRules.within): open <= time <= close.
  */
-export interface BranchHours { openTime: string; closeTime: string }
+export interface BranchHours { openTime?: string; closeTime?: string }
 export interface HoursWindow { open: string; close: string }
 
 const STEP = 30;
@@ -19,7 +19,7 @@ export function fromMinutes(min: number): string {
 
 /** The widest window of the given branches (a city search spans several). Null without usable hours. */
 export function hoursWindow(branches: BranchHours[]): HoursWindow | null {
-  const usable = branches.map(b => [toMinutes(b.openTime), toMinutes(b.closeTime)]).filter(([o, c]) => !Number.isNaN(o) && !Number.isNaN(c) && c > o);
+  const usable = branches.map(b => [toMinutes(b.openTime ?? ''), toMinutes(b.closeTime ?? '')]).filter(([o, c]) => !Number.isNaN(o) && !Number.isNaN(c) && c > o);
   if (usable.length === 0) return null;
   return { open: fromMinutes(Math.min(...usable.map(u => u[0]))), close: fromMinutes(Math.max(...usable.map(u => u[1]))) };
 }
@@ -58,4 +58,31 @@ export function closedReasonText(w: HoursWindow | null): string {
 export function promoForOffer(code: string, openKey: string | null, offerKey: string): string | undefined {
   const c = code.trim();
   return c && openKey === offerKey ? c : undefined;
+}
+
+export interface CarTimes { pickupDate: string; pickupTime: string; returnDate: string; returnTime: string }
+
+/** "Şube çalışma saatleri: 09:00–18:00" (empty without a window). */
+export function hoursLine(w: HoursWindow | null): string {
+  return w ? `Şube çalışma saatleri: ${w.open}–${w.close}` : '';
+}
+
+/** Stay defaults (12:00 / 10:00) squeezed into the pickup and return branch windows. Dates and unknown windows stay as they are. */
+export function fitCarTimes(base: CarTimes, pickupWindow: HoursWindow | null, returnWindow: HoursWindow | null): CarTimes {
+  return {
+    ...base,
+    pickupTime: clampToWindow(base.pickupTime, pickupWindow).time,
+    returnTime: clampToWindow(base.returnTime, returnWindow).time,
+  };
+}
+
+/** The nearest valid slot when `time` is outside the window, otherwise null (nothing to fix). */
+export function timeFix(time: string, w: HoursWindow | null): string | null {
+  const r = clampToWindow(time, w);
+  return r.changed ? r.time : null;
+}
+
+/** "Saati 09:00 olarak değiştir" */
+export function fixButtonText(time: string): string {
+  return `Saati ${time} olarak değiştir`;
 }

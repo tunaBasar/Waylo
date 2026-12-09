@@ -1,6 +1,7 @@
 import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
 import { leaveForPlanner, logoutExit } from '@/features/auth/gate';
 import { api, ApiError } from '@/api';

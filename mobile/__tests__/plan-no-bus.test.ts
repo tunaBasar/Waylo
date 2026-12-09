@@ -6,7 +6,7 @@ const day = (date: string, minPrice: number | null) => ({ date, minPrice });
 
 describe('bus dead end (UX-FIXES 9)', () => {
   it('texts offer the other modes', () => {
-    expect(NO_BUS_TEXT).toBe('Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bak.');
+    expect(NO_BUS_TEXT).toBe('Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bakın.');
     expect(NO_BUS_CITY_TEXT).toContain('Uçak ya da araç kiralama');
   });
 

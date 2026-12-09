@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Tap } from '@/components/Tap';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import type { ReactNode } from 'react';
 import type { AsyncState } from '@/features/useAsync';
 import { space } from '@/theme/tokens';
@@ -18,16 +20,43 @@ export const Title = ({ children }: { children: ReactNode }) => { const s = useS
 export const Muted = ({ children }: { children: ReactNode }) => { const s = useStyles(makeStyles); return <Text style={s.muted}>{children}</Text>; };
 export const Card = ({ children }: { children: ReactNode }) => { const s = useStyles(makeStyles); return <View style={s.card}>{children}</View>; };
 
-export function Button({ title, onPress, disabled, kind = 'primary' }: { title: string; onPress: () => void; disabled?: boolean; kind?: 'primary' | 'secondary' | 'danger' }) {
+export type ButtonKind = 'primary' | 'secondary' | 'danger';
+
+/**
+ * Pressed: darker tone + 0.98 scale in the same frame, Android ripple. `loading` (or an onPress that returns a promise)
+ * shows a spinner in place of the label at the same width and ignores further presses until it settles.
+ */
+export function Button({ title, onPress, disabled, kind = 'primary', loading }: {
+  title: string; onPress: () => void | Promise<unknown>; disabled?: boolean; kind?: ButtonKind; loading?: boolean;
+}) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
-  const bg = kind === 'primary' ? color.primary : kind === 'danger' ? color.error : color.surfaceContainer;
-  const fg = kind === 'primary' ? color.onPrimary : kind === 'danger' ? color.onError : color.onSurface;
+  const [running, setRunning] = useState(false);
+  const busyRef = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => () => { mounted.current = false; }, []);
+  const busy = !!loading || running;
+  const off = !!disabled;
+  // Disabled keeps its kind (a faded primary is still "the" action); secondary is outlined, never a grey fill.
+  const bg = kind === 'primary' ? color.primary : kind === 'danger' ? color.error : 'transparent';
+  const fg = kind === 'primary' ? color.onPrimary : kind === 'danger' ? color.onError : color.primary;
+  const press = () => {
+    if (busyRef.current || busy) return;
+    const r = onPress();
+    if (r && typeof (r as Promise<unknown>).then === 'function') {
+      busyRef.current = true;
+      setRunning(true);
+      const end = () => { busyRef.current = false; if (mounted.current) setRunning(false); };
+      (r as Promise<unknown>).then(end, end);
+    }
+  };
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }]}>
-      <Text style={[s.btnText, { color: fg }]}>{title}</Text>
-    </Pressable>
+    <Tap accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: off, busy }} disabled={off} onPress={press}
+      tone={kind === 'secondary' ? 'surface' : 'onColor'} scale={!off && !busy}
+      style={[s.btn, { backgroundColor: bg, opacity: off ? 0.45 : 1 }, kind === 'secondary' && s.btnSecondary]}>
+      <Text style={[s.btnText, { color: fg, opacity: busy ? 0 : 1 }]} numberOfLines={2}>{title}</Text>
+      {busy ? <ActivityIndicator color={fg} style={StyleSheet.absoluteFill} accessibilityLabel="Yükleniyor" /> : null}
+    </Tap>
   );
 }
 
@@ -43,6 +72,22 @@ export function Field({ label, onFocus, onBlur, style, ...p }: { label: string }
         onFocus={(e) => { setFocused(true); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); onBlur?.(e); }}
         {...p} />
+    </View>
+  );
+}
+
+/** Quiet helper text under a field: a rule or tip, never an error. */
+export const FieldHint = ({ children }: { children: ReactNode }) => { const s = useStyles(makeStyles); return <Text style={s.hint}>{children}</Text>; };
+
+/** Error under a field: error colour + icon, announced. Renders nothing without a message. */
+export function FieldError({ message }: { message: string | null | undefined }) {
+  const { color } = useTheme();
+  const s = useStyles(makeStyles);
+  if (!message) return null;
+  return (
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.fieldError}>
+      <MaterialCommunityIcons name="alert-circle-outline" size={16} color={color.error} style={{ marginTop: 2 }} accessibilityElementsHidden importantForAccessibility="no" />
+      <Text style={s.fieldErrorText}>{message}</Text>
     </View>
   );
 }
@@ -80,7 +125,11 @@ const makeStyles = ({ color, type, radius, card }: Theme) => StyleSheet.create({
   muted: { ...type.bodyMd, color: color.onSurfaceVariant },
   card: { backgroundColor: card.backgroundColor, borderRadius: radius.lg, borderWidth: card.borderWidth, borderColor: card.borderColor, padding: space.lg, gap: space.sm },
   btn: { minHeight: 48, borderRadius: radius.md, paddingVertical: space.md, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
-  btnText: { ...type.labelLg },
+  btnSecondary: { borderWidth: 1, borderColor: color.outline },
+  hint: { ...type.bodyMd, color: color.onSurfaceVariant },
+  fieldError: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
+  fieldErrorText: { ...type.bodyMd, flex: 1, color: color.error },
+  btnText: { ...type.labelLg, textAlign: 'center' },
   label: { ...type.labelSm, color: color.onSurfaceVariant },
   input: { ...type.bodyLg, minHeight: 48, backgroundColor: color.surfaceLowest, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, paddingHorizontal: space.md, paddingVertical: space.sm, color: color.onSurface },
   errorBanner: { ...type.bodyMd, backgroundColor: color.errorContainer, color: color.onErrorContainer, padding: space.md, borderRadius: radius.md, overflow: 'hidden' },

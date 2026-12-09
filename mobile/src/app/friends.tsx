@@ -65,7 +65,7 @@ export default function FriendsScreen() {
       ) : null}
       <Section title="Arkadaşlar">
         {friends.error ? <ErrorBanner message={friends.error} /> : null}
-        {!friends.loading && !friends.error && list.length === 0 ? <EmptyNote icon="account-multiple-outline" text="Henüz arkadaşın yok. E-posta ile istek gönderebilirsin." /> : null}
+        {!friends.loading && !friends.error && list.length === 0 ? <EmptyNote icon="account-multiple-outline" text="Henüz arkadaşınız yok. E-posta ile istek gönderebilirsiniz." /> : null}
         {list.map((f) => (
           <View key={f.userId} style={s.row}>
             <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{f.displayName}</Text>

@@ -1,6 +1,9 @@
 'use client';
 
-import { AddToCartButton } from '@/components/AddToCartButton';
+import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
+import { useToast } from '@/components/Toast';
+import { addedMessage, notAddedMessage } from '@/lib/cart-add';
+import { cartItemDisplay } from '@/lib/cart-display';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -16,7 +19,7 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import { useAuth } from '@/lib/auth';
 import { guestNameOrUndefined } from '@/lib/guest';
-import { addToCart, isValidGuestName } from '@/lib/cart';
+import { addToCart, isValidGuestName, loadCart, CART_MAX_ITEMS } from '@/lib/cart';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import { ddMMyyyy, type PlanTransport } from '@/lib/plan';
@@ -113,17 +116,13 @@ function QuoteExpired({ quote }: { quote: Quote }) {
   );
 }
 
-const MODES: Array<{ key: PlanTransport; label: string; icon: string; text: (city: string, date: string) => string; href: string }> = [
-  { key: 'FLIGHT', label: 'Uçak', icon: 'flight', text: (_c, d) => `${d} tarihli seferleri gör, koltuğunu seç.`, href: '/plan/transport' },
-  { key: 'BUS', label: 'Otobüs', icon: 'directions_bus', text: (_c, d) => `${d} seferlerini gör, koltuğunu kendin seç.`, href: '/plan/transport' },
-  { key: 'CAR', label: 'Araç kirala', icon: 'directions_car', text: city => `${dative(city)} teslim al, konaklama boyunca senin.`, href: '/plan/car' },
-];
 
 function QuoteContent() {
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
   const { user } = useAuth();
+  const toast = useToast();
   const { plan, setPlan } = usePlan();
 
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -142,6 +141,8 @@ function QuoteContent() {
   const guestFirst = guestFirstEdit ?? (isValidGuestName(user?.firstName) ? user!.firstName : '');
   const guestLast = guestLastEdit ?? (isValidGuestName(user?.lastName) ? user!.lastName : '');
   const [bookingError, setBookingError] = useState<string | null>(null);
+  /** Inline panel of the small "Yalnız oteli mi istiyorsunuz?" link. */
+  const [directOpen, setDirectOpen] = useState(false);
 
   // Load quote
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -224,6 +225,7 @@ function QuoteContent() {
 
   const cartItem = () => ({
     vertical: 'HOTEL' as const, label: `${hotelName || 'Otel'} - ${quote.roomTypeName}`, amount: quote.totalAmount,
+    stay: { checkIn: quote.checkIn, checkOut: quote.checkOut },
     currency: quote.currency, expiresAt: quote.expiresAt, request: {
       quoteId: quote.quoteId,
       ...(isValidGuestName(guestFirst) ? { guestFirstName: guestNameOrUndefined(guestFirst) } : {}),
@@ -231,9 +233,11 @@ function QuoteContent() {
     },
   });
 
-  function continueIn(next: PlanTransport): boolean {
+  function continueIn(next?: PlanTransport): boolean {
     if (!user) { router.push(currentLoginUrl()); return false; }
-    addToCart(cartItem());
+    const item = cartItem();
+    if (addToCart(item)) toast.success(addedMessage(cartItemDisplay(item).title));
+    else if (loadCart().length >= CART_MAX_ITEMS) toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS));
     if (planned && plan) {
       setPlan({ ...plan, transport: next });
     } else {
@@ -246,13 +250,9 @@ function QuoteContent() {
     return true;
   }
 
-  /** Picking a way to travel keeps the hotel in the cart, then continues in the planner. */
-  function chooseMode(mode: PlanTransport, href: string) {
-    if (continueIn(mode)) router.push(href);
-  }
-
-  function hotelOnly() {
-    if (continueIn('SELF')) router.push('/cart');
+  /** The one primary action: hotel into the cart (never twice), plan from the offer, then the transport step. */
+  function chooseTransport() {
+    if (continueIn()) router.push('/plan/transport');
   }
 
   return (
@@ -264,30 +264,10 @@ function QuoteContent() {
       <div className={`grid gap-6 items-start ${showHero ? 'lg:grid-cols-[minmax(0,1fr)_380px]' : 'max-w-xl'}`}>
         {showHero && (
           <section aria-labelledby="route-title" className="relative overflow-hidden rounded-3xl bg-primary text-on-primary p-6 sm:p-10">
-            <h2 id="route-title" className="font-display text-3xl sm:text-4xl leading-tight max-w-md">{dative(city)} nasıl gideceksin?</h2>
+            <h2 id="route-title" className="font-display text-3xl sm:text-4xl leading-tight max-w-md">{dative(city)} nasıl gideceksiniz?</h2>
             <p className="mt-3 text-base opacity-90">
-              Otelin hazır. Seferleri giriş günün olan <span className="num">{ddMMyyyy(quote.checkIn)}</span> için listeleriz.
+              Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan <span className="num">{ddMMyyyy(quote.checkIn)}</span> için listeleriz.
             </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              {MODES.map(m => (
-                <button key={m.key} type="button" onClick={() => chooseMode(m.key, m.href)}
-                  className="flex min-h-11 flex-col items-start gap-2 rounded-2xl bg-surface-container-lowest p-4 text-left text-on-surface transition-shadow hover:shadow-lg focus-visible:outline-offset-4">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-fixed text-primary" aria-hidden="true">
-                    <span aria-hidden="true" className="material-symbols-outlined">{m.icon}</span>
-                  </span>
-                  <span className="text-lg font-bold">{m.label}</span>
-                  <span className="text-sm text-on-surface-variant">{m.text(city, ddMMyyyy(quote.checkIn))}</span>
-                </button>
-              ))}
-            </div>
-            <div className="relative my-6 border-t-2 border-dashed border-on-primary/40" aria-hidden="true">
-              <span className="absolute -left-9 sm:-left-13 -top-3 h-6 w-6 rounded-full bg-surface" />
-              <span className="absolute -right-9 sm:-right-13 -top-3 h-6 w-6 rounded-full bg-surface" />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-              <span className="opacity-90">Ulaşımı sonra da ekleyebilirsin.</span>
-              <button type="button" onClick={hotelOnly} className="min-h-11 font-bold underline underline-offset-4">Sadece oteli sepete ekle</button>
-            </div>
           </section>
         )}
 
@@ -312,7 +292,6 @@ function QuoteContent() {
               {hotelLoading ? 'Yükleniyor...' : (hotelName || `Otel #${quote.hotelId}`)}
             </h2>
             <p className="mt-1 text-sm text-on-surface-variant">{quote.roomTypeName} · {quote.ratePlanName}</p>
-            <p className="num text-xs text-on-surface-variant mt-1">Teklif #{quote.quoteId}</p>
           </div>
 
           <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">
@@ -364,25 +343,42 @@ function QuoteContent() {
 
           {expired ? <QuoteExpired quote={quote} /> : (
             <div className="space-y-3">
-              <PromoCodeField vertical="OTEL" grossAmount={quote.totalAmount} currency={quote.currency} code={promoCode} onCodeChange={setPromoCode} />
-              <div className="grid grid-cols-2 gap-3">
-                <label className="text-xs font-medium text-on-surface-variant">Misafir adı
-                  <input value={guestFirst} onChange={e => setGuestFirstEdit(e.target.value)} maxLength={80} autoComplete="given-name"
-                    className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
-                </label>
-                <label className="text-xs font-medium text-on-surface-variant">Misafir soyadı
-                  <input value={guestLast} onChange={e => setGuestLastEdit(e.target.value)} maxLength={80} autoComplete="family-name"
-                    className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
-                </label>
-              </div>
-              {bookingError && <p className="text-sm text-error" role="alert">{bookingError}</p>}
-              <div className="flex flex-col gap-2">
-                <button onClick={bookQuote} disabled={booking || !user}
-                  className="min-h-11 w-full rounded-lg border border-outline bg-surface-container-lowest px-5 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-container-low disabled:opacity-50">
-                  {booking ? 'Rezervasyon oluşturuluyor...' : 'Rezervasyon yap'}
+              <div className="space-y-1">
+                <button type="button" onClick={chooseTransport} disabled={!showHero}
+                  data-testid="quote-choose-transport" className={`${PRIMARY_BUTTON} w-full`}>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">alt_route</span>
+                  Ulaşımı seçin
                 </button>
-                <AddToCartButton disabled={!user} build={cartItem} />
+                <p className="text-center text-xs text-on-surface-variant">Otel sepetinize eklenir</p>
               </div>
+              <p className="text-center text-xs text-on-surface-variant">
+                <button type="button" onClick={() => setDirectOpen(o => !o)} aria-expanded={directOpen} aria-controls="direct-booking-panel"
+                  data-testid="quote-direct-toggle"
+                  className="min-h-11 rounded px-1 underline underline-offset-4 hover:text-on-surface active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  Yalnız oteli mi istiyorsunuz? Doğrudan rezervasyon yapın
+                </button>
+              </p>
+              {directOpen && (
+                <div id="direct-booking-panel" className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-3">
+                  <PromoCodeField vertical="OTEL" grossAmount={quote.totalAmount} currency={quote.currency} code={promoCode} onCodeChange={setPromoCode} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-xs font-medium text-on-surface-variant">Misafir adı
+                      <input value={guestFirst} onChange={e => setGuestFirstEdit(e.target.value)} maxLength={80} autoComplete="given-name"
+                        className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
+                    </label>
+                    <label className="text-xs font-medium text-on-surface-variant">Misafir soyadı
+                      <input value={guestLast} onChange={e => setGuestLastEdit(e.target.value)} maxLength={80} autoComplete="family-name"
+                        className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
+                    </label>
+                  </div>
+                  <button type="button" onClick={bookQuote} disabled={booking || !user} aria-busy={booking}
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-outline bg-surface-container-lowest px-5 py-2 text-sm font-bold text-on-surface transition-colors hover:bg-surface-container active:scale-[0.98] active:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50">
+                    {booking && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-on-surface/30 border-t-on-surface" />}
+                    {booking ? 'Rezervasyon oluşturuluyor...' : 'Rezervasyonu tamamla'}
+                  </button>
+                </div>
+              )}
+              {bookingError && <p className="text-sm text-error" role="alert">{bookingError}</p>}
             </div>
           )}
         </aside>

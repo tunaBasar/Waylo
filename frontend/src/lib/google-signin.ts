@@ -15,7 +15,7 @@ export function googleButtonVisible(raw: string | undefined | null): boolean {
   return googleClientId(raw) !== '';
 }
 
-export const GOOGLE_LINK_TITLE = 'Google hesabını bağla';
+export const GOOGLE_LINK_TITLE = 'Google hesabınızı bağlayın';
 export const GOOGLE_LINK_DONE = 'Google hesabı bağlandı.';
 
 export type GoogleLinkStatus = { enabled: boolean; linked: boolean; hasPassword: boolean };

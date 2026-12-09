@@ -1,36 +1,73 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
-import { addToCart, type CartItem } from '@/lib/cart';
+import { addToCart, loadCart, CART_MAX_ITEMS, type CartItem } from '@/lib/cart';
+import { addedMessage, canStartAdd, notAddedMessage } from '@/lib/cart-add';
+import { cartItemDisplay } from '@/lib/cart-display';
+import { useToast } from '@/components/Toast';
 
-/** "Sepete ekle" next to a direct buy button. `build` is called on click so it always sees the current form values. */
-export function AddToCartButton({ build, disabled, onAdded }: { build: () => Omit<CartItem, 'id'> | null; disabled?: boolean; onAdded?: () => void }) {
-  const [state, setState] = useState<'idle' | 'added' | 'dup'>('idle');
+/** Shared look of the primary buttons: visible pressed tone and keyboard focus ring. */
+export const PRIMARY_BUTTON =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary '
+  + 'transition-colors transition-transform hover:brightness-110 active:scale-[0.98] active:brightness-75 '
+  + 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50';
+
+/** Secondary (outline) look for the direct buy buttons next to the primary "Sepete ekle". */
+export const OUTLINE_BUTTON =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-primary bg-transparent px-5 py-2 text-sm font-semibold text-primary '
+  + 'transition-colors transition-transform hover:bg-primary/10 active:scale-[0.98] active:bg-primary/20 '
+  + 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50';
+
+/**
+ * Primary "Sepete ekle" button. `build` is called on click so it always sees the current form values.
+ * While the add runs it shows a spinner and ignores further presses. Success opens the cart with a toast,
+ * a refusal (duplicate, full cart) shows the reason in a toast and stays on the page.
+ */
+export function AddToCartButton({ build, disabled, onAdded, className, next = '/cart' }: {
+  build: () => Omit<CartItem, 'id'> | null;
+  disabled?: boolean;
+  onAdded?: () => void;
+  className?: string;
+  /** Page opened after a successful add (default: the cart). */
+  next?: string;
+}) {
+  const [running, setRunning] = useState(false);
+  const inFlight = useRef(false);
   const { user, loading } = useAuth();
   const router = useRouter();
+  const toast = useToast();
+
+  function add() {
+    if (loading) return; // F78: session not read yet
+    if (!canStartAdd(inFlight.current, disabled)) return;
+    if (!user) { router.push(currentLoginUrl()); return; }
+    inFlight.current = true;
+    setRunning(true);
+    try {
+      const item = build();
+      if (!item) { inFlight.current = false; setRunning(false); return; }
+      if (addToCart(item)) {
+        toast.success(addedMessage(cartItemDisplay(item).title));
+        onAdded?.();
+        router.push(next); // the page unmounts: the button stays busy until then
+        return;
+      }
+      toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS));
+    } catch {
+      toast.error('Ürün sepete eklenemedi. Lütfen tekrar deneyin.');
+    }
+    inFlight.current = false;
+    setRunning(false);
+  }
+
   return (
-    <span className="inline-flex items-center gap-2">
-      <button type="button" disabled={disabled}
-        onClick={() => {
-          if (loading) return; // F78: session not read yet
-          if (!user) { router.push(currentLoginUrl()); return; }
-          const item = build();
-          if (!item) return;
-          setState(addToCart(item) ? 'added' : 'dup');
-          onAdded?.();
-        }}
-        className="rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-primary disabled:opacity-50">
-        Sepete ekle
-      </button>
-      {state !== 'idle' && (
-        <Link href="/cart" className="text-xs text-primary underline">
-          {state === 'added' ? 'Sepete eklendi, sepeti aç' : 'Zaten sepette, sepeti aç'}
-        </Link>
-      )}
-    </span>
+    <button type="button" onClick={add} disabled={disabled || running} aria-busy={running}
+      className={className ?? PRIMARY_BUTTON}>
+      {running && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-on-primary/30 border-t-on-primary" />}
+      {running ? 'Ekleniyor...' : 'Sepete ekle'}
+    </button>
   );
 }

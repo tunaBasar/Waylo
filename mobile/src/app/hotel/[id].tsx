@@ -97,7 +97,7 @@ export default function HotelDetail() {
                 ))}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-                <View style={{ flex: 1 }}><Title>{h.name}</Title></View>
+                <View style={{ flex: 1 }}><Muted>{h.city}</Muted></View>
                 <ShareHotelButton hotel={h} />
                 <HeartButton hotelId={h.id} returnTo={`/hotel/${p.id}?${new URLSearchParams({ checkIn: p.checkIn ?? '', checkOut: p.checkOut ?? '', rooms: String(stay.rooms), adults: String(stay.adults) })}`} />
               </View>

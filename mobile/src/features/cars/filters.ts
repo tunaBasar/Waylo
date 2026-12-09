@@ -102,7 +102,7 @@ export const carSortLabel = (k: CarSortKey): string => CAR_SORT_OPTIONS.find((o)
 
 /** City mode without offers. */
 export const cityEmptyText = (city: string): string =>
-  `Bu tarihlerde ${city} için müsait araç yok. Bir şube seçersen nedenlerini görürsün.`;
+  `Bu tarihlerde ${city} için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.`;
 
-export const CITY_MODE_NOTE = 'Aracı aldığın şubeye teslim edersin.';
+export const CITY_MODE_NOTE = 'Aracı aldığınız şubeye teslim edersiniz.';
 export const ALL_BRANCHES = 'Tüm şubeler';

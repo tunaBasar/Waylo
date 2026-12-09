@@ -226,8 +226,8 @@ export function airportDecision(
 }
 
 /** Dead-end text of the bus screens (UX-FIXES 9): no trip on the chosen day, or no bus service to the city at all. */
-export const NO_BUS_TEXT = 'Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bak.';
-export const NO_BUS_CITY_TEXT = 'Bu şehre otobüs seferi yok. Uçak ya da araç kiralama seçeneklerine bak.';
+export const NO_BUS_TEXT = 'Bu tarihte otobüs yok. Uçak ya da araç kiralama seçeneklerine bakın.';
+export const NO_BUS_CITY_TEXT = 'Bu şehre otobüs seferi yok. Uçak ya da araç kiralama seçeneklerine bakın.';
 
 /** True when the loaded low-fare strip has no trip on `date`. Unknown (not loaded or empty list) is never "no bus". */
 export function noBusOnDate(days: { date: string; minPrice: number | null }[] | null | undefined, date: string): boolean {
@@ -271,7 +271,7 @@ export function shiftDate(iso: string, n: number, today: Date = new Date()): str
 
 /** The hotel cart label ends with "checkIn - checkOut" (see quote/[id].tsx). */
 export const hotelInCart = (items: CartItem[], stay: PlanStay) =>
-  items.some((i) => i.vertical === 'HOTEL' && i.label.endsWith(`${stay.checkIn} - ${stay.checkOut}`));
+  items.some((i) => i.vertical === 'HOTEL' && ((i.stay?.checkIn === stay.checkIn && i.stay.checkOut === stay.checkOut) || i.label.endsWith(`${stay.checkIn} - ${stay.checkOut}`)));
 
 export const flightInCart = (items: CartItem[], offerId: string) =>
   items.some((i) => i.vertical === 'FLIGHT' && i.request.offerId === offerId);

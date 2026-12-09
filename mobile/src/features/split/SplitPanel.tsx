@@ -42,9 +42,9 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
   return (
     <Card>
       <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Hesabı bölüştür</Text>
-      <Muted>Arkadaşlarını seç. Herkes eşit pay öder, kuruş farkı sana eklenir.</Muted>
+      <Muted>Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir.</Muted>
       <ErrorBanner message={friends.error} />
-      {!friends.loading && !friends.error && list.length === 0 ? <Muted>Henüz arkadaşın yok. Profilden “Arkadaşlarım” sayfasına git.</Muted> : null}
+      {!friends.loading && !friends.error && list.length === 0 ? <Muted>Henüz arkadaşınız yok. Profilden “Arkadaşlarım” sayfasına gidin.</Muted> : null}
       <View style={s.wrap}>
         {list.map((f) => {
           const on = picked.includes(f.userId);
@@ -56,7 +56,7 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
       </View>
       {preview ? (
         <>
-          <Text style={[type.bodyLg, { color: color.onSurface }]}>{`${preview.people} kişi: her arkadaş ${money(preview.each, order.currency)}, senin payın ${money(preview.owner, order.currency)}`}</Text>
+          <Text style={[type.bodyLg, { color: color.onSurface }]}>{`${preview.people} kişi: her arkadaş ${money(preview.each, order.currency)}, sizin payınız ${money(preview.owner, order.currency)}`}</Text>
           <Muted>Herkesin ödemesi için 24 saat süre var. Süre dolarsa sipariş iptal edilir ve ödenenler iade edilir.</Muted>
         </>
       ) : null}
@@ -91,7 +91,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
     catch (e) { setMsg(errText(e, fallback)); }
     finally { setBusy(false); }
   }
-  const who = mine ? `${share.displayName} (sen)` : share.displayName;
+  const who = mine ? `${share.displayName} (siz)` : share.displayName;
   return (
     <View style={s.share}>
       <View style={s.top}>

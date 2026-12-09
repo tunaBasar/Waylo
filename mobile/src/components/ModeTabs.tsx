@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { space } from '@/theme/tokens';
@@ -22,12 +23,12 @@ export function ModeTabs({ active, onChange }: { active: Mode; onChange?: (m: Mo
     <View accessibilityRole="tablist" style={s.row}>
       {MODES.map((m) => {
         const on = m.key === active;
-        const fg = on ? color.onPrimary : color.onSurfaceVariant;
+        const fg = on ? color.onSurface : color.onSurfaceVariant;
         return (
           <Pressable key={m.key} accessibilityRole="tab" accessibilityLabel={m.label} accessibilityState={{ selected: on }} onPress={() => go(m.key)}
             style={[s.tile, on && s.tileOn]}>
-            <MaterialCommunityIcons name={m.icon} size={24} color={fg} accessibilityElementsHidden importantForAccessibility="no" />
-            <Text style={[type.labelSm, { color: fg }]}>{m.label}</Text>
+            <MaterialCommunityIcons name={m.icon} size={18} color={on ? color.primary : fg} accessibilityElementsHidden importantForAccessibility="no" />
+            <Text numberOfLines={1} style={[type.labelLg, { color: fg }]}>{m.label}</Text>
           </Pressable>
         );
       })}
@@ -36,7 +37,8 @@ export function ModeTabs({ active, onChange }: { active: Mode; onChange?: (m: Mo
 }
 
 const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.sm, backgroundColor: color.surface, paddingHorizontal: space.xl, paddingVertical: space.sm },
-  tile: { flex: 1, aspectRatio: 1, maxHeight: 84, minHeight: 64, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor },
-  tileOn: { backgroundColor: color.primary, borderColor: color.primary },
+  // One quiet track (segmented control); the selected segment is a lifted surface, not a filled colour block.
+  row: { flexDirection: 'row', gap: space.xs, marginHorizontal: space.xl, marginVertical: space.sm, padding: space.xs, borderRadius: radius.md, backgroundColor: color.surfaceContainer },
+  tile: { flex: 1, minHeight: 44, borderRadius: radius.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.xs },
+  tileOn: { backgroundColor: card.backgroundColor === color.surfaceLowest ? color.surfaceLowest : color.surfaceHigh },
 });

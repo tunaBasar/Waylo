@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { useRouter, type Href } from 'expo-router';
 import { priceAlertsApi } from '@/features/priceAlerts/api';
 import {

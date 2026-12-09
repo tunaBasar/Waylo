@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import type { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -69,6 +70,6 @@ const makeStyles = ({ color, type, radius, floatingBottomBar }: Theme) => StyleS
   item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 2 },
   iconWrap: { width: 56, height: 28, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   iconWrapOn: { backgroundColor: floatingBottomBar ? color.primaryContainer : color.surfaceContainer },
-  badge: { position: 'absolute', top: -2, right: 6, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: color.error, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { ...type.labelSm, fontSize: 10, lineHeight: 12, color: color.onError },
+  badge: { position: 'absolute', top: -2, right: 6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: space.xs, backgroundColor: color.error, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { ...type.labelSm, fontSize: 11, lineHeight: 14, color: color.onError },
 });

@@ -57,7 +57,7 @@ describe('car filters (section 26)', () => {
     expect(carSpecLine({ category: 'X', transmission: 'MANUAL', fuelType: 'LPG', seatCount: 2 })).toBe('X · Manuel · LPG · 2 koltuk');
     expect(companyBranchLine({ companyName: 'Pusula Araç Kiralama', branchName: 'İstanbul Havalimanı (IST)' })).toBe('Pusula Araç Kiralama · İstanbul Havalimanı (IST)');
     expect(companyBranchLine({})).toBeNull();
-    expect(cityEmptyText('Antalya')).toBe('Bu tarihlerde Antalya için müsait araç yok. Bir şube seçersen nedenlerini görürsün.');
+    expect(cityEmptyText('Antalya')).toBe('Bu tarihlerde Antalya için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.');
   });
 });
 

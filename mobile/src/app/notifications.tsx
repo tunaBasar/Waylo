@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { useRouter, type Href } from 'expo-router';
 import { notificationsApi, type AppNotification } from '@/features/notifications/api';
 import { notificationHref, notificationTarget } from '@/features/notifications/target';

@@ -1,7 +1,8 @@
 /** Booking contact and KVKK consent of a bus booking (BUS-COMPLIANCE-CONTRACT.md section 3). */
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { useRouter, type Href } from 'expo-router';
-import { Field } from '@/components/ui';
+import { Field, FieldError } from '@/components/ui';
 import { contactErrors, KVKK_CONSENT_TEXT, type BusContact } from '@/features/bus/seats';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -17,10 +18,10 @@ export function ContactFields({ value, onChange }: { value: BusContact; onChange
       <Text accessibilityRole="header" style={s.title}>İletişim bilgileri</Text>
       <Field label="Telefon" value={value.phone} keyboardType="phone-pad" autoComplete="tel" maxLength={30}
         onChangeText={(t) => onChange({ phone: t })} />
-      {value.phone.trim() && err.phone ? <Text accessibilityRole="alert" style={s.error}>{err.phone}</Text> : null}
+      <FieldError message={value.phone.trim() ? err.phone : null} />
       <Field label="E-posta" value={value.email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={200}
         onChangeText={(t) => onChange({ email: t })} />
-      {value.email.trim() && err.email ? <Text accessibilityRole="alert" style={s.error}>{err.email}</Text> : null}
+      <FieldError message={value.email.trim() ? err.email : null} />
       <View style={s.switchRow}>
         <Text style={s.consent}>{KVKK_CONSENT_TEXT}</Text>
         <Switch value={value.kvkkConsent} accessibilityLabel="Yolcu bilgileri aydınlatma metnini onaylıyorum" accessibilityRole="switch"

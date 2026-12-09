@@ -1,4 +1,4 @@
-import { clampDate, closedReasonText, hoursNote, hoursWindow, timeText } from '@/features/cars/hours';
+import { clampDate, closedReasonText, fitCarTimes, fixButtonText, hoursLine, hoursNote, hoursWindow, timeFix, timeText } from '@/features/cars/hours';
 
 const W = { open: '09:00', close: '18:00' };
 
@@ -29,5 +29,22 @@ describe('car branch hours', () => {
   it('uses the contract wording', () => {
     expect(hoursNote(W, '09:00')).toBe('Şube 09:00–18:00 arası açık, saat 09:00 olarak ayarlandı.');
     expect(closedReasonText(W)).toBe('Seçtiğiniz saat şube çalışma saatleri (09:00–18:00) dışında.');
+  });
+});
+
+describe('stay default times and the closed-hours fix', () => {
+  const base = { pickupAt: new Date(2026, 11, 10, 12, 0), returnAt: new Date(2026, 11, 13, 10, 0) };
+  it('keeps in-range defaults and moves the others to the nearest 30 minute slot', () => {
+    expect(fitCarTimes(base, W, W)).toEqual(base);
+    const fit = fitCarTimes(base, { open: '13:00', close: '20:00' }, { open: '11:15', close: '16:45' });
+    expect(fit.pickupAt).toEqual(new Date(2026, 11, 10, 13, 0));
+    expect(fit.returnAt).toEqual(new Date(2026, 11, 13, 11, 30));
+    expect(fitCarTimes(base, null, null)).toEqual(base);
+  });
+  it('offers a fix only for a time outside the hours', () => {
+    expect(timeFix(new Date(2026, 11, 10, 8, 0), W)).toEqual(new Date(2026, 11, 10, 9, 0));
+    expect(timeFix(new Date(2026, 11, 10, 12, 0), W)).toBeNull();
+    expect(hoursLine(W)).toBe('Şube çalışma saatleri: 09:00–18:00');
+    expect(fixButtonText('09:00')).toBe('Saati 09:00 olarak değiştir');
   });
 });

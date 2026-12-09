@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { Image } from 'expo-image';
 import { API_URL } from '@/config';
 import { PhotoFallback } from '@/components/PhotoFallback';

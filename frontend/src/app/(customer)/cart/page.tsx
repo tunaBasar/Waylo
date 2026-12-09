@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { cartItemDisplay } from '@/lib/cart-display';
 import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
 import {
   hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, withIdentities, cartPassengerRows, type CartItem,
@@ -219,7 +220,8 @@ export default function CartPage() {
               <li key={i.id} className="flex flex-wrap items-center justify-between rounded-xl bg-surface-container-lowest p-4 shadow-sm">
                 <div>
                   <p className="text-xs font-semibold uppercase text-on-surface-variant">{VERTICAL_LABEL[i.vertical] ?? i.vertical}</p>
-                  <p className="text-sm text-on-surface">{i.label}</p>
+                  <p className="text-sm font-semibold text-on-surface">{cartItemDisplay(i).title}</p>
+                  {cartItemDisplay(i).subtitle && <p className="num text-xs text-on-surface-variant" data-testid="cart-item-subtitle">{cartItemDisplay(i).subtitle}</p>}
                   {i.vertical === 'FLIGHT' && i.testMode && <p className="text-xs font-semibold text-on-tertiary-container" data-testid="cart-test-mode">{TEST_MODE_BADGE}</p>}
                   {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(i.amount, i.currency)}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
@@ -255,7 +257,7 @@ export default function CartPage() {
                     Kullanılacak: {pointsUse.points.toLocaleString('tr-TR')} puan (-{money(pointsUse.discount, 'TRY')}) · Yeni toplam: <span className="num-strong">{money(pointsUse.newTotal + fee, 'TRY')}</span>
                   </p>
                 )}
-                <p className="mt-1 text-xs text-on-surface-variant">Puanla siparişin en fazla yarısı ödenir; 100 puan = 1 TL.{promoCode ? ' Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.' : ''}</p>
+                <p className="mt-1 text-xs text-on-surface-variant">Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.{promoCode ? ' Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.' : ''}</p>
               </div>
             )}
             {totals.map(([cur, amt]) => (

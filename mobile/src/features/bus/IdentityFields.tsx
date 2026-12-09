@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { Field } from '@/components/ui';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
+import { Field, FieldError } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -58,8 +59,8 @@ export function IdentityFields({ value, onChange, duplicate, a11yPrefix }: {
           trackColor={{ true: color.primary }}
           onValueChange={(on) => { setQuery(''); onChange({ identityType: on ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '' }); }} />
       </View>
-      {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
-      {duplicate ? <Text accessibilityRole="alert" style={s.error}>Aynı kimlik bilgisi başka bir yolcuda var.</Text> : null}
+      <FieldError message={error} />
+      <FieldError message={duplicate ? 'Aynı kimlik bilgisi başka bir yolcuda var.' : null} />
     </View>
   );
 }

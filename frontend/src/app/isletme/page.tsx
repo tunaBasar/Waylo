@@ -10,11 +10,11 @@ export default function BusinessLandingPage() {
     <main>
       <section className="mx-auto max-w-5xl px-5 pb-16 pt-14 sm:px-10 sm:pt-20">
         <h1 className="max-w-[18ch] font-display text-5xl leading-[1.02] tracking-tight text-on-surface sm:text-7xl">
-          İşletmeni Waylo&apos;da listele.
+          İşletmenizi Waylo&apos;da listeleyin.
         </h1>
         <p className="mt-6 max-w-[48ch] text-lg text-on-surface-variant">
-          Waylo otel, otobüs ve araç kiralamayı tek planda sunar. Otelini, araç filonu veya otobüs firmanı başvuruyla ekle;
-          belgelerin onaylanınca ilanlarını yayına alırsın.
+          Waylo otel, otobüs ve araç kiralamayı tek planda sunar. Otelinizi, araç filonuzu veya otobüs firmanızı başvuruyla ekleyin;
+          belgeleriniz onaylanınca ilanlarınızı yayına alırsınız.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-5">
           <Link href="/isletme/basvuru" className={CTA}>İşletme başvurusu yap</Link>
@@ -30,7 +30,7 @@ export default function BusinessLandingPage() {
               <article key={t.type} className={`py-7 md:pr-7 ${i > 0 ? 'border-t border-outline-variant md:border-l md:border-t-0 md:pl-7' : ''}`}>
                 <h3 className="font-display text-3xl text-on-surface">{t.title}</h3>
                 <p className="mt-2 text-on-surface-variant">{t.blurb}</p>
-                <p className="mt-5 text-sm font-bold text-on-surface">Onaydan sonra eklersin</p>
+                <p className="mt-5 text-sm font-bold text-on-surface">Onaydan sonra eklersiniz</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface">
                   {t.lists.map(l => <li key={l}>{l}</li>)}
                 </ul>
@@ -64,8 +64,8 @@ export default function BusinessLandingPage() {
       <section className="bg-inverse-surface text-inverse-on-surface">
         <div className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-5 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-10">
           <div>
-            <h2 className="font-display text-4xl leading-tight sm:text-5xl">Belgelerin hazırsa başvurabilirsin.</h2>
-            <p className="mt-2 max-w-[46ch] text-inverse-on-surface/80">Başvurun incelendikten sonra sonucu ve varsa eksik belgeleri işletme panelinde görürsün.</p>
+            <h2 className="font-display text-4xl leading-tight sm:text-5xl">Belgeleriniz hazırsa başvurabilirsiniz.</h2>
+            <p className="mt-2 max-w-[46ch] text-inverse-on-surface/80">Başvurunuz incelendikten sonra sonucu ve varsa eksik belgeleri işletme panelinde görürsünüz.</p>
           </div>
           <Link href="/isletme/basvuru" className={CTA}>İşletme başvurusu yap</Link>
         </div>

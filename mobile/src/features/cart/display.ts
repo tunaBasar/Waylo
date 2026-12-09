@@ -1,0 +1,67 @@
+/** Cart line display (TRIP-FLOW): a real title and a Turkish date line, also for items stored before. Pure, unit tested. */
+import type { CartItem } from '@/api';
+import { nightsBetween } from '@/features/plan/plan';
+
+const ISO_DT = /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g;
+const ISO_D = /(\d{4})-(\d{2})-(\d{2})/g;
+
+/** "2026-12-30" → "30.12.2026" (anything else unchanged). */
+export const trDate = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1');
+/** "2026-12-30T12:00[:00]" → "30.12.2026 12:00". */
+export const trDateTime = (iso: string): string => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : iso;
+};
+/** Every ISO date or date-time inside a text in Turkish form (old cart labels). */
+export const humanizeIso = (text: string): string =>
+  text.replace(ISO_DT, (_m, y, mo, d, h, mi) => `${d}.${mo}.${y} ${h}:${mi}`).replace(ISO_D, (_m, y, mo, d) => `${d}.${mo}.${y}`);
+
+/** Car model as shown everywhere: adds "veya benzeri" only when the name does not already say "benzeri". */
+export const carModelText = (model: string): string => {
+  const m = model.trim();
+  return /\bbenzeri\s*$/i.test(m) ? m : `${m} veya benzeri`;
+};
+
+/** "30.12.2026 - 01.01.2027 · 2 gece". */
+export const stayDetail = (checkIn: string, checkOut: string): string => {
+  const n = nightsBetween(checkIn, checkOut);
+  return `${trDate(checkIn)} - ${trDate(checkOut)}${n > 0 ? ` · ${n} gece` : ''}`;
+};
+/** "30.12.2026 12:00 - 01.01.2027 10:00, Antalya Havalimanı". */
+export const rentalDetail = (pickupAt: string, returnAt: string, branch?: string | null): string =>
+  `${trDateTime(pickupAt)} - ${trDateTime(returnAt)}${branch ? `, ${branch}` : ''}`;
+/** "30.12.2026 09:30 - 13:45" (same-day arrival shows only the time). */
+export const tripDetail = (departAt: string, arriveAt?: string | null): string => {
+  const a = trDateTime(departAt);
+  if (!arriveAt) return a;
+  const b = trDateTime(arriveAt);
+  return `${a} - ${b.slice(0, 10) === a.slice(0, 10) ? b.slice(11) : b}`;
+};
+
+/** Joins text parts as sentences: adds a full stop where a part ends without one. Empty parts are skipped. */
+export const joinSentences = (...parts: (string | null | undefined)[]): string =>
+  parts.map((p) => (p ?? '').trim()).filter(Boolean).map((p) => (/[.!?]$/.test(p) ? p : `${p}.`)).join(' ');
+
+/** "Hizmet bedeli (uçuş, 4 yolcu-bacak × 49 TL)" for the cart summary. */
+export const feeLineLabel = (perPassenger: number, legs: number): string =>
+  `Hizmet bedeli (uçuş, ${legs} yolcu-bacak × ${perPassenger.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} TL)`;
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+/** Title and second line of a cart item. New items carry `detail`; old ones are rebuilt from label and request. */
+export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detail?: string; stay?: { checkIn: string; checkOut: string } }): { title: string; detail: string | null } {
+  if (i.detail) return { title: i.label, detail: i.detail };
+  if (i.vertical === 'HOTEL') {
+    const m = /^(.*?)\s*·\s*(\d{4}-\d{2}-\d{2}) - (\d{4}-\d{2}-\d{2})$/.exec(i.label);
+    if (m) return { title: m[1].split(' · ')[0], detail: stayDetail(m[2], m[3]) };
+  }
+  if (i.vertical === 'CAR') {
+    const p = str(i.request.pickupAt);
+    const r = str(i.request.returnAt);
+    if (p && r) {
+      const parts = i.label.replace(/,\s*\d{4}-\d{2}-\d{2}T[\d:]+$/, '').split(', ');
+      return { title: carModelText(parts[0]), detail: rentalDetail(p, r, parts[1] ?? null) };
+    }
+  }
+  return { title: humanizeIso(i.label), detail: null };
+}

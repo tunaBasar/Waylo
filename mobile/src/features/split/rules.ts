@@ -52,11 +52,11 @@ const SPLIT_ERRORS: Record<string, string> = {
   SPLIT_NOT_OPEN: 'Bölüşme artık açık değil.',
   SHARE_STATE_INVALID: 'Bu pay için bu işlem şu an yapılamaz.',
   SHARE_ALREADY_PAID: 'Bu pay zaten ödendi.',
-  SPLIT_PARTICIPANTS_INVALID: 'Katılımcı seçimi geçersiz: 1 ile 9 arkadaş seç.',
+  SPLIT_PARTICIPANTS_INVALID: 'Katılımcı seçimi geçersiz: 1 ile 9 arkadaş seçin.',
   ORDER_NOT_SPLITTABLE: 'Bu sipariş bölüşülemez. Ödemesi başlamamış bir sipariş olmalı.',
   CONSENT_CODE_REQUIRED: 'Başkasının payını ödemek için onay kodu gerekir.',
-  CONSENT_NOT_NEEDED: 'Kendi payın için onay kodu gerekmez.',
-  FRIENDS_UNAVAILABLE: 'Arkadaş listesi şu an kontrol edilemiyor, biraz sonra tekrar dene.',
+  CONSENT_NOT_NEEDED: 'Kendi payınız için onay kodu gerekmez.',
+  FRIENDS_UNAVAILABLE: 'Arkadaş listesi şu an kontrol edilemiyor, biraz sonra tekrar deneyin.',
   FRIEND_REQUEST_LIMIT: 'Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.',
   CONSENT_REQUEST_LIMIT: 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.',
   ORDER_IS_SPLIT: 'Bu sipariş bölüştürüldü, herkes kendi payını öder.',
@@ -65,7 +65,7 @@ const SPLIT_ERRORS: Record<string, string> = {
 
 /** ORDER_NOT_SPLITTABLE reasons (UX-FIXES-CONTRACT 6). */
 export const SPLIT_REASON_TR: Record<string, string> = {
-  HOLD_EXPIRED: 'Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluştur.',
+  HOLD_EXPIRED: 'Bu siparişin ayırma süresi doldu. Sepetten yeniden sipariş oluşturun.',
   NOT_AWAITING_PAYMENT: 'Ödenmiş ya da iptal edilmiş sipariş bölüşülemez.',
   PAYMENT_STARTED: 'Ödemesi başlamış sipariş bölüşülemez.',
   WINDOW_PASSED: 'Bölüşme süresi geçti.',

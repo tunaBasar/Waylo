@@ -1,0 +1,85 @@
+/** Trip-first flow helpers (TRIP-FLOW-CONTRACT.md sections 1-3). Pure, unit tested, no I/O. */
+import type { CartItem, Quote } from '@/api';
+import type { PlanHotel } from '@/features/plan/PlanContext';
+import { hotelInCart } from '@/features/plan/plan';
+import { stayDetail } from '@/features/cart/display';
+
+export type PlanStepKey = 'HOTEL' | 'TRANSPORT' | 'CAR' | 'CART';
+export const PLAN_STEPS: { key: PlanStepKey; label: string }[] = [
+  { key: 'HOTEL', label: 'Otel' },
+  { key: 'TRANSPORT', label: 'Ulaşım' },
+  { key: 'CAR', label: 'Araç' },
+  { key: 'CART', label: 'Sepet' },
+];
+export type StepState = 'done' | 'current' | 'todo';
+
+/** Steps before the current one are done, the current one is current, the rest are still to come. */
+export function stepStates(current: PlanStepKey): { key: PlanStepKey; label: string; state: StepState }[] {
+  const at = PLAN_STEPS.findIndex((s) => s.key === current);
+  return PLAN_STEPS.map((s, i) => ({ ...s, state: i < at ? 'done' : i === at ? 'current' : 'todo' }));
+}
+
+/** Screen reader text: "Adım 2 / 4: Ulaşım. Tamamlanan: Otel." */
+export function stepsA11yText(current: PlanStepKey): string {
+  const all = stepStates(current);
+  const i = all.findIndex((s) => s.state === 'current');
+  const done = all.filter((s) => s.state === 'done').map((s) => s.label);
+  return `Adım ${i + 1} / ${all.length}: ${all[i].label}.${done.length ? ` Tamamlanan: ${done.join(', ')}.` : ''}`;
+}
+
+/** Cart item of a hotel offer: "Otel adı · Oda", Turkish stay line, the stay for planner matching. */
+export function hotelCartItem(q: Pick<Quote, 'quoteId' | 'roomTypeName' | 'checkIn' | 'checkOut' | 'totalAmount' | 'currency'>, hotelName: string): Omit<CartItem, 'id'> {
+  return {
+    vertical: 'HOTEL', label: `${hotelName} · ${q.roomTypeName}`, detail: stayDetail(q.checkIn, q.checkOut), stay: { checkIn: q.checkIn, checkOut: q.checkOut },
+    amount: q.totalAmount, currency: q.currency, request: { quoteId: q.quoteId },
+  };
+}
+
+/** The same offer (quote id) or the same stay is already in the cart. */
+export const quoteInCart = (items: CartItem[], q: Pick<Quote, 'quoteId' | 'checkIn' | 'checkOut'>): boolean =>
+  items.some((i) => i.vertical === 'HOTEL' && i.request.quoteId === q.quoteId) || hotelInCart(items, q);
+
+/**
+ * "Ulaşımı seçin": adds the hotel unless it is already there. ok=false only when the cart refused a new item
+ * (cart full), so the caller shows the reason and stays on the screen.
+ */
+export function addHotelOnce(items: CartItem[], q: Quote, hotelName: string, add: (item: Omit<CartItem, 'id'>) => boolean): { ok: boolean; added: boolean } {
+  if (quoteInCart(items, q)) return { ok: true, added: false };
+  const ok = add(hotelCartItem(q, hotelName));
+  return { ok, added: ok };
+}
+
+/** Plan state written from an offer (section 1): hotel, stay and adults. */
+export const stayFromQuote = (q: Pick<Quote, 'checkIn' | 'checkOut' | 'adults'>, hotel: PlanHotel) =>
+  ({ hotel, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults >= 1 ? q.adults : undefined });
+
+export const addedToast = (product: string): string => `${product} sepete eklendi`;
+export const ADD_FAILED_TEXT = 'Bu ürün zaten sepetinizde veya sepetiniz dolu.';
+export const HOTEL_CART_FULL_TEXT = 'Otel sepete eklenemedi: sepetiniz dolu.';
+
+/**
+ * After a flight or bus was added (two-leg flow): outside a plan the cart opens; in a plan the outbound leg goes
+ * back to the transport step with the return choice open, the return leg moves on to the car step.
+ */
+export function afterTransportAdd(inPlan: boolean, leg: 'OUT' | 'RETURN' | undefined): { route: '/cart' | '/plan/transport' | '/plan/car'; nextLeg: 'RETURN' | null } {
+  if (!inPlan) return { route: '/cart', nextLeg: null };
+  return leg === 'RETURN' ? { route: '/plan/car', nextLeg: null } : { route: '/plan/transport', nextLeg: 'RETURN' };
+}
+export const RETURN_TITLE = 'Dönüş seferinizi seçin';
+export const RETURN_LATER_TEXT = 'Dönüşü sonra seçerim';
+
+/** Sticky bar action of the planner hotel page: before offers load it picks the dates, after it jumps to the rooms. */
+export const stayBarAction = (offersShown: boolean): string => (offersShown ? 'Odaları göster' : 'Bu tarihleri seçin');
+
+/** "Ankara - İzmir · 16.12.2026 09:00 - 15:30 · koltuk 3" of the latest bus item on this route, null when none. */
+export function busLegInCart(items: CartItem[], from: string, to: string): string | null {
+  const route = `${from} - ${to}`;
+  const hit = [...items].reverse().find((i) => i.vertical === 'BUS' && i.label.endsWith(route));
+  return hit ? (hit.detail ? `${route} · ${hit.detail}` : route) : null;
+}
+
+/** Collapsed outbound row once the outbound is in the cart and the return is being chosen: "Gidiş: WD123 06:30 Ekonomi". */
+export function outboundSummary(inCartText: string | null | undefined, returning: boolean): string | null {
+  if (!returning || !inCartText) return null;
+  return `Gidiş: ${inCartText.replace(/^Sepette:\s*/, '')}`;
+}

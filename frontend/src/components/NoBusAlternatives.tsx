@@ -18,8 +18,8 @@ export function NoBusAlternatives({ text, flights, cars }: {
     <div className="space-y-2 md:col-span-2" data-testid="no-bus-alternatives">
       <p className="text-sm text-on-surface-variant">{text}</p>
       <div className="flex flex-wrap gap-2">
-        {action(flights, 'flight', 'Uçak seçeneklerine bak')}
-        {action(cars, 'directions_car', 'Araç kiralama seçeneklerine bak')}
+        {action(flights, 'flight', 'Uçak seçeneklerine bakın')}
+        {action(cars, 'directions_car', 'Araç kiralama seçeneklerine bakın')}
       </div>
     </div>
   );

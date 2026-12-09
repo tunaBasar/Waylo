@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Field } from '@/components/ui';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable } from '@/components/Tap';
+import { FieldError } from '@/components/ui';
 import type { Suggestion } from '@/features/places/fold';
 import { MAX_SUGGESTIONS } from '@/features/places/api';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -22,11 +24,41 @@ type Props = {
   required?: boolean;
 };
 
-/** Typeahead: type, pick a row from the list under the field. Typing after a selection clears it (parent owns `selected`). */
+/**
+ * Place picker. The field is a button; tapping it opens a full-screen search page (search box on top, results under
+ * it, so the keyboard never covers them). The first tap on a result selects it even with the keyboard open, and the
+ * box has no autocorrect (Gboard turned "IST" into "IT'S"). Typing after a selection clears it (parent owns `selected`).
+ */
 export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required }: Props) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
-  const [focused, setFocused] = useState(false);
+  const [open, setOpen] = useState(false);
+  const empty = !value.trim();
+  return (
+    <View style={s.wrap}>
+      <Text style={s.label}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={empty ? label : `${label}: ${value}`}
+        accessibilityHint={required ? 'Zorunlu alan. Arama sayfasını açar.' : 'Arama sayfasını açar.'}
+        onPress={() => setOpen(true)} style={[s.field, error ? { borderColor: color.error } : null]}>
+        <MaterialCommunityIcons name="map-marker-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+        <Text numberOfLines={1} style={[s.fieldText, empty && { color: color.outline }]}>{empty ? placeholder ?? label : value}</Text>
+      </Pressable>
+      <FieldError message={error} />
+      {open ? (
+        <PlaceSearchModal label={label} placeholder={placeholder} value={value} onChangeText={onChangeText} selected={selected}
+          fetchSuggestions={fetchSuggestions} onClose={() => setOpen(false)}
+          onPick={(row) => { setOpen(false); onSelect(row); }} />
+      ) : null}
+    </View>
+  );
+}
+
+function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, fetchSuggestions, onClose, onPick }: {
+  label: string; placeholder?: string; value: string; onChangeText: (t: string) => void; selected?: Suggestion | null;
+  fetchSuggestions: (q: string) => Promise<Suggestion[]>; onClose: () => void; onPick: (s: Suggestion) => void;
+}) {
+  const { color } = useTheme();
+  const s = useStyles(makeStyles);
   const [rows, setRows] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -36,11 +68,11 @@ export function PlaceField({ label, placeholder, value, onChangeText, fetchSugge
   useEffect(() => { fetchRef.current = fetchSuggestions; });
 
   const q = value.trim();
-  const open = focused && q.length >= 1 && !(selected && selected.title === value);
+  const active = q.length >= 1 && !(selected && selected.title === value);
 
   useEffect(() => {
     const id = ++seq.current;
-    if (!open) { return; }
+    if (!active) return;
     const timer = setTimeout(() => {
       setLoading(true); setFailed(false); setDone(false);
       fetchRef.current(q).then((list) => {
@@ -52,43 +84,78 @@ export function PlaceField({ label, placeholder, value, onChangeText, fetchSugge
       });
     }, SUGGEST_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [q, open]);
+  }, [q, active]);
 
-  const pick = (row: Suggestion) => { seq.current++; setRows([]); setFocused(false); onSelect(row); };
+  const pick = (row: Suggestion) => { seq.current++; onPick(row); };
+  const shown = active ? rows : [];
 
   return (
-    <View style={s.wrap}>
-      <Field label={label} accessibilityHint={required ? 'Zorunlu alan' : undefined} placeholder={placeholder} value={value} autoCapitalize="words" autoCorrect={false}
-        onChangeText={onChangeText} onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)}
-        style={error ? { borderColor: color.error } : undefined} />
-      {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
-      {open ? (
-        <View style={s.list}>
-          {loading ? <ActivityIndicator accessibilityLabel="Öneriler yükleniyor" color={color.primary} style={s.spinner} /> : null}
-          {failed ? <Text style={s.muted}>Öneriler alınamadı.</Text> : null}
-          {!loading && !failed && done && rows.length === 0 ? <Text style={s.muted}>Sonuç yok</Text> : null}
-          {rows.map((r) => (
-            <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={r.subtitle ? `${r.title}, ${r.subtitle}` : r.title}
-              onPress={() => pick(r)} style={s.row}>
-              <Text numberOfLines={1} style={s.title}>{r.title}</Text>
-              {r.subtitle ? <Text numberOfLines={1} style={s.sub}>{r.subtitle}</Text> : null}
-            </Pressable>
-          ))}
+    <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
+      <SafeAreaView style={s.sheet} edges={['top', 'bottom']}>
+        <View style={s.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={onClose} hitSlop={8} style={s.close}>
+            <MaterialCommunityIcons name="arrow-left" size={22} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
+          </Pressable>
+          <Text accessibilityRole="header" numberOfLines={1} style={s.headerTitle}>{label}</Text>
         </View>
-      ) : null}
-    </View>
+        <View style={s.searchBox}>
+          <MaterialCommunityIcons name="magnify" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+          <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={color.outline} value={value}
+            onChangeText={onChangeText} autoFocus autoCorrect={false} spellCheck={false} autoComplete="off" autoCapitalize="words"
+            importantForAutofill="no" returnKeyType="search" selectionColor={color.primary} style={s.input}
+            onSubmitEditing={() => { if (shown[0]) pick(shown[0]); }} />
+          {value ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => onChangeText('')} hitSlop={8} style={s.clear}>
+              <MaterialCommunityIcons name="close-circle" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+            </Pressable>
+          ) : null}
+        </View>
+        {active && loading ? <ActivityIndicator accessibilityLabel="Öneriler yükleniyor" color={color.primary} style={s.spinner} /> : null}
+        {active && failed ? <Text accessibilityRole="alert" style={s.muted}>Öneriler alınamadı. Bağlantınızı kontrol edip yeniden yazın.</Text> : null}
+        {active && !loading && !failed && done && rows.length === 0 ? <Text style={s.muted}>Sonuç yok. Farklı bir yazım deneyin.</Text> : null}
+        {!active && !q ? <Text style={s.muted}>Aramak için en az bir harf yazın.</Text> : null}
+        <FlatList data={shown} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" keyboardDismissMode="none"
+          renderItem={({ item: r }) => (
+            <Pressable accessibilityRole="button" accessibilityLabel={r.subtitle ? `${r.title}, ${r.subtitle}` : r.title}
+              onPress={() => pick(r)} style={s.row}>
+              <MaterialCommunityIcons name="map-marker-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={s.title}>{r.title}</Text>
+                {r.subtitle ? <Text numberOfLines={1} style={s.sub}>{r.subtitle}</Text> : null}
+              </View>
+            </Pressable>
+          )} />
+      </SafeAreaView>
+    </Modal>
   );
 }
 
 const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   wrap: { gap: space.xs },
-  list: { backgroundColor: color.surfaceLowest, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, overflow: 'hidden' },
-  row: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.sm },
+  label: { ...type.labelSm, color: color.onSurfaceVariant },
+  field: {
+    minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.surfaceLowest,
+    borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, paddingHorizontal: space.md,
+  },
+  fieldText: { ...type.bodyLg, flex: 1, color: color.onSurface },
+  sheet: { flex: 1, backgroundColor: color.surface },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  close: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { ...type.headlineMd, flex: 1, color: color.onSurface },
+  searchBox: {
+    flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: space.xl, marginBottom: space.sm, minHeight: 48,
+    paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.primary, backgroundColor: color.surfaceLowest,
+  },
+  input: { ...type.bodyLg, flex: 1, color: color.onSurface, paddingVertical: space.sm },
+  clear: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm },
+  row: {
+    minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.outlineVariant,
+  },
   title: { ...type.bodyLg, color: color.onSurface },
   sub: { ...type.bodyMd, color: color.onSurfaceVariant },
-  muted: { ...type.bodyMd, color: color.onSurfaceVariant, padding: space.md },
-  spinner: { padding: space.sm },
-  error: { ...type.bodyMd, color: color.error },
+  muted: { ...type.bodyMd, color: color.onSurfaceVariant, paddingHorizontal: space.xl, paddingVertical: space.md },
+  spinner: { padding: space.md },
   swapRow: { alignItems: 'center' },
   swap: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceContainer, borderWidth: 1, borderColor: color.outlineVariant },
 });

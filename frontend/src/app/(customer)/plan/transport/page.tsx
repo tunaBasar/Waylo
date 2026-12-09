@@ -13,7 +13,7 @@ import { airportByCode, airportDecision, fallbackPlace, terminalFallbackNote } f
 import { isDuffelOffer } from '@/lib/flight-duffel';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
-  airportsForCity, busCityFor, busLegInCart, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, offersInCart, planApi, shiftDate, stayText,
+  airportsForCity, busCityFor, busLegInCart, cartLegs, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, legStatusText, offersInCart, planApi, RETURN_LATER, RETURN_PROMPT, savedOrigin, shiftDate, stayText,
   type PlanAirport, type PlanTransport,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../usePlan';
@@ -81,7 +81,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { titl
   return (
     <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="font-mono text-xs text-on-surface-variant">{from} - {to}</span></h4>
+        <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="num text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
       <LegStrip kind="flight" from={from} to={to} date={date} today={today} adults={adults} onSelect={setDate} />
@@ -154,7 +154,6 @@ export default function PlanTransportPage() {
 
   const [originText, setOriginText] = useState('');
   const [originSel, setOriginSel] = useState<PlaceOption | null>(null);
-  const [origin, setOrigin] = useState<string | null>(null);
   const [originError, setOriginError] = useState<string | null>(null);
   const [airports, setAirports] = useState<{ city: string; list: PlanAirport[]; note?: string } | null>(null);
   const [destSel, setDestSel] = useState<string | null>(null);
@@ -163,6 +162,14 @@ export default function PlanTransportPage() {
   const [busCity, setBusCity] = useState<{ city: string; value: string | null; province?: string } | null>(null);
 
   const mode = plan?.transport;
+  // The origin lives in the plan: coming back from an added outbound trip the field is filled and the legs search at once.
+  const saved = savedOrigin(plan, mode);
+  const origin = saved?.value ?? null;
+  const savedText = saved?.text ?? '';
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (savedText) setOriginText(t => t || savedText);
+  }, [savedText]);
   useEffect(() => {
     if (!city || mode !== 'FLIGHT') return;
     let alive = true;
@@ -226,8 +233,8 @@ export default function PlanTransportPage() {
 
   function choose(t: PlanTransport) {
     if (!plan) return;
-    setPlan({ ...plan, transport: t });
-    setOrigin(null); setOriginText(''); setOriginSel(null); setOriginError(null);
+    setPlan({ ...plan, transport: t, origin: t === mode ? plan.origin : undefined });
+    if (t !== mode) { setOriginText(''); setOriginSel(null); setOriginError(null); }
   }
 
   async function confirmOrigin() {
@@ -235,12 +242,17 @@ export default function PlanTransportPage() {
     const pick = await resolvePlace(originText, originSel, fetcher);
     if (!pick) { setOriginError('Listeden bir yer seçin.'); return; }
     setOriginError(null);
-    setOrigin(pick.value);
+    if (plan && (mode === 'FLIGHT' || mode === 'BUS')) {
+      setPlan({ ...plan, origin: { mode, value: pick.value, text: pick.label, ...(mode === 'FLIGHT' && dest ? { dest } : {}) } });
+    }
   }
 
   const cityAirports = airports && airports.city === city ? airports.list : null;
-  const dest = cityAirports?.length === 1 ? cityAirports[0].iataCode : (destSel ?? destTyped?.value ?? null);
+  const dest = cityAirports?.length === 1 ? cityAirports[0].iataCode : (destSel ?? destTyped?.value ?? saved?.dest ?? null);
   const busDest = busCity && busCity.city === city ? busCity : null;
+  const legs = cartLegs(cart, plan);
+  const legLine = legStatusText(legs);
+  const returnNext = (mode === 'FLIGHT' || mode === 'BUS') && legs.outbound && !legs.ret;
 
   return (
     <div className="space-y-space-md">
@@ -249,7 +261,7 @@ export default function PlanTransportPage() {
       </Link>
       <div className="rounded-xl bg-surface-container-low p-4 shadow-sm">
         <p className="text-sm font-semibold text-on-surface">{hotel.name} · {hotel.city}</p>
-        <p className="font-mono text-xs text-on-surface-variant">{stayText(checkIn, checkOut)}</p>
+        <p className="num text-xs text-on-surface-variant">{stayText(checkIn, checkOut)}</p>
       </div>
       <h2 className="text-xl font-semibold tracking-tight text-on-surface">Ne ile yolculuk yapmak istersiniz?</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="group" aria-label="Ulaşım seçimi">
@@ -262,6 +274,26 @@ export default function PlanTransportPage() {
         ))}
       </div>
 
+      {legLine && (
+        <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4" data-testid="plan-leg-status" role="status">
+          <p className="flex items-center gap-2 text-sm font-semibold text-on-surface">
+            <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check_circle</span>
+            {legLine}
+          </p>
+          {returnNext && (
+            <>
+              <p className="mt-2 text-base font-semibold text-on-surface">{RETURN_PROMPT}</p>
+              <p className="text-sm text-on-surface-variant">
+                {hotel.city} şehrinden {ddMM(checkOut)} tarihli dönüş seferlerini aşağıda bulabilirsiniz.
+              </p>
+              <Link href="/plan/car" data-testid="plan-return-later"
+                className="mt-1 inline-flex min-h-11 items-center text-sm text-on-surface-variant underline underline-offset-4 hover:text-on-surface active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                {RETURN_LATER}
+              </Link>
+            </>
+          )}
+        </div>
+      )}
       {(mode === 'FLIGHT' || mode === 'BUS') && (
         <div className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto]">
           <PlaceTypeahead key={mode} label="Nereden?" text={originText} onTextChange={setOriginText} onSelect={setOriginSel}

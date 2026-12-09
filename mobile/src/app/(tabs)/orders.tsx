@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { AppHeader } from '@/components/AppHeader';
 import { StatusPill, type Tone } from '@/components/StatusPill';
 import { Price } from '@/components/Price';

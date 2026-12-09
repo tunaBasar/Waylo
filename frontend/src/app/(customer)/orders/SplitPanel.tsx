@@ -64,7 +64,7 @@ export function SplitCreate({ orderId, total, currency, onCreated }: { orderId: 
       {picked.length > 0 && (
         <p className="text-xs text-on-surface-variant" data-testid="split-preview">
           Kişi başı pay: {money(shares[shares.length - 1] ?? 0, currency)}
-          {shares[0] !== shares[shares.length - 1] && ` (senin payın ${money(shares[0], currency)}, kuruş farkı sende)`}
+          {shares[0] !== shares[shares.length - 1] && ` (sizin payınız ${money(shares[0], currency)}, kuruş farkı sizde)`}
         </p>
       )}
       <p className="text-xs text-on-surface-variant">{SPLIT_DEADLINE_NOTE}</p>

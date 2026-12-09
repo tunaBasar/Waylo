@@ -23,7 +23,7 @@ function Chip({ label, count, on, onClick, testid }: { label: string; count: num
   return (
     <button type="button" aria-pressed={on} aria-label={`${label} (${count})`} data-testid={testid} onClick={onClick} className={chip(on)}>
       <span>{label}</span>
-      <span className={`font-mono text-xs tabular-nums ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>({count})</span>
+      <span className={`num text-xs ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>({count})</span>
     </button>
   );
 }

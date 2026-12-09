@@ -50,7 +50,7 @@ test('options list only present values in the fixed order, with labels and count
 test('texts', () => {
   assert.equal(f.carSummaryText(16, 5), '16 araçtan 5 tanesi gösteriliyor');
   assert.equal(f.carSummaryText(16, 0), 'Bu filtrelerle sonuç yok.');
-  assert.equal(f.cityEmptyText('İzmir'), 'Bu tarihlerde İzmir için müsait araç yok. Bir şube seçersen nedenlerini görürsün.');
+  assert.equal(f.cityEmptyText('İzmir'), 'Bu tarihlerde İzmir için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.');
   assert.equal(f.companyBranchLine(city[0]), 'Pusula Araç Kiralama · İstanbul Havalimanı (IST)');
 });
 

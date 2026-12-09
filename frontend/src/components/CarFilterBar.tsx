@@ -40,7 +40,7 @@ function ChipRow({ title, options, selected, onToggle, testid }: {
           <button key={o.key} type="button" aria-pressed={on} aria-label={optionLabel(o)} data-testid={`${testid}-${o.key}`}
             onClick={() => onToggle(o.key)} className={chip(on)}>
             <span>{o.label}</span>
-            <span className={`font-mono text-xs tabular-nums ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>({o.count})</span>
+            <span className={`num text-xs ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>({o.count})</span>
           </button>
         );
       })}

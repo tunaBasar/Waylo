@@ -61,7 +61,7 @@ export function ResultFilterBar({ kind, value, onChange, companies, cabins = [],
             <button key={s.key} type="button" aria-pressed={on} aria-label={`${s.label} ${s.range}`} data-testid={`slot-${s.key}`}
               onClick={() => onChange({ ...value, slots: toggle(value.slots, s.key) })} className={chip(on)}>
               <span>{s.label}</span>
-              <span className={`font-mono text-xs tabular-nums ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>{s.range}</span>
+              <span className={`num text-xs ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>{s.range}</span>
             </button>
           );
         })}
@@ -79,7 +79,7 @@ export function ResultFilterBar({ kind, value, onChange, companies, cabins = [],
                   onChange={() => onChange({ ...value, companies: toggle(value.companies, c.name) })} />
                 <span aria-hidden className="material-symbols-outlined text-base leading-none">{on ? 'check' : 'add'}</span>
                 <span>{c.name}</span>
-                <span className={`font-mono text-xs tabular-nums ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>({c.count})</span>
+                <span className={`num text-xs ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>({c.count})</span>
               </label>
             );
           })}

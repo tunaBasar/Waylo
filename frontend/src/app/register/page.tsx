@@ -143,7 +143,7 @@ export default function RegisterPage() {
           )}
 
           <p className="mt-4 text-center text-xs text-on-surface-variant">
-            Otel, araç kiralama veya otobüs işletmen mi? <Link href="/isletme" className="font-semibold text-primary">Waylo İşletme</Link> sayfasından başvur.
+            Otel, araç kiralama veya otobüs işletmeniz mi? <Link href="/isletme" className="font-semibold text-primary">Waylo İşletme</Link> sayfasından başvurun.
           </p>
 
           <div className="mt-4 text-center">

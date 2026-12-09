@@ -260,15 +260,15 @@
   }
 }
 
-/* Money, dates, times, durations, flight numbers, PNRs, seat numbers. */
+/* Money, dates, times, durations, flight numbers, PNRs, seat numbers: body font, tabular figures. */
 .num {
-  font-family: var(--font-mono-face), 'Source Code Pro', ui-monospace, monospace;
+  font-family: inherit;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 .num-strong {
-  font-family: var(--font-mono-face), 'Source Code Pro', ui-monospace, monospace;
+  font-family: inherit;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;

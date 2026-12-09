@@ -1,6 +1,7 @@
 'use client';
 
-import { AddToCartButton } from '@/components/AddToCartButton';
+import { AddToCartButton, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/AddToCartButton';
+import { nextAfterAdd } from '@/lib/cart-add';
 import { currentLoginUrl } from '@/lib/surface';
 import { FormEvent, Suspense, useId, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -23,7 +24,6 @@ import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
 import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { durationText, travelMinutes } from '@/lib/travel-time';
-import { safeBack } from '@/lib/flight-round';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { DuffelCardHead, DuffelCardRules, offerMiddleText } from '@/components/DuffelOfferParts';
@@ -224,9 +224,7 @@ function OfferContent() {
   const { user, loading: authLoading } = useAuth();
   const offerId = params.get('id') ?? '';
   const adults = parseAdults(params.get('adults'));
-  const backHref = safeBack(params.get('back'));
   const { plan } = usePlan();
-  const [added, setAdded] = useState(false);
   const [offer, setOffer] = useState<FlightOffer | null>(null);
   const [seats, setSeats] = useState<AvailableSeat[]>([]);
   const [pax, setPax] = useState<Pax[]>([]);
@@ -418,11 +416,8 @@ function OfferContent() {
                 <p className="mb-2 text-sm font-semibold text-on-surface">
                   {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + serviceFeeTotal(feePerPax, adults), offer.currency)}
                 </p>
-                <button disabled={busy} className="w-full rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary disabled:opacity-60">
-                  {busy ? 'Sipariş oluşturuluyor...' : 'Sipariş Oluştur ve Öde'}
-                </button>
-                <div className="mt-2">
-                  <AddToCartButton disabled={busy} onAdded={() => setAdded(true)} build={() => {
+                <div>
+                  <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} next={nextAfterAdd(plan, 'FLIGHT', { departureDay: istanbulDay(offer.departureTime), arrivalDay: istanbulDay(offer.arrivalTime) })} build={() => {
                     if (duffel) {
                       const d = collectDuffel();
                       if ('error' in d) { setError(d.error); return null; }
@@ -445,16 +440,9 @@ function OfferContent() {
                     };
                   }} />
                 </div>
-                {added && plan?.hotel && plan.transport === 'FLIGHT' && (
-                  <div className="mt-3">
-                    <Link href="/plan/transport" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-medium text-on-primary">Plana dön: ulaşım</Link>
-                  </div>
-                )}
-                {added && backHref && (
-                  <div className="mt-3">
-                    <Link href={backHref} data-testid="back-to-results" className="inline-flex min-h-11 items-center rounded-xl border border-outline-variant px-5 text-sm font-medium text-primary">Sonuçlara dön</Link>
-                  </div>
-                )}
+                <button disabled={busy} className={`${OUTLINE_BUTTON} mt-2 w-full`}>
+                  {busy ? 'Sipariş oluşturuluyor...' : 'Sipariş Oluştur ve Öde'}
+                </button>
                 <p className="mt-2 text-xs text-on-surface-variant">Siparişten sonra ödemeyi Siparişlerim sayfasından yaparsınız.</p>
               </div>
             </form>

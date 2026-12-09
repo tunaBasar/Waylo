@@ -1,16 +1,22 @@
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { passengerPrefill } from '@/features/auth/prefill';
 import { setReturnTo } from '@/features/auth/gate';
+import { activeStay, usePlan } from '@/features/plan/PlanContext';
+import { addedToast, ADD_FAILED_TEXT, afterTransportAdd } from '@/features/plan/flow';
+import { useToast } from '@/components/Toast';
+import { tripDetail } from '@/features/cart/display';
+import { outboundTravellers } from '@/features/plan/travellers';
 import type { FlightOffer } from '@/api';
 import { flightsApi } from '@/features/flights/api';
 import { useAsync } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
-import { tripOf } from '@/features/plan/legCart';
-import { AsyncView, Button, Card, Field, Muted, Screen } from '@/components/ui';
+import { localDayTime, tripOf } from '@/features/plan/legCart';
+import { AsyncView, Button, Card, Field, FieldError, Muted, Screen } from '@/components/ui';
 import { IdentityFields } from '@/features/bus/IdentityFields';
 import {
   DUPLICATE_IDENTITY_TEXT, draftsFor, duplicatePassengerIndex, flightCartLabel, flightPassengersRequest, clampAdults, offerGroupTotal,
@@ -129,6 +135,9 @@ function DuffelSegments({ segments }: { segments: DuffelSegment[] | null | undef
   );
 }
 
+/** Local "yyyy-MM-ddTHH:mm" of an offer time as the customer sees it (fmtLocal), the raw value when unknown. */
+const localIso = (iso: string): string => { const d = localDayTime(iso); return d ? `${d.day}T${d.time}` : iso; };
+
 export default function FlightOfferScreen() {
   const rules = usePlatformPolicies();
   const { id, adults: adultsParam } = useLocalSearchParams<{ id: string; adults?: string }>();
@@ -147,7 +156,11 @@ export default function FlightOfferScreen() {
   const [seatPick, setSeatPick] = useState<string[]>([]);
   const seatList = seatState.data ?? [];
   const pre = passengerPrefill(user);
-  const [typed, setTyped] = useState<PassengerDraft[]>([]);
+  const planCtx = usePlan();
+  // Planner return leg: the outbound travellers fill the form (seats excluded); the customer can still change them.
+  const [typed, setTyped] = useState<PassengerDraft[]>(() => (planCtx.plan?.leg === 'RETURN' && planCtx.plan.transport === 'FLIGHT'
+    ? outboundTravellers(cart.items, 'FLIGHT').map((t) => ({ first: t.firstName, last: t.lastName, identity: { identityType: t.identityType, identityNumber: t.identityNumber, nationality: t.nationality } }))
+    : []));
   const drafts = draftsFor(adults, typed);
   const forms = passengerForms(drafts, pre);
   const update = (idx: number, patch: Partial<PassengerDraft>) => setTyped((cur) => draftsFor(adults, cur).map((d, i) => (i === idx ? { ...d, ...patch } : d)));
@@ -163,6 +176,9 @@ export default function FlightOfferScreen() {
     return duffelPassengerError(dp, o.departureTime.slice(0, 10), o.passengerFields);
   };
   const [msg, setMsg] = useState<string | null>(null);
+  const toast = useToast();
+  const { plan, setLeg } = usePlan();
+  const inPlan = !!activeStay(plan) && plan?.transport === 'FLIGHT';
   const back = () => (router.canGoBack() ? router.back() : router.replace('/hotels'));
   return (
     <View style={s.root}>
@@ -229,7 +245,7 @@ export default function FlightOfferScreen() {
               </Card>
             ) : null}
             <Card>
-              {dupIdx >= 0 ? <Text accessibilityRole="alert" style={s.error}>{DUPLICATE_IDENTITY_TEXT}</Text> : null}
+              {dupIdx >= 0 ? <FieldError message={DUPLICATE_IDENTITY_TEXT} /> : null}
               {feePerPax > 0 ? <Text style={s.muted}>{`${serviceFeeLabel(feePerPax)}: ${money(serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text> : null}
               {adults > 1 || feePerPax > 0 ? (
                 <Text style={s.title}>{`${feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: ${money(offerGroupTotal(o, adults) + serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text>
@@ -238,14 +254,20 @@ export default function FlightOfferScreen() {
                 if (!user) { setReturnTo(`/flight/${id}?adults=${adults}`); router.navigate('/(auth)/login'); return; }
                 const trip = tripOf(o, adults);
                 const ok = cart.add({
-                  vertical: 'FLIGHT', label: flightCartLabel(o, adults), amount: offerGroupTotal(o, adults), currency: o.currency,
+                  vertical: 'FLIGHT', label: flightCartLabel(o, adults), detail: tripDetail(localIso(o.departureTime), localIso(o.arrivalTime)),
+                  when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults), currency: o.currency,
                   request: isDuffelOffer(o)
                     ? { offerId: o.offerId, flightPassengers: [{ firstName: forms[0].firstName.trim(), lastName: forms[0].lastName.trim() }], ...duffelPassengerPayload(dp, o.passengerFields) }
                     : { offerId: o.offerId, flightPassengers: flightPassengersRequest(forms, chosenSeats) },
                   ...(trip ? { trip } : {}),
                   ...(o.testMode ? { testMode: true } : {}),
                 });
-                setMsg(ok ? 'Sepete eklendi' : 'Zaten sepette veya sepet dolu');
+                if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+                setMsg(null);
+                const next = afterTransportAdd(inPlan, plan?.leg);
+                toast.show(addedToast(`${o.airline} ${o.flightNumber}`));
+                if (next.nextLeg) setLeg(next.nextLeg);
+                if (next.route === '/plan/transport') router.navigate(next.route as Href); else router.push(next.route as Href);
               }} />
               {isDuffelOffer(o) && duffelProblem(o) ? <Muted>{duffelProblem(o)}</Muted> : null}
               {msg ? <Muted>{msg}</Muted> : null}

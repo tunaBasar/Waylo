@@ -67,7 +67,7 @@ export default function Login() {
       <Field label="Şifre" value={password} onChangeText={setPassword} secureTextEntry />
       <Button title={busy ? 'Giriş yapılıyor...' : 'Giriş yap'} onPress={submit} disabled={busy || !email || !password} />
       {googleButtonVisible(googleAndroidClientId()) ? <Button kind="secondary" title={GOOGLE_BUTTON_TEXT} onPress={() => { void google(); }} disabled={busy} /> : null}
-      <Link href="/(auth)/register" accessibilityRole="link" accessibilityLabel="Hesabın yok mu? Kayıt ol"><LinkText>Hesabın yok mu? Kayıt ol</LinkText></Link>
+      <Link href="/(auth)/register" accessibilityRole="link" accessibilityLabel="Hesabınız yok mu? Kayıt olun"><LinkText>Hesabınız yok mu? Kayıt olun</LinkText></Link>
       <Link href="/(auth)/forgot" accessibilityRole="link" accessibilityLabel="Şifremi unuttum"><LinkText>Şifremi unuttum</LinkText></Link>
       </AuthShell>
   );

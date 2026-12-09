@@ -9,8 +9,8 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 /** Content height of the bar without the safe-area inset: screens add this (plus insets) as bottom padding. */
 export const STICKY_ACTION_BAR_HEIGHT = 76;
 
-export function StickyActionBar({ totalLabel = 'Toplam', amount, currency, actionLabel, onAction, disabled }: {
-  totalLabel?: string; amount: number; currency: string; actionLabel: string; onAction: () => void; disabled?: boolean;
+export function StickyActionBar({ totalLabel = 'Toplam', amount, currency, actionLabel, onAction, disabled, loading }: {
+  totalLabel?: string; amount: number; currency: string; actionLabel: string; onAction: () => void | Promise<unknown>; disabled?: boolean; loading?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const { color, type } = useTheme();
@@ -21,7 +21,7 @@ export function StickyActionBar({ totalLabel = 'Toplam', amount, currency, actio
         <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{totalLabel}</Text>
         <Price amount={amount} currency={currency} />
       </View>
-      <Button title={actionLabel} onPress={onAction} disabled={disabled} />
+      <Button title={actionLabel} onPress={onAction} disabled={disabled} loading={loading} />
     </View>
   );
 }
