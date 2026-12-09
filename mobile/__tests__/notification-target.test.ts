@@ -21,6 +21,6 @@ test('without an order id the most relevant list opens', () => {
 test('unrelated notifications have no target; hrefs', () => {
   expect(notificationTarget(n('Rezervasyonunuz alindi', 'b1'))).toBeNull();
   expect(notificationTarget(n(null))).toBeNull();
-  expect(notificationHref({ kind: 'order', orderId: 'o 1' })).toBe('/order/o%201');
+  expect(notificationHref({ kind: 'order', orderId: 'o 1' })).toBe('/orders/o%201');
   expect(notificationHref({ kind: 'friends' })).toBe('/friends');
 });

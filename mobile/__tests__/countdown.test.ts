@@ -21,6 +21,6 @@ test('bottom bar mapping', () => {
   for (const r of ['hotels', 'flights', 'cars', 'bus']) expect(barItemForRoute(r)).toBe('search');
   expect(barItemForRoute('orders')).toBe('orders');
   expect(barItemForRoute('profile')).toBe('profile');
-  expect(barItemForRoute('cart')).toBeNull();
+  expect(barItemForRoute('cart')).toBe('cart');
   expect(isSearchRoute('orders')).toBe(false);
 });

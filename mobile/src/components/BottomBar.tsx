@@ -19,7 +19,7 @@ const ITEMS: { key: BarItem; label: string; icon: IconName; iconOn: IconName }[]
   { key: 'profile', label: 'Hesap', icon: 'account-outline', iconOn: 'account' },
 ];
 
-/** Custom tab bar: four items over the six tab routes. Cart is a stack screen, so the parent supplies onCart. */
+/** Custom tab bar: four items over the six tab routes. The cart is a hidden tab, the parent supplies onCart (login gate). */
 export function BottomBar({ state, emitter, navigateToTab, cartCount, onCart }: BottomTabBarProps & { cartCount: number; onCart: () => void }) {
   const insets = useSafeAreaInsets();
   const { color, type, floatingBottomBar } = useTheme();

@@ -1,4 +1,4 @@
-import { Redirect, Tabs, usePathname, useRouter } from 'expo-router';
+import { Redirect, Tabs, usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { needsLogin, peekReturnTo, returnStep, setReturnTo, takeReturnTo } from '@/features/auth/gate';
@@ -25,7 +25,7 @@ export default function TabsLayout() {
     // Only once signed in: pushing the protected order route as a guest would bounce back here (redirect loop).
     if (act !== 'open' || !p) return;
     // Login has already popped itself (see loginExit); the short delay lets that pop settle before the push.
-    const t = setTimeout(() => router.push(p as `/order/${string}`), 300);
+    const t = setTimeout(() => router.push(p.replace(/^\/order\//, '/orders/') as Href), 300);
     return () => clearTimeout(t);
   }, [router, pathname, user, loading]);
   // Latest pathname for the return timer (written in an effect, read only when the timer fires).
@@ -43,10 +43,10 @@ export default function TabsLayout() {
   }, [user, router]);
 
   const goLogin = (back: string) => { setReturnTo(back); router.navigate('/(auth)/login'); };
-  const openCart = () => (user ? router.push('/cart') : goLogin('/cart'));
+  const openCart = () => (user ? router.navigate('/cart') : goLogin('/cart'));
   const guestTab = (back: string) => ({ tabPress: (e: { preventDefault: () => void }) => { if (!user) { e.preventDefault(); goLogin(back); } } });
   // Opening an account tab directly (deep link) as a guest: go to login first.
-  if (!user && needsLogin(pathname)) { setReturnTo(pathname); return <Redirect href="/(auth)/login" />; }
+  if (!loading && !user && needsLogin(pathname)) { setReturnTo(pathname); return <Redirect href="/(auth)/login" />; }
   return (
     <Tabs
       tabBar={(p) => <BottomBar {...p} cartCount={items.length} onCart={openCart} />}
@@ -60,7 +60,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="flights" options={{ title: 'Uçuşlar' }} />
       <Tabs.Screen name="cars" options={{ title: 'Araç' }} />
       <Tabs.Screen name="bus" options={{ title: 'Otobüs' }} />
-      <Tabs.Screen name="orders" options={{ title: 'Siparişler' }} listeners={guestTab('/orders')} />
+      <Tabs.Screen name="cart" options={{ title: 'Sepet' }} />
+      <Tabs.Screen name="orders" options={{ title: 'Siparişler', headerShown: false }} listeners={guestTab('/orders')} />
       <Tabs.Screen name="profile" options={{ title: 'Profil' }} listeners={guestTab('/profile')} />
     </Tabs>
   );

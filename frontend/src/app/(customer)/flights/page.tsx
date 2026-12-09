@@ -15,21 +15,19 @@ import { flightRecentAdults, flightRecentReturn, type FlightRecent } from '@/lib
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
-import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, groupTotalText, MAX_FLIGHT_ADULTS, parseAdults, searchFlightOffers } from '@/lib/flight';
+import { flightErrorMessage, getFlightCalendar, MAX_FLIGHT_ADULTS, parseAdults, searchFlightOffers } from '@/lib/flight';
 import type { FlightOffer } from '@/lib/flight';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromFlightSearch } from '@/lib/price-alerts';
-import { arrivalDayOffset } from '@/lib/travel-time';
-import { DuffelCardHead, DuffelCardRules, offerMiddleText } from '@/components/DuffelOfferParts';
-import { isDuffelOffer, PARTIAL_TEXT } from '@/lib/flight-duffel';
+import { PARTIAL_TEXT } from '@/lib/flight-duffel';
 import { offersInCart } from '@/lib/plan';
 import { bothInCartText, clampReturn, flightsQuery, legTitle, offerHref, returnDateError, returnDateOf } from '@/lib/flight-round';
 import { useCartItems } from '../plan/usePlan';
 import type { CartItem } from '@/lib/cart';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
-import { platformPolicyText } from '@/lib/cancellation';
-import { usePlatformPolicies } from '@/lib/use-platform-policies';
-import { applyFilters, cabinOptions, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
+import { FlightGroupCard } from '@/components/FlightGroupCard';
+import { groupFlights, oneOfEach } from '@/lib/offer-groups';
+import { sortRows, applyFilters, cabinOptions, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
 
 /** A flight offer as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25): group price when adults > 1. */
 const flightRow = (o: FlightOffer): ResultRow => ({
@@ -37,46 +35,12 @@ const flightRow = (o: FlightOffer): ResultRow => ({
   price: o.adults > 1 ? o.groupTotal : o.totalAmount, cabin: o.cabin,
 });
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
 const searchQuery = (from: string, to: string, date: string, adults: number, returnDate: string | null = null) =>
   flightsQuery({ from, to, date, adults, returnDate });
 
-/** One flight card (results of a round trip leg). */
-function OfferCard({ o, adults, back, inCart }: { o: FlightOffer; adults: number; back: string; inCart: boolean }) {
-  const rules = usePlatformPolicies();
-  return (
-    <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <div>
-          <span className="text-lg font-bold text-on-surface">{o.flightNumber}</span>
-          <span className="ml-1.5 text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin}</span>
-        </div>
-        <div className="text-right">
-          <p className="num-strong text-lg text-primary">{money(o.totalAmount, o.currency)}</p>
-          <p className="text-xs text-on-surface-variant">kişi başı</p>
-          {o.adults > 1 && <p className="num text-xs text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency)}</p>}
-        </div>
-      </div>
-      <DuffelCardHead o={o} />
-      <div className="mt-3 flex items-center justify-between">
-        <div><p className="num-strong text-xl text-on-surface">{time(o.departureTime)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
-        <div className="mx-4 flex-1 text-center">
-          <div className="h-px bg-primary-fixed" />
-          <p className="num mt-1 text-xs text-on-surface-variant">{offerMiddleText(o)}</p>
-        </div>
-        <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
-      </div>
-      {isDuffelOffer(o) ? <DuffelCardRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</p>}
-      <div className="mt-3 flex items-center justify-between">
-        {isDuffelOffer(o) ? <span /> : <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>}
-        {inCart
-          ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">Sepette</span>
-          : <Link href={offerHref(o.offerId, adults, back)} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Seç</Link>}
-      </div>
-    </div>
-  );
-}
+/** Groups the filtered offers into one card per flight, sorted by the cheapest option. */
+const groupedRows = (offers: FlightOffer[], filters: ResultFilters) =>
+  sortRows(groupFlights(applyFilters(offers, filters, flightRow)), filters.sort, g => flightRow(g.offers[0]));
 
 /** One leg of a round trip: own title, own 7-day fare strip, own offers and price alert. Reports its offers upward. */
 function RoundLeg({ leg, from, to, date, adults, back, cart, filters, onDate, onOffers }: {
@@ -105,7 +69,8 @@ function RoundLeg({ leg, from, to, date, adults, back, cart, filters, onDate, on
   const cur = res && res.key === key ? res : null;
   const curFares = fares && fares.key === key ? fares : null;
   const inCart = cur ? offersInCart(cart, cur.offers) : [];
-  const visible = cur ? applyFilters(cur.offers, filters, flightRow) : [];
+  const groups = cur ? groupedRows(cur.offers, filters) : [];
+  const visible = groups;
   return (
     <section className="space-y-space-sm" aria-label={legTitle(leg, from, to, date)}>
       <h3 className="text-base font-semibold text-on-surface" data-testid={`leg-title-${leg}`}>{legTitle(leg, from, to, date)}</h3>
@@ -117,14 +82,13 @@ function RoundLeg({ leg, from, to, date, adults, back, cart, filters, onDate, on
       {cur?.partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{PARTIAL_TEXT}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
       {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">Bu filtrelerle sonuç yok.</p>}
-      {visible.map(o => <OfferCard key={o.offerId} o={o} adults={adults} back={back} inCart={inCart.includes(o)} />)}
+      {groups.map(g => <FlightGroupCard key={g.key} group={g} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back)} />)}
       <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} />
     </section>
   );
 }
 
 function FlightsContent() {
-  const rules = usePlatformPolicies();
   const dateId = useId();
   const adultsId = useId();
   const params = useSearchParams();
@@ -247,10 +211,10 @@ function FlightsContent() {
   // One bar for the day: the one-way offers, or both legs of a round trip together. Fare strips and alerts stay unfiltered.
   const dayOffers = roundView ? [...outOffers, ...backOffers] : (offers ?? []);
   const shownOffers = applyFilters(dayOffers, filters, flightRow);
-  const visibleOneWay = roundView ? [] : applyFilters(offers ?? [], filters, flightRow);
+  const visibleOneWay = roundView ? [] : groupedRows(offers ?? [], filters);
   const filterBar = dayOffers.length > 0 && (
-    <ResultFilterBar kind="flight" value={filters} onChange={setFilters} companies={companyCounts(dayOffers, flightRow)}
-      cabins={cabinOptions(dayOffers, flightRow)} total={dayOffers.length} shown={shownOffers.length} />
+    <ResultFilterBar kind="flight" value={filters} onChange={setFilters} companies={companyCounts(oneOfEach(dayOffers), flightRow)}
+      cabins={cabinOptions(dayOffers, flightRow)} total={groupFlights(dayOffers).length} shown={groupFlights(shownOffers).length} />
   );
 
   return (
@@ -327,35 +291,7 @@ function FlightsContent() {
         </div>
       ) : (
         <div className="space-y-space-sm">
-          {visibleOneWay.map(o => (
-            <div key={o.offerId} className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-lg font-bold text-on-surface">{o.flightNumber}</span>
-                  <span className="ml-1.5 text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin}</span>
-                </div>
-                <div className="text-right">
-                  <p className="num-strong text-lg text-primary">{money(o.totalAmount, o.currency)}</p>
-                  <p className="text-xs text-on-surface-variant">kişi başı</p>
-                  {o.adults > 1 && <p className="num text-xs text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency)}</p>}
-                </div>
-              </div>
-              <DuffelCardHead o={o} />
-              <div className="mt-3 flex items-center justify-between">
-                <div><p className="num-strong text-xl text-on-surface">{time(o.departureTime)}</p><p className="text-sm font-bold text-on-surface">{o.departureAirport}</p></div>
-                <div className="mx-4 flex-1 text-center">
-                  <div className="h-px bg-primary-fixed" />
-                  <p className="num mt-1 text-xs text-on-surface-variant">{offerMiddleText(o)}</p>
-                </div>
-                <div className="text-right"><p className="num-strong text-xl text-on-surface">{time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>}</p><p className="text-sm font-bold text-on-surface">{o.arrivalAirport}</p></div>
-              </div>
-              {isDuffelOffer(o) ? <DuffelCardRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : <p className="mt-3 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</p>}
-              <div className="mt-3 flex items-center justify-between">
-                {isDuffelOffer(o) ? <span /> : <p className="text-xs text-on-surface-variant">{o.availableSeats} koltuk kaldı</p>}
-                <Link href={offerHref(o.offerId, urlAdults, backHref)} className="rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">Seç</Link>
-              </div>
-            </div>
-          ))}
+          {visibleOneWay.map(g => <FlightGroupCard key={g.key} group={g} inCart={() => false} selectHref={o => offerHref(o.offerId, urlAdults, backHref)} />)}
         </div>
       )}
       {!roundView && !loading && offers && params.get('from') && params.get('to') && params.get('date') && (

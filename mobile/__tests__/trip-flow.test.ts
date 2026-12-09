@@ -1,5 +1,5 @@
 import type { CartItem, Quote } from '@/api';
-import { addedToast, addHotelOnce, afterTransportAdd, busLegInCart, hotelCartItem, outboundSummary, quoteInCart, stayBarAction, stayFromQuote, stepStates, stepsA11yText } from '@/features/plan/flow';
+import { addedToast, addHotelOnce, afterTransportAdd, busLegInCart, hotelCartItem, outboundSummary, quoteInCart, stayBarAction, stayFromQuote, stepStates, stepsA11yText, swappedToast, updatedToast } from '@/features/plan/flow';
 import { hotelInCart } from '@/features/plan/plan';
 
 const quote: Quote = {
@@ -37,6 +37,31 @@ describe('hotel offer to cart', () => {
   });
   it('reports a full cart', () => {
     expect(addHotelOnce([], quote, 'Otel Ege', () => false)).toEqual({ ok: false, added: false });
+  });
+  it('replaces an older offer for the same hotel stay in place, keeps the same offer', () => {
+    const old = { ...hotelCartItem({ ...quote, quoteId: 'old' }, 'Otel Ege'), id: 'a' } as CartItem;
+    const other = { id: 'b', vertical: 'CAR', label: 'Araç', request: {} } as unknown as CartItem;
+    const add = jest.fn(() => true);
+    const replace = jest.fn();
+    expect(addHotelOnce([old, other], quote, 'Otel Ege', add, replace)).toEqual({ ok: true, added: false, replaced: true });
+    expect(replace).toHaveBeenCalledWith('a', hotelCartItem(quote, 'Otel Ege'));
+    expect(add).not.toHaveBeenCalled();
+    const fresh = { ...hotelCartItem(quote, 'Otel Ege'), id: 'a' } as CartItem;
+    replace.mockClear();
+    expect(addHotelOnce([fresh], quote, 'Otel Ege', add, replace)).toEqual({ ok: true, added: false });
+    expect(replace).not.toHaveBeenCalled();
+    expect(updatedToast('Otel Ege')).toBe('Otel Ege sepette güncellendi');
+  });
+  it('swaps another hotel with the same dates for the new one (one stay per trip)', () => {
+    const old = { ...hotelCartItem({ ...quote, quoteId: 'old' }, 'Otel Marmara'), id: 'a' } as CartItem;
+    const add = jest.fn(() => true);
+    const replace = jest.fn();
+    expect(addHotelOnce([old], quote, 'Otel Ege', add, replace)).toEqual({ ok: true, added: false, replaced: true, removedHotel: 'Otel Marmara' });
+    expect(replace).toHaveBeenCalledWith('a', hotelCartItem(quote, 'Otel Ege'));
+    expect(add).not.toHaveBeenCalled();
+    expect(swappedToast('Otel Ege', 'Otel Marmara')).toBe('Otel Ege sepete eklendi, Otel Marmara çıkarıldı');
+    const otherDates = { ...hotelCartItem({ ...quote, quoteId: 'x', checkIn: '2027-01-02', checkOut: '2027-01-04' }, 'Otel Marmara'), id: 'c' } as CartItem;
+    expect(addHotelOnce([otherDates], quote, 'Otel Ege', add, replace)).toEqual({ ok: true, added: true });
   });
   it('writes the plan stay from the offer', () => {
     const hotel = { id: 'h1', name: 'Otel Ege', city: 'İzmir' };

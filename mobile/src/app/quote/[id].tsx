@@ -8,7 +8,7 @@ import { hotelsApi } from '@/features/hotels/api';
 import { useAsync } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
 import { usePlan, type PlanHotel } from '@/features/plan/PlanContext';
-import { addedToast, addHotelOnce, HOTEL_CART_FULL_TEXT, stayFromQuote } from '@/features/plan/flow';
+import { addedToast, addHotelOnce, HOTEL_CART_FULL_TEXT, stayFromQuote, swappedToast, updatedToast } from '@/features/plan/flow';
 import { AsyncView, Button, ErrorBanner, Field } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { CountdownBanner } from '@/components/CountdownBanner';
@@ -58,10 +58,12 @@ export default function QuoteScreen() {
           return;
         }
       }
-      const r = addHotelOnce(cart.items, quote, hotel.name, cart.add);
+      const r = addHotelOnce(cart.items, quote, hotel.name, cart.add, cart.replace);
       if (!r.ok) { toast.show(HOTEL_CART_FULL_TEXT, { actionLabel: 'Sepete git', onAction: () => router.push('/cart') }); return; }
       setStay(stayFromQuote(quote, hotel));
       if (r.added) toast.show(addedToast(hotel.name));
+      else if (r.removedHotel) toast.show(swappedToast(hotel.name, r.removedHotel));
+      else if (r.replaced) toast.show(updatedToast(hotel.name));
       router.push('/plan/transport' as Href);
     } finally { setGoing(false); }
   }
@@ -71,7 +73,8 @@ export default function QuoteScreen() {
     try {
       const o = await hotelsApi.orderFromQuote(id, promo.trim() ? promo.trim().toUpperCase() : undefined);
       setSheet(false);
-      router.replace(`/order/${o.id}`);
+      if (router.canDismiss()) router.dismissAll();
+      router.navigate(`/orders/${o.id}?yeni=1` as Href);
     } catch (e) {
       setError(e instanceof ApiError ? checkoutErrorMessage(e) : 'Rezervasyon oluşturulamadı');
     } finally { setBusy(false); }

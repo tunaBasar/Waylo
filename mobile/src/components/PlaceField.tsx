@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +22,8 @@ type Props = {
   selected?: Suggestion | null;
   error?: string;
   required?: boolean;
+  /** Row inside a PlacePair frame: no own border. */
+  inFrame?: boolean;
 };
 
 /**
@@ -29,21 +31,23 @@ type Props = {
  * it, so the keyboard never covers them). The first tap on a result selects it even with the keyboard open, and the
  * box has no autocorrect (Gboard turned "IST" into "IT'S"). Typing after a selection clears it (parent owns `selected`).
  */
-export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required }: Props) {
+export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required, inFrame }: Props) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const [open, setOpen] = useState(false);
   const empty = !value.trim();
   return (
     <View style={s.wrap}>
-      <Text style={s.label}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={empty ? label : `${label}: ${value}`}
         accessibilityHint={required ? 'Zorunlu alan. Arama sayfasını açar.' : 'Arama sayfasını açar.'}
-        onPress={() => setOpen(true)} style={[s.field, error ? { borderColor: color.error } : null]}>
+        onPress={() => setOpen(true)} style={[s.field, inFrame && s.fieldInFrame, error && !inFrame ? { borderColor: color.error } : null]}>
         <MaterialCommunityIcons name="map-marker-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-        <Text numberOfLines={1} style={[s.fieldText, empty && { color: color.outline }]}>{empty ? placeholder ?? label : value}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={s.label}>{label}</Text>
+          <Text numberOfLines={1} style={[s.fieldText, empty && { color: color.outline }]}>{empty ? placeholder ?? label : value}</Text>
+        </View>
       </Pressable>
-      <FieldError message={error} />
+      {inFrame && error ? <View style={s.frameError}><FieldError message={error} /></View> : <FieldError message={error} />}
       {open ? (
         <PlaceSearchModal label={label} placeholder={placeholder} value={value} onChangeText={onChangeText} selected={selected}
           fetchSuggestions={fetchSuggestions} onClose={() => setOpen(false)}
@@ -64,6 +68,9 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState(false);
   const seq = useRef(0);
+  // Uncontrolled input: a controlled value tied to a heavy parent doubled letters on fast typing (Android, "Anntalya").
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const clear = () => { inputRef.current?.clear(); onChangeText(''); };
   const fetchRef = useRef(fetchSuggestions);
   useEffect(() => { fetchRef.current = fetchSuggestions; });
 
@@ -100,12 +107,12 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
         </View>
         <View style={s.searchBox}>
           <MaterialCommunityIcons name="magnify" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-          <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={color.outline} value={value}
+          <TextInput ref={inputRef} accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={color.outline} defaultValue={value}
             onChangeText={onChangeText} autoFocus autoCorrect={false} spellCheck={false} autoComplete="off" autoCapitalize="words"
             importantForAutofill="no" returnKeyType="search" selectionColor={color.primary} style={s.input}
             onSubmitEditing={() => { if (shown[0]) pick(shown[0]); }} />
           {value ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => onChangeText('')} hitSlop={8} style={s.clear}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={clear} hitSlop={8} style={s.clear}>
               <MaterialCommunityIcons name="close-circle" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
             </Pressable>
           ) : null}
@@ -134,10 +141,10 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   wrap: { gap: space.xs },
   label: { ...type.labelSm, color: color.onSurfaceVariant },
   field: {
-    minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.surfaceLowest,
+    minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.surfaceLowest, paddingVertical: space.sm,
     borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, paddingHorizontal: space.md,
   },
-  fieldText: { ...type.bodyLg, flex: 1, color: color.onSurface },
+  fieldText: { ...type.titleMd, color: color.onSurface },
   sheet: { flex: 1, backgroundColor: color.surface },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
@@ -157,8 +164,36 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   muted: { ...type.bodyMd, color: color.onSurfaceVariant, paddingHorizontal: space.xl, paddingVertical: space.md },
   spinner: { padding: space.md },
   swapRow: { alignItems: 'center' },
+  fieldInFrame: { borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', paddingRight: MIN_TOUCH + space.lg },
+  frameError: { paddingHorizontal: space.md, paddingBottom: space.xs },
+  frame: { borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLowest },
+  frameErrorBorder: { borderColor: color.error },
+  frameLine: { height: StyleSheet.hairlineWidth, backgroundColor: color.outlineVariant, marginLeft: space.md + 20 + space.md },
+  frameSwap: { position: 'absolute', right: space.md, top: '50%', marginTop: -MIN_TOUCH / 2 },
+  swapOn: { backgroundColor: color.surfaceLowest },
   swap: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceContainer, borderWidth: 1, borderColor: color.outlineVariant },
 });
+
+/**
+ * Nereden/Nereye in one frame: two rows with a hairline between, the round swap button on the right over the line
+ * (obilet/Ucuzabilet pattern). Children are two PlaceFields with `inFrame`.
+ */
+export function PlacePair({ first, second, onSwap, error }: { first: React.ReactNode; second: React.ReactNode; onSwap: () => void; error?: boolean }) {
+  const { color } = useTheme();
+  const s = useStyles(makeStyles);
+  return (
+    <View style={[s.frame, error && s.frameErrorBorder]}>
+      {first}
+      <View style={s.frameLine} />
+      {second}
+      <View style={s.frameSwap}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Yerleri değiştir" onPress={onSwap} style={[s.swap, s.swapOn]}>
+          <MaterialCommunityIcons name="swap-vertical" size={22} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
 /** Round 44 pt button between two place fields. */
 export function SwapButton({ onPress }: { onPress: () => void }) {

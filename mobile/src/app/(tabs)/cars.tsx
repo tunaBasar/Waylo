@@ -25,10 +25,8 @@ import { useLicence } from '@/features/licence/useLicence';
 import { precheckText } from '@/features/licence/rules';
 import { useCart } from '@/features/cart/CartContext';
 import { AsyncView, Button, Card, Field, FieldError, FieldHint, Muted, Screen } from '@/components/ui';
-import { AppHeader } from '@/components/AppHeader';
-import { ModeTabs } from '@/components/ModeTabs';
+import { SearchCard, SearchHeader } from '@/components/SearchHeader';
 import { Price } from '@/components/Price';
-import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -177,10 +175,9 @@ export default function Cars() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Waylo" right={user ? undefined : <GuestLoginPill onPress={() => { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); }} />} />
-      <ModeTabs active="cars" />
+      <SearchHeader active="cars" onLogin={() => { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); }} />
       <Screen>
-        <Card>
+        <SearchCard>
           <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText="Şu an kiralama şubesi yok.">
             {(list) => (
               <>
@@ -205,13 +202,13 @@ export default function Cars() {
               </>
             )}
           </AsyncView>
-          <DateField label="Alış" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
-          <DateField label="Teslim" mode="datetime" value={rAt} minimumDate={pAt} onChange={setRAt} />
+          <DateField label="Alış tarihi" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
+          <DateField label="Teslim tarihi" mode="datetime" value={rAt} minimumDate={pAt} onChange={setRAt} />
           {formError ? <FieldError message={formError} /> : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
           <Field label="Sürücü yaşı" value={age} onChangeText={setAge} keyboardType="number-pad" />
           {hoursMsg ? <FieldHint>{hoursMsg}</FieldHint> : null}
           <Button title="Ara" disabled={!cityText.trim()} onPress={search} />
-        </Card>
+        </SearchCard>
         <RecentSearches items={recent.items} text={(e) => chipText('car', e)} label={(e) => chipLabel('car', e)} onPick={pickRecent} onClear={recent.clear} />
         {q && (
           <AsyncView<Shown[]> state={offers} isEmpty={(d) => d.length === 0 && unavailableList.length === 0}

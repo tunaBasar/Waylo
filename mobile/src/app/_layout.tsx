@@ -52,7 +52,6 @@ function Routes() {
       <Stack.Screen name="ucus-privacy" options={{ title: 'Yolcu aydınlatma metni' }} />
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="quote/[id]" options={{ title: 'Teklif' }} />
-        <Stack.Screen name="cart" options={{ title: 'Sepet' }} />
         <Stack.Screen name="order/[id]" options={{ title: 'Sipariş' }} />
         <Stack.Screen name="bus-eticket/[id]" options={{ title: 'Otobüs e-bileti' }} />
         <Stack.Screen name="reviews" options={{ title: 'Yorumlar' }} />

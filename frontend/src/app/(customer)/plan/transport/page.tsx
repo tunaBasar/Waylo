@@ -6,11 +6,12 @@ import { ApiError } from '@/lib/api';
 import { todayIso } from '@/lib/hotel-stay';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, type PlaceOption } from '@/lib/places';
+import { FlightGroupCard } from '@/components/FlightGroupCard';
+import { groupFlights } from '@/lib/offer-groups';
 import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer } from '@/lib/flight';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
 import { airportByCode, airportDecision, fallbackPlace, terminalFallbackNote } from '@/lib/plan-area';
-import { isDuffelOffer } from '@/lib/flight-duffel';
 import { customerBusApi, formatClock, formatMoney, type TripOffer } from '@/lib/bus';
 import {
   airportsForCity, busCityFor, busLegInCart, cartLegs, ddMM, flightInCart, flightLegAdults, FLIGHT_LEG_LIMIT_NOTE, legCartEntries, legEntryText, legQuery, legStatusText, offersInCart, planApi, RETURN_LATER, RETURN_PROMPT, savedOrigin, shiftDate, stayText,
@@ -29,7 +30,6 @@ const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
   { key: 'SELF', label: 'Kendim gideceğim', icon: 'hiking' },
 ];
 const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-const money = (v: number, c: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: c }).format(v);
 
 function DayShift({ date, today, onChange }: { date: string; today: string; onChange: (d: string) => void }) {
   const prev = shiftDate(date, -1, today);
@@ -89,19 +89,9 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { titl
       {!cur && <p className="text-sm text-on-surface-variant">Uçuşlar aranıyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
-      {cur?.offers.map(o => (
-        <div key={o.offerId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
-          <div>
-            <p className="num text-sm text-on-surface">{time(o.departureTime)} - {time(o.arrivalTime)}{arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureTime, o.arrivalTime)}</sup>} · {durationText(travelMinutes(o.departureTime, o.arrivalTime))} · {o.flightNumber}</p>
-            <p className="text-xs text-on-surface-variant">{o.airline} · {CABIN_LABEL[o.cabin] ?? o.cabin}{o.availableSeats != null && !isDuffelOffer(o) ? ` · ${o.availableSeats} koltuk kaldı` : ''}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="num-strong text-sm text-primary">{money(o.totalAmount, o.currency)}{adults > 1 ? ' kişi başı' : ''}</span>
-            {flightInCart(cart, o.offerId) || inCart.includes(o)
-              ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">Sepette</span>
-              : <Link href={`/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${adults}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">Seç</Link>}
-          </div>
-        </div>
+      {cur && groupFlights(cur.offers).map(g => (
+        <FlightGroupCard key={g.key} group={g} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
+          selectHref={o => `/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${adults}`} />
       ))}
     </section>
   );

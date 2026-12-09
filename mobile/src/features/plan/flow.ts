@@ -40,14 +40,30 @@ export const quoteInCart = (items: CartItem[], q: Pick<Quote, 'quoteId' | 'check
   items.some((i) => i.vertical === 'HOTEL' && i.request.quoteId === q.quoteId) || hotelInCart(items, q);
 
 /**
- * "Ulaşımı seçin": adds the hotel unless it is already there. ok=false only when the cart refused a new item
- * (cart full), so the caller shows the reason and stays on the screen.
+ * "Ulaşımı seçin": adds the hotel unless it is already there. The same offer (quote id) changes nothing; the same
+ * stay dates with a NEW offer replace the old hotel item in place (one stay per trip; an old offer expires and fails
+ * checkout).
+ * ok=false only when the cart refused a new item (cart full), so the caller shows the reason and stays on the screen.
  */
-export function addHotelOnce(items: CartItem[], q: Quote, hotelName: string, add: (item: Omit<CartItem, 'id'>) => boolean): { ok: boolean; added: boolean } {
+export function addHotelOnce(
+  items: CartItem[], q: Quote, hotelName: string, add: (item: Omit<CartItem, 'id'>) => boolean,
+  replace?: (id: string, item: Omit<CartItem, 'id'>) => void,
+): { ok: boolean; added: boolean; replaced?: boolean; removedHotel?: string } {
+  if (items.some((i) => i.vertical === 'HOTEL' && i.request.quoteId === q.quoteId)) return { ok: true, added: false };
+  // One stay per trip: a hotel item with the same dates is swapped in place for the new offer (same or other hotel).
+  const same = items.find((i) => i.vertical === 'HOTEL' && ((i.stay?.checkIn === q.checkIn && i.stay?.checkOut === q.checkOut) || i.label.endsWith(`${q.checkIn} - ${q.checkOut}`)));
+  if (same && replace) {
+    replace(same.id, hotelCartItem(q, hotelName));
+    const oldHotel = same.label.split(' · ')[0];
+    return oldHotel && oldHotel !== hotelName ? { ok: true, added: false, replaced: true, removedHotel: oldHotel } : { ok: true, added: false, replaced: true };
+  }
   if (quoteInCart(items, q)) return { ok: true, added: false };
   const ok = add(hotelCartItem(q, hotelName));
   return { ok, added: ok };
 }
+
+export const updatedToast = (product: string): string => `${product} sepette güncellendi`;
+export const swappedToast = (added: string, removed: string): string => `${added} sepete eklendi, ${removed} çıkarıldı`;
 
 /** Plan state written from an offer (section 1): hotel, stay and adults. */
 export const stayFromQuote = (q: Pick<Quote, 'checkIn' | 'checkOut' | 'adults'>, hotel: PlanHotel) =>

@@ -72,5 +72,7 @@ describe('legCart with passenger counts', () => {
     expect(checkoutErrorMessage({ status: 400, code: 'DUPLICATE_IDENTITY', message: 'x' })).toBe('Aynı kimlik numarası birden fazla yolcuda kullanılamaz.');
     expect(checkoutErrorMessage({ status: 409, code: 'NO_SEAT_AVAILABLE' })).toBe('Bu kabinde yeterli boş koltuk kalmadı.');
     expect(checkoutErrorMessage({ status: 409 })).toBe('Müsaitlik kalmadı.');
+    expect(checkoutErrorMessage({ status: 422 }, 'cart')).toBe('Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.');
+    expect(checkoutErrorMessage({ status: 422 })).toBe('Teklifin süresi dolmuş olabilir.');
   });
 });

@@ -43,17 +43,17 @@ const t = (fontFamily: string, fontSize: number, lineHeight: number, letterSpaci
 const tab: TextStyle = { fontVariant: ['tabular-nums'] };
 
 const lightColor: ThemeColor = {
-  primary: '#973319', onPrimary: '#FFFFFF', primaryContainer: '#B84A2E', onPrimaryContainer: '#FFECE8',
+  primary: '#C2410C', onPrimary: '#FFFFFF', primaryContainer: '#FFEDD5', onPrimaryContainer: '#7C2D12',
   secondary: '#466275', onSecondary: '#FFFFFF', secondaryContainer: '#C7E3FA', onSecondaryContainer: '#173345',
   tertiary: '#005E6E', onTertiary: '#FFFFFF', tertiaryContainer: '#D8F6FF', onTertiaryContainer: '#003640',
   success: '#1B6B44', onSuccess: '#FFFFFF', successContainer: '#DCF5E7', onSuccessContainer: '#0E3F27',
   warning: '#8C5100', onWarning: '#FFFFFF', warningContainer: '#FFF0D6', onWarningContainer: '#4D2B00',
   error: '#BA1A1A', onError: '#FFFFFF', errorContainer: '#FFDAD6', onErrorContainer: '#690005',
-  background: '#FAF7F2', surface: '#FAF7F2', surfaceLowest: '#FFFFFF', surfaceLow: '#F5EFE6',
-  surfaceContainer: '#EDE5D8', surfaceHigh: '#E5DACB',
-  onSurface: '#241916', onSurfaceVariant: '#57423D', outline: '#8B716B', outlineVariant: '#D9C9BE',
-  backdrop: '#EDE5D8',
-  seatEmptyBg: '#FFFFFF', seatEmptyBorder: '#D9C9BE', seatSelectedBg: '#973319', seatSelectedFg: '#FFFFFF',
+  background: '#F4F5F7', surface: '#F4F5F7', surfaceLowest: '#FFFFFF', surfaceLow: '#FFFFFF',
+  surfaceContainer: '#ECEEF1', surfaceHigh: '#E1E4E8',
+  onSurface: '#1B1F24', onSurfaceVariant: '#5B6470', outline: '#7B8490', outlineVariant: '#E1E4E8',
+  backdrop: '#ECEEF1',
+  seatEmptyBg: '#FFFFFF', seatEmptyBorder: '#D5D9DE', seatSelectedBg: '#C2410C', seatSelectedFg: '#FFFFFF',
   seatFemaleBg: '#D8F6FF', seatFemaleFg: '#003640', seatMaleBg: '#C7E3FA', seatMaleFg: '#173345',
 };
 
@@ -72,16 +72,13 @@ const darkColor: ThemeColor = {
   seatFemaleBg: '#6E3900', seatFemaleFg: '#FFEDE3', seatMaleBg: '#004C69', seatMaleFg: '#E3F3FF',
 };
 
-const lightFont: ThemeFont = {
-  display: 'CrimsonPro_600SemiBold', body: 'Carlito_400Regular', bodyBold: 'Carlito_700Bold',
-  label: 'Carlito_700Bold', mono: 'SourceCodePro_500Medium', monoSemi: 'SourceCodePro_600SemiBold',
+// Fira Sans: its word space (0.24-0.27em) stays readable at 13-14 px, Plus Jakarta Sans glued "Ne zaman".
+const fira: ThemeFont = {
+  display: 'FiraSans_800ExtraBold', body: 'FiraSans_400Regular', bodyBold: 'FiraSans_700Bold',
+  label: 'FiraSans_600SemiBold', mono: 'FiraSans_700Bold', monoSemi: 'FiraSans_600SemiBold',
 };
-const darkFont: ThemeFont = {
-  display: 'AlegreyaSans_700Bold', body: 'Alegreya_400Regular', bodyBold: 'AlegreyaSans_700Bold',
-  // Fira Sans 600: space 0.244 em (Alegreya Sans 700 only 0.151 em made labels look glued).
-  label: 'FiraSans_600SemiBold',
-  mono: 'SourceCodePro_500Medium', monoSemi: 'SourceCodePro_600SemiBold',
-};
+const lightFont = fira;
+const darkFont = fira;
 
 export const lightTheme: Theme = {
   name: 'light',
@@ -89,13 +86,13 @@ export const lightTheme: Theme = {
   font: lightFont,
   type: {
     displayLgMobile: t(lightFont.display, 28, 34, -0.25),
-    headlineLg: t(lightFont.display, 24, 30),
-    headlineMd: t(lightFont.display, 20, 26),
+    headlineLg: t(lightFont.bodyBold, 24, 30),
+    headlineMd: t(lightFont.bodyBold, 20, 26),
     titleMd: t(lightFont.bodyBold, 16, 22),
     bodyLg: t(lightFont.body, 16, 24),
     bodyMd: t(lightFont.body, 14, 20),
     labelLg: t(lightFont.label, 14, 20),
-    labelSm: t(lightFont.label, 12, 16),
+    labelSm: t(lightFont.label, 13, 18),
     // "mono" keys keep their names for callers but use the text face with tabular digits (code font read as code).
     monoMd: t(lightFont.bodyBold, 14, 20, 0, tab),
     monoSm: t(lightFont.body, 13, 18, 0, tab),
@@ -111,30 +108,30 @@ export const darkTheme: Theme = {
   font: darkFont,
   type: {
     displayLgMobile: t(darkFont.display, 28, 34, -0.2),
-    headlineLg: t(darkFont.display, 22, 28, -0.1),
-    headlineMd: t(darkFont.display, 18, 24),
+    headlineLg: t(darkFont.bodyBold, 22, 28),
+    headlineMd: t(darkFont.bodyBold, 18, 24),
     titleMd: t(darkFont.bodyBold, 16, 22),
     bodyLg: t(darkFont.body, 16, 24),
     bodyMd: t(darkFont.body, 15, 21),
     labelLg: t(darkFont.label, 14, 20, 0.1),
-    labelSm: t(darkFont.label, 12, 16, 0.2),
+    labelSm: t(darkFont.label, 13, 18, 0.2),
     monoMd: t(darkFont.label, 14, 20, 0, tab),
     monoSm: t(darkFont.body, 13, 18, 0, tab),
   },
   radius: { sm: 8, md: 14, lg: 20, xl: 24, full: 9999 },
   card: { backgroundColor: darkColor.surfaceLow, borderWidth: 0, borderColor: 'transparent' },
-  floatingBottomBar: true,
+  floatingBottomBar: false,
 };
 
 export const THEME_STORAGE_KEY = 'waylo_theme';
 
-/** The scheme to show: an explicit choice wins, 'system' follows the device (unknown -> light). */
+/** The scheme to show: 'light'/'dark' as chosen, 'system' follows the device (light when the device says nothing). */
 export function resolveScheme(preference: ThemePreference, systemScheme: string | null | undefined): Scheme {
   if (preference === 'light' || preference === 'dark') return preference;
   return systemScheme === 'dark' ? 'dark' : 'light';
 }
 
-/** Parses a stored value; anything unknown means 'system'. */
+/** Parses a stored value; nothing stored (or anything unknown) means light, the default theme. */
 export function parsePreference(raw: string | null | undefined): ThemePreference {
-  return raw === 'light' || raw === 'dark' ? raw : 'system';
+  return raw === 'dark' || raw === 'system' ? raw : 'light';
 }

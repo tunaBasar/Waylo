@@ -49,3 +49,28 @@ export function nextAfterAdd(
   if (back === 0 || back === 1) return '/plan/car'; // return leg: on to the car
   return '/cart';
 }
+
+interface QuoteCartItem {
+  vertical: string;
+  label: string;
+  stay?: { checkIn: string; checkOut: string };
+  request: Record<string, unknown>;
+}
+
+/**
+ * Hotel quote add from the quote page: the same quoteId changes nothing, the same hotel and stay with another
+ * quoteId replaces the old (expired price lock) item in place, otherwise the item is appended as usual.
+ */
+export function upsertHotelQuote<T extends QuoteCartItem>(items: T[], item: T, hotelName: string): { items: T[]; result: 'same' | 'replaced' | 'add' } {
+  const quoteId = item.request.quoteId;
+  if (items.some(i => i.vertical === 'HOTEL' && i.request.quoteId === quoteId)) return { items, result: 'same' };
+  const prefix = `${hotelName} - `;
+  const idx = items.findIndex(i => i.vertical === 'HOTEL' && !!i.stay && !!item.stay && i.label.startsWith(prefix)
+    && i.stay.checkIn === item.stay.checkIn && i.stay.checkOut === item.stay.checkOut);
+  if (idx < 0) return { items, result: 'add' };
+  const next = items.slice();
+  next[idx] = { ...item, id: (items[idx] as unknown as { id?: string }).id } as T;
+  return { items: next, result: 'replaced' };
+}
+
+export const updatedMessage = (hotelName: string): string => `${hotelName.trim() || 'Otel'} sepette güncellendi`;

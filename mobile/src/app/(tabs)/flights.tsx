@@ -1,24 +1,23 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { setReturnTo } from '@/features/auth/gate';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { FLIGHT_FACE_PADDING, FlightCardBody, FlightGroupCard, fromPrice } from '@/components/FlightGroupCard';
+import { groupA11yText, groupOffers, oneOfferPerFlight, seatsLeftText } from '@/features/flights/group';
 import type { FlightOffer } from '@/api';
 import { flightsApi, noOffers } from '@/features/flights/api';
 import type { FlightSearchResult } from '@/features/flights/api';
 import { useAsync, type AsyncState } from '@/features/useAsync';
-import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
-import { AsyncView, Button, Card, ErrorBanner, Muted, Screen } from '@/components/ui';
-import { PlaceField, SwapButton } from '@/components/PlaceField';
+import { AsyncView, Button, ErrorBanner, Muted, Screen } from '@/components/ui';
+import { PlaceField, PlacePair } from '@/components/PlaceField';
 import { flightPlaceSuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
 import { DuffelOfferHead, DuffelOfferRules, offerMiddleText } from '@/components/DuffelOffer';
 import { isDuffelOffer, PARTIAL_TEXT } from '@/features/flights/duffel';
-import { AppHeader } from '@/components/AppHeader';
-import { ModeTabs } from '@/components/ModeTabs';
-import { Price } from '@/components/Price';
+import { SearchCard, SearchHeader } from '@/components/SearchHeader';
+import { Pressable as CardPress, Tap } from '@/components/Tap';
 import { DateField } from '@/components/DateField';
 import { addDays, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fmtLocal, platformPolicyText } from '@/features/format';
@@ -34,7 +33,6 @@ import { applyFilters, cabinLabel, cabinOptions, companyCounts, DEFAULT_FILTERS,
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type FlightRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
-import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { PriceAlertButton } from '@/features/priceAlerts/PriceAlertButton';
 import { flightAlertRequest } from '@/features/priceAlerts/helpers';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -47,7 +45,6 @@ export default function Flights() {
   const router = useRouter();
   const { color } = useTheme();
   const s = useStyles(makeStyles);
-  const { user } = useAuth();
   const { items } = useCart();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -125,39 +122,38 @@ export default function Flights() {
   const dayOffers = [...(state.data ?? []), ...(round ? backState.data ?? [] : [])];
   const toRow = (o: FlightOffer) => flightRow(o, qAdults);
   const filterBar = dayOffers.length > 0 ? (
-    <ResultFilterBar value={filters} onChange={setFilters} companies={companyCounts(dayOffers, toRow)} cabins={cabinOptions(dayOffers, toRow)} />
+    <ResultFilterBar value={filters} onChange={setFilters} companies={companyCounts(oneOfferPerFlight(dayOffers), toRow)} cabins={cabinOptions(dayOffers, toRow)} />
   ) : null;
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Waylo" right={user ? undefined : <GuestLoginPill onPress={() => { setReturnTo('/flights'); router.navigate('/(auth)/login'); }} />} />
-      <ModeTabs active="flights" />
+      <SearchHeader active="flights" onLogin={() => { setReturnTo('/flights'); router.navigate('/(auth)/login'); }} />
       <Screen>
-        <Card>
+        <SearchCard>
           <View style={s.switchRow} accessibilityRole="radiogroup">
             {([['oneway', 'Tek yön'], ['round', 'Gidiş-dönüş']] as const).map(([key, label]) => (
-              <Pressable key={key} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ selected: mode === key }}
+              <Tap key={key} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ selected: mode === key }}
                 onPress={() => setMode(key)} style={[s.switchOpt, mode === key && s.switchOn]}>
-                <Text style={[s.switchText, mode === key && { color: color.onPrimary }]}>{label}</Text>
-              </Pressable>
+                <Text numberOfLines={1} style={[s.switchText, mode === key && { color: color.onPrimary }]}>{label}</Text>
+              </Tap>
             ))}
           </View>
-          <PlaceField label="Nereden" placeholder="Şehir veya havalimanı" required value={from} selected={fromSel} error={fromError}
+          <PlacePair onSwap={swap} first={
+          <PlaceField inFrame label="Nereden" placeholder="Şehir veya havalimanı" required value={from} selected={fromSel} error={fromError}
             fetchSuggestions={flightPlaceSuggestions}
             onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
-            onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />
-          <SwapButton onPress={swap} />
-          <PlaceField label="Nereye" placeholder="Şehir veya havalimanı" required value={to} selected={toSel} error={toError}
+            onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
+          <PlaceField inFrame label="Nereye" placeholder="Şehir veya havalimanı" required value={to} selected={toSel} error={toError}
             fetchSuggestions={flightPlaceSuggestions}
             onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
-            onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
-          <DateField label={mode === 'round' ? 'Gidiş' : 'Tarih'} value={date} minimumDate={istanbulToday()}
+            onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
+          <DateField label="Gidiş tarihi" value={date} minimumDate={istanbulToday()}
             onChange={(d) => { setDate(d); if (isoDate(retDate) < isoDate(d)) setRetDate(d); }} />
-          {mode === 'round' ? <DateField label="Dönüş" value={retDate} minimumDate={date} onChange={setRetDate} /> : null}
+          {mode === 'round' ? <DateField label="Dönüş tarihi" value={retDate} minimumDate={date} onChange={setRetDate} /> : null}
           <PassengerStepper value={adults} onChange={setAdults} />
           <ErrorBanner message={formError} />
           <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={search} />
-        </Card>
+        </SearchCard>
         <RecentSearches items={recent.items} text={(e) => chipText('flight', e)} label={(e) => chipLabel('flight', e)} onPick={pickRecent} onClear={recent.clear} />
         {q && !round ? (
           <>
@@ -222,35 +218,38 @@ function OfferList({ state, adults, filters, onClear }: { state: AsyncState<Flig
           const offers = applyFilters(all, (o) => flightRow(o, adults), filters);
           return (
           <>
-          <ResultSummary kind="flight" total={all.length} shown={offers.length} onClear={onClear} />
-          {offers.map((o) => {
-          const here = offerInCart(items, o);
+          <ResultSummary kind="flight" total={groupOffers(all).length} shown={groupOffers(offers).length} onClear={onClear} />
+          {groupOffers(offers).map((group) => (
+            <FlightGroupCard key={group[0].offerId} group={group} onSelect={(o) => router.push(`/flight/${o.offerId}?adults=${adults}`)}>
+              {({ head: o, multi, open, press }) => {
+          const here = group.some((g) => offerInCart(items, g));
           return (
-            <Pressable key={o.offerId} accessibilityRole="button" accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${isDuffelOffer(o) ? offerMiddleText(o) : `${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`}${here ? ', sepette' : ''}`} onPress={() => router.push(`/flight/${o.offerId}?adults=${adults}`)}>
-              <Card>
-                <View style={s.rowBetween}>
-                  <Text style={s.title}>{`${o.airline} ${o.flightNumber}`}</Text>
-                  <Price amount={o.totalAmount} currency={o.currency} />
-                </View>
+            <CardPress accessibilityRole="button" accessibilityState={{ expanded: multi ? open : undefined }} accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${isDuffelOffer(o) ? offerMiddleText(o) : `${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`}, ${multi ? groupA11yText(group) : fromPrice(o, multi)}${here ? ', sepette' : ''}`} onPress={press} style={{ padding: FLIGHT_FACE_PADDING, gap: space.sm }}>
+              <View style={{ gap: space.sm }}>
                 <DuffelOfferHead o={o} />
-                <View style={s.route}>
-                  <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
-                  <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                  <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' +1' : ''}`}</Text>
-                </View>
-                <Text style={s.muted}>{offerMiddleText(o)}</Text>
-                {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : (
+                <FlightCardBody o={o} multi={multi} options={{ count: group.length, open }} footer={(
                   <>
-                    <Text style={s.muted}>{`${cabinLabel(o.cabin)} · ${o.availableSeats} boş koltuk · kişi başı fiyat`}</Text>
-                    {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</Text> : null}
+                    {[seatsLeftText(o), here ? 'Sepette' : null, totalsText(o, adults) && !multi ? totalsText(o, adults) : null].some(Boolean) ? (
+                      <View style={s.route}>
+                        {seatsLeftText(o) ? <Text style={[s.muted, { color: color.warning }]}>{seatsLeftText(o)}</Text> : null}
+                        {here ? <Text style={[s.muted, { color: color.success }]}>Sepette</Text> : null}
+                        {totalsText(o, adults) && !multi ? <Text style={[s.muted, { fontVariant: ['tabular-nums'] }]}>{totalsText(o, adults)}</Text> : null}
+                      </View>
+                    ) : null}
+                    {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : (
+                      <>
+                        {!multi ? <Text style={s.muted}>{cabinLabel(o.cabin)}</Text> : null}
+                        {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</Text> : null}
+                      </>
+                    )}
                   </>
-                )}
-                {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
-                {here ? <Text style={[s.muted, { color: color.success }]}>Sepette</Text> : null}
-              </Card>
-            </Pressable>
+                )} />
+              </View>
+            </CardPress>
           );
-          })}
+              }}
+            </FlightGroupCard>
+          ))}
           </>
           );
         }}

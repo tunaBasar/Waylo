@@ -6,12 +6,11 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
+import { groupRooms } from '@/lib/offer-groups';
+import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { emptyReasonText, hotelStayApi, todayIso, type AvailableOffer, type EmptyReason, type StayQuery } from '@/lib/hotel-stay';
-import { formatCurrency } from '@/lib/utils';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { CoverCredit } from '@/components/CoverCredit';
-import { MEAL_PLAN_LABEL } from '@/lib/partner';
-import { offerPolicyText } from '@/lib/cancellation';
 import { ShareButton } from '@/components/ShareButton';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
@@ -249,23 +248,8 @@ export default function PlanHotelPage() {
           {currentOffers && !currentOffers.error && currentOffers.offers.length === 0 && (
             <p className="text-center text-sm text-on-surface-variant">{emptyReasonText(currentOffers.emptyReason)}</p>
           )}
-          {currentOffers?.offers.map(o => (
-            <div key={`${o.roomTypeId}-${o.ratePlanId}`} className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h4 className="text-sm font-semibold text-on-surface">{o.roomTypeName}</h4>
-                  <p className="text-xs text-on-surface-variant">{o.ratePlanName}</p>
-                </div>
-                <span className="shrink-0 text-base font-bold text-primary">{formatCurrency(o.totalAmount, o.currency)}</span>
-              </div>
-              <p className="mt-2 text-xs text-on-surface-variant">
-                {[MEAL_PLAN_LABEL[o.mealPlan], offerPolicyText(o.cancellationPolicy, o.freeCancellationDaysBefore, stay?.checkIn ?? ''), `${o.nights} gece, ${o.rooms} oda`].filter(Boolean).join(' · ')}
-              </p>
-              <button type="button" onClick={() => lock(o)} disabled={quoting}
-                className="mt-3 min-h-11 w-full rounded-xl bg-secondary text-sm font-medium text-on-secondary disabled:opacity-60">
-                {quoting ? 'Yükleniyor...' : 'Fiyatı sabitle'}
-              </button>
-            </div>
+          {currentOffers && groupRooms(currentOffers.offers).map(g => (
+            <RoomGroupCard key={g.roomTypeId} group={g} checkIn={stay?.checkIn ?? ''} pending={quoting} onSelect={lock} />
           ))}
         </aside>
       </div>

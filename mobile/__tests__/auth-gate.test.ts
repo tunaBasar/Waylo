@@ -46,13 +46,14 @@ describe('returnStep', () => {
   });
   it('skips when the user already moved on to a stacked screen', () => {
     expect(returnStep('/hotels', '/hotel/h1')).toBe('skip');
-    expect(returnStep('/cars', '/cart')).toBe('skip');
+    expect(returnStep('/cars', '/quote/q1')).toBe('skip');
   });
   it('skips when already on the target tab without a query', () => {
     expect(returnStep('/hotels', '/hotels')).toBe('skip');
   });
   it('pushes a different tab target while on a tab', () => {
     expect(returnStep('/orders', '/hotels')).toBe('push');
+    expect(returnStep('/cars', '/cart')).toBe('push');
     expect(returnStep('/hotels', '/')).toBe('push');
   });
   it('pushes the bus query target while on /bus', () => {

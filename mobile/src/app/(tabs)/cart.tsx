@@ -79,15 +79,16 @@ export default function CartScreen() {
     try {
       const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user, pointsUse.points);
       cart.clear();
-      router.replace(`/order/${o.id}`);
+      if (router.canDismiss()) router.dismissAll();
+      router.navigate(`/orders/${o.id}?yeni=1` as Href);
     } catch (e) {
       const lt = e instanceof ApiError ? licenceErrorText(e) : null;
       setLicenceError(lt !== null);
-      setError(lt ?? (e instanceof ApiError ? checkoutErrorMessage(e) : 'Sepet satın alınamadı'));
+      setError(lt ?? (e instanceof ApiError ? checkoutErrorMessage(e, 'cart') : 'Sepet satın alınamadı'));
     } finally { setBusy(false); }
   }
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/hotels'));
+  const goBack = () => (router.canGoBack() ? router.back() : router.navigate('/plan'));
 
   if (cart.items.length === 0) {
     return (
@@ -100,6 +101,8 @@ export default function CartScreen() {
             <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>Sepetiniz boş.</Text>
           </View>
           <Muted>Otel, uçuş, araç veya otobüs ekleyin.</Muted>
+          <Button title="Tatil planla" onPress={() => router.navigate('/plan')} />
+          <Button title="Otel ara" kind="secondary" onPress={() => router.navigate('/hotels')} />
         </Screen>
       </View>
     );

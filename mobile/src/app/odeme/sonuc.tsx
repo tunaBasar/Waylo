@@ -1,4 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useEffect } from 'react';
 import { Text } from 'react-native';
 import { Button, Card, Screen } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
@@ -14,10 +15,16 @@ export default function PaymentResultScreen() {
   const orderId = typeof order === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(order) ? order : '';
   const intentId = typeof intent === 'string' ? intent : null;
   const result = usePaymentResult(orderId, orderId !== '' || intentId !== null, undefined, intentId);
+  // Paid: close the plan flow and open the order inside the orders tab with the success block.
+  useEffect(() => {
+    if (result.kind !== 'success' || !orderId) return;
+    if (router.canDismiss()) router.dismissAll();
+    router.navigate(`/orders/${orderId}?yeni=1` as Href);
+  }, [result.kind, orderId, router]);
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Ödeme sonucu" onBack={() => router.replace('/(tabs)/orders' as Href)} />
+      <AppHeader title="Ödeme sonucu" onBack={() => router.replace('/orders' as Href)} />
       <Screen>
         <Card>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite"
@@ -25,7 +32,7 @@ export default function PaymentResultScreen() {
             {orderId || intentId ? resultText(result.kind, result.failureMessage) : 'Sipariş bilgisi bulunamadı.'}
           </Text>
         </Card>
-        <Button title="Siparişi görüntüle" onPress={() => router.replace((orderId ? `/order/${orderId}` : '/(tabs)/orders') as Href)} />
+        <Button title="Siparişi görüntüle" onPress={() => router.replace((orderId ? `/orders/${orderId}${result.kind === 'success' ? '?yeni=1' : ''}` : '/orders') as Href)} />
       </Screen>
     </>
   );

@@ -4,6 +4,7 @@ import { Pressable } from '@/components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useBackToForm } from '@/features/nav/useBackToForm';
 import type { Gender, SeatMap, TripOffer } from '@/api';
 import { busApi } from '@/features/bus/api';
 import { busCartRequest, busErrorMessage, conflictSeats, contactReady, GENDER_LABEL, MAX_SEATS, newPassenger, NO_WITHDRAWAL_NOTE, passengersReady, saleInfoLines, SEAT_GENDER_CONFLICT_TEXT, seatRows, seatRuleText, type BusContact, type Picked } from '@/features/bus/seats';
@@ -26,11 +27,11 @@ import { outboundTravellers } from '@/features/plan/travellers';
 import { useCart } from '@/features/cart/CartContext';
 import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, ErrorBanner, Field, Muted, Screen } from '@/components/ui';
-import { PlaceField, SwapButton } from '@/components/PlaceField';
+import { PlaceField, PlacePair } from '@/components/PlaceField';
 import { busCitySuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { AppHeader } from '@/components/AppHeader';
-import { ModeTabs } from '@/components/ModeTabs';
+import { SearchCard, SearchHeader } from '@/components/SearchHeader';
 import { FareStrip } from '@/components/FareStrip';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
 import { RecentSearches } from '@/components/RecentSearches';
@@ -43,7 +44,6 @@ import { ResultFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { applyFilters, busRow, companyCounts, DEFAULT_FILTERS, type ResultFilters } from '@/features/results/filters';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
-import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { PriceAlertButton } from '@/features/priceAlerts/PriceAlertButton';
 import { busAlertRequest } from '@/features/priceAlerts/helpers';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -310,7 +310,6 @@ function GenderToggle({ value, onChange }: { value: Gender; onChange: (g: Gender
 export default function Bus() {
   const router = useRouter();
   const s = useStyles(makeStyles);
-  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const status = useAsync(() => busApi.salesStatus(), []);
   const params = useLocalSearchParams<{ from?: string; to?: string; date?: string; trip?: string; adults?: string }>();
@@ -390,6 +389,7 @@ export default function Bus() {
   const showBar = bar !== null && selected !== null;
   const list = trips.data ?? [];
   const open = selected !== null && q ? list.find((t) => `${t.tripId}-${t.fromSeq}-${t.toSeq}` === selected) : undefined;
+  useBackToForm(selected !== null, () => setSelected(null));
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -399,33 +399,42 @@ export default function Bus() {
           onBack={() => setSelected(null)} />
       ) : (
         <>
-          <AppHeader title="Waylo" right={user ? undefined : <GuestLoginPill onPress={() => { setReturnTo(q ? buildBusReturn({ from: q.from, to: q.to, date: q.date, adults: planAdults }) : '/bus'); router.navigate('/(auth)/login'); }} />} />
-          <ModeTabs active="bus" />
+          <SearchHeader active="bus" onLogin={() => { setReturnTo(q ? buildBusReturn({ from: q.from, to: q.to, date: q.date, adults: planAdults }) : '/bus'); router.navigate('/(auth)/login'); }} />
           <PlanReturnBanner />
         </>
       )}
       <View style={{ flex: 1 }}>
         <Screen>
-          {planAdults !== null ? <Muted>{busAdultsHint(planAdults)}</Muted> : null}
           {open && q ? (
             <SeatPicker offer={open} search={{ from: q.from, to: q.to, date: q.date }} onBar={onBar} register={register} />
           ) : (
           <AsyncView<{ enabled: boolean }> state={status} emptyText="Durum alınamadı.">
             {(st) => !st.enabled ? <Muted>Otobüs satışı şu an kapalı.</Muted> : (
               <>
-                <Card>
-                  <PlaceField label="Nereden" placeholder="Şehir yazın, örn. Ankara" required value={from} selected={fromSel} error={fromError}
+                <SearchCard>
+                  <PlacePair onSwap={swap} first={
+                  <PlaceField inFrame label="Nereden" placeholder="Şehir yazın, örn. Ankara" required value={from} selected={fromSel} error={fromError}
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
-                    onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />
-                  <SwapButton onPress={swap} />
-                  <PlaceField label="Nereye" placeholder="Şehir yazın, örn. İzmir" required value={to} selected={toSel} error={toError}
+                    onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
+                  <PlaceField inFrame label="Nereye" placeholder="Şehir yazın, örn. İzmir" required value={to} selected={toSel} error={toError}
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
-                    onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />
-                  <DateField label="Tarih" value={date} minimumDate={istanbulToday()} onChange={setDate} />
+                    onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
+                  <DateField label="Gidiş tarihi" value={date} minimumDate={istanbulToday()} onChange={setDate} />
+                  <View style={s.quickRow}>
+                    {([['Bugün', 0], ['Yarın', 1]] as const).map(([l, n]) => {
+                      const on = isoDate(date) === isoDate(addDays(istanbulToday(), n));
+                      return (
+                        <Pressable key={l} accessibilityRole="button" accessibilityLabel={l} accessibilityState={{ selected: on }} onPress={() => setDate(addDays(istanbulToday(), n))} style={[s.quick, on && s.quickOn]}>
+                          <Text numberOfLines={1} style={[s.quickText, on && s.quickTextOn]}>{l}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {planAdults !== null ? <Muted>{busAdultsHint(planAdults)}</Muted> : null}
                   <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
-                </Card>
+                </SearchCard>
                 <RecentSearches items={recent.items} text={(e) => chipText('bus', e)} label={(e) => chipLabel('bus', e)} onPick={pickRecent} onClear={recent.clear} />
                 {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} emptyText="Sefer yok" /> : null}
                 {q && trips.data && trips.data.length > 0 ? (
@@ -480,6 +489,11 @@ export default function Bus() {
 
 const makeStyles = ({ color, type, radius, card }: Theme) => StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
+  quickRow: { flexDirection: 'row', gap: space.sm },
+  quick: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.full, justifyContent: 'center', borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLowest },
+  quickOn: { backgroundColor: color.primary, borderColor: color.primary },
+  quickText: { ...type.labelLg, color: color.onSurface },
+  quickTextOn: { color: color.onPrimary },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
   title: { ...type.titleMd, color: color.onSurface, flex: 1 },
   mono: { ...type.monoMd, color: color.onSurface },

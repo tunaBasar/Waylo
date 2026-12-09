@@ -27,7 +27,10 @@ export async function paySandbox(orderId: string, token: 'TEST_OK' | 'TEST_DECLI
   return ordersApi.get(orderId);
 }
 
-export function checkoutErrorMessage(err: { status?: number; code?: string | null; message?: string }): string {
+export const CART_LOCK_EXPIRED_TEXT = 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.';
+
+/** Turkish checkout error; `where` = 'cart' for the cart checkout (422 = an item's price lock ran out). */
+export function checkoutErrorMessage(err: { status?: number; code?: string | null; message?: string }, where: 'cart' | 'offer' = 'offer'): string {
   const flightText = flightErrorText(err.code);
   if (flightText) return flightText;
   if (err.code === 'ADMIN_CANNOT_PURCHASE') return 'Platform yöneticisi hesabı ile satın alma yapılamaz.';
@@ -36,7 +39,8 @@ export function checkoutErrorMessage(err: { status?: number; code?: string | nul
   if (err.code === 'ORDER_IS_SPLIT') return 'Bu sipariş bölüştürüldü, herkes kendi payını öder.';
   if (err.status === 0) return 'Sunucuya bağlanılamıyor. Fiyat ve stok için internet gerekir.';
   if (err.status === 409) return 'Müsaitlik kalmadı.';
-  if (err.status === 422) return 'Teklifin süresi dolmuş olabilir.';
+  // In the cart a 422 means a price lock (quote/offer) of an item ran out: the item has to be picked again.
+  if (err.status === 422) return where === 'cart' ? CART_LOCK_EXPIRED_TEXT : 'Teklifin süresi dolmuş olabilir.';
   if (err.status === 503) return 'Bir servis şu an yanıt vermiyor, tekrar deneyin.';
   return err.message || 'İşlem başarısız.';
 }

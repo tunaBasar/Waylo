@@ -54,7 +54,7 @@ export default function SplitInvitationsScreen() {
                   <RowButton title="Reddet" label="Daveti reddet" tone="neutral" disabled={busy} onPress={() => answer(i.orderId, i.myShareId, false)} />
                 </>
               ) : null}
-              <RowButton title="Siparişi aç" label="Siparişi aç" tone="neutral" onPress={() => router.push(`/order/${i.orderId}` as Href)} />
+              <RowButton title="Siparişi aç" label="Siparişi aç" tone="neutral" onPress={() => router.push(`/orders/${i.orderId}` as Href)} />
             </View>
           </Section>
         );

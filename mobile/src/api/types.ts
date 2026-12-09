@@ -68,6 +68,8 @@ export interface StayQuery {
 export interface AvailableOffer {
   roomTypeId: string;
   roomTypeName: string;
+  maxAdults?: number | null;
+  maxChildren?: number | null;
   ratePlanId: string;
   ratePlanName: string;
   mealPlan: string;

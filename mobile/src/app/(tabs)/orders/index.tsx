@@ -7,7 +7,7 @@ import { Price } from '@/components/Price';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useRouter, type Href } from 'expo-router';
 import type { Order } from '@/api';
 import { ordersApi } from '@/features/orders/api';
 import { loadOrdersSnapshot, saveOrdersSnapshot } from '@/features/orders/cache';
@@ -37,7 +37,7 @@ function OrderList({ orders }: { orders: Order[] }) {
     const sum = orderSummary(o);
     return (
       <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={`Sipariş ${o.id.slice(0, 8)}, ${status}, ${money(o.totalAmount, o.currency)}`}
-        onPress={() => router.push(`/order/${o.id}`)}>
+        onPress={() => router.push(`/orders/${o.id}` as Href)}>
         <Card>
           <View style={s.top}>
             <Text style={[type.monoMd, { color: color.onSurface }]}>{`#${o.id.slice(0, 8)}`}</Text>

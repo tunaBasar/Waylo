@@ -1,10 +1,12 @@
 import { countryLabel } from '@/features/places/country';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '@/components/Tap';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { API_URL } from '@/config';
 import { Stack, useRouter } from 'expo-router';
+import { useBackToForm } from '@/features/nav/useBackToForm';
 import { PlaceField } from '@/components/PlaceField';
 import { hotelCitySuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
@@ -12,13 +14,11 @@ import type { Hotel, StayQuery } from '@/api';
 import { discoverHotels, hotelCoverUrl, hotelsApi, stayQueryString } from '@/features/hotels/api';
 import { LANDING_QUERY, LANDING_STAY_TEXT, landingCardLabel, landingPriceText } from '@/features/hotels/landing';
 import { useAsync } from '@/features/useAsync';
-import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
 import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
 import { AsyncView, Button, ErrorBanner } from '@/components/ui';
-import { GuestLoginPill } from '@/components/GuestLoginPill';
 import { AppHeader } from '@/components/AppHeader';
-import { ModeTabs } from '@/components/ModeTabs';
+import { SearchCard, SearchHeader } from '@/components/SearchHeader';
 import { PhotoFallback } from '@/components/PhotoFallback';
 import { CoverCredit } from '@/components/CoverCredit';
 import { DateField } from '@/components/DateField';
@@ -45,7 +45,6 @@ function stayDate(iso: string) {
 
 export default function Hotels() {
   const router = useRouter();
-  const { user } = useAuth();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const [city, setCity] = useState('');
@@ -94,13 +93,14 @@ export default function Hotels() {
   };
   const login = () => { setReturnTo('/hotels'); router.navigate('/(auth)/login'); };
   const showForm = !(query && collapsed);
+  useBackToForm(!showForm, () => setCollapsed(false));
   const guestsText = `${rooms} oda · ${adults} yetişkin · ${ages.length} çocuk${ages.length ? ` (${ages.join(', ')} yaş)` : ''}`;
 
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showForm || !query ? (
-        <AppHeader title="Waylo" right={user ? undefined : <GuestLoginPill onPress={login} />} />
+        <SearchHeader active="hotels" onLogin={login} />
       ) : (
         <AppHeader
           title={searchCity ? `${searchCity} otelleri` : 'Oteller'}
@@ -108,33 +108,31 @@ export default function Hotels() {
           onBack={() => setCollapsed(false)}
         />
       )}
-      {showForm ? <ModeTabs active="hotels" /> : null}
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         {showForm ? (
           <>
-            <View style={{ gap: space.xs }}>
-              <Text accessibilityRole="header" style={[type.headlineLg, { color: color.onSurface }]}>Yolculuğunuzu tek yerden planlayın</Text>
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Üye olmadan otel, uçuş, araç ve otobüs seferlerini arayabilirsiniz.</Text>
-            </View>
-            <View style={s.card}>
+            <SearchCard>
               <PlaceField label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
                 onChangeText={(t) => { setCity(t); setCitySel(null); setCityError(undefined); }}
                 onSelect={(sg) => { setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />
               <View style={s.row}>
                 <View style={s.half}>
-                  <DateField label="Giriş" value={checkIn} minimumDate={istanbulToday()} onChange={(d) => {
+                  <DateField compact label="Giriş tarihi" value={checkIn} minimumDate={istanbulToday()} onChange={(d) => {
                     setCheckIn(d);
                     if (checkOut <= d) setCheckOut(addDays(d, 1));
                   }} />
                 </View>
                 <View style={s.half}>
-                  <DateField label="Çıkış" value={checkOut} minimumDate={addDays(checkIn, 1)} onChange={setCheckOut} />
+                  <DateField compact label="Çıkış tarihi" value={checkOut} minimumDate={addDays(checkIn, 1)} onChange={setCheckOut} />
                 </View>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Misafirler: ${guestsText}`} accessibilityState={{ expanded: guestsOpen }} onPress={() => setGuestsOpen((v) => !v)} style={s.guests}>
                 <MaterialCommunityIcons name="account-multiple-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{guestsText}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Misafirler</Text>
+                  <Text numberOfLines={1} style={[type.titleMd, { color: color.onSurface }]}>{guestsText}</Text>
+                </View>
                 <MaterialCommunityIcons name={guestsOpen ? 'chevron-up' : 'chevron-down'} size={22} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
               </Pressable>
               {guestsOpen ? (
@@ -149,7 +147,7 @@ export default function Hotels() {
               ) : null}
               <ErrorBanner message={formError} />
               <Button title="Ara" onPress={search} />
-            </View>
+            </SearchCard>
             <RecentSearches items={recent.items} text={(e) => chipText('hotel', e)} label={(e) => chipLabel('hotel', e)} onPick={pickRecent} onClear={recent.clear} />
             {recentHotels.length > 0 ? (
               <View style={s.recentHotels}>

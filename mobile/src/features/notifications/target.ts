@@ -25,7 +25,7 @@ export function notificationHref(t: NotificationTarget): string {
   switch (t.kind) {
     case 'friends': return '/friends';
     case 'split-invitations': return '/split-invitations';
-    case 'order': return `/order/${encodeURIComponent(t.orderId)}`;
+    case 'order': return `/orders/${encodeURIComponent(t.orderId)}`;
     default: return '/orders';
   }
 }

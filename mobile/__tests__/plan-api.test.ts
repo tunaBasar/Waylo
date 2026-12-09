@@ -15,7 +15,7 @@ describe('bottom bar map with the planner', () => {
     for (const r of ['plan', 'hotels', 'flights', 'cars', 'bus']) expect(barItemForRoute(r)).toBe('search');
     expect(isSearchRoute('plan')).toBe(true);
     expect(barItemForRoute('orders')).toBe('orders');
-    expect(barItemForRoute('cart')).toBeNull();
+    expect(barItemForRoute('cart')).toBe('cart');
   });
 });
 

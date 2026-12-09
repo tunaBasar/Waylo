@@ -43,7 +43,7 @@ export function loginExit(canGoBack: boolean): LoginExit {
 }
 
 /** Paths of the (tabs) screens (Tabs.Screen names in (tabs)/_layout.tsx) plus the root index. */
-export const TAB_PATHS: readonly string[] = ['/', '/plan', '/hotels', '/flights', '/cars', '/bus', '/orders', '/profile'];
+export const TAB_PATHS: readonly string[] = ['/', '/plan', '/hotels', '/flights', '/cars', '/bus', '/orders', '/cart', '/profile'];
 
 /**
  * Whether the saved login return target should still be pushed when its timer fires. Skip when there is no target,

@@ -36,6 +36,16 @@ describe('PlaceField full-screen picker', () => {
     expect(screen.getByRole('button', { name: 'Nereden?: İstanbul' })).toBeTruthy();
   });
 
+  it('keeps the search box uncontrolled and clears it through the parent', async () => {
+    await render(<Harness onSelect={jest.fn()} fetch={async () => []} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Nereden?' }));
+    const input = screen.getByPlaceholderText('Şehir yazın');
+    expect(input.props.value).toBeUndefined();
+    await fireEvent.changeText(input, 'ant');
+    await fireEvent.press(screen.getByLabelText('Aramayı temizle'));
+    expect(screen.queryByLabelText('Aramayı temizle')).toBeNull();
+  });
+
   it('closes without selecting from the back button', async () => {
     const onSelect = jest.fn();
     await render(<Harness onSelect={onSelect} fetch={async () => []} />);

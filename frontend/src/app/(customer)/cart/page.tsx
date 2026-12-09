@@ -187,7 +187,7 @@ export default function CartPage() {
         setLicenceErr(isLicenceCode(err.code));
         const base = err.code?.startsWith('LOYALTY_') ? err.message : licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
           : promoErrorMessage(err.code) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
-            : err.status === 422 ? 'Teklifin süresi dolmuş olabilir' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
+            : err.status === 422 ? 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
         setError(which ? `${which}: ${base}. Hiçbir ayırma yapılmadı.` : base);
       } else {
         setError('Sepet satın alınamadı');

@@ -1,4 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
+import { RoomGroupCard } from '@/components/RoomGroupCard';
+import { groupRooms } from '@/features/hotels/rooms';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -19,13 +21,11 @@ import {
   rangeSummaryText, rangeTotal, tapDay, totalFromText, type StayRange,
 } from '@/features/plan/plan';
 import { fmtDate, istanbulTodayIso, parseIsoDate } from '@/features/dates';
-import { money, offerPolicyText, offerSubtitle } from '@/features/format';
 import { checkoutErrorMessage } from '@/features/orders/api';
 import { emptyReasonText } from '@/app/hotel/[id]';
 import { AppHeader } from '@/components/AppHeader';
 import { ShareHotelButton } from '@/features/share/ShareHotelButton';
 import { PhotoFallback } from '@/components/PhotoFallback';
-import { Price } from '@/components/Price';
 import { AsyncView, Button, ErrorBanner, Muted, Title } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -174,29 +174,7 @@ export default function PlanHotel() {
                       <Text style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde uygun oda yok</Text>
                       <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason)}</Text>
                     </View>
-                  ) : a.offers.map((o) => {
-                    const key = `${o.roomTypeId}:${o.ratePlanId}`;
-                    const policy = offerPolicyText(o.cancellationPolicy, o.freeCancellationDaysBefore, stay.checkIn);
-                    const free = policy.endsWith('ücretsiz iptal');
-                    return (
-                      <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${busy === key ? 'Teklif alınıyor' : 'Teklif al'}: ${o.roomTypeName}, ${money(o.totalAmount, o.currency)}`}
-                        accessibilityState={{ disabled: busy !== null }} disabled={busy !== null} onPress={() => pick(o.roomTypeId, o.ratePlanId, key)}
-                        style={[s.card, busy !== null && { opacity: 0.6 }]}>
-                        <View style={s.offerFoot}>
-                          <View style={{ flex: 1, gap: space.xs }}>
-                            <Text style={[type.titleMd, { color: color.onSurface }]}>{o.roomTypeName}</Text>
-                            <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerSubtitle(o.ratePlanName, o.mealPlan, o.nights)}</Text>
-                          </View>
-                          <Price amount={o.totalAmount} currency={o.currency} />
-                          <MaterialCommunityIcons name={busy === key ? 'loading' : 'chevron-right'} size={24} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                        </View>
-                        <View style={s.policyRow}>
-                          {free ? <MaterialCommunityIcons name="check-circle" size={16} color={color.success} accessibilityElementsHidden importantForAccessibility="no" /> : null}
-                          <Text style={[type.bodyMd, { color: free ? color.success : color.onSurfaceVariant, flex: 1 }]}>{policy}</Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
+                  ) : groupRooms(a.offers).map((g) => <RoomGroupCard key={g[0].roomTypeId} group={g} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />)}
                 </AsyncView>
               </View>
             ) : null}

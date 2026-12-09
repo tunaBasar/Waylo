@@ -1,8 +1,10 @@
 import { useAuth } from '@/features/auth/AuthContext';
+import { RoomGroupCard } from '@/components/RoomGroupCard';
+import { groupRooms } from '@/features/hotels/rooms';
 import { setReturnTo } from '@/features/auth/gate';
 import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Availability } from '@/api';
@@ -14,12 +16,10 @@ import { AsyncView, Button, ErrorBanner, Muted, Title } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { ShareHotelButton } from '@/features/share/ShareHotelButton';
 import { PhotoFallback } from '@/components/PhotoFallback';
-import { Price } from '@/components/Price';
 import { fmtDate, parseIsoDate } from '@/features/dates';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
-import { money, offerPolicyText, offerSubtitle } from '@/features/format';
 import { reviewsApi, scoreText, type HotelReviewPage } from '@/features/reviews/api';
 import { ApiError } from '@/api';
 import { checkoutErrorMessage } from '@/features/orders/api';
@@ -123,29 +123,7 @@ export default function HotelDetail() {
               <Button title={`Şu tarihleri göster: ${(() => { const d = parseIsoDate(a.nextAvailableCheckIn); return d ? fmtDate(d) : a.nextAvailableCheckIn; })()}`} onPress={() => { if (a.nextAvailableCheckIn) router.setParams(shiftedStay(p.checkIn, p.checkOut, a.nextAvailableCheckIn)); }} />
             ) : null}
           </View>
-        ) : a.offers.map((o) => {
-          const key = `${o.roomTypeId}:${o.ratePlanId}`;
-          const policy = offerPolicyText(o.cancellationPolicy, o.freeCancellationDaysBefore, p.checkIn);
-          const free = policy.endsWith('ücretsiz iptal');
-          return (
-            <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${busy === key ? 'Teklif alınıyor' : 'Teklif al'}: ${o.roomTypeName}, ${money(o.totalAmount, o.currency)}`}
-              accessibilityState={{ disabled: busy !== null }} disabled={busy !== null} onPress={() => pick(o.roomTypeId, o.ratePlanId, key)}
-              style={[s.card, busy !== null && { opacity: 0.6 }]}>
-              <View style={s.offerFoot}>
-                <View style={{ flex: 1, gap: space.xs }}>
-                  <Text style={[type.titleMd, { color: color.onSurface }]}>{o.roomTypeName}</Text>
-                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerSubtitle(o.ratePlanName, o.mealPlan, o.nights)}</Text>
-                </View>
-                <Price amount={o.totalAmount} currency={o.currency} />
-                <MaterialCommunityIcons name={busy === key ? 'loading' : 'chevron-right'} size={24} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-              </View>
-              <View style={s.policyRow}>
-                {free ? <MaterialCommunityIcons name="check-circle" size={16} color={color.success} accessibilityElementsHidden importantForAccessibility="no" /> : null}
-                <Text style={[type.bodyMd, { color: free ? color.success : color.onSurfaceVariant, flex: 1 }]}>{policy}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
+        ) : groupRooms(a.offers).map((g) => <RoomGroupCard key={g[0].roomTypeId} group={g} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />)}
       </AsyncView>
       <View style={s.offerFoot}>
         <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Değerlendirmeler</Text>

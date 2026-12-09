@@ -2,7 +2,7 @@
 
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { useToast } from '@/components/Toast';
-import { addedMessage, notAddedMessage } from '@/lib/cart-add';
+import { addedMessage, notAddedMessage, updatedMessage, upsertHotelQuote } from '@/lib/cart-add';
 import { cartItemDisplay } from '@/lib/cart-display';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -19,7 +19,7 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import { useAuth } from '@/lib/auth';
 import { guestNameOrUndefined } from '@/lib/guest';
-import { addToCart, isValidGuestName, loadCart, CART_MAX_ITEMS } from '@/lib/cart';
+import { addToCart, isValidGuestName, loadCart, saveCart, CART_MAX_ITEMS } from '@/lib/cart';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import { ddMMyyyy, type PlanTransport } from '@/lib/plan';
@@ -236,7 +236,13 @@ function QuoteContent() {
   function continueIn(next?: PlanTransport): boolean {
     if (!user) { router.push(currentLoginUrl()); return false; }
     const item = cartItem();
-    if (addToCart(item)) toast.success(addedMessage(cartItemDisplay(item).title));
+    const up = upsertHotelQuote(loadCart(), { ...item, id: '' }, hotelName || 'Otel');
+    if (up.result === 'replaced') {
+      saveCart(up.items);
+      toast.success(updatedMessage(hotelName || 'Otel'));
+    } else if (up.result === 'same') {
+      // same quote already in the cart: nothing to change
+    } else if (addToCart(item)) toast.success(addedMessage(cartItemDisplay(item).title));
     else if (loadCart().length >= CART_MAX_ITEMS) toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS));
     if (planned && plan) {
       setPlan({ ...plan, transport: next });

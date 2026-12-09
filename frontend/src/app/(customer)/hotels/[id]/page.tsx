@@ -14,10 +14,9 @@ import {
   todayIso, addDaysIso, validateStay, stayQueryString, parseStayQuery,
   hotelStayApi,
 } from '@/lib/hotel-stay';
+import { groupRooms } from '@/lib/offer-groups';
+import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { emptyReasonText, shiftStay, type StayQuery, type AvailableOffer, type EmptyReason } from '@/lib/hotel-stay';
-import { formatCurrency } from '@/lib/utils';
-import { MEAL_PLAN_LABEL } from '@/lib/partner';
-import { offerPolicyText } from '@/lib/cancellation';
 import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
 import { ShareButton } from '@/components/ShareButton';
@@ -182,88 +181,6 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
       >
         Müsaitlik Ara
       </button>
-    </div>
-  );
-}
-
-interface OfferCardProps {
-  offer: AvailableOffer;
-  query: StayQuery;
-  onLockPrice: (roomTypeId: string, ratePlanId: string, q: StayQuery) => void;
-  pending: boolean;
-}
-
-function OfferCard({ offer, query, onLockPrice, pending }: OfferCardProps) {
-  const [expanded, setExpanded] = useState(false);
-
-  const cancellationText = (() => {
-    return offerPolicyText(offer.cancellationPolicy, offer.freeCancellationDaysBefore, query.checkIn);
-  })();
-
-  return (
-    <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="min-w-0">
-            <h4 className="text-sm font-semibold text-on-surface">{offer.roomTypeName}</h4>
-            <p className="text-xs text-on-surface-variant mt-0.5">{offer.ratePlanName}</p>
-          </div>
-          <span className="num-strong text-lg text-primary shrink-0">
-            {formatCurrency(offer.totalAmount, offer.currency)}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3 text-xs text-on-surface-variant">
-          <span className="flex items-center gap-1">
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">restaurant</span>
-            {MEAL_PLAN_LABEL[offer.mealPlan] ?? ''}
-          </span>
-          <span className="flex items-center gap-1">
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">cancel</span>
-            {cancellationText}
-          </span>
-          <span className="flex items-center gap-1">
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">person</span>
-            En fazla {offer.maxAdults} yetişkin, {offer.maxChildren} çocuk ({offer.maxOccupancy} kişi)
-          </span>
-          <span className="flex items-center gap-1">
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">calendar_today</span>
-            {offer.nights} gece, {offer.rooms} oda
-          </span>
-        </div>
-
-        {offer.nightly.length > 0 && (
-          <div>
-            <button
-              onClick={() => setExpanded(!expanded)}
-              className="flex items-center gap-1 text-xs text-primary font-medium hover:underline mb-2"
-            >
-              <span aria-hidden="true" className={`material-symbols-outlined text-[16px] transition-transform ${expanded ? 'rotate-90' : ''}`}>
-                chevron_right
-              </span>
-              Gecelik fiyatları
-            </button>
-            {expanded && (
-              <div className="space-y-1 mb-3">
-                {offer.nightly.map((night, i) => (
-                  <div key={i} className="flex justify-between text-xs text-on-surface-variant">
-                    <span>{night.stayDate}</span>
-                    <span className="num">{formatCurrency(night.amount, night.currency)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        <button
-          onClick={() => onLockPrice(offer.roomTypeId, offer.ratePlanId, query)}
-          disabled={pending}
-          className="w-full bg-secondary text-on-secondary text-sm font-medium py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition-all disabled:opacity-60 disabled:pointer-events-none"
-        >
-          {pending ? 'Yükleniyor...' : 'Fiyatı sabitle'}
-        </button>
-      </div>
     </div>
   );
 }
@@ -529,13 +446,13 @@ function HotelsDetailContent() {
       {/* Offers */}
       {!offerLoading && offers.length > 0 && (
         <div className="space-y-3">
-          {offers.map(offer => (
-            <OfferCard
-              key={`${offer.roomTypeId}-${offer.ratePlanId}`}
-              offer={offer}
-              query={searchQuery!}
-              onLockPrice={handleLockPrice}
+          {groupRooms(offers).map(g => (
+            <RoomGroupCard
+              key={g.roomTypeId}
+              group={g}
+              checkIn={searchQuery!.checkIn}
               pending={pendingQuote}
+              onSelect={o => handleLockPrice(o.roomTypeId, o.ratePlanId, searchQuery!)}
             />
           ))}
         </div>
