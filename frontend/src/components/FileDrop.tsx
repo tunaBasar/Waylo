@@ -67,7 +67,7 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-on-surface">{value.name}</p>
-            <p className="font-mono text-xs tabular-nums text-on-surface-variant">{formatFileSize(value.size)}</p>
+            <p className="num text-xs text-on-surface-variant">{formatFileSize(value.size)}</p>
           </div>
           <button type="button" onClick={open} disabled={disabled}
             className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container disabled:opacity-50">Değiştir</button>
@@ -76,7 +76,7 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
             className="min-h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:bg-surface-container disabled:opacity-50">Kaldır</button>
         </div>
       ) : (
-        <div role="button" tabIndex={disabled ? -1 : 0} aria-label={`${label}: dosya seç`} aria-describedby={hintId} aria-disabled={disabled}
+        <div role="button" tabIndex={disabled ? -1 : 0} aria-label={`${label}: dosya seçin`} aria-describedby={hintId} aria-disabled={disabled}
           onClick={open}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
           onDragOver={e => { e.preventDefault(); if (!disabled) setDragging(true); }}
@@ -89,7 +89,7 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
           )}>
           <span className="material-symbols-outlined text-3xl text-secondary" aria-hidden="true">upload_file</span>
           <div>
-            <p className="text-sm font-semibold text-on-surface">Dosya seç ya da buraya sürükle</p>
+            <p className="text-sm font-semibold text-on-surface">Dosya seçin ya da buraya sürükleyin</p>
             <p id={hintId} className="text-xs text-on-surface-variant">{hint ?? dropHint(accept, maxBytes)}</p>
           </div>
         </div>

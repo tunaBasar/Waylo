@@ -134,7 +134,7 @@ export default function NotificationsPage() {
                   <span>{n.sentAt ? new Date(n.sentAt).toLocaleDateString('tr-TR') : new Date(n.createdAt).toLocaleDateString('tr-TR')}</span>
                 </div>
                 {n.status === 'FAILED' && <p className="text-[10px] text-on-surface-variant mt-1">Sonraki deneme: {nextAttemptText(n.nextAttemptAt)}</p>}
-                {n.lastError && <p className="text-[10px] font-mono text-error mt-1 break-all">{n.lastError}</p>}
+                {n.lastError && <p className="text-[10px] text-error mt-1 break-all">{n.lastError}</p>}
                 {canRetry(n.status) && (
                   <button onClick={() => retry(n.id)} disabled={retrying !== null}
                     className="mt-2 px-3 py-1.5 rounded-full text-xs font-medium bg-primary text-on-primary disabled:opacity-50">

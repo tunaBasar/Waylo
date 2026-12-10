@@ -176,6 +176,14 @@ export interface CarUnavailable {
   freeUntil: string | null;
 }
 
+/** Pickup place name of an offer for the cart line: the city offer's own branchName, else the branch looked up by pickupBranchId. */
+export function offerPlaceName(
+  offer: { branchName?: string; pickupBranchId: string },
+  branches: Pick<Branch, 'id' | 'name'>[],
+): string | undefined {
+  return offer.branchName ?? branches.find(x => x.id === offer.pickupBranchId)?.name;
+}
+
 /** "2026-12-05T10:00:00" -> "05.12". */
 export function dayMonth(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

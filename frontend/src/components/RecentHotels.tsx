@@ -13,10 +13,10 @@ export function RecentHotels() {
   if (items.length === 0) return null;
   return (
     <section className="space-y-2" aria-labelledby="recent-hotels-title" data-testid="recent-hotels">
-      <h2 id="recent-hotels-title" className="text-sm font-semibold text-on-surface">Son baktığın oteller</h2>
+      <h2 id="recent-hotels-title" className="text-sm font-semibold text-on-surface">Son baktığınız oteller</h2>
       <div className="flex gap-3 overflow-x-auto pb-1">
         {items.map(h => (
-          <Link key={h.hotelId} href={`/hotels/${encodeURIComponent(h.hotelId)}`} aria-label={`Son baktığın otel: ${h.name}, ${h.city}`}
+          <Link key={h.hotelId} href={`/hotels/${encodeURIComponent(h.hotelId)}`} aria-label={`Son baktığınız otel: ${h.name}, ${h.city}`}
             className="w-40 shrink-0 overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-colors hover:bg-surface-container">
             {h.coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element

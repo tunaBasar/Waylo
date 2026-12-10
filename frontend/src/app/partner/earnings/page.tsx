@@ -354,7 +354,7 @@ function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBan
       {bank && bank.status !== 'DISABLED' && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="bank-account-current">
           <div>
-            <p className="font-mono text-on-surface">{bank.maskedIban}</p>
+            <p className="num text-on-surface">{bank.maskedIban}</p>
             <p className="text-xs text-on-surface-variant">{bank.accountHolderName}</p>
             {bank.status === 'REJECTED' && bank.rejectReason && <p className="text-xs text-error">Neden: {bank.rejectReason}</p>}
           </div>

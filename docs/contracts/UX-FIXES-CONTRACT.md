@@ -52,7 +52,7 @@ page without a choice keep working (they land on the same search).
 
 ## 5. Forms that look clickable (licence, partner documents, wizard, searches)
 
-- `frontend/src/components/FileDrop.tsx`: a dropzone tile ("Dosya seç ya da buraya sürükle", PDF, JPG, PNG, en fazla
+- `frontend/src/components/FileDrop.tsx`: a dropzone tile ("Dosya seçin ya da buraya sürükleyin", PDF, JPG, PNG, en fazla
   10 MB) with a preview (image thumbnail, or a PDF icon with file name and size), replace and remove, keyboard
   reachable, errors under the tile. It wraps a hidden native input; callers keep their upload calls.
 - Every native `<input type="file">` and `<input type="date">` in frontend/src is replaced by FileDrop and DateField

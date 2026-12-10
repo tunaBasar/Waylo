@@ -79,7 +79,7 @@ export default function PartnerHotelDocumentsPage() {
       <PageHeader title="Belgeler"
         subtitle="Yayın talebi için vergi levhanız ve her tesisinizin turizm işletmesi belgesi onaylanmış olmalı." />
       <p className="text-sm font-semibold text-on-surface">
-        <span className="font-mono tabular-nums">{approvedCount(status.requirements)} / {total}</span> belge onaylandı
+        <span className="num">{approvedCount(status.requirements)} / {total}</span> belge onaylandı
         {status.complete && ' (tamamı onaylı, yayın talebi gönderebilirsiniz)'}
       </p>
 
@@ -101,7 +101,7 @@ export default function PartnerHotelDocumentsPage() {
               <div key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-on-surface">{HOTEL_DOC_LABEL[d.type]}{d.hotelName ? `, ${d.hotelName}` : ''}</p>
-                  <p className="font-mono text-xs tabular-nums text-on-surface-variant">
+                  <p className="num text-xs text-on-surface-variant">
                     {d.documentNumber} · {formatDocDate(d.createdAt)} · {formatFileSize(d.sizeBytes)}
                     {d.validUntil ? ` · bitiş ${formatDocDate(d.validUntil)}` : ''}
                   </p>

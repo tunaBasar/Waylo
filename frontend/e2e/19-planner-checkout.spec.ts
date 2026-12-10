@@ -6,7 +6,7 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
 
   // discover as a guest (no login needed, D33)
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Hadi, tatil yapmak istediğin şehri seç' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hadi, tatil yapmak istediğiniz şehri seçin' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Tatil şehri' }).fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click(); // typeahead: pick the city from the list
   await page.getByRole('button', { name: '1-2 ay sonra' }).click(); // the fixture stock is around day 50

@@ -93,7 +93,7 @@ function StepRail({ type, current, doneUpTo }: { type: BusinessType | null; curr
               className={cn('flex items-start gap-3 rounded-xl px-3 py-2.5', i === index && 'bg-surface-container')}>
               <span className={cn('mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold',
                 done ? 'border-success bg-success text-on-success' : i === index ? 'border-primary bg-primary text-on-primary' : 'border-outline text-on-surface-variant')}>
-                {done ? <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check</span> : <span className="font-mono tabular-nums">{i + 1}</span>}
+                {done ? <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check</span> : <span className="num">{i + 1}</span>}
               </span>
               <span>
                 <span className={cn('block text-sm', i === index ? 'font-bold text-on-surface' : 'font-semibold text-on-surface')}>{STEP_LABEL[s]}</span>
@@ -105,7 +105,7 @@ function StepRail({ type, current, doneUpTo }: { type: BusinessType | null; curr
       </ol>
       <div className="lg:hidden">
         <p className="text-sm font-semibold text-on-surface">
-          Adım <span className="font-mono tabular-nums">{index + 1} / {steps.length}</span>, {STEP_LABEL[current]}
+          Adım <span className="num">{index + 1} / {steps.length}</span>, {STEP_LABEL[current]}
         </p>
         <div className="mt-2 flex gap-1" aria-hidden="true">
           {steps.map((s, i) => <i key={s} className={cn('h-1 flex-1 rounded-full', i <= index ? 'bg-primary' : 'bg-outline-variant')} />)}
@@ -303,7 +303,7 @@ export function Wizard() {
           Waylo ekibi işletmenizi ve belgelerinizi inceler. Eksik veya reddedilen bir belge olursa sebebini işletme panelinde görürsünüz.
           İşletmeniz onaylanınca ilanlarınızı eklemeye başlayabilirsiniz.
         </p>
-        <p className="mt-2 text-sm text-on-surface-variant">Gönderildi <span className="font-mono tabular-nums">{formatSubmittedDate(submittedAt)}</span></p>
+        <p className="mt-2 text-sm text-on-surface-variant">Gönderildi <span className="num">{formatSubmittedDate(submittedAt)}</span></p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/partner" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary">İşletme paneline git</Link>
         </div>
@@ -467,7 +467,7 @@ export function Wizard() {
               Waylo ekibi her belgeyi ayrı inceler. Reddedilen olursa sebebini burada görürsünüz. Başvuruyu göndermeden önce her belgeyi yüklemeniz gerekir.
             </p>
             <p className="mt-3 text-sm font-semibold text-on-surface">
-              <span className="font-mono tabular-nums">{rows.filter(r => r.state === 'PENDING' || r.state === 'APPROVED').length} / {rows.length}</span> belge yüklendi
+              <span className="num">{rows.filter(r => r.state === 'PENDING' || r.state === 'APPROVED').length} / {rows.length}</span> belge yüklendi
             </p>
             <ul className="mt-4 space-y-3">
               {rows.map(r => (
@@ -490,7 +490,7 @@ export function Wizard() {
               <SummaryRow label="Firma unvanı">{company.name}</SummaryRow>
               <SummaryRow label="Hukuki şekil">{LEGAL_TYPE_LABEL[company.legalType]}</SummaryRow>
               <SummaryRow label="Yetkili">{company.contactName}, {company.contactTitle}</SummaryRow>
-              <SummaryRow label="Telefon"><span className="font-mono tabular-nums">{company.contactPhone}</span></SummaryRow>
+              <SummaryRow label="Telefon"><span className="num">{company.contactPhone}</span></SummaryRow>
               {type === 'HOTEL' && <SummaryRow label="Tesisler">{hotels.map(h => h.name).join(', ') || '-'}</SummaryRow>}
               <SummaryRow label="Belgeler">
                 <ul className="space-y-1">

@@ -177,7 +177,7 @@ export default function AdminPayoutsPage() {
                 <div>
                   <p className="font-semibold text-on-surface">{orgName(p.organizationId)}</p>
                   <p className="text-lg font-semibold">{formatMoney(toAmount(p.amount), p.currency)}</p>
-                  <p className="text-xs text-on-surface-variant">{formatDate(p.requestedAt)} · <span className="font-mono">{p.maskedIban}</span> · {p.accountHolderName}</p>
+                  <p className="text-xs text-on-surface-variant">{formatDate(p.requestedAt)} · <span className="num">{p.maskedIban}</span> · {p.accountHolderName}</p>
                   {p.bankAccountStatus && <p className="text-xs text-on-surface-variant">Hesap: {BANK_STATUS_LABEL[p.bankAccountStatus]}</p>}
                   {p.status === 'PAID' && p.paymentReference && <p className="text-xs text-on-surface-variant">Referans: {p.paymentReference}</p>}
                   {p.failureReason && <p className="text-xs text-error">Neden: {p.failureReason}</p>}
@@ -251,7 +251,7 @@ function BankIban({ account }: { account: AdminBankAccount }) {
   }
   return (
     <>
-      <p className="font-mono text-xs text-on-surface-variant">{iban ? formatIbanGroups(iban) : account.maskedIban}</p>
+      <p className="num text-xs text-on-surface-variant">{iban ? formatIbanGroups(iban) : account.maskedIban}</p>
       {!iban && <Button variant="ghost" icon="visibility" onClick={() => { void reveal(); }}>IBAN&apos;ı göster</Button>}
       {err && <p className="text-xs text-error">{err}</p>}
     </>
@@ -312,7 +312,7 @@ function PayoutDialog({ kind, payout, busy, onClose, onSubmit }: {
       <p className="text-xs text-on-surface-variant">Havaleyi banka üzerinden yaptıktan sonra referansi girin.</p>
       {iban ? (
         <div className="rounded-lg bg-surface-container p-3 text-sm">
-          <p className="font-mono">{formatIbanGroups(iban.iban)}</p>
+          <p className="num">{formatIbanGroups(iban.iban)}</p>
           <p className="text-xs text-on-surface-variant">{iban.holder}</p>
         </div>
       ) : (

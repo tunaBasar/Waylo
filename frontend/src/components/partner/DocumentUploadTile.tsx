@@ -61,7 +61,7 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-on-surface">{title}</h3>
           {hint && <p className="mt-0.5 text-xs text-on-surface-variant">{hint}</p>}
-          {detail && <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-on-surface-variant">{detail}</p>}
+          {detail && <p className="mt-0.5 truncate num text-xs text-on-surface-variant">{detail}</p>}
         </div>
         <StatusPill tone={REQUIREMENT_STATE_TONE[state]}>{REQUIREMENT_STATE_LABEL[state]}</StatusPill>
       </div>

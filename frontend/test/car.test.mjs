@@ -211,3 +211,10 @@ test('adminSellabilityCounts keeps unknown vehicles out of the Kiralanamaz count
   assert.deepEqual(counts, { sellable: 1, notSellable: 1, unknown: 2 });
   assert.match(m.SELLABILITY_UNKNOWN_HINT, /geçici olarak bilinmiyor/);
 });
+
+test('offerPlaceName prefers the city offer branchName, else looks the branch up, else undefined', () => {
+  const branches = [{ id: 'b1', name: 'Kadıköy Şubesi' }];
+  assert.equal(m.offerPlaceName({ branchName: 'Beşiktaş Şubesi', pickupBranchId: 'b1' }, branches), 'Beşiktaş Şubesi');
+  assert.equal(m.offerPlaceName({ pickupBranchId: 'b1' }, branches), 'Kadıköy Şubesi');
+  assert.equal(m.offerPlaceName({ pickupBranchId: 'zz' }, branches), undefined);
+});

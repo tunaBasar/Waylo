@@ -167,10 +167,10 @@ customer hotel page and `/plan/hotel/[id]`): `{ hotelId, name, city, coverUrl | 
 10, de-duplicated by hotelId (a new view moves it to the front). No prices (they change), nothing personal. Device only
 (mobile AsyncStorage `waylo.recentHotels.v1`, web localStorage `waylo.recentHotels.v1`); malformed storage = empty;
 cleared on logout together with the recent searches (section 12).
-- Mobile: on the hotels tab form view, under the recent searches, a "Son baktığın oteller" row of small cards (cover or
+- Mobile: on the hotels tab form view, under the recent searches, a "Son baktığınız oteller" row of small cards (cover or
   the existing PhotoFallback, name, city) in a horizontal ScrollView; tapping opens the hotel detail with the dates and
-  guests currently in the form. Accessibility label "Son baktığın otel: {name}, {city}".
-- Web: on the customer home page under the planner card, "Son baktigin oteller" as a row of cards linking to the hotel
+  guests currently in the form. Accessibility label "Son baktığınız otel: {name}, {city}".
+- Web: on the customer home page under the planner card, "Son baktığınız oteller" as a row of cards linking to the hotel
   page the way the existing hotel links do (default dates of that page). Nothing rendered when empty.
 - Pure helpers (add/dedupe/limit, parse) with jest/node tests.
 

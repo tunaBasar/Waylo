@@ -18,7 +18,7 @@ export default function BusinessLandingPage() {
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-5">
           <Link href="/isletme/basvuru" className={CTA}>İşletme başvurusu yap</Link>
-          <Link href="/isletme#belgeler" className="text-base font-bold text-on-surface underline-offset-4 hover:underline">Gerekli belgelere bak</Link>
+          <Link href="/isletme#belgeler" className="text-base font-bold text-on-surface underline-offset-4 hover:underline">Gerekli belgelere bakın</Link>
         </div>
       </section>
 
@@ -49,7 +49,7 @@ export default function BusinessLandingPage() {
         <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {APPROVAL_SEQUENCE.map((s, i) => (
             <li key={s.title}>
-              <span className="block font-mono text-4xl font-semibold tabular-nums text-primary" aria-hidden="true">{i + 1}</span>
+              <span className="block num text-4xl font-semibold text-primary" aria-hidden="true">{i + 1}</span>
               <h3 className="mt-2 font-display text-2xl text-on-surface">{s.title}</h3>
               <p className="mt-1 text-sm text-on-surface-variant">{s.text}</p>
             </li>

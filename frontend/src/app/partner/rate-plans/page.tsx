@@ -292,7 +292,7 @@ export default function RatePlansPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold text-on-surface truncate">{plan.name}</p>
-                  <p className="text-xs text-outline font-mono mt-0.5">{plan.code}</p>
+                  <p className="text-xs text-outline num mt-0.5">{plan.code}</p>
                 </div>
                 <StatusPill tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}>
                   {plan.status === 'ACTIVE' ? 'Aktif' : 'Pasif'}

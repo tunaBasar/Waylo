@@ -224,7 +224,7 @@ export default function ScheduleSection({ organizationId, buses, terminals, canC
       )}
       {loadError && <p className="text-sm text-error">{loadError}</p>}
       {schedules && schedules.length === 0 && !showForm && (
-        <p className="text-sm text-on-surface-variant">Henüz plan yok. Plan ekleyin, seferler her gün otomatik acilsin.</p>
+        <p className="text-sm text-on-surface-variant">Henüz plan yok. Plan ekleyin, seferler her gün otomatik açılsın.</p>
       )}
       {schedules?.map(s => (
         <Card key={s.id} className="p-4 space-y-1">

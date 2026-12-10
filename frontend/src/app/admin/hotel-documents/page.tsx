@@ -123,7 +123,7 @@ export default function AdminHotelDocumentsPage() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-base font-semibold text-on-surface">{HOTEL_DOC_LABEL[d.type]}</p>
-                  <p className="font-mono text-sm tabular-nums text-on-surface">Belge no: {d.documentNumber}</p>
+                  <p className="num text-sm text-on-surface">Belge no: {d.documentNumber}</p>
                 </div>
                 <StatusPill tone={DOCUMENT_STATUS_TONE[d.status]}>{DOCUMENT_STATUS_LABEL[d.status]}</StatusPill>
               </div>
@@ -133,8 +133,8 @@ export default function AdminHotelDocumentsPage() {
                   <div><dt className="inline text-on-surface-variant">Tesis: </dt>
                     <dd className="inline text-on-surface">{d.hotelName ?? '-'}{d.hotelCity ? `, ${d.hotelCity}` : ''}</dd></div>
                 )}
-                <div><dt className="inline text-on-surface-variant">Yüklendi: </dt><dd className="inline font-mono tabular-nums text-on-surface">{formatDocDate(d.createdAt)}</dd></div>
-                {d.validUntil && <div><dt className="inline text-on-surface-variant">Geçerlilik bitişi: </dt><dd className="inline font-mono tabular-nums text-on-surface">{formatDocDate(d.validUntil)}</dd></div>}
+                <div><dt className="inline text-on-surface-variant">Yüklendi: </dt><dd className="inline num text-on-surface">{formatDocDate(d.createdAt)}</dd></div>
+                {d.validUntil && <div><dt className="inline text-on-surface-variant">Geçerlilik bitişi: </dt><dd className="inline num text-on-surface">{formatDocDate(d.validUntil)}</dd></div>}
                 <div><dt className="inline text-on-surface-variant">Dosya: </dt><dd className="inline text-on-surface">{d.fileName} ({formatFileSize(d.sizeBytes)})</dd></div>
               </dl>
               {d.status === 'REJECTED' && d.rejectReason && <p className="text-sm text-error">Red sebebi: {d.rejectReason}</p>}

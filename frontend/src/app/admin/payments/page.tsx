@@ -157,7 +157,7 @@ function ReconciliationSection() {
                     className={`border-b border-surface-container last:border-0 ${it.status === 'MANUAL_REVIEW' ? 'bg-error-container/30' : ''}`}
                   >
                     <td className="px-3 py-2 text-on-surface-variant text-xs">{new Date(it.createdAt).toLocaleString('tr-TR')}</td>
-                    <td className="px-3 py-2 font-mono text-xs text-on-surface select-all" title={it.orderId}>{shortId(it.orderId)}</td>
+                    <td className="px-3 py-2 num text-xs text-on-surface select-all" title={it.orderId}>{shortId(it.orderId)}</td>
                     <td className="px-3 py-2 text-xs text-on-surface">{it.intentStatus} → {it.orderStatus}</td>
                     <td className="px-3 py-2">
                       <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${TONE_CLASS[reconciliationTone(it.status)]}`}>
@@ -478,7 +478,7 @@ export default function PaymentsPage() {
           <div className="mt-4 space-y-3">
             <div className="bg-primary-fixed bg-opacity-20 rounded-xl p-4">
               <p className="text-xs text-on-surface-variant">Sipariş</p>
-              <p className="text-sm font-mono text-on-surface">{ledgerData.orderId}</p>
+              <p className="text-sm num text-on-surface">{ledgerData.orderId}</p>
               <p className="text-xs text-on-surface-variant mt-2">Bakiye: <span className="font-bold text-on-surface">{ledgerData.balance.toFixed(2)}</span> {ledgerData.entries.length > 0 ? ledgerData.entries[0].currency : ''}</p>
             </div>
             {ledgerData.entries.length === 0 ? (

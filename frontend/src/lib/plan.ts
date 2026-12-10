@@ -368,8 +368,6 @@ export const carInCart = (items: CartItem[], checkIn: string, checkOut: string) 
   && typeof i.request.pickupAt === 'string' && i.request.pickupAt.startsWith(checkIn)
   && typeof i.request.returnAt === 'string' && i.request.returnAt.startsWith(checkOut));
 
-export interface PlanProgress { hotel: boolean; flights: number; buses: number; car: boolean }
-
 export interface CartLegs { outbound: boolean; ret: boolean }
 
 /**
@@ -406,19 +404,6 @@ export function legStatusText(legs: CartLegs): string | null {
 /** The call to action after the outbound leg: the return leg is next ("Dönüş seferinizi seçin"). */
 export const RETURN_PROMPT = 'Dönüş seferinizi seçin';
 export const RETURN_LATER = 'Dönüşü sonra seçerim';
-
-/** `busLegs`: the outbound/return legs with the trip ids listed for them (see busLegInCart). */
-export interface BusLegTrips { from: string; to: string; tripIds: string[] }
-
-export function planProgress(items: CartItem[], plan: PlanState | null, flightIds: string[] = [], busLegs: BusLegTrips[] = []): PlanProgress {
-  const stay = plan?.checkIn && plan.checkOut ? { checkIn: plan.checkIn, checkOut: plan.checkOut } : null;
-  return {
-    hotel: plan?.hotel ? hotelInCart(items, plan.hotel.name) : false,
-    flights: flightIds.filter(id => flightInCart(items, id)).length,
-    buses: busLegs.filter(l => busLegInCart(items, l.from, l.to, l.tripIds)).length,
-    car: stay ? carInCart(items, stay.checkIn, stay.checkOut) : false,
-  };
-}
 
 // ── Plan state (sessionStorage) ─────────────────────────────────────────────
 

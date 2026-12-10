@@ -138,7 +138,7 @@ export default function RedeemPage() {
         <label className="block space-y-1">
           <span className="text-[11px] font-medium text-on-surface-variant">Kupon kodu (WAYLO1:...)</span>
           <input value={manual} onChange={e => setManual(e.target.value)} autoComplete="off" spellCheck={false}
-            className="w-full rounded-xl bg-surface-container-lowest px-3 py-2 text-sm font-mono" />
+            className="w-full rounded-xl bg-surface-container-lowest px-3 py-2 text-sm num" />
         </label>
         <button type="submit" disabled={busy || !manual.trim() || !organizationId}
           className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">

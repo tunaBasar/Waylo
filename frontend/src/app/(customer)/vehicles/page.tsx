@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import {
   getCarBranches, getCarOffers, getCarUnavailable, getCityCarOffers, postCarOrder, errorToMessage, pickupLeadError,
-  generateTimeSlots, toLocalDateTime, formatLocalDateTime,
+  generateTimeSlots, offerPlaceName, toLocalDateTime, formatLocalDateTime,
   CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL,
 } from '@/lib/car';
 import type { Branch, CarOffer, CarUnavailable, CityCarOffer } from '@/lib/car';
@@ -463,7 +463,7 @@ function VehiclesContent() {
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 <AddToCartButton disabled={renting !== null} build={() => ({
                   vertical: 'CAR', label: `${carModelText(offer.exampleModel)}, ${formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))} - ${formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}`, amount: offer.totalAmount,
-                  ...((('branchName' in offer ? offer.branchName : branches.find(x => x.id === offer.pickupBranchId)?.name)) ? { place: ('branchName' in offer ? offer.branchName : branches.find(x => x.id === offer.pickupBranchId)?.name) as string } : {}),
+                  ...(offerPlaceName(offer, branches) ? { place: offerPlaceName(offer, branches) as string } : {}),
                   currency: offer.currency, request: {
                     pickupBranchId: offer.pickupBranchId, returnBranchId: offer.returnBranchId, category: offer.category,
                     transmission: offer.transmission, pickupAt: toLocalDateTime(pickupDate, pickupTime),

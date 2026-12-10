@@ -103,7 +103,7 @@ export default function WithholdingTaxPage() {
                     {report.rows.map(r => (
                       <tr key={r.organizationId} className="border-t border-outline-variant">
                         <td className="py-2 pr-2">{r.legalTitle ?? '-'}</td>
-                        <td className="pr-2 font-mono">{r.taxId ?? '-'}</td>
+                        <td className="pr-2 num">{r.taxId ?? '-'}</td>
                         <td className="pr-2 text-right">{r.itemCount}</td>
                         <td className="pr-2 text-right">{formatTl(r.base)}</td>
                         <td className="text-right">{formatTl(r.withheld)}</td>

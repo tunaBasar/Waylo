@@ -6,7 +6,7 @@ test('customer: trip planner home -> city -> discover card with price -> hotel c
   await signIn(context, s.customer);
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Hadi, tatil yapmak istediğin şehri seç' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hadi, tatil yapmak istediğiniz şehri seçin' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Tatil şehri' }).fill(s.hotelCity);
   await page.getByRole('option', { name: s.hotelCity, exact: true }).click(); // typeahead: pick the city from the list
   // the fixture stock is around day 50

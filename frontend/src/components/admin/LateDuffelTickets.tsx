@@ -93,7 +93,7 @@ export function LateDuffelTickets() {
             <tbody>
               {rows.map(r => (
                 <tr key={r.holdId} className="border-t border-outline-variant align-top">
-                  <td className="py-2 pr-2 font-mono">{r.orderId ?? '-'}</td>
+                  <td className="py-2 pr-2 num">{r.orderId ?? '-'}</td>
                   <td className="pr-2">{flightText(r)}{r.pnr ? <span className="block text-on-surface-variant">PNR: {r.pnr}</span> : null}</td>
                   <td className="pr-2">{formatIstanbul(r.departureTime)}</td>
                   <td className="pr-2">{statusText(r.status, r.label)}</td>

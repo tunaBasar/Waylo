@@ -129,9 +129,6 @@ test('cart progress is derived from the cart items', () => {
     { id: '3', vertical: 'CAR', label: 'Egea', amount: 1, currency: 'TRY', request: { pickupAt: '2026-12-01T12:00:00', returnAt: '2026-12-04T10:00:00' } },
     { id: '4', vertical: 'BUS', label: 'Ankara - İzmir koltuk 3', amount: 1, currency: 'TRY', request: {} },
   ];
-  assert.deepEqual(m.planProgress(items, plan, ['f1', 'f2']), { hotel: true, flights: 1, buses: 0, car: true });
-  assert.deepEqual(m.planProgress([], plan, ['f1']), { hotel: false, flights: 0, buses: 0, car: false });
-  assert.deepEqual(m.planProgress(items, null), { hotel: false, flights: 0, buses: 0, car: false });
   assert.equal(m.busInCart(items, 'ankara', 'izmir'), true);
   assert.equal(m.busInCart(items, 'İzmir', 'Ankara'), false);
   assert.equal(m.carInCart(items, '2026-12-02', '2026-12-04'), false);
@@ -142,9 +139,6 @@ test('bus legs match by route and the trip ids listed for the leg date', () => {
   assert.equal(m.busLegInCart(items, 'ankara', 'izmir', ['t0', 't1']), true);
   assert.equal(m.busLegInCart(items, 'ankara', 'izmir', ['t2']), false);
   assert.equal(m.busLegInCart(items, 'İzmir', 'Ankara', ['t1']), false);
-  const plan = { city: 'İzmir', adults: 2 };
-  const legs = [{ from: 'Ankara', to: 'İzmir', tripIds: ['t1'] }, { from: 'İzmir', to: 'Ankara', tripIds: ['t9'] }];
-  assert.equal(m.planProgress(items, plan, [], legs).buses, 1);
 });
 
 test('parsePlan keeps valid fields and drops malformed ones', () => {
