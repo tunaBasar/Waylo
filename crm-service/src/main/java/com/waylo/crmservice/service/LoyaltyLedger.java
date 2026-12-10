@@ -67,7 +67,16 @@ public class LoyaltyLedger {
     public List<Entry> history(UUID customerId, int page, int size) {
         int s = Math.min(Math.max(size, 1), 100);
         return ledger.findByCustomerIdOrderByCreatedAtDesc(customerId, PageRequest.of(Math.max(page, 0), s))
-                .map(Entry::of).getContent();
+                .map(this::withOwnPoints).getContent();
+    }
+
+    /** A COMMIT row stores 0 (the balance already dropped at the HOLD); the history shows the points it spent, taken from its hold. */
+    private Entry withOwnPoints(LoyaltyTransaction t) {
+        Entry e = Entry.of(t);
+        if (t.getType() != Type.COMMIT || t.getPoints() != 0 || t.getOrderId() == null) return e;
+        return ledger.findByIdempotencyKey("hold:" + t.getOrderId())
+                .map(h -> new Entry(e.id(), e.type(), h.getPoints(), e.orderId(), e.orderItemId(), e.note(), e.createdAt()))
+                .orElse(e);
     }
 
     @Transactional(readOnly = true)

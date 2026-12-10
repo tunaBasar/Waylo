@@ -105,6 +105,20 @@ class LoyaltyLedgerTest {
     }
 
     @Test
+    void historyCommitRowCarriesTheHoldsPoints_evenWhenTheHoldIsOnAnotherPage() {
+        ledger.hold(cid, order, 1_000, new BigDecimal("1000"), "TRY");
+        ledger.commit(order);
+        LoyaltyTransaction commit = rows.stream().filter(r -> r.getType() == Type.COMMIT).findFirst().orElseThrow();
+        assertThat(commit.getPoints()).isZero(); // the stored row still has no balance effect
+        when(repo.findByCustomerIdOrderByCreatedAtDesc(any(), any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(commit))); // the HOLD row is not on this page
+        var page = ledger.history(cid, 0, 1);
+        assertThat(page).hasSize(1);
+        assertThat(page.get(0).type()).isEqualTo(Type.COMMIT);
+        assertThat(page.get(0).points()).isEqualTo(-1_000);
+    }
+
+    @Test
     void releaseGivesTheHoldBack_once_andBlocksALaterCommit() {
         ledger.hold(cid, order, 1_000, new BigDecimal("1000"), "TRY");
         ledger.release(order);

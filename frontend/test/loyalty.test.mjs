@@ -75,6 +75,9 @@ test('holds and commits only pair inside the same order and never use the note n
   ]);
   // a COMMIT whose HOLD is on another page has no number of its own: the delta stays empty, the note is never parsed
   assert.deepEqual(historyRows([entry('c', 'COMMIT', 0, 'oZ', '2026-12-08T15:00:00Z', '5000 puan harcandı')]).map(r => r.delta), ['']);
+  // the server now sends the spent points on the COMMIT row itself: shown even when the HOLD is not on the page, or when paired
+  assert.deepEqual(historyRows([entry('c', 'COMMIT', -5000, 'oZ', '2026-12-08T15:00:00Z', '5000 puan harcandı')]).map(r => [r.text, r.delta]), [['Siparişte kullanıldı', '-5.000']]);
+  assert.deepEqual(historyRows([entry('c', 'COMMIT', -5000, 'o1', '2026-12-08T12:00:00Z'), entry('h', 'HOLD', -5000, 'o1', '2026-12-08T11:00:00Z')]).map(r => [r.id, r.delta]), [['c', '-5.000']]);
 });
 
 test('admin adjustment needs a non-zero number and a reason', async () => {
@@ -83,4 +86,12 @@ test('admin adjustment needs a non-zero number and a reason', async () => {
   assert.match(adjustmentError('12a', 'x'), /tam sayı/);
   assert.equal(adjustmentError('-500', ' '), 'Gerekçe zorunlu.');
   assert.equal(adjustmentError('+500', 'Şikâyet telafisi'), null);
+});
+
+test('a refused point use shows a formal message, other codes keep the server text', async () => {
+  const { loyaltyErrorMessage } = await load();
+  assert.match(loyaltyErrorMessage('LOYALTY_CAP', 'Puanla siparişin en fazla yarısı ödenebilir.'), /en fazla yarısı ödenebilir.*kuponu.*Puan kullanımını kapatıp/);
+  assert.match(loyaltyErrorMessage('LOYALTY_INSUFFICIENT'), /bakiyeniz/);
+  assert.equal(loyaltyErrorMessage('LOYALTY_HOLD_CONFLICT', 'Sunucu metni'), 'Sunucu metni');
+  assert.match(loyaltyErrorMessage('LOYALTY_X', ''), /yeniden deneyin/);
 });

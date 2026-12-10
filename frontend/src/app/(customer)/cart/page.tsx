@@ -14,8 +14,8 @@ import {
   NATIONALITIES, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
 } from '@/lib/identity';
 import { normalizePromoCode, pricingApi, promoErrorMessage, serviceFeeApi, type PricingVertical } from '@/lib/pricing';
-import { eligibleTotal, pointsFromQuote, pricingVertical, sumDiscounts, type PointsQuote } from '@/lib/cart-points';
-import { applyPoints, balanceText } from '@/lib/loyalty';
+import { eligibleTotal, findOpenTicket, pointsFromQuote, promoExcluded, pricingVertical, type OpenTicketCoupon, type PointsQuote } from '@/lib/cart-points';
+import { applyPoints, balanceText, loyaltyErrorMessage } from '@/lib/loyalty';
 import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
@@ -128,11 +128,17 @@ export default function CartPage() {
     void (async () => {
       let discount = 0;
       if (promoCode) {
-        const parts = await Promise.all(items
+        // The server applies a promo once, on the first item that accepts it; an open-ticket coupon (own list) lands on the first bus item.
+        const tickets = await api.get<OpenTicketCoupon[]>('/api/open-tickets/me').then(r => (Array.isArray(r.data) ? r.data : [])).catch(() => []);
+        const coupon = findOpenTicket(tickets, promoCode, Date.now());
+        const entries = await Promise.all(items
           .filter(i => i.currency === 'TRY' && i.amount != null && pricingVertical(i.vertical))
-          .map(i => pricingApi.preview({ vertical: pricingVertical(i.vertical) as PricingVertical, grossAmount: i.amount as number, currency: 'TRY', promoCode })
-            .then(r => sumDiscounts(r.data?.discountLines)).catch(() => 0)));
-        discount = parts.reduce((a, b) => a + b, 0);
+          .map(async i => ({
+            vertical: i.vertical, gross: i.amount as number,
+            lines: coupon ? null : await pricingApi.preview({ vertical: pricingVertical(i.vertical) as PricingVertical, grossAmount: i.amount as number, currency: 'TRY', promoCode })
+              .then(r => r.data?.discountLines ?? null).catch(() => null),
+          })));
+        discount = promoExcluded(entries, coupon);
       }
       const eligible = eligibleTotal(tryFare, discount);
       const quote = await api.get<PointsQuote>(`/api/customers/me/loyalty/quote?total=${eligible}&currency=TRY`)
@@ -185,7 +191,7 @@ export default function CartPage() {
         const m = /^Item (\d+):/.exec(err.message);
         if (m) which = itemIndexMessage(Number(m[1]), items);
         setLicenceErr(isLicenceCode(err.code));
-        const base = err.code?.startsWith('LOYALTY_') ? err.message : licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
+        const base = err.code?.startsWith('LOYALTY_') ? loyaltyErrorMessage(err.code, err.message) : licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
           : promoErrorMessage(err.code) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
             : err.status === 422 ? 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
         setError(which ? `${which}: ${base}. Hiçbir ayırma yapılmadı.` : base);
