@@ -4,7 +4,6 @@ import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
@@ -12,14 +11,14 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import type { DiscoverItem } from '@/lib/plan';
 import {
-  LANDING_EMPTY_TEXT, LANDING_OCCUPANCY_TEXT, cardScoreText, isoDateTr, landingDiscoverQuery, landingFromText, landingMoney, offerBadgeTexts,
+  LANDING_EMPTY_TEXT, LANDING_OCCUPANCY_TEXT, isoDateTr, landingDiscoverQuery, landingMoney, offerBadgeTexts,
   type CheapestOffer,
 } from '@/lib/hotels-landing';
 
 import { applyHotelFilters, decodeHotelFilters, encodeHotelFilters, hasHotelFilters, type HotelFilters } from '@/lib/hotel-filters';
 import { HotelFilterBar } from '@/components/HotelFilterBar';
 import { hotelCoverUrl } from '@/lib/hotel-media';
-import { CoverCredit } from '@/components/CoverCredit';
+import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { HotelRecent } from '@/lib/recent-searches';
@@ -365,7 +364,7 @@ function HotelsContent() {
           <p className="text-on-surface-variant text-sm">{searchActive || search || hasHotelFilters(filters) ? 'Otel bulunamadı' : LANDING_EMPTY_TEXT}</p>
         </div>
       ) : (
-        <div className="space-y-space-md">
+        <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map(hotel => {
             const query = activeQuery ?? {
               checkIn: formCheckIn,
@@ -375,75 +374,22 @@ function HotelsContent() {
               childrenAges: formChildrenAges,
             };
             const href = `/hotels/${hotel.id}?${stayQueryString(query)}`;
+            const offer = searchActive && activeQuery ? hotel.cheapestOffer : null;
+            const nightly = offer
+              ? (offer.nights > 0 ? { amount: Math.round(offer.totalAmount / offer.nights), currency: offer.currency } : null)
+              : !searchActive ? hotel.fromPrice ?? null : null;
+            const badges = offer && activeQuery ? offerBadgeTexts(offer, activeQuery.checkIn, MEAL_PLAN_LABEL, offerPolicyText) : null;
             return (
-              <div key={hotel.id} className="relative">
-              <FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite} className="absolute right-3 top-3 z-10" />
-              <Link href={href} passHref>
-                <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
-                  {/* Hotel Image */}
-                  <div className="relative h-48 bg-surface-container overflow-hidden">
-                    {hotelCoverUrl(API_BASE, hotel) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={hotelCoverUrl(API_BASE, hotel) as string} alt={hotel.name} className="w-full h-full object-cover" loading="lazy" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-surface-container-high">
-                        <span aria-hidden="true" className="material-symbols-outlined text-outline text-6xl">hotel</span>
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-
-                    {/* Badges */}
-                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                      <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface flex items-center gap-0.5">
-                        ★ {hotel.starRating}
-                      </span>
-                      {cardScoreText(hotel.averageScore, hotel.reviewCount) && (
-                        <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-surface-container-lowest/90 text-on-surface">
-                          {cardScoreText(hotel.averageScore, hotel.reviewCount)}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Hotel name overlay */}
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <h3 className="text-lg font-bold text-white">{hotel.name}</h3>
-                      <div className="flex items-center gap-1 text-white/80 text-xs">
-                        <span aria-hidden="true" className="material-symbols-outlined text-[14px]">location_on</span>
-                        <span>{cityCountryLine(hotel.city, hotel.country)}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Hotel Details */}
-                  {hotelCoverUrl(API_BASE, hotel) && <CoverCredit credit={hotel.coverCredit} className="px-4 pt-2" />}
-                  <div className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        {!searchActive && landingFromText(hotel.fromPrice) && (
-                          <>
-                            <p className="num text-sm text-primary">{landingFromText(hotel.fromPrice)}</p>
-                            <p className="text-xs text-on-surface-variant">{LANDING_OCCUPANCY_TEXT}</p>
-                          </>
-                        )}
-                        {searchActive && hotel.cheapestOffer && activeQuery && (() => {
-                          const b = offerBadgeTexts(hotel.cheapestOffer, activeQuery.checkIn, MEAL_PLAN_LABEL, offerPolicyText);
-                          return (
-                            <div className="mb-1">
-                              <p className="text-sm text-on-surface">{hotel.cheapestOffer.nights} gece, toplam <span className="num-strong">{landingMoney(hotel.cheapestOffer.totalAmount, hotel.cheapestOffer.currency)}</span></p>
-                              <p className="text-xs text-on-surface-variant">{[b.meal, b.policy].filter(Boolean).join(' · ')}</p>
-                            </div>
-                          );
-                        })()}
-                        <p className="text-xs text-on-surface-variant">Müsaitlik ve fiyatları gör</p>
-                      </div>
-                      <span className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-medium shadow-sm flex items-center gap-1">
-                        Detaylar <span aria-hidden="true" className="material-symbols-outlined text-[14px]">chevron_right</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-              </div>
+              <HotelPhotoCard key={hotel.id} href={href} name={hotel.name} town={cityCountryLine(hotel.city, hotel.country)}
+                coverUrl={hotelCoverUrl(API_BASE, hotel)} coverCredit={hotel.coverCredit}
+                averageScore={hotel.averageScore} reviewCount={hotel.reviewCount} starRating={hotel.starRating} nightly={nightly}
+                detail={offer ? (
+                  <>
+                    <p className="text-on-surface">{offer.nights} gece, toplam <span className="num-strong">{landingMoney(offer.totalAmount, offer.currency)}</span></p>
+                    {badges && <p>{[badges.meal, badges.policy].filter(Boolean).join(' · ')}</p>}
+                  </>
+                ) : nightly ? <p>{LANDING_OCCUPANCY_TEXT}</p> : <p>Müsaitlik ve fiyatları görün</p>}
+                action={<FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite} />} />
             );
           })}
         </div>

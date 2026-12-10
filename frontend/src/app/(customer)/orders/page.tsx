@@ -34,6 +34,7 @@ import { OrderLoyaltyLines } from '@/components/OrderLoyaltyLines';
 import { HostedPay } from '@/components/HostedPay';
 import { type CheckoutMode } from '@/lib/hosted-pay';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
+import { TripPlanCard } from '@/components/trip/TripPlanEntry';
 
 // ── Local types ───────────────────────────────────────────────────────────────
 
@@ -687,6 +688,7 @@ function OrdersContent() {
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Siparişlerim</h2>
+      <TripPlanCard />
       {showCreatedBanner(createdId, orders) && <p className="rounded-xl bg-warning-container p-3 text-sm text-on-warning-container">Siparişiniz oluşturuldu. 15 dakika içinde ödeme yapın.</p>}
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
       {reviewableFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Değerlendirme seçenekleri şu an yüklenemedi.</p>}

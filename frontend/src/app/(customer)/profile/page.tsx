@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { useState, useEffect, useId } from 'react';
 import { LicenceSection } from './LicenceSection';
 import { LoyaltyCard } from '@/components/LoyaltyCard';
+import { AccountLinks } from '@/components/shell/AccountLinks';
 
 type AuthData = Parameters<ReturnType<typeof useAuth>['applyAuthResponse']>[0];
 
@@ -181,31 +181,8 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-on-surface">Arkadaşlarım</h4>
-        <span className="flex gap-3 text-xs font-medium text-primary">
-          <Link href="/friends">Arkadaşlar</Link>
-          <Link href="/split-invitations">Bölüşme davetleri</Link>
-        </span>
-      </div>
-
-      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-on-surface">Yardım</h4>
-        <span className="flex gap-3 text-xs font-medium text-primary">
-          <Link href="/yardim">Sık sorulan sorular</Link>
-          <Link href="/support">Destek taleplerim</Link>
-        </span>
-      </div>
-
-      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-on-surface">Favori otellerim</h4>
-        <Link href="/favourites" className="text-xs font-medium text-primary">Favorilerim</Link>
-      </div>
-
-      <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-on-surface">Fiyat alarmlarım</h4>
-        <Link href="/price-alerts" className="text-xs font-medium text-primary">Alarmlarım</Link>
-      </div>
+      {/* Account hub like the app's Hesap tab (PHOTO-LED-DESIGN-CONTRACT 6.1) */}
+      <AccountLinks />
 
       {/* LOYALTY-CONTRACT.md 5: balance, "Nasıl çalışır?" and history from the ledger */}
       <LoyaltyCard />

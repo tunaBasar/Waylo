@@ -19,6 +19,7 @@ import {
   NATIONALITIES, duplicateIdentityIndex, filterNationalities, identityError, identityPayload, type IdentityType,
 } from '@/lib/identity';
 import { istanbulDay } from '@/lib/plan';
+import { cartWhen } from '@/lib/trip-timeline';
 import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
@@ -426,6 +427,7 @@ function OfferContent() {
                         currency: offer.currency, expiresAt: offer.expiresAt,
                         ...(offer.testMode ? { testMode: true } : {}),
                         trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: 1 },
+                        when: cartWhen(offer.departureTime, offer.arrivalTime, offer.departureAirport, offer.arrivalAirport),
                         request: { offerId: offer.offerId, flightPassengers: [{ firstName: d.first, lastName: d.last }], ...d.payload },
                       };
                     }
@@ -436,6 +438,7 @@ function OfferContent() {
                       currency: offer.currency, expiresAt: offer.expiresAt,
                       ...(offer.testMode ? { testMode: true } : {}),
                       trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: adults },
+                      when: cartWhen(offer.departureTime, offer.arrivalTime, offer.departureAirport, offer.arrivalAirport),
                       request: { offerId: offer.offerId, flightPassengers: got.passengers },
                     };
                   }} />

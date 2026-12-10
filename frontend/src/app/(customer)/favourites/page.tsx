@@ -2,11 +2,10 @@
 
 import { cityCountryLine } from '@/lib/country';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { hotelCoverUrl } from '@/lib/hotel-media';
-import { CoverCredit } from '@/components/CoverCredit';
+import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
 import { FAVOURITES_EMPTY_TEXT, FAVOURITE_FAILED_MESSAGE, favouriteHotels, favouritesApi } from '@/lib/favourites';
 import { FavouriteError, FavouriteHeart } from '@/components/FavouriteHeart';
 
@@ -62,32 +61,15 @@ export default function FavouritesPage() {
         </div>
       )}
       {hotels && hotels.length > 0 && (
-        <ul className="grid gap-space-sm sm:grid-cols-2 lg:grid-cols-3">
-          {hotels.map(h => {
-            const cover = hotelCoverUrl(API_BASE, h);
-            return (
-              <li key={h.id} className="relative">
-                <FavouriteHeart hotelId={h.id} favourite busy={busyIds.includes(h.id)} onToggle={unfavourite} className="absolute right-2 top-2 z-10" />
-                <Link href={`/hotels/${encodeURIComponent(h.id)}`} data-testid="favourite-hotel-card"
-                  className="block overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-shadow hover:shadow-md">
-                  {cover ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover} alt={h.name} loading="lazy" className="h-40 w-full object-cover" />
-                  ) : (
-                    <div className="flex h-40 w-full items-center justify-center bg-surface-container">
-                      <span className="material-symbols-outlined text-5xl text-outline" aria-hidden="true">hotel</span>
-                    </div>
-                  )}
-                  {cover && <CoverCredit credit={h.coverCredit} className="px-4 pt-1" />}
-                  <div className="space-y-1 p-4">
-                    <span className="text-sm text-warning" aria-label={`${h.starRating} yıldız`}>{'★'.repeat(h.starRating)}</span>
-                    <h3 className="text-base font-semibold text-on-surface">{h.name}</h3>
-                    <p className="text-xs text-on-surface-variant">{cityCountryLine(h.city, h.country)}</p>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
+        <ul className="grid gap-space-md sm:grid-cols-2 lg:grid-cols-3">
+          {hotels.map(h => (
+            <li key={h.id}>
+              <HotelPhotoCard href={`/hotels/${encodeURIComponent(h.id)}`} testId="favourite-hotel-card" name={h.name}
+                town={cityCountryLine(h.city, h.country)} coverUrl={hotelCoverUrl(API_BASE, h)} coverCredit={h.coverCredit}
+                averageScore={h.averageScore} reviewCount={h.reviewCount} starRating={h.starRating}
+                action={<FavouriteHeart hotelId={h.id} favourite busy={busyIds.includes(h.id)} onToggle={unfavourite} />} />
+            </li>
+          ))}
         </ul>
       )}
     </div>

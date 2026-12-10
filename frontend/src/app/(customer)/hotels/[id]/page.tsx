@@ -21,11 +21,12 @@ import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
 import { ShareButton } from '@/components/ShareButton';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
-import { scoreLabel } from '@/lib/reviews';
+import { cheapestNightly, factTiles, ratingChip } from '@/lib/hotel-detail';
+import { FactTiles, NightlyPrice, PhoneHero, PhotoLightbox, PhotoMosaic, useLightbox, type HotelPhoto as PublicPhoto } from '@/components/hotel/PhotoLed';
+import { RatingChipView } from '@/components/hotel/RatingChip';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 
-interface PublicPhoto { id: string; caption: string | null; sortOrder: number; width: number; height: number; credit?: string | null }
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 function ErrorState({ message }: { message: string }) {
@@ -93,13 +94,13 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
   };
 
   return (
-    <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm">
-      <div className="flex items-center gap-2 mb-4">
+    <div id="stay-form" className="scroll-mt-24">
+      <div className="flex items-center gap-2 mb-3">
         <span aria-hidden="true" className="material-symbols-outlined text-primary text-[20px]">calendar_month</span>
         <h3 className="text-sm font-semibold text-on-surface">Konaklama Araması</h3>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+      <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
           <DateField label="Giriş" id={`${uid}-ci`} value={checkIn} onChange={setCheckIn} />
         </div>
@@ -139,7 +140,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
               type="button"
               onClick={addChild}
               disabled={childrenAges.length >= 10}
-              className="text-xs text-primary font-medium hover:underline disabled:opacity-50"
+              className="min-h-11 px-2 text-xs text-primary font-medium rounded-lg hover:underline disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
             >
               + Çocuk ekle
             </button>
@@ -159,7 +160,8 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
                 />
                 <button
                   onClick={() => removeChild(index)}
-                  className="text-on-surface-variant hover:text-on-surface"
+                  type="button"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary"
                   aria-label="Çocuk sil"
                 >
                   <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
@@ -177,7 +179,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
 
       <button
         onClick={handleSubmit}
-        className="w-full min-h-11 bg-primary text-on-primary text-sm font-medium py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition-all"
+        className="w-full min-h-11 bg-primary text-on-primary text-sm font-semibold py-2.5 rounded-xl shadow-sm hover:bg-primary-hover active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         Müsaitlik Ara
       </button>
@@ -212,6 +214,7 @@ function HotelsDetailContent() {
   const [notPublished, setNotPublished] = useState(false);
   const [photos, setPhotos] = useState<PublicPhoto[]>([]);
   const [certNumber, setCertNumber] = useState<string | null>(null);
+  const lightbox = useLightbox();
 
   // Load hotel
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -330,74 +333,92 @@ function HotelsDetailContent() {
   }
   if (hotelError || !hotel) return <ErrorState message={hotelError ?? 'Otel bulunamadı'} />;
 
-  const stars = '★'.repeat(hotel.starRating);
+  const urlOf = (p: PublicPhoto) => `${API_BASE}/api/hotels/${encodeURIComponent(hotel.id)}/media/${encodeURIComponent(p.id)}`;
+  const queryLoaded = !!searchQuery && loadedKey === stayQueryString(searchQuery) && !offerLoading;
+  const shownOffers = queryLoaded ? offers : [];
+  const nightly = cheapestNightly(shownOffers);
+  const tiles = factTiles(shownOffers, searchQuery?.checkIn);
+  const rating = ratingChip(hotel.averageScore, hotel.reviewCount);
+  const town = cityCountryLine(hotel.city, hotel.country);
+  const isFavourite = favouriteIds.includes(hotel.id);
+  const heart = (
+    <FavouriteHeart hotelId={hotel.id} favourite={isFavourite} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite}
+      className="shadow-card hover:bg-surface-container-high active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />
+  );
+  const goBack = () => { if (window.history.length > 1) router.back(); else router.push('/hotels'); };
+  // Phone bar: with offers it leads to the rooms, otherwise to the date picker (focus moves to the first date field)
+  const barAction = shownOffers.length > 0 ? 'Odaları görün' : 'Tarih seçin';
+  const onBarAction = () => {
+    const target = document.getElementById(shownOffers.length > 0 ? 'rooms' : 'stay-form');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    (target?.querySelector<HTMLElement>('button, input') ?? null)?.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="space-y-space-md">
-      {/* Back link */}
-      <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium hover:underline">
+    <div className="pb-28 lg:pb-0">
+      <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
+
+      {/* Phones: the app's full-bleed hero */}
+      <PhoneHero photos={photos} urlOf={urlOf} hotelName={hotel.name} onBack={goBack} onOpen={lightbox.open}
+        actions={<>
+          <ShareButton hotel={hotel} className="rounded-full bg-surface-container-lowest shadow-card [&>p:empty]:hidden" />
+          {heart}
+        </>} />
+
+      {/* Desktop: back link and photo mosaic */}
+      <Link href="/hotels" className="mb-4 hidden min-h-11 items-center gap-1 rounded-lg text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:inline-flex">
         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
       </Link>
-
-      {photos.length > 0 && hotel && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3" data-testid="hotel-photos">
-          {photos.map(p => (
-            <figure key={p.id} className="m-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${API_BASE}/api/hotels/${hotel.id}/media/${p.id}`} alt={p.caption ?? hotel.name}
-                loading="lazy" className="h-40 w-full rounded-xl object-cover" />
-              {p.credit && (
-                <figcaption className="mt-1 truncate text-xs text-on-surface-variant" title={p.credit} data-testid="hotel-photo-credit">
-                  Fotoğraf: {p.credit.replace(/^Fotoğraf:\s*/i, '').replace(/^Fotograf:\s*/i, '')}
-                </figcaption>
-              )}
-            </figure>
-          ))}
-        </div>
+      <PhotoMosaic photos={photos} urlOf={urlOf} hotelName={hotel.name} onOpen={lightbox.open} />
+      {lightbox.index != null && photos.length > 0 && (
+        <PhotoLightbox photos={photos} urlOf={urlOf} hotelName={hotel.name} index={lightbox.index} onIndex={lightbox.setIndex} onClose={lightbox.close} />
       )}
 
-      {/* Hotel info */}
-      <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
-      <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm">
-        <div className="flex items-start justify-between gap-4 mb-3">
-          <FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite} className="order-last shrink-0" />
-          <ShareButton hotel={hotel} className="order-last shrink-0" />
-          <div>
-            <h2 className="text-xl font-semibold text-on-surface">{hotel.name}</h2>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-sm text-warning">{stars}</span>
-              {!!hotel.reviewCount && hotel.averageScore != null && (
-                <span className="text-xs font-semibold text-on-surface" data-testid="hotel-score">
-                  {scoreLabel(hotel.averageScore)} / 5 ({hotel.reviewCount})
-                </span>
-              )}
-              <span className="text-xs text-on-surface-variant">
-                {cityCountryLine(hotel.city, hotel.country)}
-              </span>
+      <div className="grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+        {/* Name, town, rating, facts */}
+        <section className="relative z-10 -mt-6 space-y-5 lg:col-start-1 lg:row-start-1 lg:mt-0" aria-labelledby="hotel-name">
+          <div className="rounded-photo bg-surface-container-lowest p-5 shadow-card lg:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <h1 id="hotel-name" className="text-2xl font-bold tracking-tight text-on-surface lg:text-3xl">{hotel.name}</h1>
+                <p className="flex items-center gap-1 text-sm text-on-surface-variant">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">location_on</span>
+                  <span>{town}</span>
+                  {hotel.starRating > 0 && <span>{` · ${hotel.starRating} yıldızlı`}</span>}
+                </p>
+                <RatingChipView rating={rating} className="shadow-none ring-1 ring-outline-variant" />
+              </div>
+              <div className="hidden shrink-0 items-start gap-2 lg:flex">
+                <ShareButton hotel={hotel} />
+                {heart}
+              </div>
             </div>
+            {hotel.address && (
+              <p className="mt-4 flex items-center gap-1 text-xs text-on-surface-variant">
+                <span aria-hidden="true" className="material-symbols-outlined text-[14px]">signpost</span>
+                {hotel.address}
+              </p>
+            )}
+            {certificateLine(certNumber) && (
+              <p className="mt-2 flex items-center gap-1 text-xs text-on-surface-variant" data-testid="tourism-certificate">
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                <span className="num">{certificateLine(certNumber)}</span>
+              </p>
+            )}
+            {hotel.description && (
+              <p className="mt-4 text-sm leading-relaxed text-on-surface-variant">{hotel.description}</p>
+            )}
           </div>
-        </div>
-        {hotel.address && (
-          <div className="flex items-center gap-1 text-xs text-on-surface-variant mb-3">
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">location_on</span>
-            {hotel.address}
-          </div>
-        )}
-        {certificateLine(certNumber) && (
-          <p className="flex items-center gap-1 text-xs text-on-surface-variant mb-3" data-testid="tourism-certificate">
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
-            <span className="num">{certificateLine(certNumber)}</span>
-          </p>
-        )}
-        {hotel.description && (
-          <p className="text-sm text-on-surface-variant leading-relaxed">{hotel.description}</p>
-        )}
-      </div>
+          <FactTiles tiles={tiles} />
+        </section>
 
-      <HotelReviews hotelId={hotel.id} />
-
-      {/* Stay form */}
-      <StayForm
+        {/* Booking card: sticky on the right on desktop, in the flow on phones */}
+        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Rezervasyon">
+          <div className="space-y-4 rounded-photo bg-surface-container-lowest p-5 shadow-card lg:sticky lg:top-24" data-testid="booking-card">
+            {nightly ? <NightlyPrice nightly={nightly} /> : (
+              <p className="text-sm text-on-surface-variant">Fiyatları görmek için tarih seçin.</p>
+            )}
+            <StayForm
         key={searchQuery ? stayQueryString(searchQuery) : 'default'}
         initial={searchQuery || {
           checkIn: todayIso(),
@@ -408,6 +429,15 @@ function HotelsDetailContent() {
         }}
         onValidSubmit={handleFormSubmit}
       />
+          </div>
+        </aside>
+
+        {/* Rooms and reviews */}
+        <section id="rooms" className="scroll-mt-24 space-y-4 lg:col-start-1 lg:row-start-2" aria-labelledby="rooms-title">
+          <h2 id="rooms-title" className="text-xl font-bold text-on-surface">Odalar</h2>
+      {!searchQuery && (
+        <p className="text-sm text-on-surface-variant">Müsait odaları ve fiyatları görmek için tarihlerinizi seçin.</p>
+      )}
 
       {/* Notice / stale-price banner */}
       {noticeMessage && (
@@ -457,6 +487,20 @@ function HotelsDetailContent() {
           ))}
         </div>
       )}
+
+          <div className="pt-4"><HotelReviews hotelId={hotel.id} /></div>
+        </section>
+      </div>
+
+      {/* Phones: sticky price bar above the bottom navigation */}
+      <div className="fixed inset-x-0 z-40 flex items-center gap-4 border-t border-outline-variant bg-surface-container-lowest px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden"
+        style={{ bottom: 'var(--customer-bottom-bar, 0px)' }} data-testid="hotel-price-bar">
+        <div className="min-w-0 flex-1"><NightlyPrice nightly={nightly} size="md" /></div>
+        <button type="button" onClick={onBarAction}
+          className="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary shadow-sm transition hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          {barAction}
+        </button>
+      </div>
     </div>
   );
 }

@@ -28,6 +28,11 @@
   --surface-tint: #0f766e;
   --backdrop: #eceef1;
   --scrim: rgb(27 31 36 / 0.5);
+  /* D103 photo-led: white text on photos (AA on a bright photo), the soft band only under decorative edges. */
+  --photo-scrim: rgb(4 20 24 / 0.72);
+  --scrim-soft: rgb(4 20 24 / 0.28);
+  --on-photo: #ffffff;
+  --card-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
 
   --primary: #0f766e;
   --primary-hover: #115e59;
@@ -98,6 +103,10 @@
     --surface-tint: #2dd4bf;
     --backdrop: #0b0f15;
     --scrim: rgb(0 0 0 / 0.6);
+    --photo-scrim: rgb(4 10 16 / 0.78);
+    --scrim-soft: rgb(4 10 16 / 0.36);
+    --on-photo: #ffffff;
+    --card-shadow: 0 8px 24px rgb(0 0 0 / 0.32);
 
     --primary: #2dd4bf;
     --primary-hover: #5eead4;
@@ -165,6 +174,12 @@
   /* Cards are flat with a 1 px hairline; real shadows (md and up) stay for menus, dialogs and toasts. */
   --shadow-xs: 0 0 0 1px var(--outline-variant);
   --shadow-sm: 0 0 0 1px var(--outline-variant);
+  /* D103 photo cards: 20 px radius and a soft shadow (PHOTO-LED-DESIGN-CONTRACT 1.3, 6.5). */
+  --radius-photo: 20px;
+  --shadow-card: var(--card-shadow);
+  --color-photo-scrim: var(--photo-scrim);
+  --color-scrim-soft: var(--scrim-soft);
+  --color-on-photo: var(--on-photo);
 
   --color-primary-hover: var(--primary-hover);
   --color-primary-pressed: var(--primary-pressed);

@@ -3,31 +3,15 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import Link from 'next/link';
-import { NotificationBell } from '@/components/NotificationBell';
 import { partnerApi } from '@/lib/partner';
-import { SurfaceShell, type NavItem } from '@/components/SurfaceShell';
 import { SurfaceGuard } from '@/components/SurfaceGuard';
 import { Notice } from '@/components/Notice';
+import { CustomerHeader } from '@/components/shell/CustomerHeader';
+import { CustomerBottomBar } from '@/components/shell/CustomerBottomBar';
 
-const baseNav: NavItem[] = [
-  { href: '/', label: 'Ana Sayfa', icon: 'home', exact: true },
-  { href: '/hotels', label: 'Oteller', icon: 'hotel' },
-  { href: '/flights', label: 'Uçuşlar', icon: 'flight' },
-  { href: '/vehicles', label: 'Araçlar', icon: 'directions_car' },
-  { href: '/bus', label: 'Otobüs', icon: 'directions_bus' },
-  { href: '/cart', label: 'Sepet', icon: 'shopping_cart' },
-  { href: '/orders', label: 'Siparişlerim', icon: 'receipt_long' },
-  { href: '/friends', label: 'Arkadaşlarım', icon: 'group' },
-  { href: '/split-invitations', label: 'Bölüşme davetleri', icon: 'call_split' },
-  { href: '/price-alerts', label: 'Fiyat alarmlarım', icon: 'notifications' },
-  { href: '/support', label: 'Destek', icon: 'support_agent' },
-  { href: '/rentals', label: 'Kiralamalarım', icon: 'car_rental' },
-  { href: '/profile', label: 'Profil', icon: 'person' },
-  { href: '/settings', label: 'Ayarlar', icon: 'settings' },
-];
+const footerLink = 'flex min-h-11 items-center rounded-lg font-semibold hover:text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
-const partnerLink: NavItem = { href: '/partner', label: 'İşletme Paneli', icon: 'storefront' };
-
+/** D103 customer shell (PHOTO-LED-DESIGN-CONTRACT 6.1): top header, bottom bar below 1024 px. Partner/admin keep SurfaceShell. */
 export default function CustomerLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [hasMembership, setHasMembership] = useState(false);
@@ -42,23 +26,24 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
     return () => { cancelled = true; };
   }, [user]);
 
-  const nav = hasMembership ? [...baseNav.slice(0, -2), partnerLink, ...baseNav.slice(-2)] : baseNav;
+  const member = !!user && hasMembership;
 
   return (
     <SurfaceGuard>
-      <SurfaceShell brand="WAYLO" subtitle="Seyahatinizi planlayın" icon="flight" nav={nav} bottomNav={nav}
-        headerExtra={(
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1"><Suspense fallback={null}><Notice /></Suspense></div>
-            {user && <NotificationBell />}
-          </div>
-        )}>
-        {children}
-        <footer className="mt-12 flex gap-4 border-t border-outline-variant pt-4 text-sm text-on-surface-variant">
-          <Link href="/yardim" className="font-semibold hover:text-on-surface">Yardım</Link>
-          <Link href="/isletme" className="font-semibold hover:text-on-surface">Waylo İşletme</Link>
-        </footer>
-      </SurfaceShell>
+      {/* --customer-bottom-bar: height of the phone bottom bar (56 px row + 1 px border + safe area), 0 from 1024 px; fixed bars sit above it */}
+      <div className="min-h-screen overflow-x-clip bg-surface [--customer-bottom-bar:calc(57px+env(safe-area-inset-bottom))] lg:[--customer-bottom-bar:0px]">
+        <CustomerHeader hasMembership={member} />
+        <main className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-4 lg:px-6 lg:pb-10 lg:pt-6">
+          <Suspense fallback={null}><Notice /></Suspense>
+          {children}
+          <footer className="mt-12 flex flex-wrap gap-x-6 border-t border-outline-variant pt-2 text-sm text-on-surface-variant">
+            <Link href="/yardim" className={footerLink}>Yardım</Link>
+            <Link href="/isletme" className={footerLink}>Waylo İşletme</Link>
+            {member && <Link href="/partner" className={`${footerLink} lg:hidden`}>İşletme Paneli</Link>}
+          </footer>
+        </main>
+        <CustomerBottomBar />
+      </div>
     </SurfaceGuard>
   );
 }

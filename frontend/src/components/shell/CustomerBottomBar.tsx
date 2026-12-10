@@ -1,0 +1,46 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { isActivePath } from './CustomerHeader';
+
+const TABS = [
+  { href: '/', label: 'Ana Sayfa', icon: 'home', exact: true },
+  { href: '/hotels', label: 'Keşfet', icon: 'explore', exact: false },
+  { href: '/orders', label: 'Seyahatlerim', icon: 'luggage', exact: false },
+  { href: '/favourites', label: 'Favoriler', icon: 'favorite', exact: false },
+  { href: '/profile', label: 'Hesap', icon: 'person', exact: false },
+] as const;
+
+/** Fixed bottom bar below 1024 px, like the app's BottomBar (PHOTO-LED-DESIGN-CONTRACT 6.1). */
+export function CustomerBottomBar() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Ana menü"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface-container-lowest safe-area-bottom lg:hidden">
+      <ul className="mx-auto flex max-w-xl items-stretch justify-around px-1">
+        {TABS.map(t => {
+          const active = isActivePath(pathname, t.href, t.exact);
+          return (
+            <li key={t.href} className="flex-1">
+              <Link href={t.href} aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors',
+                  'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary hover:bg-surface-container-low active:bg-surface-container',
+                  active ? 'font-bold text-primary' : 'text-on-surface-variant',
+                )}>
+                <span aria-hidden="true"
+                  className={cn('material-symbols-outlined flex h-7 w-14 items-center justify-center rounded-full text-[22px]', active && 'bg-primary-container text-on-primary-container')}
+                  style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}>
+                  {t.icon}
+                </span>
+                {t.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

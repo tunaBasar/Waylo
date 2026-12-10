@@ -20,6 +20,7 @@ import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOT
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { policyKey, TEST_MODE_BADGE } from '@/lib/flight-duffel';
+import { TripPlanLink } from '@/components/trip/TripPlanEntry';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -214,6 +215,7 @@ export default function CartPage() {
   return (
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Sepet</h2>
+      <TripPlanLink />
       {items.length === 0 ? (
         <p className="py-12 text-center text-sm text-on-surface-variant">
           Sepetiniz boş. <Link href="/hotels" className="text-primary underline">Otel</Link>, <Link href="/vehicles" className="text-primary underline">araç</Link>,{' '}

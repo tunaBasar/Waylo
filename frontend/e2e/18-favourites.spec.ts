@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { createTrackedUser, expectNoRawIcons, loadState, pickDate, signIn } from './helpers';
 
-// Sources: frontend/src/components/FavouriteHeart.tsx (testid favourite-heart, aria-label, aria-pressed),
-// frontend/src/lib/favourites.ts (labels, empty text), frontend/src/app/(customer)/favourites/page.tsx (testid favourite-hotel-card),
+// Sources: frontend/src/components/FavouriteHeart.tsx (testid favourite-heart, aria-label, aria-busy; no aria-pressed since
+// e9c9d3a: the label itself names the state), frontend/src/lib/favourites.ts (labels, empty text), frontend/src/app/(customer)/favourites/page.tsx (testid favourite-hotel-card),
 // frontend/src/app/(customer)/hotels/page.tsx (heart next to every result, the search form as in 01-customer-hotel.spec.ts).
 test('customer: heart the fixture hotel -> favourites page lists it -> remove -> empty state', async ({ page, context }) => {
   const s = loadState();
@@ -26,7 +26,6 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   const heart = page.getByTestId('favourite-heart').filter({ visible: true }).first();
   await expect(heart).toHaveAttribute('aria-label', 'Favorilere ekle');
   await heart.click();
-  await expect(heart).toHaveAttribute('aria-pressed', 'true');
   await expect(heart).toHaveAttribute('aria-label', 'Favorilerden çıkar');
   // the optimistic flip precedes the PUT: wait until the write has finished before leaving the page
   await expect(heart).not.toHaveAttribute('aria-busy', 'true');
@@ -38,7 +37,7 @@ test('customer: heart the fixture hotel -> favourites page lists it -> remove ->
   await expectNoRawIcons(page);
 
   const remove = page.getByTestId('favourite-heart');
-  await expect(remove).toHaveAttribute('aria-pressed', 'true');
+  await expect(remove).toHaveAttribute('aria-label', 'Favorilerden çıkar');
   const removed = page.waitForResponse(r => r.url().includes('/api/favourites/hotels/') && r.request().method() === 'DELETE');
   await remove.click();
   expect((await removed).ok()).toBe(true);

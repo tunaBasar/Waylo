@@ -5,10 +5,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { todayIso } from '@/lib/hotel-stay';
 import { ApiError } from '@/lib/api';
-import { formatCurrency } from '@/lib/utils';
 import { hotelCoverUrl } from '@/lib/hotel-media';
-import { CoverCredit } from '@/components/CoverCredit';
-import { scoreLabel } from '@/lib/reviews';
+import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
   PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, parseFrom, parseMaxPrice, parseSort, planApi, savePlan, windowText,
@@ -85,7 +83,7 @@ function PlanResults() {
       <div className="flex flex-wrap gap-2" role="group" aria-label="Sıralama">
         {SORTS.map(s => (
           <button key={s.key} type="button" aria-pressed={sort === s.key} onClick={() => setSort(s.key)}
-            className={`min-h-11 rounded-full px-4 text-sm font-medium shadow-sm ${sort === s.key ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface'}`}>
+            className={`min-h-11 rounded-full px-4 text-sm font-medium shadow-sm transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${sort === s.key ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container-high'}`}>
             {s.label}
           </button>
         ))}
@@ -100,41 +98,20 @@ function PlanResults() {
         </div>
       )}
       {current && current.items.length > 0 && (
-        <ul className="grid gap-space-sm sm:grid-cols-2 lg:grid-cols-3">
-          {current.items.map(h => {
-            const cover = hotelCoverUrl(API_BASE, h);
-            const score = h.reviewCount ? scoreLabel(h.averageScore) : null;
-            return (
-              <li key={h.id} className="relative">
-                <FavouriteHeart hotelId={h.id} favourite={favouriteIds.includes(h.id)} busy={busyIds.includes(h.id)} onToggle={toggleFavourite} className="absolute right-2 top-2 z-10" />
-                <Link href={`/plan/hotel/${encodeURIComponent(h.id)}`} onClick={() => pick(h)} data-testid="plan-hotel-card"
-                  className="block overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-shadow hover:shadow-md">
-                  {cover ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover} alt={h.name} loading="lazy" className="h-40 w-full object-cover" />
-                  ) : (
-                    <div className="flex h-40 w-full items-center justify-center bg-surface-container">
-                      <span className="material-symbols-outlined text-5xl text-outline" aria-hidden="true">hotel</span>
-                    </div>
-                  )}
-                  {cover && <CoverCredit credit={h.coverCredit} className="px-4 pt-1" />}
-                  <div className="space-y-1 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm text-warning" aria-label={`${h.starRating} yıldız`}>{'★'.repeat(h.starRating)}</span>
-                      {score && <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-xs font-semibold text-on-surface">{score} / 5</span>}
-                    </div>
-                    <h3 className="text-base font-semibold text-on-surface">{h.name}</h3>
-                    <p className="text-xs text-on-surface-variant">{h.city}</p>
-                    {h.fromPrice && (
-                      <p className="text-sm text-on-surface">Gecelik <span className="font-bold text-primary">{formatCurrency(h.fromPrice.amount, h.fromPrice.currency)}</span>&apos;den başlayan</p>
-                    )}
-                    {h.fromDate && <p className="text-xs text-on-surface-variant">En uygun gece: {ddMM(h.fromDate)}</p>}
-                    <p className="text-xs text-on-surface-variant">{h.availableNights} müsait gece</p>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
+        <ul className="grid grid-cols-1 gap-space-md sm:grid-cols-2 xl:grid-cols-3">
+          {current.items.map(h => (
+            <li key={h.id}>
+              <HotelPhotoCard href={`/plan/hotel/${encodeURIComponent(h.id)}`} onClick={() => pick(h)} testId="plan-hotel-card"
+                name={h.name} town={h.city} coverUrl={hotelCoverUrl(API_BASE, h)} coverCredit={h.coverCredit}
+                averageScore={h.averageScore} reviewCount={h.reviewCount} starRating={h.starRating}
+                nightly={h.fromPrice ?? null} priceDecimals
+                detail={<>
+                  {h.fromDate && <p>En uygun gece: <span className="num">{ddMM(h.fromDate)}</span></p>}
+                  <p>{h.availableNights} müsait gece</p>
+                </>}
+                action={<FavouriteHeart hotelId={h.id} favourite={favouriteIds.includes(h.id)} busy={busyIds.includes(h.id)} onToggle={toggleFavourite} />} />
+            </li>
+          ))}
         </ul>
       )}
       {hasMore && (

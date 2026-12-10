@@ -18,6 +18,8 @@ export interface CartItem {
   identityPending?: boolean;
   /** flight items: display-only trip identity for the planner ("Sepette"), never part of `request`, never sent */
   trip?: { flightNumber: string; departureDate: string; cabin?: string; /** passenger count, missing in old items = 1 */ passengers?: number };
+  /** flight and bus items: leg times (Istanbul local 'YYYY-MM-DDTHH:mm') and ends for the trip plan; display only, never sent, missing in old items */
+  when?: { departAt: string; arriveAt?: string | null; from: string; to: string };
   /** flight items: the offer came from the Duffel test API (display-only, never sent) */
   testMode?: boolean;
   /** hotel items: the stay (display only, never sent) */

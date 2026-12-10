@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePlan } from '../plan/usePlan';
 import { busPlanHint } from '@/lib/plan';
+import { cartWhen } from '@/lib/trip-timeline';
 import { useAuth } from '@/lib/auth';
 import { passengerPrefill } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
@@ -442,6 +443,7 @@ function BusContent() {
                 vertical: 'BUS', label: `${selected.fromCity ?? ''} - ${selected.toCity ?? ''} koltuk ${picked.map(p => p.seatNo).join(', ')}`,
                 amount: total, currency: selected.currency,
                 ...(selected.companyName ? { place: selected.companyName } : {}),
+                when: cartWhen(selected.departureAt, selected.arrivalAt, selected.fromCity, selected.toCity),
                 request: {
                   tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq,
                   passengers: passengersPayload(), ...contactPayload(),

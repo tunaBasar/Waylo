@@ -66,3 +66,46 @@ hidden from the bar.
 rgba(4,10,16,.78)) or `scrim.strong`, both AA; `scrim.soft` only under decorative bands; `theme.shadow` is the card shadow
 of 1.3.
 5.6 No promo card yet: no API returns an active campaign.
+
+## 6. P4 web (10.12.2026 17:33, user after the phone test: "şimdi websitesini de bunun gibi yapın")
+
+The customer web takes the D103 look of the app. Partner and admin keep `SurfaceShell` (tokens only). No URL changes,
+no backend change, texts and flows as today unless named here. Desktop is designed at 1440 px (content max 1200 px,
+centred), phones at 390 px.
+
+6.1 Shell (`(customer)/layout.tsx`): the left sidebar goes. Desktop (from 1024 px): a white 64 px top header with the
+teal "Waylo" wordmark (link to /), product links Tatil · Uçak · Otel · Otobüs · Araç (/plan, /flights, /hotels, /bus,
+/vehicles), and on the right Seyahatlerim (/orders), Favoriler (/favourites), the cart icon with a count badge (/cart),
+the notification bell (signed in) and the account menu "Hesap" (Profil, Kiralamalarım, Arkadaşlarım, Bölüşme davetleri,
+Fiyat alarmlarım, Destek, Ayarlar, İşletme Paneli for members, Çıkış yap) or "Giriş yap" for guests. Below 1024 px: a
+compact header (wordmark, cart badge, bell) and a fixed bottom bar like the app: Ana Sayfa, Keşfet (/hotels),
+Seyahatlerim, Favoriler, Hesap (/profile), active item highlighted, page padding so nothing hides behind it. Footer as
+today. Menus: keyboard (Enter/Space open, arrows, Escape closes, focus returns), `aria-current` on the active link.
+6.2 Home (`(customer)/page.tsx`): a full-width hero photo band (a real city cover with its credit; the app's
+`pickHero`) with "Merhaba, <ad>" (guests "Seyahatinizi planlayın") and "Nereye gitmek istersiniz?" on `photo-scrim`; a
+search card overlapping the band's lower edge with product tabs Tatil · Uçak · Otel · Otobüs · Araç (Tatil = today's
+plan form, Uçak/Otel/Araç = today's forms, Otobüs = the /bus search); an "Öne çıkan" photo card (`pickFeatured`,
+"Gecelik ₺X'den", click = Tatil with that city); "Popüler tatil şehirleri" photo cards (4 columns on desktop, a
+horizontal scroller on phones) from the same discover data as the app (`POPULAR_CITIES`, cheapest nightly price, cover
+and credit). Upcoming trips and recently viewed hotels stay below. No promo card, no city rating.
+6.3 Hotels (`(customer)/hotels/[id]/page.tsx`, `hotels/page.tsx`): desktop detail = a photo mosaic (one large and up to
+four small photos, "+N" on the last, click opens a lightbox: arrows, Escape, focus trap, credits shown), phones = the
+app's full-bleed hero with back, share and favourite; then name, town, the 5-point rating chip (5.1), up to three fact
+tiles (5.2), the rooms; desktop a sticky right booking card "Gecelik ₺X'den · Tarih seçin" with the date picker,
+phones a sticky bottom bar. Pure helpers ported from `mobile/src/features/hotel/detail.ts` to
+`frontend/src/lib/hotel-detail.ts` with node:test. List cards: photo-led (photo with credit, rating chip, "Gecelik
+₺X'den"), same data and filters.
+6.4 Trip plan (`(customer)/plan/trip/page.tsx`, new): the app's /plan/trip on the web: header photo card, tabs Plan,
+Otel, Ulaşım, Bütçe, the day-by-day timeline, total with "Hizmet bedeli dahil", "Sepete git"; desktop puts a sticky
+summary card (dates, party, total, "Sepete git") right of the timeline. Builder ported from
+`mobile/src/features/plan/timeline.ts` to `frontend/src/lib/trip-timeline.ts` with node:test (the app's cases). Entries:
+"Seyahat planını görün" in the cart and a "Seyahat planınız" card on /orders, only for a hotel plus a flight, bus or
+car.
+6.5 Tokens (globals.css, in place): `bg-photo-scrim` (light rgb(4 20 24/.72), dark rgb(4 10 16/.78)) under every white
+text on a photo, `text-on-photo`, `bg-scrim-soft` only under decorative edges, `rounded-photo` (20 px) and `shadow-card`
+for photo cards; other cards keep the hairline (WEB-D101 1.5). Every photo shows its credit (`CoverCredit` or a small
+line on the scrim).
+6.6 Done when: tsc and eslint 0 on the changed files, node:test for the new libs, `scripts/check-icon-a11y.py` 0;
+screenshots at 1440 and 390 px in light and dark of home, hotels, a hotel, cart, /plan/trip and orders compared with
+`docs/design/d103`; Playwright 01, 15, 18, 19 and `walk_trip_web.mjs` pass (specs that clicked the old sidebar follow the
+new header in the same lane).
