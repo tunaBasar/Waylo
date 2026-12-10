@@ -122,9 +122,10 @@ public class IyzicoPaymentProvider implements PaymentProvider {
 
     /** 3.3: CF retrieve by token. status=failure (declined card, unknown token) -> FAILURE with iyzico's code and text. */
     @Override
-    public CheckoutResult retrieveCheckout(String token) {
+    public CheckoutResult retrieveCheckout(String token, String requestConversationId) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("locale", "tr");
+        if (requestConversationId != null) body.put("conversationId", requestConversationId);
         body.put("token", token);
         JsonNode n = client.postLenient(CF_DETAIL, body);
         String status = IyzicoClient.text(n, "status");

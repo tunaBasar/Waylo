@@ -71,23 +71,37 @@ def login(email, password):
 
 def pay_on_iyzico_page(url):
     """Fills iyzico's sandbox checkout form. Needs `pip install playwright` and `playwright install chromium`."""
+    import re
+    from urllib.parse import urlparse
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page()
-        page.goto(url, wait_until='networkidle')
-        page.get_by_label('Kart Numarası').fill(TEST_CARD)
-        page.get_by_label('Son Kullanma Tarihi').fill('12/30')
-        page.get_by_label('Güvenlik Kodu').fill('123')
-        page.get_by_label('Kart Üzerindeki İsim').fill('Waylo Test')
-        page.get_by_role('button', name='Öde').click()
-        page.wait_for_url(lambda u: u.startswith(WEB) or 'otp' in u.lower() or '3d' in u.lower(), timeout=60000)
-        if not page.url.startswith(WEB):
-            page.get_by_role('textbox').first.fill('283126')
-            page.get_by_role('button').first.click()
-            page.wait_for_url(lambda u: u.startswith(WEB), timeout=60000)
-        landed = page.url
-        browser.close()
+        try:
+            checkout_host = urlparse(url).netloc
+            page.goto(url, wait_until='networkidle')
+            page.locator('#ccname').fill('Waylo Test')
+            page.locator('#ccnumber').press_sequentially(TEST_CARD, delay=30)
+            page.locator('#ccexp').press_sequentially('1230', delay=30)
+            page.locator('#cccvc').fill('123')
+            page.get_by_role('button', name=re.compile(r'ÖDE\s*$')).click()
+            page.wait_for_url(lambda u: u.startswith(WEB) or urlparse(u).netloc != checkout_host, timeout=60000)
+            if not page.url.startswith(WEB):
+                page.wait_for_load_state('domcontentloaded')
+                inputs = [
+                    f"{i.get_attribute('id')}/{i.get_attribute('name')}/{i.get_attribute('type')}/{i.get_attribute('placeholder')}"
+                    for i in page.locator('input:visible').all()]
+                buttons = [t.strip() for t in page.locator('button:visible, input[type=submit]:visible, input[type=button]:visible').all_inner_texts()]
+                print(f'3DS page host={urlparse(page.url).netloc} inputs={inputs} buttons={buttons}')
+                page.locator('input[type=text]:visible, input[type=password]:visible, input[type=tel]:visible').first.fill('283126')
+                page.locator('button:visible, input[type=submit]:visible').first.click()
+                page.wait_for_url(lambda u: u.startswith(WEB), timeout=60000)
+            landed = page.url
+        except Exception:
+            page.screenshot(path='/tmp/iyzico-fail.png')
+            raise
+        finally:
+            browser.close()
         return landed
 
 

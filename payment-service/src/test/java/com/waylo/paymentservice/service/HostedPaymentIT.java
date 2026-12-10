@@ -58,7 +58,7 @@ class HostedPaymentIT extends PayoutDbSupport {
         }
 
         @Override
-        public CheckoutResult retrieveCheckout(String token) {
+        public CheckoutResult retrieveCheckout(String token, String conversationId) {
             CheckoutRequest r = started.get(token);
             List<ItemTransaction> tx = r.items().stream().map(i -> new ItemTransaction(i.orderItemId().toString(),
                     "ptx-" + i.orderItemId(), i.price(), i.subMerchantKey(), i.subMerchantPrice())).toList();

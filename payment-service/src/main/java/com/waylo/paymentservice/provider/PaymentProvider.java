@@ -56,7 +56,7 @@ public interface PaymentProvider {
         throw new UnsupportedOperationException(name() + " has no hosted checkout");
     }
 
-    default CheckoutResult retrieveCheckout(String token) {
+    default CheckoutResult retrieveCheckout(String token, String conversationId) {
         throw new UnsupportedOperationException(name() + " has no hosted checkout");
     }
 

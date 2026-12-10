@@ -49,7 +49,7 @@ public class TestPaymentProvider implements PaymentProvider {
 
     /** Answers from the button; before a button was pressed (or after a restart) the payment is not finished. */
     @Override
-    public CheckoutResult retrieveCheckout(String token) {
+    public CheckoutResult retrieveCheckout(String token, String conversationId) {
         CheckoutRequest r = checkouts.get(token);
         Boolean ok = outcomes.get(token);
         if (r == null || ok == null) {

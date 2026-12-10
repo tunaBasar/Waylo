@@ -100,6 +100,14 @@ class IyzicoPaymentProviderTest {
     }
 
     @Test
+    void checkoutRetrieveBodyCarriesTokenAndConversationId() {
+        Recorder r = new Recorder().answer("{\"status\":\"success\",\"paymentStatus\":\"SUCCESS\"}");
+        provider(r).retrieveCheckout("tok-9", "sess-9");
+        assertThat(r.calls.get(0).url()).endsWith("/payment/iyzipos/checkoutform/auth/ecom/detail");
+        assertThat(r.calls.get(0).body()).contains("\"token\":\"tok-9\"").contains("\"conversationId\":\"sess-9\"");
+    }
+
+    @Test
     void refundSendsPriceAndCurrency() {
         Recorder r = new Recorder().answer(OK);
         provider(r).refundItem(new PaymentProvider.RefundRequest("p", "tx-9", new BigDecimal("12.5"), "TRY"));

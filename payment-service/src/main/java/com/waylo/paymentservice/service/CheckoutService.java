@@ -214,7 +214,7 @@ public class CheckoutService {
         CheckoutSession s = sessions.findByIdForUpdate(sessionId).orElseThrow();
         if (s.getStatus() != CheckoutSession.Status.OPEN) return outcome(intent, s, stored(s, intent));
 
-        PaymentProvider.CheckoutResult r = provider.retrieveCheckout(s.getProviderToken());
+        PaymentProvider.CheckoutResult r = provider.retrieveCheckout(s.getProviderToken(), s.getId().toString());
         Instant now = clock.instant();
 
         if (!r.success() && !r.failure()) {
@@ -283,7 +283,10 @@ public class CheckoutService {
     static List<String> mismatches(PaymentProvider.CheckoutResult r, CheckoutSession s, PaymentIntent intent, StoredBasket basket) {
         List<String> p = new ArrayList<>();
         if (!r.signatureValid()) p.add("bad signature");
-        if (!s.getId().toString().equals(r.conversationId())) p.add("conversationId");
+        // iyzico echoes the request's conversationId; a missing one is no mismatch, a different one is
+        if (r.conversationId() != null && !r.conversationId().isBlank() && !s.getId().toString().equals(r.conversationId())) {
+            p.add("conversationId");
+        }
         if (!intent.getId().toString().equals(r.basketId())) p.add("basketId");
         if (!intent.getCurrency().equals(r.currency())) p.add("currency");
         if (r.price() == null || r.price().compareTo(intent.getAmount()) != 0) p.add("price");

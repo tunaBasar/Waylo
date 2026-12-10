@@ -107,9 +107,31 @@ class CheckoutServiceTest {
                 List.of(new PaymentProvider.ItemTransaction(itemA.toString(), "ptx-1", itemPrice, "smk-1", subPrice)), sig);
     }
 
+    private PaymentProvider.CheckoutResult withConversationId(String conversationId) {
+        return new PaymentProvider.CheckoutResult("SUCCESS", 1, "pay-1", conversationId, intent.getId().toString(), "TRY",
+                AMOUNT, AMOUNT, new BigDecimal("31.40"), null, null,
+                List.of(new PaymentProvider.ItemTransaction(itemA.toString(), "ptx-1", AMOUNT, "smk-1", new BigDecimal("900.00"))), true);
+    }
+
+    @Test
+    void missingConversationIdInTheDetailAnswerStillCompletes() {
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(withConversationId(null));
+        assertThat(service(CREATED.plusSeconds(60)).completeByToken("tok-1").result()).isEqualTo("success");
+        verify(intentService).captureHosted(eq(intent), eq("pay-1"), anyMap(), anyMap());
+    }
+
+    @Test
+    void differentConversationIdIsStillAMismatch() {
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(withConversationId(UUID.randomUUID().toString()));
+        service(CREATED.plusSeconds(60)).completeByToken("tok-1");
+        assertThat(intent.getFailureCode()).isEqualTo("PROVIDER_MISMATCH");
+        verify(provider).cancel("pay-1");
+        verify(intentService, never()).captureHosted(any(), any(), anyMap(), anyMap());
+    }
+
     @Test
     void successCapturesWithTransactionRefsAndZeroItemRefs() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(success(1));
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(success(1));
         CheckoutService.Outcome o = service(CREATED.plusSeconds(60)).completeByToken("tok-1");
         assertThat(o.result()).isEqualTo("success");
         @SuppressWarnings("unchecked")
@@ -127,7 +149,7 @@ class CheckoutServiceTest {
 
     @Test
     void fraudReviewLeavesIntentProcessingAndSessionOpen() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(success(0));
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(success(0));
         CheckoutService.Outcome o = service(CREATED.plusSeconds(60)).completeByToken("tok-1");
         assertThat(o.result()).isEqualTo("processing");
         assertThat(intent.getStatus()).isEqualTo(PaymentIntentStatus.PROCESSING);
@@ -137,7 +159,7 @@ class CheckoutServiceTest {
 
     @Test
     void failureMarksIntentFailedWithProviderCodeAndText() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(new PaymentProvider.CheckoutResult("FAILURE", null, null,
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(new PaymentProvider.CheckoutResult("FAILURE", null, null,
                 session.getId().toString(), intent.getId().toString(), null, null, null, null, "10051", "Kart limiti yetersiz",
                 List.of(), true));
         CheckoutService.Outcome o = service(CREATED.plusSeconds(60)).completeByToken("tok-1");
@@ -150,7 +172,7 @@ class CheckoutServiceTest {
 
     @Test
     void mismatchCancelsAndOpensManualReview() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(result("SUCCESS", 1, AMOUNT, new BigDecimal("1000.00"), true));
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(result("SUCCESS", 1, AMOUNT, new BigDecimal("1000.00"), true));
         CheckoutService.Outcome o = service(CREATED.plusSeconds(60)).completeByToken("tok-1");
         assertThat(o.result()).isEqualTo("failed");
         assertThat(intent.getFailureCode()).isEqualTo("PROVIDER_MISMATCH");
@@ -163,7 +185,7 @@ class CheckoutServiceTest {
 
     @Test
     void badSignatureIsAMismatch() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(result("SUCCESS", 1, AMOUNT, new BigDecimal("900.00"), false));
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(result("SUCCESS", 1, AMOUNT, new BigDecimal("900.00"), false));
         service(CREATED.plusSeconds(60)).completeByToken("tok-1");
         assertThat(intent.getFailureCode()).isEqualTo("PROVIDER_MISMATCH");
         verify(provider).cancel("pay-1");
@@ -172,7 +194,7 @@ class CheckoutServiceTest {
 
     @Test
     void holdExpiredSameDayCancels() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(success(1));
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(success(1));
         doThrow(new ConflictException("ORDER_EXPIRED", "expired")).when(intentService).captureHosted(any(), any(), anyMap(), anyMap());
         CheckoutService.Outcome o = service(CREATED.plusSeconds(600)).completeByToken("tok-1");
         assertThat(o.result()).isEqualTo("failed");
@@ -183,7 +205,7 @@ class CheckoutServiceTest {
 
     @Test
     void holdExpiredAfterMidnightRefundsEveryItem() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(success(1));
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(success(1));
         doThrow(new BusinessRuleException("ORDER_NOT_PAYABLE", "no")).when(intentService).captureHosted(any(), any(), anyMap(), anyMap());
         // 2026-12-09 00:30 in Turkey: the next day
         service(Instant.parse("2026-12-08T21:30:00Z")).completeByToken("tok-1");
@@ -196,18 +218,18 @@ class CheckoutServiceTest {
 
     @Test
     void secondCallbackIsIdempotent() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(success(1));
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(success(1));
         CheckoutService s = service(CREATED.plusSeconds(60));
         s.completeByToken("tok-1");
         CheckoutService.Outcome again = s.complete(session.getId());
         assertThat(again.result()).isEqualTo("success");
-        verify(provider, times(1)).retrieveCheckout("tok-1");
+        verify(provider, times(1)).retrieveCheckout("tok-1", session.getId().toString());
         verify(intentService, times(1)).captureHosted(any(), any(), anyMap(), anyMap());
     }
 
     @Test
     void notFinishedStaysOpenThenExpires() {
-        when(provider.retrieveCheckout("tok-1")).thenReturn(new PaymentProvider.CheckoutResult("INIT_THREEDS", null, null, null, null,
+        when(provider.retrieveCheckout(eq("tok-1"), anyString())).thenReturn(new PaymentProvider.CheckoutResult("INIT_THREEDS", null, null, null, null,
                 null, null, null, null, null, null, List.of(), true));
         assertThat(service(CREATED.plusSeconds(300)).complete(session.getId()).result()).isEqualTo("processing");
         assertThat(session.getStatus()).isEqualTo(CheckoutSession.Status.OPEN);
