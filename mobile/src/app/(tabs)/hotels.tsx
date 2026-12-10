@@ -112,7 +112,7 @@ export default function Hotels() {
         {showForm ? (
           <>
             <SearchCard>
-              <PlaceField label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}
+              <PlaceField recentKind="hotelCity" label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
                 onChangeText={(t) => { setCity(t); setCitySel(null); setCityError(undefined); }}
                 onSelect={(sg) => { setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />
@@ -151,7 +151,7 @@ export default function Hotels() {
             <RecentSearches items={recent.items} text={(e) => chipText('hotel', e)} label={(e) => chipLabel('hotel', e)} onPick={pickRecent} onClear={recent.clear} />
             {recentHotels.length > 0 ? (
               <View style={s.recentHotels}>
-                <Text accessibilityRole="header" style={[type.labelSm, { color: color.onSurfaceVariant }]}>Son baktığın oteller</Text>
+                <Text accessibilityRole="header" style={[type.labelSm, { color: color.onSurfaceVariant }]}>Son baktığınız oteller</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.recentHotelsRow}>
                   {recentHotels.map((e) => (
                     <Pressable key={e.hotelId} accessibilityRole="button" accessibilityLabel={recentHotelLabel(e)} onPress={() => router.push(`/hotel/${e.hotelId}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} style={s.recentHotelCard}>

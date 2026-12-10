@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Tap } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import type { AsyncState } from '@/features/useAsync';
 import { space } from '@/theme/tokens';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import type { Theme } from '@/theme/theme';
 
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({ children, scroll = true, scrollRef }: { children: ReactNode; scroll?: boolean; scrollRef?: Ref<ComponentRef<typeof ScrollView>> }) {
   const s = useStyles(makeStyles);
   return scroll
-    ? <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+    ? <ScrollView ref={scrollRef} style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     : <View style={[s.screen, s.content]}>{children}</View>;
 }
 

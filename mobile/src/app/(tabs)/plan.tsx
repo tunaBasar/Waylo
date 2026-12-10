@@ -103,7 +103,7 @@ export default function Plan() {
         {!showResults || !search ? (
           <>
             <SearchCard>
-              <PlaceField label="Nereye" placeholder="Şehir yazın, örn. Antalya" required value={city} selected={citySel} error={cityError}
+              <PlaceField recentKind="hotelCity" label="Nereye" placeholder="Şehir yazın, örn. Antalya" required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
                 onChangeText={(t) => { setCity(t); setCitySel(null); setCityError(undefined); }}
                 onSelect={(sg) => { setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />

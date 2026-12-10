@@ -39,4 +39,4 @@ export function parseRecentHotels(raw: string | null | undefined): RecentHotel[]
   return out;
 }
 
-export const recentHotelLabel = (e: RecentHotel): string => `Son baktığın otel: ${e.name}, ${e.city}`;
+export const recentHotelLabel = (e: RecentHotel): string => `Son baktığınız otel: ${e.name}, ${e.city}`;

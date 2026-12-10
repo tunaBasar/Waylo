@@ -413,11 +413,11 @@ export default function Bus() {
               <>
                 <SearchCard>
                   <PlacePair onSwap={swap} first={
-                  <PlaceField inFrame label="Nereden" placeholder="Şehir yazın, örn. Ankara" required value={from} selected={fromSel} error={fromError}
+                  <PlaceField recentKind="busCity" inFrame label="Nereden" placeholder="Şehir yazın, örn. Ankara" required value={from} selected={fromSel} error={fromError}
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
                     onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
-                  <PlaceField inFrame label="Nereye" placeholder="Şehir yazın, örn. İzmir" required value={to} selected={toSel} error={toError}
+                  <PlaceField recentKind="busCity" inFrame label="Nereye" placeholder="Şehir yazın, örn. İzmir" required value={to} selected={toSel} error={toError}
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
                     onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />

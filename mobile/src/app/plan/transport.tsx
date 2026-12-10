@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { FlightCardBody, FlightGroupCard } from '@/components/FlightGroupCard';
 import { groupA11yText, groupOffers, seatsLeftText } from '@/features/flights/group';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -50,6 +50,8 @@ export default function PlanTransportScreen() {
   const { plan, setTransport } = usePlan();
   const stay = activeStay(plan);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/plan' as Href));
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const flightPartY = useRef(0);
 
   if (!stay) {
     return (
@@ -72,7 +74,7 @@ export default function PlanTransportScreen() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title="Ulaşım" subtitle={`${stay.hotel.name} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}`} onBack={back} />
-      <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <PlanSteps current="TRANSPORT" />
         <View style={s.card}>
           <Text style={[type.titleMd, { color: color.onSurface }]}>{stay.hotel.name}</Text>
@@ -93,7 +95,12 @@ export default function PlanTransportScreen() {
             );
           })}
         </View>
-        {plan?.transport === 'FLIGHT' ? <FlightPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults} /> : null}
+        {plan?.transport === 'FLIGHT' ? (
+          <View onLayout={(e) => { flightPartY.current = e.nativeEvent.layout.y; }}>
+            <FlightPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults}
+              onReturnShown={(y) => scrollRef.current?.scrollTo({ y: Math.max(flightPartY.current + y - space.md, 0), animated: true })} />
+          </View>
+        ) : null}
         {plan?.transport === 'BUS' ? <BusPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults}
           onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} /> : null}
         <Button kind="secondary" title="Ulaşımı atla, araç adımına geç" onPress={() => router.push('/plan/car' as Href)} />
@@ -113,11 +120,17 @@ function ReturnLaterLink() {
   );
 }
 
-function FlightPart({ city, checkIn, checkOut, adults }: { city: string; checkIn: string; checkOut: string; adults: number }) {
+function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
+  city: string; checkIn: string; checkOut: string; adults: number;
+  /** Called with the return header's y (inside this card) once the outbound list has collapsed. */
+  onReturnShown: (y: number) => void;
+}) {
   const { color, type } = useTheme();
   const { plan, setRoute } = usePlan();
   const returning = plan?.leg === 'RETURN';
   const s = useStyles(makeStyles);
+  // After the outbound collapses the return header moves up: scroll to it on its next layout.
+  const scrollPending = useRef(false);
   // The departure (and a picked arrival airport) survive the trip to the flight screen: the return leg starts by itself.
   const saved = plan?.route?.mode === 'FLIGHT' ? plan.route : null;
   const [origin, setOrigin] = useState(saved?.origin.title ?? '');
@@ -154,7 +167,7 @@ function FlightPart({ city, checkIn, checkOut, adults }: { city: string; checkIn
   return (
     <View style={s.card}>
       {limitNote ? <Muted>{limitNote}</Muted> : null}
-      <PlaceField label="Nereden?" placeholder="Şehir veya havalimanı" required value={origin} selected={originSel}
+      <PlaceField recentKind="airport" label="Nereden?" placeholder="Şehir veya havalimanı" required value={origin} selected={originSel}
         fetchSuggestions={airportSuggestions}
         onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
         onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
@@ -181,7 +194,7 @@ function FlightPart({ city, checkIn, checkOut, adults }: { city: string; checkIn
             </View>
           </>
         ) : (
-          <PlaceField label="Nereye?" placeholder="Şehir veya havalimanı" required value={destText} selected={destSel}
+          <PlaceField recentKind="airport" label="Nereye?" placeholder="Şehir veya havalimanı" required value={destText} selected={destSel}
             fetchSuggestions={airportSuggestions}
             onChangeText={(t) => { setDestText(t); setDestSel(null); }}
             onSelect={(sg) => { setDestText(sg.title); setDestSel(sg); }} />
@@ -189,10 +202,11 @@ function FlightPart({ city, checkIn, checkOut, adults }: { city: string; checkIn
       </AsyncView>
       {from && dest ? (
         <>
-          <FlightSection title="Gidiş" leg="OUT" from={from} to={dest} initialDate={checkIn} adults={adults} />
+          <FlightSection title="Gidiş" leg="OUT" from={from} to={dest} initialDate={checkIn} adults={adults} onCollapsed={() => { scrollPending.current = true; }} />
           {returning ? (
             <>
-              <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>{RETURN_TITLE}</Text>
+              <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}
+                onLayout={(e) => { if (scrollPending.current) { scrollPending.current = false; onReturnShown(e.nativeEvent.layout.y); } }}>{RETURN_TITLE}</Text>
               <FlightSection title="Dönüş" leg="RETURN" from={dest} to={from} initialDate={checkOut} adults={adults} />
               <ReturnLaterLink />
             </>
@@ -203,7 +217,9 @@ function FlightPart({ city, checkIn, checkOut, adults }: { city: string; checkIn
   );
 }
 
-function FlightSection({ title, leg, from, to, initialDate, adults }: { title: string; leg: PlanLeg; from: string; to: string; initialDate: string; adults: number }) {
+function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed }: {
+  title: string; leg: PlanLeg; from: string; to: string; initialDate: string; adults: number; onCollapsed?: () => void;
+}) {
   const router = useRouter();
   const { plan, setLeg } = usePlan();
   const { color, type } = useTheme();
@@ -220,6 +236,10 @@ function FlightSection({ title, leg, from, to, initialDate, adults }: { title: s
   }, [from, to, date, query.adults]);
   const inCart = legInCart(items, flights.data ?? []);
   const summary = leg === 'OUT' ? outboundSummary(inCart?.text, plan?.leg === 'RETURN') : null;
+  const collapsed = !!summary;
+  const onCollapsedRef = useRef(onCollapsed);
+  useEffect(() => { onCollapsedRef.current = onCollapsed; });
+  useEffect(() => { if (collapsed) onCollapsedRef.current?.(); }, [collapsed]);
   if (summary) return <LegSummary text={summary} onChange={() => setLeg('OUT')} />;
   return (
     <View style={{ gap: space.sm }}>
@@ -306,7 +326,7 @@ function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city:
           if (!to) return <NoBusAlternatives text={NO_BUS_CITY_TEXT} onFlights={onFlights} onCars={onCars} />;
           return (
             <>
-              <PlaceField label="Nereden?" placeholder="Şehir yazın, örn. Ankara" required value={origin} selected={originSel}
+              <PlaceField recentKind="busCity" label="Nereden?" placeholder="Şehir yazın, örn. Ankara" required value={origin} selected={originSel}
                 fetchSuggestions={busCitySuggestions}
                 onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
                 onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />

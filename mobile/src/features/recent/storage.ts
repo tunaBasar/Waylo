@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isoDate } from '@/features/dates';
+import type { Suggestion } from '@/features/places/fold';
+import { addRecentPlace, parseRecentPlaces, type PlaceKind } from './places';
 import { addRecent, dropPast, emptyRecent, parseRecent, type RecentKind, type RecentStore } from './helpers';
 
 /** Device-only recent searches, one JSON object with a list per vertical. No tokens, names, identities or prices. */
@@ -32,5 +34,19 @@ export async function clearRecentKind(kind: RecentKind): Promise<void> {
 
 /** Logout: drops every vertical (shared devices). */
 export async function clearRecentSearches(): Promise<void> {
-  try { await AsyncStorage.removeItem(RECENT_KEY); } catch { /* ignore */ }
+  try { await AsyncStorage.removeItem(RECENT_KEY); await AsyncStorage.removeItem(RECENT_PLACES_KEY); } catch { /* ignore */ }
+}
+
+/** Recent places of the place search page, per field kind. */
+export const RECENT_PLACES_KEY = 'waylo.recentPlaces.v1';
+
+export async function loadRecentPlaces(kind: PlaceKind): Promise<Suggestion[]> {
+  try { return parseRecentPlaces(await AsyncStorage.getItem(RECENT_PLACES_KEY))[kind]; } catch { return []; }
+}
+
+export async function saveRecentPlace(kind: PlaceKind, place: Suggestion): Promise<void> {
+  try {
+    const all = parseRecentPlaces(await AsyncStorage.getItem(RECENT_PLACES_KEY));
+    await AsyncStorage.setItem(RECENT_PLACES_KEY, JSON.stringify({ ...all, [kind]: addRecentPlace(all[kind], place) }));
+  } catch { /* storage failure: nothing remembered */ }
 }

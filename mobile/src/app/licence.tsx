@@ -156,7 +156,7 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   label: { ...type.labelSm, color: color.onSurfaceVariant },
   meta: { ...type.bodyMd, color: color.onSurfaceVariant },
   reason: { ...type.bodyMd, color: color.error },
-  chips: { flexDirection: 'row', gap: space.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLowest },
   chipOn: { borderWidth: 2, borderColor: color.primary, backgroundColor: color.surfaceLow },
   chipText: { ...type.labelLg, color: color.onSurface },

@@ -93,7 +93,7 @@ export function historyRows(entries: LoyaltyEntry[]): HistoryRow[] {
     if (mergedHolds.has(e.id)) continue;
     const hold = pairedHold.get(e.id);
     if (hold) {
-      rows.push({ id: e.id, createdAt: e.createdAt, text: 'Siparişte kullanıldı', delta: entryText(hold).delta });
+      rows.push({ id: e.id, createdAt: e.createdAt, text: 'Siparişte kullanıldı', delta: e.points !== 0 ? entryText(e).delta : entryText(hold).delta });
     } else {
       const t = entryText(e);
       rows.push({ id: e.id, createdAt: e.createdAt, text: t.text, delta: t.delta });
@@ -111,4 +111,15 @@ export function orderLoyaltyLines(entries: LoyaltyEntry[]): string[] {
   const returned = entries.filter((e) => e.type === 'RETURN').reduce((s, e) => s + e.points, 0);
   if (returned > 0) out.push(`${intFmt(returned)} puan hesabınıza geri yüklendi`);
   return out;
+}
+
+/** Checkout answer for a refused point use (LOYALTY-CONTRACT 3.1, 8): clear formal text, the server message for codes without one. */
+export function loyaltyErrorMessage(code: string | null | undefined, serverMessage?: string | null): string {
+  switch (code) {
+    case 'LOYALTY_CAP': return 'Puanla, diğer indirimler düşüldükten sonra kalan tutarın en fazla yarısı ödenebilir. Biletinizi indirim kuponu zaten karşılıyorsa puan kullanılamaz. Puan kullanımını kapatıp yeniden deneyin.';
+    case 'LOYALTY_INSUFFICIENT': return 'Puan bakiyeniz bu kullanım için yetersiz.';
+    case 'LOYALTY_STEP': return 'Puanlar 100 ve katları olarak kullanılabilir.';
+    case 'LOYALTY_CURRENCY': return 'Puan yalnızca TL ile ödenen siparişlerde kullanılabilir.';
+    default: return serverMessage || 'Puan kullanımı şu an yapılamıyor, puan kullanımını kapatıp yeniden deneyin.';
+  }
 }

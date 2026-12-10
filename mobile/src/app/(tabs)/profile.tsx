@@ -4,7 +4,7 @@ import { Stack, usePathname, useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { leaveForPlanner, logoutExit } from '@/features/auth/gate';
 import { Button, ErrorBanner, Field, Screen } from '@/components/ui';
-import { AppHeader } from '@/components/AppHeader';
+import { AppHeader, BandIconButton } from '@/components/AppHeader';
 import { StatusPill } from '@/components/StatusPill';
 import { useAccountStyles, Hint, NavRow, Section, SuccessNote } from '@/features/account/AccountUi';
 import { useLicence } from '@/features/licence/useLicence';
@@ -53,7 +53,7 @@ export default function ProfileScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Hesap" />
+      <AppHeader title="Hesabım" right={<BandIconButton icon="cog-outline" label="Ayarlar" onPress={() => router.push('/settings')} />} />
       <Screen>
         {user ? (
           <Section>

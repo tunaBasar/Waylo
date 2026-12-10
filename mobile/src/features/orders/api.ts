@@ -1,6 +1,7 @@
 import { api, type CancellationPreview, type CartItem, type Order, type PaymentIntent, type Voucher } from '@/api';
 import { toPackageRequest } from '@/features/cart/CartContext';
 import { flightErrorText } from '@/features/flights/passengers';
+import { loyaltyErrorMessage } from '@/features/loyalty/rules';
 
 const e = encodeURIComponent;
 
@@ -33,6 +34,7 @@ export const CART_LOCK_EXPIRED_TEXT = 'Sepetteki bir fiyat kilidinin süresi dol
 export function checkoutErrorMessage(err: { status?: number; code?: string | null; message?: string }, where: 'cart' | 'offer' = 'offer'): string {
   const flightText = flightErrorText(err.code);
   if (flightText) return flightText;
+  if (err.code?.startsWith('LOYALTY_')) return loyaltyErrorMessage(err.code, err.message);
   if (err.code === 'ADMIN_CANNOT_PURCHASE') return 'Platform yöneticisi hesabı ile satın alma yapılamaz.';
   if (err.code === 'COMMISSION_RATE_MISSING') return 'Bu ürün için satış henüz açık değil.';
   if (err.code === 'HOTEL_NOT_BOOKABLE') return 'Bu otel şu anda rezervasyona açık değil.';

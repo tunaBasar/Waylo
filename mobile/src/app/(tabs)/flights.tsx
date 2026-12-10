@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { setReturnTo } from '@/features/auth/gate';
 import { FLIGHT_FACE_PADDING, FlightCardBody, FlightGroupCard, fromPrice } from '@/components/FlightGroupCard';
@@ -119,6 +119,15 @@ export default function Flights() {
     setRetDate(d); setQ({ ...q, returnDate: iso });
   };
   const summary = round ? bothInCartText(items, state.data ?? [], backState.data ?? []) : null;
+  // Round trip: once the outbound flight lands in the cart (and the return is not), scroll to the return list.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const returnY = useRef<number | null>(null);
+  const outIn = round && !!legInCart(items, state.data ?? []) && !legInCart(items, backState.data ?? []);
+  const outInBefore = useRef(outIn);
+  useEffect(() => {
+    if (outIn && !outInBefore.current && returnY.current !== null) scrollRef.current?.scrollTo({ y: Math.max(returnY.current - space.md, 0), animated: true });
+    outInBefore.current = outIn;
+  }, [outIn]);
   const dayOffers = [...(state.data ?? []), ...(round ? backState.data ?? [] : [])];
   const toRow = (o: FlightOffer) => flightRow(o, qAdults);
   const filterBar = dayOffers.length > 0 ? (
@@ -128,7 +137,7 @@ export default function Flights() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       <SearchHeader active="flights" onLogin={() => { setReturnTo('/flights'); router.navigate('/(auth)/login'); }} />
-      <Screen>
+      <Screen scrollRef={scrollRef}>
         <SearchCard>
           <View style={s.switchRow} accessibilityRole="radiogroup">
             {([['oneway', 'Tek yön'], ['round', 'Gidiş-dönüş']] as const).map(([key, label]) => (
@@ -139,11 +148,11 @@ export default function Flights() {
             ))}
           </View>
           <PlacePair onSwap={swap} first={
-          <PlaceField inFrame label="Nereden" placeholder="Şehir veya havalimanı" required value={from} selected={fromSel} error={fromError}
+          <PlaceField recentKind="airport" inFrame label="Nereden" placeholder="Şehir veya havalimanı" required value={from} selected={fromSel} error={fromError}
             fetchSuggestions={flightPlaceSuggestions}
             onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
             onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
-          <PlaceField inFrame label="Nereye" placeholder="Şehir veya havalimanı" required value={to} selected={toSel} error={toError}
+          <PlaceField recentKind="airport" inFrame label="Nereye" placeholder="Şehir veya havalimanı" required value={to} selected={toSel} error={toError}
             fetchSuggestions={flightPlaceSuggestions}
             onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
             onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
@@ -170,7 +179,7 @@ export default function Flights() {
             {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
             <OfferList state={state} adults={qAdults} filters={filters} onClear={clearFilters} />
             <PriceAlertButton request={flightAlertRequest({ from: q.from, to: q.to, date: q.date, adults: q.adults })} returnPath="/flights" />
-            <ReturnSection q={q} state={backState} onPick={pickReturnDay} filters={filters} onClear={clearFilters} />
+            <ReturnSection q={q} state={backState} onPick={pickReturnDay} filters={filters} onClear={clearFilters} onHeadingY={(y) => { returnY.current = y; }} />
             {summary ? (
               <View style={s.summary} accessibilityRole="summary">
                 <Text style={s.summaryText}>{summary}</Text>
@@ -185,7 +194,9 @@ export default function Flights() {
 }
 
 /** The return leg: own title, own 7-day strip, own offers and price alert. */
-function ReturnSection({ q, state, onPick, filters, onClear }: { q: Q; state: AsyncState<FlightOffer[]>; onPick: (iso: string) => void; filters: ResultFilters; onClear: () => void }) {
+function ReturnSection({ q, state, onPick, filters, onClear, onHeadingY }: {
+  q: Q; state: AsyncState<FlightOffer[]>; onPick: (iso: string) => void; filters: ResultFilters; onClear: () => void; onHeadingY: (y: number) => void;
+}) {
   const s = useStyles(makeStyles);
   const ret = q.returnDate ?? q.date;
   const strip = useAsync(() => {
@@ -194,7 +205,7 @@ function ReturnSection({ q, state, onPick, filters, onClear }: { q: Q; state: As
   }, [q.from, q.to, ret, q.adults]);
   return (
     <>
-      <Text accessibilityRole="header" style={s.heading}>{legTitle('back', q.to, q.from, ret)}</Text>
+      <Text accessibilityRole="header" onLayout={(e) => onHeadingY(e.nativeEvent.layout.y)} style={s.heading}>{legTitle('back', q.to, q.from, ret)}</Text>
       {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={ret} onSelect={onPick} /> : null}
       <OfferList state={state} adults={q.adults} filters={filters} onClear={onClear} />
       <PriceAlertButton request={flightAlertRequest({ from: q.to, to: q.from, date: ret, adults: q.adults })} returnPath="/flights" />

@@ -1,4 +1,4 @@
-import { applyPoints, balanceText, entryText, historyRows, maxUsablePoints, orderLoyaltyLines, type LoyaltyEntry } from '@/features/loyalty/rules';
+import { applyPoints, balanceText, entryText, historyRows, loyaltyErrorMessage, maxUsablePoints, orderLoyaltyLines, type LoyaltyEntry } from '@/features/loyalty/rules';
 
 const e = (type: LoyaltyEntry['type'], points: number, note: string | null = null): LoyaltyEntry =>
   ({ id: 'x', type, points, orderId: 'o', orderItemId: null, note, createdAt: '2026-12-08T10:00:00Z' });
@@ -56,5 +56,15 @@ describe('loyalty rules (LOYALTY-CONTRACT 3.1, 5)', () => {
       ['h1', 'Siparişte kullanılmak üzere ayrıldı', '-300'],
     ]);
     expect(historyRows([entry('c', 'COMMIT', 0, 'oZ', '2026-12-08T15:00:00Z', '5000 puan harcandı')]).map((r) => r.delta)).toEqual(['']);
+    // the server sends the spent points on the COMMIT row itself
+    expect(historyRows([entry('c', 'COMMIT', -5000, 'oZ', '2026-12-08T15:00:00Z', '5000 puan harcandı')]).map((r) => [r.text, r.delta])).toEqual([['Siparişte kullanıldı', '-5.000']]);
+    expect(historyRows([entry('c', 'COMMIT', -5000, 'o1', '2026-12-08T12:00:00Z'), entry('h', 'HOLD', -5000, 'o1', '2026-12-08T11:00:00Z')]).map((r) => [r.id, r.delta])).toEqual([['c', '-5.000']]);
+  });
+
+  it('a refused point use shows a formal message, other codes keep the server text', () => {
+    expect(loyaltyErrorMessage('LOYALTY_CAP', 'Puanla siparişin en fazla yarısı ödenebilir.')).toMatch(/en fazla yarısı ödenebilir.*kuponu.*Puan kullanımını kapatıp/);
+    expect(loyaltyErrorMessage('LOYALTY_INSUFFICIENT')).toMatch(/bakiyeniz/);
+    expect(loyaltyErrorMessage('LOYALTY_HOLD_CONFLICT', 'Sunucu metni')).toBe('Sunucu metni');
+    expect(loyaltyErrorMessage('LOYALTY_X', '')).toMatch(/yeniden deneyin/);
   });
 });

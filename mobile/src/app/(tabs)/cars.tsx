@@ -181,7 +181,7 @@ export default function Cars() {
           <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText="Şu an kiralama şubesi yok.">
             {(list) => (
               <>
-                <PlaceField label="Şehir" placeholder="Şehir yazın, örn. Antalya" required value={cityText} selected={citySel} error={cityError}
+                <PlaceField recentKind="carCity" label="Şehir" placeholder="Şehir yazın, örn. Antalya" required value={cityText} selected={citySel} error={cityError}
                   fetchSuggestions={(t) => Promise.resolve(branchCitySuggestions(list, t))}
                   onChangeText={(v) => changeCity(v, null)}
                   onSelect={(sg) => changeCity(sg.title, sg)} />

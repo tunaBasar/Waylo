@@ -62,10 +62,10 @@ export function BusETicketCard({ ticket, policy }: { ticket: BusETicket; policy?
       <Perforation />
       <View style={[s.body, cancelled && s.dim]}>
         <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>PNR</Text>
-        <Text style={[s.pnr, { fontFamily: type.monoMd.fontFamily, color: color.onSurface }, cancelled && s.struck]} accessibilityLabel={`PNR ${ticket.pnr}`} selectable>{ticket.pnr}</Text>
+        <Text style={[s.pnr, { fontFamily: type.monoMd.fontFamily, fontVariant: type.monoMd.fontVariant, color: color.onSurface }, cancelled && s.struck]} accessibilityLabel={`PNR ${ticket.pnr}`} selectable>{ticket.pnr}</Text>
         {ticket.booking.tickets.map((t) => (
           <View key={t.id} style={s.seat} testID={`bus-eticket-seat-${t.seatNo}`}>
-            <View style={s.seatNo}><Text style={[type.titleMd, { color: color.onPrimaryContainer }]}>{t.seatNo}</Text></View>
+            <View style={s.seatNo}><Text style={[type.titleMd, { fontVariant: type.monoMd.fontVariant, color: color.onPrimaryContainer }]}>{t.seatNo}</Text></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.titleMd, { color: color.onSurface }]}>{t.passengerName}</Text>
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>
@@ -117,7 +117,7 @@ const makeStyles = ({ color, radius, name }: Theme) => StyleSheet.create({
     borderWidth: name === 'light' ? 1 : 0, borderColor: color.outlineVariant,
   },
   band: { backgroundColor: color.error, paddingVertical: space.md, alignItems: 'center' },
-  bandText: { color: color.onError, fontSize: 18, fontWeight: '700', letterSpacing: 3 },
+  bandText: { color: color.onError, fontSize: 18, fontWeight: '700' },
   body: { padding: space.lg, gap: space.sm },
   dim: { opacity: 0.55 },
   fine: { gap: space.xs, borderTopWidth: 1, borderTopColor: color.outlineVariant },
@@ -128,7 +128,7 @@ const makeStyles = ({ color, radius, name }: Theme) => StyleSheet.create({
   perfClip: { height: 1, overflow: 'hidden' },
   perfLine: { height: 3, borderWidth: 1, borderStyle: 'dashed', borderColor: color.outline },
   notch: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: color.surface, top: 0 },
-  pnr: { fontSize: 30, lineHeight: 36, letterSpacing: 4, fontWeight: '700' },
+  pnr: { fontSize: 30, lineHeight: 36, fontWeight: '700' },
   struck: { textDecorationLine: 'line-through' },
   seat: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', paddingTop: space.sm },
   seatNo: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: color.primaryContainer, alignItems: 'center', justifyContent: 'center' },

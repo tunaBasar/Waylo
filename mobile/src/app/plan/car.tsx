@@ -26,7 +26,7 @@ import { addedToast, ADD_FAILED_TEXT } from '@/features/plan/flow';
 import { PlanSteps } from '@/components/PlanSteps';
 import { useToast } from '@/components/Toast';
 import { carModelText, rentalDetail } from '@/features/cart/display';
-import { arrivalBranch, arrivalFirst, tripCarTimes, tripTimesNote } from '@/features/plan/tripTimes';
+import { arrivalBranch, arrivalFirst, DEFAULT_TIMES_NOTE, hasUntimedLeg, tripCarTimes, tripTimesNote } from '@/features/plan/tripTimes';
 import { AppHeader } from '@/components/AppHeader';
 import { DateField } from '@/components/DateField';
 import { Price } from '@/components/Price';
@@ -179,6 +179,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
     <View style={s.card}>
       {done ? <Text style={[type.labelLg, { color: color.success }]}>Bu konaklama için araç sepette</Text> : null}
       {trip && !timesEdited ? <FieldHint>{tripTimesNote({ pickupAt: pAt, returnAt: rAt, mode: trip.mode })}</FieldHint> : null}
+      {!trip && !timesEdited && hasUntimedLeg(cart.items) ? <Muted>{DEFAULT_TIMES_NOTE}</Muted> : null}
       <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText="Bu şehirde kiralama şubesi yok.">
         {(found) => (
           <>

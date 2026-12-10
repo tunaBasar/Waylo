@@ -55,7 +55,7 @@ function OrderList({ orders }: { orders: Order[] }) {
 }
 
 export default function Orders() {
-  const { color, type, font, radius } = useTheme();
+  const { color, type, radius } = useTheme();
   const s = useStyles(makeStyles);
   const state = useAsync(async () => { const d = await ordersApi.list(); void saveOrdersSnapshot(d); return d; }, []);
   // Tabs stay mounted: refetch when the tab is re-focused (first focus is covered by the initial load).
@@ -75,7 +75,6 @@ export default function Orders() {
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title="Siparişlerim" />
       <Screen>
-      <Text accessibilityRole="header" style={[type.headlineLg, { color: color.onSurface, fontFamily: font.display }]}>Siparişlerim</Text>
       {state.offline && cached ? (
         <>
           <Text accessibilityRole="alert" style={[type.bodyMd, { backgroundColor: color.warningContainer, color: color.onWarningContainer, padding: space.md, borderRadius: radius.md, overflow: 'hidden' }]}>

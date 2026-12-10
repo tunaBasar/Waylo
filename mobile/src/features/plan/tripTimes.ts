@@ -48,6 +48,12 @@ function addDaysIso(iso: string, n: number): string {
   return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
 }
 
+/** True when the cart has a flight/bus without times (added before D100): the car step then shows that its times are defaults. */
+export const hasUntimedLeg = (items: CartItem[]): boolean =>
+  items.some((i) => (i.vertical === 'FLIGHT' || i.vertical === 'BUS') && !parseLocal(i.when?.departAt));
+
+export const DEFAULT_TIMES_NOTE = 'Saatler varsayılan değerlerdir, uçuş veya otobüs saatinize göre değiştirebilirsiniz.';
+
 /** "16.12 08:45" */
 const short = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 /** "Uçuşlarınıza göre ayarlandı: alış 16.12 08:45, teslim 18.12 07:50" */

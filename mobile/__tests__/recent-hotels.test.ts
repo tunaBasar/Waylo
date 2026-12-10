@@ -38,6 +38,6 @@ describe('recent hotels helpers', () => {
     expect(parseRecentHotels(raw)).toHaveLength(10);
   });
   it('label', () => {
-    expect(recentHotelLabel(e(1))).toBe('Son baktığın otel: Otel 1, İstanbul');
+    expect(recentHotelLabel(e(1))).toBe('Son baktığınız otel: Otel 1, İstanbul');
   });
 });

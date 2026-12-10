@@ -171,7 +171,7 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
             </View>
             {v.payload || (v.orderItemId && freeCancel[v.orderItemId]) ? (
               <View style={s.inset}>
-                {v.payload ? <View style={s.qrBox}><QRCode value={v.payload} size={180} color="black" backgroundColor="white" /></View> : null}
+                {v.payload ? <View style={s.qrBox} accessible accessibilityRole="image" accessibilityLabel="QR kod"><QRCode value={v.payload} size={180} color="black" backgroundColor="white" /></View> : null}
                 {v.orderItemId && freeCancel[v.orderItemId] ? <Muted>{freeCancel[v.orderItemId]}</Muted> : null}
               </View>
             ) : null}

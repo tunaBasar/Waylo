@@ -22,7 +22,7 @@ import { policyKey, TEST_MODE_BADGE } from '@/features/flights/duffel';
 import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
-import { eligibleTotal, pointsFromQuote, pricingVertical, sumDiscounts } from '@/features/loyalty/cartPoints';
+import { eligibleTotal, findOpenTicket, pointsFromQuote, pricingVertical, promoExcluded } from '@/features/loyalty/cartPoints';
 import { applyPoints, balanceText } from '@/features/loyalty/rules';
 import { space, MIN_TOUCH } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -59,10 +59,16 @@ export default function CartScreen() {
   const capState = useAsync(async () => {
     let discount = 0;
     if (promoCode) {
-      const parts = await Promise.all(tryItems.filter((i) => pricingVertical(i.vertical)).map((i) =>
-        api.post<{ discountLines?: { amount: number }[] }>('/api/pricing/preview', { vertical: pricingVertical(i.vertical), grossAmount: i.amount, currency: 'TRY', promoCode })
-          .then((r) => sumDiscounts(r?.discountLines)).catch(() => 0)));
-      discount = parts.reduce((a, b) => a + b, 0);
+      // The server applies a promo once, on the first item that accepts it; an open-ticket coupon (own list) lands on the first bus item.
+      const tickets = await api.get<{ code: string; amount: number; used: boolean; validUntil?: string | null }[]>('/api/open-tickets/me')
+        .then((r) => (Array.isArray(r) ? r : [])).catch(() => []);
+      const coupon = findOpenTicket(tickets, promoCode, Date.now());
+      const entries = await Promise.all(tryItems.filter((i) => pricingVertical(i.vertical)).map(async (i) => ({
+        vertical: i.vertical, gross: i.amount ?? 0,
+        lines: coupon ? null : await api.post<{ discountLines?: { amount: number; fundedBy?: string | null }[] }>('/api/pricing/preview', { vertical: pricingVertical(i.vertical), grossAmount: i.amount, currency: 'TRY', promoCode })
+          .then((r) => r?.discountLines ?? null).catch(() => null),
+      })));
+      discount = promoExcluded(entries, coupon);
     }
     const eligible = eligibleTotal(tryFare, discount);
     const quote = await loyaltyApi.quote(eligible).catch(() => null);

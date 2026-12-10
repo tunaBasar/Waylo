@@ -11,19 +11,22 @@ const vis = { visible: true } as const;
 const btn = (page: Page, name: string | RegExp, exact = false) =>
   page.getByRole('button', { name, exact }).filter(vis);
 
-test('mobile planner: guest city -> hotel -> dates -> login -> quote -> cart -> order -> paid', async ({ page }) => {
+test('mobile planner: guest city -> hotel -> dates -> login -> offer -> transport -> car -> cart -> order -> paid', async ({ page }) => {
   const s = loadState();
 
-  // guest opens the guided planner and picks the fixture city
-  await page.goto('/');
-  const city = page.getByLabel('Tatil şehri', { exact: true }).filter(vis);
-  await expect(city).toBeVisible();
-  await city.fill(s.hotelCity);
+  // guest opens the home (brand band, Tatil form) and picks the fixture city in the place search
+  await page.goto('/plan');
+  await expect(btn(page, 'Tatil planla', true)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Popüler tatil şehirleri' }).filter(vis)).toBeVisible();
+  await expect(btn(page, /^.+, gecelik .+'den$/).first()).toBeVisible();
+  await btn(page, 'Nereye', true).first().click();
+  await page.getByRole('textbox', { name: 'Nereye', exact: true }).filter(vis).fill(s.hotelCity);
   await btn(page, new RegExp(`^${s.hotelCity}, \\d+ otel$`)).first().click();
+  await btn(page, /^Ne zaman: /).first().click();
   await page.getByRole('radio', { name: '1-2 ay sonra', exact: true }).filter(vis).first().click();
-  await btn(page, 'Otelleri göster', true).click();
+  await btn(page, 'Tatil planla', true).click();
 
-  // discover card of the fixture hotel -> planner hotel page
+  // result card of the fixture hotel -> planner hotel page
   const card = btn(page, new RegExp(`^${s.hotelName}, .*gecelik .*'den başlayan$`)).first();
   await expect(card).toBeVisible();
   await shot(page, 'p1-discover');
@@ -36,10 +39,10 @@ test('mobile planner: guest city -> hotel -> dates -> login -> quote -> cart -> 
   await days.nth(1).click();
   await shot(page, 'p2-days-picked');
 
-  // guest taps the room offer -> login screen
-  const offer = () => btn(page, new RegExp(`^Teklif al: ${s.roomName}`)).first();
-  await expect(offer()).toBeVisible();
-  await offer().click();
+  // guest taps "Seç" on a room card -> login screen
+  const pickRoom = () => btn(page, 'Seç', true).first();
+  await expect(page.getByText(s.roomName).filter(vis).first()).toBeVisible();
+  await pickRoom().click();
   const email = page.getByLabel('E-posta').filter(vis).last();
   await expect(email).toBeVisible();
   await email.fill(s.customer.email);
@@ -48,30 +51,37 @@ test('mobile planner: guest city -> hotel -> dates -> login -> quote -> cart -> 
 
   // back on the planner hotel page with the chosen dates kept
   await expect(page.getByLabel('E-posta').filter(vis)).toHaveCount(0);
-  await expect(offer()).toBeVisible();
+  await expect(pickRoom()).toBeVisible();
   await shot(page, 'p3-back-after-login');
 
-  // quote -> add to cart
-  await offer().click();
+  // offer (price lock) -> "Ulaşımı seçin" adds the hotel to the cart and opens the transport step
+  await pickRoom().click();
   await expect(page.getByRole('timer', { name: /Fiyat kilitlendi: \d{2}:\d{2}/ }).filter(vis)).toBeVisible();
-  await btn(page, 'Sepete ekle', true).click();
+  await btn(page, 'Ulaşımı seçin', true).click();
+  await expect(page.getByText(`${s.hotelName} sepete eklendi`).filter(vis).first()).toBeVisible();
   await shot(page, 'p4-hotel-added');
 
-  // transport: own transport, then continue to the car step
-  await btn(page, 'Devam: ulaşım', true).first().click();
+  // transport: own transport goes straight to the car step
+  await expect(page.getByRole('heading', { name: 'Ne ile yolculuk yapmak istersiniz?' }).filter(vis)).toBeVisible();
   await btn(page, 'Kendim gideceğim', true).first().click();
+  await expect(page.getByRole('heading', { name: 'Araç kiralamak ister misiniz?' }).filter(vis)).toBeVisible();
+  await btn(page, 'Araç istemiyorum', true).first().click();
 
-  // self transport goes straight to the car step: skip to the cart
-  await expect(page.getByText('Araç kiralamak ister misiniz?').filter(vis).first()).toBeVisible();
-  await btn(page, 'Hayır, sepete git').first().click();
+  // cart inside the tabs: the bottom bar stays
+  await page.waitForURL(/\/cart/);
+  await expect(btn(page, /^Sepet(, \d+ ürün)?$/).last()).toBeVisible();
   const buy = btn(page, 'Siparişi oluştur', true).first();
   await expect(buy).toBeVisible();
   await shot(page, 'p5-cart');
 
-  // order -> sandbox pay -> confirmed
+  // order -> TEST payment -> confirmed with QR -> home
   await buy.click();
-  await page.waitForURL(/\/order\/[0-9a-f-]{36}/);
+  await page.waitForURL(/\/orders\/[0-9a-f-]{36}/);
   await btn(page, 'Öde (TEST ÖDEME)', true).first().click();
-  await expect(page.getByText('Onaylandı').filter(vis).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Siparişiniz onaylandı' }).filter(vis)).toBeVisible();
+  await expect(page.getByRole('img', { name: 'QR kod' }).filter(vis).first()).toBeVisible();
   await shot(page, 'p6-order-confirmed');
+  await btn(page, 'Ana sayfaya dön', true).first().click();
+  await page.waitForURL(/\/plan(\?|$)/);
+  await expect(btn(page, 'Tatil planla', true)).toBeVisible();
 });

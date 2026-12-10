@@ -6,6 +6,8 @@ import { Pressable } from '@/components/Tap';
 import { FieldError } from '@/components/ui';
 import type { Suggestion } from '@/features/places/fold';
 import { MAX_SUGGESTIONS } from '@/features/places/api';
+import type { PlaceKind } from '@/features/recent/places';
+import { loadRecentPlaces, saveRecentPlace } from '@/features/recent/storage';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -24,6 +26,8 @@ type Props = {
   required?: boolean;
   /** Row inside a PlacePair frame: no own border. */
   inFrame?: boolean;
+  /** Remembers picked places of this kind and lists them ("Son aramalar") while the query is empty. */
+  recentKind?: PlaceKind;
 };
 
 /**
@@ -31,7 +35,7 @@ type Props = {
  * it, so the keyboard never covers them). The first tap on a result selects it even with the keyboard open, and the
  * box has no autocorrect (Gboard turned "IST" into "IT'S"). Typing after a selection clears it (parent owns `selected`).
  */
-export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required, inFrame }: Props) {
+export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required, inFrame, recentKind }: Props) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const [open, setOpen] = useState(false);
@@ -50,16 +54,16 @@ export function PlaceField({ label, placeholder, value, onChangeText, fetchSugge
       {inFrame && error ? <View style={s.frameError}><FieldError message={error} /></View> : <FieldError message={error} />}
       {open ? (
         <PlaceSearchModal label={label} placeholder={placeholder} value={value} onChangeText={onChangeText} selected={selected}
-          fetchSuggestions={fetchSuggestions} onClose={() => setOpen(false)}
-          onPick={(row) => { setOpen(false); onSelect(row); }} />
+          fetchSuggestions={fetchSuggestions} onClose={() => setOpen(false)} recentKind={recentKind}
+          onPick={(row) => { setOpen(false); onSelect(row); if (recentKind) void saveRecentPlace(recentKind, row); }} />
       ) : null}
     </View>
   );
 }
 
-function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, fetchSuggestions, onClose, onPick }: {
+function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, fetchSuggestions, onClose, onPick, recentKind }: {
   label: string; placeholder?: string; value: string; onChangeText: (t: string) => void; selected?: Suggestion | null;
-  fetchSuggestions: (q: string) => Promise<Suggestion[]>; onClose: () => void; onPick: (s: Suggestion) => void;
+  fetchSuggestions: (q: string) => Promise<Suggestion[]>; onClose: () => void; onPick: (s: Suggestion) => void; recentKind?: PlaceKind;
 }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
@@ -73,6 +77,12 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
   const clear = () => { inputRef.current?.clear(); onChangeText(''); };
   const fetchRef = useRef(fetchSuggestions);
   useEffect(() => { fetchRef.current = fetchSuggestions; });
+  const [recent, setRecent] = useState<Suggestion[]>([]);
+  useEffect(() => {
+    let live = true;
+    if (recentKind) void loadRecentPlaces(recentKind).then((l) => { if (live) setRecent(l); });
+    return () => { live = false; };
+  }, [recentKind]);
 
   const q = value.trim();
   const active = q.length >= 1 && !(selected && selected.title === value);
@@ -94,7 +104,8 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
   }, [q, active]);
 
   const pick = (row: Suggestion) => { seq.current++; onPick(row); };
-  const shown = active ? rows : [];
+  const showRecent = !q && recent.length > 0;
+  const shown = active ? rows : showRecent ? recent : [];
 
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
@@ -120,12 +131,13 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
         {active && loading ? <ActivityIndicator accessibilityLabel="Öneriler yükleniyor" color={color.primary} style={s.spinner} /> : null}
         {active && failed ? <Text accessibilityRole="alert" style={s.muted}>Öneriler alınamadı. Bağlantınızı kontrol edip yeniden yazın.</Text> : null}
         {active && !loading && !failed && done && rows.length === 0 ? <Text style={s.muted}>Sonuç yok. Farklı bir yazım deneyin.</Text> : null}
-        {!active && !q ? <Text style={s.muted}>Aramak için en az bir harf yazın.</Text> : null}
+        {!active && !q && !showRecent ? <Text style={s.muted}>Aramak için en az bir harf yazın.</Text> : null}
+        {showRecent ? <Text accessibilityRole="header" style={s.recentHead}>Son aramalar</Text> : null}
         <FlatList data={shown} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" keyboardDismissMode="none"
           renderItem={({ item: r }) => (
             <Pressable accessibilityRole="button" accessibilityLabel={r.subtitle ? `${r.title}, ${r.subtitle}` : r.title}
               onPress={() => pick(r)} style={s.row}>
-              <MaterialCommunityIcons name="map-marker-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+              <MaterialCommunityIcons name={showRecent ? 'history' : 'map-marker-outline'} size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={s.title}>{r.title}</Text>
                 {r.subtitle ? <Text numberOfLines={1} style={s.sub}>{r.subtitle}</Text> : null}
@@ -162,6 +174,7 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   title: { ...type.bodyLg, color: color.onSurface },
   sub: { ...type.bodyMd, color: color.onSurfaceVariant },
   muted: { ...type.bodyMd, color: color.onSurfaceVariant, paddingHorizontal: space.xl, paddingVertical: space.md },
+  recentHead: { ...type.labelSm, color: color.onSurfaceVariant, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xs },
   spinner: { padding: space.md },
   swapRow: { alignItems: 'center' },
   fieldInFrame: { borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', paddingRight: MIN_TOUCH + space.lg },
