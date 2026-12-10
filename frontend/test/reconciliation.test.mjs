@@ -34,3 +34,15 @@ test('shortId takes first 8 chars', async () => {
   assert.equal(m.shortId('12345678-aaaa-bbbb-cccc-dddddddddddd'), '12345678');
   assert.equal(m.shortId('abc'), 'abc');
 });
+
+test('payment intent statuses are shown in Turkish, missing ones are empty', async () => {
+  const m = await mod();
+  assert.equal(m.intentStatusText('AUTHORIZED'), 'Provizyon alındı');
+  assert.equal(m.intentStatusText('PARTIALLY_REFUNDED'), 'Kısmen iade edildi');
+  assert.equal(m.intentStatusText('REQUIRES_PAYMENT'), 'Ödeme bekleniyor');
+  assert.equal(m.intentStatusText(null), '');
+  assert.equal(m.intentStatusText('SOMETHING_NEW'), 'SOMETHING_NEW');
+  for (const k of ['REQUIRES_PAYMENT', 'PROCESSING', 'AUTHORIZED', 'PARTIALLY_RELEASED', 'RELEASED', 'REFUNDED', 'PARTIALLY_REFUNDED', 'FAILED', 'CANCELLED']) {
+    assert.doesNotMatch(m.intentStatusText(k), /[A-Z]_|^[A-Z]+$/);
+  }
+});

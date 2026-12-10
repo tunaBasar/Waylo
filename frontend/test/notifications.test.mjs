@@ -43,3 +43,15 @@ test('status map has GAVE_UP error tone and all tabs', async () => {
   assert.equal(Object.keys(m.NOTIFICATION_STATUS).length, 6);
   assert.deepEqual(m.NOTIFICATION_TABS.map((t) => t.key), ['ALL', 'FAILED', 'GAVE_UP', 'SENT', 'SUPPRESSED']);
 });
+
+test('shownText hides missing values and the literal null, and drops a stray null word', async () => {
+  const m = await mod();
+  assert.equal(m.shownText(null), '');
+  assert.equal(m.shownText(undefined), '');
+  assert.equal(m.shownText('null'), '');
+  assert.equal(m.shownText(' NULL '), '');
+  assert.equal(m.shownText('Merhaba null, siparişiniz alındı.'), 'Merhaba, siparişiniz alındı.');
+  assert.equal(m.shownText('Sipariş onayı null'), 'Sipariş onayı');
+  assert.equal(m.shownText('Nullable alan ve nullify'), 'Nullable alan ve nullify');
+  assert.equal(m.shownText('ayse@example.com'), 'ayse@example.com');
+});

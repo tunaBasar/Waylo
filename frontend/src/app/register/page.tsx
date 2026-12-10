@@ -149,7 +149,7 @@ export default function RegisterPage() {
           <div className="mt-4 text-center">
             <p className="text-sm text-on-surface-variant">
               Zaten hesabınız var mi?{' '}
-              <KeepNextLink href="/login" className="text-primary font-semibold hover:text-primary-container transition-colors">Giriş Yap</KeepNextLink>
+              <KeepNextLink href="/login" className="text-primary font-semibold hover:text-primary-hover transition-colors">Giriş Yap</KeepNextLink>
             </p>
           </div>
         </div>

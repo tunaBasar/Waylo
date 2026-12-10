@@ -38,6 +38,17 @@ export function nextAttemptText(iso: string | null | undefined): string {
   return d.toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' });
 }
 
+/**
+ * Text of a notification field for display: empty for a missing value or the literal "null" / "undefined" the backend
+ * sometimes writes into a text. In a free text (subject, body) a stray "null" word is dropped together with its space.
+ */
+export function shownText(value: string | null | undefined): string {
+  if (value == null) return '';
+  const t = value.trim();
+  if (/^(null|undefined)$/i.test(t)) return '';
+  return t.replace(/\s+\b(null|undefined)\b(?=[\s,.;:!?]|$)/gi, '').replace(/^(null|undefined)\b[\s,.;:!?]*/i, '').trim();
+}
+
 export function filterPath(tab: NotificationTab): string {
   return tab === 'ALL' ? '/api/notifications' : `/api/notifications/status/${tab}`;
 }

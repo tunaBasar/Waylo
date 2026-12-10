@@ -46,7 +46,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
 
   return (
     <SurfaceGuard>
-      <SurfaceShell brand="WAYLO" subtitle="Seyahatini planla" icon="flight" nav={nav} bottomNav={nav}
+      <SurfaceShell brand="WAYLO" subtitle="Seyahatinizi planlayın" icon="flight" nav={nav} bottomNav={nav}
         headerExtra={(
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1"><Suspense fallback={null}><Notice /></Suspense></div>

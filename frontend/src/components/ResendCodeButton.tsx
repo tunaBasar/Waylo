@@ -35,7 +35,7 @@ export default function ResendCodeButton({ send, onError, onSent }: {
 
   return (
     <button type="button" onClick={handle} disabled={sending || left > 0}
-      className="text-sm text-primary font-semibold hover:text-primary-container transition-colors disabled:text-on-surface-variant disabled:cursor-not-allowed">
+      className="text-sm text-primary font-semibold hover:text-primary-hover transition-colors disabled:text-on-surface-variant disabled:cursor-not-allowed">
       {left > 0 ? `Kodu tekrar gönder (${left} sn)` : 'Kodu tekrar gönder'}
     </button>
   );

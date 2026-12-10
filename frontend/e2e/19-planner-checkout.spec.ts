@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { api, expectNoRawIcons, loadState, login, patchState } from './helpers';
 
-test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> cart -> own transport -> pay -> CONFIRMED with QR', async ({ page }) => {
+test('guest: planner home -> hotel stay -> login at the room "Seç" -> quote -> transport -> cart -> own transport -> pay -> CONFIRMED with QR', async ({ page }) => {
   const s = loadState();
 
   // discover as a guest (no login needed, D33)
@@ -33,8 +33,8 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
   await expect(page.getByText(s.roomName).first()).toBeVisible();
   await expectNoRawIcons(page);
 
-  // first account action as a guest: Fiyati sabitle sends to the login form
-  await page.getByRole('button', { name: 'Fiyatı sabitle' }).first().click();
+  // first account action as a guest: "Seç" on a room card sends to the login form
+  await page.getByRole('button', { name: 'Seç', exact: true }).first().click();
   await page.waitForURL(/\/login\?.*next=/);
   await page.locator('input[type="email"]').fill(s.customer.email);
   await page.locator('input[type="password"]').fill(s.customer.password);
@@ -47,19 +47,16 @@ test('guest: planner home -> hotel stay -> login at Fiyati sabitle -> quote -> c
   await expect(page.getByRole('button', { name: /, 1\.000 TL$/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(s.roomName).first()).toBeVisible();
 
-  // quote -> cart
-  await page.getByRole('button', { name: 'Fiyatı sabitle' }).first().click();
+  // quote (price lock) -> hotel into the cart and on to the transport step
+  await page.getByRole('button', { name: 'Seç', exact: true }).first().click();
   await page.waitForURL(/\/quotes\//);
-  await expect(page.getByText(/Teklif #/)).toBeVisible();
+  await expect(page.getByText('Fiyat kilitli')).toBeVisible();
   await expect(page.getByText(/2\.500,00/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Sepete ekle', exact: true }).click();
-  const next = page.getByRole('button', { name: /^Uçak/ });
-  await expect(next.first()).toBeVisible();
+  await page.getByRole('button', { name: 'Ulaşımı seçin' }).click();
+  await page.waitForURL(/\/plan\/transport/);
   await expectNoRawIcons(page);
 
   // transport: the traveller gets there on their own
-  await next.first().click();
-  await page.waitForURL(/\/plan\/transport/);
   await page.getByRole('button', { name: /Kendim gideceğim/ }).click();
   await expect(page.getByRole('button', { name: /Kendim gideceğim/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: 'Devam', exact: true }).click();

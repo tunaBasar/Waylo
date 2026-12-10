@@ -50,7 +50,7 @@ test('a new user applies as a hotel business through the wizard and sees the pen
   // 5 Özet ve gönder
   await expect(page.getByText('Kaya Otelcilik Ltd. Şti.').first()).toBeVisible();
   await page.getByRole('button', { name: 'Başvuruyu gönder' }).click();
-  await expect(page.getByRole('heading', { name: 'Başvurun alındı' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Başvurunuz alındı' })).toBeVisible();
 
   const orgId = psql('auth_db', `SELECT o.id FROM organizations o JOIN organization_memberships m ON m.organization_id = o.id
     JOIN users u ON u.id = m.user_id WHERE u.email = '${account.email}' LIMIT 1`);
@@ -60,7 +60,7 @@ test('a new user applies as a hotel business through the wizard and sees the pen
 
   // The partner panel shows the pending application, and the wizard resumes as "inceleniyor"
   await page.goto('/partner');
-  await expect(page.getByTestId('application-notice')).toContainText('Başvurun inceleniyor, gönderildi');
+  await expect(page.getByTestId('application-notice')).toContainText('Başvurunuz inceleniyor, gönderildi');
   await page.goto('/isletme/basvuru');
-  await expect(page.getByRole('heading', { name: 'Başvurun inceleniyor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Başvurunuz inceleniyor' })).toBeVisible();
 });

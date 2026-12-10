@@ -20,22 +20,24 @@ test('customer: hotel search -> quote -> cart -> sandbox pay -> CONFIRMED with Q
   // detail with availability
   await result.click();
   await expect(page.getByRole('heading', { name: s.hotelName }).first()).toBeVisible();
-  await expect(page.getByText(s.roomName)).toBeVisible();
-  await expect(page.getByText(s.planName)).toBeVisible();
-  await expect(page.getByText('2 gece, 1 oda')).toBeVisible();
+  await expect(page.getByTestId('room-group').first().getByText(s.roomName).first()).toBeVisible();
+  await expect(page.getByTestId('room-group').first().getByText('Kahvaltı dahil').first()).toBeVisible(); // rate row of the room card (fixture plan: BREAKFAST)
+  await expect(page.getByText(/2 gece/).first()).toBeVisible();
   await expectNoRawIcons(page);
 
-  // quote
-  await page.getByRole('button', { name: 'Fiyatı sabitle' }).first().click();
+  // quote: the room card's rate row "Seç" locks the price
+  await page.getByRole('button', { name: 'Seç', exact: true }).first().click();
   await page.waitForURL(/\/quotes\//);
-  await expect(page.getByText(/Teklif #/)).toBeVisible();
+  await expect(page.getByText('Fiyat kilitli').first()).toBeVisible();
   await expect(page.getByText(s.checkIn.split('-').reverse().join('.')).first()).toBeVisible();
   await expect(page.getByText(/2\.500,00/).first()).toBeVisible();
   await expectNoRawIcons(page);
 
-  // cart
-  await page.getByRole('button', { name: 'Sepete ekle', exact: true }).click();
-  await page.getByRole('link', { name: /sepeti aç/ }).click();
+  // "Ulaşımı seçin" puts the hotel into the cart and opens the transport step; choose own transport, then go to the cart
+  await page.getByRole('button', { name: 'Ulaşımı seçin' }).click();
+  await page.waitForURL(/\/plan\/transport/);
+  await page.getByRole('button', { name: /Kendim gideceğim/ }).click();
+  await page.getByRole('link', { name: 'Sepete git' }).click();
   await page.waitForURL(/\/cart/);
   await expect(page.locator('li', { hasText: s.roomName })).toHaveCount(1);
   await expect(page.getByText(/Toplam \(indirim öncesi\)/)).toContainText('2.500,00');

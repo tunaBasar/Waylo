@@ -152,7 +152,7 @@ export default function CustomerHome() {
 
       <section className="bg-surface-container-low p-space-md rounded-xl shadow-sm">
         <h2 className="text-xl font-semibold text-on-surface tracking-tight">
-          Seyahatini planla{user?.firstName ? `, ${user.firstName}` : ''}
+          Seyahatinizi planlayın{user?.firstName ? `, ${user.firstName}` : ''}
         </h2>
         <p className="text-sm text-on-surface-variant mt-0.5">Sadece otel, uçuş veya araç aramak için.</p>
 

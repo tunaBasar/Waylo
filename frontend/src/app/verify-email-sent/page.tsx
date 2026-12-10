@@ -62,7 +62,7 @@ function SentContent() {
           className="min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-50">
           Tekrar gönder
         </button>
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="mt-4 text-sm text-primary font-medium hover:text-primary-container transition-colors">
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="mt-4 text-sm text-primary font-medium hover:text-primary-hover transition-colors">
           Giriş sayfasına dön
         </Link>
       </div>

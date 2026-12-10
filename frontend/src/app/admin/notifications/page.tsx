@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
-  NOTIFICATION_STATUS, NOTIFICATION_TABS, NOTIFICATION_TONE_CLASS, canRetry, filterPath, nextAttemptText,
+  NOTIFICATION_STATUS, NOTIFICATION_TABS, NOTIFICATION_TONE_CLASS, canRetry, filterPath, nextAttemptText, shownText,
   type NotificationStatus, type NotificationTab,
 } from '@/lib/notifications';
 import type { Notification } from '@/lib/types';
@@ -122,19 +122,19 @@ export default function NotificationsPage() {
                       <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">{typeIcons[n.type] || 'mail'}</span>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-on-surface truncate">{n.subject || 'Bildirim'}</p>
-                      <p className="text-[10px] text-on-surface-variant">{n.recipient}</p>
+                      <p className="text-sm font-bold text-on-surface truncate">{shownText(n.subject) || 'Bildirim'}</p>
+                      {shownText(n.recipient) && <p className="text-[10px] text-on-surface-variant">{shownText(n.recipient)}</p>}
                     </div>
                   </div>
                   <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full shrink-0 ${NOTIFICATION_TONE_CLASS[sc.tone]}`}>{sc.label}</span>
                 </div>
-                <p className="text-xs text-on-surface-variant line-clamp-2 mb-2">{n.body}</p>
+                <p className="text-xs text-on-surface-variant line-clamp-2 mb-2">{shownText(n.body)}</p>
                 <div className="flex items-center justify-between text-[10px] text-outline">
                   <span>{n.type} · Deneme: {n.retryCount}</span>
                   <span>{n.sentAt ? new Date(n.sentAt).toLocaleDateString('tr-TR') : new Date(n.createdAt).toLocaleDateString('tr-TR')}</span>
                 </div>
                 {n.status === 'FAILED' && <p className="text-[10px] text-on-surface-variant mt-1">Sonraki deneme: {nextAttemptText(n.nextAttemptAt)}</p>}
-                {n.lastError && <p className="text-[10px] text-error mt-1 break-all">{n.lastError}</p>}
+                {shownText(n.lastError) && <p className="text-[10px] text-error mt-1 break-all">{shownText(n.lastError)}</p>}
                 {canRetry(n.status) && (
                   <button onClick={() => retry(n.id)} disabled={retrying !== null}
                     className="mt-2 px-3 py-1.5 rounded-full text-xs font-medium bg-primary text-on-primary disabled:opacity-50">

@@ -53,7 +53,7 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
         </button>
         <ResendCodeButton send={() => resendVerification(email)} onError={setError}
           onSent={() => setInfo('Yeni kod gönderildi.')} />
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="text-sm text-primary font-medium hover:text-primary-container transition-colors">
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="text-sm text-primary font-medium hover:text-primary-hover transition-colors">
           Giriş sayfasına dön
         </Link>
       </form>

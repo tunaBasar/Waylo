@@ -1,11 +1,61 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import CodeInput from '@/components/CodeInput';
 import { GoogleLinkSection } from '@/components/GoogleLinkSection';
+import { applyThemePreference, readThemePreference, type ThemePreference } from '@/lib/theme';
+
+const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
+  { value: 'light', label: 'Açık', hint: 'Varsayılan' },
+  { value: 'dark', label: 'Koyu', hint: 'Gece için' },
+  { value: 'system', label: 'Sistem', hint: 'Cihazınızı izler' },
+];
+
+/** WEB-D101 1.3: Açık (default), Koyu or Sistem; applied at once and kept on this device. */
+function AppearanceSection() {
+  const [theme, setTheme] = useState<ThemePreference>('light');
+  // Storage is only readable after hydration; the server renders the default (light).
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setTheme(readThemePreference()); }, []);
+
+  const choose = (value: ThemePreference) => {
+    setTheme(value);
+    applyThemePreference(value);
+  };
+
+  return (
+    <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
+      <fieldset>
+        <legend className="flex items-center gap-2 mb-3 text-sm font-semibold text-on-surface">
+          <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">contrast</span>
+          Görünüm
+        </legend>
+        <div className="grid grid-cols-3 gap-2">
+          {THEME_OPTIONS.map(option => (
+            <label
+              key={option.value}
+              className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${theme === option.value ? 'border-primary bg-primary-container text-on-primary-container' : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container'}`}
+            >
+              <input
+                type="radio"
+                name="theme"
+                value={option.value}
+                checked={theme === option.value}
+                onChange={() => choose(option.value)}
+                className="sr-only"
+              />
+              <span className="text-sm font-semibold">{option.label}</span>
+              <span className="text-xs opacity-80">{option.hint}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const { logout } = useAuth();
@@ -85,6 +135,8 @@ export default function SettingsPage() {
     <div className="space-y-space-md max-w-lg mx-auto">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ayarlar</h2>
 
+      <AppearanceSection />
+
       <GoogleLinkSection />
 
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
@@ -101,7 +153,7 @@ export default function SettingsPage() {
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
         <div className="flex items-center gap-2 mb-3">
           <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">mail</span>
-          <h4 className="text-sm font-semibold text-on-surface">E-posta adresini değiştir</h4>
+          <h4 className="text-sm font-semibold text-on-surface">E-posta adresinizi değiştirin</h4>
         </div>
         {pendingEmail ? (
           <div className="space-y-3" role="status">

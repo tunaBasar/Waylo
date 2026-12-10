@@ -262,7 +262,7 @@ function HotelsContent() {
           </div>
           <div className="flex items-end">
             <button onClick={() => void doSearch()} disabled={searchLoading}
-              className="w-full px-4 py-2 min-h-11 rounded-lg bg-primary text-on-primary text-sm font-medium shadow-sm hover:bg-primary-container active:scale-95 transition-all flex items-center justify-center gap-1 disabled:opacity-50">
+              className="w-full px-4 py-2 min-h-11 rounded-lg bg-primary text-on-primary text-sm font-medium shadow-sm hover:bg-primary-hover active:scale-95 transition-all flex items-center justify-center gap-1 disabled:opacity-50">
               {searchLoading ? (
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
               ) : (

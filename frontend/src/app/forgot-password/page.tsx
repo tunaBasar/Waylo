@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
               </form>
 
               <div className="mt-4 text-center">
-                <Link href="/login" className="text-sm text-primary font-semibold hover:text-primary-container transition-colors">
+                <Link href="/login" className="text-sm text-primary font-semibold hover:text-primary-hover transition-colors">
                   Giriş sayfasına dön
                 </Link>
               </div>

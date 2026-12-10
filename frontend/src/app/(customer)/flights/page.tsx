@@ -250,7 +250,7 @@ function FlightsContent() {
           </select>
         </div>
         <div className="flex items-end">
-          <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-container">Uçuş Ara</button>
+          <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">Uçuş Ara</button>
         </div>
       </form>
       <RecentSearches kind="flight" items={recent.items} onPick={pickRecent} onClear={recent.clear} />

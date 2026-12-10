@@ -16,6 +16,25 @@ export function reconciliationLabel(status: string): string {
   return RECONCILIATION_STATUS_LABEL[status] ?? status;
 }
 
+/** Payment intent statuses (payment-service PaymentIntentStatus) as shown in the reconciliation list. */
+export const INTENT_STATUS_LABEL: Record<string, string> = {
+  REQUIRES_PAYMENT: 'Ödeme bekleniyor',
+  PROCESSING: 'İşleniyor',
+  AUTHORIZED: 'Provizyon alındı',
+  PARTIALLY_RELEASED: 'Kısmen aktarıldı',
+  RELEASED: 'Aktarıldı',
+  REFUNDED: 'İade edildi',
+  PARTIALLY_REFUNDED: 'Kısmen iade edildi',
+  FAILED: 'Başarısız',
+  CANCELLED: 'İptal edildi',
+};
+
+/** Turkish label of a payment intent status; empty for a missing one, the raw value only for an unknown one. */
+export function intentStatusText(status: string | null | undefined): string {
+  if (!status) return '';
+  return INTENT_STATUS_LABEL[status] ?? status;
+}
+
 export function reconciliationTone(status: string): ReconciliationTone {
   return RECONCILIATION_STATUS_TONE[status] ?? 'neutral';
 }

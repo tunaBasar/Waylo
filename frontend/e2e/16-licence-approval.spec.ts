@@ -71,8 +71,7 @@ test('licence: a customer without a licence gets the DRIVER_LICENCE_REQUIRED tex
   await page.getByRole('button', { name: 'Ara', exact: true }).click();
   await expect(page.getByText('Fiat Egea').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Sepete ekle' }).click();
-  await page.getByRole('link', { name: /sepeti aç/i }).click();
+  await page.getByRole('button', { name: 'Sepete ekle' }).click(); // a direct add opens the cart
   await page.waitForURL(/\/cart/);
   await page.getByRole('button', { name: 'Sepeti satın al' }).click();
 

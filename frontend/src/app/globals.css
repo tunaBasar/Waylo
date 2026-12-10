@@ -2,41 +2,44 @@
 
 /*
  * Waylo web theme: the mobile identity (mobile/src/theme/theme.ts).
- * Light = Anadolu Editoryal (paper, terracotta). Dark = Gece Ekspresi (obsidian, amber).
+ * WEB-D101 (D101 ticket-app look): light = light grey and white with one orange brand colour (default),
+ * dark = navy with amber, chosen in Ayarlar > Görünüm and set as data-theme on <html> (src/lib/theme.ts).
  * Variable names are the Material 3 names the pages already use; only values change.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  --background: #faf7f2;
-  --on-background: #241916;
-  --surface: #faf7f2;
-  --surface-bright: #faf7f2;
-  --surface-dim: #d4c6b3;
+  --background: #f4f5f7;
+  --on-background: #1b1f24;
+  --surface: #f4f5f7;
+  --surface-bright: #ffffff;
+  --surface-dim: #d5d9de;
   --surface-container-lowest: #ffffff;
-  --surface-container-low: #f5efe6;
-  --surface-container: #ede5d8;
-  --surface-container-high: #e5dacb;
-  --surface-container-highest: #dccfbd;
-  --on-surface: #241916;
-  --on-surface-variant: #57423d;
-  --outline: #8b716b;
-  --outline-variant: #d9c9be;
-  --inverse-surface: #3a2e2a;
-  --inverse-on-surface: #fbede6;
-  --surface-tint: #973319;
-  --backdrop: #ede5d8;
-  --scrim: rgb(36 25 22 / 0.5);
+  --surface-container-low: #ffffff;
+  --surface-container: #eceef1;
+  --surface-container-high: #e1e4e8;
+  --surface-container-highest: #d5d9de;
+  --on-surface: #1b1f24;
+  --on-surface-variant: #5b6470;
+  --outline: #7b8490;
+  --outline-variant: #e1e4e8;
+  --inverse-surface: #2b3036;
+  --inverse-on-surface: #f1f3f5;
+  --surface-tint: #c2410c;
+  --backdrop: #eceef1;
+  --scrim: rgb(27 31 36 / 0.5);
 
-  --primary: #973319;
+  --primary: #c2410c;
+  --primary-hover: #a93a0b;
+  --primary-pressed: #9a3412;
   --on-primary: #ffffff;
-  --primary-container: #b84a2e;
-  --on-primary-container: #ffece8;
-  --inverse-primary: #ffb4a0;
-  --primary-fixed: #fbdcd1;
-  --primary-fixed-dim: #f2b5a2;
-  --on-primary-fixed: #3a0a00;
-  --on-primary-fixed-variant: #7a2510;
+  --primary-container: #ffedd5;
+  --on-primary-container: #7c2d12;
+  --inverse-primary: #fdba74;
+  --primary-fixed: #ffedd5;
+  --primary-fixed-dim: #fed7aa;
+  --on-primary-fixed: #431407;
+  --on-primary-fixed-variant: #9a3412;
 
   --secondary: #466275;
   --on-secondary: #ffffff;
@@ -72,8 +75,10 @@
   --on-error-container: #690005;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Dark hangs on the stored choice, not on prefers-color-scheme (the head script resolves "Sistem"). */
+[data-theme='dark'] {
+  color-scheme: dark;
+
     --background: #0f141b;
     --on-background: #f1f5f9;
     --surface: #0f141b;
@@ -95,6 +100,8 @@
     --scrim: rgb(0 0 0 / 0.6);
 
     --primary: #f59e0b;
+    --primary-hover: #fbbf24;
+    --primary-pressed: #d97706;
     --on-primary: #1a120b;
     --primary-container: #4d2600;
     --on-primary-container: #ffdcc3;
@@ -136,23 +143,31 @@
     --on-error: #450a0a;
     --error-container: #7f1d1d;
     --on-error-container: #fee2e2;
-  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--on-background);
-  --font-sans: var(--font-body), 'Carlito', 'Lato', system-ui, sans-serif;
-  --font-display: var(--font-display-face), 'Crimson Pro', Georgia, serif;
+  /* WEB-D101 1.4: one face, Fira Sans, for body and display (no serif). */
+  --font-sans: var(--font-body), 'Fira Sans', system-ui, sans-serif;
+  --font-display: var(--font-body), 'Fira Sans', system-ui, sans-serif;
   --font-mono: var(--font-mono-face), 'Source Code Pro', ui-monospace, monospace;
 
-  /* Radius (light theme in theme.ts) */
+  /* Radius (WEB-D101 1.5): cards 12 px (rounded-2xl), inputs and buttons 10 px (rounded-xl, rounded-lg),
+     chips and pills rounded-full. */
   --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
-  --radius-3xl: 28px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+
+  /* Cards are flat with a 1 px hairline; real shadows (md and up) stay for menus, dialogs and toasts. */
+  --shadow-xs: 0 0 0 1px var(--outline-variant);
+  --shadow-sm: 0 0 0 1px var(--outline-variant);
+
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-pressed: var(--primary-pressed);
 
   /* Color tokens */
   --color-surface: var(--surface);
@@ -231,15 +246,17 @@
   body {
     background: var(--background);
     color: var(--on-background);
-    font-family: var(--font-body), 'Carlito', 'Lato', system-ui, sans-serif;
+    font-family: var(--font-body), 'Fira Sans', system-ui, sans-serif;
+    font-weight: 400;
     font-size: 1rem;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3 {
-    font-family: var(--font-display-face), 'Crimson Pro', Georgia, serif;
-    font-weight: 600;
+  /* Headings and the display class: Fira Sans 700 (the home hero sets font-extrabold for 800). */
+  h1, h2, h3, .font-display {
+    font-family: var(--font-body), 'Fira Sans', system-ui, sans-serif;
+    font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.01em;
   }
@@ -257,6 +274,20 @@
   ::selection {
     background: var(--primary-fixed-dim);
     color: var(--on-surface);
+  }
+
+  /* WEB-D101 1.6: brand fills darken on hover and press; disabled controls fade and say so with the cursor. */
+  :where(a, button, [role='button'], summary) {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+  :where(a, button, [role='button']):where(.bg-primary):not(:disabled):hover {
+    background-color: var(--primary-hover);
+  }
+  :where(a, button, [role='button']):where(.bg-primary):not(:disabled):active {
+    background-color: var(--primary-pressed);
+  }
+  :where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
   }
 }
 

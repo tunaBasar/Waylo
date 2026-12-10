@@ -23,8 +23,7 @@ test('customer: one-way car search -> cart -> pay -> order', async ({ page, cont
   await expect(page.getByText('Süre:')).toContainText('2 gün');
   await expectNoRawIcons(page);
 
-  await page.getByRole('button', { name: 'Sepete ekle' }).click();
-  await page.getByRole('link', { name: /sepeti aç/ }).click();
+  await page.getByRole('button', { name: 'Sepete ekle' }).click(); // a direct add opens the cart (no plan: nextAfterAdd = /cart)
   await page.waitForURL(/\/cart/);
   await expect(page.locator('li', { hasText: 'Fiat Egea' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Sepeti satın al' }).click();

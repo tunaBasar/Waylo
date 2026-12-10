@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { applicationBanner } from '@/lib/org-application';
 import type { Membership } from '@/lib/partner';
 
-/** Application state of a PENDING organization: "Başvurunu tamamla" (draft) or "Başvurun inceleniyor, gönderildi dd.MM.yyyy". */
+/** Application state of a PENDING organization: "Başvurunuzu tamamlayın" (draft) or "Başvurunuz inceleniyor, gönderildi dd.MM.yyyy". */
 export function ApplicationNotice({ membership }: { membership: Pick<Membership, 'organizationStatus' | 'submittedAt'> }) {
   const banner = applicationBanner(membership);
   if (!banner) return null;

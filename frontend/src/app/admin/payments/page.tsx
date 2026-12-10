@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { VERTICAL_TR, defaultRateRows, verticalsWithoutDefault } from '@/lib/commission';
-import { reconciliationLabel, reconciliationPath, reconciliationTone, shortId } from '@/lib/reconciliation';
+import { intentStatusText, reconciliationLabel, reconciliationPath, reconciliationTone, shortId } from '@/lib/reconciliation';
+import { orderStatusText } from '@/lib/order-status';
 import { ReconciliationQueueSection } from '@/components/admin/ReconciliationQueueSection';
 
 interface CommissionRate {
@@ -158,7 +159,7 @@ function ReconciliationSection() {
                   >
                     <td className="px-3 py-2 text-on-surface-variant text-xs">{new Date(it.createdAt).toLocaleString('tr-TR')}</td>
                     <td className="px-3 py-2 num text-xs text-on-surface select-all" title={it.orderId}>{shortId(it.orderId)}</td>
-                    <td className="px-3 py-2 text-xs text-on-surface">{it.intentStatus} → {it.orderStatus}</td>
+                    <td className="px-3 py-2 text-xs text-on-surface">{[intentStatusText(it.intentStatus), orderStatusText(it.orderStatus)].filter(Boolean).join(' → ')}</td>
                     <td className="px-3 py-2">
                       <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${TONE_CLASS[reconciliationTone(it.status)]}`}>
                         {reconciliationLabel(it.status)}

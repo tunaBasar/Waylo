@@ -83,10 +83,10 @@ export default function LoginPage() {
             </div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container mb-3">
               <span aria-hidden="true" className="material-symbols-outlined text-secondary text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>luggage</span>
-              <span className="text-xs text-secondary uppercase tracking-wider font-semibold">Seyahatini Paketle</span>
+              <span className="text-xs text-secondary uppercase tracking-wider font-semibold">Seyahatinizi Paketleyin</span>
             </div>
             <h1 className="text-lg font-semibold text-on-surface mb-1">Giriş Yap</h1>
-            <p className="text-sm text-on-surface-variant max-w-xs">Seyahatini planla: uçuş, otel ve araç kiralama bir arada</p>
+            <p className="text-sm text-on-surface-variant max-w-xs">Seyahatinizi planlayın: uçuş, otel ve araç kiralama bir arada</p>
           </div>
 
           <Suspense fallback={null}>
@@ -103,7 +103,7 @@ export default function LoginPage() {
           {unverified && (
             <div className="mb-4 flex flex-col items-start gap-1 text-sm">
               <button type="button" onClick={handleResend}
-                className="text-primary font-semibold hover:text-primary-container transition-colors">
+                className="text-primary font-semibold hover:text-primary-hover transition-colors">
                 Doğrulama kodu gönder ve kodu gir
               </button>
               {resendInfo && <span role="status" className="text-on-surface-variant">{resendInfo}</span>}
@@ -142,7 +142,7 @@ export default function LoginPage() {
                   className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/30" />
                 <span className="text-sm text-on-surface-variant">Beni hatırla</span>
               </label>
-              <Link href="/forgot-password" className="text-sm text-primary font-medium hover:text-primary-container transition-colors">
+              <Link href="/forgot-password" className="text-sm text-primary font-medium hover:text-primary-hover transition-colors">
                 Şifremi Unuttum?
               </Link>
             </div>
@@ -169,7 +169,7 @@ export default function LoginPage() {
           <div className="mt-5 text-center">
             <p className="text-sm text-on-surface-variant">
               Hesabınız yok mu?{' '}
-              <KeepNextLink href="/register" className="text-primary font-semibold hover:text-primary-container transition-colors">Kayıt Ol</KeepNextLink>
+              <KeepNextLink href="/register" className="text-primary font-semibold hover:text-primary-hover transition-colors">Kayıt Ol</KeepNextLink>
             </p>
           </div>
         </div>
