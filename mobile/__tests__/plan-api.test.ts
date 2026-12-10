@@ -10,12 +10,12 @@ describe('discover maxPrice', () => {
   });
 });
 
-describe('bottom bar map with the planner', () => {
-  it('plan is covered by Arama, not an item of its own', () => {
-    for (const r of ['plan', 'hotels', 'flights', 'cars', 'bus']) expect(barItemForRoute(r)).toBe('search');
+describe('bottom bar map with the planner (D103)', () => {
+  it('plan and the product screens are Ana Sayfa, hotels is Keşfet', () => {
+    for (const r of ['plan', 'flights', 'cars', 'bus', 'cart']) expect(barItemForRoute(r)).toBe('home');
+    expect(barItemForRoute('hotels')).toBe('explore');
     expect(isSearchRoute('plan')).toBe(true);
-    expect(barItemForRoute('orders')).toBe('orders');
-    expect(barItemForRoute('cart')).toBe('cart');
+    expect(barItemForRoute('orders')).toBe('trips');
   });
 });
 

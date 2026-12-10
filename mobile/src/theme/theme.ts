@@ -13,6 +13,8 @@ export type ThemeColor = {
   background: string; surface: string; surfaceLowest: string; surfaceLow: string; surfaceContainer: string; surfaceHigh: string;
   onSurface: string; onSurfaceVariant: string; outline: string; outlineVariant: string;
   backdrop: string;
+  /** D103 text on photos: dark overlay under the text and the text colour on it (AA). */
+  photoScrim: string; onPhoto: string;
   seatEmptyBg: string; seatEmptyBorder: string; seatSelectedBg: string; seatSelectedFg: string;
   seatFemaleBg: string; seatFemaleFg: string; seatMaleBg: string; seatMaleFg: string;
 };
@@ -29,6 +31,10 @@ export type Theme = {
   radius: ThemeRadius;
   /** Card surface: light = surfaceLowest + hairline, dark = surfaceLow tonal, no border. */
   card: { backgroundColor: string; borderWidth: number; borderColor: string };
+  /** D103 soft card shadow (0 8 24 rgba(0,0,0,.08)); spread it on photo cards and floating fields. */
+  shadow: { shadowColor: string; shadowOffset: { width: number; height: number }; shadowOpacity: number; shadowRadius: number; elevation: number };
+  /** Dark scrim colours for text on photos (AA contrast for white text). */
+  scrim: { strong: string; soft: string };
   /** Dark floats the bottom bar, light docks it. */
   floatingBottomBar: boolean;
 };
@@ -42,33 +48,35 @@ const t = (fontFamily: string, fontSize: number, lineHeight: number, letterSpaci
   ({ fontFamily, fontSize, lineHeight, letterSpacing: Platform.OS === 'android' ? 0 : letterSpacing, ...extra });
 const tab: TextStyle = { fontVariant: ['tabular-nums'] };
 
+// D103 (PHOTO-LED-DESIGN-CONTRACT 1.1): teal primary, white text 5.5:1 on #0F766E.
 const lightColor: ThemeColor = {
-  primary: '#C2410C', onPrimary: '#FFFFFF', primaryContainer: '#FFEDD5', onPrimaryContainer: '#7C2D12',
+  primary: '#0F766E', onPrimary: '#FFFFFF', primaryContainer: '#CCFBF1', onPrimaryContainer: '#134E4A',
   secondary: '#466275', onSecondary: '#FFFFFF', secondaryContainer: '#C7E3FA', onSecondaryContainer: '#173345',
-  tertiary: '#005E6E', onTertiary: '#FFFFFF', tertiaryContainer: '#D8F6FF', onTertiaryContainer: '#003640',
+  tertiary: '#115E59', onTertiary: '#FFFFFF', tertiaryContainer: '#F0FDFA', onTertiaryContainer: '#134E4A',
   success: '#1B6B44', onSuccess: '#FFFFFF', successContainer: '#DCF5E7', onSuccessContainer: '#0E3F27',
   warning: '#8C5100', onWarning: '#FFFFFF', warningContainer: '#FFF0D6', onWarningContainer: '#4D2B00',
   error: '#BA1A1A', onError: '#FFFFFF', errorContainer: '#FFDAD6', onErrorContainer: '#690005',
   background: '#F4F5F7', surface: '#F4F5F7', surfaceLowest: '#FFFFFF', surfaceLow: '#FFFFFF',
   surfaceContainer: '#ECEEF1', surfaceHigh: '#E1E4E8',
   onSurface: '#1B1F24', onSurfaceVariant: '#5B6470', outline: '#7B8490', outlineVariant: '#E1E4E8',
-  backdrop: '#ECEEF1',
-  seatEmptyBg: '#FFFFFF', seatEmptyBorder: '#D5D9DE', seatSelectedBg: '#C2410C', seatSelectedFg: '#FFFFFF',
+  // photoScrim: AA for white text even over a white photo (same strength as scrim.strong); scrim.soft is decorative only.
+  backdrop: '#ECEEF1', photoScrim: 'rgba(4,20,24,0.72)', onPhoto: '#FFFFFF',
+  seatEmptyBg: '#FFFFFF', seatEmptyBorder: '#D5D9DE', seatSelectedBg: '#0F766E', seatSelectedFg: '#FFFFFF',
   seatFemaleBg: '#D8F6FF', seatFemaleFg: '#003640', seatMaleBg: '#C7E3FA', seatMaleFg: '#173345',
 };
 
 const darkColor: ThemeColor = {
-  primary: '#F59E0B', onPrimary: '#1A120B', primaryContainer: '#4D2600', onPrimaryContainer: '#FFDCC3',
+  primary: '#2DD4BF', onPrimary: '#042F2E', primaryContainer: '#134E4A', onPrimaryContainer: '#CCFBF1',
   secondary: '#7BD0FF', onSecondary: '#00354A', secondaryContainer: '#004C69', onSecondaryContainer: '#E3F3FF',
-  tertiary: '#FFB77D', onTertiary: '#4D2600', tertiaryContainer: '#6E3900', onTertiaryContainer: '#FFEDE3',
+  tertiary: '#5EEAD4', onTertiary: '#042F2E', tertiaryContainer: '#115E59', onTertiaryContainer: '#F0FDFA',
   success: '#4ADE80', onSuccess: '#052E16', successContainer: '#14532D', onSuccessContainer: '#DCFCE7',
   warning: '#FBBF24', onWarning: '#1A120B', warningContainer: '#451A03', onWarningContainer: '#FEF3C7',
   error: '#FCA5A5', onError: '#450A0A', errorContainer: '#7F1D1D', onErrorContainer: '#FEE2E2',
   background: '#0F141B', surface: '#0F141B', surfaceLowest: '#0B0F15', surfaceLow: '#161D26',
   surfaceContainer: '#1C2531', surfaceHigh: '#253040',
   onSurface: '#F1F5F9', onSurfaceVariant: '#B6C2D1', outline: '#64748B', outlineVariant: '#2B3748',
-  backdrop: '#0B0F15',
-  seatEmptyBg: '#161D26', seatEmptyBorder: '#2B3748', seatSelectedBg: '#F59E0B', seatSelectedFg: '#1A120B',
+  backdrop: '#0B0F15', photoScrim: 'rgba(4,10,16,0.78)', onPhoto: '#FFFFFF',
+  seatEmptyBg: '#161D26', seatEmptyBorder: '#2B3748', seatSelectedBg: '#2DD4BF', seatSelectedFg: '#042F2E',
   seatFemaleBg: '#6E3900', seatFemaleFg: '#FFEDE3', seatMaleBg: '#004C69', seatMaleFg: '#E3F3FF',
 };
 
@@ -97,8 +105,10 @@ export const lightTheme: Theme = {
     monoMd: t(lightFont.bodyBold, 14, 20, 0, tab),
     monoSm: t(lightFont.body, 13, 18, 0, tab),
   },
-  radius: { sm: 6, md: 12, lg: 16, xl: 20, full: 9999 },
+  radius: { sm: 8, md: 12, lg: 20, xl: 24, full: 9999 },
   card: { backgroundColor: lightColor.surfaceLowest, borderWidth: 1, borderColor: lightColor.outlineVariant },
+  shadow: { shadowColor: '#000000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 4 },
+  scrim: { strong: 'rgba(4,20,24,0.72)', soft: 'rgba(4,20,24,0.35)' },
   floatingBottomBar: false,
 };
 
@@ -120,6 +130,8 @@ export const darkTheme: Theme = {
   },
   radius: { sm: 8, md: 14, lg: 20, xl: 24, full: 9999 },
   card: { backgroundColor: darkColor.surfaceLow, borderWidth: 0, borderColor: 'transparent' },
+  shadow: { shadowColor: '#000000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 24, elevation: 4 },
+  scrim: { strong: 'rgba(4,10,16,0.78)', soft: 'rgba(4,10,16,0.4)' },
   floatingBottomBar: false,
 };
 

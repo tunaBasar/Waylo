@@ -2,7 +2,6 @@ import { Redirect, Tabs, usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { needsLogin, peekReturnTo, returnStep, setReturnTo, takeReturnTo } from '@/features/auth/gate';
-import { useCart } from '@/features/cart/CartContext';
 import { peekPendingOrderLink, pendingOrderAction } from '@/features/deeplinks';
 import { BottomBar } from '@/components/BottomBar';
 import { useTheme } from '@/theme/ThemeContext';
@@ -14,7 +13,6 @@ export default function TabsLayout() {
   const router = useRouter();
   const { color, type } = useTheme();
   const { user, loading } = useAuth();
-  const { items } = useCart();
   // After login the protected stack lands here: open an order deep link that arrived while signed out.
   const pathname = usePathname();
   useEffect(() => {
@@ -43,26 +41,28 @@ export default function TabsLayout() {
   }, [user, router]);
 
   const goLogin = (back: string) => { setReturnTo(back); router.navigate('/(auth)/login'); };
-  const openCart = () => (user ? router.navigate('/cart') : goLogin('/cart'));
   const guestTab = (back: string) => ({ tabPress: (e: { preventDefault: () => void }) => { if (!user) { e.preventDefault(); goLogin(back); } } });
   // Opening an account tab directly (deep link) as a guest: go to login first.
   if (!loading && !user && needsLogin(pathname)) { setReturnTo(pathname); return <Redirect href="/(auth)/login" />; }
   return (
     <Tabs
-      tabBar={(p) => <BottomBar {...p} cartCount={items.length} onCart={openCart} />}
+      tabBar={(p) => <BottomBar {...p} />}
       screenOptions={{
         headerStyle: { backgroundColor: color.surface },
         headerTintColor: color.onSurface,
         headerTitleStyle: { fontFamily: type.headlineMd.fontFamily, fontSize: type.headlineMd.fontSize },
       }}>
-      <Tabs.Screen name="plan" options={{ title: 'Tatil planı' }} />
-      <Tabs.Screen name="hotels" options={{ title: 'Oteller' }} />
-      <Tabs.Screen name="flights" options={{ title: 'Uçuşlar' }} />
-      <Tabs.Screen name="cars" options={{ title: 'Araç' }} />
-      <Tabs.Screen name="bus" options={{ title: 'Otobüs' }} />
-      <Tabs.Screen name="cart" options={{ title: 'Sepet' }} />
-      <Tabs.Screen name="orders" options={{ title: 'Siparişler', headerShown: false }} listeners={guestTab('/orders')} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil' }} listeners={guestTab('/profile')} />
+      {/* D103 bar: Ana Sayfa (plan), Keşfet (hotels), Seyahatlerim (orders), Favoriler (favourites), Hesap (profile).
+          Flights, cars, bus and cart stay tab routes (deep links, cart inside the tabs) but are off the bar. */}
+      <Tabs.Screen name="plan" options={{ title: 'Ana Sayfa' }} />
+      <Tabs.Screen name="hotels" options={{ title: 'Keşfet' }} />
+      <Tabs.Screen name="flights" options={{ title: 'Uçuşlar', href: null }} />
+      <Tabs.Screen name="cars" options={{ title: 'Araç', href: null }} />
+      <Tabs.Screen name="bus" options={{ title: 'Otobüs', href: null }} />
+      <Tabs.Screen name="cart" options={{ title: 'Sepet', href: null }} />
+      <Tabs.Screen name="orders" options={{ title: 'Seyahatlerim', headerShown: false }} listeners={guestTab('/orders')} />
+      <Tabs.Screen name="favourites" options={{ title: 'Favoriler' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Hesap' }} listeners={guestTab('/profile')} />
     </Tabs>
   );
 }

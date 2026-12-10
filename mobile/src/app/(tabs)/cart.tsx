@@ -28,6 +28,8 @@ import { space, MIN_TOUCH } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { cartItemView, feeLineLabel, joinSentences } from '@/features/cart/display';
+import { hasTripPlan } from '@/features/plan/timeline';
+import { Tap } from '@/components/Tap';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -130,6 +132,13 @@ export default function CartScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title={`Sepetim (${cart.items.length} ürün)`} onBack={goBack} />
       <Screen>
+        {hasTripPlan(cart.items) ? (
+          <Tap accessibilityRole="button" accessibilityLabel="Seyahat planını görün" onPress={() => router.push('/plan/trip' as Href)} style={s.tripLink}>
+            <MaterialCommunityIcons name="calendar-clock-outline" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
+            <Text style={[type.labelLg, { color: color.onPrimaryContainer, flex: 1 }]}>Seyahat planını görün</Text>
+            <MaterialCommunityIcons name="chevron-right" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
+          </Tap>
+        ) : null}
         {cart.items.map((i) => (
           <Card key={i.id}>
             <View style={s.row}>
@@ -198,6 +207,7 @@ const makeStyles = ({ color, radius }: Theme) => StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   rowText: { flex: 1, gap: space.xs },
+  tripLink: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH + space.sm, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: color.primaryContainer },
   remove: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm, borderRadius: radius.md },
   info: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   sumRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

@@ -46,3 +46,23 @@ tokens and the home pattern (WEB-D101-CONTRACT phase 2). Each phase: tsc, jest o
 ## 4. Open for the user
 
 The "Keşfet" map of the reference needs a map provider and key (decision, cost); until then Keşfet is the photo list.
+
+## 5. Settled during the build (10.12.2026 16:55, architect)
+
+5.1 Ratings use Waylo's 5-point review scale, not the reference's 10-point "9,1": "4,6 Harika · 642 yorum" (Harika from
+4,5, Çok iyi from 4, İyi from 3,5; below that only the score and the count). City cards show no rating: there is no real
+per-city rating (2.1 "with rating" is dropped).
+5.2 The free-cancellation tile follows the rate behind "Gecelik ₺X'den": if it is free to cancel, "Ücretsiz iptal ·
+18 Aralık'a kadar"; otherwise, if any rate is, "Ücretsiz iptal seçeneği"; otherwise no tile. The planner's hotel step
+(`plan/hotel/[id].tsx`) gets the same hero, chip, tiles and photo strip and keeps its calendar flow.
+5.3 Trip plan: the total equals what the cart charges before points and promo codes, so it includes the flight service
+fee (the cart's own helper, "Hizmet bedeli dahil", its own line in Bütçe). Car rows say "Araç alış" / "Araç teslim"
+(UX-FIXES 12). Flight rows show the flight number without the airline (cart items do not store it). Entry points: "Seyahat
+planını görün" in the cart and a "Seyahat planınız" card on Seyahatlerim, both only for a hotel stay plus a flight, bus
+or car.
+5.4 Favoriler is a real tab (`app/(tabs)/favourites.tsx`, URL `/favourites` unchanged); the other tab routes stay but are
+hidden from the bar.
+5.5 Tokens: white text on photos (`color.onPhoto`) sits on `color.photoScrim` (light rgba(4,20,24,.72), dark
+rgba(4,10,16,.78)) or `scrim.strong`, both AA; `scrim.soft` only under decorative bands; `theme.shadow` is the card shadow
+of 1.3.
+5.6 No promo card yet: no API returns an active campaign.

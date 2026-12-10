@@ -1,14 +1,50 @@
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import Orders from '../src/app/(tabs)/orders';
 import { ordersApi } from '../src/features/orders/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ApiError } from '../src/api/client';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => '/orders', useFocusEffect: jest.fn(), Stack: { Screen: () => null } }));
+const mockPush = jest.fn();
+let mockCartItems: unknown[] = [];
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), usePathname: () => '/orders', useFocusEffect: jest.fn(), Stack: { Screen: () => null } }));
 jest.mock('expo-secure-store', () => ({}));
+// Seyahatlerim (D103) reads the cart for its trip plan card; the screen renders here without the root CartProvider.
+jest.mock('../src/features/cart/CartContext', () => ({
+  ...jest.requireActual('../src/features/cart/CartContext'),
+  useCart: () => ({ items: mockCartItems }),
+}));
+
+const hotelItem = {
+  id: 'h', vertical: 'HOTEL', label: 'Kaleiçi Pansiyon · Standart Oda', stay: { checkIn: '2026-12-20', checkOut: '2026-12-22' },
+  amount: 6000, currency: 'TRY', request: { quoteId: 'q' },
+};
+const flightItem = { id: 'f1', vertical: 'FLIGHT', label: 'PC2036 IST → AYT, 2 yolcu', amount: 3000, currency: 'TRY', request: {} };
 
 describe('Orders screen', () => {
   afterEach(() => jest.restoreAllMocks());
-  beforeEach(() => AsyncStorage.clear());
+  beforeEach(() => {
+    mockCartItems = [];
+    mockPush.mockClear();
+    return AsyncStorage.clear();
+  });
+
+  it('Seyahatlerim: a hotel plus a flight in the cart shows the trip plan card, which opens /plan/trip', async () => {
+    mockCartItems = [hotelItem, flightItem];
+    jest.spyOn(ordersApi, 'list').mockResolvedValue([]);
+    await render(<Orders />);
+    await waitFor(() => expect(screen.getByText('Henüz siparişiniz yok.')).toBeTruthy());
+    expect(screen.getByText('Seyahat planınız')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Seyahat planınız. Planı açar.'));
+    expect(mockPush).toHaveBeenCalledWith('/plan/trip');
+  });
+
+  it('Seyahatlerim: a hotel alone shows no trip plan card', async () => {
+    mockCartItems = [hotelItem];
+    jest.spyOn(ordersApi, 'list').mockResolvedValue([]);
+    await render(<Orders />);
+    await waitFor(() => expect(screen.getByText('Henüz siparişiniz yok.')).toBeTruthy());
+    expect(screen.queryByText('Seyahat planınız')).toBeNull();
+  });
 
   it('shows the empty state when the API returns no orders', async () => {
     jest.spyOn(ordersApi, 'list').mockResolvedValue([]);
@@ -26,7 +62,6 @@ describe('Orders screen', () => {
   });
 
   it('shows an error with retry when offline', async () => {
-    const { ApiError } = require('../src/api/client');
     jest.spyOn(ordersApi, 'list').mockRejectedValue(new ApiError('x', 0, 'NETWORK'));
     await render(<Orders />);
     await waitFor(() => expect(screen.getByText(/Çevrimdışısınız/)).toBeTruthy());
@@ -34,7 +69,6 @@ describe('Orders screen', () => {
   });
 
   it('offline: shows the last cached list read-only with a cevrimdisi note', async () => {
-    const { ApiError } = require('../src/api/client');
     jest.spyOn(ordersApi, 'list').mockResolvedValueOnce([
       { id: 'cached1234', status: 'CONFIRMED', currency: 'TRY', totalAmount: 50, createdAt: '2026-01-01T00:00:00Z' },
     ]);

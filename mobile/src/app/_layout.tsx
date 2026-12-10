@@ -57,7 +57,6 @@ function Routes() {
         <Stack.Screen name="reviews" options={{ title: 'Yorumlar' }} />
         <Stack.Screen name="friends" options={{ title: 'Arkadaşlarım' }} />
         <Stack.Screen name="split-invitations" options={{ title: 'Bölüşme davetleri' }} />
-        <Stack.Screen name="favourites" options={{ title: 'Favorilerim' }} />
         <Stack.Screen name="licence" options={{ title: 'Ehliyetim' }} />
         <Stack.Screen name="notifications" options={{ title: 'Bildirimler' }} />
         <Stack.Screen name="settings" options={{ title: 'Ayarlar' }} />

@@ -30,7 +30,11 @@ describe('themes', () => {
     expect(Object.keys(darkTheme.color).sort()).toEqual(Object.keys(lightTheme.color).sort());
   });
   it('light is the brand palette, bars docked in both themes', () => {
-    expect(lightTheme.color.primary).toBe('#C2410C');
+    expect(lightTheme.color.primary).toBe('#0F766E');
+    expect(lightTheme.color.primaryContainer).toBe('#CCFBF1');
+    expect(darkTheme.color.primary).toBe('#2DD4BF');
+    expect(darkTheme.color.onPrimary).toBe('#042F2E');
+    expect(lightTheme.radius.lg).toBe(20);
     expect(lightTheme.color.background).toBe('#F4F5F7');
     expect(lightTheme.floatingBottomBar).toBe(false);
     expect(darkTheme.floatingBottomBar).toBe(false);

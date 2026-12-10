@@ -2,8 +2,8 @@
 
 /*
  * Waylo web theme: the mobile identity (mobile/src/theme/theme.ts).
- * WEB-D101 (D101 ticket-app look): light = light grey and white with one orange brand colour (default),
- * dark = navy with amber, chosen in Ayarlar > Görünüm and set as data-theme on <html> (src/lib/theme.ts).
+ * WEB-D101 (D101 ticket-app look): light = light grey and white with one teal brand colour (D103, default),
+ * dark = navy with teal, chosen in Ayarlar > Görünüm and set as data-theme on <html> (src/lib/theme.ts).
  * Variable names are the Material 3 names the pages already use; only values change.
  */
 :root {
@@ -25,21 +25,21 @@
   --outline-variant: #e1e4e8;
   --inverse-surface: #2b3036;
   --inverse-on-surface: #f1f3f5;
-  --surface-tint: #c2410c;
+  --surface-tint: #0f766e;
   --backdrop: #eceef1;
   --scrim: rgb(27 31 36 / 0.5);
 
-  --primary: #c2410c;
-  --primary-hover: #a93a0b;
-  --primary-pressed: #9a3412;
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-pressed: #134e4a;
   --on-primary: #ffffff;
-  --primary-container: #ffedd5;
-  --on-primary-container: #7c2d12;
-  --inverse-primary: #fdba74;
-  --primary-fixed: #ffedd5;
-  --primary-fixed-dim: #fed7aa;
-  --on-primary-fixed: #431407;
-  --on-primary-fixed-variant: #9a3412;
+  --primary-container: #ccfbf1;
+  --on-primary-container: #134e4a;
+  --inverse-primary: #5eead4;
+  --primary-fixed: #ccfbf1;
+  --primary-fixed-dim: #99f6e4;
+  --on-primary-fixed: #042f2e;
+  --on-primary-fixed-variant: #115e59;
 
   --secondary: #466275;
   --on-secondary: #ffffff;
@@ -95,21 +95,21 @@
     --outline-variant: #2b3748;
     --inverse-surface: #f1f5f9;
     --inverse-on-surface: #0f141b;
-    --surface-tint: #f59e0b;
+    --surface-tint: #2dd4bf;
     --backdrop: #0b0f15;
     --scrim: rgb(0 0 0 / 0.6);
 
-    --primary: #f59e0b;
-    --primary-hover: #fbbf24;
-    --primary-pressed: #d97706;
-    --on-primary: #1a120b;
-    --primary-container: #4d2600;
-    --on-primary-container: #ffdcc3;
-    --inverse-primary: #8c5100;
-    --primary-fixed: #4d2600;
-    --primary-fixed-dim: #6e3900;
-    --on-primary-fixed: #ffdcc3;
-    --on-primary-fixed-variant: #ffc390;
+    --primary: #2dd4bf;
+    --primary-hover: #5eead4;
+    --primary-pressed: #14b8a6;
+    --on-primary: #042f2e;
+    --primary-container: #134e4a;
+    --on-primary-container: #ccfbf1;
+    --inverse-primary: #0f766e;
+    --primary-fixed: #134e4a;
+    --primary-fixed-dim: #115e59;
+    --on-primary-fixed: #ccfbf1;
+    --on-primary-fixed-variant: #99f6e4;
 
     --secondary: #7bd0ff;
     --on-secondary: #00354a;

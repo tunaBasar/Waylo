@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import type { Hotel } from '@/api';
 import { API_URL } from '@/config';
 import { hotelCoverUrl, hotelsApi, stayQueryString } from '@/features/hotels/api';
@@ -11,7 +11,8 @@ import { useAsync } from '@/features/useAsync';
 import { addDays, isoDate, istanbulToday } from '@/features/dates';
 import { useFavourites } from '@/features/favourites/FavouritesContext';
 import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
-import { EmptyNote, StackScreen } from '@/features/account/AccountUi';
+import { EmptyNote } from '@/features/account/AccountUi';
+import { AppHeader } from '@/components/AppHeader';
 import { AsyncView } from '@/components/ui';
 import { PhotoFallback } from '@/components/PhotoFallback';
 import { CoverCredit } from '@/components/CoverCredit';
@@ -25,6 +26,7 @@ async function loadHotels(ids: string[]): Promise<Hotel[]> {
   return rows.filter((h): h is Hotel => h !== null);
 }
 
+/** Favoriler tab (D103 bottom bar). Lives in (tabs), so the /favourites URL and its deep links are unchanged. */
 export default function Favourites() {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
@@ -36,7 +38,10 @@ export default function Favourites() {
   const stay = useMemo(() => stayQueryString({ checkIn: isoDate(addDays(istanbulToday(), 7)), checkOut: isoDate(addDays(istanbulToday(), 9)), rooms: 1, adults: 2, childrenAges: [] }), []);
   const shown = state.data ? state.data.filter((h) => key.split(',').includes(h.id)) : null;
   return (
-    <StackScreen title="Favorilerim">
+    <View style={s.root}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title="Favorilerim" />
+      <ScrollView style={s.root} contentContainerStyle={s.content}>
       <FavouriteError />
       {fav.loading ? <AsyncView<Hotel[]> state={{ ...state, loading: true }} emptyText="">{() => null}</AsyncView> : fav.ids.length === 0 ? (
         <EmptyNote icon="heart-outline" text="Henüz favori oteliniz yok." />
@@ -65,11 +70,14 @@ export default function Favourites() {
           })}
         </AsyncView>
       )}
-    </StackScreen>
+      </ScrollView>
+    </View>
   );
 }
 
 const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: color.surface },
+  content: { padding: space.xl, gap: space.lg },
   card: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, overflow: 'hidden' },
   cover: { width: '100%', height: 160, backgroundColor: color.surfaceLow },
   body: { padding: space.lg, gap: space.xs },

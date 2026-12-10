@@ -1,24 +1,34 @@
-export type BarItem = 'search' | 'cart' | 'orders' | 'profile';
-/** 'plan' (the guided planner, the landing tab) is covered by the 'Arama' item, it has no item of its own. */
+/** D103 bottom bar: Ana Sayfa, Keşfet, Seyahatlerim, Favoriler, Hesap (PHOTO-LED-DESIGN-CONTRACT 2.1). */
+export type BarItem = 'home' | 'explore' | 'trips' | 'favourites' | 'profile';
+/** The five search tab routes (flights, bus, cars stay routes, opened from the home product buttons). */
 export const SEARCH_ROUTES = ['plan', 'hotels', 'flights', 'cars', 'bus'] as const;
 export type SearchRoute = (typeof SEARCH_ROUTES)[number];
 
 export const isSearchRoute = (name: string): name is SearchRoute => (SEARCH_ROUTES as readonly string[]).includes(name);
 
-/** Which of the four bar items is active for a tab route name (cart is a hidden tab). */
+/** Tab route each bar item opens. */
+export const BAR_TAB_ROUTE: Record<BarItem, string> = {
+  home: 'plan', explore: 'hotels', trips: 'orders', favourites: 'favourites', profile: 'profile',
+};
+
+/**
+ * Which bar item is active for a tab route name. Keşfet is the hotel list; the home product screens (flights, bus,
+ * cars) and the hidden cart tab count as Ana Sayfa, where they are opened from.
+ */
 export function barItemForRoute(name: string): BarItem | null {
-  if (isSearchRoute(name)) return 'search';
-  if (name === 'orders') return 'orders';
-  if (name === 'cart') return 'cart';
+  if (name === 'hotels') return 'explore';
+  if (name === 'plan' || name === 'flights' || name === 'cars' || name === 'bus' || name === 'cart') return 'home';
+  if (name === 'orders') return 'trips';
+  if (name === 'favourites') return 'favourites';
   if (name === 'profile') return 'profile';
   return null;
 }
 
-/** 'Arama' target before any search tab was visited: the planner, the landing screen. */
+/** Landing search tab: the planner (Ana Sayfa). */
 export const DEFAULT_SEARCH_ROUTE: SearchRoute = 'plan';
 
 /** Last search tab to remember when the bar mounts: the current route if it is a search tab, else the planner. */
 export const initialLastSearch = (current: string): SearchRoute => (isSearchRoute(current) ? current : DEFAULT_SEARCH_ROUTE);
 
-/** Route the 'Arama' item opens: the current search tab stays, otherwise the last used search tab. */
+/** Route a "back to search" action opens: the current search tab stays, otherwise the last used search tab. */
 export const searchTarget = (current: string, lastSearch: SearchRoute): SearchRoute => (isSearchRoute(current) ? current : lastSearch);

@@ -16,6 +16,30 @@ import { AsyncView, Button, Card, Muted, Screen } from '@/components/ui';
 import { money, orderStatusInfo } from '@/features/format';
 import { sortOrdersForDisplay } from '@/features/orders/sort';
 import { orderSummary } from '@/features/orders/summary';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useCart } from '@/features/cart/CartContext';
+import { hasTripPlan } from '@/features/plan/timeline';
+
+/** Seyahatlerim (D103): the current trip plan from the cart (hotel + flight, bus or car), opens /plan/trip. */
+function TripPlanCard() {
+  const { color, type, radius, card, shadow } = useTheme();
+  const router = useRouter();
+  const { items } = useCart();
+  if (!hasTripPlan(items)) return null;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Seyahat planınız. Planı açar." onPress={() => router.push('/plan/trip' as Href)}
+      style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, ...shadow }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color.primaryContainer }}>
+        <MaterialCommunityIcons name="map-marker-path" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[type.titleMd, { color: color.onSurface }]}>Seyahat planınız</Text>
+        <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Sepetinizdeki otel ve ulaşım gün gün</Text>
+      </View>
+      <MaterialCommunityIcons name="chevron-right" size={24} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+    </Pressable>
+  );
+}
 
 const STATUS_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
 
@@ -75,6 +99,7 @@ export default function Orders() {
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title="Siparişlerim" />
       <Screen>
+      <TripPlanCard />
       {state.offline && cached ? (
         <>
           <Text accessibilityRole="alert" style={[type.bodyMd, { backgroundColor: color.warningContainer, color: color.onWarningContainer, padding: space.md, borderRadius: radius.md, overflow: 'hidden' }]}>

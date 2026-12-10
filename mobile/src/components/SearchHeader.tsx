@@ -6,6 +6,9 @@ import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useCart } from '@/features/cart/CartContext';
+import { setReturnTo } from '@/features/auth/gate';
+import { cartBadge } from '@/features/plan/home';
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -25,6 +28,10 @@ export function SearchHeader({ active, onLogin }: { active: Mode; onLogin?: () =
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { items } = useCart();
+  const badge = cartBadge(items.length);
+  // The cart left the bottom bar (D103): the product screens keep a cart button on their band.
+  const openCart = () => { if (user) router.navigate('/cart'); else { setReturnTo('/cart'); router.navigate('/(auth)/login'); } };
   const { color, type, name: themeName } = useTheme();
   // Status bar icons over the band while this tab is focused: white on the brick band (light theme), dark on amber (dark theme).
   // Unmounting on blur hands the bar back to the root StatusBar (theme default).
@@ -48,6 +55,10 @@ export function SearchHeader({ active, onLogin }: { active: Mode; onLogin?: () =
             <Text style={s.loginText}>Giriş yap</Text>
           </Pressable>
         ) : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={badge ? `Sepet, ${items.length} ürün` : 'Sepet'} onPress={openCart} style={s.bell}>
+          <MaterialCommunityIcons name="cart-outline" size={22} color={color.onPrimary} accessibilityElementsHidden importantForAccessibility="no" />
+          {badge ? <View style={s.badge}><Text style={s.badgeText}>{badge}</Text></View> : null}
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Bildirimler" onPress={() => router.push('/notifications')} style={s.bell}>
           <MaterialCommunityIcons name="bell-outline" size={22} color={color.onPrimary} accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
@@ -76,6 +87,8 @@ const makeStyles = ({ color, type, radius, card }: Theme) => StyleSheet.create({
   login: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.full, borderWidth: 1, borderColor: color.onPrimary, justifyContent: 'center' },
   loginText: { ...type.labelLg, color: color.onPrimary },
   bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: space.xs, backgroundColor: color.error, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { ...type.labelSm, fontSize: 11, lineHeight: 14, color: color.onError },
   tabs: {
     flexDirection: 'row', gap: space.xs, marginHorizontal: space.xl, marginTop: -space.xxl, padding: space.xs, paddingBottom: space.sm,
     borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: card.backgroundColor,

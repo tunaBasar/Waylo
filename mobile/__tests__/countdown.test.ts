@@ -18,9 +18,12 @@ test('expired and invalid give null', () => {
 });
 test('minutes beyond 59', () => expect(formatCountdown('2026-11-27T11:05:00Z', now)).toBe('65:00'));
 test('bottom bar mapping', () => {
-  for (const r of ['hotels', 'flights', 'cars', 'bus']) expect(barItemForRoute(r)).toBe('search');
-  expect(barItemForRoute('orders')).toBe('orders');
+  for (const r of ['flights', 'cars', 'bus']) expect(barItemForRoute(r)).toBe('home');
+  expect(barItemForRoute('hotels')).toBe('explore');
+  expect(barItemForRoute('orders')).toBe('trips');
   expect(barItemForRoute('profile')).toBe('profile');
-  expect(barItemForRoute('cart')).toBe('cart');
+  expect(barItemForRoute('favourites')).toBe('favourites');
+  expect(barItemForRoute('cart')).toBe('home');
+  expect(barItemForRoute('nope')).toBeNull();
   expect(isSearchRoute('orders')).toBe(false);
 });

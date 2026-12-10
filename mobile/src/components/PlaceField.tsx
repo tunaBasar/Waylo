@@ -28,6 +28,8 @@ type Props = {
   inFrame?: boolean;
   /** Remembers picked places of this kind and lists them ("Son aramalar") while the query is empty. */
   recentKind?: PlaceKind;
+  /** D103 home: a large rounded search pill (magnifier + placeholder, no label line) floating over the hero photo. */
+  variant?: 'field' | 'hero';
 };
 
 /**
@@ -35,20 +37,21 @@ type Props = {
  * it, so the keyboard never covers them). The first tap on a result selects it even with the keyboard open, and the
  * box has no autocorrect (Gboard turned "IST" into "IT'S"). Typing after a selection clears it (parent owns `selected`).
  */
-export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required, inFrame, recentKind }: Props) {
+export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required, inFrame, recentKind, variant = 'field' }: Props) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const [open, setOpen] = useState(false);
   const empty = !value.trim();
+  const hero = variant === 'hero';
   return (
     <View style={s.wrap}>
       <Pressable accessibilityRole="button" accessibilityLabel={empty ? label : `${label}: ${value}`}
         accessibilityHint={required ? 'Zorunlu alan. Arama sayfasını açar.' : 'Arama sayfasını açar.'}
-        onPress={() => setOpen(true)} style={[s.field, inFrame && s.fieldInFrame, error && !inFrame ? { borderColor: color.error } : null]}>
-        <MaterialCommunityIcons name="map-marker-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+        onPress={() => setOpen(true)} style={[s.field, hero && s.fieldHero, inFrame && s.fieldInFrame, error && !inFrame ? { borderColor: color.error } : null]}>
+        <MaterialCommunityIcons name={hero ? 'magnify' : 'map-marker-outline'} size={hero ? 24 : 20} color={hero ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
         <View style={{ flex: 1 }}>
-          <Text style={s.label}>{label}</Text>
-          <Text numberOfLines={1} style={[s.fieldText, empty && { color: color.outline }]}>{empty ? placeholder ?? label : value}</Text>
+          {hero ? null : <Text style={s.label}>{label}</Text>}
+          <Text numberOfLines={1} style={[s.fieldText, hero && s.fieldTextHero, empty && { color: hero ? color.onSurfaceVariant : color.outline }]}>{empty ? placeholder ?? label : value}</Text>
         </View>
       </Pressable>
       {inFrame && error ? <View style={s.frameError}><FieldError message={error} /></View> : <FieldError message={error} />}
@@ -149,7 +152,7 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
   );
 }
 
-const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
+const makeStyles = ({ color, type, radius, shadow }: Theme) => StyleSheet.create({
   wrap: { gap: space.xs },
   label: { ...type.labelSm, color: color.onSurfaceVariant },
   field: {
@@ -157,6 +160,8 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
     borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, paddingHorizontal: space.md,
   },
   fieldText: { ...type.titleMd, color: color.onSurface },
+  fieldHero: { minHeight: 60, borderRadius: radius.lg, borderWidth: 0, paddingHorizontal: space.lg, ...shadow },
+  fieldTextHero: { ...type.bodyLg },
   sheet: { flex: 1, backgroundColor: color.surface },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },

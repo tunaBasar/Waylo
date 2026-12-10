@@ -7,7 +7,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ApiError, type Availability, type CalendarDay } from '@/api';
 import { getHotelOrNotPublic, hotelsApi, type HotelResult } from '@/features/hotels/api';
-import { HotelGallery } from '@/features/hotels/HotelGallery';
+import { FactTiles, HeroCircle, HotelHero, PhotoStrip } from '@/components/hotel/PhotoLed';
+import { factTiles, ratingChip } from '@/features/hotel/detail';
+import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
 import { useAsync } from '@/features/useAsync';
 import { useRecordHotelView } from '@/features/recentHotels/useRecentHotels';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -25,7 +27,6 @@ import { checkoutErrorMessage } from '@/features/orders/api';
 import { emptyReasonText } from '@/app/hotel/[id]';
 import { AppHeader } from '@/components/AppHeader';
 import { ShareHotelButton } from '@/features/share/ShareHotelButton';
-import { PhotoFallback } from '@/components/PhotoFallback';
 import { AsyncView, Button, ErrorBanner, Muted, Title } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -71,6 +72,8 @@ export default function PlanHotel() {
   const [atOffers, setAtOffers] = useState(false);
   const insets = useSafeAreaInsets();
   const hotelName = hotel.data?.kind === 'ok' ? hotel.data.hotel.name : 'Otel';
+  const okHotel = hotel.data?.kind === 'ok' ? hotel.data.hotel : null;
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plan' as Href));
 
   const onDay = (d: CalendarDay, days: CalendarDay[]) => {
     const r = tapDay(range, d, days);
@@ -98,9 +101,20 @@ export default function PlanHotel() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title={hotelName} subtitle={`${adults} yetişkin`} onBack={() => (router.canGoBack() ? router.back() : router.replace('/plan' as Href))} />
-      <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={100}
+      {okHotel ? null : <AppHeader title={hotelName} subtitle={`${adults} yetişkin`} onBack={goBack} />}
+      <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={okHotel ? undefined : s.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={100}
         onScroll={(e) => { const past = offersY.current > 0 && e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height > offersY.current + 160; if (past !== atOffers) setAtOffers(past); }}>
+        {okHotel ? (
+          <HotelHero hotelId={p.id} photo={photos.data?.[0] ?? null} name={okHotel.name} town={[okHotel.address, okHotel.city].filter(Boolean).join(' · ')}
+            rating={ratingChip(okHotel.averageScore, okHotel.reviewCount)} onBack={goBack}
+            actions={(
+              <>
+                <HeroCircle><ShareHotelButton hotel={okHotel} /></HeroCircle>
+                <HeroCircle><HeartButton hotelId={okHotel.id} returnTo={`/plan/hotel/${p.id}?${new URLSearchParams({ adults: String(adults), ...(checkIn ? { checkIn } : {}), ...(checkOut ? { checkOut } : {}) })}`} /></HeroCircle>
+              </>
+            )} />
+        ) : null}
+        <View style={okHotel ? s.sheet : s.plainBody}>
         <PlanSteps current="HOTEL" />
         <AsyncView<HotelResult> state={hotel} emptyText="Otel bulunamadı.">
           {(r) => r.kind === 'notPublic' ? (
@@ -110,11 +124,10 @@ export default function PlanHotel() {
             </>
           ) : (
             <>
-              {photos.data && photos.data.length > 0 ? <HotelGallery hotelId={p.id} photos={photos.data} /> : photos.loading ? null : <PhotoFallback style={s.noPhoto} />}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${r.hotel.address}, ${r.hotel.city}`}</Text>
-                <ShareHotelButton hotel={r.hotel} />
-              </View>
+              <FavouriteError />
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${adults} yetişkin`}</Text>
+              <FactTiles tiles={factTiles(avail.data?.offers ?? [], checkIn)} />
+              <PhotoStrip hotelId={p.id} photos={photos.data ?? []} />
             </>
           )}
         </AsyncView>
@@ -180,6 +193,7 @@ export default function PlanHotel() {
             ) : null}
           </>
         ) : hotel.data?.kind === 'notPublic' ? <Button title="Geri dön" kind="secondary" onPress={() => router.back()} /> : null}
+        </View>
       </ScrollView>
       {checkIn && checkOut && calendar.data && !atOffers ? (() => {
         const sum = rangeTotal(calendar.data, checkIn, checkOut);
@@ -217,7 +231,11 @@ function DayCell({ d, range, cheap, disabled, onPress }: { d: CalendarDay; range
 const makeStyles = ({ color, radius, card, name }: Theme) => StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
   content: { padding: space.xl, gap: space.md },
-  noPhoto: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, overflow: 'hidden' },
+  plainBody: { gap: space.md },
+  sheet: {
+    marginTop: -space.xxl, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: color.surface,
+    paddingHorizontal: space.lg, paddingTop: space.xxl, paddingBottom: space.xxl, gap: space.md,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', textAlign: 'center' },
   day: { borderRadius: radius.md },
