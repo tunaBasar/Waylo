@@ -87,7 +87,7 @@ def profile_body(org_id, holder, platform):
         'identityNumber': tckn(seed),
         'address': 'Demo Mah. Örnek Cad. No 1 Kat 2',
         'city': 'İstanbul',
-        'email': f'finans+{org_id[:8]}@waylo.test',
+        'email': f'finans.{org_id[:8]}@example.com',
         'gsmNumber': '+90532' + f'{seed % 10 ** 7:07d}',
         'withholdingStatus': 'EXEMPT' if platform else 'WITHHOLD',
         'exemptionReason': 'Waylo platform organizasyonu' if platform else None,
@@ -142,13 +142,13 @@ def main():
         if args.dry_run:
             print(f'  ~ {name}: profil yazılır ve onaylanır ({profile_body(org_id, holder, platform)["legalForm"]})')
             continue
-        if current.get('status') != 'SYNC_FAILED':
-            s, b = call('PUT', f'/api/admin/organizations/{org_id}/payout-profile', profile_body(org_id, holder, platform), admin)
-            if s != 200:
-                failed.append(name)
-                print(f'  ! {name}: profil kaydedilemedi ({s} {b.get("error")})')
-                continue
-            current = b['data']
+        # SYNC_FAILED da yeniden yazılır (eski e-posta kalmasın)
+        s, b = call('PUT', f'/api/admin/organizations/{org_id}/payout-profile', profile_body(org_id, holder, platform), admin)
+        if s != 200:
+            failed.append(name)
+            print(f'  ! {name}: profil kaydedilemedi ({s} {b.get("error")})')
+            continue
+        current = b['data']
         s, b = call('POST', f'/api/admin/payout-profiles/{current["id"]}/approve', token=admin)
         result = (b.get('data') or {}) if s == 200 else {}
         if result.get('status') == 'ACTIVE':
