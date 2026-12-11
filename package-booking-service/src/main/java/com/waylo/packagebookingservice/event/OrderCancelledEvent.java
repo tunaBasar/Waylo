@@ -61,4 +61,12 @@ public class OrderCancelledEvent extends BaseEvent {
     public void setOpenTicketCode(String v) { this.openTicketCode = v; }
     public BigDecimal getOpenTicketAmount() { return openTicketAmount; }
     public void setOpenTicketAmount(BigDecimal v) { this.openTicketAmount = v; }
+
+    /**
+     * ITEM-CANCEL-CONTRACT.md (D105): true when one HOTEL, CAR or BUS item was cancelled and the order stays active (items holds
+     * just that item). Absent/false = the whole order was cancelled, the mail keeps the whole-order text.
+     */
+    private boolean itemCancel;
+    public boolean isItemCancel() { return itemCancel; }
+    public void setItemCancel(boolean v) { this.itemCancel = v; }
 }

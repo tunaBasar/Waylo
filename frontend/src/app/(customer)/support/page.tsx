@@ -46,7 +46,7 @@ export default function CustomerSupportPage() {
       {cap && <p className="rounded-xl bg-tertiary-container p-3 text-sm text-on-tertiary-container" data-testid="support-capabilities">{capabilitiesText(cap)}</p>}
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
       {cases && cases.length === 0 && !error && (
-        <p className="text-sm text-on-surface-variant" data-testid="support-empty">Destek talebiniz yok. Siparişlerim sayfasından talep açabilirsiniz.</p>
+        <p className="text-sm text-on-surface-variant" data-testid="support-empty">Destek talebiniz yok. Seyahatlerim sayfasından talep açabilirsiniz.</p>
       )}
       <div className="space-y-2">
         {(cases ?? []).map(c => (

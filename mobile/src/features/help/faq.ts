@@ -9,7 +9,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
   {
     id: 'rezervasyon', title: 'Rezervasyon ve bilet',
     items: [
-      { q: 'Biletim ve QR kodum nerede?', a: 'Ödeme tamamlanınca siparişiniz onaylanır. QR kodunuz Siparişlerim sayfasında, onay e-postasında da sipariş bilgileriniz yer alır.' },
+      { q: 'Biletim ve QR kodum nerede?', a: 'Ödeme tamamlanınca siparişiniz onaylanır. QR kodunuz Seyahatlerim sayfasında, onay e-postasında da sipariş bilgileriniz yer alır.' },
       { q: 'Aynı sepette otel, uçuş, araç ve otobüs alabilir miyim?', a: 'Evet. Sepete farklı türden ürünler ekleyip tek siparişte satın alabilirsiniz. Sepetteki ürünlerin para birimi aynı olmalıdır.' },
       { q: 'Uçuş için online check-in ne zaman açılır?', a: 'Uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz.' },
       { q: 'Seçtiğim fiyat ne kadar süre geçerli?', a: 'Teklif ve rezervasyon tutmaları kısa süre geçerlidir. Teklif sayfasındaki geri sayım bitince aramayı yenilemeniz gerekir.' },
@@ -56,7 +56,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     id: 'destek', title: 'Destek',
     items: [
       { q: 'Destek ekibine ne zaman ulaşabilirim?', a: 'Destek ekibimiz hafta içi 09.00-18.00 arasında çalışır. Taleplerinize en geç 24 iş saati içinde yanıt veririz.' },
-      { q: 'Destek talebini nasıl açarım?', a: 'Siparişlerim sayfasında ilgili siparişten talep açın. Yanıtlar Destek taleplerim sayfasında görünür, yanıt geldiğinde e-posta alırsınız. Canlı sohbet ve telefon hattı yoktur.' },
+      { q: 'Destek talebini nasıl açarım?', a: 'Seyahatlerim sayfasında ilgili siparişten talep açın. Yanıtlar Destek taleplerim sayfasında görünür, yanıt geldiğinde e-posta alırsınız. Canlı sohbet ve telefon hattı yoktur.' },
     ],
   },
 ];

@@ -105,6 +105,10 @@ public class OrderEvent extends BaseEvent {
     public void setCancelReason(String v) { this.cancelReason = v; }
     public String getOpenTicketCode() { return openTicketCode; }
     public void setOpenTicketCode(String v) { this.openTicketCode = v; }
+    /** D105: one HOTEL/CAR/BUS item cancelled, the order stays active; items holds just that item. */
+    private boolean itemCancel;
+    public boolean isItemCancel() { return itemCancel; }
+    public void setItemCancel(boolean v) { this.itemCancel = v; }
     public BigDecimal getOpenTicketAmount() { return openTicketAmount; }
     public void setOpenTicketAmount(BigDecimal v) { this.openTicketAmount = v; }
     public UUID getRecipientId() { return recipientId; }

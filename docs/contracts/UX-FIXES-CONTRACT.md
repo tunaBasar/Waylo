@@ -178,7 +178,7 @@ arasinda olmali.", "Otobus alarmlari tek yolcu icindir.", "travelDate gecersiz (
 API message of every service (exception messages, ApiResponse messages, validation messages) uses correct Turkish
 letters; error codes, log lines and identifiers do not change. Tests that assert the old texts follow.
 
-## 15. Empty and loading states of "Siparişlerim" (added 07.12 15:00)
+## 15. Empty and loading states of "Seyahatlerim" (added 07.12 15:00)
 
 Web /orders showed "Sipariş bulunamadı" (it reads like an error, and it can flash while the orders are loading) and
 nothing to do next. Booking and Obilet show a friendly empty state with a way back to search.

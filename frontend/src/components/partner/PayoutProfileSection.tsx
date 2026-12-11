@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api';
 import { usePartner } from '@/lib/partner-context';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import {
-  LEGAL_FORM_LABEL, PROFILE_NOTE, canEditProfile, canSubmitProfile, initialProfileForm, profileApi, profileBadge, validateProfile,
+  LEGAL_FORM_LABEL, PROFILE_NOTE, canEditProfile, canSubmitProfile, initialProfileForm, payoutProfileErrorMessage, profileApi, profileBadge, validateProfile,
   type LegalForm, type PayoutProfile, type ProfileErrors, type ProfileForm,
 } from '@/lib/payout-profile';
 import { Button, Card, Field, inputClass, StatusPill } from './ui';
@@ -57,7 +57,7 @@ export function PayoutProfileSection({ orgId, owner }: { orgId: string; owner: b
         setEditing(false);
         setNotice({ tone: 'ok', text: 'Bilgileriniz kaydedildi.' });
       } catch (e) {
-        setNotice({ tone: 'err', text: e instanceof ApiError ? e.message : 'Bilgiler kaydedilemedi' });
+        setNotice({ tone: 'err', text: e instanceof ApiError ? payoutProfileErrorMessage(e.code, e.message) : 'Bilgiler kaydedilemedi' });
       } finally { setBusy(false); }
     });
   };

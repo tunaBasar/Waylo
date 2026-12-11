@@ -37,6 +37,12 @@ public interface OrderService {
 
     OrderResponse cancel(UUID actorUserId, UUID orderId, Long expectedVersion);
 
+    /** ITEM-CANCEL-CONTRACT.md (D105): owner only, what cancelling one HOTEL/CAR/BUS item would refund now. */
+    com.waylo.packagebookingservice.dto.CancelQuoteResponse itemCancelQuote(UUID actorUserId, UUID orderId, UUID itemId);
+
+    /** ITEM-CANCEL-CONTRACT.md (D105): owner only, cancels one HOTEL/CAR/BUS item of a confirmed order at once. */
+    com.waylo.packagebookingservice.dto.CancelQuoteResponse itemCancel(UUID actorUserId, UUID orderId, UUID itemId);
+
     /** BUS-COMPLIANCE section 5.4: bus company cancelled the trip; full refund of the given bus holds, carrier text to the customer. */
     void carrierCancelBus(UUID orderId, java.util.Collection<UUID> busHoldIds, String message);
 

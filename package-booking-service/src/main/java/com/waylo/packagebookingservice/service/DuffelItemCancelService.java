@@ -79,12 +79,16 @@ public class DuffelItemCancelService {
             items.saveAndFlush(item);
             Order order = orders.findById(orderId).orElseThrow();
             List<OrderItem> all = items.findByOrderId(orderId);
-            if (all.stream().allMatch(i -> i.getCancelOutcome() != null) && order.getStatus() != OrderStatus.CANCELLED) {
+            boolean last = all.stream().allMatch(i -> i.getCancelOutcome() != null);
+            if (last && order.getStatus() != OrderStatus.CANCELLED) {
                 order.setStatus(OrderStatus.CANCELLED);
                 orders.saveAndFlush(order);
             }
             if (first) {
-                OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(), refund);
+                // D105: the cancelled flight item rides along so the mail can name it; itemCancel = the order stays active
+                OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(), refund,
+                        List.of(OrderServiceImpl.eventItem(item)));
+                e.setItemCancel(!last);
                 if (AIRLINE_CREDITS.equals(q.refundTo())) e.setCancelReason(AIRLINE_CREDITS_TEXT);
                 events.publishOrderCancelled(e);
             }

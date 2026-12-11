@@ -58,11 +58,29 @@ public class OrderEventListener {
      * the cancelled items' vertical, FLIGHT "Uçuşunuz", BUS "Seferiniz"; anything else "Siparişiniz".
      */
     static String cancelSubject(OrderEvent e) {
+        String item = itemCancelSubject(e);
+        if (item != null) return item;
         if (e.getCancelReason() != null && e.getItems() != null && !e.getItems().isEmpty()) {
             if (e.getItems().stream().allMatch(i -> "FLIGHT".equals(i.vertical()))) return "Uçuşunuz iptal edildi";
             if (e.getItems().stream().allMatch(i -> "BUS".equals(i.vertical()))) return "Seferiniz iptal edildi";
         }
         return "Siparişiniz iptal edildi";
+    }
+
+    /**
+     * D105: one hotel, car, bus or flight item was cancelled by the customer while the order stays active: the mail names the item.
+     * Null for a whole-order cancel (keeps "Siparişiniz iptal edildi"), carrier cancels (itemCancel is false there) and when the
+     * event does not hold exactly one item.
+     */
+    static String itemCancelSubject(OrderEvent e) {
+        if (!e.isItemCancel() || e.getItems() == null || e.getItems().size() != 1) return null;
+        return switch (String.valueOf(e.getItems().get(0).vertical())) {
+            case "HOTEL" -> "Otel rezervasyonunuz iptal edildi";
+            case "CAR" -> "Araç rezervasyonunuz iptal edildi";
+            case "BUS" -> "Biletiniz iptal edildi";
+            case "FLIGHT" -> "Uçuş biletiniz iptal edildi";
+            default -> null;
+        };
     }
 
     @KafkaListener(topics = "order-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
@@ -255,7 +273,11 @@ public class OrderEventListener {
     static String refundBody(OrderEvent e) {
         boolean refunded = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
         // BUS-COMPLIANCE section 5.4: the bus company cancelled the trip, the first line names it (push text too)
-        String head = e.getCancelReason() != null && !e.getCancelReason().isBlank()
+        String itemSubject = itemCancelSubject(e);
+        String head = itemSubject != null
+                ? itemSubject + ". Sipariş no: " + e.getOrderId() + "\n" + e.getItems().get(0).description() + "\nSiparişinizin diğer kalemleri geçerli.\n"
+                + (e.getCancelReason() != null && !e.getCancelReason().isBlank() ? e.getCancelReason().trim() + "\n" : "")
+                : e.getCancelReason() != null && !e.getCancelReason().isBlank()
                 ? e.getCancelReason() + "\nSipariş no: " + e.getOrderId() + "\n"
                 : "Siparişiniz iptal edildi. Sipariş no: " + e.getOrderId() + "\n";
         // section 5.2: a late bus cancellation gives an open ticket instead of money

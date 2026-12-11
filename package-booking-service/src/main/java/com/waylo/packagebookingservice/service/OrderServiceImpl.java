@@ -913,44 +913,21 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
             for (OrderItem item : items) {
-                var r = paymentEscrowClient.cancel(item.getId(), policyOf(item)).data();
-                boolean refund = "REFUND".equals(r.outcome());
-                allRefunded &= refund;
-                item.setCancelOutcome(r.outcome());
-                item.setRefundAmount(r.refundAmount());
-                orderItemRepository.save(item);
-                if (refund) pricingApplier.returnLoyalty(order.getId(), item, r.refundAmount()); // LOYALTY 4.1
+                var r = cancelEscrowItem(order, item);
+                allRefunded &= "REFUND".equals(r.outcome());
                 if ("OPEN_TICKET".equals(r.outcome())) openTicketAmount = openTicketAmount.add(r.chargedAmount());
             }
             // BUS-COMPLIANCE section 5.2: one "Açık bilet" coupon per purchase worth what was paid for the cancelled tickets
             if (openTicketAmount.signum() > 0) {
-                String code = pricingApplier.issueOpenTicket(order.getId(), order.getCustomerId(), openTicketAmount, order.getCurrency());
-                for (OrderItem item : orderItemRepository.findByOrderId(order.getId())) {
-                    if ("OPEN_TICKET".equals(item.getCancelOutcome())) {
-                        item.setOpenTicketCode(code);
-                        orderItemRepository.save(item);
-                    }
-                }
+                issueOpenTicketCoupon(order, orderItemRepository.findByOrderId(order.getId()).stream()
+                        .filter(i -> "OPEN_TICKET".equals(i.getCancelOutcome())).toList(), openTicketAmount);
             }
         }
 
         // Release hotel holds: if hotel-service is down this throws 503 and the order stays unchanged.
         for (OrderItem item : orderItemRepository.findByOrderId(order.getId())) {
             if (alreadySettled.contains(item.getId())) continue;
-            if (item.getVertical() == OrderItemVertical.HOTEL && item.getFulfillmentRef() != null) {
-                try {
-                    hotelHoldClient.release(item.getFulfillmentRef());
-                } catch (HotelRejectedException alreadyGone) {
-                    log.info("Hold {} not releasable ({}), continuing cancel", item.getFulfillmentRef(),
-                            alreadyGone.getCode());
-                }
-            } else if (item.getVertical() == OrderItemVertical.CAR && item.getFulfillmentRef() != null) {
-                carHoldClient.release(item.getFulfillmentRef());
-            } else if (item.getVertical() == OrderItemVertical.BUS && item.getFulfillmentRef() != null) {
-                busHoldClient.release(item.getFulfillmentRef());
-            } else if (item.getVertical() == OrderItemVertical.FLIGHT && item.getFulfillmentRef() != null) {
-                flightHoldClient.release(item.getFulfillmentRef());
-            }
+            releaseInventory(item);
         }
 
         order.setStatus(OrderStatus.CANCELLED);
@@ -963,7 +940,7 @@ public class OrderServiceImpl implements OrderService {
                 cancelledItems.stream()
                         .map(i -> i.getRefundAmount() == null || !"REFUND".equals(i.getCancelOutcome()) ? BigDecimal.ZERO : i.getRefundAmount())
                         .reduce(BigDecimal.ZERO, BigDecimal::add),
-                cancelledItems.stream().map(this::eventItem).toList());
+                cancelledItems.stream().map(OrderServiceImpl::eventItem).toList());
         if (openTicketAmount.signum() > 0) {
             cancelled.setOpenTicketAmount(openTicketAmount);
             cancelledItems.stream().map(OrderItem::getOpenTicketCode).filter(java.util.Objects::nonNull).findFirst()
@@ -972,6 +949,134 @@ public class OrderServiceImpl implements OrderService {
         eventPublisher.publishOrderCancelled(cancelled);
 
         return toResponse(order, orderItemRepository.findByOrderId(order.getId()));
+    }
+
+    // ---- ITEM-CANCEL-CONTRACT.md (D105): customer cancels one HOTEL, CAR or BUS item of a confirmed order ----
+
+    static final String ITEM_NOT_AVAILABLE_TEXT = "Bu kalem \u00e7evrim i\u00e7i iptal edilemiyor. Destek talebi a\u00e7abilirsiniz.";
+    static final String OPEN_TICKET_TEXT = "Tutar a\u00e7\u0131k bilet kuponu olarak verilir.";
+    static final String REFUND_TO_CARD = "card";
+
+    private record ItemCtx(Order order, OrderItem item) {}
+
+    private ItemCtx cancellableItemOf(UUID actorUserId, UUID orderId, UUID itemId) {
+        requireIdentity(actorUserId);
+        Order order = findOrThrow(orderId);
+        requireOwner(actorUserId, order);
+        OrderItem item = orderItemRepository.findById(itemId).filter(i -> orderId.equals(i.getOrderId()))
+                .orElseThrow(() -> new ResourceNotFoundException("OrderItem", "id", itemId));
+        if (item.getVertical() != OrderItemVertical.HOTEL && item.getVertical() != OrderItemVertical.CAR
+                && item.getVertical() != OrderItemVertical.BUS) {
+            throw new com.waylo.packagebookingservice.exception.SplitException(409, "CANCEL_NOT_AVAILABLE", ITEM_NOT_AVAILABLE_TEXT);
+        }
+        if (item.getCancelOutcome() != null || order.getStatus() == OrderStatus.CANCELLED) {
+            throw new com.waylo.packagebookingservice.exception.SplitException(409, "ALREADY_CANCELLED", "Bu kalem zaten iptal edildi.");
+        }
+        if (order.getStatus() != OrderStatus.CONFIRMED) {
+            throw new com.waylo.packagebookingservice.exception.SplitException(409, "CANCEL_NOT_AVAILABLE", ITEM_NOT_AVAILABLE_TEXT);
+        }
+        if (splitOpen(orderId)) {
+            throw new BusinessRuleException("SPLIT_OPEN", "Order is being split, cancel it with POST /api/orders/{id}/split/cancel");
+        }
+        return new ItemCtx(order, item);
+    }
+
+    private void requireEscrowCancellable(PaymentEscrowClient.CancellationDto preview) {
+        if (preview == null || preview.cancellable()) return;
+        if ("DEPARTED".equals(preview.blockedReason())) {
+            throw new BusinessRuleException("BUS_DEPARTED", "The bus has departed, the ticket cannot be cancelled");
+        }
+        throw new BusinessRuleException("ESCROW_ALREADY_RELEASED",
+                "An item of this order was already used or settled, the order cannot be cancelled");
+    }
+
+    private static com.waylo.packagebookingservice.dto.CancelQuoteResponse itemQuote(String outcome, BigDecimal refund) {
+        boolean open = "OPEN_TICKET".equals(outcome);
+        BigDecimal refundTry = "REFUND".equals(outcome) && refund != null ? refund : BigDecimal.ZERO.setScale(2);
+        return new com.waylo.packagebookingservice.dto.CancelQuoteResponse(null, refundTry, REFUND_TO_CARD, null, null, null,
+                open ? OPEN_TICKET_TEXT : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public com.waylo.packagebookingservice.dto.CancelQuoteResponse itemCancelQuote(UUID actorUserId, UUID orderId, UUID itemId) {
+        ItemCtx c = cancellableItemOf(actorUserId, orderId, itemId);
+        var preview = paymentEscrowClient.preview(c.item().getId(), policyOf(c.item())).data();
+        requireEscrowCancellable(preview);
+        return itemQuote(preview == null ? null : preview.outcome(), preview == null ? null : preview.refundAmount());
+    }
+
+    /**
+     * Cancels one HOTEL, CAR or BUS item at once: escrow cancel per its policy, inventory back, voucher void. The order stays
+     * CONFIRMED while another item is active and ends CANCELLED when none is left. A second call is 409 ALREADY_CANCELLED.
+     */
+    @Override
+    public com.waylo.packagebookingservice.dto.CancelQuoteResponse itemCancel(UUID actorUserId, UUID orderId, UUID itemId) {
+        ItemCtx c = cancellableItemOf(actorUserId, orderId, itemId);
+        Order order = c.order();
+        OrderItem item = c.item();
+        requireEscrowCancellable(paymentEscrowClient.preview(item.getId(), policyOf(item)).data());
+        var r = cancelEscrowItem(order, item);
+        if ("OPEN_TICKET".equals(r.outcome()) && r.chargedAmount().signum() > 0) {
+            issueOpenTicketCoupon(order, List.of(item), r.chargedAmount());
+        }
+        releaseInventory(item);
+        voucherService.voidForItem(item.getId());
+
+        List<OrderItem> all = orderItemRepository.findByOrderId(orderId);
+        boolean noneLeft = all.stream().allMatch(i -> i.getCancelOutcome() != null);
+        if (noneLeft) {
+            order.setStatus(OrderStatus.CANCELLED);
+            order = orderRepository.saveAndFlush(order);
+            if (all.stream().allMatch(i -> "REFUND".equals(i.getCancelOutcome()))) pricingApplier.release(orderId);
+        }
+        BigDecimal refund = "REFUND".equals(r.outcome()) && r.refundAmount() != null ? r.refundAmount() : BigDecimal.ZERO.setScale(2);
+        OrderCancelledEvent event = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(), refund,
+                List.of(eventItem(item)));
+        if ("OPEN_TICKET".equals(r.outcome())) {
+            event.setOpenTicketAmount(r.chargedAmount());
+            if (item.getOpenTicketCode() != null) event.setOpenTicketCode(item.getOpenTicketCode());
+        }
+        event.setItemCancel(!noneLeft); // the order stays active: the customer mail names the item, not the order
+        eventPublisher.publishOrderCancelled(event);
+        return itemQuote(r.outcome(), refund);
+    }
+
+    /** Escrow cancel of one item per its policy snapshot; records the outcome on the item (shared by order and item cancel). */
+    private PaymentEscrowClient.CancellationDto cancelEscrowItem(Order order, OrderItem item) {
+        var r = paymentEscrowClient.cancel(item.getId(), policyOf(item)).data();
+        item.setCancelOutcome(r.outcome());
+        item.setRefundAmount(r.refundAmount());
+        orderItemRepository.save(item);
+        if ("REFUND".equals(r.outcome())) pricingApplier.returnLoyalty(order.getId(), item, r.refundAmount()); // LOYALTY 4.1
+        return r;
+    }
+
+    /** BUS-COMPLIANCE-CONTRACT.md section 5.2: one "A\u00e7\u0131k bilet" coupon worth what was paid for the given cancelled tickets. */
+    private void issueOpenTicketCoupon(Order order, List<OrderItem> tickets, BigDecimal amount) {
+        String code = pricingApplier.issueOpenTicket(order.getId(), order.getCustomerId(), amount, order.getCurrency());
+        for (OrderItem t : tickets) {
+            t.setOpenTicketCode(code);
+            orderItemRepository.save(t);
+        }
+    }
+
+    /** Gives the item's inventory back per vertical (hotel hold already gone is not an error). */
+    private void releaseInventory(OrderItem item) {
+        if (item.getFulfillmentRef() == null) return;
+        if (item.getVertical() == OrderItemVertical.HOTEL) {
+            try {
+                hotelHoldClient.release(item.getFulfillmentRef());
+            } catch (HotelRejectedException alreadyGone) {
+                log.info("Hold {} not releasable ({}), continuing cancel", item.getFulfillmentRef(), alreadyGone.getCode());
+            }
+        } else if (item.getVertical() == OrderItemVertical.CAR) {
+            carHoldClient.release(item.getFulfillmentRef());
+        } else if (item.getVertical() == OrderItemVertical.BUS) {
+            busHoldClient.release(item.getFulfillmentRef());
+        } else if (item.getVertical() == OrderItemVertical.FLIGHT) {
+            flightHoldClient.release(item.getFulfillmentRef());
+        }
     }
 
     /**
@@ -1009,7 +1114,7 @@ public class OrderServiceImpl implements OrderService {
         }
         OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(), refunded,
                 after.stream().filter(i -> i.getVertical() == OrderItemVertical.BUS && busHoldIds.contains(i.getFulfillmentRef()))
-                        .map(this::eventItem).toList());
+                        .map(OrderServiceImpl::eventItem).toList());
         e.setCancelReason(message);
         eventPublisher.publishOrderCancelled(e);
     }
@@ -1044,7 +1149,7 @@ public class OrderServiceImpl implements OrderService {
             BigDecimal fees = hit.stream().map(OrderItem::getServiceFeeAmount).filter(java.util.Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(),
-                    refunded.add(fees), hit.stream().map(this::eventItem).toList());
+                    refunded.add(fees), hit.stream().map(OrderServiceImpl::eventItem).toList());
             e.setCancelReason(message);
             eventPublisher.publishOrderCancelled(e);
         }
@@ -1181,7 +1286,7 @@ public class OrderServiceImpl implements OrderService {
 
     /** Customer facing summary of the confirmed items. No voucher code or QR payload is ever put on the bus. */
     private OrderPaidEvent paidEvent(Order order, List<OrderItem> confirmed) {
-        List<OrderPaidEvent.Item> list = confirmed.stream().map(this::eventItem).toList();
+        List<OrderPaidEvent.Item> list = confirmed.stream().map(OrderServiceImpl::eventItem).toList();
         return new OrderPaidEvent(order.getId(), order.getCustomerId(), order.getCurrency(), paidTotal(confirmed), list);
     }
 
@@ -1192,7 +1297,7 @@ public class OrderServiceImpl implements OrderService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private OrderPaidEvent.Item eventItem(OrderItem i) {
+    static OrderPaidEvent.Item eventItem(OrderItem i) {
         {
             String start = null, end = null;
             switch (i.getVertical()) {

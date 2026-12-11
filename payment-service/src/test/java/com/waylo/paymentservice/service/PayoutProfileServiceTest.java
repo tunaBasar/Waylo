@@ -106,6 +106,31 @@ class PayoutProfileServiceTest {
         assertThat(r.toString()).doesNotContain("10000000146").doesNotContain("1234567890");
     }
 
+    private static PayoutProfileDtos.PayoutProfileRequest withEmail(String email) {
+        return new PayoutProfileDtos.PayoutProfileRequest("PERSONAL", "Ayşe Yılmaz", "Ayşe", "Yılmaz", "10000000146", null, null,
+                "Moda Cad. No 1", "İstanbul", email, "05321234567", null, null, null);
+    }
+
+    @Test
+    void reservedDomainsAndPlusAddressesAreRejectedUpFront() {
+        PayoutProfileService s = service(new TestPaymentProvider(), "");
+        for (String bad : List.of("a+b@x.com", "a@x.test", "a@x.LOCAL", "a@x.example", "a@x.invalid", "a@host.localhost")) {
+            assertThatThrownBy(() -> s.put(OWNER, ORG, withEmail(bad)))
+                    .as(bad)
+                    .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getCode()).isEqualTo("PAYOUT_EMAIL_REJECTED"));
+        }
+        // no dot: the format check refuses it first
+        assertThatThrownBy(() -> s.put(OWNER, ORG, withEmail("a@localhost")))
+                .isInstanceOfSatisfying(BadRequestException.class, e -> assertThat(e.getCode()).isEqualTo("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void realAndExampleComAddressesStayValid() {
+        PayoutProfileService s = service(new TestPaymentProvider(), "");
+        assertThat(s.put(OWNER, ORG, withEmail("finans.1@example.com")).status()).isEqualTo(PayoutProfile.Status.DRAFT);
+        assertThat(s.put(OWNER, ORG, withEmail("a.b@sirket.com.tr")).status()).isEqualTo(PayoutProfile.Status.DRAFT);
+    }
+
     @Test
     void invalidIdentityTaxPhoneAndAddressAre400() {
         PayoutProfileService s = service(new TestPaymentProvider(), "");

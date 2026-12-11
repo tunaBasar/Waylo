@@ -101,6 +101,16 @@ public class VoucherService {
     }
 
     @Transactional
+    public void voidForItem(UUID orderItemId) {
+        for (Voucher v : voucherRepository.findByOrderItemIdIn(List.of(orderItemId))) {
+            if (v.getStatus() == VoucherStatus.ACTIVE) {
+                v.setStatus(VoucherStatus.VOID);
+                voucherRepository.save(v);
+            }
+        }
+    }
+
+    @Transactional
     public void voidForOrder(UUID orderId) {
         List<UUID> itemIds = orderItemRepository.findByOrderId(orderId).stream().map(OrderItem::getId).toList();
         for (Voucher v : voucherRepository.findByOrderItemIdIn(itemIds)) {

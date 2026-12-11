@@ -446,7 +446,7 @@ function OfferContent() {
                 <button disabled={busy} className={`${OUTLINE_BUTTON} mt-2 w-full`}>
                   {busy ? 'Sipariş oluşturuluyor...' : 'Sipariş Oluştur ve Öde'}
                 </button>
-                <p className="mt-2 text-xs text-on-surface-variant">Siparişten sonra ödemeyi Siparişlerim sayfasından yaparsınız.</p>
+                <p className="mt-2 text-xs text-on-surface-variant">Siparişten sonra ödemeyi Seyahatlerim sayfasından yaparsınız.</p>
               </div>
             </form>
           )}

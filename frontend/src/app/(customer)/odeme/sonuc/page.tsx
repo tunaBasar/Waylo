@@ -62,7 +62,7 @@ function ResultInner() {
           <Link href="/orders" data-testid="result-order-link"
             className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Siparişi görüntüle</Link>
         ) : (
-          <Link href="/orders" className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Siparişlerim</Link>
+          <Link href="/orders" className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Seyahatlerim</Link>
         )}
         {shown === 'failed' && (
           <Link href="/orders" className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">Tekrar dene</Link>

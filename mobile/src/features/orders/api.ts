@@ -11,6 +11,9 @@ export const ordersApi = {
   vouchers: (id: string) => api.get<Voucher[]>(`/api/orders/${e(id)}/vouchers`),
   cancelPreview: (id: string) => api.get<CancellationPreview>(`/api/orders/${e(id)}/cancellation-preview`),
   cancel: (id: string) => api.post(`/api/orders/${e(id)}/cancel`, {}),
+  /** HOTEL, CAR and BUS item cancel (ITEM-CANCEL-CONTRACT 1): the quote has no quoteId, the cancel needs no body. */
+  itemCancelQuote: (id: string, itemId: string) => api.get<{ quoteId: string | null; refundTry: number; refundTo: string }>(`/api/orders/${e(id)}/items/${e(itemId)}/cancel-quote`),
+  itemCancel: (id: string, itemId: string) => api.post(`/api/orders/${e(id)}/items/${e(itemId)}/cancel`, {}),
   createPackage: (items: CartItem[], promo?: string, guest?: { firstName?: string | null; lastName?: string | null } | null, loyaltyPoints = 0) =>
     api.post<{ id: string }>('/api/orders/package', {
       ...toPackageRequest(items, promo, guest ?? undefined),

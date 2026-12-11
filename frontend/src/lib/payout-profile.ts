@@ -203,6 +203,12 @@ export function canSubmitProfile(owner: boolean, p: PayoutProfile | null): boole
   return owner && !!p && (p.status === 'DRAFT' || p.status === 'REJECTED');
 }
 
+/** Formal texts for payout profile save errors (D104); other codes keep the server message. */
+export function payoutProfileErrorMessage(code: string | null | undefined, serverMessage: string): string {
+  if (code === 'PAYOUT_EMAIL_REJECTED') return 'Bu e-posta adresi ödeme altyapısı tarafından kabul edilmiyor. Gerçek bir alan adı kullanın ve adreste + işareti olmasın.';
+  return serverMessage;
+}
+
 const enc = encodeURIComponent;
 export const profileApi = {
   get: (orgId: string) => api.get<PayoutProfile>(`/api/partner/organizations/${enc(orgId)}/payout-profile`),

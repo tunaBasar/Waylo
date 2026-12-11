@@ -92,6 +92,9 @@ class DuffelOrderRulesTest {
         item.setVertical(OrderItemVertical.FLIGHT);
         item.setSupplier("DUFFEL");
         item.setFulfillmentRef(holdId);
+        item.setUnitAmount(new BigDecimal("4000.00"));
+        item.setQuantity(1);
+        item.setDescription("TK100 IST-ESB");
         when(orders.findById(orderId)).thenReturn(Optional.of(order));
         when(items.findById(itemId)).thenReturn(Optional.of(item));
         when(items.findByOrderId(orderId)).thenReturn(List.of(item));
@@ -131,6 +134,29 @@ class DuffelOrderRulesTest {
         assertEquals(OrderStatus.CANCELLED, order.getStatus());
         ArgumentCaptor<OrderCancelledEvent> e = ArgumentCaptor.forClass(OrderCancelledEvent.class);
         verify(events).publishOrderCancelled(e.capture());
+        assertFalse(e.getValue().isItemCancel()); // the only item: the whole order ends cancelled
+        assertEquals(1, e.getValue().getItems().size());
+        assertEquals("FLIGHT", e.getValue().getItems().get(0).vertical());
+    }
+
+    @Test
+    void otherActiveItemKeepsTheOrderConfirmed_andTheEventIsAnItemCancel() {
+        OrderItem hotel = new OrderItem();
+        hotel.setId(UUID.randomUUID());
+        hotel.setOrderId(orderId);
+        hotel.setVertical(OrderItemVertical.HOTEL);
+        hotel.setUnitAmount(new BigDecimal("1500.00"));
+        hotel.setQuantity(1);
+        when(items.findByOrderId(orderId)).thenReturn(List.of(item, hotel));
+        when(flight.confirmRefund(holdId, "ore_1")).thenReturn(new FlightHoldClient.Envelope<>(true, quote("balance", "3951.02"), null));
+        service.cancel(user, orderId, itemId, "ore_1");
+        assertEquals(OrderStatus.CONFIRMED, order.getStatus());
+        ArgumentCaptor<OrderCancelledEvent> e = ArgumentCaptor.forClass(OrderCancelledEvent.class);
+        verify(events).publishOrderCancelled(e.capture());
+        assertTrue(e.getValue().isItemCancel());
+        assertEquals(1, e.getValue().getItems().size());
+        assertEquals("FLIGHT", e.getValue().getItems().get(0).vertical());
+        assertEquals(new BigDecimal("3951.02"), e.getValue().getRefundAmount());
     }
 
     @Test

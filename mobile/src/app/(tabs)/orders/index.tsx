@@ -97,7 +97,7 @@ export default function Orders() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Siparişlerim" />
+      <AppHeader title="Seyahatlerim" />
       <Screen>
       <TripPlanCard />
       {state.offline && cached ? (

@@ -51,10 +51,16 @@ def call(method, path, body=None, token=None):
             b = r.read()
             return r.status, json.loads(b) if b else {}
     except urllib.error.HTTPError as e:
+        raw = e.read()
         try:
-            return e.code, json.loads(e.read())
+            body_json = json.loads(raw)
         except ValueError:
-            return e.code, {}
+            body_json = {}
+        if isinstance(body_json, dict):
+            print(f"  [HTTP {e.code}] {method} {path} error={body_json.get('error')} message={body_json.get('message')}")
+        else:
+            print(f"  [HTTP {e.code}] {method} {path} body={raw[:300]!r}")
+        return e.code, body_json
 
 
 def step(name, ok, detail=''):
@@ -146,10 +152,24 @@ def main():
     step('payment AUTHORIZED', status == 'AUTHORIZED', str(status))
     items = (b.get('data') or {}).get('items') or []
     step('escrow items held', len(items) >= 1, str(len(items)))
+    s, ob = call('GET', f'/api/orders/{args.order}', token=customer)
+    step('order CONFIRMED after payment', s == 200 and (ob.get('data') or {}).get('status') == 'CONFIRMED',
+         str((ob.get('data') or {}).get('status')))
 
     if args.refund_item:
-        s, b = call('POST', f'/api/orders/{args.order}/items/{args.refund_item}/cancel', {}, customer)
-        step('item cancel and refund', s == 200, str(s))
+        # /items/{id}/cancel is the two-step DUFFEL flight cancel (needs a quoteId from GET cancel-quote);
+        # a HOTEL item is cancelled through the whole-order cancel.
+        s, b = call('POST', f'/api/orders/{args.order}/cancel', None, customer)
+        step('order cancel and refund', s == 200 and (b.get('data') or {}).get('status') == 'CANCELLED',
+             f"{s} {b.get('error', '')} {b.get('message', '')}")
+        # FREE_CANCELLATION (or FREE_UNTIL before the deadline) refunds every item on its own item ref; a NON_REFUNDABLE
+        # or late cancel releases the item to the partner instead (iyzico approve, no refund).
+        s, pb = call('GET', f'/api/payments/orders/{args.order}', token=customer)
+        pd = pb.get('data') or {}
+        pstatus = (pd.get('intent') or {}).get('status')
+        istat = sorted({i.get('status') for i in (pd.get('items') or [])})
+        step('payment REFUNDED after cancel (needs a refundable policy)', pstatus in ('REFUNDED', 'PARTIALLY_REFUNDED'),
+             f'{pstatus} items={istat}')
     print('Bitti: canlı iyzico akışı tamamlandı.')
 
 

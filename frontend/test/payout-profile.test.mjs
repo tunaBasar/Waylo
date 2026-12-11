@@ -94,3 +94,9 @@ test('queue total counts the three lists', () => {
   assert.equal(m.queueTotal(null), 0);
   assert.equal(m.queueTotal({ processingIntents: [{}], manualReviews: [{}, {}], refundNeedsAdmin: [] }), 3);
 });
+
+test('PAYOUT_EMAIL_REJECTED has a formal Turkish text, other codes keep the server message', () => {
+  assert.equal(m.payoutProfileErrorMessage('PAYOUT_EMAIL_REJECTED', 'x'),
+    'Bu e-posta adresi ödeme altyapısı tarafından kabul edilmiyor. Gerçek bir alan adı kullanın ve adreste + işareti olmasın.');
+  assert.equal(m.payoutProfileErrorMessage('OTHER', 'server text'), 'server text');
+});

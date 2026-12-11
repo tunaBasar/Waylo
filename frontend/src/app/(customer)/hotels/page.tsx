@@ -36,6 +36,7 @@ import {
   type StayQuery,
   hotelStayApi,
 } from '@/lib/hotel-stay';
+import { urlSearchTarget } from '@/lib/hotel-url-search';
 
 type CardHotel = Hotel & { fromPrice?: { amount: number; currency: string } | null; cheapestOffer?: CheapestOffer | null };
 
@@ -114,9 +115,10 @@ function HotelsContent() {
     router.replace(`/hotels?${encodeHotelFilters(new URLSearchParams(paramsText), next)}`, { scroll: false });
   useEffect(() => {
     const p = new URLSearchParams(paramsText);
-    const city = (p.get('city') ?? '').trim();
-    const query = parseStayQuery(p);
-    if (!city || !query) return;
+    const today = todayIso();
+    const target = urlSearchTarget(p.get('city'), parseStayQuery(p), { checkIn: today, checkOut: addDaysIso(today, 1) });
+    if (!target) return;
+    const { city, query } = target;
     const key = searchUrlQuery(city, query);
     if (key === ranKey.current) return;
     ranKey.current = key;

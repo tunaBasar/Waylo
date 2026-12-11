@@ -1187,6 +1187,22 @@ grossAmount, discountAmount, discountFundedBy, netAmount, taxAmount, promoCode, 
 Owner only. Response `data`: `{orderId, cancellable, blockedReason, currency, totalRefund, items: [{orderItemId, description, policy, freeHoursBefore,
 outcome, chargedAmount, refundAmount}]}`.
 
+#### `GET /api/orders/{orderId}/items/{itemId}/cancel-quote` - Quote of one item cancel (customer)
+
+Owner only. Serves DUFFEL flight items (DUFFEL-ADAPTER-CONTRACT 3.5: airline quote with `quoteId`, `expiresAt`, supplier fields) and, since
+D105 (ITEM-CANCEL-CONTRACT.md), HOTEL, CAR and BUS items of a CONFIRMED order: `data` `{quoteId: null, refundTry, refundTo: "card", expiresAt: null,
+supplierRefund: null, supplierCurrency: null, message}`; `refundTry` is the escrow preview under the item's cancellation policy now (0 after the free
+window or for NON_REFUNDABLE), `message` is set only for a bus open ticket. Errors: 409 `CANCEL_NOT_AVAILABLE` (other items, order not CONFIRMED),
+409 `ALREADY_CANCELLED`, 422 `SPLIT_OPEN`, `BUS_DEPARTED`, `ESCROW_ALREADY_RELEASED`, 403/404.
+
+#### `POST /api/orders/{orderId}/items/{itemId}/cancel` - Cancel one item (customer)
+
+Owner only. Body optional `{quoteId}`; `quoteId` is required only for DUFFEL items (400 `VALIDATION_ERROR` when missing there). HOTEL, CAR and BUS
+items cancel at once: escrow cancel of that item (refund inside the free window, release to the partner otherwise), inventory given back, item
+vouchers voided, `cancelOutcome` set. The order stays CONFIRMED while another item is active and ends CANCELLED when none is left; the
+`ORDER_CANCELLED` event is published either way. Response `data`: `CancelQuoteResponse` with `refundTry` = refunded amount. A second call answers
+409 `ALREADY_CANCELLED`. The whole-order cancel and its preview are unchanged.
+
 #### `GET /api/orders/{id}/vouchers` - Order vouchers (customer)
 
 Owner only. Response: list of `{voucherId, orderItemId, description, payload, status, validFrom, validUntil, redeemedAt}`.

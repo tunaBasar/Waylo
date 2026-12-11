@@ -52,6 +52,17 @@ public final class PayoutProfileRules {
         return E164.matcher(s).matches() ? s : null;
     }
 
+    /** iyzico refuses reserved test TLDs and a "+" in the local part (D104). Call after the format check. */
+    public static boolean acceptableEmail(String email) {
+        if (email == null) return false;
+        int at = email.lastIndexOf('@');
+        if (at < 1) return false;
+        if (email.substring(0, at).indexOf('+') >= 0) return false;
+        String domain = email.substring(at + 1);
+        String tld = domain.substring(domain.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+        return !java.util.Set.of("test", "example", "invalid", "localhost", "local").contains(tld);
+    }
+
     public static boolean validAddress(String value) {
         return value != null && value.trim().length() >= 5 && value.trim().length() <= 255;
     }

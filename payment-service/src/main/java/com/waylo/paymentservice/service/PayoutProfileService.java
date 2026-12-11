@@ -249,6 +249,7 @@ public class PayoutProfileService {
         String city = required(r.city(), "city", 2, 100);
         String email = required(r.email(), "email", 3, 200);
         if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) throw new BadRequestException("VALIDATION_ERROR", "email is not valid");
+        if (!PayoutProfileRules.acceptableEmail(email)) throw new BadRequestException("PAYOUT_EMAIL_REJECTED", "email must use a real domain and no '+' in the local part");
         String gsm = PayoutProfileRules.normalizeGsm(r.gsmNumber());
         if (gsm == null) throw new BadRequestException("INVALID_GSM_NUMBER", "gsmNumber must be a mobile number (E.164, +90 default)");
 

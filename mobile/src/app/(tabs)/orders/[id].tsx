@@ -30,6 +30,10 @@ import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_
 import { OrderLoyaltyLines } from '@/features/loyalty/LoyaltySection';
 import { flightsApi } from '@/features/flights/api';
 import { flightErrorText } from '@/features/flights/passengers';
+import { useToast } from '@/components/Toast';
+import {
+  ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine,
+} from '@/features/orders/itemCancel';
 import {
   AIRLINE_RULES_NOTICE_PLAIN, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_ROUTE, TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE, refundQuoteText, type CancelQuote,
 } from '@/features/flights/duffel';
@@ -66,6 +70,41 @@ function SplitGate({ order, children }: { order: Order; children: ReactNode }) {
 }
 
 const isDuffelItem = (i: OrderItem) => i.vertical === 'FLIGHT' && i.flight?.supplier === 'DUFFEL';
+
+/** HOTEL, CAR or BUS item of a multi-item order: quote (refund line), then "İptali onayla" (ITEM-CANCEL-CONTRACT 2.1). */
+function ItemCancel({ order, item, onChanged }: { order: Order; item: OrderItem; onChanged: () => void }) {
+  const { color, type } = useTheme();
+  const toast = useToast();
+  const [refund, setRefund] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const fail = (e: unknown, fallback: string) => (e instanceof ApiError ? flightErrorText(e.code) ?? (e.message || fallback) : fallback);
+  async function loadQuote() {
+    setBusy(true); setMsg(null);
+    try { setRefund((await ordersApi.itemCancelQuote(order.id, item.id)).refundTry ?? 0); }
+    catch (e) { setRefund(null); setMsg(fail(e, 'İade tutarı alınamadı.')); }
+    finally { setBusy(false); }
+  }
+  async function confirm() {
+    setBusy(true); setMsg(null);
+    try { await ordersApi.itemCancel(order.id, item.id); setRefund(null); toast.show(itemCancelToast(item.vertical)); onChanged(); }
+    catch (e) { setMsg(fail(e, 'İptal edilemedi.')); }
+    finally { setBusy(false); }
+  }
+  return (
+    <>
+      {refund === null ? <ActionButton kind="tonalError" title={busy ? 'İade tutarı hesaplanıyor...' : itemCancelLabel(item.vertical)} disabled={busy} onPress={() => { void loadQuote(); }} /> : null}
+      {refund !== null ? (
+        <Card>
+          <Text style={{ ...type.titleMd, color: color.onSurface }}>{itemRefundLine(refund, money(refund, order.currency))}</Text>
+          <Button kind="danger" title={busy ? 'İşleniyor...' : ITEM_CANCEL_CONFIRM} disabled={busy} onPress={() => { void confirm(); }} />
+          <Button kind="secondary" title={ITEM_CANCEL_BACK} disabled={busy} onPress={() => { setRefund(null); setMsg(null); }} />
+        </Card>
+      ) : null}
+      <ErrorBanner message={msg} />
+    </>
+  );
+}
 
 /** Ticketed DUFFEL item: e-tickets, segments, airline notices and the two step cancel (quote, then confirm that quote). No QR, no Waylo check-in. */
 function DuffelItem({ order, item, canCancel, onChanged }: { order: Order; item: OrderItem; canCancel: boolean; onChanged: () => void }) {
@@ -253,7 +292,7 @@ export default function OrderDetail() {
                   <Muted>{[orderSummary(o).title, orderSummary(o).count].filter(Boolean).join(' · ') || `Sipariş #${o.id.slice(0, 8)}`}</Muted>
                 </View>
                 <Button title="Ana sayfaya dön" onPress={() => router.navigate('/plan' as Href)} />
-                <Button kind="secondary" title="Siparişlerim" onPress={() => router.replace('/orders' as Href)} />
+                <Button kind="secondary" title="Seyahatlerim" onPress={() => router.replace('/orders' as Href)} />
               </Card>
             ) : null}
             {o.status === 'PENDING' && o.holdExpiresAt ? <CountdownBanner until={o.holdExpiresAt} label="Ödeme için kalan süre" /> : null}
@@ -266,7 +305,8 @@ export default function OrderDetail() {
                   <Muted>{`${displayItemText(i.description)} · ${orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)}`}</Muted>
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`Vergiler dahil: ${taxLinesText(i.taxLines, i.currency)}`}</Muted> : null}
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
-                  {i.cancelOutcome ? <Muted>{itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency), i.openTicketCode)}</Muted> : null}
+                  {i.cancelOutcome ? <Muted>{`${cancelledItemPrefix(o.status, i.cancelOutcome)}${itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency), i.openTicketCode)}`}</Muted> : null}
+                  {split.data?.status !== 'OPEN' && canCancelSingleItem(o.status, o.items, i, !o.shared) ? <ItemCancel order={o} item={i} onChanged={state.reload} /> : null}
                   {i.vertical === 'FLIGHT' && orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight') ? <Muted>{orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight')}</Muted> : null}
                   {i.vertical === 'BUS' && orderTravelText(i.pickupAt, i.returnAt, 'bus') ? <Muted>{orderTravelText(i.pickupAt, i.returnAt, 'bus')}</Muted> : null}
                   {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') ? (
@@ -302,7 +342,7 @@ export default function OrderDetail() {
             <ActionButton kind="secondary" title="Destek talebi aç" onPress={() => router.push(`/support/new?orderId=${o.id}` as Href)} />
             {o.status === 'CONFIRMED' && <Vouchers orderId={o.id} items={o.items ?? []} checkedInItemIds={new Set((checkins.data ?? []).map((c) => c.orderItemId))} freeCancel={Object.fromEntries((o.items ?? []).map((i) => [i.id, orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)]))} />}
             {o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data) && <Muted>{CHECKED_IN_NO_CANCEL_TEXT}</Muted>}
-            {(o.status === 'PENDING' || o.status === 'CONFIRMED') && !preview && canOfferCancel(o, vouchers.data) && !(o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data)) && !(o.status === 'CONFIRMED' && (o.items ?? []).some(isDuffelItem)) && (
+            {(o.status === 'PENDING' || o.status === 'CONFIRMED') && !preview && canOfferCancel(o, vouchers.data) && !(o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data)) && !(o.status === 'CONFIRMED' && (o.items ?? []).some(isDuffelItem)) && !(o.status === 'CONFIRMED' && (o.items ?? []).some((x) => !!x.cancelOutcome)) && (
               <ActionButton kind="tonalError" title="Siparişi iptal et" disabled={busy} onPress={loadPreview} />
             )}
             {preview && (

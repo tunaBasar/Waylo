@@ -66,7 +66,7 @@ so the bottom bar is gone and back leads into the finished plan flow.
 - After a successful checkout (cart, direct hotel booking on the offer screen, `odeme/sonuc`): close the plan flow
   (`router.dismissAll()` when possible), switch to the orders tab and open `/orders/<id>?yeni=1`.
 - With `yeni=1` the order screen starts with a success block: check icon, "Siparişiniz onaylandı", the order summary
-  line, and two buttons: "Ana sayfaya dön" (-> planner home) and "Siparişlerim" (-> orders list). QR codes follow as
+  line, and two buttons: "Ana sayfaya dön" (-> planner home) and "Seyahatlerim" (-> orders list). QR codes follow as
   today. Back (header and Android hardware back) goes to the orders list, never into the plan flow.
 
 ## 4. Home screen and search screens (mobile)

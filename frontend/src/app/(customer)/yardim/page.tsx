@@ -45,7 +45,7 @@ export default function HelpPage() {
       ))}
 
       <p className="text-sm text-on-surface-variant">
-        Cevabı bulamadınız mı? Siparişlerim sayfasından talep açabilir, yanıtları <Link href="/support" className="font-medium text-primary underline">Destek taleplerim</Link> sayfasında görebilirsiniz.
+        Cevabı bulamadınız mı? Seyahatlerim sayfasından talep açabilir, yanıtları <Link href="/support" className="font-medium text-primary underline">Destek taleplerim</Link> sayfasında görebilirsiniz.
       </p>
     </div>
   );

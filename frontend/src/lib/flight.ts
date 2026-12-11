@@ -144,6 +144,11 @@ export function confirmItemCancel(orderId: string, itemId: string, quoteId: stri
   return api.post<unknown>(`/api/orders/${enc(orderId)}/items/${enc(itemId)}/cancel`, { quoteId });
 }
 
+/** HOTEL, CAR and BUS items cancel at once (ITEM-CANCEL-CONTRACT 1.2): no quote id, the body is optional. */
+export function cancelItemNow(orderId: string, itemId: string): Promise<{ data: unknown }> {
+  return api.post<unknown>(`/api/orders/${enc(orderId)}/items/${enc(itemId)}/cancel`, {});
+}
+
 export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number; adults?: number }): Promise<{ data: FareDay[] }> {
   const qs = new URLSearchParams({ from: params.from, to: params.to, start: params.start, days: String(params.days ?? 7), adults: String(parseAdults(params.adults)) }).toString();
   return api.get<FareDay[]>(`/api/flight-offers/calendar?${qs}`);
