@@ -53,13 +53,15 @@ export default function TabsLayout() {
         headerTitleStyle: { fontFamily: type.headlineMd.fontFamily, fontSize: type.headlineMd.fontSize },
       }}>
       {/* D103 bar: Ana Sayfa (plan), Keşfet (hotels), Seyahatlerim (orders), Favoriler (favourites), Hesap (profile).
-          Flights, cars, bus and cart stay tab routes (deep links, cart inside the tabs) but are off the bar. */}
+          Flights, cars, bus and cart stay tab routes (deep links, cart inside the tabs) but are off the bar: the custom
+          BottomBar draws only the five items. No `href: null` here: since expo-router 58 a hidden (href null) tab
+          redirects to the first tab, so router.navigate('/cart') or '/flights' landed on Ana Sayfa (11.12 emulator). */}
       <Tabs.Screen name="plan" options={{ title: 'Ana Sayfa' }} />
       <Tabs.Screen name="hotels" options={{ title: 'Keşfet' }} />
-      <Tabs.Screen name="flights" options={{ title: 'Uçuşlar', href: null }} />
-      <Tabs.Screen name="cars" options={{ title: 'Araç', href: null }} />
-      <Tabs.Screen name="bus" options={{ title: 'Otobüs', href: null }} />
-      <Tabs.Screen name="cart" options={{ title: 'Sepet', href: null }} />
+      <Tabs.Screen name="flights" options={{ title: 'Uçuşlar' }} />
+      <Tabs.Screen name="cars" options={{ title: 'Araç' }} />
+      <Tabs.Screen name="bus" options={{ title: 'Otobüs' }} />
+      <Tabs.Screen name="cart" options={{ title: 'Sepet' }} />
       <Tabs.Screen name="orders" options={{ title: 'Seyahatlerim', headerShown: false }} listeners={guestTab('/orders')} />
       <Tabs.Screen name="favourites" options={{ title: 'Favoriler' }} />
       <Tabs.Screen name="profile" options={{ title: 'Hesap' }} listeners={guestTab('/profile')} />
