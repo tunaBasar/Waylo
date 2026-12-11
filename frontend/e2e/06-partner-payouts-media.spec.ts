@@ -65,7 +65,8 @@ test.describe.serial('partner payouts and hotel photos', () => {
     if (await change.isVisible()) await change.click();
     const holder = page.getByLabel('Hesap sahibi');
     const iban = page.getByLabel('IBAN');
-    const save = page.getByRole('button', { name: 'Kaydet' });
+    // the payout profile form on the same page has its own "Kaydet" (profile-save), so the bank form button has a test id
+    const save = page.getByTestId('bank-account-save');
     await holder.fill('E2E Otelcilik A.S.');
 
     // invalid IBAN (right shape, wrong mod-97 check digits): client-side message, save disabled, nothing sent.

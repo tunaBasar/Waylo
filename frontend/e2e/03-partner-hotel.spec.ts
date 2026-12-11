@@ -43,8 +43,9 @@ test.describe.serial('partner hotel', () => {
 
     await page.goto('/partner/earnings');
     await expect(page.getByText('Bekleyen')).toBeVisible();
-    // 2500 gross, 12.5% commission -> 2187.50 net held
-    await expect(page.getByText(/2\.187,50/).first()).toBeVisible();
+    // 2500 gross, 12.5% commission (312,50), 1% e-commerce withholding (D97/D99, 22,32 on this stay) -> 2165.18 net held
+    await expect(page.getByText(/2\.165,18/).first()).toBeVisible();
+    await expect(page.getByText(/Stopaj \(%1\)/).first()).toBeVisible();
     await expectNoRawIcons(page);
 
     await page.goto('/partner/team');

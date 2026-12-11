@@ -112,6 +112,8 @@ export default async function globalTeardown(force = false) {
     psql('crm_db', 'ALTER TABLE support_messages ENABLE TRIGGER trg_support_messages_row');
     psql('crm_db', `DELETE FROM support_cases WHERE customer_id IN (${crmCustomers})`);
   }
+  // Loyalty ledger rows of the fixture customers (points earned by the TEST payments) reference crm customers.
+  psql('crm_db', `DELETE FROM loyalty_transactions WHERE customer_id IN (SELECT id FROM customers WHERE email IN (${emails}))`);
   psql('crm_db', `DELETE FROM customers WHERE email IN (${emails})`);
   psql('auth_db', `DELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE email IN (${emails}))`);
   psql('auth_db', `DELETE FROM users WHERE email IN (${emails})`);

@@ -374,7 +374,7 @@ function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBan
           <Field label="Hesap sahibi"><input className={inputClass} value={holder} onChange={e => setHolder(e.target.value)} /></Field>
           <Field label="IBAN" error={ibanError} hint="TR00 0000 0000 0000 0000 0000 00"><input className={inputClass} autoComplete="off" value={iban} onChange={e => setIban(e.target.value)} /></Field>
           <div className="flex gap-2">
-            <Button disabled={busy || holder.trim().length < 2 || !isValidTrIban(iban)} onClick={save}>Kaydet</Button>
+            <Button data-testid="bank-account-save" disabled={busy || holder.trim().length < 2 || !isValidTrIban(iban)} onClick={save}>Kaydet</Button>
             {bank && <Button variant="ghost" onClick={() => { setEditing(false); setIban(''); }}>Vazgeç</Button>}
           </div>
         </div>
