@@ -247,20 +247,20 @@ deneyin.", a card failure shows iyzico's `errorMessage` (already Turkish with lo
   page with 5526080000000006 through Playwright, approve at redemption, refund, fee refund) with
   `scripts/docker-compose.iyzico.yml`.
 - Expected live outcome per step (traced from code 11.12; the script prints status, error and message of every non-2xx):
-  - [ ] intent 200/201, `checkoutMode` HOSTED_PAGE; checkout 200 with `paymentPageUrl`; 422 `BILLING_INFO_REQUIRED` once, then 200.
-  - [ ] Paid on the hosted page, callback + retrieve: intent AUTHORIZED, one escrow item per non-zero basket item, all HELD,
+  - [x] intent 200/201, `checkoutMode` HOSTED_PAGE; checkout 200 with `paymentPageUrl`; 422 `BILLING_INFO_REQUIRED` once, then 200.
+  - [x] Paid on the hosted page, callback + retrieve: intent AUTHORIZED, one escrow item per non-zero basket item, all HELD,
         `providerItemRef` = iyzico `paymentTransactionId` (0 TL items `ZERO-ITEM-<orderItemId>`).
-  - [ ] payment-service calls `markPaid` (hold confirm): order PENDING -> CONFIRMED, vouchers created for non-DUFFEL items.
+  - [x] payment-service calls `markPaid` (hold confirm): order PENDING -> CONFIRMED, vouchers created for non-DUFFEL items.
         A hotel confirm rejection cancels the iyzico payment (`/payment/cancel`) and the intent stays unpaid.
-  - [ ] Refund in the live test: NOT `/items/{id}/cancel` (that is the DUFFEL flight cancel, body `quoteId`, 409
+  - [x] Refund in the live test: NOT `/items/{id}/cancel` (that is the DUFFEL flight cancel, body `quoteId`, 409
         `CANCEL_NOT_AVAILABLE` for any other item). A hotel is refunded through the whole-order cancel
         `POST /api/orders/{id}/cancel` (200, order CANCELLED).
-  - [ ] Whole-order cancel of a single hotel item, FREE_CANCELLATION or FREE_UNTIL before the deadline: escrow `cancel` ->
+  - [x] Whole-order cancel of a single hotel item, FREE_CANCELLATION or FREE_UNTIL before the deadline: escrow `cancel` ->
         `FULL_REFUND` -> item HELD -> REFUNDED, iyzico `POST /payment/refund` with the item's `paymentTransactionId` and
         `price` = charged (net) amount (never `/payment/cancel`), ledger refund row, intent -> REFUNDED, hotel hold released,
         vouchers voided, `cancelOutcome` REFUND. NON_REFUNDABLE, or after the service start / deadline: item HELD -> RELEASED
         (`CANCEL_NO_REFUND`), iyzico `item/approve`, no refund, intent RELEASED. The test hotel must have a refundable policy.
-  - [ ] Approve at redemption (partner scans the voucher inside its validity window): order item voucher ACTIVE -> REDEEMED,
+  - [x] Approve at redemption (partner scans the voucher inside its validity window): order item voucher ACTIVE -> REDEEMED,
         escrow `release` -> iyzico `POST /payment/iyzipos/item/approve {paymentTransactionId}` (5064 counts as success), item
         HELD -> RELEASED, ledger release + provider settlement row, intent RELEASED (all items) or PARTIALLY_RELEASED. An
         approve failure rolls the voucher back to ACTIVE (503/422).
@@ -270,6 +270,15 @@ deneyin.", a card failure shows iyzico's `errorMessage` (already Turkish with lo
         still answers 422 `ESCROW_ALREADY_RELEASED`). A second call: 409 `ALREADY_CANCELLED`. Flight is cancelled by its own quote/`quoteId` cancel;
         when the last active item is cancelled the order ends CANCELLED.
   - [x] Open gap closed by D105: a single hotel/car/bus item of a multi-item order has a customer cancel (`OrderItemCancelController`).
+- Live result 11.12 (iyzico sandbox marketplace, scratch iyzico-run2.sh, three orders paid on iyzico's hosted page with the
+  test card, hotels of the one seeded organisation that has hotels and an ACTIVE sub-merchant):
+  - A single refundable hotel, whole-order cancel: AUTHORIZED, CONFIRMED, iyzico `/payment/refund` success, intent and
+    item REFUNDED (12/12 steps).
+  - B two hotels in one order, D105 item cancel of the first: quote without id (refund 2.720 TL), cancel 200, iyzico
+    `/payment/refund` success on that item only, intent PARTIALLY_REFUNDED, items HELD + REFUNDED, order CONFIRMED (13/13).
+    The hotel + flight variant needs a ticketed flight item from a flight seller with a sub-merchant (not seeded).
+  - C partner scan (voucher window opened in the local database): redeem 200, iyzico `/payment/iyzipos/item/approve`
+    success, item and intent RELEASED (15/15).
 
 ## 8. Flyway and routes
 

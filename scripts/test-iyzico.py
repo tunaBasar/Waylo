@@ -9,8 +9,13 @@ Steps (stops at the first failure, prints PASS/FAIL per step, never a key, IBAN,
   3. the given PENDING order (--order, a hotel + flight order of --customer-email) gets an intent and a hosted checkout
   4. Playwright pays on iyzico's sandbox page with the test card 5526080000000006 (any future expiry, any CVC, 3DS code
      283126 on the sandbox bank page), the browser lands on the result page; the order payment becomes AUTHORIZED
-  5. --refund-item: the given item is cancelled through the customer cancel API (refund on its own item ref)
-  Release (approve at redemption) runs through the partner QR flow of scripts/test-hotel*.py against this stack.
+  5. --refund-item: the order is cancelled through the whole-order cancel (refund on each item's own ref)
+  6. --item-cancel ITEM (D105): only that item is cancelled (GET cancel-quote, POST cancel); the item is refunded on its
+     own ref, the payment becomes PARTIALLY_REFUNDED and the order stays CONFIRMED
+  7. --redeem-item ITEM --partner-email E: the partner (a member of the item's organisation, password in
+     TEST_IYZICO_PARTNER_PASSWORD or SEED_HOTEL_PARTNER_PASSWORD) scans the item's voucher; the voucher window is moved
+     to now in the local database first (as scripts/test-bus.py does); the escrow item is released, which approves the
+     item at iyzico (item/approve)
 
 Credentials from the environment or .env: SEED_ADMIN_EMAIL/PASSWORD, the customer's password in TEST_IYZICO_CUSTOMER_PASSWORD.
 """
@@ -115,7 +120,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--order', required=True, help='PENDING hotel + flight order of the customer')
     ap.add_argument('--customer-email', required=True)
-    ap.add_argument('--refund-item', help='orderItemId to cancel after payment (refund on its own item ref)')
+    ap.add_argument('--refund-item', help='cancel the whole order after payment (refund on every item ref)')
+    ap.add_argument('--item-cancel', help='orderItemId to cancel on its own after payment (D105, partial refund)')
+    ap.add_argument('--redeem-item', help='orderItemId whose voucher the partner scans after payment (iyzico approve)')
+    ap.add_argument('--partner-email', help='partner of the item organisation for --redeem-item')
     ap.add_argument('--skip-seed', action='store_true')
     args = ap.parse_args()
 
@@ -170,6 +178,50 @@ def main():
         istat = sorted({i.get('status') for i in (pd.get('items') or [])})
         step('payment REFUNDED after cancel (needs a refundable policy)', pstatus in ('REFUNDED', 'PARTIALLY_REFUNDED'),
              f'{pstatus} items={istat}')
+
+    if args.item_cancel:
+        s, b = call('GET', f'/api/orders/{args.order}/items/{args.item_cancel}/cancel-quote', token=customer)
+        q = b.get('data') or {}
+        step('item cancel-quote (no quote id, refund > 0)', s == 200 and q.get('quoteId') is None and float(q.get('refundTry') or 0) > 0,
+             f"{s} refundTry={q.get('refundTry')}")
+        s, b = call('POST', f'/api/orders/{args.order}/items/{args.item_cancel}/cancel', None, customer)
+        step('item cancel', s == 200, f"{s} {b.get('error', '')}")
+        s, ob = call('GET', f'/api/orders/{args.order}', token=customer)
+        step('order stays CONFIRMED', (ob.get('data') or {}).get('status') == 'CONFIRMED', str((ob.get('data') or {}).get('status')))
+        s, pb = call('GET', f'/api/payments/orders/{args.order}', token=customer)
+        pd = pb.get('data') or {}
+        pstatus = (pd.get('intent') or {}).get('status')
+        by_item = {i.get('orderItemId'): i.get('status') for i in (pd.get('items') or [])}
+        step('payment PARTIALLY_REFUNDED, only that item REFUNDED', pstatus == 'PARTIALLY_REFUNDED'
+             and by_item.get(args.item_cancel) == 'REFUNDED' and list(by_item.values()).count('REFUNDED') == 1,
+             f'{pstatus} items={sorted(by_item.values())}')
+
+    if args.redeem_item:
+        partner = login(args.partner_email, env('TEST_IYZICO_PARTNER_PASSWORD') or env('SEED_HOTEL_PARTNER_PASSWORD'))
+        s, b = call('GET', f'/api/orders/{args.order}/vouchers', token=customer)
+        vouchers = [v for v in (b.get('data') or []) if v.get('orderItemId') in (None, args.redeem_item)]
+        step('voucher for the item', s == 200 and len(vouchers) >= 1, f'{s} {len(vouchers)}')
+        vid = vouchers[0]['voucherId']
+        payload = vouchers[0].get('payload') or ''
+        # test only: open the voucher window now in the local database (a stay weeks ahead is not scannable yet)
+        def local_sql(sql):
+            return subprocess.run(['docker', 'exec', 'waylo-postgres', 'sh', '-c',
+                                   'psql -U "${POSTGRES_USER:-waylo}" -d package_booking_db -At -c "$0"', sql],
+                                  capture_output=True, text=True)
+        r = local_sql(f"UPDATE vouchers SET valid_from = now() - interval '1 hour', valid_until = now() + interval '1 hour' "
+                      f"WHERE id='{vid}'")
+        step('voucher window opened (local test database)', r.returncode == 0, r.stderr.strip()[:120])
+        org = local_sql(f"SELECT supplier_organization_id FROM order_items WHERE id='{args.redeem_item}'").stdout.strip()
+        step('item organisation known', len(org) == 36, org)
+        s, b = call('POST', f'/api/partner/organizations/{org}/vouchers/redeem', {'payload': payload}, partner)
+        step('partner redeem releases the escrow', s == 200, f"{s} {b.get('error', '')}")
+        s, pb = call('GET', f'/api/payments/orders/{args.order}', token=customer)
+        pd = pb.get('data') or {}
+        pstatus = (pd.get('intent') or {}).get('status')
+        by_item = {i.get('orderItemId'): i.get('status') for i in (pd.get('items') or [])}
+        step('item RELEASED (iyzico item/approve), payment RELEASED or PARTIALLY_RELEASED',
+             by_item.get(args.redeem_item) == 'RELEASED' and pstatus in ('RELEASED', 'PARTIALLY_RELEASED'),
+             f'{pstatus} items={sorted(by_item.values())}')
     print('Bitti: canlı iyzico akışı tamamlandı.')
 
 
