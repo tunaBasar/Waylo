@@ -136,7 +136,10 @@ was payable and a flight, bus or car in the basket ended in 409 SUPPLIER_NOT_PAY
   `11111111111` (iyzico's value when the merchant does not collect it; check in the live run).
 - `POST /api/payments/hosted/callback` (public, form field `token`, no JWT; gateway public route) -> completes (3.3)
   and answers 303 to the session's return URL with `?intent=..&order=..&result=success|processing|failed`. The
-  query is only a hint; the result page reads the status from the API.
+  query is only a hint; the result page reads the status from the API. The browser arrives with iyzico's Origin (or
+  "null"), so the gateway has its own CORS entry for this path that accepts any origin, above '/**' (11.12: without
+  it the gateway answered an empty 403 and the phone showed "erişim reddedildi"; the payment itself completed through
+  the session poller).
 - The result page polls `GET /api/payments/orders/{orderId}` (exists).
 
 3.2 Table `payment_checkout_sessions` (new migration): id (= iyzico conversationId), intent_id, provider,

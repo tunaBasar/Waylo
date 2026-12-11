@@ -43,6 +43,15 @@ spring:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
           globalcors:
             cors-configurations:
+              # IYZICO-CONTRACT 3.1: after paying, iyzico's page sends the customer's browser back with a form POST from
+              # its own origin (or "null"). That is a page navigation, not an API call: the CORS check of '/**' answered it
+              # with an empty 403 ("erişim reddedildi" on the phone, 11.12). Must stay above '[/**]' (first match wins).
+              '[/api/payments/hosted/callback]':
+                allowed-origins: "*"
+                allowed-methods:
+                  - POST
+                allowed-headers: "*"
+                allow-credentials: false
               '[/**]':
                 allowed-origins: "${WAYLO_CORS_ORIGINS:http://localhost:3000,http://localhost:8081}"
                 allowed-methods:
