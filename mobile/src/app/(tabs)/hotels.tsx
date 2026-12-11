@@ -190,7 +190,13 @@ export default function Hotels() {
           </>
         ) : null}
         {query && !showForm && (
-          <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarihlerde uygun otel bulunamadı.">
+          <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bu tarihlerde uygun otel bulunamadı."
+            loadingView={(
+              <View accessible accessibilityLabel="Oteller yükleniyor" style={s.landing}>
+                <HotelPhotoCardSkeleton />
+                <HotelPhotoCardSkeleton />
+              </View>
+            )}>
             {(hotels) => (
               <>
                 <HotelFilterBar value={filters} onChange={setFilters} counts={hotelFilterCounts(hotels)} />

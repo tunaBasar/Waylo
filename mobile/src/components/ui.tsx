@@ -100,12 +100,18 @@ export const ErrorBanner = ({ message }: { message: string | null }) => {
 export const TestBanner = () => { const s = useStyles(makeStyles); return <Text style={s.testBanner}>TEST ÖDEME: gerçek para çekilmez.</Text>; };
 
 /** Renders loading / offline / error / empty states, otherwise children(data). */
-export function AsyncView<T>({ state, isEmpty, emptyText, children }: {
-  state: AsyncState<T>; isEmpty?: (d: T) => boolean; emptyText: string; children: (d: T) => ReactNode;
+export function AsyncView<T>({ state, isEmpty, emptyText, loadingView, children }: {
+  state: AsyncState<T>; isEmpty?: (d: T) => boolean; emptyText: string;
+  /** Shown instead of the spinner while loading, e.g. skeleton cards with the list's own shape (D103). */
+  loadingView?: ReactNode;
+  children: (d: T) => ReactNode;
 }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
-  if (state.loading) return <View style={s.center}><ActivityIndicator color={color.primary} accessibilityLabel="Yükleniyor" /><Muted>Yükleniyor...</Muted></View>;
+  if (state.loading) {
+    if (loadingView) return <>{loadingView}</>;
+    return <View style={s.center}><ActivityIndicator color={color.primary} accessibilityLabel="Yükleniyor" /><Muted>Yükleniyor...</Muted></View>;
+  }
   if (state.error) {
     return (
       <View style={s.center}>
