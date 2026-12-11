@@ -114,6 +114,11 @@ organisations list shows "Ödeme alamıyor" for ACTIVE organisations without one
 2.7 `scripts/seed-payout-profiles.py` (admin and partner APIs only, idempotent, `--dry-run`): for every seeded ACTIVE
 organisation and the flight seller, a profile with demo data (valid-checksum demo TCKN/VKN, the organisation's
 verified IBAN or a valid-checksum demo IBAN), submitted and approved. Run by the architect.
+An organisation without a verified IBAN is skipped. `scripts/seed-bank-accounts.py [--payout]` (11.12, D108
+follow-up) gives every organisation owned by a seed owner account (hotel, car and bus seed e-mails, passwords from
+.env) a valid-checksum demo IBAN verified by the admin, then runs this script: without it only "Waylo Demo Hotels"
+was payable and a flight, bus or car in the basket ended in 409 SUPPLIER_NOT_PAYABLE. The flight seller
+(FLIGHT_SELLER_ORGANIZATION_ID) has no seed owner; its owner adds the IBAN in the partner panel.
 
 ## 3. Paying with the hosted payment page
 

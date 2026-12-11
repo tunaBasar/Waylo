@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Seed a demo BUS network (UX-FIXES-CONTRACT 9): real main terminals, three bus companies with neutral invented names,
-daily schedules on the main intercity routes in both directions (several departures a day including night trips),
-realistic 2026 fares and durations, buses with approved documents (tiny valid PDF), BUS commission rates.
+"""Seed a demo BUS network (UX-FIXES-CONTRACT 9, D108): real main and resort terminals named by town, four bus companies
+with neutral invented names, daily schedules on the main intercity and resort routes in both directions (several
+departures a day including night trips), realistic 2026 fares and durations, buses with approved documents (tiny valid
+PDF), BUS commission rates.
 
 Uses the public partner and admin APIs only, like seed-bus-partner.py, and the server-side schedule generator
 (POST .../trip-schedules, then .../trip-schedules/apply). Idempotent: terminals, organizations, buses and schedules that
@@ -30,17 +31,27 @@ PDF = b'%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\
 WEEKDAYS = ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')
 HORIZON_DAYS = 30
 
-# key -> (city, terminal name). The city is what the public search and the planner match on.
+# key -> (city, terminal name). The city is what the public search, the planner and the trip context (D106) match on:
+# the town people travel to, spelled like the hotel cities ("Bodrum", not the province "Muğla"; D108). A terminal
+# that exists under another city (same name) gets its city corrected.
 TERMINALS = {
     'IST': ('İstanbul', 'Esenler Otogarı'),
     'IST2': ('İstanbul', 'Alibeyköy Cep Otogarı'),
     'ANK': ('Ankara', 'AŞTİ Otogarı'),
     'IZM': ('İzmir', 'İzmir Otogarı'),
     'ANT': ('Antalya', 'Antalya Otogarı'),
-    'BOD': ('Muğla', 'Bodrum Otogarı'),
-    'FET': ('Muğla', 'Fethiye Otogarı'),
+    'BOD': ('Bodrum', 'Bodrum Otogarı'),
+    'FET': ('Fethiye', 'Fethiye Otogarı'),
     'NEV': ('Nevşehir', 'Nevşehir Otogarı'),
     'BUR': ('Bursa', 'Bursa Şehirlerarası Otobüs Terminali'),
+    'MAR': ('Marmaris', 'Marmaris Otogarı'),
+    'MUG': ('Muğla', 'Muğla Otogarı'),
+    'KUS': ('Kuşadası', 'Kuşadası Otogarı'),
+    'CES': ('Çeşme', 'Çeşme Otogarı'),
+    'ALA': ('Alanya', 'Alanya Otogarı'),
+    'GOR': ('Göreme', 'Göreme Otogarı'),
+    'URG': ('Ürgüp', 'Ürgüp Otogarı'),
+    'TZX': ('Trabzon', 'Trabzon Şehirlerarası Otobüs Terminali'),
 }
 
 # Routes: (from, to, minutes, fare TRY, departure times). Each route is created in both directions.
@@ -51,6 +62,9 @@ COMPANIES = [
             ('IST', 'ANT', 660, 1450, ('17:00', '20:30', '22:00')),
             ('IST', 'ANK', 360, 800, ('08:00', '13:00', '23:30')),
             ('IST2', 'BUR', 210, 450, ('07:30', '12:30', '18:30')),
+            ('IST', 'ALA', 780, 1650, ('18:00', '21:00')),
+            ('IST', 'GOR', 660, 1350, ('20:30', '22:00')),
+            ('IST', 'TZX', 1020, 1850, ('16:00', '19:30')),
         ],
     },
     {
@@ -59,6 +73,12 @@ COMPANIES = [
             ('ANK', 'ANT', 480, 1000, ('21:00', '22:30')),
             ('ANK', 'NEV', 240, 500, ('09:00', '22:00')),
             ('ANK', 'IZM', 420, 1000, ('22:00',)),
+            ('ANK', 'BOD', 600, 1400, ('20:00', '22:00')),
+            ('ANK', 'MAR', 600, 1400, ('20:30',)),
+            ('ANK', 'ALA', 570, 1250, ('21:30',)),
+            ('ANK', 'GOR', 270, 550, ('08:30', '15:00', '23:00')),
+            ('ANK', 'URG', 270, 550, ('09:30', '18:00')),
+            ('ANK', 'TZX', 690, 1350, ('19:00', '21:30')),
         ],
     },
     {
@@ -68,6 +88,24 @@ COMPANIES = [
             ('IZM', 'BOD', 210, 450, ('08:00', '14:00')),
             ('IST', 'IZM', 510, 1100, ('21:00', '23:00')),
             ('ANT', 'FET', 270, 400, ('10:00',)),
+            ('IZM', 'KUS', 90, 200, ('07:30', '10:00', '13:00', '16:00', '19:00')),
+            ('IZM', 'CES', 90, 220, ('08:00', '11:00', '14:00', '17:00', '20:00')),
+            ('IZM', 'MAR', 240, 500, ('09:00', '15:00')),
+            ('IZM', 'FET', 330, 650, ('08:30', '23:00')),
+            ('IZM', 'MUG', 210, 400, ('10:30', '17:30')),
+            ('IST', 'KUS', 570, 1300, ('21:30',)),
+        ],
+    },
+    {
+        'name': 'Akdeniz Kıyı Turizm', 'email': 'seed-otobus-akdeniz@waylo.test',
+        'plates': ('07 AKT 401', '07 AKT 402', '07 AKT 403', '07 AKT 404'), 'tag': 'AKT',
+        'routes': [
+            ('IST', 'BOD', 720, 1650, ('18:00', '20:30', '21:30')),
+            ('IST', 'MAR', 750, 1650, ('19:00', '21:00')),
+            ('IST', 'FET', 780, 1700, ('18:30', '20:00')),
+            ('ANT', 'ALA', 150, 350, ('08:00', '11:00', '14:00', '17:00', '20:00')),
+            ('ANT', 'MAR', 390, 700, ('10:00',)),
+            ('ANT', 'GOR', 540, 1000, ('21:00',)),
         ],
     },
 ]
@@ -172,15 +210,26 @@ def ensure_agent_profile(admin):
 
 
 def ensure_terminals(admin):
-    existing = {(fold(t['city']), fold(t['name'])): t['id'] for t in must('GET', '/api/admin/bus-terminals', token=admin) or []}
-    ids, created = {}, 0
+    terminals = must('GET', '/api/admin/bus-terminals', token=admin) or []
+    existing = {(fold(t['city']), fold(t['name'])): t['id'] for t in terminals}
+    by_name = {}
+    for t in terminals:
+        by_name.setdefault(fold(t['name']), []).append(t)
+    ids, created, moved = {}, 0, 0
     for key, (city, name) in TERMINALS.items():
         found = existing.get((fold(city), fold(name)))
+        if not found and len(by_name.get(fold(name), [])) == 1:
+            # same terminal under an older city (D108: "Muğla" -> "Bodrum"): correct the city, keep id and schedules
+            old = by_name[fold(name)][0]
+            must('PUT', f"/api/admin/bus-terminals/{old['id']}", {'city': city, 'name': name, 'active': True}, admin)
+            found = old['id']
+            moved += 1
+            print(f"  [OK] durak şehri düzeltildi: {name} ({old['city']} -> {city})")
         if not found:
             found = must('POST', '/api/admin/bus-terminals', {'city': city, 'name': name}, admin)['id']
             created += 1
         ids[key] = found
-    print(f'  [OK] {len(TERMINALS)} durak ({created} yeni)')
+    print(f'  [OK] {len(TERMINALS)} durak ({created} yeni, {moved} şehri düzeltildi)')
     return ids
 
 
