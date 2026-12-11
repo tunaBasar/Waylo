@@ -90,8 +90,10 @@ rendered tree of each main screen). Font scaling is left on (no `allowFontScalin
 
 ## Live e2e (Expo web + Playwright)
 ```bash
-cd mobile && npx expo start --web --port 8081          # do not set CI=1, it turns off Metro's file watcher
+cd mobile && npx expo start --web --port 8081 --no-dev --clear   # production bundle, see below; do not set CI=1
 cd frontend && NODE_PATH=$PWD/node_modules npx playwright test -c ../mobile/e2e/playwright.config.ts
 ```
 Reuses `@playwright/test` and the web e2e fixture (`frontend/e2e/global-setup.ts` / `global-teardown.ts`).
-Screenshots go to `mobile/e2e-results/` (gitignored).
+Screenshots go to `mobile/e2e-results/` (gitignored). Use `--no-dev`: the dev server bundles each route lazily, so a
+server-rendered page load can fail with "Requiring unknown module" and an offline tab switch cannot fetch a route chunk
+that was not loaded yet (both seen on 11.12, first run of these specs; 2/2 with `--no-dev`).

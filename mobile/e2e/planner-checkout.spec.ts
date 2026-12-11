@@ -14,17 +14,17 @@ const btn = (page: Page, name: string | RegExp, exact = false) =>
 test('mobile planner: guest city -> hotel -> dates -> login -> offer -> transport -> car -> cart -> order -> paid', async ({ page }) => {
   const s = loadState();
 
-  // guest opens the home (brand band, Tatil form) and picks the fixture city in the place search
+  // guest opens the D103 home (photo hero, Tatil card): the window is chosen first, because picking a city in the hero
+  // search starts the Tatil search at once (PHOTO-LED-DESIGN-CONTRACT 2.1)
   await page.goto('/plan');
   await expect(btn(page, 'Tatil planla', true)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Popüler tatil şehirleri' }).filter(vis)).toBeVisible();
   await expect(btn(page, /^.+, gecelik .+'den$/).first()).toBeVisible();
+  await btn(page, /^Ne zaman: /).first().click();
+  await page.getByRole('radio', { name: '1-2 ay sonra', exact: true }).filter(vis).first().click();
   await btn(page, 'Nereye', true).first().click();
   await page.getByRole('textbox', { name: 'Nereye', exact: true }).filter(vis).fill(s.hotelCity);
   await btn(page, new RegExp(`^${s.hotelCity}, \\d+ otel$`)).first().click();
-  await btn(page, /^Ne zaman: /).first().click();
-  await page.getByRole('radio', { name: '1-2 ay sonra', exact: true }).filter(vis).first().click();
-  await btn(page, 'Tatil planla', true).click();
 
   // result card of the fixture hotel -> planner hotel page
   const card = btn(page, new RegExp(`^${s.hotelName}, .*gecelik .*'den başlayan$`)).first();
@@ -67,9 +67,9 @@ test('mobile planner: guest city -> hotel -> dates -> login -> offer -> transpor
   await expect(page.getByRole('heading', { name: 'Araç kiralamak ister misiniz?' }).filter(vis)).toBeVisible();
   await btn(page, 'Araç istemiyorum', true).first().click();
 
-  // cart inside the tabs: the bottom bar stays
+  // cart inside the tabs: the D103 bottom bar stays (Ana Sayfa, Keşfet, Seyahatlerim, Favoriler, Hesap)
   await page.waitForURL(/\/cart/);
-  await expect(btn(page, /^Sepet(, \d+ ürün)?$/).last()).toBeVisible();
+  await expect(btn(page, 'Seyahatlerim', true).last()).toBeVisible();
   const buy = btn(page, 'Siparişi oluştur', true).first();
   await expect(buy).toBeVisible();
   await shot(page, 'p5-cart');

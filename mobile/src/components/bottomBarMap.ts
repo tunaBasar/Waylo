@@ -27,6 +27,16 @@ export function barItemForRoute(name: string): BarItem | null {
 /** Landing search tab: the planner (Ana Sayfa). */
 export const DEFAULT_SEARCH_ROUTE: SearchRoute = 'plan';
 
+/**
+ * What a bar press does: another tab opens; the active tab showing a deeper screen of its own stack (an order detail
+ * /orders/<id> inside Seyahatlerim) goes back to its first screen, as on iOS and Android; the active tab at its first
+ * screen stays.
+ */
+export function barPressAction(focused: boolean, pathname: string, tabRoot: string): 'open' | 'popToTop' | 'none' {
+  if (!focused) return 'open';
+  return pathname.startsWith(`${tabRoot}/`) ? 'popToTop' : 'none';
+}
+
 /** Last search tab to remember when the bar mounts: the current route if it is a search tab, else the planner. */
 export const initialLastSearch = (current: string): SearchRoute => (isSearchRoute(current) ? current : DEFAULT_SEARCH_ROUTE);
 

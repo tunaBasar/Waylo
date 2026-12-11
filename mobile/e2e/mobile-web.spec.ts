@@ -20,15 +20,15 @@ test('mobile web: login, hotel search, cart, checkout, QR, offline, deep link', 
   let page = first;
   const s = loadState();
 
-  // planner smoke: the home is the Tatil form (guest): pick a city in the place search, see the hotel cards
+  // planner smoke: the D103 home (guest): choose the window first, then pick a city in the hero search, which starts
+  // the Tatil search at once, and see the hotel cards
   await page.goto('/plan');
   await expect(page.getByRole('button', { name: 'Tatil planla', exact: true }).filter(vis)).toBeVisible();
+  await page.getByRole('button', { name: /^Ne zaman: / }).filter(vis).first().click();
+  await page.getByRole('radio', { name: '1-2 ay sonra', exact: true }).filter(vis).first().click();
   await page.getByRole('button', { name: 'Nereye', exact: true }).filter(vis).first().click();
   await page.getByRole('textbox', { name: 'Nereye', exact: true }).filter(vis).fill(s.hotelCity);
   await page.getByRole('button', { name: new RegExp(`^${s.hotelCity}, \\d+ otel$`) }).filter(vis).first().click();
-  await page.getByRole('button', { name: /^Ne zaman: / }).filter(vis).first().click();
-  await page.getByRole('radio', { name: '1-2 ay sonra', exact: true }).filter(vis).first().click();
-  await page.getByRole('button', { name: 'Tatil planla', exact: true }).filter(vis).click();
   await expect(page.getByRole('button', { name: new RegExp(`^${s.hotelName}, .*gecelik .*'den başlayan$`) }).filter(vis).first()).toBeVisible();
   await shot(page, '00-planner-discover');
 
@@ -71,7 +71,7 @@ test('mobile web: login, hotel search, cart, checkout, QR, offline, deep link', 
   await page.getByRole('button', { name: 'Ulaşımı atla, araç adımına geç', exact: true }).filter(vis).click();
   await page.getByRole('button', { name: 'Araç istemiyorum', exact: true }).filter(vis).first().click();
   await page.waitForURL(/\/cart/);
-  await expect(bar(page, /^Sepet(, \d+ ürün)?$/)).toBeVisible();
+  await expect(bar(page, 'Seyahatlerim')).toBeVisible();
   const buy = page.getByRole('button', { name: 'Siparişi oluştur' });
   await expect(buy).toBeVisible();
 
@@ -99,11 +99,13 @@ test('mobile web: login, hotel search, cart, checkout, QR, offline, deep link', 
 
   // orders list online (fills the read-only cache), then offline shows it with the cevrimdisi note
   const card = () => page.getByRole('button', { name: new RegExp(`Sipariş ${orderId.slice(0, 8)}`) }).filter(vis);
-  await bar(page, 'Siparişler').click();
+  await bar(page, 'Seyahatlerim').click();
   await expect(card()).toBeVisible();
   await context.setOffline(true);
-  await bar(page, 'Arama').click();
-  await bar(page, 'Siparişler').click();
+  // Keşfet was loaded at page.goto('/hotels'); a tab never opened in this page load would need its lazy dev chunk from
+  // Metro, which fails offline on Expo web (dev only, the app bundle is complete)
+  await bar(page, 'Keşfet').click();
+  await bar(page, 'Seyahatlerim').click();
   await expect(page.getByText(OFFLINE).filter(vis)).toBeVisible();
   await expect(page.getByText(/^Çevrimdışı: .*kayıtlı liste gösteriliyor/).filter(vis)).toBeVisible();
   await expect(card()).toBeVisible();

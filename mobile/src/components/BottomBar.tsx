@@ -1,9 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
-import type { Tabs } from 'expo-router';
+import { useRouter, usePathname, type Href, type Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { BAR_TAB_ROUTE, barItemForRoute, type BarItem } from '@/components/bottomBarMap';
+import { BAR_TAB_ROUTE, barItemForRoute, barPressAction, type BarItem } from '@/components/bottomBarMap';
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -29,12 +29,20 @@ export function BottomBar({ state, emitter, navigateToTab }: BottomTabBarProps) 
   const s = useStyles(makeStyles);
   const current = state.routes[state.index]?.name ?? '';
   const active = barItemForRoute(current);
+  const router = useRouter();
+  const pathname = usePathname();
 
   const press = (key: BarItem) => {
     const route = state.routes.find((r) => r.name === BAR_TAB_ROUTE[key]);
     if (!route) return;
+    const focused = state.routes[state.index]?.key === route.key;
     const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-    if (!e.defaultPrevented) navigateToTab(route.key);
+    if (e.defaultPrevented) return;
+    // Re-tapping Seyahatlerim on an order detail returns to the list (the tab's own stack goes back to its first screen).
+    const root = `/${BAR_TAB_ROUTE[key]}`;
+    const action = barPressAction(focused, pathname, root);
+    if (action === 'open') navigateToTab(route.key);
+    else if (action === 'popToTop') router.dismissTo(root as Href);
   };
 
   return (
