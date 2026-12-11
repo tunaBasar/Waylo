@@ -72,7 +72,7 @@ COMPANIES = [
              '+902120000103', CITY, 1.00, {'egea': 1, 'clio_a': 1, 'corolla': 1, 'octavia': 1}),
             ('ANK', '06', 'Ankara', 'Pusula Ankara Esenboğa Havalimanı (ESB)', 'Esenboğa Havalimanı İç Hatlar Gelen Yolcu Salonu, Çubuk',
              '+903120000104', AIR, 1.00, {'egea': 2, 'i20': 1, 'corolla': 1, 'duster': 1}),
-            ('NEV', '50', 'Nevşehir', 'Pusula Göreme Ofisi', 'Müze Yolu Cad. No: 12, Göreme, Nevşehir',
+            ('NEV', '50', 'Göreme', 'Pusula Göreme Ofisi', 'Müze Yolu Cad. No: 12, Göreme, Nevşehir',
              '+903840000105', CITY, 0.95, {'clio': 1, 'duster': 2, 'p2008': 1}),
             ('BUR', '16', 'Bursa', 'Pusula Bursa Şehir Ofisi', 'Fevzi Çakmak Cad. No: 48, Osmangazi, Bursa',
              '+902240000106', CITY, 0.92, {'egea': 2, 'clio_a': 1, 'megane': 1}),
@@ -91,9 +91,9 @@ COMPANIES = [
              '+902320000303', AIR, 1.05, {'egea': 2, 'i20': 1, 'corolla': 1, 'duster': 1, 'octavia': 1}),
             ('ADB_CITY', '35', 'İzmir', 'Lacivert İzmir Alsancak Ofisi', 'Atatürk Cad. No: 210, Alsancak, Konak, İzmir',
              '+902320000304', CITY, 1.00, {'clio': 1, 'clio_a': 1, 'megane': 1, 'p2008': 1}),
-            ('DLM', '48', 'Muğla', 'Lacivert Dalaman Havalimanı (DLM)', 'Dalaman Havalimanı Dış Hatlar Gelen Yolcu Salonu, Ortaca, Muğla',
+            ('DLM', '48', 'Dalaman', 'Lacivert Dalaman Havalimanı (DLM)', 'Dalaman Havalimanı Dış Hatlar Gelen Yolcu Salonu, Ortaca, Muğla',
              '+902520000305', AIR_DAY, 1.10, {'egea': 1, 'i20': 2, 'duster': 1, 'p2008': 1}),
-            ('BJV', '48', 'Muğla', 'Lacivert Bodrum Milas Havalimanı (BJV)', 'Milas-Bodrum Havalimanı Gelen Yolcu Salonu, Milas, Muğla',
+            ('BJV', '48', 'Bodrum', 'Lacivert Bodrum Milas Havalimanı (BJV)', 'Milas-Bodrum Havalimanı Gelen Yolcu Salonu, Milas, Muğla',
              '+902520000306', AIR_DAY, 1.12, {'clio': 1, 'i20': 2, 'corolla': 1, 'duster': 1, 'caddy': 1}),
         ],
         'routes': [('AYT', 'AYT_CITY', 300), ('ADB', 'ADB_CITY', 250), ('DLM', 'BJV', 1700), ('AYT', 'DLM', 2600),
@@ -112,7 +112,7 @@ COMPANIES = [
              '+902420000504', AIR, 1.08, {'egea': 2, 'clio_a': 1, 'corolla': 1, 'duster': 1, 'caddy': 1}),
             ('ADB', '35', 'İzmir', 'Bereket İzmir Adnan Menderes Havalimanı (ADB)', 'Adnan Menderes Havalimanı İç Hatlar Gelen Yolcu Salonu, Gaziemir',
              '+902320000505', AIR, 1.02, {'egea': 1, 'i20': 1, 'megane': 1, 'p2008': 1}),
-            ('NEV', '50', 'Nevşehir', 'Bereket Kapadokya Göreme Ofisi', 'Göreme Kasabası Uçhisar Yolu No: 4, Göreme, Nevşehir',
+            ('NEV', '50', 'Göreme', 'Bereket Kapadokya Göreme Ofisi', 'Göreme Kasabası Uçhisar Yolu No: 4, Göreme, Nevşehir',
              '+903840000506', CITY, 0.95, {'clio': 1, 'egea': 1, 'duster': 1}),
         ],
         'routes': [('AYT', 'ADB', 3000), ('IST', 'ANK', 3500), ('ANK', 'NEV', 2100)],
@@ -218,14 +218,20 @@ def ensure_company(company, pw, admin):
 
 
 def ensure_branches(P, partner, company):
-    have = {fold(b['name']): b['id'] for b in must('GET', P + '/branches', token=partner) or []}
+    existing = must('GET', P + '/branches', token=partner) or []
+    have = {fold(b['name']): b['id'] for b in existing}
+    city_of = {fold(b['name']): b.get('city') for b in existing}
     ids, new = {}, 0
     for key, _code, city, name, address, phone, hours, _f, _fleet in company['branches']:
         found = have.get(fold(name))
+        body = {'name': name, 'city': city, 'address': address, 'phone': phone, 'openTime': hours[0], 'closeTime': hours[1]}
         if not found:
-            found = must('POST', P + '/branches', {'name': name, 'city': city, 'address': address, 'phone': phone,
-                                                   'openTime': hours[0], 'closeTime': hours[1]}, partner)['id']
+            found = must('POST', P + '/branches', body, partner)['id']
             new += 1
+        elif fold(city_of.get(fold(name)) or '') != fold(city):
+            # D108: the branch city is the town people travel to (Bodrum, not the province Muğla); keep id and fleet
+            must('PUT', f'{P}/branches/{found}', {**body, 'active': True}, partner)
+            print(f"  [OK] şube şehri düzeltildi: {name} ({city_of.get(fold(name))} -> {city})")
         ids[key] = found
     return ids, new
 
