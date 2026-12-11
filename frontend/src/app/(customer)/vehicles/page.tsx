@@ -27,6 +27,9 @@ import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { clampToWindow, closedReasonText, hoursNote, hoursWindow, promoForOffer, slotsWithin, type HoursWindow } from '@/lib/car-form';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
+import { carPrefill, foldCity, hasPrefill, istanbulToday } from '@/lib/trip-context';
+import { branchesOf, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
+import { TripPrefillHint } from '@/components/TripPrefillHint';
 
 const TIME_SLOTS = generateTimeSlots();
 
@@ -127,6 +130,29 @@ function VehiclesContent() {
   const searchErrorText = (code: string | null | undefined) =>
     code === 'OUTSIDE_BRANCH_HOURS' ? closedReasonText(pickupWindow ?? returnWindow) : errorToMessage(code, 'Teklifler yüklenemedi.');
 
+  // Trip context (TRIP-CONTEXT-CONTRACT 3): pick-up city with all its branches, stay days at the planner times.
+  const trip = useTripPrefill(!params.get('city'), async ctx => {
+    const found = await branchesOf(ctx.city);
+    const p = carPrefill(ctx, istanbulToday(), found ? found.map(b => b.city) : null);
+    if (!hasPrefill(p)) return null;
+    const w = p.city ? hoursWindow((found ?? []).filter(b => foldCity(b.city) === foldCity(p.city))) : null;
+    return () => {
+      if (p.city) { setCity(p.city); setPickupBranchId(ALL_BRANCHES); setReturnBranchId(''); }
+      if (p.pickupDate && p.pickupDate >= minPickupDate) {
+        setPickupDate(p.pickupDate);
+        setPickupTime(clampToWindow(p.pickupTime ?? '12:00', w).time);
+        setReturnDate(p.returnDate ?? '');
+        setReturnTime(clampToWindow(p.returnTime ?? '10:00', w).time);
+      }
+    };
+  });
+  const touch = trip.touch;
+  function clearTrip() {
+    touch();
+    setCity('');
+    resetForm();
+  }
+
   // Arriving from the search hub with only ?city= just prefills the city (branches and dates are still needed to search).
 
   function resetForm() {
@@ -147,6 +173,7 @@ function VehiclesContent() {
   }
 
   function pickRecent(e: CarRecent) {
+    touch();
     const [pd, pt = '09:00'] = e.pickupAt.split('T');
     const [rd, rt = '09:00'] = e.returnAt.split('T');
     setCity('');
@@ -196,6 +223,8 @@ function VehiclesContent() {
     setLoadingOffers(true);
     setError('');
     setMessage('');
+    const tripCity = q_city || branches.find(b => b.id === q_pickupBranchId)?.city;
+    saveTrip({ ...(tripCity ? { city: tripCity } : {}), start: q_pickupDate, end: q_returnDate }, 'CAR');
     // A new search starts with the default sort and filters.
     router.replace(city ? `/vehicles?city=${encodeURIComponent(city)}` : '/vehicles', { scroll: false });
     if (q_city) {
@@ -295,7 +324,7 @@ function VehiclesContent() {
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Kiralama</h2>
 
       {/* Search form */}
-      <form noValidate onSubmit={searchOffers} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-3 lg:grid-cols-4">
+      <form noValidate onSubmit={searchOffers} onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-3 lg:grid-cols-4">
         {/* City select */}
         <div>
           <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-city`}>Şehir</label>
@@ -332,7 +361,7 @@ function VehiclesContent() {
 
         {/* Pickup date */}
         <div>
-          <DateField label="Alış tarihi" value={pickupDate} onChange={setPickupDate} min={minPickupDate} />
+          <DateField label="Alış tarihi" value={pickupDate} onChange={d => { touch(); setPickupDate(d); }} min={minPickupDate} />
         </div>
 
         {/* Pickup time */}
@@ -347,7 +376,7 @@ function VehiclesContent() {
 
         {/* Return date */}
         <div>
-          <DateField label="Teslim tarihi" value={returnDate} onChange={setReturnDate} min={pickupDate || minPickupDate} />
+          <DateField label="Teslim tarihi" value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={pickupDate || minPickupDate} />
         </div>
 
         {/* Return time */}
@@ -367,6 +396,7 @@ function VehiclesContent() {
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
         </div>
 
+        {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
         <div className="flex items-end">
           <button className="w-full rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">
             Ara

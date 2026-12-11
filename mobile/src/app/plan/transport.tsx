@@ -20,7 +20,8 @@ import { activeStay, usePlan, type PlanLeg, type PlanTransport } from '@/feature
 import { busLegInCart, outboundSummary, RETURN_LATER_TEXT, RETURN_TITLE } from '@/features/plan/flow';
 import { cabinLabel } from '@/features/results/filters';
 import { planApi } from '@/features/plan/api';
-import { airportByCode, airportDecision, airportsForCity, busCityFor, busFallbackNote, ddMM, fallbackPlace, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
+import { resolveCityAirports } from '@/features/plan/airports';
+import { busCityFor, busFallbackNote, ddMM, fallbackPlace, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { planFlightLimitNote, totalsText } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
@@ -141,24 +142,7 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
   useEffect(() => {
     if (originSel) setRoute({ mode: 'FLIGHT', origin: { key: originSel.key, title: originSel.title, value: originSel.value }, dest: destCode ?? destSel?.value ?? null });
   }, [originSel, destCode, destSel, setRoute]);
-  const airports = useAsync(async () => {
-    const list = airportsForCity(await planApi.airports(city), city);
-    if (list.length > 0) return { list, note: null as string | null };
-    try {
-      const area = (await planApi.area(city));
-      const nearest: AirportSuggestion[] = [];
-      for (const code of area.airports ?? []) {
-        try {
-          const hit = airportByCode(await planApi.airports(code), code);
-          if (hit) nearest.push(hit);
-        } catch { /* silent: skip this code */ }
-      }
-      const province = fallbackPlace(city, area.province);
-      const provinceList = nearest.length === 0 && province ? airportsForCity(await planApi.airports(province), province) : [];
-      return airportDecision(city, list, nearest, province, provinceList);
-    } catch { /* silent: no fallback */ }
-    return { list, note: null as string | null };
-  }, [city]);
+  const airports = useAsync(() => resolveCityAirports(city), [city]);
   const list = airports.data?.list ?? [];
   const airportNote = airports.data?.note ?? null;
   const dest = list.length === 1 ? list[0].iataCode : list.length > 1 ? destCode : destSel?.value ?? null;

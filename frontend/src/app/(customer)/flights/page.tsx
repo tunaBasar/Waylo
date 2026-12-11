@@ -28,6 +28,9 @@ import { ResultFilterBar } from '@/components/ResultFilterBar';
 import { FlightGroupCard } from '@/components/FlightGroupCard';
 import { groupFlights, oneOfEach } from '@/lib/offer-groups';
 import { sortRows, applyFilters, cabinOptions, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
+import { flightPrefill, hasPrefill, istanbulToday } from '@/lib/trip-context';
+import { airportsOf, saveFlightTrip, useTripPrefill } from '@/lib/use-trip-context';
+import { TripPrefillHint } from '@/components/TripPrefillHint';
 
 /** A flight offer as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25): group price when adults > 1. */
 const flightRow = (o: FlightOffer): ResultRow => ({
@@ -126,6 +129,31 @@ function FlightsContent() {
   /** Results link of another day that keeps the sort and filters. */
   const withFilters = (q: URLSearchParams) => encodeFilters('flight', q, filters).toString();
 
+  // Trip context (TRIP-CONTEXT-CONTRACT 3): only when the URL carries no search; never searches by itself.
+  const noUrlSearch = !params.get('from') && !params.get('to') && !params.get('date');
+  const trip = useTripPrefill(noUrlSearch, async ctx => {
+    const [toList, fromList] = await Promise.all([
+      ctx.airport ? null : airportsOf(ctx.city),
+      ctx.origin?.airport ? null : airportsOf(ctx.origin?.city),
+    ]);
+    const p = flightPrefill(ctx, istanbulToday(), toList, fromList, MAX_FLIGHT_ADULTS);
+    if (!hasPrefill(p)) return null;
+    return () => {
+      if (p.to) { setToText(p.to.title); setToSel({ key: p.to.code, label: p.to.title, value: p.to.code }); }
+      if (p.from) { setFromText(p.from.title); setFromSel({ key: p.from.code, label: p.from.title, value: p.from.code }); }
+      if (p.date) setDate(p.date);
+      setRound(p.round);
+      setReturnDate(p.returnDate ?? '');
+      if (p.adults) setAdults(p.adults);
+    };
+  });
+  const touch = trip.touch;
+  function clearTrip() {
+    touch();
+    setFromText(''); setToText(''); setFromSel(null); setToSel(null);
+    setDate(''); setRound(false); setReturnDate(''); setAdults(urlAdults);
+  }
+
   async function run(f: string, t: string, d: string, n: number) {
     setLoading(true);
     setError('');
@@ -168,6 +196,7 @@ function FlightsContent() {
   }, [searchKey]);
 
   function swap() {
+    touch();
     setFromText(toText); setToText(fromText);
     setFromSel(toSel); setToSel(fromSel);
   }
@@ -185,10 +214,12 @@ function FlightsContent() {
     }
     setError('');
     recent.save({ from, to, fromLabel: fromPick?.label ?? from, toLabel: toPick?.label ?? to, date, adults, ...(ret ? { returnDate: ret } : {}) });
+    saveFlightTrip({ from, fromLabel: fromPick?.label ?? from, to, toLabel: toPick?.label ?? to, date, returnDate: ret, adults });
     router.push(`/flights?${searchQuery(from, to, date, adults, ret)}`);
   }
 
   function pickRecent(e: FlightRecent) {
+    touch();
     setFromText(e.fromLabel); setToText(e.toLabel);
     setFromSel({ key: e.from, label: e.fromLabel, value: e.from });
     setToSel({ key: e.to, label: e.toLabel, value: e.to });
@@ -226,29 +257,31 @@ function FlightsContent() {
           return (
             <button key={key} type="button" role="radio" aria-checked={on} data-testid={`trip-${key}`}
               onClick={() => { setRound(key === 'round'); if (key === 'round' && !returnDate) setReturnDate(addDaysIso(date || todayIso(), 3)); }}
+              onClickCapture={touch}
               className={`min-h-11 rounded-md px-4 text-sm font-medium ${on ? 'bg-primary text-on-primary' : 'text-on-surface'}`}>{label}</button>
           );
         })}
       </div>
       <form onSubmit={submit} className={`grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto]'}`}>
-        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
+        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={t => { touch(); setFromText(t); }} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
+        <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
         <div>
-          <DateField label={round ? 'Gidiş' : 'Tarih'} id={dateId} value={date} onChange={d => { setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
+          <DateField label={round ? 'Gidiş' : 'Tarih'} id={dateId} value={date} onChange={d => { touch(); setDate(d); if (round && returnDate && returnDate < d) setReturnDate(clampReturn(d, returnDate)); }} min={todayIso()} />
         </div>
         {round && (
           <div>
-            <DateField label="Dönüş" id={returnId} value={returnDate} onChange={setReturnDate} min={date || todayIso()} />
+            <DateField label="Dönüş" id={returnId} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={date || todayIso()} />
           </div>
         )}
         <div>
           <label htmlFor={adultsId} className="mb-1 block text-xs font-medium text-on-surface-variant">Yolcu</label>
-          <select id={adultsId} value={adults} onChange={e => setAdults(parseAdults(e.target.value))}
+          <select id={adultsId} value={adults} onChange={e => { touch(); setAdults(parseAdults(e.target.value)); }}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
             {Array.from({ length: MAX_FLIGHT_ADULTS }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
+        {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
         <div className="flex items-end">
           <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">Uçuş Ara</button>
         </div>

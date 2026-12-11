@@ -26,6 +26,7 @@ import { FactTiles, NightlyPrice, PhoneHero, PhotoLightbox, PhotoMosaic, useLigh
 import { RatingChipView } from '@/components/hotel/RatingChip';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { hotelCoverUrl } from '@/lib/hotel-media';
+import { saveTrip } from '@/lib/use-trip-context';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -259,6 +260,8 @@ function HotelsDetailContent() {
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!searchQuery || !id || !hotel) return;
+    // A stay looked at on the hotel page is the trip context (TRIP-CONTEXT-CONTRACT 2).
+    saveTrip({ city: hotel.city, start: searchQuery.checkIn, end: searchQuery.checkOut, adults: searchQuery.adults }, 'HOTEL');
     setOfferLoading(true);
     setOfferError(null);
     const key = stayQueryString(searchQuery);

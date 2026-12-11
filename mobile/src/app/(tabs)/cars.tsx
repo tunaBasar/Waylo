@@ -31,14 +31,20 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { DateField } from '@/components/DateField';
-import { addDays, isoLocalDateTime, validateRentalTimes } from '@/features/dates';
-import { carErrorMessage, defaultPickup, PICKUP_LEAD_HINT, pickupLeadError } from '@/features/cars/lead';
+import { addDays, isoDate, isoLocalDateTime, istanbulTodayIso, validateRentalTimes } from '@/features/dates';
+import { carErrorMessage, defaultPickup, MIN_PICKUP_LEAD_MS, PICKUP_LEAD_HINT, pickupLeadError } from '@/features/cars/lead';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type CarRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
 import { buildCarsReturn, carsReturnSignature, parseCarsReturn, type CarsReturn } from '@/features/returnState';
 import { platformPolicyText } from '@/features/format';
 import { usePlatformPolicies } from '@/features/platformPolicies';
+import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
+import { carPrefill } from '@/features/trip/trip';
+import { TripHint } from '@/features/trip/TripHint';
+
+/** The form's own default return: 10 days ahead at 10:00. */
+const defaultReturn = () => { const d = addDays(new Date(), 10); d.setHours(10, 0, 0, 0); return d; };
 
 /** Branch mode: pickupBranchId set. City mode (section 26, "Tüm şubeler"): pickupBranchId null, city set. */
 type Q = { city: string | null; pickupBranchId: string | null; returnBranchId: string | null; pickupAt: string; returnAt: string; driverAge: number };
@@ -71,15 +77,35 @@ export default function Cars() {
   const [pickup, setPickup] = useState<string | null>(restored?.pickupBranchId ?? null);
   const [ret, setRet] = useState<string | null>(restored?.returnBranchId ?? null);
   const [pAt, setPAt] = useState(() => restored?.pickupAt ?? defaultPickup(new Date()));
-  const [rAt, setRAt] = useState(() => restored?.returnAt ?? (restored?.pickupAt ? addDays(restored.pickupAt, 1) : (() => { const d = addDays(new Date(), 10); d.setHours(10, 0, 0, 0); return d; })()));
+  const [rAt, setRAt] = useState(() => restored?.returnAt ?? (restored?.pickupAt ? addDays(restored.pickupAt, 1) : defaultReturn()));
   const [age, setAge] = useState(restored?.driverAge ? String(restored.driverAge) : '25');
   const [q, setQ] = useState<Q | null>(() => queryOf(restored));
+  const { writeTrip } = useTrip();
+  // Trip context prefill (TRIP-CONTEXT-CONTRACT 3): the restored login state wins; the city only when it has branches,
+  // the times are the planner's car times (carTimes). Never searches by itself.
+  const prefill = useTripPrefill(async (t, alive) => {
+    let list: Branch[] = [];
+    try { list = await carsApi.branches(); } catch { /* no city then */ }
+    if (!alive()) return false;
+    const p = carPrefill(t, new Date(), istanbulTodayIso(), list, MIN_PICKUP_LEAD_MS);
+    let any = false;
+    if (p.city) { setCityText(p.city); setCitySel({ key: p.city, title: p.city, value: p.city }); setCityError(undefined); setPickup(null); setRet(null); any = true; }
+    if (p.pickupAt && p.returnAt) { setPAt(p.pickupAt); setRAt(p.returnAt); any = true; }
+    return any;
+  }, restored !== null, 'CAR');
+  const edit = prefill.touch;
+  const clearPrefill = () => {
+    edit();
+    setCityText(''); setCitySel(null); setCityError(undefined); setPickup(null); setRet(null);
+    setPAt(defaultPickup(new Date())); setRAt(defaultReturn()); setFormError(null); setHoursMsg(null);
+  };
   // The tab screen is re-created around login and the return target is pushed after mount: apply a NEW valid return
   // state once per push (adjust-state-during-render keyed by its signature, so no loop and no override of later edits).
   const paramSig = carsReturnSignature(params);
   const [appliedSig, setAppliedSig] = useState(paramSig);
   if (paramSig !== null && paramSig !== appliedSig) {
     setAppliedSig(paramSig);
+    edit();
     const r = parseCarsReturn(params);
     if (r) {
       setPickup(r.pickupBranchId); setRet(r.returnBranchId);
@@ -120,6 +146,7 @@ export default function Cars() {
   function run(next: Q) { setQ(next); setFilters(DEFAULT_CAR_FILTERS); }
 
   function changeCity(text: string, sel: Suggestion | null) {
+    edit();
     setCityText(text); setCitySel(sel); setCityError(undefined); setPickup(null); setRet(null);
   }
 
@@ -143,6 +170,7 @@ export default function Cars() {
     setCityError(city ? undefined : 'Şubesi olan bir şehir seçin.');
     if (err || ageN < 18 || !city) return;
     const times = { pickupAt: isoLocalDateTime(pAt2), returnAt: isoLocalDateTime(rAt2) };
+    writeTrip({ source: 'CAR', city, start: isoDate(pAt2), end: isoDate(rAt2) });
     if (!pickup || !returnId) {
       run({ city, pickupBranchId: null, returnBranchId: null, ...times, driverAge: ageN });
       recent.add({ city, pickupBranchId: '', returnBranchId: '', pickupLabel: city, returnLabel: city, ...times });
@@ -162,12 +190,14 @@ export default function Cars() {
     const city = e.city ?? allBranches.find((b) => b.id === e.pickupBranchId)?.city ?? '';
     const pickupId = e.pickupBranchId || null;
     if (!pickupId && !city) return;
+    edit();
     setCityText(city); setCitySel(city ? { key: city, title: city, value: city } : null); setCityError(undefined);
     setPickup(pickupId); setRet(e.returnBranchId || null); setPAt(pd); setRAt(rd);
     const err = pickupLeadError(pd, Date.now()) ?? validateRentalTimes(pd, rd);
     const ageN = parseInt(age, 10) || 0;
     setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
     if (err || ageN < 18) return;
+    if (city) writeTrip({ source: 'CAR', city, start: isoDate(pd), end: isoDate(rd) });
     run({ city: city || null, pickupBranchId: pickupId, returnBranchId: pickupId ? (e.returnBranchId || pickupId) : null, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: ageN });
     recent.add(e);
   }
@@ -188,13 +218,13 @@ export default function Cars() {
                 {resolvedCity ? (
                   <>
                     <Text style={s.label}>Alış şubesi</Text>
-                    <BranchRow text={`${ALL_BRANCHES} · ${resolvedCity}`} on={pickup === null} onPress={() => { setPickup(null); setRet(null); }} />
-                    {cityBranches.map((b) => <BranchRow key={b.id} text={`${b.name} · ${b.city}`} on={pickup === b.id} onPress={() => { setPickup(b.id); setRet(b.id); }} />)}
+                    <BranchRow text={`${ALL_BRANCHES} · ${resolvedCity}`} on={pickup === null} onPress={() => { edit(); setPickup(null); setRet(null); }} />
+                    {cityBranches.map((b) => <BranchRow key={b.id} text={`${b.name} · ${b.city}`} on={pickup === b.id} onPress={() => { edit(); setPickup(b.id); setRet(b.id); }} />)}
                     {pickup === null ? <Muted>{CITY_MODE_NOTE}</Muted> : (
                       <>
                         <Text style={s.label}>Teslim şubesi</Text>
                         <Muted>Farklı şube seçerseniz tek yön kiralama olur, ek ücret olabilir.</Muted>
-                        {list.map((b) => <BranchRow key={`r-${b.id}`} text={`${b.name} · ${b.city}`} on={returnId === b.id} onPress={() => setRet(b.id)} />)}
+                        {list.map((b) => <BranchRow key={`r-${b.id}`} text={`${b.name} · ${b.city}`} on={returnId === b.id} onPress={() => { edit(); setRet(b.id); }} />)}
                       </>
                     )}
                   </>
@@ -202,11 +232,12 @@ export default function Cars() {
               </>
             )}
           </AsyncView>
-          <DateField label="Alış tarihi" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
-          <DateField label="Teslim tarihi" mode="datetime" value={rAt} minimumDate={pAt} onChange={setRAt} />
+          <DateField label="Alış tarihi" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { edit(); setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
+          <DateField label="Teslim tarihi" mode="datetime" value={rAt} minimumDate={pAt} onChange={(d) => { edit(); setRAt(d); }} />
           {formError ? <FieldError message={formError} /> : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
-          <Field label="Sürücü yaşı" value={age} onChangeText={setAge} keyboardType="number-pad" />
+          <Field label="Sürücü yaşı" value={age} onChangeText={(v) => { edit(); setAge(v); }} keyboardType="number-pad" />
           {hoursMsg ? <FieldHint>{hoursMsg}</FieldHint> : null}
+          <TripHint visible={prefill.filled} onClear={clearPrefill} />
           <Button title="Ara" disabled={!cityText.trim()} onPress={search} />
         </SearchCard>
         <RecentSearches items={recent.items} text={(e) => chipText('car', e)} label={(e) => chipLabel('car', e)} onPick={pickRecent} onClear={recent.clear} />

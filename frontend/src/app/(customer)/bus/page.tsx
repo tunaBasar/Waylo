@@ -31,7 +31,10 @@ import { alertRequestFromBusSearch } from '@/lib/price-alerts';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
-import { NO_BUS_TEXT, noBusLinks } from '@/lib/no-bus';
+import { noBusLinks, noBusText } from '@/lib/no-bus';
+import { busEmptyDecision, busPrefill, hasPrefill, istanbulToday, nearestBusText } from '@/lib/trip-context';
+import { busCitiesOf, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
+import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import {
   customerBusApi, busErrorMessage, seatRows, seatBlockedByGender, formatClock, formatMoney,
@@ -103,7 +106,26 @@ function BusContent() {
 
   const minDate = useMemo(() => todayIso(), []);
 
+  // Trip context (TRIP-CONTEXT-CONTRACT 3): only without a search in the URL; never searches by itself.
+  const noUrlSearch = !params.get('from') && !params.get('to') && !params.get('date');
+  const trip = useTripPrefill(noUrlSearch, async ctx => {
+    const [toCities, fromCities] = await Promise.all([busCitiesOf(ctx.city), busCitiesOf(ctx.origin?.city)]);
+    const p = busPrefill(ctx, istanbulToday(), toCities, fromCities);
+    if (!hasPrefill({ ...p, adults: undefined })) return null;
+    return () => {
+      if (p.to) { setToText(p.to); setToSel(null); }
+      if (p.from) { setFromText(p.from); setFromSel(null); }
+      if (p.date) setDate(p.date);
+    };
+  });
+  const touch = trip.touch;
+  function clearTrip() {
+    touch();
+    setFromText(''); setToText(''); setFromSel(null); setToSel(null); setDate('');
+  }
+
   function swap() {
+    touch();
     setFromText(toText); setToText(fromText);
     setFromSel(toSel); setToSel(fromSel);
   }
@@ -118,6 +140,8 @@ function BusContent() {
     }
     // Search state in the URL (SEARCH-DISCOVERY-CONTRACT.md section 14); a run that came from the URL does not push again.
     const key = `${fromCity}|${toCity}|${day}`;
+    const urlAdults = Number(new URLSearchParams(window.location.search).get('adults') ?? '');
+    saveTrip({ origin: { city: fromCity }, city: toCity, start: day, ...(urlAdults >= 1 ? { adults: urlAdults } : {}) }, 'BUS');
     if (!fromUrl) {
       saveRecent({ fromCity, toCity, date: day });
       if (key !== ranKey.current) {
@@ -179,6 +203,7 @@ function BusContent() {
   }, [enabled, paramsText, runSearch]);
 
   function pickRecent(e: BusRecent) {
+    touch();
     setFromText(e.fromCity); setToText(e.toCity); setDate(e.date); setFromSel(null); setToSel(null);
     void runSearch(e.fromCity, e.toCity, e.date, null, null);
   }
@@ -261,17 +286,21 @@ function BusContent() {
 
   const total = selected ? picked.length * selected.price : 0;
   const planHint = busPlanHint(params.get('adults'));
+  // D108: route vs date from the loaded low-fare strip (unknown while it loads or after a failure).
+  const busEmpty = !searched || faresLoading ? { kind: 'unknown' as const } : busEmptyDecision(fares, searched.date);
+  const nearestDay = busEmpty.kind === 'date' ? busEmpty.nearest : null;
   return (
     <div className="space-y-space-lg">
       <h1 className="text-xl font-semibold text-on-surface tracking-tight">Otobüs bileti</h1>
       {planHint && <p className="text-sm text-on-surface-variant">{planHint}</p>}
       <form onSubmit={search} className="flex flex-wrap items-end gap-3">
-        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={setFromText} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder="Şehir"
+        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={t => { touch(); setFromText(t); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder="Şehir"
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label="Nereye" text={toText} onTextChange={setToText} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder="Şehir"
+        <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder="Şehir"
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <DateField label="Tarih" min={minDate} value={date} onChange={setDate} />
+        <DateField label="Tarih" min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
+        {trip.filled && <TripPrefillHint onClear={clearTrip} className="w-full" />}
         <button type="submit" disabled={searching} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
           {searching ? 'Aranıyor' : 'Sefer ara'}</button>
       </form>
@@ -287,7 +316,16 @@ function BusContent() {
           total={offers.length} shown={applyFilters(offers, filters, busRow).length} />
       )}
       {searched && offers && offers.length === 0 && !searching && (
-        <NoBusAlternatives text={NO_BUS_TEXT} flights={{ href: noBusLinks(searched.from, searched.to, searched.date).flights }} cars={{ href: noBusLinks(searched.from, searched.to, searched.date).cars }} />
+        <div className="space-y-2">
+          <NoBusAlternatives text={noBusText(busEmpty.kind)} flights={{ href: noBusLinks(searched.from, searched.to, searched.date).flights }} cars={{ href: noBusLinks(searched.from, searched.to, searched.date).cars }} />
+          {nearestDay && (
+            <button type="button" data-testid="bus-nearest-day"
+              onClick={() => { setDate(nearestDay); void runSearch(searched.from, searched.to, nearestDay, null, null, false, true); }}
+              className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              {nearestBusText(nearestDay)}
+            </button>
+          )}
+        </div>
       )}
       <div className="space-y-2">
         {(offers ? applyFilters(offers, filters, busRow) : null)?.map(o => (

@@ -18,6 +18,9 @@ import { upcomingTrips, type TripOrder } from '@/lib/upcoming-trips';
 import { homeGreeting, pickFeatured, pickHero, type CityCard } from '@/lib/home';
 import { FeaturedCity, PopularCities, usePopularCities } from '@/components/home/PopularCities';
 import { HomeHero } from '@/components/home/HomeHero';
+import { busPrefill, flightPrefill, foldCity, hotelPrefill, istanbulToday, readTripContext, validDates } from '@/lib/trip-context';
+import { airportsOf, busCitiesOf, saveFlightTrip, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
+import { TripPrefillHint } from '@/components/TripPrefillHint';
 
 type Tab = 'plan' | 'flights' | 'hotels' | 'bus' | 'vehicles';
 
@@ -70,6 +73,44 @@ export default function CustomerHome() {
   const featured = pickFeatured(cities ?? []);
   const hero = pickHero(cities ?? [], featured?.value ?? null);
 
+  // Trip context (TRIP-CONTEXT-CONTRACT 3): every tab of the hero starts from the last search or stay.
+  const trip = useTripPrefill(true, async ctx => {
+    const today = istanbulToday();
+    const [toList, fromList, busTo, busFromList] = await Promise.all([
+      ctx.airport ? null : airportsOf(ctx.city),
+      ctx.origin?.airport ? null : airportsOf(ctx.origin?.city),
+      busCitiesOf(ctx.city),
+      busCitiesOf(ctx.origin?.city),
+    ]);
+    const h = hotelPrefill(ctx, today, PLAN_MAX_ADULTS);
+    const f = flightPrefill(ctx, today, toList, fromList);
+    const b = busPrefill(ctx, today, busTo, busFromList);
+    const d = validDates(ctx, today);
+    if (!h.city && !f.to && !f.from && !f.date && !b.to && !b.from && !h.adults) return null;
+    return () => {
+      if (h.city) { setCity(h.city); setCitySel({ key: h.city, label: h.city, value: h.city }); setPlanCity(h.city); setPlanCitySel({ key: h.city, label: h.city, value: h.city }); }
+      if (h.adults) setPlanAdults(Math.max(PLAN_MIN_ADULTS, h.adults));
+      if (f.to) { setTo(f.to.title); setToSel({ key: f.to.code, label: f.to.title, value: f.to.code }); }
+      if (f.from) { setFrom(f.from.title); setFromSel({ key: f.from.code, label: f.from.title, value: f.from.code }); }
+      if (f.date) setDate(f.date);
+      if (b.to) { setBusTo(b.to); setBusToSel(null); }
+      if (b.from) { setBusFrom(b.from); setBusFromSel(null); }
+      if (b.date) setBusDate(b.date);
+      if (d.start) { setPickup(d.start); setDropoff(d.end ?? ''); }
+    };
+  });
+  const touch = trip.touch;
+  function clearTrip() {
+    touch();
+    setCity(''); setCitySel(null); setPlanCity(''); setPlanCitySel(null); setPlanAdults(2);
+    setFrom(''); setFromSel(null); setTo(''); setToSel(null); setDate('');
+    setBusFrom(''); setBusFromSel(null); setBusTo(''); setBusToSel(null); setBusDate('');
+    setPickup(''); setDropoff(''); setLocation('');
+  }
+  /** Any edit of a hero field (outside the calendar popup) marks the hero touched. */
+  const onEdit = (e: { target: EventTarget }) => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); };
+  const hint = trip.filled ? <TripPrefillHint onClear={clearTrip} className="sm:col-span-full" /> : null;
+
   function goPlan(cityValue: string) {
     const start = addDays(todayIso(), planOffset);
     savePlan({ city: cityValue, adults: planAdults, from: start, ...(planBudget ? { maxPrice: planBudget } : {}) });
@@ -104,12 +145,24 @@ export default function CustomerHome() {
     if (tab === 'hotels' && city.trim()) {
       const pick = await resolvePlace(city, citySel, fetchCityOptions);
       params.set('city', (pick?.value ?? city).trim());
+      // The hero has no date fields for hotels: the stay of the trip context goes along for the same city.
+      const stay = hotelPrefill(readTripContext(), istanbulToday(), PLAN_MAX_ADULTS);
+      if (stay.city && foldCity(stay.city) === foldCity(params.get('city')) && stay.checkIn && stay.checkOut) {
+        params.set('checkIn', stay.checkIn); params.set('checkOut', stay.checkOut);
+        if (stay.adults) params.set('adults', String(stay.adults));
+      }
     }
     if (tab === 'flights') {
       const [fromPick, toPick] = await Promise.all([resolvePlace(from, fromSel, fetchAirportOptions), resolvePlace(to, toSel, fetchAirportOptions)]);
       if (fromPick) params.set('from', fromPick.value);
       if (toPick) params.set('to', toPick.value);
       if (date) params.set('date', date);
+      if (fromPick && toPick && date) {
+        // No count field in the hero: the travellers of the trip context go along (flight limit 9).
+        const n = flightPrefill(readTripContext(), istanbulToday(), null, null).adults;
+        if (n) params.set('adults', String(n));
+        saveFlightTrip({ from: fromPick.value, fromLabel: fromPick.label, to: toPick.value, toLabel: toPick.label, date, returnDate: null, ...(n ? { adults: n } : {}) });
+      }
     }
     if (tab === 'bus') {
       const [fromPick, toPick] = await Promise.all([resolvePlace(busFrom, busFromSel, fetchBusCityOptions), resolvePlace(busTo, busToSel, fetchBusCityOptions)]);
@@ -124,6 +177,7 @@ export default function CustomerHome() {
       if (pickup) params.set('from', pickup);
       if (dropoff) params.set('to', dropoff);
       if (location.trim()) params.set('location', location.trim());
+      if (pickup) saveTrip({ start: pickup, ...(dropoff ? { end: dropoff } : {}) }, 'CAR');
     }
     const query = params.toString();
     router.push(`/${tab}${query ? `?${query}` : ''}`);
@@ -167,7 +221,7 @@ export default function CustomerHome() {
         </div>
 
         {tab === 'plan' && (
-          <form id="home-panel-plan" role="tabpanel" aria-labelledby="home-tab-plan" onSubmit={startPlan} className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto]">
+          <form id="home-panel-plan" role="tabpanel" aria-labelledby="home-tab-plan" onSubmit={startPlan} onChangeCapture={onEdit} className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto]">
             <p className="text-sm text-on-surface-variant sm:col-span-2">Boş odası olan oteller, sonra ulaşım ve araç: hepsi tek sepette.</p>
             <PlaceTypeahead label="Tatil şehri" text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
               placeholder="Şehir yazın ve listeden seçin" labelClassName={label} inputClassName={field} error={planError} />
@@ -175,12 +229,12 @@ export default function CustomerHome() {
               <span className={label} id="planner-adults">Yetişkin</span>
               <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
                 <button type="button" aria-label="Yetişkin azalt" disabled={planAdults <= PLAN_MIN_ADULTS}
-                  onClick={() => setPlanAdults(a => Math.max(PLAN_MIN_ADULTS, a - 1))} className={stepper}>
+                  onClick={() => { touch(); setPlanAdults(a => Math.max(PLAN_MIN_ADULTS, a - 1)); }} className={stepper}>
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
                 </button>
                 <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
                 <button type="button" aria-label="Yetişkin artır" disabled={planAdults >= PLAN_MAX_ADULTS}
-                  onClick={() => setPlanAdults(a => Math.min(PLAN_MAX_ADULTS, a + 1))} className={stepper}>
+                  onClick={() => { touch(); setPlanAdults(a => Math.min(PLAN_MAX_ADULTS, a + 1)); }} className={stepper}>
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
                 </button>
               </div>
@@ -205,6 +259,7 @@ export default function CustomerHome() {
                 ))}
               </div>
             </div>
+            {hint}
             <div className="flex items-end sm:col-span-2 sm:justify-end">
               <button className={primaryButton}>
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
@@ -215,7 +270,7 @@ export default function CustomerHome() {
         )}
 
         {tab !== 'plan' && (
-          <form id={`home-panel-${tab}`} role="tabpanel" aria-labelledby={`home-tab-${tab}`} onSubmit={submit}
+          <form id={`home-panel-${tab}`} role="tabpanel" aria-labelledby={`home-tab-${tab}`} onSubmit={submit} onChangeCapture={onEdit}
             className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {tab === 'hotels' && (
               <div className="sm:col-span-2 lg:col-span-3">
@@ -229,7 +284,7 @@ export default function CustomerHome() {
                   placeholder="Havalimanı veya şehir" labelClassName={label} inputClassName={field} />
                 <PlaceTypeahead label="Varış" text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={fetchAirportOptions}
                   placeholder="Havalimanı veya şehir" labelClassName={label} inputClassName={field} />
-                <DateField label="Tarih" value={date} onChange={setDate} />
+                <DateField label="Tarih" value={date} onChange={v => { touch(); setDate(v); }} />
               </>
             )}
             {tab === 'bus' && (
@@ -238,18 +293,19 @@ export default function CustomerHome() {
                   placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
                 <PlaceTypeahead label="Nereye" text={busTo} onTextChange={setBusTo} onSelect={setBusToSel} fetchOptions={fetchBusCityOptions}
                   placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
-                <DateField label="Tarih" value={busDate} onChange={setBusDate} />
+                <DateField label="Tarih" value={busDate} onChange={v => { touch(); setBusDate(v); }} />
               </>
             )}
             {tab === 'vehicles' && (
               <>
-                <DateField label="Alış tarihi" value={pickup} onChange={setPickup} />
-                <DateField label="Teslim tarihi" value={dropoff} onChange={setDropoff} min={pickup || undefined} />
+                <DateField label="Alış tarihi" value={pickup} onChange={v => { touch(); setPickup(v); }} />
+                <DateField label="Teslim tarihi" value={dropoff} onChange={v => { touch(); setDropoff(v); }} min={pickup || undefined} />
                 <label><span className={label}>Lokasyon</span>
                   <input value={location} onChange={e => setLocation(e.target.value)} placeholder="İsteğe bağlı" className={field} />
                 </label>
               </>
             )}
+            {hint}
             {searchButton}
           </form>
         )}

@@ -37,6 +37,9 @@ import {
   hotelStayApi,
 } from '@/lib/hotel-stay';
 import { urlSearchTarget } from '@/lib/hotel-url-search';
+import { hasPrefill, hotelPrefill, istanbulToday } from '@/lib/trip-context';
+import { saveTrip, useTripPrefill } from '@/lib/use-trip-context';
+import { TripPrefillHint } from '@/components/TripPrefillHint';
 
 type CardHotel = Hotel & { fromPrice?: { amount: number; currency: string } | null; cheapestOffer?: CheapestOffer | null };
 
@@ -94,6 +97,7 @@ function HotelsContent() {
   useEffect(() => { fetchHotels(); }, [fetchHotels]);
 
   const runRequest = useCallback((cityName: string, query: StayQuery) => {
+    saveTrip({ city: cityName, start: query.checkIn, end: query.checkOut, adults: query.adults }, 'HOTEL');
     setSearchLoading(true);
     hotelStayApi.search(query, { city: cityName })
       .then(res => {
@@ -109,6 +113,23 @@ function HotelsContent() {
 
   // Run the search from the URL on load, back/forward and after the login return.
   const paramsText = params.toString();
+  // Trip context (TRIP-CONTEXT-CONTRACT 3): only without a city in the URL; never searches by itself.
+  const trip = useTripPrefill(!params.get('city'), async ctx => {
+    const p = hotelPrefill(ctx, istanbulToday(), 20);
+    if (!hasPrefill(p)) return null;
+    return () => {
+      if (p.city) { setFormCity(p.city); setCitySel(cityOption(p.city)); }
+      if (p.checkIn && p.checkOut) { setFormCheckIn(p.checkIn); setFormCheckOut(p.checkOut); }
+      if (p.adults) setFormAdults(p.adults);
+    };
+  });
+  const touch = trip.touch;
+  const clearTrip = () => {
+    touch();
+    setFormCity(''); setCitySel(null);
+    setFormCheckIn(todayIso()); setFormCheckOut(addDaysIso(todayIso(), 1));
+    setFormRooms(1); setFormAdults(1); setFormChildren(0); setFormChildrenAges([]);
+  };
   // Sort and filters live in the URL next to the search (section 28); they are not part of ranKey, so no new request.
   const filters = useMemo(() => decodeHotelFilters(new URLSearchParams(paramsText)), [paramsText]);
   const setFilters = (next: HotelFilters) =>
@@ -150,6 +171,7 @@ function HotelsContent() {
   };
 
   const pickRecent = (e: HotelRecent) => {
+    touch();
     setFormCity(e.city);
     setCitySel(cityOption(e.city));
     setFormCheckIn(e.checkIn);
@@ -233,18 +255,19 @@ function HotelsContent() {
 
       {/* Search Form */}
       <div className="bg-surface-container-low p-4 rounded-xl">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+          onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }}>
           <div className="sm:col-span-2">
-          <PlaceTypeahead label="Şehir" text={formCity} onTextChange={setFormCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+          <PlaceTypeahead label="Şehir" text={formCity} onTextChange={t => { touch(); setFormCity(t); }} onSelect={setCitySel} fetchOptions={fetchCityOptions}
             placeholder="Şehir girin" error={cityError}
             labelClassName="text-xs text-on-surface-variant mb-1 block"
             inputClassName="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <DateField label="Giriş" id={`${uid}-ci`} value={formCheckIn} onChange={setFormCheckIn} />
+            <DateField label="Giriş" id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); }} />
           </div>
           <div>
-            <DateField label="Çıkış" id={`${uid}-co`} value={formCheckOut} onChange={setFormCheckOut} min={formCheckIn || undefined} />
+            <DateField label="Çıkış" id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); }} min={formCheckIn || undefined} />
           </div>
           <div>
             <label htmlFor={`${uid}-rm`} className="text-xs text-on-surface-variant mb-1 block">Oda</label>
@@ -261,6 +284,7 @@ function HotelsContent() {
             <input type="number" min={0} max={10} id={`${uid}-ch`} value={formChildren} onChange={e => setFormChildren(Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
+          {trip.filled && <TripPrefillHint onClear={clearTrip} className="sm:col-span-2 lg:col-span-4" />}
           <div className="flex items-end">
             <button onClick={() => void doSearch()} disabled={searchLoading}
               className="w-full px-4 py-2 min-h-11 rounded-lg bg-primary text-on-primary text-sm font-medium shadow-sm hover:bg-primary-hover active:scale-95 transition-all flex items-center justify-center gap-1 disabled:opacity-50">

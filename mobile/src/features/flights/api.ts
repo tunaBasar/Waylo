@@ -44,4 +44,7 @@ export const flightsApi = {
     api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}?adults=${clampAdults(adults)}`).catch(mapFlightError),
   seats: (flightNumber: string) =>
     api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${encodeURIComponent(flightNumber)}/available`),
+  /** Every seat of the flight, occupied ones too (SEAT-MAP-CONTRACT.md). */
+  allSeats: (flightNumber: string) =>
+    api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${encodeURIComponent(flightNumber)}`),
 };

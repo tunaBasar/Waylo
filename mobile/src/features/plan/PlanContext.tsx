@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useTrip } from '@/features/trip/TripContext';
 
 export type PlanTransport = 'FLIGHT' | 'BUS' | 'CAR' | 'SELF';
 export interface PlanHotel { id: string; name: string; city: string }
@@ -42,13 +43,16 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const startPlan = useCallback((city: string, adults: number, from?: string, maxPrice?: number | null) => {
     setPlan((cur) => (cur && cur.city === city && cur.adults === adults && cur.from === from && (cur.maxPrice ?? null) === (maxPrice ?? null) ? cur : { city, adults, from, maxPrice: maxPrice ?? null }));
   }, []);
+  const { writeTrip } = useTrip();
   const setStay = useCallback((s: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number }) => {
+    // A stay chosen in the planner also fills the search tabs afterwards (TRIP-CONTEXT-CONTRACT 3).
+    writeTrip({ source: 'HOTEL', city: s.hotel.city, start: s.checkIn, end: s.checkOut, ...(s.adults ? { adults: s.adults } : {}) });
     setPlan((cur) => ({
       ...(cur ?? { city: s.hotel.city, adults: s.adults ?? 2 }),
       ...(s.adults ? { adults: s.adults } : {}),
       hotel: s.hotel, checkIn: s.checkIn, checkOut: s.checkOut, leg: 'OUT', route: undefined,
     }));
-  }, []);
+  }, [writeTrip]);
   const setTransport = useCallback((t: PlanTransport) => setPlan((cur) => (cur ? { ...cur, transport: t, leg: cur.transport === t ? cur.leg : 'OUT' } : cur)), []);
   const setLeg = useCallback((l: PlanLeg) => setPlan((cur) => (cur ? { ...cur, leg: l } : cur)), []);
   const setRoute = useCallback((r: PlanRoute) => setPlan((cur) => (cur ? { ...cur, route: r } : cur)), []);

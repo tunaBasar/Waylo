@@ -11,7 +11,7 @@ import { useAsync, type AsyncState } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
 import { AsyncView, Button, ErrorBanner, Muted, Screen } from '@/components/ui';
 import { PlaceField, PlacePair } from '@/components/PlaceField';
-import { flightPlaceSuggestions } from '@/features/places/api';
+import { airportToSuggestion, flightPlaceSuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
 import { DuffelOfferHead, DuffelOfferRules, offerMiddleText } from '@/components/DuffelOffer';
@@ -24,7 +24,7 @@ import { fmtLocal, platformPolicyText } from '@/features/format';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { FareStrip } from '@/components/FareStrip';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
-import { clampAdults, totalsText } from '@/features/flights/passengers';
+import { clampAdults, MAX_FLIGHT_PASSENGERS, totalsText } from '@/features/flights/passengers';
 import { bothInCartText, clampReturn, legTitle, returnDateError, type TripMode } from '@/features/flights/roundTrip';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { PassengerStepper } from '@/components/PassengerStepper';
@@ -38,6 +38,20 @@ import { flightAlertRequest } from '@/features/priceAlerts/helpers';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
+import { flightPrefill, singleAirport, type TripAirport } from '@/features/trip/trip';
+import { TripHint } from '@/features/trip/TripHint';
+import { resolveCityAirports } from '@/features/plan/airports';
+
+/** A trip context airport as the place field's selected suggestion. */
+const airportSel = (a: TripAirport): Suggestion => ({ key: a.code, title: a.title, value: a.code });
+/** Airport of a town via the planner's resolution: exactly one airport, else nothing. */
+async function cityAirport(city: string): Promise<Suggestion | null> {
+  try {
+    const one = singleAirport((await resolveCityAirports(city)).list);
+    return one ? airportToSuggestion(one) : null;
+  } catch { return null; }
+}
 
 type Q = { from: string; to: string; date: string; adults: number; returnDate?: string };
 
@@ -54,7 +68,8 @@ export default function Flights() {
   const [toError, setToError] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<TripMode>('oneway');
   const recent = useRecent('flight');
-  const swap = () => { setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
+  const { writeTrip } = useTrip();
+  const swap = () => { edit(); setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
   const search = async () => {
     const [f, t] = await Promise.all([resolvePlace(from, fromSel, flightPlaceSuggestions), resolvePlace(to, toSel, flightPlaceSuggestions)]);
     setFromError(f ? undefined : 'Havalimanı seçin'); setToError(t ? undefined : 'Havalimanı seçin');
@@ -69,6 +84,12 @@ export default function Flights() {
     }
     setFormError(null);
     const returnDate = mode === 'round' ? ret : undefined;
+    writeTrip({
+      source: 'FLIGHT',
+      origin: { airport: { code: f.value, title: f.title }, ...(f.subtitle ? { city: f.subtitle } : {}) },
+      airport: { code: t.value, title: t.title }, ...(t.subtitle ? { city: t.subtitle } : {}),
+      start: dep, end: returnDate ?? null, adults,
+    });
     setFilters(DEFAULT_FILTERS);
     setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}) });
     recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: dep, ...(adults > 1 ? { adults } : {}), ...(returnDate ? { returnDate } : {}) });
@@ -76,6 +97,7 @@ export default function Flights() {
   const pickRecent = (e: FlightRecent) => {
     const d = parseIsoDate(e.date);
     if (!d) return;
+    edit();
     setFrom(e.fromLabel); setTo(e.toLabel); setDate(d);
     setFromSel({ key: e.from, title: e.fromLabel, value: e.from }); setToSel({ key: e.to, title: e.toLabel, value: e.to });
     setFromError(undefined); setToError(undefined); setFormError(null);
@@ -92,6 +114,34 @@ export default function Flights() {
   const [formError, setFormError] = useState<string | null>(null);
   const [adults, setAdults] = useState(1);
   const [q, setQ] = useState<Q | null>(null);
+  // Trip context prefill (TRIP-CONTEXT-CONTRACT 3): untouched form only, the city goes through the planner's airport
+  // resolution (exactly one airport is used, several or none leave the field empty). Never searches by itself.
+  const prefill = useTripPrefill(async (t, alive) => {
+    const p = flightPrefill(t, istanbulTodayIso(), MAX_FLIGHT_PASSENGERS);
+    const [toS, fromS] = await Promise.all([
+      p.to ? airportSel(p.to) : p.toCity ? cityAirport(p.toCity) : null,
+      p.from ? airportSel(p.from) : p.fromCity ? cityAirport(p.fromCity) : null,
+    ]);
+    if (!alive()) return false;
+    let any = false;
+    if (toS) { setTo(toS.title); setToSel(toS); setToError(undefined); any = true; }
+    if (fromS) { setFrom(fromS.title); setFromSel(fromS); setFromError(undefined); any = true; }
+    const d = p.date ? parseIsoDate(p.date) : null;
+    if (d) {
+      setDate(d);
+      const r = p.returnDate ? parseIsoDate(p.returnDate) : null;
+      if (r) { setRetDate(r); setMode('round'); } else setMode('oneway');
+      any = true;
+    }
+    if (p.adults) { setAdults(p.adults); any = true; }
+    return any;
+  }, false, 'FLIGHT');
+  const edit = prefill.touch;
+  const clearPrefill = () => {
+    edit();
+    setFrom(''); setTo(''); setFromSel(null); setToSel(null); setFromError(undefined); setToError(undefined);
+    setDate(addDays(istanbulToday(), 7)); setRetDate(addDays(istanbulToday(), 10)); setMode('oneway'); setAdults(1); setFormError(null);
+  };
   // Sort and filters (section 25): screen state, one value for both round-trip legs, kept across fare strip days.
   const [filters, setFilters] = useState<ResultFilters>(DEFAULT_FILTERS);
   const clearFilters = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
@@ -142,7 +192,7 @@ export default function Flights() {
           <View style={s.switchRow} accessibilityRole="radiogroup">
             {([['oneway', 'Tek yön'], ['round', 'Gidiş-dönüş']] as const).map(([key, label]) => (
               <Tap key={key} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ selected: mode === key }}
-                onPress={() => setMode(key)} style={[s.switchOpt, mode === key && s.switchOn]}>
+                onPress={() => { edit(); setMode(key); }} style={[s.switchOpt, mode === key && s.switchOn]}>
                 <Text numberOfLines={1} style={[s.switchText, mode === key && { color: color.onPrimary }]}>{label}</Text>
               </Tap>
             ))}
@@ -150,17 +200,18 @@ export default function Flights() {
           <PlacePair onSwap={swap} first={
           <PlaceField recentKind="airport" inFrame label="Nereden" placeholder="Şehir veya havalimanı" required value={from} selected={fromSel} error={fromError}
             fetchSuggestions={flightPlaceSuggestions}
-            onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
-            onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
+            onChangeText={(v) => { edit(); setFrom(v); setFromSel(null); setFromError(undefined); }}
+            onSelect={(sg) => { edit(); setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
           <PlaceField recentKind="airport" inFrame label="Nereye" placeholder="Şehir veya havalimanı" required value={to} selected={toSel} error={toError}
             fetchSuggestions={flightPlaceSuggestions}
-            onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
-            onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
+            onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
+            onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
           <DateField label="Gidiş tarihi" value={date} minimumDate={istanbulToday()}
-            onChange={(d) => { setDate(d); if (isoDate(retDate) < isoDate(d)) setRetDate(d); }} />
-          {mode === 'round' ? <DateField label="Dönüş tarihi" value={retDate} minimumDate={date} onChange={setRetDate} /> : null}
-          <PassengerStepper value={adults} onChange={setAdults} />
+            onChange={(d) => { edit(); setDate(d); if (isoDate(retDate) < isoDate(d)) setRetDate(d); }} />
+          {mode === 'round' ? <DateField label="Dönüş tarihi" value={retDate} minimumDate={date} onChange={(d) => { edit(); setRetDate(d); }} /> : null}
+          <PassengerStepper value={adults} onChange={(n) => { edit(); setAdults(n); }} />
           <ErrorBanner message={formError} />
+          <TripHint visible={prefill.filled} onClear={clearPrefill} />
           <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={search} />
         </SearchCard>
         <RecentSearches items={recent.items} text={(e) => chipText('flight', e)} label={(e) => chipLabel('flight', e)} onPick={pickRecent} onClear={recent.clear} />

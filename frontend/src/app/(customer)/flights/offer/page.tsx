@@ -10,9 +10,9 @@ import { useAuth } from '@/lib/auth';
 import { passengerPrefill, shownValue } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
 import {
-  CABIN_LABEL, DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAvailableSeats, getFlightOffer,
+  CABIN_LABEL, DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAllSeats, getFlightOffer,
   groupTotalText, isValidPassengerName, mustSearchAgain, parseAdults, postFlightGroupOrder, postFlightOrder, secondsLeft,
-  seatsForCabin, seatsUpToPrice, seatTakenByOther,
+  seatsForCabin, seatsUpToPrice,
 } from '@/lib/flight';
 import type { AvailableSeat, FlightOffer, FlightPassengerInput } from '@/lib/flight';
 import {
@@ -22,6 +22,7 @@ import { istanbulDay } from '@/lib/plan';
 import { cartWhen } from '@/lib/trip-timeline';
 import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
+import { SeatMap } from '@/components/flights/SeatMap';
 import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
 import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { durationText, travelMinutes } from '@/lib/travel-time';
@@ -50,8 +51,8 @@ interface Pax {
 }
 const EMPTY_PAX: Pax = { first: null, last: null, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '', seat: '' };
 
-function PassengerCard({ index, pax, firstName, lastName, seats, currency, chosenSeats, onChange }: {
-  index: number; pax: Pax; firstName: string; lastName: string; seats: AvailableSeat[]; currency: string; chosenSeats: string[];
+function PassengerCard({ index, pax, firstName, lastName, onChange }: {
+  index: number; pax: Pax; firstName: string; lastName: string;
   onChange: (patch: Partial<Pax>) => void;
 }) {
   const uid = useId();
@@ -103,19 +104,6 @@ function PassengerCard({ index, pax, firstName, lastName, seats, currency, chose
         </div>
         {idErr && <p className="mt-1 text-xs text-error">{idErr}</p>}
       </div>
-      {seats.length > 0 && (
-        <div className="md:col-span-2">
-          <label htmlFor={`${uid}-seat`} className="mb-1 block text-xs font-medium text-on-surface-variant">Koltuk (isteğe bağlı)</label>
-          <select id={`${uid}-seat`} value={pax.seat} onChange={e => onChange({ seat: e.target.value })} className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            <option value="">Otomatik ata</option>
-            {seats.map(s => (
-              <option key={s.seatNumber} value={s.seatNumber} disabled={seatTakenByOther(chosenSeats, index, s.seatNumber)}>
-                {s.seatNumber} · {money(s.price, currency)}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
     </fieldset>
   );
 }
@@ -228,6 +216,7 @@ function OfferContent() {
   const { plan } = usePlan();
   const [offer, setOffer] = useState<FlightOffer | null>(null);
   const [seats, setSeats] = useState<AvailableSeat[]>([]);
+  const [allowedSeatNos, setAllowedSeatNos] = useState<ReadonlySet<string>>(() => new Set());
   const [pax, setPax] = useState<Pax[]>([]);
   const prefill = passengerPrefill(user, authLoading);
   const list = Array.from({ length: adults }, (_, i) => pax[i] ?? EMPTY_PAX);
@@ -261,8 +250,12 @@ function OfferContent() {
         setOffer(res.data);
         if (isDuffelOffer(res.data)) return; // Duffel: no Waylo seat map
         try {
-          const s = await getAvailableSeats(res.data.flightNumber);
-          if (alive) setSeats(seatsUpToPrice(seatsForCabin(s.data, res.data.cabin), res.data.totalAmount));
+          // D107: the full list (occupied too) draws the cabin map; the offered cabin up to the per-passenger price stays selectable.
+          const s = await getAllSeats(res.data.flightNumber);
+          if (!alive) return;
+          const allowed = seatsUpToPrice(seatsForCabin(s.data, res.data.cabin), res.data.totalAmount);
+          setSeats(allowed.length > 0 ? s.data : []);
+          setAllowedSeatNos(new Set(allowed.map(x => x.seatNumber)));
         } catch { /* seat choice is optional */ }
       })
       .catch(cause => {
@@ -401,9 +394,12 @@ function OfferContent() {
                   onNames={patch => patchPax(0, { ...(patch.first !== undefined ? { first: patch.first } : {}), ...(patch.last !== undefined ? { last: patch.last } : {}) })}
                   onChange={patch => setDpEdit(prev => ({ ...prev, ...patch }))} />
               ) : list.map((p, i) => (
-                <PassengerCard key={i} index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} seats={seats}
-                  currency={offer.currency} chosenSeats={chosenSeats} onChange={patch => patchPax(i, patch)} />
+                <PassengerCard key={i} index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} onChange={patch => patchPax(i, patch)} />
               ))}
+              {!duffel && seats.length > 0 && (
+                <SeatMap seats={seats} allowed={allowedSeatNos} chosen={chosenSeats} currency={offer.currency}
+                  onChange={next => setPax(prev => Array.from({ length: adults }, (_, k) => ({ ...(prev[k] ?? EMPTY_PAX), seat: next[k] ?? '' })))} />
+              )}
               {duffel && <DuffelNotices offer={offer} />}
               <div>
                 <PromoCodeField vertical="UÇUŞ" grossAmount={offer.groupTotal} currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />

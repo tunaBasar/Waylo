@@ -52,6 +52,16 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { DateField } from '@/components/DateField';
 import { addDays, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate } from '@/features/dates';
 import { fmtLocal, money, platformPolicyText } from '@/features/format';
+import { planApi } from '@/features/plan/api';
+import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
+import { BUS_NO_DATE_TEXT, BUS_NO_ROUTE_TEXT, busCityMatch, busEmptyDecision, busPrefill, nearestBusText } from '@/features/trip/trip';
+import { TripHint } from '@/features/trip/TripHint';
+
+/** The terminal city spelling of a town (exact folded match), or null; lookup failures count as no match. */
+async function busCity(city: string | undefined): Promise<string | null> {
+  if (!city) return null;
+  try { return busCityMatch(await planApi.terminals(city), city); } catch { return null; }
+}
 
 const GENDERS: Gender[] = ['FEMALE', 'MALE'];
 
@@ -324,18 +334,21 @@ export default function Bus() {
   const [fromError, setFromError] = useState<string | undefined>(undefined);
   const [toError, setToError] = useState<string | undefined>(undefined);
   const recent = useRecent('bus');
-  const swap = () => { setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
+  const { writeTrip } = useTrip();
+  const swap = () => { edit(); setFrom(to); setTo(from); setFromSel(toSel); setToSel(fromSel); setFromError(undefined); setToError(undefined); };
   const searchTrips = async () => {
     const [f, t] = await Promise.all([resolvePlace(from, fromSel, busCitySuggestions), resolvePlace(to, toSel, busCitySuggestions)]);
     setFromError(f ? undefined : 'Şehir seçin'); setToError(t ? undefined : 'Şehir seçin');
     if (!f || !t) return;
     setFromSel(f); setToSel(t);
     setSelected(null); setFilters(DEFAULT_FILTERS); setQ({ from: f.value, to: t.value, date: isoDate(date) });
+    writeTrip({ source: 'BUS', origin: { city: f.value }, city: t.value, start: isoDate(date), ...(planAdults !== null ? { adults: planAdults } : {}) });
     recent.add({ fromCity: f.value, toCity: t.value, date: isoDate(date) });
   };
   const pickRecent = (e: BusRecent) => {
     const d = parseIsoDate(e.date);
     if (!d) return;
+    edit();
     setFrom(e.fromCity); setTo(e.toCity); setDate(d);
     setFromSel({ key: e.fromCity, title: e.fromCity, value: e.fromCity }); setToSel({ key: e.toCity, title: e.toCity, value: e.toCity });
     setFromError(undefined); setToError(undefined);
@@ -344,6 +357,25 @@ export default function Bus() {
   };
   const [date, setDate] = useState(() => (restored ? parseIsoDate(restored.date) : null) ?? addDays(istanbulToday(), 7));
   const [q, setQ] = useState<TripQ | null>(restored ? { from: restored.from, to: restored.to, date: restored.date } : null);
+  // Trip context prefill (TRIP-CONTEXT-CONTRACT 3): route params and the restored login state win; only bus cities
+  // (terminal city match) are filled. Never searches by itself.
+  const prefill = useTripPrefill(async (t, alive) => {
+    const p = busPrefill(t, istanbulTodayIso());
+    const [toC, fromC] = await Promise.all([busCity(p.toCity), busCity(p.fromCity)]);
+    if (!alive()) return false;
+    let any = false;
+    if (toC) { setTo(toC); setToSel({ key: toC, title: toC, value: toC }); setToError(undefined); any = true; }
+    if (fromC) { setFrom(fromC); setFromSel({ key: fromC, title: fromC, value: fromC }); setFromError(undefined); any = true; }
+    const d = p.date ? parseIsoDate(p.date) : null;
+    if (d) { setDate(d); any = true; }
+    return any;
+  }, restored !== null || !!params.from || !!params.to, 'BUS');
+  const edit = prefill.touch;
+  const clearPrefill = () => {
+    edit();
+    setFrom(''); setTo(''); setFromSel(null); setToSel(null); setFromError(undefined); setToError(undefined);
+    setDate(addDays(istanbulToday(), 7));
+  };
   const [selected, setSelected] = useState<string | null>(restored?.trip ? busTripKey(restored.trip) : null);
   // Sort and filters (section 25): screen state, kept across fare strip days.
   const [filters, setFilters] = useState<ResultFilters>(DEFAULT_FILTERS);
@@ -377,6 +409,7 @@ export default function Bus() {
   const [appliedSig, setAppliedSig] = useState(paramSig);
   if (paramSig !== null && paramSig !== appliedSig) {
     setAppliedSig(paramSig);
+    edit();
     const r = parseBusReturn(params);
     if (r) {
       setFrom(r.from); setTo(r.to); setFromSel(null); setToSel(null); setFromError(undefined); setToError(undefined);
@@ -415,24 +448,25 @@ export default function Bus() {
                   <PlacePair onSwap={swap} first={
                   <PlaceField recentKind="busCity" inFrame label="Nereden" placeholder="Şehir yazın, örn. Ankara" required value={from} selected={fromSel} error={fromError}
                     fetchSuggestions={busCitySuggestions}
-                    onChangeText={(v) => { setFrom(v); setFromSel(null); setFromError(undefined); }}
-                    onSelect={(sg) => { setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
+                    onChangeText={(v) => { edit(); setFrom(v); setFromSel(null); setFromError(undefined); }}
+                    onSelect={(sg) => { edit(); setFrom(sg.title); setFromSel(sg); setFromError(undefined); }} />} second={
                   <PlaceField recentKind="busCity" inFrame label="Nereye" placeholder="Şehir yazın, örn. İzmir" required value={to} selected={toSel} error={toError}
                     fetchSuggestions={busCitySuggestions}
-                    onChangeText={(v) => { setTo(v); setToSel(null); setToError(undefined); }}
-                    onSelect={(sg) => { setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
-                  <DateField label="Gidiş tarihi" value={date} minimumDate={istanbulToday()} onChange={setDate} />
+                    onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
+                    onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
+                  <DateField label="Gidiş tarihi" value={date} minimumDate={istanbulToday()} onChange={(d) => { edit(); setDate(d); }} />
                   <View style={s.quickRow}>
                     {([['Bugün', 0], ['Yarın', 1]] as const).map(([l, n]) => {
                       const on = isoDate(date) === isoDate(addDays(istanbulToday(), n));
                       return (
-                        <Pressable key={l} accessibilityRole="button" accessibilityLabel={l} accessibilityState={{ selected: on }} onPress={() => setDate(addDays(istanbulToday(), n))} style={[s.quick, on && s.quickOn]}>
+                        <Pressable key={l} accessibilityRole="button" accessibilityLabel={l} accessibilityState={{ selected: on }} onPress={() => { edit(); setDate(addDays(istanbulToday(), n)); }} style={[s.quick, on && s.quickOn]}>
                           <Text numberOfLines={1} style={[s.quickText, on && s.quickTextOn]}>{l}</Text>
                         </Pressable>
                       );
                     })}
                   </View>
                   {planAdults !== null ? <Muted>{busAdultsHint(planAdults)}</Muted> : null}
+                  <TripHint visible={prefill.filled} onClear={clearPrefill} />
                   <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
                 </SearchCard>
                 <RecentSearches items={recent.items} text={(e) => chipText('bus', e)} label={(e) => chipLabel('bus', e)} onPick={pickRecent} onClear={recent.clear} />
@@ -441,8 +475,10 @@ export default function Bus() {
                   <ResultFilterBar value={filters} onChange={setFilters} companies={companyCounts(trips.data, busRow)} cabins={[]} />
                 ) : null}
                 {q && (
-                  <AsyncView<TripOffer[]> state={trips} isEmpty={(d) => d.length === 0} emptyText={NO_BUS_TEXT}>
+                  <AsyncView<TripOffer[]> state={trips} emptyText={NO_BUS_TEXT}>
                     {(all) => {
+                      // Empty result: the dead end below tells route from date (contract 5).
+                      if (all.length === 0) return null;
                       const items = applyFilters(all, busRow, filters);
                       return (
                       <>
@@ -469,9 +505,26 @@ export default function Bus() {
                     }}
                   </AsyncView>
                 )}
-                {q && trips.data && trips.data.length === 0 ? (
-                  <NoBusAlternatives text={NO_BUS_TEXT} onFlights={() => router.navigate('/flights')} onCars={() => router.navigate('/cars')} />
-                ) : null}
+                {q && trips.data && trips.data.length === 0 ? (() => {
+                  // D108: the loaded low-fare strip tells a missing route from a missing date (not loaded or failed: today's text).
+                  const empty = !strip.loading && !strip.error ? busEmptyDecision(strip.data, q.date) : { kind: 'UNKNOWN' as const };
+                  const onFlights = () => router.navigate('/flights');
+                  const onCars = () => router.navigate('/cars');
+                  if (empty.kind === 'ROUTE') return <NoBusAlternatives text={BUS_NO_ROUTE_TEXT} onFlights={onFlights} onCars={onCars} />;
+                  if (empty.kind === 'DATE') {
+                    return (
+                      <View style={{ gap: space.sm }}>
+                        <Muted>{BUS_NO_DATE_TEXT}</Muted>
+                        {empty.nearest ? (
+                          <Button kind="secondary" title={nearestBusText(empty.nearest)} onPress={() => { if (empty.nearest) pickDay(empty.nearest); }} />
+                        ) : null}
+                        <Button kind="secondary" title="Uçak seçeneklerine bakın" onPress={onFlights} />
+                        <Button kind="secondary" title="Araç kiralama seçeneklerine bakın" onPress={onCars} />
+                      </View>
+                    );
+                  }
+                  return <NoBusAlternatives text={NO_BUS_TEXT} onFlights={onFlights} onCars={onCars} />;
+                })() : null}
                 {q ? <PriceAlertButton request={busAlertRequest({ fromCity: q.from, toCity: q.to, date: q.date })} returnPath={buildBusReturn({ from: q.from, to: q.to, date: q.date, adults: planAdults })} /> : null}
               </>
             )}

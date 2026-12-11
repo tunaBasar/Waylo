@@ -162,6 +162,11 @@ export function getAvailableSeats(flightNumber: string): Promise<{ data: Availab
   return api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${enc(flightNumber)}/available`);
 }
 
+/** Every seat of the flight, occupied ones too (SEAT-MAP-CONTRACT.md). */
+export function getAllSeats(flightNumber: string): Promise<{ data: AvailableSeat[] }> {
+  return api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${enc(flightNumber)}`);
+}
+
 export function postFlightOrder(body: FlightOrderRequest): Promise<{ data: FlightOrderResponse }> {
   return api.post<FlightOrderResponse>('/api/orders/flight', body);
 }

@@ -31,6 +31,10 @@ import { Button, ErrorBanner, Muted } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
+import { hotelPrefill } from '@/features/trip/trip';
+import { TripHint } from '@/features/trip/TripHint';
+import { istanbulTodayIso } from '@/features/dates';
 
 const SORTS: { key: DiscoverSort; label: string }[] = [
   { key: 'price', label: 'Fiyat' },
@@ -72,6 +76,16 @@ export default function Plan() {
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'when' | 'budget'>(null);
   const seq = useRef(0);
+  const { writeTrip } = useTrip();
+  // Trip context prefill of the home form (TRIP-CONTEXT-CONTRACT 3): city and travellers only, never searches by itself.
+  const prefill = useTripPrefill((t) => {
+    const p = hotelPrefill(t, istanbulTodayIso(), PLAN_MAX_ADULTS);
+    if (p.city) { setCity(p.city); setCitySel({ key: p.city, title: p.city, value: p.city }); setCityError(undefined); }
+    if (p.adults) setAdults(Math.max(PLAN_MIN_ADULTS, p.adults));
+    return !!(p.city || p.adults);
+  });
+  const edit = prefill.touch;
+  const clearPrefill = () => { edit(); setCity(''); setCitySel(null); setCityError(undefined); setAdults(2); };
 
   async function load(q: Search, by: DiscoverSort, page: number) {
     const id = ++seq.current;
@@ -94,6 +108,7 @@ export default function Plan() {
     setCitySel(picked); setCity(picked.title); setCityError(undefined);
     const q: Search = { city: picked.value, adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice) };
     startPlan(q.city, q.adults, q.window.from, q.maxPrice);
+    writeTrip({ source: 'HOTEL', city: q.city, adults: q.adults });
     setShowResults(true);
     if (!search || search.city !== q.city || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || !results) {
       setSearch(q);
@@ -129,8 +144,8 @@ export default function Plan() {
               {/* Overlaps the photo band; picking a city starts the Tatil flow with the form's when/who/budget. */}
               <PlaceField variant="hero" recentKind="hotelCity" label="Nereye" placeholder="Tatil şehri arayın, örn. Antalya" required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
-                onChangeText={(t) => { setCity(t); setCitySel(null); setCityError(undefined); }}
-                onSelect={(sg) => { setCity(sg.title); setCitySel(sg); setCityError(undefined); void show(sg); }} />
+                onChangeText={(t) => { edit(); setCity(t); setCitySel(null); setCityError(undefined); }}
+                onSelect={(sg) => { edit(); setCity(sg.title); setCitySel(sg); setCityError(undefined); void show(sg); }} />
               <ProductButtons onPick={pickProduct} />
               {featured ? <FeaturedCity city={featured} onPress={() => pickCity(featured)} /> : null}
               {/* No promo card: there is no campaign API yet (D103 1.4, no fake promotions). */}
@@ -139,9 +154,10 @@ export default function Plan() {
               <FieldRow icon="calendar-blank-outline" label="Ne zaman" value={PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? ''} onPress={() => setSheet('when')} />
               <View style={s.fieldRow}>
                 <MaterialCommunityIcons name="account-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                <View style={{ flex: 1 }}><Stepper label="Kişi" value={adults} min={PLAN_MIN_ADULTS} max={PLAN_MAX_ADULTS} onChange={setAdults} /></View>
+                <View style={{ flex: 1 }}><Stepper label="Kişi" value={adults} min={PLAN_MIN_ADULTS} max={PLAN_MAX_ADULTS} onChange={(n) => { edit(); setAdults(n); }} /></View>
               </View>
               <FieldRow icon="cash" label="Gecelik bütçe" value={PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? ''} onPress={() => setSheet('budget')} />
+              <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title="Tatil planla" onPress={() => show()} />
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>Otel, ulaşım ve araç tek sepette</Text>
               </View>

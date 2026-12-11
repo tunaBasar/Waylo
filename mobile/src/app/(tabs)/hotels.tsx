@@ -25,7 +25,7 @@ import { PhotoFallback } from '@/components/PhotoFallback';
 import { CoverCredit } from '@/components/CoverCredit';
 import { DateField } from '@/components/DateField';
 import { Stepper } from '@/components/Stepper';
-import { addDays, fmtDate, isoDate, istanbulToday, parseIsoDate, validateStayDates } from '@/features/dates';
+import { addDays, fmtDate, isoDate, istanbulToday, istanbulTodayIso, parseIsoDate, validateStayDates } from '@/features/dates';
 import { MAX_ADULTS_PER_ROOM, MAX_CHILD_AGE, MAX_CHILDREN, MAX_ROOMS, clampInt, resizeChildren } from '@/features/hotels/guests';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type HotelRecent } from '@/features/recent/helpers';
@@ -38,6 +38,9 @@ import { HotelFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
+import { hasPrefill, hotelPrefill } from '@/features/trip/trip';
+import { TripHint } from '@/features/trip/TripHint';
 
 function stayDate(iso: string) {
   const d = parseIsoDate(iso);
@@ -68,10 +71,30 @@ export default function Hotels() {
   const landingItems = landing.data?.items ?? [];
   const recent = useRecent('hotel');
   const recentHotels = useRecentHotels();
+  const { writeTrip } = useTrip();
+  // Trip context prefill (TRIP-CONTEXT-CONTRACT 3): only while the form is untouched, never searches by itself.
+  const prefill = useTripPrefill((t) => {
+    const p = hotelPrefill(t, istanbulTodayIso(), MAX_ADULTS_PER_ROOM);
+    if (!hasPrefill(p)) return false;
+    if (p.city) { setCity(p.city); setCitySel({ key: p.city, title: p.city, value: p.city }); setCityError(undefined); }
+    const cin = p.checkIn ? parseIsoDate(p.checkIn) : null;
+    const cout = p.checkOut ? parseIsoDate(p.checkOut) : null;
+    if (cin && cout) { setCheckIn(cin); setCheckOut(cout); }
+    if (p.adults) { setRooms(1); setAdults(p.adults); }
+    return true;
+  }, false, 'HOTEL');
+  const edit = prefill.touch;
+  const clearPrefill = () => {
+    edit();
+    setCity(''); setCitySel(null); setCityError(undefined);
+    setCheckIn(addDays(istanbulToday(), 7)); setCheckOut(addDays(istanbulToday(), 9));
+    setRooms(1); setAdults(2); setAges([]); setFormError(null);
+  };
   const runSearch = (cityValue: string, cin: Date, cout: Date, nRooms: number, nAdults: number, nAges: number[]) => {
     const err = validateStayDates(isoDate(cin), isoDate(cout));
     setFormError(err);
     if (err) return;
+    writeTrip({ source: 'HOTEL', city: cityValue, start: isoDate(cin), end: isoDate(cout), adults: nAdults });
     setSearchCity(cityValue);
     setFilters(DEFAULT_HOTEL_FILTERS);
     setQuery({ checkIn: isoDate(cin), checkOut: isoDate(cout), rooms: nRooms, adults: nAdults, childrenAges: nAges });
@@ -88,6 +111,7 @@ export default function Hotels() {
     const cin = parseIsoDate(e.checkIn);
     const cout = parseIsoDate(e.checkOut);
     if (!cin || !cout) return;
+    edit();
     setCity(e.city); setCitySel({ key: e.city, title: e.city, value: e.city }); setCityError(undefined);
     setCheckIn(cin); setCheckOut(cout); setRooms(e.rooms); setAdults(e.adults); setAges(e.childrenAges);
     runSearch(e.city, cin, cout, e.rooms, e.adults, e.childrenAges);
@@ -116,17 +140,18 @@ export default function Hotels() {
               <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Otel arayın</Text>
               <PlaceField recentKind="hotelCity" label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
-                onChangeText={(t) => { setCity(t); setCitySel(null); setCityError(undefined); }}
-                onSelect={(sg) => { setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />
+                onChangeText={(t) => { edit(); setCity(t); setCitySel(null); setCityError(undefined); }}
+                onSelect={(sg) => { edit(); setCity(sg.title); setCitySel(sg); setCityError(undefined); }} />
               <View style={s.row}>
                 <View style={s.half}>
                   <DateField compact label="Giriş tarihi" value={checkIn} minimumDate={istanbulToday()} onChange={(d) => {
+                    edit();
                     setCheckIn(d);
                     if (checkOut <= d) setCheckOut(addDays(d, 1));
                   }} />
                 </View>
                 <View style={s.half}>
-                  <DateField compact label="Çıkış tarihi" value={checkOut} minimumDate={addDays(checkIn, 1)} onChange={setCheckOut} />
+                  <DateField compact label="Çıkış tarihi" value={checkOut} minimumDate={addDays(checkIn, 1)} onChange={(d) => { edit(); setCheckOut(d); }} />
                 </View>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Misafirler: ${guestsText}`} accessibilityState={{ expanded: guestsOpen }} onPress={() => setGuestsOpen((v) => !v)} style={s.guests}>
@@ -139,15 +164,16 @@ export default function Hotels() {
               </Pressable>
               {guestsOpen ? (
                 <View style={s.steppers}>
-                  <Stepper label="Oda" value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { setRooms(n); setAdults((a) => Math.max(a, n)); }} />
-                  <Stepper label="Yetişkin" value={adults} min={rooms} max={rooms * MAX_ADULTS_PER_ROOM} onChange={setAdults} />
-                  <Stepper label="Çocuk" value={ages.length} min={0} max={MAX_CHILDREN} onChange={(n) => setAges((a) => resizeChildren(a, n))} />
+                  <Stepper label="Oda" value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setAdults((a) => Math.max(a, n)); }} />
+                  <Stepper label="Yetişkin" value={adults} min={rooms} max={rooms * MAX_ADULTS_PER_ROOM} onChange={(n) => { edit(); setAdults(n); }} />
+                  <Stepper label="Çocuk" value={ages.length} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeChildren(a, n)); }} />
                   {ages.map((a, i) => (
-                    <Stepper key={i} label={`Çocuk ${i + 1} yaşı`} value={a} min={0} max={MAX_CHILD_AGE} onChange={(n) => setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, MAX_CHILD_AGE) : x)))} />
+                    <Stepper key={i} label={`Çocuk ${i + 1} yaşı`} value={a} min={0} max={MAX_CHILD_AGE} onChange={(n) => { edit(); setAges((cur) => cur.map((x, j) => (j === i ? clampInt(n, 0, MAX_CHILD_AGE) : x))); }} />
                   ))}
                 </View>
               ) : null}
               <ErrorBanner message={formError} />
+              <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title="Otelleri göster" onPress={search} />
             </View>
             <RecentSearches items={recent.items} text={(e) => chipText('hotel', e)} label={(e) => chipLabel('hotel', e)} onPick={pickRecent} onClear={recent.clear} />

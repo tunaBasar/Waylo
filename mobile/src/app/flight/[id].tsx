@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -22,7 +22,8 @@ import {
   DUPLICATE_IDENTITY_TEXT, draftsFor, duplicatePassengerIndex, flightCartLabel, flightPassengersRequest, clampAdults, offerGroupTotal,
   passengerForms, passengersValid, totalsText, type PassengerDraft,
 } from '@/features/flights/passengers';
-import { allowedSeats, seatChipLabel, seatsFor, seatTakenByOther, type AvailableSeat } from '@/features/flights/seats';
+import { allowedSeats, seatsFor } from '@/features/flights/seats';
+import { SeatMap } from '@/components/flights/SeatMap';
 import { Price } from '@/components/Price';
 import { fmtLocal, money, platformPolicyText } from '@/features/format';
 import { usePlatformPolicies } from '@/features/platformPolicies';
@@ -40,46 +41,6 @@ import {
   type DuffelPassengerInput, type DuffelSegment, type PassengerGender,
 } from '@/features/flights/duffel';
 import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
-
-interface SeatChoiceProps {
-  seats: AvailableSeat[];
-  chosen: string[];
-  index: number;
-  passengers: number;
-  currency: string;
-  onPick: (seat: string) => void;
-}
-
-/** Optional seat of one passenger: "Otomatik" (default) or one of the allowed seats. */
-function SeatChoice({ seats, chosen, index, passengers, currency, onPick }: SeatChoiceProps) {
-  const s = useStyles(makeStyles);
-  const mine = chosen[index] ?? '';
-  const prefix = passengers > 1 ? `${index + 1}. yolcu ` : '';
-  return (
-    <View style={s.seatBlock}>
-      <Text style={s.muted}>Koltuk (isteğe bağlı)</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.seatRow}>
-        <Pressable accessibilityRole="radio" accessibilityLabel={`${prefix}koltuk otomatik`} accessibilityState={{ selected: mine === '' }}
-          onPress={() => onPick('')} style={[s.chip, mine === '' && s.chipOn]}>
-          <Text style={[s.chipText, mine === '' && s.chipTextOn]}>Otomatik</Text>
-        </Pressable>
-        {seats.map((seat) => {
-          const taken = seatTakenByOther(chosen, index, seat.seatNumber);
-          const on = mine === seat.seatNumber;
-          const price = money(seat.price, currency);
-          return (
-            <Pressable key={seat.seatNumber} accessibilityRole="radio" accessibilityLabel={seatChipLabel(seat.seatNumber, price, index, passengers)}
-              accessibilityState={{ selected: on, disabled: taken }} disabled={taken} onPress={() => onPick(seat.seatNumber)}
-              style={[s.chip, on && s.chipOn, taken && s.chipOff]}>
-              <Text style={[s.chipText, on && s.chipTextOn]}>{seat.seatNumber}</Text>
-              <Text style={[s.chipPrice, on && s.chipTextOn]}>{price}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-}
 
 /** Passenger form of a Duffel offer: name as on the ID, title, birth date, e-mail, phone and, when asked, the passport. */
 function DuffelPassengerCard({ first, last, dp, fields, onNames, onChange }: {
@@ -152,7 +113,8 @@ export default function FlightOfferScreen() {
   const feePerPax = effectiveFee(feeState.data);
   const offerFlight = state.data && !isDuffelOffer(state.data) ? state.data.flightNumber : '';
   // Seats load once after the offer; a failure just means no seat choice (no error banner).
-  const seatState = useAsync(() => flightsApi.seats(offerFlight), [offerFlight], offerFlight !== '');
+  // D107: the full list (occupied seats too) feeds the cabin map; allowedSeats still decides what this fare may take.
+  const seatState = useAsync(() => flightsApi.allSeats(offerFlight), [offerFlight], offerFlight !== '');
   const [seatPick, setSeatPick] = useState<string[]>([]);
   const seatList = seatState.data ?? [];
   const pre = passengerPrefill(user);
@@ -165,7 +127,6 @@ export default function FlightOfferScreen() {
   const forms = passengerForms(drafts, pre);
   const update = (idx: number, patch: Partial<PassengerDraft>) => setTyped((cur) => draftsFor(adults, cur).map((d, i) => (i === idx ? { ...d, ...patch } : d)));
   const chosenSeats = seatsFor(adults, seatPick);
-  const pickSeat = (idx: number, seat: string) => setSeatPick((cur) => seatsFor(adults, cur).map((v, i) => (i === idx ? seat : v)));
   const dupIdx = duplicatePassengerIndex(forms);
   const valid = passengersValid(forms);
   const [dpEdit, setDpEdit] = useState<Partial<DuffelPassengerInput>>({});
@@ -216,7 +177,6 @@ export default function FlightOfferScreen() {
               <DuffelPassengerCard first={forms[0].firstName} last={forms[0].lastName} dp={dp} fields={o.passengerFields}
                 onNames={(patch) => update(0, patch)} onChange={(patch) => setDpEdit((prev) => ({ ...prev, ...patch }))} />
             ) : forms.map((p, idx) => {
-              const offered = allowedSeats(seatList, o.cabin, o.totalAmount);
               return (
               <Card key={idx}>
                 <Text accessibilityRole="header" style={s.title}>{`${idx + 1}. yolcu`}</Text>
@@ -224,12 +184,13 @@ export default function FlightOfferScreen() {
                 <Field label="Yolcu soyadı" accessibilityLabel={forms.length > 1 ? `${idx + 1}. yolcu soyadı` : 'Yolcu soyadı'} value={p.lastName} onChangeText={(t) => update(idx, { last: t })} autoCapitalize="words" />
                 <IdentityFields a11yPrefix={forms.length > 1 ? `${idx + 1}. yolcu` : undefined} value={drafts[idx].identity} duplicate={dupIdx === idx}
                   onChange={(patch) => update(idx, { identity: { ...drafts[idx].identity, ...patch } })} />
-                {offered.length > 0 ? (
-                  <SeatChoice seats={offered} chosen={chosenSeats} index={idx} passengers={forms.length} currency={o.currency} onPick={(seat) => pickSeat(idx, seat)} />
-                ) : null}
               </Card>
               );
             })}
+            {!isDuffelOffer(o) && allowedSeats(seatList, o.cabin, o.totalAmount).length > 0 ? (
+              <SeatMap seats={seatList} allowed={new Set(allowedSeats(seatList, o.cabin, o.totalAmount).map((x) => x.seatNumber))}
+                chosen={chosenSeats} currency={o.currency} onChange={(next) => setSeatPick(seatsFor(adults, next))} />
+            ) : null}
             {isDuffelOffer(o) ? (
               <Card>
                 <Text style={s.muted}>{AIRLINE_RULES_NOTICE_PLAIN}</Text>
@@ -290,12 +251,9 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   error: { ...type.bodyMd, color: color.error },
   link: { minHeight: MIN_TOUCH, justifyContent: 'center' },
   linkText: { ...type.labelLg, color: color.primary },
-  seatBlock: { gap: space.xs },
   seatRow: { gap: space.sm, paddingVertical: space.xs },
   chip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceContainer, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: color.primary, borderColor: color.primary },
-  chipOff: { opacity: 0.4 },
   chipText: { ...type.titleMd, color: color.onSurface },
   chipTextOn: { color: color.onPrimary },
-  chipPrice: { ...type.bodyMd, color: color.onSurfaceVariant },
 });

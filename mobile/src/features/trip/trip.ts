@@ -1,0 +1,211 @@
+/**
+ * Trip context (TRIP-CONTEXT-CONTRACT): the last search or stay, used to prefill the other search forms.
+ * Pure, no I/O. Places, dates and counts only: never names, e-mails, identity data or prices.
+ */
+import { addDays, isoDate, parseIsoDate } from '@/features/dates';
+import { fold } from '@/features/places/fold';
+
+export interface TripAirport { code: string; title: string }
+export type TripSource = 'HOTEL' | 'FLIGHT' | 'BUS' | 'CAR';
+
+export interface Trip {
+  city?: string;
+  airport?: TripAirport;
+  origin?: { city?: string; airport?: TripAirport };
+  start?: string;
+  end?: string;
+  adults?: number;
+  source: TripSource;
+  at: number;
+}
+
+/** What a writer knows. `null` removes the field (a one-way flight search removes `end`); absent keeps it. */
+export interface TripWrite {
+  source: TripSource;
+  city?: string | null;
+  airport?: TripAirport | null;
+  origin?: { city?: string | null; airport?: TripAirport | null };
+  start?: string | null;
+  end?: string | null;
+  adults?: number | null;
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const sameCity = (a: string | undefined, b: string | undefined) => !!a && !!b && fold(a) === fold(b);
+const cleanText = (v: string | null | undefined) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+const cleanAirport = (a: TripAirport | null | undefined) => (a && a.code.trim() ? { code: a.code.trim(), title: a.title.trim() || a.code.trim() } : undefined);
+
+/** One place pair (city + airport) merged by the contract rule: a new city without an airport drops the old airport and the other way round. */
+function mergePlace(
+  cur: { city?: string; airport?: TripAirport },
+  city: string | null | undefined,
+  airport: TripAirport | null | undefined,
+): { city?: string; airport?: TripAirport } {
+  const next = { ...cur };
+  if (city !== undefined) {
+    const c = cleanText(city);
+    if (c) {
+      if (airport === undefined && !sameCity(c, cur.city)) delete next.airport;
+      next.city = c;
+    } else delete next.city;
+  }
+  if (airport !== undefined) {
+    const a = cleanAirport(airport);
+    if (a) {
+      if (city === undefined && cur.airport?.code.toUpperCase() !== a.code.toUpperCase()) delete next.city;
+      next.airport = a;
+    } else delete next.airport;
+  }
+  if (!next.city) delete next.city;
+  if (!next.airport) delete next.airport;
+  return next;
+}
+
+/** Contract section 2: a writer overwrites only what it knows, `source` and `at` are always set. */
+export function mergeTrip(cur: Trip | null, w: TripWrite, now: number): Trip {
+  const dest = mergePlace({ city: cur?.city, airport: cur?.airport }, w.city, w.airport);
+  const origin = w.origin ? mergePlace({ ...cur?.origin }, w.origin.city, w.origin.airport) : { ...cur?.origin };
+  const next: Trip = { source: w.source, at: now };
+  if (dest.city) next.city = dest.city;
+  if (dest.airport) next.airport = dest.airport;
+  if (origin.city || origin.airport) next.origin = origin;
+  const date = (v: string | null | undefined, old: string | undefined) => (v === undefined ? old : v && ISO.test(v) ? v : undefined);
+  const start = date(w.start, cur?.start);
+  const end = date(w.end, cur?.end);
+  if (start) next.start = start;
+  if (end) next.end = end;
+  const adults = w.adults === undefined ? cur?.adults : w.adults && Number.isInteger(w.adults) && w.adults > 0 ? w.adults : undefined;
+  if (adults) next.adults = adults;
+  return next;
+}
+
+/** Contract section 3 validity: dates before today (Istanbul ISO) are dropped, end <= start drops end. */
+export function validDates(t: Pick<Trip, 'start' | 'end'>, todayIso: string): { start?: string; end?: string } {
+  const start = t.start && parseIsoDate(t.start) && t.start >= todayIso ? t.start : undefined;
+  let end = t.end && parseIsoDate(t.end) && t.end >= todayIso ? t.end : undefined;
+  if (end && start && end <= start) end = undefined;
+  return { ...(start ? { start } : {}), ...(end ? { end } : {}) };
+}
+
+export const clampCount = (n: number | undefined, min: number, max: number): number | undefined =>
+  (n === undefined || !Number.isFinite(n) ? undefined : Math.min(max, Math.max(min, Math.round(n))));
+
+const plusDays = (iso: string, n: number): string | undefined => {
+  const d = parseIsoDate(iso);
+  return d ? isoDate(addDays(d, n)) : undefined;
+};
+
+export interface HotelPrefill { city?: string; checkIn?: string; checkOut?: string; adults?: number }
+
+/** Hotels: city, check-in/out = start/end (no end: one night), adults clamped to one room. */
+export function hotelPrefill(t: Trip | null, todayIso: string, maxAdults: number): HotelPrefill {
+  if (!t) return {};
+  const { start, end } = validDates(t, todayIso);
+  const out: HotelPrefill = {};
+  if (t.city) out.city = t.city;
+  if (start) { out.checkIn = start; out.checkOut = end ?? plusDays(start, 1); }
+  const adults = clampCount(t.adults, 1, maxAdults);
+  if (adults) out.adults = adults;
+  return out;
+}
+
+export interface FlightPrefill {
+  /** Known airport; when absent, `toCity` is resolved with the planner's airport resolution. */
+  to?: TripAirport; toCity?: string;
+  from?: TripAirport; fromCity?: string;
+  date?: string; returnDate?: string;
+  mode?: 'oneway' | 'round';
+  adults?: number;
+}
+
+/** Flights: to = airport (else city to resolve), from = origin airport (else origin city), round trip only with an end. */
+export function flightPrefill(t: Trip | null, todayIso: string, maxAdults: number): FlightPrefill {
+  if (!t) return {};
+  const { start, end } = validDates(t, todayIso);
+  const out: FlightPrefill = {};
+  if (t.airport) out.to = t.airport; else if (t.city) out.toCity = t.city;
+  if (t.origin?.airport) out.from = t.origin.airport; else if (t.origin?.city) out.fromCity = t.origin.city;
+  if (start) {
+    out.date = start;
+    if (end) { out.returnDate = end; out.mode = 'round'; } else out.mode = 'oneway';
+  }
+  const adults = clampCount(t.adults, 1, maxAdults);
+  if (adults) out.adults = adults;
+  return out;
+}
+
+/** Exactly one airport: use it. Several or none: leave the field empty. */
+export function singleAirport<T>(list: T[] | null | undefined): T | null {
+  return list && list.length === 1 ? list[0] : null;
+}
+
+export interface BusPrefill { toCity?: string; fromCity?: string; date?: string }
+
+/** Bus: cities to check against the terminal cities (see busCityMatch), date = start. */
+export function busPrefill(t: Trip | null, todayIso: string): BusPrefill {
+  if (!t) return {};
+  const { start } = validDates(t, todayIso);
+  return { ...(t.city ? { toCity: t.city } : {}), ...(t.origin?.city ? { fromCity: t.origin.city } : {}), ...(start ? { date: start } : {}) };
+}
+
+/** The terminal city spelling equal to `city` (case and Turkish-letter insensitive), or null. */
+export function busCityMatch(terminals: { city: string }[], city: string | undefined): string | null {
+  const c = city ? fold(city) : '';
+  return (c && terminals.find((x) => fold(x.city) === c)?.city) || null;
+}
+
+export interface CarPrefill { city?: string; pickupAt?: Date; returnAt?: Date }
+
+/**
+ * Cars: pick-up city when the branches know it; pick-up 12:00 on start, return 10:00 on end (the planner's carTimes);
+ * no end: the form's one-day length. A pick-up inside the lead time drops both times.
+ */
+export function carPrefill(t: Trip | null, now: Date, todayIso: string, branchCities: { city: string }[], leadMs: number): CarPrefill {
+  if (!t) return {};
+  const out: CarPrefill = {};
+  const city = busCityMatch(branchCities, t.city);
+  if (city) out.city = city;
+  const { start, end } = validDates(t, todayIso);
+  const a = start ? parseIsoDate(start) : null;
+  if (a) {
+    const pickupAt = new Date(a.getFullYear(), a.getMonth(), a.getDate(), 12, 0);
+    const b = end ? parseIsoDate(end) : null;
+    const returnAt = b ? new Date(b.getFullYear(), b.getMonth(), b.getDate(), 10, 0) : addDays(pickupAt, 1);
+    if (pickupAt.getTime() >= now.getTime() + leadMs && returnAt.getTime() > pickupAt.getTime()) { out.pickupAt = pickupAt; out.returnAt = returnAt; }
+  }
+  return out;
+}
+
+export const hasPrefill = (p: object): boolean => Object.values(p).some((v) => v !== undefined);
+
+/** Contract section 4 copy. */
+export const TRIP_HINT_TEXT = 'Son aramanızdaki bilgilerle dolduruldu.';
+export const TRIP_CLEAR_TEXT = 'Temizle';
+export const TRIP_CLEAR_LABEL = 'Doldurulan bilgileri temizle';
+
+/* ---------- Bus empty result (contract section 5, D108) ---------- */
+
+export const BUS_NO_ROUTE_TEXT = 'Bu güzergahta otobüs seferi bulunmuyor. Uçak ya da araç kiralama seçeneklerine bakın.';
+export const BUS_NO_DATE_TEXT = 'Bu tarihte otobüs yok.';
+
+export type BusEmpty = { kind: 'ROUTE' } | { kind: 'DATE'; nearest: string | null } | { kind: 'UNKNOWN' };
+
+/** ROUTE: the loaded strip has no priced day. DATE: other days are priced (nearest one, ties go to the earlier day). UNKNOWN: no strip. */
+export function busEmptyDecision(days: { date: string; minPrice: number | null }[] | null | undefined, date: string): BusEmpty {
+  if (!days || days.length === 0) return { kind: 'UNKNOWN' };
+  const priced = days.filter((d) => d.minPrice !== null && d.date !== date && parseIsoDate(d.date));
+  if (priced.length === 0) return days.some((d) => d.minPrice !== null) ? { kind: 'DATE', nearest: null } : { kind: 'ROUTE' };
+  const base = parseIsoDate(date)?.getTime() ?? 0;
+  const dist = (iso: string) => Math.abs((parseIsoDate(iso)?.getTime() ?? 0) - base);
+  const nearest = [...priced].sort((x, y) => dist(x.date) - dist(y.date) || x.date.localeCompare(y.date))[0];
+  return { kind: 'DATE', nearest: nearest.date };
+}
+
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+/** "En yakın sefer: 19 Aralık Cuma". */
+export function nearestBusText(iso: string): string {
+  const d = parseIsoDate(iso);
+  return d ? `En yakın sefer: ${d.getDate()} ${MONTHS[d.getMonth()]} ${WEEKDAYS[d.getDay()]}` : `En yakın sefer: ${iso}`;
+}

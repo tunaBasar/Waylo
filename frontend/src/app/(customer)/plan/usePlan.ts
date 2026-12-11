@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { loadCart, type CartItem } from '@/lib/cart';
 import { loadPlan, savePlan, type PlanState } from '@/lib/plan';
+import { saveTrip } from '@/lib/use-trip-context';
 
 /** Plan from sessionStorage (read after mount, so server and first client render agree). */
 export function usePlan() {
@@ -11,7 +12,14 @@ export function usePlan() {
   useEffect(() => {
     void Promise.resolve().then(() => { setPlanState(loadPlan()); setLoaded(true); });
   }, []);
-  const setPlan = useCallback((next: PlanState) => { savePlan(next); setPlanState(next); }, []);
+  const setPlan = useCallback((next: PlanState) => {
+    savePlan(next);
+    setPlanState(next);
+    // A stay chosen in the planner fills the other search forms afterwards (TRIP-CONTEXT-CONTRACT 3).
+    if (next.checkIn && next.checkOut) {
+      saveTrip({ city: next.hotel?.city ?? next.city, start: next.checkIn, end: next.checkOut, adults: next.adults }, 'HOTEL');
+    }
+  }, []);
   return { plan, loaded, setPlan };
 }
 
