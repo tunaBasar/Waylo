@@ -1,7 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
-import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { useBackToForm } from '@/features/nav/useBackToForm';
@@ -12,7 +11,8 @@ import { hotelCitySuggestions } from '@/features/places/api';
 import { resolvePlace, type Suggestion } from '@/features/places/fold';
 import { discoverHotels, hotelCoverUrl, type DiscoverSort } from '@/features/hotels/api';
 import { setReturnTo } from '@/features/auth/gate';
-import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
+import { FavouriteError } from '@/features/favourites/HeartButton';
+import { HotelPhotoCard } from '@/components/explore/HotelPhotoCard';
 import { usePlan } from '@/features/plan/PlanContext';
 import { ddMM, budgetMaxPrice, budgetSubtitle, emptyText, PLAN_BUDGETS, PLAN_MAX_ADULTS, PLAN_MIN_ADULTS, PLAN_PAGE_SIZE, PLAN_WINDOWS, planWindow, windowEnd, type PlanWindow, type PlanBudgetChoice, type PlanWindowChoice } from '@/features/plan/plan';
 import { PopularCities, usePopularCities } from '@/features/plan/PopularCities';
@@ -26,8 +26,6 @@ import { useCart } from '@/features/cart/CartContext';
 import { scoreText } from '@/features/reviews/api';
 import { money } from '@/features/format';
 import { AppHeader } from '@/components/AppHeader';
-import { PhotoFallback } from '@/components/PhotoFallback';
-import { CoverCredit } from '@/components/CoverCredit';
 import { Stepper } from '@/components/Stepper';
 import { Button, ErrorBanner, Muted } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -201,33 +199,12 @@ function FieldRow({ icon, label, value, onPress }: { icon: React.ComponentProps<
 }
 
 function DiscoverCard({ h, onPress }: { h: HotelDiscoveryItem; onPress: () => void }) {
-  const { color, type } = useTheme();
-  const s = useStyles(makeStyles);
-  const cover = hotelCoverUrl(API_URL, h);
-  const score = scoreText(h.averageScore, h.reviewCount);
-  const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
   const from = money(h.fromPrice.amount, h.fromPrice.currency);
   return (
-    <View>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${h.name}, ${h.city}, gecelik ${from}'den başlayan`} onPress={onPress} style={s.result}>
-      {cover ? <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} /> : <PhotoFallback style={s.cover} />}
-      {cover ? <CoverCredit credit={h.coverCredit} /> : null}
-      <View style={s.resultBody}>
-        <View style={s.metaRow}>
-          <View accessible accessibilityLabel={`${stars} yıldız`} style={s.starBox}>
-            <MaterialCommunityIcons name="star" size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
-            <Text style={[type.labelLg, { color: color.primary }]}>{`${stars} yıldız`}</Text>
-          </View>
-          {score ? <View style={s.chip}><Text style={[type.monoSm, { color: color.onSurface }]}>{score}</Text></View> : null}
-        </View>
-        <Text numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{h.name}</Text>
-        <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{h.city}</Text>
-        <Text style={[type.titleMd, { color: color.onSurface }]}>{`Gecelik ${from}'den başlayan`}</Text>
-        <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`En uygun gece: ${ddMM(h.fromDate)} · ${h.availableNights} müsait gece`}</Text>
-      </View>
-    </Pressable>
-    <HeartButton hotelId={h.id} returnTo="/plan" floating />
-    </View>
+    <HotelPhotoCard hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
+      scoreText={scoreText(h.averageScore, h.reviewCount)} price={`Gecelik ${from}'den başlayan`}
+      detail={`En uygun gece: ${ddMM(h.fromDate)} · ${h.availableNights} müsait gece`} detailMono
+      accessibilityLabel={`${h.name}, ${h.city}, gecelik ${from}'den başlayan`} onPress={onPress} returnTo="/plan" />
   );
 }
 
@@ -244,10 +221,4 @@ const makeStyles = ({ color, radius, card, shadow }: Theme) => StyleSheet.create
   // flexShrink 0: a chip never narrows to fit the row (Android cut "1.500 TL'ye kadar"); the row wraps instead.
   sortChip: { flexShrink: 0, minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: space.lg, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceContainer, borderWidth: 1, borderColor: color.outlineVariant },
   sortChipOn: { backgroundColor: color.primary, borderColor: color.primary },
-  result: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, overflow: 'hidden', minHeight: MIN_TOUCH },
-  cover: { width: '100%', aspectRatio: 16 / 9, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  resultBody: { padding: space.lg, gap: space.xs },
-  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  starBox: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  chip: { backgroundColor: color.surfaceContainer, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: space.xs },
 });

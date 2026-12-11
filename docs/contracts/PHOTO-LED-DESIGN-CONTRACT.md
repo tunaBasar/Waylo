@@ -109,3 +109,21 @@ line on the scrim).
 screenshots at 1440 and 390 px in light and dark of home, hotels, a hotel, cart, /plan/trip and orders compared with
 `docs/design/d103`; Playwright 01, 15, 18, 19 and `walk_trip_web.mjs` pass (specs that clicked the old sidebar follow the
 new header in the same lane).
+
+## 7. P5 mobile: Keşfet, Favoriler, Hesap (11.12.2026, architect after the emulator walk)
+
+The 11.12 emulator walk showed three tabs still in the D101 look next to the photo-led home. Same rules as sections 1
+and 5; no URL, data or flow changes.
+7.1 Keşfet (`(tabs)/hotels.tsx`): no D101 band with the product tab card (the home has the product buttons). A compact
+header ("Keşfet", the cart icon with its badge) and one search card: city field (full-screen place search), dates,
+guests, "Otelleri göster". "Son baktığınız oteller" stays as small photo cards. "Satıştaki oteller" uses full photo
+cards like the planner results (photo with credit, 5-point rating chip when reviews exist, stars, name, town,
+"Gecelik ₺X'den"), heart on the photo. Same data, filters, sort and paging; loading shows skeleton cards, not a blank card.
+7.2 Favoriler (`(tabs)/favourites.tsx`): the same photo cards; empty state "Henüz favori oteliniz yok." with a short
+hint and a button "Otelleri keşfedin" (opens Keşfet).
+7.3 Hesap (`(tabs)/profile.tsx`): the account hub first, like the web /profile: a header card (name, e-mail, verified
+chip), then the existing rows (Ehliyetim, Favorilerim, Fiyat alarmlarım, yorumlar, Arkadaşlarım, Bölüşme davetleri,
+Bildirimler, Destek taleplerim, Yardım, Ayarlar), then "Kişisel bilgiler" and "Şifre değiştir" as collapsible sections
+(closed by default, same forms), "Çıkış yap" last.
+7.4 Checks: jest for any pure helper; the bar stays visible on all three; dark mode; `emu_d103.sh` stays green (it waits
+for "Favori" on Favoriler and "Hesab|Profil|Çıkış" on Hesap).

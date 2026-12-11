@@ -1,6 +1,6 @@
 import { countryLabel } from '@/features/places/country';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -15,10 +15,12 @@ import { discoverHotels, hotelCoverUrl, hotelsApi, stayQueryString } from '@/fea
 import { LANDING_QUERY, LANDING_STAY_TEXT, landingCardLabel, landingPriceText } from '@/features/hotels/landing';
 import { useAsync } from '@/features/useAsync';
 import { setReturnTo } from '@/features/auth/gate';
-import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
+import { FavouriteError } from '@/features/favourites/HeartButton';
 import { AsyncView, Button, ErrorBanner } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
-import { SearchCard, SearchHeader } from '@/components/SearchHeader';
+import { ExploreHeader } from '@/components/explore/ExploreHeader';
+import { HotelPhotoCard, HotelPhotoCardSkeleton } from '@/components/explore/HotelPhotoCard';
+import { ratingChip } from '@/features/hotel/detail';
 import { PhotoFallback } from '@/components/PhotoFallback';
 import { CoverCredit } from '@/components/CoverCredit';
 import { DateField } from '@/components/DateField';
@@ -33,7 +35,6 @@ import { useRecentHotels } from '@/features/recentHotels/useRecentHotels';
 import { resultPriceInfo } from '@/features/hotels/resultPrice';
 import { applyHotelFilters, DEFAULT_HOTEL_FILTERS, hotelFilterCounts, type HotelFilters } from '@/features/hotels/filters';
 import { HotelFilterBar, ResultSummary } from '@/components/ResultFilterBar';
-import { scoreText } from '@/features/reviews/api';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -100,7 +101,7 @@ export default function Hotels() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showForm || !query ? (
-        <SearchHeader active="hotels" onLogin={login} />
+        <ExploreHeader title="Keşfet" onLogin={login} />
       ) : (
         <AppHeader
           title={searchCity ? `${searchCity} otelleri` : 'Oteller'}
@@ -111,7 +112,8 @@ export default function Hotels() {
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         {showForm ? (
           <>
-            <SearchCard>
+            <View style={s.card}>
+              <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Otel arayın</Text>
               <PlaceField recentKind="hotelCity" label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
                 onChangeText={(t) => { setCity(t); setCitySel(null); setCityError(undefined); }}
@@ -146,8 +148,8 @@ export default function Hotels() {
                 </View>
               ) : null}
               <ErrorBanner message={formError} />
-              <Button title="Ara" onPress={search} />
-            </SearchCard>
+              <Button title="Otelleri göster" onPress={search} />
+            </View>
             <RecentSearches items={recent.items} text={(e) => chipText('hotel', e)} label={(e) => chipLabel('hotel', e)} onPick={pickRecent} onClear={recent.clear} />
             {recentHotels.length > 0 ? (
               <View style={s.recentHotels}>
@@ -169,39 +171,20 @@ export default function Hotels() {
               </View>
             ) : null}
             {landing.loading ? (
-              <ActivityIndicator accessibilityLabel="Satıştaki oteller yükleniyor" color={color.onSurfaceVariant} />
+              <View accessible accessibilityLabel="Satıştaki oteller yükleniyor" style={s.landing}>
+                <HotelPhotoCardSkeleton />
+                <HotelPhotoCardSkeleton />
+              </View>
             ) : !landing.error && landingItems.length > 0 ? (
               <View style={s.landing}>
                 <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Satıştaki oteller</Text>
-                {landingItems.map((h) => {
-                  const cover = hotelCoverUrl(API_URL, h);
-                  const score = scoreText(h.averageScore, h.reviewCount);
-                  const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
-                  return (
-                    <View key={h.id}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={landingCardLabel(h)} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} style={s.result}>
-                      {cover ? (
-                        <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} />
-                      ) : (
-                        <PhotoFallback style={s.cover} />
-                      )}
-                      {cover ? <CoverCredit credit={h.coverCredit} /> : null}
-                      <View style={s.resultBody}>
-                        <Text numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{h.name}</Text>
-                        <View style={s.metaRow}>
-                          <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${stars} yıldız`}</Text>
-                          {score ? (
-                            <View style={s.chip}><Text style={[type.monoSm, { color: color.onSurface }]}>{score}</Text></View>
-                          ) : null}
-                        </View>
-                        <Text style={[type.bodyMd, { color: color.onSurface, fontWeight: '700' }]}>{landingPriceText(h.fromPrice)}</Text>
-                        <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{LANDING_STAY_TEXT}</Text>
-                      </View>
-                    </Pressable>
-                    <HeartButton hotelId={h.id} returnTo="/hotels" floating />
-                    </View>
-                  );
-                })}
+                {landingItems.map((h) => (
+                  <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
+                    rating={ratingChip(h.averageScore, h.reviewCount)} price={landingPriceText(h.fromPrice)} detail={LANDING_STAY_TEXT}
+                    accessibilityLabel={landingCardLabel(h)} returnTo="/hotels"
+                    onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} />
+                ))}
+                <FavouriteError />
               </View>
             ) : null}
           </>
@@ -217,41 +200,13 @@ export default function Hotels() {
                     <>
                 <ResultSummary kind="hotel" total={hotels.length} shown={shown.length} onClear={() => setFilters({ ...DEFAULT_HOTEL_FILTERS, sort: filters.sort })} />
                 {shown.map((h) => {
-                  const cover = hotelCoverUrl(API_URL, h);
-                  const score = scoreText(h.averageScore, h.reviewCount);
-                  const stars = Math.max(0, Math.min(5, Math.round(h.starRating)));
                   const price = resultPriceInfo(h.cheapestOffer, query.checkIn);
                   return (
-                    <View key={h.id}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={price ? `${h.name}, ${h.city}, ${price.line}, ${price.badges.join(', ')}` : `${h.name}, ${h.city}`} onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} style={s.result}>
-                      {cover ? (
-                        <Image source={{ uri: cover }} accessibilityLabel={h.name} contentFit="cover" style={s.cover} />
-                      ) : (
-                        <PhotoFallback style={s.cover} />
-                      )}
-                      {cover ? <CoverCredit credit={h.coverCredit} /> : null}
-                      <View style={s.resultBody}>
-                        <View style={s.metaRow}>
-                          <View accessible accessibilityLabel={`${stars} yıldız`} style={s.starBox}>
-                            <MaterialCommunityIcons name="star" size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
-                            <Text style={[type.labelLg, { color: color.primary }]}>{`${stars} yıldız`}</Text>
-                          </View>
-                          {score ? (
-                            <View style={s.chip}><Text style={[type.monoSm, { color: color.onSurface }]}>{score}</Text></View>
-                          ) : null}
-                        </View>
-                        <Text numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{h.name}</Text>
-                        <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${h.city}, ${countryLabel(h.country)}`}</Text>
-                        {price ? (
-                          <View style={{ gap: 2 }}>
-                            <Text style={[type.bodyMd, { color: color.onSurface }]}>{price.lead} <Text style={{ fontWeight: '700' }}>{price.amount}</Text></Text>
-                            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{price.badges.join(' · ')}</Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    </Pressable>
-                    <HeartButton hotelId={h.id} returnTo="/hotels" floating />
-                    </View>
+                    <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={`${h.city}, ${countryLabel(h.country)}`}
+                      starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount)}
+                      price={price ? `${price.lead} ${price.amount}` : null} detail={price ? price.badges.join(' · ') : null}
+                      accessibilityLabel={price ? `${h.name}, ${h.city}, ${price.line}, ${price.badges.join(', ')}` : `${h.name}, ${h.city}`}
+                      returnTo="/hotels" onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} />
                   );
                 })}
                     </>
@@ -267,10 +222,10 @@ export default function Hotels() {
   );
 }
 
-const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
+const makeStyles = ({ color, radius, card, shadow }: Theme) => StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
   content: { padding: space.xl, gap: space.lg },
-  card: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, padding: space.lg, gap: space.md },
+  card: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, padding: space.lg, gap: space.md, ...shadow },
   row: { flexDirection: 'row', gap: space.md },
   half: { flex: 1 },
   recentHotels: { gap: space.xs },
@@ -280,10 +235,4 @@ const makeStyles = ({ color, radius, card }: Theme) => StyleSheet.create({
   recentHotelCover: { width: 144, height: 96, borderRadius: radius.md },
   guests: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.surfaceLowest, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, paddingHorizontal: space.md },
   steppers: { gap: space.md },
-  result: { backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg, overflow: 'hidden', minHeight: MIN_TOUCH },
-  cover: { width: '100%', aspectRatio: 16 / 9, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  resultBody: { padding: space.lg, gap: space.xs },
-  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  starBox: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  chip: { backgroundColor: color.surfaceContainer, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: space.xs },
 });

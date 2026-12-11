@@ -53,7 +53,7 @@ test('mobile web: login, hotel search, cart, checkout, QR, offline, deep link', 
   await page.getByLabel(/^Çıkış tarihi: /).filter(vis).fill(s.checkOut);
   await page.getByLabel(/^Giriş tarihi: /).filter(vis).fill(s.checkIn);
   await page.getByLabel(/^Çıkış tarihi: /).filter(vis).fill(s.checkOut);
-  await page.getByRole('button', { name: 'Ara', exact: true }).click();
+  await page.getByRole('button', { name: 'Otelleri göster', exact: true }).click();
   const hit = page.getByRole('button', { name: new RegExp(s.hotelName) }).filter(vis).first();
   await expect(hit).toBeVisible();
   await shot(page, '02-hotel-search');

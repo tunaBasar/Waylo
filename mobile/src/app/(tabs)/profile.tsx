@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, usePathname, useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { leaveForPlanner, logoutExit } from '@/features/auth/gate';
 import { Button, ErrorBanner, Field, Screen } from '@/components/ui';
 import { AppHeader, BandIconButton } from '@/components/AppHeader';
-import { StatusPill } from '@/components/StatusPill';
-import { useAccountStyles, Hint, NavRow, Section, SuccessNote } from '@/features/account/AccountUi';
+import { AccountHeaderCard, Collapsible } from '@/components/explore/AccountHub';
+import { Hint, NavRow, Section, SuccessNote } from '@/features/account/AccountUi';
 import { useLicence } from '@/features/licence/useLicence';
 import { profileRowText } from '@/features/licence/rules';
 import { profileApi, validateName, validatePasswordChange, PASSWORD_HINT } from '@/features/profile/api';
@@ -15,7 +15,6 @@ import { LoyaltySection } from '@/features/loyalty/LoyaltySection';
 export default function ProfileScreen() {
   const router = useRouter();
   const pathname = usePathname();
-  const accountStyles = useAccountStyles();
   const { user, logout, refreshProfile, applyAuth } = useAuth();
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -56,27 +55,8 @@ export default function ProfileScreen() {
       <AppHeader title="Hesabım" right={<BandIconButton icon="cog-outline" label="Ayarlar" onPress={() => router.push('/settings')} />} />
       <Screen>
         {user ? (
-          <Section>
-            <Text style={accountStyles.strong}>{`${user.firstName} ${user.lastName}`}</Text>
-            <Text style={accountStyles.meta}>{user.email}</Text>
-            <StatusPill tone={user.emailVerified ? 'success' : 'warning'} text={user.emailVerified ? 'E-posta doğrulandı' : 'E-posta doğrulanmadı'} />
-          </Section>
+          <AccountHeaderCard firstName={user.firstName} lastName={user.lastName} email={user.email} verified={!!user.emailVerified} />
         ) : null}
-        <Section title="Ad ve soyad">
-          <Field label="Ad" value={first} onChangeText={setFirst} autoCapitalize="words" />
-          <Field label="Soyad" value={last} onChangeText={setLast} autoCapitalize="words" />
-          {nameMsg && (nameMsg.ok ? <SuccessNote text={nameMsg.text} /> : <ErrorBanner message={nameMsg.text} />)}
-          <Button title="Kaydet" disabled={busy} onPress={saveName} />
-        </Section>
-        <Section title="Şifre değiştir">
-          <Hint>{PASSWORD_HINT}</Hint>
-          <Field label="Mevcut şifre" value={cur} onChangeText={setCur} secureTextEntry />
-          <Field label="Yeni şifre" value={next} onChangeText={setNext} secureTextEntry />
-          <Field label="Yeni şifre (tekrar)" value={conf} onChangeText={setConf} secureTextEntry />
-          {pwMsg && (pwMsg.ok ? <SuccessNote text={pwMsg.text} /> : <ErrorBanner message={pwMsg.text} />)}
-          <Button title="Şifreyi güncelle" disabled={busy} onPress={savePassword} />
-        </Section>
-        <LoyaltySection />
         <Section>
           <NavRow icon="card-account-details-outline" label={licence.loading || licence.error ? 'Ehliyetim' : `Ehliyetim: ${profileRowText(licence.data)}`} onPress={() => router.push('/licence' as Href)} />
           <NavRow icon="heart-outline" label="Favorilerim" onPress={() => router.push('/favourites' as Href)} />
@@ -89,6 +69,21 @@ export default function ProfileScreen() {
           <NavRow icon="help-circle-outline" label="Yardım ve sık sorulan sorular" onPress={() => router.push('/yardim' as Href)} />
           <NavRow icon="cog-outline" label="Ayarlar" onPress={() => router.push('/settings')} last />
         </Section>
+        <LoyaltySection />
+        <Collapsible title="Kişisel bilgiler" icon="account-edit-outline">
+          <Field label="Ad" value={first} onChangeText={setFirst} autoCapitalize="words" />
+          <Field label="Soyad" value={last} onChangeText={setLast} autoCapitalize="words" />
+          {nameMsg && (nameMsg.ok ? <SuccessNote text={nameMsg.text} /> : <ErrorBanner message={nameMsg.text} />)}
+          <Button title="Kaydet" disabled={busy} onPress={saveName} />
+        </Collapsible>
+        <Collapsible title="Şifre değiştir" icon="lock-reset">
+          <Hint>{PASSWORD_HINT}</Hint>
+          <Field label="Mevcut şifre" value={cur} onChangeText={setCur} secureTextEntry />
+          <Field label="Yeni şifre" value={next} onChangeText={setNext} secureTextEntry />
+          <Field label="Yeni şifre (tekrar)" value={conf} onChangeText={setConf} secureTextEntry />
+          {pwMsg && (pwMsg.ok ? <SuccessNote text={pwMsg.text} /> : <ErrorBanner message={pwMsg.text} />)}
+          <Button title="Şifreyi güncelle" disabled={busy} onPress={savePassword} />
+        </Collapsible>
         <Button kind="danger" title="Çıkış yap" onPress={() => { void logout(logoutExit(pathname) === 'home' ? () => leaveForPlanner(router) : undefined); }} />
       </Screen>
     </View>

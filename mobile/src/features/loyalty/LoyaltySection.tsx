@@ -28,9 +28,10 @@ export function LoyaltySection() {
       </Pressable>
       {open ? d.howItWorks.map((t) => <Muted key={t}>{`• ${t}`}</Muted>) : null}
       {d.history.length === 0 ? <Muted>Henüz puan hareketi yok.</Muted> : historyRows(d.history).map((r) => (
-        <View key={r.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          <Muted>{`${day(r.createdAt)} · ${r.text}`}</Muted>
-          <Text style={[type.labelLg, { color: r.delta.startsWith('-') ? color.error : color.success }]}>{r.delta}</Text>
+        <View key={r.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+          {/* The text wraps and the points keep their full width (11.12 emulator: "+5.000" was cut off at the card edge). */}
+          <View style={{ flex: 1, minWidth: 0 }}><Muted>{`${day(r.createdAt)} · ${r.text}`}</Muted></View>
+          <Text style={[type.labelLg, { flexShrink: 0, color: r.delta.startsWith('-') ? color.error : color.success }]}>{r.delta}</Text>
         </View>
       ))}
     </Card>
