@@ -26,6 +26,7 @@ import { ApiError } from '@/api';
 import { checkoutErrorMessage } from '@/features/orders/api';
 import { HotelLocation } from '@/components/map/HotelLocation';
 import { pinPoint } from '@/features/hotel/map';
+import { HotelPackages } from '@/components/hotel/HotelPackages';
 
 export function emptyReasonText(r: Availability['emptyReason']): string {
   if (!r) return 'Bu tarihlerde uygun oda yok.';
@@ -203,6 +204,7 @@ export default function HotelDetail() {
               </View>
             ))}
           </AsyncView>
+          <HotelPackages hotelId={h.id} city={h.city} />
         </View>
       </ScrollView>
       <StickyPriceBar nightly={cheapestNightly(offers)}

@@ -19,6 +19,7 @@ import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { emptyReasonText, shiftStay, type StayQuery, type AvailableOffer, type EmptyReason } from '@/lib/hotel-stay';
 import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
+import { HotelPackages } from '@/components/hotel/HotelPackages';
 import { ShareButton } from '@/components/ShareButton';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import { cheapestNightly, factTiles, ratingChip } from '@/lib/hotel-detail';
@@ -508,6 +509,7 @@ function HotelsDetailContent() {
 
           {point && <div className="pt-4"><HotelLocation point={point} address={hotel.address} city={hotel.city} /></div>}
           <div className="pt-4"><HotelReviews hotelId={hotel.id} /></div>
+          {hotel.city && <HotelPackages hotelId={hotel.id} city={hotel.city} />}
         </section>
       </div>
 
