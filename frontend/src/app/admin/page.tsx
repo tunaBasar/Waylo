@@ -6,6 +6,8 @@ import { adminApi } from '@/lib/admin';
 import { LoadingRows, PageHeader, StatCard } from '@/components/panel';
 import { Notice } from '@/components/Notice';
 import { Suspense } from 'react';
+import Link from 'next/link';
+import { PACKAGE_SHELF_TITLE, curatedPackagePaths } from '@/lib/curated-packages';
 
 interface Stat { key: string; label: string; icon: string; href: string; load: () => Promise<number> }
 
@@ -19,6 +21,28 @@ const stats: Stat[] = [
   { key: 'bookings', label: 'Rezervasyonlar', icon: 'confirmation_number', href: '/admin/bookings', load: () => adminApi.orders({ size: 1 }).then(r => r.data.total) },
   { key: 'customers', label: 'Müşteriler', icon: 'group', href: '/admin/customers', load: () => len(api.get<unknown[]>('/api/customers')) },
 ];
+
+/** D118: packages waiting for review; hidden when the call fails. */
+function PendingPackagesCard() {
+  const [total, setTotal] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api.get<{ total: number }>(curatedPackagePaths.adminList({ status: 'PENDING_REVIEW', size: 1 }))
+      .then(r => { if (!cancelled) setTotal(r.data.total); })
+      .catch(() => { if (!cancelled) setTotal(null); });
+    return () => { cancelled = true; };
+  }, []);
+  if (total === null) return null;
+  return (
+    <section aria-label={PACKAGE_SHELF_TITLE} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+      <div>
+        <h2 className="font-semibold text-on-surface">{PACKAGE_SHELF_TITLE}</h2>
+        <p className="mt-1 text-sm text-on-surface-variant">{total > 0 ? `İncelemedeki paketler: ${total.toLocaleString('tr-TR')}` : 'İncelemede bekleyen paket yok.'}</p>
+      </div>
+      <Link href="/admin/packages" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Paketleri aç</Link>
+    </section>
+  );
+}
 
 export default function AdminOverview() {
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -53,6 +77,7 @@ export default function AdminOverview() {
           ))}
         </section>
       )}
+      <PendingPackagesCard />
     </div>
   );
 }

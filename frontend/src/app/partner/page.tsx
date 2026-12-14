@@ -28,6 +28,9 @@ import { readinessLines } from '@/lib/publication-readiness';
 import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass, focusRing } from '@/components/partner/ui';
 import { CoverBand } from '@/components/panel';
 import { creditText, pickHotelCover } from '@/lib/hotel-media';
+import { PACKAGE_PARTNER_EMPTY_TEXT, PACKAGE_SHELF_TITLE, curatedPackagePaths, type ManagedCuratedPackage } from '@/lib/curated-packages';
+import { api } from '@/lib/api';
+import { canViewFinance } from '@/lib/partner-permissions';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -456,6 +459,36 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
   );
 }
 
+/** D118 entry card: counts of the organisation's packages; hidden when the list cannot be read. */
+function PackagesCard({ organizationId }: { organizationId: string }) {
+  const [items, setItems] = useState<ManagedCuratedPackage[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setItems(null);
+    api.get<ManagedCuratedPackage[]>(curatedPackagePaths.partner(organizationId))
+      .then(r => { if (!cancelled) setItems(Array.isArray(r.data) ? r.data : null); })
+      .catch(() => { if (!cancelled) setItems(null); });
+    return () => { cancelled = true; };
+  }, [organizationId]);
+  if (items === null) return null;
+  const count = (s: ManagedCuratedPackage['status']) => items.filter(p => p.status === s).length;
+  const btn = `inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${focusRing}`;
+  return (
+    <section className="space-y-space-sm" data-testid="packages-entry">
+      <PageHeader title={PACKAGE_SHELF_TITLE} />
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <p className="max-w-prose text-sm text-on-surface-variant">
+          {items.length === 0 ? PACKAGE_PARTNER_EMPTY_TEXT : `Yayında ${count('PUBLISHED')} · İncelemede ${count('PENDING_REVIEW')} · Taslak ${count('DRAFT')}`}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/partner/packages" className={`${btn} border border-outline text-primary hover:bg-primary-container/60`}>Paketlerim</Link>
+          <Link href="/partner/packages/new" className={`${btn} bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed`}>Yeni paket</Link>
+        </div>
+      </Card>
+    </section>
+  );
+}
+
 export default function PartnerOrganizationsPage() {
   const { loading, error, memberships, membership, organizationId, hotels, hotelId, hotel, selectHotel, isBusOrg, isCarRentalOrg } = usePartner();
   const [showHotelForm, setShowHotelForm] = useState(false);
@@ -501,6 +534,8 @@ export default function PartnerOrganizationsPage() {
           </div>
         )}
       </section>
+
+      {organizationId && canViewFinance(membership) && <PackagesCard organizationId={organizationId} />}
 
       {organizationId && isCarRentalOrg && (
         <section className="space-y-space-sm" data-testid="car-next-steps">

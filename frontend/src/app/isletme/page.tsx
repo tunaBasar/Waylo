@@ -45,6 +45,13 @@ export default function BusinessLandingPage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-5xl px-5 py-16 sm:px-10">
+        <h2 className="max-w-[20ch] font-display text-4xl leading-tight text-on-surface sm:text-5xl">Hazır paket oluşturun</h2>
+        <p className="mt-4 max-w-[56ch] text-on-surface-variant">
+          Otelinizi veya aracınızı ulaşımla birlikte hazır bir tatil paketi olarak sunun. Waylo ekibi paketinizi inceler ve yayınlar; müşteri her şeyi tek sepette, tek ödemeyle alır.
+        </p>
+      </section>
+
       <section id="nasil-isler" className="mx-auto max-w-5xl px-5 py-16 sm:px-10">
         <h2 className="font-display text-4xl leading-tight text-on-surface sm:text-5xl">Başvurudan yayına</h2>
         <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
