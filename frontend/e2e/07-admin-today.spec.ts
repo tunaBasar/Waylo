@@ -74,7 +74,9 @@ test('admin flights: upcoming flights are paged with the server total, search na
   expect(all).toBeGreaterThanOrEqual(upcoming);
 
   await page.goto('/admin');
-  await expect(page.locator('a[href="/admin/flights"]', { hasText: 'Yaklaşan uçuşlar' }).last()).toContainText(String(upcoming));
+  // the admin home shows counts in Turkish format (6.546)
+  await expect(page.locator('a[href="/admin/flights"]', { hasText: 'Yaklaşan uçuşlar' }).last())
+    .toContainText(new Intl.NumberFormat('tr-TR').format(upcoming));
 
   await page.goto('/admin/flights');
   const shownFirst = Math.min(upcoming, 50);

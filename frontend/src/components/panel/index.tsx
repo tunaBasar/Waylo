@@ -190,7 +190,8 @@ export function StatusChip({ tone, children, icon }: { tone: Tone; children: Rea
   return (
     <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', TONE_STYLE[tone])}>
       {glyph && <span aria-hidden="true" className="material-symbols-outlined text-[14px]">{glyph}</span>}
-      {children}
+      {/* own element, so the text is findable on its own (the icon's ligature text sits next to it) */}
+      <span>{children}</span>
     </span>
   );
 }
