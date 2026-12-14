@@ -55,7 +55,11 @@ def package_body(hotel_id, room_id, **over):
 
 def field_of(resp):
     body = resp[1] if isinstance(resp, tuple) else resp
-    return (body or {}).get('field') if isinstance(body, dict) else None
+    if not isinstance(body, dict):
+        return None
+    details = body.get('details') if isinstance(body.get('details'), dict) else {}
+    # PACKAGE_INVALID carries the field in ErrorResponse.details.field (contract 4.6).
+    return details.get('field') or body.get('field')
 
 
 def cleanup():
