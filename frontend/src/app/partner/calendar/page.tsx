@@ -332,7 +332,7 @@ export default function CalendarPage() {
   // ---- render ----
 
   if (workspaceLoading) return <LoadingRows />;
-  if (!hotelId) return <NeedsHotel />;
+  if (!hotelId) return <div className="space-y-space-md"><PageHeader title="Müsaitlik ve fiyat takvimi" /><NeedsHotel /></div>;
   if (catalogLoading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Katalog yüklenemedi')} />;
   if (roomTypes.length === 0) {

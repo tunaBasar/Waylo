@@ -243,7 +243,7 @@ function HotelsContent() {
       id: h.id, name: h.name, town: cityCountryLine(h.city, h.country),
       href: dated ? `/hotels/${h.id}?${stayQueryString(dated)}` : `/hotels/${h.id}`,
       coverUrl: hotelCoverUrl(API_BASE, h), coverCredit: h.coverCredit, averageScore: h.averageScore, reviewCount: h.reviewCount,
-      nightly: dated ? nightlyOf(h.cheapestOffer) : null, point,
+      nightly: dated ? nightlyOf(h.cheapestOffer) : null, fromPrice: dated ? null : h.fromPrice ?? null, point,
     }];
   }), [filtered, searchActive, activeQuery]);
   const resultsReady = !(searchActive ? searchLoading : loading) && !(!searchActive && loadError);

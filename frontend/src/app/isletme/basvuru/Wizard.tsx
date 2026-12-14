@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/Toast';
 import { DocumentUploadTile, type TileUpload } from '@/components/partner/DocumentUploadTile';
-import { Button, Card, Field, LoadingRows, StatusPill, focusRing, inputClass } from '@/components/partner/ui';
+import { Button, Card, Field, LoadingRows, PageHeader, StatusPill, focusRing, inputClass } from '@/components/partner/ui';
 
 const PRIMARY_LINK = cn('inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed', focusRing);
 import { partnerApi, type BusinessType, type Membership, type PartnerHotel } from '@/lib/partner';
@@ -340,7 +340,7 @@ export function Wizard() {
       <main className="min-w-0">
         {step === 'type' && (
           <section>
-            <h1 className="font-display text-4xl leading-tight text-on-surface">Waylo&apos;da ne listelemek istiyorsunuz?</h1>
+            <PageHeader title="Waylo'da ne listelemek istiyorsunuz?" />
             <p className="mt-3 max-w-prose text-on-surface-variant">
               Seçiminiz, sonraki adımlarda istenen belgeleri belirler. Birden fazla türünüz varsa her biri için ayrı başvuru yaparsınız.
             </p>
@@ -374,9 +374,9 @@ export function Wizard() {
 
         {step === 'company' && type && (
           <section>
-            <h1 className="font-display text-4xl leading-tight text-on-surface">Firma ve yetkili bilgileri</h1>
+            <PageHeader title="Firma ve yetkili bilgileri" />
             <p className="mt-3 max-w-prose text-on-surface-variant">
-              {BUSINESS_TYPE_LABEL[type]} başvurusu için firma unvanını ve başvuruyu yapan yetkili kişiyi yaz.
+              {BUSINESS_TYPE_LABEL[type]} başvurusu için firma unvanını ve başvuruyu yapan yetkili kişiyi yazın.
             </p>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -418,7 +418,7 @@ export function Wizard() {
 
         {step === 'facility' && type === 'HOTEL' && (
           <section>
-            <h1 className="font-display text-4xl leading-tight text-on-surface">İlk tesisinizi ekleyin</h1>
+            <PageHeader title="İlk tesisinizi ekleyin" />
             <p className="mt-3 max-w-prose text-on-surface-variant">
               Tesis önce taslak olarak kaydedilir. Oda tipi, fiyat ve yayın talebini işletmeniz onaylandıktan sonra eklersiniz.
             </p>
@@ -464,7 +464,7 @@ export function Wizard() {
 
         {step === 'documents' && type && (
           <section>
-            <h1 className="font-display text-4xl leading-tight text-on-surface">Belgelerinizi yükleyin</h1>
+            <PageHeader title="Belgelerinizi yükleyin" />
             <p className="mt-3 max-w-prose text-on-surface-variant">
               Waylo ekibi her belgeyi ayrı inceler. Reddedilen olursa sebebini burada görürsünüz. Başvuruyu göndermeden önce her belgeyi yüklemeniz gerekir.
             </p>
@@ -485,7 +485,7 @@ export function Wizard() {
 
         {step === 'summary' && type && (
           <section>
-            <h1 className="font-display text-4xl leading-tight text-on-surface">Özet ve gönder</h1>
+            <PageHeader title="Özet ve gönder" />
             <p className="mt-3 max-w-prose text-on-surface-variant">Bilgilerinizi kontrol edin. Gönderdikten sonra firma ve yetkili bilgilerini değiştiremezsiniz.</p>
             <dl className="mt-5 rounded-xl border border-outline-variant bg-surface-container-lowest px-4">
               <SummaryRow label="İşletme türü">{BUSINESS_TYPE_LABEL[type]}</SummaryRow>

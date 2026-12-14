@@ -8,7 +8,7 @@ import { Button } from '@/components/ui';
 import { PhotoFallback } from '@/components/PhotoFallback';
 import { CoverCredit } from '@/components/CoverCredit';
 import { mapThemeProps } from '@/components/map/mapStyle';
-import { FIT_PADDING, boundsRegion, nightlyLine, pinBounds, pinLabel, pinText, type LatLon, type Nightly } from '@/features/hotel/map';
+import { FIT_PADDING, boundsRegion, fromPinText, nightlyLine, pinBounds, pinLabel, pinText, type LatLon, type Nightly } from '@/features/hotel/map';
 import type { RatingChip } from '@/features/hotel/detail';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -24,6 +24,8 @@ export type MapHotel = {
   rating: RatingChip | null;
   /** Nightly price of a dated search; null gives a plain pin. */
   nightly: Nightly | null;
+  /** From-price of an undated item; the pin reads "X TL'den". */
+  fromPrice?: Nightly | null;
   point: LatLon;
 };
 
@@ -111,7 +113,7 @@ function PricePin({ hotel, on, onPress }: { hotel: MapHotel; on: boolean; onPres
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const [tracks, setTracks] = useState(true);
-  const text = pinText(hotel.nightly);
+  const text = pinText(hotel.nightly) ?? fromPinText(hotel.fromPrice);
   const settle = () => { setTimeout(() => setTracks(false), 600); };
   return (
     <Marker identifier={hotel.id} coordinate={hotel.point} tracksViewChanges={tracks} zIndex={on ? 2 : 1}

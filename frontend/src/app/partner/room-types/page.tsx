@@ -242,7 +242,7 @@ export default function RoomTypesPage() {
   }, [hotelId, load]);
 
   if (workspaceLoading) return <LoadingRows />;
-  if (!hotelId) return <NeedsHotel />;
+  if (!hotelId) return <div className="space-y-space-lg"><PageHeader title="Oda tipleri" subtitle="Seçili otelin satılan oda tipleri" /><NeedsHotel /></div>;
   if (loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={sectionErrorMessage(error.err, membership?.roles, 'Yüklenemedi')} />;
 

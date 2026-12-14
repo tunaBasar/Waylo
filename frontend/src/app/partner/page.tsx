@@ -29,13 +29,26 @@ import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, i
 import { CoverBand } from '@/components/panel';
 import { creditText, pickHotelCover } from '@/lib/hotel-media';
 
+/** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
+const COVER_LIMIT = 2;
+let coverActive = 0;
+const coverQueue: Array<() => void> = [];
+async function limitedCover<T>(task: () => Promise<T>): Promise<T> {
+  if (coverActive >= COVER_LIMIT) await new Promise<void>(res => { coverQueue.push(res); });
+  else coverActive += 1;
+  try { return await task(); } finally {
+    const next = coverQueue.shift();
+    if (next) next(); else coverActive -= 1; // a waiter inherits the slot
+  }
+}
+
 /** The hotel's own approved cover (bearer-protected bytes, so fetched as a blob); plain teal band without one. */
 function HotelCardCover({ hotel }: { hotel: PartnerHotel }) {
   const [cover, setCover] = useState<{ src: string; credit: string | null; alt: string } | null>(null);
   useEffect(() => {
     let cancelled = false;
     let url: string | null = null;
-    void hotelMediaApi.list(hotel.id)
+    void limitedCover(() => hotelMediaApi.list(hotel.id))
       .then(r => {
         const pick = pickHotelCover(r.data ?? []);
         if (!pick) return;

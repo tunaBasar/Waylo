@@ -381,7 +381,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
           })}
         </View>
       ) : null}
-      <Legend items={['freeOfCharge', 'paid', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied']} />
+      <Legend items={['free', 'freeOfCharge', 'paid', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied']} />
       {edges.overflow ? <Text style={s.hint}>{SCROLL_HINT_TEXT}</Text> : null}
       <View style={s.frame}>
         <View>

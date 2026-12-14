@@ -359,7 +359,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
           })}
         </div>
       )}
-      <Legend items={['freeOfCharge', 'paid', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied']} />
+      <Legend items={['free', 'freeOfCharge', 'paid', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied']} />
       {edges.overflow && <p id="offer-seat-map-scroll" className="text-xs text-on-surface-variant">{SCROLL_HINT_TEXT}</p>}
       <div className="relative">
         <div ref={scrollerRef} className={`overflow-x-auto ${edges.overflow ? `pb-2 rounded-b-2xl ${FOCUS}` : ''}`}

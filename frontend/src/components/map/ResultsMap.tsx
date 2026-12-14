@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { LngLatBounds, Map as MapLibre, Marker, Popup } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { FIT_PADDING, MAP_STYLE, STREET_ZOOM, nightlyLine, pinLabel, pinText, type LatLon, type Nightly } from '@/lib/hotel-map';
+import { FIT_PADDING, MAP_STYLE, STREET_ZOOM, fromPinText, nightlyLine, pinLabel, pinText, type LatLon, type Nightly } from '@/lib/hotel-map';
 import { ratingChip } from '@/lib/hotel-detail';
 import { creditText } from '@/lib/hotel-media';
 import { RatingChipView } from '@/components/hotel/RatingChip';
@@ -22,6 +22,8 @@ export interface WebMapHotel {
   reviewCount?: number | null;
   /** Nightly price of a dated search; null gives a plain pin. */
   nightly: Nightly | null;
+  /** From-price of an undated item; the pin reads "X TL'den". */
+  fromPrice?: Nightly | null;
   point: LatLon;
 }
 
@@ -55,7 +57,7 @@ function pinButton(h: WebMapHotel, onClick: () => void): { el: HTMLButtonElement
   el.className = 'group flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
   const inner = document.createElement('span');
   inner.setAttribute('aria-hidden', 'true');
-  const text = pinText(h.nightly);
+  const text = pinText(h.nightly) ?? fromPinText(h.fromPrice);
   if (text) {
     inner.textContent = text;
   } else {

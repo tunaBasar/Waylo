@@ -84,6 +84,12 @@ export function pinText(n: Nightly | null | undefined): string | null {
   return n ? wholeMoney(n) : null;
 }
 
+/** Pin text of an undated item with a from-price: "3.150 TL'den", null without a price. */
+export function fromPinText(n: Nightly | null | undefined): string | null {
+  if (!n || !finite(n.amount)) return null;
+  return `${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(Math.round(n.amount))} TL'den`;
+}
+
 /** Accessible label of a pin: "<otel adı>, gecelik ₺X" or the name alone. */
 export function pinLabel(name: string, n: Nightly | null | undefined): string {
   return n ? `${name}, gecelik ${wholeMoney(n)}` : name;
