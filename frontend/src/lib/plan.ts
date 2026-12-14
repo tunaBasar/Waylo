@@ -47,7 +47,7 @@ const enc = encodeURIComponent;
 
 // ── Query builders ──────────────────────────────────────────────────────────
 
-export function discoverQuery(p: { city?: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null }): string {
+export function discoverQuery(p: { city?: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null; childrenAges?: number[] }): string {
   const params = new URLSearchParams();
   if (p.city && p.city.trim()) params.set('city', p.city.trim());
   params.set('adults', String(p.adults));
@@ -57,11 +57,19 @@ export function discoverQuery(p: { city?: string; adults: number; from: string; 
   params.set('size', String(p.size ?? PLAN_PAGE_SIZE));
   params.set('sort', p.sort);
   if (p.maxPrice) params.set('maxPrice', String(p.maxPrice));
+  for (const a of p.childrenAges ?? []) params.append('childrenAges', String(a));
   return params.toString();
 }
 
-export function calendarQuery(p: { from: string; adults: number; days?: number }): string {
-  return new URLSearchParams({ from: p.from, days: String(p.days ?? PLAN_CALENDAR_DAYS), adults: String(p.adults), rooms: '1' }).toString();
+/** Hotel children of a plan: its children (2-11) and lap infants (0-1, counted as hotel children); [] for adult-only plans. */
+export function planChildrenAges(plan: { childAges?: number[]; infantAges?: number[] } | null | undefined): number[] {
+  return [...(plan?.childAges ?? []), ...(plan?.infantAges ?? [])];
+}
+
+export function calendarQuery(p: { from: string; adults: number; days?: number; childrenAges?: number[] }): string {
+  const params = new URLSearchParams({ from: p.from, days: String(p.days ?? PLAN_CALENDAR_DAYS), adults: String(p.adults), rooms: '1' });
+  for (const a of p.childrenAges ?? []) params.append('childrenAges', String(a));
+  return params.toString();
 }
 
 /** Results page of step 1: `/plan?city=..&adults=..&from=..`. */

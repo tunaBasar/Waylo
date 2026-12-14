@@ -10,7 +10,7 @@ import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
 import { agesOf, planPartyText } from '@/lib/plan-party';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
-  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, loadPlan, parseFrom, parseMaxPrice, parseSort, planApi, savePlan, windowText,
+  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, loadPlan, parseFrom, parseMaxPrice, parseSort, planApi, planChildrenAges, savePlan, windowText,
   type DiscoverItem, type PlanSort,
 } from '@/lib/plan';
 
@@ -30,30 +30,35 @@ function PlanResults() {
   const from = parseFrom(params.get('from'), today);
   const maxPrice = parseMaxPrice(params.get('maxPrice'));
   const [sort, setSort] = useState<PlanSort>(parseSort(params.get('sort')));
-  const [party, setParty] = useState<ReturnType<typeof agesOf>>({});
+  const [party, setParty] = useState<{ key: string; ages: ReturnType<typeof agesOf> } | null>(null);
   useEffect(() => {
-    void Promise.resolve().then(() => { const p = loadPlan(); setParty(p && p.city === city && p.adults === adults ? agesOf(p) : {}); });
+    void Promise.resolve().then(() => { const p = loadPlan(); setParty({ key: `${city}|${adults}`, ages: p && p.city === city && p.adults === adults ? agesOf(p) : {} }); });
   }, [city, adults]);
+  // The plan's children and infants are read after mount; the search waits for them so it runs once.
+  const partyNow = party && party.key === `${city}|${adults}` ? party.ages : null;
+  const childrenAges = planChildrenAges(partyNow);
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}`;
+  const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}|${partyNow ? childrenAges.join(',') : 'wait'}`;
 
   useEffect(() => {
-    if (!city) return;
+    if (!city || !partyNow) return;
     let alive = true;
-    planApi.discover({ city, adults, from, page: 0, sort, maxPrice })
+    planApi.discover({ city, adults, from, page: 0, sort, maxPrice, childrenAges })
       .then(res => { if (alive) setResults({ key, items: res.body?.data ?? [], total: res.total, page: 0, error: null }); })
       .catch((err: unknown) => {
         if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yüklenemedi.' });
       });
     return () => { alive = false; };
+    // childrenAges and partyNow are covered by `key`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city, adults, from, sort, maxPrice, key]);
 
   function more() {
     if (!results) return;
     const next = results.page + 1;
     setLoadingMore(true);
-    planApi.discover({ city, adults, from, page: next, sort, maxPrice })
+    planApi.discover({ city, adults, from, page: next, sort, maxPrice, childrenAges })
       .then(res => setResults(r => (r && r.key === key ? { ...r, items: [...r.items, ...(res.body?.data ?? [])], total: res.total ?? r.total, page: next } : r)))
       .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yüklenemedi.' } : r)))
       .finally(() => setLoadingMore(false));
@@ -85,7 +90,7 @@ function PlanResults() {
       </Link>
       <div>
         <h2 className="text-xl font-semibold tracking-tight text-on-surface">{city} otelleri</h2>
-        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {planPartyText(adults, party)}{budgetText(maxPrice)}</p>
+        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {planPartyText(adults, partyNow)}{budgetText(maxPrice)}</p>
       </div>
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Sıralama">

@@ -15,13 +15,13 @@ import { ShareButton } from '@/components/ShareButton';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
 import {
-  clickDay, dayCellLabel, hotelInCart, isDayClickable, parseFrom, planApi, planErrorText,
+  clickDay, dayCellLabel, hotelInCart, isDayClickable, parseFrom, planApi, planChildrenAges, planErrorText,
   planUrl, stayText, type CalendarDay, type StayRange,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../../usePlan';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { packageRoomFirst, stepAfterHotel } from '@/lib/package-plan';
-import { agesOf } from '@/lib/plan-party';
+import { agesOf, planPartyText } from '@/lib/plan-party';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 
 import { DateRangePicker } from '@/components/calendar/DateRangePicker';
@@ -69,19 +69,24 @@ export default function PlanHotelPage() {
     return () => { alive = false; };
   }, [id]);
 
-  const calKey = `${id}|${from}|${adults}`;
+  // Plan children and lap infants (0-1) are hotel children; adult-only plans send none, as before.
+  const childrenAges = useMemo(() => planChildrenAges(plan), [plan]);
+  const kidsKey = childrenAges.join(',');
+  const calKey = `${id}|${from}|${adults}|${kidsKey}`;
   useEffect(() => {
     if (!id || !loaded) return;
     let alive = true;
-    planApi.calendar(id, { from, adults })
+    planApi.calendar(id, { from, adults, ...(childrenAges.length ? { childrenAges } : {}) })
       .then(res => { if (alive) setDays({ key: calKey, list: res.data ?? [], error: null }); })
       .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Takvim yüklenemedi.' }); });
     return () => { alive = false; };
+    // childrenAges is covered by calKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, from, adults, loaded, calKey]);
 
   const stay: StayQuery | null = shownRange.checkIn && shownRange.checkOut
-    ? { checkIn: shownRange.checkIn, checkOut: shownRange.checkOut, rooms: 1, adults, childrenAges: [] } : null;
-  const stayKey = stay ? `${id}|${stay.checkIn}|${stay.checkOut}|${adults}` : null;
+    ? { checkIn: shownRange.checkIn, checkOut: shownRange.checkOut, rooms: 1, adults, childrenAges } : null;
+  const stayKey = stay ? `${id}|${stay.checkIn}|${stay.checkOut}|${adults}|${kidsKey}` : null;
 
   useEffect(() => {
     if (!stay || !stayKey || !hotel) return;
@@ -182,7 +187,7 @@ export default function PlanHotelPage() {
       <div className="grid gap-space-md lg:grid-cols-[2fr_1fr]">
         <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6" aria-label="Takvim">
           <h3 className="font-display text-2xl text-on-surface">Ne zaman kalacaksın?</h3>
-          <p className="mb-4 mt-1 text-sm text-on-surface-variant">İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({adults} yetişkin).</p>
+          <p className="mb-4 mt-1 text-sm text-on-surface-variant">İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({planPartyText(adults, plan)}).</p>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-md">
             <div className="rounded-xl border border-outline-variant bg-surface px-4 py-2">
               <p className="text-xs text-on-surface-variant">Giriş</p>

@@ -63,6 +63,18 @@ test('legTotalsText counts every seated passenger', () => {
   assert.deepEqual(m.agesOf({ childAges: [3], infantAges: [] }), { childAges: [3] });
 });
 
+test('hotel queries carry the plan children and infants as childrenAges', () => {
+  assert.deepEqual(plan.planChildrenAges({ childAges: [5, 9], infantAges: [0] }), [5, 9, 0]);
+  assert.deepEqual(plan.planChildrenAges(null), []);
+  const d = new URLSearchParams(plan.discoverQuery({ city: 'Bodrum', adults: 2, from: '2026-12-20', page: 0, sort: 'price', childrenAges: [5, 0] }));
+  assert.deepEqual(d.getAll('childrenAges'), ['5', '0']);
+  // adult-only plans send exactly what they sent before
+  assert.equal(plan.discoverQuery({ city: 'Bodrum', adults: 2, from: '2026-12-20', page: 0, sort: 'price', childrenAges: [] }),
+    plan.discoverQuery({ city: 'Bodrum', adults: 2, from: '2026-12-20', page: 0, sort: 'price' }));
+  assert.equal(plan.calendarQuery({ from: '2026-12-20', adults: 2 }), 'from=2026-12-20&days=60&adults=2&rooms=1');
+  assert.equal(plan.calendarQuery({ from: '2026-12-20', adults: 2, childrenAges: [4, 1] }), 'from=2026-12-20&days=60&adults=2&rooms=1&childrenAges=4&childrenAges=1');
+});
+
 test('package origin airports: one preselected, several are choices', () => {
   const esb = { iataCode: 'ESB', name: 'Esenboğa', city: 'Ankara' };
   const ist = { iataCode: 'IST', name: 'İstanbul', city: 'İstanbul' };
