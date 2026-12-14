@@ -102,6 +102,10 @@ export function flightPassengersRequest(list: FlightPassengerForm[], seats: stri
 export const FLIGHT_ERROR_TEXT: Record<string, string> = {
   ...DUFFEL_ERROR_MESSAGES,
   ...PARTY_ERROR_MESSAGES,
+  // offer problems (same texts as the web): never the English server message
+  OFFER_EXPIRED: 'Teklifin süresi doldu, lütfen yeniden arama yapın.',
+  INVALID_OFFER: 'Teklif geçersiz, lütfen yeniden arama yapın.',
+  FARE_CHANGED: 'Ücret değişti, lütfen yeniden arama yapın.',
   PASSENGER_COUNT_UNSUPPORTED: 'En fazla 9 yolcu seçilebilir.',
   DUPLICATE_IDENTITY: DUPLICATE_IDENTITY_TEXT,
   DUPLICATE_SEAT: 'Aynı koltuk iki yolcuya seçilemez.',

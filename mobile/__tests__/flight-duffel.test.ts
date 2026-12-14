@@ -94,6 +94,10 @@ describe('offers, quotes and errors', () => {
     expect(DUFFEL_ERROR_MESSAGES.REFUND_QUOTE_EXPIRED).toBe('İade teklifinin süresi doldu. Tutar yeniden hesaplandı, lütfen tekrar onaylayın.');
     expect(flightErrorText('CANCEL_NOT_AVAILABLE')).toBe('Bu bilet çevrim içi iptal edilemiyor. Destek talebi açabilirsiniz.');
     expect(flightErrorText('SCHEDULE_CHANGED')).toContain('saatleri değişti');
+    // offer problems are Turkish too, never the server's English message
+    expect(flightErrorText('OFFER_EXPIRED')).toBe('Teklifin süresi doldu, lütfen yeniden arama yapın.');
+    expect(flightErrorText('INVALID_OFFER')).toContain('yeniden arama');
+    expect(flightErrorText('FARE_CHANGED')).toContain('Ücret değişti');
   });
 });
 
