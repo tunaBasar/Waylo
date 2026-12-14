@@ -18,6 +18,10 @@ import { useCart } from '@/features/cart/CartContext';
 import { localDayTime, tripOf } from '@/features/plan/legCart';
 import { AsyncView, Button, Card, Field, FieldError, Muted, Screen } from '@/components/ui';
 import { IdentityFields } from '@/features/bus/IdentityFields';
+import type { IdentityType } from '@/features/bus/identity';
+import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/features/travellers/TravellerChips';
+import { afterOrderAction, cardChanged, fillCard, travellersForCard, usedElsewhere, type CardFields, type Traveller } from '@/features/travellers/helpers';
+import { flightPassengerKey, setPending } from '@/features/travellers/pending';
 import {
   DUPLICATE_IDENTITY_TEXT, draftsFor, duplicatePassengerIndex, flightCartLabel, flightPassengersRequest, clampAdults, offerGroupTotal,
   passengerForms, passengersValid, totalsText, type PassengerDraft,
@@ -46,7 +50,7 @@ import {
 import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
 import {
   defaultInfantOf, isMixedParty, LAP_ADULT_LABEL, lapAdultChoices, partyForText, partyFromParams, partyQuery, partyText, passengerTypes,
-  seatedCount, typedBirthDateError, typedPassengerTitle, typedPassengersPayload, type PassengerType,
+  seatedCount, typedBirthDateError, typedPassengerTitle, typedPassengersPayload, ageToType, type PassengerType,
 } from '@/features/flights/party';
 
 /** "Kucağında seyahat edeceği yetişkin": one radio chip per adult without an infant (plus this infant's own adult). */
@@ -206,6 +210,54 @@ export default function FlightOfferScreen() {
     : { ...emptyDuffelPassenger(), ...(dpEdits[i] ?? {}), email: lead.email, phone: lead.phone }));
   const editDp = (idx: number, patch: Partial<DuffelPassengerInput>) =>
     setDpEdits((cur) => Array.from({ length: Math.max(cur.length, idx + 1) }, (_, i) => (i === idx ? { ...(cur[i] ?? {}), ...patch } : cur[i] ?? {})));
+  // D114 saved travellers: chips above each card and the save checkbox under it (signed-in customers only).
+  const saved = useSavedTravellers();
+  const [chips, setChips] = useState<(Traveller | null)[]>([]);
+  const [ticks, setTicks] = useState<boolean[]>([]);
+  const chipOf = (idx: number) => chips[idx] ?? null;
+  const setAt = <T,>(arr: T[], idx: number, v: T, empty: T) => Array.from({ length: Math.max(arr.length, idx + 1) }, (_, i) => (i === idx ? v : arr[i] ?? empty));
+  /** The fields the card at idx has (INTERNAL: name, identity and a child / infant birth date; Duffel: name, gender, birth date, passport). */
+  const cardOf = (idx: number, duffel: boolean): CardFields => (duffel
+    ? { firstName: forms[idx].firstName, lastName: forms[idx].lastName, gender: dps[idx].gender, birthDate: dps[idx].birthDate,
+      passportNumber: dps[idx].passportNumber, passportCountry: dps[idx].passportCountry, passportExpiry: dps[idx].passportExpiry }
+    : { firstName: forms[idx].firstName, lastName: forms[idx].lastName, identityType: forms[idx].identityType, identityNumber: forms[idx].identityNumber,
+      nationality: forms[idx].nationality, ...(types[idx] !== 'ADULT' ? { birthDate: births[idx] ?? '' } : {}) });
+  function pickTraveller(idx: number, duffel: boolean, t: Traveller) {
+    if (chipOf(idx)?.id === t.id) { setChips((c) => setAt(c, idx, null, null)); setTicks((c) => setAt(c, idx, false, false)); return; }
+    const p = fillCard(cardOf(idx, duffel), t);
+    const names = { ...(p.firstName !== undefined ? { first: p.firstName } : {}), ...(p.lastName !== undefined ? { last: p.lastName } : {}) };
+    if (duffel) {
+      update(idx, names);
+      const { firstName: _f, lastName: _l, ...rest } = p; void _f; void _l;
+      editDp(idx, rest as Partial<DuffelPassengerInput>);
+    } else {
+      const identity = p.identityType ? { identityType: p.identityType as IdentityType, identityNumber: p.identityNumber ?? '', nationality: p.nationality ?? '' } : null;
+      update(idx, { ...names, ...(identity ? { identity } : {}) });
+      if (p.birthDate !== undefined) setBirth(idx, p.birthDate);
+    }
+    setChips((c) => setAt(c, idx, t, null));
+    setTicks((c) => setAt(c, idx, false, false));
+  }
+  const checkMode = (idx: number, duffel: boolean): 'save' | 'update' | null => {
+    if (!saved) return null;
+    const chip = chipOf(idx);
+    if (!chip) return 'save';
+    return cardChanged(cardOf(idx, duffel), chip) ? 'update' : null;
+  };
+  /** Chips + checkbox around one card; the card itself stays the D115 one. */
+  const chipRow = (idx: number) => (
+    <TravellerChips travellers={travellersForCard(saved, types[idx], day, ageToType)} selectedId={chipOf(idx)?.id ?? null}
+      disabledIds={usedElsewhere(forms.map((_, i) => chipOf(i)?.id ?? null), idx)} onPick={(t) => pickTraveller(idx, isDuffelOffer(state.data as FlightOffer), t)}
+      a11yPrefix={`${idx + 1}. yolcu`} />
+  );
+  const saveRow = (idx: number, duffel: boolean) => {
+    const mode = checkMode(idx, duffel);
+    return mode ? <SaveTravellerCheck mode={mode} checked={ticks[idx] ?? false} a11yPrefix={`${idx + 1}. yolcu`} onChange={(on) => setTicks((c) => setAt(c, idx, on, false))} /> : null;
+  };
+  const rememberTravellers = (o: FlightOffer) => {
+    const duffel = isDuffelOffer(o);
+    forms.forEach((_, i) => setPending(flightPassengerKey(o.offerId, i), afterOrderAction(cardOf(i, duffel), chipOf(i), ticks[i] ?? false)));
+  };
   /** First problem of a Duffel offer's passenger forms, or null; "2. yolcu: ..." for a group. Passport data only goes into the request. */
   const duffelProblem = (o: FlightOffer): string | null => {
     for (let i = 0; i < total; i++) {
@@ -266,17 +318,18 @@ export default function FlightOfferScreen() {
             {isDuffelOffer(o) ? <CountdownBanner until={o.expiresAt} label="Teklif için kalan süre" /> : null}
             {isDuffelOffer(o) ? forms.map((p, idx) => (
               <View key={idx} style={s.paxSlot}>
-                {/* Saved-traveller chip row (separate worker) goes here, above the card. */}
+                {chipRow(idx)}
                 <DuffelPassengerCard index={idx} count={total} first={p.firstName} last={p.lastName} dp={dps[idx]} fields={o.passengerFields}
                   type={mixed ? types[idx] : undefined}
                   lap={types[idx] === 'INFANT' ? <LapAdultPicker choices={lapAdultChoices(types, infantOf, infantNo(idx))} value={infantOf[infantNo(idx)]} onPick={(a) => pickLap(infantNo(idx), a)} /> : null}
                   onNames={(patch) => update(idx, patch)} onChange={(patch) => editDp(idx, patch)} />
+                {saveRow(idx, true)}
               </View>
             )) : forms.map((p, idx) => {
               const who = mixed ? typedPassengerTitle(idx, types[idx]) : `${idx + 1}. yolcu`;
               return (
               <View key={idx} style={s.paxSlot}>
-              {/* Saved-traveller chip row (separate worker) goes here, above the card. */}
+              {chipRow(idx)}
               <Card>
                 <Text accessibilityRole="header" style={s.title}>{who}</Text>
                 <Field label="Yolcu adı" accessibilityLabel={forms.length > 1 ? `${idx + 1}. yolcu adı` : 'Yolcu adı'} value={p.firstName} onChangeText={(t) => update(idx, { first: t })} autoCapitalize="words" />
@@ -291,6 +344,7 @@ export default function FlightOfferScreen() {
                   </>
                 ) : null}
                 {types[idx] === 'INFANT' ? <LapAdultPicker choices={lapAdultChoices(types, infantOf, infantNo(idx))} value={infantOf[infantNo(idx)]} onPick={(a) => pickLap(infantNo(idx), a)} /> : null}
+                {saveRow(idx, false)}
               </Card>
               </View>
               );
@@ -354,6 +408,7 @@ export default function FlightOfferScreen() {
                   ...(o.testMode ? { testMode: true } : {}),
                 });
                 if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+                rememberTravellers(o);
                 setMsg(null);
                 const next = afterTransportAdd(inPlan, plan?.leg);
                 toast.show(addedToast(`${o.airline} ${o.flightNumber}`));

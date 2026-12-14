@@ -226,6 +226,16 @@ export function cardToTravellerInput(card: CardFields, base?: Traveller | null):
   return out;
 }
 
+/**
+ * Travellers a flight card may offer (D115 cards): adult cards everyone; child and infant cards only travellers whose
+ * birth date gives that type on the travel day. `typeOf` is the D115 rule (lib/flight-party.ts ageToType).
+ */
+export function travellersForCard(list: Traveller[] | null, type: PassengerType, day: string,
+  typeOf: (birth: string, day: string) => PassengerType | null): Traveller[] | null {
+  if (!list || type === 'ADULT') return list;
+  return list.filter((t) => !!t.birthDate && typeOf(t.birthDate.slice(0, 10), day) === type);
+}
+
 /** Chip state on one card: travellers already used on another card of the same order are disabled. */
 export function usedElsewhere(assigned: (string | null | undefined)[], cardIndex: number): Set<string> {
   const out = new Set<string>();
@@ -339,16 +349,19 @@ export function setPending(key: string, action: AfterOrder): void {
   else pending.set(key, action);
 }
 
+/** One flight passenger in the cart: offer and passenger index (order of the passenger cards). */
+export const flightPassengerKey = (offerId: unknown, index: number) => `FLIGHT|${String(offerId)}|${index}`;
+
 /** The actions of the bought cart items (removed from the store). */
 export function takePending(items: { vertical: string; request?: Record<string, unknown> | null }[]): AfterOrder[] {
   const out: AfterOrder[] = [];
+  const take = (key: string) => { const a = pending.get(key); if (a) { out.push(a); pending.delete(key); } };
   for (const item of items) {
     const req = item.request ?? {};
-    if (item.vertical !== 'BUS' || !Array.isArray(req.passengers)) continue;
-    for (const p of req.passengers as { seatNo?: unknown }[]) {
-      const key = busPassengerKey(req, p?.seatNo);
-      const a = pending.get(key);
-      if (a) { out.push(a); pending.delete(key); }
+    if (item.vertical === 'BUS' && Array.isArray(req.passengers)) {
+      for (const p of req.passengers as { seatNo?: unknown }[]) take(busPassengerKey(req, p?.seatNo));
+    } else if (item.vertical === 'FLIGHT' && Array.isArray(req.flightPassengers)) {
+      (req.flightPassengers as unknown[]).forEach((_, i) => take(flightPassengerKey(req.offerId, i)));
     }
   }
   return out;

@@ -134,6 +134,18 @@ test('form rules, dates and contract texts', () => {
   assert.equal(m.DELETE_CONFIRM_TEXT, 'Yolcu silinsin mi?');
 });
 
+test('flight cards: child and infant cards offer only fitting travellers; flight pending keys', () => {
+  const typeOf = (birth, day) => { const a = m.ageOn(birth, day); return a === null ? null : m.typeOfAge(a); };
+  const list = [t({ id: 'ad' }), t({ id: 'ch', birthDate: '2016-06-01' }), t({ id: 'in', birthDate: '2025-06-01' }), t({ id: 'nb', birthDate: null })];
+  assert.deepEqual(m.travellersForCard(list, 'ADULT', '2026-12-20', typeOf).map(x => x.id), ['ad', 'ch', 'in', 'nb']);
+  assert.deepEqual(m.travellersForCard(list, 'CHILD', '2026-12-20', typeOf).map(x => x.id), ['ch']);
+  assert.deepEqual(m.travellersForCard(list, 'INFANT', '2026-12-20', typeOf).map(x => x.id), ['in']);
+  assert.equal(m.travellersForCard(null, 'CHILD', '2026-12-20', typeOf), null);
+  m.clearPending();
+  m.setPending(m.flightPassengerKey('off1', 1), { kind: 'used', id: 't1' });
+  assert.deepEqual(m.takePending([{ vertical: 'FLIGHT', request: { offerId: 'off1', flightPassengers: [{}, {}] } }]), [{ kind: 'used', id: 't1' }]);
+});
+
 test('sorted by last use, then name', () => {
   const list = [t({ id: 'a', lastName: 'Arslan' }), t({ id: 'b', lastName: 'Çelik', lastUsedAt: '2026-12-01T10:00:00Z' }), t({ id: 'c', lastName: 'Demir', lastUsedAt: '2026-12-10T10:00:00Z' })];
   assert.deepEqual(m.sortTravellers(list).map(x => x.id), ['c', 'b', 'a']);

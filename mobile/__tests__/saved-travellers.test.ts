@@ -1,9 +1,9 @@
 import {
   afterOrderAction, ageLine, ageOn, cardChanged, cardToTravellerInput, dedupeActions, duplicateKey, fillCard, fitsType, isoToTrDate, isValidTckn,
-  maskIdentity, sortTravellers, travellerErrorText, travellerFormErrors, travellerToCardFields, trDateToIso, typeOfAge, usedElsewhere,
+  maskIdentity, sortTravellers, travellerErrorText, travellerFormErrors, travellersForCard, travellerToCardFields, trDateToIso, typeOfAge, usedElsewhere,
   EXISTS_TEXT, LIMIT_TEXT, SAVE_FAILED_TEXT, type Traveller,
 } from '@/features/travellers/helpers';
-import { busPassengerKey, clearPending, setPending, takePending } from '@/features/travellers/pending';
+import { busPassengerKey, clearPending, flightPassengerKey, setPending, takePending } from '@/features/travellers/pending';
 import { needsLogin } from '@/features/auth/gate';
 
 /** Valid TCKN from nine digits (same generator as the Java tests of crm-service and package-booking). */
@@ -131,6 +131,26 @@ describe('card to traveller input and after-order actions', () => {
   test('a traveller used on another card is disabled on this one', () => {
     expect([...usedElsewhere(['a', null, 'b'], 0)]).toEqual(['b']);
     expect([...usedElsewhere(['a', null, 'b'], 1)]).toEqual(['a', 'b']);
+  });
+});
+
+describe('flight cards (D115 types)', () => {
+  const typeOf = (birth: string, day: string) => { const a = ageOn(birth, day); return a === null ? null : typeOfAge(a); };
+  test('child and infant cards offer only fitting travellers; adult cards everyone', () => {
+    const list = [t({ id: 'ad' }), t({ id: 'ch', birthDate: '2016-06-01' }), t({ id: 'in', birthDate: '2025-06-01' }), t({ id: 'nb', birthDate: null })];
+    expect(travellersForCard(list, 'ADULT', '2026-12-20', typeOf)?.map((x) => x.id)).toEqual(['ad', 'ch', 'in', 'nb']);
+    expect(travellersForCard(list, 'CHILD', '2026-12-20', typeOf)?.map((x) => x.id)).toEqual(['ch']);
+    expect(travellersForCard(list, 'INFANT', '2026-12-20', typeOf)?.map((x) => x.id)).toEqual(['in']);
+    expect(travellersForCard(null, 'CHILD', '2026-12-20', typeOf)).toBeNull();
+  });
+  test('INTERNAL child card gets name, identity and birth date', () => {
+    const card = { firstName: '', lastName: '', identityType: 'TCKN', identityNumber: '', nationality: '', birthDate: '' };
+    expect(fillCard(card, t({ birthDate: '2016-06-01' }))).toEqual({ firstName: 'Ayşe', lastName: 'Yılmaz', identityType: 'TCKN', identityNumber: '10000000146', nationality: '', birthDate: '2016-06-01' });
+  });
+  test('flight pending actions are keyed by offer and passenger index', () => {
+    clearPending();
+    setPending(flightPassengerKey('off1', 1), { kind: 'used', id: 't1' });
+    expect(takePending([{ vertical: 'FLIGHT', request: { offerId: 'off1', flightPassengers: [{}, {}] } }])).toEqual([{ kind: 'used', id: 't1' }]);
   });
 });
 

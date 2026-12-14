@@ -15,15 +15,18 @@ export function setPending(key: string, action: AfterOrder): void {
   else pending.set(key, action);
 }
 
+/** One flight passenger in the cart: offer and passenger index (order of the passenger cards). */
+export const flightPassengerKey = (offerId: unknown, index: number) => `FLIGHT|${String(offerId)}|${index}`;
+
 /** The actions of the bought cart items (removed from the store). */
 export function takePending(items: { vertical: string; request: Record<string, unknown> }[]): AfterOrder[] {
   const out: AfterOrder[] = [];
+  const take = (key: string) => { const a = pending.get(key); if (a) { out.push(a); pending.delete(key); } };
   for (const item of items) {
-    if (item.vertical !== 'BUS' || !Array.isArray(item.request.passengers)) continue;
-    for (const p of item.request.passengers as { seatNo?: unknown }[]) {
-      const key = busPassengerKey(item.request, p?.seatNo);
-      const a = pending.get(key);
-      if (a) { out.push(a); pending.delete(key); }
+    if (item.vertical === 'BUS' && Array.isArray(item.request.passengers)) {
+      for (const p of item.request.passengers as { seatNo?: unknown }[]) take(busPassengerKey(item.request, p?.seatNo));
+    } else if (item.vertical === 'FLIGHT' && Array.isArray(item.request.flightPassengers)) {
+      (item.request.flightPassengers as unknown[]).forEach((_, i) => take(flightPassengerKey(item.request.offerId, i)));
     }
   }
   return out;

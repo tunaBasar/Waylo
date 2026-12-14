@@ -41,8 +41,15 @@ import {
 } from '@/lib/flight-duffel';
 import {
   defaultInfantOf, isMixedParty, LAP_ADULT_LABEL, lapAdultChoices, partyForText, partyFromParams, partyText, passengerTypes, seatedCount,
-  typedBirthDateError, typedPassengerTitle, typedPassengersPayload, type PassengerType,
+  typedBirthDateError, typedPassengerTitle, typedPassengersPayload, ageToType, type PassengerType,
 } from '@/lib/flight-party';
+import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/components/TravellerChips';
+import { useToast } from '@/components/Toast';
+import {
+  afterOrderAction, cardChanged, fillCard, flightPassengerKey, setPending, travellersForCard, usedElsewhere, SAVE_FAILED_TEXT,
+  type CardFields, type Traveller,
+} from '@/lib/travellers';
+import { runAfterOrder } from '@/lib/travellers-api';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
@@ -324,6 +331,50 @@ function OfferContent() {
   const [offerSeats, setOfferSeats] = useState<ChosenOfferSeat[]>([]);
   const [seatNotice, setSeatNotice] = useState<string | null>(null);
   const duffelOfferId = offer && isDuffelOffer(offer) ? offer.offerId : '';
+  // D114 saved travellers: chips above each card and the save checkbox under it (signed-in customers only).
+  const saved = useSavedTravellers();
+  const toast = useToast();
+  const [chips, setChips] = useState<(Traveller | null)[]>([]);
+  const [ticks, setTicks] = useState<boolean[]>([]);
+  const chipOf = (i: number) => chips[i] ?? null;
+  const setAt = <T,>(arr: T[], i: number, v: T, empty: T) => Array.from({ length: Math.max(arr.length, i + 1) }, (_, k) => (k === i ? v : arr[k] ?? empty));
+  /** The fields card i has (INTERNAL: name, identity and a child / infant birth date; Duffel: name, gender, birth date, passport). */
+  const cardOf = (i: number, isDuffel: boolean): CardFields => (isDuffel
+    ? { firstName: firstOf(i), lastName: lastOf(i), gender: dps[i].gender, birthDate: dps[i].birthDate,
+      passportNumber: dps[i].passportNumber, passportCountry: dps[i].passportCountry, passportExpiry: dps[i].passportExpiry }
+    : { firstName: firstOf(i), lastName: lastOf(i), identityType: list[i].identityType, identityNumber: list[i].identityNumber,
+      nationality: list[i].nationality, ...(types[i] !== 'ADULT' ? { birthDate: list[i].birth } : {}) });
+  function pickTraveller(i: number, isDuffel: boolean, t: Traveller) {
+    if (chipOf(i)?.id === t.id) { setChips(c => setAt(c, i, null, null)); setTicks(c => setAt(c, i, false, false)); return; }
+    const p = fillCard(cardOf(i, isDuffel), t);
+    const names: Partial<Pax> = { ...(p.firstName !== undefined ? { first: p.firstName } : {}), ...(p.lastName !== undefined ? { last: p.lastName } : {}) };
+    if (isDuffel) {
+      patchPax(i, names);
+      const { firstName: _f, lastName: _l, ...rest } = p; void _f; void _l;
+      editDp(i, rest as Partial<DuffelPassengerInput>);
+    } else {
+      const identity: Partial<Pax> = p.identityType ? {
+        identityType: p.identityType as IdentityType, identityNumber: p.identityNumber ?? '', nationality: p.nationality ?? '',
+        nationalityQuery: p.identityType === 'PASSPORT' ? NATIONALITIES.find(n => n.code === p.nationality)?.name ?? '' : '',
+      } : {};
+      patchPax(i, { ...names, ...identity, ...(p.birthDate !== undefined ? { birth: p.birthDate } : {}) });
+    }
+    setChips(c => setAt(c, i, t, null));
+    setTicks(c => setAt(c, i, false, false));
+  }
+  const chipRow = (i: number, isDuffel: boolean, day: string) => (
+    <TravellerChips travellers={travellersForCard(saved, types[i], day, ageToType)} selectedId={chipOf(i)?.id ?? null}
+      disabledIds={usedElsewhere(list.map((_, k) => chipOf(k)?.id ?? null), i)} onPick={t => pickTraveller(i, isDuffel, t)} label={`${i + 1}. yolcu`} />
+  );
+  const saveRow = (i: number, isDuffel: boolean) => {
+    if (!saved) return null;
+    const chip = chipOf(i);
+    const mode = !chip ? 'save' : cardChanged(cardOf(i, isDuffel), chip) ? 'update' : null;
+    return mode ? <SaveTravellerCheck mode={mode} checked={ticks[i] ?? false} label={`${i + 1}. yolcu`} onChange={on => setTicks(c => setAt(c, i, on, false))} /> : null;
+  };
+  const travellerActions = (isDuffel: boolean) => list.map((_, i) => afterOrderAction(cardOf(i, isDuffel), chipOf(i), ticks[i] ?? false));
+  /** After the order (201): save / update / mark the saved travellers; a failure never blocks the order. */
+  const afterOrder = (isDuffel: boolean) => { void runAfterOrder(travellerActions(isDuffel)).then(ok => { if (!ok) toast.info(SAVE_FAILED_TEXT); }); };
 
   useEffect(() => {
     if (!duffelOfferId) return;
@@ -452,6 +503,7 @@ function OfferContent() {
             offerId: offer.offerId, passengerFirstName: d.first, passengerLastName: d.last, ...d.payload, ...(promo ? { promoCode: promo } : {}),
             ...seatsBody, ...bagsBody,
           });
+        afterOrder(true);
         router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
       } catch (cause) {
         const code = (cause as ApiError).code;
@@ -494,6 +546,7 @@ function OfferContent() {
           ...(promo ? { promoCode: promo } : {}),
         })
         : await postFlightGroupOrder(offer.offerId, got.passengers, promo);
+      afterOrder(false);
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
       const code = (cause as ApiError).code;
@@ -541,17 +594,19 @@ function OfferContent() {
             <form onSubmit={submit} className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
               {duffel ? list.map((_, i) => (
                 <div key={i} className="space-y-2">
-                  {/* Saved-traveller chip row (separate worker) goes here, above the card. */}
+                  {chipRow(i, true, istanbulDay(offer.departureTime))}
                   <DuffelPassengerCard index={i} count={total} first={firstOf(i)} last={lastOf(i)} dp={dps[i]} fields={offer.passengerFields} departureDay={istanbulDay(offer.departureTime)}
                     type={mixed ? types[i] : undefined} lap={lapFor(i)}
                     onNames={patch => patchPax(i, { ...(patch.first !== undefined ? { first: patch.first } : {}), ...(patch.last !== undefined ? { last: patch.last } : {}) })}
                     onChange={patch => editDp(i, patch)} />
+                  {saveRow(i, true)}
                 </div>
               )) : list.map((p, i) => (
                 <div key={i} className="space-y-2">
-                  {/* Saved-traveller chip row (separate worker) goes here, above the card. */}
+                  {chipRow(i, false, istanbulDay(offer.departureTime))}
                   <PassengerCard index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} onChange={patch => patchPax(i, patch)}
                     title={mixed ? typedPassengerTitle(i, types[i]) : `${i + 1}. yolcu`} type={types[i]} departureDay={istanbulDay(offer.departureTime)} lap={lapFor(i)} />
+                  {saveRow(i, false)}
                 </div>
               ))}
               {!duffel && seats.length > 0 && (
@@ -586,7 +641,10 @@ function OfferContent() {
                   {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + extrasTotal + serviceFeeTotal(feePerPax, seated), offer.currency)}
                 </p>
                 <div>
-                  <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} next={nextAfterAdd(plan, 'FLIGHT', { departureDay: istanbulDay(offer.departureTime), arrivalDay: istanbulDay(offer.arrivalTime) })} build={() => {
+                  <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} onAdded={() => {
+                    // D114: the cart order (201) saves / updates / marks these travellers later (memory only).
+                    travellerActions(duffel).forEach((a, i) => setPending(flightPassengerKey(offer.offerId, i), a));
+                  }} next={nextAfterAdd(plan, 'FLIGHT', { departureDay: istanbulDay(offer.departureTime), arrivalDay: istanbulDay(offer.arrivalTime) })} build={() => {
                     if (duffel) {
                       const d = collectDuffel();
                       if ('error' in d) { setError(d.error); return null; }

@@ -225,6 +225,16 @@ export function cardToTravellerInput(card: CardFields, base?: Traveller | null):
   return out;
 }
 
+/**
+ * Travellers a flight card may offer (D115 cards): adult cards everyone; child and infant cards only travellers whose
+ * birth date gives that type on the travel day. `typeOf` is the D115 rule (features/flights/party.ts ageToType).
+ */
+export function travellersForCard(list: Traveller[] | null, type: PassengerType, day: string,
+  typeOf: (birth: string, day: string) => PassengerType | null): Traveller[] | null {
+  if (!list || type === 'ADULT') return list;
+  return list.filter((t) => !!t.birthDate && typeOf(t.birthDate.slice(0, 10), day) === type);
+}
+
 /** Chip state on one card: travellers already used on another card of the same order are disabled. */
 export function usedElsewhere(assigned: (string | null | undefined)[], cardIndex: number): Set<string> {
   const out = new Set<string>();
