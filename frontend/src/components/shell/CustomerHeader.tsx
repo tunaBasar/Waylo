@@ -14,6 +14,7 @@ export const FOCUS_RING = 'outline-none focus-visible:ring-2 focus-visible:ring-
 
 export const PRODUCT_LINKS = [
   { href: '/plan', label: 'Tatil', icon: 'beach_access' },
+  { href: '/paketler', label: 'Paketler', icon: 'card_travel' },
   { href: '/flights', label: 'Uçak', icon: 'flight' },
   { href: '/hotels', label: 'Otel', icon: 'hotel' },
   { href: '/bus', label: 'Otobüs', icon: 'directions_bus' },

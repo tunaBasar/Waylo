@@ -464,7 +464,6 @@ function PackagesCard({ organizationId }: { organizationId: string }) {
   const [items, setItems] = useState<ManagedCuratedPackage[] | null>(null);
   useEffect(() => {
     let cancelled = false;
-    setItems(null);
     api.get<ManagedCuratedPackage[]>(curatedPackagePaths.partner(organizationId))
       .then(r => { if (!cancelled) setItems(Array.isArray(r.data) ? r.data : null); })
       .catch(() => { if (!cancelled) setItems(null); });
