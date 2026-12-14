@@ -12,6 +12,7 @@ const row = cn(
 );
 
 const LINKS = [
+  { href: '/profile/travellers', label: 'Yolcularım', icon: 'groups' },
   { href: '/friends', label: 'Arkadaşlar', icon: 'group' },
   { href: '/split-invitations', label: 'Bölüşme davetleri', icon: 'call_split' },
   { href: '/favourites', label: 'Favorilerim', icon: 'favorite' },

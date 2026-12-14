@@ -1609,6 +1609,35 @@ refundAmount, paidAmount, key}` (floor of the refunded share), `POST items/{orde
 `X-User-Id` required. Response `data`: `{id, firstName, lastName, email, loyaltyEnabled, loyaltyPoints, tier}` (`loyaltyPoints` and `tier` are only meaningful
 when `loyaltyEnabled` is true). `tier`: `BRONZE | SILVER | GOLD | PLATINUM`.
 
+### Saved travellers "Yolcularım" (SAVED-TRAVELLERS-CONTRACT.md)
+
+Authenticated customers, own data only (`X-User-Id`); another customer's traveller id is 404. At most 20 per customer.
+Identity numbers are never logged; the full number is returned only to the owner (it fills forms), UIs show `maskedIdentity`.
+
+Traveller: `{id, firstName, lastName, gender: MALE|FEMALE|null, birthDate: "1990-05-01", nationality: "TR", identityType:
+TCKN|PASSPORT|null, identityNumber, maskedIdentity: "*******1234" | "****5678", passportCountry, passportExpiry, lastUsedAt,
+createdAt, updatedAt}`.
+
+#### `GET /api/customers/me/travellers` - My travellers (customer)
+
+Sorted by last use (most recent first), then last name and first name.
+
+#### `POST /api/customers/me/travellers` - Add (customer, 201 with the traveller)
+
+Body `{firstName, lastName, gender?, birthDate?, nationality? (default TR), identityType?, identityNumber?, passportCountry?,
+passportExpiry?}`. Rules: names `^[\p{L} '\-]+$` up to 80; TCKN 11 digits with the official checksum; passport 5-30 letters
+or digits with `passportCountry` (ISO-2) and `passportExpiry`; `birthDate` optional (bus cards have none), in the past when given. Errors: 422 `TRAVELLER_INVALID` with
+`field`; 409 `TRAVELLER_LIMIT` ("En fazla 20 yolcu kaydedebilirsiniz."); 409 `TRAVELLER_EXISTS` (same first name, last name
+and birth date: "Bu yolcu zaten kayıtlı."). Error body: `{status, error, message, field, path, timestamp}`.
+
+#### `PUT /api/customers/me/travellers/{id}` - Update (customer, same body and rules)
+
+#### `DELETE /api/customers/me/travellers/{id}` - Delete (customer, 204)
+
+#### `POST /api/customers/me/travellers/{id}/used` - Mark used (customer, 204)
+
+Sets `lastUsedAt`; the clients call it after an order (201) with that traveller.
+
 
 ---
 

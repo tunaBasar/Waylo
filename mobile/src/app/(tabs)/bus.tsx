@@ -56,6 +56,13 @@ import { planApi } from '@/features/plan/api';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { BUS_NO_DATE_TEXT, BUS_NO_ROUTE_TEXT, busCityMatch, busEmptyDecision, busPrefill, nearestBusText } from '@/features/trip/trip';
 import { TripHint } from '@/features/trip/TripHint';
+import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/features/travellers/TravellerChips';
+import { afterOrderAction, cardChanged, fillCard, usedElsewhere, type CardFields, type Traveller } from '@/features/travellers/helpers';
+import { busPassengerKey, setPending } from '@/features/travellers/pending';
+
+/** Bus seat gender is locked to the seat: a saved traveller never changes it. */
+const BUS_SKIP: (keyof CardFields)[] = ['gender'];
+type SaveState = { chip: Traveller | null; ticked: boolean };
 
 /** The terminal city spelling of a town (exact folded match), or null; lookup failures count as no match. */
 async function busCity(city: string | undefined): Promise<string | null> {
@@ -132,10 +139,32 @@ function SeatPicker({ offer, search, onBar, register }: {
   const conflicts = useMemo(() => (seatData ? conflictSeats(seatData.layout, seatData.seats, picked, seatData.allowMixedGenderNeighbours) : new Set<number>()), [seatData, picked]);
   const ready = passengersReady(picked, conflicts) && contactReady(contact);
   const total = picked.length * offer.price;
+  // D114 saved travellers: chips and the save checkbox for signed-in customers only (null for guests).
+  const saved = useSavedTravellers();
+  const [saveState, setSaveState] = useState<Record<number, SaveState>>({});
+  const stateOf = (seatNo: number): SaveState => saveState[seatNo] ?? { chip: null, ticked: false };
+  const chipIds = picked.map((p) => stateOf(p.seatNo).chip?.id ?? null);
+  function pickTraveller(p: Picked, t: Traveller) {
+    const cur = stateOf(p.seatNo);
+    if (cur.chip?.id === t.id) { setSaveState({ ...saveState, [p.seatNo]: { chip: null, ticked: false } }); return; }
+    setPicked(picked.map((x) => (x.seatNo === p.seatNo ? { ...x, ...fillCard(x, t, BUS_SKIP) } : x)));
+    setSaveState({ ...saveState, [p.seatNo]: { chip: t, ticked: false } });
+  }
+  /** Checkbox under a card: save when not chip-filled, update when the chip's fields were changed, else none. */
+  function checkMode(p: Picked): 'save' | 'update' | null {
+    const chip = stateOf(p.seatNo).chip;
+    if (!saved) return null;
+    if (!chip) return 'save';
+    return cardChanged(p, chip, BUS_SKIP) ? 'update' : null;
+  }
 
   function toggle(seatNo: number) {
     setErr(null); setMsg(null);
-    if (picked.some((p) => p.seatNo === seatNo)) { setPicked(picked.filter((p) => p.seatNo !== seatNo)); return; }
+    if (picked.some((p) => p.seatNo === seatNo)) {
+      setPicked(picked.filter((p) => p.seatNo !== seatNo));
+      if (saveState[seatNo]) { const { [seatNo]: _drop, ...rest } = saveState; void _drop; setSaveState(rest); }
+      return;
+    }
     if (picked.length >= MAX_SEATS) { setErr('Tek seferde en fazla 5 koltuk seçilebilir.'); return; }
     const fresh = newPassenger(seatNo, defaultGender);
     // Passenger 1 only, and only when its name is still empty: prefill from the account (name only, never identity).
@@ -157,6 +186,12 @@ function SeatPicker({ offer, search, onBar, register }: {
       amount: total, currency: offer.currency, request: busCartRequest(offer, picked, contact),
     });
     if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+    // After the order is created (cart checkout) these save / update / mark the saved travellers (memory only).
+    const req = busCartRequest(offer, picked, contact);
+    for (const p of picked) {
+      const st = stateOf(p.seatNo);
+      setPending(busPassengerKey(req, p.seatNo), afterOrderAction(p, st.chip, st.ticked, BUS_SKIP));
+    }
     setMsg(null);
     const next = afterTransportAdd(inPlan, plan?.leg);
     toast.show(addedToast(`${offer.fromCity} - ${offer.toCity} otobüs bileti`));
@@ -242,6 +277,8 @@ function SeatPicker({ offer, search, onBar, register }: {
                 <Text style={s.seatTitle}>{`Koltuk ${p.seatNo}`}</Text>
                 <Text style={s.monoMd}>{money(offer.price, offer.currency)}</Text>
               </View>
+              <TravellerChips travellers={saved} selectedId={stateOf(p.seatNo).chip?.id ?? null} disabledIds={usedElsewhere(chipIds, idx)}
+                onPick={(t) => pickTraveller(p, t)} a11yPrefix={`Koltuk ${p.seatNo}`} />
               <Field label="Ad" value={p.firstName} onChangeText={(t) => patch(p.seatNo, { firstName: t })} maxLength={74} />
               <Field label="Soyad" value={p.lastName} onChangeText={(t) => patch(p.seatNo, { lastName: t })} maxLength={74} />
               {/* gender comes from the seat choice and stays locked: drop the seat and pick it again to change it */}
@@ -253,6 +290,10 @@ function SeatPicker({ offer, search, onBar, register }: {
                 <Switch value={p.disabled} accessibilityLabel={`Koltuk ${p.seatNo} engelli yolcu`} accessibilityRole="switch"
                   trackColor={{ true: color.primary }} onValueChange={(on) => patch(p.seatNo, { disabled: on })} />
               </View>
+              {checkMode(p) ? (
+                <SaveTravellerCheck mode={checkMode(p) ?? 'save'} checked={stateOf(p.seatNo).ticked} a11yPrefix={`Koltuk ${p.seatNo}`}
+                  onChange={(on) => setSaveState({ ...saveState, [p.seatNo]: { ...stateOf(p.seatNo), ticked: on } })} />
+              ) : null}
             </View>
           ))}
           {picked.length > 0 ? <View style={s.card}><ContactFields value={contact} onChange={(d) => setContact({ ...contact, ...d })} /></View> : null}

@@ -95,6 +95,11 @@ public class CrmAccessFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        // SAVED-TRAVELLERS-CONTRACT.md 2: own saved travellers (the controller scopes every call to the caller's X-User-Id)
+        if (isTravellersPath(request.getRequestURI())) {
+            chain.doFilter(request, response);
+            return;
+        }
         // LOYALTY-CONTRACT.md 5: own balance, history and checkout quote (the controller uses the caller's X-User-Id)
         if ("GET".equals(request.getMethod()) && ("/api/customers/me/loyalty".equals(request.getRequestURI())
                 || "/api/customers/me/loyalty/quote".equals(request.getRequestURI())
@@ -103,6 +108,10 @@ public class CrmAccessFilter extends OncePerRequestFilter {
             return;
         }
         deny(response, 403, "Admin role required");
+    }
+
+    private static boolean isTravellersPath(String p) {
+        return p.equals("/api/customers/me/travellers") || p.startsWith("/api/customers/me/travellers/");
     }
 
     private static boolean isFriendsPath(String p) {

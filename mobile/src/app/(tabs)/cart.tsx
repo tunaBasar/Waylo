@@ -32,6 +32,10 @@ import { seatsLineText } from '@/features/flights/seatMap';
 import { bagsLineText, passengerNamesText, seatNumbersText } from '@/features/flights/extras';
 import { hasTripPlan } from '@/features/plan/timeline';
 import { Tap } from '@/components/Tap';
+import { useToast } from '@/components/Toast';
+import { runAfterOrder } from '@/features/travellers/api';
+import { SAVE_FAILED_TEXT } from '@/features/travellers/helpers';
+import { takePending } from '@/features/travellers/pending';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -42,6 +46,7 @@ export default function CartScreen() {
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const cart = useCart();
+  const toast = useToast();
   const router = useRouter();
   const online = useOnline();
   const { user } = useAuth();
@@ -88,6 +93,9 @@ export default function CartScreen() {
     setBusy(true); setError(null); setLicenceError(false);
     try {
       const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user, pointsUse.points);
+      // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
+      const after = takePending(cart.items);
+      if (after.length > 0) void runAfterOrder(after).then((ok) => { if (!ok) toast.show(SAVE_FAILED_TEXT); });
       cart.clear();
       if (router.canDismiss()) router.dismissAll();
       router.navigate(`/orders/${o.id}?yeni=1` as Href);

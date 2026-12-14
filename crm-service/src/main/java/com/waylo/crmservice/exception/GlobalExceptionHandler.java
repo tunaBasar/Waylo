@@ -72,6 +72,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
     }
 
+    /** Saved travellers: body {status, error, message, field, path, timestamp}; never logs the message (no identity data). */
+    @ExceptionHandler(TravellerException.class)
+    public ResponseEntity<java.util.Map<String, Object>> handleTraveller(TravellerException ex, HttpServletRequest request) {
+        log.warn("Traveller rule [{}] field={}", ex.getCode(), ex.getField());
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("status", ex.getStatus().value());
+        body.put("error", ex.getCode());
+        body.put("message", ex.getMessage());
+        body.put("field", ex.getField());
+        body.put("path", request.getRequestURI());
+        body.put("timestamp", java.time.Instant.now());
+        return ResponseEntity.status(ex.getStatus()).body(body);
+    }
+
     @ExceptionHandler(InvalidRequestException.class)
     public ResponseEntity<ErrorResponse> handleInvalidRequest(InvalidRequestException ex, HttpServletRequest request) {
         log.warn("Invalid request [{}]: {}", ex.getCode(), ex.getMessage());

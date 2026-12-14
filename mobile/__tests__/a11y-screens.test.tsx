@@ -60,6 +60,7 @@ const screens: [string, () => ComponentType][] = [
   ['bus', () => require('../src/app/(tabs)/bus').default],
   ['orders', () => require('../src/app/(tabs)/orders').default],
   ['profile', () => require('../src/app/(tabs)/profile').default],
+  ['travellers', () => require('../src/app/travellers').default],
   ['cart', () => require('../src/app/(tabs)/cart').default],
   ['order detail', () => require('../src/app/(tabs)/orders/[id]').default],
   ['hotel detail', () => require('../src/app/hotel/[id]').default],

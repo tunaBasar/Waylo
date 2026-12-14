@@ -23,6 +23,9 @@ import { policyKey, TEST_MODE_BADGE } from '@/lib/flight-duffel';
 import { seatsLineText } from '@/lib/seat-map';
 import { bagsLineText, passengerNamesText, seatNumbersText } from '@/lib/flight-extras';
 import { TripPlanLink } from '@/components/trip/TripPlanEntry';
+import { useToast } from '@/components/Toast';
+import { SAVE_FAILED_TEXT, takePending } from '@/lib/travellers';
+import { runAfterOrder } from '@/lib/travellers-api';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -98,6 +101,7 @@ const money = (amount: number, currency: string) => new Intl.NumberFormat('tr-TR
 export default function CartPage() {
   const rules = usePlatformPolicies();
   const router = useRouter();
+  const toast = useToast();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
@@ -187,6 +191,9 @@ export default function CartPage() {
         ...(pointsUse.points > 0 ? { loyaltyPoints: pointsUse.points } : {}),
       });
       saveCart([]);
+      // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
+      const after = takePending(items);
+      if (after.length > 0) void runAfterOrder(after).then(ok => { if (!ok) toast.info(SAVE_FAILED_TEXT); });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (err) {
       if (err instanceof ApiError) {

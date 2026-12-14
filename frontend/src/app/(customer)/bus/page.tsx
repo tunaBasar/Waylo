@@ -48,6 +48,16 @@ import { platformPolicyText } from '@/lib/cancellation';
 import { BusRoute } from '@/components/BusRoute';
 import { terminalsLine } from '@/lib/bus-route';
 import { applyFilters, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
+import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/components/TravellerChips';
+import { useToast } from '@/components/Toast';
+import {
+  afterOrderAction, busPassengerKey, cardChanged, fillCard, setPending, usedElsewhere, SAVE_FAILED_TEXT, type CardFields, type Traveller,
+} from '@/lib/travellers';
+import { runAfterOrder } from '@/lib/travellers-api';
+
+/** Bus seat gender is locked to the seat: a saved traveller never changes it (D114). */
+const BUS_SKIP: (keyof CardFields)[] = ['gender'];
+type SaveState = { chip: Traveller | null; ticked: boolean };
 
 /** A bus trip as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25). */
 const busRow = (o: TripOffer): ResultRow => ({
@@ -92,6 +102,27 @@ function BusContent() {
   const [faresLoading, setFaresLoading] = useState(false);
   const [searched, setSearched] = useState<{ from: string; to: string; date: string } | null>(null);
   const faresSeq = useRef(0);
+  // D114 saved travellers: chips and the save checkbox for signed-in customers only (null for guests).
+  const saved = useSavedTravellers();
+  const toast = useToast();
+  const [saveState, setSaveState] = useState<Record<number, SaveState>>({});
+  const stateOf = (seatNo: number): SaveState => saveState[seatNo] ?? { chip: null, ticked: false };
+  const chipIds = picked.map(p => stateOf(p.seatNo).chip?.id ?? null);
+  function pickTraveller(p: Picked, t: Traveller) {
+    if (stateOf(p.seatNo).chip?.id === t.id) { setSaveState(s => ({ ...s, [p.seatNo]: { chip: null, ticked: false } })); return; }
+    const patch = fillCard(p, t, BUS_SKIP);
+    const nat = patch.identityType === 'PASSPORT' ? NATIONALITIES.find(n => n.code === patch.nationality)?.name ?? '' : '';
+    setPassenger(p.seatNo, { ...patch, nationalityQuery: nat });
+    setSaveState(s => ({ ...s, [p.seatNo]: { chip: t, ticked: false } }));
+  }
+  /** Checkbox under a card: save when not chip-filled, update when the chip's fields were changed, else none. */
+  function checkMode(p: Picked): 'save' | 'update' | null {
+    const chip = stateOf(p.seatNo).chip;
+    if (!saved) return null;
+    if (!chip) return 'save';
+    return cardChanged(p, chip, BUS_SKIP) ? 'update' : null;
+  }
+  const afterOrderActions = () => picked.map(p => afterOrderAction(p, stateOf(p.seatNo).chip, stateOf(p.seatNo).ticked, BUS_SKIP));
 
   useEffect(() => {
     let alive = true;
@@ -131,7 +162,7 @@ function BusContent() {
   }
 
   const runSearch = useCallback(async (fText: string, tText: string, day: string, fSel: PlaceOption | null, tSel: PlaceOption | null, fromUrl = false, keepFilters = false) => {
-    setError(''); setSelected(null); setSeatMap(null); setPicked([]);
+    setError(''); setSelected(null); setSeatMap(null); setPicked([]); setSaveState({});
     const [fromPick, toPick] = await Promise.all([resolvePlace(fText, fSel, fetchBusCityOptions), resolvePlace(tText, tSel, fetchBusCityOptions)]);
     const fromCity = fromPick?.value ?? '', toCity = toPick?.value ?? '';
     if (!fromCity || !toCity || fromCity === toCity || !day) {
@@ -209,7 +240,7 @@ function BusContent() {
   }
 
   async function choose(o: TripOffer) {
-    setSelected(o); setPicked([]); setError('');
+    setSelected(o); setPicked([]); setSaveState({}); setError('');
     try {
       const res = await customerBusApi.seats(o.tripId, o.fromSeq, o.toSeq);
       setSeatMap(res.data);
@@ -221,7 +252,10 @@ function BusContent() {
   function toggleSeat(seatNo: number) {
     setError('');
     setPicked(p => {
-      if (p.some(x => x.seatNo === seatNo)) return p.filter(x => x.seatNo !== seatNo);
+      if (p.some(x => x.seatNo === seatNo)) {
+        setSaveState(s => { const { [seatNo]: _drop, ...rest } = s; void _drop; return rest; });
+        return p.filter(x => x.seatNo !== seatNo);
+      }
       if (p.length >= 5) { setError('Tek seferde en fazla 5 koltuk seçilebilir.'); return p; }
       const pre = p.length === 0 ? passengerPrefill(user, authLoading) : null;
       return [...p, { seatNo, firstName: pre?.firstName ?? '', lastName: pre?.lastName ?? '', gender: defaultGender, disabled: false, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' }];
@@ -263,6 +297,9 @@ function BusContent() {
         passengers: passengersPayload(), ...contactPayload(),
         ...(promoCode.trim() ? { promoCode: normalizePromoCode(promoCode) } : {}),
       });
+      // D114: save / update / mark the saved travellers after the order (201); a failure never blocks the order.
+      const actions = afterOrderActions();
+      void runAfterOrder(actions).then(ok => { if (!ok) toast.info(SAVE_FAILED_TEXT); });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (err) {
       setError(promoErrorMessage(err instanceof ApiError ? err.code : null) ?? busErrorMessage(err, 'Bilet alınamadı.'));
@@ -395,6 +432,8 @@ function BusContent() {
               const idErr = p.identityNumber.trim() ? identityError(p) : null;
               return (
               <div key={p.seatNo} className="flex flex-wrap items-center gap-2">
+                <TravellerChips travellers={saved} selectedId={stateOf(p.seatNo).chip?.id ?? null} disabledIds={usedElsewhere(chipIds, idx)}
+                  onPick={t => pickTraveller(p, t)} label={`Koltuk ${p.seatNo}`} />
                 <span className="num w-20 text-sm text-on-surface">Koltuk {p.seatNo}</span>
                 <input value={p.firstName} onChange={e => setPassenger(p.seatNo, { firstName: e.target.value })} placeholder="Ad" aria-label={`Koltuk ${p.seatNo} ad`} maxLength={74}
                   className="flex-1 min-w-[110px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
@@ -440,6 +479,12 @@ function BusContent() {
                 </div>
                 {idErr && <p className="w-full pl-16 text-xs text-error">{idErr}</p>}
                 {duplicateAt === idx && <p className="w-full pl-16 text-xs text-error">Aynı kimlik bilgisi başka bir yolcuda var.</p>}
+                {checkMode(p) && (
+                  <div className="w-full pl-16">
+                    <SaveTravellerCheck mode={checkMode(p) ?? 'save'} checked={stateOf(p.seatNo).ticked} label={`Koltuk ${p.seatNo}`}
+                      onChange={on => setSaveState(s => ({ ...s, [p.seatNo]: { ...(s[p.seatNo] ?? { chip: null, ticked: false }), ticked: on } }))} />
+                  </div>
+                )}
               </div>
               );
             })}
@@ -477,7 +522,12 @@ function BusContent() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <span className="num-strong text-on-surface">{formatMoney(total, selected.currency)}</span>
               <div className="flex flex-wrap items-center gap-2">
-              <AddToCartButton disabled={!ready || buying} next={nextAfterAdd(plan, 'BUS', { departureDay: selected.departureAt.slice(0, 10), arrivalDay: selected.arrivalAt.slice(0, 10) })} build={() => ({
+              <AddToCartButton disabled={!ready || buying} onAdded={() => {
+                // D114: the cart order (201) saves / updates / marks these travellers later (memory only).
+                const req = { tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq };
+                const actions = afterOrderActions();
+                picked.forEach((p, i) => setPending(busPassengerKey(req, p.seatNo), actions[i]));
+              }} next={nextAfterAdd(plan, 'BUS', { departureDay: selected.departureAt.slice(0, 10), arrivalDay: selected.arrivalAt.slice(0, 10) })} build={() => ({
                 vertical: 'BUS', label: `${selected.fromCity ?? ''} - ${selected.toCity ?? ''} koltuk ${picked.map(p => p.seatNo).join(', ')}`,
                 amount: total, currency: selected.currency,
                 ...(selected.companyName ? { place: selected.companyName } : {}),
