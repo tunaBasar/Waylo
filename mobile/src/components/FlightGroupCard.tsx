@@ -12,12 +12,17 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 /** "₺1.800'den" for a group with more than one option, plain price otherwise. */
 export const fromPrice = (o: FlightOffer, multi: boolean) => `${money(o.totalAmount, o.currency)}${multi ? "'den" : ''}`;
 
+/** Mixed party (FLIGHT-CHILDREN-CONTRACT 5): the group total ("₺5.400'den" for several options) instead of the per-person price. */
+export const groupFromPrice = (o: FlightOffer, multi: boolean) =>
+  `${money(typeof o.groupTotal === 'number' ? o.groupTotal : o.totalAmount, o.currency)}${multi ? "'den" : ''}`;
+
 /**
  * Card face of one flight (rival layout): airline + number and the price on top, big times with a duration line,
  * airports under the times. Short texts are single line: Android measures them a few pixels short and cut "1 sa 25 dk".
  * `options` (multi-option groups): the hint under the price, "2 seçenek ▾" closed, "Seçenekleri gizle ▴" open.
+ * `partyLine` (mixed parties): the group total is shown with this line ("2 yetişkin, 1 çocuk, 1 bebek için") under it.
  */
-export function FlightCardBody({ o, multi, footer, options }: { o: FlightOffer; multi: boolean; footer?: ReactNode; options?: { count: number; open: boolean } }) {
+export function FlightCardBody({ o, multi, footer, options, partyLine }: { o: FlightOffer; multi: boolean; footer?: ReactNode; options?: { count: number; open: boolean }; partyLine?: string | null }) {
   const s = useStyles(makeStyles);
   const { type, color } = useTheme();
   const plus = arrivalDayOffset(o.departureTime, o.arrivalTime);
@@ -30,8 +35,8 @@ export function FlightCardBody({ o, multi, footer, options }: { o: FlightOffer; 
           <Text style={[type.titleMd, { color: color.onSurface }]} numberOfLines={1}>{o.flightNumber}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[type.titleMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{fromPrice(o, multi)}</Text>
-          <Text style={muted} numberOfLines={1}>kişi başı</Text>
+          <Text style={[type.titleMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{partyLine ? groupFromPrice(o, multi) : fromPrice(o, multi)}</Text>
+          <Text style={muted} numberOfLines={1}>{partyLine ?? 'kişi başı'}</Text>
           {options && options.count > 1 ? (
             <Text style={[type.labelSm, { color: color.primary }]} numberOfLines={1}>
               {options.open ? 'Seçenekleri gizle ▴' : `${options.count} seçenek ▾`}

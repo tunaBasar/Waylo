@@ -15,6 +15,9 @@ export interface Trip {
   start?: string;
   end?: string;
   adults?: number;
+  /** Flight party (FLIGHT-CHILDREN-CONTRACT 5): ages of the children (2-11) and lap infants (0-1). */
+  childAges?: number[];
+  infantAges?: number[];
   source: TripSource;
   at: number;
 }
@@ -28,6 +31,9 @@ export interface TripWrite {
   start?: string | null;
   end?: string | null;
   adults?: number | null;
+  /** `null` or [] removes the list; absent keeps it. */
+  childAges?: number[] | null;
+  infantAges?: number[] | null;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,6 +82,14 @@ export function mergeTrip(cur: Trip | null, w: TripWrite, now: number): Trip {
   if (end) next.end = end;
   const adults = w.adults === undefined ? cur?.adults : w.adults && Number.isInteger(w.adults) && w.adults > 0 ? w.adults : undefined;
   if (adults) next.adults = adults;
+  const ages = (v: number[] | null | undefined, old: number[] | undefined, lo: number, hi: number) => {
+    const list = v === undefined ? old : v ?? undefined;
+    return list && list.length > 0 && list.every((a) => Number.isInteger(a) && a >= lo && a <= hi) ? [...list] : undefined;
+  };
+  const childAges = ages(w.childAges, cur?.childAges, 2, 11);
+  const infantAges = ages(w.infantAges, cur?.infantAges, 0, 1);
+  if (childAges) next.childAges = childAges;
+  if (infantAges) next.infantAges = infantAges;
   return next;
 }
 
@@ -116,6 +130,8 @@ export interface FlightPrefill {
   date?: string; returnDate?: string;
   mode?: 'oneway' | 'round';
   adults?: number;
+  childAges?: number[];
+  infantAges?: number[];
 }
 
 /** Flights: to = airport (else city to resolve), from = origin airport (else origin city), round trip only with an end. */
@@ -131,6 +147,9 @@ export function flightPrefill(t: Trip | null, todayIso: string, maxAdults: numbe
   }
   const adults = clampCount(t.adults, 1, maxAdults);
   if (adults) out.adults = adults;
+  const a = adults ?? 1;
+  if (t.childAges && t.childAges.length > 0 && a + t.childAges.length <= 9) out.childAges = [...t.childAges];
+  if (t.infantAges && t.infantAges.length > 0 && t.infantAges.length <= a) out.infantAges = [...t.infantAges];
   return out;
 }
 

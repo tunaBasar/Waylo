@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { setReturnTo } from '@/features/auth/gate';
-import { FLIGHT_FACE_PADDING, FlightCardBody, FlightGroupCard, fromPrice } from '@/components/FlightGroupCard';
+import { FLIGHT_FACE_PADDING, FlightCardBody, FlightGroupCard, fromPrice, groupFromPrice } from '@/components/FlightGroupCard';
 import { groupA11yText, groupOffers, oneOfferPerFlight, seatsLeftText } from '@/features/flights/group';
 import type { FlightOffer } from '@/api';
 import { flightsApi, noOffers } from '@/features/flights/api';
@@ -27,7 +27,8 @@ import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
 import { clampAdults, MAX_FLIGHT_PASSENGERS, totalsText } from '@/features/flights/passengers';
 import { bothInCartText, clampReturn, legTitle, returnDateError, type TripMode } from '@/features/flights/roundTrip';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
-import { PassengerStepper } from '@/components/PassengerStepper';
+import { PassengerPartyField } from '@/components/flights/PassengerPartyField';
+import { adultParty, isMixedParty, partyError, partyForText, partyQuery, type Party } from '@/features/flights/party';
 import { ResultFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { applyFilters, cabinOptions, companyCounts, DEFAULT_FILTERS, flightRow, type ResultFilters } from '@/features/results/filters';
 import { cabinText, SEARCH_CABINS, type SearchCabin } from '@/features/flights/extras';
@@ -54,7 +55,12 @@ async function cityAirport(city: string): Promise<Suggestion | null> {
   } catch { return null; }
 }
 
-type Q = { from: string; to: string; date: string; adults: number; returnDate?: string; cabin?: SearchCabin };
+type Q = { from: string; to: string; date: string; adults: number; returnDate?: string; cabin?: SearchCabin; childAges?: number[]; infantAges?: number[] };
+
+/** The party of a search (ages are set: the form checks them before searching). */
+const qParty = (q: Pick<Q, 'adults' | 'childAges' | 'infantAges'>): Party => ({ adults: q.adults, childAges: q.childAges ?? [], infantAges: q.infantAges ?? [] });
+/** Picked ages of a valid party, for the query and the trip context. */
+const pickedAges = (list: (number | null)[]): number[] => list.filter((a): a is number => a !== null);
 
 export default function Flights() {
   const router = useRouter();
@@ -77,6 +83,10 @@ export default function Flights() {
     if (!f || !t) return;
     setFromSel(f); setToSel(t);
     if (f.value === t.value) { setFormError('Kalkış ve varış aynı olamaz.'); return; }
+    const pErr = partyError(party);
+    if (pErr) { setFormError(pErr); return; }
+    const childAges = pickedAges(party.childAges);
+    const infantAges = pickedAges(party.infantAges);
     const dep = isoDate(date);
     const ret = isoDate(retDate);
     if (mode === 'round') {
@@ -90,9 +100,10 @@ export default function Flights() {
       origin: { airport: { code: f.value, title: f.title }, ...(f.subtitle ? { city: f.subtitle } : {}) },
       airport: { code: t.value, title: t.title }, ...(t.subtitle ? { city: t.subtitle } : {}),
       start: dep, end: returnDate ?? null, adults,
+      childAges: childAges.length > 0 ? childAges : null, infantAges: infantAges.length > 0 ? infantAges : null,
     });
     setFilters(DEFAULT_FILTERS);
-    setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}), cabin });
+    setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}), cabin, ...(childAges.length > 0 ? { childAges } : {}), ...(infantAges.length > 0 ? { infantAges } : {}) });
     recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: dep, ...(adults > 1 ? { adults } : {}), ...(returnDate ? { returnDate } : {}) });
   };
   const pickRecent = (e: FlightRecent) => {
@@ -113,7 +124,10 @@ export default function Flights() {
   const [date, setDate] = useState(() => addDays(istanbulToday(), 7));
   const [retDate, setRetDate] = useState(() => addDays(istanbulToday(), 10));
   const [formError, setFormError] = useState<string | null>(null);
-  const [adults, setAdults] = useState(1);
+  // FLIGHT-CHILDREN-CONTRACT 5: the "Yolcular" party; one-type parties are adults only.
+  const [party, setParty] = useState<Party>(() => adultParty(1));
+  const adults = party.adults;
+  const setAdults = (n: number) => setParty(adultParty(n));
   const [cabin, setCabin] = useState<SearchCabin>('ECONOMY');
   const [q, setQ] = useState<Q | null>(null);
   // Trip context prefill (TRIP-CONTEXT-CONTRACT 3): untouched form only, the city goes through the planner's airport
@@ -135,7 +149,11 @@ export default function Flights() {
       if (r) { setRetDate(r); setMode('round'); } else setMode('oneway');
       any = true;
     }
-    if (p.adults) { setAdults(p.adults); any = true; }
+    if (p.adults || p.childAges || p.infantAges) {
+      const next: Party = { adults: p.adults ?? 1, childAges: p.childAges ?? [], infantAges: p.infantAges ?? [] };
+      setParty(partyError(next) ? adultParty(next.adults) : next);
+      any = true;
+    }
     return any;
   }, false, 'FLIGHT');
   const edit = prefill.touch;
@@ -149,14 +167,15 @@ export default function Flights() {
   const clearFilters = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
   const qAdults = q ? q.adults : 1;
   const round = !!q?.returnDate;
-  const state = useAsync(() => (q ? flightsApi.searchMeta({ from: q.from, to: q.to, date: q.date, adults: q.adults, cabin: q.cabin }) : Promise.resolve(noOffers())), [q?.from, q?.to, q?.date, q?.adults, q?.cabin], q !== null);
+  const agesKey = q ? `${(q.childAges ?? []).join(',')}|${(q.infantAges ?? []).join(',')}` : '';
+  const state = useAsync(() => (q ? flightsApi.searchMeta({ from: q.from, to: q.to, date: q.date, adults: q.adults, cabin: q.cabin, childAges: q.childAges, infantAges: q.infantAges }) : Promise.resolve(noOffers())), [q?.from, q?.to, q?.date, q?.adults, q?.cabin, agesKey], q !== null);
   const backState = useAsync(
-    () => (q?.returnDate ? flightsApi.searchMeta({ from: q.to, to: q.from, date: q.returnDate, adults: q.adults, cabin: q.cabin }) : Promise.resolve(noOffers())),
-    [q?.from, q?.to, q?.returnDate, q?.adults, q?.cabin], !!q?.returnDate);
+    () => (q?.returnDate ? flightsApi.searchMeta({ from: q.to, to: q.from, date: q.returnDate, adults: q.adults, cabin: q.cabin, childAges: q.childAges, infantAges: q.infantAges }) : Promise.resolve(noOffers())),
+    [q?.from, q?.to, q?.returnDate, q?.adults, q?.cabin, agesKey], !!q?.returnDate);
   const strip = useAsync(() => {
     const start = q ? stripStart(q.date, istanbulTodayIso()) : null;
-    return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS, adults: q.adults, cabin: q.cabin }) : Promise.resolve(null);
-  }, [q?.from, q?.to, q?.date, q?.adults, q?.cabin], q !== null);
+    return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS, adults: q.adults, cabin: q.cabin, childAges: q.childAges, infantAges: q.infantAges }) : Promise.resolve(null);
+  }, [q?.from, q?.to, q?.date, q?.adults, q?.cabin, agesKey], q !== null);
   const pickDay = (iso: string) => {
     const d = parseIsoDate(iso);
     if (!q || !d) return;
@@ -211,7 +230,7 @@ export default function Flights() {
           <DateField label="Gidiş tarihi" value={date} minimumDate={istanbulToday()}
             onChange={(d) => { edit(); setDate(d); if (isoDate(retDate) < isoDate(d)) setRetDate(d); }} />
           {mode === 'round' ? <DateField label="Dönüş tarihi" value={retDate} minimumDate={date} onChange={(d) => { edit(); setRetDate(d); }} /> : null}
-          <PassengerStepper value={adults} onChange={(n) => { edit(); setAdults(n); }} />
+          <PassengerPartyField value={party} onChange={(p) => { edit(); setParty(p); setFormError(null); }} />
           <View style={s.cabinRow}>
             <Text style={s.cabinLabel} nativeID="flight-cabin-label">Kabin</Text>
             <View style={[s.switchRow, s.cabinSwitch]} accessibilityRole="radiogroup" accessibilityLabelledBy="flight-cabin-label">
@@ -232,7 +251,7 @@ export default function Flights() {
           <>
             {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
             {filterBar}
-            <OfferList state={state} adults={qAdults} filters={filters} onClear={clearFilters} />
+            <OfferList state={state} party={qParty(q)} filters={filters} onClear={clearFilters} />
             <PriceAlertButton request={flightAlertRequest(q)} returnPath="/flights" />
           </>
         ) : null}
@@ -241,7 +260,7 @@ export default function Flights() {
             {filterBar}
             <Text accessibilityRole="header" style={s.heading}>{legTitle('out', q.from, q.to, q.date)}</Text>
             {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
-            <OfferList state={state} adults={qAdults} filters={filters} onClear={clearFilters} />
+            <OfferList state={state} party={qParty(q)} filters={filters} onClear={clearFilters} />
             <PriceAlertButton request={flightAlertRequest({ from: q.from, to: q.to, date: q.date, adults: q.adults })} returnPath="/flights" />
             <ReturnSection q={q} state={backState} onPick={pickReturnDay} filters={filters} onClear={clearFilters} onHeadingY={(y) => { returnY.current = y; }} />
             {summary ? (
@@ -265,19 +284,24 @@ function ReturnSection({ q, state, onPick, filters, onClear, onHeadingY }: {
   const ret = q.returnDate ?? q.date;
   const strip = useAsync(() => {
     const start = stripStart(ret, istanbulTodayIso());
-    return start ? flightsApi.calendar({ from: q.to, to: q.from, start, days: FARE_STRIP_DAYS, adults: q.adults, cabin: q.cabin }) : Promise.resolve(null);
-  }, [q.from, q.to, ret, q.adults, q.cabin]);
+    return start ? flightsApi.calendar({ from: q.to, to: q.from, start, days: FARE_STRIP_DAYS, adults: q.adults, cabin: q.cabin, childAges: q.childAges, infantAges: q.infantAges }) : Promise.resolve(null);
+  }, [q.from, q.to, ret, q.adults, q.cabin, `${(q.childAges ?? []).join(',')}|${(q.infantAges ?? []).join(',')}`]);
   return (
     <>
       <Text accessibilityRole="header" onLayout={(e) => onHeadingY(e.nativeEvent.layout.y)} style={s.heading}>{legTitle('back', q.to, q.from, ret)}</Text>
       {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={ret} onSelect={onPick} /> : null}
-      <OfferList state={state} adults={q.adults} filters={filters} onClear={onClear} />
+      <OfferList state={state} party={qParty(q)} filters={filters} onClear={onClear} />
       <PriceAlertButton request={flightAlertRequest({ from: q.to, to: q.from, date: ret, adults: q.adults })} returnPath="/flights" />
     </>
   );
 }
 
-function OfferList({ state, adults, filters, onClear }: { state: AsyncState<FlightOffer[]>; adults: number; filters: ResultFilters; onClear: () => void }) {
+function OfferList({ state, party, filters, onClear }: { state: AsyncState<FlightOffer[]>; party: Party; filters: ResultFilters; onClear: () => void }) {
+  const adults = party.adults;
+  // Mixed parties show the group total with "2 yetişkin, 1 çocuk, 1 bebek için"; one-type parties keep the per-person line.
+  const partyLine = isMixedParty(party) ? partyForText(party) : null;
+  const offerQs = new URLSearchParams(partyQuery(party)).toString();
+  const totals = (o: FlightOffer) => (partyLine ? null : totalsText(o, adults));
   const rules = usePlatformPolicies();
   const router = useRouter();
   const { color } = useTheme();
@@ -295,20 +319,20 @@ function OfferList({ state, adults, filters, onClear }: { state: AsyncState<Flig
           <>
           <ResultSummary kind="flight" total={groupOffers(all).length} shown={groupOffers(offers).length} onClear={onClear} />
           {groupOffers(offers).map((group) => (
-            <FlightGroupCard key={group[0].offerId} group={group} onSelect={(o) => router.push(`/flight/${o.offerId}?adults=${adults}`)}>
+            <FlightGroupCard key={group[0].offerId} group={group} onSelect={(o) => router.push(`/flight/${o.offerId}?${offerQs}`)}>
               {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (
-            <CardPress accessibilityRole="button" accessibilityState={{ expanded: multi ? open : undefined }} accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${isDuffelOffer(o) ? offerMiddleText(o) : `${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`}, ${multi ? groupA11yText(group) : fromPrice(o, multi)}${here ? ', sepette' : ''}`} onPress={press} style={{ padding: FLIGHT_FACE_PADDING, gap: space.sm }}>
+            <CardPress accessibilityRole="button" accessibilityState={{ expanded: multi ? open : undefined }} accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${isDuffelOffer(o) ? offerMiddleText(o) : `${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`}, ${partyLine ? `${groupFromPrice(o, multi)} ${partyLine}` : multi ? groupA11yText(group) : fromPrice(o, multi)}${here ? ', sepette' : ''}`} onPress={press} style={{ padding: FLIGHT_FACE_PADDING, gap: space.sm }}>
               <View style={{ gap: space.sm }}>
                 <DuffelOfferHead o={o} />
-                <FlightCardBody o={o} multi={multi} options={{ count: group.length, open }} footer={(
+                <FlightCardBody o={o} multi={multi} partyLine={partyLine} options={{ count: group.length, open }} footer={(
                   <>
-                    {[seatsLeftText(o), here ? 'Sepette' : null, totalsText(o, adults) && !multi ? totalsText(o, adults) : null].some(Boolean) ? (
+                    {[seatsLeftText(o), here ? 'Sepette' : null, totals(o) && !multi ? totals(o) : null].some(Boolean) ? (
                       <View style={s.route}>
                         {seatsLeftText(o) ? <Text style={[s.muted, { color: color.warning }]}>{seatsLeftText(o)}</Text> : null}
                         {here ? <Text style={[s.muted, { color: color.success }]}>Sepette</Text> : null}
-                        {totalsText(o, adults) && !multi ? <Text style={[s.muted, { fontVariant: ['tabular-nums'] }]}>{totalsText(o, adults)}</Text> : null}
+                        {totals(o) && !multi ? <Text style={[s.muted, { fontVariant: ['tabular-nums'] }]}>{totals(o)}</Text> : null}
                       </View>
                     ) : null}
                     {!multi ? <Text style={s.muted}>{cabinText(o.cabin)}</Text> : null}

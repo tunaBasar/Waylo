@@ -32,16 +32,24 @@ import { sortRows, applyFilters, cabinOptions, companyCounts, decodeFilters, enc
 import { flightPrefill, hasPrefill, istanbulToday } from '@/lib/trip-context';
 import { airportsOf, saveFlightTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
+import { PassengerPartyPicker } from '@/components/flights/PassengerPartyPicker';
+import { adultParty, partyError, partyFromParams, type Party } from '@/lib/flight-party';
+import type { PartyAges } from '@/lib/flight';
 
-/** A flight offer as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25): group price when adults > 1. */
+/** A flight offer as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25): group price for groups and mixed parties. */
 const flightRow = (o: FlightOffer): ResultRow => ({
   company: o.airline, departure: o.departureTime, arrival: o.arrivalTime,
-  price: o.adults > 1 ? o.groupTotal : o.totalAmount, cabin: o.cabin,
+  price: o.adults > 1 || (o.children ?? 0) + (o.infants ?? 0) > 0 ? o.groupTotal : o.totalAmount, cabin: o.cabin,
+});
+
+/** Picked ages of a checked party (FLIGHT-CHILDREN-CONTRACT 5). */
+const agesOf = (p: Party): PartyAges => ({
+  childAges: p.childAges.filter((a): a is number => a !== null), infantAges: p.infantAges.filter((a): a is number => a !== null),
 });
 
 /** Results query; the URL carries the cabin only for Business (a missing one reads as ECONOMY, which the API calls always send). */
-const searchQuery = (from: string, to: string, date: string, adults: number, returnDate: string | null = null, cabin: SearchCabin = 'ECONOMY') => {
-  const q = flightsQuery({ from, to, date, adults, returnDate });
+const searchQuery = (from: string, to: string, date: string, adults: number, returnDate: string | null = null, cabin: SearchCabin = 'ECONOMY', ages: PartyAges = {}) => {
+  const q = flightsQuery({ from, to, date, adults, returnDate, ...ages });
   if (cabin !== 'ECONOMY') q.set('cabin', cabin);
   return q;
 };
@@ -51,29 +59,30 @@ const groupedRows = (offers: FlightOffer[], filters: ResultFilters) =>
   sortRows(groupFlights(applyFilters(offers, filters, flightRow)), filters.sort, g => flightRow(g.offers[0]));
 
 /** One leg of a round trip: own title, own 7-day fare strip, own offers and price alert. Reports its offers upward. */
-function RoundLeg({ leg, from, to, date, adults, cabin, back, cart, filters, onDate, onOffers }: {
-  leg: 'out' | 'back'; from: string; to: string; date: string; adults: number; cabin: SearchCabin; back: string; cart: CartItem[]; filters: ResultFilters;
+function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filters, onDate, onOffers }: {
+  leg: 'out' | 'back'; from: string; to: string; date: string; adults: number; ages: PartyAges; cabin: SearchCabin; back: string; cart: CartItem[]; filters: ResultFilters;
   onDate: (iso: string) => void; onOffers: (offers: FlightOffer[]) => void;
 }) {
-  const key = `${from}|${to}|${date}|${adults}|${cabin}`;
+  const agesKey = `${(ages.childAges ?? []).join(',')}|${(ages.infantAges ?? []).join(',')}`;
+  const key = `${from}|${to}|${date}|${adults}|${cabin}|${agesKey}`;
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string; partial: boolean } | null>(null);
   const [fares, setFares] = useState<{ key: string; days: FareDay[] | null } | null>(null);
   useEffect(() => {
     let alive = true;
-    searchFlightOffers({ from, to, date, adults, cabin })
+    searchFlightOffers({ from, to, date, adults, cabin, ...ages })
       .then(r => { if (alive) { setRes({ key, offers: r.data ?? [], error: '', partial: r.partial }); onOffers(r.data ?? []); } })
       .catch((cause: unknown) => { if (alive) { setRes({ key, offers: [], error: flightErrorMessage((cause as ApiError).code, 'Uçuş araması yapılamadı.'), partial: false }); onOffers([]); } });
     return () => { alive = false; };
-  }, [from, to, date, adults, cabin, key, onOffers]);
+  }, [from, to, date, adults, cabin, key, onOffers]); // eslint-disable-line react-hooks/exhaustive-deps -- ages are part of key
   useEffect(() => {
     const start = stripStart(date, todayIso());
     if (!start) return;
     let alive = true;
-    getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS, adults, cabin })
+    getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS, adults, cabin, ...ages })
       .then(r => { if (alive) setFares({ key, days: r.data }); })
       .catch(() => { if (alive) setFares({ key, days: null }); });
     return () => { alive = false; };
-  }, [from, to, date, adults, cabin, key]);
+  }, [from, to, date, adults, cabin, key]); // eslint-disable-line react-hooks/exhaustive-deps -- ages are part of key
   const cur = res && res.key === key ? res : null;
   const curFares = fares && fares.key === key ? fares : null;
   const inCart = cur ? offersInCart(cart, cur.offers) : [];
@@ -90,7 +99,7 @@ function RoundLeg({ leg, from, to, date, adults, cabin, back, cart, filters, onD
       {cur?.partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{PARTIAL_TEXT}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
       {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">Bu filtrelerle sonuç yok.</p>}
-      {groups.map(g => <FlightGroupCard key={g.key} group={g} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back)} />)}
+      {groups.map(g => <FlightGroupCard key={g.key} group={g} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back, ages)} />)}
       <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} />
     </section>
   );
@@ -98,11 +107,15 @@ function RoundLeg({ leg, from, to, date, adults, cabin, back, cart, filters, onD
 
 function FlightsContent() {
   const dateId = useId();
-  const adultsId = useId();
   const params = useSearchParams();
   const router = useRouter();
   const urlAdults = parseAdults(params.get('adults'));
-  const [adults, setAdults] = useState(urlAdults);
+  // FLIGHT-CHILDREN-CONTRACT 5: the party of the URL (an invalid mix falls back to the adults alone).
+  const urlParty = partyFromParams(urlAdults, params.get('childAges'), params.get('infantAges'));
+  const urlAges = agesOf(urlParty);
+  const [party, setParty] = useState<Party>(urlParty);
+  const adults = party.adults;
+  const setAdults = (n: number) => setParty(adultParty(n));
   const urlCabin = searchCabin(params.get('cabin'));
   const [cabin, setCabin] = useState<SearchCabin>(urlCabin);
   const initialFrom = params.get('from') ?? '';
@@ -127,7 +140,7 @@ function FlightsContent() {
   const [faresLoading, setFaresLoading] = useState(false);
   const recent = useRecentSearches('flight');
   // Only the search part of the URL reloads offers; sort and filters (section 25) re-render the loaded day.
-  const searchKey = new URLSearchParams(['from', 'to', 'date', 'adults', 'trip', 'returnDate', 'cabin']
+  const searchKey = new URLSearchParams(['from', 'to', 'date', 'adults', 'childAges', 'infantAges', 'trip', 'returnDate', 'cabin']
     .flatMap(k => (params.get(k) !== null ? [[k, params.get(k) ?? '']] : []))).toString();
   const paramsText = params.toString();
   const filters = useMemo(() => decodeFilters('flight', new URLSearchParams(paramsText)), [paramsText]);
@@ -158,14 +171,14 @@ function FlightsContent() {
   function clearTrip() {
     touch();
     setFromText(''); setToText(''); setFromSel(null); setToSel(null);
-    setDate(''); setRound(false); setReturnDate(''); setAdults(urlAdults); setCabin(urlCabin);
+    setDate(''); setRound(false); setReturnDate(''); setParty(urlParty); setCabin(urlCabin);
   }
 
-  async function run(f: string, t: string, d: string, n: number, c: SearchCabin) {
+  async function run(f: string, t: string, d: string, n: number, c: SearchCabin, ages: PartyAges) {
     setLoading(true);
     setError('');
     try {
-      const res = await searchFlightOffers({ from: f, to: t, date: d, adults: n, cabin: c });
+      const res = await searchFlightOffers({ from: f, to: t, date: d, adults: n, cabin: c, ...ages });
       setOffers(res.data);
       setPartial(res.partial);
     } catch (cause) {
@@ -181,7 +194,8 @@ function FlightsContent() {
     const params = new URLSearchParams(searchKey);
     const f = params.get('from'), t = params.get('to'), d = params.get('date');
     if (returnDateOf(params.get('trip'), params.get('returnDate'))) return; // round trip legs load themselves
-    if (f && t && d) void Promise.resolve().then(() => run(f, t, d, parseAdults(params.get('adults')), searchCabin(params.get('cabin'))));
+    const p = partyFromParams(parseAdults(params.get('adults')), params.get('childAges'), params.get('infantAges'));
+    if (f && t && d) void Promise.resolve().then(() => run(f, t, d, p.adults, searchCabin(params.get('cabin')), agesOf(p)));
   }, [searchKey]);
 
   useEffect(() => {
@@ -195,7 +209,8 @@ function FlightsContent() {
       if (!alive) return;
       setFaresLoading(true);
       const c = searchCabin(params.get('cabin'));
-      return getFlightCalendar({ from: f, to: t, start, days: FARE_STRIP_DAYS, adults: parseAdults(params.get('adults')), cabin: c })
+      const p = partyFromParams(parseAdults(params.get('adults')), params.get('childAges'), params.get('infantAges'));
+      return getFlightCalendar({ from: f, to: t, start, days: FARE_STRIP_DAYS, adults: p.adults, cabin: c, ...agesOf(p) })
         .then(res => { if (alive) setFares(res.data); })
         .catch(() => { if (alive) setFares(null); })
         .finally(() => { if (alive) setFaresLoading(false); });
@@ -215,6 +230,8 @@ function FlightsContent() {
     const from = fromPick?.value ?? '', to = toPick?.value ?? '';
     if (!from || !to || !date) { setError('Kalkış, varış ve tarih seçin.'); return; }
     if (from === to) { setError('Kalkış ve varış aynı olamaz.'); return; }
+    const partyErr = partyError(party);
+    if (partyErr) { setError(partyErr); return; }
     const ret = round ? returnDate : null;
     if (round) {
       const err = returnDateError(date, returnDate, todayIso());
@@ -223,7 +240,7 @@ function FlightsContent() {
     setError('');
     recent.save({ from, to, fromLabel: fromPick?.label ?? from, toLabel: toPick?.label ?? to, date, adults, ...(ret ? { returnDate: ret } : {}) });
     saveFlightTrip({ from, fromLabel: fromPick?.label ?? from, to, toLabel: toPick?.label ?? to, date, returnDate: ret, adults });
-    router.push(`/flights?${searchQuery(from, to, date, adults, ret, cabin)}`);
+    router.push(`/flights?${searchQuery(from, to, date, adults, ret, cabin, agesOf(party))}`);
   }
 
   function pickRecent(e: FlightRecent) {
@@ -282,13 +299,7 @@ function FlightsContent() {
             <DateField label="Dönüş" id={returnId} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={date || todayIso()} />
           </div>
         )}
-        <div>
-          <label htmlFor={adultsId} className="mb-1 block text-xs font-medium text-on-surface-variant">Yolcu</label>
-          <select id={adultsId} value={adults} onChange={e => { touch(); setAdults(parseAdults(e.target.value)); }}
-            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            {Array.from({ length: MAX_FLIGHT_ADULTS }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </div>
+        <PassengerPartyPicker value={party} onChange={p => { touch(); setParty(p); setError(''); }} />
         <div role="radiogroup" aria-label="Kabin">
           <span className="mb-1 block text-xs font-medium text-on-surface-variant" aria-hidden="true">Kabin</span>
           <div className="inline-flex rounded-lg border border-outline-variant p-0.5">
@@ -313,10 +324,10 @@ function FlightsContent() {
       {roundView && urlReturn && (
         <div className="space-y-space-md" data-testid="round-results">
           {filterBar}
-          <RoundLeg leg="out" from={sameFrom} to={sameTo} date={urlDate} adults={urlAdults} cabin={urlCabin} back={backHref} cart={cart} filters={filters}
-            onDate={d => router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, d, urlAdults, clampReturn(d, urlReturn), urlCabin))}`)} onOffers={setOutOffers} />
-          <RoundLeg leg="back" from={sameTo} to={sameFrom} date={urlReturn} adults={urlAdults} cabin={urlCabin} back={backHref} cart={cart} filters={filters}
-            onDate={d => { if (d >= urlDate) router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, urlDate, urlAdults, d, urlCabin))}`); }} onOffers={setBackOffers} />
+          <RoundLeg leg="out" from={sameFrom} to={sameTo} date={urlDate} adults={urlAdults} ages={urlAges} cabin={urlCabin} back={backHref} cart={cart} filters={filters}
+            onDate={d => router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, d, urlAdults, clampReturn(d, urlReturn), urlCabin, urlAges))}`)} onOffers={setOutOffers} />
+          <RoundLeg leg="back" from={sameTo} to={sameFrom} date={urlReturn} adults={urlAdults} ages={urlAges} cabin={urlCabin} back={backHref} cart={cart} filters={filters}
+            onDate={d => { if (d >= urlDate) router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, urlDate, urlAdults, d, urlCabin, urlAges))}`); }} onOffers={setBackOffers} />
           {summary && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-container px-4 py-3 text-on-primary-container" data-testid="round-summary">
               <p className="text-sm font-semibold">{summary}</p>
@@ -327,7 +338,7 @@ function FlightsContent() {
       )}
       {!roundView && initialFrom && initialTo && date && (faresLoading || fares) && (
         <FareStrip days={faresLoading ? null : fares} selected={params.get('date') ?? ''}
-          onSelect={d => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, d, urlAdults, null, urlCabin))}`)} />
+          onSelect={d => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, d, urlAdults, null, urlCabin, urlAges))}`)} />
       )}
       {!roundView && !loading && filterBar}
       {roundView ? null : loading ? (
@@ -337,7 +348,7 @@ function FlightsContent() {
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
           <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>
           {initialFrom && initialTo && date && (
-            <button type="button" onClick={() => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults, null, urlCabin))}`)}
+            <button type="button" onClick={() => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults, null, urlCabin, urlAges))}`)}
               className="mt-3 rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-primary">
               Sonraki gün ara
             </button>
@@ -345,7 +356,7 @@ function FlightsContent() {
         </div>
       ) : (
         <div className="space-y-space-sm">
-          {visibleOneWay.map(g => <FlightGroupCard key={g.key} group={g} inCart={() => false} selectHref={o => offerHref(o.offerId, urlAdults, backHref)} />)}
+          {visibleOneWay.map(g => <FlightGroupCard key={g.key} group={g} inCart={() => false} selectHref={o => offerHref(o.offerId, urlAdults, backHref, urlAges)} />)}
         </div>
       )}
       {!roundView && !loading && offers && params.get('from') && params.get('to') && params.get('date') && (

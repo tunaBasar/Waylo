@@ -6,7 +6,8 @@ import { legCartTotal } from './plan';
 const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-export interface FlightSearch { from: string; to: string; date: string; adults: number; returnDate: string | null }
+/** `childAges` / `infantAges` (FLIGHT-CHILDREN-CONTRACT 5) only when the party has children or lap infants. */
+export interface FlightSearch { from: string; to: string; date: string; adults: number; returnDate: string | null; childAges?: number[]; infantAges?: number[] }
 
 /** "8 Aralık" for yyyy-MM-dd, the raw text when malformed. */
 export function dayMonthLong(iso: string): string {
@@ -42,13 +43,16 @@ export function flightsQuery(s: FlightSearch): URLSearchParams {
   return new URLSearchParams({
     from: s.from, to: s.to, date: s.date,
     ...(s.adults > 1 ? { adults: String(s.adults) } : {}),
+    ...(s.childAges && s.childAges.length > 0 ? { childAges: s.childAges.join(',') } : {}),
+    ...(s.infantAges && s.infantAges.length > 0 ? { infantAges: s.infantAges.join(',') } : {}),
     ...(s.returnDate ? { trip: 'round', returnDate: s.returnDate } : {}),
   });
 }
 
-/** Offer page link; `back` returns to the same results after "Sepete ekle". */
-export function offerHref(offerId: string, adults: number, back?: string): string {
-  return `/flights/offer?id=${encodeURIComponent(offerId)}&adults=${adults}${back ? `&back=${encodeURIComponent(back)}` : ''}`;
+/** Offer page link; `back` returns to the same results after "Sepete ekle". The party's ages ride along ("&childAges=8,4"). */
+export function offerHref(offerId: string, adults: number, back?: string, ages?: { childAges?: number[]; infantAges?: number[] }): string {
+  const a = `${ages?.childAges && ages.childAges.length > 0 ? `&childAges=${ages.childAges.join(',')}` : ''}${ages?.infantAges && ages.infantAges.length > 0 ? `&infantAges=${ages.infantAges.join(',')}` : ''}`;
+  return `/flights/offer?id=${encodeURIComponent(offerId)}&adults=${adults}${a}${back ? `&back=${encodeURIComponent(back)}` : ''}`;
 }
 
 /** Only an internal flight results link is a valid back target (never an arbitrary URL). */

@@ -4,6 +4,7 @@
  */
 import type { FareDay } from './flight-fares';
 import { DUFFEL_ERROR_MESSAGES } from './flight-duffel';
+import { PARTY_ERROR_MESSAGES } from './flight-party';
 import type { CancelQuote, DuffelSegment, FareCondition, OfferBaggage } from './flight-duffel';
 import type { OfferExtras, SearchCabin } from './flight-extras';
 import { api, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE } from './api';
@@ -29,6 +30,9 @@ export interface FlightOffer {
   adults: number;
   /** totalAmount x adults */
   groupTotal: number;
+  /** FLIGHT-CHILDREN-CONTRACT 1: children and lap infants the offer was priced for; groupTotal is for everyone */
+  children?: number;
+  infants?: number;
   /** DUFFEL-ADAPTER-CONTRACT 2.5: nullable, INTERNAL fills only segments (one direct segment) and international=false */
   segments?: DuffelSegment[] | null;
   stops?: number | null;
@@ -83,6 +87,10 @@ export interface FlightPassengerInput {
   identityNumber: string;
   nationality?: string;
   seatNumber?: string;
+  /** FLIGHT-CHILDREN-CONTRACT 2: passenger type, birth date (children and infants) and the lap adult's index of an infant. */
+  type?: 'ADULT' | 'CHILD' | 'INFANT';
+  birthDate?: string;
+  infantOf?: number;
 }
 
 export interface FlightOrderResponse {
@@ -133,9 +141,17 @@ export interface SupplierLedgerPage {
 
 const enc = encodeURIComponent;
 
+/** Children and infant ages of a search (FLIGHT-CHILDREN-CONTRACT 1); absent or empty = adults only. */
+export type PartyAges = { childAges?: number[]; infantAges?: number[] };
+
+export const agesQuery = (a: PartyAges | undefined): Record<string, string> => ({
+  ...(a?.childAges && a.childAges.length > 0 ? { childAges: a.childAges.join(',') } : {}),
+  ...(a?.infantAges && a.infantAges.length > 0 ? { infantAges: a.infantAges.join(',') } : {}),
+});
+
 /** `partial` is true when the X-Waylo-Partial header says a paid supplier did not answer (INTERNAL offers still came back). */
-export async function searchFlightOffers(params: { from: string; to: string; date: string; adults?: number; cabin?: SearchCabin }): Promise<{ data: FlightOffer[]; partial: boolean }> {
-  const qs = new URLSearchParams({ from: params.from, to: params.to, date: params.date, adults: String(parseAdults(params.adults)), ...(params.cabin ? { cabin: params.cabin } : {}) }).toString();
+export async function searchFlightOffers(params: { from: string; to: string; date: string; adults?: number; cabin?: SearchCabin } & PartyAges): Promise<{ data: FlightOffer[]; partial: boolean }> {
+  const qs = new URLSearchParams({ from: params.from, to: params.to, date: params.date, adults: String(parseAdults(params.adults)), ...agesQuery(params), ...(params.cabin ? { cabin: params.cabin } : {}) }).toString();
   const res = await api.getWithHeader<FlightOffer[]>(`/api/flight-offers?${qs}`, 'X-Waylo-Partial');
   return { data: res.body.data, partial: !!res.header };
 }
@@ -154,13 +170,13 @@ export function cancelItemNow(orderId: string, itemId: string): Promise<{ data: 
   return api.post<unknown>(`/api/orders/${enc(orderId)}/items/${enc(itemId)}/cancel`, {});
 }
 
-export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number; adults?: number; cabin?: SearchCabin }): Promise<{ data: FareDay[] }> {
-  const qs = new URLSearchParams({ from: params.from, to: params.to, start: params.start, days: String(params.days ?? 7), adults: String(parseAdults(params.adults)), ...(params.cabin ? { cabin: params.cabin } : {}) }).toString();
+export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number; adults?: number; cabin?: SearchCabin } & PartyAges): Promise<{ data: FareDay[] }> {
+  const qs = new URLSearchParams({ from: params.from, to: params.to, start: params.start, days: String(params.days ?? 7), adults: String(parseAdults(params.adults)), ...agesQuery(params), ...(params.cabin ? { cabin: params.cabin } : {}) }).toString();
   return api.get<FareDay[]>(`/api/flight-offers/calendar?${qs}`);
 }
 
-export function getFlightOffer(offerId: string, adults = 1): Promise<{ data: FlightOffer }> {
-  return api.get<FlightOffer>(`/api/flight-offers/${enc(offerId)}?adults=${parseAdults(adults)}`);
+export function getFlightOffer(offerId: string, adults = 1, ages?: PartyAges): Promise<{ data: FlightOffer }> {
+  return api.get<FlightOffer>(`/api/flight-offers/${enc(offerId)}?${new URLSearchParams({ adults: String(parseAdults(adults)), ...agesQuery(ages) }).toString()}`);
 }
 
 export function getAvailableSeats(flightNumber: string): Promise<{ data: AvailableSeat[] }> {
@@ -260,6 +276,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   SUPPLIER_CURRENCY_MISMATCH: 'Para birimi tedarikçi hesabıyla uyuşmuyor.',
   VALIDATION_ERROR: 'Girdiğiniz bilgileri kontrol edin.',
   ...DUFFEL_ERROR_MESSAGES,
+  ...PARTY_ERROR_MESSAGES,
 };
 
 /** Customer-facing message for a flight API error code, falling back to `fallback`. */

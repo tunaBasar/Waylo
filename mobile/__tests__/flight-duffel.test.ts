@@ -62,7 +62,7 @@ describe('passenger rules', () => {
   it('age is 18 on the departure day', () => {
     expect(ageOn('2008-12-21', '2026-12-20')).toBe(17);
     expect(ageOn('2008-12-20', '2026-12-20')).toBe(18);
-    expect(birthDateError('2008-12-21', '2026-12-20')).toBe('Şimdilik yalnız 18 yaş ve üstü yetişkin yolcu için bilet alınabilir.');
+    expect(birthDateError('2008-12-21', '2026-12-20')).toBe('Bu uçuşta yetişkin yolcunun 18 yaşını doldurmuş olması gerekir. 12-17 yaş arası yolcular için şimdilik bilet alınamıyor.');
     expect(birthDateError('1990-05-01', '2026-12-20')).toBeNull();
   });
   it('phone is E.164', () => {

@@ -37,5 +37,7 @@ export function airlineFromFlightNumber(flightNumber: string | null | undefined)
 
 export function cartFlightLegs(items: { vertical: string; request: Record<string, unknown> }[]): number {
   return items.filter((i) => i.vertical === 'FLIGHT')
-    .reduce((n, i) => n + (Array.isArray(i.request.flightPassengers) ? i.request.flightPassengers.length : 1), 0);
+    // FLIGHT-CHILDREN-CONTRACT 2: the fee is per seated passenger; lap infants (type INFANT) pay none.
+    .reduce((n, i) => n + (Array.isArray(i.request.flightPassengers)
+      ? i.request.flightPassengers.filter((p) => (p as { type?: unknown } | null)?.type !== 'INFANT').length : 1), 0);
 }

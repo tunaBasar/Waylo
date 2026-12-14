@@ -42,7 +42,7 @@ export const CHECKIN_AIRLINE_TEXT = 'Check-in işlemini havayolunun sitesinden y
 export const AIRLINE_CREDIT_TEXT = 'İade, havayolu kredisi olarak verilir; kod e-postayla gönderilir.';
 export const CANCEL_NOT_AVAILABLE_TEXT = 'Bu bilet çevrim içi iptal edilemiyor. Destek talebi açabilirsiniz.';
 export const REFUND_QUOTE_EXPIRED_TEXT = 'İade teklifinin süresi doldu. Tutar yeniden hesaplandı, lütfen tekrar onaylayın.';
-export const AGE_UNSUPPORTED_TEXT = 'Şimdilik yalnız 18 yaş ve üstü yetişkin yolcu için bilet alınabilir.';
+export const AGE_UNSUPPORTED_TEXT = 'Bu uçuşta yetişkin yolcunun 18 yaşını doldurmuş olması gerekir. 12-17 yaş arası yolcular için şimdilik bilet alınamıyor.';
 export const SEAT_UNAVAILABLE_TEXT = 'Seçtiğiniz koltuk artık boş değil. Lütfen başka bir koltuk seçin.';
 export const BAG_UNAVAILABLE_TEXT = 'Seçtiğiniz bagaj artık sunulmuyor. Lütfen yeniden seçin.';
 export const PASSPORT_VALIDITY_NOTE = 'Bazı ülkeler en az 6 ay geçerlilik ister.';
@@ -211,9 +211,10 @@ export const emptyDuffelPassenger = (email = ''): DuffelPassengerInput =>
   ({ gender: '', birthDate: '', email, phone: '+90 ', passportNumber: '', passportCountry: '', passportExpiry: '' });
 
 /** First error of the Duffel passenger fields, or null. `departureDay` is the offer's departure date (yyyy-mm-dd). */
-export function duffelPassengerError(p: DuffelPassengerInput, departureDay: string, fields: string[] | null | undefined): string | null {
+/** `birthCheck` replaces the adult-only birth date rule (D115 typed passengers: child, infant, adult 12+). */
+export function duffelPassengerError(p: DuffelPassengerInput, departureDay: string, fields: string[] | null | undefined, birthCheck?: (birth: string) => string | null): string | null {
   if (!p.gender) return 'Unvanı seçin (Bay veya Bayan).';
-  const birth = birthDateError(p.birthDate, departureDay);
+  const birth = birthCheck ? birthCheck(p.birthDate) : birthDateError(p.birthDate, departureDay);
   if (birth) return birth;
   if (!emailOk(p.email)) return 'Geçerli bir e-posta adresi girin.';
   if (!normalizePhone(p.phone)) return 'Telefonu +90 ile başlayan uluslararası biçimde girin, örneğin +905321112233.';

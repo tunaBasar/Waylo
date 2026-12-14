@@ -10,9 +10,14 @@ import { arrivalDayOffset } from '@/lib/travel-time';
 import { DuffelCardHead, DuffelCardRules, offerMiddleText } from '@/components/DuffelOfferParts';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
+import { partyText } from '@/lib/flight-party';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+
+/** FLIGHT-CHILDREN-CONTRACT 5: a mixed party sees the group total with "2 yetişkin, 1 çocuk, 1 bebek için"; null for one-type parties. */
+const partyLineOf = (o: FlightOffer): string | null =>
+  (o.children ?? 0) + (o.infants ?? 0) > 0 ? `${partyText({ adults: o.adults, children: o.children ?? 0, infants: o.infants ?? 0 })} için` : null;
 
 /** Only the offers' fare brand, when the API sends one. */
 const brandOf = (o: FlightOffer): string | null => {
@@ -31,6 +36,7 @@ export function FlightGroupCard({ group, inCart, selectHref }: {
   const multi = group.offers.length > 1;
   const seats = o.availableSeats != null && !isDuffelOffer(o) && o.availableSeats >= 1 && o.availableSeats <= 9 ? o.availableSeats : null;
   const offset = arrivalDayOffset(o.departureTime, o.arrivalTime);
+  const partyLine = partyLineOf(o);
   return (
     <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm" data-testid="flight-group">
       <div className="flex items-center justify-between">
@@ -39,9 +45,9 @@ export function FlightGroupCard({ group, inCart, selectHref }: {
           <span className="ml-1.5 text-xs text-on-surface-variant">{o.airline}{multi ? '' : ` · ${CABIN_LABEL[o.cabin] ?? o.cabin}`}</span>
         </div>
         <div className="text-right">
-          <p className="num-strong text-lg text-primary">{money(o.totalAmount, o.currency)}{multi ? "'den" : ''}</p>
-          <p className="text-xs text-on-surface-variant">kişi başı</p>
-          {!multi && o.adults > 1 && <p className="num text-xs text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency)}</p>}
+          <p className="num-strong text-lg text-primary">{money(partyLine ? o.groupTotal : o.totalAmount, o.currency)}{multi ? "'den" : ''}</p>
+          <p className="text-xs text-on-surface-variant" data-testid={partyLine ? 'flight-party-line' : undefined}>{partyLine ?? 'kişi başı'}</p>
+          {!partyLine && !multi && o.adults > 1 && <p className="num text-xs text-on-surface">{groupTotalText(o.adults, o.groupTotal, o.currency)}</p>}
         </div>
       </div>
       <DuffelCardHead o={o} />
@@ -75,8 +81,10 @@ export function FlightGroupCard({ group, inCart, selectHref }: {
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <p className="num-strong text-base text-primary">{money(x.totalAmount, x.currency)}</p>
-                    {x.adults > 1 && <p className="num text-xs text-on-surface-variant">{groupTotalText(x.adults, x.groupTotal, x.currency)}</p>}
+                    <p className="num-strong text-base text-primary">{money(partyLineOf(x) ? x.groupTotal : x.totalAmount, x.currency)}</p>
+                    {partyLineOf(x)
+                      ? <p className="text-xs text-on-surface-variant">{partyLineOf(x)}</p>
+                      : x.adults > 1 && <p className="num text-xs text-on-surface-variant">{groupTotalText(x.adults, x.groupTotal, x.currency)}</p>}
                   </div>
                   {inCart(x)
                     ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">Sepette</span>

@@ -64,7 +64,7 @@ test('fx note', () => {
 test('age rule is 18 on the departure day', () => {
   assert.equal(h.ageOn('2008-12-21', '2026-12-20'), 17);
   assert.equal(h.ageOn('2008-12-20', '2026-12-20'), 18);
-  assert.equal(h.birthDateError('2008-12-21', '2026-12-20'), 'Şimdilik yalnız 18 yaş ve üstü yetişkin yolcu için bilet alınabilir.');
+  assert.equal(h.birthDateError('2008-12-21', '2026-12-20'), 'Bu uçuşta yetişkin yolcunun 18 yaşını doldurmuş olması gerekir. 12-17 yaş arası yolcular için şimdilik bilet alınamıyor.');
   assert.equal(h.birthDateError('1990-05-01', '2026-12-20'), null);
   assert.equal(h.birthDateError('', '2026-12-20'), 'Doğum tarihini girin.');
 });

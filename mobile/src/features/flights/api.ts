@@ -22,18 +22,26 @@ export const noOffers = (): FlightSearchResult => Object.assign([] as FlightOffe
 
 const enc = encodeURIComponent;
 
-/** Query of a search: adults always, cabin when given (without it INTERNAL returns every cabin; the planner sends none). */
-function searchQs(p: Record<string, string>, adults: number | undefined, cabin: SearchCabin | undefined): string {
-  return new URLSearchParams({ ...p, adults: String(clampAdults(adults)), ...(cabin ? { cabin } : {}) }).toString();
+/** Children and infant ages of a search (FLIGHT-CHILDREN-CONTRACT 1); absent or empty = adults only. */
+export type PartyAges = { childAges?: number[]; infantAges?: number[] };
+
+const agesQs = (a: PartyAges | undefined): Record<string, string> => ({
+  ...(a?.childAges && a.childAges.length > 0 ? { childAges: a.childAges.join(',') } : {}),
+  ...(a?.infantAges && a.infantAges.length > 0 ? { infantAges: a.infantAges.join(',') } : {}),
+});
+
+/** Query of a search: adults always, ages when there are any, cabin when given (without it INTERNAL returns every cabin; the planner sends none). */
+function searchQs(p: Record<string, string>, adults: number | undefined, cabin: SearchCabin | undefined, ages?: PartyAges): string {
+  return new URLSearchParams({ ...p, adults: String(clampAdults(adults)), ...agesQs(ages), ...(cabin ? { cabin } : {}) }).toString();
 }
 
-type SearchParams = { from: string; to: string; date: string; adults?: number; cabin?: SearchCabin };
+type SearchParams = { from: string; to: string; date: string; adults?: number; cabin?: SearchCabin } & PartyAges;
 
 export const flightsApi = {
   /** Search that also reads X-Waylo-Partial. */
   searchMeta: async (p: SearchParams): Promise<FlightSearchResult> => {
     try {
-      const qs = searchQs({ from: p.from, to: p.to, date: p.date }, p.adults, p.cabin);
+      const qs = searchQs({ from: p.from, to: p.to, date: p.date }, p.adults, p.cabin, p);
       const res = await api.getWithHeader<FlightOffer[]>(`/api/flight-offers?${qs}`, 'X-Waylo-Partial');
       return Object.assign(res.data ?? [], { partial: !!res.header });
     } catch (err) {
@@ -46,13 +54,13 @@ export const flightsApi = {
   /** FLIGHT-AGENT 1.2: public flight service fee shown before payment. */
   serviceFee: () => api.get<ServiceFee>('/api/service-fees/FLIGHT'),
   search: (p: SearchParams) =>
-    api.get<FlightOffer[]>(`/api/flight-offers?${searchQs({ from: p.from, to: p.to, date: p.date }, p.adults, p.cabin)}`).catch(mapFlightError),
-  calendar: (p: { from: string; to: string; start: string; days?: number; adults?: number; cabin?: SearchCabin }) =>
-    api.get<FareDay[]>(`/api/flight-offers/calendar?${searchQs({ from: p.from, to: p.to, start: p.start, days: String(p.days ?? 7) }, p.adults, p.cabin)}`).catch(mapFlightError),
+    api.get<FlightOffer[]>(`/api/flight-offers?${searchQs({ from: p.from, to: p.to, date: p.date }, p.adults, p.cabin, p)}`).catch(mapFlightError),
+  calendar: (p: { from: string; to: string; start: string; days?: number; adults?: number; cabin?: SearchCabin } & PartyAges) =>
+    api.get<FareDay[]>(`/api/flight-offers/calendar?${searchQs({ from: p.from, to: p.to, start: p.start, days: String(p.days ?? 7) }, p.adults, p.cabin, p)}`).catch(mapFlightError),
   /** Extra bags of a Duffel offer (DUFFEL-PASSENGERS-BAGS-CONTRACT 2); `bags: []` = none. */
   offerExtras: (offerId: string) => api.get<OfferExtras>(`/api/flight-offers/${enc(offerId)}/extras`),
-  offer: (id: string, adults?: number) =>
-    api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}?adults=${clampAdults(adults)}`).catch(mapFlightError),
+  offer: (id: string, adults?: number, ages?: PartyAges) =>
+    api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}?${new URLSearchParams({ adults: String(clampAdults(adults)), ...agesQs(ages) }).toString()}`).catch(mapFlightError),
   seats: (flightNumber: string) =>
     api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${encodeURIComponent(flightNumber)}/available`),
   /** Duffel seat map of an offer (SEAT-MAP-CONTRACT 6.2); `segments: []` = no map from the airline. */

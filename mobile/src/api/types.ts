@@ -129,6 +129,9 @@ export interface FlightOffer {
   adults?: number;
   /** totalAmount x adults. */
   groupTotal?: number;
+  /** FLIGHT-CHILDREN-CONTRACT 1: children and lap infants the offer was priced for; groupTotal is for everyone. */
+  children?: number;
+  infants?: number;
   /** DUFFEL-ADAPTER-CONTRACT 2.5, all nullable (INTERNAL fills segments with one direct segment and international=false) */
   segments?: DuffelSegment[] | null;
   stops?: number | null;

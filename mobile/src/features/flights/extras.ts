@@ -169,13 +169,17 @@ export function seatNumbersText(seats: { designator: string }[] | null | undefin
 export interface OrderPassenger {
   index: number; firstName: string; lastName: string; seats?: string[] | null;
   bags?: { kind: string; maxWeightKg?: number | null; quantity: number; price?: number | null }[] | null;
+  /** D115: ADULT | CHILD | INFANT; old items lack it. */
+  type?: string | null;
 }
 
-/** Order detail lines: "1. yolcu: Ayşe Yılmaz · Koltuk 2A · 1 x 23 kg valiz"; [] for INTERNAL and old items (null). */
+/** Order detail lines: "1. yolcu: Ayşe Yılmaz · Koltuk 2A · 1 x 23 kg valiz", "3. yolcu: Can Yılmaz · Bebek, kucakta"; [] without a list. */
 export function orderPassengerLines(passengers: OrderPassenger[] | null | undefined): string[] {
   if (!passengers || passengers.length === 0) return [];
   return [...passengers].sort((a, b) => a.index - b.index).map((p) => {
     const parts = [`${p.index + 1}. yolcu: ${[p.firstName, p.lastName].filter(Boolean).join(' ')}`];
+    if (p.type === 'CHILD') parts.push('Çocuk');
+    else if (p.type === 'INFANT') parts.push('Bebek, kucakta');
     const seats = (p.seats ?? []).filter(Boolean);
     if (seats.length > 0) parts.push(`Koltuk ${seats.join(', ')}`);
     for (const b of p.bags ?? []) {

@@ -3,7 +3,7 @@
 import { AddToCartButton, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { nextAfterAdd } from '@/lib/cart-add';
 import { currentLoginUrl } from '@/lib/surface';
-import { FormEvent, Suspense, useId, useEffect, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useId, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -39,10 +39,35 @@ import {
   fxNote, GENDER_LABEL, isDuffelOffer, KVKK_LINK_TEXT, KVKK_TRANSFER_TEXT, needsField, normalizePhone, PASSPORT_VALIDITY_NOTE, PRIVACY_PATH, ticketNameText,
   type DuffelPassengerInput, type PassengerGender,
 } from '@/lib/flight-duffel';
+import {
+  defaultInfantOf, isMixedParty, LAP_ADULT_LABEL, lapAdultChoices, partyForText, partyFromParams, partyText, passengerTypes, seatedCount,
+  typedBirthDateError, typedPassengerTitle, typedPassengersPayload, type PassengerType,
+} from '@/lib/flight-party';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
 const NAME_ERROR = 'Ad ve soyad yalnızca harf içermeli, kimlikteki gibi yazın.';
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
+
+/** "Kucağında seyahat edeceği yetişkin" (FLIGHT-CHILDREN-CONTRACT 5): one radio per adult without an infant, plus this infant's own adult. */
+function LapAdultPicker({ choices, value, onPick }: { choices: number[]; value: number; onPick: (adult: number) => void }) {
+  return (
+    <div role="radiogroup" aria-label={LAP_ADULT_LABEL} className="md:col-span-2" data-testid="lap-adult">
+      <span className="mb-1 block text-xs font-medium text-on-surface-variant">{LAP_ADULT_LABEL}</span>
+      <div className="flex flex-wrap gap-2">
+        {choices.map(a => {
+          const on = a === value;
+          return (
+            <button key={a} type="button" role="radio" aria-checked={on} onClick={() => onPick(a)}
+              className={`min-h-10 rounded-lg border px-4 text-sm font-medium transition active:scale-[0.98] ${FOCUS} ${on ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high'}`}>
+              {passengerTitle(a)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 /** Form state of one passenger. Names are null until edited (passenger 1 shows the account prefill meanwhile). Identity values are personal data: component state only, never persisted. */
 interface Pax {
@@ -53,18 +78,23 @@ interface Pax {
   nationality: string;
   nationalityQuery: string;
   seat: string;
+  /** D115: birth date of a child or infant on an INTERNAL offer (yyyy-mm-dd). */
+  birth: string;
 }
-const EMPTY_PAX: Pax = { first: null, last: null, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '', seat: '' };
+const EMPTY_PAX: Pax = { first: null, last: null, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '', seat: '', birth: '' };
 
-function PassengerCard({ index, pax, firstName, lastName, onChange }: {
+function PassengerCard({ index, pax, firstName, lastName, onChange, title, type, departureDay, lap }: {
   index: number; pax: Pax; firstName: string; lastName: string;
   onChange: (patch: Partial<Pax>) => void;
+  /** D115: "3. yolcu · Çocuk" for mixed parties; children and infants also give a birth date. */
+  title: string; type: PassengerType; departureDay: string; lap?: ReactNode;
 }) {
   const uid = useId();
   const idErr = pax.identityNumber.trim() ? identityError(pax) : null;
+  const birthErr = type !== 'ADULT' && pax.birth ? typedBirthDateError(type, pax.birth, departureDay) : null;
   return (
     <fieldset className="grid gap-3 rounded-lg border border-outline-variant p-3 md:grid-cols-2">
-      <legend className="px-1 text-sm font-semibold text-on-surface">{index + 1}. yolcu</legend>
+      <legend className="px-1 text-sm font-semibold text-on-surface">{title}</legend>
       <div>
         <label htmlFor={`${uid}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">Ad (kimlikteki gibi)</label>
         <input id={`${uid}-first`} value={firstName} onChange={e => onChange({ first: e.target.value })} maxLength={80} required className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
@@ -109,6 +139,16 @@ function PassengerCard({ index, pax, firstName, lastName, onChange }: {
         </div>
         {idErr && <p className="mt-1 text-xs text-error">{idErr}</p>}
       </div>
+      {type !== 'ADULT' && (
+        <div>
+          <label htmlFor={`${uid}-birth`} className="mb-1 block text-xs font-medium text-on-surface-variant">Doğum tarihi</label>
+          <input id={`${uid}-birth`} type="date" value={pax.birth} max={departureDay} aria-required="true" onChange={e => onChange({ birth: e.target.value })}
+            aria-invalid={birthErr ? true : undefined} aria-describedby={birthErr ? `${uid}-birth-err` : undefined}
+            className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
+          {birthErr && <p id={`${uid}-birth-err`} className="mt-1 text-xs text-error">{birthErr}</p>}
+        </div>
+      )}
+      {lap}
     </fieldset>
   );
 }
@@ -149,16 +189,18 @@ function DuffelSegments({ offer }: { offer: FlightOffer }) {
  * Passenger form of a Duffel offer: name as on the ID, title, birth date and, when asked, the passport. The lead passenger
  * (index 0) also gives the e-mail and phone once for everyone (DUFFEL-PASSENGERS-BAGS-CONTRACT 3, 4).
  */
-function DuffelPassengerCard({ index, count, first, last, dp, fields, departureDay, onNames, onChange }: {
+function DuffelPassengerCard({ index, count, first, last, dp, fields, departureDay, onNames, onChange, type, lap }: {
   index: number; count: number; first: string; last: string; dp: DuffelPassengerInput; fields: string[] | null | undefined; departureDay: string;
   onNames: (patch: { first?: string; last?: string }) => void; onChange: (patch: Partial<DuffelPassengerInput>) => void;
+  /** D115: set for mixed parties ("4. yolcu · Bebek"); the infant card gets its lap adult choice. */
+  type?: PassengerType; lap?: ReactNode;
 }) {
   const uid = useId();
   const input = 'w-full rounded-lg bg-surface-container px-3 py-2 text-sm';
   const label = 'mb-1 block text-xs font-medium text-on-surface-variant';
   const nameLine = ticketNameText(first, last);
   const lead = index === 0;
-  const who = count > 1 ? passengerTitle(index) : 'Yolcu';
+  const who = type ? typedPassengerTitle(index, type) : count > 1 ? passengerTitle(index) : 'Yolcu';
   return (
     <fieldset className="grid gap-3 rounded-lg border border-outline-variant p-3 md:grid-cols-2" data-testid="duffel-passenger">
       <legend className="px-1 text-sm font-semibold text-on-surface">{who}</legend>
@@ -187,6 +229,7 @@ function DuffelPassengerCard({ index, count, first, last, dp, fields, departureD
         <label htmlFor={`${uid}-birth`} className={label}>Doğum tarihi</label>
         <input id={`${uid}-birth`} type="date" value={dp.birthDate} max={departureDay} onChange={e => onChange({ birthDate: e.target.value })} required className={input} />
       </div>
+      {lap}
       {lead && (
         <>
           <div>
@@ -227,17 +270,34 @@ function OfferContent() {
   const { user, loading: authLoading } = useAuth();
   const offerId = params.get('id') ?? '';
   const adults = parseAdults(params.get('adults'));
+  // FLIGHT-CHILDREN-CONTRACT 5: the party of the search; passengers are adults, then children, then lap infants.
+  const party = partyFromParams(adults, params.get('childAges'), params.get('infantAges'));
+  const mixed = isMixedParty(party);
+  const types = passengerTypes(party);
+  const total = types.length;
+  const seated = seatedCount(party);
+  const childAgesKey = party.childAges.join(',');
+  const infantAgesKey = party.infantAges.join(',');
+  const [lapPick, setLapPick] = useState<(number | null)[]>([]);
+  const infantOf = defaultInfantOf(types, lapPick);
+  const pickLap = (k: number, adult: number) => setLapPick(() => infantOf.map((a, j) => (j === k ? adult : a)));
+  const infantNo = (idx: number) => types.slice(0, idx).filter(t => t === 'INFANT').length;
+  const lapFor = (i: number) => (types[i] === 'INFANT'
+    ? <LapAdultPicker choices={lapAdultChoices(types, infantOf, infantNo(i))} value={infantOf[infantNo(i)]} onPick={a => pickLap(infantNo(i), a)} />
+    : null);
+  /** Order passengers with type and infantOf (contract 2); one-type parties keep today's payload. */
+  const typed = <T extends Record<string, unknown>>(rows: T[]): T[] => (mixed ? typedPassengersPayload(rows, types, infantOf) : rows);
   const { plan } = usePlan();
   const [offer, setOffer] = useState<FlightOffer | null>(null);
   const [seats, setSeats] = useState<AvailableSeat[]>([]);
   const [allowedSeatNos, setAllowedSeatNos] = useState<ReadonlySet<string>>(() => new Set());
   const [pax, setPax] = useState<Pax[]>([]);
   const prefill = passengerPrefill(user, authLoading);
-  const list = Array.from({ length: adults }, (_, i) => pax[i] ?? EMPTY_PAX);
+  const list = Array.from({ length: total }, (_, i) => pax[i] ?? EMPTY_PAX);
   const firstOf = (i: number) => shownValue(list[i].first, i === 0 ? prefill?.firstName ?? '' : '');
   const lastOf = (i: number) => shownValue(list[i].last, i === 0 ? prefill?.lastName ?? '' : '');
   function patchPax(i: number, patch: Partial<Pax>) {
-    setPax(prev => Array.from({ length: adults }, (_, k) => (k === i ? { ...(prev[k] ?? EMPTY_PAX), ...patch } : (prev[k] ?? EMPTY_PAX))));
+    setPax(prev => Array.from({ length: total }, (_, k) => (k === i ? { ...(prev[k] ?? EMPTY_PAX), ...patch } : (prev[k] ?? EMPTY_PAX))));
   }
   const [error, setError] = useState('');
   const [promoCode, setPromoCode] = useState('');
@@ -247,8 +307,8 @@ function OfferContent() {
   const [feePerPax, setFeePerPax] = useState(0);
   const [dpEdits, setDpEdits] = useState<Partial<DuffelPassengerInput>[]>([]);
   const lead: DuffelPassengerInput = { ...emptyDuffelPassenger(user?.email ?? ''), ...(dpEdits[0] ?? {}) };
-  // D112: one Duffel passenger per adult; e-mail and phone are the lead's, given once.
-  const dps: DuffelPassengerInput[] = Array.from({ length: adults }, (_, i) => (i === 0 ? lead
+  // D112: one Duffel passenger per traveller; e-mail and phone are the lead's, given once.
+  const dps: DuffelPassengerInput[] = Array.from({ length: total }, (_, i) => (i === 0 ? lead
     : { ...emptyDuffelPassenger(), ...(dpEdits[i] ?? {}), email: lead.email, phone: lead.phone }));
   const editDp = (idx: number, patch: Partial<DuffelPassengerInput>) =>
     setDpEdits(cur => Array.from({ length: Math.max(cur.length, idx + 1) }, (_, i) => (i === idx ? { ...(cur[i] ?? {}), ...patch } : cur[i] ?? {})));
@@ -295,7 +355,9 @@ function OfferContent() {
   useEffect(() => {
     if (!offerId) return;
     let alive = true;
-    getFlightOffer(offerId, adults)
+    getFlightOffer(offerId, adults, {
+      childAges: childAgesKey ? childAgesKey.split(',').map(Number) : [], infantAges: infantAgesKey ? infantAgesKey.split(',').map(Number) : [],
+    })
       .then(async res => {
         if (!alive) return;
         setOffer(res.data);
@@ -316,7 +378,7 @@ function OfferContent() {
         setError(flightErrorMessage(code, 'Teklif yüklenemedi.'));
       });
     return () => { alive = false; };
-  }, [offerId, adults]);
+  }, [offerId, adults, childAgesKey, infantAgesKey]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -325,23 +387,25 @@ function OfferContent() {
 
   const left = useMemo(() => (offer ? secondsLeft(offer.expiresAt, now) : 0), [offer, now]);
   const timedOut = offer != null && left === 0;
-  const chosenSeats = list.map(p => p.seat);
+  // Seats only for adults and children (the first `seated` passengers); a lap infant takes none.
+  const chosenSeats = list.slice(0, seated).map(p => p.seat);
   const duffel = offer != null && isDuffelOffer(offer);
-  const seatsPicked = seatsForPassengers(offerSeats, adults);
+  const seatsPicked = seatsForPassengers(offerSeats, seated);
   const extrasTotal = duffel ? seatsTotal(seatsPicked) + bagsTotal(bagPick) : 0;
+  const cartLabel = (o: FlightOffer) => (mixed ? `${o.flightNumber} ${o.departureAirport} -> ${o.arrivalAirport}, ${partyText(party)}` : flightCartLabel(o, adults));
 
   /** Duffel passengers: names plus the section 5 fields for every adult, or an error text ("2. yolcu: ..." for a group). Passport data only goes into the request, never into storage. */
   function collectDuffel(): { first: string; last: string; payload: Record<string, string>; group: Record<string, string>[] | null } | { error: string } {
     const departureDay = offer ? istanbulDay(offer.departureTime) : '';
-    for (let i = 0; i < adults; i++) {
-      const who = adults > 1 ? `${passengerTitle(i)}: ` : '';
+    for (let i = 0; i < total; i++) {
+      const who = total > 1 ? `${passengerTitle(i)}: ` : '';
       if (!isValidPassengerName(firstOf(i)) || !isValidPassengerName(lastOf(i))) return { error: `${who}${NAME_ERROR}` };
-      const err = duffelPassengerError(dps[i], departureDay, offer?.passengerFields);
+      const err = duffelPassengerError(dps[i], departureDay, offer?.passengerFields, mixed ? b => typedBirthDateError(types[i], b, departureDay) : undefined);
       if (err) return { error: `${who}${err}` };
     }
-    const group = adults > 1
-      ? duffelPassengersPayload(dps.map((p, i) => ({ ...p, firstName: firstOf(i), lastName: lastOf(i) })),
-        { email: lead.email, phone: normalizePhone(lead.phone) ?? lead.phone.trim() }, needsField(offer?.passengerFields, 'PASSPORT'))
+    const group = total > 1
+      ? typed(duffelPassengersPayload(dps.map((p, i) => ({ ...p, firstName: firstOf(i), lastName: lastOf(i) })),
+        { email: lead.email, phone: normalizePhone(lead.phone) ?? lead.phone.trim() }, needsField(offer?.passengerFields, 'PASSPORT')))
       : null;
     return { first: firstOf(0).trim(), last: lastOf(0).trim(), payload: duffelPassengerPayload(lead, offer?.passengerFields), group };
   }
@@ -349,17 +413,23 @@ function OfferContent() {
   /** Validated passengers for the order, or an error text. */
   function collectPassengers(): { passengers: FlightPassengerInput[] } | { error: string } {
     const out: FlightPassengerInput[] = [];
-    for (let i = 0; i < adults; i++) {
+    const departureDay = offer ? istanbulDay(offer.departureTime) : '';
+    for (let i = 0; i < total; i++) {
       const p = list[i];
       const first = firstOf(i), last = lastOf(i);
-      const who = adults > 1 ? `${i + 1}. yolcu: ` : '';
+      const who = total > 1 ? `${i + 1}. yolcu: ` : '';
       if (!isValidPassengerName(first) || !isValidPassengerName(last)) return { error: `${who}${NAME_ERROR}` };
       const idErr = identityError(p);
       if (idErr) return { error: `${who}${idErr}` };
-      out.push({ firstName: first.trim(), lastName: last.trim(), ...identityPayload(p), ...(p.seat ? { seatNumber: p.seat } : {}) });
+      const birthErr = types[i] !== 'ADULT' ? typedBirthDateError(types[i], p.birth, departureDay) : null;
+      if (birthErr) return { error: `${who}${birthErr}` };
+      out.push({
+        firstName: first.trim(), lastName: last.trim(), ...identityPayload(p),
+        ...(p.seat && types[i] !== 'INFANT' ? { seatNumber: p.seat } : {}), ...(types[i] !== 'ADULT' ? { birthDate: p.birth } : {}),
+      });
     }
     if (duplicateIdentityIndex(list) >= 0) return { error: DUPLICATE_IDENTITY_MESSAGE };
-    return { passengers: out };
+    return { passengers: mixed ? typedPassengersPayload(out as (FlightPassengerInput & Record<string, unknown>)[], types, infantOf) : out };
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -412,7 +482,7 @@ function OfferContent() {
     setError('');
     try {
       const promo = promoCode.trim() ? normalizePromoCode(promoCode) : undefined;
-      const res = adults === 1
+      const res = total === 1
         ? await postFlightOrder({
           offerId: offer.offerId,
           seatNumber: got.passengers[0].seatNumber,
@@ -447,8 +517,8 @@ function OfferContent() {
             <div className="flex items-center justify-between">
               <p className="text-lg font-bold text-on-surface">{offer.flightNumber} · {offer.departureAirport} - {offer.arrivalAirport}</p>
               <div className="text-right">
-                <p className="text-lg font-bold text-primary">{money(offer.totalAmount, offer.currency)}</p>
-                <p className="text-xs text-on-surface-variant">kişi başı</p>
+                <p className="text-lg font-bold text-primary">{money(mixed ? offer.groupTotal : offer.totalAmount, offer.currency)}</p>
+                <p className="text-xs text-on-surface-variant" data-testid={mixed ? 'offer-party-line' : undefined}>{mixed ? partyForText(party) : 'kişi başı'}</p>
               </div>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {cabinText(offer.cabin)}</p>
@@ -458,7 +528,7 @@ function OfferContent() {
             {duffel && <DuffelSegments offer={offer} />}
             {duffel && <DuffelCardRules o={offer} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, offer.departureTime)} />}
             {duffel && fxNote(offer) && <p className="mt-2 text-xs text-on-surface-variant" data-testid="fx-note">{fxNote(offer)}</p>}
-            {adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency)}</p>}
+            {!mixed && adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency)}</p>}
             {!duffel && <p className="mt-1 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, offer.departureTime)}{feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>}
             {duffel && feePerPax > 0 && <p className="mt-1 text-xs text-on-surface-variant">{SERVICE_FEE_NOT_REFUNDED}</p>}
             <p className={`mt-2 text-xs font-medium ${timedOut ? 'text-error' : 'text-on-surface-variant'}`}>
@@ -470,22 +540,30 @@ function OfferContent() {
           ) : (
             <form onSubmit={submit} className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
               {duffel ? list.map((_, i) => (
-                <DuffelPassengerCard key={i} index={i} count={adults} first={firstOf(i)} last={lastOf(i)} dp={dps[i]} fields={offer.passengerFields} departureDay={istanbulDay(offer.departureTime)}
-                  onNames={patch => patchPax(i, { ...(patch.first !== undefined ? { first: patch.first } : {}), ...(patch.last !== undefined ? { last: patch.last } : {}) })}
-                  onChange={patch => editDp(i, patch)} />
+                <div key={i} className="space-y-2">
+                  {/* Saved-traveller chip row (separate worker) goes here, above the card. */}
+                  <DuffelPassengerCard index={i} count={total} first={firstOf(i)} last={lastOf(i)} dp={dps[i]} fields={offer.passengerFields} departureDay={istanbulDay(offer.departureTime)}
+                    type={mixed ? types[i] : undefined} lap={lapFor(i)}
+                    onNames={patch => patchPax(i, { ...(patch.first !== undefined ? { first: patch.first } : {}), ...(patch.last !== undefined ? { last: patch.last } : {}) })}
+                    onChange={patch => editDp(i, patch)} />
+                </div>
               )) : list.map((p, i) => (
-                <PassengerCard key={i} index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} onChange={patch => patchPax(i, patch)} />
+                <div key={i} className="space-y-2">
+                  {/* Saved-traveller chip row (separate worker) goes here, above the card. */}
+                  <PassengerCard index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} onChange={patch => patchPax(i, patch)}
+                    title={mixed ? typedPassengerTitle(i, types[i]) : `${i + 1}. yolcu`} type={types[i]} departureDay={istanbulDay(offer.departureTime)} lap={lapFor(i)} />
+                </div>
               ))}
               {!duffel && seats.length > 0 && (
                 <SeatMap seats={seats} allowed={allowedSeatNos} chosen={chosenSeats} currency={offer.currency}
-                  onChange={next => setPax(prev => Array.from({ length: adults }, (_, k) => ({ ...(prev[k] ?? EMPTY_PAX), seat: next[k] ?? '' })))} />
+                  onChange={next => setPax(prev => Array.from({ length: total }, (_, k) => ({ ...(prev[k] ?? EMPTY_PAX), seat: k < seated ? next[k] ?? '' : '' })))} />
               )}
               {duffel && (
                 <OfferSeatMapSection map={offerMap} loading={offerMapState === 'idle' || offerMapState === 'loading'} failed={offerMapState === 'failed'}
-                  chosen={seatsPicked} notice={seatNotice} passengers={adults} onChange={next => { setOfferSeats(next); setSeatNotice(null); }} />
+                  chosen={seatsPicked} notice={seatNotice} passengers={seated} onChange={next => { setOfferSeats(next); setSeatNotice(null); }} />
               )}
               {duffel && offerBags.length > 0 && (
-                <BagsSection bags={offerBags} passengers={adults} segments={offer.segments} chosen={bagPick} notice={bagNotice}
+                <BagsSection bags={offerBags} passengers={total} segments={offer.segments} chosen={bagPick} notice={bagNotice}
                   onChange={next => { setBagPick(next); setBagNotice(null); }} />
               )}
               {duffel && <DuffelNotices offer={offer} />}
@@ -495,7 +573,7 @@ function OfferContent() {
               <div>
                 {feePerPax > 0 && (
                   <p className="mb-1 flex justify-between text-sm text-on-surface-variant" data-testid="flight-service-fee">
-                    <span>{serviceFeeLabel(feePerPax)}</span><span>{money(serviceFeeTotal(feePerPax, adults), offer.currency)}</span>
+                    <span>{serviceFeeLabel(feePerPax)}</span><span>{money(serviceFeeTotal(feePerPax, seated), offer.currency)}</span>
                   </p>
                 )}
                 {duffel && seatsPicked.length > 0 && (
@@ -505,7 +583,7 @@ function OfferContent() {
                   <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-bags-line">{bagsLineText(bagPick, v => money(v, offer.currency))}</p>
                 )}
                 <p className="mb-2 text-sm font-semibold text-on-surface">
-                  {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + extrasTotal + serviceFeeTotal(feePerPax, adults), offer.currency)}
+                  {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + extrasTotal + serviceFeeTotal(feePerPax, seated), offer.currency)}
                 </p>
                 <div>
                   <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} next={nextAfterAdd(plan, 'FLIGHT', { departureDay: istanbulDay(offer.departureTime), arrivalDay: istanbulDay(offer.arrivalTime) })} build={() => {
@@ -513,12 +591,12 @@ function OfferContent() {
                       const d = collectDuffel();
                       if ('error' in d) { setError(d.error); return null; }
                       return {
-                        vertical: 'FLIGHT', label: flightCartLabel(offer, adults), amount: offer.groupTotal + extrasTotal,
+                        vertical: 'FLIGHT', label: cartLabel(offer), amount: offer.groupTotal + extrasTotal,
                         ...(seatsPicked.length > 0 ? { seats: seatsPicked } : {}),
                         ...(bagsRequest(bagPick).length > 0 ? { bags: bagPick } : {}),
                         currency: offer.currency, expiresAt: offer.expiresAt,
                         ...(offer.testMode ? { testMode: true } : {}),
-                        trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: adults },
+                        trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total },
                         when: cartWhen(offer.departureTime, offer.arrivalTime, offer.departureAirport, offer.arrivalAirport),
                         request: {
                           offerId: offer.offerId,
@@ -531,10 +609,10 @@ function OfferContent() {
                     const got = collectPassengers();
                     if ('error' in got) { setError(got.error); return null; }
                     return {
-                      vertical: 'FLIGHT', label: flightCartLabel(offer, adults), amount: offer.groupTotal,
+                      vertical: 'FLIGHT', label: cartLabel(offer), amount: offer.groupTotal,
                       currency: offer.currency, expiresAt: offer.expiresAt,
                       ...(offer.testMode ? { testMode: true } : {}),
-                      trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: adults },
+                      trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: total },
                       when: cartWhen(offer.departureTime, offer.arrivalTime, offer.departureAirport, offer.arrivalAirport),
                       request: { offerId: offer.offerId, flightPassengers: got.passengers },
                     };
