@@ -23,7 +23,8 @@ import {
   passengerForms, passengersValid, totalsText, type PassengerDraft,
 } from '@/features/flights/passengers';
 import { allowedSeats, seatsFor } from '@/features/flights/seats';
-import { SeatMap } from '@/components/flights/SeatMap';
+import { OfferSeatMapSection, SeatMap } from '@/components/flights/SeatMap';
+import { seatsLineText, seatsRequest, seatsTotal, type ChosenOfferSeat } from '@/features/flights/seatMap';
 import { Price } from '@/components/Price';
 import { fmtLocal, money, platformPolicyText } from '@/features/format';
 import { usePlatformPolicies } from '@/features/platformPolicies';
@@ -116,6 +117,10 @@ export default function FlightOfferScreen() {
   // D107: the full list (occupied seats too) feeds the cabin map; allowedSeats still decides what this fare may take.
   const seatState = useAsync(() => flightsApi.allSeats(offerFlight), [offerFlight], offerFlight !== '');
   const [seatPick, setSeatPick] = useState<string[]>([]);
+  // D110: Duffel offers read Duffel's seat map; one optional seat per segment. A failure = no map, booking goes on.
+  const duffelOfferId = state.data && isDuffelOffer(state.data) ? state.data.offerId : '';
+  const offerSeats = useAsync(() => flightsApi.offerSeatMap(duffelOfferId), [duffelOfferId], duffelOfferId !== '');
+  const [offerSeatPick, setOfferSeatPick] = useState<ChosenOfferSeat[]>([]);
   const seatList = seatState.data ?? [];
   const pre = passengerPrefill(user);
   const planCtx = usePlan();
@@ -193,6 +198,12 @@ export default function FlightOfferScreen() {
             ) : null}
             {isDuffelOffer(o) ? (
               <Card>
+                <OfferSeatMapSection map={offerSeats.data} loading={offerSeats.loading} failed={offerSeats.error !== null}
+                  chosen={offerSeatPick} onChange={setOfferSeatPick} />
+              </Card>
+            ) : null}
+            {isDuffelOffer(o) ? (
+              <Card>
                 <Text style={s.muted}>{AIRLINE_RULES_NOTICE_PLAIN}</Text>
                 {o.conditionsOfCarriageUrl ? (
                   <Pressable accessibilityRole="link" accessibilityLabel="Taşıma Koşulları" onPress={() => { void Linking.openURL(o.conditionsOfCarriageUrl as string); }} style={s.link}>
@@ -208,17 +219,22 @@ export default function FlightOfferScreen() {
             <Card>
               {dupIdx >= 0 ? <FieldError message={DUPLICATE_IDENTITY_TEXT} /> : null}
               {feePerPax > 0 ? <Text style={s.muted}>{`${serviceFeeLabel(feePerPax)}: ${money(serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text> : null}
-              {adults > 1 || feePerPax > 0 ? (
-                <Text style={s.title}>{`${feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: ${money(offerGroupTotal(o, adults) + serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text>
+              {isDuffelOffer(o) && seatsLineText(offerSeatPick, (v) => money(v, o.currency)) ? <Text style={s.muted}>{seatsLineText(offerSeatPick, (v) => money(v, o.currency))}</Text> : null}
+              {adults > 1 || feePerPax > 0 || (isDuffelOffer(o) && offerSeatPick.length > 0) ? (
+                <Text style={s.title}>{`${feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: ${money(offerGroupTotal(o, adults) + (isDuffelOffer(o) ? seatsTotal(offerSeatPick) : 0) + serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text>
               ) : null}
               <Button title="Sepete ekle" disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => {
                 if (!user) { setReturnTo(`/flight/${id}?adults=${adults}`); router.navigate('/(auth)/login'); return; }
                 const trip = tripOf(o, adults);
                 const ok = cart.add({
                   vertical: 'FLIGHT', label: flightCartLabel(o, adults), detail: tripDetail(localIso(o.departureTime), localIso(o.arrivalTime)),
-                  when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults), currency: o.currency,
+                  when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults) + (isDuffelOffer(o) ? seatsTotal(offerSeatPick) : 0), currency: o.currency,
+                  ...(isDuffelOffer(o) && offerSeatPick.length > 0 ? { seats: offerSeatPick } : {}),
                   request: isDuffelOffer(o)
-                    ? { offerId: o.offerId, flightPassengers: [{ firstName: forms[0].firstName.trim(), lastName: forms[0].lastName.trim() }], ...duffelPassengerPayload(dp, o.passengerFields) }
+                    ? {
+                      offerId: o.offerId, flightPassengers: [{ firstName: forms[0].firstName.trim(), lastName: forms[0].lastName.trim() }], ...duffelPassengerPayload(dp, o.passengerFields),
+                      ...(offerSeatPick.length > 0 ? { seats: seatsRequest(offerSeatPick) } : {}),
+                    }
                     : { offerId: o.offerId, flightPassengers: flightPassengersRequest(forms, chosenSeats) },
                   ...(trip ? { trip } : {}),
                   ...(o.testMode ? { testMode: true } : {}),

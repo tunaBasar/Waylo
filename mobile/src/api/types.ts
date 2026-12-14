@@ -332,6 +332,8 @@ export interface CartItem {
   request: Record<string, unknown>;
   /** Flight items added from an offer: lets the planner show the leg as in the cart. Old items lack it. */
   trip?: CartTrip;
+  /** Display-only: Duffel seats chosen with their prices (SEAT-MAP-CONTRACT 6.4); the request carries `seats`, the hold total is the truth. */
+  seats?: { segmentIndex: number; designator: string; price: number }[];
   /** Display-only: the flight offer came from the Duffel test API (never sent). */
   testMode?: boolean;
   /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */

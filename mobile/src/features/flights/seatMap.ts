@@ -93,7 +93,7 @@ export function seatOwner(chosen: string[], seatNumber: string): number {
 }
 
 /** State of a seat for the active passenger. */
-export function seatState(seat: MapSeat, active: number, chosen: string[], allowed: ReadonlySet<string>): SeatState {
+export function seatState(seat: Pick<MapSeat, 'seatNumber' | 'available'>, active: number, chosen: string[], allowed: ReadonlySet<string>): SeatState {
   const owner = seatOwner(chosen, seat.seatNumber);
   if (owner === active) return 'mine';
   if (owner >= 0) return 'other';
@@ -117,7 +117,7 @@ export function assignSeat(chosen: string[], index: number, seat: string): strin
   return chosen.map((s, i) => (i === index ? seat : s));
 }
 
-export const SEAT_TYPE_LABEL: Record<string, string> = { ECONOMY: 'Ekonomi', BUSINESS: 'Business' };
+export const SEAT_TYPE_LABEL: Record<string, string> = { ECONOMY: 'Ekonomi', PREMIUM_ECONOMY: 'Premium Ekonomi', BUSINESS: 'Business', FIRST: 'First' };
 export const seatTypeLabel = (t: string): string => SEAT_TYPE_LABEL[t] ?? t;
 
 const POSITION_TEXT: Record<SeatPosition, string> = { window: 'pencere kenarı', aisle: 'koridor kenarı', middle: 'orta' };
@@ -153,4 +153,260 @@ export function seatCellSize(width: number, columns: number, aisle: number, gap:
 /** Passenger tab text: "1. yolcu · 4A" or "1. yolcu · Otomatik". */
 export function passengerSeatText(index: number, seat: string): string {
   return `${index + 1}. yolcu · ${seat || 'Otomatik'}`;
+}
+
+
+// ── CabinLayout (SEAT-MAP-CONTRACT 6.4): one model for the internal seat list and the Duffel seat map (6.2) ──
+
+/** 6.2 element. Seats carry designator, availability and price (TRY, null when unavailable). */
+export interface OfferSeatElement {
+  type: string;
+  designator?: string | null;
+  available?: boolean | null;
+  price?: number | null;
+  name?: string | null;
+  disclosures?: string[] | null;
+}
+export interface OfferSeatRow { number: number | null; exitRow: boolean; sections: OfferSeatElement[][] }
+export interface OfferSeatCabin {
+  cabinClass: string;
+  deck: number;
+  aisles: number;
+  wingFirstRow: number | null;
+  wingLastRow: number | null;
+  rows: OfferSeatRow[];
+}
+export interface OfferSeatSegment {
+  segmentIndex: number;
+  flightNumber: string;
+  departureAirport: string;
+  arrivalAirport: string;
+  cabins: OfferSeatCabin[];
+}
+/** GET /api/flight-offers/{offerId}/seat-map. `segments: []` = the airline gives no seat map. */
+export interface OfferSeatMap { offerId: string; currency: string; segments: OfferSeatSegment[] }
+
+export type FacilityKind = 'LAVATORY' | 'GALLEY' | 'CLOSET' | 'STAIRS' | 'BASSINET';
+export const FACILITY_LABEL: Record<FacilityKind, string> = {
+  LAVATORY: 'Tuvalet', GALLEY: 'Mutfak', CLOSET: 'Dolap', STAIRS: 'Merdiven', BASSINET: 'Bebek beşiği',
+};
+
+export interface LayoutSeat {
+  seatNumber: string;
+  /** Cabin (ECONOMY, BUSINESS, ...). */
+  seatType: string;
+  /** null when unknown (unavailable Duffel seats). */
+  price: number | null;
+  available: boolean;
+  position: SeatPosition;
+  exitRow: boolean;
+  name: string | null;
+  disclosures: string[];
+}
+
+export type LayoutCell =
+  | { kind: 'seat'; seat: LayoutSeat }
+  | { kind: 'facility'; facility: FacilityKind }
+  | { kind: 'empty' };
+
+export interface LayoutRow {
+  /** Seat row number, null for a row without seats. */
+  row: number | null;
+  exitRow: boolean;
+  wing: boolean;
+  /** One list per section (sections are split by aisles). */
+  sections: LayoutCell[][];
+}
+
+export interface LayoutCabin {
+  seatType: string;
+  deck: number;
+  /** Column letters per section ('' where unknown). */
+  letters: string[][];
+  rows: LayoutRow[];
+  /** Price range of the seats (Duffel: available seats only), null without prices. */
+  minPrice: number | null;
+  maxPrice: number | null;
+}
+
+export interface CabinLayout { cabins: LayoutCabin[]; decks: number[] }
+
+/** Section 2 cabins as a layout: two sections per cabin, no exit rows, wings or facilities (none in the data). */
+export function layoutFromSeats(seats: MapSeat[]): CabinLayout {
+  const cabins: LayoutCabin[] = buildCabins(seats).map((c) => ({
+    seatType: c.seatType,
+    deck: 0,
+    letters: [c.leftLetters, c.rightLetters],
+    minPrice: c.minPrice,
+    maxPrice: c.maxPrice,
+    rows: c.rows.map((r) => ({
+      row: r.row, exitRow: false, wing: false,
+      sections: [r.left, r.right].map((side) => side.map((cell): LayoutCell => (cell
+        ? { kind: 'seat', seat: { seatNumber: cell.seat.seatNumber, seatType: cell.seat.seatType, price: cell.seat.price, available: cell.seat.available, position: cell.position, exitRow: false, name: null, disclosures: [] } }
+        : { kind: 'empty' }))),
+    })),
+  }));
+  return { cabins, decks: cabins.length > 0 ? [0] : [] };
+}
+
+const FACILITIES: readonly string[] = ['LAVATORY', 'GALLEY', 'CLOSET', 'STAIRS', 'BASSINET'];
+
+/** Window at the outer columns of the outer sections, aisle next to an aisle, middle otherwise. */
+export function sectionPosition(section: number, index: number, sections: number, width: number): SeatPosition {
+  if ((section === 0 && index === 0) || (section === sections - 1 && index === width - 1)) return 'window';
+  if ((section > 0 && index === 0) || (section < sections - 1 && index === width - 1)) return 'aisle';
+  return 'middle';
+}
+
+/**
+ * One segment of the 6.2 seat map as a layout; Duffel's sections (aisles), exit rows, wings and facilities kept.
+ * Columns are the seat letters a section uses in this cabin. A seat sits in the column of its letter, because Duffel
+ * leaves a missing seat out ("28A 28C" keeps B as a gap); cells without a letter (facilities, empty) fill the free
+ * columns in Duffel's order.
+ */
+export function layoutFromOffer(segment: Pick<OfferSeatSegment, 'cabins'>): CabinLayout {
+  const cabins: LayoutCabin[] = segment.cabins.map((c) => {
+    const sectionCount = Math.max(1, ...c.rows.map((r) => r.sections.length));
+    const letterOf = (e: OfferSeatElement): string | null =>
+      (e.type === 'SEAT' && e.designator ? parseSeatNumber(e.designator)?.letter ?? null : null);
+    const letters = Array.from({ length: sectionCount }, (_, s) => {
+      const found = new Set<string>();
+      for (const r of c.rows) for (const e of r.sections[s] ?? []) { const l = letterOf(e); if (l) found.add(l); }
+      return [...found].sort();
+    });
+    const prices: number[] = [];
+    const wingOn = c.wingFirstRow != null && c.wingLastRow != null;
+    const toCell = (e: OfferSeatElement, r: OfferSeatRow, s: number, k: number, width: number): LayoutCell => {
+      if (e.type === 'SEAT' && e.designator) {
+        const available = e.available === true;
+        const price = available && typeof e.price === 'number' ? e.price : null;
+        if (price != null) prices.push(price);
+        return { kind: 'seat', seat: {
+          seatNumber: e.designator, seatType: c.cabinClass, price, available,
+          position: sectionPosition(s, k, r.sections.length, width), exitRow: r.exitRow,
+          name: e.name ?? null, disclosures: e.disclosures ?? [],
+        } };
+      }
+      if (FACILITIES.includes(e.type)) return { kind: 'facility', facility: e.type as FacilityKind };
+      return { kind: 'empty' };
+    };
+    const rows: LayoutRow[] = c.rows.map((r) => ({
+      row: r.number,
+      exitRow: r.exitRow,
+      wing: wingOn && r.number != null && r.number >= (c.wingFirstRow as number) && r.number <= (c.wingLastRow as number),
+      sections: r.sections.map((sec, s) => {
+        const cols = letters[s] ?? [];
+        // rows without a lettered seat here (galley, lavatory, bassinet rows) keep Duffel's order; the view stretches them
+        if (cols.length === 0 || !sec.some((e) => letterOf(e) != null)) return sec.map((e, k) => toCell(e, r, s, k, sec.length));
+        const out: LayoutCell[] = cols.map((): LayoutCell => ({ kind: 'empty' }));
+        const taken = cols.map(() => false);
+        const rest: OfferSeatElement[] = [];
+        for (const e of sec) {
+          const l = letterOf(e);
+          const at = l ? cols.indexOf(l) : -1;
+          if (at >= 0 && !taken[at]) { out[at] = toCell(e, r, s, at, cols.length); taken[at] = true; } else rest.push(e);
+        }
+        let k = 0;
+        for (const e of rest) {
+          while (k < out.length && taken[k]) k++;
+          if (k >= out.length) break;
+          out[k] = toCell(e, r, s, k, cols.length);
+          taken[k] = true;
+        }
+        return out;
+      }),
+    }));
+    return {
+      seatType: c.cabinClass, deck: c.deck, letters, rows,
+      minPrice: prices.length > 0 ? Math.min(...prices) : null,
+      maxPrice: prices.length > 0 ? Math.max(...prices) : null,
+    };
+  });
+  return { cabins, decks: [...new Set(cabins.map((c) => c.deck))].sort((a, b) => a - b) };
+}
+
+/** Seats in the layout, in row order. */
+export function layoutSeats(layout: CabinLayout): LayoutSeat[] {
+  const out: LayoutSeat[] = [];
+  for (const c of layout.cabins) for (const r of c.rows) for (const s of r.sections) for (const cell of s) if (cell.kind === 'seat') out.push(cell.seat);
+  return out;
+}
+
+/** Horizontal scroll state of a cabin: does it overflow its frame, and is there more content before / after the view (1 px slack). */
+export function scrollEdges(contentWidth: number, frameWidth: number, offset: number): { overflow: boolean; start: boolean; end: boolean } {
+  const overflow = frameWidth > 0 && contentWidth - frameWidth > 1;
+  if (!overflow) return { overflow: false, start: false, end: false };
+  const max = contentWidth - frameWidth;
+  const at = Math.min(max, Math.max(0, offset));
+  return { overflow: true, start: at > 1, end: max - at > 1 };
+}
+
+/** Largest number of seat columns in a layout and its sections (for sizing). */
+export function layoutColumns(layout: CabinLayout): { columns: number; sections: number } {
+  let columns = 0;
+  let sections = 0;
+  for (const c of layout.cabins) {
+    columns = Math.max(columns, c.letters.reduce((t, l) => t + l.length, 0));
+    sections = Math.max(sections, c.letters.length);
+  }
+  return { columns, sections };
+}
+
+/** "₺450", "₺1.250" (whole lira, tr-TR grouping). */
+export function shortTry(v: number): string {
+  return `₺${String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+}
+
+/** Duffel seat price text: "Ücretsiz" for 0, "₺450" otherwise. */
+export const seatPriceText = (v: number): string => (v === 0 ? 'Ücretsiz' : shortTry(v));
+
+/** "Koltuk 14C, pencere kenarı, acil çıkış sırası, ekonomi, ₺450, boş" (price part left out when unknown). */
+export function layoutSeatA11yLabel(seat: LayoutSeat, priceText: string | null, state: SeatState, owner: number, passengers: number): string {
+  return [
+    `Koltuk ${seat.seatNumber}`, POSITION_TEXT[seat.position], seat.exitRow ? 'acil çıkış sırası' : null,
+    seatTypeLabel(seat.seatType).toLocaleLowerCase('tr-TR'), priceText, seatStateText(state, owner, passengers),
+  ].filter(Boolean).join(', ');
+}
+
+/** Chosen seat summary: "Koltuk 14C · ₺450" or "Koltuk 14C · Ücretsiz". */
+export function chosenSeatText(designator: string, price: number): string {
+  return `Koltuk ${designator} · ${seatPriceText(price)}`;
+}
+
+export const DECK_LABEL = (deck: number): string => (deck > 0 ? 'Üst kat' : 'Alt kat');
+
+const AIRPORT_CITY: Record<string, string> = {
+  IST: 'İstanbul', SAW: 'İstanbul', ESB: 'Ankara', ADB: 'İzmir', AYT: 'Antalya', DLM: 'Dalaman', BJV: 'Bodrum', TZX: 'Trabzon',
+  ADA: 'Adana', GZT: 'Gaziantep', ASR: 'Kayseri', DIY: 'Diyarbakır', ERZ: 'Erzurum', VAN: 'Van', SZF: 'Samsun', KYA: 'Konya',
+};
+
+/** Segment tab: "İstanbul → Antalya · ZZ1234" (airport code when the city is unknown). */
+export function segmentTabText(s: Pick<OfferSeatSegment, 'departureAirport' | 'arrivalAirport' | 'flightNumber'>): string {
+  const city = (code: string) => AIRPORT_CITY[code] ?? code;
+  return `${city(s.departureAirport)} → ${city(s.arrivalAirport)} · ${s.flightNumber}`;
+}
+
+/** A chosen Duffel seat per segment, as kept in the cart for display. */
+export interface ChosenOfferSeat { segmentIndex: number; designator: string; price: number }
+
+/** Order request field `seats` (6.3): one per segment, segment order. */
+export function seatsRequest(chosen: ChosenOfferSeat[]): { segmentIndex: number; designator: string }[] {
+  return [...chosen].sort((a, b) => a.segmentIndex - b.segmentIndex).map((c) => ({ segmentIndex: c.segmentIndex, designator: c.designator }));
+}
+
+/** Sum of the chosen seat prices. */
+export const seatsTotal = (chosen: ChosenOfferSeat[]): number => chosen.reduce((t, c) => t + c.price, 0);
+
+/** "Koltuk seçimi ₺450"; null without seats. */
+export function seatsLineText(chosen: ChosenOfferSeat[], fmt: (v: number) => string): string | null {
+  return chosen.length > 0 ? `Koltuk seçimi ${fmt(seatsTotal(chosen))}` : null;
+}
+
+/** Chosen seat of a segment after a tap: picks a free available seat, a second tap on it clears it. */
+export function toggleOfferSeat(chosen: ChosenOfferSeat[], segmentIndex: number, seat: Pick<LayoutSeat, 'seatNumber' | 'available' | 'price'>): ChosenOfferSeat[] {
+  const rest = chosen.filter((c) => c.segmentIndex !== segmentIndex);
+  const mine = chosen.find((c) => c.segmentIndex === segmentIndex);
+  if (mine && mine.designator === seat.seatNumber) return rest;
+  if (!seat.available || seat.price == null) return chosen;
+  return [...rest, { segmentIndex, designator: seat.seatNumber, price: seat.price }].sort((a, b) => a.segmentIndex - b.segmentIndex);
 }

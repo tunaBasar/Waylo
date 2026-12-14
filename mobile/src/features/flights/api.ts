@@ -4,6 +4,7 @@ import { clampAdults, flightErrorText } from './passengers';
 import type { AvailableSeat } from './seats';
 import type { ServiceFee } from './serviceFee';
 import type { CancelQuote } from './duffel';
+import type { OfferSeatMap } from './seatMap';
 
 /** Known flight error codes become Turkish texts; everything else keeps the server message. */
 function mapFlightError(e: unknown): never {
@@ -44,6 +45,8 @@ export const flightsApi = {
     api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}?adults=${clampAdults(adults)}`).catch(mapFlightError),
   seats: (flightNumber: string) =>
     api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${encodeURIComponent(flightNumber)}/available`),
+  /** Duffel seat map of an offer (SEAT-MAP-CONTRACT 6.2); `segments: []` = no map from the airline. */
+  offerSeatMap: (offerId: string) => api.get<OfferSeatMap>(`/api/flight-offers/${enc(offerId)}/seat-map`),
   /** Every seat of the flight, occupied ones too (SEAT-MAP-CONTRACT.md). */
   allSeats: (flightNumber: string) =>
     api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${encodeURIComponent(flightNumber)}`),

@@ -10,7 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { passengerPrefill, shownValue } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
 import {
-  CABIN_LABEL, DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAllSeats, getFlightOffer,
+  CABIN_LABEL, DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAllSeats, getFlightOffer, getOfferSeatMap,
   groupTotalText, isValidPassengerName, mustSearchAgain, parseAdults, postFlightGroupOrder, postFlightOrder, secondsLeft,
   seatsForCabin, seatsUpToPrice,
 } from '@/lib/flight';
@@ -22,7 +22,8 @@ import { istanbulDay } from '@/lib/plan';
 import { cartWhen } from '@/lib/trip-timeline';
 import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
-import { SeatMap } from '@/components/flights/SeatMap';
+import { OfferSeatMapSection, SeatMap } from '@/components/flights/SeatMap';
+import { seatsLineText, seatsRequest, seatsTotal, type ChosenOfferSeat, type OfferSeatMap } from '@/lib/seat-map';
 import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
 import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { durationText, travelMinutes } from '@/lib/travel-time';
@@ -233,6 +234,24 @@ function OfferContent() {
   const [feePerPax, setFeePerPax] = useState(0);
   const [dpEdit, setDpEdit] = useState<Partial<DuffelPassengerInput>>({});
   const dp: DuffelPassengerInput = { ...emptyDuffelPassenger(user?.email ?? ''), ...dpEdit };
+  // D110: Duffel seat map; a failure or `segments: []` = no map, the booking goes on without a seat.
+  const [offerMap, setOfferMap] = useState<OfferSeatMap | null>(null);
+  const [offerMapState, setOfferMapState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+  const [offerMapTick, setOfferMapTick] = useState(0);
+  const [offerSeats, setOfferSeats] = useState<ChosenOfferSeat[]>([]);
+  const [seatNotice, setSeatNotice] = useState<string | null>(null);
+  const duffelOfferId = offer && isDuffelOffer(offer) ? offer.offerId : '';
+
+  useEffect(() => {
+    if (!duffelOfferId) return;
+    let alive = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOfferMapState('loading');
+    getOfferSeatMap(duffelOfferId)
+      .then(res => { if (alive) { setOfferMap(res.data); setOfferMapState('ready'); } })
+      .catch(() => { if (alive) { setOfferMap(null); setOfferMapState('failed'); } });
+    return () => { alive = false; };
+  }, [duffelOfferId, offerMapTick]);
 
   // FLIGHT-AGENT 1.2: the fee is shown before payment; the order applies the fee in effect when it is created
   useEffect(() => {
@@ -315,10 +334,20 @@ function OfferContent() {
       setError('');
       try {
         const promo = promoCode.trim() ? normalizePromoCode(promoCode) : undefined;
-        const res = await postFlightOrder({ offerId: offer.offerId, passengerFirstName: d.first, passengerLastName: d.last, ...d.payload, ...(promo ? { promoCode: promo } : {}) });
+        const res = await postFlightOrder({
+          offerId: offer.offerId, passengerFirstName: d.first, passengerLastName: d.last, ...d.payload, ...(promo ? { promoCode: promo } : {}),
+          ...(offerSeats.length > 0 ? { seats: seatsRequest(offerSeats) } : {}),
+        });
         router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
       } catch (cause) {
         const code = (cause as ApiError).code;
+        if (code === 'SEAT_UNAVAILABLE') {
+          // The seat was taken meanwhile: the message sits on the map, the choice is cleared and the map reloads.
+          setSeatNotice(flightErrorMessage(code, ''));
+          setOfferSeats([]);
+          setOfferMapTick(t => t + 1);
+          return;
+        }
         setExpired(mustSearchAgain(code));
         setError(promoErrorMessage(code) ?? flightErrorMessage(code, 'Sipariş oluşturulamadı.'));
       } finally {
@@ -400,6 +429,10 @@ function OfferContent() {
                 <SeatMap seats={seats} allowed={allowedSeatNos} chosen={chosenSeats} currency={offer.currency}
                   onChange={next => setPax(prev => Array.from({ length: adults }, (_, k) => ({ ...(prev[k] ?? EMPTY_PAX), seat: next[k] ?? '' })))} />
               )}
+              {duffel && (
+                <OfferSeatMapSection map={offerMap} loading={offerMapState === 'idle' || offerMapState === 'loading'} failed={offerMapState === 'failed'}
+                  chosen={offerSeats} notice={seatNotice} onChange={next => { setOfferSeats(next); setSeatNotice(null); }} />
+              )}
               {duffel && <DuffelNotices offer={offer} />}
               <div>
                 <PromoCodeField vertical="UÇUŞ" grossAmount={offer.groupTotal} currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />
@@ -410,8 +443,11 @@ function OfferContent() {
                     <span>{serviceFeeLabel(feePerPax)}</span><span>{money(serviceFeeTotal(feePerPax, adults), offer.currency)}</span>
                   </p>
                 )}
+                {duffel && offerSeats.length > 0 && (
+                  <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-seats-line">{seatsLineText(offerSeats, v => money(v, offer.currency))}</p>
+                )}
                 <p className="mb-2 text-sm font-semibold text-on-surface">
-                  {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + serviceFeeTotal(feePerPax, adults), offer.currency)}
+                  {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + (duffel ? seatsTotal(offerSeats) : 0) + serviceFeeTotal(feePerPax, adults), offer.currency)}
                 </p>
                 <div>
                   <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} next={nextAfterAdd(plan, 'FLIGHT', { departureDay: istanbulDay(offer.departureTime), arrivalDay: istanbulDay(offer.arrivalTime) })} build={() => {
@@ -419,12 +455,16 @@ function OfferContent() {
                       const d = collectDuffel();
                       if ('error' in d) { setError(d.error); return null; }
                       return {
-                        vertical: 'FLIGHT', label: flightCartLabel(offer, 1), amount: offer.totalAmount,
+                        vertical: 'FLIGHT', label: flightCartLabel(offer, 1), amount: offer.totalAmount + seatsTotal(offerSeats),
+                        ...(offerSeats.length > 0 ? { seats: offerSeats } : {}),
                         currency: offer.currency, expiresAt: offer.expiresAt,
                         ...(offer.testMode ? { testMode: true } : {}),
                         trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: 1 },
                         when: cartWhen(offer.departureTime, offer.arrivalTime, offer.departureAirport, offer.arrivalAirport),
-                        request: { offerId: offer.offerId, flightPassengers: [{ firstName: d.first, lastName: d.last }], ...d.payload },
+                        request: {
+                          offerId: offer.offerId, flightPassengers: [{ firstName: d.first, lastName: d.last }], ...d.payload,
+                          ...(offerSeats.length > 0 ? { seats: seatsRequest(offerSeats) } : {}),
+                        },
                       };
                     }
                     const got = collectPassengers();

@@ -1,13 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable } from '@/components/Tap';
 import { Button } from '@/components/ui';
 import { money } from '@/features/format';
 import type { AvailableSeat } from '@/features/flights/seats';
 import {
-  buildCabins, cabinPriceText, nextPassengerWithoutSeat, assignSeat, passengerSeatText, seatA11yLabel, seatCellSize, seatOwner,
-  seatState, seatTypeLabel, type SeatCell, type SeatState,
+  assignSeat, cabinPriceText, chosenSeatText, DECK_LABEL, FACILITY_LABEL, layoutColumns, layoutFromOffer, layoutFromSeats, layoutSeatA11yLabel,
+  layoutSeats, nextPassengerWithoutSeat, passengerSeatText, scrollEdges, seatCellSize, seatOwner, seatPriceText, seatState, seatTypeLabel, segmentTabText,
+  shortTry, toggleOfferSeat, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap,
+  type SeatState,
 } from '@/features/flights/seatMap';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -15,8 +18,97 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 
 const AISLE = 28;
 const GAP = space.xs;
+/** Duffel maps: tighter seat gap so a 3-3 cabin plus the wing bands fits a 360 dp phone. */
+const DUFFEL_GAP = 2;
+const BAND = 4;
 const MAX_SEAT = MIN_TOUCH;
 const FRAME_PAD = space.xs;
+/** Width of the soft fade on the side of a wide Duffel cabin that has more seats. */
+const FADE = 32;
+export const SCROLL_HINT_TEXT = 'Kabinin devamı için yana kaydırın.';
+
+const FACILITY_ICON: Record<FacilityKind, keyof typeof MaterialCommunityIcons.glyphMap> = {
+  LAVATORY: 'human-male-female', GALLEY: 'silverware-fork-knife', CLOSET: 'hanger', STAIRS: 'stairs', BASSINET: 'baby-carriage',
+};
+
+type SeatRender = (seat: LayoutSeat, key: string) => ReactNode;
+
+/** One cabin block of a layout: letters on top, row number in the first aisle, exit and wing marks (Duffel only). */
+function CabinBlock({ cabin, size, gap, priceText, renderSeat, bands }: {
+  cabin: LayoutCabin; size: number; gap: number; priceText: string | null; renderSeat: SeatRender; bands: boolean;
+}) {
+  const s = useStyles(makeStyles);
+  const sectionWidth = (n: number) => n * size + Math.max(0, n - 1) * gap;
+  const firstWing = cabin.rows.findIndex((r) => r.wing);
+  const cell = (c: LayoutCell, key: string, stretch: boolean) => {
+    if (c.kind === 'seat') return renderSeat(c.seat, key);
+    if (c.kind === 'facility') {
+      return (
+        <View key={key} accessible accessibilityLabel={FACILITY_LABEL[c.facility]}
+          style={[s.facility, stretch ? { flex: 1, height: size } : { width: size, height: size }]}>
+          <MaterialCommunityIcons name={FACILITY_ICON[c.facility]} size={16} color={s.facilityText.color as string} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={s.facilityText} numberOfLines={2} adjustsFontSizeToFit importantForAccessibility="no">{FACILITY_LABEL[c.facility]}</Text>
+        </View>
+      );
+    }
+    return <View key={key} style={stretch ? { flex: 1, height: size } : { width: size, height: size }} />;
+  };
+  const aisle = (i: number, text: string | null) => (
+    // Duffel (bands): the row number repeats in every aisle so it stays readable when a wide cabin is scrolled
+    <Text key={`a${i}`} style={[s.rowNo, { width: AISLE }]} accessibilityElementsHidden importantForAccessibility="no">{i === 0 || bands ? text ?? '' : ''}</Text>
+  );
+  return (
+    <View style={s.cabin}>
+      <View style={s.cabinHead} accessible accessibilityRole="header"
+        accessibilityLabel={`${seatTypeLabel(cabin.seatType)} kabini${priceText ? `, ${priceText}` : ''}`}>
+        <Text style={s.cabinName}>{seatTypeLabel(cabin.seatType)}</Text>
+        {priceText ? <Text style={s.cabinPrice}>{priceText}</Text> : null}
+      </View>
+      <View style={[s.row, bands && s.bandPad]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {cabin.letters.map((ls, i) => (
+          <View key={i} style={s.row}>
+            {i > 0 ? <View style={{ width: AISLE }} /> : null}
+            <View style={[s.block, { gap }]}>{ls.map((l, k) => <Text key={k} style={[s.letter, { width: size }]}>{l}</Text>)}</View>
+          </View>
+        ))}
+      </View>
+      {cabin.rows.map((r, ri) => (
+        <View key={ri} style={s.rowWrap}>
+          {bands && ri === firstWing ? <Text style={s.wingCaption} importantForAccessibility="no">Kanat</Text> : null}
+          {r.exitRow ? (
+            <View style={s.exitLine} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text style={s.exitText}>Acil çıkış</Text>
+              <Text style={s.exitText}>Acil çıkış</Text>
+            </View>
+          ) : null}
+          <View style={[s.row, bands && s.bandPad]}>
+            {bands && r.wing ? <View style={[s.band, { left: 0 }]} /> : null}
+            {cabin.letters.map((ls, si) => {
+              const cells = r.sections[si] ?? [];
+              const stretch = cells.length !== ls.length;
+              return (
+                <View key={si} style={s.row}>
+                  {si > 0 ? aisle(si - 1, r.row != null ? String(r.row) : null) : null}
+                  <View style={[s.block, { gap, width: sectionWidth(ls.length) }]}>{cells.map((c, k) => cell(c, `${si}-${k}`, stretch && c.kind !== 'seat'))}</View>
+                </View>
+              );
+            })}
+            {bands && r.wing ? <View style={[s.band, { right: 0 }]} /> : null}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function SeatMark({ state, color, passengers, owner, price }: { state: SeatState; color: string; passengers: number; owner: number; price: string | null }) {
+  const s = useStyles(makeStyles);
+  if (state === 'occupied') return <MaterialCommunityIcons name="close" size={18} color={color} accessibilityElementsHidden importantForAccessibility="no" />;
+  if (state === 'mine' && passengers === 1) return <MaterialCommunityIcons name="check" size={20} color={color} accessibilityElementsHidden importantForAccessibility="no" />;
+  if (state === 'mine' || state === 'other') return <Text style={[s.seatText, { color }]}>{String(owner + 1)}</Text>;
+  if (price) return <Text style={[s.seatPrice, { color }]} numberOfLines={1} adjustsFontSizeToFit importantForAccessibility="no">{price}</Text>;
+  return null;
+}
 
 export interface SeatMapProps {
   /** Every seat of the flight (occupied ones too). */
@@ -30,48 +122,41 @@ export interface SeatMapProps {
   onChange: (next: string[]) => void;
 }
 
-/** Top-down cabin seat map with passenger tabs (SEAT-MAP-CONTRACT.md). */
+/** Top-down cabin seat map with passenger tabs (SEAT-MAP-CONTRACT.md, internal offers). */
 export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapProps) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
   const [active, setActive] = useState(0);
   const [width, setWidth] = useState(0);
-  const cabins = useMemo(() => buildCabins(seats), [seats]);
+  const layout = useMemo(() => layoutFromSeats(seats), [seats]);
   const passengers = chosen.length;
   const current = Math.min(active, Math.max(0, passengers - 1));
-  const columns = Math.max(0, ...cabins.map((c) => c.leftLetters.length + c.rightLetters.length));
+  const columns = layoutColumns(layout).columns;
   const size = seatCellSize(width, columns, AISLE, GAP, MIN_TOUCH, MAX_SEAT);
   const fmt = (v: number) => money(v, currency);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width - 2 * FRAME_PAD - 2);
 
-  const pick = (cell: SeatCell<AvailableSeat>, state: SeatState) => {
+  const pick = (seat: LayoutSeat, state: SeatState) => {
     if (state === 'mine') { onChange(assignSeat(chosen, current, '')); return; }
     if (state !== 'free') return;
-    const next = assignSeat(chosen, current, cell.seat.seatNumber);
+    const next = assignSeat(chosen, current, seat.seatNumber);
     onChange(next);
     setActive(nextPassengerWithoutSeat(next, current));
   };
 
-  const seatBox = (cell: SeatCell<AvailableSeat> | null, key: string) => {
-    if (!cell) return <View key={key} style={{ width: size, height: size }} />;
-    const state = seatState(cell.seat, current, chosen, allowed);
-    const owner = seatOwner(chosen, cell.seat.seatNumber);
+  const renderSeat: SeatRender = (seat, key) => {
+    const state = seatState(seat, current, chosen, allowed);
+    const owner = seatOwner(chosen, seat.seatNumber);
     const look = state === 'mine' ? s.mine : state === 'other' ? s.other : state === 'occupied' ? s.occupied : s.free;
     const fg = state === 'mine' ? color.seatSelectedFg : state === 'other' ? color.onPrimaryContainer : color.onSurfaceVariant;
     const disabled = state === 'other' || state === 'occupied' || state === 'notAllowed';
     return (
       <Pressable key={key} accessibilityRole="button"
-        accessibilityLabel={seatA11yLabel(cell, fmt(cell.seat.price), state, owner, passengers)}
-        accessibilityState={{ selected: state === 'mine', disabled }} disabled={disabled} onPress={() => pick(cell, state)}
+        accessibilityLabel={layoutSeatA11yLabel(seat, fmt(seat.price ?? 0), state, owner, passengers)}
+        accessibilityState={{ selected: state === 'mine', disabled }} disabled={disabled} onPress={() => pick(seat, state)}
         style={[s.seat, look, { width: size, height: size, borderTopLeftRadius: size * 0.36, borderTopRightRadius: size * 0.36 }, state === 'notAllowed' && s.muted]}>
-        {state === 'occupied' ? (
-          <MaterialCommunityIcons name="close" size={18} color={fg} accessibilityElementsHidden importantForAccessibility="no" />
-        ) : state === 'mine' && passengers === 1 ? (
-          <MaterialCommunityIcons name="check" size={20} color={fg} accessibilityElementsHidden importantForAccessibility="no" />
-        ) : state === 'mine' || state === 'other' ? (
-          <Text style={[s.seatText, { color: fg }]}>{String(owner + 1)}</Text>
-        ) : null}
+        <SeatMark state={state} color={fg} passengers={passengers} owner={owner} price={null} />
       </Pressable>
     );
   };
@@ -97,52 +182,201 @@ export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapP
       )}
       <Button kind="secondary" title="Koltuğu otomatik ata" disabled={(chosen[current] ?? '') === ''}
         onPress={() => onChange(assignSeat(chosen, current, ''))} />
-      <Legend passengers={passengers} />
+      <Legend items={internalLegend(passengers)} />
       <View style={s.frame} onLayout={onLayout}>
-        {width > 0 ? cabins.map((cabin) => (
-          <View key={cabin.seatType} style={s.cabin}>
-            <View style={s.cabinHead} accessible accessibilityRole="header"
-              accessibilityLabel={`${seatTypeLabel(cabin.seatType)} kabini, ${cabinPriceText(cabin, fmt)}`}>
-              <Text style={s.cabinName}>{seatTypeLabel(cabin.seatType)}</Text>
-              <Text style={s.cabinPrice}>{cabinPriceText(cabin, fmt)}</Text>
-            </View>
-            <View style={s.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <View style={s.block}>{cabin.leftLetters.map((l) => <Text key={l} style={[s.letter, { width: size }]}>{l}</Text>)}</View>
-              <View style={{ width: AISLE }} />
-              <View style={s.block}>{cabin.rightLetters.map((l) => <Text key={l} style={[s.letter, { width: size }]}>{l}</Text>)}</View>
-            </View>
-            {cabin.rows.map((r) => (
-              <View key={r.row} style={s.row}>
-                <View style={s.block}>{r.left.map((c, k) => seatBox(c, `l${k}`))}</View>
-                <Text style={[s.rowNo, { width: AISLE }]} accessibilityElementsHidden importantForAccessibility="no">{r.row}</Text>
-                <View style={s.block}>{r.right.map((c, k) => seatBox(c, `r${k}`))}</View>
-              </View>
-            ))}
-          </View>
+        {width > 0 ? layout.cabins.map((cabin) => (
+          <CabinBlock key={cabin.seatType} cabin={cabin} size={size} gap={GAP} bands={false} renderSeat={renderSeat}
+            priceText={cabin.minPrice != null && cabin.maxPrice != null ? cabinPriceText({ minPrice: cabin.minPrice, maxPrice: cabin.maxPrice }, fmt) : null} />
         )) : null}
       </View>
     </View>
   );
 }
 
-function Legend({ passengers }: { passengers: number }) {
+type LegendKey = 'free' | 'paid' | 'freeOfCharge' | 'mine' | 'other' | 'occupied' | 'notAllowed';
+const LEGEND_TEXT: Record<LegendKey, string> = {
+  free: 'Boş', freeOfCharge: 'Ücretsiz', paid: 'Ücretli', mine: 'Seçili', other: 'Diğer yolcu', occupied: 'Dolu', notAllowed: 'Tarifeye dahil değil',
+};
+const internalLegend = (passengers: number): LegendKey[] => ['free', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied', 'notAllowed'];
+
+function Legend({ items }: { items: LegendKey[] }) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
-  const items: { label: string; box: ViewStyle[]; mark: ReactNode }[] = [
-    { label: 'Boş', box: [s.free], mark: null },
-    { label: 'Seçili', box: [s.mine], mark: <MaterialCommunityIcons name="check" size={14} color={color.seatSelectedFg} /> },
-    ...(passengers > 1 ? [{ label: 'Diğer yolcu', box: [s.other], mark: <Text style={[s.legendMark, { color: color.onPrimaryContainer }]}>2</Text> }] : []),
-    { label: 'Dolu', box: [s.occupied], mark: <MaterialCommunityIcons name="close" size={14} color={color.onSurfaceVariant} /> },
-    { label: 'Tarifeye dahil değil', box: [s.free, s.muted], mark: null },
-  ];
+  const look: Record<LegendKey, { box: ViewStyle[]; mark: ReactNode }> = {
+    free: { box: [s.free], mark: null },
+    freeOfCharge: { box: [s.free], mark: null },
+    paid: { box: [s.free], mark: <Text style={[s.legendMark, { color: color.onSurfaceVariant }]}>₺</Text> },
+    mine: { box: [s.mine], mark: <MaterialCommunityIcons name="check" size={14} color={color.seatSelectedFg} /> },
+    other: { box: [s.other], mark: <Text style={[s.legendMark, { color: color.onPrimaryContainer }]}>2</Text> },
+    occupied: { box: [s.occupied], mark: <MaterialCommunityIcons name="close" size={14} color={color.onSurfaceVariant} /> },
+    notAllowed: { box: [s.free, s.muted], mark: null },
+  };
   return (
-    <View style={s.legend} accessible accessibilityLabel={`Açıklama: ${items.map((i) => i.label.toLocaleLowerCase('tr-TR')).join(', ')}`}>
+    <View style={s.legend} accessible accessibilityLabel={`Açıklama: ${items.map((i) => LEGEND_TEXT[i].toLocaleLowerCase('tr-TR')).join(', ')}`}>
       {items.map((i) => (
-        <View key={i.label} style={s.legendItem}>
-          <View style={[s.legendBox, ...i.box]} importantForAccessibility="no-hide-descendants">{i.mark}</View>
-          <Text style={s.legendText}>{i.label}</Text>
+        <View key={i} style={s.legendItem}>
+          <View style={[s.legendBox, ...look[i].box]} importantForAccessibility="no-hide-descendants">{look[i].mark}</View>
+          <Text style={s.legendText}>{LEGEND_TEXT[i]}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+export const NO_SEAT_MAP_TEXT = 'Bu uçuşta koltuğunuzu havayolu check-in sırasında atar.';
+
+/** Soft fade from the frame colour to transparent, over the edge of a scrolled cabin. */
+function EdgeFade({ side, tint }: { side: 'left' | 'right'; tint: string }) {
+  const id = `seatFade-${side}`;
+  return (
+    <View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, width: FADE }, side === 'left' ? { left: 0 } : { right: 0 }]}
+      accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1={side === 'left' ? '0' : '1'} y1="0" x2={side === 'left' ? '1' : '0'} y2="0">
+            <Stop offset="0" stopColor={tint} stopOpacity={1} />
+            <Stop offset="1" stopColor={tint} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+export interface OfferSeatMapProps {
+  /** null while loading. */
+  map: OfferSeatMap | null;
+  loading: boolean;
+  /** The map could not be read: the booking goes on without a seat. */
+  failed: boolean;
+  chosen: ChosenOfferSeat[];
+  onChange: (next: ChosenOfferSeat[]) => void;
+  /** Error shown above the map (SEAT_UNAVAILABLE). */
+  notice?: string | null;
+}
+
+/** Duffel seat map (SEAT-MAP-CONTRACT 6.4): one optional seat per segment, segment and deck tabs. */
+export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, notice }: OfferSeatMapProps) {
+  const s = useStyles(makeStyles);
+  const { color } = useTheme();
+  const [segTab, setSegTab] = useState(0);
+  const [deckTab, setDeckTab] = useState<number | null>(null);
+  const segments = map?.segments ?? [];
+  const seg = segments[Math.min(segTab, Math.max(0, segments.length - 1))];
+  const layout = useMemo(() => (seg ? layoutFromOffer(seg) : { cabins: [], decks: [] }), [seg]);
+  const deck = deckTab != null && layout.decks.includes(deckTab) ? deckTab : (layout.decks[0] ?? 0);
+  const cabins = layout.cabins.filter((c) => c.deck === deck);
+  const mine = seg ? chosen.find((c) => c.segmentIndex === seg.segmentIndex) : undefined;
+  const available = useMemo(() => new Set(layoutSeats(layout).filter((x) => x.available && x.price != null).map((x) => x.seatNumber)), [layout]);
+  const [frameW, setFrameW] = useState(0);
+  const [contentW, setContentW] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const edges = scrollEdges(contentW, frameW, offset);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setOffset(e.nativeEvent.contentOffset.x);
+
+  const header = <Text accessibilityRole="header" style={s.title}>Koltuk seçimi (isteğe bağlı)</Text>;
+  if (loading) {
+    return (
+      <View style={s.root} accessibilityLabel="Koltuk haritası yükleniyor" accessible>
+        {header}
+        <View style={[s.skeleton, { height: 20, width: '60%' }]} />
+        <View style={[s.skeleton, { height: 220 }]} />
+      </View>
+    );
+  }
+  if (failed || !seg) {
+    return (
+      <View style={s.root}>
+        {header}
+        <Text style={s.hint}>{NO_SEAT_MAP_TEXT}</Text>
+      </View>
+    );
+  }
+
+  const renderSeat: SeatRender = (seat, key) => {
+    const state = seatState(seat, 0, [mine?.designator ?? ''], available);
+    const fg = state === 'mine' ? color.seatSelectedFg : color.onSurfaceVariant;
+    const disabled = state !== 'free' && state !== 'mine';
+    const priceText = seat.price != null ? seatPriceText(seat.price) : null;
+    return (
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={layoutSeatA11yLabel(seat, priceText, state, 0, 1)}
+        accessibilityState={{ selected: state === 'mine', disabled }} disabled={disabled}
+        onPress={() => onChange(toggleOfferSeat(chosen, seg.segmentIndex, seat))}
+        style={[s.seat, state === 'mine' ? s.mine : state === 'occupied' ? s.occupied : s.free,
+          { width: MIN_TOUCH, height: MIN_TOUCH, borderTopLeftRadius: MIN_TOUCH * 0.36, borderTopRightRadius: MIN_TOUCH * 0.36 }]}>
+        <SeatMark state={state} color={fg} passengers={1} owner={0} price={seat.price != null && seat.price > 0 ? shortTry(seat.price) : null} />
+      </Pressable>
+    );
+  };
+
+  return (
+    <View style={s.root}>
+      {header}
+      {notice ? <Text style={s.notice} accessibilityLiveRegion="polite">{notice}</Text> : null}
+      {segments.length > 1 ? (
+        <View style={s.tabs} accessibilityRole="tablist">
+          {segments.map((g, i) => {
+            const on = g === seg;
+            return (
+              <Pressable key={g.segmentIndex} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setSegTab(i); setDeckTab(null); }} style={[s.tab, on && s.tabOn]}>
+                <Text style={[s.tabText, on && s.tabTextOn]}>{segmentTabText(g)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {layout.decks.length > 1 ? (
+        <View style={s.tabs} accessibilityRole="tablist">
+          {layout.decks.map((d) => {
+            const on = d === deck;
+            return (
+              <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setDeckTab(d)} style={[s.tab, on && s.tabOn]}>
+                <Text style={[s.tabText, on && s.tabTextOn]}>{DECK_LABEL(d)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {chosen.length > 0 ? (
+        <View style={s.summary}>
+          {chosen.map((c) => {
+            const g = segments.find((x) => x.segmentIndex === c.segmentIndex);
+            const disclosures = g ? layoutSeats(layoutFromOffer(g)).find((x) => x.seatNumber === c.designator)?.disclosures ?? [] : [];
+            return (
+              <View key={c.segmentIndex} style={s.summaryItem}>
+                {segments.length > 1 && g ? <Text style={s.hint}>{segmentTabText(g)}</Text> : null}
+                <Text style={s.single}>{chosenSeatText(c.designator, c.price)}</Text>
+                {disclosures.length > 0 ? (
+                  <View>
+                    <Text style={s.noteHead}>Havayolunun notu</Text>
+                    {disclosures.map((d, k) => <Text key={k} style={s.hint}>{d}</Text>)}
+                  </View>
+                ) : null}
+                <Button kind="secondary" title="Koltuğu kaldırın" onPress={() => onChange(chosen.filter((x) => x.segmentIndex !== c.segmentIndex))} />
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+      <Legend items={['freeOfCharge', 'paid', 'mine', 'occupied']} />
+      {edges.overflow ? <Text style={s.hint}>{SCROLL_HINT_TEXT}</Text> : null}
+      <View style={s.frame}>
+        <View>
+          <ScrollView horizontal contentContainerStyle={[s.scroll, edges.overflow && s.scrollPad]} showsHorizontalScrollIndicator={edges.overflow}
+            persistentScrollbar={edges.overflow} onScroll={onScroll} scrollEventThrottle={32}
+            onLayout={(e) => setFrameW(e.nativeEvent.layout.width)} onContentSizeChange={(w) => setContentW(w)}>
+            <View style={s.cabins}>
+              {cabins.map((cabin, i) => (
+                <CabinBlock key={`${cabin.seatType}-${i}`} cabin={cabin} size={MIN_TOUCH} gap={DUFFEL_GAP} bands renderSeat={renderSeat}
+                  priceText={cabin.minPrice != null && cabin.maxPrice != null ? cabinPriceText({ minPrice: cabin.minPrice, maxPrice: cabin.maxPrice }, seatPriceText) : null} />
+              ))}
+            </View>
+          </ScrollView>
+          {edges.start ? <EdgeFade side="left" tint={color.surfaceLow} /> : null}
+          {edges.end ? <EdgeFade side="right" tint={color.surfaceLow} /> : null}
+        </View>
+      </View>
     </View>
   );
 }
@@ -151,7 +385,12 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   root: { gap: space.md },
   title: { ...type.titleMd, color: color.onSurface },
   hint: { ...type.bodyMd, color: color.onSurfaceVariant },
+  notice: { ...type.bodyMd, color: color.onErrorContainer, backgroundColor: color.errorContainer, padding: space.sm, borderRadius: radius.sm },
   single: { ...type.labelLg, color: color.onSurface },
+  noteHead: { ...type.labelLg, color: color.onSurface, marginTop: space.xs },
+  summary: { gap: space.md },
+  summaryItem: { gap: space.sm },
+  skeleton: { backgroundColor: color.surfaceHigh, borderRadius: radius.md },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tab: { minHeight: MIN_TOUCH, paddingHorizontal: space.md, borderRadius: radius.full, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLowest, justifyContent: 'center' },
   tabOn: { backgroundColor: color.primary, borderColor: color.primary },
@@ -166,16 +405,29 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
     borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLow, padding: FRAME_PAD, paddingTop: space.xxxl,
     borderTopLeftRadius: 96, borderTopRightRadius: 96, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, gap: space.lg,
   },
+  scroll: { flexGrow: 1, justifyContent: 'center' },
+  /** Room for the scroll indicator under the last row. */
+  scrollPad: { paddingBottom: space.sm },
+  cabins: { gap: space.lg },
   cabin: { gap: GAP, alignItems: 'center' },
   cabinHead: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: space.sm, paddingBottom: space.xs, borderBottomWidth: 1, borderBottomColor: color.outlineVariant },
   cabinName: { ...type.labelLg, color: color.onSurface },
   cabinPrice: { ...type.monoSm, color: color.onSurfaceVariant },
+  rowWrap: { alignSelf: 'stretch', alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
+  bandPad: { paddingHorizontal: BAND + 2 },
+  band: { position: 'absolute', top: 0, bottom: 0, width: BAND, borderRadius: BAND / 2, backgroundColor: color.outline },
+  wingCaption: { ...type.labelSm, color: color.onSurfaceVariant, alignSelf: 'flex-start' },
+  exitLine: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between' },
+  exitText: { ...type.labelSm, color: color.error, fontWeight: '700' },
   block: { flexDirection: 'row', gap: GAP },
   letter: { ...type.labelSm, color: color.onSurfaceVariant, textAlign: 'center' },
   rowNo: { ...type.monoSm, color: color.onSurfaceVariant, textAlign: 'center' },
   seat: { borderRadius: radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   seatText: { ...type.labelLg },
+  seatPrice: { ...type.labelSm, fontSize: 10, paddingHorizontal: 1 },
+  facility: { borderRadius: radius.sm, backgroundColor: color.surfaceContainer, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  facilityText: { ...type.labelSm, fontSize: 10, lineHeight: 12, color: color.onSurfaceVariant, textAlign: 'center' },
   free: { backgroundColor: color.seatEmptyBg, borderColor: color.seatEmptyBorder },
   mine: { backgroundColor: color.seatSelectedBg, borderColor: color.seatSelectedBg },
   other: { backgroundColor: color.primaryContainer, borderColor: color.primary },

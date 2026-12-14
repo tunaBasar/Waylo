@@ -20,6 +20,8 @@ export interface CartItem {
   trip?: { flightNumber: string; departureDate: string; cabin?: string; /** passenger count, missing in old items = 1 */ passengers?: number };
   /** flight and bus items: leg times (Istanbul local 'YYYY-MM-DDTHH:mm') and ends for the trip plan; display only, never sent, missing in old items */
   when?: { departAt: string; arriveAt?: string | null; from: string; to: string };
+  /** flight items: Duffel seats chosen with their prices (SEAT-MAP-CONTRACT 6.4, display only; the request carries `seats`, the hold total is the truth) */
+  seats?: { segmentIndex: number; designator: string; price: number }[];
   /** flight items: the offer came from the Duffel test API (display-only, never sent) */
   testMode?: boolean;
   /** hotel items: the stay (display only, never sent) */

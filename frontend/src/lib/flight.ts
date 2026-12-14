@@ -68,6 +68,8 @@ export interface FlightOrderRequest {
   passportNumber?: string;
   passportCountry?: string;
   passportExpiry?: string;
+  /** DUFFEL offers only (SEAT-MAP-CONTRACT 6.3): optional seats, at most one per segment */
+  seats?: { segmentIndex: number; designator: string }[];
 }
 
 /** One passenger of a group booking (FLIGHT-SUPPLIER-CONTRACT.md 10.2); identity is personal data, never persisted. */
@@ -160,6 +162,11 @@ export function getFlightOffer(offerId: string, adults = 1): Promise<{ data: Fli
 
 export function getAvailableSeats(flightNumber: string): Promise<{ data: AvailableSeat[] }> {
   return api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${enc(flightNumber)}/available`);
+}
+
+/** Duffel seat map of an offer (SEAT-MAP-CONTRACT 6.2); `segments: []` = no map from the airline. */
+export function getOfferSeatMap(offerId: string): Promise<{ data: import('./seat-map').OfferSeatMap }> {
+  return api.get<import('./seat-map').OfferSeatMap>(`/api/flight-offers/${enc(offerId)}/seat-map`);
 }
 
 /** Every seat of the flight, occupied ones too (SEAT-MAP-CONTRACT.md). */

@@ -50,3 +50,14 @@ test('accessibility label', () => {
   assert.equal(h.seatA11yLabel(cabin.rows[0].left[0], '₺1.980', 'free', -1, 1), 'Koltuk 4A, pencere kenarı, ekonomi, ₺1.980, boş');
   assert.equal(h.passengerSeatText(0, ''), '1. yolcu · Otomatik');
 });
+
+test('scroll edges of a wide cabin', () => {
+  const none = { overflow: false, start: false, end: false };
+  assert.deepEqual(h.scrollEdges(300, 360, 0), none);
+  assert.deepEqual(h.scrollEdges(360.5, 360, 0), none);
+  assert.deepEqual(h.scrollEdges(0, 0, 0), none);
+  assert.deepEqual(h.scrollEdges(500, 360, 0), { overflow: true, start: false, end: true });
+  assert.deepEqual(h.scrollEdges(500, 360, 70), { overflow: true, start: true, end: true });
+  assert.deepEqual(h.scrollEdges(500, 360, 140), { overflow: true, start: true, end: false });
+  assert.deepEqual(h.scrollEdges(500, 360, -20), { overflow: true, start: false, end: true });
+});
