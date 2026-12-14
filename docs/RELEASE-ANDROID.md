@@ -26,7 +26,7 @@ Back up `~/.waylo-release/`. Without the same keystore, a phone will refuse to u
 ## What real use needs
 - A stable server address. The API URL is baked into the APK at build time, so a changing tunnel URL means a rebuild each time. Use a fixed domain.
 - Use https. Plain http is blocked by Android for non-local addresses.
-- A Google Maps Android key (`GOOGLE_MAPS_ANDROID_KEY`) once maps ship. Without it the app still starts, but maps stay blank.
+- A Google Maps Android key (`GOOGLE_MAPS_ANDROID_KEY`) for the in-app hotel maps. Without it the APK shows no map: the hotel page keeps the address and "Haritada açın" (opens the phone's maps app) and hotel results stay a list. Expo Go draws maps without a key.
 - Later: EAS builds, and a Play Store account for store distribution.
 - Links like `https://waylo.example.com/...` open the app only when that domain is real and serves the Android asset links file. The `waylo://` scheme works now.
 

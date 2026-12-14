@@ -5,6 +5,7 @@ import { Pressable } from '@/components/Tap';
 import { Button } from '@/components/ui';
 import { googleMapsLink, mapsLink, previewLabel, zoomRegion, type LatLon } from '@/features/hotel/map';
 import { mapThemeProps } from '@/components/map/mapStyle';
+import { inAppMapsAvailable } from '@/components/map/mapsAvailable';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
@@ -32,6 +33,7 @@ export function HotelLocation({ point, name, address, city }: { point: LatLon; n
   return (
     <View style={s.section} testID="hotel-location">
       <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Konum</Text>
+      {inAppMapsAvailable() ? (
       <Pressable accessibilityRole="button" accessibilityLabel={previewLabel(address, city)} onPress={open} style={s.preview}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <MapView style={StyleSheet.absoluteFill} initialRegion={zoomRegion(point)} liteMode
@@ -41,6 +43,7 @@ export function HotelLocation({ point, name, address, city }: { point: LatLon; n
           </MapView>
         </View>
       </Pressable>
+      ) : null}
       <View style={s.addressRow}>
         <MaterialCommunityIcons name="map-marker-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
         <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{town}</Text>

@@ -43,6 +43,7 @@ import { hasPrefill, hotelPrefill } from '@/features/trip/trip';
 import { TripHint } from '@/features/trip/TripHint';
 import { ResultsMap, type MapHotel } from '@/components/map/ResultsMap';
 import { ViewSwitch, type ResultsView } from '@/components/map/ViewSwitch';
+import { inAppMapsAvailable } from '@/components/map/mapsAvailable';
 import { missingLine, nightlyOf, pinPoint } from '@/features/hotel/map';
 
 function stayDate(iso: string) {
@@ -128,7 +129,7 @@ export default function Hotels() {
 
   // Harita (HOTEL-MAP-CONTRACT 4): the switch shows when at least one result can be pinned; the map shows the filtered set.
   const results = query && !showForm && !state.loading && !state.error ? state.data ?? [] : [];
-  const canMap = results.some((h) => pinPoint(h) !== null);
+  const canMap = inAppMapsAvailable() && results.some((h) => pinPoint(h) !== null);
   const filtered = canMap ? applyHotelFilters(results, filters) : [];
   const mapHotels: MapHotel[] = filtered.flatMap((h) => {
     const point = pinPoint(h);
