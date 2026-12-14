@@ -15,7 +15,13 @@ import java.util.UUID;
 public interface PackageTicketingClient {
 
     /** status CONFIRMED (pnr, ticketNumber, airline set) or FAILED (failureCode set). */
-    record Outcome(String status, String pnr, String ticketNumber, String airline, String failureCode) {}
+    record Outcome(String status, String pnr, String ticketNumber, String airline, String failureCode,
+                   java.math.BigDecimal seatsRefundAmount) {
+        /** Without refused Duffel seats (SEAT-MAP-CONTRACT.md 6.3). */
+        public Outcome(String status, String pnr, String ticketNumber, String airline, String failureCode) {
+            this(status, pnr, ticketNumber, airline, failureCode, null);
+        }
+    }
 
     @PostMapping("/{holdId}")
     void report(@PathVariable("holdId") UUID holdId, @RequestBody Outcome outcome);

@@ -310,6 +310,17 @@ airport's time zone (same as the flight-service date search); an unknown departu
 fewer than `adults` free seats, 409 `FARE_CHANGED` when the per-passenger price differs from the signed one.
 Response `data`: one offer (same fields). Errors: 404 for an unknown offer; the exact failure for an expired offer was not verified in source.
 
+#### `GET /api/flight-offers/{offerId}/seat-map` - Duffel seat map (public, SEAT-MAP-CONTRACT.md 6.2)
+
+Only DUFFEL offers (`DFL.` ids); INTERNAL offers: 404 `SEAT_MAP_NOT_AVAILABLE`. Cached per Duffel offer for at most 60 s.
+Response `data`: `{offerId, currency: "TRY", segments[] {segmentIndex, flightNumber, departureAirport, arrivalAirport, cabins[]
+{cabinClass, deck, aisles, wingFirstRow, wingLastRow, rows[] {number, exitRow, sections[][] cell}}}}`. Cell: `{type}` for
+EMPTY, BASSINET, LAVATORY, GALLEY, CLOSET, STAIRS; SEAT adds `designator, available, price (TRY, null when not available,
+0.00 free), name, disclosures[]`. No seat map from the airline: 200 with `segments: []`.
+Hold with seats: `POST /internal/flight-holds` takes optional `seats: [{segmentIndex, designator}]` (DUFFEL only, at most one
+per segment; INTERNAL 422 `SEATS_NOT_SUPPORTED`; taken seat 409 `SEAT_UNAVAILABLE`). The hold adds `seats[] {segmentIndex,
+flightNumber, designator, price, refused}`, `seatsAmount`, `seatsRefused`, `seatsRefundAmount`; `seatNumber` = "12A · 14C".
+
 
 ---
 
@@ -1144,7 +1155,9 @@ No guest name, email, phone, payment data or other items are returned (no CRM lo
 
 Platform ADMIN gets 403 `ADMIN_CANNOT_PURCHASE`. Body (`FlightOrderCreateRequest`): `offerId` (required, max 600, from `GET /api/flight-offers`),
 `seatNumber` (optional, max 5), `passengerFirstName` (required, max 80, letters, space, apostrophe, hyphen), `passengerLastName` (same rules),
-`promoCode` (optional, max 50). Response `data`: `OrderResponse` (same as the other order creators).
+`promoCode` (optional, max 50), `seats` (optional, DUFFEL offers only, `[{segmentIndex, designator}]` at most one per segment,
+from `GET /api/flight-offers/{offerId}/seat-map`; INTERNAL offers 422 `SEATS_NOT_SUPPORTED`, taken seat 409 `SEAT_UNAVAILABLE`).
+The FLIGHT item of `POST /api/orders/package` takes the same `seats`. Response `data`: `OrderResponse` (same as the other order creators).
 Passenger identity (SHGM, PASSENGER-IDENTITY-CONTRACT.md section 4): `identityType` (required, `TCKN | PASSPORT`), `identityNumber` (required, max 30),
 `nationality` (ISO 3166-1 alpha-2, required for PASSPORT, never TR). Same rules as bus passengers (TCKN checksum, passport 5..20 A-Z 0-9);
 errors 400 `INVALID_IDENTITY` (message names the passenger, never the value). Checked before the flight hold, passed to the hold and stored on the item.

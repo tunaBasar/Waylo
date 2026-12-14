@@ -75,7 +75,9 @@ public class OrderItem {
     @Column(name = "flight_number", length = 10) private String flightNumber;
     @Column(name = "departure_at") private Instant departureAt;
     @Column(name = "arrival_at") private Instant arrivalAt;
-    @Column(name = "seat_number", length = 5) private String seatNumber;
+    @Column(name = "seat_number", length = 32) private String seatNumber;
+    /** D110: TRY hold price of Duffel seats refused at ticketing (V25); null when none. */
+    @Column(name = "seat_refund_amount", precision = 12, scale = 2) private BigDecimal seatRefundAmount;
     @Column(name = "passenger_first_name", length = 80) private String passengerFirstName;
     @Column(name = "passenger_last_name", length = 80) private String passengerLastName;
     @Column(name = "passenger_identity_type", length = 10) private String passengerIdentityType;
@@ -249,6 +251,8 @@ public class OrderItem {
     public void setTicketingStatus(String v) { this.ticketingStatus = v; }
     public Instant getEarnEventPublishedAt() { return earnEventPublishedAt; }
     public void setEarnEventPublishedAt(Instant v) { this.earnEventPublishedAt = v; }
+    public BigDecimal getSeatRefundAmount() { return seatRefundAmount; }
+    public void setSeatRefundAmount(BigDecimal v) { this.seatRefundAmount = v; }
     public boolean isTestMode() { return testMode; }
     public void setTestMode(boolean v) { this.testMode = v; }
     public Integer getLoyaltyPoints() { return loyaltyPoints; }

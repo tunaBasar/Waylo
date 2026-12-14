@@ -25,7 +25,8 @@ public class InternalFlightHoldController {
         return ApiResponse.of(supplier.hold(new HoldCommand(r.offerId(), r.seatNumber(), r.passengerFirstName(),
                 r.passengerLastName(), r.principalUserId(), r.idempotencyKey(), r.orderCorrelationId(),
                 r.identityType(), r.identityNumber(), r.nationality(), r.passengerGender(), r.passengerBirthDate(),
-                r.passengerEmail(), r.passengerPhone(), r.passportNumber(), r.passportCountry(), r.passportExpiry())));
+                r.passengerEmail(), r.passengerPhone(), r.passportNumber(), r.passportCountry(), r.passportExpiry(),
+                r.seats())));
     }
 
     @GetMapping("/{id}")

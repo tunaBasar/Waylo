@@ -45,7 +45,24 @@ public record PackageOrderCreateRequest(
             @Size(max = 20) String passengerPhone,
             @Size(max = 30) String passportNumber,
             @Size(max = 2) String passportCountry,
-            java.time.LocalDate passportExpiry) {
+            java.time.LocalDate passportExpiry,
+            /** FLIGHT with a DUFFEL offer only (SEAT-MAP-CONTRACT.md 6.3); INTERNAL 422 SEATS_NOT_SUPPORTED. */
+            @Size(max = 2) List<@NotNull @Valid SeatChoice> seats) {
+        public Item(OrderItemVertical vertical, UUID quoteId, UUID pickupBranchId, UUID returnBranchId, String category,
+                    String transmission, LocalDateTime pickupAt, LocalDateTime returnAt, Integer driverAge, String offerId,
+                    String seatNumber, String passengerFirstName, String passengerLastName, String identityType,
+                    String identityNumber, String nationality, UUID tripId, Integer fromSeq, Integer toSeq,
+                    List<BusOrderCreateRequest.Passenger> passengers, String guestFirstName, String guestLastName,
+                    List<FlightPassenger> flightPassengers, String contactPhone, String contactEmail, Boolean kvkkConsent,
+                    String passengerGender, java.time.LocalDate passengerBirthDate, String passengerEmail,
+                    String passengerPhone, String passportNumber, String passportCountry, java.time.LocalDate passportExpiry) {
+            this(vertical, quoteId, pickupBranchId, returnBranchId, category, transmission, pickupAt, returnAt, driverAge,
+                    offerId, seatNumber, passengerFirstName, passengerLastName, identityType, identityNumber, nationality,
+                    tripId, fromSeq, toSeq, passengers, guestFirstName, guestLastName, flightPassengers, contactPhone,
+                    contactEmail, kvkkConsent, passengerGender, passengerBirthDate, passengerEmail, passengerPhone,
+                    passportNumber, passportCountry, passportExpiry, null);
+        }
+
         public Item(OrderItemVertical vertical, UUID quoteId, UUID pickupBranchId, UUID returnBranchId, String category,
                     String transmission, LocalDateTime pickupAt, LocalDateTime returnAt, Integer driverAge, String offerId,
                     String seatNumber, String passengerFirstName, String passengerLastName, String identityType,
@@ -55,7 +72,7 @@ public record PackageOrderCreateRequest(
             this(vertical, quoteId, pickupBranchId, returnBranchId, category, transmission, pickupAt, returnAt, driverAge,
                     offerId, seatNumber, passengerFirstName, passengerLastName, identityType, identityNumber, nationality,
                     tripId, fromSeq, toSeq, passengers, guestFirstName, guestLastName, flightPassengers, contactPhone,
-                    contactEmail, kvkkConsent, null, null, null, null, null, null, null);
+                    contactEmail, kvkkConsent, null, null, null, null, null, null, null, null);
         }
 
         public Item(OrderItemVertical vertical, UUID quoteId, UUID pickupBranchId, UUID returnBranchId, String category,

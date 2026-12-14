@@ -315,6 +315,16 @@ public class EscrowService {
      */
     @Transactional
     public EscrowItemResponse settleTicketed(UUID orderItemId) {
+        return settleTicketed(orderItemId, null);
+    }
+
+    /**
+     * SEAT-MAP-CONTRACT.md 6.3: seatAmount = TRY hold price of the Duffel seats the airline refused (null/0: none). The
+     * customer gets the seats' share of the charged amount back (seat x charged / gross, DOWN) by a partial provider refund
+     * of the item before the release; only the rest is settled to SUPPLIER_SETTLEMENT. Idempotent: RELEASED returns as is.
+     */
+    @Transactional
+    public EscrowItemResponse settleTicketed(UUID orderItemId, BigDecimal seatAmount) {
         EscrowItem item = lock(orderItemId);
         if (item.getStatus() == EscrowStatus.RELEASED) return EscrowItemResponse.from(item);
         if (item.getStatus() == EscrowStatus.REFUNDED) {
@@ -324,16 +334,48 @@ public class EscrowService {
         if (intent.getShareId() != null) {
             throw new BusinessRuleException("SPLIT_REFUND_UNSUPPORTED", "A split order item cannot be settled to a paid supplier");
         }
-        ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
-                "WAYLO-PLATFORM", BigDecimal.ZERO.setScale(2), item.getChargedAmount(), item.getCurrency()));
-        ledgerService.recordSupplierSettlement(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(), item.getCurrency(),
-                intent.getId());
-        item.setStatus(EscrowStatus.RELEASED);
-        item.setSettlementReason("TICKETING");
-        item.setReleasedAt(Instant.now());
+        settleToPaidSupplier(provider, ledgerService, intent, item, seatAmount);
         escrowRepository.saveAndFlush(item);
         refreshIntentStatus(intent);
         return EscrowItemResponse.from(item);
+    }
+
+    /** The customer's share of refused seats: seat x charged / gross, rounded DOWN, at most the charged amount. */
+    static BigDecimal seatRefund(EscrowItem item, BigDecimal seatAmount) {
+        BigDecimal charged = item.getChargedAmount();
+        if (seatAmount == null || seatAmount.signum() <= 0 || charged == null || charged.signum() <= 0) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        BigDecimal gross = item.getGrossAmount() == null || item.getGrossAmount().signum() <= 0 ? charged : item.getGrossAmount();
+        return seatAmount.multiply(charged).divide(gross, 2, java.math.RoundingMode.DOWN).min(charged)
+                .setScale(2, java.math.RoundingMode.DOWN);
+    }
+
+    /**
+     * HELD ticketed DUFFEL item -> RELEASED to SUPPLIER_SETTLEMENT; with refused seats the refund goes first (provider item
+     * refund, ledger CUSTOMER_REFUND) and the release carries the rest. The caller saves the item.
+     */
+    static void settleToPaidSupplier(PaymentProvider provider, LedgerService ledgerService, PaymentIntent intent,
+                                     EscrowItem item, BigDecimal seatAmount) {
+        BigDecimal refund = seatRefund(item, seatAmount);
+        if (refund.signum() > 0) {
+            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(),
+                    item.getProviderItemRef(), refund, item.getCurrency()));
+        }
+        BigDecimal settled = item.getChargedAmount().subtract(refund);
+        ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), item.getProviderItemRef(),
+                "WAYLO-PLATFORM", BigDecimal.ZERO.setScale(2), settled, item.getCurrency()));
+        if (refund.signum() > 0) {
+            ledgerService.recordSupplierSettlementWithRefund(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(),
+                    refund, item.getCurrency(), intent.getId());
+        } else {
+            ledgerService.recordSupplierSettlement(item.getOrderId(), item.getOrderItemId(), item.getChargedAmount(),
+                    item.getCurrency(), intent.getId());
+        }
+        item.setSeatRefundAmount(refund);
+        item.setStatus(EscrowStatus.RELEASED);
+        item.setSettlementReason("TICKETING");
+        item.setReleasedAt(Instant.now());
     }
 
     /**
@@ -347,7 +389,9 @@ public class EscrowService {
             throw new BusinessRuleException("ESCROW_NOT_SETTLED", "Only a ticketed paid-supplier item can be refunded this way");
         }
         if (ledgerService.supplierSettlementRefunded(item.getOrderId(), item.getOrderItemId())) return BigDecimal.ZERO.setScale(2);
-        BigDecimal refund = amount == null ? BigDecimal.ZERO : amount.min(item.getChargedAmount()).setScale(2, java.math.RoundingMode.DOWN);
+        // a refused seat was already refunded at settlement: the rest of the charged amount is the cap
+        BigDecimal cap = item.getChargedAmount().subtract(item.getSeatRefundAmount());
+        BigDecimal refund = amount == null ? BigDecimal.ZERO : amount.min(cap).setScale(2, java.math.RoundingMode.DOWN);
         if (refund.signum() <= 0) return BigDecimal.ZERO.setScale(2);
         PaymentIntent intent = lockIntent(item);
         if (intent.getShareId() != null) {

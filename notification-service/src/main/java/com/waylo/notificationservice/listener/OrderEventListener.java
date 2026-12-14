@@ -152,6 +152,18 @@ public class OrderEventListener {
         return f.format(x) + " " + ("TRY".equals(currency) ? "TL" : currency);
     }
 
+    /**
+     * SEAT-MAP-CONTRACT.md 6.3: the line of a ticket whose chosen seat the airline refused; null when no seat was refused.
+     * Amount as "₺450,00".
+     */
+    static String seatRefusedText(BigDecimal seatRefund) {
+        if (seatRefund == null || seatRefund.signum() <= 0) return null;
+        DecimalFormat f = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("tr-TR")));
+        return "Seçtiğiniz koltuk havayolu tarafından onaylanmadı. Koltuk ücreti (₺"
+                + f.format(seatRefund.setScale(2, RoundingMode.HALF_EVEN))
+                + ") kartınıza iade edildi; koltuğunuz check-in sırasında atanacak.";
+    }
+
     /** Instants (trailing Z/offset) are shown in Europe/Istanbul, local date-times as is, dates as dd.MM.yyyy. Unknown text is returned unchanged. */
     private static boolean descriptionHasDate(String description, String startsAt) {
         String w = when(startsAt);
@@ -212,6 +224,8 @@ public class OrderEventListener {
                         sb.append("  E-bilet no: ").append(String.join(", ", i.ticketNumbers())).append("\n");
                     }
                     if (Boolean.TRUE.equals(i.testMode())) sb.append("  Test modu: gerçek bilet kesilmez\n");
+                    String seatLine = seatRefusedText(i.seatRefundAmount());
+                    if (seatLine != null) sb.append("  ").append(seatLine).append("\n");
                 }
             }
         }
@@ -256,6 +270,8 @@ public class OrderEventListener {
         }
         sb.append("Taşıyıcı: ").append(e.getAirline() == null || e.getAirline().isBlank() ? "Havayolu" : e.getAirline().trim()).append("\n");
         sb.append("Satıcı acente: Waylo Uçuş Satış");
+        String seatLine = seatRefusedText(e.getSeatRefundAmount());
+        if (seatLine != null) sb.append("\n").append(seatLine);
         if (e.isTestMode()) sb.append("\nTest modu: gerçek bilet kesilmez");
         return sb.toString();
     }

@@ -26,6 +26,16 @@ public interface PaymentEscrowClient {
     @PostMapping("/{orderItemId}/settle-ticketed")
     Envelope<Object> settleTicketed(@PathVariable("orderItemId") UUID orderItemId);
 
+    /**
+     * SEAT-MAP-CONTRACT.md 6.3: settle with the refused Duffel seats' TRY hold price; payment refunds its share of the charged
+     * amount to the customer and settles the rest. Idempotent per item.
+     */
+    @PostMapping("/{orderItemId}/settle-ticketed")
+    Envelope<Object> settleTicketed(@PathVariable("orderItemId") UUID orderItemId,
+                                    @org.springframework.web.bind.annotation.RequestBody SettleTicketed body);
+
+    record SettleTicketed(java.math.BigDecimal refundAmount) {}
+
     /** HELD -> RELEASED (idempotent). Pays the supplier share. */
     @PostMapping("/{orderItemId}/release")
     Envelope<EscrowDto> release(@PathVariable("orderItemId") UUID orderItemId);

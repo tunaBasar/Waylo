@@ -183,6 +183,26 @@ public class LedgerService {
                 Leg.credit(LedgerAccount.SUPPLIER_SETTLEMENT, charged)));
     }
 
+    /**
+     * SEAT-MAP-CONTRACT.md 6.3: a ticketed DUFFEL item whose seat the airline refused. DR CUSTOMER_FUNDS_HELD charged,
+     * CR CUSTOMER_REFUND refund, CR SUPPLIER_SETTLEMENT charged - refund (one balanced entry).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSupplierSettlementWithRefund(UUID orderId, UUID orderItemId, BigDecimal charged, BigDecimal refund,
+                                                   String currency, UUID correlationId) {
+        if (refund == null || refund.signum() <= 0) {
+            recordSupplierSettlement(orderId, orderItemId, charged, currency, correlationId);
+            return;
+        }
+        BigDecimal settled = charged.subtract(refund);
+        List<Leg> legs = new java.util.ArrayList<>();
+        legs.add(Leg.debit(LedgerAccount.CUSTOMER_FUNDS_HELD, charged));
+        legs.add(Leg.credit(LedgerAccount.CUSTOMER_REFUND, refund));
+        if (settled.signum() > 0) legs.add(Leg.credit(LedgerAccount.SUPPLIER_SETTLEMENT, settled));
+        write(orderId, orderItemId, currency, correlationId,
+                "settled to paid supplier (ticketed), refused seat refunded to customer", legs);
+    }
+
     /** Customer refund of a cancelled DUFFEL ticket: DR SUPPLIER_SETTLEMENT, CR CUSTOMER_REFUND. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordSupplierSettlementRefund(UUID orderId, UUID orderItemId, BigDecimal amount, String currency, UUID correlationId) {

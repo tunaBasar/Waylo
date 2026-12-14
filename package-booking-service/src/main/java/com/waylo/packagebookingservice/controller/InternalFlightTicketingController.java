@@ -11,7 +11,13 @@ import java.util.UUID;
 @RequestMapping("/internal/flight-ticketing")
 public class InternalFlightTicketingController {
 
-    public record Outcome(String status, String pnr, String ticketNumber, String airline, String failureCode) {}
+    /** seatsRefundAmount: TRY hold price of Duffel seats refused at ticketing (SEAT-MAP-CONTRACT.md 6.3), null when none. */
+    public record Outcome(String status, String pnr, String ticketNumber, String airline, String failureCode,
+                          java.math.BigDecimal seatsRefundAmount) {
+        public Outcome(String status, String pnr, String ticketNumber, String airline, String failureCode) {
+            this(status, pnr, ticketNumber, airline, failureCode, null);
+        }
+    }
 
     private final FlightTicketingService service;
 
@@ -22,7 +28,11 @@ public class InternalFlightTicketingController {
         if (!"CONFIRMED".equals(o.status()) && !"FAILED".equals(o.status())) {
             throw new IllegalArgumentException("status must be CONFIRMED or FAILED");
         }
-        service.report(holdId, o.status(), o.pnr(), o.ticketNumber(), o.airline(), o.failureCode());
+        if (o.seatsRefundAmount() == null) {
+            service.report(holdId, o.status(), o.pnr(), o.ticketNumber(), o.airline(), o.failureCode());
+        } else {
+            service.report(holdId, o.status(), o.pnr(), o.ticketNumber(), o.airline(), o.failureCode(), o.seatsRefundAmount());
+        }
         return ResponseEntity.noContent().build();
     }
 }

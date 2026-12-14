@@ -134,6 +134,13 @@ public class EscrowItem {
     @Column(name = "refund_needs_admin", nullable = false)
     private boolean refundNeedsAdmin;
 
+    /** SEAT-MAP-CONTRACT.md 6.3 (V22): refunded at settle-ticketed for refused Duffel seats; 0 when none. */
+    @Column(name = "seat_refund_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal seatRefundAmount = BigDecimal.ZERO;
+
+    public BigDecimal getSeatRefundAmount() { return seatRefundAmount == null ? BigDecimal.ZERO : seatRefundAmount; }
+    public void setSeatRefundAmount(BigDecimal v) { this.seatRefundAmount = v; }
+
     /** IYZICO-CONTRACT.md 9.1: e-ticaret stopajı snapshot at capture (null base: not withheld, e.g. FLIGHT). */
     @Column(name = "withholding_base", precision = 12, scale = 2, updatable = false)
     private BigDecimal withholdingBase;

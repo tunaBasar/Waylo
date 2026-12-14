@@ -17,7 +17,15 @@ public record InternalOrderResponse(UUID id, UUID customerId, String status, Str
     public record Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                        BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
                        UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, boolean ticketingPending,
-                       BigDecimal withholdingBase) {
+                       BigDecimal withholdingBase, BigDecimal seatRefundAmount) {
+        /** seatRefundAmount: TRY hold price of Duffel seats refused at ticketing (SEAT-MAP-CONTRACT.md 6.3), null when none. */
+        public Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
+                    BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,
+                    UUID openTicketSourceOrderId, BigDecimal openTicketAmount, String supplier, boolean ticketingPending,
+                    BigDecimal withholdingBase) {
+            this(orderItemId, vertical, supplierOrganizationId, amount, currency, grossAmount, discountAmount, discountFundedBy,
+                    serviceFee, openTicketSourceOrderId, openTicketAmount, supplier, ticketingPending, withholdingBase, null);
+        }
         /** withholdingBase: e-ticaret stopajı base (IYZICO-CONTRACT.md 9.1), HOTEL/CAR/BUS only, null for FLIGHT. */
         public Item(UUID orderItemId, String vertical, UUID supplierOrganizationId, BigDecimal amount, String currency,
                     BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy, BigDecimal serviceFee,

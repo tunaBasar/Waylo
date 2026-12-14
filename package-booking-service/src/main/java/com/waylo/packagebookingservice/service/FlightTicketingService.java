@@ -31,13 +31,25 @@ public class FlightTicketingService {
     }
 
     public void report(UUID holdId, String status, String pnr, String ticketNumber, String airline, String failureCode) {
-        OrderService.TicketingResult r = orderService.ticketingOutcome(holdId, status, pnr, ticketNumber, airline, failureCode);
+        report(holdId, status, pnr, ticketNumber, airline, failureCode, null);
+    }
+
+    /** seatsRefundAmount: TRY hold price of Duffel seats the airline refused (SEAT-MAP-CONTRACT.md 6.3), null when none. */
+    public void report(UUID holdId, String status, String pnr, String ticketNumber, String airline, String failureCode,
+                       java.math.BigDecimal seatsRefundAmount) {
+        OrderService.TicketingResult r = seatsRefundAmount == null
+                ? orderService.ticketingOutcome(holdId, status, pnr, ticketNumber, airline, failureCode)
+                : orderService.ticketingOutcome(holdId, status, pnr, ticketNumber, airline, failureCode, seatsRefundAmount);
         if (r.orderItemId() == null) {
             log.warn("Ticketing outcome {} for hold {} matches no pending item", status, holdId);
             return;
         }
         if (r.confirmed()) {
-            escrowClient.settleTicketed(r.orderItemId());
+            if (r.seatRefundAmount() != null && r.seatRefundAmount().signum() > 0) {
+                escrowClient.settleTicketed(r.orderItemId(), new PaymentEscrowClient.SettleTicketed(r.seatRefundAmount()));
+            } else {
+                escrowClient.settleTicketed(r.orderItemId());
+            }
         } else if (r.feeToRefund() != null) {
             serviceFeeClient.refund(r.orderId(), new PaymentServiceFeeClient.RefundRequest(List.of(
                     new PaymentServiceFeeClient.ItemFee(r.feeToRefund().orderItemId(), r.feeToRefund().amount()))));

@@ -47,6 +47,16 @@ class DuffelTicketingTest {
     }
 
     @Test
+    void ticketedLateWithRefusedSeatSettlesWithTheSeatRefund() {
+        BigDecimal seat = new BigDecimal("1276.17");
+        when(orderService.ticketingOutcome(hold, "CONFIRMED", "SEAT13", "125", "Duffel Airways", null, seat))
+                .thenReturn(new OrderService.TicketingResult(orderId, itemId, true, null, seat));
+        ticketing.report(hold, "CONFIRMED", "SEAT13", "125", "Duffel Airways", null, seat);
+        verify(escrow).settleTicketed(eq(itemId), argThat(b -> b.refundAmount().compareTo(seat) == 0));
+        verify(escrow, never()).settleTicketed(itemId);
+    }
+
+    @Test
     void failedLateRefundsTheServiceFeeToo() {
         when(orderService.ticketingOutcome(hold, "FAILED", null, null, null, "SUPPLIER_UNAVAILABLE"))
                 .thenReturn(new OrderService.TicketingResult(orderId, itemId, false,

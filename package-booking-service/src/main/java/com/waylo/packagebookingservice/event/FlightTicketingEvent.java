@@ -29,6 +29,8 @@ public class FlightTicketingEvent extends BaseEvent {
     private boolean testMode;
     private String cancelReason;
     private BigDecimal refundAmount;
+    /** FLIGHT_TICKETED with a refused Duffel seat (SEAT-MAP-CONTRACT.md 6.3): the seat amount refunded to the card. */
+    private BigDecimal seatRefundAmount;
 
     public FlightTicketingEvent() { super(TICKETED, "package-booking-service"); }
 
@@ -56,4 +58,6 @@ public class FlightTicketingEvent extends BaseEvent {
     public void setCancelReason(String v) { this.cancelReason = v; }
     public BigDecimal getRefundAmount() { return refundAmount; }
     public void setRefundAmount(BigDecimal v) { this.refundAmount = v; }
+    public BigDecimal getSeatRefundAmount() { return seatRefundAmount; }
+    public void setSeatRefundAmount(BigDecimal v) { this.seatRefundAmount = v; }
 }

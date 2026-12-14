@@ -171,6 +171,63 @@ class DuffelSettlementTest {
         assertThat(balance(LedgerAccount.SUPPLIER_SETTLEMENT)).isEqualByComparingTo("1000.00");
     }
 
+    // ---------- SEAT-MAP-CONTRACT.md 6.3: refused Duffel seat refunded at settlement ----------
+
+    OrderClient.OrderItemDto seatItem(Boolean pending) {
+        return new OrderClient.OrderItemDto(itemId, "FLIGHT", seller, new BigDecimal("6000.00"), "TRY",
+                new BigDecimal("6503.37"), new BigDecimal("503.37"), "PLATFORM", new BigDecimal("150.00"), null, null,
+                "DUFFEL", pending, null, Boolean.TRUE.equals(pending) ? null : new BigDecimal("1276.17"));
+    }
+
+    void assertBalanced() {
+        BigDecimal debit = ledgerStore.stream().map(LedgerEntry::getDebitAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal credit = ledgerStore.stream().map(LedgerEntry::getCreditAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(debit).isEqualByComparingTo(credit);
+    }
+
+    @Test
+    void refusedSeatShareIsRefundedAtSettlementAndCapsTheLaterRefund() {
+        OrderClient.OrderDto order = new OrderClient.OrderDto(orderId, customer, "PENDING", "TRY", new BigDecimal("6150.00"),
+                List.of(seatItem(null)));
+        pay(order, order);
+        EscrowItem e = escrowStore.get(0);
+        assertThat(e.getStatus()).isEqualTo(EscrowStatus.RELEASED);
+        // 1276.17 x 6000.00 / 6503.37 = 1177.39 (DOWN)
+        assertThat(e.getSeatRefundAmount()).isEqualByComparingTo("1177.39");
+        assertThat(balance(LedgerAccount.CUSTOMER_REFUND)).isEqualByComparingTo("1177.39");
+        assertThat(balance(LedgerAccount.SUPPLIER_SETTLEMENT)).isEqualByComparingTo("4822.61");
+        assertBalanced();
+        verify(provider).refundItem(argThat(r -> r.amount().compareTo(new BigDecimal("1177.39")) == 0));
+        verify(provider).releaseItem(argThat(r -> r.commissionAmount().compareTo(new BigDecimal("4822.61")) == 0));
+        // a later airline cancellation refunds at most what is left
+        assertThat(escrowService.refundSettled(itemId, new BigDecimal("9999.00"))).isEqualByComparingTo("4822.61");
+        assertBalanced();
+    }
+
+    @Test
+    void lateSettleWithSeatRefundIsIdempotent() {
+        OrderClient.OrderDto order = new OrderClient.OrderDto(orderId, customer, "PENDING", "TRY", new BigDecimal("6150.00"),
+                List.of(seatItem(true)));
+        pay(order, order);
+        assertThat(escrowStore.get(0).getStatus()).isEqualTo(EscrowStatus.HELD);
+        escrowService.settleTicketed(itemId, new BigDecimal("1276.17"));
+        escrowService.settleTicketed(itemId, new BigDecimal("1276.17")); // idempotent
+        assertThat(escrowStore.get(0).getStatus()).isEqualTo(EscrowStatus.RELEASED);
+        assertThat(balance(LedgerAccount.CUSTOMER_REFUND)).isEqualByComparingTo("1177.39");
+        assertThat(balance(LedgerAccount.SUPPLIER_SETTLEMENT)).isEqualByComparingTo("4822.61");
+        verify(provider, times(1)).refundItem(any());
+        assertBalanced();
+    }
+
+    @Test
+    void seatRefundWithoutDiscountIsTheSeatPrice() {
+        EscrowItem e = new EscrowItem();
+        e.setChargedAmount(new BigDecimal("6503.37"));
+        e.setGrossAmount(new BigDecimal("6503.37"));
+        assertThat(EscrowService.seatRefund(e, new BigDecimal("1276.17"))).isEqualByComparingTo("1276.17");
+        assertThat(EscrowService.seatRefund(e, null)).isEqualByComparingTo("0");
+    }
+
     @Test
     void heldInternalItemCannotUseSettledRefund() {
         OrderClient.OrderItemDto internal = new OrderClient.OrderItemDto(itemId, "HOTEL", seller, new BigDecimal("100.00"), "TRY");

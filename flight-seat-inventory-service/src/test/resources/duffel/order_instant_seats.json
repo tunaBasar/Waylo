@@ -1,0 +1,17 @@
+{
+  "data": {
+    "id": "ord_0000SEATS000000000001",
+    "type": "instant",
+    "booking_reference": "SEAT12",
+    "total_amount": "127.40",
+    "total_currency": "USD",
+    "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+    "services": [
+      {"id": "ser_0000SEATS000000000001", "type": "seat", "quantity": 1, "total_amount": "25.00", "total_currency": "USD",
+       "segment_ids": ["seg_0000SEATS000000000001"], "passenger_ids": ["pas_0000SEATS0000000000P1"],
+       "metadata": {"designator": "12A", "name": "Extra legroom", "disclosures": []}}
+    ],
+    "documents": [{"type": "electronic_ticket", "unique_identifier": "1252328399901"}],
+    "available_actions": ["cancel", "change", "update"]
+  }
+}

@@ -36,6 +36,18 @@ class FlightTicketingMailTest {
     }
 
     @Test
+    void refusedSeatLineIsTheContractText() {
+        OrderEvent e = event("FLIGHT_TICKETED");
+        e.setPnr("SEAT13");
+        e.setSeatRefundAmount(new BigDecimal("1177.39"));
+        assertThat(OrderEventListener.ticketedBody(e)).contains("Seçtiğiniz koltuk havayolu tarafından onaylanmadı. "
+                + "Koltuk ücreti (₺1.177,39) kartınıza iade edildi; koltuğunuz check-in sırasında atanacak.");
+        e.setSeatRefundAmount(null);
+        assertThat(OrderEventListener.ticketedBody(e)).doesNotContain("koltuk");
+        assertThat(OrderEventListener.seatRefusedText(new BigDecimal("450"))).contains("(₺450,00)");
+    }
+
+    @Test
     void liveTicketedMailHasNoTestLine() {
         OrderEvent e = event("FLIGHT_TICKETED");
         e.setPnr("ABC123");

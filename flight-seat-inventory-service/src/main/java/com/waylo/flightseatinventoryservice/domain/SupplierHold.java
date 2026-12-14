@@ -78,6 +78,13 @@ public class SupplierHold {
     @Column(name = "conditions_of_carriage_url", length = 500)
     private String conditionsOfCarriageUrl;
 
+    /** D110: seats booked with the hold (JSON list, see V10); null without seats. */
+    @Column(name = "seat_services_json", columnDefinition = "TEXT")
+    private String seatServicesJson;
+
+    @Column(name = "seats_refused", nullable = false)
+    private boolean seatsRefused;
+
     @Column(name = "airline", nullable = false, length = 100)
     private String airline;
 
@@ -230,6 +237,10 @@ public class SupplierHold {
     public void setPassportExpiry(LocalDate v) { this.passportExpiry = v; }
     public String getItineraryJson() { return itineraryJson; }
     public void setItineraryJson(String v) { this.itineraryJson = v; }
+    public String getSeatServicesJson() { return seatServicesJson; }
+    public void setSeatServicesJson(String v) { this.seatServicesJson = v; }
+    public boolean isSeatsRefused() { return seatsRefused; }
+    public void setSeatsRefused(boolean v) { this.seatsRefused = v; }
     public String getConditionsOfCarriageUrl() { return conditionsOfCarriageUrl; }
     public void setConditionsOfCarriageUrl(String v) { this.conditionsOfCarriageUrl = v; }
     public String getAirline() { return airline; }

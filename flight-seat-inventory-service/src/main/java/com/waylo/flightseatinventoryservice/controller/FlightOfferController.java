@@ -6,6 +6,7 @@ import com.waylo.flightseatinventoryservice.supplier.FlightSupplierRouter;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FareDay;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FlightOffer;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.OfferSearch;
+import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.SeatMap;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -54,5 +55,11 @@ public class FlightOfferController {
     public ApiResponse<FlightOffer> get(@PathVariable String offerId,
                                         @RequestParam(defaultValue = "1") int adults) {
         return ApiResponse.of(supplier.getOffer(offerId, adults));
+    }
+
+    /** Duffel seat map in TRY (SEAT-MAP-CONTRACT.md 6.2); INTERNAL offers 404 SEAT_MAP_NOT_AVAILABLE. */
+    @GetMapping("/{offerId}/seat-map")
+    public ApiResponse<SeatMap> seatMap(@PathVariable String offerId) {
+        return ApiResponse.of(supplier.seatMap(offerId));
     }
 }

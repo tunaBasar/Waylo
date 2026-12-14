@@ -113,7 +113,24 @@ public class FlightSupplierRouter {
     }
 
     public FlightHold hold(HoldCommand c) {
-        return DuffelOfferCodec.isDuffel(c.offerId()) ? requireDuffel().hold(c) : internal.hold(c);
+        if (DuffelOfferCodec.isDuffel(c.offerId())) return requireDuffel().hold(c);
+        if (!c.seatsOrEmpty().isEmpty()) {
+            // SEAT-MAP-CONTRACT.md 6.3: INTERNAL offers keep seatNumber
+            throw new BusinessRuleException(SEATS_NOT_SUPPORTED, SEATS_NOT_SUPPORTED_TEXT);
+        }
+        return internal.hold(c);
+    }
+
+    static final String SEATS_NOT_SUPPORTED = "SEATS_NOT_SUPPORTED";
+    static final String SEATS_NOT_SUPPORTED_TEXT = "Bu uçuşta koltuk haritasından koltuk seçimi yapılamaz.";
+    static final String SEAT_MAP_NOT_AVAILABLE_TEXT = "Bu uçuş için havayolu koltuk haritası sunulmuyor.";
+
+    /** Duffel seat map (SEAT-MAP-CONTRACT.md 6.2); INTERNAL offers: 404 SEAT_MAP_NOT_AVAILABLE (they use section 1). */
+    public SeatMap seatMap(String offerId) {
+        if (!DuffelOfferCodec.isDuffel(offerId) || duffel.isEmpty()) {
+            throw new ResourceNotFoundException("SEAT_MAP_NOT_AVAILABLE", SEAT_MAP_NOT_AVAILABLE_TEXT, true);
+        }
+        return duffel.get().seatMap(offerId);
     }
 
     public FlightHold getHold(UUID id) { return forHold(id).getHold(id); }

@@ -27,7 +27,15 @@ public class OrderPaidEvent extends BaseEvent {
      *  FLIGHT-AGENT: airline (carrier) and serviceFee of a flight item for the confirmation e-mail, null otherwise. */
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                        UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
-                       Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode) {
+                       Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
+                       BigDecimal seatRefundAmount) {
+        /** seatRefundAmount: a ticketed DUFFEL item whose seat the airline refused, the amount refunded (SEAT-MAP 6.3). */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, pnr, ticketNumbers, testMode, null);
+        }
         /** pnr/ticketNumbers/testMode: only a DUFFEL flight item (confirmation mail shows them), null otherwise. */
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,

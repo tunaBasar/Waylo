@@ -6,6 +6,7 @@ read, printed or logged here. Prints PASS/FAIL lines and "RESULT n/m"; deletes n
 
   python3 scripts/test-duffel.py                 # adapter on: search, re-price, hold, pay, PNR, tax, cancel quote/confirm
   python3 scripts/test-duffel.py --adapter-off   # stack started with a blank token: INTERNAL offers only
+  python3 scripts/test-duffel.py --seats         # SEAT-MAP-CONTRACT.md 6: seat map, a ZZ order with a seat, ticket
 
 Needs: gateway, flight-seat-inventory, package-booking, payment, pricing up; a DUFFEL supplier balance top-up (recorded
 here as "Duffel test bakiyesi" when missing); the flight seller organization configured (test-flight-order.py).
@@ -75,25 +76,28 @@ def section(name, fn, *args):
         return None
 
 
-def place(cust, offer):
-    s, r, _ = call('POST', '/api/orders/flight', {'offerId': offer['offerId'], **passenger(offer)}, cust)
+def place(cust, offer, seats=None):
+    body = {'offerId': offer['offerId'], **passenger(offer)}
+    if seats:
+        body['seats'] = seats
+    s, r, _ = call('POST', '/api/orders/flight', body, cust)
     return s, r
 
 
-def buy(cust, offer, fallbacks=(), pay=True):
+def buy(cust, offer, fallbacks=(), pay=True, seats=None):
     """409 FARE_CHANGED: re-price the offer and retry once; changed again -> a ZZ (Duffel Airways) offer."""
-    s, r = place(cust, offer)
+    s, r = place(cust, offer, seats)
     if s == 409 and err(r) == 'FARE_CHANGED':
         print(f'  fare changed on {offer["flightNumber"]}: re-pricing and retrying once')
         rs, rr, _ = call('GET', f'/api/flight-offers/{offer["offerId"]}')
         offer = data(rr) if rs == 200 and data(rr) else offer
-        s, r = place(cust, offer)
+        s, r = place(cust, offer, seats)
     if s == 409 and err(r) == 'FARE_CHANGED':
         zz = next((o for o in fallbacks if o.get('airlineIata') == 'ZZ' and o['offerId'] != offer['offerId']), None)
         if zz:
             print(f'  fare changed again: trying Duffel Airways {zz["flightNumber"]}')
             offer = zz
-            s, r = place(cust, offer)
+            s, r = place(cust, offer, seats)
     check(f'order {offer["flightNumber"]} 201', s == 201, (s, err(r)))
     if s != 201:
         return None
@@ -108,7 +112,13 @@ def buy(cust, offer, fallbacks=(), pay=True):
     return data(call('GET', f'/api/orders/{order["id"]}', token=cust)[1])
 
 
-def adapter_on():
+def duffel_balance(admin):
+    return float((next((a for a in data(call('GET', '/api/admin/supplier-accounts', token=admin)[1]) or []
+                        if a.get('supplier') == 'DUFFEL'), {}) or {}).get('balance') or 0)
+
+
+def prepare():
+    """Admin login, a fresh verified customer, a DUFFEL balance of at least 2000. Returns (admin, cust, balance)."""
     admin_email, admin_pw = car.env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'), car.env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
     admin = car.login(admin_email, admin_pw)
     sfx = uuid.uuid4().hex[:10]
@@ -125,8 +135,99 @@ def adapter_on():
         s, r, _ = call('POST', '/api/admin/supplier-accounts/DUFFEL/topups', {'amount': 5000, 'currency': (duffel or {}).get('currency', 'USD'),
                        'reference': 'Duffel test bakiyesi', 'idempotencyKey': 'duffel-test-' + sfx}, admin)
         check('test top-up recorded', s in (200, 201), (s, err(r)))
-    before = float((next((a for a in data(call('GET', '/api/admin/supplier-accounts', token=admin)[1]) or []
-                         if a.get('supplier') == 'DUFFEL'), {}) or {}).get('balance') or 0)
+    return admin, cust, duffel_balance(admin)
+
+
+def seat_cells(seg):
+    for cabin in seg.get('cabins') or []:
+        for row in cabin.get('rows') or []:
+            for section_ in row.get('sections') or []:
+                for el in section_:
+                    yield cabin, row, el
+
+
+def seats_on():
+    """SEAT-MAP-CONTRACT.md 6: seat map of a Duffel Airways (ZZ) offer, an order with a paid seat (free when the map has
+    no paid seat), payment, ticket; the hold keeps the seat service, nothing is refused, escrow settles everything."""
+    admin, cust, before = prepare()
+
+    print('\n=== seat map ===')
+    s, offers, _ = search('IST', 'LHR', day(21))
+    zz_all = [o for o in offers if o.get('airlineIata') == 'ZZ' and o['offerId'].startswith('DFL.')]
+    check('IST-LHR has Duffel Airways (ZZ) offers', s == 200 and zz_all, (s, [o.get('airlineIata') for o in offers]))
+    internal = next((o for o in offers if not o['offerId'].startswith('DFL.')), None)
+    if internal is None:
+        s2, dom, _ = search('IST', 'AYT', day(21))
+        internal = next((o for o in dom if not o['offerId'].startswith('DFL.')), None)
+    if internal:
+        s, r, _ = call('GET', f'/api/flight-offers/{internal["offerId"]}/seat-map')
+        check('INTERNAL offer seat map 404 SEAT_MAP_NOT_AVAILABLE', s == 404 and err(r) == 'SEAT_MAP_NOT_AVAILABLE', (s, err(r)))
+        sys.path.insert(0, str(HERE))
+        from passenger_identity import flight_identity  # valid generated TCKN (INTERNAL offers need one, SHGM)
+        body = {'offerId': internal['offerId'], **passenger(internal), **flight_identity(), 'nationality': 'TR',
+                'seats': [{'segmentIndex': 0, 'designator': '1A'}]}
+        s, r, _ = call('POST', '/api/orders/flight', body, cust)
+        check('INTERNAL order with seats 422 SEATS_NOT_SUPPORTED', s == 422 and err(r) == 'SEATS_NOT_SUPPORTED', (s, err(r)))
+    if not zz_all:
+        return
+    offer, smap = None, None
+    for o in zz_all[:4]:
+        s, r, _ = call('GET', f'/api/flight-offers/{o["offerId"]}/seat-map')
+        if s == 200 and (data(r) or {}).get('segments'):
+            offer, smap = o, data(r)
+            break
+    check('a ZZ offer has a seat map', smap is not None, (s, err(r) if s != 200 else 'segments: []'))
+    if smap is None:
+        return
+    segs = smap['segments']
+    check('seat map in TRY with segment details', smap.get('currency') == 'TRY' and all(
+        x.get('flightNumber') and x.get('departureAirport') and x.get('arrivalAirport') for x in segs), smap.get('currency'))
+    check('one seat map per segment', len(segs) == len(offer.get('segments') or [None]), (len(segs), len(offer.get('segments') or [])))
+    cells = [el for _, _, el in seat_cells(segs[0])]
+    seats = [el for el in cells if el.get('type') == 'SEAT']
+    free = [el for el in seats if el.get('available') and float(el.get('price') or 0) == 0]
+    paid = [el for el in seats if el.get('available') and float(el.get('price') or 0) > 0]
+    check('seats have designators', seats and all(el.get('designator') for el in seats), len(seats))
+    check('available seats are priced, unavailable ones are not', all(
+        (el.get('price') is not None) == bool(el.get('available')) for el in seats))
+    check('non-seat cells carry only their type', all(set(el) == {'type'} for el in cells if el.get('type') != 'SEAT'),
+          [el for el in cells if el.get('type') != 'SEAT'][:3])
+    print(f'  segment 0: {len(seats)} seats, {len(free)} free, {len(paid)} paid, '
+          f'{sum(1 for _, row, _ in seat_cells(segs[0]) if row.get("exitRow"))} exit-row cells')
+    pick = (paid or free or [None])[0]
+    check('an available seat to book', pick is not None)
+    if pick is None:
+        return
+    price = float(pick.get('price') or 0)
+
+    print(f'\n=== order with seat {pick["designator"]} (₺{price:.2f}) ===')
+    paid_order = section('seat order', buy, cust, offer, zz_all, True,
+                         [{'segmentIndex': 0, 'designator': pick['designator']}])
+    if not paid_order:
+        return
+    item = paid_order['items'][0]
+    check('order CONFIRMED', paid_order['status'] == 'CONFIRMED', paid_order['status'])
+    check('item price = fare + seat', abs(float(item.get('unitAmount') or 0) - float(offer['totalAmount']) - price) < 0.02,
+          (item.get('unitAmount'), offer['totalAmount'], price))
+    seat_no = (item.get('flight') or {}).get('seatNumber') or item.get('seatNumber')
+    check('item seat number is the chosen seat', seat_no == pick['designator'], seat_no)
+    item = section('ZZ ticket with seat', ticket_checks, cust, paid_order) or item
+    hold = psql('flight_seat_inventory_db', "SELECT status||'|'||seats_refused||'|'||coalesce(seat_services_json,'') "
+                f"FROM supplier_holds WHERE id = '{item.get('fulfillmentRef') or item.get('holdId') or ''}'")
+    if not hold:
+        hold = psql('flight_seat_inventory_db', "SELECT status||'|'||seats_refused||'|'||coalesce(seat_services_json,'') "
+                    "FROM supplier_holds WHERE seat_services_json IS NOT NULL ORDER BY created_at DESC LIMIT 1")
+    check('hold CONFIRMED, seat kept (not refused), service id stored', hold.startswith('CONFIRMED|false|')
+          and pick['designator'] in hold and '"serviceId"' in hold, hold[:300])
+    settled = psql('payment_db', "SELECT status||':'||coalesce(settlement_reason,'')||':'||seat_refund_amount "
+                                 f"FROM escrow_items WHERE order_item_id='{item['id']}'")
+    check('escrow settled to the supplier without a seat refund', settled.startswith('RELEASED:TICKETING:0'), settled)
+    after = duffel_balance(admin)
+    check('supplier ledger debited (fare + seat)', after < before, (before, after))
+
+
+def adapter_on():
+    admin, cust, before = prepare()
 
     print('\n=== search ===')
     s, intl, h = search('IST', 'LHR', day(21))
@@ -240,6 +341,8 @@ def cancel_checks(cust, paid, item):
 def main():
     if '--adapter-off' in sys.argv:
         adapter_off()
+    elif '--seats' in sys.argv:
+        seats_on()
     else:
         adapter_on()
     passed = sum(1 for _, ok in results if ok)

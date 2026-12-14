@@ -1033,4 +1033,82 @@ class OrderServiceImplTest {
                 "TCKN", TCKN, null);
         assertThat(OrderServiceImpl.flightDescription(noSeat)).startsWith("ZZ6075 IST-LHR").doesNotContain("koltuk").doesNotContain("null");
     }
+
+    // --- SEAT-MAP-CONTRACT.md 6.3: Duffel seats ---
+
+    private static final List<com.waylo.packagebookingservice.dto.SeatChoice> SEAT_12A =
+            List.of(new com.waylo.packagebookingservice.dto.SeatChoice(0, "12A"));
+
+    private com.waylo.packagebookingservice.dto.FlightOrderCreateRequest duffelRequest(
+            List<com.waylo.packagebookingservice.dto.SeatChoice> seats) {
+        return new com.waylo.packagebookingservice.dto.FlightOrderCreateRequest("DFL.offer.sig", null, "Ali", "Yilmaz",
+                null, null, null, null, "MALE", LocalDate.of(1990, 1, 2), "ali@example.com", "+905321234567", null, null,
+                null, seats);
+    }
+
+    @Test
+    void createFlight_internalOfferWithSeatsIsSeatsNotSupported() {
+        var r = new com.waylo.packagebookingservice.dto.FlightOrderCreateRequest("offer", null, "Ali", "Yilmaz", null,
+                "TCKN", TCKN, null, null, null, null, null, null, null, null, SEAT_12A);
+        assertThatThrownBy(() -> service.createFlightOrder(customerId, r))
+                .isInstanceOf(com.waylo.packagebookingservice.exception.BusinessRuleException.class)
+                .hasMessage("Bu uçuşta koltuk haritasından koltuk seçimi yapılamaz.")
+                .extracting(e -> ((com.waylo.packagebookingservice.exception.BusinessRuleException) e).getRuleCode())
+                .isEqualTo("SEATS_NOT_SUPPORTED");
+        verifyNoInteractions(flightHoldClient);
+    }
+
+    @Test
+    void createFlight_duffelSeatsArePassedToTheHoldAndKeyTheIdempotency() {
+        UUID holdId = UUID.randomUUID();
+        var hold = new com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto(holdId, "DUFFEL", "ZZ1234",
+                "Duffel Airways", "IST", "AMS", Instant.parse("2026-12-22T05:00:00Z"), Instant.parse("2026-12-22T09:35:00Z"),
+                "ECONOMY", "12A", "ALI", "YILMAZ", "TRY", new BigDecimal("6503.37"), BigDecimal.ZERO, "HELD",
+                Instant.now().plusSeconds(900), null, null, null, null, null, "USD", new BigDecimal("127.40"),
+                new BigDecimal("51.0468"), true, null, null, true, null, new BigDecimal("1276.17"), false, null);
+        when(flightHoldClient.hold(any())).thenReturn(new com.waylo.packagebookingservice.client.FlightHoldClient.Envelope<>(true, hold, null));
+        when(orderItemRepository.findByFulfillmentRef(holdId)).thenReturn(List.of());
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderItemRepository.saveAndFlush(any(OrderItem.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        OrderResponse response = service.createFlightOrder(customerId, duffelRequest(SEAT_12A));
+        service.createFlightOrder(customerId, duffelRequest(null));
+
+        ArgumentCaptor<com.waylo.packagebookingservice.client.FlightHoldClient.HoldRequest> req =
+                ArgumentCaptor.forClass(com.waylo.packagebookingservice.client.FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient, times(2)).hold(req.capture());
+        assertThat(req.getAllValues().get(0).seats()).isEqualTo(SEAT_12A);
+        assertThat(req.getAllValues().get(1).seats()).isNull();
+        assertThat(req.getAllValues().get(0).idempotencyKey()).isNotEqualTo(req.getAllValues().get(1).idempotencyKey());
+        assertThat(response.totalAmount()).isEqualByComparingTo("6503.37");
+        assertThat(response.items().get(0).flight().seatNumber()).isEqualTo("12A");
+    }
+
+    @Test
+    void createPackage_internalFlightWithSeatsIsSeatsNotSupported() {
+        var item = new com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item(OrderItemVertical.FLIGHT, null, null,
+                null, null, null, null, null, null, "offer", null, "Ali", "Yilmaz", "TCKN", TCKN, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, SEAT_12A);
+        var request = new com.waylo.packagebookingservice.dto.PackageOrderCreateRequest(List.of(item), null, null);
+        assertThatThrownBy(() -> service.createPackageOrder(customerId, request))
+                .isInstanceOf(com.waylo.packagebookingservice.exception.PackageItemFailedException.class)
+                .hasCauseInstanceOf(com.waylo.packagebookingservice.exception.BusinessRuleException.class)
+                .hasMessageContaining("koltuk haritasından");
+        verifyNoInteractions(flightHoldClient);
+    }
+
+    @Test
+    void seatCustomerRefundIsTheSeatsShareOfTheChargedAmountRoundedDown() {
+        OrderItem i = new OrderItem();
+        i.setQuantity(1);
+        i.setUnitAmount(BigDecimal.ONE);
+        assertThat(OrderServiceImpl.seatCustomerRefund(i)).isNull();
+        i.setSeatRefundAmount(new BigDecimal("1276.17"));
+        i.setGrossAmount(new BigDecimal("6503.37"));
+        i.setQuantity(1);
+        i.setUnitAmount(new BigDecimal("6503.37"));
+        assertThat(OrderServiceImpl.seatCustomerRefund(i)).isEqualByComparingTo("1276.17");
+        i.setUnitAmount(new BigDecimal("6000.00")); // 503.37 discount: 1276.17 x 6000 / 6503.37 = 1177.39...
+        assertThat(OrderServiceImpl.seatCustomerRefund(i)).isEqualByComparingTo("1177.39");
+    }
 }

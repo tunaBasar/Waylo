@@ -310,12 +310,8 @@ public class PaymentIntentService {
             if (!"DUFFEL".equals(i.supplier()) || i.isTicketingPending()) continue; // pending: settled by settle-ticketed
             EscrowItem e = escrowRepository.findByOrderItemId(i.orderItemId()).orElse(null);
             if (e == null || e.getStatus() != EscrowStatus.HELD) continue;
-            ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(intent.getProviderPaymentId(), e.getProviderItemRef(),
-                    "WAYLO-PLATFORM", BigDecimal.ZERO.setScale(2), e.getChargedAmount(), e.getCurrency()));
-            ledgerService.recordSupplierSettlement(e.getOrderId(), e.getOrderItemId(), e.getChargedAmount(), e.getCurrency(), intent.getId());
-            e.setStatus(EscrowStatus.RELEASED);
-            e.setSettlementReason("TICKETING");
-            e.setReleasedAt(Instant.now());
+            // SEAT-MAP-CONTRACT.md 6.3: a refused Duffel seat is refunded before the release
+            EscrowService.settleToPaidSupplier(provider, ledgerService, intent, e, i.seatRefundAmount());
             escrowRepository.saveAndFlush(e);
         }
         intent.setStatus(EscrowService.deriveStatus(escrowRepository.findByPaymentIntentId(intent.getId()).stream()

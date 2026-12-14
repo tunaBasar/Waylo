@@ -29,5 +29,6 @@ public final class FlightDtos {
             @Size(max = 20) String passengerPhone,
             @Size(max = 30) String passportNumber,
             @Size(max = 2) String passportCountry,
-            java.time.LocalDate passportExpiry) {}
+            java.time.LocalDate passportExpiry,
+            @Size(max = 2) java.util.List<com.waylo.flightseatinventoryservice.supplier.SupplierDtos.SeatChoice> seats) {}
 }

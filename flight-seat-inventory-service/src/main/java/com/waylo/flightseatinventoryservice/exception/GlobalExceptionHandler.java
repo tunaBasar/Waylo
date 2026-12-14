@@ -68,7 +68,7 @@ public class GlobalExceptionHandler {
         log.warn("Resource not found: {}", ex.getMessage());
         var response = new ErrorResponse(
                 HttpStatus.NOT_FOUND.value(),
-                "NOT_FOUND",
+                ex.getCode(),
                 ex.getMessage(),
                 request.getRequestURI()
         );

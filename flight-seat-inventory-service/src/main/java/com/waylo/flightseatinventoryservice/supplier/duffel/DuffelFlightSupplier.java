@@ -147,6 +147,100 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         return offer;
     }
 
+    // ---------- seat map (SEAT-MAP-CONTRACT.md 6.1, 6.2) ----------
+
+    static final Duration SEAT_MAP_CACHE = Duration.ofSeconds(60);
+    static final String SEAT_UNAVAILABLE_TEXT = "Seçtiğiniz koltuk artık boş değil. Lütfen başka bir koltuk seçin.";
+    static final String SEAT_SEPARATOR = " · ";
+
+    private record CachedSeatMap(Instant at, SeatMap map) {}
+
+    private final java.util.Map<String, CachedSeatMap> seatMapCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The offer's seat map in TRY, cached per Duffel offer for at most 60 s. No map from Duffel (empty data or a Duffel
+     * error): segments []. A gone offer stays OFFER_EXPIRED like the offer endpoint.
+     */
+    public SeatMap seatMap(String offerId) {
+        Instant now = clock.instant();
+        DuffelOfferCodec.Token t = codec.decode(offerId, now);
+        CachedSeatMap hit = seatMapCache.get(t.duffelOfferId());
+        if (hit != null && hit.at().plus(SEAT_MAP_CACHE).isAfter(now)) {
+            return new SeatMap(offerId, hit.map().currency(), hit.map().segments());
+        }
+        JsonNode offer = latestOffer(t.duffelOfferId(), now);
+        TcmbFxService.Rate rate = new TcmbFxService.Rate(t.supplierCurrency(), t.fxRate(), t.fxDate());
+        SeatMap map;
+        try {
+            map = DuffelSeatMapMapper.toSeatMap(offerId, duffel.getSeatMaps(t.duffelOfferId()), offer, rate, bufferPercent);
+        } catch (DuffelApiException e) {
+            log.info("No Duffel seat map for offer {} (HTTP {}, {})", t.duffelOfferId(), e.status(), e.code());
+            map = new SeatMap(offerId, "TRY", List.of());
+        }
+        seatMapCache.entrySet().removeIf(e -> !e.getValue().at().plus(SEAT_MAP_CACHE).isAfter(now));
+        seatMapCache.put(t.duffelOfferId(), new CachedSeatMap(now, map));
+        return map;
+    }
+
+    /** A seat stored on the hold (V10 seat_services_json). Amounts: supplier currency and TRY. */
+    record StoredSeat(int segmentIndex, String segmentId, String flightNumber, String designator, String serviceId,
+                      BigDecimal supplierAmount, BigDecimal tryAmount, boolean refused) {
+        StoredSeat refuse() {
+            return new StoredSeat(segmentIndex, segmentId, flightNumber, designator, serviceId, supplierAmount, tryAmount, true);
+        }
+    }
+
+    /** Reads the seat map fresh (never the cache) and maps every choice to the passenger's service: else SEAT_UNAVAILABLE. */
+    private List<StoredSeat> bookSeats(String duffelOfferId, JsonNode offer, List<SeatChoice> choices,
+                                       TcmbFxService.Rate rate) {
+        java.util.Set<Integer> segmentsSeen = new java.util.HashSet<>();
+        for (SeatChoice s : choices) {
+            if (s == null || s.segmentIndex() == null || s.designator() == null || s.designator().isBlank()) {
+                throw new IllegalArgumentException("seats need segmentIndex and designator");
+            }
+            if (!segmentsSeen.add(s.segmentIndex())) {
+                throw new IllegalArgumentException("At most one seat per segment");
+            }
+        }
+        JsonNode maps;
+        try {
+            maps = duffel.getSeatMaps(duffelOfferId);
+        } catch (DuffelApiException e) {
+            if (e.unavailable()) throw DuffelErrors.map(e);
+            throw new ConflictException("SEAT_UNAVAILABLE", SEAT_UNAVAILABLE_TEXT);
+        }
+        List<StoredSeat> out = new ArrayList<>();
+        for (SeatChoice s : choices) {
+            DuffelSeatMapMapper.SeatService service = DuffelSeatMapMapper
+                    .find(maps, offer, s.segmentIndex(), s.designator().trim().toUpperCase(java.util.Locale.ROOT))
+                    .filter(x -> x.currency() == null || x.currency().equalsIgnoreCase(rate.currency()))
+                    .orElseThrow(() -> new ConflictException("SEAT_UNAVAILABLE", SEAT_UNAVAILABLE_TEXT));
+            out.add(new StoredSeat(service.segmentIndex(), service.segmentId(), service.flightNumber(),
+                    service.designator(), service.serviceId(), service.supplierAmount(),
+                    TcmbFxService.toTry(service.supplierAmount(), rate.rate(), bufferPercent), false));
+        }
+        out.sort(Comparator.comparingInt(StoredSeat::segmentIndex));
+        return out;
+    }
+
+    static List<StoredSeat> seats(SupplierHold h) {
+        if (h.getSeatServicesJson() == null || h.getSeatServicesJson().isBlank()) return List.of();
+        return DuffelClient.MAPPER.readValue(h.getSeatServicesJson(), new TypeReference<List<StoredSeat>>() {});
+    }
+
+    private static void storeSeats(SupplierHold h, List<StoredSeat> seats) {
+        h.setSeatServicesJson(seats.isEmpty() ? null : DuffelClient.MAPPER.writeValueAsString(seats));
+    }
+
+    private static BigDecimal seatsSupplier(List<StoredSeat> seats) {
+        return seats.stream().map(StoredSeat::supplierAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** The fare part of the held supplier amount (the FARE_CHANGED check stays on the fare). */
+    private static BigDecimal fareSupplierAmount(SupplierHold h) {
+        return h.getSupplierAmount().subtract(seatsSupplier(seats(h)));
+    }
+
     // ---------- hold (3.2) ----------
 
     @Override
@@ -173,11 +267,16 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         boolean passportRequired = offer.path("passenger_identity_documents_required").asBoolean(false);
         PassengerRules.Validated p = PassengerRules.validate(c, DuffelOfferMapper.departureDate(offer), passportRequired);
         String passengerId = offer.path("passengers").path(0).path("id").asString();
+        // SEAT-MAP-CONTRACT.md 6.3: seats add their price; the fare check above stays on the fare alone
+        List<StoredSeat> seats = c.seatsOrEmpty().isEmpty() ? List.of()
+                : bookSeats(t.duffelOfferId(), offer, c.seatsOrEmpty(), rate);
+        BigDecimal seatsTry = seats.stream().map(StoredSeat::tryAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Instant expires = min(now.plus(holdTtl), Instant.parse(offer.path("expires_at").asString()));
         JsonNode requirements = offer.path("payment_requirements");
         String orderId = null;
-        if (!requirements.path("requires_instant_payment").asBoolean(true)) {
+        // Duffel takes no services on hold orders: with seats the hold stays local (like requires_instant_payment)
+        if (seats.isEmpty() && !requirements.path("requires_instant_payment").asBoolean(true)) {
             try {
                 JsonNode order = duffel.createHoldOrder(t.duffelOfferId(), passenger(passengerId, p));
                 orderId = order.path("id").asString();
@@ -220,9 +319,10 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         h.setArrivalTime(last.arrivalTime());
         h.setInternational(DuffelOfferMapper.international(offer));
         h.setCurrency("TRY");
-        h.setTotalAmount(tryTotal);
+        h.setTotalAmount(tryTotal.add(seatsTry));
         h.setSupplierCurrency(t.supplierCurrency());
-        h.setSupplierAmount(supplierTotal);
+        h.setSupplierAmount(supplierTotal.add(seatsSupplier(seats)));
+        storeSeats(h, seats);
         h.setFxRate(t.fxRate());
         h.setFxDate(t.fxDate());
         h.setStatus(Status.HELD);
@@ -280,7 +380,8 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
                 } else {
                     JsonNode offer = duffel.getOffer(h.getDuffelOfferId());
                     paid = checkedTotal(h, offer);
-                    order = duffel.createInstantOrder(h.getDuffelOfferId(), passenger(h), paid, h.getSupplierCurrency());
+                    order = instantOrder(h, paid);
+                    paid = paidFor(order, paid);
                 }
             } else {
                 order = duffel.getOrder(h.getDuffelOrderId());
@@ -309,6 +410,87 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         return confirm(h, order, paid);
     }
 
+    /**
+     * SEAT-MAP-CONTRACT.md 6.3: the instant order carries the seat services and pays fare + seats. When Duffel rejects
+     * the order because of a service, it is tried once more without services (the seats are refused, the customer gets
+     * the seat amount back). Other errors and a failed retry take today's ticketing failure path.
+     */
+    private JsonNode instantOrder(SupplierHold h, BigDecimal fare) {
+        List<StoredSeat> seats = seats(h);
+        if (seats.isEmpty()) {
+            return duffel.createInstantOrder(h.getDuffelOfferId(), passenger(h), fare, h.getSupplierCurrency());
+        }
+        List<String> serviceIds = seats.stream().map(StoredSeat::serviceId).toList();
+        try {
+            return duffel.createInstantOrder(h.getDuffelOfferId(), passenger(h), fare.add(seatsSupplier(seats)),
+                    h.getSupplierCurrency(), serviceIds);
+        } catch (DuffelApiException e) {
+            if (!seatRefusal(e)) throw e;
+            log.warn("Duffel refused the seat services of hold {} [{}]: ordering once more without seats", h.getId(), e.code());
+            storeSeats(h, seats.stream().map(StoredSeat::refuse).toList());
+            h.setSeatsRefused(true);
+            return duffel.createInstantOrder(h.getDuffelOfferId(), passenger(h), fare, h.getSupplierCurrency());
+        }
+    }
+
+    /** A 4xx rejection that is not about the offer, the price, the schedule or our balance: the seat service is refused. */
+    static boolean seatRefusal(DuffelApiException e) {
+        if (e.outcomeUnknown() || e.unavailable()) return false;
+        if (e.status() != 400 && e.status() != 422) return false;
+        String code = e.code() == null ? "" : e.code().toLowerCase(java.util.Locale.ROOT);
+        return !(code.startsWith("offer") || code.equals("not_found") || code.equals("price_changed")
+                || code.equals("schedule_changed") || code.contains("balance"));
+    }
+
+    /** What the order actually cost at Duffel: fare + confirmed seats (supplier currency). */
+    private static BigDecimal paidFor(JsonNode order, BigDecimal fare) {
+        String total = DuffelOfferMapper.text(order, "total_amount");
+        return total == null ? fare : new BigDecimal(total);
+    }
+
+    /**
+     * Seats the order came back without are refused (SEAT-MAP-CONTRACT.md 6.3). A Duffel order lists its seat services
+     * as services[] {type: seat, segment_ids, metadata.designator}. Returns the supplier amount of newly refused seats.
+     */
+    private BigDecimal markRefusedSeats(SupplierHold h, JsonNode order) {
+        List<StoredSeat> seats = seats(h);
+        if (seats.isEmpty()) return BigDecimal.ZERO;
+        BigDecimal newly = BigDecimal.ZERO;
+        List<StoredSeat> out = new ArrayList<>();
+        for (StoredSeat s : seats) {
+            if (!s.refused() && !orderHasSeat(order, s)) {
+                newly = newly.add(s.supplierAmount());
+                s = s.refuse();
+            }
+            out.add(s);
+        }
+        storeSeats(h, out);
+        if (out.stream().anyMatch(StoredSeat::refused)) h.setSeatsRefused(true);
+        return newly;
+    }
+
+    static boolean orderHasSeat(JsonNode order, StoredSeat seat) {
+        for (JsonNode s : order.path("services")) {
+            if (!"seat".equals(s.path("type").asString(""))) continue;
+            String designator = DuffelOfferMapper.text(s.path("metadata"), "designator");
+            if (designator != null) {
+                if (designator.equalsIgnoreCase(seat.designator())) {
+                    if (seat.segmentId() == null || !s.path("segment_ids").isArray() || s.path("segment_ids").isEmpty()) {
+                        return true;
+                    }
+                    for (JsonNode id : s.path("segment_ids")) {
+                        if (seat.segmentId().equals(id.asString())) return true;
+                    }
+                }
+                continue;
+            }
+            for (JsonNode id : s.path("segment_ids")) {
+                if (seat.segmentId() != null && seat.segmentId().equals(id.asString())) return true;
+            }
+        }
+        return false;
+    }
+
     /** TICKETING_UNKNOWN: an order made from the offer (or the paid hold order) settles the outcome. */
     private Optional<JsonNode> existingTicketedOrder(SupplierHold h) {
         try {
@@ -324,18 +506,24 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
     /** Latest supplier total; above the held one is FARE_CHANGED, below is paid (the customer price stays). */
     private BigDecimal checkedTotal(SupplierHold h, JsonNode offerOrOrder) {
         BigDecimal latest = new BigDecimal(offerOrOrder.path("total_amount").asString());
-        if (latest.compareTo(h.getSupplierAmount()) > 0) {
+        BigDecimal held = fareSupplierAmount(h);
+        if (latest.compareTo(held) > 0) {
             BigDecimal newTry = TcmbFxService.toTry(latest, h.getFxRate(), bufferPercent);
             throw new ConflictException("FARE_CHANGED", "Fare changed to " + newTry + " TRY");
         }
-        if (latest.compareTo(h.getSupplierAmount()) < 0) {
+        if (latest.compareTo(held) < 0) {
             log.info("Duffel price for hold {} fell from {} to {} {}; customer price unchanged", h.getId(),
-                    h.getSupplierAmount(), latest, h.getSupplierCurrency());
+                    held, latest, h.getSupplierCurrency());
         }
         return latest;
     }
 
     private FlightHold confirm(SupplierHold h, JsonNode order, BigDecimal paid) {
+        BigDecimal refusedSupplier = markRefusedSeats(h, order);
+        if (h.isSeatsRefused()) {
+            paid = paidFor(order, paid);
+            if (refusedSupplier.signum() > 0 || seats(h).stream().allMatch(StoredSeat::refused)) creditRefusedSeats(h);
+        }
         List<String> tickets = new ArrayList<>();
         for (JsonNode d : order.path("documents")) {
             if ("electronic_ticket".equals(d.path("type").asString())) tickets.add(d.path("unique_identifier").asString());
@@ -354,6 +542,22 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
     static boolean isTicketed(JsonNode order) {
         return order.path("booking_reference").isString() && order.path("documents").isArray()
                 && !order.path("documents").isEmpty();
+    }
+
+    /**
+     * The ticket debit included the seats; refused seats are credited back to our Duffel ledger (idempotent key
+     * duffel-seat-credit-{holdId}). A failure is logged for the admin: the ticket itself stands.
+     */
+    private void creditRefusedSeats(SupplierHold h) {
+        BigDecimal amount = seats(h).stream().filter(StoredSeat::refused).map(StoredSeat::supplierAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (amount.signum() <= 0) return;
+        try {
+            ledger.credit(movement(h, amount, "duffel-seat-credit-" + h.getId()));
+        } catch (RuntimeException e) {
+            log.error("Supplier credit of refused seats failed for hold {} ({} {}, key duffel-seat-credit-{}): {}",
+                    h.getId(), amount, h.getSupplierCurrency(), h.getId(), e.getClass().getSimpleName());
+        }
     }
 
     private void debitSupplier(SupplierHold h) {
@@ -494,7 +698,7 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
             if (h.getStatus() != Status.CONFIRMED && h.getStatus() != Status.FAILED) continue;
             try {
                 packageTicketing.report(h.getId(), new PackageTicketingClient.Outcome(h.getStatus().name(), h.getPnr(),
-                        h.getTicketNumbers(), h.getAirline(), h.getTicketingFailureCode()));
+                        h.getTicketNumbers(), h.getAirline(), h.getTicketingFailureCode(), refusedSeatsTry(h)));
                 h.setTicketingNotified(true);
                 save(h);
             } catch (RuntimeException e) {
@@ -741,7 +945,7 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         h.setRefundAmount(supplierRefund);
         h.setRefundCurrency(quote.path("refund_currency").asString(h.getSupplierCurrency()));
         h.setRefundTo(refundTo);
-        h.setRefundTry(refundTry(h.getTotalAmount(), supplierRefund, paidSupplierAmount(h), refundTo));
+        h.setRefundTry(refundTry(paidTry(h), supplierRefund, paidSupplierAmount(h), refundTo));
         String expires = DuffelOfferMapper.text(quote, "expires_at");
         h.setRefundQuoteExpiresAt(expires == null ? null : Instant.parse(expires));
         return toQuote(save(h));
@@ -803,6 +1007,21 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         return r.min(paidTry).max(BigDecimal.ZERO.setScale(2));
     }
 
+    /** TRY hold price of the seats the airline refused on a CONFIRMED hold; null when none (SEAT-MAP-CONTRACT.md 6.3). */
+    static BigDecimal refusedSeatsTry(SupplierHold h) {
+        if (h.getStatus() != Status.CONFIRMED || !h.isSeatsRefused()) return null;
+        BigDecimal refused = seats(h).stream().filter(StoredSeat::refused).map(StoredSeat::tryAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return refused.signum() > 0 ? refused : null;
+    }
+
+    /** What the customer paid for the ticket in TRY: the hold total minus refused seats (refunded at ticketing). */
+    static BigDecimal paidTry(SupplierHold h) {
+        BigDecimal refused = seats(h).stream().filter(StoredSeat::refused).map(StoredSeat::tryAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return h.getTotalAmount().subtract(refused);
+    }
+
     private static BigDecimal paidSupplierAmount(SupplierHold h) {
         return h.getSupplierPaidAmount() != null ? h.getSupplierPaidAmount() : h.getSupplierAmount();
     }
@@ -855,14 +1074,26 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
         BigDecimal net = h.getSupplierAmount().multiply(h.getFxRate()).setScale(2, RoundingMode.UP);
         // TICKETING_REVIEW is internal (admin); callers keep seeing the unknown outcome ("Biletiniz kesiliyor")
         String status = h.getStatus() == Status.TICKETING_REVIEW ? Status.TICKETING_UNKNOWN.name() : h.getStatus().name();
+        List<StoredSeat> stored = seats(h);
+        List<HeldSeat> heldSeats = stored.stream().map(s -> new HeldSeat(s.segmentIndex(), s.flightNumber(),
+                s.designator(), s.tryAmount(), s.refused())).toList();
+        String seatNumber = stored.isEmpty() ? null
+                : String.join(SEAT_SEPARATOR, stored.stream().map(StoredSeat::designator).toList());
+        BigDecimal seatsAmount = stored.isEmpty() ? null
+                : stored.stream().map(StoredSeat::tryAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal seatsRefund = h.isSeatsRefused()
+                ? stored.stream().filter(StoredSeat::refused).map(StoredSeat::tryAmount).reduce(BigDecimal.ZERO, BigDecimal::add)
+                : null;
         return new FlightHold(h.getId(), CODE, h.getFlightNumber(), h.getAirline(), h.getDepartureAirport(),
-                h.getArrivalAirport(), h.getDepartureTime(), h.getArrivalTime(), "ECONOMY", null,
+                h.getArrivalAirport(), h.getDepartureTime(), h.getArrivalTime(), "ECONOMY", seatNumber,
                 h.getPassengerGivenName(), h.getPassengerFamilyName(), h.getCurrency(), h.getTotalAmount(), net,
                 status, h.getHoldExpiresAt(), h.getPnr(), h.getTicketNumbers(),
                 h.getPassportLast3() == null ? null : "PASSPORT",
                 h.getPassportLast3() == null ? null : "***" + h.getPassportLast3(), h.getPassportCountry(),
                 h.getSupplierCurrency(), h.getSupplierAmount(),
-                h.getFxRate(), h.isInternational(), segments, h.getConditionsOfCarriageUrl(), duffel.testMode());
+                h.getFxRate(), h.isInternational(), segments, h.getConditionsOfCarriageUrl(), duffel.testMode(),
+                heldSeats.isEmpty() ? null : heldSeats, seatsAmount, stored.isEmpty() ? null : h.isSeatsRefused(),
+                seatsRefund);
     }
 
     private static Instant min(Instant a, Instant b) { return a.isBefore(b) ? a : b; }

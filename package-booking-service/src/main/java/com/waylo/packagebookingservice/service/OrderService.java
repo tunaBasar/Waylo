@@ -61,10 +61,22 @@ public interface OrderService {
      * the returned fee is refunded by the caller (Waylo failed, D81). Idempotent: an item no longer pending returns nothing.
      * Returns the item id (null when no pending item holds this hold) and the fee to refund (null when none).
      */
-    TicketingResult ticketingOutcome(UUID holdId, String status, String pnr, String ticketNumber, String airline,
-                                     String failureCode);
+    default TicketingResult ticketingOutcome(UUID holdId, String status, String pnr, String ticketNumber, String airline,
+                                             String failureCode) {
+        return ticketingOutcome(holdId, status, pnr, ticketNumber, airline, failureCode, null);
+    }
 
-    record TicketingResult(UUID orderId, UUID orderItemId, boolean confirmed, CarrierFee feeToRefund) { }
+    /** seatsRefundAmount (SEAT-MAP-CONTRACT.md 6.3): TRY hold price of Duffel seats the airline refused, null when none. */
+    TicketingResult ticketingOutcome(UUID holdId, String status, String pnr, String ticketNumber, String airline,
+                                     String failureCode, java.math.BigDecimal seatsRefundAmount);
+
+    /** seatRefundAmount: TRY hold price of refused seats, sent to settle-ticketed (payment scales it to the charged share). */
+    record TicketingResult(UUID orderId, UUID orderItemId, boolean confirmed, CarrierFee feeToRefund,
+                           java.math.BigDecimal seatRefundAmount) {
+        public TicketingResult(UUID orderId, UUID orderItemId, boolean confirmed, CarrierFee feeToRefund) {
+            this(orderId, orderItemId, confirmed, feeToRefund, null);
+        }
+    }
 
     /** Internal (payment-service): authoritative order with item amounts. */
     InternalOrderResponse getInternal(UUID orderId);

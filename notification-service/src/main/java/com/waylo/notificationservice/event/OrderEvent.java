@@ -34,7 +34,15 @@ public class OrderEvent extends BaseEvent {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                        UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
-                       Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode) {
+                       Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode,
+                       BigDecimal seatRefundAmount) {
+        /** seatRefundAmount: a ticketed DUFFEL item whose seat the airline refused, refunded amount (SEAT-MAP-CONTRACT.md 6.3). */
+        public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
+                    UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
+                    Boolean ticketingPending, String pnr, List<String> ticketNumbers, Boolean testMode) {
+            this(vertical, description, startsAt, endsAt, amount, supplierOrganizationId, refundAmount, taxLines, airline, serviceFee,
+                    ticketingPending, pnr, ticketNumbers, testMode, null);
+        }
         /** pnr/ticketNumbers/testMode: only a DUFFEL flight item (confirmation mail shows them), null otherwise. */
         public Item(String vertical, String description, String startsAt, String endsAt, BigDecimal amount,
                     UUID supplierOrganizationId, BigDecimal refundAmount, List<TaxLine> taxLines, String airline, BigDecimal serviceFee,
@@ -71,6 +79,10 @@ public class OrderEvent extends BaseEvent {
     private List<Segment> flightSegments;
     private String airline;
     private boolean testMode;
+    /** FLIGHT_TICKETED: refunded amount of a Duffel seat the airline refused (SEAT-MAP-CONTRACT.md 6.3), null when none. */
+    private BigDecimal seatRefundAmount;
+    public BigDecimal getSeatRefundAmount() { return seatRefundAmount; }
+    public void setSeatRefundAmount(BigDecimal v) { this.seatRefundAmount = v; }
     public String getPnr() { return pnr; }
     public void setPnr(String v) { this.pnr = v; }
     public List<String> getTicketNumbers() { return ticketNumbers; }

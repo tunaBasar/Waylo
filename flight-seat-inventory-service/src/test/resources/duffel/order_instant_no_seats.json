@@ -1,0 +1,13 @@
+{
+  "data": {
+    "id": "ord_0000SEATS000000000002",
+    "type": "instant",
+    "booking_reference": "SEAT13",
+    "total_amount": "102.40",
+    "total_currency": "USD",
+    "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+    "services": [],
+    "documents": [{"type": "electronic_ticket", "unique_identifier": "1252328399902"}],
+    "available_actions": ["cancel", "change", "update"]
+  }
+}

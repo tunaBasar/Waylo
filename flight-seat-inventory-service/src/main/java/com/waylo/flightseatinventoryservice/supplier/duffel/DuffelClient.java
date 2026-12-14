@@ -59,9 +59,29 @@ public class DuffelClient {
         return call("GET", "/air/offers/" + enc(offerId), null);
     }
 
+    /** One seat map per segment (SEAT-MAP-CONTRACT.md 6.1); empty array when the airline gives none. */
+    public JsonNode getSeatMaps(String offerId) {
+        return call("GET", "/air/seat_maps?offer_id=" + enc(offerId), null);
+    }
+
     /** Instant order paid from the Duffel balance. */
     public JsonNode createInstantOrder(String offerId, Passenger p, BigDecimal amount, String currency) {
+        return createInstantOrder(offerId, p, amount, currency, java.util.List.of());
+    }
+
+    /**
+     * Instant order with seat services (SEAT-MAP-CONTRACT.md 6.3): services [{id, quantity: 1}], the amount is the offer
+     * total plus the services' total_amount. Hold orders never carry services (Duffel omits them on type hold).
+     */
+    public JsonNode createInstantOrder(String offerId, Passenger p, BigDecimal amount, String currency,
+                                       java.util.List<String> serviceIds) {
         ObjectNode data = orderBody("instant", offerId, p);
+        if (serviceIds != null && !serviceIds.isEmpty()) {
+            ArrayNode services = data.putArray("services");
+            for (String id : serviceIds) {
+                services.addObject().put("id", id).put("quantity", 1);
+            }
+        }
         ObjectNode payment = data.putArray("payments").addObject();
         payment.put("type", "balance");
         payment.put("currency", currency);

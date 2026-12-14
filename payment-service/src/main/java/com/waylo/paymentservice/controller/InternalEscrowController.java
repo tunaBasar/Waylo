@@ -53,9 +53,15 @@ public class InternalEscrowController {
 
     /** fox 08.12: a late-issued DUFFEL ticket leaves escrow in one step to SUPPLIER_SETTLEMENT. Idempotent. */
     @PostMapping("/{orderItemId}/settle-ticketed")
-    public ResponseEntity<ApiResponse<EscrowItemResponse>> settleTicketed(@PathVariable UUID orderItemId) {
-        return ResponseEntity.ok(ApiResponse.of(escrowService.settleTicketed(orderItemId), "Escrow item settled to the paid supplier"));
+    public ResponseEntity<ApiResponse<EscrowItemResponse>> settleTicketed(@PathVariable UUID orderItemId,
+                                                                          @RequestBody(required = false) SettleTicketed body) {
+        // SEAT-MAP-CONTRACT.md 6.3: refundAmount = TRY hold price of refused Duffel seats (optional)
+        java.math.BigDecimal seat = body == null ? null : body.refundAmount();
+        return ResponseEntity.ok(ApiResponse.of(seat == null ? escrowService.settleTicketed(orderItemId)
+                : escrowService.settleTicketed(orderItemId, seat), "Escrow item settled to the paid supplier"));
     }
+
+    public record SettleTicketed(java.math.BigDecimal refundAmount) {}
 
     public record SettledRefundRequest(@jakarta.validation.constraints.NotNull
                                        @jakarta.validation.constraints.DecimalMin("0.00") java.math.BigDecimal amount) {}

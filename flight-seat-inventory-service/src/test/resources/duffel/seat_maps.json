@@ -1,0 +1,77 @@
+{
+  "data": [
+    {
+      "id": "sea_0000SEATS000000000002",
+      "segment_id": "seg_0000SEATS000000000002",
+      "slice_id": "sli_0000SEATS0000000000S1",
+      "cabins": [
+        {
+          "cabin_class": "economy",
+          "deck": 0,
+          "aisles": 1,
+          "wings": null,
+          "rows": [
+            {"sections": [
+              {"elements": [
+                {"type": "seat", "designator": "3A", "name": null, "disclosures": [], "available_services": []},
+                {"type": "seat", "designator": "3C", "name": "Window seat", "disclosures": [],
+                 "available_services": [{"id": "ase_0000SEATS3C00000000001", "passenger_id": "pas_0000SEATS0000000000P1",
+                                         "total_amount": "10.00", "total_currency": "USD"}]}
+              ]}
+            ]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sea_0000SEATS000000000001",
+      "segment_id": "seg_0000SEATS000000000001",
+      "slice_id": "sli_0000SEATS0000000000S1",
+      "cabins": [
+        {
+          "cabin_class": "economy",
+          "deck": 0,
+          "aisles": 1,
+          "wings": {"first_row_index": 1, "last_row_index": 2},
+          "rows": [
+            {"sections": [
+              {"elements": [{"type": "lavatory"}, {"type": "galley"}]},
+              {"elements": [{"type": "closet"}, {"type": "stairs"}]}
+            ]},
+            {"sections": [
+              {"elements": [
+                {"type": "exit_row"},
+                {"type": "seat", "designator": "12A", "name": "Extra legroom", "disclosures": ["No infants in exit rows"],
+                 "available_services": [{"id": "ase_0000SEATS12A0000000001", "passenger_id": "pas_0000SEATS0000000000P1",
+                                         "total_amount": "25.00", "total_currency": "USD"}]},
+                {"type": "seat", "designator": "12B", "name": null, "disclosures": [],
+                 "available_services": [{"id": "ase_0000SEATS12B0000000001", "passenger_id": "pas_0000SEATS0000000000P1",
+                                         "total_amount": "0.00", "total_currency": "USD"}]}
+              ]},
+              {"elements": [
+                {"type": "seat", "designator": "12C", "name": null, "disclosures": [], "available_services": []},
+                {"type": "seat", "designator": "12D", "name": null, "disclosures": [],
+                 "available_services": [{"id": "ase_0000SEATS12DOTHER00001", "passenger_id": "pas_0000OTHERPASSENGER01",
+                                         "total_amount": "5.00", "total_currency": "USD"}]},
+                {"type": "exit_row"}
+              ]}
+            ]},
+            {"sections": [
+              {"elements": [
+                {"type": "bassinet"},
+                {"type": "seat", "designator": "14A", "name": null, "disclosures": [], "available_services": []}
+              ]},
+              {"elements": [
+                {"type": "empty"},
+                {"type": "seat", "designator": "14C", "name": null, "disclosures": [],
+                 "available_services": [{"id": "ase_0000SEATS14C0000000001", "passenger_id": "pas_0000SEATS0000000000P1",
+                                         "total_amount": "8.82", "total_currency": "USD"}]},
+                {"type": "jump_seat"}
+              ]}
+            ]}
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -34,14 +34,35 @@ public interface FlightHoldClient {
                        UUID principalUserId, String idempotencyKey, String orderCorrelationId,
                        String identityType, String identityNumber, String nationality, String passengerGender,
                        LocalDate passengerBirthDate, String passengerEmail, String passengerPhone, String passportNumber,
-                       String passportCountry, LocalDate passportExpiry) {
+                       String passportCountry, LocalDate passportExpiry,
+                       java.util.List<com.waylo.packagebookingservice.dto.SeatChoice> seats) {
+        /** Without Duffel seats. */
+        public HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
+                           UUID principalUserId, String idempotencyKey, String orderCorrelationId,
+                           String identityType, String identityNumber, String nationality, String passengerGender,
+                           LocalDate passengerBirthDate, String passengerEmail, String passengerPhone, String passportNumber,
+                           String passportCountry, LocalDate passportExpiry) {
+            this(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
+                    orderCorrelationId, identityType, identityNumber, nationality, passengerGender, passengerBirthDate,
+                    passengerEmail, passengerPhone, passportNumber, passportCountry, passportExpiry, null);
+        }
+
+        /** SEAT-MAP-CONTRACT.md 6.3: Duffel seats [{segmentIndex, designator}], null/empty = none. */
+        public HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
+                           UUID principalUserId, String idempotencyKey, String orderCorrelationId,
+                           String identityType, String identityNumber, String nationality, PassengerData p,
+                           java.util.List<com.waylo.packagebookingservice.dto.SeatChoice> seats) {
+            this(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
+                    orderCorrelationId, identityType, identityNumber, nationality, p.passengerGender(),
+                    p.passengerBirthDate(), p.passengerEmail(), p.passengerPhone(), p.passportNumber(),
+                    p.passportCountry(), p.passportExpiry(), seats == null || seats.isEmpty() ? null : seats);
+        }
+
         public HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
                            UUID principalUserId, String idempotencyKey, String orderCorrelationId,
                            String identityType, String identityNumber, String nationality, PassengerData p) {
             this(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
-                    orderCorrelationId, identityType, identityNumber, nationality, p.passengerGender(),
-                    p.passengerBirthDate(), p.passengerEmail(), p.passengerPhone(), p.passportNumber(),
-                    p.passportCountry(), p.passportExpiry());
+                    orderCorrelationId, identityType, identityNumber, nationality, p, null);
         }
 
         public HoldRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
@@ -52,14 +73,32 @@ public interface FlightHoldClient {
         }
     }
     record Envelope<T>(boolean success, T data, String message) {}
-    /** supplierCurrency..conditionsOfCarriageUrl: DUFFEL fields (DUFFEL-ADAPTER-CONTRACT.md 3.2), null/false for INTERNAL. */
+    /**
+     * supplierCurrency..conditionsOfCarriageUrl: DUFFEL fields (DUFFEL-ADAPTER-CONTRACT.md 3.2), null/false for INTERNAL.
+     * seats..seatsRefundAmount (SEAT-MAP-CONTRACT.md 6.3): Duffel seats [{segmentIndex, flightNumber, designator, price,
+     * refused}], their TRY total, whether the airline refused them at ticketing and the refused seats' TRY amount.
+     */
     record HoldDto(UUID holdId, String supplier, String flightNumber, String airline, String departureAirport,
                    String arrivalAirport, Instant departureTime, Instant arrivalTime, String cabin, String seatNumber,
                    String passengerFirstName, String passengerLastName, String currency, BigDecimal totalAmount,
                    BigDecimal supplierNetAmount, String status, Instant expiresAt, String pnr, String ticketNumber,
                    String identityType, String identityNumber, String nationality, String supplierCurrency,
                    BigDecimal supplierAmount, BigDecimal fxRate, Boolean international, JsonNode segments,
-                   String conditionsOfCarriageUrl, Boolean testMode) {
+                   String conditionsOfCarriageUrl, Boolean testMode, JsonNode seats, BigDecimal seatsAmount,
+                   Boolean seatsRefused, BigDecimal seatsRefundAmount) {
+        public HoldDto(UUID holdId, String supplier, String flightNumber, String airline, String departureAirport,
+                       String arrivalAirport, Instant departureTime, Instant arrivalTime, String cabin, String seatNumber,
+                       String passengerFirstName, String passengerLastName, String currency, BigDecimal totalAmount,
+                       BigDecimal supplierNetAmount, String status, Instant expiresAt, String pnr, String ticketNumber,
+                       String identityType, String identityNumber, String nationality, String supplierCurrency,
+                       BigDecimal supplierAmount, BigDecimal fxRate, Boolean international, JsonNode segments,
+                       String conditionsOfCarriageUrl, Boolean testMode) {
+            this(holdId, supplier, flightNumber, airline, departureAirport, arrivalAirport, departureTime, arrivalTime, cabin,
+                    seatNumber, passengerFirstName, passengerLastName, currency, totalAmount, supplierNetAmount, status,
+                    expiresAt, pnr, ticketNumber, identityType, identityNumber, nationality, supplierCurrency, supplierAmount,
+                    fxRate, international, segments, conditionsOfCarriageUrl, testMode, null, null, null, null);
+        }
+
         public HoldDto(UUID holdId, String supplier, String flightNumber, String airline, String departureAirport,
                        String arrivalAirport, Instant departureTime, Instant arrivalTime, String cabin, String seatNumber,
                        String passengerFirstName, String passengerLastName, String currency, BigDecimal totalAmount,

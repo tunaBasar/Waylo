@@ -27,11 +27,23 @@ public record FlightOrderCreateRequest(
         @Size(max = 20) String passengerPhone,
         @Size(max = 30) String passportNumber,
         @Size(max = 2) String passportCountry,
-        LocalDate passportExpiry) {
+        LocalDate passportExpiry,
+        /** DUFFEL offers only (SEAT-MAP-CONTRACT.md 6.3): at most one seat per segment; INTERNAL 422 SEATS_NOT_SUPPORTED. */
+        @Size(max = 2) java.util.List<@jakarta.validation.constraints.NotNull @jakarta.validation.Valid SeatChoice> seats) {
+
+    public FlightOrderCreateRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
+                                    String promoCode, String identityType, String identityNumber, String nationality,
+                                    String passengerGender, LocalDate passengerBirthDate, String passengerEmail,
+                                    String passengerPhone, String passportNumber, String passportCountry,
+                                    LocalDate passportExpiry) {
+        this(offerId, seatNumber, passengerFirstName, passengerLastName, promoCode, identityType, identityNumber, nationality,
+                passengerGender, passengerBirthDate, passengerEmail, passengerPhone, passportNumber, passportCountry,
+                passportExpiry, null);
+    }
 
     public FlightOrderCreateRequest(String offerId, String seatNumber, String passengerFirstName, String passengerLastName,
                                     String promoCode, String identityType, String identityNumber, String nationality) {
         this(offerId, seatNumber, passengerFirstName, passengerLastName, promoCode, identityType, identityNumber, nationality,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
     }
 }

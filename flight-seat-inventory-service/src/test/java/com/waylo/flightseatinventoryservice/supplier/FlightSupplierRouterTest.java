@@ -113,4 +113,50 @@ class FlightSupplierRouterTest {
         router.search(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 2));
         verify(duffel, never()).searchOffers(any());
     }
+
+    // ---------- SEAT-MAP-CONTRACT.md 6.2, 6.3: INTERNAL offers ----------
+
+    @Test
+    void internalOfferHasNoSeatMap() {
+        FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
+        var e = assertThrows(com.waylo.flightseatinventoryservice.exception.ResourceNotFoundException.class,
+                () -> router.seatMap("i1.sig"));
+        assertEquals("SEAT_MAP_NOT_AVAILABLE", e.getCode());
+        verify(duffel, never()).seatMap(any());
+    }
+
+    @Test
+    void duffelOfferWithoutAdapterHasNoSeatMap() {
+        FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(null), clock, 1000);
+        assertEquals("SEAT_MAP_NOT_AVAILABLE", assertThrows(
+                com.waylo.flightseatinventoryservice.exception.ResourceNotFoundException.class,
+                () -> router.seatMap("DFL.a.b")).getCode());
+    }
+
+    @Test
+    void duffelSeatMapIsDelegated() {
+        SeatMap map = new SeatMap("DFL.a.b", "TRY", List.of());
+        when(duffel.seatMap("DFL.a.b")).thenReturn(map);
+        FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
+        assertSame(map, router.seatMap("DFL.a.b"));
+    }
+
+    @Test
+    void internalHoldWithSeatsIsSeatsNotSupported() {
+        FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
+        HoldCommand c = new HoldCommand("i1.sig", null, "Ali", "Kaya", UUID.randomUUID(), "k", null, "TCKN",
+                "10000000146", null, null, null, null, null, null, null, null, List.of(new SeatChoice(0, "12A")));
+        BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> router.hold(c));
+        assertEquals("SEATS_NOT_SUPPORTED", e.getRuleCode());
+        verify(internal, never()).hold(any());
+    }
+
+    @Test
+    void duffelHoldWithSeatsGoesToDuffel() {
+        HoldCommand c = new HoldCommand("DFL.a.b", null, "Ali", "Kaya", UUID.randomUUID(), "k", null, null,
+                null, null, null, null, null, null, null, null, null, List.of(new SeatChoice(0, "12A")));
+        FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
+        router.hold(c);
+        verify(duffel).hold(c);
+    }
 }
