@@ -39,7 +39,28 @@ class PartnerOrderServiceTest {
     private PartnerOrderItemResponse row() {
         return new PartnerOrderItemResponse(UUID.randomUUID(), UUID.randomUUID(), "CONFIRMED", Instant.now(),
                 "Deluxe room", new BigDecimal("200.00"), "USD", UUID.randomUUID(), null, null,
-                "HOTEL", LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4), null, null, "ACTIVE", null, null, null, 0L, null, null);
+                "HOTEL", LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4), null, null, "ACTIVE", null, null, null, 0L, null, null, null, null);
+    }
+
+    @Test
+    void packageSale_carriesPackageIdAndTitle_andNormalSaleCarriesNulls() {
+        UUID pkg = UUID.randomUUID();
+        var sold = new PartnerOrderItemResponse(UUID.randomUUID(), UUID.randomUUID(), "CONFIRMED", Instant.now(),
+                "Deluxe room", new BigDecimal("200.00"), "TRY", UUID.randomUUID(), null, null,
+                "HOTEL", LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 4), null, null, "ACTIVE", null, null, null, 0L, 2, 0,
+                pkg, "Bodrum kaçamağı");
+        when(auth.check(user, org, "RESERVATION_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of()));
+        when(repo.findPartnerItems(any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(sold, row()), PageRequest.of(0, 20), 2));
+
+        var page = service.list(user, org, null, null, null, 0, 20);
+
+        assertThat(page.items().get(0).curatedPackageId()).isEqualTo(pkg);
+        assertThat(page.items().get(0).curatedPackageTitle()).isEqualTo("Bodrum kaçamağı");
+        assertThat(page.items().get(1).curatedPackageId()).isNull();
+        assertThat(page.items().get(1).curatedPackageTitle()).isNull();
+        String json = JsonMapper.builder().build().writeValueAsString(sold);
+        assertThat(json).contains("\"curatedPackageId\":\"" + pkg + "\"", "\"curatedPackageTitle\":\"Bodrum kaçamağı\"");
     }
 
     @Test

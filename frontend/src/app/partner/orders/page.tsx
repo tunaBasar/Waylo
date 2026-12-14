@@ -13,6 +13,7 @@ import { formatMoney } from '@/lib/partner-car';
 import { formatDate } from '@/lib/utils';
 import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusChip, Toolbar } from '@/components/partner/ui';
 import { displayItemText } from '@/lib/order-text';
+import { packageSaleText } from '@/lib/partner-package-sales';
 
 const PAGE_SIZE = 20;
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
@@ -119,9 +120,11 @@ export default function PartnerOrdersPage() {
                   const guest = [i.passengerFirstName, i.passengerLastName].filter(Boolean).join(' ');
                   const range = dates(i);
                   const hotelGuest = i.vertical === 'HOTEL' ? guestLine(i.passengerFirstName, i.passengerLastName, i.adults, i.childrenCount) : null;
+                  const packageSale = packageSaleText(i);
                   return (
                     <div className="min-w-0">
                       <p className="font-semibold text-on-surface">{displayItemText(i.description)}</p>
+                      {packageSale && <p className="mt-1"><StatusChip tone="info" icon="luggage">{packageSale}</StatusChip></p>}
                       <p className="mt-0.5 text-sm font-normal text-on-surface-variant">
                         {VERTICAL_LABEL[i.vertical] ?? i.vertical} · Sipariş tarihi {formatDate(i.orderCreatedAt)}
                       </p>

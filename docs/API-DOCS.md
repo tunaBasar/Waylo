@@ -1300,6 +1300,8 @@ Response `data`: `{voucherId, orderItemId, description, amountReleased, currency
 
 Items also carry `pickupAt, returnAt, vertical, checkIn, checkOut, passengerFirstName, passengerLastName, voucherStatus, cancelOutcome, refundAmount`
 (`PartnerOrderItemResponse`). Permission `RESERVATION_READ`.
+D118: `curatedPackageId` (UUID) and `curatedPackageTitle` (current package title) are set when the order was bought through a
+ready-made package (`orders.curated_package_id`), both null otherwise. The panel shows them as "Hazır paket: {title}".
 
 #### `GET /api/admin/orders?status=&vertical=&from=&to=&page=&size=` - All orders (ADMIN)
 

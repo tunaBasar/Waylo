@@ -52,9 +52,10 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
                 i.unitAmount * i.quantity, i.currency, i.fulfillmentRef, i.pickupAt, i.returnAt,
                 cast(i.vertical as string), i.checkIn, i.checkOut, i.passengerFirstName, i.passengerLastName,
                 cast(v.status as string), i.cancelOutcome, i.refundAmount,
-                v.checkedOutAt, v.version, i.adults, i.childrenCount)
+                v.checkedOutAt, v.version, i.adults, i.childrenCount, o.curatedPackageId, cp.title)
             from OrderItem i join Order o on o.id = i.orderId
             left join Voucher v on v.orderItemId = i.id
+            left join CuratedPackage cp on cp.id = o.curatedPackageId
             where i.supplierOrganizationId = :orgId
               and o.status in :statuses
               and o.createdAt >= :fromTs and o.createdAt < :toTs

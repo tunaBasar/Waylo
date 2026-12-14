@@ -28,5 +28,9 @@ public record PartnerOrderItemResponse(
         Instant checkedOutAt,
         Long stayVersion,
         Integer adults,
-        Integer childrenCount
+        Integer childrenCount,
+        /** D118: the ready-made package the order was bought through, null for a normal purchase. */
+        UUID curatedPackageId,
+        /** Current title of that package (null when the order has none). */
+        String curatedPackageTitle
 ) {}
