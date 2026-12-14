@@ -426,6 +426,9 @@ export interface PlanState {
   origin?: PlanOrigin;
   /** D118: the ready-made package this plan was started from ("Paketi planla"). */
   curatedPackage?: PackagePreset;
+  /** FLIGHT-CHILDREN-CONTRACT 5: children (2-11) and lap infants (0-1) travelling with the adults. */
+  childAges?: number[];
+  infantAges?: number[];
 }
 
 const ostr = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
@@ -469,6 +472,11 @@ export function parsePlan(raw: string | null): PlanState | null {
   }
   const preset = parsePreset(o.curatedPackage);
   if (preset) plan.curatedPackage = preset;
+  const ages = (v: unknown, lo: number, hi: number) => (Array.isArray(v) ? v.filter((a): a is number => Number.isInteger(a) && a >= lo && a <= hi) : []);
+  const kids = ages(o.childAges, 2, 11).slice(0, Math.max(0, Math.min(8, 9 - plan.adults)));
+  const babies = ages(o.infantAges, 0, 1).slice(0, plan.adults);
+  if (kids.length) plan.childAges = kids;
+  if (babies.length) plan.infantAges = babies;
   return plan;
 }
 

@@ -1,0 +1,79 @@
+/**
+ * Children and infants of the web trip planner (FLIGHT-CHILDREN-CONTRACT 1 and 5). Web copy of
+ * mobile/src/features/plan/planParty.ts. Pure, unit tested; imports only import-free modules.
+ */
+import { partyText } from './flight-party';
+import { tripFlightAges } from './trip-context';
+
+export const PLAN_ADULT_LABEL = 'Yetişkin';
+export const PLAN_CHILD_LABEL = 'Çocuk (2-11 yaş)';
+export const PLAN_INFANT_LABEL = 'Bebek (0-2 yaş, kucakta)';
+export const childAgeLabel = (i: number): string => `${i + 1}. çocuğun yaşı`;
+export const infantAgeLabel = (i: number): string => `${i + 1}. bebeğin yaşı`;
+/** New children start at 2 and infants at 0; the traveller sets the real age. */
+export const NEW_CHILD_AGE = 2;
+export const NEW_INFANT_AGE = 0;
+export const PLAN_MAX_CHILDREN = 8;
+export const CHILD_AGES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export const INFANT_AGES = [0, 1];
+
+export interface PlanAges { childAges?: number[]; infantAges?: number[] }
+
+/** Resizes an age list, new entries get `fill`. */
+export function resizeAges(list: number[], n: number, fill: number): number[] {
+  return Array.from({ length: Math.max(0, n) }, (_, i) => (i < list.length ? list[i] : fill));
+}
+
+/** Stepper bounds of the plan form: children 0..min(8, 9 - adults) (flight seats), infants 0..adults. */
+export function planPartyLimits(adults: number): { children: number; infants: number } {
+  return { children: Math.max(0, Math.min(PLAN_MAX_CHILDREN, 9 - adults)), infants: Math.max(0, adults) };
+}
+
+/** Stored ages back to valid lists (children 2-11, infants 0-1, within the limits of `adults`); empty lists are left out. */
+export function parseAges(o: { childAges?: unknown; infantAges?: unknown } | null | undefined, adults: number): PlanAges {
+  const lim = planPartyLimits(adults);
+  const ints = (v: unknown, lo: number, hi: number) => (Array.isArray(v) ? v.filter((a): a is number => Number.isInteger(a) && a >= lo && a <= hi) : []);
+  const c = ints(o?.childAges, 2, 11).slice(0, lim.children);
+  const i = ints(o?.infantAges, 0, 1).slice(0, lim.infants);
+  return { ...(c.length ? { childAges: c } : {}), ...(i.length ? { infantAges: i } : {}) };
+}
+
+/**
+ * Ages a flight leg carries: the plan's own children and infants when the plan has any, else the trip context's.
+ * Both go through the same contract filter (children 2-11 with adults + children <= 9, infants 0-1 at most one per adult).
+ */
+export function planLegAges(plan: PlanAges | null | undefined, trip: PlanAges | null | undefined, legAdults: number): PlanAges {
+  const own = !!plan && ((plan.childAges?.length ?? 0) + (plan.infantAges?.length ?? 0) > 0);
+  return tripFlightAges(own ? plan : trip, legAdults);
+}
+
+/** Seated passengers of a leg: adults and children (an infant sits on a lap). */
+export const legSeated = (q: { adults: number; childAges?: number[] }): number => q.adults + (q.childAges?.length ?? 0);
+
+const moneyText = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+
+/**
+ * Leg total of an offer: one-type parties "N yolcu: X" (null for one passenger); a party with children or infants
+ * shows the group total for everyone, "2 yetişkin, 1 çocuk, 1 bebek: X". The group total is the offer's own when it was
+ * priced for the whole party, else the per-seat price times the seated passengers.
+ */
+export function legTotalsText(o: { totalAmount: number; currency: string; adults?: number; groupTotal?: number; children?: number; infants?: number },
+  q: { adults: number; childAges?: number[]; infantAges?: number[] }): string | null {
+  const children = q.childAges?.length ?? 0;
+  const infants = q.infantAges?.length ?? 0;
+  const priced = typeof o.groupTotal === 'number' && (o.adults ?? 0) === q.adults && (o.children ?? 0) === children && (o.infants ?? 0) === infants;
+  const seated = legSeated(q);
+  const total = priced ? (o.groupTotal as number) : o.totalAmount * seated;
+  if (children + infants === 0) return q.adults > 1 ? `${q.adults} yolcu: ${moneyText(total, o.currency)}` : null;
+  return `${partyText({ adults: q.adults, children, infants })}: ${moneyText(total, o.currency)}`;
+}
+
+/** Subtitle part of the plan party: "2 yetişkin, 1 çocuk". */
+export const planPartyText = (adults: number, ages: PlanAges | null | undefined): string =>
+  partyText({ adults, children: ages?.childAges?.length ?? 0, infants: ages?.infantAges?.length ?? 0 });
+
+/** The ages of a plan, for copying into a new plan of the same trip. */
+export const agesOf = (p: PlanAges | null | undefined): PlanAges => ({
+  ...(p?.childAges?.length ? { childAges: [...p.childAges] } : {}),
+  ...(p?.infantAges?.length ? { infantAges: [...p.infantAges] } : {}),
+});

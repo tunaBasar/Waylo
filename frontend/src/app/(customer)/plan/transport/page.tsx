@@ -10,7 +10,8 @@ import { FlightGroupCard } from '@/components/FlightGroupCard';
 import { groupFlights } from '@/lib/offer-groups';
 import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer, type PartyAges } from '@/lib/flight';
 import { offerHref } from '@/lib/flight-round';
-import { readTripContext, tripFlightAges } from '@/lib/trip-context';
+import { readTripContext } from '@/lib/trip-context';
+import { agesOf, legTotalsText, planLegAges, type PlanAges } from '@/lib/plan-party';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
 import { airportByCode, airportDecision, fallbackPlace, terminalFallbackNote } from '@/lib/plan-area';
@@ -24,7 +25,7 @@ import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { NO_BUS_CITY_TEXT, NO_BUS_TEXT } from '@/lib/no-bus';
 import type { CartItem } from '@/lib/cart';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
-import { stepAfterTransport } from '@/lib/package-plan';
+import { stepAfterTransport, originAirportChoice } from '@/lib/package-plan';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 
 const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
@@ -70,17 +71,20 @@ function LegStrip({ kind, from, to, date, today, adults, ages, onSelect }: { kin
   return <FareStrip days={cur ? cur.days : null} selected={date} onSelect={onSelect} emptyText={kind === 'bus' ? 'Sefer yok' : undefined} />;
 }
 
-function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[] }) {
+function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[]; planAges: PlanAges }) {
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string | null } | null>(null);
   // FLIGHT-CHILDREN-CONTRACT 5: the trip's children and infants fly along with the plan's adults (read after mount,
   // the trip context lives in sessionStorage); null until read so the leg searches once.
   const [ages, setAges] = useState<PartyAges | null>(null);
+  const planKey = `${(planAges.childAges ?? []).join(',')}|${(planAges.infantAges ?? []).join(',')}`;
   useEffect(() => {
     let alive = true;
-    void Promise.resolve().then(() => { if (alive) setAges(tripFlightAges(readTripContext(), adults)); });
+    // The plan's own children and infants first, else the trip context's (FLIGHT-CHILDREN-CONTRACT 5).
+    void Promise.resolve().then(() => { if (alive) setAges(planLegAges(planAges, readTripContext(), adults)); });
     return () => { alive = false; };
-  }, [adults]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `planAges` is covered by `planKey`
+  }, [adults, planKey]);
   const agesKey = ages ? `${(ages.childAges ?? []).join(',')}|${(ages.infantAges ?? []).join(',')}` : 'wait';
   const key = `${from}|${to}|${date}|${adults}|${agesKey}`;
   useEffect(() => {
@@ -106,10 +110,17 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { titl
       {!cur && <p className="text-sm text-on-surface-variant">Uçuşlar aranıyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
-      {cur && groupFlights(cur.offers).map(g => (
-        <FlightGroupCard key={g.key} group={g} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
-          selectHref={o => offerHref(o.offerId, adults, undefined, ages ?? undefined)} />
-      ))}
+      {cur && groupFlights(cur.offers).map(g => {
+        const mixed = !!ages && (ages.childAges?.length ?? 0) + (ages.infantAges?.length ?? 0) > 0;
+        const legTotal = mixed && g.offers.length === 1 ? legTotalsText(g.offers[0], { adults, ...ages }) : null;
+        return (
+          <div key={g.key}>
+            <FlightGroupCard group={g} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
+              selectHref={o => offerHref(o.offerId, adults, undefined, ages ?? undefined)} />
+            {legTotal && <p className="num mt-1 px-1 text-right text-xs text-on-surface-variant" data-testid="plan-leg-total">{legTotal}</p>}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -179,6 +190,21 @@ export default function PlanTransportPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedText || presetOrigin) setOriginText(t => t || savedText || presetOrigin);
   }, [savedText, presetOrigin]);
+  // D118: a package FLIGHT origin city becomes its airport: exactly one is preselected, several are quick choices.
+  const [originAirports, setOriginAirports] = useState<{ city: string; choices: PlanAirport[] } | null>(null);
+  useEffect(() => {
+    if (mode !== 'FLIGHT' || !presetOrigin || saved) return;
+    let alive = true;
+    planApi.airports(presetOrigin)
+      .then(r => {
+        if (!alive) return;
+        const pick = originAirportChoice(airportsForCity(r.data ?? [], presetOrigin));
+        if (pick.preselect) { const opt = airportOption(pick.preselect); setOriginSel(opt); setOriginText(opt.label); }
+        setOriginAirports({ city: presetOrigin, choices: pick.choices });
+      })
+      .catch(() => { /* the typed city stays */ });
+    return () => { alive = false; };
+  }, [mode, presetOrigin, saved]);
   useEffect(() => {
     if (!city || mode !== 'FLIGHT') return;
     let alive = true;
@@ -313,6 +339,23 @@ export default function PlanTransportPage() {
           <div className="flex items-end">
             <button type="button" onClick={() => void confirmOrigin()} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">Seferleri göster</button>
           </div>
+          {mode === 'FLIGHT' && !origin && originAirports && originAirports.city === presetOrigin && originAirports.choices.length > 1 && (
+            <div className="md:col-span-2" data-testid="plan-origin-choices">
+              <span className="mb-1 block text-xs font-medium text-on-surface-variant">Paketin kalkış havalimanını seçin</span>
+              <div className="flex flex-wrap gap-2">
+                {originAirports.choices.map(a => {
+                  const opt = airportOption(a);
+                  const on = originSel?.value === opt.value;
+                  return (
+                    <button key={a.iataCode} type="button" aria-pressed={on} onClick={() => { setOriginSel(opt); setOriginText(opt.label); setOriginError(null); }}
+                      className={`min-h-11 rounded-full px-4 text-sm ${on ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface'}`}>
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {mode === 'FLIGHT' && airports && airports.city === city && airports.note && cityAirports && cityAirports.length > 0 && (
             <p className="text-xs text-on-surface-variant md:col-span-2">{airports.note}</p>
           )}
@@ -348,8 +391,8 @@ export default function PlanTransportPage() {
 
       {mode === 'FLIGHT' && origin && dest && origin !== dest && (
         <div className="grid gap-space-sm lg:grid-cols-2">
-          <FlightLeg key={`go-${origin}-${dest}`} title="Gidiş" from={origin} to={dest} initialDate={checkIn} today={today} adults={flightLegAdults(plan.adults)} cart={cart} />
-          <FlightLeg key={`back-${origin}-${dest}`} title="Dönüş" from={dest} to={origin} initialDate={checkOut} today={today} adults={flightLegAdults(plan.adults)} cart={cart} />
+          <FlightLeg key={`go-${origin}-${dest}`} title="Gidiş" from={origin} to={dest} initialDate={checkIn} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} />
+          <FlightLeg key={`back-${origin}-${dest}`} title="Dönüş" from={dest} to={origin} initialDate={checkOut} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} />
         </div>
       )}
       {mode === 'FLIGHT' && plan.adults > 9 && <p className="text-xs text-on-surface-variant">{FLIGHT_LEG_LIMIT_NOTE}</p>}

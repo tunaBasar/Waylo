@@ -6,6 +6,26 @@
 import type { CuratedPackage, PackagePreset, PackageTag } from './curated-packages';
 import type { PlanState } from './plan';
 
+/**
+ * Origin airports of a package's originCity (already filtered to that city): exactly one is preselected, several
+ * become quick choices, none leaves the field as typed text.
+ */
+export function originAirportChoice<T extends { iataCode: string }>(airports: T[]): { preselect: T | null; choices: T[] } {
+  const unique = airports.filter((a, i) => airports.findIndex(b => b.iataCode === a.iataCode) === i);
+  if (unique.length === 1) return { preselect: unique[0], choices: [] };
+  return { preselect: null, choices: unique };
+}
+
+/**
+ * The tag follows the package hotel: false once the cart has hotel items and none is the package hotel (the quote page
+ * labels hotel items "{hotel name} - {room type}"). No hotel in the cart yet, or an unknown package hotel: true.
+ */
+export function tagFollowsHotel(items: { vertical: string; label: string }[], hotelName: string | null | undefined): boolean {
+  const hotels = items.filter(i => i.vertical === 'HOTEL');
+  if (hotels.length === 0 || !hotelName) return true;
+  return hotels.some(i => i.label === hotelName || i.label.startsWith(`${hotelName} - `));
+}
+
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 function addDaysIso(iso: string, n: number): string {
@@ -129,11 +149,27 @@ export function loadTag(): PackageTag | null {
   return key ? parseTag(window.localStorage.getItem(key)) : null;
 }
 
-export function saveTag(tag: PackageTag | null): void {
+/** Package hotel name stored next to the tag (for tagFollowsHotel), null when unknown. */
+export function parseTagHotel(raw: string | null): string | null {
+  try {
+    const o = JSON.parse(raw ?? 'null') as { hotelName?: unknown } | null;
+    return o && typeof o.hotelName === 'string' && o.hotelName.trim() ? o.hotelName : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadTagHotel(): string | null {
+  if (typeof window === 'undefined') return null;
+  const key = tagKey(currentUser());
+  return key ? parseTagHotel(window.localStorage.getItem(key)) : null;
+}
+
+export function saveTag(tag: PackageTag | null, hotelName?: string | null): void {
   if (typeof window === 'undefined') return;
   const key = tagKey(currentUser());
   if (!key) return;
-  if (tag) window.localStorage.setItem(key, JSON.stringify({ id: tag.id, title: tag.title }));
+  if (tag) window.localStorage.setItem(key, JSON.stringify({ id: tag.id, title: tag.title, ...(hotelName ? { hotelName } : {}) }));
   else window.localStorage.removeItem(key);
   window.dispatchEvent(new Event('waylo-cart'));
 }

@@ -24,6 +24,8 @@ import { busPrefill, flightPrefill, foldCity, hotelPrefill, istanbulToday, readT
 import { airportsOf, busCitiesOf, saveFlightTrip, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { PackagesShelf } from '@/components/packages/PackagesShelf';
+import { PartyAgesField } from '@/components/plan/PartyAgesField';
+import { PLAN_ADULT_LABEL, planPartyLimits } from '@/lib/plan-party';
 
 type Tab = 'plan' | 'flights' | 'hotels' | 'bus' | 'vehicles';
 
@@ -71,6 +73,9 @@ export default function CustomerHome() {
   const [planCity, setPlanCity] = useState('');
   const [planCitySel, setPlanCitySel] = useState<PlaceOption | null>(null);
   const [planAdults, setPlanAdults] = useState(2);
+  const [planChildAges, setPlanChildAges] = useState<number[]>([]);
+  const [planInfantAges, setPlanInfantAges] = useState<number[]>([]);
+  const planLimits = planPartyLimits(planAdults);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planOffset, setPlanOffset] = useState<number>(0);
   const [planBudget, setPlanBudget] = useState<number | null>(null);
@@ -108,7 +113,7 @@ export default function CustomerHome() {
   const touch = trip.touch;
   function clearTrip() {
     touch();
-    setCity(''); setCitySel(null); setPlanCity(''); setPlanCitySel(null); setPlanAdults(2);
+    setCity(''); setCitySel(null); setPlanCity(''); setPlanCitySel(null); setPlanAdults(2); setPlanChildAges([]); setPlanInfantAges([]);
     setFrom(''); setFromSel(null); setTo(''); setToSel(null); setDate('');
     setBusFrom(''); setBusFromSel(null); setBusTo(''); setBusToSel(null); setBusDate('');
     setPickup(''); setDropoff(''); setLocation('');
@@ -119,7 +124,10 @@ export default function CustomerHome() {
 
   function goPlan(cityValue: string) {
     const start = addDays(todayIso(), planOffset);
-    savePlan({ city: cityValue, adults: planAdults, from: start, ...(planBudget ? { maxPrice: planBudget } : {}) });
+    const ages = { ...(planChildAges.length ? { childAges: planChildAges } : {}), ...(planInfantAges.length ? { infantAges: planInfantAges } : {}) };
+    savePlan({ city: cityValue, adults: planAdults, from: start, ...(planBudget ? { maxPrice: planBudget } : {}), ...ages });
+    // FLIGHT-CHILDREN-CONTRACT 5: the party fills the flight forms too.
+    saveTrip({ adults: planAdults, childAges: planChildAges, infantAges: planInfantAges }, 'HOTEL');
     router.push(planUrl(cityValue, planAdults, start, planBudget));
   }
 
@@ -238,19 +246,21 @@ export default function CustomerHome() {
             <PlaceTypeahead label="Tatil şehri" text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
               placeholder="Şehir yazın ve listeden seçin" labelClassName={label} inputClassName={field} error={planError} />
             <div>
-              <span className={label} id="planner-adults">Yetişkin</span>
+              <span className={label} id="planner-adults">{PLAN_ADULT_LABEL}</span>
               <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
-                <button type="button" aria-label="Yetişkin azalt" disabled={planAdults <= PLAN_MIN_ADULTS}
-                  onClick={() => { touch(); setPlanAdults(a => Math.max(PLAN_MIN_ADULTS, a - 1)); }} className={stepper}>
+                <button type="button" aria-label="Yetişkin azalt" disabled={planAdults <= Math.max(PLAN_MIN_ADULTS, planInfantAges.length)}
+                  onClick={() => { touch(); const n = Math.max(PLAN_MIN_ADULTS, planInfantAges.length, planAdults - 1); const lim = planPartyLimits(n); setPlanAdults(n); setPlanChildAges(a => a.slice(0, lim.children)); setPlanInfantAges(a => a.slice(0, lim.infants)); }} className={stepper}>
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
                 </button>
                 <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
                 <button type="button" aria-label="Yetişkin artır" disabled={planAdults >= PLAN_MAX_ADULTS}
-                  onClick={() => { touch(); setPlanAdults(a => Math.min(PLAN_MAX_ADULTS, a + 1)); }} className={stepper}>
+                  onClick={() => { touch(); const n = Math.min(PLAN_MAX_ADULTS, planAdults + 1); setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); }} className={stepper}>
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
                 </button>
               </div>
             </div>
+            <PartyAgesField kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
+            <PartyAgesField kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
             <div className="sm:col-span-2">
               <span className={label} id="planner-when">Ne zaman?</span>
               <div className="flex flex-wrap gap-2" role="group" aria-labelledby="planner-when">

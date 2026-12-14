@@ -17,7 +17,8 @@ export function usePlan() {
     setPlanState(next);
     // A stay chosen in the planner fills the other search forms afterwards (TRIP-CONTEXT-CONTRACT 3).
     if (next.checkIn && next.checkOut) {
-      saveTrip({ city: next.hotel?.city ?? next.city, start: next.checkIn, end: next.checkOut, adults: next.adults }, 'HOTEL');
+      saveTrip({ city: next.hotel?.city ?? next.city, start: next.checkIn, end: next.checkOut, adults: next.adults,
+        childAges: next.childAges ?? null, infantAges: next.infantAges ?? null }, 'HOTEL');
     }
   }, []);
   return { plan, loaded, setPlan };

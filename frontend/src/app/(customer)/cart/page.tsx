@@ -27,7 +27,7 @@ import { useToast } from '@/components/Toast';
 import { SAVE_FAILED_TEXT, takePending } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
 import { checkoutPackageField, PACKAGE_TAG_REMOVE_TEXT, PACKAGE_UNAVAILABLE_TEXT, tagFrom, tagText, type PackageTag } from '@/lib/curated-packages';
-import { activeTag, isPackageUnavailable, loadTag, saveTag } from '@/lib/package-plan';
+import { activeTag, isPackageUnavailable, loadTag, loadTagHotel, saveTag, tagFollowsHotel } from '@/lib/package-plan';
 import { loadPlan, savePlan } from '@/lib/plan';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
@@ -185,8 +185,17 @@ export default function CartPage() {
     setItems(next);
     // D118: the cart-level package tag; set from an active planner preset, gone with an empty cart.
     let t = loadTag();
-    const preset = loadPlan()?.curatedPackage;
-    if (!t && preset && next.length > 0) { t = tagFrom(preset); saveTag(t); }
+    const planNow = loadPlan();
+    const preset = planNow?.curatedPackage;
+    const presetHotel = preset ? planNow?.hotel?.name ?? null : null;
+    if (!t && preset && next.length > 0) { t = tagFrom(preset); saveTag(t, presetHotel); }
+    // The tag follows the package hotel: another hotel in the cart drops tag and preset quietly.
+    const tagHotel = t ? loadTagHotel() ?? (preset?.id === t.id ? presetHotel : null) : null;
+    if (t && !tagFollowsHotel(next, tagHotel)) {
+      if (preset) { const { curatedPackage: _drop, ...rest } = planNow!; void _drop; savePlan(rest); }
+      saveTag(null);
+      t = null;
+    }
     setTag(activeTag(t, next.length));
   }, []);
   /* eslint-disable react-hooks/set-state-in-effect */

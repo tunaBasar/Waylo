@@ -21,6 +21,7 @@ import {
 import { useCartItems, usePlan } from '../../usePlan';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { packageRoomFirst, stepAfterHotel } from '@/lib/package-plan';
+import { agesOf } from '@/lib/plan-party';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 
 import { DateRangePicker } from '@/components/calendar/DateRangePicker';
@@ -127,7 +128,7 @@ export default function PlanHotelPage() {
     if (!hotel || !stay) return;
     setQuoting(true);
     setQuoteError(null);
-    setPlan({ city: plan?.city ?? hotel.city, adults, from, transport: plan?.transport,
+    setPlan({ city: plan?.city ?? hotel.city, adults, from, transport: plan?.transport, ...agesOf(plan),
       ...(plan?.curatedPackage && plan.hotel?.id === hotel.id ? { curatedPackage: plan.curatedPackage } : {}),
       hotel: { id: hotel.id, name: hotel.name, city: hotel.city }, checkIn: stay.checkIn, checkOut: stay.checkOut });
     hotelStayApi.createQuote({ hotelId: hotel.id, roomTypeId: offer.roomTypeId, ratePlanId: offer.ratePlanId, ...stay })

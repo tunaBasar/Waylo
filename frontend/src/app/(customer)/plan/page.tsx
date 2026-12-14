@@ -7,9 +7,10 @@ import { todayIso } from '@/lib/hotel-stay';
 import { ApiError } from '@/lib/api';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
+import { agesOf, planPartyText } from '@/lib/plan-party';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
-  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, parseFrom, parseMaxPrice, parseSort, planApi, savePlan, windowText,
+  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, loadPlan, parseFrom, parseMaxPrice, parseSort, planApi, savePlan, windowText,
   type DiscoverItem, type PlanSort,
 } from '@/lib/plan';
 
@@ -29,6 +30,10 @@ function PlanResults() {
   const from = parseFrom(params.get('from'), today);
   const maxPrice = parseMaxPrice(params.get('maxPrice'));
   const [sort, setSort] = useState<PlanSort>(parseSort(params.get('sort')));
+  const [party, setParty] = useState<ReturnType<typeof agesOf>>({});
+  useEffect(() => {
+    void Promise.resolve().then(() => { const p = loadPlan(); setParty(p && p.city === city && p.adults === adults ? agesOf(p) : {}); });
+  }, [city, adults]);
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}`;
@@ -55,7 +60,10 @@ function PlanResults() {
   }
 
   function pick(h: DiscoverItem) {
-    savePlan({ city, adults, from, ...(maxPrice ? { maxPrice } : {}), hotel: { id: h.id, name: h.name, city: h.city } });
+    // The party's children and infants (home form) stay with the plan of the same city.
+    const prev = loadPlan();
+    const ages = prev && prev.city === city && prev.adults === adults ? agesOf(prev) : {};
+    savePlan({ city, adults, from, ...(maxPrice ? { maxPrice } : {}), ...ages, hotel: { id: h.id, name: h.name, city: h.city } });
   }
 
   if (!city) {
@@ -77,7 +85,7 @@ function PlanResults() {
       </Link>
       <div>
         <h2 className="text-xl font-semibold tracking-tight text-on-surface">{city} otelleri</h2>
-        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {adults} yetişkin{budgetText(maxPrice)}</p>
+        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {planPartyText(adults, party)}{budgetText(maxPrice)}</p>
       </div>
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Sıralama">

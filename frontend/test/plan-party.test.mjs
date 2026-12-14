@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+const toUrl = code => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+const transpile = src => ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+const read = p => readFile(new URL(p, import.meta.url), 'utf8');
+
+const partyUrl = toUrl(transpile(await read('../src/lib/flight-party.ts')));
+const tripUrl = toUrl(transpile(await read('../src/lib/trip-context.ts')));
+const m = await import(toUrl(transpile((await read('../src/lib/plan-party.ts'))
+  .replace("from './flight-party'", `from '${partyUrl}'`).replace("from './trip-context'", `from '${tripUrl}'`))));
+const pkg = await import(toUrl(transpile(await read('../src/lib/package-plan.ts'))));
+
+const apiStub = 'const api = { get: async () => ({}), getWithTotal: async () => ({}) };\n';
+const stripApi = src => apiStub + src.replace(/import \{[^}]+\} from '\.\/api';\n?/, '');
+const placesUrl = toUrl(transpile(stripApi(await read('../src/lib/places.ts'))));
+const plan = await import(toUrl(transpile(stripApi(await read('../src/lib/plan.ts')).replace("from './places'", `from '${placesUrl}'`))));
+
+test('plan form labels and limits follow FLIGHT-CHILDREN-CONTRACT', () => {
+  assert.equal(m.PLAN_ADULT_LABEL, 'Yetişkin');
+  assert.equal(m.PLAN_CHILD_LABEL, 'Çocuk (2-11 yaş)');
+  assert.equal(m.PLAN_INFANT_LABEL, 'Bebek (0-2 yaş, kucakta)');
+  assert.equal(m.childAgeLabel(0), '1. çocuğun yaşı');
+  assert.deepEqual(m.planPartyLimits(2), { children: 7, infants: 2 });
+  assert.deepEqual(m.planPartyLimits(1), { children: 8, infants: 1 });
+  assert.deepEqual(m.planPartyLimits(9), { children: 0, infants: 9 });
+  assert.deepEqual(m.planPartyLimits(10), { children: 0, infants: 10 });
+  assert.deepEqual(m.resizeAges([5], 3, 2), [5, 2, 2]);
+  assert.deepEqual(m.resizeAges([5, 7], 1, 2), [5]);
+});
+
+test('parseAges and the plan state keep only valid ages within the limits', () => {
+  assert.deepEqual(m.parseAges({ childAges: [3, 1, 12, 'x', 8], infantAges: [0, 1, 1] }, 2), { childAges: [3, 8], infantAges: [0, 1] });
+  assert.deepEqual(m.parseAges(null, 2), {});
+  const p = plan.parsePlan(JSON.stringify({ city: 'Bodrum', adults: 2, childAges: [4, 13], infantAges: [1, 0, 1] }));
+  assert.deepEqual(p.childAges, [4]);
+  assert.deepEqual(p.infantAges, [1, 0]);
+  assert.equal(plan.parsePlan(JSON.stringify({ city: 'Bodrum', adults: 2 })).childAges, undefined);
+});
+
+test('planLegAges prefers the plan party over the trip context', () => {
+  assert.deepEqual(m.planLegAges({ childAges: [5] }, { childAges: [9], infantAges: [0] }, 2), { childAges: [5] });
+  assert.deepEqual(m.planLegAges({}, { childAges: [9], infantAges: [0] }, 2), { childAges: [9], infantAges: [0] });
+  assert.deepEqual(m.planLegAges(null, null, 2), {});
+  // adults + children over 9 drops the children (contract filter)
+  assert.deepEqual(m.planLegAges({ childAges: [5, 6] }, null, 8), {});
+});
+
+test('legTotalsText counts every seated passenger', () => {
+  const nbsp = s => s.replace(/\u00a0/g, ' ');
+  const priced = { totalAmount: 1000, currency: 'TRY', adults: 2, groupTotal: 3500, children: 1, infants: 1 };
+  assert.equal(nbsp(m.legTotalsText(priced, { adults: 2, childAges: [5], infantAges: [0] })), '2 yetişkin, 1 çocuk, 1 bebek: ₺3.500,00');
+  // not priced for the whole party: per seat x (adults + children)
+  const perSeat = { totalAmount: 1000, currency: 'TRY', adults: 2, groupTotal: 2000 };
+  assert.equal(nbsp(m.legTotalsText(perSeat, { adults: 2, childAges: [5] })), '2 yetişkin, 1 çocuk: ₺3.000,00');
+  assert.equal(nbsp(m.legTotalsText(perSeat, { adults: 2 })), '2 yolcu: ₺2.000,00');
+  assert.equal(m.legTotalsText({ totalAmount: 1000, currency: 'TRY', adults: 1, groupTotal: 1000 }, { adults: 1 }), null);
+  assert.equal(m.legSeated({ adults: 2, childAges: [3, 4] }), 4);
+  assert.equal(m.planPartyText(2, { childAges: [3], infantAges: [0] }), '2 yetişkin, 1 çocuk, 1 bebek');
+  assert.equal(m.planPartyText(3, null), '3 yetişkin');
+  assert.deepEqual(m.agesOf({ childAges: [3], infantAges: [] }), { childAges: [3] });
+});
+
+test('package origin airports: one preselected, several are choices', () => {
+  const esb = { iataCode: 'ESB', name: 'Esenboğa', city: 'Ankara' };
+  const ist = { iataCode: 'IST', name: 'İstanbul', city: 'İstanbul' };
+  const saw = { iataCode: 'SAW', name: 'Sabiha Gökçen', city: 'İstanbul' };
+  assert.deepEqual(pkg.originAirportChoice([esb, esb]), { preselect: esb, choices: [] });
+  assert.deepEqual(pkg.originAirportChoice([ist, saw]), { preselect: null, choices: [ist, saw] });
+  assert.deepEqual(pkg.originAirportChoice([]), { preselect: null, choices: [] });
+});
+
+test('the cart tag follows the package hotel', () => {
+  const hotel = label => ({ vertical: 'HOTEL', label });
+  const car = { vertical: 'CAR', label: 'Fiat Egea' };
+  assert.equal(pkg.tagFollowsHotel([car], 'Deniz Otel'), true);
+  assert.equal(pkg.tagFollowsHotel([hotel('Deniz Otel - Deniz manzaralı'), car], 'Deniz Otel'), true);
+  assert.equal(pkg.tagFollowsHotel([hotel('Dağ Otel - Standart')], 'Deniz Otel'), false);
+  assert.equal(pkg.tagFollowsHotel([hotel('Dağ Otel - Standart')], null), true);
+  assert.equal(pkg.parseTagHotel('{"id":"p1","title":"T","hotelName":"Deniz Otel"}'), 'Deniz Otel');
+  assert.equal(pkg.parseTagHotel('{"id":"p1","title":"T"}'), null);
+  assert.deepEqual(pkg.parseTag('{"id":"p1","title":"T","hotelName":"Deniz Otel"}'), { id: 'p1', title: 'T' });
+});

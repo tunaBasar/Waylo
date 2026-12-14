@@ -82,7 +82,7 @@ export default function PackageDetailPage() {
   function plan() {
     if (!pkg || !canPlan) return;
     savePlan(planFromPackage(pkg, start, partySize));
-    saveTag(tagFrom(pkg));
+    saveTag(tagFrom(pkg), pkg.hotel.name);
     router.push(packagePlanPath(pkg));
   }
 
