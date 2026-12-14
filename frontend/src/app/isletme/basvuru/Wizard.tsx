@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/Toast';
 import { DocumentUploadTile, type TileUpload } from '@/components/partner/DocumentUploadTile';
-import { Button, Card, Field, LoadingRows, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, Card, Field, LoadingRows, StatusPill, focusRing, inputClass } from '@/components/partner/ui';
+
+const PRIMARY_LINK = cn('inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed', focusRing);
 import { partnerApi, type BusinessType, type Membership, type PartnerHotel } from '@/lib/partner';
 import { partnerCarApi, type OrgDocumentType } from '@/lib/partner-car';
 import { partnerBusApi, type BusDocType } from '@/lib/bus';
@@ -305,7 +307,7 @@ export function Wizard() {
         </p>
         <p className="mt-2 text-sm text-on-surface-variant">Gönderildi <span className="num">{formatSubmittedDate(submittedAt)}</span></p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/partner" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary">İşletme paneline git</Link>
+          <Link href="/partner" className={PRIMARY_LINK}>İşletme paneline git</Link>
         </div>
       </div>
     );
@@ -322,7 +324,7 @@ export function Wizard() {
             : `${m.organizationName} onaylandı. İlanlarınızı işletme panelinden ekleyebilirsiniz.`}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/partner" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary">İşletme paneline git</Link>
+          <Link href="/partner" className={PRIMARY_LINK}>İşletme paneline git</Link>
           <Button variant="ghost" onClick={() => setStartNew(true)}>Başka bir işletme için başvur</Button>
         </div>
       </div>
@@ -345,8 +347,8 @@ export function Wizard() {
             <div role="radiogroup" aria-label="İşletme türü" className="mt-6 space-y-3">
               {(['HOTEL', 'CAR_RENTAL', 'BUS'] as BusinessType[]).map(t => (
                 <button key={t} type="button" role="radio" aria-checked={type === t} disabled={!!org && type !== t} onClick={() => chooseType(t)}
-                  className={cn('flex w-full items-center gap-4 rounded-xl border-2 p-4 text-left transition-colors disabled:opacity-50',
-                    type === t ? 'border-primary bg-primary-container/20' : 'border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low')}>
+                  className={cn('flex w-full items-center gap-4 rounded-xl border-2 p-4 text-left transition-colors active:scale-[0.99] disabled:opacity-50', focusRing,
+                    type === t ? 'border-primary bg-primary-container/20' : 'border-outline-variant bg-surface-container-lowest hover:border-primary/60 hover:bg-surface-container-low active:bg-surface-container')}>
                   <span className="material-symbols-outlined flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface-container text-2xl text-primary" aria-hidden="true">{TYPE_ICON[t]}</span>
                   <span className="flex-1">
                     <span className="block font-display text-2xl text-on-surface">{BUSINESS_TYPE_LABEL[t]}</span>
@@ -364,7 +366,7 @@ export function Wizard() {
               </p>
             )}
             <div className="mt-6 flex items-center gap-3">
-              <Link href="/isletme" className="inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium text-on-surface-variant hover:bg-surface-container">Vazgeç</Link>
+              <Link href="/isletme" className={cn('inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface active:bg-surface-container', focusRing)}>Vazgeç</Link>
               <Button type="button" disabled={!type} onClick={() => void go(nextStep(type, 'type'))}>Devam et</Button>
             </div>
           </section>

@@ -1,18 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip, type Tone } from '@/components/panel';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import type { OrderCheckin, OrderCheckinPage } from '@/lib/types';
 
-const statusConfig: Record<string, { label: string; class: string; icon: string }> = {
-  CHECKED_IN: { label: 'Check-in', class: 'bg-success-container text-on-success-container', icon: 'check_circle' },
-  BOARDING_PASS_ISSUED: { label: 'Biniş Kartı', class: 'bg-primary-fixed text-primary', icon: 'confirmation_number' },
-  BOARDED: { label: 'Binildi', class: 'bg-success text-on-success', icon: 'flight_takeoff' },
-  NOT_CHECKED_IN: { label: 'Bekleniyor', class: 'bg-surface-container text-on-surface-variant', icon: 'schedule' },
-  CANCELLED: { label: 'İptal', class: 'bg-error-container text-on-error-container', icon: 'cancel' },
+const statusConfig: Record<string, { label: string; tone: Tone; icon: string }> = {
+  CHECKED_IN: { label: 'Check-in', tone: 'success', icon: 'check_circle' },
+  BOARDING_PASS_ISSUED: { label: 'Biniş Kartı', tone: 'info', icon: 'confirmation_number' },
+  BOARDED: { label: 'Binildi', tone: 'success', icon: 'flight_takeoff' },
+  NOT_CHECKED_IN: { label: 'Bekleniyor', tone: 'neutral', icon: 'schedule' },
+  CANCELLED: { label: 'İptal', tone: 'error', icon: 'cancel' },
 };
-
 
 function AdminOnly() {
   return (
@@ -26,9 +26,9 @@ function AdminOnly() {
 export default function CheckinsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
-  const [checkins, setCheckins] = useState<OrderCheckin[]>([])
+  const [checkins, setCheckins] = useState<OrderCheckin[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);;
+  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState<string | null>(null);
@@ -50,69 +50,51 @@ export default function CheckinsPage() {
 
   return (
     <div className="space-y-space-md">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-space-xs">
-          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Check-in İşlemleri</h2>
-          <span className="bg-secondary-container text-on-secondary-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{total}</span>
-        </div>
-      </div>
+      <PageHeader title="Check-in İşlemleri" actions={<span className="bg-secondary-container text-on-secondary-container text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{total}</span>} />
 
-      {/* Stats row */}
-      <div className="grid grid-cols-3 gap-space-xs">
-        {[
-          { label: 'Check-in', value: checkins.filter(c => c.status === 'CHECKED_IN').length, icon: 'how_to_reg', color: 'text-success' },
-          { label: 'Binildi', value: checkins.filter(c => c.status === 'BOARDED').length, icon: 'flight_takeoff', color: 'text-primary' },
-          { label: 'Bekleyen', value: checkins.filter(c => c.status === 'NOT_CHECKED_IN').length, icon: 'schedule', color: 'text-outline' },
-        ].map(s => (
-          <div key={s.label} className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
-            <span aria-hidden="true" className={`material-symbols-outlined ${s.color} text-xl mb-1 block`}>{s.icon}</span>
-            <p className="text-lg font-bold text-on-surface">{s.value}</p>
-            <p className="text-[10px] text-on-surface-variant">{s.label}</p>
-          </div>
-        ))}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard label="Check-in" icon="how_to_reg" value={checkins.filter(c => c.status === 'CHECKED_IN').length} />
+        <StatCard label="Binildi" icon="flight_takeoff" value={checkins.filter(c => c.status === 'BOARDED').length} />
+        <StatCard label="Bekleyen" icon="schedule" value={checkins.filter(c => c.status === 'NOT_CHECKED_IN').length} />
       </div>
 
       {loading ? (
-        <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-1/2"/></div>)}</div>
+        <LoadingRows />
       ) : error ? (
-        <div className="text-center py-12" data-testid="load-error"><span aria-hidden="true" className="material-symbols-outlined text-error text-5xl mb-3 block">error</span><p className="text-error text-sm mb-3">{error}</p><button onClick={load} className="px-4 py-2 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button></div>
-      ) : checkins.length === 0 ? (
-        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">airplane_ticket</span><p className="text-on-surface-variant text-sm">Check-in bulunamadı</p></div>
+        <div className="text-center py-12" data-testid="load-error"><span aria-hidden="true" className="material-symbols-outlined text-error text-5xl mb-3 block">error</span><p className="text-error text-sm mb-3">{error}</p><Button onClick={load}>Tekrar dene</Button></div>
       ) : (
-        <div className="space-y-space-sm">
-          {checkins.map(c => {
-            const sc = statusConfig[c.status] || statusConfig.NOT_CHECKED_IN;
-            return (
-              <div key={c.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-lg bg-secondary-container flex items-center justify-center">
-                      <span aria-hidden="true" className="material-symbols-outlined text-secondary text-lg">{sc.icon}</span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-on-surface">Uçuş: {c.flightNumber ?? '-'} · {c.passengerName ?? '-'}</p>
-                      <p className="text-[10px] text-on-surface-variant">PNR: {c.pnr ?? '-'}</p>
-                    </div>
-                  </div>
-                  <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${sc.class}`}>{sc.label}</span>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-on-surface-variant">
-                  {c.seatNumber && (
-                    <span className="flex items-center gap-1"><span aria-hidden="true" className="material-symbols-outlined text-[14px]">airline_seat_recline_normal</span> Koltuk: {c.seatNumber}</span>
-                  )}
-                  {c.checkedInAt && (
-                    <span className="flex items-center gap-1"><span aria-hidden="true" className="material-symbols-outlined text-[14px]">schedule</span> {new Date(c.checkedInAt).toLocaleString('tr-TR')}</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-          <div className="flex items-center justify-between text-xs text-on-surface-variant">
-            <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} className="disabled:opacity-40">Önceki</button>
-            <span>Sayfa {page + 1}</span>
-            <button type="button" disabled={(page + 1) * 20 >= total} onClick={() => setPage(p => p + 1)} className="disabled:opacity-40">Sonraki</button>
-          </div>
-        </div>
+        <>
+          <DataTable<OrderCheckin>
+            caption="Check-in işlemleri"
+            rows={checkins}
+            rowKey={c => String(c.id)}
+            empty={<EmptyState bare icon="airplane_ticket" title="Check-in bulunamadı" />}
+            columns={[
+              {
+                key: 'flight', header: 'Uçuş ve yolcu', primary: true,
+                cell: c => (
+                  <span className="block">
+                    <span className="block font-semibold">Uçuş: {c.flightNumber ?? '-'} · {c.passengerName ?? '-'}</span>
+                    <span className="block text-xs font-normal text-on-surface-variant">PNR: {c.pnr ?? '-'}</span>
+                  </span>
+                ),
+              },
+              {
+                key: 'status', header: 'Durum',
+                cell: c => { const sc = statusConfig[c.status] || statusConfig.NOT_CHECKED_IN; return <StatusChip tone={sc.tone} icon={sc.icon}>{sc.label}</StatusChip>; },
+              },
+              { key: 'seat', header: 'Koltuk', cell: c => c.seatNumber || '-' },
+              { key: 'time', header: 'Check-in zamanı', cell: c => (c.checkedInAt ? new Date(c.checkedInAt).toLocaleString('tr-TR') : '-') },
+            ]}
+          />
+          {checkins.length > 0 && (
+            <div className="flex items-center justify-between">
+              <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
+              <span className="text-xs text-on-surface-variant">Sayfa {page + 1}</span>
+              <Button variant="secondary" disabled={(page + 1) * 20 >= total} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

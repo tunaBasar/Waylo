@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { pricingApi } from '@/lib/pricing';
 import { useSingleFlight } from '@/lib/use-single-flight';
-import { Button, Card, Field, inputClass, LoadingRows, PageHeader } from '@/components/partner/ui';
+import { Button, Field, inputClass, LoadingRows, PageHeader, Section } from '@/components/panel';
 import {
   dmy, groupRows, NO_RATE_TEXT, parsePercent, pct, splitInclusive, TAX_TYPE_LABEL, TAX_TYPES, TAX_VERTICAL_LABEL,
   TAX_VERTICALS, taxLinesText, todayIstanbul, upcomingChanges, type TaxRow, type TaxType, type TaxVertical,
@@ -72,7 +72,7 @@ function RateCard({ rows, vertical, type, onChanged, setError }: {
         <p className="num-strong text-lg text-primary" data-testid={`tax-current-${vertical}-${type}`}>{g.current ? pct(g.current.rate) : 'Yürürlükte oran yok'}</p>
         {g.next && <p className="text-xs text-on-surface-variant">{dmy(g.next.validFrom)} tarihinde {pct(g.next.rate)} olacak</p>}
       </div>
-      <ul className="divide-y divide-outline-variant/40 text-sm">
+      <ul className="divide-y divide-outline-variant text-sm">
         {g.history.map(r => {
           const started = r.validFrom.slice(0, 10) <= today;
           return (
@@ -93,7 +93,7 @@ function RateCard({ rows, vertical, type, onChanged, setError }: {
                     <span className="num-strong text-on-surface">{pct(r.rate)}</span>
                     <span className="ml-3 text-on-surface-variant">{dmy(r.validFrom)} tarihinden itibaren</span>
                     {r.note && <p className="text-xs text-on-surface-variant">{r.note}</p>}
-                    <p className="text-xs text-outline">{r.createdBy ? `Ekleyen ${r.createdBy.slice(0, 8)}` : 'Ekleyen bilinmiyor'}{r.createdAt ? `, ${new Date(r.createdAt).toLocaleDateString('tr-TR')}` : ''}</p>
+                    <p className="text-xs text-on-surface-variant">{r.createdBy ? `Ekleyen ${r.createdBy.slice(0, 8)}` : 'Ekleyen bilinmiyor'}{r.createdAt ? `, ${new Date(r.createdAt).toLocaleDateString('tr-TR')}` : ''}</p>
                   </div>
                   {!started && (
                     <div className="flex gap-2">
@@ -151,9 +151,8 @@ export default function AdminTaxRatesPage() {
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {banners.map(b => <p key={b} className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">{b}</p>)}
 
-      <Card className="p-4">
-        <form onSubmit={add} className="grid gap-3 md:grid-cols-6">
-          <div className="md:col-span-6 text-sm font-semibold text-on-surface">Yeni oran ekle</div>
+      <Section id="tax-new" title="Yeni oran ekle">
+        <form onSubmit={add} className="grid gap-4 md:grid-cols-6">
           <Field label="Ürün türü">
             <select value={vertical} onChange={e => setVertical(e.target.value as TaxVertical)} className={inputClass}>
               {TAX_VERTICALS.map(v => <option key={v} value={v}>{TAX_VERTICAL_LABEL[v]}</option>)}
@@ -175,19 +174,18 @@ export default function AdminTaxRatesPage() {
               <input value={note} onChange={e => setNote(e.target.value)} maxLength={300} className={inputClass} placeholder="11263 sayılı CK, RG 01.05.2026" />
             </Field>
           </div>
-          <div className="md:col-span-6"><Button type="submit">Oranı ekle</Button></div>
+          <div className="flex justify-end border-t border-outline-variant pt-4 md:col-span-6"><Button type="submit">Oranı ekle</Button></div>
         </form>
-      </Card>
+      </Section>
 
       {rows === null ? <LoadingRows rows={4} /> : TAX_VERTICALS.map(v => {
         const any = TAX_TYPES.some(t => groupRows(rows, v, t).history.length > 0);
         return (
-          <Card key={v} className="space-y-3 p-4">
-            <h3 className="text-base font-semibold text-on-surface">{TAX_VERTICAL_LABEL[v]}</h3>
+          <Section key={v} id={`tax-${v.toLowerCase()}`} title={TAX_VERTICAL_LABEL[v]} bodyClassName="space-y-4">
             {any ? TAX_TYPES.map(t => <RateCard key={t} rows={rows} vertical={v} type={t} onChanged={load} setError={setError} />)
               : <p className="text-sm text-on-surface-variant" data-testid={`tax-empty-${v}`}>{NO_RATE_TEXT}</p>}
             {any && <Example rows={rows} vertical={v} />}
-          </Card>
+          </Section>
         );
       })}
     </div>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { usePartner } from '@/lib/partner-context';
 import { isVersionConflict, partnerApi, partnerErrorMessage, sectionErrorMessage, type RoomType } from '@/lib/partner';
-import { Button, Card, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 function RoomTypeForm({
   roomType,
@@ -98,7 +98,7 @@ function RoomTypeForm({
   }
 
   return (
-    <Card className="p-4">
+    <Section title={isEdit ? 'Oda tipini düzenle' : 'Yeni oda tipi'}>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field
           label="Kod"
@@ -162,14 +162,14 @@ function RoomTypeForm({
           </Field>
         </div>
 
-        <div className="sm:col-span-2 flex gap-2">
+        <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="check" disabled={saving || !valid}>
             {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
-    </Card>
+    </Section>
   );
 }
 
@@ -288,36 +288,38 @@ export default function RoomTypesPage() {
           />
         )
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(rt => {
-            const tone = rt.status === 'ACTIVE' ? ('success' as const) : ('neutral' as const);
-            const label = rt.status === 'ACTIVE' ? 'Aktif' : 'Pasif';
-            const capLine = `${rt.maxAdults} yetişkin, ${rt.maxChildren} çocuk, en fazla ${rt.maxOccupancy} kişi`;
-
-            return (
-              <Card key={rt.id} className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-on-surface truncate">{rt.name}</p>
-                    <p className="text-xs text-outline mt-0.5">{rt.code}</p>
-                  </div>
-                  <StatusPill tone={tone}>{label}</StatusPill>
+        <DataTable<RoomType>
+          caption="Oda tipleri"
+          rows={items}
+          rowKey={rt => rt.id}
+          columns={[
+            {
+              key: 'name', header: 'Oda tipi', primary: true,
+              cell: rt => (
+                <div className="min-w-0">
+                  <p className="font-semibold text-on-surface">{rt.name}</p>
+                  <p className="text-xs font-normal text-on-surface-variant">{rt.code}</p>
+                  {rt.description && <p className="mt-1 line-clamp-2 max-w-md text-xs font-normal text-on-surface-variant">{rt.description}</p>}
                 </div>
-
-                <div className="mt-3 space-y-1 text-sm text-on-surface-variant">
-                  <p>{capLine}</p>
-                  {rt.sizeSqm != null && <p>{rt.sizeSqm} m2</p>}
-                  {rt.description && <p className="mt-1 text-xs text-outline line-clamp-2">{rt.description}</p>}
-                </div>
-
-                <div className="mt-3 flex gap-2">
-                  <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(rt); }}>Düzenle</Button>
-                  <StatusToggle roomType={rt} hotelId={hotelId} onUpdated={() => void load(hotelId)} />
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+              ),
+            },
+            {
+              key: 'capacity', header: 'Kapasite',
+              cell: rt => <span className="text-sm">{`${rt.maxAdults} yetişkin, ${rt.maxChildren} çocuk, en fazla ${rt.maxOccupancy} kişi`}</span>,
+            },
+            { key: 'size', header: 'Boyut', numeric: true, cell: rt => rt.sizeSqm != null ? <span className="num">{rt.sizeSqm} m2</span> : '-' },
+            {
+              key: 'status', header: 'Durum',
+              cell: rt => <StatusChip tone={rt.status === 'ACTIVE' ? 'success' : 'neutral'}>{rt.status === 'ACTIVE' ? 'Aktif' : 'Pasif'}</StatusChip>,
+            },
+          ]}
+          actions={rt => (
+            <>
+              <Button variant="secondary" onClick={() => { setShowForm(false); setEditing(rt); }}>Düzenle</Button>
+              <StatusToggle roomType={rt} hotelId={hotelId} onUpdated={() => void load(hotelId)} />
+            </>
+          )}
+        />
       )}
     </div>
   );

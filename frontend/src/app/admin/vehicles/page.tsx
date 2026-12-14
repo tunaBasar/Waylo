@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip } from '@/components/panel';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL, adminSellability, adminSellabilityCounts, SELLABILITY_UNKNOWN_HINT } from '@/lib/car';
@@ -63,114 +64,77 @@ export default function AdminVehiclesPage() {
 
   return (
     <div className="space-y-space-md">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-space-xs">
-          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Yönetimi</h2>
-          <span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{vehicles.length}</span>
-        </div>
-      </div>
+      <PageHeader title="Araç Yönetimi" actions={<span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{vehicles.length}</span>} />
 
-      {/* Summary row */}
-      <div className="grid grid-cols-3 gap-space-xs">
-        <div className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
-          <p className="text-lg font-bold text-on-surface">{vehicles.length}</p>
-          <p className="text-[10px] text-on-surface-variant">Toplam Araç</p>
-        </div>
-        <div className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
-          <p className="text-lg font-bold text-on-surface">{counts.sellable}</p>
-          <p className="text-[10px] text-on-surface-variant">Kiralanabilir</p>
-        </div>
-        <div className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
-          <p className="text-lg font-bold text-error">{counts.notSellable}</p>
-          <p className="text-[10px] text-on-surface-variant">Kiralanamaz{counts.unknown > 0 ? ` (+${counts.unknown} bilinmiyor)` : ''}</p>
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard label="Toplam Araç" icon="directions_car" value={vehicles.length} />
+        <StatCard label="Kiralanabilir" icon="check_circle" value={counts.sellable} />
+        <StatCard label="Kiralanamaz" icon="block" value={counts.notSellable}
+          hint={counts.unknown > 0 ? `+${counts.unknown} bilinmiyor` : undefined} />
       </div>
 
       {counts.unknown > 0 && (
         <p className="rounded-lg bg-surface-container px-3 py-2 text-xs text-on-surface-variant">{SELLABILITY_UNKNOWN_HINT}</p>
       )}
 
-      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
       {loading ? (
-        <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-1/2"/></div>)}</div>
-      ) : vehicles.length === 0 ? (
-        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">directions_car</span><p className="text-on-surface-variant text-sm">Araç bulunamadı</p></div>
+        <LoadingRows />
       ) : (
-        <div className="space-y-space-sm">
-          {vehicles.map(vehicle => (
-            <div key={vehicle.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-4">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <p className="text-sm font-bold text-on-surface">
-                    {vehicle.brand} {vehicle.model}
-                  </p>
-                  <p className="text-[10px] text-on-surface-variant">Plaka: {vehicle.plateNumber}</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {adminSellability(vehicle) === 'SELLABLE' && (
-                    <span className="text-[10px] font-bold text-on-success-container bg-success-container px-2 py-0.5 rounded-full">
-                      Kiralanabilir
-                    </span>
-                  )}
-                  {adminSellability(vehicle) === 'UNKNOWN' && (
-                    <span className="text-[10px] font-bold text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
-                      Durum bilinmiyor
-                    </span>
-                  )}
-                  {adminSellability(vehicle) === 'NOT_SELLABLE' && vehicle.missingDocuments?.length > 0 && (
-                    <span className="text-[10px] font-bold text-on-error-container bg-error-container px-2 py-0.5 rounded-full">
-                      Eksik belge: {vehicle.missingDocuments.length}
-                    </span>
-                  )}
-                  <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
-                    vehicle.active
-                      ? 'bg-success-container text-on-success-container'
-                      : 'bg-surface-container text-on-surface-variant'
-                  }`}>
-                    {vehicle.active ? 'Aktif' : 'Pasif'}
+        <DataTable<AdminVehicle>
+          caption="Araçlar"
+          rows={vehicles}
+          rowKey={v => v.id}
+          empty={<EmptyState bare icon="directions_car" title="Araç bulunamadı" />}
+          columns={[
+            {
+              key: 'vehicle', header: 'Araç', primary: true,
+              cell: vehicle => (
+                <span className="block">
+                  <span className="block font-semibold">{vehicle.brand} {vehicle.model}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">Plaka: {vehicle.plateNumber}</span>
+                </span>
+              ),
+            },
+            {
+              key: 'org', header: 'İşletme ve şube',
+              cell: vehicle => (
+                <span className="block text-xs">
+                  <span className="block">{vehicle.organizationName || '-'}</span>
+                  {vehicle.homeBranchName && <span className="block text-on-surface-variant">{vehicle.homeBranchName}</span>}
+                </span>
+              ),
+            },
+            {
+              key: 'specs', header: 'Özellikler',
+              cell: vehicle => (
+                <span className="block text-xs text-on-surface-variant">
+                  {CATEGORY_LABEL[vehicle.category] || vehicle.category} · {TRANSMISSION_LABEL[vehicle.transmission] || vehicle.transmission} · {FUEL_LABEL[vehicle.fuelType] || vehicle.fuelType}
+                  <span className="block">Koltuk: <span className="tabular-nums">{vehicle.seatCount}</span> · Yıl: <span className="tabular-nums">{vehicle.year}</span></span>
+                </span>
+              ),
+            },
+            {
+              key: 'status', header: 'Durum',
+              cell: vehicle => (
+                <span className="inline-flex flex-col items-end gap-1.5 md:items-start">
+                  <span className="inline-flex flex-wrap justify-end gap-1.5 md:justify-start">
+                    {vehicle.active ? <StatusChip tone="success">Aktif</StatusChip> : <StatusChip tone="neutral">Pasif</StatusChip>}
+                    {adminSellability(vehicle) === 'SELLABLE' && <StatusChip tone="success" icon="key">Kiralanabilir</StatusChip>}
+                    {adminSellability(vehicle) === 'UNKNOWN' && <StatusChip tone="neutral" icon="help">Durum bilinmiyor</StatusChip>}
+                    {adminSellability(vehicle) === 'NOT_SELLABLE' && vehicle.missingDocuments?.length > 0 && (
+                      <StatusChip tone="error" icon="description">Eksik belge: {vehicle.missingDocuments.length}</StatusChip>
+                    )}
                   </span>
-                </div>
-              </div>
-
-              {/* Org and branch context */}
-              <div className="flex items-center gap-3 mb-3">
-                {vehicle.organizationName && (
-                  <span className="text-[10px] text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
-                    {vehicle.organizationName}
-                  </span>
-                )}
-                {vehicle.homeBranchName && (
-                  <span className="text-[10px] text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
-                    {vehicle.homeBranchName}
-                  </span>
-                )}
-              </div>
-
-              {/* Missing documents */}
-              {vehicle.missingDocuments && vehicle.missingDocuments.length > 0 && (
-                <div className="mb-3">
-                  <p className="text-[10px] text-error mb-1">Eksik belgeler:</p>
-                  <div className="flex flex-wrap gap-1">
-                    {vehicle.missingDocuments.map(dt => (
-                      <span key={dt} className="text-[10px] text-on-error-container bg-error-container-lowest px-1.5 py-0.5 rounded">
-                        {dt}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-on-surface-variant">
-                <p>Tip: <span className="text-on-surface">{CATEGORY_LABEL[vehicle.category] || vehicle.category}</span></p>
-                <p>Vites: <span className="text-on-surface">{TRANSMISSION_LABEL[vehicle.transmission] || vehicle.transmission}</span></p>
-                <p>Yakıt: <span className="text-on-surface">{FUEL_LABEL[vehicle.fuelType] || vehicle.fuelType}</span></p>
-                <p>Koltuk: <span className="text-on-surface">{vehicle.seatCount}</span></p>
-                <p>Yıl: <span className="text-on-surface">{vehicle.year}</span></p>
-              </div>
-            </div>
-          ))}
-        </div>
+                  {vehicle.missingDocuments && vehicle.missingDocuments.length > 0 && (
+                    <span className="block text-xs text-error">Eksik belgeler: {vehicle.missingDocuments.join(', ')}</span>
+                  )}
+                </span>
+              ),
+            },
+          ]}
+        />
       )}
     </div>
   );

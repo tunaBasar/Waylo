@@ -12,7 +12,7 @@ import {
   type AuthorizationType, type BusDocType, type BusDocument, type BusUnit,
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 const ALL_TYPES: BusDocType[] = [...ORG_BUS_DOC_TYPES, ...BUS_BUS_DOC_TYPES];
 
@@ -55,7 +55,7 @@ function UploadForm({ organizationId, buses, onDone }: {
   }
 
   return (
-    <Card className="p-4">
+    <Section title="Belge yükle">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Belge tipi" hint={BUS_DOC_HINT[type]}>
           <select className={inputClass} value={type} onChange={e => setType(e.target.value as BusDocType)}>
@@ -88,13 +88,13 @@ function UploadForm({ organizationId, buses, onDone }: {
           <span className="text-xs font-medium text-on-surface-variant">Dosya</span>
           <FileDrop label="Dosya" value={file} onChange={setFile} disabled={saving} />
         </div>
-        {error && <p className="sm:col-span-2 text-sm text-error">{error}</p>}
-        <div className="sm:col-span-2 flex gap-2">
-          <Button type="submit" icon="upload_file" disabled={saving || !ready}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
+        {error && <p role="alert" className="sm:col-span-2 text-sm text-error">{error}</p>}
+        <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
+          <Button type="submit" icon="upload_file" disabled={saving || !ready}>{saving ? 'Yükleniyor' : 'Yükle'}</Button>
         </div>
       </form>
-    </Card>
+    </Section>
   );
 }
 
@@ -148,34 +148,52 @@ export default function BusDocumentsPage() {
       {docs.length === 0 ? (
         !showForm && <EmptyState icon="description" title="Henüz belge yok" description="Belge yükleyerek başlayın." />
       ) : (
-        <div className="space-y-2">
-          {docs.map(d => {
-            const expired = !!d.validUntil && d.validUntil < today;
-            const bus = buses.find(b => b.id === d.busId);
-            return (
-              <Card key={d.id} className="p-3 flex flex-wrap items-center gap-4">
-                <span className="text-sm text-on-surface flex-1 min-w-0 truncate">
-                  {BUS_DOC_LABEL[d.type]}{bus && <span className="text-on-surface-variant"> ({bus.plateNumber})</span>}
-                  <span className="text-xs text-outline block">
-                    {d.authorizationType ? `${d.authorizationType} · ` : ''}{d.documentNumber}
+        <DataTable<BusDocument>
+          caption="Belgeler"
+          rows={docs}
+          rowKey={d => d.id}
+          columns={[
+            {
+              key: 'doc', header: 'Belge', primary: true,
+              cell: d => {
+                const bus = buses.find(b => b.id === d.busId);
+                return (
+                  <span className="block min-w-0 text-sm text-on-surface">
+                    {BUS_DOC_LABEL[d.type]}{bus && <span className="text-on-surface-variant"> ({bus.plateNumber})</span>}
+                    <span className="num block text-xs font-normal text-on-surface-variant">
+                      {d.authorizationType ? `${d.authorizationType} · ` : ''}{d.documentNumber}
+                    </span>
+                    {d.type === 'TRANSPORT_AUTHORIZATION' && !d.authorizationType && (
+                      <span className="block text-xs font-normal text-error">Belge türü (D1/B1) kayıtlı değil, yeniden yükleyin.</span>
+                    )}
+                    {BUS_DOC_HINT[d.type] && d.type === 'AGENCY_CONTRACT' && (
+                      <span className="block text-xs font-normal text-on-surface-variant">{BUS_DOC_HINT[d.type]}</span>
+                    )}
                   </span>
-                  {d.type === 'TRANSPORT_AUTHORIZATION' && !d.authorizationType && (
-                    <span className="text-xs text-error block">Belge türü (D1/B1) kayıtlı değil, yeniden yükleyin.</span>
-                  )}
-                  {BUS_DOC_HINT[d.type] && d.type === 'AGENCY_CONTRACT' && (
-                    <span className="text-xs text-on-surface-variant block">{BUS_DOC_HINT[d.type]}</span>
-                  )}
-                </span>
-                {d.validUntil && <span className="text-xs text-outline">Geçerlilik: {formatTripTime(d.validUntil + 'T00:00').slice(0, 10)}</span>}
-                <StatusPill tone={expired || d.status === 'REJECTED' ? 'error' : d.status === 'APPROVED' ? 'success' : 'neutral'}>
-                  {expired ? 'Süresi doldu' : d.status === 'APPROVED' ? 'Onaylandı' : d.status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor'}
-                </StatusPill>
-                {d.status === 'REJECTED' && d.rejectReason && <span className="text-xs text-error">Red nedeni: {d.rejectReason}</span>}
-                <Button variant="ghost" icon="download" onClick={() => download(d)}>İndir</Button>
-              </Card>
-            );
-          })}
-        </div>
+                );
+              },
+            },
+            {
+              key: 'valid', header: 'Geçerlilik',
+              cell: d => d.validUntil ? <span className="num text-sm">{formatTripTime(d.validUntil + 'T00:00').slice(0, 10)}</span> : '-',
+            },
+            {
+              key: 'status', header: 'Durum',
+              cell: d => {
+                const expired = !!d.validUntil && d.validUntil < today;
+                return (
+                  <span className="inline-flex flex-col items-end gap-1 md:items-start">
+                    <StatusChip tone={expired || d.status === 'REJECTED' ? 'error' : d.status === 'APPROVED' ? 'success' : 'neutral'}>
+                      {expired ? 'Süresi doldu' : d.status === 'APPROVED' ? 'Onaylandı' : d.status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor'}
+                    </StatusChip>
+                    {d.status === 'REJECTED' && d.rejectReason && <span className="text-xs text-error">Red nedeni: {d.rejectReason}</span>}
+                  </span>
+                );
+              },
+            },
+          ]}
+          actions={d => <Button variant="secondary" icon="download" onClick={() => download(d)}>İndir</Button>}
+        />
       )}
     </div>
   );

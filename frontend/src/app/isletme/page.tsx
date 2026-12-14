@@ -3,7 +3,8 @@ import { APPROVAL_SEQUENCE, BUSINESS_TYPE_INFO } from '@/lib/org-application';
 
 export const metadata = { title: 'Waylo İşletme: otelini, filonu veya firmanı listele' };
 
-const CTA = 'inline-flex min-h-12 items-center rounded-xl bg-primary px-7 text-base font-bold text-on-primary';
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
+const CTA = `inline-flex min-h-12 items-center rounded-full bg-primary px-7 text-base font-bold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed ${FOCUS}`;
 
 export default function BusinessLandingPage() {
   return (
@@ -18,7 +19,7 @@ export default function BusinessLandingPage() {
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-5">
           <Link href="/isletme/basvuru" className={CTA}>İşletme başvurusu yap</Link>
-          <Link href="/isletme#belgeler" className="text-base font-bold text-on-surface underline-offset-4 hover:underline">Gerekli belgelere bakın</Link>
+          <Link href="/isletme#belgeler" className={`inline-flex min-h-11 items-center rounded-full px-2 text-base font-bold text-primary underline-offset-4 hover:underline active:text-primary-pressed ${FOCUS}`}>Gerekli belgelere bakın</Link>
         </div>
       </section>
 
@@ -49,7 +50,7 @@ export default function BusinessLandingPage() {
         <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {APPROVAL_SEQUENCE.map((s, i) => (
             <li key={s.title}>
-              <span className="block num text-4xl font-semibold text-primary" aria-hidden="true">{i + 1}</span>
+              <span className="block num text-4xl font-semibold tabular-nums text-primary" aria-hidden="true">{i + 1}</span>
               <h3 className="mt-2 font-display text-2xl text-on-surface">{s.title}</h3>
               <p className="mt-1 text-sm text-on-surface-variant">{s.text}</p>
             </li>
@@ -61,13 +62,13 @@ export default function BusinessLandingPage() {
         </p>
       </section>
 
-      <section className="bg-inverse-surface text-inverse-on-surface">
+      <section className="bg-primary text-on-primary">
         <div className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-5 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-10">
           <div>
             <h2 className="font-display text-4xl leading-tight sm:text-5xl">Belgeleriniz hazırsa başvurabilirsiniz.</h2>
-            <p className="mt-2 max-w-[46ch] text-inverse-on-surface/80">Başvurunuz incelendikten sonra sonucu ve varsa eksik belgeleri işletme panelinde görürsünüz.</p>
+            <p className="mt-2 max-w-[46ch] text-on-primary/85">Başvurunuz incelendikten sonra sonucu ve varsa eksik belgeleri işletme panelinde görürsünüz.</p>
           </div>
-          <Link href="/isletme/basvuru" className={CTA}>İşletme başvurusu yap</Link>
+          <Link href="/isletme/basvuru" className={`inline-flex min-h-12 items-center rounded-full bg-surface-container-lowest px-7 text-base font-bold text-primary transition-colors hover:bg-primary-container active:bg-surface-container ${FOCUS}`}>İşletme başvurusu yap</Link>
         </div>
       </section>
     </main>

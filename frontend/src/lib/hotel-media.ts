@@ -15,3 +15,23 @@ export function creditText(credit: string | null | undefined): string | null {
   const t = (credit ?? '').trim().replace(/^Foto[gğ]raf:\s*/i, '').trim();
   return t ? `Fotoğraf: ${t}` : null;
 }
+
+/** The fields of a partner's own photo (`/media/mine`) that decide the panel cover. */
+export interface CoverCandidate {
+  id: string;
+  sortOrder: number;
+  scanStatus: string;
+  reviewStatus: string;
+  deleted?: boolean;
+  deletedAt?: string | null;
+}
+
+/**
+ * Partner home hotel card cover (PHOTO-LED-DESIGN-CONTRACT 8.3): the first approved, clean, not deleted photo of the
+ * hotel in display order. Null means the plain teal band, never a stock photo.
+ */
+export function pickHotelCover<T extends CoverCandidate>(items: readonly T[]): T | null {
+  const usable = items.filter(i => i.reviewStatus === 'APPROVED' && i.scanStatus === 'CLEAN' && !i.deleted && !i.deletedAt);
+  if (usable.length === 0) return null;
+  return usable.reduce((best, i) => (i.sortOrder < best.sortOrder ? i : best));
+}

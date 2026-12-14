@@ -25,7 +25,7 @@ import {
   FUEL_LABEL,
 } from '@/lib/partner-car';
 import { partnerErrorMessage } from '@/lib/partner';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 // Options come from the shared label maps, so every backend enum value is selectable.
 const toOptions = <K extends string>(labels: Record<K, string>) =>
@@ -98,7 +98,7 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
   }
 
   return (
-    <Card className="p-4">
+    <Section title={isEdit ? `${vehicle?.brand ?? ''} ${vehicle?.model ?? ''} düzenle`.trim() : 'Yeni araç'}>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Marka">
           <input className={inputClass} value={brand} onChange={e => setBrand(e.target.value)} maxLength={60} />
@@ -156,96 +156,20 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
           </div>
         )}
 
-        <div className="sm:col-span-2 flex gap-2">
+        <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="check" disabled={saving}>
             {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
-    </Card>
-  );
-}
-
-function VehicleRow({ vehicle, organizationId, branches, onSaved }: {
-  vehicle: Vehicle;
-  organizationId: string;
-  branches: { id: string; name: string }[];
-  /** Re-fetch the list after an edit, so the card shows the saved values. */
-  onSaved: () => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [active, setActive] = useState(vehicle.active);
-  const { setHasUnsavedChanges } = usePartner();
-  const toast = useToast();
-  const inFlight = useRef(false);
-
-  return (
-    <Card className="p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-semibold text-on-surface truncate">{vehicle.brand} {vehicle.model}</p>
-          <p className="text-sm text-on-surface-variant mt-0.5">{vehicle.plateNumber}</p>
-          <p className="text-xs text-outline mt-0.5">
-            {CATEGORY_LABEL[vehicle.category]} · {TRANSMISSION_LABEL[vehicle.transmission]} · {FUEL_LABEL[vehicle.fuelType]}
-          </p>
-          {vehicle.homeBranchId && (
-            <p className="text-xs text-outline mt-1">
-              Şube: {branches.find(b => b.id === vehicle.homeBranchId)?.name ?? vehicle.homeBranchId}
-            </p>
-          )}
-        </div>
-        <StatusPill tone={active ? 'success' : 'neutral'}>{active ? 'Aktif' : 'Durduruldu'}</StatusPill>
-      </div>
-
-      {vehicle.missingDocuments.length > 0 && (
-        <div className="mt-2 rounded-lg bg-error-container/10 p-2 text-xs text-error">
-          Eksik belgeler: {vehicle.missingDocuments.map(d => documentTypeLabel(d as DocumentType) ?? d).join(', ')}
-        </div>
-      )}
-
-      {!editing && (
-        <div className="mt-3 flex gap-2">
-          <Button variant="ghost" onClick={() => { setEditing(true); setHasUnsavedChanges(true); }}>Düzenle</Button>
-          <Button
-            variant="ghost"
-            onClick={async () => {
-              if (inFlight.current) return;
-              inFlight.current = true;
-              try {
-                if (active) {
-                  await partnerCarApi.deactivateVehicle(organizationId, vehicle.id);
-                } else {
-                  await partnerCarApi.activateVehicle(organizationId, vehicle.id);
-                }
-                setActive(!active);
-              } catch (err) {
-                toast.error(err instanceof Error ? err.message : 'İşlem yapılamadı');
-              } finally {
-                inFlight.current = false;
-              }
-            }}
-          >
-            {active ? 'Durdur' : 'Başlat'}
-          </Button>
-        </div>
-      )}
-
-      {editing && (
-        <VehicleForm
-          key={vehicle.id}
-          vehicle={vehicle}
-          organizationId={organizationId}
-          branches={branches}
-          onDone={(saved) => { setEditing(false); setHasUnsavedChanges(false); if (saved) onSaved(); }}
-        />
-      )}
-    </Card>
+    </Section>
   );
 }
 
 export default function VehiclesPage() {
-  const { organizationId, loading: workspaceLoading } = usePartner();
+  const { organizationId, loading: workspaceLoading, setHasUnsavedChanges } = usePartner();
+  const toast = useToast();
   const [items, setItems] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -253,6 +177,10 @@ export default function VehiclesPage() {
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   // Bumped after a create or an edit: the list is fetched again (the walk saw "Henuz arac yok" after a 201).
   const [reloads, setReloads] = useState(0);
+  // Row state lifted from the old card: the vehicle being edited and the active flag changed since the last fetch.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [activeOverride, setActiveOverride] = useState<Record<string, boolean>>({});
+  const toggleInFlight = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let alive = true;
@@ -261,6 +189,7 @@ export default function VehiclesPage() {
       .then(res => {
         if (alive) {
           setItems(res.data ?? []);
+          setActiveOverride({});
           setError(null);
         }
       })
@@ -281,6 +210,27 @@ export default function VehiclesPage() {
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
+  const isActive = (v: Vehicle) => activeOverride[v.id] ?? v.active;
+  const editing = items.find(v => v.id === editingId) ?? null;
+
+  async function toggleActive(v: Vehicle) {
+    if (!organizationId || toggleInFlight.current.has(v.id)) return;
+    toggleInFlight.current.add(v.id);
+    const active = isActive(v);
+    try {
+      if (active) {
+        await partnerCarApi.deactivateVehicle(organizationId, v.id);
+      } else {
+        await partnerCarApi.activateVehicle(organizationId, v.id);
+      }
+      setActiveOverride(m => ({ ...m, [v.id]: !active }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'İşlem yapılamadı');
+    } finally {
+      toggleInFlight.current.delete(v.id);
+    }
+  }
+
   return (
     <div className="space-y-space-lg">
       <PageHeader
@@ -299,6 +249,16 @@ export default function VehiclesPage() {
         />
       )}
 
+      {editing && (
+        <VehicleForm
+          key={editing.id}
+          vehicle={editing}
+          organizationId={organizationId!}
+          branches={branches}
+          onDone={(saved) => { setEditingId(null); setHasUnsavedChanges(false); if (saved) setReloads(n => n + 1); }}
+        />
+      )}
+
       {items.length === 0 ? (
         !showForm && (
           <EmptyState icon="directions_car" title="Henüz araç yok"
@@ -306,12 +266,42 @@ export default function VehiclesPage() {
             action={<Button icon="add" onClick={() => setShowForm(true)}>Araç ekle</Button>} />
         )
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(v => (
-            <VehicleRow key={`${v.id}:${reloads}`} vehicle={v} organizationId={organizationId!} branches={branches}
-              onSaved={() => setReloads(n => n + 1)} />
-          ))}
-        </div>
+        <DataTable<Vehicle>
+          caption="Araçlar"
+          rows={items}
+          rowKey={v => v.id}
+          columns={[
+            {
+              key: 'vehicle', header: 'Araç', primary: true,
+              cell: v => (
+                <div className="min-w-0">
+                  <p className="font-semibold text-on-surface">{v.brand} {v.model}</p>
+                  <p className="num text-sm font-normal text-on-surface-variant">{v.plateNumber}</p>
+                  {v.missingDocuments.length > 0 && (
+                    <p className="text-xs font-normal text-error">
+                      Eksik belgeler: {v.missingDocuments.map(d => documentTypeLabel(d as DocumentType) ?? d).join(', ')}
+                    </p>
+                  )}
+                </div>
+              ),
+            },
+            {
+              key: 'spec', header: 'Özellikler',
+              cell: v => <span className="text-sm">{CATEGORY_LABEL[v.category]} · {TRANSMISSION_LABEL[v.transmission]} · {FUEL_LABEL[v.fuelType]}</span>,
+            },
+            {
+              key: 'branch', header: 'Şube',
+              cell: v => v.homeBranchId ? (branches.find(b => b.id === v.homeBranchId)?.name ?? v.homeBranchId) : '-',
+            },
+            { key: 'status', header: 'Durum', cell: v => <StatusChip tone={isActive(v) ? 'success' : 'neutral'}>{isActive(v) ? 'Aktif' : 'Durduruldu'}</StatusChip> },
+          ]}
+          actions={v => editingId === v.id ? null : (
+            <>
+              <Button variant="secondary" onClick={() => { setShowForm(false); setEditingId(v.id); setHasUnsavedChanges(true); }}>Düzenle</Button>
+              <Button variant="ghost" onClick={() => void toggleActive(v)}>{isActive(v) ? 'Durdur' : 'Başlat'}</Button>
+            </>
+          )}
+        />
       )}
     </div>
   );

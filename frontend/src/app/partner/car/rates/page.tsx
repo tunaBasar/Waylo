@@ -24,7 +24,7 @@ import {
   validateRateItem,
   rateKey,
 } from '@/lib/partner-car';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, inputClass } from '@/components/partner/ui';
+import { Button, EmptyState, Field, LoadingRows, PageHeader, Section, inputClass } from '@/components/partner/ui';
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Single editable / display row
@@ -76,7 +76,7 @@ function RateRow({
   if (!isNew) {
     // Existing rate: category + transmission are read-only text.
     return (
-      <Card className="p-3">
+      <div className="rounded-lg border border-outline-variant p-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="grid gap-1 sm:grid-cols-2">
             <span className="text-xs font-medium text-on-surface-variant">Kategori</span>
@@ -94,13 +94,13 @@ function RateRow({
           {numberField('minDriverAge', 'Min. sürücü yaşı', '', '18')}
           {numberField('minLicenseYears', 'Min. ehliyet yılı', '', '0')}
         </div>
-      </Card>
+      </div>
     );
   }
 
   // New (unsaved) row: all fields editable.
   return (
-    <Card className="p-3">
+    <div className="rounded-lg border border-primary/40 bg-primary-container/20 p-3">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Kategori" error={fieldErrors.category || null}>
           <select
@@ -133,7 +133,7 @@ function RateRow({
         {numberField('minDriverAge', 'Min. sürücü yaşı', '', '18')}
         {numberField('minLicenseYears', 'Min. ehliyet yılı', '', '0')}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -246,18 +246,6 @@ export default function RatesPage() {
       <PageHeader
         title="Fiyatlar"
         subtitle="Kategori fiyat planları"
-        actions={
-          <div className="flex flex-col gap-1 items-end">
-            {saveError && (
-              <span className="text-xs text-error font-medium">{saveError}</span>
-            )}
-            {hasUnsaved && (
-              <Button icon="check" onClick={save} disabled={saving || dirty.length === 0}>
-                {saving ? 'Kaydediliyor' : 'Kaydet'}
-              </Button>
-            )}
-          </div>
-        }
       />
 
       {branches.length === 0 ? (
@@ -267,7 +255,7 @@ export default function RatesPage() {
           description="Fiyat tanımlamak için önce bir şube oluşturun."
         />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-space-lg">
           {branches.map(branch => {
             // All rates for this branch (existing + dirty).
             const existingBranchRates = rates.filter(
@@ -295,13 +283,10 @@ export default function RatesPage() {
             const available = availableCombinations(existingBranchRates);
 
             return (
-              <div key={branch.id}>
-                <h3 className="text-sm font-medium text-on-surface-variant mb-2">
-                  {branch.name} ({branch.city})
-                </h3>
-
+              <Section key={branch.id} title={`${branch.name} (${branch.city})`} bodyClassName="space-y-3">
                 {sorted.length === 0 && available.length === 0 ? (
                   <EmptyState
+                    bare
                     icon="price_check"
                     title="Henüz fiyat yok"
                     description="Bu şube için henüz fiyat tanımlanmamış."
@@ -336,8 +321,8 @@ export default function RatesPage() {
                         minLicenseYears: 2,
                       };
                       return (
-                        <div key={`${category}~${transmission}`}>
-                          <div className="flex items-center gap-2 my-3">
+                        <div key={`${category}~${transmission}`} className="space-y-3">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Button
                               variant="secondary"
                               icon="add"
@@ -364,9 +349,22 @@ export default function RatesPage() {
                     })}
                   </>
                 )}
-              </div>
+              </Section>
             );
           })}
+        </div>
+      )}
+
+      {(hasUnsaved || saveError) && (
+        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-outline-variant bg-surface-container-lowest px-4 py-3 lg:-mx-8 lg:px-8">
+          {saveError && (
+            <span role="alert" className="text-xs font-medium text-error">{saveError}</span>
+          )}
+          {hasUnsaved && (
+            <Button icon="check" onClick={save} disabled={saving || dirty.length === 0}>
+              {saving ? 'Kaydediliyor' : 'Kaydet'}
+            </Button>
+          )}
         </div>
       )}
     </div>

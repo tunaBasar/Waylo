@@ -5,7 +5,8 @@ import { ApiError } from '@/lib/api';
 import { useToast } from '@/components/Toast';
 import { adminMediaApi, type AdminHotelMedia } from '@/lib/admin';
 import { MEDIA_STATUS_LABEL, MEDIA_STATUS_TONE, type MediaReviewStatus } from '@/lib/partner';
-import { Button, Card, EmptyState, Field, LoadingRows, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, Card, EmptyState, Field, LoadingRows, StatusChip, Toolbar, inputClass } from '@/components/panel';
+import { FilterChips } from '@/components/admin/FilterChips';
 
 const FILTERS: MediaReviewStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
 const MIN_REASON = 5;
@@ -22,9 +23,9 @@ function Preview({ item }: { item: AdminHotelMedia }) {
     }).catch(() => { /* no preview */ });
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
   }, [item.media.id]);
-  if (!src) return <div className="h-40 w-full rounded-lg bg-surface-container" />;
+  if (!src) return <div aria-hidden="true" className="aspect-[4/3] w-full rounded-lg bg-surface-container" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={item.media.caption ?? 'Otel fotoğrafı'} className="h-40 w-full rounded-lg object-cover" />;
+  return <img src={src} alt={item.media.caption ?? 'Otel fotoğrafı'} className="aspect-[4/3] w-full rounded-lg object-cover" />;
 }
 
 function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void }) {
@@ -56,14 +57,14 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-on-surface truncate">{item.hotelName ?? m.hotelId}</p>
-          <p className="text-xs text-outline">İşletme: {item.organizationId}</p>
+          <p className="text-xs text-on-surface-variant">İşletme: <span className="break-all">{item.organizationId}</span></p>
           <p className="text-xs text-on-surface-variant">
             {m.width}x{m.height} &middot; {(m.sizeBytes / 1024).toFixed(0)} KB &middot; {m.contentType} &middot; {new Date(m.createdAt).toLocaleString('tr-TR')}
           </p>
           {m.caption && <p className="text-xs text-on-surface-variant">Açıklama: {m.caption}</p>}
           <p className="text-xs text-on-surface-variant">Hak beyanı: {m.rightsSource}{m.rightsNote ? ` (${m.rightsNote})` : ''}</p>
         </div>
-        <StatusPill tone={MEDIA_STATUS_TONE[m.reviewStatus]}>{MEDIA_STATUS_LABEL[m.reviewStatus]}</StatusPill>
+        <StatusChip tone={MEDIA_STATUS_TONE[m.reviewStatus]}>{MEDIA_STATUS_LABEL[m.reviewStatus]}</StatusChip>
       </div>
       {m.reviewStatus === 'REJECTED' && m.reviewReason && <p className="text-xs text-error">Red gerekçesi: {m.reviewReason}</p>}
       {item.decisions.length > 0 && (
@@ -76,7 +77,7 @@ function Row({ item, onChanged }: { item: AdminHotelMedia; onChanged: () => void
       <Field label="Gerekçe (reddetmek için en az 5 karakter)">
         <textarea className={inputClass} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} />
       </Field>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-3">
         <Button icon="check" disabled={busy || m.reviewStatus === 'APPROVED'} onClick={() => void decide('APPROVE')}>Onayla</Button>
         <Button icon="close" variant="danger" disabled={busy || m.reviewStatus === 'REJECTED' || reason.trim().length < MIN_REASON}
           onClick={() => void decide('REJECT')}>Reddet</Button>
@@ -119,26 +120,22 @@ export function MediaReview() {
 
   return (
     <div className="space-y-space-md">
-      <div className="flex flex-wrap gap-1.5">
-        {FILTERS.map(f => (
-          <button key={f} onClick={() => { setStatus(f); setPage(0); }}
-            className={`px-3 py-1 rounded-full text-xs font-medium ${status === f ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant'}`}>
-            {MEDIA_STATUS_LABEL[f]}
-          </button>
-        ))}
-      </div>
+      <Toolbar>
+        <FilterChips label="Fotoğraf durumu" options={FILTERS.map(f => ({ key: f, label: MEDIA_STATUS_LABEL[f] }))} value={status}
+          onChange={f => { setStatus(f); setPage(0); }} />
+      </Toolbar>
       {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
         : items.length === 0 ? <EmptyState icon="photo_library" title="Bu durumda fotoğraf yok" />
         : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {items.map(it => <Row key={it.media.id} item={it} onChanged={() => void load(status, page)} />)}
           </div>
         )}
       {pages > 1 && (
-        <div className="flex items-center justify-center gap-3 pt-2">
-          <Button variant="ghost" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
-          <span className="text-xs text-on-surface-variant">{page + 1} / {pages}</span>
-          <Button variant="ghost" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
+        <div className="flex items-center justify-between gap-3">
+          <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
+          <span className="text-xs text-on-surface-variant tabular-nums">{page + 1} / {pages}</span>
+          <Button variant="secondary" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
         </div>
       )}
     </div>

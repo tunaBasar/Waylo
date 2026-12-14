@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, inputClass } from '@/components/panel';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -8,7 +9,8 @@ import { reviewApi, type HotelReview, type HotelReviewPage } from '@/lib/reviews
 
 const PAGE_SIZE = 20;
 
-function Row({ review, onDone }: { review: HotelReview; onDone: () => void }) {
+/** Reason field and publish/hide button of one review (its own state per row). */
+function Moderate({ review, onDone }: { review: HotelReview; onDone: () => void }) {
   const [reason, setReason] = useState('');
   const flight = useSingleFlight();
   const [busy, setBusy] = useState(false);
@@ -30,23 +32,13 @@ function Row({ review, onDone }: { review: HotelReview; onDone: () => void }) {
   });
 
   return (
-    <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-2">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-warning">{'★'.repeat(review.score)}<span className="text-outline">{'★'.repeat(5 - review.score)}</span></p>
-        <span className={`text-xs font-semibold ${review.status === 'PUBLISHED' ? 'text-success' : 'text-error'}`}>
-          {review.status === 'PUBLISHED' ? 'Yayında' : 'Gizli'}
-        </span>
-      </div>
-      {review.text && <p className="text-sm text-on-surface">{review.text}</p>}
-      {review.partnerResponse && <p className="text-xs text-on-surface-variant">İşletme yanıtı: {review.partnerResponse}</p>}
-      {review.moderationReason && <p className="text-xs text-on-surface-variant">Son moderasyon gerekçesi: {review.moderationReason}</p>}
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-col gap-1 md:w-auto md:items-end">
+      <div className="flex w-full flex-wrap items-center gap-2 md:flex-nowrap">
         <input value={reason} maxLength={500} onChange={e => setReason(e.target.value)} placeholder="Gerekçe (zorunlu)"
-          className="flex-1 min-w-[12rem] rounded-lg bg-surface-container p-2 text-sm text-on-surface" />
-        <button type="button" disabled={busy || !reason.trim()} onClick={() => void run()}
-          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">
+          aria-label="Moderasyon gerekçesi" className={`${inputClass} min-w-[12rem] flex-1`} />
+        <Button type="button" variant={target === 'HIDDEN' ? 'secondary' : 'primary'} disabled={busy || !reason.trim()} onClick={() => void run()}>
           {target === 'HIDDEN' ? 'Gizle' : 'Yayınla'}
-        </button>
+        </Button>
       </div>
       {error && <p className="text-xs text-error">{error}</p>}
     </div>
@@ -75,22 +67,53 @@ export default function AdminReviewsPage() {
 
   return (
     <div className="space-y-space-md">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-on-surface tracking-tight">Otel Değerlendirmeleri</h2>
-        <select value={status} onChange={e => { setStatus(e.target.value); setPage(0); }} className="rounded-lg bg-surface-container p-2 text-sm">
-          <option value="">Hepsi</option>
-          <option value="PUBLISHED">Yayında</option>
-          <option value="HIDDEN">Gizli</option>
-        </select>
-      </div>
-      {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
-      {data && data.items.length === 0 && !error && <p className="text-sm text-on-surface-variant">Değerlendirme bulunamadı</p>}
-      {data?.items.map(r => <Row key={r.id} review={r} onDone={load} />)}
+      <PageHeader title="Otel Değerlendirmeleri" />
+      <Toolbar>
+        <Field label="Durum">
+          <select value={status} onChange={e => { setStatus(e.target.value); setPage(0); }} className={inputClass}>
+            <option value="">Hepsi</option>
+            <option value="PUBLISHED">Yayında</option>
+            <option value="HIDDEN">Gizli</option>
+          </select>
+        </Field>
+      </Toolbar>
+      {error && <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
+      {!data && !error ? <LoadingRows /> : data && (
+        <DataTable<HotelReview>
+          caption="Otel değerlendirmeleri"
+          rows={data.items}
+          rowKey={r => r.id}
+          empty={<EmptyState bare icon="reviews" title="Değerlendirme bulunamadı" />}
+          columns={[
+            {
+              key: 'review', header: 'Değerlendirme', primary: true,
+              cell: r => (
+                <span className="block max-w-xl space-y-1 font-normal">
+                  <span className="block text-sm text-warning" role="img" aria-label={`5 üzerinden ${r.score} puan`}>
+                    {'★'.repeat(r.score)}<span className="text-outline">{'★'.repeat(5 - r.score)}</span>
+                  </span>
+                  {r.text && <span className="block text-sm text-on-surface">{r.text}</span>}
+                  {r.partnerResponse && <span className="block text-xs text-on-surface-variant">İşletme yanıtı: {r.partnerResponse}</span>}
+                  {r.moderationReason && <span className="block text-xs text-on-surface-variant">Son moderasyon gerekçesi: {r.moderationReason}</span>}
+                </span>
+              ),
+            },
+            {
+              key: 'status', header: 'Durum',
+              cell: r => r.status === 'PUBLISHED'
+                ? <StatusChip tone="success">Yayında</StatusChip>
+                : <StatusChip tone="error" icon="visibility_off">Gizli</StatusChip>,
+            },
+          ]}
+          actions={r => <Moderate review={r} onDone={load} />}
+          actionsHeader="Moderasyon"
+        />
+      )}
       {data && totalPages > 1 && (
-        <div className="flex items-center gap-2 text-sm">
-          <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} className="rounded-lg bg-surface-container px-3 py-1 disabled:opacity-50">Önceki</button>
-          <span>{page + 1} / {totalPages}</span>
-          <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(p => p + 1)} className="rounded-lg bg-surface-container px-3 py-1 disabled:opacity-50">Sonraki</button>
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
+          <span className="text-xs text-on-surface-variant tabular-nums">{page + 1} / {totalPages}</span>
+          <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
         </div>
       )}
     </div>

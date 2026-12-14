@@ -11,7 +11,7 @@ import {
 } from '@/lib/partner';
 import { formatMoney } from '@/lib/partner-car';
 import { formatDate } from '@/lib/utils';
-import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusChip, Toolbar } from '@/components/partner/ui';
 import { displayItemText } from '@/lib/order-text';
 
 const PAGE_SIZE = 20;
@@ -83,8 +83,7 @@ export default function PartnerOrdersPage() {
     <div className="space-y-space-lg">
       <PageHeader title="Siparişler" subtitle="İşletmenize ait sipariş kalemleri" />
 
-      <Card className="p-4">
-        <div className="grid gap-3 sm:grid-cols-3">
+      <Toolbar>
           <Field label="Durum">
             <select className={inputClass} value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}>
               <option value="">Hepsi</option>
@@ -99,8 +98,7 @@ export default function PartnerOrdersPage() {
           <Field label="Bitiş">
             <DateField ariaLabel="Bitiş" value={to} onChange={v => { setTo(v); setPage(0); }} min={from || undefined} />
           </Field>
-        </div>
-      </Card>
+      </Toolbar>
 
       {actionError && <p role="alert" className="text-sm text-error">{actionError}</p>}
 
@@ -110,61 +108,61 @@ export default function PartnerOrdersPage() {
         <EmptyState icon="receipt_long" title="Sipariş bulunamadı" description="Seçili filtrelere uyan sipariş yok." />
       ) : (
         <div className="space-y-3">
-          {data.items.map(i => {
-            const guest = [i.passengerFirstName, i.passengerLastName].filter(Boolean).join(' ');
-            const range = dates(i);
-            return (
-              <Card key={i.orderItemId} className="p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-on-surface">{displayItemText(i.description)}</p>
-                    <p className="text-sm text-on-surface-variant mt-0.5">
-                      {VERTICAL_LABEL[i.vertical] ?? i.vertical} · Sipariş tarihi {formatDate(i.orderCreatedAt)}
-                    </p>
-                    {range && <p className="text-sm text-on-surface-variant">{range}</p>}
-                    {i.vertical === 'HOTEL'
-                      ? guestLine(i.passengerFirstName, i.passengerLastName, i.adults, i.childrenCount) && (
-                        <p className="text-sm text-on-surface-variant">{guestLine(i.passengerFirstName, i.passengerLastName, i.adults, i.childrenCount)}</p>)
-                      : guest && <p className="text-sm text-on-surface-variant">Misafir/yolcu: {guest}</p>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusPill tone={statusTone(i.orderStatus)}>{ORDER_STATUS_LABEL[i.orderStatus]}</StatusPill>
+          <DataTable<PartnerOrderItem>
+            caption="Sipariş kalemleri"
+            rows={data.items}
+            rowKey={i => i.orderItemId}
+            columns={[
+              {
+                key: 'item', header: 'Kalem', primary: true,
+                cell: i => {
+                  const guest = [i.passengerFirstName, i.passengerLastName].filter(Boolean).join(' ');
+                  const range = dates(i);
+                  const hotelGuest = i.vertical === 'HOTEL' ? guestLine(i.passengerFirstName, i.passengerLastName, i.adults, i.childrenCount) : null;
+                  return (
+                    <div className="min-w-0">
+                      <p className="font-semibold text-on-surface">{displayItemText(i.description)}</p>
+                      <p className="mt-0.5 text-sm font-normal text-on-surface-variant">
+                        {VERTICAL_LABEL[i.vertical] ?? i.vertical} · Sipariş tarihi {formatDate(i.orderCreatedAt)}
+                      </p>
+                      {range && <p className="text-sm font-normal text-on-surface-variant">{range}</p>}
+                      {i.vertical === 'HOTEL'
+                        ? hotelGuest && <p className="text-sm font-normal text-on-surface-variant">{hotelGuest}</p>
+                        : guest && <p className="text-sm font-normal text-on-surface-variant">Misafir/yolcu: {guest}</p>}
+                    </div>
+                  );
+                },
+              },
+              {
+                key: 'status', header: 'Durum',
+                cell: i => (
+                  <span className="inline-flex flex-wrap justify-end gap-1.5 md:justify-start">
+                    <StatusChip tone={statusTone(i.orderStatus)}>{ORDER_STATUS_LABEL[i.orderStatus]}</StatusChip>
                     {i.voucherStatus && (
-                      <StatusPill tone={i.voucherStatus === 'REDEEMED' ? 'success' : i.voucherStatus === 'ACTIVE' ? 'neutral' : 'warning'}>
+                      <StatusChip tone={i.voucherStatus === 'REDEEMED' ? 'success' : i.voucherStatus === 'ACTIVE' ? 'neutral' : 'warning'}>
                         Voucher: {VOUCHER_STATUS_LABEL[i.voucherStatus]}
-                      </StatusPill>
+                      </StatusChip>
                     )}
-                    {i.cancelOutcome && (
-                      <StatusPill tone="error">{CANCEL_LABEL[i.cancelOutcome] ?? i.cancelOutcome}</StatusPill>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-2 flex justify-between text-sm">
-                  <span className="text-outline">Tutar</span>
-                  <span className="num-strong text-on-surface">{formatMoney(i.amount, i.currency)}</span>
-                </div>
-                {i.vertical === 'HOTEL' && i.checkedOutAt && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-outline">Check-out</span>
-                    <span className="num">{formatDate(i.checkedOutAt)}</span>
-                  </div>
-                )}
-                {i.vertical === 'HOTEL' && i.voucherStatus === 'REDEEMED' && !i.checkedOutAt && (
-                  <div className="mt-2 flex justify-end">
-                    <Button variant="secondary" disabled={busyItem === i.orderItemId} onClick={() => checkOut(i)}>
-                      {busyItem === i.orderItemId ? 'İşleniyor...' : 'Check-out yap'}
-                    </Button>
-                  </div>
-                )}
-                {i.refundAmount != null && i.refundAmount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-outline">İade</span>
-                    <span className="num">{formatMoney(i.refundAmount, i.currency)}</span>
-                  </div>
-                )}
-              </Card>
-            );
-          })}
+                    {i.cancelOutcome && <StatusChip tone="error">{CANCEL_LABEL[i.cancelOutcome] ?? i.cancelOutcome}</StatusChip>}
+                  </span>
+                ),
+              },
+              { key: 'amount', header: 'Tutar', numeric: true, cell: i => <span className="num-strong">{formatMoney(i.amount, i.currency)}</span> },
+              {
+                key: 'refund', header: 'İade', numeric: true,
+                cell: i => i.refundAmount != null && i.refundAmount > 0 ? <span className="num">{formatMoney(i.refundAmount, i.currency)}</span> : '-',
+              },
+              {
+                key: 'checkout', header: 'Check-out',
+                cell: i => i.vertical === 'HOTEL' && i.checkedOutAt ? <span className="num">{formatDate(i.checkedOutAt)}</span> : '-',
+              },
+            ]}
+            actions={i => i.vertical === 'HOTEL' && i.voucherStatus === 'REDEEMED' && !i.checkedOutAt ? (
+              <Button variant="secondary" disabled={busyItem === i.orderItemId} onClick={() => checkOut(i)}>
+                {busyItem === i.orderItemId ? 'İşleniyor...' : 'Check-out yap'}
+              </Button>
+            ) : null}
+          />
           <div className="flex items-center justify-between">
             <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
             <span className="text-sm text-on-surface-variant">Sayfa {page + 1} / {totalPages} ({data.total} kalem)</span>

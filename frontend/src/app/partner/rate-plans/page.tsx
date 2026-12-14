@@ -15,7 +15,7 @@ import {
   MEAL_PLAN_LABEL,
   CANCELLATION_POLICY_LABEL,
 } from '@/lib/partner';
-import { Button, Card, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 type FormState = {
   code: string;
@@ -136,7 +136,7 @@ function RatePlanForm({
   const codeValid = /^[A-Z0-9_]{2,30}$/.test(normalizeCode(form.code));
 
   return (
-    <Card className="p-4">
+    <Section title={isEdit ? 'Fiyat planını düzenle' : 'Yeni fiyat planı'}>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Kod" error={codeError} hint={isEdit ? undefined : (codeHint(form.code) ?? 'Sadece harf ve rakam (ve _)')}>
           <input
@@ -185,14 +185,14 @@ function RatePlanForm({
             <textarea className={inputClass} rows={3} value={form.description} onChange={set('description')} />
           </Field>
         </div>
-        <div className="sm:col-span-2 flex gap-2">
+        <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="check" disabled={saving || !codeValid || !form.name.trim()}>
             {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
-    </Card>
+    </Section>
   );
 }
 
@@ -286,35 +286,37 @@ export default function RatePlansPage() {
           />
         )
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {plans.map(plan => (
-            <Card key={plan.id} className="p-4">
-              <div className="flex items-start justify-between gap-2">
+        <DataTable<RatePlan>
+          caption="Fiyat planları"
+          rows={plans}
+          rowKey={plan => plan.id}
+          columns={[
+            {
+              key: 'name', header: 'Fiyat planı', primary: true,
+              cell: plan => (
                 <div className="min-w-0">
-                  <p className="font-semibold text-on-surface truncate">{plan.name}</p>
-                  <p className="text-xs text-outline num mt-0.5">{plan.code}</p>
+                  <p className="font-semibold text-on-surface">{plan.name}</p>
+                  <p className="num text-xs font-normal text-on-surface-variant">{plan.code}</p>
+                  {plan.description && <p className="mt-1 max-w-md text-xs font-normal text-on-surface-variant">{plan.description}</p>}
                 </div>
-                <StatusPill tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}>
-                  {plan.status === 'ACTIVE' ? 'Aktif' : 'Pasif'}
-                </StatusPill>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <StatusPill tone="neutral">{MEAL_PLAN_LABEL[plan.mealPlan]}</StatusPill>
-              </div>
-              <p className="mt-2 text-xs text-on-surface-variant">{cancellationText(plan)}</p>
-              {plan.description && <p className="mt-1 text-xs text-on-surface-variant">{plan.description}</p>}
-              <div className="mt-3 flex gap-1.5">
-                <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(plan); }}>Düzenle</Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => toggleStatus(plan)}
-                >
-                  {plan.status === 'ACTIVE' ? 'Pasif yap' : 'Aktif yap'}
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
+              ),
+            },
+            { key: 'meal', header: 'Pansiyon tipi', cell: plan => <StatusChip tone="neutral" icon="restaurant">{MEAL_PLAN_LABEL[plan.mealPlan]}</StatusChip> },
+            { key: 'cancel', header: 'İptal koşulu', cell: plan => <span className="text-sm">{cancellationText(plan)}</span> },
+            {
+              key: 'status', header: 'Durum',
+              cell: plan => <StatusChip tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}>{plan.status === 'ACTIVE' ? 'Aktif' : 'Pasif'}</StatusChip>,
+            },
+          ]}
+          actions={plan => (
+            <>
+              <Button variant="secondary" onClick={() => { setShowForm(false); setEditing(plan); }}>Düzenle</Button>
+              <Button variant="ghost" onClick={() => toggleStatus(plan)}>
+                {plan.status === 'ACTIVE' ? 'Pasif yap' : 'Aktif yap'}
+              </Button>
+            </>
+          )}
+        />
       )}
     </div>
   );

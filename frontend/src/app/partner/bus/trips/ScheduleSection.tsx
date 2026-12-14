@@ -10,7 +10,7 @@ import {
   type BusUnit, type ScheduleClockStop, type Terminal, type TripFareInput, type TripSchedule, type Weekday,
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
-import { Button, Card, Field, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 const HORIZONS = [14, 30, 60, 90];
 const emptyStop = (): ScheduleClockStop => ({ terminalId: '', arrival: '', arrivalNextDay: false, departure: '', departureNextDay: false });
@@ -53,7 +53,7 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const offsets = scheduleOffsets(time, stops);
-    if (!offsets) { setError('Durak saatlerini SS:dd bicininde girin.'); return; }
+    if (!offsets) { setError('Durak saatlerini SS:dd biçiminde girin.'); return; }
     const fares: TripFareInput[] = pairs
       .filter(([i, j]) => Number(prices[`${i}>${j}`]) > 0)
       .map(([i, j]) => ({ fromSeq: i, toSeq: j, price: Number(prices[`${i}>${j}`]) }));
@@ -79,7 +79,7 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
 
   const stopsOk = stops.every((s, i) => s.terminalId && (i === 0 || (s.arrival && s.departure)));
   return (
-    <Card className="p-4">
+    <Section title="Yeni plan">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Otobüs">
@@ -93,8 +93,8 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
           <p className="text-sm font-medium text-on-surface">Hangi günler</p>
           <div className="flex flex-wrap gap-3">
             {WEEKDAYS.map(d => (
-              <label key={d.value} className="flex items-center gap-1 text-sm text-on-surface">
-                <input type="checkbox" checked={days.includes(d.value)} onChange={() => toggleDay(d.value)} /> {d.label}
+              <label key={d.value} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-on-surface">
+                <input type="checkbox" className="h-5 w-5 accent-primary" checked={days.includes(d.value)} onChange={() => toggleDay(d.value)} /> {d.label}
               </label>
             ))}
           </div>
@@ -116,14 +116,14 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
                     <span className="flex items-center gap-2">
                       <input className={inputClass} type="time" value={s.arrival}
                         onChange={e => setStop(i, { arrival: e.target.value, departure: s.departure || e.target.value })} />
-                      <label className="text-xs whitespace-nowrap"><input type="checkbox" checked={s.arrivalNextDay}
+                      <label className="flex min-h-11 items-center gap-1 whitespace-nowrap text-xs"><input type="checkbox" className="accent-primary" checked={s.arrivalNextDay}
                         onChange={e => setStop(i, { arrivalNextDay: e.target.checked })} /> +1 gün</label>
                     </span>
                   </Field>
                   <Field label="Kalkış">
                     <span className="flex items-center gap-2">
                       <input className={inputClass} type="time" value={s.departure} onChange={e => setStop(i, { departure: e.target.value })} />
-                      <label className="text-xs whitespace-nowrap"><input type="checkbox" checked={s.departureNextDay}
+                      <label className="flex min-h-11 items-center gap-1 whitespace-nowrap text-xs"><input type="checkbox" className="accent-primary" checked={s.departureNextDay}
                         onChange={e => setStop(i, { departureNextDay: e.target.checked })} /> +1 gün</label>
                     </span>
                   </Field>
@@ -156,15 +156,15 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
             </select>
           </Field>
         </div>
-        {error && <p className="text-sm text-error">{error}</p>}
-        <div className="flex gap-2">
+        {error && <p role="alert" className="text-sm text-error">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="check" disabled={saving || !busId || !code.trim() || !time || days.length === 0 || !validFrom || !stopsOk}>
             {saving ? 'Kaydediliyor' : 'Planı oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
-    </Card>
+    </Section>
   );
 }
 
@@ -212,33 +212,39 @@ export default function ScheduleSection({ organizationId, buses, terminals, canC
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3" aria-labelledby="bus-schedules-title">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold text-on-surface flex-1">Haftalık sefer planları</h2>
-        {!showForm && schedules && schedules.length > 0 && <Button variant="ghost" icon="sync" onClick={applyNow}>Şimdi uygula</Button>}
+        <h2 id="bus-schedules-title" className="flex-1 text-lg font-semibold text-on-surface">Haftalık sefer planları</h2>
+        {!showForm && schedules && schedules.length > 0 && <Button variant="secondary" icon="sync" onClick={applyNow}>Şimdi uygula</Button>}
         {!showForm && <Button icon="add" disabled={!canCreate} onClick={() => setShowForm(true)}>Plan ekle</Button>}
       </div>
       {showForm && (
         <ScheduleForm organizationId={organizationId} buses={buses} terminals={terminals}
           onDone={saved => { setShowForm(false); if (saved) reload(); }} />
       )}
-      {loadError && <p className="text-sm text-error">{loadError}</p>}
-      {schedules && schedules.length === 0 && !showForm && (
-        <p className="text-sm text-on-surface-variant">Henüz plan yok. Plan ekleyin, seferler her gün otomatik açılsın.</p>
+      {loadError && <p role="alert" className="text-sm text-error">{loadError}</p>}
+      {schedules && (schedules.length > 0 || !showForm) && (
+        <DataTable<TripSchedule>
+          caption="Haftalık sefer planları"
+          rows={schedules}
+          rowKey={s => s.id}
+          empty={<EmptyState bare icon="event_repeat" title="Henüz plan yok. Plan ekleyin, seferler her gün otomatik açılsın." />}
+          columns={[
+            {
+              key: 'plan', header: 'Plan', primary: true,
+              cell: s => (
+                <div className="min-w-0">
+                  <p className="font-semibold text-on-surface">{s.code}: {weekdayLabel(s.weekdays)} {formatClock(`T${s.departureTime}`)}</p>
+                  <p className="text-xs font-normal text-on-surface-variant">{route(s)} ({s.generatedCount} sefer oluşturuldu)</p>
+                </div>
+              ),
+            },
+            { key: 'next', header: 'Sonraki sefer', cell: s => <span className="num text-sm text-on-surface-variant">{nextText(s)}</span> },
+            { key: 'status', header: 'Durum', cell: s => <StatusChip tone={s.active ? 'success' : 'neutral'}>{s.active ? 'Aktif' : 'Pasif'}</StatusChip> },
+          ]}
+          actions={s => <Button variant="secondary" onClick={() => toggle(s)}>{s.active ? 'Pasife al' : 'Aktif et'}</Button>}
+        />
       )}
-      {schedules?.map(s => (
-        <Card key={s.id} className="p-4 space-y-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="font-semibold text-on-surface flex-1 min-w-0">
-              {s.code}: {weekdayLabel(s.weekdays)} {formatClock(`T${s.departureTime}`)}
-            </p>
-            <span className="text-xs text-outline">{nextText(s)}</span>
-            <StatusPill tone={s.active ? 'success' : 'neutral'}>{s.active ? 'Aktif' : 'Pasif'}</StatusPill>
-            <Button variant="ghost" onClick={() => toggle(s)}>{s.active ? 'Pasife al' : 'Aktif et'}</Button>
-          </div>
-          <p className="text-xs text-on-surface-variant">{route(s)} ({s.generatedCount} sefer oluşturuldu)</p>
-        </Card>
-      ))}
     </section>
   );
 }

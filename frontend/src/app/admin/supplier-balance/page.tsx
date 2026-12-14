@@ -1,6 +1,8 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { Button, DataTable, EmptyState, Field, PageHeader, Section, focusRing, inputClass } from '@/components/panel';
+import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { flightErrorMessage, getSupplierAccounts, getSupplierLedger, LEDGER_TYPE_LABEL, newIdempotencyKey, topUpSupplier } from '@/lib/flight';
@@ -70,53 +72,63 @@ export default function SupplierBalancePage() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Tedarikçi Bakiyesi</h2>
-      <p className="text-xs text-on-surface-variant">Bakiye yalnızca burada elle yüklenir. Bilet kesiminde tedarikçi bakiyesi yetersizse bilet kesilmez ve sipariş iade edilir.</p>
-      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-      {message && <p className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{message}</p>}
+      <PageHeader title="Tedarikçi Bakiyesi" subtitle="Bakiye yalnızca burada elle yüklenir. Bilet kesiminde tedarikçi bakiyesi yetersizse bilet kesilmez ve sipariş iade edilir." />
+      {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {message && <p role="status" className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{message}</p>}
 
       {accounts && accounts.length === 0 ? (
-        <p className="rounded-xl bg-surface-container-lowest p-4 text-sm text-on-surface-variant shadow-sm">Tedarikçi bakiyesi yok. Aşağıdan ilk yüklemeyi yapın.</p>
+        <EmptyState icon="account_balance_wallet" title="Tedarikçi bakiyesi yok. Aşağıdan ilk yüklemeyi yapın." />
       ) : (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div role="group" aria-label="Tedarikçiler" className="grid gap-3 md:grid-cols-3">
           {(accounts ?? []).map(a => (
-            <button key={a.supplier} onClick={() => setSelected(a.supplier)}
-              className={`rounded-xl p-4 text-left shadow-sm ${selected === a.supplier ? 'bg-primary-fixed' : 'bg-surface-container-lowest'}`}>
-              <p className="text-xs font-medium text-on-surface-variant">{a.supplier}</p>
-              <p className="text-lg font-bold text-on-surface">{money(a.balance, a.currency)}</p>
+            <button key={a.supplier} type="button" aria-pressed={selected === a.supplier} onClick={() => setSelected(a.supplier)}
+              className={cn('rounded-xl border p-4 text-left transition-colors active:scale-[0.99] motion-reduce:active:scale-100', focusRing,
+                selected === a.supplier
+                  ? 'border-primary bg-primary-container/60 hover:bg-primary-container'
+                  : 'border-outline-variant bg-surface-container-lowest hover:border-primary/60 hover:bg-surface-container-low active:bg-surface-container')}>
+              <p className="text-sm font-medium text-on-surface-variant">{a.supplier}</p>
+              <p className="mt-1 font-display text-2xl font-bold tabular-nums text-on-surface">{money(a.balance, a.currency)}</p>
             </button>
           ))}
         </div>
       )}
 
-      <form onSubmit={submit} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-5">
-        <input value={supplier} onChange={e => setSupplier(e.target.value)} placeholder="Tedarikçi kodu" maxLength={30} className="rounded-lg bg-surface-container px-3 py-2 text-sm uppercase" />
-        <input value={amount} onChange={e => setAmount(e.target.value)} type="number" min="0.01" step="0.01" placeholder="Tutar" className="rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <input value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} maxLength={3} placeholder="EUR" className="rounded-lg bg-surface-container px-3 py-2 text-sm uppercase" />
-        <input value={reference} onChange={e => setReference(e.target.value)} maxLength={200} placeholder="Referans (havale no)" className="rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <button disabled={busy} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60">{busy ? 'Yükleniyor...' : 'Bakiye Yükle'}</button>
-      </form>
+      <Section id="supplier-topup" title="Bakiye Yükle">
+        <form onSubmit={submit} className="grid gap-4 md:grid-cols-4">
+          <Field label="Tedarikçi kodu">
+            <input value={supplier} onChange={e => setSupplier(e.target.value)} placeholder="Tedarikçi kodu" maxLength={30} className={`${inputClass} uppercase`} />
+          </Field>
+          <Field label="Tutar">
+            <input value={amount} onChange={e => setAmount(e.target.value)} type="number" min="0.01" step="0.01" placeholder="Tutar" className={inputClass} />
+          </Field>
+          <Field label="Para birimi">
+            <input value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} maxLength={3} placeholder="EUR" className={`${inputClass} uppercase`} />
+          </Field>
+          <Field label="Referans">
+            <input value={reference} onChange={e => setReference(e.target.value)} maxLength={200} placeholder="Referans (havale no)" className={inputClass} />
+          </Field>
+          <div className="flex justify-end border-t border-outline-variant pt-4 md:col-span-4">
+            <Button type="submit" disabled={busy}>{busy ? 'Yükleniyor...' : 'Bakiye Yükle'}</Button>
+          </div>
+        </form>
+      </Section>
 
       {selected && (
-        <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
-          <h3 className="mb-2 text-sm font-semibold text-on-surface">{selected} hareketleri</h3>
-          {ledger.length === 0 ? <p className="text-xs text-on-surface-variant">Hareket yok</p> : (
-            <table className="w-full text-xs">
-              <thead><tr className="text-left text-on-surface-variant"><th className="py-1">Tarih</th><th>Tür</th><th>Referans</th><th className="text-right">Tutar</th><th className="text-right">Bakiye</th></tr></thead>
-              <tbody>
-                {ledger.map(r => (
-                  <tr key={r.id} className="border-t border-outline-variant">
-                    <td className="py-1">{new Date(r.createdAt).toLocaleString('tr-TR')}</td>
-                    <td>{LEDGER_TYPE_LABEL[r.entryType] ?? r.entryType}</td>
-                    <td>{r.reference ?? '-'}</td>
-                    <td className="text-right">{money(r.amount, r.currency)}</td>
-                    <td className="text-right">{money(r.balanceAfter, r.currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        <Section id="supplier-ledger" title={`${selected} hareketleri`}>
+          <DataTable<SupplierLedgerRow>
+            caption={`${selected} hareketleri`}
+            rows={ledger}
+            rowKey={r => String(r.id)}
+            empty={<EmptyState bare icon="receipt_long" title="Hareket yok" />}
+            columns={[
+              { key: 'date', header: 'Tarih', cell: r => new Date(r.createdAt).toLocaleString('tr-TR') },
+              { key: 'type', header: 'Tür', primary: true, cell: r => LEDGER_TYPE_LABEL[r.entryType] ?? r.entryType },
+              { key: 'ref', header: 'Referans', cell: r => r.reference ?? '-' },
+              { key: 'amount', header: 'Tutar', numeric: true, cell: r => money(r.amount, r.currency) },
+              { key: 'balance', header: 'Bakiye', numeric: true, cell: r => money(r.balanceAfter, r.currency) },
+            ]}
+          />
+        </Section>
       )}
 
       <LateDuffelTickets />

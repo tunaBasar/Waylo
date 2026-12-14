@@ -3,41 +3,50 @@
 import { SurfaceShell, type NavItem } from '@/components/SurfaceShell';
 import { SurfaceGuard } from '@/components/SurfaceGuard';
 
+// Rail groups (PHOTO-LED-DESIGN-CONTRACT 8.1).
+const GENEL = 'Genel';
+const OPERASYON = 'Operasyon';
+const ISLETMELER = 'İşletmeler ve belgeler';
+const UCUS = 'Uçuş';
+const FINANS = 'Finans';
+const KULLANICILAR = 'Kullanıcılar';
+const GROUP_ORDER = [GENEL, OPERASYON, ISLETMELER, UCUS, FINANS, KULLANICILAR];
+
 const nav: NavItem[] = [
-  { href: '/admin', label: 'Genel Bakış', icon: 'dashboard', exact: true },
-  { href: '/admin/organizations', label: 'İşletmeler', icon: 'domain' },
-  { href: '/admin/hotel-publications', label: 'Otel Yayınları', icon: 'storefront' },
-  { href: '/admin/hotel-documents', label: 'Otel belgeleri', icon: 'assignment_turned_in' },
-  { href: '/admin/users', label: 'Kullanıcılar', icon: 'manage_accounts' },
-  { href: '/admin/flights', label: 'Uçuşlar', icon: 'flight' },
-  { href: '/admin/flight-schedules', label: 'Uçuş Planları', icon: 'event_repeat' },
-  { href: '/admin/airports', label: 'Havalimanları', icon: 'flight_takeoff' },
-  { href: '/admin/seats', label: 'Koltuklar', icon: 'airline_seat_recline_normal' },
-  { href: '/admin/supplier-balance', label: 'Tedarikçi Bakiyesi', icon: 'account_balance_wallet' },
-  { href: '/admin/payouts', label: 'Ödemeler (payout)', icon: 'account_balance' },
-  { href: '/admin/vehicles', label: 'Araçlar', icon: 'directions_car' },
-  { href: '/admin/car-documents', label: 'Araç Belgeleri', icon: 'assignment_turned_in' },
-  { href: '/admin/driver-licences', label: 'Ehliyetler', icon: 'badge' },
-  { href: '/admin/bus-documents', label: 'Otobüs Belgeleri', icon: 'assignment_turned_in' },
-  { href: '/admin/bus-terminals', label: 'Otobüs Durakları', icon: 'directions_bus' },
-  { href: '/admin/bus-agent', label: 'Acente bilgileri', icon: 'badge' },
-  { href: '/admin/bookings', label: 'Siparişler', icon: 'confirmation_number' },
-  { href: '/admin/customers', label: 'Müşteriler', icon: 'group' },
-  { href: '/admin/campaigns', label: 'Kampanyalar', icon: 'sell' },
-  { href: '/admin/tax-rates', label: 'Vergi oranları', icon: 'receipt_long' },
-  { href: '/admin/service-fee', label: 'Uçuş hizmet bedeli', icon: 'flight_takeoff' },
-  { href: '/admin/withholding-tax', label: 'Stopaj raporu', icon: 'request_quote' },
-  { href: '/admin/payments', label: 'Ödemeler', icon: 'payments' },
-  { href: '/admin/notifications', label: 'Bildirimler', icon: 'notifications' },
-  { href: '/admin/checkins', label: 'Check-in', icon: 'check_circle' },
-  { href: '/admin/support', label: 'Destek', icon: 'support_agent' },
-  { href: '/admin/reviews', label: 'Değerlendirmeler', icon: 'reviews' },
+  { href: '/admin', label: 'Genel Bakış', icon: 'dashboard', exact: true, group: GENEL },
+  { href: '/admin/bookings', label: 'Siparişler', icon: 'confirmation_number', group: OPERASYON },
+  { href: '/admin/payments', label: 'Ödemeler', icon: 'payments', group: OPERASYON },
+  { href: '/admin/checkins', label: 'Check-in', icon: 'check_circle', group: OPERASYON },
+  { href: '/admin/support', label: 'Destek', icon: 'support_agent', group: OPERASYON },
+  { href: '/admin/notifications', label: 'Bildirimler', icon: 'notifications', group: OPERASYON },
+  { href: '/admin/reviews', label: 'Değerlendirmeler', icon: 'reviews', group: OPERASYON },
+  { href: '/admin/organizations', label: 'İşletmeler', icon: 'domain', group: ISLETMELER },
+  { href: '/admin/hotel-publications', label: 'Otel Yayınları', icon: 'storefront', group: ISLETMELER },
+  { href: '/admin/hotel-documents', label: 'Otel belgeleri', icon: 'assignment_turned_in', group: ISLETMELER },
+  { href: '/admin/vehicles', label: 'Araçlar', icon: 'directions_car', group: ISLETMELER },
+  { href: '/admin/car-documents', label: 'Araç Belgeleri', icon: 'assignment_turned_in', group: ISLETMELER },
+  { href: '/admin/driver-licences', label: 'Ehliyetler', icon: 'badge', group: ISLETMELER },
+  { href: '/admin/bus-documents', label: 'Otobüs Belgeleri', icon: 'assignment_turned_in', group: ISLETMELER },
+  { href: '/admin/bus-terminals', label: 'Otobüs Durakları', icon: 'directions_bus', group: ISLETMELER },
+  { href: '/admin/bus-agent', label: 'Acente bilgileri', icon: 'badge', group: ISLETMELER },
+  { href: '/admin/flights', label: 'Uçuşlar', icon: 'flight', group: UCUS },
+  { href: '/admin/flight-schedules', label: 'Uçuş Planları', icon: 'event_repeat', group: UCUS },
+  { href: '/admin/airports', label: 'Havalimanları', icon: 'flight_takeoff', group: UCUS },
+  { href: '/admin/seats', label: 'Koltuklar', icon: 'airline_seat_recline_normal', group: UCUS },
+  { href: '/admin/supplier-balance', label: 'Tedarikçi Bakiyesi', icon: 'account_balance_wallet', group: UCUS },
+  { href: '/admin/service-fee', label: 'Uçuş hizmet bedeli', icon: 'flight_takeoff', group: UCUS },
+  { href: '/admin/payouts', label: 'Ödemeler (payout)', icon: 'account_balance', group: FINANS },
+  { href: '/admin/tax-rates', label: 'Vergi oranları', icon: 'receipt_long', group: FINANS },
+  { href: '/admin/withholding-tax', label: 'Stopaj raporu', icon: 'request_quote', group: FINANS },
+  { href: '/admin/campaigns', label: 'Kampanyalar', icon: 'sell', group: FINANS },
+  { href: '/admin/users', label: 'Kullanıcılar', icon: 'manage_accounts', group: KULLANICILAR },
+  { href: '/admin/customers', label: 'Müşteriler', icon: 'group', group: KULLANICILAR },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <SurfaceGuard>
-      <SurfaceShell brand="WAYLO" subtitle="Platform Yönetimi" icon="admin_panel_settings" nav={nav} bottomNav={nav}>
+      <SurfaceShell brand="Waylo" subtitle="Yönetim" icon="admin_panel_settings" nav={nav} groupOrder={GROUP_ORDER}>
         {children}
       </SurfaceShell>
     </SurfaceGuard>

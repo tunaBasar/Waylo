@@ -9,7 +9,8 @@ import {
   type BusBooking, type Trip,
 } from '@/lib/bus';
 import { IDENTITY_TYPE_LABEL, type IdentityType } from '@/lib/identity';
-import { Card, EmptyState, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, focusRing } from '@/components/partner/ui';
+import { cn } from '@/lib/utils';
 
 export default function BusBookingsPage() {
   const { organizationId, loading: workspaceLoading } = usePartner();
@@ -37,24 +38,29 @@ export default function BusBookingsPage() {
       {bookings.length === 0 ? (
         <EmptyState icon="confirmation_number" title="Henüz bilet yok" description="Ödemesi tamamlanan biletler burada görünür." />
       ) : (
-        <div className="space-y-3">
-          {bookings.map(b => {
-            const trip = trips.find(t => t.id === b.tripId);
-            const from = trip?.stops.find(s => s.seq === b.fromSeq);
-            const to = trip?.stops.find(s => s.seq === b.toSeq);
-            return (
-              <Card key={b.id} className="p-4 space-y-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <p className="font-semibold text-on-surface flex-1 min-w-0">
+        <DataTable<BusBooking>
+          caption="Satılan biletler"
+          rows={bookings}
+          rowKey={b => b.id}
+          columns={[
+            {
+              key: 'route', header: 'Sefer', primary: true,
+              cell: b => {
+                const trip = trips.find(t => t.id === b.tripId);
+                const from = trip?.stops.find(s => s.seq === b.fromSeq);
+                const to = trip?.stops.find(s => s.seq === b.toSeq);
+                return (
+                  <p className="font-semibold text-on-surface">
                     {trip ? `${trip.code}: ` : ''}{from?.city ?? '?'} - {to?.city ?? '?'}
-                    <span className="text-on-surface-variant font-normal"> {formatTripTime(b.boardingAt)}</span>
+                    <span className="block text-sm font-normal text-on-surface-variant num">{formatTripTime(b.boardingAt)}</span>
                   </p>
-                  <span className="num text-sm text-on-surface">{formatMoney(b.totalAmount, b.currency)}</span>
-                  <StatusPill tone={b.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[b.status]}</StatusPill>
-                  <Link href={`/partner/bus/manifest?trip=${encodeURIComponent(b.tripId)}`}
-                    className="rounded-lg border border-outline-variant px-3 py-1 text-xs font-medium text-primary">Yolcu listesi</Link>
-                </div>
-                <ul className="text-sm text-on-surface-variant grid gap-1 sm:grid-cols-2">
+                );
+              },
+            },
+            {
+              key: 'passengers', header: 'Yolcular',
+              cell: b => (
+                <ul className="space-y-1 text-sm text-on-surface-variant">
                   {b.tickets.map(t => (
                     <li key={t.id}>
                       Koltuk {t.seatNo}: {t.passengerName} ({GENDER_LABEL[t.gender]}){t.disabled ? ', engelli yolcu' : ''}
@@ -67,10 +73,18 @@ export default function BusBookingsPage() {
                     </li>
                   ))}
                 </ul>
-              </Card>
-            );
-          })}
-        </div>
+              ),
+            },
+            { key: 'amount', header: 'Tutar', numeric: true, cell: b => <span className="num-strong">{formatMoney(b.totalAmount, b.currency)}</span> },
+            { key: 'status', header: 'Durum', cell: b => <StatusChip tone={b.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[b.status]}</StatusChip> },
+          ]}
+          actions={b => (
+            <Link href={`/partner/bus/manifest?trip=${encodeURIComponent(b.tripId)}`}
+              className={cn('inline-flex min-h-11 items-center rounded-full border border-outline-variant px-4 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low active:bg-surface-container', focusRing)}>
+              Yolcu listesi
+            </Link>
+          )}
+        />
       )}
     </div>
   );

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import { busErrorMessage, partnerBusApi, seatRuleText } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
-import { Button, Card, EmptyState, LoadingRows, PageHeader } from '@/components/partner/ui';
+import { Button, EmptyState, LoadingRows, PageHeader, Section, inputClass } from '@/components/partner/ui';
 
 export default function BusSettingsPage() {
   const { organizationId, loading: workspaceLoading } = usePartner();
@@ -51,9 +51,9 @@ export default function BusSettingsPage() {
   return (
     <div className="space-y-space-lg">
       <PageHeader title="Satış ayarları" subtitle="Firmanızın bilet satış kuralları, müşteriye firma kuralı olarak gösterilir" />
-      <Card className="p-4 space-y-3">
-        <label className="flex items-start gap-3 text-sm text-on-surface">
-          <input type="checkbox" className="mt-1" checked={allowMixed} onChange={e => setAllowMixed(e.target.checked)} />
+      <Section title="Koltuk ve e-bilet" bodyClassName="space-y-4">
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-on-surface">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 accent-primary" checked={allowMixed} onChange={e => setAllowMixed(e.target.checked)} />
           <span>
             Yan yana farklı cinsiyet satışına izin ver
             <span className="block text-xs text-on-surface-variant">
@@ -63,16 +63,18 @@ export default function BusSettingsPage() {
           </span>
         </label>
         <p className="text-xs text-on-surface-variant">Müşterinin göreceği metin: {seatRuleText(allowMixed)}</p>
-        <label className="block text-sm text-on-surface">
-          Firma adresi
-          <span className="block text-xs text-on-surface-variant mb-1">
+        <label className="block space-y-1 text-sm text-on-surface">
+          <span className="block text-xs font-medium text-on-surface-variant">Firma adresi</span>
+          <span className="block text-xs text-on-surface-variant">
             Müşterinin e-biletinde taşıyıcı firma adresi olarak yazar. Boş bırakırsanız e-biletten kalkar.
           </span>
-          <textarea className="w-full rounded-lg border border-outline-variant bg-surface p-2 text-sm" rows={3} maxLength={500}
+          <textarea className={inputClass} rows={3} maxLength={500}
             value={address} onChange={e => setAddress(e.target.value)} data-testid="bus-carrier-address" />
         </label>
-        <Button icon="save" onClick={save} disabled={saving || (allowMixed === saved && address.trim() === savedAddress)}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
-      </Card>
+        <div className="flex justify-end border-t border-outline-variant pt-4">
+          <Button icon="save" onClick={save} disabled={saving || (allowMixed === saved && address.trim() === savedAddress)}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
+        </div>
+      </Section>
     </div>
   );
 }

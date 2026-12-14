@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Field, inputClass } from '@/components/partner/ui';
+import { DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, focusRing, inputClass } from '@/components/panel';
 import { SupportStatusPill, SupportThread } from '@/components/SupportThread';
+import { cn } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { isDelayed } from '@/lib/support-hours';
 import { STATUS_LABEL, supportApi, type SupportCase, type SupportStatus } from '@/lib/support';
@@ -36,8 +37,8 @@ export default function AdminSupportPage() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Destek talepleri</h2>
-      <div className="max-w-xs">
+      <PageHeader title="Destek talepleri" />
+      <Toolbar>
         <Field label="Durum">
           <select className={inputClass} value={status} data-testid="support-status-filter"
             onChange={e => setStatus(e.target.value as SupportStatus | '')}>
@@ -45,25 +46,38 @@ export default function AdminSupportPage() {
             {(Object.keys(STATUS_LABEL) as SupportStatus[]).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
           </select>
         </Field>
-      </div>
-      {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
-      {cases && cases.length === 0 && !error && <p className="text-sm text-on-surface-variant" data-testid="support-empty">Talep bulunamadı.</p>}
-      <div className="space-y-2">
-        {(cases ?? []).map(c => (
-          <button key={c.id} type="button" onClick={() => setSelected(c.id)} data-testid="support-case-row" className="block w-full text-left">
-            <Card className="p-3 flex items-center justify-between gap-2">
-              <span>
-                <span className="block text-sm font-medium text-on-surface">{c.subject}</span>
-                <span className="block text-xs text-on-surface-variant">Sipariş #{c.orderId} · {fmt(c.updatedAt)}</span>
-              </span>
-              <span className="flex items-center gap-2">
-                {isDelayed(c.status, c.updatedAt) && <span data-testid="support-delayed" className="rounded-full bg-error-container px-2 py-0.5 text-xs font-semibold text-on-error-container">Gecikti</span>}
-                <SupportStatusPill status={c.status} />
-              </span>
-            </Card>
-          </button>
-        ))}
-      </div>
+      </Toolbar>
+      {error && <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
+      {!cases && !error ? <LoadingRows /> : cases && (
+        <DataTable<SupportCase>
+          caption="Destek talepleri"
+          rows={cases}
+          rowKey={c => c.id}
+          empty={<div data-testid="support-empty"><EmptyState bare icon="support_agent" title="Talep bulunamadı." /></div>}
+          columns={[
+            {
+              key: 'subject', header: 'Konu', primary: true,
+              cell: c => (
+                <button type="button" onClick={() => setSelected(c.id)} data-testid="support-case-row" aria-pressed={selected === c.id}
+                  className={cn('-mx-2 block min-h-11 rounded-lg px-2 py-1 text-left transition-colors hover:bg-surface-container-low active:bg-surface-container', selected === c.id && 'bg-primary-container/60', focusRing)}>
+                  <span className="block text-sm font-semibold text-primary underline-offset-2 hover:underline">{c.subject}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">Sipariş #{c.orderId}</span>
+                </button>
+              ),
+            },
+            { key: 'updated', header: 'Güncelleme', cell: c => <span className="tabular-nums">{fmt(c.updatedAt)}</span> },
+            {
+              key: 'status', header: 'Durum',
+              cell: c => (
+                <span className="inline-flex flex-wrap items-center justify-end gap-2 md:justify-start">
+                  {isDelayed(c.status, c.updatedAt) && <span data-testid="support-delayed"><StatusChip tone="error">Gecikti</StatusChip></span>}
+                  <SupportStatusPill status={c.status} />
+                </span>
+              ),
+            },
+          ]}
+        />
+      )}
       {shown && (
         <SupportThread detail={shown} role="ADMIN"
           onReply={async body => { await flight(`support-reply:${shown.id}`, async () => { setDetail((await supportApi.adminReply(shown.id, body)).data); loadList(); }); }}

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip, Toolbar, inputClass, type Tone } from '@/components/panel';
+import { FilterChips } from '@/components/admin/FilterChips';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { useSingleFlight } from '@/lib/use-single-flight';
@@ -43,10 +45,10 @@ const DOC_FILTER_LABEL: Record<DocFilter, string> = {
   REJECTED: 'Reddedilen',
 };
 
-const statusConfig: Record<string, { label: string; class: string; icon: string }> = {
-  PENDING: { label: 'Beklemede', class: 'bg-warning-container text-on-warning-container', icon: 'schedule' },
-  APPROVED: { label: 'Onaylı', class: 'bg-success-container text-on-success-container', icon: 'check_circle' },
-  REJECTED: { label: 'Reddedildi', class: 'bg-error-container text-on-error-container', icon: 'cancel' },
+const statusConfig: Record<string, { label: string; tone: Tone }> = {
+  PENDING: { label: 'Beklemede', tone: 'warning' },
+  APPROVED: { label: 'Onaylı', tone: 'success' },
+  REJECTED: { label: 'Reddedildi', tone: 'error' },
 };
 
 function AdminOnly() {
@@ -138,154 +140,95 @@ export default function CarDocumentsPage() {
 
   return (
     <div className="space-y-space-md">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-space-xs">
-          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Belge Yönetimi</h2>
-          <span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{documents.length}</span>
-        </div>
+      <PageHeader title="Araç Belge Yönetimi" actions={<span className="bg-tertiary-container text-on-tertiary-container text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{documents.length}</span>} />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Tümü" icon="description" value={documents.length} />
+        <StatCard label="Beklemede" icon="schedule" value={pendingCount} />
+        <StatCard label="Onaylı" icon="check_circle" value={documents.filter(d => d.status === 'APPROVED').length} />
+        <StatCard label="Reddedilen" icon="cancel" value={documents.filter(d => d.status === 'REJECTED').length} />
       </div>
 
-      {/* Stats row */}
-      <div className="grid grid-cols-4 gap-space-xs">
-        {[
-          { label: 'Tümü', value: documents.length, icon: 'description', color: 'text-on-surface' },
-          { label: 'Beklemede', value: pendingCount, icon: 'schedule', color: 'text-warning' },
-          { label: 'Onaylı', value: documents.filter(d => d.status === 'APPROVED').length, icon: 'check_circle', color: 'text-success' },
-          { label: 'Reddedilen', value: documents.filter(d => d.status === 'REJECTED').length, icon: 'cancel', color: 'text-error' },
-        ].map(s => (
-          <div key={s.label} className="bg-surface-container-lowest rounded-xl p-3 shadow-sm text-center">
-            <span aria-hidden="true" className={`material-symbols-outlined ${s.color} text-xl mb-1 block`}>{s.icon}</span>
-            <p className="text-lg font-bold text-on-surface">{s.value}</p>
-            <p className="text-[10px] text-on-surface-variant">{s.label}</p>
-          </div>
-        ))}
-      </div>
+      <Toolbar>
+        <FilterChips label="Durum" options={(Object.keys(DOC_FILTER_LABEL) as DocFilter[]).map(f => ({ key: f, label: DOC_FILTER_LABEL[f] }))}
+          value={filter} onChange={setFilter} />
+      </Toolbar>
 
-      {/* Filter tabs */}
-      <div className="flex gap-2">
-        {(Object.keys(DOC_FILTER_LABEL) as DocFilter[]).map(f => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              filter === f
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-higher'
-            }`}
-          >
-            {DOC_FILTER_LABEL[f]}
-          </button>
-        ))}
-      </div>
-
-      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
       {loading ? (
-        <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-1/2"/></div>)}</div>
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">description</span><p className="text-on-surface-variant text-sm">{documentQueueEmptyText(filter)}</p></div>
+        <LoadingRows />
       ) : (
-        <div className="space-y-space-sm">
-          {filtered.map(doc => {
-            const sc = statusConfig[doc.status] || statusConfig.PENDING;
-            return (
-              <div key={doc.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center">
-                      <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-lg">{sc.icon}</span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-on-surface">{DOC_TYPE_LABEL[doc.type] || doc.type}</p>
-                      <p className="text-[10px] text-on-surface-variant">Belge no: {doc.documentNumber || '-'}</p>
-                    </div>
-                  </div>
-                  <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${sc.class}`}>{sc.label}</span>
-                </div>
-
-                {/* Org and vehicle context */}
-                <div className="flex items-center gap-3 mb-3">
-                  {doc.organizationName && (
-                    <span className="text-[10px] text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
-                      {doc.organizationName}
-                    </span>
+        <DataTable<AdminCarDocument>
+          caption="Araç belgeleri"
+          rows={filtered}
+          rowKey={doc => doc.id}
+          empty={<EmptyState bare icon="description" title={documentQueueEmptyText(filter)} />}
+          columns={[
+            {
+              key: 'type', header: 'Belge', primary: true,
+              cell: doc => (
+                <span className="block">
+                  <span className="block font-semibold">{DOC_TYPE_LABEL[doc.type] || doc.type}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">Belge no: {doc.documentNumber || '-'}</span>
+                  {doc.status === 'REJECTED' && doc.rejectReason && <span className="block text-xs font-normal text-error">Red nedeni: {doc.rejectReason}</span>}
+                </span>
+              ),
+            },
+            {
+              key: 'org', header: 'İşletme ve araç',
+              cell: doc => (
+                <span className="block text-xs">
+                  <span className="block">{doc.organizationName || '-'}{doc.legalType ? <span className="text-on-surface-variant"> · {doc.legalType}</span> : null}</span>
+                  {doc.vehicleLabel && <span className="block text-on-surface-variant">{doc.vehicleLabel}</span>}
+                </span>
+              ),
+            },
+            {
+              key: 'dates', header: 'Tarihler',
+              cell: doc => (
+                <span className="block space-y-0.5 text-xs text-on-surface-variant">
+                  <span className="block">Son kullanma: <span className="text-on-surface">{doc.validUntil ? formatLocalDate(doc.validUntil) : '-'}</span></span>
+                  {doc.createdAt && <span className="block">Oluşturma: <span className="text-on-surface">{new Date(doc.createdAt).toLocaleString('tr-TR')}</span></span>}
+                  {doc.reviewedBy && <span className="block">İnceleme: <span className="text-on-surface">{doc.reviewedBy}</span></span>}
+                  {doc.reviewedAt && <span className="block">İnceleme tarihi: <span className="text-on-surface">{new Date(doc.reviewedAt).toLocaleString('tr-TR')}</span></span>}
+                </span>
+              ),
+            },
+            {
+              key: 'status', header: 'Durum',
+              cell: doc => { const sc = statusConfig[doc.status] || statusConfig.PENDING; return <StatusChip tone={sc.tone}>{sc.label}</StatusChip>; },
+            },
+          ]}
+          actions={doc => (
+            <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
+              <Button variant="secondary" icon="download" disabled={downloading !== null} onClick={() => handleDownload(doc.id)}>
+                {downloading === doc.id ? 'İndiriliyor...' : 'Belgeyi indir'}
+              </Button>
+              {doc.status === 'PENDING' && (
+                <>
+                  <Button disabled={rejecting === doc.id} onClick={() => handleApprove(doc.id)}>
+                    {rejecting === doc.id ? 'Onaylanıyor...' : 'Onayla'}
+                  </Button>
+                  <Button variant="danger" disabled={rejecting === doc.id} onClick={() => handleReject(doc.id)}>
+                    {rejecting === doc.id ? 'Reddediliyor...' : 'Reddet'}
+                  </Button>
+                  {rejecting === doc.id && (
+                    <input
+                      type="text"
+                      aria-label="Red nedeni"
+                      value={rejectReason[doc.id] || ''}
+                      onChange={e => setRejectReason(prev => ({ ...prev, [doc.id]: e.target.value }))}
+                      placeholder="Red nedeni (opsiyonel)"
+                      className={`${inputClass} min-w-[12rem] flex-1`}
+                      autoFocus
+                    />
                   )}
-                  {doc.legalType && (
-                    <span className="text-[10px] text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
-                      {doc.legalType}
-                    </span>
-                  )}
-                  {doc.vehicleLabel && (
-                    <span className="text-[10px] text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
-                      {doc.vehicleLabel}
-                    </span>
-                  )}
-                </div>
-
-                {/* Document info */}
-                <div className="grid grid-cols-2 gap-2 text-xs text-on-surface-variant mb-3">
-                  <p>Son kullanma: <span className="text-on-surface">{doc.validUntil ? formatLocalDate(doc.validUntil) : '-'}</span></p>
-                  {doc.reviewedBy && (
-                    <p>İnceleme: <span className="text-on-surface">{doc.reviewedBy}</span></p>
-                  )}
-                  {doc.reviewedAt && (
-                    <p>İnceleme tarihi: <span className="text-on-surface">{new Date(doc.reviewedAt).toLocaleString('tr-TR')}</span></p>
-                  )}
-                  {doc.createdAt && (
-                    <p>Oluşturma: <span className="text-on-surface">{new Date(doc.createdAt).toLocaleString('tr-TR')}</span></p>
-                  )}
-                </div>
-
-                {/* Rejection reason */}
-                {doc.status === 'REJECTED' && doc.rejectReason && (
-                  <p className="mb-3 text-xs text-error bg-error-container-lowest p-2 rounded-lg">
-                    Red nedeni: {doc.rejectReason}
-                  </p>
-                )}
-
-                {/* Actions */}
-                <div className="flex items-center gap-2">
-                  <button
-                    disabled={downloading !== null}
-                    onClick={() => handleDownload(doc.id)}
-                    className="rounded-lg bg-surface-container px-3 py-1.5 text-xs font-medium text-on-surface disabled:opacity-50"
-                  >
-                    {downloading === doc.id ? 'İndiriliyor...' : 'Belgeyi indir'}
-                  </button>
-
-                  {doc.status === 'PENDING' && (
-                    <>
-                      <button
-                        disabled={rejecting === doc.id}
-                        onClick={() => handleApprove(doc.id)}
-                        className="rounded-lg bg-success px-3 py-1.5 text-xs font-medium text-on-success disabled:opacity-50"
-                      >
-                        {rejecting === doc.id ? 'Onaylanıyor...' : 'Onayla'}
-                      </button>
-                      <button
-                        disabled={rejecting === doc.id}
-                        onClick={() => handleReject(doc.id)}
-                        className="rounded-lg bg-error-container px-3 py-1.5 text-xs font-medium text-on-error-container disabled:opacity-50"
-                      >
-                        {rejecting === doc.id ? 'Reddediliyor...' : 'Reddet'}
-                      </button>
-                      {rejecting === doc.id && (
-                        <input
-                          type="text"
-                          value={rejectReason[doc.id] || ''}
-                          onChange={e => setRejectReason(prev => ({ ...prev, [doc.id]: e.target.value }))}
-                          placeholder="Red nedeni (opsiyonel)"
-                          className="rounded-lg bg-surface-container px-3 py-1.5 text-xs text-on-surface-variant w-48"
-                          autoFocus
-                        />
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                </>
+              )}
+            </div>
+          )}
+        />
       )}
     </div>
   );

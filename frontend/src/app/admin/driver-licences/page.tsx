@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, inputClass, type Tone } from '@/components/panel';
 import { useAuth } from '@/lib/auth';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { driverLicenceApi, sortLicencesForAdmin, statusLabel, type AdminDriverLicence } from '@/lib/licence';
@@ -24,10 +25,12 @@ function LicenceImage({ id, side, label }: { id: string; side: 'front' | 'back';
     return () => { alive = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [id, side]);
   if (failed) return <p className="text-xs text-error">{label} yüklenemedi.</p>;
-  if (!url) return <div className="h-40 rounded-lg bg-surface-container animate-pulse" />;
+  if (!url) return <div aria-hidden="true" className="h-24 w-36 rounded-lg bg-surface-container animate-pulse motion-reduce:animate-none" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={label} className="w-full max-h-64 object-contain rounded-lg bg-surface-container" />;
+  return <img src={url} alt={label} className="h-24 w-36 rounded-lg border border-outline-variant bg-surface-container object-contain" />;
 }
+
+const LICENCE_TONE: Record<string, Tone> = { PENDING: 'warning', APPROVED: 'success', REJECTED: 'error' };
 
 export default function DriverLicencesPage() {
   const { user } = useAuth();
@@ -79,60 +82,65 @@ export default function DriverLicencesPage() {
 
   return (
     <div className="space-y-space-md">
-      <div className="flex items-center gap-space-xs">
-        <h2 className="text-xl font-semibold text-on-surface tracking-tight">Ehliyet Onayları</h2>
-        <span className="bg-warning-container text-on-warning-container text-xs font-semibold px-2.5 py-0.5 rounded-full">{pending} bekleyen</span>
-      </div>
+      <PageHeader title="Ehliyet Onayları" actions={<span className="bg-warning-container text-on-warning-container text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{pending} bekleyen</span>} />
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" role="alert">{error}</p>}
       {loading ? (
-        <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse h-24" />
-      ) : items.length === 0 ? (
-        <div className="text-center py-12">
-          <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">badge</span>
-          <p className="text-on-surface-variant text-sm">Yüklenmiş ehliyet yok.</p>
-        </div>
+        <LoadingRows />
       ) : (
-        <div className="space-y-space-sm">
-          {items.map(l => (
-            <div key={l.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm font-bold text-on-surface">{l.fullName}</p>
-                  <p className="text-[10px] text-on-surface-variant">Kullanıcı: {l.userId}</p>
-                </div>
-                <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-surface-container text-on-surface">{statusLabel(l.status)}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-xs text-on-surface-variant">
-                <p>Sınıf: <span className="text-on-surface">{l.licenceClass}</span></p>
-                <p>Doğum: <span className="text-on-surface">{fmt(l.birthDate)}</span></p>
-                <p>Veriliş: <span className="text-on-surface">{fmt(l.issueDate)}</span></p>
-                <p>Geçerlilik: <span className="text-on-surface">{fmt(l.expiryDate)}</span></p>
-                <p>Yüklenme: <span className="text-on-surface">{new Date(l.createdAt).toLocaleString('tr-TR')}</span></p>
-              </div>
-              {l.status === 'REJECTED' && l.rejectReason && <p className="text-xs text-error">Red nedeni: {l.rejectReason}</p>}
-              <div className="grid grid-cols-2 gap-2">
-                <LicenceImage id={l.id} side="front" label="On yüz" />
-                <LicenceImage id={l.id} side="back" label="Arka yüz" />
-              </div>
-              {l.status === 'PENDING' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button onClick={() => approve(l.id)} className="rounded-lg bg-success px-3 py-1.5 text-xs font-medium text-on-success">Onayla</button>
-                  {rejecting === l.id ? (
-                    <>
-                      <input type="text" value={reasons[l.id] ?? ''} maxLength={500} autoFocus aria-label="Red nedeni"
-                        onChange={e => setReasons(p => ({ ...p, [l.id]: e.target.value }))}
-                        placeholder="Red nedeni (en az 3 karakter)"
-                        className="rounded-lg bg-surface-container px-3 py-1.5 text-xs text-on-surface w-64" />
-                      <button onClick={() => reject(l.id)} className="rounded-lg bg-error-container px-3 py-1.5 text-xs font-medium text-on-error-container">Reddi onayla</button>
-                    </>
-                  ) : (
-                    <button onClick={() => setRejecting(l.id)} className="rounded-lg bg-error-container px-3 py-1.5 text-xs font-medium text-on-error-container">Reddet</button>
-                  )}
-                </div>
+        <DataTable<AdminDriverLicence>
+          caption="Ehliyetler"
+          rows={items}
+          rowKey={l => l.id}
+          empty={<EmptyState bare icon="badge" title="Yüklenmiş ehliyet yok." />}
+          columns={[
+            {
+              key: 'name', header: 'Sürücü', primary: true,
+              cell: l => (
+                <span className="block">
+                  <span className="block font-semibold">{l.fullName}</span>
+                  <span className="block break-all text-xs font-normal text-on-surface-variant">Kullanıcı: {l.userId}</span>
+                </span>
+              ),
+            },
+            {
+              key: 'details', header: 'Ehliyet',
+              cell: l => (
+                <span className="block space-y-0.5 text-xs text-on-surface-variant">
+                  <span className="block">Sınıf: <span className="text-on-surface">{l.licenceClass}</span> · Doğum: <span className="text-on-surface">{fmt(l.birthDate)}</span></span>
+                  <span className="block">Veriliş: <span className="text-on-surface">{fmt(l.issueDate)}</span> · Geçerlilik: <span className="text-on-surface">{fmt(l.expiryDate)}</span></span>
+                  <span className="block">Yüklenme: <span className="text-on-surface">{new Date(l.createdAt).toLocaleString('tr-TR')}</span></span>
+                  {l.status === 'REJECTED' && l.rejectReason && <span className="block text-error">Red nedeni: {l.rejectReason}</span>}
+                </span>
+              ),
+            },
+            {
+              key: 'images', header: 'Görseller',
+              cell: l => (
+                <span className="flex flex-wrap justify-end gap-2 md:justify-start">
+                  <LicenceImage id={l.id} side="front" label="On yüz" />
+                  <LicenceImage id={l.id} side="back" label="Arka yüz" />
+                </span>
+              ),
+            },
+            { key: 'status', header: 'Durum', cell: l => <StatusChip tone={LICENCE_TONE[l.status] ?? 'neutral'}>{statusLabel(l.status)}</StatusChip> },
+          ]}
+          actions={l => l.status === 'PENDING' ? (
+            <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
+              <Button onClick={() => approve(l.id)}>Onayla</Button>
+              {rejecting === l.id ? (
+                <>
+                  <input type="text" value={reasons[l.id] ?? ''} maxLength={500} autoFocus aria-label="Red nedeni"
+                    onChange={e => setReasons(p => ({ ...p, [l.id]: e.target.value }))}
+                    placeholder="Red nedeni (en az 3 karakter)"
+                    className={`${inputClass} min-w-[14rem] flex-1`} />
+                  <Button variant="danger" onClick={() => reject(l.id)}>Reddi onayla</Button>
+                </>
+              ) : (
+                <Button variant="secondary" onClick={() => setRejecting(l.id)}>Reddet</Button>
               )}
             </div>
-          ))}
-        </div>
+          ) : null}
+        />
       )}
     </div>
   );

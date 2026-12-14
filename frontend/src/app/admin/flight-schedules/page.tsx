@@ -14,7 +14,8 @@ import {
 } from '@/lib/flight-schedules';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import type { Airport } from '@/lib/types';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/panel';
+import { chipClass } from '@/components/admin/FilterChips';
 
 interface CabinForm { seatType: SeatType; fromRow: string; toRow: string; letters: string; price: string }
 interface Form {
@@ -142,8 +143,8 @@ export default function AdminFlightSchedulesPage() {
           <Button icon="add" onClick={() => { setEditing({ id: null }); setForm(emptyForm()); }}>Yeni plan</Button>
         </>} />
       {editing && (
-        <Card className="p-4">
-          <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <Section id="schedule-form" title={editing.id ? 'Planı düzenle' : 'Yeni plan'}>
+          <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
             <Field label="Plan kodu" hint="2 harf + 1-3 rakam, örnek WD1">
               <input className={inputClass} maxLength={5} value={form.code} onChange={setField('code')} />
             </Field>
@@ -160,17 +161,18 @@ export default function AdminFlightSchedulesPage() {
                 {airports.map(a => <option key={a.id} value={a.iataCode}>{a.iataCode} - {a.city}</option>)}
               </select>
             </Field>
-            <div className="sm:col-span-2">
-              <p className="mb-1 text-sm font-medium text-on-surface">Günler</p>
+            <fieldset className="sm:col-span-2">
+              <legend className="mb-1 text-xs font-medium text-on-surface-variant">Günler</legend>
               <div className="flex flex-wrap gap-2">
                 {WEEKDAYS.map(d => (
-                  <label key={d.value} className="inline-flex items-center gap-1.5 text-sm">
-                    <input type="checkbox" checked={form.weekdays.includes(d.value)} onChange={() => toggleDay(d.value)} />
+                  <label key={d.value} className={`${chipClass(form.weekdays.includes(d.value))} cursor-pointer gap-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary`}>
+                    <input type="checkbox" className="sr-only" checked={form.weekdays.includes(d.value)} onChange={() => toggleDay(d.value)} />
+                    {form.weekdays.includes(d.value) && <span aria-hidden="true" className="material-symbols-outlined text-[16px]">check</span>}
                     {d.label}
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
             <Field label="Kalkış saati"><input type="time" className={inputClass} value={form.departureTime} onChange={setField('departureTime')} /></Field>
             <Field label="Süre (dakika)" hint="20 - 1200">
               <input type="number" min={20} max={1200} className={inputClass} value={form.durationMinutes} onChange={setField('durationMinutes')} />
@@ -183,10 +185,10 @@ export default function AdminFlightSchedulesPage() {
               <input type="number" min={1} max={120} className={inputClass} value={form.horizonDays} onChange={setField('horizonDays')} />
             </Field>
             {preview && <p className="self-end text-sm text-on-surface-variant">İlk uçuş numarası: <span className="font-semibold text-on-surface">{preview}</span></p>}
-            <div className="sm:col-span-2 space-y-2">
-              <p className="text-sm font-medium text-on-surface">Kabinler</p>
+            <div className="space-y-3 sm:col-span-2">
+              <p className="text-sm font-semibold text-on-surface">Kabinler</p>
               {form.cabins.map((c, i) => (
-                <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-6 items-end">
+                <div key={i} className="grid grid-cols-2 items-end gap-2 rounded-lg border border-outline-variant p-3 sm:grid-cols-6">
                   <Field label="Sınıf">
                     <select className={inputClass} value={c.seatType} onChange={e => setCabin(i, 'seatType', e.target.value)}>
                       {SEAT_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -209,42 +211,47 @@ export default function AdminFlightSchedulesPage() {
                 Kabin ekle
               </Button>
             </div>
-            <div className="sm:col-span-2 flex gap-2">
-              <Button type="submit" icon="check" disabled={!valid}>Kaydet</Button>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4 sm:col-span-2">
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Vazgeç</Button>
+              <Button type="submit" icon="check" disabled={!valid}>Kaydet</Button>
             </div>
           </form>
-        </Card>
+        </Section>
       )}
       {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
-        : schedules.length === 0 ? <EmptyState icon="event_repeat" title="Uçuş planı yok" />
         : (
-          <div className="space-y-2">
-            {schedules.map(s => (
-              <Card key={s.id} className="p-4 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-on-surface">
-                      {s.code} <span className="font-normal text-on-surface-variant">{s.departureAirportCode} - {s.arrivalAirportCode} · {s.airline}</span>
-                    </p>
-                    <p className="text-xs text-on-surface-variant">
-                      {weekdaysSummary(s.weekdays)} · {s.departureTime.slice(0, 5)} · {s.durationMinutes} dk · {s.horizonDays} gün ileri
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <StatusPill tone={s.active ? 'success' : 'neutral'}>{s.active ? 'Aktif' : 'Pasif'}</StatusPill>
-                    <Button variant="secondary" onClick={() => toggleActive(s)}>{s.active ? 'Pasif yap' : 'Aktif yap'}</Button>
-                    <Button variant="ghost" icon="edit" onClick={() => { setEditing({ id: s.id, version: s.version }); setForm(toForm(s)); }}>Düzenle</Button>
-                  </div>
-                </div>
-                {s.nextFlights.length > 0 && (
-                  <p className="text-xs text-on-surface-variant">
-                    Sıradaki uçuşlar: {s.nextFlights.map(n => `${n.flightNumber} (${fmtDeparture(n.departureTime)})`).join(', ')}
-                  </p>
-                )}
-              </Card>
-            ))}
-          </div>
+          <DataTable<FlightSchedule>
+            caption="Uçuş planları"
+            rows={schedules}
+            rowKey={s => s.id}
+            empty={<EmptyState bare icon="event_repeat" title="Uçuş planı yok" />}
+            columns={[
+              {
+                key: 'code', header: 'Plan', primary: true,
+                cell: s => (
+                  <span className="block">
+                    <span className="block font-semibold">{s.code} <span className="font-normal text-on-surface-variant">{s.departureAirportCode} - {s.arrivalAirportCode} · {s.airline}</span></span>
+                    {s.nextFlights.length > 0 && (
+                      <span className="block max-w-md text-xs font-normal text-on-surface-variant">
+                        Sıradaki uçuşlar: {s.nextFlights.map(n => `${n.flightNumber} (${fmtDeparture(n.departureTime)})`).join(', ')}
+                      </span>
+                    )}
+                  </span>
+                ),
+              },
+              {
+                key: 'when', header: 'Takvim',
+                cell: s => <span className="text-xs">{weekdaysSummary(s.weekdays)} · {s.departureTime.slice(0, 5)} · {s.durationMinutes} dk · {s.horizonDays} gün ileri</span>,
+              },
+              { key: 'status', header: 'Durum', cell: s => <StatusChip tone={s.active ? 'success' : 'neutral'}>{s.active ? 'Aktif' : 'Pasif'}</StatusChip> },
+            ]}
+            actions={s => (
+              <>
+                <Button variant="secondary" onClick={() => toggleActive(s)}>{s.active ? 'Pasif yap' : 'Aktif yap'}</Button>
+                <Button variant="ghost" icon="edit" onClick={() => { setEditing({ id: s.id, version: s.version }); setForm(toForm(s)); }}>Düzenle</Button>
+              </>
+            )}
+          />
         )}
     </div>
   );

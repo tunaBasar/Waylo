@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { api } from '@/lib/api';
 import { adminApi } from '@/lib/admin';
-import { Card, LoadingRows } from '@/components/partner/ui';
+import { LoadingRows, PageHeader, StatCard } from '@/components/panel';
 import { Notice } from '@/components/Notice';
 import { Suspense } from 'react';
 
@@ -43,20 +42,14 @@ export default function AdminOverview() {
   return (
     <div className="space-y-space-md">
       <Suspense fallback={null}><Notice /></Suspense>
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Platform genel bakış</h2>
+      <PageHeader title="Platform genel bakış" />
       {failed.length > 0 && (
-        <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Yüklenemedi: {failed.join(', ')}</p>
+        <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Yüklenemedi: {failed.join(', ')}</p>
       )}
       {loading ? <LoadingRows /> : (
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">
+        <section aria-label="Sayılar" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-space-sm">
           {stats.filter(s => counts[s.key] !== undefined).map(s => (
-            <Link key={s.key} href={s.href}>
-              <Card className="p-space-sm hover:shadow-md transition-shadow">
-                <span aria-hidden="true" className="material-symbols-outlined text-primary text-[20px]">{s.icon}</span>
-                <p className="text-xs text-on-surface-variant mt-1">{s.label}</p>
-                <p className="text-2xl font-bold text-on-surface tracking-tight">{counts[s.key]}</p>
-              </Card>
-            </Link>
+            <StatCard key={s.key} href={s.href} icon={s.icon} label={s.label} value={counts[s.key].toLocaleString('tr-TR')} />
           ))}
         </section>
       )}

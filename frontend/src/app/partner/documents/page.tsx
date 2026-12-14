@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { DocumentUploadTile, type TileUpload } from '@/components/partner/DocumentUploadTile';
-import { Button, Card, EmptyState, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, Section, StatusChip } from '@/components/partner/ui';
 import { usePartner } from '@/lib/partner-context';
 import {
   DOCUMENT_STATUS_LABEL, DOCUMENT_STATUS_TONE, HOTEL_DOC_LABEL, TOURISM_CERTIFICATE_HINT, approvedCount, formatDocDate,
@@ -78,41 +78,43 @@ export default function PartnerHotelDocumentsPage() {
     <div className="space-y-space-lg">
       <PageHeader title="Belgeler"
         subtitle="Yayın talebi için vergi levhanız ve her tesisinizin turizm işletmesi belgesi onaylanmış olmalı." />
-      <p className="text-sm font-semibold text-on-surface">
-        <span className="num">{approvedCount(status.requirements)} / {total}</span> belge onaylandı
-        {status.complete && ' (tamamı onaylı, yayın talebi gönderebilirsiniz)'}
-      </p>
+      <Section title="Gerekli belgeler"
+        description={<><span className="num">{approvedCount(status.requirements)} / {total}</span> belge onaylandı
+          {status.complete && ' (tamamı onaylı, yayın talebi gönderebilirsiniz)'}</>}>
+        <ul className="space-y-3" data-testid="hotel-document-requirements">
+          {status.requirements.map(r => (
+            <DocumentUploadTile key={`${r.type}:${r.hotelId ?? ''}`} title={requirementTitle(r)}
+              hint={r.type === 'TOURISM_CERTIFICATE' ? TOURISM_CERTIFICATE_HINT : undefined}
+              state={r.state} rejectReason={r.rejectReason} dateOptional onUpload={uploader(r.type, r.hotelId)} />
+          ))}
+        </ul>
+      </Section>
 
-      <ul className="space-y-3" data-testid="hotel-document-requirements">
-        {status.requirements.map(r => (
-          <DocumentUploadTile key={`${r.type}:${r.hotelId ?? ''}`} title={requirementTitle(r)}
-            hint={r.type === 'TOURISM_CERTIFICATE' ? TOURISM_CERTIFICATE_HINT : undefined}
-            state={r.state} rejectReason={r.rejectReason} dateOptional onUpload={uploader(r.type, r.hotelId)} />
-        ))}
-      </ul>
-
-      <section className="space-y-space-sm">
-        <h3 className="text-base font-semibold text-on-surface">Yükleme geçmişi</h3>
-        {history.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">Henüz belge yüklemediniz.</p>
-        ) : (
-          <Card className="divide-y divide-outline-variant">
-            {history.map(d => (
-              <div key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-                <div className="min-w-0 flex-1">
+      <section className="space-y-space-sm" aria-labelledby="hotel-doc-history">
+        <h2 id="hotel-doc-history" className="text-base font-semibold text-on-surface">Yükleme geçmişi</h2>
+        <DataTable<HotelDocument>
+          caption="Yükleme geçmişi"
+          rows={history}
+          rowKey={d => d.id}
+          empty={<EmptyState bare icon="description" title="Henüz belge yüklemediniz." />}
+          columns={[
+            {
+              key: 'doc', header: 'Belge', primary: true,
+              cell: d => (
+                <div className="min-w-0">
                   <p className="text-sm font-semibold text-on-surface">{HOTEL_DOC_LABEL[d.type]}{d.hotelName ? `, ${d.hotelName}` : ''}</p>
-                  <p className="num text-xs text-on-surface-variant">
-                    {d.documentNumber} · {formatDocDate(d.createdAt)} · {formatFileSize(d.sizeBytes)}
-                    {d.validUntil ? ` · bitiş ${formatDocDate(d.validUntil)}` : ''}
-                  </p>
-                  {d.status === 'REJECTED' && d.rejectReason && <p className="text-xs text-error">Red sebebi: {d.rejectReason}</p>}
+                  <p className="num text-xs font-normal text-on-surface-variant">{d.documentNumber} · {formatFileSize(d.sizeBytes)}</p>
+                  {d.status === 'REJECTED' && d.rejectReason && <p className="text-xs font-normal text-error">Red sebebi: {d.rejectReason}</p>}
                 </div>
-                <StatusPill tone={DOCUMENT_STATUS_TONE[d.status]}>{DOCUMENT_STATUS_LABEL[d.status]}</StatusPill>
-                <Button variant="ghost" icon="open_in_new" disabled={opening === d.id} onClick={() => void open(d)}>{d.fileName}</Button>
-              </div>
-            ))}
-          </Card>
-        )}
+              ),
+            },
+            { key: 'created', header: 'Yükleme', cell: d => <span className="num">{formatDocDate(d.createdAt)}</span> },
+            { key: 'valid', header: 'Bitiş', cell: d => d.validUntil ? <span className="num">{formatDocDate(d.validUntil)}</span> : '-' },
+            { key: 'status', header: 'Durum', cell: d => <StatusChip tone={DOCUMENT_STATUS_TONE[d.status]}>{DOCUMENT_STATUS_LABEL[d.status]}</StatusChip> },
+          ]}
+          actionsHeader="Dosya"
+          actions={d => <Button variant="ghost" icon="open_in_new" disabled={opening === d.id} onClick={() => void open(d)}>{d.fileName}</Button>}
+        />
       </section>
     </div>
   );

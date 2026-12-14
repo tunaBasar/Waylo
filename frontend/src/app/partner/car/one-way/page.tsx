@@ -12,7 +12,7 @@ import { usePartner } from '@/lib/partner-context';
 import { partnerCarApi, type OneWayRoute } from '@/lib/partner-car';
 import { partnerErrorMessage } from '@/lib/partner';
 import { useToast } from '@/components/Toast';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, inputClass } from '@/components/partner/ui';
 
 export default function OneWayPage() {
   const { organizationId, loading: workspaceLoading } = usePartner();
@@ -103,49 +103,41 @@ export default function OneWayPage() {
       <PageHeader
         title="Tek yön"
         subtitle="Farklı şubeler arası tek yön kiralama yolları"
-        actions={hasUnsaved && (
-          <Button icon="check" onClick={save} disabled={saving}>
-            {saving ? 'Kaydediliyor' : 'Kaydet'}
-          </Button>
-        )}
+        actions={<Button icon="add" variant={hasUnsaved ? 'secondary' : 'primary'} onClick={addRoute}>Yeni yol</Button>}
       />
 
-      <div className="flex gap-2 mb-2">
-        <Button icon="add" onClick={addRoute}>Yeni yol</Button>
-      </div>
+      {/* Uncommitted routes */}
+      {hasUnsaved && (
+        <Section title="Yeni yollar" bodyClassName="space-y-4">
+          {uncommitted.map(r => (
+            <OneWayEditor key={r.id} route={r} branches={branches}
+              onChange={updateRoute} onRemove={() => removeRoute(r.id)} />
+          ))}
+          <div className="flex justify-end border-t border-outline-variant pt-4">
+            <Button icon="check" onClick={save} disabled={saving}>
+              {saving ? 'Kaydediliyor' : 'Kaydet'}
+            </Button>
+          </div>
+        </Section>
+      )}
 
       {/* Existing routes (committed) */}
       {routes.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-on-surface-variant">Kaydedilmiş yollar</p>
-          {routes.map(r => (
-            <OneWayRow key={r.id} route={r} branches={branches} />
-          ))}
-        </div>
+        <section className="space-y-2" aria-labelledby="one-way-saved">
+          <h2 id="one-way-saved" className="text-base font-semibold text-on-surface">Kaydedilmiş yollar</h2>
+          <DataTable<OneWayRoute>
+            caption="Kaydedilmiş yollar"
+            rows={routes}
+            rowKey={r => r.id}
+            columns={[
+              { key: 'from', header: 'Kalkış şubesi', primary: true, cell: r => branchName(r.fromBranchId, branches) },
+              { key: 'to', header: 'Varış şubesi', cell: r => branchName(r.toBranchId, branches) },
+              { key: 'fee', header: 'Ücret', numeric: true, cell: r => <span className="num-strong">{r.currency} {r.fee.toLocaleString('tr-TR')}</span> },
+            ]}
+          />
+        </section>
       )}
-
-      {/* Uncommitted routes */}
-      {uncommitted.map(r => (
-        <OneWayEditor key={r.id} route={r} branches={branches}
-          onChange={updateRoute} onRemove={() => removeRoute(r.id)} />
-      ))}
     </div>
-  );
-}
-
-function OneWayRow({ route, branches }: {
-  route: OneWayRoute;
-  branches: { id: string; name: string; city: string }[];
-}) {
-  return (
-    <Card className="p-3 flex items-center gap-3">
-      <span className="text-sm text-on-surface">{branchName(route.fromBranchId, branches)}</span>
-      <span className="text-outline">→</span>
-      <span className="text-sm text-on-surface">{branchName(route.toBranchId, branches)}</span>
-      <span className="ml-auto text-sm font-medium text-on-surface">
-        {route.currency} {route.fee.toLocaleString('tr-TR')}
-      </span>
-    </Card>
   );
 }
 
@@ -156,8 +148,8 @@ function OneWayEditor({ route, branches, onChange, onRemove }: {
   onRemove: () => void;
 }) {
   return (
-    <Card className="p-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+    <div className="rounded-lg border border-outline-variant p-3">
+      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
         <Field label="Kalkış şubesi">
           <select className={inputClass} value={route.fromBranchId}
             onChange={e => onChange(route.id, { fromBranchId: e.target.value })}>
@@ -189,11 +181,9 @@ function OneWayEditor({ route, branches, onChange, onRemove }: {
             <option value="EUR">EUR</option>
           </select>
         </Field>
+        <Button variant="ghost" icon="delete" onClick={onRemove}>Sil</Button>
       </div>
-      <div className="mt-3 flex gap-2">
-        <Button variant="ghost" onClick={onRemove}>Sil</Button>
-      </div>
-    </Card>
+    </div>
   );
 }
 

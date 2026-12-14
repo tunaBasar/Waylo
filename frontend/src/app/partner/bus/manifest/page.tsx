@@ -5,14 +5,15 @@
  * numbers. Personal data: kept in component state, the CSV is generated in memory and never stored.
  */
 import { Suspense, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { usePartner } from '@/lib/partner-context';
 import {
   partnerBusApi, busErrorMessage, BOOKING_STATUS_LABEL, GENDER_LABEL, formatMoney, formatTripTime, type TripManifest,
 } from '@/lib/bus';
 import { IDENTITY_TYPE_LABEL, manifestCsv } from '@/lib/identity';
-import { Button, Card, EmptyState, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
+
+type ManifestRow = TripManifest['rows'][number];
 
 function download(m: TripManifest) {
   const csv = manifestCsv(m.rows);
@@ -48,49 +49,43 @@ function ManifestContent() {
 
   return (
     <div className="space-y-space-lg">
-      <PageHeader title={`Yolcu listesi: ${manifest.code}`}
+      <PageHeader title={`Yolcu listesi: ${manifest.code}`} back={{ href: '/partner/bus/trips', label: 'Seferlere dön' }}
         subtitle={`${formatTripTime(manifest.departureAt)} · ${sold} satılan koltuk. U-ETDS bildirimi için kullanın.`}
         actions={manifest.rows.length > 0 && <Button icon="download" onClick={() => download(manifest)}>CSV indir</Button>} />
-      <Link href="/partner/bus/trips" className="text-sm text-primary">Seferlere dön</Link>
       {manifest.rows.length === 0 ? (
         <EmptyState icon="group" title="Henüz yolcu yok" description="Ödemesi tamamlanan biletler burada görünür." />
       ) : (
-        <Card className="p-0 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-on-surface-variant">
-              <tr>
-                {['Koltuk', 'Yolcu', 'Cinsiyet', 'Kimlik', 'Uyruk', 'İletişim', 'Biniş - İniş', 'Bilet zamanı', 'Ücret', 'Durum'].map(h => (
-                  <th key={h} className="px-3 py-2 font-medium">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {manifest.rows.map(r => (
-                <tr key={r.ticketId} className={`border-t border-outline-variant ${r.status === 'CANCELLED' ? 'opacity-60' : ''}`}>
-                  <td className="num px-3 py-2">{r.seatNo}</td>
-                  <td className="px-3 py-2">
-                    {r.passengerName}
+        <div className="md:overflow-x-auto">
+          <DataTable<ManifestRow>
+            caption={`Yolcu listesi: ${manifest.code}`}
+            rows={manifest.rows}
+            rowKey={r => r.ticketId}
+            columns={[
+              {
+                key: 'passenger', header: 'Yolcu', primary: true,
+                cell: r => (
+                  <span>
+                    <span className="num">Koltuk {r.seatNo}</span>: {r.passengerName}
                     {r.disabled && <span className="block text-xs text-primary">Engelli yolcu</span>}
-                  </td>
-                  <td className="px-3 py-2">{GENDER_LABEL[r.gender]}</td>
-                  <td className="px-3 py-2">
-                    {r.identityNumber
-                      ? <>{IDENTITY_TYPE_LABEL[r.identityType ?? 'TCKN']}: <span className="num">{r.identityNumber}</span></>
-                      : <span className="text-outline">Yok</span>}
-                  </td>
-                  <td className="px-3 py-2">{r.nationality ?? ''}</td>
-                  <td className="px-3 py-2 text-xs">{r.contactPhone ?? ''}{r.contactEmail && <span className="block">{r.contactEmail}</span>}</td>
-                  <td className="px-3 py-2 text-xs">{r.boardingStop ?? '?'} - {r.alightingStop ?? '?'}</td>
-                  <td className="px-3 py-2 text-xs">{r.bookedAt ? new Date(r.bookedAt).toLocaleString('tr-TR') : ''}</td>
-                  <td className="num px-3 py-2">{formatMoney(r.price)}</td>
-                  <td className="px-3 py-2">
-                    <StatusPill tone={r.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[r.status]}</StatusPill>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+                  </span>
+                ),
+              },
+              { key: 'gender', header: 'Cinsiyet', cell: r => GENDER_LABEL[r.gender] },
+              {
+                key: 'identity', header: 'Kimlik',
+                cell: r => r.identityNumber
+                  ? <>{IDENTITY_TYPE_LABEL[r.identityType ?? 'TCKN']}: <span className="num">{r.identityNumber}</span></>
+                  : <span className="text-on-surface-variant">Yok</span>,
+              },
+              { key: 'nat', header: 'Uyruk', cell: r => r.nationality ?? '' },
+              { key: 'contact', header: 'İletişim', cell: r => <span className="text-xs">{r.contactPhone ?? ''}{r.contactEmail && <span className="block">{r.contactEmail}</span>}</span> },
+              { key: 'stops', header: 'Biniş - İniş', cell: r => <span className="text-xs">{r.boardingStop ?? '?'} - {r.alightingStop ?? '?'}</span> },
+              { key: 'booked', header: 'Bilet zamanı', cell: r => <span className="num text-xs">{r.bookedAt ? new Date(r.bookedAt).toLocaleString('tr-TR') : ''}</span> },
+              { key: 'price', header: 'Ücret', numeric: true, cell: r => <span className="num">{formatMoney(r.price)}</span> },
+              { key: 'status', header: 'Durum', cell: r => <StatusChip tone={r.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[r.status]}</StatusChip> },
+            ]}
+          />
+        </div>
       )}
     </div>
   );

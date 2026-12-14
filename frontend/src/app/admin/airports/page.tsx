@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { adminApi, type AirportRequest } from '@/lib/admin';
 import type { Airport } from '@/lib/types';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, inputClass } from '@/components/panel';
 
 const EMPTY = { iataCode: '', name: '', city: '', country: '', timezone: '', latitude: '', longitude: '' };
 type Form = typeof EMPTY;
@@ -72,8 +72,8 @@ export default function AdminAirportsPage() {
       <PageHeader title="Havalimanları" subtitle={`${airports.length} kayıt`}
         actions={<Button icon="add" onClick={() => { setEditing('new'); setForm(EMPTY); }}>Yeni havalimanı</Button>} />
       {editing && (
-        <Card className="p-4">
-          <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <Section id="airport-form" title={editing === 'new' ? 'Yeni havalimanı' : 'Havalimanını düzenle'}>
+          <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
             <Field label="IATA kodu"><input className={inputClass} maxLength={3} value={form.iataCode} onChange={set('iataCode')} /></Field>
             <Field label="Ad"><input className={inputClass} value={form.name} onChange={set('name')} /></Field>
             <Field label="Şehir"><input className={inputClass} value={form.city} onChange={set('city')} /></Field>
@@ -83,30 +83,32 @@ export default function AdminAirportsPage() {
               <Field label="Enlem"><input type="number" step="any" min={-90} max={90} className={inputClass} value={form.latitude} onChange={set('latitude')} /></Field>
               <Field label="Boylam"><input type="number" step="any" min={-180} max={180} className={inputClass} value={form.longitude} onChange={set('longitude')} /></Field>
             </div>
-            <div className="sm:col-span-2 flex gap-2">
-              <Button type="submit" icon="check" disabled={!valid || saving}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4 sm:col-span-2">
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Vazgeç</Button>
+              <Button type="submit" icon="check" disabled={!valid || saving}>{saving ? 'Kaydediliyor' : 'Kaydet'}</Button>
             </div>
           </form>
-        </Card>
+        </Section>
       )}
       {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
-        : airports.length === 0 ? <EmptyState icon="flight_takeoff" title="Havalimanı yok" />
         : (
-          <div className="space-y-2">
-            {airports.map(a => (
-              <Card key={a.id} className="p-4 flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-semibold text-on-surface">{a.iataCode} <span className="font-normal text-on-surface-variant">{a.name}</span></p>
-                  <p className="text-xs text-on-surface-variant">{[a.city, a.country].filter(Boolean).join(', ')}{a.timezone ? ` · ${a.timezone}` : ''}</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="ghost" icon="edit" onClick={() => edit(a)}>Düzenle</Button>
-                  <Button variant="danger" icon="delete" onClick={() => void remove(a)}>Sil</Button>
-                </div>
-              </Card>
-            ))}
-          </div>
+          <DataTable<Airport>
+            caption="Havalimanları"
+            rows={airports}
+            rowKey={a => a.id}
+            empty={<EmptyState bare icon="flight_takeoff" title="Havalimanı yok" />}
+            columns={[
+              { key: 'iata', header: 'Havalimanı', primary: true, cell: a => <span>{a.iataCode} <span className="font-normal text-on-surface-variant">{a.name}</span></span> },
+              { key: 'place', header: 'Konum', cell: a => [a.city, a.country].filter(Boolean).join(', ') || '-' },
+              { key: 'tz', header: 'Saat dilimi', cell: a => a.timezone || '-' },
+            ]}
+            actions={a => (
+              <>
+                <Button variant="ghost" icon="edit" onClick={() => edit(a)}>Düzenle</Button>
+                <Button variant="danger" icon="delete" onClick={() => void remove(a)}>Sil</Button>
+              </>
+            )}
+          />
         )}
     </div>
   );

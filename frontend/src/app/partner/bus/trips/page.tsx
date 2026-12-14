@@ -10,7 +10,8 @@ import {
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
 import ScheduleSection from './ScheduleSection';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, focusRing, inputClass } from '@/components/partner/ui';
+import { cn } from '@/lib/utils';
 
 interface StopDraft { terminalId: string; arrivalAt: string; departureAt: string }
 const emptyStop = (): StopDraft => ({ terminalId: '', arrivalAt: '', departureAt: '' });
@@ -59,7 +60,7 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
 
   const stopsOk = stops.every(s => s.terminalId && s.arrivalAt && s.departureAt);
   return (
-    <Card className="p-4">
+    <Section title="Yeni sefer">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Otobüs">
@@ -101,13 +102,13 @@ function TripForm({ organizationId, buses, terminals, onDone }: {
             ))}
           </div>
         </div>
-        {error && <p className="text-sm text-error">{error}</p>}
-        <div className="flex gap-2">
-          <Button type="submit" icon="check" disabled={saving || !busId || !code.trim() || !stopsOk}>{saving ? 'Kaydediliyor' : 'Seferi oluştur'}</Button>
+        {error && <p role="alert" className="text-sm text-error">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
+          <Button type="submit" icon="check" disabled={saving || !busId || !code.trim() || !stopsOk}>{saving ? 'Kaydediliyor' : 'Seferi oluştur'}</Button>
         </div>
       </form>
-    </Card>
+    </Section>
   );
 }
 
@@ -180,49 +181,68 @@ export default function TripsPage() {
       {trips.length === 0 ? (
         !showForm && <EmptyState icon="route" title="Henüz sefer yok" description="İlk seferinizi oluşturun." />
       ) : (
-        <div className="space-y-3">
-          {trips.map(t => {
-            const badge = tripBadge(t.status, companySellable, busSellable[t.busId] ?? null);
-            return (
-            <Card key={t.id} className="p-4 space-y-2">
-              <div className="flex flex-wrap items-center gap-3">
-                <p className="font-semibold text-on-surface flex-1 min-w-0">
-                  {t.code}: {t.stops[0]?.city} - {t.stops[t.stops.length - 1]?.city}
-                  <span className="text-on-surface-variant font-normal"> {formatTripTime(t.stops[0]?.departureAt)}</span>
-                </p>
-                <span className="text-xs text-outline">{t.soldSeats}/{t.seatCount} koltuk dolu</span>
-                <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
-                <Link href={`/partner/bus/manifest?trip=${encodeURIComponent(t.id)}`}
-                  className="rounded-lg border border-outline-variant px-3 py-1 text-xs font-medium text-primary">Yolcu listesi</Link>
-                {t.status === 'PUBLISHED' && <Button variant="ghost" icon="cancel" onClick={() => cancel(t)}>İptal et</Button>}
-              </div>
-              {t.scheduleId && <p className="text-xs text-on-surface-variant">Plan: {t.code}</p>}
-              {cancelling?.id === t.id && (
-                <div className="rounded-lg bg-error-container/40 p-3 space-y-2">
-                  <p className="text-xs text-on-surface">
-                    Bu seferde {t.soldSeats} satılmış koltuk var. İptalde tüm biletlerin ücreti yolculara tam olarak iade edilir ve
-                    yolculara bildirim gider.
+        <DataTable<Trip>
+          caption="Seferler"
+          rows={trips}
+          rowKey={t => t.id}
+          columns={[
+            {
+              key: 'trip', header: 'Sefer', primary: true,
+              cell: t => (
+                <div className="min-w-0 space-y-1">
+                  <p className="font-semibold text-on-surface">
+                    {t.code}: {t.stops[0]?.city} - {t.stops[t.stops.length - 1]?.city}
+                    <span className="num block text-sm font-normal text-on-surface-variant">{formatTripTime(t.stops[0]?.departureAt)}</span>
                   </p>
-                  <input className={inputClass} value={cancelling.reason} maxLength={500} placeholder="İptal nedeni (ör. araç arızası)"
-                    aria-label="İptal nedeni" onChange={e => setCancelling({ id: t.id, reason: e.target.value })} />
-                  <div className="flex gap-2">
-                    <Button variant="ghost" icon="cancel" disabled={!cancelling.reason.trim()}
-                      onClick={() => cancel(t, cancelling.reason.trim())}>Seferi iptal et ve iade et</Button>
-                    <Button variant="ghost" onClick={() => setCancelling(null)}>Vazgeç</Button>
-                  </div>
+                  {t.scheduleId && <p className="text-xs font-normal text-on-surface-variant">Plan: {t.code}</p>}
+                  <p className="text-xs font-normal text-on-surface-variant">
+                    {t.stops.map(s => `${s.city} ${formatTripTime(s.departureAt).slice(11)}`).join(' > ')}
+                  </p>
+                  <p className="text-xs font-normal text-on-surface-variant">
+                    {t.fares.map(f => `${t.stops[f.fromSeq]?.city}-${t.stops[f.toSeq]?.city}: ${formatMoney(f.price, t.currency)}`).join(', ')}
+                  </p>
+                  {cancelling?.id === t.id && (
+                    <div className="space-y-2 rounded-lg bg-error-container/40 p-3 font-normal">
+                      <p className="text-xs text-on-surface">
+                        Bu seferde {t.soldSeats} satılmış koltuk var. İptalde tüm biletlerin ücreti yolculara tam olarak iade edilir ve
+                        yolculara bildirim gider.
+                      </p>
+                      <input className={inputClass} value={cancelling.reason} maxLength={500} placeholder="İptal nedeni (ör. araç arızası)"
+                        aria-label="İptal nedeni" onChange={e => setCancelling({ id: t.id, reason: e.target.value })} />
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="danger" icon="cancel" disabled={!cancelling.reason.trim()}
+                          onClick={() => cancel(t, cancelling.reason.trim())}>Seferi iptal et ve iade et</Button>
+                        <Button variant="ghost" onClick={() => setCancelling(null)}>Vazgeç</Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-              {badge.hint && <p className="text-xs text-on-surface-variant">{badge.hint}</p>}
-              <p className="text-xs text-on-surface-variant">
-                {t.stops.map(s => `${s.city} ${formatTripTime(s.departureAt).slice(11)}`).join(' > ')}
-              </p>
-              <p className="text-xs text-on-surface-variant">
-                {t.fares.map(f => `${t.stops[f.fromSeq]?.city}-${t.stops[f.toSeq]?.city}: ${formatMoney(f.price, t.currency)}`).join(', ')}
-              </p>
-            </Card>
-            );
-          })}
-        </div>
+              ),
+            },
+            { key: 'seats', header: 'Doluluk', numeric: true, cell: t => <span className="num text-sm">{t.soldSeats}/{t.seatCount} koltuk dolu</span> },
+            {
+              key: 'status', header: 'Durum',
+              cell: t => {
+                const badge = tripBadge(t.status, companySellable, busSellable[t.busId] ?? null);
+                return (
+                  <span className="inline-flex flex-col items-end gap-1 md:items-start">
+                    <StatusChip tone={badge.tone}>{badge.label}</StatusChip>
+                    {badge.hint && <span className="text-xs text-on-surface-variant">{badge.hint}</span>}
+                  </span>
+                );
+              },
+            },
+          ]}
+          actions={t => (
+            <>
+              <Link href={`/partner/bus/manifest?trip=${encodeURIComponent(t.id)}`}
+                className={cn('inline-flex min-h-11 items-center rounded-full border border-outline-variant px-4 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low active:bg-surface-container', focusRing)}>
+                Yolcu listesi
+              </Link>
+              {t.status === 'PUBLISHED' && <Button variant="ghost" icon="cancel" onClick={() => cancel(t)}>İptal et</Button>}
+            </>
+          )}
+        />
       )}
     </div>
   );

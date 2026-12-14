@@ -6,6 +6,7 @@ import { usePartner } from '@/lib/partner-context';
 import { parseVoucherPayload, redeemErrorMessage } from '@/lib/voucher';
 import { displayItemText } from '@/lib/order-text';
 import { guestLine } from '@/lib/guest';
+import { Button, Field, PageHeader, Section, inputClass } from '@/components/panel';
 
 interface RedeemResult {
   voucherId: string;
@@ -118,33 +119,34 @@ export default function RedeemPage() {
 
   return (
     <div className="space-y-space-md max-w-xl">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">QR Okut</h2>
+      <PageHeader title="QR Okut" />
 
-      {cameraSupported ? (
-        <div className="space-y-2">
-          <video ref={videoRef} className={scanning ? 'w-full rounded-xl bg-inverse-surface' : 'hidden'} muted playsInline />
-          {scanning ? (
-            <button onClick={stopCamera} className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold">Kamerayi kapat</button>
-          ) : (
-            <button onClick={() => void startCamera()} disabled={busy || !organizationId}
-              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Kamerayla okut</button>
-          )}
-        </div>
-      ) : (
-        <p className="text-xs text-on-surface-variant">Bu tarayıcı kamera ile QR okumayı desteklemiyor, kodu yapıştırın.</p>
-      )}
+      <Section title="Kamera">
+        {cameraSupported ? (
+          <div className="space-y-2">
+            <video ref={videoRef} className={scanning ? 'w-full rounded-xl bg-inverse-surface' : 'hidden'} muted playsInline />
+            {scanning ? (
+              <Button variant="secondary" icon="videocam_off" onClick={stopCamera}>Kamerayı kapat</Button>
+            ) : (
+              <Button icon="qr_code_scanner" onClick={() => void startCamera()} disabled={busy || !organizationId}>Kamerayla okut</Button>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-on-surface-variant">Bu tarayıcı kamera ile QR okumayı desteklemiyor, kodu yapıştırın.</p>
+        )}
+      </Section>
 
-      <form className="space-y-2" onSubmit={e => { e.preventDefault(); void redeem(manual); }}>
-        <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-on-surface-variant">Kupon kodu (WAYLO1:...)</span>
-          <input value={manual} onChange={e => setManual(e.target.value)} autoComplete="off" spellCheck={false}
-            className="w-full rounded-xl bg-surface-container-lowest px-3 py-2 text-sm num" />
-        </label>
-        <button type="submit" disabled={busy || !manual.trim() || !organizationId}
-          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">
-          {busy ? 'Kontrol ediliyor...' : 'Kuponu kullan'}
-        </button>
-      </form>
+      <Section title="Kod ile">
+        <form className="space-y-3" onSubmit={e => { e.preventDefault(); void redeem(manual); }}>
+          <Field label="Kupon kodu (WAYLO1:...)">
+            <input value={manual} onChange={e => setManual(e.target.value)} autoComplete="off" spellCheck={false}
+              className={`${inputClass} num`} />
+          </Field>
+          <Button type="submit" disabled={busy || !manual.trim() || !organizationId}>
+            {busy ? 'Kontrol ediliyor...' : 'Kuponu kullan'}
+          </Button>
+        </form>
+      </Section>
 
       {error && (
         <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>

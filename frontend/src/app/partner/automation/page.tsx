@@ -23,7 +23,7 @@ import {
   type RateRuleRequest,
   type RoomType,
 } from '@/lib/partner';
-import { Button, Card, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, NeedsHotel, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 const HORIZONS = [90, 180, 365, 730];
 
@@ -310,20 +310,21 @@ export default function AutomationPage() {
   }
 
   return (
-    <div className="space-y-space-md">
+    <div className="space-y-space-lg">
       <PageHeader
         title="Otomatik takvim"
-        subtitle="Kurallar her gece ileri tarihleri kendiliğinden acar. Takvimde elle girdiğiniz günler (Elle) kurallarla değişmez."
+        subtitle="Kurallar her gece ileri tarihleri kendiliğinden açar. Takvimde elle girdiğiniz günler (Elle) kurallarla değişmez."
         actions={
           <>
-            <Button variant="ghost" icon="restart_alt" onClick={() => setResetOpen(o => !o)}>Elle değişiklikleri kurala döndür</Button>
+            <Button variant="secondary" icon="restart_alt" aria-expanded={resetOpen} onClick={() => setResetOpen(o => !o)}>Elle değişiklikleri kurala döndür</Button>
             <Button icon="autorenew" onClick={() => void applyNow()}>Şimdi uygula</Button>
           </>
         }
       />
 
       {resetOpen && (
-        <Card className="p-3 flex flex-wrap items-end gap-3">
+        <Section title="Kurala döndür" description="Seçilen günlerde elle girilen kontenjan ve fiyatlar kurala göre yeniden yazılır. Odalar servis dışı sayısı korunur. En fazla 730 gün."
+          bodyClassName="flex flex-wrap items-end gap-3">
           <Field label="Oda tipi">
             <select className={inputClass} value={resetRoomType} onChange={e => setResetRoomType(e.target.value)}>
               <option value="">Tüm oda tipleri</option>
@@ -337,10 +338,7 @@ export default function AutomationPage() {
             <DateField ariaLabel="Bitiş" min={resetFrom || undefined} value={resetTo} onChange={setResetTo} />
           </Field>
           <Button variant="danger" icon="restart_alt" onClick={() => void resetToRules()}>Kurala döndür</Button>
-          <p className="w-full text-xs text-on-surface-variant">
-            Seçilen günlerde elle girilen kontenjan ve fiyatlar kurala göre yeniden yazılır. Odalar servis dışı sayısı korunur. En fazla 730 gün.
-          </p>
-        </Card>
+        </Section>
       )}
 
       {roomTypes.map(rt => {
@@ -348,12 +346,8 @@ export default function AutomationPage() {
         const cov = coverageFor(rt.id);
         const rules = (overview?.rateRules ?? []).filter(r => r.roomTypeId === rt.id);
         return (
-          <Card key={rt.id} className="p-4 space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold text-on-surface">{rt.name}</h2>
-              <span className="text-xs text-outline">{rt.code}, en fazla {rt.maxOccupancy} kişi</span>
-            </div>
-
+          <Section key={rt.id} id={`automation-${rt.id}`} title={rt.name} description={`${rt.code}, en fazla ${rt.maxOccupancy} kişi`}
+            bodyClassName="space-y-5">
             <div className="space-y-2">
               <h3 className="text-sm font-medium text-on-surface">Stok kuralı</h3>
               <div className="flex flex-wrap items-end gap-3">
@@ -367,8 +361,8 @@ export default function AutomationPage() {
                       .map(h => <option key={h} value={h}>{h} gün</option>)}
                   </select>
                 </Field>
-                <label className="flex items-center gap-2 pb-2 text-sm">
-                  <input type="checkbox" checked={draft.active} onChange={e => setDraft(rt, { active: e.target.checked })} />
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                  <input type="checkbox" className="h-5 w-5 accent-primary" checked={draft.active} onChange={e => setDraft(rt, { active: e.target.checked })} />
                   Aktif
                 </label>
                 <Button variant="secondary" icon="save" onClick={() => void saveStock(rt)}>Kaydet</Button>
@@ -379,46 +373,42 @@ export default function AutomationPage() {
               </p>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
+            <div className="space-y-2 border-t border-outline-variant pt-4">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-medium text-on-surface">Fiyat kuralları</h3>
-                <Button variant="ghost" icon="add" disabled={ratePlans.length === 0}
+                <Button variant="secondary" icon="add" disabled={ratePlans.length === 0}
                   onClick={() => setForm(emptyForm(rt, ratePlans[0]?.id ?? ''))}>Kural ekle</Button>
               </div>
               {ratePlans.length === 0 && <p className="text-xs text-on-surface-variant">Fiyat kuralı için Fiyat planları sayfasından aktif bir plan ekleyin.</p>}
               {rules.length === 0 ? (
                 <p className="text-sm text-on-surface-variant">Bu oda tipi için fiyat kuralı yok.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left text-xs text-on-surface-variant">
-                        <th className="py-1 pr-3">Ad</th><th className="py-1 pr-3">Plan</th><th className="py-1 pr-3">Tarih</th>
-                        <th className="py-1 pr-3">Temel fiyat</th><th className="py-1 pr-3">Hafta sonu</th><th className="py-1" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rules.map(r => (
-                        <tr key={r.id} className="border-t border-outline-variant/40">
-                          <td className="py-2 pr-3 font-medium">{r.name} {!r.active && <StatusPill tone="neutral">Pasif</StatusPill>}</td>
-                          <td className="py-2 pr-3">{ratePlans.find(p => p.id === r.ratePlanId)?.name ?? '-'}</td>
-                          <td className="py-2 pr-3">{r.validFrom && r.validTo ? `${trDate(r.validFrom)} - ${trDate(r.validTo)}` : 'Her zaman'}</td>
-                          <td className="py-2 pr-3">{r.baseOccupancy} kişi: {money(r.baseAmount, r.currency)}</td>
-                          <td className="py-2 pr-3">{r.weekendBaseAmount != null ? money(r.weekendBaseAmount, r.currency) : '-'}</td>
-                          <td className="py-2 text-right whitespace-nowrap">
-                            <Button variant="ghost" icon="edit" onClick={() => setForm(formFromRule(r))}>Düzenle</Button>
-                            <Button variant="ghost" icon="delete" onClick={() => void deleteRule(r)}>Sil</Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable<RateRule>
+                  caption={`${rt.name} fiyat kuralları`}
+                  rows={rules}
+                  rowKey={r => r.id}
+                  columns={[
+                    {
+                      key: 'name', header: 'Ad', primary: true,
+                      cell: r => <span className="inline-flex flex-wrap items-center gap-2 font-medium">{r.name} {!r.active && <StatusChip tone="neutral">Pasif</StatusChip>}</span>,
+                    },
+                    { key: 'plan', header: 'Plan', cell: r => ratePlans.find(p => p.id === r.ratePlanId)?.name ?? '-' },
+                    { key: 'dates', header: 'Tarih', cell: r => <span className="num">{r.validFrom && r.validTo ? `${trDate(r.validFrom)} - ${trDate(r.validTo)}` : 'Her zaman'}</span> },
+                    { key: 'base', header: 'Temel fiyat', numeric: true, cell: r => <span className="num">{r.baseOccupancy} kişi: {money(r.baseAmount, r.currency)}</span> },
+                    { key: 'weekend', header: 'Hafta sonu', numeric: true, cell: r => <span className="num">{r.weekendBaseAmount != null ? money(r.weekendBaseAmount, r.currency) : '-'}</span> },
+                  ]}
+                  actions={r => (
+                    <>
+                      <Button variant="ghost" icon="edit" onClick={() => setForm(formFromRule(r))}>Düzenle</Button>
+                      <Button variant="ghost" icon="delete" onClick={() => void deleteRule(r)}>Sil</Button>
+                    </>
+                  )}
+                />
               )}
 
               {form && form.roomTypeId === rt.id && (
-                <div className="rounded-lg border border-outline-variant/60 p-3 space-y-3">
-                  <h4 className="text-sm font-semibold">{form.id ? 'Kuralı düzenle' : 'Yeni fiyat kuralı'}</h4>
+                <div className="space-y-3 rounded-lg border border-primary/40 p-3 lg:p-4">
+                  <h4 className="text-sm font-semibold text-on-surface">{form.id ? 'Kuralı düzenle' : 'Yeni fiyat kuralı'}</h4>
                   <div className="grid gap-3 md:grid-cols-3">
                     <Field label="Kural adı" error={shownErrors.name}>
                       <input className={inputClass} maxLength={80} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
@@ -434,8 +424,8 @@ export default function AutomationPage() {
                         {['TRY', 'EUR', 'USD', 'GBP'].map(c => <option key={c} value={c}>{c}</option>)}
                       </select>
                     </Field>
-                    <label className="flex items-center gap-2 text-sm md:col-span-3">
-                      <input type="checkbox" checked={form.season} onChange={e => setForm({ ...form, season: e.target.checked })} />
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm md:col-span-3">
+                      <input type="checkbox" className="h-5 w-5 accent-primary" checked={form.season} onChange={e => setForm({ ...form, season: e.target.checked })} />
                       Sezon (belirli tarih aralığı). Kapalıysa kural her zaman geçerlidir.
                     </label>
                     {form.season && (
@@ -469,8 +459,8 @@ export default function AutomationPage() {
                       <input className={inputClass} inputMode="decimal" value={form.reducedPersonAmount}
                         onChange={e => setForm({ ...form, reducedPersonAmount: e.target.value.replace(/[^\d.,]/g, '') })} />
                     </Field>
-                    <label className="flex items-center gap-2 text-sm pt-5">
-                      <input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} />
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 self-end text-sm">
+                      <input type="checkbox" className="h-5 w-5 accent-primary" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} />
                       Aktif
                     </label>
                   </div>
@@ -478,7 +468,7 @@ export default function AutomationPage() {
                   {derived && (
                     <div className="text-sm space-y-1" data-testid="derived-prices">
                       <p>
-                        {derived.weekend ? 'Hafta ici: ' : ''}
+                        {derived.weekend ? 'Hafta içi: ' : ''}
                         {derived.weekday.prices.map(p => `${p.occupancy} kişi ${money(p.amount, effectiveCurrency)}`).join(' \u00b7 ') || 'Fiyat yok'}
                       </p>
                       {derived.weekend && (
@@ -495,14 +485,14 @@ export default function AutomationPage() {
                     </div>
                   )}
 
-                  <div className="flex gap-2">
-                    <Button icon="save" disabled={!form.ratePlanId} onClick={() => void saveRule()}>Kaydet ve uygula</Button>
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-3">
                     <Button variant="ghost" onClick={() => setForm(null)}>Vazgeç</Button>
+                    <Button icon="save" disabled={!form.ratePlanId} onClick={() => void saveRule()}>Kaydet ve uygula</Button>
                   </div>
                 </div>
               )}
             </div>
-          </Card>
+          </Section>
         );
       })}
     </div>

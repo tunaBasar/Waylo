@@ -8,11 +8,12 @@ import { SurfaceShell, type NavItem } from '@/components/SurfaceShell';
 import { SurfaceGuard } from '@/components/SurfaceGuard';
 import { ApplicationNotice } from '@/components/partner/ApplicationNotice';
 import { inputClass } from '@/components/partner/ui';
+import { cn } from '@/lib/utils';
 import { missingOrgDocumentsText, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
 import { missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
 
 const UNSAVED_LEAVE_MESSAGE =
-  'Kaydedilmemiş değişiklikler kaybolacak. Sayfadan ayrilmak istiyor musunuz?';
+  'Kaydedilmemiş değişiklikler kaybolacak. Sayfadan ayrılmak istiyor musunuz?';
 
 // ── Car status banner ──────────────────────────────────────────────────────────
 
@@ -99,27 +100,35 @@ function BusStatusBanner() {
   );
 }
 
-// ── Hotel nav (unchanged) ─────────────────────────────────────────────────────
+// ── Rail groups (PHOTO-LED-DESIGN-CONTRACT 8.1): product links first, then these ──
+
+const SATIS = 'Satış';
+const FINANS = 'Finans';
+const EKIP = 'Ekip ve destek';
+const HESAP = 'Hesap';
+const GROUP_ORDER = [SATIS, FINANS, EKIP, HESAP];
+
+// ── Hotel nav ─────────────────────────────────────────────────────────────────
 
 const hotelNav: NavItem[] = [
-  { href: '/partner', label: 'İşletmeler', icon: 'business', exact: true },
   { href: '/partner/room-types', label: 'Oda tipleri', icon: 'bed' },
   { href: '/partner/rate-plans', label: 'Fiyat planları', icon: 'sell' },
   { href: '/partner/calendar', label: 'Takvim', icon: 'calendar_month' },
   { href: '/partner/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/automation', label: 'Otomatik takvim', icon: 'autorenew' },
-  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long' },
-  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments' },
-  { href: '/partner/support', label: 'Destek', icon: 'support_agent' },
-  { href: '/partner/reviews', label: 'Yorumlar', icon: 'reviews' },
-  { href: '/partner/team', label: 'Ekip', icon: 'group' },
-  { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner' },
+  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long', group: SATIS },
+  { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner', group: SATIS },
+  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments', group: FINANS },
+  { href: '/partner/team', label: 'Ekip', icon: 'group', group: EKIP },
+  { href: '/partner/support', label: 'Destek', icon: 'support_agent', group: EKIP },
+  { href: '/partner/reviews', label: 'Yorumlar', icon: 'reviews', group: EKIP },
+  { href: '/partner', label: 'İşletmeler', icon: 'business', exact: true, group: HESAP },
 ];
 
 const onboardingNav: NavItem[] = [
-  { href: '/partner', label: 'İşletmeler', icon: 'storefront', exact: true },
-  { href: '/isletme/basvuru', label: 'İşletme başvurusu', icon: 'add_business', exact: true },
-  { href: '/', label: 'Müşteri sayfası', icon: 'home', exact: true },
+  { href: '/partner', label: 'İşletmeler', icon: 'storefront', exact: true, group: HESAP },
+  { href: '/isletme/basvuru', label: 'İşletme başvurusu', icon: 'add_business', exact: true, group: HESAP },
+  { href: '/', label: 'Müşteri sayfası', icon: 'home', exact: true, group: HESAP },
 ];
 
 // ── Car rental nav ─────────────────────────────────────────────────────────────
@@ -131,10 +140,10 @@ const carNav: NavItem[] = [
   { href: '/partner/car/one-way', label: 'Tek yön', icon: 'swap_horiz' },
   { href: '/partner/car/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/car/rentals', label: 'Kiralamalar', icon: 'receipt_long' },
-  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long' },
-  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments' },
-  { href: '/partner/support', label: 'Destek', icon: 'support_agent' },
-  { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner' },
+  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long', group: SATIS },
+  { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner', group: SATIS },
+  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments', group: FINANS },
+  { href: '/partner/support', label: 'Destek', icon: 'support_agent', group: EKIP },
 ];
 
 const busNav: NavItem[] = [
@@ -143,31 +152,24 @@ const busNav: NavItem[] = [
   { href: '/partner/bus/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/bus/bookings', label: 'Biletler', icon: 'confirmation_number' },
   { href: '/partner/bus/settings', label: 'Satış ayarları', icon: 'tune' },
-  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long' },
-  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments' },
-  { href: '/partner/support', label: 'Destek', icon: 'support_agent' },
-  { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner' },
+  { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long', group: SATIS },
+  { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner', group: SATIS },
+  { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments', group: FINANS },
+  { href: '/partner/support', label: 'Destek', icon: 'support_agent', group: EKIP },
 ];
 
-// ── Workspace bar (hotel selector hidden for CAR_RENTAL) ───────────────────────
+// ── Workspace switcher: in the header on desktop, above the content on phones (hotel selector hidden for CAR_RENTAL) ──
+
+const switcherSelect = cn(inputClass, 'min-h-11 py-1.5 lg:min-h-10');
 
 function WorkspaceBar() {
-  const { memberships, organizationId, hotels, hotelId, selectOrganization, selectHotel, loading, error, reload, hasUnsavedChanges, isCarRentalOrg, isBusOrg } = usePartner();
-  if (error) {
-    return (
-      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-error-container text-on-error-container px-4 py-3 text-sm">
-        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">error</span>
-        <span className="flex-1 min-w-0">İşletme bilgileri yüklenemedi: {error}</span>
-        <button onClick={() => void reload()} className="font-semibold underline">Tekrar dene</button>
-      </div>
-    );
-  }
-  if (loading || memberships.length === 0) return null;
+  const { memberships, organizationId, hotels, hotelId, selectOrganization, selectHotel, loading, error, hasUnsavedChanges, isCarRentalOrg, isBusOrg } = usePartner();
+  if (error || loading || memberships.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="space-y-1 min-w-[200px]">
-        <span className="text-[11px] font-medium text-on-surface-variant">İşletme</span>
-        <select className={inputClass} value={organizationId ?? ''} disabled={hasUnsavedChanges}
+    <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 lg:flex-nowrap">
+      <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none lg:max-w-[16rem]">
+        <span className="shrink-0 text-xs font-medium text-on-surface-variant">İşletme</span>
+        <select className={switcherSelect} value={organizationId ?? ''} disabled={hasUnsavedChanges}
           onChange={e => selectOrganization(e.target.value)}>
           {memberships.map(m => (
             <option key={m.organizationId} value={m.organizationId}>{m.organizationName}</option>
@@ -176,9 +178,9 @@ function WorkspaceBar() {
       </label>
       {/* Hotel selector only for HOTEL orgs */}
       {!isCarRentalOrg && !isBusOrg && (
-        <label className="space-y-1 min-w-[200px]">
-          <span className="text-[11px] font-medium text-on-surface-variant">Otel</span>
-          <select className={inputClass} value={hotelId ?? ''} disabled={hotels.length === 0 || hasUnsavedChanges}
+        <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none lg:max-w-[16rem]">
+          <span className="shrink-0 text-xs font-medium text-on-surface-variant">Otel</span>
+          <select className={switcherSelect} value={hotelId ?? ''} disabled={hotels.length === 0 || hasUnsavedChanges}
             title={hasUnsavedChanges ? 'Önce değişiklikleri kaydedin veya geri alın' : undefined}
             onChange={e => selectHotel(e.target.value)}>
             {hotels.length === 0 && <option value="">Otel yok</option>}
@@ -186,6 +188,21 @@ function WorkspaceBar() {
           </select>
         </label>
       )}
+    </div>
+  );
+}
+
+function WorkspaceError() {
+  const { error, reload } = usePartner();
+  if (!error) return null;
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-error-container text-on-error-container px-4 py-3 text-sm">
+      <span aria-hidden="true" className="material-symbols-outlined text-[20px]">error</span>
+      <span className="flex-1 min-w-0">İşletme bilgileri yüklenemedi: {error}</span>
+      <button type="button" onClick={() => void reload()}
+        className="min-h-11 rounded-full px-3 font-semibold underline transition-colors hover:bg-error/10 active:bg-error/20 outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        Tekrar dene
+      </button>
     </div>
   );
 }
@@ -245,8 +262,8 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
   }, [hasUnsavedChanges]);
 
   return (
-    <div className="space-y-space-md">
-      <WorkspaceBar />
+    <div className="space-y-6">
+      <WorkspaceError />
       {isCarRentalOrg && <CarStatusBanner />}
       {membership?.organizationStatus === 'PENDING' && <ApplicationNotice membership={membership} />}
       {isBusOrg && <BusStatusBanner />}
@@ -265,12 +282,11 @@ function PartnerFrame({ children }: { children: React.ReactNode }) {
   // Determine nav and subtitle
   const noOrg = !loading && !error && memberships.length === 0;
   const nav = financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : hotelNavFor(membership, hotelId, hotelNav));
-  const subtitle = membership?.organizationName ?? 'İşletme Paneli';
 
   return (
     <SurfaceGuard hasMembership={hasMembership}>
-      <SurfaceShell brand="WAYLO" subtitle={subtitle} icon={isCarRentalOrg ? 'directions_car' : isBusOrg ? 'directions_bus' : 'storefront'}
-        nav={nav} bottomNav={nav}>
+      <SurfaceShell brand="Waylo" subtitle="İşletme Paneli" icon={isCarRentalOrg ? 'directions_car' : isBusOrg ? 'directions_bus' : 'storefront'}
+        nav={nav} groupOrder={GROUP_ORDER} headerExtra={<WorkspaceBar />}>
         <PartnerChrome>{children}</PartnerChrome>
       </SurfaceShell>
     </SurfaceGuard>

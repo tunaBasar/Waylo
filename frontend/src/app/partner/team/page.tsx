@@ -5,7 +5,7 @@ import { usePartner } from '@/lib/partner-context';
 import { ROLE_LABEL, partnerErrorMessage, sectionErrorMessage, partnerApi, teamInviteErrorMessage, type PartnerRole, type TeamMember } from '@/lib/partner';
 import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
-import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader } from '@/components/partner/ui';
+import { Button, Card, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
 
 const GRANTABLE: PartnerRole[] = ['HOTEL_MANAGER', 'HOTEL_STAFF', 'HOTEL_OWNER'];
 
@@ -58,7 +58,7 @@ export default function PartnerTeamPage() {
   }
 
   async function remove(m: TeamMember) {
-    if (!organizationId || !window.confirm(`${m.email} için ${ROLE_LABEL[m.role]} rolü kaldırılsın mi?`)) return;
+    if (!organizationId || !window.confirm(`${m.email} için ${ROLE_LABEL[m.role]} rolü kaldırılsın mı?`)) return;
     await flight(`team-remove:${m.grantId}`, async () => {
       setBusy(true);
       setNotice(null);
@@ -107,22 +107,20 @@ export default function PartnerTeamPage() {
       {members.length === 0 ? (
         <EmptyState icon="group" title="Ekip üyesi yok" description="Bu işletmede henüz rol atanmış kimse yok." />
       ) : (
-        <div className="space-y-3">
-          {members.map(m => (
-            <Card key={m.grantId} className="p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-semibold text-on-surface">{m.name || m.email}</p>
-                  <p className="text-sm text-on-surface-variant">{m.email}</p>
-                  <p className="text-xs text-outline">{ROLE_LABEL[m.role]} · {formatDate(m.createdAt)}</p>
-                </div>
-                {m.role !== 'ORGANIZATION_OWNER' && (
-                  <Button variant="danger" disabled={busy} onClick={() => void remove(m)}>Kaldır</Button>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
+        <DataTable<TeamMember>
+          caption="Ekip üyeleri"
+          rows={members}
+          rowKey={m => m.grantId}
+          columns={[
+            { key: 'name', header: 'Kişi', primary: true, cell: m => m.name || m.email },
+            { key: 'email', header: 'E-posta', cell: m => <span className="break-all text-on-surface-variant">{m.email}</span> },
+            { key: 'role', header: 'Rol', cell: m => <StatusChip tone="info" icon="badge">{ROLE_LABEL[m.role]}</StatusChip> },
+            { key: 'since', header: 'Tarih', cell: m => <span className="num">{formatDate(m.createdAt)}</span> },
+          ]}
+          actions={m => m.role !== 'ORGANIZATION_OWNER'
+            ? <Button variant="danger" disabled={busy} onClick={() => void remove(m)}>Kaldır</Button>
+            : null}
+        />
       )}
     </div>
   );

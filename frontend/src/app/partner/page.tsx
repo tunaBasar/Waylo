@@ -25,7 +25,31 @@ import { HotelPhotosPanel } from './HotelPhotosPanel';
 import { WIZARD_PATH } from '@/lib/org-application';
 import { DOCUMENTS_MISSING_MESSAGE, isDocumentsMissing } from '@/lib/hotel-documents';
 import { readinessLines } from '@/lib/publication-readiness';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass, focusRing } from '@/components/partner/ui';
+import { CoverBand } from '@/components/panel';
+import { creditText, pickHotelCover } from '@/lib/hotel-media';
+
+/** The hotel's own approved cover (bearer-protected bytes, so fetched as a blob); plain teal band without one. */
+function HotelCardCover({ hotel }: { hotel: PartnerHotel }) {
+  const [cover, setCover] = useState<{ src: string; credit: string | null; alt: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    let url: string | null = null;
+    void hotelMediaApi.list(hotel.id)
+      .then(r => {
+        const pick = pickHotelCover(r.data ?? []);
+        if (!pick) return;
+        return hotelMediaApi.file(hotel.id, pick.id).then(b => {
+          if (cancelled) return;
+          url = URL.createObjectURL(b);
+          setCover({ src: url, credit: creditText(pick.rightsNote), alt: pick.caption || `${hotel.name} fotoğrafı` });
+        });
+      })
+      .catch(() => { /* no readable photo: plain band */ });
+    return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
+  }, [hotel.id, hotel.name]);
+  return <CoverBand src={cover?.src} alt={cover?.alt ?? ''} credit={cover?.credit} />;
+}
 
 const STATUS_TONE: Record<OrganizationStatus, 'success' | 'warning' | 'error' | 'neutral'> = {
   ACTIVE: 'success',
@@ -434,13 +458,13 @@ export default function PartnerOrganizationsPage() {
       <section className="space-y-space-sm">
         <PageHeader
           title="İşletmeler"
-          subtitle="Üyesi oldugunuz işletmeler ve rolleriniz"
-          actions={<Link href={WIZARD_PATH} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-on-primary">Yeni işletme başvurusu</Link>}
+          subtitle="Üyesi olduğunuz işletmeler ve rolleriniz"
+          actions={<Link href={WIZARD_PATH} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed ${focusRing}`}>Yeni işletme başvurusu</Link>}
         />
         {memberships.length === 0 ? (
           <EmptyState icon="storefront" title="Henüz bir işletmeniz yok"
             description="İşletmenizi başvuru sihirbazıyla ekleyin: işletme türünü seçin, firma bilgilerinizi girin ve belgelerinizi yükleyin. Başvurunuz Waylo ekibi tarafından incelenir."
-            action={<Link href={WIZARD_PATH} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">İşletme başvurusu yap</Link>} />
+            action={<Link href={WIZARD_PATH} className={`inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed ${focusRing}`}>İşletme başvurusu yap</Link>} />
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {memberships.map(m => (
@@ -495,15 +519,19 @@ export default function PartnerOrganizationsPage() {
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {hotels.map(h => (
-                <button key={h.id} onClick={() => selectHotel(h.id)} className="text-left">
-                  <Card className={h.id === hotelId ? 'p-4 ring-2 ring-primary' : 'p-4 hover:bg-surface-container-low transition-colors'}>
+                <button key={h.id} type="button" onClick={() => selectHotel(h.id)} aria-pressed={h.id === hotelId}
+                  className={`group rounded-xl text-left transition-transform active:scale-[0.99] ${focusRing}`}>
+                  <Card className={`overflow-hidden transition-colors ${h.id === hotelId ? 'ring-2 ring-primary' : 'group-hover:border-primary/60 group-hover:bg-surface-container-low'}`}>
+                    <HotelCardCover hotel={h} />
+                    <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold text-on-surface truncate">{h.name}</p>
                       <StatusPill tone={PUBLICATION_STATUS_TONE[h.publicationStatus]}>{PUBLICATION_STATUS_LABEL[h.publicationStatus]}</StatusPill>
                     </div>
                     {!h.active && <div className="mt-1"><StatusPill tone="neutral">Satış duraklatıldı</StatusPill></div>}
                     <p className="text-sm text-on-surface-variant mt-1">{h.city}, {h.country}</p>
-                    <p className="text-xs text-outline mt-2">{'★'.repeat(h.starRating)} &middot; {h.address}</p>
+                    <p className="text-xs text-on-surface-variant mt-2">{h.starRating} yıldız &middot; {h.address}</p>
+                    </div>
                   </Card>
                 </button>
               ))}

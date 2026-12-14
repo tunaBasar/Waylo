@@ -15,7 +15,7 @@ import { formatMoney } from '@/lib/partner-car';
 import { canViewFinance, FINANCE_FORBIDDEN_TEXT } from '@/lib/partner-permissions';
 import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
-import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, Section, StatCard, StatusChip, Toolbar } from '@/components/partner/ui';
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
 import { settlementLines } from '@/lib/payout-profile';
 import { withholdingLine, withholdingTotalLine } from '@/lib/withholding';
@@ -98,16 +98,19 @@ function PartnerEarningsPage() {
   if (workspaceLoading) return <LoadingRows />;
 
   const rowCurrency = (r: { currency?: string | null }) => r.currency ?? data?.currency ?? (data?.totalsByCurrency.length === 1 ? data.totalsByCurrency[0].currency : null);
+  const payoutCallbacks = {
+    onDone: async (msg: string) => { setNotice({ tone: 'ok', text: msg }); await refreshPayouts(organizationId!); },
+    onError: (text: string) => setNotice({ tone: 'err', text }),
+  };
 
   return (
     <div className="space-y-space-lg">
       <PageHeader title="Kazançlar" subtitle="Komisyon sonrası net kazancınız" />
 
       {notice && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${notice.tone === 'ok' ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'}`}>{notice.text}</p>
+        <p role={notice.tone === 'ok' ? 'status' : 'alert'}
+          className={`rounded-lg px-3 py-2 text-sm ${notice.tone === 'ok' ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'}`}>{notice.text}</p>
       )}
-
-      <p className="text-xs text-on-surface-variant">Ödemeler platform yöneticisi tarafından onaylanır. Ödeme banka havalesiyle manuel yapılır, sistem üzerinden otomatik para hareketi olmaz.</p>
 
       {!ps ? <LoadingRows /> : (
         <>
@@ -115,58 +118,69 @@ function PartnerEarningsPage() {
           {ps.balance && ps.balance.balances.length > 0 && (
             <div className="space-y-3">
               {ps.balance.balances.map(b => (
-                <BalanceBlock key={b.currency} b={b} orgId={organizationId!} owner={isOwner}
-                  onDone={async msg => { setNotice({ tone: 'ok', text: msg }); await refreshPayouts(organizationId!); }}
-                  onError={text => setNotice({ tone: 'err', text })} />
+                <BalanceBlock key={b.currency} b={b} orgId={organizationId!} owner={isOwner} {...payoutCallbacks} />
               ))}
               {ps.balance.holdbackDays > 0 && (
                 <p className="text-xs text-on-surface-variant">Serbest bırakılan tutarlar {ps.balance.holdbackDays} gün sonra çekilebilir olur.</p>
               )}
             </div>
           )}
+          <p className="text-xs text-on-surface-variant">Ödemeler platform yöneticisi tarafından onaylanır. Ödeme banka havalesiyle manuel yapılır, sistem üzerinden otomatik para hareketi olmaz.</p>
 
           <PayoutProfileSection key={organizationId} orgId={organizationId!} owner={isOwner} />
 
-          <BankSection bank={ps.bank} orgId={organizationId!} owner={isOwner}
-            onDone={async msg => { setNotice({ tone: 'ok', text: msg }); await refreshPayouts(organizationId!); }}
-            onError={text => setNotice({ tone: 'err', text })} />
+          <BankSection bank={ps.bank} orgId={organizationId!} owner={isOwner} {...payoutCallbacks} />
 
-          <Card className="p-4">
-            <h3 className="mb-3 font-semibold text-on-surface">Ödeme geçmişi</h3>
-            {ps.payouts.length === 0 ? <p className="text-sm text-on-surface-variant">Henüz ödeme talebi yok.</p> : (
-              <div className="space-y-2">
-                {ps.payouts.map(p => (
-                  <PayoutRow key={p.id} p={p} owner={isOwner} orgId={organizationId!}
-                    onDone={async msg => { setNotice({ tone: 'ok', text: msg }); await refreshPayouts(organizationId!); }}
-                    onError={text => setNotice({ tone: 'err', text })} />
-                ))}
-              </div>
-            )}
-          </Card>
+          <section className="space-y-2" aria-labelledby="payout-history-title">
+            <h2 id="payout-history-title" className="text-base font-semibold text-on-surface">Ödeme geçmişi</h2>
+            <DataTable<PartnerPayout>
+              caption="Ödeme geçmişi"
+              rows={ps.payouts}
+              rowKey={p => p.id}
+              empty={<EmptyState bare icon="receipt_long" title="Henüz ödeme talebi yok." />}
+              columns={[
+                {
+                  key: 'amount', header: 'Tutar', primary: true,
+                  cell: p => (
+                    <div className="min-w-0">
+                      <p className="num-strong text-on-surface">{money(p.amount, p.currency)}</p>
+                      <p className="text-xs font-normal text-on-surface-variant">{p.maskedIban}</p>
+                      {p.status === 'PAID' && p.paymentReference && <p className="text-xs font-normal text-on-surface-variant">Banka referansı: {p.paymentReference}</p>}
+                      {p.status === 'FAILED' && p.failureReason && <p className="text-xs font-normal text-error">Neden: {p.failureReason}</p>}
+                      {p.status === 'CANCELLED' && p.cancelReason && <p className="text-xs font-normal text-on-surface-variant">Neden: {p.cancelReason}</p>}
+                    </div>
+                  ),
+                },
+                { key: 'requested', header: 'Talep tarihi', cell: p => <span className="num text-sm">{formatDate(p.requestedAt)}</span> },
+                { key: 'paid', header: 'Ödeme tarihi', cell: p => p.status === 'PAID' && p.paidAt ? <span className="num text-sm">{formatDate(p.paidAt)}</span> : '-' },
+                { key: 'status', header: 'Durum', cell: p => <StatusChip tone={PAYOUT_STATUS_TONE[p.status]}>{PAYOUT_STATUS_LABEL[p.status]}</StatusChip> },
+              ]}
+              actions={p => p.status === 'REQUESTED' && isOwner
+                ? <PayoutCancelButton p={p} orgId={organizationId!} owner={isOwner} {...payoutCallbacks} />
+                : null}
+            />
+          </section>
         </>
       )}
 
-      <Card className="p-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Başlangıç"><DateField ariaLabel="Başlangıç" value={from} onChange={setFrom} /></Field>
-          <Field label="Bitiş"><DateField ariaLabel="Bitiş" value={to} onChange={setTo} min={from || undefined} /></Field>
-        </div>
-      </Card>
+      <section className="space-y-3" aria-labelledby="earnings-items-title">
+      <h2 id="earnings-items-title" className="text-base font-semibold text-on-surface">Kazanç kayıtları</h2>
+      <Toolbar>
+        <Field label="Başlangıç"><DateField ariaLabel="Başlangıç" value={from} onChange={setFrom} /></Field>
+        <Field label="Bitiş"><DateField ariaLabel="Bitiş" value={to} onChange={setTo} min={from || undefined} /></Field>
+      </Toolbar>
 
       {loading ? <LoadingRows /> : error ? (
         <EmptyState icon="error" title="Yüklenemedi" description={error} />
       ) : !data ? null : (
         <>
           {data.totalsByCurrency.map(t => (
-            <div key={t.currency} className="space-y-1">
+            <div key={t.currency} className="space-y-2">
               <p className="text-xs font-medium text-on-surface-variant">{t.currency}</p>
               <div className="grid gap-3 sm:grid-cols-3">
-                <Card className="p-4"><p className="text-xs text-on-surface-variant">Bekleyen (tahmini)</p>
-                  <p className="num-strong text-xl">{money(t.held, t.currency)}</p></Card>
-                <Card className="p-4"><p className="text-xs text-on-surface-variant">Serbest bırakılan</p>
-                  <p className="num-strong text-xl">{money(t.released, t.currency)}</p></Card>
-                <Card className="p-4"><p className="text-xs text-on-surface-variant">İade edilen</p>
-                  <p className="num-strong text-xl">{money(t.refunded, t.currency)}</p></Card>
+                <StatCard label="Bekleyen (tahmini)" value={money(t.held, t.currency)} />
+                <StatCard label="Serbest bırakılan" value={money(t.released, t.currency)} />
+                <StatCard label="İade edilen" value={money(t.refunded, t.currency)} />
               </div>
               {withholdingTotalLine(t) && (
                 <p className="text-xs text-on-surface-variant" data-testid="withholding-total">
@@ -179,37 +193,52 @@ function PartnerEarningsPage() {
           {data.items.length === 0 ? (
             <EmptyState icon="payments" title="Kazanç kaydı yok" description="Seçili tarih aralığında ödenmiş sipariş yok." />
           ) : (
-            <div className="space-y-3">
-              {data.items.map(r => (
-                <Card key={r.orderItemId} className="p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+            <DataTable<PartnerEarnings['items'][number]>
+              caption="Kazanç kayıtları"
+              rows={data.items}
+              rowKey={r => r.orderItemId}
+              columns={[
+                {
+                  key: 'item', header: 'Kalem', primary: true,
+                  cell: r => (
+                    <div className="min-w-0">
                       <p className="font-semibold text-on-surface">{VERTICAL_LABEL[r.vertical] ?? r.vertical}</p>
-                      <p className="text-xs text-on-surface-variant">
+                      <p className="num text-xs font-normal text-on-surface-variant">
                         {r.heldAt ? formatDate(r.heldAt) : ''}{r.releasedAt ? ` · Serbest: ${formatDate(r.releasedAt)}` : ''}
                       </p>
                     </div>
-                    <StatusPill tone={r.escrowState === 'RELEASED' ? 'success' : r.escrowState === 'HELD' ? 'warning' : 'neutral'}>
+                  ),
+                },
+                {
+                  key: 'status', header: 'Durum',
+                  cell: r => (
+                    <StatusChip tone={r.escrowState === 'RELEASED' ? 'success' : r.escrowState === 'HELD' ? 'warning' : 'neutral'}>
                       {ESCROW_STATE_LABEL[r.escrowState]}
-                    </StatusPill>
-                  </div>
-                  <div className="mt-2 grid gap-1 text-sm">
-                    <div className="flex justify-between"><span className="text-outline">Brut</span><span className="num">{money(r.gross, rowCurrency(r))}</span></div>
-                    <div className="flex justify-between"><span className="text-outline">Komisyon</span><span className="num">{money(r.commission, rowCurrency(r))}</span></div>
-                    {withholdingLine(r) && (
-                      <div className="flex justify-between" data-testid="withholding-line"><span className="text-outline">{withholdingLine(r)!.label}</span><span className="num">{money(withholdingLine(r)!.amount, rowCurrency(r))}</span></div>
-                    )}
-                    <div className="flex justify-between font-semibold"><span>{withholdingLine(r) ? 'Net ödeme' : 'Net'}</span><span className="num-strong">{money(r.partnerNet, rowCurrency(r))}</span></div>
-                    {settlementLines(r).map(l => (
-                      <div key={l.label} className="flex justify-between text-xs" data-testid="settlement-line"><span className="text-outline">{l.label}</span><span className="num">{money(l.amount, rowCurrency(r))}</span></div>
-                    ))}
-                  </div>
-                </Card>
-              ))}
-            </div>
+                    </StatusChip>
+                  ),
+                },
+                { key: 'gross', header: 'Brüt', numeric: true, cell: r => <span className="num">{money(r.gross, rowCurrency(r))}</span> },
+                { key: 'commission', header: 'Komisyon', numeric: true, cell: r => <span className="num">{money(r.commission, rowCurrency(r))}</span> },
+                {
+                  key: 'net', header: 'Net', numeric: true,
+                  cell: r => (
+                    <span className="block space-y-0.5">
+                      {withholdingLine(r) && (
+                        <span className="block text-xs text-on-surface-variant" data-testid="withholding-line">{withholdingLine(r)!.label}: <span className="num">{money(withholdingLine(r)!.amount, rowCurrency(r))}</span></span>
+                      )}
+                      <span className="block font-semibold">{withholdingLine(r) ? 'Net ödeme' : 'Net'}: <span className="num-strong">{money(r.partnerNet, rowCurrency(r))}</span></span>
+                      {settlementLines(r).map(l => (
+                        <span key={l.label} className="block text-xs text-on-surface-variant" data-testid="settlement-line">{l.label}: <span className="num">{money(l.amount, rowCurrency(r))}</span></span>
+                      ))}
+                    </span>
+                  ),
+                },
+              ]}
+            />
           )}
         </>
       )}
+      </section>
     </div>
   );
 }
@@ -249,21 +278,20 @@ function BalanceBlock({ b, orgId, owner, onDone, onError }: { b: PayoutCurrencyB
   }
 
   return (
-    <Card className="p-4">
-      <p className="mb-2 text-xs font-medium text-on-surface-variant">{cur}</p>
-      <div className="grid gap-3 sm:grid-cols-4" data-testid={`payout-balance-${cur}`}>
-        <div><p className="text-xs text-on-surface-variant">Çekilebilir bakiye</p><p className="num-strong text-xl" data-testid="payout-payable">{money(b.payable, cur)}</p></div>
-        <div><p className="text-xs text-on-surface-variant">Beklemede (tahmini)</p><p className="num-strong text-xl" data-testid="payout-held">{money(b.held, cur)}</p></div>
-        <div><p className="text-xs text-on-surface-variant">Ödeme sürecinde</p><p className="num-strong text-xl" data-testid="payout-reserved">{money(b.reserved, cur)}</p></div>
-        <div><p className="text-xs text-on-surface-variant">Ödenen toplam</p><p className="num-strong text-xl" data-testid="payout-paid-total">{money(b.paidTotal, cur)}</p></div>
+    <Section title={`Bakiye (${cur})`} bodyClassName="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid={`payout-balance-${cur}`}>
+        <StatCard label="Çekilebilir bakiye" value={<span data-testid="payout-payable">{money(b.payable, cur)}</span>} />
+        <StatCard label="Beklemede (tahmini)" value={<span data-testid="payout-held">{money(b.held, cur)}</span>} />
+        <StatCard label="Ödeme sürecinde" value={<span data-testid="payout-reserved">{money(b.reserved, cur)}</span>} />
+        <StatCard label="Ödenen toplam" value={<span data-testid="payout-paid-total">{money(b.paidTotal, cur)}</span>} />
       </div>
       {toAmount(b.releasedNotYetPayable) > 0 && (
-        <p className="mt-2 text-xs text-on-surface-variant">Bekleme süresinde: {money(b.releasedNotYetPayable, cur)}</p>
+        <p className="text-xs text-on-surface-variant">Bekleme süresinde: {money(b.releasedNotYetPayable, cur)}</p>
       )}
       {toAmount(b.owed) > 0 && (
-        <p className="mt-2 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Platforma borcunuz: {money(b.owed, cur)}. Yeni kazançlardan mahsup edilir.</p>
+        <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">Platforma borcunuz: {money(b.owed, cur)}. Yeni kazançlardan mahsup edilir.</p>
       )}
-      <div className="mt-3">
+      <div className="border-t border-outline-variant pt-3">
         {b.blockedReason === 'NOT_OWNER' || !owner ? (
           b.blockedReason && b.blockedReason !== 'NOT_OWNER' ? <p className="text-sm text-on-surface-variant">{PAYOUT_BLOCKED_LABEL[b.blockedReason]}</p> : null
         ) : open ? (
@@ -272,9 +300,9 @@ function BalanceBlock({ b, orgId, owner, onDone, onError }: { b: PayoutCurrencyB
               <input className={inputClass} inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setFieldError(null); }} />
             </Field>
             <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" type="button" onClick={() => setAmount(formatTrAmountInput(toAmount(b.payable)))}>Tümünü çek</Button>
-              <Button type="button" disabled={busy} onClick={submit}>Talep gönder</Button>
+              <Button variant="secondary" type="button" onClick={() => setAmount(formatTrAmountInput(toAmount(b.payable)))}>Tümünü çek</Button>
               <Button variant="ghost" type="button" onClick={() => setOpen(false)}>Vazgeç</Button>
+              <Button type="button" disabled={busy} onClick={submit}>Talep gönder</Button>
             </div>
           </div>
         ) : b.canRequest ? (
@@ -283,11 +311,11 @@ function BalanceBlock({ b, orgId, owner, onDone, onError }: { b: PayoutCurrencyB
           <p className="text-sm text-on-surface-variant">{PAYOUT_BLOCKED_LABEL[b.blockedReason]}</p>
         ) : null}
       </div>
-    </Card>
+    </Section>
   );
 }
 
-function PayoutRow({ p, orgId, owner, onDone, onError }: { p: PartnerPayout } & Callbacks) {
+function PayoutCancelButton({ p, orgId, onDone, onError }: { p: PartnerPayout } & Callbacks) {
   const flight = useSingleFlight();
   const [busy, setBusy] = useState(false);
   async function cancel() {
@@ -299,22 +327,7 @@ function PayoutRow({ p, orgId, owner, onDone, onError }: { p: PartnerPayout } & 
       } catch (e) { onError(payoutErrorMessage(e, 'Talep iptal edilemedi')); } finally { setBusy(false); }
     });
   }
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outline-variant/40 p-3 text-sm">
-      <div>
-        <p className="num-strong text-on-surface">{money(p.amount, p.currency)}</p>
-        <p className="text-xs text-on-surface-variant">{formatDate(p.requestedAt)} · {p.maskedIban}</p>
-        {p.status === 'PAID' && p.paidAt && <p className="text-xs text-on-surface-variant">Ödeme tarihi: {formatDate(p.paidAt)}</p>}
-        {p.status === 'PAID' && p.paymentReference && <p className="text-xs text-on-surface-variant">Banka referansi: {p.paymentReference}</p>}
-        {p.status === 'FAILED' && p.failureReason && <p className="text-xs text-error">Neden: {p.failureReason}</p>}
-        {p.status === 'CANCELLED' && p.cancelReason && <p className="text-xs text-on-surface-variant">Neden: {p.cancelReason}</p>}
-      </div>
-      <div className="flex items-center gap-2">
-        <StatusPill tone={PAYOUT_STATUS_TONE[p.status]}>{PAYOUT_STATUS_LABEL[p.status]}</StatusPill>
-        {p.status === 'REQUESTED' && owner && <Button variant="ghost" disabled={busy} onClick={cancel}>İptal</Button>}
-      </div>
-    </div>
-  );
+  return <Button variant="ghost" disabled={busy} onClick={cancel}>İptal</Button>;
 }
 
 function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBankAccount | null } & Callbacks) {
@@ -349,8 +362,7 @@ function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBan
   }
 
   return (
-    <Card className="p-4">
-      <h3 className="mb-3 font-semibold text-on-surface">Banka hesabı</h3>
+    <Section title="Banka hesabı">
       {bank && bank.status !== 'DISABLED' && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="bank-account-current">
           <div>
@@ -358,27 +370,27 @@ function BankSection({ bank, orgId, owner, onDone, onError }: { bank: PartnerBan
             <p className="text-xs text-on-surface-variant">{bank.accountHolderName}</p>
             {bank.status === 'REJECTED' && bank.rejectReason && <p className="text-xs text-error">Neden: {bank.rejectReason}</p>}
           </div>
-          <StatusPill tone={BANK_STATUS_TONE[bank.status]}>{BANK_STATUS_LABEL[bank.status]}</StatusPill>
+          <StatusChip tone={BANK_STATUS_TONE[bank.status]}>{BANK_STATUS_LABEL[bank.status]}</StatusChip>
         </div>
       )}
       {!bank && !owner && <p className="text-sm text-on-surface-variant">Banka hesabı tanımlı değil. Hesabı yalnızca işletme sahibi ekleyebilir.</p>}
       {owner && !formOpen && bank && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setEditing(true)}>Değiştir</Button>
           <Button variant="ghost" disabled={busy} onClick={remove}>Kaldır</Button>
         </div>
       )}
       {owner && formOpen && (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <p className="text-xs text-on-surface-variant">Hesap bilgisini değiştirmek yeniden onay gerektirir, onaylanana kadar ödeme talep edilemez. Mevcut IBAN güvenlik için gösterilmez.</p>
           <Field label="Hesap sahibi"><input className={inputClass} value={holder} onChange={e => setHolder(e.target.value)} /></Field>
           <Field label="IBAN" error={ibanError} hint="TR00 0000 0000 0000 0000 0000 00"><input className={inputClass} autoComplete="off" value={iban} onChange={e => setIban(e.target.value)} /></Field>
-          <div className="flex gap-2">
-            <Button data-testid="bank-account-save" disabled={busy || holder.trim().length < 2 || !isValidTrIban(iban)} onClick={save}>Kaydet</Button>
+          <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-3">
             {bank && <Button variant="ghost" onClick={() => { setEditing(false); setIban(''); }}>Vazgeç</Button>}
+            <Button data-testid="bank-account-save" disabled={busy || holder.trim().length < 2 || !isValidTrIban(iban)} onClick={save}>Kaydet</Button>
           </div>
         </div>
       )}
-    </Card>
+    </Section>
   );
 }

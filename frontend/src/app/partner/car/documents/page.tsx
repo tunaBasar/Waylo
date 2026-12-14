@@ -25,7 +25,7 @@ import {
   documentTypeLabel,
   carDocumentNeedsValidUntil,
 } from '@/lib/partner-car';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 function UploadForm({ organizationId, legalType, vehicles, onDone }: {
   organizationId: string;
@@ -75,7 +75,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
   }
 
   return (
-    <Card className="p-4">
+    <Section title="Belge yükle">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Belge tipi">
           <select className={inputClass} value={type} onChange={e => setType(e.target.value as DocumentType)}>
@@ -109,14 +109,14 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
           <FileDrop label="Dosya" value={file} onChange={setFile} disabled={saving} error={!file ? 'Dosya gerekli' : null} />
         </div>
 
-        <div className="sm:col-span-2 flex gap-2">
+        <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="upload_file" disabled={saving || !file || !documentNumber.trim() || (needsDate && !validUntil)}>
             {saving ? 'Yükleniyor' : 'Yükle'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
-    </Card>
+    </Section>
   );
 }
 
@@ -139,11 +139,7 @@ function isExpired(validUntil: string | null): boolean {
     : valid < today;
 }
 
-function DocumentRow({ doc, organizationId, vehicleName }: {
-  doc: Document;
-  organizationId: string;
-  vehicleName?: string;
-}) {
+function DownloadButton({ doc, organizationId }: { doc: Document; organizationId: string }) {
   const toast = useToast();
   const handleDownload = async () => {
     try {
@@ -159,40 +155,7 @@ function DocumentRow({ doc, organizationId, vehicleName }: {
     }
   };
 
-  const expired = isExpired(doc.validUntil);
-  const validText = doc.validUntil ? formatLocalDate(doc.validUntil) : null;
-
-  return (
-    <Card className="p-3 flex items-center gap-4">
-      <span className="text-sm text-on-surface flex-1 min-w-0 truncate">
-        {documentTypeLabel(doc.type)}
-        {vehicleName && <span className="text-on-surface-variant"> ({vehicleName})</span>}
-        <span className="text-xs text-outline block">{doc.documentNumber}</span>
-      </span>
-      {validText && (
-        <span className="text-xs text-outline whitespace-nowrap">
-          Geçerlilik: {validText}
-        </span>
-      )}
-      <StatusPill tone={
-        expired ? 'error' :
-          doc.status === 'APPROVED' ? 'success' :
-          doc.status === 'REJECTED' ? 'error' : 'neutral'
-      }>
-        {expired ? 'Süresi doldu' :
-          doc.status === 'APPROVED' ? 'Onaylandı' :
-          doc.status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor'}
-      </StatusPill>
-      <div className="flex gap-2">
-        {doc.status === 'REJECTED' && doc.rejectReason && (
-          <span className="text-xs text-error whitespace-nowrap" title={doc.rejectReason}>
-            Red nedeni: {doc.rejectReason}
-          </span>
-        )}
-        <Button variant="ghost" icon="download" onClick={handleDownload}>İndir</Button>
-      </div>
-    </Card>
-  );
+  return <Button variant="secondary" icon="download" onClick={handleDownload}>İndir</Button>;
 }
 
 export default function DocumentsPage() {
@@ -261,19 +224,46 @@ export default function DocumentsPage() {
             action={<Button icon="upload_file" onClick={() => setShowForm(true)}>Belge yükle</Button>} />
         )
       ) : (
-        <div className="space-y-2">
-          {documents.map(doc => {
-            const vehicle = vehicles.find(v => v.id === doc.vehicleId);
-            return (
-              <DocumentRow
-                key={doc.id}
-                doc={doc}
-                organizationId={organizationId!}
-                vehicleName={vehicle ? `${vehicle.brand} ${vehicle.model}` : undefined}
-              />
-            );
-          })}
-        </div>
+        <DataTable<Document>
+          caption="Belgeler"
+          rows={documents}
+          rowKey={d => d.id}
+          columns={[
+            {
+              key: 'doc', header: 'Belge', primary: true,
+              cell: doc => {
+                const vehicle = vehicles.find(v => v.id === doc.vehicleId);
+                return (
+                  <span className="block min-w-0 text-sm text-on-surface">
+                    {documentTypeLabel(doc.type)}
+                    {vehicle && <span className="text-on-surface-variant"> ({vehicle.brand} {vehicle.model})</span>}
+                    <span className="num block text-xs font-normal text-on-surface-variant">{doc.documentNumber}</span>
+                  </span>
+                );
+              },
+            },
+            { key: 'valid', header: 'Geçerlilik', cell: doc => doc.validUntil ? <span className="num text-sm">{formatLocalDate(doc.validUntil)}</span> : '-' },
+            {
+              key: 'status', header: 'Durum',
+              cell: doc => {
+                const expired = isExpired(doc.validUntil);
+                return (
+                  <span className="inline-flex flex-col items-end gap-1 md:items-start">
+                    <StatusChip tone={expired ? 'error' : doc.status === 'APPROVED' ? 'success' : doc.status === 'REJECTED' ? 'error' : 'neutral'}>
+                      {expired ? 'Süresi doldu' :
+                        doc.status === 'APPROVED' ? 'Onaylandı' :
+                        doc.status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor'}
+                    </StatusChip>
+                    {doc.status === 'REJECTED' && doc.rejectReason && (
+                      <span className="text-xs text-error">Red nedeni: {doc.rejectReason}</span>
+                    )}
+                  </span>
+                );
+              },
+            },
+          ]}
+          actions={doc => <DownloadButton doc={doc} organizationId={organizationId!} />}
+        />
       )}
     </div>
   );

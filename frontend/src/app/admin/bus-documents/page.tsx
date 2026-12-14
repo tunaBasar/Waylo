@@ -2,6 +2,8 @@
 
 /** Admin review of bus company and bus documents: list, open file, approve, reject with reason. */
 import { useEffect, useState } from 'react';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, Toolbar, inputClass, type Tone } from '@/components/panel';
+import { FilterChips } from '@/components/admin/FilterChips';
 import { useAuth } from '@/lib/auth';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { adminBusApi, BUS_DOC_LABEL, type AdminBusDocument, type BusDocStatus } from '@/lib/bus';
@@ -10,6 +12,7 @@ import { documentQueueEmptyText, formatLocalDate } from '@/lib/partner-car';
 type Filter = 'ALL' | BusDocStatus;
 const FILTER_LABEL: Record<Filter, string> = { ALL: 'Tümü', PENDING: 'Beklemede', APPROVED: 'Onaylı', REJECTED: 'Reddedilen' };
 const STATUS_LABEL: Record<BusDocStatus, string> = { PENDING: 'Beklemede', APPROVED: 'Onaylı', REJECTED: 'Reddedildi' };
+const STATUS_TONE: Record<BusDocStatus, Tone> = { PENDING: 'warning', APPROVED: 'success', REJECTED: 'error' };
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export default function AdminBusDocumentsPage() {
@@ -77,60 +80,57 @@ export default function AdminBusDocumentsPage() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Otobüs Belge Yönetimi</h2>
-      <div className="flex gap-2">
-        {(Object.keys(FILTER_LABEL) as Filter[]).map(f => (
-          <button key={f} onClick={() => setFilter(f)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium ${filter === f ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'}`}>
-            {FILTER_LABEL[f]}
-          </button>
-        ))}
-      </div>
-      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-      {loading ? <p className="text-sm text-on-surface-variant">Yükleniyor</p> : shown.length === 0 ? (
-        <p className="text-center py-12 text-on-surface-variant text-sm">{documentQueueEmptyText(filter)}</p>
-      ) : (
-        <div className="space-y-space-sm">
-          {shown.map(i => {
+      <PageHeader title="Otobüs Belge Yönetimi" />
+      <Toolbar>
+        <FilterChips label="Durum" options={(Object.keys(FILTER_LABEL) as Filter[]).map(f => ({ key: f, label: FILTER_LABEL[f] }))}
+          value={filter} onChange={setFilter} />
+      </Toolbar>
+      {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {loading ? <LoadingRows /> : (
+        <DataTable<AdminBusDocument>
+          caption="Otobüs belgeleri"
+          rows={shown}
+          rowKey={i => i.document.id}
+          empty={<EmptyState bare icon="description" title={documentQueueEmptyText(filter)} />}
+          columns={[
+            {
+              key: 'type', header: 'Belge', primary: true,
+              cell: i => (
+                <span className="block">
+                  <span className="block font-semibold">{BUS_DOC_LABEL[i.document.type] ?? i.document.type}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">
+                    {i.organizationName ?? i.document.organizationId}{i.busLabel ? ` / ${i.busLabel}` : ''} / Belge no: {i.document.documentNumber}
+                  </span>
+                  {i.document.status === 'REJECTED' && i.document.rejectReason && <span className="block text-xs font-normal text-error">Red nedeni: {i.document.rejectReason}</span>}
+                </span>
+              ),
+            },
+            { key: 'valid', header: 'Son kullanma', cell: i => (i.document.validUntil ? formatLocalDate(i.document.validUntil) : '-') },
+            { key: 'status', header: 'Durum', cell: i => <StatusChip tone={STATUS_TONE[i.document.status]}>{STATUS_LABEL[i.document.status]}</StatusChip> },
+          ]}
+          actions={i => {
             const d = i.document;
             return (
-              <div key={d.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-2">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-sm font-bold text-on-surface">{BUS_DOC_LABEL[d.type] ?? d.type}</p>
-                    <p className="text-[11px] text-on-surface-variant">
-                      {i.organizationName ?? d.organizationId}{i.busLabel ? ` / ${i.busLabel}` : ''} / Belge no: {d.documentNumber}
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-surface-container">{STATUS_LABEL[d.status]}</span>
-                </div>
-                <p className="text-xs text-on-surface-variant">Son kullanma: {d.validUntil ? formatLocalDate(d.validUntil) : '-'}</p>
-                {d.status === 'REJECTED' && d.rejectReason && <p className="text-xs text-error">Red nedeni: {d.rejectReason}</p>}
-                <div className="flex flex-wrap items-center gap-2">
-                  <button disabled={busy === d.id} onClick={() => download(i)}
-                    className="rounded-lg bg-surface-container px-3 py-1.5 text-xs font-medium text-on-surface disabled:opacity-50">Belgeyi indir</button>
-                  {d.status === 'PENDING' && (
-                    <>
-                      <button disabled={busy === d.id} onClick={() => approve(d.id)}
-                        className="rounded-lg bg-success px-3 py-1.5 text-xs font-medium text-on-success disabled:opacity-50">Onayla</button>
-                      {rejectFor === d.id ? (
-                        <>
-                          <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Red nedeni" maxLength={500}
-                            className="rounded-lg bg-surface-container px-3 py-1.5 text-xs w-56" autoFocus />
-                          <button disabled={busy === d.id} onClick={() => reject(d.id)}
-                            className="rounded-lg bg-error-container px-3 py-1.5 text-xs font-medium text-on-error-container disabled:opacity-50">Reddet</button>
-                        </>
-                      ) : (
-                        <button onClick={() => { setRejectFor(d.id); setReason(''); }}
-                          className="rounded-lg bg-error-container px-3 py-1.5 text-xs font-medium text-on-error-container">Reddet</button>
-                      )}
-                    </>
-                  )}
-                </div>
+              <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
+                <Button variant="secondary" icon="download" disabled={busy === d.id} onClick={() => download(i)}>Belgeyi indir</Button>
+                {d.status === 'PENDING' && (
+                  <>
+                    <Button disabled={busy === d.id} onClick={() => approve(d.id)}>Onayla</Button>
+                    {rejectFor === d.id ? (
+                      <>
+                        <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Red nedeni" maxLength={500} aria-label="Red nedeni"
+                          className={`${inputClass} min-w-[12rem] flex-1`} autoFocus />
+                        <Button variant="danger" disabled={busy === d.id} onClick={() => reject(d.id)}>Reddet</Button>
+                      </>
+                    ) : (
+                      <Button variant="secondary" onClick={() => { setRejectFor(d.id); setReason(''); }}>Reddet</Button>
+                    )}
+                  </>
+                )}
               </div>
             );
-          })}
-        </div>
+          }}
+        />
       )}
     </div>
   );

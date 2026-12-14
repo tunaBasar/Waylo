@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, Toolbar, type Tone } from '@/components/panel';
+import { FilterChips, chipClass } from '@/components/admin/FilterChips';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
-  NOTIFICATION_STATUS, NOTIFICATION_TABS, NOTIFICATION_TONE_CLASS, canRetry, filterPath, nextAttemptText, shownText,
-  type NotificationStatus, type NotificationTab,
+  NOTIFICATION_STATUS, NOTIFICATION_TABS, canRetry, filterPath, nextAttemptText, shownText,
+  type NotificationStatus, type NotificationTab, type NotificationTone,
 } from '@/lib/notifications';
 import type { Notification } from '@/lib/types';
 
@@ -16,7 +18,7 @@ type AdminNotification = Omit<Notification, 'status'> & {
 };
 
 const typeIcons: Record<string, string> = { EMAIL: 'mail', SMS: 'sms', PUSH: 'notifications_active' };
-
+const CHIP_TONE: Record<NotificationTone, Tone> = { success: 'success', info: 'info', error: 'error', muted: 'neutral', warning: 'warning' };
 
 function AdminOnly() {
   return (
@@ -77,74 +79,73 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-space-md">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-space-xs">
-          <h2 className="text-xl font-semibold text-on-surface tracking-tight">Bildirimler</h2>
-          <span className="bg-primary-fixed text-primary text-xs font-semibold px-2.5 py-0.5 rounded-full">{notifs.length}</span>
-        </div>
-      </div>
+      <PageHeader title="Bildirimler" actions={<span className="bg-primary-fixed text-primary text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{notifs.length}</span>} />
 
       <p className="text-xs text-on-surface-variant">Başarısız e-posta ve push bildirimleri otomatik olarak 1 dk, 5 dk, 30 dk, 2 sa ve 12 sa sonra yeniden denenir; 5 denemeden sonra &apos;Vazgeçildi&apos; olur.</p>
 
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        {NOTIFICATION_TABS.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors ${tab === t.key ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>{t.label}</button>
-        ))}
-      </div>
+      <Toolbar>
+        <FilterChips label="Durum" options={NOTIFICATION_TABS} value={tab} onChange={setTab} />
+        <div role="group" aria-label="Tür" className="flex flex-wrap items-center gap-2">
+          <button type="button" aria-pressed={!typeFilter} onClick={() => setTypeFilter(null)} className={chipClass(!typeFilter)}>Tümü</button>
+          {['EMAIL', 'SMS', 'PUSH'].map(t => (
+            <button type="button" key={t} aria-pressed={typeFilter === t} onClick={() => setTypeFilter(typeFilter === t ? null : t)}
+              className={`${chipClass(typeFilter === t)} gap-1`}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">{typeIcons[t]}</span> {t}
+            </button>
+          ))}
+        </div>
+      </Toolbar>
 
       {message && <p role="status" className={`text-xs font-medium ${message.ok ? 'text-primary' : 'text-error'}`}>{message.text}</p>}
       {loadError && <p role="alert" className="text-xs font-medium text-error">{loadError}</p>}
 
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button onClick={() => setTypeFilter(null)} className={`px-3 py-1.5 rounded-full text-xs font-medium shrink-0 transition-colors ${!typeFilter ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>Tümü</button>
-        {['EMAIL', 'SMS', 'PUSH'].map(t => (
-          <button key={t} onClick={() => setTypeFilter(typeFilter === t ? null : t)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium shrink-0 flex items-center gap-1 transition-colors ${typeFilter === t ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface-variant shadow-sm'}`}>
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">{typeIcons[t]}</span> {t}
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="bg-surface-container-lowest rounded-xl shadow-sm p-4 animate-pulse"><div className="h-5 bg-surface-container rounded w-1/3 mb-2"/><div className="h-4 bg-surface-container rounded w-2/3"/></div>)}</div>
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-12"><span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">notifications_off</span><p className="text-on-surface-variant text-sm">Bildirim bulunamadı</p></div>
-      ) : (
-        <div className="space-y-space-sm">
-          {filtered.map(n => {
-            const sc = NOTIFICATION_STATUS[n.status] ?? NOTIFICATION_STATUS.PENDING;
-            return (
-              <div key={n.id} className="bg-surface-container-lowest rounded-xl shadow-sm p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center">
-                      <span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">{typeIcons[n.type] || 'mail'}</span>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-on-surface truncate">{shownText(n.subject) || 'Bildirim'}</p>
-                      {shownText(n.recipient) && <p className="text-[10px] text-on-surface-variant">{shownText(n.recipient)}</p>}
-                    </div>
-                  </div>
-                  <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full shrink-0 ${NOTIFICATION_TONE_CLASS[sc.tone]}`}>{sc.label}</span>
-                </div>
-                <p className="text-xs text-on-surface-variant line-clamp-2 mb-2">{shownText(n.body)}</p>
-                <div className="flex items-center justify-between text-[10px] text-outline">
-                  <span>{n.type} · Deneme: {n.retryCount}</span>
-                  <span>{n.sentAt ? new Date(n.sentAt).toLocaleDateString('tr-TR') : new Date(n.createdAt).toLocaleDateString('tr-TR')}</span>
-                </div>
-                {n.status === 'FAILED' && <p className="text-[10px] text-on-surface-variant mt-1">Sonraki deneme: {nextAttemptText(n.nextAttemptAt)}</p>}
-                {shownText(n.lastError) && <p className="text-[10px] text-error mt-1 break-all">{shownText(n.lastError)}</p>}
-                {canRetry(n.status) && (
-                  <button onClick={() => retry(n.id)} disabled={retrying !== null}
-                    className="mt-2 px-3 py-1.5 rounded-full text-xs font-medium bg-primary text-on-primary disabled:opacity-50">
-                    {retrying === n.id ? 'Deneniyor...' : 'Şimdi yeniden dene'}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      {loading ? <LoadingRows /> : (
+        <DataTable<AdminNotification>
+          caption="Bildirimler"
+          rows={filtered}
+          rowKey={n => n.id}
+          empty={<EmptyState bare icon="notifications_off" title="Bildirim bulunamadı" />}
+          columns={[
+            {
+              key: 'subject', header: 'Bildirim', primary: true,
+              cell: n => (
+                <span className="flex items-start gap-3">
+                  <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-fixed">
+                    <span aria-hidden="true" className="material-symbols-outlined text-lg text-primary">{typeIcons[n.type] || 'mail'}</span>
+                  </span>
+                  <span className="min-w-0 max-w-md space-y-0.5">
+                    <span className="block truncate text-sm font-semibold text-on-surface">{shownText(n.subject) || 'Bildirim'}</span>
+                    {shownText(n.recipient) && <span className="block break-all text-xs font-normal text-on-surface-variant">{shownText(n.recipient)}</span>}
+                    <span className="block text-xs font-normal text-on-surface-variant line-clamp-2">{shownText(n.body)}</span>
+                    {shownText(n.lastError) && <span className="block break-all text-xs font-normal text-error">{shownText(n.lastError)}</span>}
+                  </span>
+                </span>
+              ),
+            },
+            {
+              key: 'status', header: 'Durum',
+              cell: n => {
+                const sc = NOTIFICATION_STATUS[n.status] ?? NOTIFICATION_STATUS.PENDING;
+                return (
+                  <span className="inline-flex flex-col items-end gap-1 md:items-start">
+                    <StatusChip tone={CHIP_TONE[sc.tone]}>{sc.label}</StatusChip>
+                    {n.status === 'FAILED' && <span className="text-xs text-on-surface-variant">Sonraki deneme: {nextAttemptText(n.nextAttemptAt)}</span>}
+                  </span>
+                );
+              },
+            },
+            { key: 'type', header: 'Tür', cell: n => <span>{n.type} · Deneme: <span className="tabular-nums">{n.retryCount}</span></span> },
+            {
+              key: 'date', header: 'Tarih', numeric: true,
+              cell: n => (n.sentAt ? new Date(n.sentAt).toLocaleDateString('tr-TR') : new Date(n.createdAt).toLocaleDateString('tr-TR')),
+            },
+          ]}
+          actions={n => canRetry(n.status) ? (
+            <Button variant="secondary" icon="refresh" onClick={() => retry(n.id)} disabled={retrying !== null}>
+              {retrying === n.id ? 'Deneniyor...' : 'Şimdi yeniden dene'}
+            </Button>
+          ) : null}
+        />
       )}
     </div>
   );

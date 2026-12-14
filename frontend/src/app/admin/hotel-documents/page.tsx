@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
-import { Button, Card, EmptyState, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, Section, StatusChip, Toolbar, inputClass } from '@/components/panel';
+import { FilterChips } from '@/components/admin/FilterChips';
 import {
   ADMIN_CHECK_HINT, DOCUMENT_STATUS_LABEL, DOCUMENT_STATUS_TONE, HOTEL_DOC_LABEL, adminHotelDocumentsApi, formatDocDate,
   type AdminHotelDocument, type HotelDocumentStatus,
@@ -103,92 +104,106 @@ export default function AdminHotelDocumentsPage() {
         <span>{ADMIN_CHECK_HINT}</span>
       </p>
 
-      <div className="flex gap-2" role="tablist" aria-label="Belge durumu">
-        {TABS.map(t => (
-          <button key={t} role="tab" aria-selected={status === t} onClick={() => setStatus(t)}
-            className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${status === t ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'}`}>
-            {TAB_LABEL[t]}
-          </button>
-        ))}
-      </div>
+      <Toolbar>
+        <FilterChips label="Belge durumu" options={TABS.map(t => ({ key: t, label: TAB_LABEL[t] }))} value={status} onChange={setStatus} />
+      </Toolbar>
 
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
-      {loading ? <LoadingRows /> : docs.length === 0 ? (
-        <EmptyState icon="description" title={EMPTY_TEXT[status]} />
-      ) : (
-        <div className="space-y-3" data-testid="hotel-document-list">
-          {docs.map(d => (
-            <Card key={d.id} className="space-y-3 p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-base font-semibold text-on-surface">{HOTEL_DOC_LABEL[d.type]}</p>
-                  <p className="num text-sm text-on-surface">Belge no: {d.documentNumber}</p>
+      {loading ? <LoadingRows /> : (
+        <div data-testid="hotel-document-list">
+          <DataTable<AdminHotelDocument>
+            caption="Otel belgeleri"
+            rows={docs}
+            rowKey={d => d.id}
+            empty={<EmptyState bare icon="description" title={EMPTY_TEXT[status]} />}
+            columns={[
+              {
+                key: 'type', header: 'Belge', primary: true,
+                cell: d => (
+                  <span className="block">
+                    <span className="block font-semibold">{HOTEL_DOC_LABEL[d.type]}</span>
+                    <span className="num block text-xs font-normal text-on-surface-variant">Belge no: {d.documentNumber}</span>
+                    {d.status === 'REJECTED' && d.rejectReason && <span className="block text-xs font-normal text-error">Red sebebi: {d.rejectReason}</span>}
+                  </span>
+                ),
+              },
+              {
+                key: 'org', header: 'İşletme',
+                cell: d => (
+                  <span className="block text-xs">
+                    <span className="block">{d.organizationName ?? '-'}</span>
+                    {d.type === 'TOURISM_CERTIFICATE' && <span className="block text-on-surface-variant">Tesis: {d.hotelName ?? '-'}{d.hotelCity ? `, ${d.hotelCity}` : ''}</span>}
+                  </span>
+                ),
+              },
+              {
+                key: 'dates', header: 'Tarihler',
+                cell: d => (
+                  <span className="block text-xs">
+                    <span className="block">Yüklendi: <span className="num">{formatDocDate(d.createdAt)}</span></span>
+                    {d.validUntil && <span className="block text-on-surface-variant">Geçerlilik bitişi: <span className="num">{formatDocDate(d.validUntil)}</span></span>}
+                  </span>
+                ),
+              },
+              { key: 'file', header: 'Dosya', cell: d => <span className="block max-w-[14rem] break-all text-xs">{d.fileName} ({formatFileSize(d.sizeBytes)})</span> },
+              { key: 'status', header: 'Durum', cell: d => <StatusChip tone={DOCUMENT_STATUS_TONE[d.status]}>{DOCUMENT_STATUS_LABEL[d.status]}</StatusChip> },
+            ]}
+            actions={d => (
+              <div className="flex w-full flex-col gap-3 md:items-end">
+                <div className="flex flex-wrap gap-2 md:justify-end">
+                  <Button variant="secondary" icon="open_in_new" disabled={busy === d.id} onClick={() => void openFile(d.id)}>Belgeyi aç</Button>
+                  {d.status === 'PENDING' && rejecting !== d.id && (
+                    <>
+                      <Button icon="check" disabled={busy === d.id}
+                        onClick={() => void act(d.id, () => adminHotelDocumentsApi.approve(d.id), 'Belge onaylandı.')}>Onayla</Button>
+                      <Button variant="danger" icon="close" disabled={busy === d.id} onClick={() => { setRejecting(d.id); setReason(''); }}>Reddet</Button>
+                    </>
+                  )}
                 </div>
-                <StatusPill tone={DOCUMENT_STATUS_TONE[d.status]}>{DOCUMENT_STATUS_LABEL[d.status]}</StatusPill>
-              </div>
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div><dt className="inline text-on-surface-variant">İşletme: </dt><dd className="inline text-on-surface">{d.organizationName ?? '-'}</dd></div>
-                {d.type === 'TOURISM_CERTIFICATE' && (
-                  <div><dt className="inline text-on-surface-variant">Tesis: </dt>
-                    <dd className="inline text-on-surface">{d.hotelName ?? '-'}{d.hotelCity ? `, ${d.hotelCity}` : ''}</dd></div>
-                )}
-                <div><dt className="inline text-on-surface-variant">Yüklendi: </dt><dd className="inline num text-on-surface">{formatDocDate(d.createdAt)}</dd></div>
-                {d.validUntil && <div><dt className="inline text-on-surface-variant">Geçerlilik bitişi: </dt><dd className="inline num text-on-surface">{formatDocDate(d.validUntil)}</dd></div>}
-                <div><dt className="inline text-on-surface-variant">Dosya: </dt><dd className="inline text-on-surface">{d.fileName} ({formatFileSize(d.sizeBytes)})</dd></div>
-              </dl>
-              {d.status === 'REJECTED' && d.rejectReason && <p className="text-sm text-error">Red sebebi: {d.rejectReason}</p>}
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="ghost" icon="open_in_new" disabled={busy === d.id} onClick={() => void openFile(d.id)}>Belgeyi aç</Button>
-                {d.status === 'PENDING' && rejecting !== d.id && (
-                  <>
-                    <Button icon="check" disabled={busy === d.id}
-                      onClick={() => void act(d.id, () => adminHotelDocumentsApi.approve(d.id), 'Belge onaylandı.')}>Onayla</Button>
-                    <Button variant="danger" icon="close" disabled={busy === d.id} onClick={() => { setRejecting(d.id); setReason(''); }}>Reddet</Button>
-                  </>
+                {rejecting === d.id && (
+                  <form className="flex w-full flex-wrap items-end gap-2 text-left md:justify-end" onSubmit={e => {
+                    e.preventDefault();
+                    if (reasonOk) void act(d.id, () => adminHotelDocumentsApi.reject(d.id, reason.trim()), 'Belge reddedildi.');
+                  }}>
+                    <label className="min-w-[240px] flex-1 space-y-1">
+                      <span className="text-xs font-medium text-on-surface-variant">Red sebebi (başvuru sahibi görür)</span>
+                      <input className={inputClass} value={reason} maxLength={500} autoFocus onChange={e => setReason(e.target.value)} />
+                    </label>
+                    <Button type="button" variant="ghost" onClick={() => setRejecting(null)}>Vazgeç</Button>
+                    <Button type="submit" variant="danger" disabled={!reasonOk || busy === d.id}>Reddi gönder</Button>
+                  </form>
                 )}
               </div>
-              {rejecting === d.id && (
-                <form className="flex flex-wrap items-end gap-2" onSubmit={e => {
-                  e.preventDefault();
-                  if (reasonOk) void act(d.id, () => adminHotelDocumentsApi.reject(d.id, reason.trim()), 'Belge reddedildi.');
-                }}>
-                  <label className="min-w-[240px] flex-1 space-y-1">
-                    <span className="text-xs font-medium text-on-surface-variant">Red sebebi (başvuru sahibi görür)</span>
-                    <input className={inputClass} value={reason} maxLength={500} autoFocus onChange={e => setReason(e.target.value)} />
-                  </label>
-                  <Button type="submit" variant="danger" disabled={!reasonOk || busy === d.id}>Reddi gönder</Button>
-                  <Button type="button" variant="ghost" onClick={() => setRejecting(null)}>Vazgeç</Button>
-                </form>
-              )}
-            </Card>
-          ))}
+            )}
+          />
         </div>
       )}
 
-      <section className="space-y-3" data-testid="hotels-without-certificate">
-        <h2 className="text-lg font-semibold text-on-surface">
-          Belgesi onaylanmamış yayındaki oteller{!noCertLoading && !noCertError ? ` (${noCert.length})` : ''}
-        </h2>
-        {noCertError && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{noCertError}</p>}
-        {noCertLoading ? <LoadingRows /> : !noCertError && (noCert.length === 0 ? (
-          <EmptyState icon="verified" title="Belgesi eksik yayında otel yok." />
-        ) : (
-          <ul className="space-y-2">
-            {noCert.map(h => (
-              <li key={h.hotelId}>
-                <Card className="p-3 text-sm">
-                  <span className="font-semibold text-on-surface">{h.name}</span>
-                  <span className="text-on-surface-variant">{h.city ? `, ${h.city}` : ''} · İşletme: {h.organizationName ?? '-'}</span>
-                  {h.state === 'EXPIRED' && (
-                    <span className="ml-2 font-semibold text-error" data-testid={`cert-expired-${h.hotelId}`}>Belgenin süresi doldu</span>
-                  )}
-                </Card>
-              </li>
-            ))}
-          </ul>
-        ))}
-      </section>
+      <div data-testid="hotels-without-certificate">
+        <Section id="no-certificate" bodyClassName="space-y-3"
+          title={`Belgesi onaylanmamış yayındaki oteller${!noCertLoading && !noCertError ? ` (${noCert.length})` : ''}`}>
+          {noCertError && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{noCertError}</p>}
+          {noCertLoading ? <LoadingRows /> : !noCertError && (
+            <DataTable<HotelWithoutCertificate>
+              caption="Belgesi onaylanmamış yayındaki oteller"
+              rows={noCert}
+              rowKey={h => h.hotelId}
+              empty={<EmptyState bare icon="verified" title="Belgesi eksik yayında otel yok." />}
+              columns={[
+                { key: 'name', header: 'Otel', primary: true, cell: h => <span>{h.name}<span className="font-normal text-on-surface-variant">{h.city ? `, ${h.city}` : ''}</span></span> },
+                { key: 'org', header: 'İşletme', cell: h => h.organizationName ?? '-' },
+                {
+                  key: 'state', header: 'Durum',
+                  cell: h => h.state === 'EXPIRED'
+                    ? <span data-testid={`cert-expired-${h.hotelId}`}><StatusChip tone="error">Belgenin süresi doldu</StatusChip></span>
+                    : <StatusChip tone="warning">Belge onaylanmamış</StatusChip>,
+                },
+              ]}
+            />
+          )}
+        </Section>
+      </div>
     </div>
   );
 }

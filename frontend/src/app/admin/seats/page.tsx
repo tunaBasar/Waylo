@@ -6,7 +6,7 @@ import { SEAT_TYPES, adminApi, type SeatType } from '@/lib/admin';
 import type { Flight } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 import { FLIGHT_MAX_PAGE_SIZE, filterFlightsByNumber, flightPickerHint } from '@/lib/flight-paging';
-import { Button, Card, Field, PageHeader, inputClass } from '@/components/partner/ui';
+import { Button, Field, PageHeader, Section, focusRing, inputClass } from '@/components/panel';
 
 export default function AdminSeatsPage() {
   const toast = useToast();
@@ -58,8 +58,8 @@ export default function AdminSeatsPage() {
   return (
     <div className="space-y-space-md">
       <PageHeader title="Koltuklar" subtitle="Bir uçuş için toplu koltuk oluşturun." />
-      <Card className="p-4">
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Section id="seats-bulk" title="Toplu koltuk oluştur">
+        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Uçuş no ara" hint={pickerHint ?? undefined}>
             <input className={inputClass} value={flightFilter} onChange={e => setFlightFilter(e.target.value)} placeholder="Örnek: WD1" />
           </Field>
@@ -68,7 +68,7 @@ export default function AdminSeatsPage() {
               <option value="">{flightFilter && pickerFlights.length === 0 && !flightsError ? 'Eşleşen yaklaşan uçuş yok' : 'Uçuş seçin'}</option>
               {pickerFlights.map(f => <option key={f.id} value={f.flightNumber}>{f.flightNumber} {f.departureAirportCode}-{f.arrivalAirportCode} {formatDate(f.departureTime)}</option>)}
             </select>
-            {flightsError && <button type="button" className="mt-1 text-xs font-medium text-primary underline" onClick={() => setReloadKey(k => k + 1)}>Tekrar dene</button>}
+            {flightsError && <button type="button" className={`mt-1 inline-flex min-h-11 items-center rounded px-1 text-xs font-medium text-primary underline hover:no-underline active:opacity-80 ${focusRing}`} onClick={() => setReloadKey(k => k + 1)}>Tekrar dene</button>}
           </Field>
           <Field label="Koltuk tipi">
             <select className={inputClass} value={seatType} onChange={e => setSeatType(e.target.value as SeatType)}>
@@ -83,12 +83,12 @@ export default function AdminSeatsPage() {
           <Field label="Harfler" hint={valid ? `${rows * cleanLetters.length} koltuk oluşturulacak` : undefined}>
             <input className={inputClass} value={letters} onChange={e => setLetters(e.target.value)} />
           </Field>
-          <div className="sm:col-span-2 lg:col-span-3">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-outline-variant pt-4 sm:col-span-2 lg:col-span-3">
+            {available !== null && <p role="status" className="mr-auto text-sm text-on-surface-variant">{flightNumber} için müsait koltuk sayısı: <span className="tabular-nums">{available}</span></p>}
             <Button type="submit" icon="add" disabled={!valid || saving}>{saving ? 'Oluşturuluyor' : 'Koltukları oluştur'}</Button>
           </div>
         </form>
-      </Card>
-      {available !== null && <p className="text-sm text-on-surface-variant">{flightNumber} için müsait koltuk sayısı: {available}</p>}
+      </Section>
     </div>
   );
 }

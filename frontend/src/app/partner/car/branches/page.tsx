@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { usePartner } from '@/lib/partner-context';
 import { partnerCarApi, type Branch, type BranchCreateRequest, type BranchUpdateRequest, formatTime, isValidTime } from '@/lib/partner-car';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 function BranchForm({ branch, organizationId, onDone }: {
   branch?: Branch | null;
@@ -75,7 +75,7 @@ function BranchForm({ branch, organizationId, onDone }: {
   }
 
   return (
-    <Card className="p-4">
+    <Section title={isEdit ? 'Şubeyi düzenle' : 'Yeni şube'}>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Şube adı" error={!nameValid ? 'Şube adı gerekli' : undefined}>
           <input className={inputClass} value={name} onChange={e => setName(e.target.value)} maxLength={255} autoFocus={!isEdit} readOnly={isEdit} />
@@ -103,14 +103,14 @@ function BranchForm({ branch, organizationId, onDone }: {
           <input className={inputClass} type="time" value={closeTime} onChange={e => setCloseTime(e.target.value)} />
         </Field>
 
-        <div className="sm:col-span-2 flex gap-2">
+        <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
+          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="check" disabled={saving || !valid}>
             {saving ? 'Kaydediliyor' : isEdit ? 'Güncelle' : 'Oluştur'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
         </div>
       </form>
-    </Card>
+    </Section>
   );
 }
 
@@ -178,38 +178,49 @@ export default function BranchesPage() {
             action={<Button icon="add" onClick={() => setShowForm(true)}>Şube ekle</Button>} />
         )
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(b => (
-            <Card key={b.id} className="p-4">
-              <div className="flex items-start justify-between gap-2">
+        <DataTable<Branch>
+          caption="Şubeler"
+          rows={items}
+          rowKey={b => b.id}
+          columns={[
+            {
+              key: 'name', header: 'Şube', primary: true,
+              cell: b => (
                 <div className="min-w-0">
-                  <p className="font-semibold text-on-surface truncate">{b.name}</p>
-                  <p className="text-sm text-on-surface-variant mt-0.5">{b.city}</p>
+                  <p className="font-semibold text-on-surface">{b.name}</p>
+                  <p className="text-sm font-normal text-on-surface-variant">{b.city}</p>
                 </div>
-                <StatusPill tone={b.active ? 'success' : 'neutral'}>{b.active ? 'Aktif' : 'Pasif'}</StatusPill>
-              </div>
-              <p className="text-xs text-outline mt-2">{b.address}</p>
-              {b.phone && <p className="text-xs text-outline">{b.phone}</p>}
-              <p className="text-xs text-outline mt-1">
-                {formatTime(b.openTime)} - {formatTime(b.closeTime)} (her gün)
-              </p>
-              <div className="mt-3 flex gap-2">
-                <Button variant="ghost" onClick={() => { setShowForm(false); setEditing(b); }}>Düzenle</Button>
-                <Button
-                  variant="ghost"
-                  onClick={async () => {
-                    const next = !b.active;
-                    const res = await partnerCarApi.updateBranch(organizationId!, b.id, { active: next });
-                    setItems(prev => prev.map(x => x.id === b.id ? res.data : x));
-                    toast.success(next ? 'Şube aktif edildi' : 'Şube pasif yapıldı');
-                  }}
-                >
-                  {b.active ? 'Pasif yap' : 'Aktif yap'}
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: 'contact', header: 'Adres ve telefon',
+              cell: b => (
+                <span className="block text-sm text-on-surface-variant">
+                  {b.address}
+                  {b.phone && <span className="num block">{b.phone}</span>}
+                </span>
+              ),
+            },
+            { key: 'hours', header: 'Çalışma saatleri', cell: b => <span className="num text-sm">{formatTime(b.openTime)} - {formatTime(b.closeTime)} (her gün)</span> },
+            { key: 'status', header: 'Durum', cell: b => <StatusChip tone={b.active ? 'success' : 'neutral'}>{b.active ? 'Aktif' : 'Pasif'}</StatusChip> },
+          ]}
+          actions={b => (
+            <>
+              <Button variant="secondary" onClick={() => { setShowForm(false); setEditing(b); }}>Düzenle</Button>
+              <Button
+                variant="ghost"
+                onClick={async () => {
+                  const next = !b.active;
+                  const res = await partnerCarApi.updateBranch(organizationId!, b.id, { active: next });
+                  setItems(prev => prev.map(x => x.id === b.id ? res.data : x));
+                  toast.success(next ? 'Şube aktif edildi' : 'Şube pasif yapıldı');
+                }}
+              >
+                {b.active ? 'Pasif yap' : 'Aktif yap'}
+              </Button>
+            </>
+          )}
+        />
       )}
     </div>
   );

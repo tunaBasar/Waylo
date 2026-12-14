@@ -38,7 +38,7 @@ test('licence: customer uploads on the profile, admin approves in the UI, custom
     const admin = await adminCtx.newPage();
     await admin.goto('/admin/driver-licences');
     await expect(admin.getByRole('heading', { name: 'Ehliyet Onayları' })).toBeVisible();
-    const card = admin.locator('div.rounded-xl', { hasText: fullName });
+    const card = admin.getByRole('row').filter({ hasText: fullName });
     await expect(card).toHaveCount(1);
     await expect(card.getByText('Onay bekliyor', { exact: true })).toBeVisible();
     await expect(card.getByAltText('On yüz')).toBeVisible(); // images are fetched with the bearer token

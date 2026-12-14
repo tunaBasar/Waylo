@@ -15,7 +15,7 @@ test('admin organizations: approve a pending org', async ({ page }) => {
   patchState({ orgIds: [...s.orgIds, id] });
 
   await page.goto('/admin/organizations');
-  const row = page.locator('div.rounded-xl', { hasText: id }).last();
+  const row = page.getByRole('row').filter({ hasText: id });
   await expect(row).toContainText(name);
   await expect(row).toContainText('Onay bekleyen');
   await expectNoRawIcons(page);
@@ -61,7 +61,7 @@ test('admin reviews moderation: verified review is listed and can be hidden', as
 
   await page.goto('/admin/reviews');
   await expect(page.getByRole('heading', { name: 'Otel Değerlendirmeleri' })).toBeVisible();
-  const row = page.locator('div.rounded-xl', { hasText: text });
+  const row = page.getByRole('row').filter({ hasText: text });
   await expect(row).toBeVisible();
   await expect(row).toContainText('★★★★');
   await expectNoRawIcons(page);

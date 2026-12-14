@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import { partnerCarApi, type Rental, formatDriverLicence, RENTAL_STATUS_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
-import { Card, EmptyState, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, type Tone } from '@/components/partner/ui';
 
 export default function RentalsPage() {
   const { organizationId, loading: workspaceLoading } = usePartner();
@@ -50,83 +50,62 @@ export default function RentalsPage() {
         <EmptyState icon="receipt_long" title="Henüz kiralama yok"
           description="QR kod ile başlangıç yapıldığında kiralamalar burada görünecek." />
       ) : (
-        <div className="space-y-3">
-          {rentals.map(r => (
-            <RentalCard key={r.id} rental={r} branches={branches} />
-          ))}
-        </div>
+        <DataTable<Rental>
+          caption="Kiralamalar"
+          rows={rentals}
+          rowKey={r => r.id}
+          columns={[
+            {
+              key: 'rental', header: 'Kiralama', primary: true,
+              cell: r => (
+                <div className="min-w-0">
+                  <p className="font-semibold text-on-surface">ID: {r.id}</p>
+                  <p className="num text-sm font-normal text-on-surface-variant">
+                    {formatLocalDateTime(r.pickupAt)} - {formatLocalDateTime(r.returnAt)}
+                  </p>
+                  {(r.status === 'HELD' || r.status === 'CONFIRMED') && (
+                    <p className="text-sm font-normal text-on-surface-variant">
+                      {formatDriverLicence(r.driverLicence)}
+                      {r.driverLicence?.fullName ? ` - ${r.driverLicence.fullName}` : ''}
+                    </p>
+                  )}
+                </div>
+              ),
+            },
+            {
+              key: 'branches', header: 'Alış / Dönüş',
+              cell: r => (
+                <span className="block text-sm">
+                  Alış: {branches.find(b => b.id === r.pickupBranchId)?.name ?? r.pickupBranchId}
+                  <span className="block">Dönüş: {branches.find(b => b.id === r.returnBranchId)?.name ?? r.returnBranchId}</span>
+                </span>
+              ),
+            },
+            {
+              key: 'vehicle', header: 'Kategori',
+              cell: r => <span className="text-sm">{r.category} / {r.transmission}<span className="num block text-on-surface-variant">Süresi: {r.chargeableDays} gün</span></span>,
+            },
+            {
+              key: 'amount', header: 'Tutar', numeric: true,
+              cell: r => (
+                <span className="block text-sm">
+                  <span className="num-strong block">Toplam: {formatMoney(r.totalAmount, r.currency)}</span>
+                  <span className="num block text-on-surface-variant">Günlük: {formatMoney(r.dailyRate, r.currency)}</span>
+                  {r.oneWayFee > 0 && <span className="num block text-on-surface-variant">Tek yön ücreti: {formatMoney(r.oneWayFee, r.currency)}</span>}
+                  <span className="num block text-xs text-on-surface-variant">Garanti: {formatMoney(r.depositAmount, r.currency)}</span>
+                </span>
+              ),
+            },
+            { key: 'status', header: 'Durum', cell: r => <StatusChip tone={rentalTone(r)}>{RENTAL_STATUS_LABEL[r.status]}</StatusChip> },
+          ]}
+        />
       )}
     </div>
   );
 }
 
-function RentalCard({ rental, branches }: {
-  rental: Rental;
-  branches: { id: string; name: string }[];
-}) {
-  const statusTone = rental.status === 'CONFIRMED' ? 'success'
+function rentalTone(rental: Rental): Tone {
+  return rental.status === 'CONFIRMED' ? 'success'
     : rental.status === 'CANCELLED' ? 'error'
     : rental.status === 'EXPIRED' ? 'neutral' : 'warning';
-
-  const pickupBranch = branches.find(b => b.id === rental.pickupBranchId);
-  const returnBranch = branches.find(b => b.id === rental.returnBranchId);
-
-  return (
-    <Card className="p-4">
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <div>
-          <p className="font-semibold text-on-surface">ID: {rental.id}</p>
-          <p className="text-sm text-on-surface-variant mt-0.5">
-            {formatLocalDateTime(rental.pickupAt)} - {formatLocalDateTime(rental.returnAt)}
-          </p>
-        </div>
-        <StatusPill tone={statusTone as 'success' | 'error' | 'neutral' | 'warning'}>
-          {RENTAL_STATUS_LABEL[rental.status]}
-        </StatusPill>
-      </div>
-
-      <div className="grid gap-1 text-sm text-outline">
-        <div className="flex justify-between">
-          <span>Alış:</span>
-          <span>{pickupBranch?.name ?? rental.pickupBranchId}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>Dönüş:</span>
-          <span>{returnBranch?.name ?? rental.returnBranchId}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>Kategori:</span>
-          <span>{rental.category} / {rental.transmission}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>Süresi:</span>
-          <span>{rental.chargeableDays} gün</span>
-        </div>
-        <div className="flex justify-between">
-          <span>Günlük:</span>
-          <span className="num">{formatMoney(rental.dailyRate, rental.currency)}</span>
-        </div>
-        {rental.oneWayFee > 0 && (
-          <div className="flex justify-between">
-            <span>Tek yön ücreti:</span>
-            <span className="num">{formatMoney(rental.oneWayFee, rental.currency)}</span>
-          </div>
-        )}
-        <div className="flex justify-between font-semibold text-on-surface border-t pt-1 mt-1">
-          <span>Toplam:</span>
-          <span className="num-strong">{formatMoney(rental.totalAmount, rental.currency)}</span>
-        </div>
-        <div className="flex justify-between text-xs">
-          <span>Garanti:</span>
-          <span className="num">{formatMoney(rental.depositAmount, rental.currency)}</span>
-        </div>
-      </div>
-      {(rental.status === 'HELD' || rental.status === 'CONFIRMED') && (
-        <p className="text-sm text-on-surface-variant mt-2">
-          {formatDriverLicence(rental.driverLicence)}
-          {rental.driverLicence?.fullName ? ` - ${rental.driverLicence.fullName}` : ''}
-        </p>
-      )}
-    </Card>
-  );
 }

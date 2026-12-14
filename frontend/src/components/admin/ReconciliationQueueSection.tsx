@@ -8,6 +8,7 @@ import {
 import { reconciliationLabel, shortId } from '@/lib/reconciliation';
 import { formatMoney } from '@/lib/partner-car';
 import { formatDate } from '@/lib/utils';
+import { EmptyState, LoadingRows, Section } from '@/components/panel';
 
 /** iyzico queue of the admin "Ödemeler" page (IYZICO-CONTRACT 5): PROCESSING intents, MANUAL_REVIEW rows, REFUND_NEEDS_ADMIN items. */
 export function ReconciliationQueueSection() {
@@ -28,14 +29,11 @@ export function ReconciliationQueueSection() {
   const when = (d?: string | null) => (d ? formatDate(d) : '');
 
   return (
-    <section className="mt-6 space-y-3" data-testid="recon-queue">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight flex items-center gap-2">
-        <span aria-hidden="true" className="material-symbols-outlined text-primary">pending_actions</span>
-        Ödeme kuyruğu
-      </h2>
-      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-      {loading ? <p className="text-sm text-on-surface-variant">Yükleniyor…</p> : queue && queueTotal(queue) === 0 ? (
-        <p className="text-sm text-on-surface-variant">Bekleyen ödeme işi yok.</p>
+    <div data-testid="recon-queue">
+    <Section id="recon-queue" title="Ödeme kuyruğu" bodyClassName="space-y-3">
+      {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
+      {loading ? <LoadingRows rows={2} /> : queue && queueTotal(queue) === 0 ? (
+        <EmptyState bare icon="task_alt" title="Bekleyen ödeme işi yok." />
       ) : queue ? (
         <div className="space-y-4">
           <QueueGroup title="İncelenen ödemeler" testId="recon-processing" empty="Fraud incelemesindeki ödeme yok." count={queue.processingIntents.length}>
@@ -73,14 +71,15 @@ export function ReconciliationQueueSection() {
           </QueueGroup>
         </div>
       ) : null}
-    </section>
+    </Section>
+    </div>
   );
 }
 
 function QueueGroup({ title, testId, count, empty, children }: { title: string; testId: string; count: number; empty: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-surface-container-lowest p-4" data-testid={testId}>
-      <h3 className="text-sm font-semibold text-on-surface">{title} ({count})</h3>
+    <div className="rounded-xl border border-outline-variant p-4" data-testid={testId}>
+      <h3 className="text-sm font-semibold text-on-surface">{title} (<span className="tabular-nums">{count}</span>)</h3>
       {count === 0 ? <p className="mt-1 text-xs text-on-surface-variant">{empty}</p> : <ul className="mt-1 divide-y divide-outline-variant/40">{children}</ul>}
     </div>
   );

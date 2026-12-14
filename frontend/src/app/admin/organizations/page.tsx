@@ -10,7 +10,8 @@ import {
 import { adminApi, type AdminOrganization, type OrgStatus } from '@/lib/admin';
 import { submissionLabel } from '@/lib/org-application';
 import { ORG_STATUSES as STATUSES, ORG_TONE as TONE, orgActions } from '@/lib/org-status';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, inputClass } from '@/components/panel';
+import { FilterChips } from '@/components/admin/FilterChips';
 
 const BUSINESS_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR_RENTAL: 'Araç kiralama', BUS: 'Otobüs firması' };
 const LEGAL_LABEL: Record<string, string> = { COMPANY: 'Şirket', INDIVIDUAL: 'Şahıs' };
@@ -140,32 +141,36 @@ export default function AdminOrganizationsPage() {
     <div className="space-y-space-md">
       <PageHeader title="İşletmeler" subtitle="Partner işletme başvurularını onaylayın veya askıya alın." />
       <p className="text-xs text-on-surface-variant">İşletme onayı oteli yayınlamaz, otel yayın onayı ayrı verilir.</p>
-      <div className="flex flex-wrap gap-1.5">
-        {STATUSES.map(s => (
-          <button key={s.key} onClick={() => setStatus(s.key)}
-            className={`px-3 py-1 rounded-full text-xs font-medium ${status === s.key ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant'}`}>
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <Toolbar>
+        <FilterChips label="Durum" options={STATUSES} value={status} onChange={setStatus} />
+      </Toolbar>
       {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
-        : orgs.length === 0 ? <EmptyState icon="domain" title="Bu durumda işletme yok" />
         : (
-          <div className="space-y-2">
-            {orgs.map(o => (
-              <Card key={o.id} className="p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-on-surface truncate">{o.name}</p>
-                    <p className="text-xs text-on-surface-variant" data-testid="org-details">{orgDetails(o)}</p>
-                    <p className="text-xs text-on-surface-variant" data-testid="org-application">
+          <DataTable<AdminOrganization>
+            caption="İşletmeler"
+            rows={orgs}
+            rowKey={o => o.id}
+            empty={<EmptyState bare icon="domain" title="Bu durumda işletme yok" />}
+            columns={[
+              {
+                key: 'name', header: 'İşletme', primary: true,
+                cell: o => (
+                  <span className="block min-w-0 space-y-0.5">
+                    <span className="block font-semibold text-on-surface">{o.name}</span>
+                    <span className="block text-xs font-normal text-on-surface-variant" data-testid="org-details">{orgDetails(o)}</span>
+                    <span className="block text-xs font-normal text-on-surface-variant" data-testid="org-application">
                       {[o.contactName, o.contactTitle, o.contactPhone].filter(Boolean).join(' · ') || 'Yetkili bilgisi yok'}
                       {' · '}<span className={o.submittedAt ? 'font-semibold text-on-surface' : ''}>{submissionLabel(o.submittedAt)}</span>
-                    </p>
-                    <p className="text-[10px] text-outline" title={o.id}>{o.id}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <StatusPill tone={TONE[o.status]}>{STATUSES.find(s => s.key === o.status)?.label ?? o.status}</StatusPill>
+                    </span>
+                    <span className="block break-all text-[11px] font-normal text-on-surface-variant" title={o.id}>{o.id}</span>
+                  </span>
+                ),
+              },
+              { key: 'status', header: 'Durum', cell: o => <StatusChip tone={TONE[o.status]}>{STATUSES.find(s => s.key === o.status)?.label ?? o.status}</StatusChip> },
+            ]}
+            actions={o => (
+              <div className="flex w-full flex-col gap-3 md:items-end">
+                <div className="flex flex-wrap gap-2 md:justify-end">
                     {orgActions(o.status).approve && (
                       <Button icon="check" disabled={busy === o.id}
                         onClick={() => void openApprove(o)}>Onayla</Button>
@@ -174,10 +179,9 @@ export default function AdminOrganizationsPage() {
                       <Button variant="danger" icon="block" disabled={busy === o.id}
                         onClick={() => { setSuspending(suspending === o.id ? null : o.id); setReason(''); }}>Askıya al</Button>
                     )}
-                  </div>
                 </div>
                 {approving === o.id && (
-                  <form className="flex flex-wrap items-end gap-3" data-testid="approve-form" onSubmit={e => { e.preventDefault(); void confirmApprove(o); }}>
+                  <form className="flex flex-wrap items-end gap-3 text-left md:justify-end" data-testid="approve-form" onSubmit={e => { e.preventDefault(); void confirmApprove(o); }}>
                     <div className="min-w-[220px]">
                       <Field label={`Komisyon oranı (%) - ${verticalOf(o.businessType) ? VERTICAL_TR[verticalOf(o.businessType)!] : 'tip bilinmiyor'}`}
                         hint="Bu işletmeye özel oran kaydedilir, sonra işletme onaylanır.">
@@ -191,11 +195,11 @@ export default function AdminOrganizationsPage() {
                   </form>
                 )}
                 {suspending === o.id && (
-                  <form className="flex flex-wrap items-end gap-3" onSubmit={e => {
+                  <form className="flex flex-wrap items-end gap-3 text-left md:justify-end" onSubmit={e => {
                     e.preventDefault();
                     if (reason.trim()) void run(o.id, () => adminApi.suspendOrganization(o.id, reason.trim()), 'İşletme askıya alındı', `org-suspend:${o.id}`);
                   }}>
-                    <div className="flex-1 min-w-[220px]">
+                    <div className="min-w-[220px] flex-1">
                       <Field label="Askıya alma nedeni">
                         <input className={inputClass} value={reason} maxLength={500} autoFocus onChange={e => setReason(e.target.value)} />
                       </Field>
@@ -203,9 +207,9 @@ export default function AdminOrganizationsPage() {
                     <Button type="submit" variant="danger" disabled={!reason.trim() || busy === o.id}>Onayla</Button>
                   </form>
                 )}
-              </Card>
-            ))}
-          </div>
+              </div>
+            )}
+          />
         )}
     </div>
   );

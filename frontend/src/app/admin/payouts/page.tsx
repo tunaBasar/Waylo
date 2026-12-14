@@ -13,7 +13,8 @@ import {
 } from '@/lib/partner';
 import { formatMoney } from '@/lib/partner-car';
 import { formatDate } from '@/lib/utils';
-import { Button, Card, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusPill } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, focusRing, inputClass, LoadingRows, PageHeader, Section, StatusChip, Toolbar } from '@/components/panel';
+import { FilterChips } from '@/components/admin/FilterChips';
 import { PayoutProfilesReview } from '@/components/admin/PayoutProfilesReview';
 
 type Tab = 'REQUESTED' | 'APPROVED' | 'PROCESSING' | 'HISTORY' | 'BANKS';
@@ -132,16 +133,13 @@ export default function AdminPayoutsPage() {
     <div className="space-y-space-md">
       <PageHeader title="Partner Ödemeleri" subtitle="Ödeme banka havalesiyle manuel yapılır. Sistem para göndermez, yalnızca kaydı tutar." />
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map(t => (
-          <button key={t.key} onClick={() => { setTab(t.key); setBalance(null); }}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium ${tab === t.key ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'}`}>{t.label}</button>
-        ))}
-      </div>
+      <Toolbar>
+        <FilterChips label="Ödeme durumu" options={TABS} value={tab} onChange={k => { setTab(k); setBalance(null); }} />
+      </Toolbar>
 
       {conflict && (
         <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
-          Kayıt başka biri tarafından değiştirildi. <button className="underline" onClick={() => { setConflict(false); void load(tab); }}>Listeyi yenile</button> ve tekrar deneyin.
+          Kayıt başka biri tarafından değiştirildi. <button type="button" className={`min-h-11 rounded font-semibold underline hover:no-underline active:opacity-80 ${focusRing}`} onClick={() => { setConflict(false); void load(tab); }}>Listeyi yenile</button> ve tekrar deneyin.
         </p>
       )}
       {error && !conflict && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
@@ -150,77 +148,93 @@ export default function AdminPayoutsPage() {
       {tab === 'BANKS' && !loading && <h2 className="text-base font-semibold text-on-surface">Banka hesapları</h2>}
 
       {loading ? <LoadingRows /> : tab === 'BANKS' ? (
-        banks.length === 0 ? <EmptyState icon="account_balance" title="Onay bekleyen hesap yok" /> : (
-          <div className="space-y-2">
-            {banks.map(a => (
-              <Card key={a.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                <div>
-                  <p className="font-semibold text-on-surface">{orgName(a.organizationId)}</p>
-                  <BankIban account={a} />
-                  <p className="text-xs text-on-surface-variant">{a.accountHolderName} · {formatDate(a.updatedAt)}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <StatusPill tone={BANK_STATUS_TONE[a.status]}>{BANK_STATUS_LABEL[a.status]}</StatusPill>
-                  {/* Safe: bankAction already toasts via handleError before rethrowing. */}
-                  <Button disabled={busy === a.id} onClick={() => { void bankAction(a).catch(() => undefined); }}>Onayla</Button>
-                  <Button variant="danger" onClick={() => setDialog({ kind: 'reject-bank', account: a })}>Reddet</Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )
-      ) : payouts.length === 0 ? <EmptyState icon="payments" title="Kayıt yok" /> : (
-        <div className="space-y-2">
-          {payouts.map(p => (
-            <Card key={p.id} className="p-4 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-on-surface">{orgName(p.organizationId)}</p>
-                  <p className="text-lg font-semibold">{formatMoney(toAmount(p.amount), p.currency)}</p>
-                  <p className="text-xs text-on-surface-variant">{formatDate(p.requestedAt)} · <span className="num">{p.maskedIban}</span> · {p.accountHolderName}</p>
-                  {p.bankAccountStatus && <p className="text-xs text-on-surface-variant">Hesap: {BANK_STATUS_LABEL[p.bankAccountStatus]}</p>}
-                  {p.status === 'PAID' && p.paymentReference && <p className="text-xs text-on-surface-variant">Referans: {p.paymentReference}</p>}
-                  {p.failureReason && <p className="text-xs text-error">Neden: {p.failureReason}</p>}
-                  {p.cancelReason && <p className="text-xs text-on-surface-variant">İptal nedeni: {p.cancelReason}</p>}
-                </div>
-                <StatusPill tone={PAYOUT_STATUS_TONE[p.status]}>{PAYOUT_STATUS_LABEL[p.status]}</StatusPill>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {payoutActionsFor(p.status).actions.map(spec => (
-                  <Button key={spec.action} variant={spec.variant === 'primary' ? undefined : spec.variant} disabled={busy === p.id}
-                    onClick={() => runPayoutAction(p, spec.action)}>{spec.label}</Button>
-                ))}
-                <Button variant="ghost" onClick={() => { void showBalance(p.organizationId); }}>Bakiye</Button>
-              </div>
-              {payoutActionsFor(p.status).hint && <p className="mt-2 text-xs text-on-surface-variant">{payoutActionsFor(p.status).hint}</p>}
-            </Card>
-          ))}
-        </div>
+        <DataTable<AdminBankAccount>
+          caption="Banka hesapları"
+          rows={banks}
+          rowKey={a => a.id}
+          empty={<EmptyState bare icon="account_balance" title="Onay bekleyen hesap yok" />}
+          columns={[
+            {
+              key: 'org', header: 'İşletme', primary: true,
+              cell: a => (
+                <span className="block space-y-0.5">
+                  <span className="block font-semibold text-on-surface">{orgName(a.organizationId)}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">{a.accountHolderName} · {formatDate(a.updatedAt)}</span>
+                </span>
+              ),
+            },
+            { key: 'iban', header: 'IBAN', cell: a => <BankIban account={a} /> },
+            { key: 'status', header: 'Durum', cell: a => <StatusChip tone={BANK_STATUS_TONE[a.status]}>{BANK_STATUS_LABEL[a.status]}</StatusChip> },
+          ]}
+          actions={a => (
+            <>
+              {/* Safe: bankAction already toasts via handleError before rethrowing. */}
+              <Button disabled={busy === a.id} onClick={() => { void bankAction(a).catch(() => undefined); }}>Onayla</Button>
+              <Button variant="danger" onClick={() => setDialog({ kind: 'reject-bank', account: a })}>Reddet</Button>
+            </>
+          )}
+        />
+      ) : (
+        <DataTable<AdminPayout>
+          caption="Partner ödemeleri"
+          rows={payouts}
+          rowKey={p => p.id}
+          empty={<EmptyState bare icon="payments" title="Kayıt yok" />}
+          columns={[
+            {
+              key: 'org', header: 'İşletme', primary: true,
+              cell: p => (
+                <span className="block space-y-0.5">
+                  <span className="block font-semibold text-on-surface">{orgName(p.organizationId)}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">{formatDate(p.requestedAt)} · <span className="num">{p.maskedIban}</span> · {p.accountHolderName}</span>
+                  {p.bankAccountStatus && <span className="block text-xs font-normal text-on-surface-variant">Hesap: {BANK_STATUS_LABEL[p.bankAccountStatus]}</span>}
+                  {p.status === 'PAID' && p.paymentReference && <span className="block text-xs font-normal text-on-surface-variant">Referans: {p.paymentReference}</span>}
+                  {p.failureReason && <span className="block text-xs font-normal text-error">Neden: {p.failureReason}</span>}
+                  {p.cancelReason && <span className="block text-xs font-normal text-on-surface-variant">İptal nedeni: {p.cancelReason}</span>}
+                  {payoutActionsFor(p.status).hint && <span className="block text-xs font-normal text-on-surface-variant">{payoutActionsFor(p.status).hint}</span>}
+                </span>
+              ),
+            },
+            { key: 'status', header: 'Durum', cell: p => <StatusChip tone={PAYOUT_STATUS_TONE[p.status]}>{PAYOUT_STATUS_LABEL[p.status]}</StatusChip> },
+            { key: 'amount', header: 'Tutar', numeric: true, cell: p => <span className="font-semibold">{formatMoney(toAmount(p.amount), p.currency)}</span> },
+          ]}
+          actions={p => (
+            <>
+              {payoutActionsFor(p.status).actions.map(spec => (
+                <Button key={spec.action} variant={spec.variant === 'primary' ? undefined : spec.variant} disabled={busy === p.id}
+                  onClick={() => runPayoutAction(p, spec.action)}>{spec.label}</Button>
+              ))}
+              <Button variant="ghost" onClick={() => { void showBalance(p.organizationId); }}>Bakiye</Button>
+            </>
+          )}
+        />
       )}
 
       {balance && (
-        <Card className="p-4 text-sm">
-          <div className="mb-2 flex items-center justify-between">
-            <p className="font-semibold">{orgName(balance.orgId)} bakiye</p>
-            <div className="flex gap-2">
+        <Section id="payout-balance" title={`${orgName(balance.orgId)} bakiye`} bodyClassName="space-y-3 text-sm"
+          actions={(
+            <>
               <Button variant="secondary" onClick={() => setDialog({ kind: 'adjust', orgId: balance.orgId })}>Düzeltme</Button>
               <Button variant="ghost" onClick={() => setBalance(null)}>Kapat</Button>
-            </div>
-          </div>
-          <p className={`mb-2 text-xs ${balance.data.reconciles ? 'text-on-surface-variant' : 'text-error'}`}>
+            </>
+          )}>
+          <p className={`text-xs ${balance.data.reconciles ? 'text-on-surface-variant' : 'text-error'}`}>
             {balance.data.reconciles ? 'Mutabakat tamam.' : 'Mutabakat tutmuyor, kayıtları kontrol edin.'}
           </p>
-          {balance.data.balances.map(b => (
-            <div key={b.currency} className="mb-1 grid gap-1 sm:grid-cols-5">
-              <span>{b.currency}</span>
-              <span>Çekilebilir: {formatMoney(toAmount(b.payable), b.currency)}</span>
-              <span>Sürecte: {formatMoney(toAmount(b.reserved), b.currency)}</span>
-              <span>Ödenen: {formatMoney(toAmount(b.paidTotal), b.currency)}</span>
-              <span>Borç: {formatMoney(toAmount(b.owed), b.currency)}</span>
-            </div>
-          ))}
-          <p className="text-xs text-on-surface-variant">Düzeltme toplamı: {toAmount(balance.data.adjustmentsNet).toFixed(2)}</p>
-        </Card>
+          <DataTable
+            caption="Bakiye"
+            rows={balance.data.balances}
+            rowKey={b => b.currency}
+            columns={[
+              { key: 'currency', header: 'Para birimi', primary: true, cell: b => b.currency },
+              { key: 'payable', header: 'Çekilebilir', numeric: true, cell: b => formatMoney(toAmount(b.payable), b.currency) },
+              { key: 'reserved', header: 'Süreçte', numeric: true, cell: b => formatMoney(toAmount(b.reserved), b.currency) },
+              { key: 'paid', header: 'Ödenen', numeric: true, cell: b => formatMoney(toAmount(b.paidTotal), b.currency) },
+              { key: 'owed', header: 'Borç', numeric: true, cell: b => formatMoney(toAmount(b.owed), b.currency) },
+            ]}
+          />
+          <p className="text-xs text-on-surface-variant">Düzeltme toplamı: <span className="tabular-nums">{toAmount(balance.data.adjustmentsNet).toFixed(2)}</span></p>
+        </Section>
       )}
 
       {dialog && (dialog.kind === 'paid' || dialog.kind === 'failed' || dialog.kind === 'cancel') && (
@@ -250,11 +264,11 @@ function BankIban({ account }: { account: AdminBankAccount }) {
     try { setIban((await adminApi.bankAccountIban(account.id)).data.iban); } catch (e) { setErr(payoutErrorMessage(e, 'IBAN alınamadı')); }
   }
   return (
-    <>
-      <p className="num text-xs text-on-surface-variant">{iban ? formatIbanGroups(iban) : account.maskedIban}</p>
-      {!iban && <Button variant="ghost" icon="visibility" onClick={() => { void reveal(); }}>IBAN&apos;ı göster</Button>}
-      {err && <p className="text-xs text-error">{err}</p>}
-    </>
+    <span className="flex flex-col items-end gap-1 md:items-start">
+      <span className="num text-xs text-on-surface-variant">{iban ? formatIbanGroups(iban) : account.maskedIban}</span>
+      {!iban && <Button variant="ghost" icon="visibility" className="-ml-2 px-2" onClick={() => { void reveal(); }}>IBAN&apos;ı göster</Button>}
+      {err && <span className="text-xs text-error">{err}</span>}
+    </span>
   );
 }
 
@@ -263,7 +277,7 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true">
       <div className="w-full max-w-md space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
         <div className="flex items-center justify-between"><h3 className="font-semibold text-on-surface">{title}</h3>
-          <button aria-label="Kapat" onClick={onClose} className="text-outline"><span className="material-symbols-outlined" aria-hidden="true">close</span></button></div>
+          <button type="button" aria-label="Kapat" onClick={onClose} className={`flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-low active:bg-surface-container ${focusRing}`}><span className="material-symbols-outlined" aria-hidden="true">close</span></button></div>
         {children}
       </div>
     </div>
@@ -309,7 +323,7 @@ function PayoutDialog({ kind, payout, busy, onClose, onSubmit }: {
   const dateProblem = paidAtProblem(paidIso, payout.requestedAt);
   return (
     <Modal title={`Ödendi: ${formatMoney(toAmount(payout.amount), payout.currency)}`} onClose={onClose}>
-      <p className="text-xs text-on-surface-variant">Havaleyi banka üzerinden yaptıktan sonra referansi girin.</p>
+      <p className="text-xs text-on-surface-variant">Havaleyi banka üzerinden yaptıktan sonra referansı girin.</p>
       {iban ? (
         <div className="rounded-lg bg-surface-container p-3 text-sm">
           <p className="num">{formatIbanGroups(iban.iban)}</p>
@@ -319,7 +333,7 @@ function PayoutDialog({ kind, payout, busy, onClose, onSubmit }: {
         <Button variant="secondary" icon="visibility" onClick={() => { void reveal(); }}>IBAN&apos;ı göster</Button>
       )}
       {revealError && <p className="text-xs text-error">{revealError}</p>}
-      <Field label="Banka referansi" hint="3 ile 100 karakter"><input className={inputClass} value={reference} onChange={e => setReference(e.target.value)} /></Field>
+      <Field label="Banka referansı" hint="3 ile 100 karakter"><input className={inputClass} value={reference} onChange={e => setReference(e.target.value)} /></Field>
       <Field label="Ödeme tarihi (isteğe bağlı, talep ile şimdi arasında)" error={dateOk ? null : 'Geçersiz tarih'}>
         <input type="datetime-local" className={inputClass} value={paidAt} onChange={e => setPaidAt(e.target.value)} /></Field>
       <Button disabled={!refOk || !dateOk || busy}
@@ -348,7 +362,7 @@ function AdjustModal({ orgId, onClose, onDone, onError }: { orgId: string; onClo
   return (
     <Modal title="Bakiye düzeltmesi" onClose={onClose}>
       <Field label="Yön"><select className={inputClass} value={direction} onChange={e => setDirection(e.target.value as 'DEBIT' | 'CREDIT')}>
-        <option value="DEBIT">Borclandir (DEBIT)</option><option value="CREDIT">Alacaklandir (CREDIT)</option></select></Field>
+        <option value="DEBIT">Borçlandır (DEBIT)</option><option value="CREDIT">Alacaklandır (CREDIT)</option></select></Field>
       <Field label="Para birimi"><input className={inputClass} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())} /></Field>
       <Field label="Tutar"><input className={inputClass} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
       <Field label="Neden" hint="En az 5 karakter"><textarea className={inputClass} rows={2} value={reason} onChange={e => setReason(e.target.value)} /></Field>

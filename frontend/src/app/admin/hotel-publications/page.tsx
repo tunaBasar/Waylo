@@ -13,7 +13,9 @@ import {
 } from '@/lib/partner';
 import { MediaReview } from './MediaReview';
 import { RequestPhotos } from './RequestPhotos';
-import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, Toolbar, focusRing, inputClass } from '@/components/panel';
+import { FilterChips } from '@/components/admin/FilterChips';
+import { cn } from '@/lib/utils';
 
 const TABS: Array<{ key: PublicationRequestStatus; label: string }> = [
   { key: 'SUBMITTED', label: 'İncelenecek' },
@@ -105,7 +107,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
   const rows: Array<{ field: string; from: unknown; to: unknown }> = d.kind === 'CONTENT_CHANGE' ? d.diff : [];
 
   return (
-    <div className="space-y-4 border-t border-outline-variant/40 pt-3">
+    <div className="space-y-4">
       <div>
         <p className="text-xs font-semibold text-on-surface-variant mb-1">Otelin yayındaki bilgileri</p>
         <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
@@ -120,10 +122,11 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
           <p className="text-xs font-semibold text-on-surface-variant mb-1">Değişiklikler</p>
           {rows.length === 0 ? <p className="text-sm text-outline">Fark yok</p> : (
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-on-surface-variant"><th className="py-1 pr-3">Alan</th><th className="pr-3">Mevcut</th><th>Yeni</th></tr></thead>
+              <caption className="sr-only">Değişiklikler</caption>
+              <thead><tr className="text-left text-xs text-on-surface-variant"><th scope="col" className="py-1 pr-3">Alan</th><th scope="col" className="pr-3">Mevcut</th><th scope="col">Yeni</th></tr></thead>
               <tbody>
                 {rows.map(r => (
-                  <tr key={r.field} className="border-t border-outline-variant/30 align-top">
+                  <tr key={r.field} className="border-t border-outline-variant align-top">
                     <td className="py-1 pr-3">{FIELD_LABEL[r.field] ?? r.field}</td>
                     <td className="pr-3 text-on-surface-variant">{show(r.from)}</td>
                     <td className="text-on-surface">{show(r.to)}</td>
@@ -165,7 +168,7 @@ function Detail({ requestId, onChanged }: { requestId: string; onChanged: () => 
           <Field label={open ? 'Gerekçe (reddetmek için en az 5 karakter)' : 'Gerekçe (askıya alma, yeniden açma ve arşivleme için en az 5 karakter)'}>
             <textarea className={inputClass} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} />
           </Field>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-3">
             {open && (
               <>
                 <Button icon="check" disabled={busy} onClick={() => void decide('APPROVE', 'Talep onaylandı')}>Onayla</Button>
@@ -234,51 +237,66 @@ export default function AdminHotelPublicationsPage() {
   }
 
   const pages = Math.max(1, Math.ceil(total / size));
+  const selectedItem = items.find(it => it.requestId === selected) ?? null;
 
   return (
     <div className="space-y-space-md">
       <PageHeader title="Otel Yayınları" subtitle="Partner otellerinin yayın ve içerik değişikliği taleplerini inceleyin." />
-      <div className="flex gap-2">
-        <Button variant={section === 'requests' ? 'primary' : 'ghost'} onClick={() => setSection('requests')}>Yayın talepleri</Button>
-        <Button variant={section === 'media' ? 'primary' : 'ghost'} onClick={() => setSection('media')}>Fotoğraflar</Button>
+      <div role="group" aria-label="Bölüm" className="flex flex-wrap gap-2">
+        <Button variant={section === 'requests' ? 'primary' : 'secondary'} aria-pressed={section === 'requests'} onClick={() => setSection('requests')}>Yayın talepleri</Button>
+        <Button variant={section === 'media' ? 'primary' : 'secondary'} aria-pressed={section === 'media'} onClick={() => setSection('media')}>Fotoğraflar</Button>
       </div>
       {section === 'media' ? <MediaReview /> : (<>
-      <div className="flex flex-wrap gap-1.5">
-        {TABS.map(t => (
-          <button key={t.key} onClick={() => { setStatus(t.key); setPage(0); setSelected(null); }}
-            className={`px-3 py-1 rounded-full text-xs font-medium ${status === t.key ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant'}`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Toolbar>
+        <FilterChips label="Talep durumu" options={TABS} value={status} onChange={k => { setStatus(k); setPage(0); setSelected(null); }} />
+      </Toolbar>
       {loading ? <LoadingRows /> : error ? <EmptyState icon="error" title="Yüklenemedi" description={error} />
-        : items.length === 0 ? <EmptyState icon="storefront" title="Bu durumda talep yok" />
         : (
-          <div className="space-y-2">
-            {items.map(it => (
-              <Card key={it.requestId} className="p-4 space-y-3">
-                <button className="w-full text-left" onClick={() => setSelected(selected === it.requestId ? null : it.requestId)}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-on-surface truncate">{it.hotelName}</p>
-                      <p className="text-xs text-outline">İşletme: <span title={it.organizationId}>{orgLabel(orgNames, it.organizationId)}</span></p>
-                      <p className="text-xs text-on-surface-variant">{KIND_LABEL[it.kind]} &middot; {fmtDate(it.submittedAt)}{(it.mediaCount ?? 0) > 0 && <> &middot; {it.mediaCount} fotoğraf</>}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusPill tone={PUBLICATION_STATUS_TONE[it.hotelPublicationStatus]}>{PUBLICATION_STATUS_LABEL[it.hotelPublicationStatus]}</StatusPill>
-                      <StatusPill tone="neutral">{TABS.find(t => t.key === it.status)?.label ?? it.status}</StatusPill>
-                    </div>
-                  </div>
-                </button>
-                {selected === it.requestId && <Detail requestId={it.requestId} onChanged={() => void load(status, page)} />}
-              </Card>
-            ))}
+          <div className="space-y-3">
+            <DataTable<HotelPublicationItem>
+              caption="Yayın talepleri"
+              rows={items}
+              rowKey={it => it.requestId}
+              empty={<EmptyState bare icon="storefront" title="Bu durumda talep yok" />}
+              columns={[
+                {
+                  key: 'hotel', header: 'Otel', primary: true,
+                  cell: it => (
+                    <button type="button" aria-expanded={selected === it.requestId} aria-controls="publication-detail"
+                      onClick={() => setSelected(selected === it.requestId ? null : it.requestId)}
+                      className={cn('-mx-2 block min-h-11 rounded-lg px-2 py-1 text-left transition-colors hover:bg-surface-container-low active:bg-surface-container', selected === it.requestId && 'bg-primary-container/60', focusRing)}>
+                      <span className="block font-semibold text-primary">{it.hotelName}</span>
+                      <span className="block text-xs font-normal text-on-surface-variant">İşletme: <span title={it.organizationId}>{orgLabel(orgNames, it.organizationId)}</span></span>
+                    </button>
+                  ),
+                },
+                {
+                  key: 'kind', header: 'Talep',
+                  cell: it => <span className="text-xs">{KIND_LABEL[it.kind]} &middot; {fmtDate(it.submittedAt)}{(it.mediaCount ?? 0) > 0 && <> &middot; {it.mediaCount} fotoğraf</>}</span>,
+                },
+                {
+                  key: 'status', header: 'Durum',
+                  cell: it => (
+                    <span className="inline-flex flex-wrap justify-end gap-1.5 md:justify-start">
+                      <StatusChip tone={PUBLICATION_STATUS_TONE[it.hotelPublicationStatus]}>{PUBLICATION_STATUS_LABEL[it.hotelPublicationStatus]}</StatusChip>
+                      <StatusChip tone="neutral" icon="description">{TABS.find(t => t.key === it.status)?.label ?? it.status}</StatusChip>
+                    </span>
+                  ),
+                },
+              ]}
+            />
             {pages > 1 && (
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <Button variant="ghost" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
-                <span className="text-xs text-on-surface-variant">{page + 1} / {pages}</span>
-                <Button variant="ghost" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
+              <div className="flex items-center justify-between gap-3">
+                <Button variant="secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Önceki</Button>
+                <span className="text-xs text-on-surface-variant tabular-nums">{page + 1} / {pages}</span>
+                <Button variant="secondary" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)}>Sonraki</Button>
               </div>
+            )}
+            {selectedItem && (
+              <Section id="publication-detail" title={`Talep detayı: ${selectedItem.hotelName}`}
+                actions={<Button variant="ghost" icon="close" onClick={() => setSelected(null)}>Kapat</Button>}>
+                <Detail key={selectedItem.requestId} requestId={selectedItem.requestId} onChanged={() => void load(status, page)} />
+              </Section>
             )}
           </div>
         )}

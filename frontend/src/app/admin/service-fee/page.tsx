@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api';
 import { serviceFeeApi } from '@/lib/pricing';
 import { parseFee, serviceFeeLabel, type ServiceFee, type ServiceFeeChange } from '@/lib/service-fee';
 import { useSingleFlight } from '@/lib/use-single-flight';
-import { Button, Card, Field, inputClass, LoadingRows, PageHeader } from '@/components/partner/ui';
+import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, Section } from '@/components/panel';
 
 const errorText = (cause: unknown, fallback: string) => (cause instanceof ApiError ? cause.message || fallback : fallback);
 const money = (v: number | null) => (v === null ? '-' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -49,48 +49,48 @@ export default function ServiceFeePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-space-md">
       <PageHeader title="Uçuş hizmet bedeli"
         subtitle="Waylo uçuşları havayolunun acentesi olarak satar ve komisyon yerine yolcu ve uçuş başına hizmet bedeli alır." />
-      {error && <p className="text-sm text-error" role="alert">{error}</p>}
-      {saved && <p className="text-sm text-success" role="status">{saved}</p>}
-      <Card className="p-5">
+      {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" role="alert">{error}</p>}
+      {saved && <p className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container" role="status">{saved}</p>}
+      <Section id="service-fee" title="Hizmet bedeli">
         {fee === null ? <LoadingRows /> : (
-          <form onSubmit={submit} className="space-y-4 max-w-md">
-            <Field label="Yolcu başına, uçuş başına tutar (TL)" hint="Müşteri iptalinde iade edilmez, havayolu veya Waylo iptalinde iade edilir.">
-              <input className={inputClass} value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal"
-                aria-label="Hizmet bedeli tutarı" data-testid="service-fee-amount" />
-            </Field>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} data-testid="service-fee-enabled" />
-              Hizmet bedeli alınsın
-            </label>
-            <p className="text-sm text-on-surface-variant" data-testid="service-fee-preview">
-              Müşteri görür: {enabled ? serviceFeeLabel(parseFee(amount) ?? 0) ?? 'Hizmet bedeli yok' : 'Hizmet bedeli yok'}
-            </p>
-            <Button type="submit" icon="save">Kaydet</Button>
+          <form onSubmit={submit} className="space-y-4">
+            <div className="max-w-md space-y-4">
+              <Field label="Yolcu başına, uçuş başına tutar (TL)" hint="Müşteri iptalinde iade edilmez, havayolu veya Waylo iptalinde iade edilir.">
+                <input className={inputClass} value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal"
+                  aria-label="Hizmet bedeli tutarı" data-testid="service-fee-amount" />
+              </Field>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-on-surface">
+                <input type="checkbox" className="h-5 w-5 accent-primary" checked={enabled} onChange={e => setEnabled(e.target.checked)} data-testid="service-fee-enabled" />
+                Hizmet bedeli alınsın
+              </label>
+              <p className="text-sm text-on-surface-variant" data-testid="service-fee-preview">
+                Müşteri görür: {enabled ? serviceFeeLabel(parseFee(amount) ?? 0) ?? 'Hizmet bedeli yok' : 'Hizmet bedeli yok'}
+              </p>
+            </div>
+            <div className="flex justify-end border-t border-outline-variant pt-4">
+              <Button type="submit" icon="save">Kaydet</Button>
+            </div>
           </form>
         )}
-      </Card>
-      <Card className="p-5">
-        <h2 className="text-sm font-semibold mb-3">Değişiklik geçmişi</h2>
-        {history.length === 0 ? <p className="text-sm text-on-surface-variant">Henüz değişiklik yok.</p> : (
-          <table className="w-full text-sm">
-            <thead><tr className="text-left text-on-surface-variant"><th>Tarih</th><th>Eski</th><th>Yeni</th><th>Durum</th><th>Değiştiren</th></tr></thead>
-            <tbody>
-              {history.map(h => (
-                <tr key={h.changedAt + h.newAmount} className="border-t border-outline-variant/40">
-                  <td>{when(h.changedAt)}</td>
-                  <td>{money(h.oldAmount)} TL</td>
-                  <td>{money(h.newAmount)} TL</td>
-                  <td>{h.newEnabled ? 'Açık' : 'Kapalı'}</td>
-                  <td>{h.changedBy ?? '-'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Card>
+      </Section>
+      <Section id="service-fee-history" title="Değişiklik geçmişi">
+        <DataTable<ServiceFeeChange>
+          caption="Değişiklik geçmişi"
+          rows={history}
+          rowKey={h => h.changedAt + h.newAmount}
+          empty={<EmptyState bare icon="history" title="Henüz değişiklik yok." />}
+          columns={[
+            { key: 'date', header: 'Tarih', primary: true, cell: h => when(h.changedAt) },
+            { key: 'old', header: 'Eski', numeric: true, cell: h => `${money(h.oldAmount)} TL` },
+            { key: 'new', header: 'Yeni', numeric: true, cell: h => `${money(h.newAmount)} TL` },
+            { key: 'state', header: 'Durum', cell: h => (h.newEnabled ? 'Açık' : 'Kapalı') },
+            { key: 'by', header: 'Değiştiren', cell: h => h.changedBy ?? '-' },
+          ]}
+        />
+      </Section>
     </div>
   );
 }

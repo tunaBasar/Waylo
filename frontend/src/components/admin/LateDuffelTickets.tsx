@@ -7,6 +7,7 @@ import {
   CANCEL_CONFIRM_TEXT, cancelErrorMessage, cancelOutcome, EMPTY_TEXT, flightText, formatIstanbul, statusText,
 } from '@/lib/duffel-tickets';
 import type { LateTicket } from '@/lib/duffel-tickets';
+import { Button, DataTable, EmptyState, LoadingRows, Section, StatusChip } from '@/components/panel';
 
 type Notice = { kind: 'success' | 'warning' | 'error'; text: string };
 
@@ -68,9 +69,8 @@ export function LateDuffelTickets() {
   }
 
   return (
-    <section aria-labelledby="late-duffel-title" className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
-      <h3 id="late-duffel-title" className="text-sm font-semibold text-on-surface">Geciken Duffel biletleri</h3>
-      <p className="text-xs text-on-surface-variant">Ödemesi alınmış ama e-bileti gelmeyen Duffel siparişleri, en eskisi başta.</p>
+    <Section id="late-duffel" title="Geciken Duffel biletleri" bodyClassName="space-y-3"
+      description="Ödemesi alınmış ama e-bileti gelmeyen Duffel siparişleri, en eskisi başta.">
       {loadError && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{loadError}</p>}
       {notice && (
         <p role="status" className={`rounded-lg px-3 py-2 text-sm ${notice.kind === 'success' ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'}`}>
@@ -78,48 +78,36 @@ export function LateDuffelTickets() {
           {notice.text}
         </p>
       )}
-      {rows === null && !loadError && <p className="text-xs text-on-surface-variant">Yükleniyor...</p>}
-      {rows && rows.length === 0 && <p className="text-xs text-on-surface-variant">{EMPTY_TEXT}</p>}
-      {rows && rows.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <caption className="sr-only">Geciken Duffel biletleri</caption>
-            <thead>
-              <tr className="text-left text-on-surface-variant">
-                <th scope="col" className="py-1 pr-2">Sipariş no</th><th scope="col" className="pr-2">Uçuş</th><th scope="col" className="pr-2">Kalkış</th>
-                <th scope="col" className="pr-2">Durum</th><th scope="col" className="pr-2">İlk deneme</th><th scope="col" className="pr-2">Son kontrol</th><th scope="col"><span className="sr-only">İşlem</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => (
-                <tr key={r.holdId} className="border-t border-outline-variant align-top">
-                  <td className="py-2 pr-2 num">{r.orderId ?? '-'}</td>
-                  <td className="pr-2">{flightText(r)}{r.pnr ? <span className="block text-on-surface-variant">PNR: {r.pnr}</span> : null}</td>
-                  <td className="pr-2">{formatIstanbul(r.departureTime)}</td>
-                  <td className="pr-2">{statusText(r.status, r.label)}</td>
-                  <td className="pr-2">{formatIstanbul(r.ticketingStartedAt)}</td>
-                  <td className="pr-2">{formatIstanbul(r.lastCheckedAt)}</td>
-                  <td>
-                    <button type="button" onClick={e => open(r, e.currentTarget)}
-                      className="min-h-11 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-on-primary">
-                      Duffel&apos;de iptal et
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {rows === null && !loadError && <LoadingRows rows={2} />}
+      {rows && (
+        <DataTable<LateTicket>
+          caption="Geciken Duffel biletleri"
+          rows={rows}
+          rowKey={r => r.holdId}
+          empty={<EmptyState bare icon="airplane_ticket" title={EMPTY_TEXT} />}
+          columns={[
+            { key: 'order', header: 'Sipariş no', primary: true, cell: r => <span className="num break-all">{r.orderId ?? '-'}</span> },
+            { key: 'flight', header: 'Uçuş', cell: r => <span>{flightText(r)}{r.pnr ? <span className="block text-xs text-on-surface-variant">PNR: {r.pnr}</span> : null}</span> },
+            { key: 'dep', header: 'Kalkış', cell: r => formatIstanbul(r.departureTime) },
+            { key: 'status', header: 'Durum', cell: r => <StatusChip tone={r.status === 'TICKETING_REVIEW' ? 'error' : 'warning'}>{statusText(r.status, r.label)}</StatusChip> },
+            { key: 'first', header: 'İlk deneme', cell: r => formatIstanbul(r.ticketingStartedAt) },
+            { key: 'last', header: 'Son kontrol', cell: r => formatIstanbul(r.lastCheckedAt) },
+          ]}
+          actionsHeader="İşlem"
+          actions={r => (
+            <Button variant="danger" onClick={e => open(r, e.currentTarget)}>
+              Duffel&apos;de iptal et
+            </Button>
+          )}
+        />
       )}
       {target && <ConfirmDialog busy={busy} error={dialogError} onCancel={close} onConfirm={() => { void confirm(); }} />}
-    </section>
+    </Section>
   );
 }
 
 function ConfirmDialog({ busy, error, onCancel, onConfirm }: { busy: boolean; error: string; onCancel: () => void; onConfirm: () => void }) {
-  const first = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { first.current?.focus(); }, []);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Escape') { e.stopPropagation(); onCancel(); return; }
@@ -139,10 +127,10 @@ function ConfirmDialog({ busy, error, onCancel, onConfirm }: { busy: boolean; er
         <p id="late-duffel-dialog-text" className="text-sm text-on-surface-variant">{CANCEL_CONFIRM_TEXT}</p>
         {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button ref={first} type="button" onClick={onCancel} disabled={busy} className="min-h-11 rounded-lg bg-surface-container px-4 py-2 text-sm font-medium text-on-surface disabled:opacity-60">Vazgeç</button>
-          <button type="button" onClick={onConfirm} disabled={busy} className="min-h-11 rounded-lg bg-error px-4 py-2 text-sm font-medium text-on-error disabled:opacity-60">
+          <Button autoFocus type="button" variant="secondary" onClick={onCancel} disabled={busy}>Vazgeç</Button>
+          <Button type="button" variant="danger" onClick={onConfirm} disabled={busy}>
             {busy ? 'İptal ediliyor...' : "Duffel'de iptal et"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
