@@ -1872,7 +1872,9 @@ public class OrderServiceImpl implements OrderService {
                 item.getVertical() == OrderItemVertical.FLIGHT && item.isInternational() ? INTERNATIONAL_TAX_NOTE : null,
                 item.getTicketingStatus(),
                 TICKETING_PENDING.equals(item.getTicketingStatus()) ? TICKETING_PENDING_TEXT : null,
-                item.isTestMode()
+                item.isTestMode(),
+                item.getVertical() == OrderItemVertical.HOTEL ? item.getCheckIn() : null,
+                item.getVertical() == OrderItemVertical.HOTEL ? item.getCheckOut() : null
         );
     }
 

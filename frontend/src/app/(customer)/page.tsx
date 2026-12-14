@@ -15,6 +15,8 @@ import { PLAN_MAX_ADULTS, PLAN_BUDGETS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, 
 import { todayIso } from '@/lib/hotel-stay';
 import { RecentHotels } from '@/components/RecentHotels';
 import { upcomingTrips, type TripOrder } from '@/lib/upcoming-trips';
+import { nextTrip } from '@/lib/next-trip';
+import { NextTripCard } from '@/components/home/NextTripCard';
 import { homeGreeting, pickFeatured, pickHero, type CityCard } from '@/lib/home';
 import { FeaturedCity, PopularCities, usePopularCities } from '@/components/home/PopularCities';
 import { HomeHero } from '@/components/home/HomeHero';
@@ -62,6 +64,9 @@ export default function CustomerHome() {
   const [location, setLocation] = useState('');
   const [orders, setOrders] = useState<TripOrder[]>([]);
   const trips = upcomingTrips(orders);
+  const now = new Date();
+  // NEXT-TRIP-CONTRACT 3: signed-in customers with a next trip see it above the search
+  const next = user && (!user.role || user.role === 'CUSTOMER') ? nextTrip(orders, now) : null;
   const [planCity, setPlanCity] = useState('');
   const [planCitySel, setPlanCitySel] = useState<PlaceOption | null>(null);
   const [planAdults, setPlanAdults] = useState(2);
@@ -210,7 +215,9 @@ export default function CustomerHome() {
     <div className="space-y-10">
       <HomeHero greeting={homeGreeting(user)} city={hero} />
 
-      <section aria-label="Arama" className="relative z-10 -mt-20 rounded-photo border border-outline-variant bg-surface-container-lowest p-4 shadow-card sm:p-6 lg:-mt-24">
+      {next && <NextTripCard trip={next} now={now} className="relative z-10 -mt-20 lg:-mt-24" />}
+
+      <section aria-label="Arama" className={cn('relative z-10 rounded-photo border border-outline-variant bg-surface-container-lowest p-4 shadow-card sm:p-6', next ? '!mt-4' : '-mt-20 lg:-mt-24')}>
         <div role="tablist" aria-label="Ürün" className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
           {tabs.map((t, i) => (
             <button key={t.key} ref={el => { tabRefs.current[i] = el; }} type="button" role="tab" id={`home-tab-${t.key}`}

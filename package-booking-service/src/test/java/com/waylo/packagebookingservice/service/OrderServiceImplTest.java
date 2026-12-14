@@ -669,6 +669,8 @@ class OrderServiceImplTest {
         assertThat(item.childrenCount()).isEqualTo(2);
         assertThat(item.guestFirstName()).isEqualTo("Şule-Ayşe");
         assertThat(item.guestLastName()).isEqualTo("O'Brien");
+        assertThat(item.checkIn()).isEqualTo(java.time.LocalDate.of(2026, 12, 1));
+        assertThat(item.checkOut()).isEqualTo(java.time.LocalDate.of(2026, 12, 3));
     }
 
     @Test

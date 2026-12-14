@@ -269,6 +269,9 @@ export interface OrderItem {
   serviceFeeAmount?: number | null;
   pickupAt?: string | null;
   returnAt?: string | null;
+  /** NEXT-TRIP-CONTRACT 1: hotel stay dates (yyyy-MM-dd), null for other verticals */
+  checkIn?: string | null;
+  checkOut?: string | null;
   /** Id of the booking in the vertical service (bus: bus booking id, used for GET /api/bus-bookings/{id}/e-ticket) */
   fulfillmentRef?: string | null;
   /** DUFFEL-ADAPTER-CONTRACT 6: international items carry taxNote instead of tax lines */

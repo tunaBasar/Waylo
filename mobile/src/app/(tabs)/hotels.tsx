@@ -45,6 +45,7 @@ import { ResultsMap, type MapHotel } from '@/components/map/ResultsMap';
 import { ViewSwitch, type ResultsView } from '@/components/map/ViewSwitch';
 import { inAppMapsAvailable } from '@/components/map/mapsAvailable';
 import { missingLine, nightlyOf, pinPoint } from '@/features/hotel/map';
+import { NextTripCard } from '@/features/orders/NextTripCard';
 
 function stayDate(iso: string) {
   const d = parseIsoDate(iso);
@@ -172,6 +173,7 @@ export default function Hotels() {
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         {showForm ? (
           <>
+            <NextTripCard />
             <View style={s.card}>
               <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Otel arayın</Text>
               <PlaceField recentKind="hotelCity" label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}

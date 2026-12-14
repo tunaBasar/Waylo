@@ -1189,6 +1189,9 @@ Response: same shape as hotel order with `vertical: "CAR"`, `productRef` = picku
 
 #### `GET /api/orders/{id}` - Get own order (403 if not owner)
 #### `GET /api/orders` - List caller's own orders
+
+Every order item also carries `checkIn` and `checkOut` (yyyy-MM-dd): the stay dates of a HOTEL item, null for other verticals (NEXT-TRIP-CONTRACT 1, D117).
+
 #### `POST /api/orders/{id}/cancel?expectedVersion=0` - Cancel own order
 
 `expectedVersion` optional, stale -> 409 `CONCURRENT_MODIFICATION`. Already `CANCELLED`/`FAILED` -> 422.

@@ -5,7 +5,14 @@ export interface TripOrderItem {
   description?: string | null;
   pickupAt?: string | null;
   returnAt?: string | null;
-  flight?: { departureAt?: string | null; arrivalAt?: string | null } | null;
+  /** NEXT-TRIP-CONTRACT 1: hotel stay dates (yyyy-MM-dd), null for other verticals. */
+  checkIn?: string | null;
+  checkOut?: string | null;
+  cancelOutcome?: string | null;
+  flight?: {
+    departureAt?: string | null; arrivalAt?: string | null; flightNumber?: string | null;
+    segments?: { departureAirport?: string | null; arrivalAirport?: string | null }[] | null;
+  } | null;
 }
 
 export interface TripOrder {

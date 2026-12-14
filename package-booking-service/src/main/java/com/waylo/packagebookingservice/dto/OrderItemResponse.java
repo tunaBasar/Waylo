@@ -4,6 +4,7 @@ import com.waylo.packagebookingservice.domain.OrderItemVertical;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import tools.jackson.databind.JsonNode;
@@ -58,8 +59,29 @@ public record OrderItemResponse(
         /** "Biletiniz kesiliyor. Birkaç dakika içinde e-postayla bildireceğiz." while PENDING, else null. */
         String ticketingMessage,
         /** fox 08.12: DUFFEL item booked with a test key ("Test modu: gerçek bilet kesilmez"); false otherwise. */
-        boolean testMode
+        boolean testMode,
+        /** NEXT-TRIP-CONTRACT 1 (D117): hotel stay dates (yyyy-MM-dd); null for other verticals. */
+        LocalDate checkIn,
+        LocalDate checkOut
 ) {
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode, BigDecimal serviceFeeAmount,
+                             Integer loyaltyPoints, boolean international, String taxNote, String ticketingStatus,
+                             String ticketingMessage, boolean testMode) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
+                serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode,
+                null, null);
+    }
+
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
                              String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,

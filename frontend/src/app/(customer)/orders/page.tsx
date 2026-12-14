@@ -79,6 +79,9 @@ interface OrderItem {
   loyaltyPoints?: number | null;
   pickupAt: string | null;
   returnAt: string | null;
+  /** NEXT-TRIP-CONTRACT 1: hotel stay dates (yyyy-MM-dd), null for other verticals. */
+  checkIn?: string | null;
+  checkOut?: string | null;
   /** DUFFEL-ADAPTER-CONTRACT 6: true when the item touches an airport outside Turkey; taxNote then replaces the tax lines */
   international?: boolean | null;
   taxNote?: string | null;
@@ -630,7 +633,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
   }, [order.id, order.status]);
 
   return (
-    <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm" data-testid="order-card" data-order-id={order.id}>
+    <div className="scroll-mt-24 rounded-xl bg-surface-container-lowest p-4 shadow-sm" id={`order-${order.id}`} data-testid="order-card" data-order-id={order.id}>
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-on-surface">#{order.id}
           {order.shared && order.ownerDisplayName && (
@@ -757,6 +760,12 @@ function OrdersContent() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // D117: the home card links to /orders#order-{id}; the card exists only after the list has loaded
+  useEffect(() => {
+    if (!loaded || typeof window === 'undefined' || !window.location.hash.startsWith('#order-')) return;
+    document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({ block: 'start' });
+  }, [loaded]);
 
   return (
     <div className="space-y-space-md">
