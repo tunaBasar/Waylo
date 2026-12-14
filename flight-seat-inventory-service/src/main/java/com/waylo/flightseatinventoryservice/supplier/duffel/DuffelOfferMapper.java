@@ -3,6 +3,7 @@ package com.waylo.flightseatinventoryservice.supplier.duffel;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.Baggage;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FareCondition;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.FlightOffer;
+import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.PassengerTypes;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.Segment;
 import com.waylo.flightseatinventoryservice.supplier.fx.TcmbFxService;
 import tools.jackson.databind.JsonNode;
@@ -49,10 +50,16 @@ public final class DuffelOfferMapper {
                 supplierCurrency, supplierTotal, rate.rate(), rate.date(), expires));
         List<String> fields = new ArrayList<>(List.of("BIRTH_DATE", "GENDER", "EMAIL", "PHONE"));
         if (offer.path("passenger_identity_documents_required").asBoolean(false)) fields.add("PASSPORT");
-        // DUFFEL-PASSENGERS-BAGS-CONTRACT.md 1: groupTotal is everyone's price, totalAmount per passenger (display)
-        int adults = adults(offer);
-        BigDecimal perPassenger = adults == 1 ? tryTotal
-                : tryTotal.divide(BigDecimal.valueOf(adults), 2, java.math.RoundingMode.HALF_UP);
+        // DUFFEL-PASSENGERS-BAGS-CONTRACT.md 1: groupTotal is everyone's price, totalAmount per passenger (display);
+        // FLIGHT-CHILDREN-CONTRACT.md 1: a mixed party divides by everyone (not shown, the group total is)
+        List<String> types = passengerTypes(offer);
+        int adults = (int) types.stream().filter(PassengerTypes.ADULT::equals).count();
+        int children = (int) types.stream().filter(PassengerTypes.CHILD::equals).count();
+        int infants = (int) types.stream().filter(PassengerTypes.INFANT::equals).count();
+        int everyone = Math.max(1, types.size());
+        BigDecimal perPassenger = everyone == 1 ? tryTotal
+                : tryTotal.divide(BigDecimal.valueOf(everyone), 2, java.math.RoundingMode.HALF_UP);
+        adults = Math.max(1, adults);
 
         return new FlightOffer(offerId, SUPPLIER, first.flightNumber(), text(owner, "name"),
                 first.departureAirport(), last.arrivalAirport(), first.departureTime(), last.arrivalTime(), cabin(offer),
@@ -62,13 +69,53 @@ public final class DuffelOfferMapper {
                 condition(offer.path("conditions").path("refund_before_departure"), supplierCurrency, rate, bufferPercent),
                 condition(offer.path("conditions").path("change_before_departure"), supplierCurrency, rate, bufferPercent),
                 supplierCurrency, supplierTotal, rate.rate(), rate.date(), TEST_AIRLINE_IATA.equals(ownerIata),
-                List.copyOf(fields), testMode);
+                List.copyOf(fields), testMode, children, infants);
     }
 
-    /** Number of passengers of the offer (all adults in Waylo's requests); at least 1. */
+    /**
+     * The type of every offer passenger in order (FLIGHT-CHILDREN-CONTRACT.md 1): Duffel's type adult, child or
+     * infant_without_seat; without a type the age decides (under 2 INFANT, under 12 CHILD); else ADULT.
+     */
+    public static List<String> passengerTypes(JsonNode offer) {
+        List<String> out = new ArrayList<>();
+        for (JsonNode p : offer.path("passengers")) out.add(passengerType(p));
+        if (out.isEmpty()) out.add(PassengerTypes.ADULT);
+        return out;
+    }
+
+    static String passengerType(JsonNode p) {
+        String type = text(p, "type");
+        if (type != null) {
+            switch (type) {
+                case "adult": return PassengerTypes.ADULT;
+                case "child": return PassengerTypes.CHILD;
+                case "infant_without_seat": return PassengerTypes.INFANT;
+                default: break;
+            }
+        }
+        if (p.path("age").isNumber()) {
+            int age = p.path("age").asInt();
+            return age < 2 ? PassengerTypes.INFANT : age < 12 ? PassengerTypes.CHILD : PassengerTypes.ADULT;
+        }
+        return PassengerTypes.ADULT;
+    }
+
+    /** The age Duffel was asked for (null for adults by type). */
+    public static Integer passengerAge(JsonNode p) {
+        return p.path("age").isNumber() ? p.path("age").asInt() : null;
+    }
+
+    /** Local departure date of the last segment: Duffel checks ages as of the last flight's departure. */
+    public static java.time.LocalDate lastDepartureDate(JsonNode offer) {
+        JsonNode segs = offer.path("slices").path(offer.path("slices").size() - 1).path("segments");
+        return LocalDateTime.parse(segs.path(segs.size() - 1).path("departing_at").asString()).toLocalDate();
+    }
+
+    /** Number of adult passengers of the offer (every passenger in one-type adult requests); at least 1. */
     public static int adults(JsonNode offer) {
         JsonNode p = offer.path("passengers");
-        return p.isArray() && !p.isEmpty() ? p.size() : 1;
+        if (!p.isArray() || p.isEmpty()) return 1;
+        return (int) Math.max(1, passengerTypes(offer).stream().filter(PassengerTypes.ADULT::equals).count());
     }
 
     /** Duffel passenger ids in the offer's order. */

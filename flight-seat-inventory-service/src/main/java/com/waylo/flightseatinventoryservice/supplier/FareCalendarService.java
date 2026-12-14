@@ -61,6 +61,16 @@ public class FareCalendarService {
     /** cabin null: every cabin; else only that cabin's fares (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 1). */
     @Transactional(readOnly = true)
     public List<FareDay> calendar(String from, String to, LocalDate start, int days, int adults, String cabin) {
+        return calendar(from, to, start, days, adults, cabin, 0);
+    }
+
+    /**
+     * children (FLIGHT-CHILDREN-CONTRACT.md 1): a child takes a seat at the adult fare, so a day needs adults + children
+     * free seats; the price stays the per-seat fare. Infants take no seat and do not change the strip.
+     */
+    @Transactional(readOnly = true)
+    public List<FareDay> calendar(String from, String to, LocalDate start, int days, int adults, String cabin,
+                                  int children) {
         AirportPair pair = AirportPair.of(from, to);
         from = pair.from();
         to = pair.to();
@@ -90,7 +100,7 @@ public class FareCalendarService {
                 }
             }
             for (FlightSummary f : sellable) {
-                Map<String, CabinFare> fares = new java.util.TreeMap<>(InternalFlightSupplier.cabinFares(freeByFlight.getOrDefault(f.flightNumber(), List.of()), adults));
+                Map<String, CabinFare> fares = new java.util.TreeMap<>(InternalFlightSupplier.cabinFares(freeByFlight.getOrDefault(f.flightNumber(), List.of()), adults + children));
                 if (cabin != null) fares.keySet().retainAll(java.util.Set.of(cabin));
                 if (fares.isEmpty()) continue;
                 LocalDate day = f.departureTime().atZone(zone).toLocalDate();

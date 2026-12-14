@@ -93,9 +93,10 @@ public class InternalFlightSupplier implements FlightSupplier {
         List<FlightOffer> offers = new ArrayList<>();
         for (FlightSummary f : flights) {
             if (!sellable(f, now)) continue;
-            for (Map.Entry<String, CabinFare> e : cabinFares(seats.findAvailable(f.flightNumber(), now), search.adults()).entrySet()) {
+            for (Map.Entry<String, CabinFare> e : cabinFares(seats.findAvailable(f.flightNumber(), now), search.seated()).entrySet()) {
                 if (search.cabin() != null && !search.cabin().equals(e.getKey())) continue; // D112 cabin filter
-                offers.add(toOffer(f, e.getKey(), e.getValue().price(), e.getValue().available(), search.adults(), now));
+                offers.add(toOffer(f, e.getKey(), e.getValue().price(), e.getValue().available(), search.adults(),
+                        search.children(), search.infants(), now));
             }
         }
         offers.sort(Comparator.comparing(FlightOffer::departureTime).thenComparing(FlightOffer::totalAmount));
@@ -119,24 +120,35 @@ public class InternalFlightSupplier implements FlightSupplier {
     /** Re-prices an offer for {@code adults} passengers (FLIGHT-SUPPLIER-CONTRACT.md section 10.1). */
     @Transactional(readOnly = true)
     public FlightOffer getOffer(String offerId, int adults) {
+        return getOffer(offerId, adults, 0, 0);
+    }
+
+    /**
+     * Re-prices for a party (FLIGHT-CHILDREN-CONTRACT.md 1): children take a seat at the adult fare, infants pay 0 and
+     * take no seat, so the fare is the (adults + children)-th cheapest free seat.
+     */
+    @Transactional(readOnly = true)
+    public FlightOffer getOffer(String offerId, int adults, int children, int infants) {
         requireAdults(adults);
+        int seated = adults + children;
         Instant now = clock.instant();
         OfferCodec.Decoded d = offerCodec.decode(offerId, now);
         FlightSummary f = loadFlight(d.flightNumber());
         assertSellable(f, now);
         List<FlightSeat> free = seats.findAvailable(d.flightNumber(), now).stream()
                 .filter(s -> s.getSeatType().equals(d.cabin())).toList();
-        CabinFare fare = cabinFares(free, adults).get(d.cabin());
+        CabinFare fare = cabinFares(free, seated).get(d.cabin());
         if (fare == null) {
             throw new ConflictException("NO_SEAT_AVAILABLE", "No seat left in this cabin");
         }
         if (fare.price().compareTo(d.price()) != 0) {
             throw new ConflictException("FARE_CHANGED", "Fare changed to " + fare.price() + " " + CURRENCY);
         }
-        return toOffer(f, d.cabin(), fare.price(), fare.available(), adults, now);
+        return toOffer(f, d.cabin(), fare.price(), fare.available(), adults, children, infants, now);
     }
 
-    private FlightOffer toOffer(FlightSummary f, String cabin, BigDecimal price, int available, int adults, Instant now) {
+    private FlightOffer toOffer(FlightSummary f, String cabin, BigDecimal price, int available, int adults,
+                                int children, int infants, Instant now) {
         Instant expires = now.plus(Duration.ofMinutes(offerTtlMinutes));
         String id = offerCodec.encode(f.flightNumber(), cabin, price, CURRENCY, expires);
         Segment segment = new Segment(f.flightNumber(), f.airline(), null, null, f.departureAirportCode(),
@@ -145,8 +157,8 @@ public class InternalFlightSupplier implements FlightSupplier {
                 : (int) Duration.between(f.departureTime(), f.arrivalTime()).toMinutes();
         return new FlightOffer(id, CODE, f.flightNumber(), f.airline(), f.departureAirportCode(),
                 f.arrivalAirportCode(), f.departureTime(), f.arrivalTime(), cabin, CURRENCY, price, available, expires,
-                adults, money(price.multiply(BigDecimal.valueOf(adults))), List.of(segment), 0, duration, null, null,
-                null, false, null, null, null, null, null, null, null, false, null, false);
+                adults, money(price.multiply(BigDecimal.valueOf(adults + children))), List.of(segment), 0, duration, null, null,
+                null, false, null, null, null, null, null, null, null, false, null, false, children, infants);
     }
 
     // ---------- hold ----------

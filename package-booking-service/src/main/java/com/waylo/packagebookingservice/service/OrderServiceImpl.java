@@ -280,8 +280,8 @@ public class OrderServiceImpl implements OrderService {
             PricingApplier.Priced priced = priceHeld("UÇUŞ", flightSellerOrganizationId, hold.totalAmount(),
                     hold.currency(), actorUserId, request.promoCode(), orderId,
                     hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate(), hold.isInternational());
-            BigDecimal unitFee = pricingApplier.flightServiceFee(); // FLIGHT-AGENT 1.1: per passenger, one leg
-            BigDecimal fee = unitFee == null ? null : unitFee.multiply(BigDecimal.valueOf(hold.adultCount()));
+            BigDecimal unitFee = pricingApplier.flightServiceFee(); // FLIGHT-AGENT 1.1: per seated passenger, one leg
+            BigDecimal fee = unitFee == null ? null : unitFee.multiply(BigDecimal.valueOf(hold.seatedCount()));
             order.setTotalAmount(fee == null ? priced.net() : priced.net().add(fee));
             order.setStatus(OrderStatus.PENDING);
             order.setHoldExpiresAt(hold.expiresAt());
@@ -362,6 +362,9 @@ public class OrderServiceImpl implements OrderService {
             o.put("index", index);
             o.put("firstName", p.path("firstName").asString(null));
             o.put("lastName", p.path("lastName").asString(null));
+            // FLIGHT-CHILDREN-CONTRACT.md 2: ADULT, CHILD or INFANT; infantOf = the adult's index of an infant
+            o.put("type", p.path("type").asString("ADULT"));
+            if (p.path("infantOf").isNumber()) o.put("infantOf", p.path("infantOf").asInt());
             tools.jackson.databind.node.ArrayNode seats = o.putArray("seats");
             if (hold.seats() != null) {
                 for (tools.jackson.databind.JsonNode s : hold.seats()) {
@@ -503,6 +506,10 @@ public class OrderServiceImpl implements OrderService {
             }
             if (it.vertical() == OrderItemVertical.FLIGHT) {
                 try { // reject a bad flight identity, a duplicate identity or seat before any hold is taken
+                    // FLIGHT-CHILDREN-CONTRACT.md 2: order adults, children, infants; one infant per adult; no infant seat
+                    if (it.flightPassengers() != null && FlightParty.mixed(it.flightPassengers())) {
+                        FlightParty.infantOf(it.flightPassengers());
+                    }
                     var seen = identitiesByOffer.computeIfAbsent(it.offerId().trim(), k -> new java.util.HashSet<>());
                     if (duffelList) {
                         // identities of DUFFEL passengers are optional; the seat service checks the passenger data
@@ -550,19 +557,43 @@ public class OrderServiceImpl implements OrderService {
                     try {
                         Held h = takeHold(actorUserId, orderId, i, it);
                         holds.add(h);
-                        paxByHold.put(h.holdId(), it.flightPassengers().size());
+                        // service fee per seated passenger: infants on a lap pay none (FLIGHT-CHILDREN-CONTRACT.md 2)
+                        paxByHold.put(h.holdId(), (int) it.flightPassengers().stream().filter(p -> !p.infant()).count());
                     } catch (RuntimeException e) {
                         throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, e);
                     }
                     continue;
                 }
                 if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null) {
-                    // one hold and one order item per passenger, in list order
-                    for (int k = 0; k < it.flightPassengers().size(); k++) {
+                    // one hold and one order item per seated passenger, in list order; infants (FLIGHT-CHILDREN-CONTRACT.md
+                    // 2) take no seat and no hold and are recorded on their adult's item
+                    var list = it.flightPassengers();
+                    boolean mixed = FlightParty.mixed(list);
+                    java.util.Map<Integer, Integer> heldAt = new java.util.HashMap<>();
+                    for (int k = 0; k < list.size(); k++) {
+                        if (list.get(k).infant()) continue;
                         try {
-                            holds.add(takeFlightPassengerHold(actorUserId, orderId, i, k, it.offerId(), it.flightPassengers().get(k)));
+                            heldAt.put(k, holds.size());
+                            holds.add(takeFlightPassengerHold(actorUserId, orderId, i, k, it.offerId(), list.get(k)));
                         } catch (RuntimeException e) {
                             throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, "passenger " + (k + 1), e);
+                        }
+                    }
+                    if (mixed) {
+                        try {
+                            FlightParty.checkAges(list, holds.get(heldAt.get(0)).serviceDate());
+                        } catch (RuntimeException e) {
+                            throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, e);
+                        }
+                        List<Integer> infantOf = FlightParty.infantOf(list);
+                        for (java.util.Map.Entry<Integer, Integer> e : heldAt.entrySet()) {
+                            int k = e.getKey();
+                            String json = internalPassengersJson(list, k, infantOf);
+                            Held h = holds.get(e.getValue());
+                            holds.set(e.getValue(), new Held(h.itemIndex(), h.vertical(), h.pricingName(),
+                                    h.supplierOrganizationId(), h.gross(), h.currency(), h.serviceDate(), h.expiresAt(),
+                                    h.holdId(), h.fill().andThen(item -> item.setDuffelPassengersJson(json)),
+                                    h.international()));
                         }
                     }
                     continue;
@@ -719,6 +750,42 @@ public class OrderServiceImpl implements OrderService {
     private static boolean hasFlatPassenger(com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item i) {
         return !blank(i.passengerFirstName()) || !blank(i.passengerLastName()) || !blank(i.identityType())
                 || !blank(i.identityNumber()) || !blank(i.nationality()) || !blank(i.seatNumber());
+    }
+
+    /**
+     * INTERNAL item of seated passenger {@code k} of a mixed party (FLIGHT-CHILDREN-CONTRACT.md 2, 3): [{index 0, that
+     * passenger with its type}, {index 1, its infant: type INFANT, infantOf 0, masked identity}], the V27 passengers
+     * column the order detail shows; the infant has no hold of its own.
+     */
+    static String internalPassengersJson(List<com.waylo.packagebookingservice.dto.FlightPassenger> list, int k,
+                                         List<Integer> infantOf) {
+        tools.jackson.databind.node.ArrayNode out = PASSENGERS_MAPPER.createArrayNode();
+        var p = list.get(k);
+        tools.jackson.databind.node.ObjectNode o = out.addObject();
+        o.put("index", 0);
+        o.put("firstName", p.firstName().trim());
+        o.put("lastName", p.lastName().trim());
+        o.put("type", p.typeOrAdult());
+        o.putArray("seats");
+        o.putArray("bags");
+        for (int j = 0; j < list.size(); j++) {
+            if (infantOf.get(j) == null || infantOf.get(j) != k) continue;
+            var infant = list.get(j);
+            PassengerIdentity.Identity id = PassengerIdentity.normalize("Passenger " + (j + 1) + ": ",
+                    infant.identityType(), infant.identityNumber(), infant.nationality());
+            tools.jackson.databind.node.ObjectNode b = out.addObject();
+            b.put("index", 1);
+            b.put("firstName", infant.firstName().trim());
+            b.put("lastName", infant.lastName().trim());
+            b.put("type", FlightParty.INFANT);
+            b.put("infantOf", 0);
+            b.put("identityType", id.type());
+            b.put("identityNumber", PassengerIdentity.mask(id.type(), id.number()));
+            if (infant.birthDate() != null) b.put("birthDate", infant.birthDate().toString());
+            b.putArray("seats");
+            b.putArray("bags");
+        }
+        return PASSENGERS_MAPPER.writeValueAsString(out);
     }
 
     /** Hold for passenger {@code k} of a FLIGHT item with flightPassengers; key per item and passenger. */

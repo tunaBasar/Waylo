@@ -33,8 +33,9 @@ public record FlightOrderCreateRequest(
         /**
          * DUFFEL offers only (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3): one entry per adult, in order; the flat passenger
          * fields are then the lead's (filled from passengers[0] when blank). Null = the flat fields are the one adult.
+         * D115: adults, children and infants (type, infantOf), at most 18 (9 seated plus one infant per adult).
          */
-        @Size(max = 9) java.util.List<@jakarta.validation.constraints.NotNull @jakarta.validation.Valid DuffelPassenger> passengers,
+        @Size(max = 18) java.util.List<@jakarta.validation.constraints.NotNull @jakarta.validation.Valid DuffelPassenger> passengers,
         /** DUFFEL offers only (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 2): extra bags [{id, quantity}]. */
         @Size(max = 60) java.util.List<@jakarta.validation.constraints.NotNull @jakarta.validation.Valid BagChoice> bags) {
 

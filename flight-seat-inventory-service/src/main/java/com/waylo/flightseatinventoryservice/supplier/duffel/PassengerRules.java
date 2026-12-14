@@ -1,6 +1,7 @@
 package com.waylo.flightseatinventoryservice.supplier.duffel;
 
 import com.waylo.flightseatinventoryservice.exception.BusinessRuleException;
+import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.PassengerTypes;
 import com.waylo.flightseatinventoryservice.supplier.SupplierDtos.HoldCommand;
 
 import java.time.LocalDate;
@@ -35,18 +36,46 @@ public final class PassengerRules {
      */
     public static Validated validate(com.waylo.flightseatinventoryservice.supplier.SupplierDtos.PassengerInput p,
                                      Validated lead, LocalDate departureDate, boolean passportRequired, int index) {
+        return validate(p, lead, departureDate, passportRequired, index, PassengerTypes.ADULT, departureDate);
+    }
+
+    /**
+     * FLIGHT-CHILDREN-CONTRACT.md 2: the birth date must fit the type on {@code ageDate} (the last flight's departure,
+     * Duffel's rule): child 2-11, infant under 2, adult 12+, else 422 PASSENGER_AGE_MISMATCH. Adults keep the 18+ rule
+     * of Duffel's type adult (PASSENGER_AGE_UNSUPPORTED); children and infants are booked by age.
+     */
+    public static Validated validate(com.waylo.flightseatinventoryservice.supplier.SupplierDtos.PassengerInput p,
+                                     Validated lead, LocalDate departureDate, boolean passportRequired, int index,
+                                     String type, LocalDate ageDate) {
         if (p == null) throw new BusinessRuleException("PASSENGER_DATA_REQUIRED", "passengers[" + index + "] is required");
         String email = lead == null || (p.email() != null && !p.email().isBlank()) ? p.email() : lead.email();
         String phone = lead == null || (p.phone() != null && !p.phone().isBlank()) ? p.phone() : lead.phone();
+        require(p.birthDate(), "passengers[" + index + "].BirthDate");
+        requireAgeFits(p.birthDate(), type, ageDate);
         return validate(p.firstName(), p.lastName(), p.title(), p.gender(), p.birthDate(), email, phone,
                 p.passportNumber(), p.passportCountry(), p.passportExpiry(), departureDate, passportRequired,
-                "passengers[" + index + "].");
+                "passengers[" + index + "].", PassengerTypes.ADULT.equals(type));
+    }
+
+    /** 422 PASSENGER_AGE_MISMATCH when the birth date does not fit the type on the travel date. */
+    public static void requireAgeFits(LocalDate birthDate, String type, LocalDate travelDate) {
+        if (!PassengerTypes.forAge(birthDate, travelDate).equals(type)) {
+            throw new BusinessRuleException("PASSENGER_AGE_MISMATCH", PassengerTypes.AGE_MISMATCH_TEXT);
+        }
     }
 
     private static Validated validate(String firstName, String lastName, String title, String genderIn,
                                       LocalDate birthDate, String emailIn, String phoneIn, String passportNumberIn,
                                       String passportCountryIn, LocalDate passportExpiryIn, LocalDate departureDate,
                                       boolean passportRequired, String prefix) {
+        return validate(firstName, lastName, title, genderIn, birthDate, emailIn, phoneIn, passportNumberIn,
+                passportCountryIn, passportExpiryIn, departureDate, passportRequired, prefix, true);
+    }
+
+    private static Validated validate(String firstName, String lastName, String title, String genderIn,
+                                      LocalDate birthDate, String emailIn, String phoneIn, String passportNumberIn,
+                                      String passportCountryIn, LocalDate passportExpiryIn, LocalDate departureDate,
+                                      boolean passportRequired, String prefix, boolean adult) {
         String f = "passenger".equals(prefix) ? "passenger" : prefix;
         require(genderIn, f + "Gender");
         require(birthDate, f + "BirthDate");
@@ -57,7 +86,7 @@ public final class PassengerRules {
             require(passportCountryIn, "passenger".equals(prefix) ? "passportCountry" : prefix + "passportCountry");
             require(passportExpiryIn, "passenger".equals(prefix) ? "passportExpiry" : prefix + "passportExpiry");
         }
-        if (birthDate.plusYears(18).isAfter(departureDate)) {
+        if (adult && birthDate.plusYears(18).isAfter(departureDate)) {
             throw new BusinessRuleException("PASSENGER_AGE_UNSUPPORTED",
                     "Şimdilik yalnız 18 yaş ve üstü yetişkin yolcu için bilet alınabilir.");
         }

@@ -91,12 +91,13 @@ class FlightSupplierRouterTest {
     void offerAndHoldRoutedByPrefixAndStoredHold() {
         FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
         router.getOffer("DFL.a.b", 1);
-        verify(duffel).getOffer("DFL.a.b", 1);
+        // D115: the router re-prices for the whole party (children and infants: none here)
+        verify(duffel).getOffer("DFL.a.b", 1, 0, 0);
         router.getOffer("abc.def", 2);
-        verify(internal).getOffer("abc.def", 2);
+        verify(internal).getOffer("abc.def", 2, 0, 0);
         // D112: Duffel sells 1..9 adults
         router.getOffer("DFL.a.b", 2);
-        verify(duffel).getOffer("DFL.a.b", 2);
+        verify(duffel).getOffer("DFL.a.b", 2, 0, 0);
         assertEquals("PASSENGER_COUNT_UNSUPPORTED",
                 assertThrows(BusinessRuleException.class, () -> router.getOffer("DFL.a.b", 10)).getRuleCode());
 

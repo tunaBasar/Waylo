@@ -42,7 +42,8 @@ public class FlightSupplierRouter {
     /** Offers sorted by departure then price; partial = Duffel did not answer (header X-Waylo-Partial: DUFFEL). */
     public record SearchResult(List<FlightOffer> offers, boolean partial) {}
 
-    private record CacheKey(String from, String to, LocalDate date, int adults, String cabin) {}
+    private record CacheKey(String from, String to, LocalDate date, int adults, String cabin, List<Integer> childAges,
+                            List<Integer> infantAges) {}
 
     private record CacheEntry(Instant at, List<FlightOffer> offers) {}
 
@@ -65,7 +66,8 @@ public class FlightSupplierRouter {
 
     public SearchResult search(OfferSearch s) {
         AirportPair pair = AirportPair.of(s.from(), s.to());
-        OfferSearch normalised = new OfferSearch(pair.from(), pair.to(), s.date(), s.adults(), s.cabin());
+        OfferSearch normalised = new OfferSearch(pair.from(), pair.to(), s.date(), s.adults(), s.cabin(), s.childAges(),
+                s.infantAges());
         // D112: Duffel sells 1..9 adults (InternalFlightSupplier checks the same range and fails the search outside it)
         CompletableFuture<List<FlightOffer>> remote = duffel.isPresent() && s.adults() >= 1
                 && s.adults() <= InternalFlightSupplier.MAX_ADULTS
@@ -92,7 +94,8 @@ public class FlightSupplierRouter {
     }
 
     private List<FlightOffer> duffelOffers(OfferSearch s) {
-        CacheKey key = new CacheKey(s.from(), s.to(), s.date(), s.adults(), s.cabinOrEconomy());
+        CacheKey key = new CacheKey(s.from(), s.to(), s.date(), s.adults(), s.cabinOrEconomy(), s.childAges(),
+                s.infantAges());
         Instant now = clock.instant();
         CacheEntry hit = cache.get(key);
         if (hit != null && hit.at().plus(CACHE_TTL).isAfter(now)) {
@@ -105,11 +108,17 @@ public class FlightSupplierRouter {
     }
 
     public FlightOffer getOffer(String offerId, int adults) {
+        return getOffer(offerId, adults, List.of(), List.of());
+    }
+
+    /** Re-pricing for a party (FLIGHT-CHILDREN-CONTRACT.md 1); counts other than the offer's are a 422. */
+    public FlightOffer getOffer(String offerId, int adults, List<Integer> childAges, List<Integer> infantAges) {
+        OfferSearch.requireParty(adults, childAges, infantAges);
         if (DuffelOfferCodec.isDuffel(offerId)) {
             InternalFlightSupplier.requireAdults(adults);
-            return requireDuffel().getOffer(offerId, adults);
+            return requireDuffel().getOffer(offerId, adults, childAges.size(), infantAges.size());
         }
-        return internal.getOffer(offerId, adults);
+        return internal.getOffer(offerId, adults, childAges.size(), infantAges.size());
     }
 
     public FlightHold hold(HoldCommand c) {

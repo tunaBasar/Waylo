@@ -34,8 +34,9 @@ public record PackageOrderCreateRequest(
             UUID tripId, Integer fromSeq, Integer toSeq,
             @Valid List<BusOrderCreateRequest.Passenger> passengers,
             String guestFirstName, String guestLastName,
-            /** FLIGHT only: 1..9 passengers, one order item and hold each; never together with the flat passenger fields. */
-            @Size(min = 1, max = 9) List<@NotNull @Valid FlightPassenger> flightPassengers,
+            /** FLIGHT only: 1..9 seated passengers plus infants (D115, at most 18), one order item and hold each for
+             * INTERNAL seated passengers (infants ride on their adult's item); never together with the flat fields. */
+            @Size(min = 1, max = 18) List<@NotNull @Valid FlightPassenger> flightPassengers,
             /** BUS only (BUS-COMPLIANCE section 3): booking contact and KVKK consent, enforced by bus-service. */
             @Size(max = 30) String contactPhone, @Size(max = 200) String contactEmail, Boolean kvkkConsent,
             /** FLIGHT with a DUFFEL ("DFL.") offer only (DUFFEL-ADAPTER-CONTRACT.md 5): flat passenger fields, checked by the seat service. */

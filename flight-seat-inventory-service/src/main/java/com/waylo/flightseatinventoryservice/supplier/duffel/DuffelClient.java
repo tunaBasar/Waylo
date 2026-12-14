@@ -28,7 +28,15 @@ public class DuffelClient {
     /** Passenger as sent to the airline: names already in Latin capitals (DUFFEL-ADAPTER-CONTRACT.md 5). */
     public record Passenger(String id, String title, String gender, String givenName, String familyName,
                             LocalDate bornOn, String email, String phoneNumber, String passportNumber,
-                            String passportCountry, LocalDate passportExpiry) {}
+                            String passportCountry, LocalDate passportExpiry, String infantPassengerId) {
+
+        public Passenger(String id, String title, String gender, String givenName, String familyName,
+                         LocalDate bornOn, String email, String phoneNumber, String passportNumber,
+                         String passportCountry, LocalDate passportExpiry) {
+            this(id, title, gender, givenName, familyName, bornOn, email, phoneNumber, passportNumber, passportCountry,
+                    passportExpiry, null);
+        }
+    }
 
     private final DuffelTransport transport;
     private final long supplierTimeoutMs;
@@ -52,6 +60,21 @@ public class DuffelClient {
      * 1), at most one connection.
      */
     public JsonNode searchOffers(String origin, String destination, LocalDate date, int adults, String cabin) {
+        return searchOffers(origin, destination, date, adults, java.util.List.of(), cabin);
+    }
+
+    /**
+     * FLIGHT-CHILDREN-CONTRACT.md 1: {@code adults} x {type: adult}, then one {age: n} per child and per infant in that
+     * order (Duffel: under 18 give the age, never type and age together; an infant comes back as infant_without_seat).
+     */
+    public JsonNode searchOffers(String origin, String destination, LocalDate date, int adults,
+                                 java.util.List<Integer> agesUnder18, String cabin) {
+        return call("POST", "/air/offer_requests?return_offers=true&supplier_timeout=" + supplierTimeoutMs,
+                offerRequestBody(origin, destination, date, adults, agesUnder18, cabin));
+    }
+
+    static ObjectNode offerRequestBody(String origin, String destination, LocalDate date, int adults,
+                                       java.util.List<Integer> agesUnder18, String cabin) {
         ObjectNode data = MAPPER.createObjectNode();
         ObjectNode slice = data.putArray("slices").addObject();
         slice.put("origin", origin);
@@ -61,9 +84,12 @@ public class DuffelClient {
         for (int i = 0; i < Math.max(1, adults); i++) {
             passengers.addObject().put("type", "adult");
         }
+        if (agesUnder18 != null) {
+            for (Integer age : agesUnder18) passengers.addObject().put("age", age);
+        }
         data.put("cabin_class", (cabin == null ? "ECONOMY" : cabin).toLowerCase(java.util.Locale.ROOT));
         data.put("max_connections", 1);
-        return call("POST", "/air/offer_requests?return_offers=true&supplier_timeout=" + supplierTimeoutMs, data);
+        return data;
     }
 
     public JsonNode getOffer(String offerId) {
@@ -192,6 +218,7 @@ public class DuffelClient {
         pax.put("born_on", p.bornOn().toString());
         pax.put("email", p.email());
         pax.put("phone_number", p.phoneNumber());
+        if (p.infantPassengerId() != null) pax.put("infant_passenger_id", p.infantPassengerId());
         if (p.passportNumber() != null) {
             ArrayNode docs = pax.putArray("identity_documents");
             ObjectNode doc = docs.addObject();

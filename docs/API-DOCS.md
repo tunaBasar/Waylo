@@ -359,6 +359,36 @@ Order: one FLIGHT item for all adults, amount = Duffel total + services, service
 `seat_number` holds every seat (V26: 200 characters). flight-seat-inventory V11: `supplier_holds.passengers_json`,
 `cabin`.
 
+#### D115: children and infants on flights (FLIGHT-CHILDREN-CONTRACT.md 1-4)
+
+Search: `GET /api/flight-offers`, `/calendar` and `GET /api/flight-offers/{offerId}` take `childAges=8,4` (0-8 values,
+each 2..11) and `infantAges=1` (each 0..1, at most one infant per adult); adults + children at most 9. Ages are on the
+travel date. Out of range: 422 `INVALID_PASSENGERS` "Yolcu sayısı veya yaşları geçersiz." (the adults range itself
+stays 422 `PASSENGER_COUNT_UNSUPPORTED`). The search cache key includes the ages. Duffel is asked for N x
+`{type: adult}`, then one `{age: a}` per child and per infant in that order (never type and age together; an infant
+comes back as `infant_without_seat`). Every offer carries `adults`, `children`, `infants` (0 for one-type parties) and
+`groupTotal` = the price for everyone; `totalAmount` stays groupTotal / adults for adult-only Duffel parties and is
+groupTotal / everyone for a mixed party (not shown, the app shows the group total). INTERNAL: a child pays the adult
+fare and takes a seat, an infant pays 0 and takes no seat; a cabin needs `adults + children` free seats, the fare is the
+(adults + children)-th cheapest seat and `groupTotal` = fare x (adults + children); the calendar counts the same seats.
+The offer GET with other counts than a Duffel offer's: 422 `PASSENGER_COUNT_MISMATCH`.
+
+Booking: every passenger (`passengers[]` of `/api/orders/flight`, `flightPassengers[]` of a package FLIGHT item, the
+hold's `passengers[]`) gains `type` ADULT|CHILD|INFANT (null = ADULT) and, for an infant, `infantOf` = the index of
+the adult it sits with (default: the first adult without an infant); order adults, children, infants; lists hold up to
+18 entries. Bad order, an infantOf that is not a free adult or a party out of range: 422 `INVALID_PASSENGERS`. Counts
+per type other than the offer's: 422 `PASSENGER_COUNT_MISMATCH`. The birth date must fit the type on the travel date
+(child 2-11, infant under 2, adult 12+; Duffel: on the last flight's departure and equal to the searched age): else 422
+`PASSENGER_AGE_MISMATCH` "Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor."; Duffel adults keep the 18+ rule
+(`PASSENGER_AGE_UNSUPPORTED`). A seat (`seats[].passengerIndex` or an INTERNAL `seatNumber`) for an infant: 422
+`SEAT_NOT_FOR_INFANT` "Kucaktaki bebek için koltuk seçilmez." Duffel order: the adult carries
+`infant_passenger_id` = the infant's Duffel passenger id. INTERNAL: identity (SHGM) for everyone, one hold per adult and
+child, none for infants; the infant is written into its adult's item. Service fee per seated passenger (adults +
+children). Hold answer `passengers[]` adds `type` and `infantOf`; `adults` counts adults only. Order detail
+`flight.passengers[]` adds `type` (and `infantOf`); an INTERNAL adult item with an infant lists both (the infant with
+`identityType` and the masked `identityNumber`). Storage: inventory `passengers_json` and package-booking
+`duffel_passengers_json` entries gain `type` and `infantOf` (no migration).
+
 
 ---
 

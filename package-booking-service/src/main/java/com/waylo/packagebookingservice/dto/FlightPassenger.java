@@ -27,7 +27,23 @@ public record FlightPassenger(
         @Size(max = 20) String phone,
         @Size(max = 30) String passportNumber,
         @Size(max = 2) String passportCountry,
-        LocalDate passportExpiry) {
+        LocalDate passportExpiry,
+        @Pattern(regexp = "ADULT|CHILD|INFANT") String type,
+        @jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(17) Integer infantOf) {
+
+    /** An adult (before D115). */
+    public FlightPassenger(String firstName, String lastName, String identityType, String identityNumber,
+                           String nationality, String seatNumber, String title, String gender, LocalDate birthDate,
+                           String email, String phone, String passportNumber, String passportCountry,
+                           LocalDate passportExpiry) {
+        this(firstName, lastName, identityType, identityNumber, nationality, seatNumber, title, gender, birthDate, email,
+                phone, passportNumber, passportCountry, passportExpiry, null, null);
+    }
+
+    /** ADULT, CHILD or INFANT (FLIGHT-CHILDREN-CONTRACT.md 2); null = ADULT. */
+    public String typeOrAdult() { return type == null || type.isBlank() ? "ADULT" : type; }
+
+    public boolean infant() { return "INFANT".equals(type); }
 
     /** INTERNAL passenger (no Duffel fields). */
     public FlightPassenger(String firstName, String lastName, String identityType, String identityNumber,
@@ -39,6 +55,6 @@ public record FlightPassenger(
     /** The Duffel passenger sent to the seat service. */
     public DuffelPassenger toDuffel() {
         return new DuffelPassenger(firstName, lastName, title, gender, birthDate, nationality, email, phone,
-                passportNumber, passportCountry, passportExpiry);
+                passportNumber, passportCountry, passportExpiry, type, infantOf);
     }
 }

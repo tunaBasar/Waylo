@@ -8,6 +8,7 @@ read, printed or logged here. Prints PASS/FAIL lines and "RESULT n/m"; deletes n
   python3 scripts/test-duffel.py --adapter-off   # stack started with a blank token: INTERNAL offers only
   python3 scripts/test-duffel.py --seats         # SEAT-MAP-CONTRACT.md 6: seat map, a ZZ order with a seat, ticket
   python3 scripts/test-duffel.py --group         # DUFFEL-PASSENGERS-BAGS-CONTRACT.md 5: 2 adults, a seat each, a bag
+  python3 scripts/test-duffel.py --family        # FLIGHT-CHILDREN-CONTRACT.md 6: adult + child 8 + infant 1, Duffel and INTERNAL
 
 Needs: gateway, flight-seat-inventory, package-booking, payment, pricing up; a DUFFEL supplier balance top-up (recorded
 here as "Duffel test bakiyesi" when missing); the flight seller organization configured (test-flight-order.py).
@@ -344,6 +345,130 @@ def group_on():
     check('supplier ledger debited (fares + services)', after < before, (before, after))
 
 
+def search_party(frm, to, date, adults, child_ages=(), infant_ages=()):
+    q = f'/api/flight-offers?from={frm}&to={to}&date={date}&adults={adults}'
+    if child_ages:
+        q += '&childAges=' + ','.join(str(a) for a in child_ages)
+    if infant_ages:
+        q += '&infantAges=' + ','.join(str(a) for a in infant_ages)
+    s, r, _ = call('GET', q)
+    return s, ((r or {}).get('data') or [] if isinstance(r, dict) else []), r
+
+
+def born_aged(travel_iso, years):
+    """A birth date that makes the passenger `years` old (plus about two months) on the travel day."""
+    t = datetime.date.fromisoformat(travel_iso)
+    return (t.replace(year=t.year - years) - datetime.timedelta(days=60)).isoformat()
+
+
+def family_on():
+    """FLIGHT-CHILDREN-CONTRACT.md 6: Duffel Airways for 1 adult + a child (8) + an infant (1) on the adult's lap,
+    ordered, paid, ticketed; then an INTERNAL family package order (child = adult fare, infant free, no hold)."""
+    admin, cust, before = prepare()
+    date = day(27)
+
+    print('\n=== search: 1 adult, child 8, infant 1 ===')
+    s, _, r = search_party('IST', 'LHR', date, 1, (14,), (1,))
+    check('child aged 14 422 INVALID_PASSENGERS', s == 422 and err(r) == 'INVALID_PASSENGERS', (s, err(r)))
+    s, _, r = search_party('IST', 'LHR', date, 1, (), (1, 0))
+    check('two infants on one adult 422 INVALID_PASSENGERS', s == 422 and err(r) == 'INVALID_PASSENGERS', (s, err(r)))
+    s, offers, r = search_party('IST', 'LHR', date, 1, (8,), (1,))
+    zz = [o for o in offers if o.get('airlineIata') == 'ZZ' and o['offerId'].startswith('DFL.')]
+    check('IST-LHR has Duffel Airways offers for the family', s == 200 and zz, (s, err(r), [o.get('airlineIata') for o in offers]))
+    if not zz:
+        return
+    check('offers carry 1 adult, 1 child, 1 infant', all(
+        o.get('adults') == 1 and o.get('children') == 1 and o.get('infants') == 1 for o in zz),
+        [(o.get('adults'), o.get('children'), o.get('infants')) for o in zz[:3]])
+    offer = zz[0]
+    adult = person(offer, 'Çağlar', 'Öztürk', 'MALE', '1985-03-04', lead=True)
+    child = person(offer, 'Deniz', 'Öztürk', 'FEMALE', born_aged(date, 8))
+    infant = person(offer, 'Ege', 'Öztürk', 'MALE', born_aged(date, 1))
+    adult['type'], child['type'], infant['type'], infant['infantOf'] = 'ADULT', 'CHILD', 'INFANT', 0
+
+    def order(o, pax, seats=None):
+        body = {'offerId': o['offerId'], 'passengerFirstName': adult['firstName'], 'passengerLastName': adult['lastName'],
+                'passengers': pax}
+        if seats:
+            body['seats'] = seats
+        return call('POST', '/api/orders/flight', body, cust)[:2]
+
+    s, r = order(offer, [adult, child, infant], [{'segmentIndex': 0, 'designator': '28C', 'passengerIndex': 2}])
+    check('a seat for the infant 422 SEAT_NOT_FOR_INFANT', s == 422 and err(r) == 'SEAT_NOT_FOR_INFANT', (s, err(r)))
+    s, r = order(offer, [adult, {**child, 'birthDate': born_aged(date, 12)}, infant])
+    check('a 12 year old as child 422 PASSENGER_AGE_MISMATCH', s == 422 and err(r) == 'PASSENGER_AGE_MISMATCH', (s, err(r)))
+
+    print(f'\n=== Duffel family order {offer["flightNumber"]} (group ₺{offer["groupTotal"]}) ===')
+    s, r = order(offer, [adult, child, infant])
+    if s == 409 and err(r) == 'FARE_CHANGED':
+        print('  fare changed: re-pricing and retrying once')
+        rs, rr, _ = call('GET', f'/api/flight-offers/{offer["offerId"]}?adults=1&childAges=8&infantAges=1')
+        offer = data(rr) if rs == 200 and data(rr) else offer
+        s, r = order(offer, [adult, child, infant])
+    check('family order 201', s == 201, (s, err(r), str(r)[:300]))
+    if s == 201:
+        placed = data(r)
+        car.order_ids.append(placed['id'])
+        iid = data(call('POST', f'/api/payments/orders/{placed["id"]}/intent', None, cust)[1])['id']
+        s, r, _ = call('POST', f'/api/payments/intents/{iid}/confirm', {'paymentToken': 'TEST_OK'}, cust)
+        check('payment 200', s == 200, (s, err(r)))
+        paid = data(call('GET', f'/api/orders/{placed["id"]}', token=cust)[1])
+        check('order CONFIRMED', paid['status'] == 'CONFIRMED', paid['status'])
+        item = paid['items'][0]
+        check('one item, subtotal = group fare', len(paid['items']) == 1 and abs(
+            float(item.get('subtotal') or 0) - float(offer['groupTotal'])) < 0.05, (item.get('subtotal'), offer['groupTotal']))
+        item = section('family ticket', ticket_checks, cust, paid) or item
+        flight = item.get('flight') or {}
+        print(f'  ticket numbers: {len(flight.get("ticketNumbers") or [])}')
+        # Duffel decides the documents: in test mode a family order came back with one e-ticket for everyone (14.12)
+        check('e-ticket number present', len(flight.get('ticketNumbers') or []) >= 1, flight.get('ticketNumbers'))
+        pax = flight.get('passengers') or []
+        check('order shows the child and the infant with their type', [p.get('type') for p in pax][1:] == ['CHILD', 'INFANT'], pax)
+        hold = psql('flight_seat_inventory_db', "SELECT status||'|'||coalesce(passengers_json,'') FROM supplier_holds "
+                    "WHERE passengers_json LIKE '%INFANT%' ORDER BY created_at DESC LIMIT 1")
+        check('hold CONFIRMED, infant on the adult (infantOf 0)', hold.startswith('CONFIRMED|') and '"infantOf":0' in hold.replace(' ', ''), hold[:300])
+        fees = [float(i.get('serviceFeeAmount') or 0) for i in paid['items']]
+        print(f'  service fee on the item: {fees}')
+
+    print('\n=== INTERNAL family: 1 adult, child 8, infant 1 (package FLIGHT item) ===')
+    sys.path.insert(0, str(HERE))
+    from passenger_identity import flight_identity  # valid generated TCKN (SHGM: infants have one too)
+    s1, solo, _ = search_party('IST', 'AYT', date, 1)
+    s2, fam, r = search_party('IST', 'AYT', date, 1, (8,), (1,))
+    fam_int = [o for o in fam if not o['offerId'].startswith('DFL.')]
+    check('INTERNAL family offers', s2 == 200 and fam_int, (s2, err(r)))
+    if not fam_int:
+        return
+    o = fam_int[0]
+    fare = next((float(x['totalAmount']) for x in solo if x.get('flightNumber') == o.get('flightNumber')
+                 and not x['offerId'].startswith('DFL.')), None)
+    check('INTERNAL group = 2 x the one-adult fare (infant free)', fare is not None and abs(float(o['groupTotal']) - 2 * fare) < 0.02,
+          (o.get('groupTotal'), fare))
+    who = [{'firstName': 'Ayşe', 'lastName': 'Kaya', 'type': 'ADULT', 'gender': 'FEMALE'},
+           {'firstName': 'Can', 'lastName': 'Kaya', 'type': 'CHILD', 'gender': 'MALE', 'birthDate': born_aged(date, 8)},
+           {'firstName': 'Ece', 'lastName': 'Kaya', 'type': 'INFANT', 'gender': 'FEMALE', 'birthDate': born_aged(date, 1), 'infantOf': 0}]
+    body = {'items': [{'vertical': 'FLIGHT', 'offerId': o['offerId'],
+                       'flightPassengers': [{**p, **flight_identity(), 'nationality': 'TR'} for p in who]}]}
+    s, r, _ = call('POST', '/api/orders/package', body, cust)
+    check('INTERNAL family order 201', s == 201, (s, err(r), str(r)[:300]))
+    if s != 201:
+        return
+    placed = data(r)
+    car.order_ids.append(placed['id'])
+    iid = data(call('POST', f'/api/payments/orders/{placed["id"]}/intent', None, cust)[1])['id']
+    s, r, _ = call('POST', f'/api/payments/intents/{iid}/confirm', {'paymentToken': 'TEST_OK'}, cust)
+    check('payment 200', s == 200, (s, err(r)))
+    paid = data(call('GET', f'/api/orders/{placed["id"]}', token=cust)[1])
+    check('order CONFIRMED', paid['status'] == 'CONFIRMED', paid['status'])
+    items = paid['items']
+    check('two seated items (adult, child), the infant on the adult', len(items) == 2 and any(
+        any(p.get('type') == 'INFANT' for p in ((i.get('flight') or {}).get('passengers') or [])) for i in items),
+        [(i.get('description'), (i.get('flight') or {}).get('passengers')) for i in items])
+    check('items total = 2 x fare', abs(sum(float(i.get('subtotal') or 0) for i in items) - 2 * fare) < 0.05,
+          [i.get('subtotal') for i in items])
+    print(f'  service fees: {[i.get("serviceFeeAmount") for i in items]}')
+
+
 def adapter_on():
     admin, cust, before = prepare()
 
@@ -463,6 +588,8 @@ def main():
         seats_on()
     elif '--group' in sys.argv:
         group_on()
+    elif '--family' in sys.argv:
+        family_on()
     else:
         adapter_on()
     passed = sum(1 for _, ok in results if ok)

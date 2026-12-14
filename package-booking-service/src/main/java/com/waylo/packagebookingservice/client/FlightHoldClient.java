@@ -140,6 +140,17 @@ public interface FlightHoldClient {
         /** Number of adults on the hold (1 when the seat service does not say). */
         public int adultCount() { return adults == null || adults < 1 ? 1 : adults; }
 
+        /**
+         * Passengers who take a seat (FLIGHT-CHILDREN-CONTRACT.md 2: the service fee counts them): the hold's passengers
+         * without INFANT; adultCount when the hold has no passengers list.
+         */
+        public int seatedCount() {
+            if (passengers == null || !passengers.isArray() || passengers.isEmpty()) return adultCount();
+            int n = 0;
+            for (JsonNode p : passengers) if (!"INFANT".equals(p.path("type").asString("ADULT"))) n++;
+            return Math.max(1, n);
+        }
+
         public HoldDto(UUID holdId, String supplier, String flightNumber, String airline, String departureAirport,
                        String arrivalAirport, Instant departureTime, Instant arrivalTime, String cabin, String seatNumber,
                        String passengerFirstName, String passengerLastName, String currency, BigDecimal totalAmount,

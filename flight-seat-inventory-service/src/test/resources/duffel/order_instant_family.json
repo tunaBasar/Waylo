@@ -1,0 +1,23 @@
+{
+  "data": {
+    "id": "ord_0000FAMILY0000000002",
+    "type": "instant",
+    "booking_reference": "FAM115",
+    "total_amount": "150.00",
+    "total_currency": "USD",
+    "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+    "passengers": [
+      {"id": "pas_0000FAMILY00000000AD", "type": "adult", "given_name": "CAGLAR", "family_name": "OZTURK",
+       "infant_passenger_id": "pas_0000FAMILY00000000IN"},
+      {"id": "pas_0000FAMILY00000000CH", "type": "child", "given_name": "DENIZ", "family_name": "OZTURK"},
+      {"id": "pas_0000FAMILY00000000IN", "type": "infant_without_seat", "given_name": "ELA", "family_name": "OZTURK"}
+    ],
+    "services": [],
+    "documents": [
+      {"type": "electronic_ticket", "unique_identifier": "1252328399933", "passenger_ids": ["pas_0000FAMILY00000000IN"]},
+      {"type": "electronic_ticket", "unique_identifier": "1252328399931", "passenger_ids": ["pas_0000FAMILY00000000AD"]},
+      {"type": "electronic_ticket", "unique_identifier": "1252328399932", "passenger_ids": ["pas_0000FAMILY00000000CH"]}
+    ],
+    "available_actions": ["cancel"]
+  }
+}

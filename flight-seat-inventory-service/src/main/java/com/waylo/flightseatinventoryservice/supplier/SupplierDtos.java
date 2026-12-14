@@ -13,15 +13,50 @@ public final class SupplierDtos {
      * cabin: ECONOMY, PREMIUM_ECONOMY, BUSINESS or FIRST (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 1); null = not given:
      * Duffel asks economy, INTERNAL keeps every cabin as before D112.
      */
-    public record OfferSearch(String from, String to, LocalDate date, int adults, String cabin) {
+    public record OfferSearch(String from, String to, LocalDate date, int adults, String cabin, List<Integer> childAges,
+                              List<Integer> infantAges) {
         public static final List<String> CABINS = List.of("ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST");
 
         public OfferSearch {
             cabin = normaliseCabin(cabin);
+            requireParty(adults, childAges, infantAges);
+            childAges = childAges == null ? List.of() : List.copyOf(childAges);
+            infantAges = infantAges == null ? List.of() : List.copyOf(infantAges);
+        }
+
+        public OfferSearch(String from, String to, LocalDate date, int adults, String cabin) {
+            this(from, to, date, adults, cabin, null, null);
         }
 
         public OfferSearch(String from, String to, LocalDate date, int adults) {
             this(from, to, date, adults, null);
+        }
+
+        public int children() { return childAges.size(); }
+
+        public int infants() { return infantAges.size(); }
+
+        /** Passengers who take a seat (FLIGHT-CHILDREN-CONTRACT.md 1). */
+        public int seated() { return adults + childAges.size(); }
+
+        public static final String INVALID_PASSENGERS_TEXT = "Yolcu sayısı veya yaşları geçersiz.";
+
+        /**
+         * FLIGHT-CHILDREN-CONTRACT.md 1: childAges 0-8 values of 2..11, infantAges 0..1 each, at most one infant per
+         * adult, adults + children at most 9; else 422 INVALID_PASSENGERS. The adults range itself stays the D112 rule
+         * (PASSENGER_COUNT_UNSUPPORTED) so one-type parties answer exactly as before.
+         */
+        public static void requireParty(int adults, List<Integer> childAges, List<Integer> infantAges) {
+            List<Integer> c = childAges == null ? List.of() : childAges;
+            List<Integer> i = infantAges == null ? List.of() : infantAges;
+            if (c.isEmpty() && i.isEmpty()) return;
+            boolean ok = c.size() <= 8 && c.stream().allMatch(a -> a != null && a >= 2 && a <= 11)
+                    && i.stream().allMatch(a -> a != null && a >= 0 && a <= 1);
+            if (adults >= 1 && adults <= 9) ok = ok && i.size() <= adults && adults + c.size() <= 9;
+            if (!ok) {
+                throw new com.waylo.flightseatinventoryservice.exception.BusinessRuleException("INVALID_PASSENGERS",
+                        INVALID_PASSENGERS_TEXT);
+            }
         }
 
         public static String normaliseCabin(String cabin) {
@@ -52,7 +87,9 @@ public final class SupplierDtos {
     public record FareCondition(Boolean allowed, BigDecimal penaltyTry) {}
 
     /**
-     * totalAmount is per passenger, what each passenger pays; groupTotal = totalAmount x adults. availableSeats is null
+     * totalAmount is per passenger, what each passenger pays; groupTotal = totalAmount x adults. D115
+     * (FLIGHT-CHILDREN-CONTRACT.md 1): children and infants of the party; groupTotal is everyone's price, totalAmount is
+     * the per-seat fare for INTERNAL and groupTotal / passengers for a mixed Duffel party (not shown). availableSeats is null
      * when the supplier does not say (DUFFEL).
      * The fields after groupTotal are nullable (DUFFEL-ADAPTER-CONTRACT.md 2.5); INTERNAL fills one direct segment.
      * testMode: DUFFEL with a test key, every booking is a test ("Test modu: gerçek bilet kesilmez"); false for INTERNAL.
@@ -65,7 +102,24 @@ public final class SupplierDtos {
                               String airlineLogoUrl, String conditionsOfCarriageUrl, Boolean international,
                               Baggage baggage, FareCondition refund, FareCondition change, String supplierCurrency,
                               BigDecimal supplierTotal, BigDecimal fxRate, LocalDate fxDate, Boolean testAirline,
-                              List<String> passengerFields, Boolean testMode) {}
+                              List<String> passengerFields, Boolean testMode, int children, int infants) {
+
+        /** Adults only (before D115). */
+        public FlightOffer(String offerId, String supplier, String flightNumber, String airline,
+                           String departureAirport, String arrivalAirport, Instant departureTime,
+                           Instant arrivalTime, String cabin, String currency, BigDecimal totalAmount,
+                           Integer availableSeats, Instant expiresAt, int adults, BigDecimal groupTotal,
+                           List<Segment> segments, Integer stops, Integer durationMinutes, String airlineIata,
+                           String airlineLogoUrl, String conditionsOfCarriageUrl, Boolean international,
+                           Baggage baggage, FareCondition refund, FareCondition change, String supplierCurrency,
+                           BigDecimal supplierTotal, BigDecimal fxRate, LocalDate fxDate, Boolean testAirline,
+                           List<String> passengerFields, Boolean testMode) {
+            this(offerId, supplier, flightNumber, airline, departureAirport, arrivalAirport, departureTime, arrivalTime,
+                    cabin, currency, totalAmount, availableSeats, expiresAt, adults, groupTotal, segments, stops,
+                    durationMinutes, airlineIata, airlineLogoUrl, conditionsOfCarriageUrl, international, baggage, refund,
+                    change, supplierCurrency, supplierTotal, fxRate, fxDate, testAirline, passengerFields, testMode, 0, 0);
+        }
+    }
 
     /** Passenger fields after nationality are the DUFFEL ones (DUFFEL-ADAPTER-CONTRACT.md 5); INTERNAL ignores them. */
     public record HoldCommand(String offerId, String seatNumber, String passengerFirstName,
@@ -194,10 +248,46 @@ public final class SupplierDtos {
      */
     public record PassengerInput(String firstName, String lastName, String title, String gender, LocalDate birthDate,
                                  String nationality, String email, String phone, String passportNumber,
-                                 String passportCountry, LocalDate passportExpiry) {}
+                                 String passportCountry, LocalDate passportExpiry, String type, Integer infantOf) {
+
+        /** An adult (before D115). */
+        public PassengerInput(String firstName, String lastName, String title, String gender, LocalDate birthDate,
+                              String nationality, String email, String phone, String passportNumber,
+                              String passportCountry, LocalDate passportExpiry) {
+            this(firstName, lastName, title, gender, birthDate, nationality, email, phone, passportNumber,
+                    passportCountry, passportExpiry, null, null);
+        }
+
+        /** ADULT, CHILD or INFANT (FLIGHT-CHILDREN-CONTRACT.md 2); null or blank = ADULT. */
+        public String typeOrAdult() {
+            return type == null || type.isBlank() ? PassengerTypes.ADULT : type.trim().toUpperCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /** Passenger types and the age rule of FLIGHT-CHILDREN-CONTRACT.md 2. */
+    public static final class PassengerTypes {
+        public static final String ADULT = "ADULT";
+        public static final String CHILD = "CHILD";
+        public static final String INFANT = "INFANT";
+        public static final List<String> ORDER = List.of(ADULT, CHILD, INFANT);
+        public static final String AGE_MISMATCH_TEXT = "Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor.";
+
+        private PassengerTypes() {}
+
+        /** The type a birth date fits on the travel date: under 2 INFANT, 2-11 CHILD, else ADULT. */
+        public static String forAge(LocalDate birthDate, LocalDate travelDate) {
+            int age = java.time.Period.between(birthDate, travelDate).getYears();
+            return age < 2 ? INFANT : age < 12 ? CHILD : ADULT;
+        }
+    }
 
     /** A passenger as shown on the hold; ticketNumber when ticketed (one per passenger, in order when known). */
-    public record HeldPassenger(int index, String firstName, String lastName, String ticketNumber) {}
+    public record HeldPassenger(int index, String firstName, String lastName, String ticketNumber, String type,
+                                Integer infantOf) {
+        public HeldPassenger(int index, String firstName, String lastName, String ticketNumber) {
+            this(index, firstName, lastName, ticketNumber, PassengerTypes.ADULT, null);
+        }
+    }
 
     // ---------- Duffel seat map (SEAT-MAP-CONTRACT.md 6.2, 6.3) ----------
 

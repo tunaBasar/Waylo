@@ -35,8 +35,11 @@ public class FlightOfferController {
             @RequestParam String from, @RequestParam String to,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(defaultValue = "1") int adults,
-            @RequestParam(required = false) String cabin) {
-        FlightSupplierRouter.SearchResult r = supplier.search(new OfferSearch(from, to, date, adults, cabin));
+            @RequestParam(required = false) String cabin,
+            @RequestParam(required = false) List<Integer> childAges,
+            @RequestParam(required = false) List<Integer> infantAges) {
+        FlightSupplierRouter.SearchResult r = supplier.search(new OfferSearch(from, to, date, adults, cabin, childAges,
+                infantAges));
         var response = ResponseEntity.ok();
         if (r.partial()) response.header(PARTIAL_HEADER, "DUFFEL");
         return response.body(ApiResponse.of(r.offers()));
@@ -49,14 +52,23 @@ public class FlightOfferController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
             @RequestParam(defaultValue = "7") int days,
             @RequestParam(defaultValue = "1") int adults,
-            @RequestParam(required = false) String cabin) {
-        return ApiResponse.of(fareCalendar.calendar(from, to, start, days, adults, OfferSearch.normaliseCabin(cabin)));
+            @RequestParam(required = false) String cabin,
+            @RequestParam(required = false) List<Integer> childAges,
+            @RequestParam(required = false) List<Integer> infantAges) {
+        OfferSearch.requireParty(adults, childAges, infantAges);
+        int children = childAges == null ? 0 : childAges.size();
+        return ApiResponse.of(fareCalendar.calendar(from, to, start, days, adults, OfferSearch.normaliseCabin(cabin),
+                children));
     }
 
     @GetMapping("/{offerId}")
     public ApiResponse<FlightOffer> get(@PathVariable String offerId,
-                                        @RequestParam(defaultValue = "1") int adults) {
-        return ApiResponse.of(supplier.getOffer(offerId, adults));
+                                        @RequestParam(defaultValue = "1") int adults,
+                                        @RequestParam(required = false) List<Integer> childAges,
+                                        @RequestParam(required = false) List<Integer> infantAges) {
+        OfferSearch.requireParty(adults, childAges, infantAges);
+        return ApiResponse.of(supplier.getOffer(offerId, adults, childAges == null ? List.of() : childAges,
+                infantAges == null ? List.of() : infantAges));
     }
 
     /** Duffel seat map in TRY (SEAT-MAP-CONTRACT.md 6.2); INTERNAL offers 404 SEAT_MAP_NOT_AVAILABLE. */
