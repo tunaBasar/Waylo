@@ -7,6 +7,7 @@ import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
 import { displayItemText } from '@/lib/order-text';
 import { canOfferCancel } from '@/lib/order-actions';
+import { canShowBookingDocument } from '@/lib/booking-document';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
 import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderPolicyText } from '@/lib/cancellation';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/lib/service-fee';
@@ -724,6 +725,12 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       )}
       {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && !(order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins)) && !(order.status === 'CONFIRMED' && order.items?.some(isDuffelItem)) && !(order.status === 'CONFIRMED' && order.items?.some(i => !!i.cancelOutcome)) && <CancelPanel order={order} onChanged={onChanged} />}
       <SupportCasePanel order={order} />
+      {canShowBookingDocument(order) && (
+        <Link href={`/orders/${encodeURIComponent(order.id)}/belge`} data-testid="booking-doc-link"
+          className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-outline px-4 py-2 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          Rezervasyon belgesi
+        </Link>
+      )}
       {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Ödeme modu doğrulanamadı.</p>}
       {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} testMode={testMode} onLoaded={setVouchers} />}
     </div>

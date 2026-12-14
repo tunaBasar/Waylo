@@ -3,6 +3,8 @@ import type { ComponentType } from 'react';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 
 jest.mock('expo-secure-store', () => ({}));
+jest.mock('expo-print', () => ({ printToFileAsync: jest.fn() }));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-router', () => {
   const { Text } = require('react-native');
   return {

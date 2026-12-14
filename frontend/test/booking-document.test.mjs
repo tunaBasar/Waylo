@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+const source = await readFile(new URL('../src/lib/booking-document.ts', import.meta.url), 'utf8');
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
+});
+const m = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+
+const NOW = new Date('2026-12-14T10:52:00Z');
+const qr = (payload) => `<svg data-qr="${m.escapeHtml(payload)}"></svg>`;
+
+const order = {
+  id: 'ab12cd34-0000-4000-8000-000000000001',
+  status: 'CONFIRMED',
+  currency: 'TRY',
+  totalAmount: 12650.5,
+  createdAt: '2026-12-01T09:15:00Z',
+  items: [
+    { id: 'h1', vertical: 'HOTEL', description: '2026-12-20-2026-12-23 Deniz <Otel> & Spa, Standart oda', subtotal: 6000, currency: 'TRY', grossAmount: 6500, discountAmount: 500 },
+    {
+      id: 'f1', vertical: 'FLIGHT', description: 'IST-AYT', subtotal: 3150.5, currency: 'TRY', serviceFeeAmount: 150,
+      flight: {
+        airline: 'Pegasus', flightNumber: 'PC2010', departureAt: '2026-12-20T05:30:00Z', arrivalAt: '2026-12-20T06:45:00Z',
+        passengerFirstName: 'Ayşe', passengerLastName: 'Yılmaz', pnr: 'QX7P2L', ticketNumbers: ['6241234567890'],
+        passengers: [
+          { index: 1, firstName: 'Can', lastName: 'Yılmaz', type: 'CHILD', seats: ['12B'], bags: [] },
+          { index: 0, firstName: 'Ayşe', lastName: 'Yılmaz', type: 'ADULT', seats: ['12A'], bags: [{ kind: 'CHECKED', maxWeightKg: 23, quantity: 1 }] },
+        ],
+      },
+    },
+    { id: 'b1', vertical: 'BUS', description: 'İstanbul - Ankara', subtotal: 900, currency: 'TRY', pickupAt: '2026-12-24T22:00:00', returnAt: '2026-12-25T05:30:00', cancelOutcome: 'REFUND' },
+    { id: 'c1', vertical: 'CAR', description: 'Antalya Havalimanı · Fiat Egea', subtotal: 2600, currency: 'TRY', pickupAt: '2026-12-20T10:00:00', returnAt: '2026-12-23T10:00:00' },
+  ],
+};
+const vouchers = [
+  { orderItemId: 'h1', payload: 'WAYLO1:hotel-code', status: 'ACTIVE' },
+  { orderItemId: 'b1', payload: 'WAYLO1:bus-code', status: 'VOID' },
+  { orderItemId: 'c1', payload: 'WAYLO1:car-code', status: 'ACTIVE' },
+];
+const html = m.bookingDocumentHtml(order, vouchers, NOW, qr);
+
+test('full A4 page with title, order number, order date and notes', () => {
+  assert.ok(html.startsWith('<!DOCTYPE html><html lang="tr">'));
+  assert.ok(html.includes('<meta charset="utf-8">'));
+  assert.ok(html.includes('@page{size:A4'));
+  assert.ok(html.includes('<h1>Rezervasyon belgesi</h1>'));
+  assert.ok(html.includes('#ab12cd34-0000-4000-8000-000000000001'));
+  assert.ok(html.includes('01.12.2026 12:15'));
+  assert.ok(html.includes('Bu belge bilgilendirme amaçlıdır, fatura yerine geçmez.'));
+  assert.ok(html.includes('Oluşturulma: 14.12.2026 13:52'));
+});
+
+test('escapes every user text', () => {
+  assert.ok(html.includes('Deniz &lt;Otel&gt; &amp; Spa'));
+  assert.ok(!html.includes('<Otel>'));
+  assert.equal(m.escapeHtml(`<a href="x">'&`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;');
+});
+
+test('hotel with Turkish dates and its QR', () => {
+  assert.ok(html.includes('<h2>Otel</h2>'));
+  assert.ok(html.includes('20.12.2026-23.12.2026 Deniz'));
+  assert.ok(html.includes('data-qr="WAYLO1:hotel-code"'));
+  assert.ok(html.includes('<div class="code">WAYLO1:hotel-code</div>'));
+});
+
+test('flight with PNR, tickets, times and passengers with type, seats and bags', () => {
+  assert.ok(html.includes('<h2>Uçuş</h2>'));
+  assert.ok(html.includes('Pegasus PC2010'));
+  assert.ok(html.includes('20.12.2026 08:30'));
+  assert.ok(html.includes('20.12.2026 09:45'));
+  assert.ok(html.includes('QX7P2L'));
+  assert.ok(html.includes('6241234567890'));
+  const first = html.indexOf('1. yolcu: Ayşe Yılmaz · Koltuk 12A · 1 x 23 kg valiz');
+  assert.ok(first > -1);
+  assert.ok(html.indexOf('2. yolcu: Can Yılmaz · Çocuk · Koltuk 12B') > first);
+});
+
+test('bus and car with local times as they are', () => {
+  assert.ok(html.includes('<h2>Otobüs</h2>'));
+  assert.ok(html.includes('24.12.2026 22:00'));
+  assert.ok(html.includes('<h2>Araç kiralama</h2>'));
+  assert.ok(html.includes('20.12.2026 10:00'));
+  assert.ok(html.includes('data-qr="WAYLO1:car-code"'));
+});
+
+test('cancelled item says İptal edildi and shows no QR', () => {
+  const bus = html.slice(html.indexOf('<h2>Otobüs</h2>'), html.indexOf('<h2>Araç kiralama</h2>'));
+  assert.ok(bus.includes('İptal edildi'));
+  assert.ok(!html.includes('bus-code'));
+});
+
+test('totals and money in Turkish format', () => {
+  assert.ok(html.includes('₺6.500,00'));
+  assert.ok(html.includes('-₺500,00'));
+  assert.ok(html.includes('Hizmet bedelleri'));
+  assert.ok(html.includes('₺150,00'));
+  assert.ok(html.includes('Ödenen toplam</th><td>₺12.650,50'));
+});
+
+test('missing fields are left out, never placeholders', () => {
+  for (const s of ['Ad soyad', 'E-posta', 'Ödeme tarihi', 'undefined', 'null']) assert.ok(!html.includes(s), s);
+  const named = m.bookingDocumentHtml({ ...order, customerName: 'Ayşe <Y>', customerEmail: 'a@b.co', paidAt: '2026-12-01T09:20:00Z' }, [], NOW);
+  assert.ok(named.includes('Ayşe &lt;Y&gt;'));
+  assert.ok(named.includes('a@b.co'));
+  assert.ok(named.includes('01.12.2026 12:20'));
+});
+
+test('only paid orders get the document', () => {
+  assert.equal(m.canShowBookingDocument({ status: 'CONFIRMED' }), true);
+  for (const s of ['PENDING', 'CANCELLED', 'EXPIRED']) assert.equal(m.canShowBookingDocument({ status: s }), false);
+  assert.equal(m.canShowBookingDocument(null), false);
+});
+
+test('QR SVG from a module matrix', () => {
+  const svg = m.qrSvgFromModules({ size: 2, get: (r, c) => r === c });
+  assert.ok(svg.includes('viewBox="0 0 10 10"'));
+  assert.ok(svg.includes('M4 4h1v1h-1zM5 5h1v1h-1z'));
+});
+
+test('both client copies of the builder are identical', async () => {
+  const app = await readFile(new URL('../../mobile/src/features/orders/bookingDocument.ts', import.meta.url), 'utf8');
+  assert.equal(app, source);
+});

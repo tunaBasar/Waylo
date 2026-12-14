@@ -1,0 +1,79 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import QRCode from 'qrcode';
+import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import {
+  BOOKING_DOC_CSS, BOOKING_DOC_PRINT, BOOKING_DOC_TITLE, bookingDocumentBody, canShowBookingDocument, qrSvgFromModules, type DocOrder, type DocVoucher,
+} from '@/lib/booking-document';
+
+const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
+
+// The app chrome stays on screen but only the document prints (A4, black on white).
+const PAGE_CSS = `${BOOKING_DOC_CSS}
+@page{size:A4;margin:16mm 15mm}
+@media print{
+  body *{visibility:hidden}
+  #booking-doc,#booking-doc *{visibility:visible}
+  #booking-doc{position:absolute;left:0;top:0;width:100%;padding:0;box-shadow:none}
+  .no-print{display:none!important}
+}`;
+
+type State = { kind: 'loading' } | { kind: 'error'; text: string } | { kind: 'unpaid' } | { kind: 'ready'; html: string };
+
+/** D116 print page: the same document as the app's PDF, printed or saved as PDF by the browser. Owner only (the order API decides). */
+export default function BookingDocumentPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  // the order API has no customer fields; the signed-in owner is the customer (orders are owner-only)
+  const ownerName = user ? `${user.firstName} ${user.lastName}`.trim() : null;
+  const ownerEmail = user?.email ?? null;
+
+  useEffect(() => {
+    let alive = true;
+    const enc = encodeURIComponent(id);
+    api.get<DocOrder>(`/api/orders/${enc}`)
+      .then(async (r) => {
+        const order = r.data;
+        if (!canShowBookingDocument(order)) { if (alive) setState({ kind: 'unpaid' }); return; }
+        const vouchers = (await api.get<DocVoucher[]>(`/api/orders/${enc}/vouchers`)).data ?? [];
+        const withOwner = { ...order, customerName: order.customerName ?? ownerName, customerEmail: order.customerEmail ?? ownerEmail };
+        if (alive) setState({ kind: 'ready', html: bookingDocumentBody(withOwner, vouchers, new Date(), qr) });
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        const missing = err instanceof ApiError && (err.status === 403 || err.status === 404);
+        setState({ kind: 'error', text: missing ? 'Bu sipariş hesabınızda bulunamadı.' : 'Belge oluşturulamadı. Lütfen tekrar deneyin.' });
+      });
+    return () => { alive = false; };
+  }, [id, ownerName, ownerEmail]);
+
+  return (
+    <div className="space-y-space-md">
+      <style>{PAGE_CSS}</style>
+      <div className="no-print flex flex-wrap items-center gap-3">
+        <Link href="/orders"
+          className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          Seyahatlerime dön
+        </Link>
+        {state.kind === 'ready' && (
+          <button type="button" onClick={() => window.print()} data-testid="booking-doc-print"
+            className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90 active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            {BOOKING_DOC_PRINT}
+          </button>
+        )}
+      </div>
+      {state.kind === 'loading' && <p role="status" className="text-sm text-on-surface-variant">Belge hazırlanıyor...</p>}
+      {state.kind === 'error' && <p role="alert" className="text-sm text-error">{state.text}</p>}
+      {state.kind === 'unpaid' && <p className="text-sm text-on-surface-variant">{BOOKING_DOC_TITLE} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.</p>}
+      {state.kind === 'ready' && (
+        <div id="booking-doc" className="rounded-xl bg-white p-6 shadow-sm" data-testid="booking-doc"
+          dangerouslySetInnerHTML={{ __html: state.html }} />
+      )}
+    </div>
+  );
+}
