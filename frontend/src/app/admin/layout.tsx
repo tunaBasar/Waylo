@@ -20,6 +20,7 @@ const nav: NavItem[] = [
   { href: '/admin/support', label: 'Destek', icon: 'support_agent', group: OPERASYON },
   { href: '/admin/notifications', label: 'Bildirimler', icon: 'notifications', group: OPERASYON },
   { href: '/admin/reviews', label: 'Değerlendirmeler', icon: 'reviews', group: OPERASYON },
+  { href: '/admin/packages', label: 'Hazır paketler', icon: 'luggage', group: OPERASYON },
   { href: '/admin/organizations', label: 'İşletmeler', icon: 'domain', group: ISLETMELER },
   { href: '/admin/hotel-publications', label: 'Otel Yayınları', icon: 'storefront', group: ISLETMELER },
   { href: '/admin/hotel-documents', label: 'Otel belgeleri', icon: 'assignment_turned_in', group: ISLETMELER },

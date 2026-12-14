@@ -1,6 +1,6 @@
 'use client';
 
-import { financeNavFor, hotelNavFor } from '@/lib/partner-permissions';
+import { financeNavFor, hotelNavFor, packagesNavFor } from '@/lib/partner-permissions';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { PartnerProvider, usePartner } from '@/lib/partner-context';
@@ -117,6 +117,7 @@ const hotelNav: NavItem[] = [
   { href: '/partner/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/automation', label: 'Otomatik takvim', icon: 'autorenew' },
   { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long', group: SATIS },
+  { href: '/partner/packages', label: 'Paketlerim', icon: 'luggage', group: SATIS },
   { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner', group: SATIS },
   { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments', group: FINANS },
   { href: '/partner/team', label: 'Ekip', icon: 'group', group: EKIP },
@@ -141,6 +142,7 @@ const carNav: NavItem[] = [
   { href: '/partner/car/documents', label: 'Belgeler', icon: 'description' },
   { href: '/partner/car/rentals', label: 'Kiralamalar', icon: 'receipt_long' },
   { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long', group: SATIS },
+  { href: '/partner/packages', label: 'Paketlerim', icon: 'luggage', group: SATIS },
   { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner', group: SATIS },
   { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments', group: FINANS },
   { href: '/partner/support', label: 'Destek', icon: 'support_agent', group: EKIP },
@@ -153,6 +155,7 @@ const busNav: NavItem[] = [
   { href: '/partner/bus/bookings', label: 'Biletler', icon: 'confirmation_number' },
   { href: '/partner/bus/settings', label: 'Satış ayarları', icon: 'tune' },
   { href: '/partner/orders', label: 'Siparişler', icon: 'receipt_long', group: SATIS },
+  { href: '/partner/packages', label: 'Paketlerim', icon: 'luggage', group: SATIS },
   { href: '/partner/redeem', label: 'QR Okut', icon: 'qr_code_scanner', group: SATIS },
   { href: '/partner/earnings', label: 'Kazançlar', icon: 'payments', group: FINANS },
   { href: '/partner/support', label: 'Destek', icon: 'support_agent', group: EKIP },
@@ -281,7 +284,7 @@ function PartnerFrame({ children }: { children: React.ReactNode }) {
 
   // Determine nav and subtitle
   const noOrg = !loading && !error && memberships.length === 0;
-  const nav = financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : hotelNavFor(membership, hotelId, hotelNav));
+  const nav = packagesNavFor(membership, financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : hotelNavFor(membership, hotelId, hotelNav)));
 
   return (
     <SurfaceGuard hasMembership={hasMembership}>

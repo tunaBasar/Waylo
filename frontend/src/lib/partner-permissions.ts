@@ -25,6 +25,20 @@ export function canViewFinance(membership: Membership | null | undefined): boole
   return membership.roles.some(r => r.role === 'ORGANIZATION_OWNER' || r.role === 'HOTEL_OWNER' || r.role === 'HOTEL_MANAGER');
 }
 
+/** auth-service PACKAGE_MANAGE (D118 section 5): organization owner, hotel owner, hotel manager (not hotel staff). */
+export function canManagePackages(membership: Membership | null | undefined): boolean {
+  if (!membership) return false;
+  return membership.roles.some(r => r.role === 'ORGANIZATION_OWNER' || r.role === 'HOTEL_OWNER' || r.role === 'HOTEL_MANAGER');
+}
+
+export const PACKAGES_HREF = '/partner/packages';
+
+/** Any sidebar without "Paketlerim" when the role lacks PACKAGE_MANAGE. Null membership (loading) keeps everything. */
+export function packagesNavFor<T extends NavLike>(membership: Membership | null | undefined, fullNav: T[]): T[] {
+  if (!membership || canManagePackages(membership)) return fullNav;
+  return fullNav.filter(item => item.href !== PACKAGES_HREF);
+}
+
 export const FINANCE_FORBIDDEN_TEXT = 'Bu sayfayı yalnızca işletme sahibi ve yöneticisi görebilir.';
 
 const FINANCE_HREFS = ['/partner/earnings'];
