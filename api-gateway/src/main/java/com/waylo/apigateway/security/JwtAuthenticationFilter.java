@@ -165,6 +165,12 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         if (path.equals("/api/service-fees/FLIGHT")) {
             return true;
         }
+        // Curated packages (D118): published list and one published package. Partner/admin paths stay authenticated.
+        if (path.equals("/api/curated-packages")
+                || (path.startsWith("/api/curated-packages/") && path.indexOf('/', "/api/curated-packages/".length()) < 0
+                    && path.length() > "/api/curated-packages/".length())) {
+            return true;
+        }
         // Support channel capabilities (RM-36): static, public, no customer data. Support cases stay authenticated.
         if (path.equals("/api/support/capabilities")) {
             return true;

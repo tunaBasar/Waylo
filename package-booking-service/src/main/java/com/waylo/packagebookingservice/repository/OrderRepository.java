@@ -27,6 +27,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID>,
     List<UUID> findExpiredPendingIds(@org.springframework.data.repository.query.Param("cutoff") java.time.Instant cutoff,
                                      org.springframework.data.domain.Pageable pageable);
 
+    /** D118 orderCount: orders of these curated packages in one of the given (paid-or-later) statuses, per package id. */
+    @org.springframework.data.jpa.repository.Query("select o.curatedPackageId, count(o) from Order o where o.curatedPackageId in :ids "
+            + "and o.status in :statuses group by o.curatedPackageId")
+    List<Object[]> countByCuratedPackageIds(@org.springframework.data.repository.query.Param("ids") java.util.Collection<UUID> ids,
+                                            @org.springframework.data.repository.query.Param("statuses") java.util.Collection<OrderStatus> statuses);
+
     /** Row lock that skips rows another transaction already holds (SELECT ... FOR UPDATE SKIP LOCKED). */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.QueryHints(@jakarta.persistence.QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))

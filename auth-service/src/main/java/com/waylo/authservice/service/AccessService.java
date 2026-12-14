@@ -98,7 +98,7 @@ public class AccessService {
                     || role == Role.HOTEL_MANAGER || role == Role.HOTEL_STAFF;
         }
 
-        if (permission == Permission.FINANCE_READ) {
+        if (permission == Permission.FINANCE_READ || permission == Permission.PACKAGE_MANAGE) {
             return role == Role.ORGANIZATION_OWNER || role == Role.HOTEL_OWNER || role == Role.HOTEL_MANAGER;
         }
 

@@ -69,6 +69,13 @@ public class OrderServiceImpl implements OrderService {
     private final com.waylo.packagebookingservice.repository.OrderSplitShareRepository shareRepository;
     private final com.waylo.packagebookingservice.client.CrmClient crmClient;
     private final com.waylo.packagebookingservice.client.CheckinClient checkinClient;
+    /** D118 order link; setter-injected so the existing constructor (and its tests) stay unchanged. */
+    private CuratedPackageService curatedPackageService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCuratedPackageService(CuratedPackageService curatedPackageService) {
+        this.curatedPackageService = curatedPackageService;
+    }
 
     public OrderServiceImpl(OrderRepository orderRepository,
                              OrderItemRepository orderItemRepository,
@@ -478,6 +485,10 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderResponse createPackageOrder(UUID actorUserId, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest request) {
         requireIdentity(actorUserId);
+        // D118 (CURATED-PACKAGES-CONTRACT.md 4.4): the tag is checked before any hold is taken
+        if (request.curatedPackageId() != null && curatedPackageService != null) {
+            curatedPackageService.requirePublished(request.curatedPackageId());
+        }
         var items = request.items();
         java.util.Map<String, java.util.Set<String>> identitiesByOffer = new java.util.HashMap<>();
         for (int i = 0; i < items.size(); i++) {
@@ -636,6 +647,7 @@ public class OrderServiceImpl implements OrderService {
             order.setCustomerId(actorUserId);
             order.setCurrency(currency);
             order.setNotes(request.notes());
+            order.setCuratedPackageId(request.curatedPackageId());
             order.setTotalAmount(priced.stream().map(PricingApplier.Priced::net).reduce(BigDecimal.ZERO, BigDecimal::add).add(fees));
             order.setStatus(OrderStatus.PENDING);
             order.setHoldExpiresAt(holds.stream().map(Held::expiresAt).min(java.util.Comparator.naturalOrder()).orElse(null));
@@ -1779,7 +1791,8 @@ public class OrderServiceImpl implements OrderService {
                 order.getHoldExpiresAt(),
                 false,
                 null,
-                hasSplit
+                hasSplit,
+                order.getCuratedPackageId()
         );
     }
 

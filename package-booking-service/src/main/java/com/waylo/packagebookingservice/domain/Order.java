@@ -54,6 +54,10 @@ public class Order {
     @Column(name = "hold_expires_at")
     private Instant holdExpiresAt;
 
+    /** D118 (CURATED-PACKAGES-CONTRACT.md 4.4): the curated package the cart came from, null otherwise. */
+    @Column(name = "curated_package_id", updatable = false)
+    private UUID curatedPackageId;
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
@@ -75,6 +79,9 @@ public class Order {
 
     public Instant getHoldExpiresAt() { return holdExpiresAt; }
     public void setHoldExpiresAt(Instant holdExpiresAt) { this.holdExpiresAt = holdExpiresAt; }
+
+    public UUID getCuratedPackageId() { return curatedPackageId; }
+    public void setCuratedPackageId(UUID curatedPackageId) { this.curatedPackageId = curatedPackageId; }
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }

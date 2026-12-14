@@ -117,6 +117,23 @@ class AccessServiceTest {
         }
 
         @Test
+        @DisplayName("PACKAGE_MANAGE allowed for owner, hotel owner and manager, denied for staff and no grants")
+        void packageManage_ownersAndManagersOnly() {
+            for (Role role : Role.values()) {
+                var grant = makeGrant(role, ScopeType.ORGANIZATION, ORG_ID);
+                when(accessQueryRepository.findActiveGrants(USER_ID, ORG_ID)).thenReturn(List.of(grant));
+                boolean expected = role == Role.ORGANIZATION_OWNER || role == Role.HOTEL_OWNER || role == Role.HOTEL_MANAGER;
+                assertEquals(expected, accessService.check(USER_ID, ORG_ID, null, Permission.PACKAGE_MANAGE).allowed(), role.name());
+            }
+            var staff = makeGrant(Role.HOTEL_STAFF, ScopeType.ORGANIZATION, ORG_ID);
+            when(accessQueryRepository.findActiveGrants(USER_ID, ORG_ID)).thenReturn(List.of(staff));
+            assertFalse(accessService.check(USER_ID, ORG_ID, null, Permission.PACKAGE_MANAGE).allowed());
+            UUID other = UUID.randomUUID();
+            when(accessQueryRepository.findActiveGrants(USER_ID, other)).thenReturn(List.of());
+            assertFalse(accessService.check(USER_ID, other, null, Permission.PACKAGE_MANAGE).allowed());
+        }
+
+        @Test
         @DisplayName("RESERVATION_REDEEM allowed for every business role, denied for no grants")
         void reservationRedeem_allRoles() {
             for (Role role : Role.values()) {

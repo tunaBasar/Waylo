@@ -18,10 +18,16 @@ public record PackageOrderCreateRequest(
         @Size(max = 50) String promoCode,
         @Size(max = 1000) String notes,
         /** LOYALTY-CONTRACT.md 3: points to spend ("Puanlarımı kullan"), multiple of 100, at most half the total; null = none. */
-        @jakarta.validation.constraints.PositiveOrZero Integer loyaltyPoints) {
+        @jakarta.validation.constraints.PositiveOrZero Integer loyaltyPoints,
+        /** D118 (CURATED-PACKAGES-CONTRACT.md 4.4): optional curated package tag of the cart; must be PUBLISHED. */
+        UUID curatedPackageId) {
 
     public PackageOrderCreateRequest(List<Item> items, String promoCode, String notes) {
-        this(items, promoCode, notes, null);
+        this(items, promoCode, notes, null, null);
+    }
+
+    public PackageOrderCreateRequest(List<Item> items, String promoCode, String notes, Integer loyaltyPoints) {
+        this(items, promoCode, notes, loyaltyPoints, null);
     }
 
     public record Item(

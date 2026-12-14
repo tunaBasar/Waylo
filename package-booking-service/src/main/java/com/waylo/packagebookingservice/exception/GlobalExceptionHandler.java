@@ -112,6 +112,15 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()));
     }
 
+    /** D118 (CURATED-PACKAGES-CONTRACT.md 4.6): PACKAGE_INVALID carries details.field. */
+    @ExceptionHandler(CuratedPackageException.class)
+    public ResponseEntity<ErrorResponse> handleCuratedPackage(CuratedPackageException ex, HttpServletRequest request) {
+        log.warn("Curated package rule [{}]: {}", ex.getCode(), ex.getMessage());
+        java.util.Map<String, Object> details = ex.getField() == null ? null : java.util.Map.of("field", ex.getField());
+        return ResponseEntity.status(ex.getStatus()).body(new ErrorResponse(ex.getStatus(), ex.getCode(), ex.getMessage(),
+                request.getRequestURI(), details));
+    }
+
     @ExceptionHandler(SplitException.class)
     public ResponseEntity<ErrorResponse> handleSplit(SplitException ex, HttpServletRequest request) {
         log.warn("Split rule [{}]: {}", ex.getCode(), ex.getMessage());

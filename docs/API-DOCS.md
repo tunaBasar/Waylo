@@ -2369,6 +2369,112 @@ Flight passenger identity: `POST /internal/flight-holds` accepts optional `ident
 
 ---
 
+## 17. Curated packages (D118, package-booking-service)
+
+Source: `docs/contracts/CURATED-PACKAGES-CONTRACT.md`. A partner organization (any business type) or Waylo publishes a
+ready-made holiday: a hotel (optionally a room type) for N nights, a transport mode from an origin city and optionally a
+rental car branch. No prices are stored; every price is live at the chosen dates. Envelope: `ApiResponse`
+(`{ success, data, message, timestamp }`). Table `curated_packages` (Flyway V28) has no RLS; authorization is in the service.
+
+### 17.1 Shapes
+
+`CuratedPackage` (public):
+
+```json
+{ "id": "uuid", "ownerType": "WAYLO|PARTNER", "creatorName": "Waylo", "title": "...", "summary": "...",
+  "description": null, "city": "İzmir", "nights": 3, "startFrom": "2027-05-01", "startTo": null,
+  "hotel": { "id": "uuid", "name": "...", "stars": 4, "coverMediaId": "uuid|null", "coverCredit": "...|null",
+             "roomTypeId": "uuid|null", "roomTypeName": "...|null" },
+  "transport": { "mode": "FLIGHT|BUS|NONE", "originCity": "İstanbul|null" },
+  "car": { "branchId": "uuid", "branchName": "...", "category": "SUV|null" },
+  "publishedAt": "2026-12-14T09:00:00Z" }
+```
+
+`car` is null when the package has no car. `ManagedCuratedPackage` (partner and admin) has the same fields plus
+`status` (`DRAFT|PENDING_REVIEW|PUBLISHED|REJECTED|ARCHIVED`), `rejectionReason`, `organizationId` (null for WAYLO),
+`createdAt`, `updatedAt`, `submittedAt` and `orderCount` (orders with this package in status CONFIRMED).
+Pages: `{ "items": [...], "page": 0, "size": 12, "total": 3 }`.
+
+`CuratedPackageRequest` (POST and PUT body):
+
+```json
+{ "title": "5..80", "summary": "10..200", "description": "0..2000|null", "nights": 3,
+  "startFrom": "date|null", "startTo": "date|null", "hotelId": "uuid", "roomTypeId": "uuid|null",
+  "roomTypeName": "2..200|null", "transportMode": "FLIGHT|BUS|NONE", "originCity": "2..80|null",
+  "carBranchId": "uuid|null", "carBranchName": "2..200, required with carBranchId",
+  "carCategory": "ECONOMY|COMPACT|MIDSIZE|FULLSIZE|SUV|MINIVAN|VAN|LUXURY|null" }
+```
+
+Server rules: the hotel is read from hotel-service (must exist, be public and active); `city`, hotel name, stars,
+`coverMediaId` and `coverCredit` are copied from it. A `roomTypeId` must belong to the hotel (its name is read from
+hotel-service; the sent `roomTypeName` is used only when hotel-service cannot be reached). FLIGHT and BUS need an
+`originCity` that is not the package city (case and Turkish letters ignored); NONE stores it as null. `startTo` must not be
+before `startFrom`. Partner packages carry the organization name from auth-service as `creatorName`, refreshed on save.
+
+### 17.2 Public (no token)
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/api/curated-packages?city=&page=0&size=12` | `CuratedPackagePage` of PUBLISHED packages whose window has not ended, newest `publishedAt` first; `size` 1..50; `city` ignores case and Turkish letters |
+| GET | `/api/curated-packages/{id}` | `CuratedPackage`; 404 PACKAGE_NOT_FOUND unless PUBLISHED |
+
+### 17.3 Partner (`X-User-Id`, permission PACKAGE_MANAGE)
+
+PACKAGE_MANAGE: ORGANIZATION_OWNER (any business type), HOTEL_OWNER, HOTEL_MANAGER. HOTEL_STAFF gets 403. A package of
+another organization is 404 PACKAGE_NOT_FOUND. Base: `/api/partner/organizations/{orgId}/curated-packages`.
+
+| Method | Path | Result |
+|---|---|---|
+| GET | base | list of `ManagedCuratedPackage` (not ARCHIVED), `updatedAt` desc |
+| POST | base | 201, new DRAFT; 409 PACKAGE_LIMIT at 50 packages that are not archived |
+| GET | `base/{id}` | `ManagedCuratedPackage` |
+| PUT | `base/{id}` | only DRAFT or REJECTED, else 409 PACKAGE_NOT_EDITABLE |
+| POST | `base/{id}/submit` | DRAFT or REJECTED to PENDING_REVIEW, clears `rejectionReason` |
+| POST | `base/{id}/withdraw` | PENDING_REVIEW or PUBLISHED to DRAFT |
+| DELETE | `base/{id}` | archive (terminal), 204 |
+
+### 17.4 Admin (`X-User-Role: ADMIN`)
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/api/admin/curated-packages?status=&ownerType=&page=0&size=20` | `ManagedCuratedPackagePage`, `updatedAt` desc |
+| GET | `/api/admin/curated-packages/{id}` | `ManagedCuratedPackage` (any owner and state) |
+| POST | `/api/admin/curated-packages` | 201, WAYLO DRAFT (`organizationId` null, `creatorName` "Waylo") |
+| PUT | `/api/admin/curated-packages/{id}` | WAYLO DRAFT only, else 409 PACKAGE_NOT_EDITABLE |
+| POST | `/api/admin/curated-packages/{id}/publish` | WAYLO DRAFT or PARTNER PENDING_REVIEW to PUBLISHED |
+| POST | `/api/admin/curated-packages/{id}/reject` | body `{ "reason": "5..500" }`; PARTNER PENDING_REVIEW or PUBLISHED to REJECTED |
+| POST | `/api/admin/curated-packages/{id}/unpublish` | WAYLO PUBLISHED to DRAFT |
+| DELETE | `/api/admin/curated-packages/{id}` | archive (terminal), 204 |
+
+Submit, publish and approve also require `startTo` to be null or not before today (Europe/Istanbul), else 422
+PACKAGE_INVALID with field `startTo`. Every other transition is 409 PACKAGE_STATE.
+
+### 17.5 Order link
+
+`POST /api/orders/package` accepts an optional top-level `curatedPackageId`. If the package is not PUBLISHED the call
+fails with 422 PACKAGE_UNAVAILABLE before any hold is taken. The value is stored in `orders.curated_package_id` and
+returned as `curatedPackageId` in every `OrderResponse` (null when absent). Items and prices are not compared with the
+package.
+
+### 17.6 Errors
+
+Standard `ErrorResponse` (`status`, `error` = code, `message`, `path`, `timestamp`, `details`). PACKAGE_INVALID carries
+`details.field` (`title`, `summary`, `description`, `nights`, `startTo`, `hotelId`, `roomTypeId`, `roomTypeName`,
+`transportMode`, `originCity`, `carBranchName`, `carCategory`, `reason`).
+
+| Code | HTTP |
+|---|---|
+| PACKAGE_NOT_FOUND | 404 |
+| PACKAGE_INVALID | 422 (+ `details.field`) |
+| PACKAGE_NOT_EDITABLE | 409 |
+| PACKAGE_STATE | 409 |
+| PACKAGE_LIMIT | 409 |
+| PACKAGE_UNAVAILABLE | 422 |
+| FORBIDDEN (no PACKAGE_MANAGE, not ADMIN) | 403 |
+| HOTEL_UNAVAILABLE, ORGANIZATION_UNAVAILABLE, AUTHORIZATION_UNAVAILABLE | 503 |
+
+---
+
 
 ## Enums Reference
 
