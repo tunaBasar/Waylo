@@ -2458,6 +2458,24 @@ fails with 422 PACKAGE_UNAVAILABLE before any hold is taken. The value is stored
 returned as `curatedPackageId` in every `OrderResponse` (null when absent). Items and prices are not compared with the
 package.
 
+`OrderResponse` also carries `paidAt` (D116, ISO instant): set once when the payment confirms the order (PENDING to
+CONFIRMED, column `orders.paid_at`, Flyway V29). Null before payment and for orders confirmed before V29. The booking
+document shows it as "Ödeme tarihi" only when present.
+
+### 17.5a Review event (section 9)
+
+On every admin decision on a PARTNER package, package-booking-service writes an outbox event in the same transaction
+(never for WAYLO packages): topic `curated-package-events`, key = packageId, Kafka type token `curatedPackageReviewed`.
+
+```json
+{ "eventId": "uuid", "eventType": "CURATED_PACKAGE_REVIEWED", "occurredAt": "2026-12-14T12:00:00Z",
+  "source": "package-booking-service", "packageId": "uuid", "organizationId": "uuid", "title": "...",
+  "decision": "PUBLISHED | REJECTED | TAKEN_DOWN", "reason": "... or null" }
+```
+
+`publish` of a PENDING_REVIEW package gives PUBLISHED (reason null); `reject` of a PENDING_REVIEW package gives REJECTED,
+of a PUBLISHED package TAKEN_DOWN. notification-service mails the organization contacts.
+
 ### 17.6 Errors
 
 Standard `ErrorResponse` (`status`, `error` = code, `message`, `path`, `timestamp`, `details`). PACKAGE_INVALID carries

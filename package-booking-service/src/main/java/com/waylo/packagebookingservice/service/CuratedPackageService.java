@@ -8,6 +8,8 @@ import com.waylo.packagebookingservice.domain.CuratedPackage.OwnerType;
 import com.waylo.packagebookingservice.domain.CuratedPackage.Status;
 import com.waylo.packagebookingservice.domain.CuratedPackage.TransportMode;
 import com.waylo.packagebookingservice.domain.OrderStatus;
+import com.waylo.packagebookingservice.event.CuratedPackageEventPublisher;
+import com.waylo.packagebookingservice.event.CuratedPackageReviewedEvent;
 import com.waylo.packagebookingservice.dto.CuratedPackageDtos;
 import com.waylo.packagebookingservice.dto.CuratedPackageDtos.ManagedPackage;
 import com.waylo.packagebookingservice.dto.CuratedPackageDtos.ManagedPage;
@@ -62,16 +64,26 @@ public class CuratedPackageService {
     private final AuthOrganizationClient organizationClient;
     private final AuthAccessClient accessClient;
     private final Clock clock;
+    private final CuratedPackageEventPublisher events;
 
+    /** Without the review event publisher (unit tests of the rules that do not publish). */
     public CuratedPackageService(CuratedPackageRepository repository, OrderRepository orderRepository,
                                  HotelServiceClient hotelClient, AuthOrganizationClient organizationClient,
                                  AuthAccessClient accessClient, Clock clock) {
+        this(repository, orderRepository, hotelClient, organizationClient, accessClient, clock, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CuratedPackageService(CuratedPackageRepository repository, OrderRepository orderRepository,
+                                 HotelServiceClient hotelClient, AuthOrganizationClient organizationClient,
+                                 AuthAccessClient accessClient, Clock clock, CuratedPackageEventPublisher events) {
         this.repository = repository;
         this.orderRepository = orderRepository;
         this.hotelClient = hotelClient;
         this.organizationClient = organizationClient;
         this.accessClient = accessClient;
         this.clock = clock;
+        this.events = events;
     }
 
     // ---- public (4.1) ----
@@ -252,6 +264,9 @@ public class CuratedPackageService {
         p.setRejectionReason(null);
         p.setPublishedAt(now);
         p.setUpdatedAt(now);
+        if (p.getOwnerType() == OwnerType.PARTNER) {
+            reviewed(p, CuratedPackageReviewedEvent.PUBLISHED, null);
+        }
         return managed(repository.save(p));
     }
 
@@ -268,10 +283,21 @@ public class CuratedPackageService {
                 || (p.getStatus() != Status.PENDING_REVIEW && p.getStatus() != Status.PUBLISHED)) {
             throw CuratedPackageException.state("Package cannot be rejected in its current state");
         }
+        String decision = p.getStatus() == Status.PUBLISHED
+                ? CuratedPackageReviewedEvent.TAKEN_DOWN : CuratedPackageReviewedEvent.REJECTED;
         p.setStatus(Status.REJECTED);
         p.setRejectionReason(r);
         p.setUpdatedAt(now());
+        reviewed(p, decision, r);
         return managed(repository.save(p));
+    }
+
+    /** D118 section 9: outbox event in the same transaction, PARTNER packages only (callers check the owner). */
+    private void reviewed(CuratedPackage p, String decision, String reason) {
+        if (events != null) {
+            events.publishReviewed(new CuratedPackageReviewedEvent(p.getId(), p.getOrganizationId(), p.getTitle(),
+                    decision, reason));
+        }
     }
 
     /** WAYLO PUBLISHED -> DRAFT. */

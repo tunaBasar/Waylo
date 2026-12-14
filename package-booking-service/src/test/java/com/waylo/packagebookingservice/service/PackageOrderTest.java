@@ -204,6 +204,25 @@ class PackageOrderTest {
     }
 
     @Test
+    void markPaid_setsPaidAtOnce() {
+        UUID orderId = UUID.randomUUID();
+        OrderItem hotel = confirmable(orderId, OrderItemVertical.HOTEL, UUID.randomUUID(), "1000.00");
+        Order pending = order(orderId, OrderStatus.PENDING);
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(pending));
+        when(orderItemRepository.findByOrderId(orderId)).thenReturn(List.of(hotel));
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        Instant before = Instant.now();
+
+        service.markPaid(orderId);
+
+        assertThat(pending.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        assertThat(pending.getPaidAt()).isNotNull().isAfterOrEqualTo(before);
+        Instant first = pending.getPaidAt();
+        service.markPaid(orderId); // already CONFIRMED: idempotent path keeps the first payment time
+        assertThat(pending.getPaidAt()).isEqualTo(first);
+    }
+
+    @Test
     void confirmFailsAfterPayment_thatItemRefunded_restKept() {
         UUID orderId = UUID.randomUUID();
         OrderItem hotel = confirmable(orderId, OrderItemVertical.HOTEL, UUID.randomUUID(), "1000.00");

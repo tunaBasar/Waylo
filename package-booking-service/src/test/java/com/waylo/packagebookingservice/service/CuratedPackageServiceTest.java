@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -349,6 +350,71 @@ class CuratedPackageServiceTest {
             when(orderRepository.countByCuratedPackageIds(eq(List.of(p.getId())), eq(CuratedPackageService.SOLD_STATUSES)))
                     .thenReturn(List.<Object[]>of(new Object[]{p.getId(), 3L}));
             assertThat(service.publish("ADMIN", p.getId()).orderCount()).isEqualTo(3L);
+        }
+    }
+
+    @Nested
+    class ReviewEvents {
+
+        private final com.waylo.packagebookingservice.event.CuratedPackageEventPublisher events =
+                mock(com.waylo.packagebookingservice.event.CuratedPackageEventPublisher.class);
+        private CuratedPackageService withEvents;
+
+        @BeforeEach
+        void init() {
+            withEvents = new CuratedPackageService(repository, orderRepository, hotelClient, organizationClient, accessClient,
+                    Clock.fixed(NOW, IST), events);
+        }
+
+        private com.waylo.packagebookingservice.event.CuratedPackageReviewedEvent captured() {
+            var captor = ArgumentCaptor.forClass(com.waylo.packagebookingservice.event.CuratedPackageReviewedEvent.class);
+            verify(events).publishReviewed(captor.capture());
+            return captor.getValue();
+        }
+
+        @Test
+        void approve_publishesPublished() {
+            var p = stored(OwnerType.PARTNER, Status.PENDING_REVIEW);
+            withEvents.publish("ADMIN", p.getId());
+            var e = captured();
+            assertThat(e.getDecision()).isEqualTo("PUBLISHED");
+            assertThat(e.getReason()).isNull();
+            assertThat(e.getPackageId()).isEqualTo(p.getId());
+            assertThat(e.getOrganizationId()).isEqualTo(org);
+            assertThat(e.getTitle()).isEqualTo("Ege kaçamağı");
+            assertThat(e.getEventType()).isEqualTo("CURATED_PACKAGE_REVIEWED");
+        }
+
+        @Test
+        void rejectInReview_publishesRejected() {
+            var p = stored(OwnerType.PARTNER, Status.PENDING_REVIEW);
+            withEvents.reject("ADMIN", p.getId(), "Fotoğraflar eksik");
+            var e = captured();
+            assertThat(e.getDecision()).isEqualTo("REJECTED");
+            assertThat(e.getReason()).isEqualTo("Fotoğraflar eksik");
+        }
+
+        @Test
+        void rejectPublished_publishesTakenDown() {
+            var p = stored(OwnerType.PARTNER, Status.PUBLISHED);
+            withEvents.reject("ADMIN", p.getId(), "Otel satışa kapandı");
+            assertThat(captured().getDecision()).isEqualTo("TAKEN_DOWN");
+        }
+
+        @Test
+        void wayloPublishAndUnpublish_publishNothing() {
+            var p = stored(OwnerType.WAYLO, Status.DRAFT);
+            withEvents.publish("ADMIN", p.getId());
+            withEvents.unpublish("ADMIN", p.getId());
+            verifyNoInteractions(events);
+        }
+
+        @Test
+        void failedTransition_publishesNothing() {
+            var p = stored(OwnerType.PARTNER, Status.DRAFT);
+            assertCode(() -> withEvents.publish("ADMIN", p.getId()), "PACKAGE_STATE", null);
+            assertCode(() -> withEvents.reject("ADMIN", p.getId(), "Gerekçe yeterli"), "PACKAGE_STATE", null);
+            verifyNoInteractions(events);
         }
     }
 

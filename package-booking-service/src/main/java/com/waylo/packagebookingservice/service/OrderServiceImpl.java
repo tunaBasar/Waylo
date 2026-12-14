@@ -1503,6 +1503,7 @@ public class OrderServiceImpl implements OrderService {
         }
         if (confirmed.isEmpty() && firstFailure != null) throw firstFailure;
         order.setStatus(OrderStatus.CONFIRMED);
+        if (order.getPaidAt() == null) order.setPaidAt(java.time.Instant.now()); // D116 booking document "Ödeme tarihi", set once
         order = orderRepository.saveAndFlush(order);
         // LOYALTY 3.4: captured payment spends the held points; an item refunded right away gives its share back (4.1)
         pricingApplier.commitLoyalty(orderId);
@@ -1792,7 +1793,8 @@ public class OrderServiceImpl implements OrderService {
                 false,
                 null,
                 hasSplit,
-                order.getCuratedPackageId()
+                order.getCuratedPackageId(),
+                order.getPaidAt()
         );
     }
 

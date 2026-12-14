@@ -300,6 +300,8 @@ export interface Order {
   /** True once the order is split; the split view is fetched only then. */
   split?: boolean;
   ownerDisplayName?: string | null;
+  /** D116: when the payment confirmed the order (booking document "Ödeme tarihi"); null before payment and for older orders. */
+  paidAt?: string | null;
 }
 
 export interface Voucher {

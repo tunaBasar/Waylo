@@ -58,6 +58,10 @@ public class Order {
     @Column(name = "curated_package_id", updatable = false)
     private UUID curatedPackageId;
 
+    /** D116: when the payment confirmed the order (status CONFIRMED), set once; null before payment and for older orders. */
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
@@ -79,6 +83,9 @@ public class Order {
 
     public Instant getHoldExpiresAt() { return holdExpiresAt; }
     public void setHoldExpiresAt(Instant holdExpiresAt) { this.holdExpiresAt = holdExpiresAt; }
+
+    public Instant getPaidAt() { return paidAt; }
+    public void setPaidAt(Instant paidAt) { this.paidAt = paidAt; }
 
     public UUID getCuratedPackageId() { return curatedPackageId; }
     public void setCuratedPackageId(UUID curatedPackageId) { this.curatedPackageId = curatedPackageId; }
