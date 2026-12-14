@@ -55,16 +55,29 @@ SF="$(prop storeFile)"; SP="$(prop storePassword)"; KA="$(prop keyAlias)"; KP="$
 cd "$MOBILE"
 [ -d node_modules ] || die "mobile/node_modules missing, run npm ci in mobile/ first"
 
-echo "== prebuild =="
-# prebuild rewrites the android/ios scripts in package.json; keep the tracked file unchanged
-PKG_BAK="$(mktemp)"
-cp package.json "$PKG_BAK"
-npx expo prebuild --platform android --clean --no-install
-cp "$PKG_BAK" package.json
-rm -f "$PKG_BAK"
-
 ANDROID_DIR="$MOBILE/android"
-[ -d "$ANDROID_DIR/app" ] || die "prebuild did not produce $ANDROID_DIR"
+
+# Prebuild only when the native config changed (app.json, app.config.ts, package.json, maps key) or android/ is
+# missing: a new API URL alone needs no prebuild, and --clean would throw away the warm android/ build.
+STAMP="$(cat app.json app.config.ts package.json 2>/dev/null | sha256sum | cut -c1-16)-$( [ -n "${GOOGLE_MAPS_ANDROID_KEY:-}" ] && printf %s "$GOOGLE_MAPS_ANDROID_KEY" | sha256sum | cut -c1-8 || echo nokey)"
+if [ "${WAYLO_PREBUILD:-}" = 1 ] || [ ! -d "$ANDROID_DIR/app" ] || [ "$(cat "$ANDROID_DIR/.waylo-prebuild" 2>/dev/null)" != "$STAMP" ]; then
+  echo "== prebuild =="
+  # prebuild rewrites the android/ios scripts in package.json; keep the tracked file unchanged
+  PKG_BAK="$(mktemp)"
+  cp package.json "$PKG_BAK"
+  EXPO_NO_GIT_STATUS=1 npx expo prebuild --platform android --clean --no-install
+  cp "$PKG_BAK" package.json
+  rm -f "$PKG_BAK"
+  [ -d "$ANDROID_DIR/app" ] || die "prebuild did not produce $ANDROID_DIR"
+  echo "$STAMP" > "$ANDROID_DIR/.waylo-prebuild"
+else
+  echo "== prebuild skipped (native config unchanged) =="
+fi
+
+# EXPO_PUBLIC_API_URL is inlined into the JS bundle, but Metro's transform cache does not key on it: one cache per
+# URL, and the bundle task always reruns, so a rebuild for a new URL never ships the old one.
+export EXPO_METRO_CACHE_OUTPUT_DIR="$REL_DIR/metro-cache/$(printf %s "$EXPO_PUBLIC_API_URL" | sha256sum | cut -c1-12)"
+mkdir -p "$EXPO_METRO_CACHE_OUTPUT_DIR"
 
 # Signing is passed as Gradle properties on the command line plus an init script
 # kept in the release dir, so nothing secret lands in the repo or android/ files.
@@ -100,11 +113,17 @@ cd "$ANDROID_DIR"
 ./gradlew --no-daemon --max-workers=2 \
   -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m" \
   -Dorg.gradle.workers.max=2 \
+  -Pkotlin.compiler.execution.strategy=in-process \
   -PreactNativeArchitectures="$ABIS" \
   -I "$INIT" \
+  :app:createBundleReleaseJsAndAssets --rerun \
   :app:assembleRelease
 
 APK="$(find "$ANDROID_DIR/app/build/outputs/apk/release" -name '*.apk' | head -n1)"
 [ -n "$APK" ] || die "APK not found after build"
+# the bundle must carry this build's API URL (Hermes bytecode keeps strings readable); grep -c reads to the end, so
+# unzip never hits a closed pipe under pipefail
+HITS="$(unzip -p "$APK" assets/index.android.bundle | grep -a -c -F "$EXPO_PUBLIC_API_URL" || true)"
+[ "${HITS:-0}" -gt 0 ] || die "the APK bundle does not contain $EXPO_PUBLIC_API_URL"
 echo
-echo "APK ready: $APK"
+echo "APK ready: $APK (API $EXPO_PUBLIC_API_URL)"
