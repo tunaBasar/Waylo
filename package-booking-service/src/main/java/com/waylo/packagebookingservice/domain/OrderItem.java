@@ -75,7 +75,7 @@ public class OrderItem {
     @Column(name = "flight_number", length = 10) private String flightNumber;
     @Column(name = "departure_at") private Instant departureAt;
     @Column(name = "arrival_at") private Instant arrivalAt;
-    @Column(name = "seat_number", length = 32) private String seatNumber;
+    @Column(name = "seat_number", length = 200) private String seatNumber;
     /** D110: TRY hold price of Duffel seats refused at ticketing (V25); null when none. */
     @Column(name = "seat_refund_amount", precision = 12, scale = 2) private BigDecimal seatRefundAmount;
     @Column(name = "passenger_first_name", length = 80) private String passengerFirstName;
@@ -116,6 +116,8 @@ public class OrderItem {
     @Column(name = "international", nullable = false) private boolean international;
     /** DUFFEL-ADAPTER-CONTRACT.md 2.5: flown segments as returned by the seat service (JSON array), null for old items. */
     @Column(name = "flight_segments_json") private String flightSegmentsJson;
+    /** D112 (V27): Duffel passengers with their seats and bags, JSON; null for older items and INTERNAL. */
+    @Column(name = "duffel_passengers_json", columnDefinition = "TEXT") private String duffelPassengersJson;
     @Column(name = "conditions_of_carriage_url", length = 500) private String conditionsOfCarriageUrl;
     /** fox 08.12: PENDING while a DUFFEL ticket's outcome is unknown, then TICKETED or FAILED; null otherwise. */
     @Column(name = "ticketing_status", length = 20) private String ticketingStatus;
@@ -245,6 +247,8 @@ public class OrderItem {
     public void setInternational(boolean v) { this.international = v; }
     public String getFlightSegmentsJson() { return flightSegmentsJson; }
     public void setFlightSegmentsJson(String v) { this.flightSegmentsJson = v; }
+    public String getDuffelPassengersJson() { return duffelPassengersJson; }
+    public void setDuffelPassengersJson(String v) { this.duffelPassengersJson = v; }
     public String getConditionsOfCarriageUrl() { return conditionsOfCarriageUrl; }
     public void setConditionsOfCarriageUrl(String v) { this.conditionsOfCarriageUrl = v; }
     public String getTicketingStatus() { return ticketingStatus; }

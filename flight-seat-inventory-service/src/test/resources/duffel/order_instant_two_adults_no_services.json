@@ -1,0 +1,16 @@
+{
+  "data": {
+    "id": "ord_0000TWOADULTS0000002",
+    "type": "instant",
+    "booking_reference": "TWO113",
+    "total_amount": "204.80",
+    "total_currency": "USD",
+    "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+    "services": [],
+    "documents": [
+      {"type": "electronic_ticket", "unique_identifier": "1252328399911", "passenger_ids": ["pas_0000TWOADULTS000000P1"]},
+      {"type": "electronic_ticket", "unique_identifier": "1252328399912", "passenger_ids": ["pas_0000TWOADULTS000000P2"]}
+    ],
+    "available_actions": ["cancel"]
+  }
+}

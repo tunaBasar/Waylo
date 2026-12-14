@@ -1111,4 +1111,119 @@ class OrderServiceImplTest {
         i.setUnitAmount(new BigDecimal("6000.00")); // 503.37 discount: 1276.17 x 6000 / 6503.37 = 1177.39...
         assertThat(OrderServiceImpl.seatCustomerRefund(i)).isEqualByComparingTo("1177.39");
     }
+
+    // --- DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3: passengers and bags pass through to the hold ---
+
+    private com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto twoAdultHold(UUID holdId) {
+        return new com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto(holdId, "DUFFEL", "ZZ1234",
+                "Duffel Airways", "IST", "LHR", Instant.parse("2026-12-22T05:00:00Z"), Instant.parse("2026-12-22T09:35:00Z"),
+                "BUSINESS", "2A · 2C", "ALI", "YILMAZ", "TRY", new BigDecimal("13772.43"), BigDecimal.ZERO, "HELD",
+                Instant.now().plusSeconds(3600), null, null, null, null, null, "USD", new BigDecimal("269.80"),
+                new BigDecimal("51.0468"), true, null, null, true, null, new BigDecimal("1786.64"), false, null,
+                null, null, new BigDecimal("1531.41"), 2, null);
+    }
+
+    @Test
+    void createFlight_duffelPassengersAndBagsGoToOneHold() {
+        UUID holdId = UUID.randomUUID();
+        when(flightHoldClient.hold(any())).thenReturn(new com.waylo.packagebookingservice.client.FlightHoldClient.Envelope<>(
+                true, twoAdultHold(holdId), null));
+        when(orderItemRepository.findByFulfillmentRef(holdId)).thenReturn(List.of());
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderItemRepository.saveAndFlush(any(OrderItem.class))).thenAnswer(inv -> inv.getArgument(0));
+        var passengers = List.of(
+                new com.waylo.packagebookingservice.dto.DuffelPassenger("Ali", "Yilmaz", "MR", "MALE",
+                        LocalDate.of(1990, 1, 2), "TR", "ali@example.com", "+905321234567", null, null, null),
+                new com.waylo.packagebookingservice.dto.DuffelPassenger("Ayşe", "Yilmaz", "MRS", "FEMALE",
+                        LocalDate.of(1992, 3, 4), "TR", null, null, null, null, null));
+        var bags = List.of(new com.waylo.packagebookingservice.dto.BagChoice("ase_1", 1));
+        var seats = List.of(new com.waylo.packagebookingservice.dto.SeatChoice(0, "2A", 0),
+                new com.waylo.packagebookingservice.dto.SeatChoice(0, "2C", 1));
+        var r = new com.waylo.packagebookingservice.dto.FlightOrderCreateRequest("DFL.offer.sig", null, "Ali", "Yilmaz",
+                null, null, null, null, "MALE", LocalDate.of(1990, 1, 2), "ali@example.com", "+905321234567", null, null,
+                null, seats, passengers, bags);
+
+        OrderResponse response = service.createFlightOrder(customerId, r);
+
+        ArgumentCaptor<com.waylo.packagebookingservice.client.FlightHoldClient.HoldRequest> req =
+                ArgumentCaptor.forClass(com.waylo.packagebookingservice.client.FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient).hold(req.capture());
+        assertThat(req.getValue().passengers()).isEqualTo(passengers);
+        assertThat(req.getValue().bags()).isEqualTo(bags);
+        assertThat(req.getValue().seats()).isEqualTo(seats);
+        assertThat(req.getValue().passengerEmail()).isEqualTo("ali@example.com");
+        assertThat(response.items()).hasSize(1);
+        assertThat(response.items().get(0).flight().seatNumber()).isEqualTo("2A · 2C");
+    }
+
+    @Test
+    void createFlight_internalOfferWithBagsIsExtrasNotAvailable() {
+        var r = new com.waylo.packagebookingservice.dto.FlightOrderCreateRequest("offer", null, "Ali", "Yilmaz", null,
+                "TCKN", TCKN, null, null, null, null, null, null, null, null, null, null,
+                List.of(new com.waylo.packagebookingservice.dto.BagChoice("ase_1", 1)));
+        assertThatThrownBy(() -> service.createFlightOrder(customerId, r))
+                .isInstanceOf(com.waylo.packagebookingservice.exception.BusinessRuleException.class)
+                .extracting(e -> ((com.waylo.packagebookingservice.exception.BusinessRuleException) e).getRuleCode())
+                .isEqualTo("EXTRAS_NOT_AVAILABLE");
+        verifyNoInteractions(flightHoldClient);
+    }
+
+    @Test
+    void createPackage_duffelFlightPassengersAreOneHoldAndOneItem() {
+        UUID holdId = UUID.randomUUID();
+        when(flightHoldClient.hold(any())).thenReturn(new com.waylo.packagebookingservice.client.FlightHoldClient.Envelope<>(
+                true, twoAdultHold(holdId), null));
+        when(orderRepository.saveAndFlush(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderItemRepository.saveAndFlush(any(OrderItem.class))).thenAnswer(inv -> inv.getArgument(0));
+        var p1 = new com.waylo.packagebookingservice.dto.FlightPassenger("Ali", "Yilmaz", null, null, null, null, "MR",
+                "MALE", LocalDate.of(1990, 1, 2), "ali@example.com", "+905321234567", null, null, null);
+        var p2 = new com.waylo.packagebookingservice.dto.FlightPassenger("Ayşe", "Yilmaz", null, null, null, null, "MRS",
+                "FEMALE", LocalDate.of(1992, 3, 4), null, null, null, null, null);
+        var item = new com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item(OrderItemVertical.FLIGHT, null, null,
+                null, null, null, null, null, null, "DFL.offer.sig", null, null, null, null, null, null, null, null, null,
+                null, null, null, List.of(p1, p2), null, null, null, null, null, null, null, null, null, null,
+                List.of(new com.waylo.packagebookingservice.dto.SeatChoice(0, "2A", 0)),
+                List.of(new com.waylo.packagebookingservice.dto.BagChoice("ase_1", 2)));
+        var request = new com.waylo.packagebookingservice.dto.PackageOrderCreateRequest(List.of(item), null, null);
+
+        OrderResponse response = service.createPackageOrder(customerId, request);
+
+        ArgumentCaptor<com.waylo.packagebookingservice.client.FlightHoldClient.HoldRequest> req =
+                ArgumentCaptor.forClass(com.waylo.packagebookingservice.client.FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient, times(1)).hold(req.capture());
+        assertThat(req.getValue().passengers()).hasSize(2);
+        assertThat(req.getValue().passengers().get(1).firstName()).isEqualTo("Ayşe");
+        assertThat(req.getValue().passengerFirstName()).isEqualTo("Ali");
+        assertThat(req.getValue().passengerEmail()).isEqualTo("ali@example.com");
+        assertThat(req.getValue().bags()).hasSize(1);
+        assertThat(response.items()).hasSize(1);
+    }
+
+    @Test
+    void duffelPassengersJsonGroupsSeatsAndBagsPerPassenger() {
+        var m = tools.jackson.databind.json.JsonMapper.builder().build();
+        var passengers = m.readTree("[{\"index\":0,\"firstName\":\"ALI\",\"lastName\":\"YILMAZ\"},"
+                + "{\"index\":1,\"firstName\":\"AYSE\",\"lastName\":\"YILMAZ\"}]");
+        var seats = m.readTree("[{\"segmentIndex\":0,\"designator\":\"2A\",\"passengerIndex\":0},"
+                + "{\"segmentIndex\":0,\"designator\":\"2C\",\"passengerIndex\":1}]");
+        var bags = m.readTree("[{\"id\":\"ase_1\",\"passengerIndex\":1,\"kind\":\"CHECKED\",\"maxWeightKg\":23,"
+                + "\"quantity\":2,\"price\":1531.41}]");
+        var hold = new com.waylo.packagebookingservice.client.FlightHoldClient.HoldDto(UUID.randomUUID(), "DUFFEL", "ZZ1234",
+                "Duffel Airways", "IST", "LHR", Instant.parse("2026-12-22T05:00:00Z"), Instant.parse("2026-12-22T09:35:00Z"),
+                "BUSINESS", "2A · 2C", "ALI", "YILMAZ", "TRY", new BigDecimal("13772.43"), BigDecimal.ZERO, "HELD",
+                Instant.now().plusSeconds(3600), null, null, null, null, null, "USD", new BigDecimal("269.80"),
+                new BigDecimal("51.0468"), true, null, null, true, seats, new BigDecimal("1786.64"), false, null,
+                passengers, bags, new BigDecimal("3062.82"), 2, null);
+        var json = m.readTree(OrderServiceImpl.duffelPassengersJson(hold));
+        assertThat(json.size()).isEqualTo(2);
+        assertThat(json.path(0).path("seats").path(0).asString()).isEqualTo("2A");
+        assertThat(json.path(0).path("bags").size()).isZero();
+        assertThat(json.path(1).path("firstName").asString()).isEqualTo("AYSE");
+        assertThat(json.path(1).path("seats").path(0).asString()).isEqualTo("2C");
+        assertThat(json.path(1).path("bags").path(0).path("kind").asString()).isEqualTo("CHECKED");
+        assertThat(json.path(1).path("bags").path(0).path("maxWeightKg").asInt()).isEqualTo(23);
+        assertThat(json.path(1).path("bags").path(0).path("quantity").asInt()).isEqualTo(2);
+        // INTERNAL and older holds: null
+        assertThat(OrderServiceImpl.duffelPassengersJson(twoAdultHold(UUID.randomUUID()))).isNull();
+    }
 }

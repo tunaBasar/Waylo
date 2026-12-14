@@ -24,31 +24,55 @@ public final class PassengerRules {
     private PassengerRules() {}
 
     public static Validated validate(HoldCommand c, LocalDate departureDate, boolean passportRequired) {
-        require(c.passengerGender(), "passengerGender");
-        require(c.passengerBirthDate(), "passengerBirthDate");
-        require(c.passengerEmail(), "passengerEmail");
-        require(c.passengerPhone(), "passengerPhone");
+        return validate(c.passengerFirstName(), c.passengerLastName(), null, c.passengerGender(),
+                c.passengerBirthDate(), c.passengerEmail(), c.passengerPhone(), c.passportNumber(),
+                c.passportCountry(), c.passportExpiry(), departureDate, passportRequired, "passenger");
+    }
+
+    /**
+     * One passenger of the D112 list (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3). The lead (index 0) needs e-mail and
+     * phone; the others take the lead's (Duffel gets the lead's e-mail and phone for everyone).
+     */
+    public static Validated validate(com.waylo.flightseatinventoryservice.supplier.SupplierDtos.PassengerInput p,
+                                     Validated lead, LocalDate departureDate, boolean passportRequired, int index) {
+        if (p == null) throw new BusinessRuleException("PASSENGER_DATA_REQUIRED", "passengers[" + index + "] is required");
+        String email = lead == null || (p.email() != null && !p.email().isBlank()) ? p.email() : lead.email();
+        String phone = lead == null || (p.phone() != null && !p.phone().isBlank()) ? p.phone() : lead.phone();
+        return validate(p.firstName(), p.lastName(), p.title(), p.gender(), p.birthDate(), email, phone,
+                p.passportNumber(), p.passportCountry(), p.passportExpiry(), departureDate, passportRequired,
+                "passengers[" + index + "].");
+    }
+
+    private static Validated validate(String firstName, String lastName, String title, String genderIn,
+                                      LocalDate birthDate, String emailIn, String phoneIn, String passportNumberIn,
+                                      String passportCountryIn, LocalDate passportExpiryIn, LocalDate departureDate,
+                                      boolean passportRequired, String prefix) {
+        String f = "passenger".equals(prefix) ? "passenger" : prefix;
+        require(genderIn, f + "Gender");
+        require(birthDate, f + "BirthDate");
+        require(emailIn, f + "Email");
+        require(phoneIn, f + "Phone");
         if (passportRequired) {
-            require(c.passportNumber(), "passportNumber");
-            require(c.passportCountry(), "passportCountry");
-            require(c.passportExpiry(), "passportExpiry");
+            require(passportNumberIn, "passenger".equals(prefix) ? "passportNumber" : prefix + "passportNumber");
+            require(passportCountryIn, "passenger".equals(prefix) ? "passportCountry" : prefix + "passportCountry");
+            require(passportExpiryIn, "passenger".equals(prefix) ? "passportExpiry" : prefix + "passportExpiry");
         }
-        if (c.passengerBirthDate().plusYears(18).isAfter(departureDate)) {
+        if (birthDate.plusYears(18).isAfter(departureDate)) {
             throw new BusinessRuleException("PASSENGER_AGE_UNSUPPORTED",
                     "Şimdilik yalnız 18 yaş ve üstü yetişkin yolcu için bilet alınabilir.");
         }
-        String gender = c.passengerGender().trim().toUpperCase(Locale.ROOT);
+        String gender = genderIn.trim().toUpperCase(Locale.ROOT);
         if (!gender.equals("MALE") && !gender.equals("FEMALE")) {
             throw invalid("Unvan Bay ya da Bayan olmalıdır.");
         }
-        String email = c.passengerEmail().trim();
+        String email = emailIn.trim();
         if (!EMAIL.matcher(email).matches()) throw invalid("E-posta adresi geçerli değil.");
-        String phone = c.passengerPhone().replace(" ", "");
+        String phone = phoneIn.replace(" ", "");
         if (!E164.matcher(phone).matches()) {
             throw invalid("Telefon numarası uluslararası biçimde olmalıdır, örneğin +905321234567.");
         }
-        String given = transliterate(c.passengerFirstName());
-        String family = transliterate(c.passengerLastName());
+        String given = transliterate(firstName);
+        String family = transliterate(lastName);
         if (!LATIN_NAME.matcher(given).matches() || !LATIN_NAME.matcher(family).matches()) {
             throw invalid("Ad ve soyad yalnız harflerden oluşmalıdır.");
         }
@@ -56,9 +80,9 @@ public final class PassengerRules {
         String passportCountry = null;
         LocalDate passportExpiry = null;
         if (passportRequired) {
-            passportNumber = c.passportNumber().trim().toUpperCase(Locale.ROOT);
-            passportCountry = c.passportCountry().trim().toUpperCase(Locale.ROOT);
-            passportExpiry = c.passportExpiry();
+            passportNumber = passportNumberIn.trim().toUpperCase(Locale.ROOT);
+            passportCountry = passportCountryIn.trim().toUpperCase(Locale.ROOT);
+            passportExpiry = passportExpiryIn;
             if (!PASSPORT.matcher(passportNumber).matches()) throw invalid("Pasaport numarası geçerli değil.");
             if (!COUNTRY.matcher(passportCountry).matches()) throw invalid("Pasaportu veren ülke geçerli değil.");
             if (passportExpiry.isBefore(departureDate)) {
@@ -66,7 +90,12 @@ public final class PassengerRules {
             }
         }
         boolean male = gender.equals("MALE");
-        return new Validated(given, family, male ? "mr" : "ms", male ? "m" : "f", c.passengerBirthDate(), email,
+        String duffelTitle = male ? "mr" : "ms";
+        if (title != null && !title.isBlank()) {
+            String t = title.trim().toLowerCase(Locale.ROOT);
+            if (t.equals("mr") || t.equals("mrs") || t.equals("ms")) duffelTitle = t;
+        }
+        return new Validated(given, family, duffelTitle, male ? "m" : "f", birthDate, email,
                 phone, passportNumber, passportCountry, passportExpiry);
     }
 

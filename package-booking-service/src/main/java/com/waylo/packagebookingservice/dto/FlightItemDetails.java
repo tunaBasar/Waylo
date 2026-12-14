@@ -15,7 +15,20 @@ import java.util.List;
 public record FlightItemDetails(String flightNumber, Instant departureAt, Instant arrivalAt, String seatNumber, String passengerFirstName,
                                 String passengerLastName, String pnr, String ticketNumber, String supplier,
                                 String identityType, String identityNumber, String nationality, String airline,
-                                List<String> ticketNumbers, JsonNode segments, String conditionsOfCarriageUrl) {
+                                List<String> ticketNumbers, JsonNode segments, String conditionsOfCarriageUrl,
+                                JsonNode passengers) {
+    /**
+     * Without the D112 passengers. passengers (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3, V27): [{index, firstName, lastName,
+     * seats: ["12A"], bags: [{kind, maxWeightKg, quantity, price}]}], null for older items and INTERNAL.
+     */
+    public FlightItemDetails(String flightNumber, Instant departureAt, Instant arrivalAt, String seatNumber, String passengerFirstName,
+                             String passengerLastName, String pnr, String ticketNumber, String supplier,
+                             String identityType, String identityNumber, String nationality, String airline,
+                             List<String> ticketNumbers, JsonNode segments, String conditionsOfCarriageUrl) {
+        this(flightNumber, departureAt, arrivalAt, seatNumber, passengerFirstName, passengerLastName, pnr, ticketNumber, supplier,
+                identityType, identityNumber, nationality, airline, ticketNumbers, segments, conditionsOfCarriageUrl, null);
+    }
+
     public FlightItemDetails(String flightNumber, Instant departureAt, Instant arrivalAt, String seatNumber, String passengerFirstName,
                              String passengerLastName, String pnr, String ticketNumber, String supplier,
                              String identityType, String identityNumber, String nationality, String airline) {

@@ -57,7 +57,12 @@ public final class DuffelSeatMapMapper {
 
     /** The passenger's service for this seat, empty when the seat is missing or not available to the passenger. */
     public static Optional<SeatService> find(JsonNode seatMaps, JsonNode offer, int segmentIndex, String designator) {
-        String passengerId = passengerId(offer);
+        return find(seatMaps, offer, segmentIndex, designator, passengerId(offer));
+    }
+
+    /** The given Duffel passenger's service for this seat (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3: seats per passenger). */
+    public static Optional<SeatService> find(JsonNode seatMaps, JsonNode offer, int segmentIndex, String designator,
+                                             String passengerId) {
         List<Segment> offerSegments = DuffelOfferMapper.segments(offer);
         if (segmentIndex < 0 || segmentIndex >= offerSegments.size() || designator == null) return Optional.empty();
         List<JsonNode> maps = list(seatMaps);

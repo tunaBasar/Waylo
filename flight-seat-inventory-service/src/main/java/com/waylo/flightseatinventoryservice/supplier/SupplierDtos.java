@@ -9,7 +9,34 @@ import java.util.UUID;
 public final class SupplierDtos {
     private SupplierDtos() {}
 
-    public record OfferSearch(String from, String to, LocalDate date, int adults) {}
+    /**
+     * cabin: ECONOMY, PREMIUM_ECONOMY, BUSINESS or FIRST (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 1); null = not given:
+     * Duffel asks economy, INTERNAL keeps every cabin as before D112.
+     */
+    public record OfferSearch(String from, String to, LocalDate date, int adults, String cabin) {
+        public static final List<String> CABINS = List.of("ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST");
+
+        public OfferSearch {
+            cabin = normaliseCabin(cabin);
+        }
+
+        public OfferSearch(String from, String to, LocalDate date, int adults) {
+            this(from, to, date, adults, null);
+        }
+
+        public static String normaliseCabin(String cabin) {
+            if (cabin == null || cabin.isBlank()) return null;
+            String c = cabin.trim().toUpperCase(java.util.Locale.ROOT);
+            if (!CABINS.contains(c)) {
+                throw new com.waylo.flightseatinventoryservice.exception.BusinessRuleException("INVALID_CABIN",
+                        "cabin must be one of " + CABINS);
+            }
+            return c;
+        }
+
+        /** The cabin Duffel is asked for. */
+        public String cabinOrEconomy() { return cabin == null ? "ECONOMY" : cabin; }
+    }
 
     /** One day of the low-fare strip; minPrice/currency null and flights 0 when the day has no sellable offer. */
     public record FareDay(LocalDate date, java.math.BigDecimal minPrice, String currency, int flights) {}
@@ -46,7 +73,24 @@ public final class SupplierDtos {
                               String orderCorrelationId, String identityType, String identityNumber,
                               String nationality, String passengerGender, LocalDate passengerBirthDate,
                               String passengerEmail, String passengerPhone, String passportNumber,
-                              String passportCountry, LocalDate passportExpiry, List<SeatChoice> seats) {
+                              String passportCountry, LocalDate passportExpiry, List<SeatChoice> seats,
+                              List<PassengerInput> passengers, List<BagChoice> bags) {
+
+        /** With seats, without the D112 passengers list and bags. */
+        public HoldCommand(String offerId, String seatNumber, String passengerFirstName,
+                           String passengerLastName, UUID principalUserId, String idempotencyKey,
+                           String orderCorrelationId, String identityType, String identityNumber,
+                           String nationality, String passengerGender, LocalDate passengerBirthDate,
+                           String passengerEmail, String passengerPhone, String passportNumber,
+                           String passportCountry, LocalDate passportExpiry, List<SeatChoice> seats) {
+            this(offerId, seatNumber, passengerFirstName, passengerLastName, principalUserId, idempotencyKey,
+                    orderCorrelationId, identityType, identityNumber, nationality, passengerGender, passengerBirthDate,
+                    passengerEmail, passengerPhone, passportNumber, passportCountry, passportExpiry, seats, null, null);
+        }
+
+        public List<PassengerInput> passengersOrEmpty() { return passengers == null ? List.of() : passengers; }
+
+        public List<BagChoice> bagsOrEmpty() { return bags == null ? List.of() : bags; }
 
         /** Without seats (DUFFEL-ADAPTER-CONTRACT.md 5 fields only). */
         public HoldCommand(String offerId, String seatNumber, String passengerFirstName,
@@ -86,7 +130,30 @@ public final class SupplierDtos {
                              BigDecimal supplierAmount, BigDecimal fxRate, Boolean international,
                              List<Segment> segments, String conditionsOfCarriageUrl, Boolean testMode,
                              List<HeldSeat> seats, BigDecimal seatsAmount, Boolean seatsRefused,
-                             BigDecimal seatsRefundAmount) {
+                             BigDecimal seatsRefundAmount, List<HeldPassenger> passengers, List<HeldBag> bags,
+                             BigDecimal bagsAmount, Integer adults, BigDecimal servicesRefundAmount) {
+
+        /**
+         * With Duffel seats, without the D112 fields. seatsRefused / seatsRefundAmount cover every refused service
+         * (seats and bags) since D112; servicesRefundAmount is the same amount under its new name.
+         */
+        public FlightHold(UUID holdId, String supplier, String flightNumber, String airline,
+                          String departureAirport, String arrivalAirport, Instant departureTime,
+                          Instant arrivalTime, String cabin, String seatNumber,
+                          String passengerFirstName, String passengerLastName, String currency,
+                          BigDecimal totalAmount, BigDecimal supplierNetAmount, String status,
+                          Instant expiresAt, String pnr, String ticketNumber, String identityType,
+                          String identityNumber, String nationality, String supplierCurrency,
+                          BigDecimal supplierAmount, BigDecimal fxRate, Boolean international,
+                          List<Segment> segments, String conditionsOfCarriageUrl, Boolean testMode,
+                          List<HeldSeat> seats, BigDecimal seatsAmount, Boolean seatsRefused,
+                          BigDecimal seatsRefundAmount) {
+            this(holdId, supplier, flightNumber, airline, departureAirport, arrivalAirport, departureTime, arrivalTime,
+                    cabin, seatNumber, passengerFirstName, passengerLastName, currency, totalAmount, supplierNetAmount,
+                    status, expiresAt, pnr, ticketNumber, identityType, identityNumber, nationality, supplierCurrency,
+                    supplierAmount, fxRate, international, segments, conditionsOfCarriageUrl, testMode, seats,
+                    seatsAmount, seatsRefused, seatsRefundAmount, null, null, null, null, null);
+        }
 
         /** Without Duffel seats (INTERNAL, or a Duffel hold without seat choice). */
         public FlightHold(UUID holdId, String supplier, String flightNumber, String airline,
@@ -106,13 +173,50 @@ public final class SupplierDtos {
         }
     }
 
+    // ---------- Duffel extras (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 2) ----------
+
+    /** One extra bag option; price per piece in TRY. kind CHECKED or CARRY_ON. */
+    public record ExtraBag(String id, int passengerIndex, List<Integer> segmentIndexes, String kind, Integer maxWeightKg,
+                           int maxQuantity, BigDecimal price) {}
+
+    public record OfferExtras(String currency, List<ExtraBag> bags) {}
+
+    /** A chosen bag of a hold request. */
+    public record BagChoice(String id, Integer quantity) {}
+
+    /** A bag booked with the hold: price is per piece in TRY, amount = price x quantity. */
+    public record HeldBag(String id, int passengerIndex, List<Integer> segmentIndexes, String kind, Integer maxWeightKg,
+                          int quantity, BigDecimal price, BigDecimal amount, Boolean refused) {}
+
+    /**
+     * One passenger of a Duffel hold (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3). title MR, MRS or MS (optional, else from
+     * gender); e-mail and phone are needed on the lead (index 0) only.
+     */
+    public record PassengerInput(String firstName, String lastName, String title, String gender, LocalDate birthDate,
+                                 String nationality, String email, String phone, String passportNumber,
+                                 String passportCountry, LocalDate passportExpiry) {}
+
+    /** A passenger as shown on the hold; ticketNumber when ticketed (one per passenger, in order when known). */
+    public record HeldPassenger(int index, String firstName, String lastName, String ticketNumber) {}
+
     // ---------- Duffel seat map (SEAT-MAP-CONTRACT.md 6.2, 6.3) ----------
 
-    /** One chosen seat of a hold request: at most one per segment. */
-    public record SeatChoice(Integer segmentIndex, String designator) {}
+    /** One chosen seat of a hold request: at most one per segment and passenger; passengerIndex default 0. */
+    public record SeatChoice(Integer segmentIndex, String designator, Integer passengerIndex) {
+        public SeatChoice(Integer segmentIndex, String designator) {
+            this(segmentIndex, designator, null);
+        }
+
+        public int passengerIndexOrZero() { return passengerIndex == null ? 0 : passengerIndex; }
+    }
 
     /** A seat booked with the hold; price in TRY (0.00 free). refused: the airline did not confirm it at ticketing. */
-    public record HeldSeat(int segmentIndex, String flightNumber, String designator, BigDecimal price, Boolean refused) {}
+    public record HeldSeat(int segmentIndex, String flightNumber, String designator, BigDecimal price, Boolean refused,
+                           Integer passengerIndex) {
+        public HeldSeat(int segmentIndex, String flightNumber, String designator, BigDecimal price, Boolean refused) {
+            this(segmentIndex, flightNumber, designator, price, refused, null);
+        }
+    }
 
     public record SeatMap(String offerId, String currency, List<SeatMapSegment> segments) {}
 

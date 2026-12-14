@@ -1,0 +1,35 @@
+{
+  "data": [
+    {
+      "id": "sea_0000TWOADULTS0000001",
+      "segment_id": "seg_0000TWOADULTS0000001",
+      "slice_id": "sli_0000TWOADULTS000000S1",
+      "cabins": [
+        {
+          "cabin_class": "business",
+          "deck": 0,
+          "aisles": 1,
+          "wings": null,
+          "rows": [
+            {"sections": [
+              {"elements": [
+                {"type": "seat", "designator": "2A", "name": "Window seat", "disclosures": [],
+                 "available_services": [
+                   {"id": "ase_0000SEAT2AP1000000001", "passenger_id": "pas_0000TWOADULTS000000P1",
+                    "total_amount": "20.00", "total_currency": "USD"},
+                   {"id": "ase_0000SEAT2AP2000000001", "passenger_id": "pas_0000TWOADULTS000000P2",
+                    "total_amount": "20.00", "total_currency": "USD"}]},
+                {"type": "seat", "designator": "2C", "name": null, "disclosures": [],
+                 "available_services": [
+                   {"id": "ase_0000SEAT2CP1000000001", "passenger_id": "pas_0000TWOADULTS000000P1",
+                    "total_amount": "15.00", "total_currency": "USD"},
+                   {"id": "ase_0000SEAT2CP2000000001", "passenger_id": "pas_0000TWOADULTS000000P2",
+                    "total_amount": "15.00", "total_currency": "USD"}]}
+              ]}
+            ]}
+          ]
+        }
+      ]
+    }
+  ]
+}

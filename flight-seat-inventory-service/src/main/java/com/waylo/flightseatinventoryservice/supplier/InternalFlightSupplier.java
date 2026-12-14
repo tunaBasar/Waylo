@@ -94,6 +94,7 @@ public class InternalFlightSupplier implements FlightSupplier {
         for (FlightSummary f : flights) {
             if (!sellable(f, now)) continue;
             for (Map.Entry<String, CabinFare> e : cabinFares(seats.findAvailable(f.flightNumber(), now), search.adults()).entrySet()) {
+                if (search.cabin() != null && !search.cabin().equals(e.getKey())) continue; // D112 cabin filter
                 offers.add(toOffer(f, e.getKey(), e.getValue().price(), e.getValue().available(), search.adults(), now));
             }
         }

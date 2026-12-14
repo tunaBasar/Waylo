@@ -153,15 +153,15 @@ public class OrderEventListener {
     }
 
     /**
-     * SEAT-MAP-CONTRACT.md 6.3: the line of a ticket whose chosen seat the airline refused; null when no seat was refused.
-     * Amount as "₺450,00".
+     * DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3 (was SEAT-MAP-CONTRACT.md 6.3): the line of a ticket whose extra services
+     * (seats or bags) the airline refused; null when none was refused. Amount as "₺450,00".
      */
     static String seatRefusedText(BigDecimal seatRefund) {
         if (seatRefund == null || seatRefund.signum() <= 0) return null;
         DecimalFormat f = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("tr-TR")));
-        return "Seçtiğiniz koltuk havayolu tarafından onaylanmadı. Koltuk ücreti (₺"
+        return "Seçtiğiniz ek hizmetler (koltuk veya bagaj) havayolu tarafından onaylanmadı. Ücreti (₺"
                 + f.format(seatRefund.setScale(2, RoundingMode.HALF_EVEN))
-                + ") kartınıza iade edildi; koltuğunuz check-in sırasında atanacak.";
+                + ") kartınıza iade edildi.";
     }
 
     /** Instants (trailing Z/offset) are shown in Europe/Istanbul, local date-times as is, dates as dd.MM.yyyy. Unknown text is returned unchanged. */

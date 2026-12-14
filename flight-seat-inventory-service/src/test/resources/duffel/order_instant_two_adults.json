@@ -1,0 +1,30 @@
+{
+  "data": {
+    "id": "ord_0000TWOADULTS0000001",
+    "type": "instant",
+    "booking_reference": "TWO112",
+    "total_amount": "269.80",
+    "total_currency": "USD",
+    "owner": {"name": "Duffel Airways", "iata_code": "ZZ"},
+    "passengers": [
+      {"id": "pas_0000TWOADULTS000000P1", "given_name": "CAGLAR", "family_name": "OZTURK"},
+      {"id": "pas_0000TWOADULTS000000P2", "given_name": "AYSE", "family_name": "OZTURK"}
+    ],
+    "services": [
+      {"id": "ser_0000TWOSEAT0000000001", "type": "seat", "quantity": 1, "total_amount": "20.00", "total_currency": "USD",
+       "segment_ids": ["seg_0000TWOADULTS0000001"], "passenger_ids": ["pas_0000TWOADULTS000000P1"],
+       "metadata": {"designator": "2A", "name": "Window seat", "disclosures": []}},
+      {"id": "ser_0000TWOSEAT0000000002", "type": "seat", "quantity": 1, "total_amount": "15.00", "total_currency": "USD",
+       "segment_ids": ["seg_0000TWOADULTS0000001"], "passenger_ids": ["pas_0000TWOADULTS000000P2"],
+       "metadata": {"designator": "2C", "name": null, "disclosures": []}},
+      {"id": "ser_0000TWOBAG00000000001", "type": "baggage", "quantity": 1, "total_amount": "30.00", "total_currency": "USD",
+       "segment_ids": ["seg_0000TWOADULTS0000001"], "passenger_ids": ["pas_0000TWOADULTS000000P2"],
+       "metadata": {"type": "checked", "maximum_weight_kg": 23}}
+    ],
+    "documents": [
+      {"type": "electronic_ticket", "unique_identifier": "1252328399902", "passenger_ids": ["pas_0000TWOADULTS000000P2"]},
+      {"type": "electronic_ticket", "unique_identifier": "1252328399901", "passenger_ids": ["pas_0000TWOADULTS000000P1"]}
+    ],
+    "available_actions": ["cancel", "change", "update"]
+  }
+}

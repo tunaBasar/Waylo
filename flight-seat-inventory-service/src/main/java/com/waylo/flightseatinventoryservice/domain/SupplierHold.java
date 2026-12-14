@@ -85,6 +85,14 @@ public class SupplierHold {
     @Column(name = "seats_refused", nullable = false)
     private boolean seatsRefused;
 
+    /** D112: every passenger (JSON list, see V11); null on old one-passenger holds. */
+    @Column(name = "passengers_json", columnDefinition = "TEXT")
+    private String passengersJson;
+
+    /** D112: the offer's cabin; null on old holds (ECONOMY). */
+    @Column(name = "cabin", length = 20)
+    private String cabin;
+
     @Column(name = "airline", nullable = false, length = 100)
     private String airline;
 
@@ -241,6 +249,10 @@ public class SupplierHold {
     public void setSeatServicesJson(String v) { this.seatServicesJson = v; }
     public boolean isSeatsRefused() { return seatsRefused; }
     public void setSeatsRefused(boolean v) { this.seatsRefused = v; }
+    public String getPassengersJson() { return passengersJson; }
+    public void setPassengersJson(String v) { this.passengersJson = v; }
+    public String getCabin() { return cabin; }
+    public void setCabin(String v) { this.cabin = v; }
     public String getConditionsOfCarriageUrl() { return conditionsOfCarriageUrl; }
     public void setConditionsOfCarriageUrl(String v) { this.conditionsOfCarriageUrl = v; }
     public String getAirline() { return airline; }

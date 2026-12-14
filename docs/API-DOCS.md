@@ -321,6 +321,44 @@ Hold with seats: `POST /internal/flight-holds` takes optional `seats: [{segmentI
 per segment; INTERNAL 422 `SEATS_NOT_SUPPORTED`; taken seat 409 `SEAT_UNAVAILABLE`). The hold adds `seats[] {segmentIndex,
 flightNumber, designator, price, refused}`, `seatsAmount`, `seatsRefused`, `seatsRefundAmount`; `seatNumber` = "12A · 14C".
 
+#### D112: Duffel passengers, cabin class and extra bags (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 1-3)
+
+Search: `GET /api/flight-offers` and `/calendar` take `cabin=ECONOMY|PREMIUM_ECONOMY|BUSINESS|FIRST` (any case; other
+values 422 `INVALID_CABIN`). Duffel is asked for `adults` x `{type: adult}` and `cabin_class` = the cabin in lower case
+(ECONOMY when `cabin` is missing); the 2-minute search cache is keyed by route, date, adults and cabin. INTERNAL offers are
+filtered to the given cabin (ECONOMY or BUSINESS seats; PREMIUM_ECONOMY and FIRST give none); without `cabin` INTERNAL
+keeps every cabin as before. A DUFFEL offer for N adults (1..9, no more 422 for N > 1): `adults` = N, `groupTotal` =
+Duffel `total_amount` in TRY (everyone), `totalAmount` = `groupTotal / N` half up (display only), `cabin` = the offer's
+cabin. `GET /api/flight-offers/{offerId}?adults=N` for a DUFFEL offer of another passenger count: 422
+`PASSENGER_COUNT_MISMATCH`; FARE_CHANGED compares `groupTotal`.
+
+`GET /api/flight-offers/{offerId}/extras` (public, DUFFEL only; INTERNAL 404 `EXTRAS_NOT_AVAILABLE`): from Duffel
+`GET /air/offers/{id}?return_available_services=true`, baggage services only. Response `data`: `{currency: "TRY", bags[]
+{id, passengerIndex, segmentIndexes[], kind: CHECKED|CARRY_ON, maxWeightKg, maxQuantity, price}}`; `price` per piece,
+converted like the fare (same rate, buffer and rounding). No bag services: `bags: []`.
+
+Booking: `POST /api/orders/flight` takes `passengers[]` {firstName, lastName, title MR|MRS|MS, gender MALE|FEMALE,
+birthDate, nationality, email, phone, passportNumber, passportCountry, passportExpiry} (one per adult, in order; e-mail
+and phone on the first only, Duffel gets the lead's for everyone; the flat passenger* fields stay the lead's) and
+`bags[] {id, quantity}`. `POST /api/orders/package`: a DUFFEL FLIGHT item sends the adults in `flightPassengers` with the
+same fields (identity optional; `Item.passengers` stays the BUS list) and `bags`; one adult may keep the flat passenger*
+fields. `seats[]` gains `passengerIndex` (default 0): at most one seat per passenger and segment, no seat twice; the seat
+map service of that passenger's Duffel id is booked. INTERNAL items with bags: 422 `EXTRAS_NOT_AVAILABLE`.
+Hold (`POST /internal/flight-holds`): `passengers[]`, `bags[]`; a DUFFEL offer for N > 1 adults needs exactly N
+passengers (422 `PASSENGER_COUNT_MISMATCH`, also for the flat single-passenger fields; a passenger with missing data:
+422 `PASSENGER_DATA_REQUIRED`). Unknown bag id or quantity above the maximum: 409
+`BAG_UNAVAILABLE` "Seçtiğiniz bagaj artık sunulmuyor. Lütfen yeniden seçin.". Bags add to the hold total like seats; with
+seats or bags the hold stays local and the instant order at ticketing carries every passenger and every service
+(`services[{id, quantity}]`, payment = offer total + services). The hold answer adds `passengers[] {index, firstName,
+lastName, ticketNumber}`, `bags[] {id, passengerIndex, segmentIndexes, kind, maxWeightKg, quantity, price, amount,
+refused}`, `bagsAmount`, `adults`, `servicesRefundAmount` (= `seatsRefundAmount`, every refused seat and bag);
+`ticketNumber` lists one e-ticket per passenger in passenger order; `cabin` is the offer's cabin. Duffel refuses a
+service: one retry without services, the refused services' share goes back through settle-ticketed (the ticket mail:
+"Seçtiğiniz ek hizmetler (koltuk veya bagaj) havayolu tarafından onaylanmadı. Ücreti (₺X) kartınıza iade edildi.").
+Order: one FLIGHT item for all adults, amount = Duffel total + services, service fee = flight fee x adults;
+`seat_number` holds every seat (V26: 200 characters). flight-seat-inventory V11: `supplier_holds.passengers_json`,
+`cabin`.
+
 
 ---
 

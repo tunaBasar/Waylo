@@ -106,9 +106,9 @@ class DuffelFlightSupplierTest {
     }
 
     @Test
-    void moreThanOneAdultIsUnsupported() {
+    void moreThanNineAdultsAreUnsupported() {
         BusinessRuleException e = assertThrows(BusinessRuleException.class,
-                () -> supplier.searchOffers(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 2)));
+                () -> supplier.searchOffers(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 10)));
         assertEquals("PASSENGER_COUNT_UNSUPPORTED", e.getRuleCode());
     }
 

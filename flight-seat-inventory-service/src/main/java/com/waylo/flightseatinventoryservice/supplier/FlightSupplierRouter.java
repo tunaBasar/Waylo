@@ -42,7 +42,7 @@ public class FlightSupplierRouter {
     /** Offers sorted by departure then price; partial = Duffel did not answer (header X-Waylo-Partial: DUFFEL). */
     public record SearchResult(List<FlightOffer> offers, boolean partial) {}
 
-    private record CacheKey(String from, String to, LocalDate date, int adults) {}
+    private record CacheKey(String from, String to, LocalDate date, int adults, String cabin) {}
 
     private record CacheEntry(Instant at, List<FlightOffer> offers) {}
 
@@ -65,8 +65,10 @@ public class FlightSupplierRouter {
 
     public SearchResult search(OfferSearch s) {
         AirportPair pair = AirportPair.of(s.from(), s.to());
-        OfferSearch normalised = new OfferSearch(pair.from(), pair.to(), s.date(), s.adults());
-        CompletableFuture<List<FlightOffer>> remote = duffel.isPresent() && s.adults() == 1
+        OfferSearch normalised = new OfferSearch(pair.from(), pair.to(), s.date(), s.adults(), s.cabin());
+        // D112: Duffel sells 1..9 adults (InternalFlightSupplier checks the same range and fails the search outside it)
+        CompletableFuture<List<FlightOffer>> remote = duffel.isPresent() && s.adults() >= 1
+                && s.adults() <= InternalFlightSupplier.MAX_ADULTS
                 ? CompletableFuture.supplyAsync(() -> duffelOffers(normalised), executor)
                 : null;
         List<FlightOffer> all = new ArrayList<>(internal.searchOffers(normalised));
@@ -90,7 +92,7 @@ public class FlightSupplierRouter {
     }
 
     private List<FlightOffer> duffelOffers(OfferSearch s) {
-        CacheKey key = new CacheKey(s.from(), s.to(), s.date(), s.adults());
+        CacheKey key = new CacheKey(s.from(), s.to(), s.date(), s.adults(), s.cabinOrEconomy());
         Instant now = clock.instant();
         CacheEntry hit = cache.get(key);
         if (hit != null && hit.at().plus(CACHE_TTL).isAfter(now)) {
@@ -104,10 +106,8 @@ public class FlightSupplierRouter {
 
     public FlightOffer getOffer(String offerId, int adults) {
         if (DuffelOfferCodec.isDuffel(offerId)) {
-            if (adults != 1) {
-                throw new BusinessRuleException("PASSENGER_COUNT_UNSUPPORTED", "Duffel offers are sold for one adult");
-            }
-            return requireDuffel().getOffer(offerId);
+            InternalFlightSupplier.requireAdults(adults);
+            return requireDuffel().getOffer(offerId, adults);
         }
         return internal.getOffer(offerId, adults);
     }
@@ -117,6 +117,9 @@ public class FlightSupplierRouter {
         if (!c.seatsOrEmpty().isEmpty()) {
             // SEAT-MAP-CONTRACT.md 6.3: INTERNAL offers keep seatNumber
             throw new BusinessRuleException(SEATS_NOT_SUPPORTED, SEATS_NOT_SUPPORTED_TEXT);
+        }
+        if (!c.bagsOrEmpty().isEmpty()) {
+            throw new BusinessRuleException("EXTRAS_NOT_AVAILABLE", EXTRAS_NOT_AVAILABLE_TEXT);
         }
         return internal.hold(c);
     }
@@ -131,6 +134,16 @@ public class FlightSupplierRouter {
             throw new ResourceNotFoundException("SEAT_MAP_NOT_AVAILABLE", SEAT_MAP_NOT_AVAILABLE_TEXT, true);
         }
         return duffel.get().seatMap(offerId);
+    }
+
+    static final String EXTRAS_NOT_AVAILABLE_TEXT = "Bu uçuş için ek hizmet sunulmuyor.";
+
+    /** Duffel extra bags (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 2); INTERNAL offers: 404 EXTRAS_NOT_AVAILABLE. */
+    public OfferExtras extras(String offerId) {
+        if (!DuffelOfferCodec.isDuffel(offerId) || duffel.isEmpty()) {
+            throw new ResourceNotFoundException("EXTRAS_NOT_AVAILABLE", EXTRAS_NOT_AVAILABLE_TEXT, true);
+        }
+        return duffel.get().extras(offerId);
     }
 
     public FlightHold getHold(UUID id) { return forHold(id).getHold(id); }

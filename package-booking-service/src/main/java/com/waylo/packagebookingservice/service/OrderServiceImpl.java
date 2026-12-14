@@ -239,19 +239,33 @@ public class OrderServiceImpl implements OrderService {
                 request.identityNumber(), request.nationality());
         boolean withSeats = request.seats() != null && !request.seats().isEmpty();
         if (withSeats && !duffelOffer(request.offerId())) throw seatsNotSupported();
+        boolean withBags = request.bags() != null && !request.bags().isEmpty();
+        boolean withList = request.passengers() != null && !request.passengers().isEmpty();
+        if ((withBags || withList) && !duffelOffer(request.offerId())) {
+            throw new BusinessRuleException("EXTRAS_NOT_AVAILABLE", "Bu uçuş için ek hizmet sunulmuyor.");
+        }
         UUID orderId = UUID.randomUUID();
         String seat = request.seatNumber() == null || request.seatNumber().isBlank() ? "" : request.seatNumber().trim().toUpperCase();
         // one hold per (user, offer, seat, passenger, Duffel seats): a double submit returns the same hold, the order below is new
         String key = "fo-" + UUID.nameUUIDFromBytes((actorUserId + ":" + request.offerId() + ":" + seat + ":"
                 + request.passengerFirstName().trim() + ":" + request.passengerLastName().trim()
-                + (withSeats ? ":" + com.waylo.packagebookingservice.dto.SeatChoice.key(request.seats()) : ""))
+                + (withSeats ? ":" + com.waylo.packagebookingservice.dto.SeatChoice.key(request.seats()) : "")
+                + (withBags ? ":b" + com.waylo.packagebookingservice.dto.BagChoice.key(request.bags()) : "")
+                + (withList ? ":n" + request.passengers().stream().map(p -> p.firstName().trim() + "/" + p.lastName().trim())
+                        .collect(java.util.stream.Collectors.joining(",")) : ""))
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        FlightHoldClient.HoldDto hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(request.offerId(),
+        FlightHoldClient.PassengerData leadData = new FlightHoldClient.PassengerData(request.passengerGender(),
+                request.passengerBirthDate(), request.passengerEmail(), request.passengerPhone(), request.passportNumber(),
+                request.passportCountry(), request.passportExpiry());
+        FlightHoldClient.HoldDto hold = (withBags || withList)
+                ? flightHoldClient.hold(new FlightHoldClient.HoldRequest(request.offerId(),
+                        request.passengerFirstName().trim(), request.passengerLastName().trim(), actorUserId, key,
+                        orderId.toString(), new FlightHoldClient.PassengerIdentityFields(identity.type(), identity.number(),
+                        identity.nationality()), leadData, request.seats(), request.passengers(), request.bags())).data()
+                : flightHoldClient.hold(new FlightHoldClient.HoldRequest(request.offerId(),
                 seat.isEmpty() ? null : seat, request.passengerFirstName().trim(), request.passengerLastName().trim(),
                 actorUserId, key, orderId.toString(), identity.type(), identity.number(), identity.nationality(),
-                new FlightHoldClient.PassengerData(request.passengerGender(), request.passengerBirthDate(),
-                        request.passengerEmail(), request.passengerPhone(), request.passportNumber(),
-                        request.passportCountry(), request.passportExpiry()), request.seats())).data();
+                leadData, request.seats())).data();
         if (!orderItemRepository.findByFulfillmentRef(hold.holdId()).isEmpty()) {
             // idempotent replay of an earlier request: return the order that already owns this hold
             OrderItem prior = orderItemRepository.findByFulfillmentRef(hold.holdId()).get(0);
@@ -266,7 +280,8 @@ public class OrderServiceImpl implements OrderService {
             PricingApplier.Priced priced = priceHeld("UÇUŞ", flightSellerOrganizationId, hold.totalAmount(),
                     hold.currency(), actorUserId, request.promoCode(), orderId,
                     hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate(), hold.isInternational());
-            BigDecimal fee = pricingApplier.flightServiceFee(); // FLIGHT-AGENT 1.1: one passenger, one leg
+            BigDecimal unitFee = pricingApplier.flightServiceFee(); // FLIGHT-AGENT 1.1: per passenger, one leg
+            BigDecimal fee = unitFee == null ? null : unitFee.multiply(BigDecimal.valueOf(hold.adultCount()));
             order.setTotalAmount(fee == null ? priced.net() : priced.net().add(fee));
             order.setStatus(OrderStatus.PENDING);
             order.setHoldExpiresAt(hold.expiresAt());
@@ -317,6 +332,8 @@ public class OrderServiceImpl implements OrderService {
         if (hold.segments() != null && hold.segments().isArray()) item.setFlightSegmentsJson(hold.segments().toString());
         if (hold.conditionsOfCarriageUrl() != null) item.setConditionsOfCarriageUrl(hold.conditionsOfCarriageUrl());
         item.setTestMode(Boolean.TRUE.equals(hold.testMode()));
+        String passengers = duffelPassengersJson(hold);
+        if (passengers != null) item.setDuffelPassengersJson(passengers);
         // SEAT-MAP-CONTRACT.md 6.3: TRY price of the Duffel seats the airline refused at ticketing
         if (Boolean.TRUE.equals(hold.seatsRefused()) && hold.seatsRefundAmount() != null
                 && hold.seatsRefundAmount().signum() > 0) {
@@ -325,6 +342,59 @@ public class OrderServiceImpl implements OrderService {
     }
 
     static final String SEATS_NOT_SUPPORTED_TEXT = "Bu uçuşta koltuk haritasından koltuk seçimi yapılamaz.";
+
+    private static final tools.jackson.databind.json.JsonMapper PASSENGERS_MAPPER =
+            tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /**
+     * D112 (V27): the Duffel passengers of the hold with their seats and bags, [{index, firstName, lastName, seats: ["12A"],
+     * bags: [{kind, maxWeightKg, quantity, price}]}]; null when the hold has no passengers list (INTERNAL, older holds).
+     */
+    static String duffelPassengersJson(FlightHoldClient.HoldDto hold) {
+        if (!"DUFFEL".equals(hold.supplier()) || hold.passengers() == null || !hold.passengers().isArray()
+                || hold.passengers().isEmpty()) {
+            return null;
+        }
+        tools.jackson.databind.node.ArrayNode out = PASSENGERS_MAPPER.createArrayNode();
+        for (tools.jackson.databind.JsonNode p : hold.passengers()) {
+            int index = p.path("index").asInt(0);
+            tools.jackson.databind.node.ObjectNode o = out.addObject();
+            o.put("index", index);
+            o.put("firstName", p.path("firstName").asString(null));
+            o.put("lastName", p.path("lastName").asString(null));
+            tools.jackson.databind.node.ArrayNode seats = o.putArray("seats");
+            if (hold.seats() != null) {
+                for (tools.jackson.databind.JsonNode s : hold.seats()) {
+                    if (s.path("passengerIndex").asInt(0) == index && !s.path("designator").isMissingNode()) {
+                        seats.add(s.path("designator").asString());
+                    }
+                }
+            }
+            tools.jackson.databind.node.ArrayNode bags = o.putArray("bags");
+            if (hold.bags() != null) {
+                for (tools.jackson.databind.JsonNode b : hold.bags()) {
+                    if (b.path("passengerIndex").asInt(0) != index) continue;
+                    tools.jackson.databind.node.ObjectNode bag = bags.addObject();
+                    bag.put("kind", b.path("kind").asString(null));
+                    if (b.path("maxWeightKg").isNumber()) bag.put("maxWeightKg", b.path("maxWeightKg").asInt());
+                    else bag.putNull("maxWeightKg");
+                    bag.put("quantity", b.path("quantity").asInt(1));
+                    if (b.path("price").isNumber()) bag.put("price", b.path("price").decimalValue());
+                    else bag.putNull("price");
+                }
+            }
+        }
+        return PASSENGERS_MAPPER.writeValueAsString(out);
+    }
+
+    private static tools.jackson.databind.JsonNode duffelPassengers(OrderItem item) {
+        if (item.getDuffelPassengersJson() == null || item.getDuffelPassengersJson().isBlank()) return null;
+        try {
+            return PASSENGERS_MAPPER.readTree(item.getDuffelPassengersJson());
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
 
     /** SEAT-MAP-CONTRACT.md 6.3: seats are for DUFFEL offers; INTERNAL offers keep seatNumber. */
     static BusinessRuleException seatsNotSupported() {
@@ -409,14 +479,18 @@ public class OrderServiceImpl implements OrderService {
         java.util.Map<String, java.util.Set<String>> identitiesByOffer = new java.util.HashMap<>();
         for (int i = 0; i < items.size(); i++) {
             var it = items.get(i);
-            if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null && hasFlatPassenger(it)) {
+            boolean duffelList = it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null
+                    && duffelOffer(it.offerId());
+            if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null && hasFlatPassenger(it)
+                    && !duffelList) {
                 throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i,
                         new IllegalArgumentException("Use either flightPassengers or the single passenger fields"));
             }
-            if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null && duffelOffer(it.offerId())) {
-                // DUFFEL-ADAPTER-CONTRACT.md 2.2: one adult per DUFFEL offer, with the flat passenger fields
+            // DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3: a DUFFEL item takes 1..9 adults in flightPassengers, one hold for all
+            if (it.vertical() == OrderItemVertical.FLIGHT && it.bags() != null && !it.bags().isEmpty()
+                    && !duffelOffer(it.offerId())) {
                 throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, new BusinessRuleException(
-                        "PASSENGER_COUNT_UNSUPPORTED", "A DUFFEL offer is sold for one adult, use the single passenger fields"));
+                        "EXTRAS_NOT_AVAILABLE", "Bu uçuş için ek hizmet sunulmuyor."));
             }
             if (it.vertical() == OrderItemVertical.FLIGHT && it.seats() != null && !it.seats().isEmpty()
                     && !duffelOffer(it.offerId())) {
@@ -430,7 +504,9 @@ public class OrderServiceImpl implements OrderService {
             if (it.vertical() == OrderItemVertical.FLIGHT) {
                 try { // reject a bad flight identity, a duplicate identity or seat before any hold is taken
                     var seen = identitiesByOffer.computeIfAbsent(it.offerId().trim(), k -> new java.util.HashSet<>());
-                    if (it.flightPassengers() == null) {
+                    if (duffelList) {
+                        // identities of DUFFEL passengers are optional; the seat service checks the passenger data
+                    } else if (it.flightPassengers() == null) {
                         PassengerIdentity.Identity id = identityFor("Item " + (i + 1) + " (flight passenger): ",
                                 it.offerId(), it.identityType(), it.identityNumber(), it.nationality());
                         if (id.number() != null && !seen.add(id.number())) {
@@ -466,9 +542,20 @@ public class OrderServiceImpl implements OrderService {
         }
         UUID orderId = UUID.randomUUID();
         List<Held> holds = new java.util.ArrayList<>();
+        java.util.Map<UUID, Integer> paxByHold = new java.util.HashMap<>();
         try {
             for (int i = 0; i < items.size(); i++) {
                 var it = items.get(i);
+                if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null && duffelOffer(it.offerId())) {
+                    try {
+                        Held h = takeHold(actorUserId, orderId, i, it);
+                        holds.add(h);
+                        paxByHold.put(h.holdId(), it.flightPassengers().size());
+                    } catch (RuntimeException e) {
+                        throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(i, e);
+                    }
+                    continue;
+                }
                 if (it.vertical() == OrderItemVertical.FLIGHT && it.flightPassengers() != null) {
                     // one hold and one order item per passenger, in list order
                     for (int k = 0; k < it.flightPassengers().size(); k++) {
@@ -505,11 +592,13 @@ public class OrderServiceImpl implements OrderService {
                 for (int i = 0; i < priced.size(); i++) withPoints.add(LoyaltySplit.apply(priced.get(i), loyaltyShares.get(i)));
                 priced = withPoints;
             }
-            // FLIGHT-AGENT 1.1: every FLIGHT hold is one passenger on one leg and carries the service fee
+            // FLIGHT-AGENT 1.1: the service fee counts per passenger (INTERNAL: one hold per passenger; DUFFEL: one hold
+            // for all adults, DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3)
             BigDecimal flightFee = holds.stream().anyMatch(h -> h.vertical() == OrderItemVertical.FLIGHT)
                     ? pricingApplier.flightServiceFee() : null;
             BigDecimal fees = flightFee == null ? BigDecimal.ZERO
-                    : flightFee.multiply(BigDecimal.valueOf(holds.stream().filter(h -> h.vertical() == OrderItemVertical.FLIGHT).count()));
+                    : flightFee.multiply(BigDecimal.valueOf(holds.stream().filter(h -> h.vertical() == OrderItemVertical.FLIGHT)
+                            .mapToLong(h -> paxByHold.getOrDefault(h.holdId(), 1)).sum()));
 
             Order order = new Order();
             order.setId(orderId);
@@ -533,7 +622,10 @@ public class OrderServiceImpl implements OrderService {
                 h.fill().accept(item);
                 priced.get(i).applyTo(item);
                 if (loyaltyShares.get(i).points() > 0) item.setLoyaltyPoints(loyaltyShares.get(i).points());
-                if (h.vertical() == OrderItemVertical.FLIGHT) item.setServiceFeeAmount(flightFee);
+                if (h.vertical() == OrderItemVertical.FLIGHT) {
+                    item.setServiceFeeAmount(flightFee == null ? null
+                            : flightFee.multiply(BigDecimal.valueOf(paxByHold.getOrDefault(h.holdId(), 1))));
+                }
                 saved.add(orderItemRepository.saveAndFlush(item));
             }
             eventPublisher.publishOrderCreated(new OrderCreatedEvent(
@@ -661,6 +753,57 @@ public class OrderServiceImpl implements OrderService {
                 }, hold.isInternational());
     }
 
+    /**
+     * A DUFFEL item with flightPassengers (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3): one hold for every adult. One adult
+     * with the flat fields keeps today's request (flightPassengers [{firstName, lastName}] only names the lead); else
+     * the list goes to the seat service and the flat fields default to the lead's.
+     */
+    private Held duffelFlightHeld(UUID user, UUID orderId, int index, String key,
+                                  com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item r) {
+        var list = r.flightPassengers();
+        var lead = list.get(0);
+        boolean flatOne = list.size() == 1 && !blank(r.passengerFirstName()) && r.passengerBirthDate() != null;
+        String first = blank(r.passengerFirstName()) ? lead.firstName().trim() : r.passengerFirstName().trim();
+        String last = blank(r.passengerLastName()) ? lead.lastName().trim() : r.passengerLastName().trim();
+        PassengerIdentity.Identity identity = identityFor("Item " + (index + 1) + " (flight passenger): ",
+                r.offerId(), r.identityType(), r.identityNumber(), r.nationality());
+        FlightHoldClient.PassengerData data = flatOne
+                ? new FlightHoldClient.PassengerData(r.passengerGender(), r.passengerBirthDate(), r.passengerEmail(),
+                        r.passengerPhone(), r.passportNumber(), r.passportCountry(), r.passportExpiry())
+                : new FlightHoldClient.PassengerData(lead.gender(), lead.birthDate(),
+                        blank(r.passengerEmail()) ? lead.email() : r.passengerEmail(),
+                        blank(r.passengerPhone()) ? lead.phone() : r.passengerPhone(),
+                        lead.passportNumber(), lead.passportCountry(), lead.passportExpiry());
+        List<com.waylo.packagebookingservice.dto.DuffelPassenger> passengers = flatOne ? null
+                : list.stream().map(com.waylo.packagebookingservice.dto.FlightPassenger::toDuffel).toList();
+        return duffelHeld(user, orderId, index, key, r.offerId(), first, last, identity, data, r.seats(), passengers,
+                r.bags());
+    }
+
+    private Held duffelHeld(UUID user, UUID orderId, int index, String key, String offerId, String firstName,
+                            String lastName, PassengerIdentity.Identity identity, FlightHoldClient.PassengerData lead,
+                            List<com.waylo.packagebookingservice.dto.SeatChoice> seats,
+                            List<com.waylo.packagebookingservice.dto.DuffelPassenger> passengers,
+                            List<com.waylo.packagebookingservice.dto.BagChoice> bags) {
+        if (flightSellerOrganizationId == null) {
+            throw new BusinessRuleException("FLIGHT_SELLER_NOT_CONFIGURED",
+                    "Flight sales are not open: no seller organization is configured");
+        }
+        var hold = flightHoldClient.hold(new FlightHoldClient.HoldRequest(offerId, firstName, lastName, user, key,
+                orderId.toString(), new FlightHoldClient.PassengerIdentityFields(identity.type(), identity.number(),
+                identity.nationality()), lead, seats, passengers, bags)).data();
+        return new Held(index, OrderItemVertical.FLIGHT, "UÇUŞ", flightSellerOrganizationId, hold.totalAmount(), hold.currency(),
+                hold.departureTime().atZone(java.time.ZoneId.of("Europe/Istanbul")).toLocalDate(),
+                hold.expiresAt(), hold.holdId(), item -> {
+                    item.setProductRef(UUID.nameUUIDFromBytes(("flight:" + hold.flightNumber()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                    item.setDescription(flightDescription(hold));
+                    applyFlight(item, hold);
+                    applyIdentity(item, identity);
+                    policyResolver.applyConfigured(item);
+                    airlineRulesPolicy(item);
+                }, hold.isInternational());
+    }
+
     private Held takeHold(UUID user, UUID orderId, int index, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item r) {
         String key = "pk-" + UUID.nameUUIDFromBytes((orderId + ":" + index).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         switch (r.vertical()) {
@@ -711,8 +854,17 @@ public class OrderServiceImpl implements OrderService {
                             "Flight sales are not open: no seller organization is configured");
                 }
                 String seat = blank(r.seatNumber()) ? null : r.seatNumber().trim().toUpperCase();
+                if (r.flightPassengers() != null && duffelOffer(r.offerId())) {
+                    return duffelFlightHeld(user, orderId, index, key, r);
+                }
                 PassengerIdentity.Identity identity = identityFor("Item " + (index + 1) + " (flight passenger): ",
                         r.offerId(), r.identityType(), r.identityNumber(), r.nationality());
+                if (duffelOffer(r.offerId()) && r.bags() != null && !r.bags().isEmpty()) {
+                    return duffelHeld(user, orderId, index, key, r.offerId(), r.passengerFirstName().trim(),
+                            r.passengerLastName().trim(), identity, new FlightHoldClient.PassengerData(r.passengerGender(),
+                                    r.passengerBirthDate(), r.passengerEmail(), r.passengerPhone(), r.passportNumber(),
+                                    r.passportCountry(), r.passportExpiry()), r.seats(), null, r.bags());
+                }
                 return flightHeld(user, orderId, index, key, r.offerId(), seat, r.passengerFirstName().trim(),
                         r.passengerLastName().trim(), identity, new FlightHoldClient.PassengerData(r.passengerGender(),
                                 r.passengerBirthDate(), r.passengerEmail(), r.passengerPhone(), r.passportNumber(),
@@ -1627,7 +1779,8 @@ public class OrderServiceImpl implements OrderService {
                                 item.getTicketNumber(), item.getSupplier(), item.getPassengerIdentityType(),
                                 PassengerIdentity.mask(item.getPassengerIdentityType(), item.getPassengerIdentityNumber()),
                                 item.getPassengerNationality(), item.getAirlineName(), ticketNumbers(item.getTicketNumber()),
-                                taxLines(item.getFlightSegmentsJson()), item.getConditionsOfCarriageUrl())
+                                taxLines(item.getFlightSegmentsJson()), item.getConditionsOfCarriageUrl(),
+                                duffelPassengers(item))
                         : null,
                 item.getGrossAmount() != null ? item.getGrossAmount() : item.getSubtotal(),
                 item.getDiscountAmount() != null ? item.getDiscountAmount() : BigDecimal.ZERO,

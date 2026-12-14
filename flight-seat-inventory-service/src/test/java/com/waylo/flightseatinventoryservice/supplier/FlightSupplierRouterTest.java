@@ -91,11 +91,14 @@ class FlightSupplierRouterTest {
     void offerAndHoldRoutedByPrefixAndStoredHold() {
         FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
         router.getOffer("DFL.a.b", 1);
-        verify(duffel).getOffer("DFL.a.b");
+        verify(duffel).getOffer("DFL.a.b", 1);
         router.getOffer("abc.def", 2);
         verify(internal).getOffer("abc.def", 2);
+        // D112: Duffel sells 1..9 adults
+        router.getOffer("DFL.a.b", 2);
+        verify(duffel).getOffer("DFL.a.b", 2);
         assertEquals("PASSENGER_COUNT_UNSUPPORTED",
-                assertThrows(BusinessRuleException.class, () -> router.getOffer("DFL.a.b", 2)).getRuleCode());
+                assertThrows(BusinessRuleException.class, () -> router.getOffer("DFL.a.b", 10)).getRuleCode());
 
         UUID duffelHold = UUID.randomUUID();
         when(duffel.owns(duffelHold)).thenReturn(true);
@@ -107,11 +110,42 @@ class FlightSupplierRouterTest {
     }
 
     @Test
-    void moreThanOneAdultSkipsDuffel() {
+    void moreThanNineAdultsSkipsDuffel() {
         when(internal.searchOffers(any())).thenReturn(List.of());
         FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
-        router.search(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 2));
+        router.search(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 10));
         verify(duffel, never()).searchOffers(any());
+    }
+
+    @Test
+    void twoAdultsBusinessGoToDuffelAndTheCacheKeyHasAdultsAndCabin() {
+        when(internal.searchOffers(any())).thenReturn(List.of());
+        when(duffel.searchOffers(any())).thenReturn(List.of());
+        FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
+        router.search(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 2, "business"));
+        router.search(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 2, "BUSINESS"));
+        router.search(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 2, "ECONOMY"));
+        router.search(new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 1, "BUSINESS"));
+        verify(duffel, times(1)).searchOffers(argThat(s -> s.adults() == 2 && "BUSINESS".equals(s.cabin())));
+        verify(duffel, times(1)).searchOffers(argThat(s -> s.adults() == 2 && "ECONOMY".equals(s.cabin())));
+        verify(duffel, times(1)).searchOffers(argThat(s -> s.adults() == 1 && "BUSINESS".equals(s.cabin())));
+    }
+
+    @Test
+    void unknownCabinIsRejected() {
+        assertEquals("INVALID_CABIN", assertThrows(BusinessRuleException.class,
+                () -> new OfferSearch("IST", "LHR", LocalDate.of(2026, 12, 22), 1, "LUXURY")).getRuleCode());
+    }
+
+    @Test
+    void internalOfferHasNoExtrasAndTakesNoBags() {
+        FlightSupplierRouter router = new FlightSupplierRouter(internal, provider(duffel), clock, 1000);
+        assertThrows(com.waylo.flightseatinventoryservice.exception.ResourceNotFoundException.class,
+                () -> router.extras("abc.def"));
+        HoldCommand c = new HoldCommand("abc.def", null, "Ali", "Kaya", UUID.randomUUID(), "k-bags", "o", "TCKN",
+                "10000000146", null, null, null, null, null, null, null, null, null, null,
+                List.of(new BagChoice("ase_1", 1)));
+        assertEquals("EXTRAS_NOT_AVAILABLE", assertThrows(BusinessRuleException.class, () -> router.hold(c)).getRuleCode());
     }
 
     // ---------- SEAT-MAP-CONTRACT.md 6.2, 6.3: INTERNAL offers ----------

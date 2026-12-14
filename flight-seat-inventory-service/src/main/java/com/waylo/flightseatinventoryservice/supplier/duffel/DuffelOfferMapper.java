@@ -49,16 +49,39 @@ public final class DuffelOfferMapper {
                 supplierCurrency, supplierTotal, rate.rate(), rate.date(), expires));
         List<String> fields = new ArrayList<>(List.of("BIRTH_DATE", "GENDER", "EMAIL", "PHONE"));
         if (offer.path("passenger_identity_documents_required").asBoolean(false)) fields.add("PASSPORT");
+        // DUFFEL-PASSENGERS-BAGS-CONTRACT.md 1: groupTotal is everyone's price, totalAmount per passenger (display)
+        int adults = adults(offer);
+        BigDecimal perPassenger = adults == 1 ? tryTotal
+                : tryTotal.divide(BigDecimal.valueOf(adults), 2, java.math.RoundingMode.HALF_UP);
 
         return new FlightOffer(offerId, SUPPLIER, first.flightNumber(), text(owner, "name"),
-                first.departureAirport(), last.arrivalAirport(), first.departureTime(), last.arrivalTime(), "ECONOMY",
-                "TRY", tryTotal, null, expires, 1, tryTotal, segments, segments.size() - 1, durationMinutes(offer, first, last),
+                first.departureAirport(), last.arrivalAirport(), first.departureTime(), last.arrivalTime(), cabin(offer),
+                "TRY", perPassenger, null, expires, adults, tryTotal, segments, segments.size() - 1, durationMinutes(offer, first, last),
                 ownerIata, text(owner, "logo_symbol_url"), text(owner, "conditions_of_carriage_url"),
                 international(offer), baggage(offer),
                 condition(offer.path("conditions").path("refund_before_departure"), supplierCurrency, rate, bufferPercent),
                 condition(offer.path("conditions").path("change_before_departure"), supplierCurrency, rate, bufferPercent),
                 supplierCurrency, supplierTotal, rate.rate(), rate.date(), TEST_AIRLINE_IATA.equals(ownerIata),
                 List.copyOf(fields), testMode);
+    }
+
+    /** Number of passengers of the offer (all adults in Waylo's requests); at least 1. */
+    public static int adults(JsonNode offer) {
+        JsonNode p = offer.path("passengers");
+        return p.isArray() && !p.isEmpty() ? p.size() : 1;
+    }
+
+    /** Duffel passenger ids in the offer's order. */
+    public static List<String> passengerIds(JsonNode offer) {
+        List<String> ids = new ArrayList<>();
+        for (JsonNode p : offer.path("passengers")) ids.add(p.path("id").asString());
+        return ids;
+    }
+
+    /** The offer's cabin (first segment, first passenger) in upper case; ECONOMY when Duffel does not say. */
+    public static String cabin(JsonNode offer) {
+        String c = text(offer.path("slices").path(0).path("segments").path(0).path("passengers").path(0), "cabin_class");
+        return c == null || c.isBlank() ? "ECONOMY" : c.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
     /** Segments of the (single) slice with times converted from airport local time to instants. */

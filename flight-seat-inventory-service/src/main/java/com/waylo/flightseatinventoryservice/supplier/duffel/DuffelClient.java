@@ -44,19 +44,35 @@ public class DuffelClient {
 
     /** One-way, one adult, economy, at most one connection; returns the offer request with its offers. */
     public JsonNode searchOffers(String origin, String destination, LocalDate date) {
+        return searchOffers(origin, destination, date, 1, "ECONOMY");
+    }
+
+    /**
+     * One-way, {@code adults} x {type: adult}, cabin_class = the cabin in lower case (DUFFEL-PASSENGERS-BAGS-CONTRACT.md
+     * 1), at most one connection.
+     */
+    public JsonNode searchOffers(String origin, String destination, LocalDate date, int adults, String cabin) {
         ObjectNode data = MAPPER.createObjectNode();
         ObjectNode slice = data.putArray("slices").addObject();
         slice.put("origin", origin);
         slice.put("destination", destination);
         slice.put("departure_date", date.toString());
-        data.putArray("passengers").addObject().put("type", "adult");
-        data.put("cabin_class", "economy");
+        ArrayNode passengers = data.putArray("passengers");
+        for (int i = 0; i < Math.max(1, adults); i++) {
+            passengers.addObject().put("type", "adult");
+        }
+        data.put("cabin_class", (cabin == null ? "ECONOMY" : cabin).toLowerCase(java.util.Locale.ROOT));
         data.put("max_connections", 1);
         return call("POST", "/air/offer_requests?return_offers=true&supplier_timeout=" + supplierTimeoutMs, data);
     }
 
     public JsonNode getOffer(String offerId) {
         return call("GET", "/air/offers/" + enc(offerId), null);
+    }
+
+    /** The offer with its available services (bags) (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 2). */
+    public JsonNode getOfferWithServices(String offerId) {
+        return call("GET", "/air/offers/" + enc(offerId) + "?return_available_services=true", null);
     }
 
     /** One seat map per segment (SEAT-MAP-CONTRACT.md 6.1); empty array when the airline gives none. */
@@ -67,6 +83,34 @@ public class DuffelClient {
     /** Instant order paid from the Duffel balance. */
     public JsonNode createInstantOrder(String offerId, Passenger p, BigDecimal amount, String currency) {
         return createInstantOrder(offerId, p, amount, currency, java.util.List.of());
+    }
+
+    /** A service on an instant order with its quantity (seat 1, bags 1..max). */
+    public record ServiceQuantity(String id, int quantity) {}
+
+    /**
+     * Instant order with every passenger and services (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3): the amount is the offer
+     * total plus the services. Hold orders never carry services.
+     */
+    public JsonNode createInstantOrder(String offerId, java.util.List<Passenger> passengers, BigDecimal amount,
+                                       String currency, java.util.List<ServiceQuantity> services) {
+        ObjectNode data = orderBody("instant", offerId, passengers);
+        if (services != null && !services.isEmpty()) {
+            ArrayNode arr = data.putArray("services");
+            for (ServiceQuantity s : services) {
+                arr.addObject().put("id", s.id()).put("quantity", s.quantity());
+            }
+        }
+        ObjectNode payment = data.putArray("payments").addObject();
+        payment.put("type", "balance");
+        payment.put("currency", currency);
+        payment.put("amount", amount.toPlainString());
+        return call("POST", "/air/orders", data);
+    }
+
+    /** Hold order with every passenger (no services). */
+    public JsonNode createHoldOrder(String offerId, java.util.List<Passenger> passengers) {
+        return call("POST", "/air/orders", orderBody("hold", offerId, passengers));
     }
 
     /**
@@ -130,10 +174,16 @@ public class DuffelClient {
     }
 
     static ObjectNode orderBody(String type, String offerId, Passenger p) {
+        return orderBody(type, offerId, java.util.List.of(p));
+    }
+
+    static ObjectNode orderBody(String type, String offerId, java.util.List<Passenger> passengers) {
         ObjectNode data = MAPPER.createObjectNode();
         data.put("type", type);
         data.putArray("selected_offers").add(offerId);
-        ObjectNode pax = data.putArray("passengers").addObject();
+        ArrayNode paxList = data.putArray("passengers");
+        for (Passenger p : passengers) {
+        ObjectNode pax = paxList.addObject();
         pax.put("id", p.id());
         pax.put("title", p.title());
         pax.put("gender", p.gender());
@@ -149,6 +199,7 @@ public class DuffelClient {
             doc.put("unique_identifier", p.passportNumber());
             doc.put("issuing_country_code", p.passportCountry());
             doc.put("expires_on", p.passportExpiry().toString());
+        }
         }
         return data;
     }

@@ -34,8 +34,9 @@ public class FlightOfferController {
     public ResponseEntity<ApiResponse<List<FlightOffer>>> search(
             @RequestParam String from, @RequestParam String to,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(defaultValue = "1") int adults) {
-        FlightSupplierRouter.SearchResult r = supplier.search(new OfferSearch(from, to, date, adults));
+            @RequestParam(defaultValue = "1") int adults,
+            @RequestParam(required = false) String cabin) {
+        FlightSupplierRouter.SearchResult r = supplier.search(new OfferSearch(from, to, date, adults, cabin));
         var response = ResponseEntity.ok();
         if (r.partial()) response.header(PARTIAL_HEADER, "DUFFEL");
         return response.body(ApiResponse.of(r.offers()));
@@ -47,8 +48,9 @@ public class FlightOfferController {
             @RequestParam String from, @RequestParam String to,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
             @RequestParam(defaultValue = "7") int days,
-            @RequestParam(defaultValue = "1") int adults) {
-        return ApiResponse.of(fareCalendar.calendar(from, to, start, days, adults));
+            @RequestParam(defaultValue = "1") int adults,
+            @RequestParam(required = false) String cabin) {
+        return ApiResponse.of(fareCalendar.calendar(from, to, start, days, adults, OfferSearch.normaliseCabin(cabin)));
     }
 
     @GetMapping("/{offerId}")
@@ -61,5 +63,12 @@ public class FlightOfferController {
     @GetMapping("/{offerId}/seat-map")
     public ApiResponse<SeatMap> seatMap(@PathVariable String offerId) {
         return ApiResponse.of(supplier.seatMap(offerId));
+    }
+
+    /** Duffel extra bags in TRY (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 2); INTERNAL offers 404 EXTRAS_NOT_AVAILABLE. */
+    @GetMapping("/{offerId}/extras")
+    public ApiResponse<com.waylo.flightseatinventoryservice.supplier.SupplierDtos.OfferExtras> extras(
+            @PathVariable String offerId) {
+        return ApiResponse.of(supplier.extras(offerId));
     }
 }
