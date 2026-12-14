@@ -32,7 +32,7 @@ export const adminPackagesApi = {
 };
 
 /** Public lookups of the editor (same endpoints the planner uses). */
-export interface PanelHotel { id: string; name: string; city: string; starRating: number | null }
+export interface PanelHotel { id: string; name: string; city: string; starRating: number | null; coverMediaId?: string | null; coverCredit?: string | null }
 export interface PanelRoomType { id: string; name: string; status?: string }
 const enc = encodeURIComponent;
 export const packageLookupApi = {

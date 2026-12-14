@@ -64,7 +64,7 @@ export function PartnerPackagePage({ id }: { id?: string }) {
           : 'Kaydettiğiniz paket taslak olarak kalır. İncelemeye gönderdiğinizde Waylo onayından sonra yayına girer.'}
         actions={pkg ? <StatusChip tone={PACKAGE_STATUS_TONE[pkg.status]}>{PACKAGE_STATUS_TEXT[pkg.status]}</StatusChip> : undefined} />
       {pkg?.status === 'REJECTED' && pkg.rejectionReason && <ErrorNotice text={`Ret gerekçesi: ${pkg.rejectionReason}`} />}
-      <PackageEditor initial={pkg ? formFrom(pkg) : undefined} ownHotels={ownHotels} readOnly={!editable}
+      <PackageEditor initial={pkg ? formFrom(pkg) : undefined} packageId={pkg?.id} ownHotels={ownHotels} readOnly={!editable}
         owner={{ ownerType: 'PARTNER', creatorName: membership?.organizationName ?? '' }}
         nextLabel="İncelemeye gönder" onSave={save} />
     </div>

@@ -2,12 +2,14 @@
  * D118 package editor form state and pure helpers. Only type imports, so test/curated-packages-panel.test.mjs can
  * transpile this file on its own.
  */
-import type { CuratedPackageRequest, ManagedCuratedPackage, PackageStatus, PackageTransportMode } from '@/lib/curated-packages';
+import type { CuratedPackage, CuratedPackageRequest, ManagedCuratedPackage, PackageStatus, PackageTransportMode } from '@/lib/curated-packages';
 
 export interface PackageForm {
   title: string; summary: string; description: string; nights: number;
   startFrom: string; startTo: string;
   city: string; hotelId: string; hotelName: string; hotelStars: number | null;
+  /** Cover snapshot of the chosen hotel, only for the card preview (the server stores its own snapshot). */
+  hotelCoverMediaId: string | null; hotelCoverCredit: string | null;
   roomTypeId: string; roomTypeName: string;
   transportMode: PackageTransportMode; originCity: string;
   carBranchId: string; carBranchName: string; carCategory: string;
@@ -15,7 +17,7 @@ export interface PackageForm {
 
 export const EMPTY_PACKAGE_FORM: PackageForm = {
   title: '', summary: '', description: '', nights: 3, startFrom: '', startTo: '',
-  city: '', hotelId: '', hotelName: '', hotelStars: null, roomTypeId: '', roomTypeName: '',
+  city: '', hotelId: '', hotelName: '', hotelStars: null, hotelCoverMediaId: null, hotelCoverCredit: null, roomTypeId: '', roomTypeName: '',
   transportMode: 'NONE', originCity: '', carBranchId: '', carBranchName: '', carCategory: '',
 };
 
@@ -24,6 +26,7 @@ export function formFrom(p: ManagedCuratedPackage): PackageForm {
     title: p.title, summary: p.summary, description: p.description ?? '', nights: p.nights,
     startFrom: p.startFrom ?? '', startTo: p.startTo ?? '',
     city: p.city, hotelId: p.hotel.id, hotelName: p.hotel.name, hotelStars: p.hotel.stars,
+    hotelCoverMediaId: p.hotel.coverMediaId, hotelCoverCredit: p.hotel.coverCredit,
     roomTypeId: p.hotel.roomTypeId ?? '', roomTypeName: p.hotel.roomTypeName ?? '',
     transportMode: p.transport.mode, originCity: p.transport.originCity ?? '',
     carBranchId: p.car?.branchId ?? '', carBranchName: p.car?.branchName ?? '', carCategory: p.car?.category ?? '',
@@ -49,11 +52,23 @@ export function previewFrom(f: PackageForm) {
   return {
     nights: f.nights,
     hotel: {
-      id: f.hotelId, name: f.hotelName || 'Otel seçilmedi', stars: f.hotelStars, coverMediaId: null, coverCredit: null,
+      id: f.hotelId, name: f.hotelName || 'Otel seçilmedi', stars: f.hotelStars,
+      coverMediaId: f.hotelCoverMediaId, coverCredit: f.hotelCoverCredit,
       roomTypeId: f.roomTypeId || null, roomTypeName: f.roomTypeId ? f.roomTypeName || null : null,
     },
     transport: { mode: f.transportMode, originCity: f.transportMode === 'NONE' ? null : opt(f.originCity) },
     car: f.carBranchId ? { branchId: f.carBranchId, branchName: f.carBranchName, category: opt(f.carCategory) } : null,
+  };
+}
+
+/** The customer card shape (CuratedPackage) built from the form, for the real PackageCard preview. */
+export function cardFrom(f: PackageForm, owner: Pick<CuratedPackage, 'ownerType' | 'creatorName'>, id = 'preview'): CuratedPackage {
+  const p = previewFrom(f);
+  return {
+    id, ownerType: owner.ownerType, creatorName: owner.creatorName,
+    title: f.title.trim() || 'Başlık', summary: f.summary.trim(), description: opt(f.description),
+    city: f.city.trim(), nights: f.nights, startFrom: opt(f.startFrom), startTo: opt(f.startTo),
+    hotel: p.hotel, transport: p.transport, car: p.car, publishedAt: null,
   };
 }
 

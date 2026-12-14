@@ -53,7 +53,7 @@ export function AdminPackagePage({ id }: { id?: string }) {
       <PageHeader title={pkg ? pkg.title : PACKAGE_WAYLO_NEW_TEXT} back={BACK} subtitle={subtitle}
         actions={pkg ? <StatusChip tone={PACKAGE_STATUS_TONE[pkg.status]}>{PACKAGE_STATUS_TEXT[pkg.status]}</StatusChip> : undefined} />
       {pkg?.rejectionReason && pkg.status === 'REJECTED' && <ErrorNotice text={`Gerekçe: ${pkg.rejectionReason}`} />}
-      <PackageEditor initial={pkg ? formFrom(pkg) : undefined} readOnly={!editable}
+      <PackageEditor initial={pkg ? formFrom(pkg) : undefined} packageId={pkg?.id} readOnly={!editable}
         owner={pkg ? { ownerType: pkg.ownerType, creatorName: pkg.creatorName } : { ownerType: 'WAYLO', creatorName: 'Waylo' }}
         nextLabel="Yayınla" onSave={save} />
     </div>

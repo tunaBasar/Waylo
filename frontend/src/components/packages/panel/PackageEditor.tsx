@@ -7,19 +7,22 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Field, Section, inputClass } from '@/components/panel';
+import { PackageCard } from '@/components/packages/PackageCard';
 import {
   CAR_CATEGORIES, CAR_CATEGORY_TEXT, PACKAGE_ANY_CATEGORY_OPTION, PACKAGE_ANY_ROOM_OPTION, PACKAGE_PRICE_NOTE,
   TRANSPORT_MODE_TEXT, creatorText, includedLines, nightsText, validateRequest,
   type CuratedPackageRequest, type PackageOwnerType, type PackageTransportMode,
 } from '@/lib/curated-packages';
 import { packageLookupApi, panelErrorText, type PanelHotel, type PanelRoomType } from '@/lib/curated-packages-panel';
-import { EMPTY_PACKAGE_FORM, hotelsOwnFirst, previewFrom, requestFrom, uniqueCities, type PackageForm } from './package-form';
+import { EMPTY_PACKAGE_FORM, cardFrom, hotelsOwnFirst, previewFrom, requestFrom, uniqueCities, type PackageForm } from './package-form';
 
 const MODES: PackageTransportMode[] = ['FLIGHT', 'BUS', 'NONE'];
 const NIGHTS = Array.from({ length: 21 }, (_, i) => i + 1);
 
-export function PackageEditor({ initial, ownHotels = [], owner, readOnly, saveLabel = 'Taslağı kaydet', nextLabel, onSave }: {
+export function PackageEditor({ initial, packageId, ownHotels = [], owner, readOnly, saveLabel = 'Taslağı kaydet', nextLabel, onSave }: {
   initial?: PackageForm;
+  /** Id of the saved package (card preview only). */
+  packageId?: string;
   /** HOTEL organizations: their own hotels, offered first. */
   ownHotels?: PanelHotel[];
   owner: { ownerType: PackageOwnerType; creatorName: string };
@@ -104,6 +107,7 @@ export function PackageEditor({ initial, ownHotels = [], owner, readOnly, saveLa
     const h = hotels.find(x => x.id === id);
     set({
       hotelId: id, hotelName: h?.name ?? '', hotelStars: h?.starRating ?? null, city: h?.city ?? f.city,
+      hotelCoverMediaId: h?.coverMediaId ?? null, hotelCoverCredit: h?.coverCredit ?? null,
       roomTypeId: '', roomTypeName: '', carBranchId: '', carBranchName: '', carCategory: '',
     });
   }
@@ -250,7 +254,13 @@ export function PackageEditor({ initial, ownHotels = [], owner, readOnly, saveLa
         )}
       </fieldset>
 
-      <aside aria-label="Önizleme" className="lg:sticky lg:top-20 lg:self-start">
+      <aside aria-label="Önizleme" className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <Section title="Müşteri kartı" description="Paketler listesinde görünecek kart.">
+          {/* The real customer card; inert so the preview never navigates to a package page. */}
+          <div inert data-testid="package-card-preview">
+            <PackageCard pkg={cardFrom(f, owner, packageId)} />
+          </div>
+        </Section>
         <Section title="Müşterinin göreceği">
           <div className="space-y-3 text-sm">
             <p className="font-semibold text-on-surface">{f.title.trim() || 'Başlık'}</p>

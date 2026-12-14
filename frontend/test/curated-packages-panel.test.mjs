@@ -66,6 +66,26 @@ test('admin tabs start with İncelemede and the reason is 5..500 chars', async (
   assert.equal(reasonValid('x'.repeat(501)), false);
 });
 
+test('cardFrom builds the customer card from the form, cover snapshot and creator included', async () => {
+  const { cardFrom, formFrom, EMPTY_PACKAGE_FORM } = await form();
+  const withCover = { ...managed, hotel: { ...managed.hotel, coverMediaId: 'm1', coverCredit: 'Foto: Otel' } };
+  const c = cardFrom(formFrom(withCover), { ownerType: 'PARTNER', creatorName: 'Deniz Otel' }, 'p1');
+  assert.equal(c.id, 'p1');
+  assert.equal(c.title, 'Bodrum kaçamağı');
+  assert.equal(c.city, 'Bodrum');
+  assert.equal(c.nights, 3);
+  assert.equal(c.creatorName, 'Deniz Otel');
+  assert.equal(c.publishedAt, null);
+  assert.deepEqual(c.hotel, { id: 'h1', name: 'Deniz Otel', stars: 4, coverMediaId: 'm1', coverCredit: 'Foto: Otel', roomTypeId: 'r1', roomTypeName: 'Deniz manzaralı' });
+  assert.deepEqual(c.transport, { mode: 'FLIGHT', originCity: 'İstanbul' });
+  assert.deepEqual(c.car, { branchId: 'b1', branchName: 'Bodrum Merkez', category: 'SUV' });
+  const empty = cardFrom(EMPTY_PACKAGE_FORM, { ownerType: 'WAYLO', creatorName: 'Waylo' });
+  assert.equal(empty.id, 'preview');
+  assert.equal(empty.title, 'Başlık');
+  assert.equal(empty.hotel.coverMediaId, null);
+  assert.equal(empty.car, null);
+});
+
 test('PACKAGE_MANAGE roles: owners and managers, not hotel staff', async () => {
   const { canManagePackages, packagesNavFor } = await perms();
   const m = role => ({ roles: [{ role, scopeType: 'HOTEL', scopeId: 'h1' }] });
