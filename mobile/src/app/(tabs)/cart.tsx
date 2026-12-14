@@ -29,6 +29,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { cartItemView, feeLineLabel, joinSentences } from '@/features/cart/display';
 import { seatsLineText } from '@/features/flights/seatMap';
+import { bagsLineText, passengerNamesText, seatNumbersText } from '@/features/flights/extras';
 import { hasTripPlan } from '@/features/plan/timeline';
 import { Tap } from '@/components/Tap';
 
@@ -148,7 +149,9 @@ export default function CartScreen() {
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical)} · ${cartItemView(i).title}`}</Text>
                 {cartItemView(i).detail ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{cartItemView(i).detail}</Text> : null}
                 {i.vertical === 'FLIGHT' && i.testMode ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{TEST_MODE_BADGE}</Text> : null}
-                {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{seatsLineText(i.seats, (v) => money(v, i.currency ?? 'TRY'))}</Text> : null}
+                {i.vertical === 'FLIGHT' && passengerNamesText(i.request) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{passengerNamesText(i.request)}</Text> : null}
+                {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${seatNumbersText(i.seats)} · ${seatsLineText(i.seats, (v) => money(v, i.currency ?? 'TRY'))}`}</Text> : null}
+                {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, (v) => money(v, i.currency ?? 'TRY')) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{bagsLineText(i.bags, (v) => money(v, i.currency ?? 'TRY'))}</Text> : null}
                 {i.amount != null && i.currency ? <Price amount={i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
                   <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null), i.vertical === 'FLIGHT' && feePerPax > 0 ? SERVICE_FEE_NOT_REFUNDED : null)}</Text>

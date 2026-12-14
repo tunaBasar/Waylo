@@ -1,6 +1,7 @@
 import {
   chosenSeatText, DECK_LABEL, scrollEdges, FACILITY_LABEL, layoutColumns, layoutFromOffer, layoutFromSeats, layoutSeatA11yLabel, layoutSeats, seatPriceText,
   seatsLineText, seatsRequest, seatState, seatsTotal, seatTypeLabel, segmentTabText, shortTry, toggleOfferSeat, type LayoutCell, type LayoutSeat,
+  offerPassengerTabText, passengerSeats, seatsForPassengers, segmentSeatsByPassenger,
   type MapSeat, type OfferSeatMap,
 } from '@/features/flights/seatMap';
 
@@ -139,13 +140,35 @@ describe('seat map CabinLayout (SEAT-MAP-CONTRACT 6.4)', () => {
     chosen = toggleOfferSeat(chosen, 0, by('12A'));
     eq(chosen, [{ segmentIndex: 0, designator: '12A', price: 0 }, { segmentIndex: 1, designator: '2A', price: 900 }]);
     eq(toggleOfferSeat(chosen, 0, by('12B')), chosen);
-    eq(seatsRequest(chosen), [{ segmentIndex: 0, designator: '12A' }, { segmentIndex: 1, designator: '2A' }]);
+    eq(seatsRequest(chosen), [{ segmentIndex: 0, designator: '12A', passengerIndex: 0 }, { segmentIndex: 1, designator: '2A', passengerIndex: 0 }]);
     eq(seatsTotal(chosen), 900);
     eq(seatsLineText(chosen, shortTry), 'Koltuk seçimi ₺900');
     eq(seatsLineText([], shortTry), null);
     chosen = toggleOfferSeat(chosen, 0, by('12A'));
     eq(chosen, [{ segmentIndex: 1, designator: '2A', price: 900 }]);
     eq(seatState(by('12B'), 0, [''], new Set(seats.filter((s) => s.available).map((s) => s.seatNumber))), 'occupied');
+  });
+
+  it('keeps one seat per passenger and segment and never the same seat twice (D112)', () => {
+    const free = (d: string, price = 450) => ({ seatNumber: d, available: true, price });
+    let chosen = toggleOfferSeat([], 0, free('14C'), 0);
+    chosen = toggleOfferSeat(chosen, 0, free('14D'), 1);
+    eq(chosen, [{ segmentIndex: 0, designator: '14C', price: 450 }, { segmentIndex: 0, designator: '14D', price: 450, passengerIndex: 1 }]);
+    eq(toggleOfferSeat(chosen, 0, free('14C'), 1), chosen);
+    chosen = toggleOfferSeat(chosen, 1, free('2A', 0), 1);
+    eq(segmentSeatsByPassenger(chosen, 0, 2), ['14C', '14D']);
+    eq(segmentSeatsByPassenger(chosen, 1, 2), ['', '2A']);
+    eq(passengerSeats(chosen, 1).map((c) => c.designator), ['14D', '2A']);
+    eq(seatsRequest(chosen), [
+      { segmentIndex: 0, designator: '14C', passengerIndex: 0 }, { segmentIndex: 0, designator: '14D', passengerIndex: 1 },
+      { segmentIndex: 1, designator: '2A', passengerIndex: 1 },
+    ]);
+    eq(seatsTotal(chosen), 900);
+    chosen = toggleOfferSeat(chosen, 0, free('14D'), 1);
+    eq(segmentSeatsByPassenger(chosen, 0, 2), ['14C', '']);
+    eq(seatsForPassengers(chosen, 1), [{ segmentIndex: 0, designator: '14C', price: 450 }]);
+    eq(offerPassengerTabText(0, '14C'), '1. yolcu · 14C');
+    eq(offerPassengerTabText(1, ''), '2. yolcu · Seçilmedi');
   });
 });
 

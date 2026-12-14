@@ -386,13 +386,35 @@ export function segmentTabText(s: Pick<OfferSeatSegment, 'departureAirport' | 'a
   return `${city(s.departureAirport)} → ${city(s.arrivalAirport)} · ${s.flightNumber}`;
 }
 
-/** A chosen Duffel seat per segment, as kept in the cart for display. */
-export interface ChosenOfferSeat { segmentIndex: number; designator: string; price: number }
+/** A chosen Duffel seat per segment and passenger (D112), as kept in the cart for display; passengerIndex missing = 0. */
+export interface ChosenOfferSeat { segmentIndex: number; designator: string; price: number; passengerIndex?: number }
 
-/** Order request field `seats` (6.3): one per segment, segment order. */
-export function seatsRequest(chosen: ChosenOfferSeat[]): { segmentIndex: number; designator: string }[] {
-  return [...chosen].sort((a, b) => a.segmentIndex - b.segmentIndex).map((c) => ({ segmentIndex: c.segmentIndex, designator: c.designator }));
+const paxOf = (c: Pick<ChosenOfferSeat, 'passengerIndex'>): number => c.passengerIndex ?? 0;
+
+/** Seat order: segment, then passenger. */
+const bySegmentPassenger = (a: ChosenOfferSeat, b: ChosenOfferSeat): number => a.segmentIndex - b.segmentIndex || paxOf(a) - paxOf(b);
+
+/** Order request field `seats` (6.3, D112 3): one per segment and passenger, segment then passenger order. */
+export function seatsRequest(chosen: ChosenOfferSeat[]): { segmentIndex: number; designator: string; passengerIndex: number }[] {
+  return [...chosen].sort(bySegmentPassenger).map((c) => ({ segmentIndex: c.segmentIndex, designator: c.designator, passengerIndex: paxOf(c) }));
 }
+
+/** Designator per passenger on one segment ('' = none), for the seat states of the map. */
+export function segmentSeatsByPassenger(chosen: ChosenOfferSeat[], segmentIndex: number, passengers: number): string[] {
+  return Array.from({ length: Math.max(1, passengers) }, (_, i) => chosen.find((c) => c.segmentIndex === segmentIndex && paxOf(c) === i)?.designator ?? '');
+}
+
+/** Chosen seats of one passenger, segment order. */
+export const passengerSeats = (chosen: ChosenOfferSeat[], passengerIndex: number): ChosenOfferSeat[] =>
+  chosen.filter((c) => paxOf(c) === passengerIndex).sort(bySegmentPassenger);
+
+/** Passenger tab of the Duffel map: "1. yolcu · 14C", "2. yolcu · Seçilmedi". */
+export function offerPassengerTabText(index: number, designator: string): string {
+  return `${index + 1}. yolcu · ${designator || 'Seçilmedi'}`;
+}
+
+/** Drops seats of passengers beyond `passengers` (the adult count changed). */
+export const seatsForPassengers = (chosen: ChosenOfferSeat[], passengers: number): ChosenOfferSeat[] => chosen.filter((c) => paxOf(c) < passengers);
 
 /** Sum of the chosen seat prices. */
 export const seatsTotal = (chosen: ChosenOfferSeat[]): number => chosen.reduce((t, c) => t + c.price, 0);
@@ -402,11 +424,17 @@ export function seatsLineText(chosen: ChosenOfferSeat[], fmt: (v: number) => str
   return chosen.length > 0 ? `Koltuk seçimi ${fmt(seatsTotal(chosen))}` : null;
 }
 
-/** Chosen seat of a segment after a tap: picks a free available seat, a second tap on it clears it. */
-export function toggleOfferSeat(chosen: ChosenOfferSeat[], segmentIndex: number, seat: Pick<LayoutSeat, 'seatNumber' | 'available' | 'price'>): ChosenOfferSeat[] {
-  const rest = chosen.filter((c) => c.segmentIndex !== segmentIndex);
-  const mine = chosen.find((c) => c.segmentIndex === segmentIndex);
+/**
+ * Chosen seat of a passenger on a segment after a tap: picks a free available seat, a second tap on it clears it.
+ * A seat another passenger holds on that segment is not taken over (no seat twice).
+ */
+export function toggleOfferSeat(chosen: ChosenOfferSeat[], segmentIndex: number, seat: Pick<LayoutSeat, 'seatNumber' | 'available' | 'price'>, passengerIndex = 0): ChosenOfferSeat[] {
+  const same = (c: ChosenOfferSeat) => c.segmentIndex === segmentIndex && paxOf(c) === passengerIndex;
+  const rest = chosen.filter((c) => !same(c));
+  const mine = chosen.find(same);
   if (mine && mine.designator === seat.seatNumber) return rest;
   if (!seat.available || seat.price == null) return chosen;
-  return [...rest, { segmentIndex, designator: seat.seatNumber, price: seat.price }].sort((a, b) => a.segmentIndex - b.segmentIndex);
+  if (rest.some((c) => c.segmentIndex === segmentIndex && c.designator === seat.seatNumber)) return chosen;
+  const next: ChosenOfferSeat = { segmentIndex, designator: seat.seatNumber, price: seat.price, ...(passengerIndex > 0 ? { passengerIndex } : {}) };
+  return [...rest, next].sort(bySegmentPassenger);
 }

@@ -16,6 +16,7 @@ import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
 import { flightErrorMessage, getFlightCalendar, MAX_FLIGHT_ADULTS, parseAdults, searchFlightOffers } from '@/lib/flight';
+import { searchCabin, SEARCH_CABINS, type SearchCabin } from '@/lib/flight-extras';
 import type { FlightOffer } from '@/lib/flight';
 import { PriceAlertButton } from '@/components/PriceAlertButton';
 import { alertRequestFromFlightSearch } from '@/lib/price-alerts';
@@ -38,37 +39,41 @@ const flightRow = (o: FlightOffer): ResultRow => ({
   price: o.adults > 1 ? o.groupTotal : o.totalAmount, cabin: o.cabin,
 });
 
-const searchQuery = (from: string, to: string, date: string, adults: number, returnDate: string | null = null) =>
-  flightsQuery({ from, to, date, adults, returnDate });
+/** Results query; the URL carries the cabin only for Business (a missing one reads as ECONOMY, which the API calls always send). */
+const searchQuery = (from: string, to: string, date: string, adults: number, returnDate: string | null = null, cabin: SearchCabin = 'ECONOMY') => {
+  const q = flightsQuery({ from, to, date, adults, returnDate });
+  if (cabin !== 'ECONOMY') q.set('cabin', cabin);
+  return q;
+};
 
 /** Groups the filtered offers into one card per flight, sorted by the cheapest option. */
 const groupedRows = (offers: FlightOffer[], filters: ResultFilters) =>
   sortRows(groupFlights(applyFilters(offers, filters, flightRow)), filters.sort, g => flightRow(g.offers[0]));
 
 /** One leg of a round trip: own title, own 7-day fare strip, own offers and price alert. Reports its offers upward. */
-function RoundLeg({ leg, from, to, date, adults, back, cart, filters, onDate, onOffers }: {
-  leg: 'out' | 'back'; from: string; to: string; date: string; adults: number; back: string; cart: CartItem[]; filters: ResultFilters;
+function RoundLeg({ leg, from, to, date, adults, cabin, back, cart, filters, onDate, onOffers }: {
+  leg: 'out' | 'back'; from: string; to: string; date: string; adults: number; cabin: SearchCabin; back: string; cart: CartItem[]; filters: ResultFilters;
   onDate: (iso: string) => void; onOffers: (offers: FlightOffer[]) => void;
 }) {
-  const key = `${from}|${to}|${date}|${adults}`;
+  const key = `${from}|${to}|${date}|${adults}|${cabin}`;
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string; partial: boolean } | null>(null);
   const [fares, setFares] = useState<{ key: string; days: FareDay[] | null } | null>(null);
   useEffect(() => {
     let alive = true;
-    searchFlightOffers({ from, to, date, adults })
+    searchFlightOffers({ from, to, date, adults, cabin })
       .then(r => { if (alive) { setRes({ key, offers: r.data ?? [], error: '', partial: r.partial }); onOffers(r.data ?? []); } })
       .catch((cause: unknown) => { if (alive) { setRes({ key, offers: [], error: flightErrorMessage((cause as ApiError).code, 'Uçuş araması yapılamadı.'), partial: false }); onOffers([]); } });
     return () => { alive = false; };
-  }, [from, to, date, adults, key, onOffers]);
+  }, [from, to, date, adults, cabin, key, onOffers]);
   useEffect(() => {
     const start = stripStart(date, todayIso());
     if (!start) return;
     let alive = true;
-    getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS, adults })
+    getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS, adults, cabin })
       .then(r => { if (alive) setFares({ key, days: r.data }); })
       .catch(() => { if (alive) setFares({ key, days: null }); });
     return () => { alive = false; };
-  }, [from, to, date, adults, key]);
+  }, [from, to, date, adults, cabin, key]);
   const cur = res && res.key === key ? res : null;
   const curFares = fares && fares.key === key ? fares : null;
   const inCart = cur ? offersInCart(cart, cur.offers) : [];
@@ -98,6 +103,8 @@ function FlightsContent() {
   const router = useRouter();
   const urlAdults = parseAdults(params.get('adults'));
   const [adults, setAdults] = useState(urlAdults);
+  const urlCabin = searchCabin(params.get('cabin'));
+  const [cabin, setCabin] = useState<SearchCabin>(urlCabin);
   const initialFrom = params.get('from') ?? '';
   const initialTo = params.get('to') ?? '';
   const [fromText, setFromText] = useState(initialFrom);
@@ -120,7 +127,7 @@ function FlightsContent() {
   const [faresLoading, setFaresLoading] = useState(false);
   const recent = useRecentSearches('flight');
   // Only the search part of the URL reloads offers; sort and filters (section 25) re-render the loaded day.
-  const searchKey = new URLSearchParams(['from', 'to', 'date', 'adults', 'trip', 'returnDate']
+  const searchKey = new URLSearchParams(['from', 'to', 'date', 'adults', 'trip', 'returnDate', 'cabin']
     .flatMap(k => (params.get(k) !== null ? [[k, params.get(k) ?? '']] : []))).toString();
   const paramsText = params.toString();
   const filters = useMemo(() => decodeFilters('flight', new URLSearchParams(paramsText)), [paramsText]);
@@ -151,14 +158,14 @@ function FlightsContent() {
   function clearTrip() {
     touch();
     setFromText(''); setToText(''); setFromSel(null); setToSel(null);
-    setDate(''); setRound(false); setReturnDate(''); setAdults(urlAdults);
+    setDate(''); setRound(false); setReturnDate(''); setAdults(urlAdults); setCabin(urlCabin);
   }
 
-  async function run(f: string, t: string, d: string, n: number) {
+  async function run(f: string, t: string, d: string, n: number, c: SearchCabin) {
     setLoading(true);
     setError('');
     try {
-      const res = await searchFlightOffers({ from: f, to: t, date: d, adults: n });
+      const res = await searchFlightOffers({ from: f, to: t, date: d, adults: n, cabin: c });
       setOffers(res.data);
       setPartial(res.partial);
     } catch (cause) {
@@ -174,7 +181,7 @@ function FlightsContent() {
     const params = new URLSearchParams(searchKey);
     const f = params.get('from'), t = params.get('to'), d = params.get('date');
     if (returnDateOf(params.get('trip'), params.get('returnDate'))) return; // round trip legs load themselves
-    if (f && t && d) void Promise.resolve().then(() => run(f, t, d, parseAdults(params.get('adults'))));
+    if (f && t && d) void Promise.resolve().then(() => run(f, t, d, parseAdults(params.get('adults')), searchCabin(params.get('cabin'))));
   }, [searchKey]);
 
   useEffect(() => {
@@ -187,7 +194,8 @@ function FlightsContent() {
     void Promise.resolve().then(() => {
       if (!alive) return;
       setFaresLoading(true);
-      return getFlightCalendar({ from: f, to: t, start, days: FARE_STRIP_DAYS, adults: parseAdults(params.get('adults')) })
+      const c = searchCabin(params.get('cabin'));
+      return getFlightCalendar({ from: f, to: t, start, days: FARE_STRIP_DAYS, adults: parseAdults(params.get('adults')), cabin: c })
         .then(res => { if (alive) setFares(res.data); })
         .catch(() => { if (alive) setFares(null); })
         .finally(() => { if (alive) setFaresLoading(false); });
@@ -215,7 +223,7 @@ function FlightsContent() {
     setError('');
     recent.save({ from, to, fromLabel: fromPick?.label ?? from, toLabel: toPick?.label ?? to, date, adults, ...(ret ? { returnDate: ret } : {}) });
     saveFlightTrip({ from, fromLabel: fromPick?.label ?? from, to, toLabel: toPick?.label ?? to, date, returnDate: ret, adults });
-    router.push(`/flights?${searchQuery(from, to, date, adults, ret)}`);
+    router.push(`/flights?${searchQuery(from, to, date, adults, ret, cabin)}`);
   }
 
   function pickRecent(e: FlightRecent) {
@@ -230,7 +238,7 @@ function FlightsContent() {
     setRound(ret !== null);
     setReturnDate(ret ?? '');
     recent.save({ ...e, adults: n });
-    router.push(`/flights?${searchQuery(e.from, e.to, e.date, n, ret)}`);
+    router.push(`/flights?${searchQuery(e.from, e.to, e.date, n, ret, cabin)}`);
   }
 
   const sameFrom = params.get('from') ?? '';
@@ -262,7 +270,7 @@ function FlightsContent() {
           );
         })}
       </div>
-      <form onSubmit={submit} className={`grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto]'}`}>
+      <form onSubmit={submit} className={`grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto_auto]'}`}>
         <PlaceTypeahead label="Nereden" text={fromText} onTextChange={t => { touch(); setFromText(t); }} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
@@ -281,6 +289,19 @@ function FlightsContent() {
             {Array.from({ length: MAX_FLIGHT_ADULTS }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
+        <div role="radiogroup" aria-label="Kabin">
+          <span className="mb-1 block text-xs font-medium text-on-surface-variant" aria-hidden="true">Kabin</span>
+          <div className="inline-flex rounded-lg border border-outline-variant p-0.5">
+            {SEARCH_CABINS.map(({ key, label }) => {
+              const on = cabin === key;
+              return (
+                <button key={key} type="button" role="radio" aria-checked={on} data-testid={`cabin-${key}`}
+                  onClick={() => { touch(); setCabin(key); }}
+                  className={`min-h-10 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-surface-container'}`}>{label}</button>
+              );
+            })}
+          </div>
+        </div>
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
         <div className="flex items-end">
           <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">Uçuş Ara</button>
@@ -292,10 +313,10 @@ function FlightsContent() {
       {roundView && urlReturn && (
         <div className="space-y-space-md" data-testid="round-results">
           {filterBar}
-          <RoundLeg leg="out" from={sameFrom} to={sameTo} date={urlDate} adults={urlAdults} back={backHref} cart={cart} filters={filters}
-            onDate={d => router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, d, urlAdults, clampReturn(d, urlReturn)))}`)} onOffers={setOutOffers} />
-          <RoundLeg leg="back" from={sameTo} to={sameFrom} date={urlReturn} adults={urlAdults} back={backHref} cart={cart} filters={filters}
-            onDate={d => { if (d >= urlDate) router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, urlDate, urlAdults, d))}`); }} onOffers={setBackOffers} />
+          <RoundLeg leg="out" from={sameFrom} to={sameTo} date={urlDate} adults={urlAdults} cabin={urlCabin} back={backHref} cart={cart} filters={filters}
+            onDate={d => router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, d, urlAdults, clampReturn(d, urlReturn), urlCabin))}`)} onOffers={setOutOffers} />
+          <RoundLeg leg="back" from={sameTo} to={sameFrom} date={urlReturn} adults={urlAdults} cabin={urlCabin} back={backHref} cart={cart} filters={filters}
+            onDate={d => { if (d >= urlDate) router.push(`/flights?${withFilters(searchQuery(sameFrom, sameTo, urlDate, urlAdults, d, urlCabin))}`); }} onOffers={setBackOffers} />
           {summary && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-container px-4 py-3 text-on-primary-container" data-testid="round-summary">
               <p className="text-sm font-semibold">{summary}</p>
@@ -306,7 +327,7 @@ function FlightsContent() {
       )}
       {!roundView && initialFrom && initialTo && date && (faresLoading || fares) && (
         <FareStrip days={faresLoading ? null : fares} selected={params.get('date') ?? ''}
-          onSelect={d => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, d, urlAdults))}`)} />
+          onSelect={d => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, d, urlAdults, null, urlCabin))}`)} />
       )}
       {!roundView && !loading && filterBar}
       {roundView ? null : loading ? (
@@ -316,7 +337,7 @@ function FlightsContent() {
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">flight_takeoff</span>
           <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>
           {initialFrom && initialTo && date && (
-            <button type="button" onClick={() => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults))}`)}
+            <button type="button" onClick={() => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, addDaysIso(date, 1), urlAdults, null, urlCabin))}`)}
               className="mt-3 rounded-lg border border-outline-variant px-4 py-2 text-sm font-medium text-primary">
               Sonraki gün ara
             </button>

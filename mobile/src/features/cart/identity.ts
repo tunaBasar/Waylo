@@ -39,7 +39,7 @@ export function stripIdentities(items: CartItem[]): CartItem[] {
     if (!list) return item;
     if (item.vertical === 'FLIGHT' && !groupKey(item)) { const { identityNumber: _drop, ...rest } = item.request; return { ...item, request: rest }; }
     const key = groupKey(item) ?? 'passengers';
-    const passengers = list.map((p) => { const { identityNumber: _drop, ...rest } = p; return rest; });
+    const passengers = list.map((p) => { const { identityNumber: _drop, passportNumber: _pp, ...rest } = p; void _pp; return rest; });
     return { ...item, request: { ...item.request, [key]: passengers } };
   });
 }

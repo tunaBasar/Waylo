@@ -276,6 +276,8 @@ export interface OrderItem {
     passengerFirstName: string; passengerLastName: string; seatNumber: string | null; pnr: string | null; ticketNumber: string | null;
     /** DUFFEL: e-ticket numbers, segments and the carrier's Conditions of Carriage link */
     ticketNumbers?: string[] | null; segments?: DuffelSegment[] | null; conditionsOfCarriageUrl?: string | null;
+    /** DUFFEL (D112): passengers with their seats and extra bags; null for INTERNAL and old items */
+    passengers?: import('@/features/flights/extras').OrderPassenger[] | null;
   } | null;
 }
 
@@ -336,7 +338,9 @@ export interface CartItem {
   /** Flight items added from an offer: lets the planner show the leg as in the cart. Old items lack it. */
   trip?: CartTrip;
   /** Display-only: Duffel seats chosen with their prices (SEAT-MAP-CONTRACT 6.4); the request carries `seats`, the hold total is the truth. */
-  seats?: { segmentIndex: number; designator: string; price: number }[];
+  seats?: { segmentIndex: number; designator: string; price: number; passengerIndex?: number }[];
+  /** Display-only: Duffel extra bags with their prices (DUFFEL-PASSENGERS-BAGS-CONTRACT 4); the request carries `bags: [{id, quantity}]`. */
+  bags?: { id: string; passengerIndex: number; quantity: number; price: number }[];
   /** Display-only: the flight offer came from the Duffel test API (never sent). */
   testMode?: boolean;
   /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */

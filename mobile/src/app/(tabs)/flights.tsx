@@ -29,7 +29,8 @@ import { bothInCartText, clampReturn, legTitle, returnDateError, type TripMode }
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { PassengerStepper } from '@/components/PassengerStepper';
 import { ResultFilterBar, ResultSummary } from '@/components/ResultFilterBar';
-import { applyFilters, cabinLabel, cabinOptions, companyCounts, DEFAULT_FILTERS, flightRow, type ResultFilters } from '@/features/results/filters';
+import { applyFilters, cabinOptions, companyCounts, DEFAULT_FILTERS, flightRow, type ResultFilters } from '@/features/results/filters';
+import { cabinText, SEARCH_CABINS, type SearchCabin } from '@/features/flights/extras';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type FlightRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
@@ -53,7 +54,7 @@ async function cityAirport(city: string): Promise<Suggestion | null> {
   } catch { return null; }
 }
 
-type Q = { from: string; to: string; date: string; adults: number; returnDate?: string };
+type Q = { from: string; to: string; date: string; adults: number; returnDate?: string; cabin?: SearchCabin };
 
 export default function Flights() {
   const router = useRouter();
@@ -91,7 +92,7 @@ export default function Flights() {
       start: dep, end: returnDate ?? null, adults,
     });
     setFilters(DEFAULT_FILTERS);
-    setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}) });
+    setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}), cabin });
     recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: dep, ...(adults > 1 ? { adults } : {}), ...(returnDate ? { returnDate } : {}) });
   };
   const pickRecent = (e: FlightRecent) => {
@@ -106,13 +107,14 @@ export default function Flights() {
     const r = e.returnDate ? parseIsoDate(e.returnDate) : null;
     if (r) { setRetDate(r); setMode('round'); } else setMode('oneway');
     setFilters(DEFAULT_FILTERS);
-    setQ({ from: e.from, to: e.to, date: e.date, adults: n, ...(r && e.returnDate ? { returnDate: e.returnDate } : {}) });
+    setQ({ from: e.from, to: e.to, date: e.date, adults: n, ...(r && e.returnDate ? { returnDate: e.returnDate } : {}), cabin });
     recent.add(e);
   };
   const [date, setDate] = useState(() => addDays(istanbulToday(), 7));
   const [retDate, setRetDate] = useState(() => addDays(istanbulToday(), 10));
   const [formError, setFormError] = useState<string | null>(null);
   const [adults, setAdults] = useState(1);
+  const [cabin, setCabin] = useState<SearchCabin>('ECONOMY');
   const [q, setQ] = useState<Q | null>(null);
   // Trip context prefill (TRIP-CONTEXT-CONTRACT 3): untouched form only, the city goes through the planner's airport
   // resolution (exactly one airport is used, several or none leave the field empty). Never searches by itself.
@@ -140,21 +142,21 @@ export default function Flights() {
   const clearPrefill = () => {
     edit();
     setFrom(''); setTo(''); setFromSel(null); setToSel(null); setFromError(undefined); setToError(undefined);
-    setDate(addDays(istanbulToday(), 7)); setRetDate(addDays(istanbulToday(), 10)); setMode('oneway'); setAdults(1); setFormError(null);
+    setDate(addDays(istanbulToday(), 7)); setRetDate(addDays(istanbulToday(), 10)); setMode('oneway'); setAdults(1); setCabin('ECONOMY'); setFormError(null);
   };
   // Sort and filters (section 25): screen state, one value for both round-trip legs, kept across fare strip days.
   const [filters, setFilters] = useState<ResultFilters>(DEFAULT_FILTERS);
   const clearFilters = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
   const qAdults = q ? q.adults : 1;
   const round = !!q?.returnDate;
-  const state = useAsync(() => (q ? flightsApi.searchMeta({ from: q.from, to: q.to, date: q.date, adults: q.adults }) : Promise.resolve(noOffers())), [q?.from, q?.to, q?.date, q?.adults], q !== null);
+  const state = useAsync(() => (q ? flightsApi.searchMeta({ from: q.from, to: q.to, date: q.date, adults: q.adults, cabin: q.cabin }) : Promise.resolve(noOffers())), [q?.from, q?.to, q?.date, q?.adults, q?.cabin], q !== null);
   const backState = useAsync(
-    () => (q?.returnDate ? flightsApi.searchMeta({ from: q.to, to: q.from, date: q.returnDate, adults: q.adults }) : Promise.resolve(noOffers())),
-    [q?.from, q?.to, q?.returnDate, q?.adults], !!q?.returnDate);
+    () => (q?.returnDate ? flightsApi.searchMeta({ from: q.to, to: q.from, date: q.returnDate, adults: q.adults, cabin: q.cabin }) : Promise.resolve(noOffers())),
+    [q?.from, q?.to, q?.returnDate, q?.adults, q?.cabin], !!q?.returnDate);
   const strip = useAsync(() => {
     const start = q ? stripStart(q.date, istanbulTodayIso()) : null;
-    return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS, adults: q.adults }) : Promise.resolve(null);
-  }, [q?.from, q?.to, q?.date, q?.adults], q !== null);
+    return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS, adults: q.adults, cabin: q.cabin }) : Promise.resolve(null);
+  }, [q?.from, q?.to, q?.date, q?.adults, q?.cabin], q !== null);
   const pickDay = (iso: string) => {
     const d = parseIsoDate(iso);
     if (!q || !d) return;
@@ -210,6 +212,17 @@ export default function Flights() {
             onChange={(d) => { edit(); setDate(d); if (isoDate(retDate) < isoDate(d)) setRetDate(d); }} />
           {mode === 'round' ? <DateField label="Dönüş tarihi" value={retDate} minimumDate={date} onChange={(d) => { edit(); setRetDate(d); }} /> : null}
           <PassengerStepper value={adults} onChange={(n) => { edit(); setAdults(n); }} />
+          <View style={s.cabinRow}>
+            <Text style={s.cabinLabel} nativeID="flight-cabin-label">Kabin</Text>
+            <View style={[s.switchRow, s.cabinSwitch]} accessibilityRole="radiogroup" accessibilityLabelledBy="flight-cabin-label">
+              {SEARCH_CABINS.map(({ key, label }) => (
+                <Tap key={key} accessibilityRole="radio" accessibilityLabel={`Kabin: ${label}`} accessibilityState={{ selected: cabin === key }}
+                  onPress={() => { edit(); setCabin(key); }} style={[s.switchOpt, cabin === key && s.switchOn]}>
+                  <Text numberOfLines={1} style={[s.switchText, cabin === key && { color: color.onPrimary }]}>{label}</Text>
+                </Tap>
+              ))}
+            </View>
+          </View>
           <ErrorBanner message={formError} />
           <TripHint visible={prefill.filled} onClear={clearPrefill} />
           <Button title="Ara" disabled={!from.trim() || !to.trim()} onPress={search} />
@@ -252,8 +265,8 @@ function ReturnSection({ q, state, onPick, filters, onClear, onHeadingY }: {
   const ret = q.returnDate ?? q.date;
   const strip = useAsync(() => {
     const start = stripStart(ret, istanbulTodayIso());
-    return start ? flightsApi.calendar({ from: q.to, to: q.from, start, days: FARE_STRIP_DAYS, adults: q.adults }) : Promise.resolve(null);
-  }, [q.from, q.to, ret, q.adults]);
+    return start ? flightsApi.calendar({ from: q.to, to: q.from, start, days: FARE_STRIP_DAYS, adults: q.adults, cabin: q.cabin }) : Promise.resolve(null);
+  }, [q.from, q.to, ret, q.adults, q.cabin]);
   return (
     <>
       <Text accessibilityRole="header" onLayout={(e) => onHeadingY(e.nativeEvent.layout.y)} style={s.heading}>{legTitle('back', q.to, q.from, ret)}</Text>
@@ -298,9 +311,9 @@ function OfferList({ state, adults, filters, onClear }: { state: AsyncState<Flig
                         {totalsText(o, adults) && !multi ? <Text style={[s.muted, { fontVariant: ['tabular-nums'] }]}>{totalsText(o, adults)}</Text> : null}
                       </View>
                     ) : null}
+                    {!multi ? <Text style={s.muted}>{cabinText(o.cabin)}</Text> : null}
                     {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : (
                       <>
-                        {!multi ? <Text style={s.muted}>{cabinLabel(o.cabin)}</Text> : null}
                         {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</Text> : null}
                       </>
                     )}
@@ -332,6 +345,9 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   switchOpt: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceContainer },
   switchOn: { backgroundColor: color.primary, borderColor: color.primary },
   switchText: { ...type.labelLg, color: color.onSurface },
+  cabinRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  cabinLabel: { ...type.labelLg, color: color.onSurface },
+  cabinSwitch: { flex: 1, maxWidth: 260 },
   summary: { gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: color.surfaceContainer },
   summaryText: { ...type.titleMd, color: color.onSurface },
 });

@@ -24,7 +24,9 @@ import {
 } from '@/features/flights/passengers';
 import { allowedSeats, seatsFor } from '@/features/flights/seats';
 import { OfferSeatMapSection, SeatMap } from '@/components/flights/SeatMap';
-import { seatsLineText, seatsRequest, seatsTotal, type ChosenOfferSeat } from '@/features/flights/seatMap';
+import { seatsForPassengers, seatsLineText, seatsRequest, seatsTotal, type ChosenOfferSeat } from '@/features/flights/seatMap';
+import { bagsLineText, bagsRequest, bagsTotal, duffelPassengersPayload, passengerTitle, type ChosenBag } from '@/features/flights/extras';
+import { BagsSection } from '@/components/flights/BagsSection';
 import { Price } from '@/components/Price';
 import { fmtLocal, money, platformPolicyText } from '@/features/format';
 import { usePlatformPolicies } from '@/features/platformPolicies';
@@ -38,43 +40,53 @@ import { CountdownBanner } from '@/components/CountdownBanner';
 import { DuffelOfferHead, DuffelOfferRules, offerMiddleText } from '@/components/DuffelOffer';
 import {
   AIRLINE_RULES_NOTICE_PLAIN, duffelPassengerError, duffelPassengerPayload, emptyDuffelPassenger, fxNote, GENDER_LABEL, isDuffelOffer,
-  KVKK_LINK_TEXT, KVKK_TRANSFER_TEXT, needsField, PASSPORT_VALIDITY_NOTE, PRIVACY_ROUTE, ticketNameText,
+  KVKK_LINK_TEXT, KVKK_TRANSFER_TEXT, needsField, normalizePhone, PASSPORT_VALIDITY_NOTE, PRIVACY_ROUTE, ticketNameText,
   type DuffelPassengerInput, type DuffelSegment, type PassengerGender,
 } from '@/features/flights/duffel';
 import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
 
-/** Passenger form of a Duffel offer: name as on the ID, title, birth date, e-mail, phone and, when asked, the passport. */
-function DuffelPassengerCard({ first, last, dp, fields, onNames, onChange }: {
-  first: string; last: string; dp: DuffelPassengerInput; fields: string[] | null | undefined;
+/**
+ * Passenger form of a Duffel offer: name as on the ID, title, birth date and, when asked, the passport. The lead
+ * passenger (index 0) also gives the e-mail and phone once for everyone (DUFFEL-PASSENGERS-BAGS-CONTRACT 3, 4).
+ */
+function DuffelPassengerCard({ index, count, first, last, dp, fields, onNames, onChange }: {
+  index: number; count: number; first: string; last: string; dp: DuffelPassengerInput; fields: string[] | null | undefined;
   onNames: (patch: { first?: string; last?: string }) => void; onChange: (patch: Partial<DuffelPassengerInput>) => void;
 }) {
   const s = useStyles(makeStyles);
   const nameLine = ticketNameText(first, last);
+  const lead = index === 0;
+  const who = count > 1 ? passengerTitle(index) : 'Yolcu';
+  const a11y = (label: string) => (count > 1 ? `${who}, ${label.toLocaleLowerCase('tr-TR')}` : label);
   return (
     <Card>
-      <Text accessibilityRole="header" style={s.title}>Yolcu</Text>
-      <Field label="Yolcu adı" value={first} onChangeText={(t) => onNames({ first: t })} autoCapitalize="words" />
-      <Field label="Yolcu soyadı" value={last} onChangeText={(t) => onNames({ last: t })} autoCapitalize="words" />
+      <Text accessibilityRole="header" style={s.title}>{who}</Text>
+      <Field label="Yolcu adı" accessibilityLabel={a11y('Yolcu adı')} value={first} onChangeText={(t) => onNames({ first: t })} autoCapitalize="words" />
+      <Field label="Yolcu soyadı" accessibilityLabel={a11y('Yolcu soyadı')} value={last} onChangeText={(t) => onNames({ last: t })} autoCapitalize="words" />
       {nameLine ? <Text style={s.muted}>{nameLine}</Text> : null}
       <Text style={s.muted}>Unvan</Text>
       <View style={s.seatRow} accessibilityRole="radiogroup">
         {(['MALE', 'FEMALE'] as PassengerGender[]).map((g) => {
           const on = dp.gender === g;
           return (
-            <Pressable key={g} accessibilityRole="radio" accessibilityLabel={GENDER_LABEL[g]} accessibilityState={{ selected: on }} onPress={() => onChange({ gender: g })} style={[s.chip, on && s.chipOn]}>
+            <Pressable key={g} accessibilityRole="radio" accessibilityLabel={a11y(GENDER_LABEL[g])} accessibilityState={{ selected: on }} onPress={() => onChange({ gender: g })} style={[s.chip, on && s.chipOn]}>
               <Text style={[s.chipText, on && s.chipTextOn]}>{GENDER_LABEL[g]}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Field label="Doğum tarihi (YYYY-AA-GG)" value={dp.birthDate} onChangeText={(t) => onChange({ birthDate: t.trim() })} keyboardType="numbers-and-punctuation" placeholder="1990-05-21" maxLength={10} />
-      <Field label="E-posta (yolcunun kendi adresi)" value={dp.email} onChangeText={(t) => onChange({ email: t })} keyboardType="email-address" autoComplete="email" />
-      <Field label="Telefon" value={dp.phone} onChangeText={(t) => onChange({ phone: t })} keyboardType="phone-pad" autoComplete="tel" />
+      <Field label="Doğum tarihi (YYYY-AA-GG)" accessibilityLabel={a11y('Doğum tarihi')} value={dp.birthDate} onChangeText={(t) => onChange({ birthDate: t.trim() })} keyboardType="numbers-and-punctuation" placeholder="1990-05-21" maxLength={10} />
+      {lead ? (
+        <>
+          <Field label={count > 1 ? 'E-posta (tüm yolcular için)' : 'E-posta (yolcunun kendi adresi)'} value={dp.email} onChangeText={(t) => onChange({ email: t })} keyboardType="email-address" autoComplete="email" />
+          <Field label={count > 1 ? 'Telefon (tüm yolcular için)' : 'Telefon'} value={dp.phone} onChangeText={(t) => onChange({ phone: t })} keyboardType="phone-pad" autoComplete="tel" />
+        </>
+      ) : null}
       {needsField(fields, 'PASSPORT') ? (
         <>
-          <Field label="Pasaport numarası" value={dp.passportNumber} onChangeText={(t) => onChange({ passportNumber: t })} autoComplete="off" maxLength={20} />
-          <Field label="Pasaportu veren ülke (iki harfli kod)" value={dp.passportCountry} onChangeText={(t) => onChange({ passportCountry: t.toUpperCase() })} autoCapitalize="characters" maxLength={2} placeholder="TR" />
-          <Field label="Pasaport son geçerlilik tarihi (YYYY-AA-GG)" value={dp.passportExpiry} onChangeText={(t) => onChange({ passportExpiry: t.trim() })} keyboardType="numbers-and-punctuation" placeholder="2031-05-21" maxLength={10} />
+          <Field label="Pasaport numarası" accessibilityLabel={a11y('Pasaport numarası')} value={dp.passportNumber} onChangeText={(t) => onChange({ passportNumber: t })} autoComplete="off" maxLength={20} />
+          <Field label="Pasaportu veren ülke (iki harfli kod)" accessibilityLabel={a11y('Pasaportu veren ülke')} value={dp.passportCountry} onChangeText={(t) => onChange({ passportCountry: t.toUpperCase() })} autoCapitalize="characters" maxLength={2} placeholder="TR" />
+          <Field label="Pasaport son geçerlilik tarihi (YYYY-AA-GG)" accessibilityLabel={a11y('Pasaport son geçerlilik tarihi')} value={dp.passportExpiry} onChangeText={(t) => onChange({ passportExpiry: t.trim() })} keyboardType="numbers-and-punctuation" placeholder="2031-05-21" maxLength={10} />
           <Text style={s.muted}>{PASSPORT_VALIDITY_NOTE}</Text>
         </>
       ) : null}
@@ -134,13 +146,29 @@ export default function FlightOfferScreen() {
   const chosenSeats = seatsFor(adults, seatPick);
   const dupIdx = duplicatePassengerIndex(forms);
   const valid = passengersValid(forms);
-  const [dpEdit, setDpEdit] = useState<Partial<DuffelPassengerInput>>({});
-  const dp: DuffelPassengerInput = { ...emptyDuffelPassenger(user?.email ?? ''), ...dpEdit };
-  /** First problem of a Duffel offer's passenger form, or null. Passport data only goes into the request. */
+  const [dpEdits, setDpEdits] = useState<Partial<DuffelPassengerInput>[]>([]);
+  const lead: DuffelPassengerInput = { ...emptyDuffelPassenger(user?.email ?? ''), ...(dpEdits[0] ?? {}) };
+  // D112: one Duffel passenger per adult; e-mail and phone are the lead's, given once.
+  const dps: DuffelPassengerInput[] = Array.from({ length: adults }, (_, i) => (i === 0 ? lead
+    : { ...emptyDuffelPassenger(), ...(dpEdits[i] ?? {}), email: lead.email, phone: lead.phone }));
+  const editDp = (idx: number, patch: Partial<DuffelPassengerInput>) =>
+    setDpEdits((cur) => Array.from({ length: Math.max(cur.length, idx + 1) }, (_, i) => (i === idx ? { ...(cur[i] ?? {}), ...patch } : cur[i] ?? {})));
+  /** First problem of a Duffel offer's passenger forms, or null; "2. yolcu: ..." for a group. Passport data only goes into the request. */
   const duffelProblem = (o: FlightOffer): string | null => {
-    if (!forms[0].firstName.trim() || !forms[0].lastName.trim()) return 'Ad ve soyadı kimlikteki gibi girin.';
-    return duffelPassengerError(dp, o.departureTime.slice(0, 10), o.passengerFields);
+    for (let i = 0; i < adults; i++) {
+      const prefix = adults > 1 ? `${passengerTitle(i)}: ` : '';
+      if (!forms[i].firstName.trim() || !forms[i].lastName.trim()) return `${prefix}Ad ve soyadı kimlikteki gibi girin.`;
+      const err = duffelPassengerError(dps[i], o.departureTime.slice(0, 10), o.passengerFields);
+      if (err) return `${prefix}${err}`;
+    }
+    return null;
   };
+  // D112: extra bags of a Duffel offer; a failure or `bags: []` = no section.
+  const extras = useAsync(() => flightsApi.offerExtras(duffelOfferId), [duffelOfferId], duffelOfferId !== '');
+  const offerBags = extras.error ? [] : extras.data?.bags ?? [];
+  const [bagPick, setBagPick] = useState<ChosenBag[]>([]);
+  const seatsPicked = seatsForPassengers(offerSeatPick, adults);
+  const extrasTotal = seatsTotal(seatsPicked) + bagsTotal(bagPick);
   const [msg, setMsg] = useState<string | null>(null);
   const toast = useToast();
   const { plan, setLeg } = usePlan();
@@ -178,10 +206,10 @@ export default function FlightOfferScreen() {
               {totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
             </Card>
             {isDuffelOffer(o) ? <CountdownBanner until={o.expiresAt} label="Teklif için kalan süre" /> : null}
-            {isDuffelOffer(o) ? (
-              <DuffelPassengerCard first={forms[0].firstName} last={forms[0].lastName} dp={dp} fields={o.passengerFields}
-                onNames={(patch) => update(0, patch)} onChange={(patch) => setDpEdit((prev) => ({ ...prev, ...patch }))} />
-            ) : forms.map((p, idx) => {
+            {isDuffelOffer(o) ? forms.map((p, idx) => (
+              <DuffelPassengerCard key={idx} index={idx} count={adults} first={p.firstName} last={p.lastName} dp={dps[idx]} fields={o.passengerFields}
+                onNames={(patch) => update(idx, patch)} onChange={(patch) => editDp(idx, patch)} />
+            )) : forms.map((p, idx) => {
               return (
               <Card key={idx}>
                 <Text accessibilityRole="header" style={s.title}>{`${idx + 1}. yolcu`}</Text>
@@ -199,7 +227,12 @@ export default function FlightOfferScreen() {
             {isDuffelOffer(o) ? (
               <Card>
                 <OfferSeatMapSection map={offerSeats.data} loading={offerSeats.loading} failed={offerSeats.error !== null}
-                  chosen={offerSeatPick} onChange={setOfferSeatPick} />
+                  chosen={seatsPicked} onChange={setOfferSeatPick} passengers={adults} />
+              </Card>
+            ) : null}
+            {isDuffelOffer(o) && offerBags.length > 0 ? (
+              <Card>
+                <BagsSection bags={offerBags} passengers={adults} segments={o.segments} chosen={bagPick} onChange={setBagPick} />
               </Card>
             ) : null}
             {isDuffelOffer(o) ? (
@@ -219,21 +252,27 @@ export default function FlightOfferScreen() {
             <Card>
               {dupIdx >= 0 ? <FieldError message={DUPLICATE_IDENTITY_TEXT} /> : null}
               {feePerPax > 0 ? <Text style={s.muted}>{`${serviceFeeLabel(feePerPax)}: ${money(serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text> : null}
-              {isDuffelOffer(o) && seatsLineText(offerSeatPick, (v) => money(v, o.currency)) ? <Text style={s.muted}>{seatsLineText(offerSeatPick, (v) => money(v, o.currency))}</Text> : null}
-              {adults > 1 || feePerPax > 0 || (isDuffelOffer(o) && offerSeatPick.length > 0) ? (
-                <Text style={s.title}>{`${feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: ${money(offerGroupTotal(o, adults) + (isDuffelOffer(o) ? seatsTotal(offerSeatPick) : 0) + serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text>
+              {isDuffelOffer(o) && seatsLineText(seatsPicked, (v) => money(v, o.currency)) ? <Text style={s.muted}>{seatsLineText(seatsPicked, (v) => money(v, o.currency))}</Text> : null}
+              {isDuffelOffer(o) && bagsLineText(bagPick, (v) => money(v, o.currency)) ? <Text style={s.muted}>{bagsLineText(bagPick, (v) => money(v, o.currency))}</Text> : null}
+              {adults > 1 || feePerPax > 0 || (isDuffelOffer(o) && extrasTotal > 0) ? (
+                <Text style={s.title}>{`${feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: ${money(offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0) + serviceFeeTotal(feePerPax, adults), o.currency)}`}</Text>
               ) : null}
               <Button title="Sepete ekle" disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => {
                 if (!user) { setReturnTo(`/flight/${id}?adults=${adults}`); router.navigate('/(auth)/login'); return; }
                 const trip = tripOf(o, adults);
                 const ok = cart.add({
                   vertical: 'FLIGHT', label: flightCartLabel(o, adults), detail: tripDetail(localIso(o.departureTime), localIso(o.arrivalTime)),
-                  when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults) + (isDuffelOffer(o) ? seatsTotal(offerSeatPick) : 0), currency: o.currency,
-                  ...(isDuffelOffer(o) && offerSeatPick.length > 0 ? { seats: offerSeatPick } : {}),
+                  when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0), currency: o.currency,
+                  ...(isDuffelOffer(o) && seatsPicked.length > 0 ? { seats: seatsPicked } : {}),
+                  ...(isDuffelOffer(o) && bagsRequest(bagPick).length > 0 ? { bags: bagPick } : {}),
                   request: isDuffelOffer(o)
                     ? {
-                      offerId: o.offerId, flightPassengers: [{ firstName: forms[0].firstName.trim(), lastName: forms[0].lastName.trim() }], ...duffelPassengerPayload(dp, o.passengerFields),
-                      ...(offerSeatPick.length > 0 ? { seats: seatsRequest(offerSeatPick) } : {}),
+                      offerId: o.offerId,
+                      ...(adults > 1
+                        ? { flightPassengers: duffelPassengersPayload(forms.map((f, i) => ({ ...dps[i], firstName: f.firstName, lastName: f.lastName })), { email: lead.email, phone: normalizePhone(lead.phone) ?? lead.phone.trim() }, needsField(o.passengerFields, 'PASSPORT')) }
+                        : { flightPassengers: [{ firstName: forms[0].firstName.trim(), lastName: forms[0].lastName.trim() }], ...duffelPassengerPayload(lead, o.passengerFields) }),
+                      ...(seatsPicked.length > 0 ? { seats: seatsRequest(seatsPicked) } : {}),
+                      ...(bagsRequest(bagPick).length > 0 ? { bags: bagsRequest(bagPick) } : {}),
                     }
                     : { offerId: o.offerId, flightPassengers: flightPassengersRequest(forms, chosenSeats) },
                   ...(trip ? { trip } : {}),

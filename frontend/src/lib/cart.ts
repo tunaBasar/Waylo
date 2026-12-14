@@ -21,7 +21,9 @@ export interface CartItem {
   /** flight and bus items: leg times (Istanbul local 'YYYY-MM-DDTHH:mm') and ends for the trip plan; display only, never sent, missing in old items */
   when?: { departAt: string; arriveAt?: string | null; from: string; to: string };
   /** flight items: Duffel seats chosen with their prices (SEAT-MAP-CONTRACT 6.4, display only; the request carries `seats`, the hold total is the truth) */
-  seats?: { segmentIndex: number; designator: string; price: number }[];
+  seats?: { segmentIndex: number; designator: string; price: number; passengerIndex?: number }[];
+  /** flight items: Duffel extra bags with their prices (DUFFEL-PASSENGERS-BAGS-CONTRACT 4, display only; the request carries `bags: [{id, quantity}]`) */
+  bags?: { id: string; passengerIndex: number; quantity: number; price: number }[];
   /** flight items: the offer came from the Duffel test API (display-only, never sent) */
   testMode?: boolean;
   /** hotel items: the stay (display only, never sent) */
@@ -171,7 +173,7 @@ export function stripIdentities(items: CartItem[]): CartItem[] {
     if (!list) return item;
     if (item.vertical === 'FLIGHT' && !passengerKey(item)) { const { identityNumber: _fd, ...rest } = item.request; void _fd; return { ...item, request: rest }; }
     const key = passengerKey(item) ?? 'passengers';
-    const passengers = list.map(p => { const { identityNumber: _drop, ...rest } = p; void _drop; return rest; });
+    const passengers = list.map(p => { const { identityNumber: _drop, passportNumber: _pp, ...rest } = p; void _drop; void _pp; return rest; });
     return { ...item, request: { ...item.request, [key]: passengers } };
   });
 }

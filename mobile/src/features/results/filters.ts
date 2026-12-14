@@ -100,7 +100,7 @@ export function companyCounts<T>(items: T[], row: (t: T) => ResultRow): { name: 
   return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
 }
 
-export const cabinLabel = (c: string): string => (c === 'ECONOMY' ? 'Ekonomi' : c === 'BUSINESS' ? 'Business' : c);
+export const cabinLabel = (c: string): string => (c === 'ECONOMY' ? 'Ekonomi' : c === 'BUSINESS' ? 'Business' : c === 'PREMIUM_ECONOMY' ? 'Premium Ekonomi' : c === 'FIRST' ? 'First' : c);
 
 /** Cabins to offer as a filter: only when the day has two or more different cabins (Ekonomi first). */
 export function cabinOptions<T>(items: T[], row: (t: T) => ResultRow): string[] {

@@ -10,8 +10,8 @@ import { useAuth } from '@/lib/auth';
 import { passengerPrefill, shownValue } from '@/lib/passenger-prefill';
 import { ApiError } from '@/lib/api';
 import {
-  CABIN_LABEL, DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAllSeats, getFlightOffer, getOfferSeatMap,
-  groupTotalText, isValidPassengerName, mustSearchAgain, parseAdults, postFlightGroupOrder, postFlightOrder, secondsLeft,
+  DUPLICATE_IDENTITY_MESSAGE, flightCartLabel, flightErrorMessage, formatCountdown, getAllSeats, getFlightOffer, getOfferExtras, getOfferSeatMap,
+  groupTotalText, isValidPassengerName, mustSearchAgain, parseAdults, postDuffelGroupOrder, postFlightGroupOrder, postFlightOrder, secondsLeft,
   seatsForCabin, seatsUpToPrice,
 } from '@/lib/flight';
 import type { AvailableSeat, FlightOffer, FlightPassengerInput } from '@/lib/flight';
@@ -23,7 +23,11 @@ import { cartWhen } from '@/lib/trip-timeline';
 import { usePlan } from '../../plan/usePlan';
 import { PromoCodeField } from '@/components/PromoCodeField';
 import { OfferSeatMapSection, SeatMap } from '@/components/flights/SeatMap';
-import { seatsLineText, seatsRequest, seatsTotal, type ChosenOfferSeat, type OfferSeatMap } from '@/lib/seat-map';
+import { seatsForPassengers, seatsLineText, seatsRequest, seatsTotal, type ChosenOfferSeat, type OfferSeatMap } from '@/lib/seat-map';
+import {
+  bagsLineText, bagsRequest, bagsTotal, cabinText, duffelPassengersPayload, keepOfferedBags, passengerTitle, type ChosenBag, type OfferBag,
+} from '@/lib/flight-extras';
+import { BagsSection } from '@/components/flights/BagsSection';
 import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
 import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { durationText, travelMinutes } from '@/lib/travel-time';
@@ -32,7 +36,7 @@ import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { DuffelCardHead, DuffelCardRules, offerMiddleText } from '@/components/DuffelOfferParts';
 import {
   AIRLINE_RULES_NOTICE_AFTER, AIRLINE_RULES_NOTICE_BEFORE, AIRLINE_RULES_NOTICE_LINK, duffelPassengerError, duffelPassengerPayload, emptyDuffelPassenger,
-  fxNote, GENDER_LABEL, isDuffelOffer, KVKK_LINK_TEXT, KVKK_TRANSFER_TEXT, needsField, PASSPORT_VALIDITY_NOTE, PRIVACY_PATH, ticketNameText,
+  fxNote, GENDER_LABEL, isDuffelOffer, KVKK_LINK_TEXT, KVKK_TRANSFER_TEXT, needsField, normalizePhone, PASSPORT_VALIDITY_NOTE, PRIVACY_PATH, ticketNameText,
   type DuffelPassengerInput, type PassengerGender,
 } from '@/lib/flight-duffel';
 
@@ -141,18 +145,23 @@ function DuffelSegments({ offer }: { offer: FlightOffer }) {
   );
 }
 
-/** Passenger form of a Duffel offer: name as on the ID, title, birth date, e-mail, phone and, when asked, the passport. */
-function DuffelPassengerCard({ first, last, dp, fields, departureDay, onNames, onChange }: {
-  first: string; last: string; dp: DuffelPassengerInput; fields: string[] | null | undefined; departureDay: string;
+/**
+ * Passenger form of a Duffel offer: name as on the ID, title, birth date and, when asked, the passport. The lead passenger
+ * (index 0) also gives the e-mail and phone once for everyone (DUFFEL-PASSENGERS-BAGS-CONTRACT 3, 4).
+ */
+function DuffelPassengerCard({ index, count, first, last, dp, fields, departureDay, onNames, onChange }: {
+  index: number; count: number; first: string; last: string; dp: DuffelPassengerInput; fields: string[] | null | undefined; departureDay: string;
   onNames: (patch: { first?: string; last?: string }) => void; onChange: (patch: Partial<DuffelPassengerInput>) => void;
 }) {
   const uid = useId();
   const input = 'w-full rounded-lg bg-surface-container px-3 py-2 text-sm';
   const label = 'mb-1 block text-xs font-medium text-on-surface-variant';
   const nameLine = ticketNameText(first, last);
+  const lead = index === 0;
+  const who = count > 1 ? passengerTitle(index) : 'Yolcu';
   return (
     <fieldset className="grid gap-3 rounded-lg border border-outline-variant p-3 md:grid-cols-2" data-testid="duffel-passenger">
-      <legend className="px-1 text-sm font-semibold text-on-surface">Yolcu</legend>
+      <legend className="px-1 text-sm font-semibold text-on-surface">{who}</legend>
       <div>
         <label htmlFor={`${uid}-first`} className={label}>Ad (kimlikteki gibi)</label>
         <input id={`${uid}-first`} value={first} onChange={e => onNames({ first: e.target.value })} maxLength={80} required className={input} />
@@ -162,7 +171,7 @@ function DuffelPassengerCard({ first, last, dp, fields, departureDay, onNames, o
         <input id={`${uid}-last`} value={last} onChange={e => onNames({ last: e.target.value })} maxLength={80} required className={input} />
       </div>
       {nameLine && <p className="text-xs text-on-surface-variant md:col-span-2" data-testid="ticket-name">{nameLine}</p>}
-      <div role="radiogroup" aria-label="Unvan" className="md:col-span-2">
+      <div role="radiogroup" aria-label={count > 1 ? `${who}, unvan` : 'Unvan'} className="md:col-span-2">
         <span className={label}>Unvan</span>
         <div className="inline-flex rounded-lg border border-outline-variant p-0.5">
           {(['MALE', 'FEMALE'] as PassengerGender[]).map(g => {
@@ -178,14 +187,18 @@ function DuffelPassengerCard({ first, last, dp, fields, departureDay, onNames, o
         <label htmlFor={`${uid}-birth`} className={label}>Doğum tarihi</label>
         <input id={`${uid}-birth`} type="date" value={dp.birthDate} max={departureDay} onChange={e => onChange({ birthDate: e.target.value })} required className={input} />
       </div>
-      <div>
-        <label htmlFor={`${uid}-email`} className={label}>E-posta (yolcunun kendi adresi)</label>
-        <input id={`${uid}-email`} type="email" value={dp.email} autoComplete="email" onChange={e => onChange({ email: e.target.value })} required className={input} />
-      </div>
-      <div>
-        <label htmlFor={`${uid}-phone`} className={label}>Telefon</label>
-        <input id={`${uid}-phone`} type="tel" value={dp.phone} autoComplete="tel" inputMode="tel" onChange={e => onChange({ phone: e.target.value })} required className={input} />
-      </div>
+      {lead && (
+        <>
+          <div>
+            <label htmlFor={`${uid}-email`} className={label}>{count > 1 ? 'E-posta (tüm yolcular için)' : 'E-posta (yolcunun kendi adresi)'}</label>
+            <input id={`${uid}-email`} type="email" value={dp.email} autoComplete="email" onChange={e => onChange({ email: e.target.value })} required className={input} />
+          </div>
+          <div>
+            <label htmlFor={`${uid}-phone`} className={label}>{count > 1 ? 'Telefon (tüm yolcular için)' : 'Telefon'}</label>
+            <input id={`${uid}-phone`} type="tel" value={dp.phone} autoComplete="tel" inputMode="tel" onChange={e => onChange({ phone: e.target.value })} required className={input} />
+          </div>
+        </>
+      )}
       {needsField(fields, 'PASSPORT') && (
         <>
           <div>
@@ -232,8 +245,18 @@ function OfferContent() {
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [feePerPax, setFeePerPax] = useState(0);
-  const [dpEdit, setDpEdit] = useState<Partial<DuffelPassengerInput>>({});
-  const dp: DuffelPassengerInput = { ...emptyDuffelPassenger(user?.email ?? ''), ...dpEdit };
+  const [dpEdits, setDpEdits] = useState<Partial<DuffelPassengerInput>[]>([]);
+  const lead: DuffelPassengerInput = { ...emptyDuffelPassenger(user?.email ?? ''), ...(dpEdits[0] ?? {}) };
+  // D112: one Duffel passenger per adult; e-mail and phone are the lead's, given once.
+  const dps: DuffelPassengerInput[] = Array.from({ length: adults }, (_, i) => (i === 0 ? lead
+    : { ...emptyDuffelPassenger(), ...(dpEdits[i] ?? {}), email: lead.email, phone: lead.phone }));
+  const editDp = (idx: number, patch: Partial<DuffelPassengerInput>) =>
+    setDpEdits(cur => Array.from({ length: Math.max(cur.length, idx + 1) }, (_, i) => (i === idx ? { ...(cur[i] ?? {}), ...patch } : cur[i] ?? {})));
+  // D112: extra bags of a Duffel offer; a failure or `bags: []` = no section.
+  const [offerBags, setOfferBags] = useState<OfferBag[]>([]);
+  const [bagPick, setBagPick] = useState<ChosenBag[]>([]);
+  const [bagNotice, setBagNotice] = useState<string | null>(null);
+  const [extrasTick, setExtrasTick] = useState(0);
   // D110: Duffel seat map; a failure or `segments: []` = no map, the booking goes on without a seat.
   const [offerMap, setOfferMap] = useState<OfferSeatMap | null>(null);
   const [offerMapState, setOfferMapState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
@@ -252,6 +275,15 @@ function OfferContent() {
       .catch(() => { if (alive) { setOfferMap(null); setOfferMapState('failed'); } });
     return () => { alive = false; };
   }, [duffelOfferId, offerMapTick]);
+
+  useEffect(() => {
+    if (!duffelOfferId) return;
+    let alive = true;
+    getOfferExtras(duffelOfferId)
+      .then(res => { if (alive) { const bags = res.data.bags ?? []; setOfferBags(bags); setBagPick(prev => keepOfferedBags(prev, bags)); } })
+      .catch(() => { if (alive) { setOfferBags([]); setBagPick([]); } });
+    return () => { alive = false; };
+  }, [duffelOfferId, extrasTick]);
 
   // FLIGHT-AGENT 1.2: the fee is shown before payment; the order applies the fee in effect when it is created
   useEffect(() => {
@@ -295,15 +327,23 @@ function OfferContent() {
   const timedOut = offer != null && left === 0;
   const chosenSeats = list.map(p => p.seat);
   const duffel = offer != null && isDuffelOffer(offer);
+  const seatsPicked = seatsForPassengers(offerSeats, adults);
+  const extrasTotal = duffel ? seatsTotal(seatsPicked) + bagsTotal(bagPick) : 0;
 
-  /** Duffel passenger: names plus the section 5 fields, or an error text. Passport data only goes into the request, never into storage. */
-  function collectDuffel(): { first: string; last: string; payload: Record<string, string> } | { error: string } {
-    const first = firstOf(0), last = lastOf(0);
-    if (!isValidPassengerName(first) || !isValidPassengerName(last)) return { error: NAME_ERROR };
+  /** Duffel passengers: names plus the section 5 fields for every adult, or an error text ("2. yolcu: ..." for a group). Passport data only goes into the request, never into storage. */
+  function collectDuffel(): { first: string; last: string; payload: Record<string, string>; group: Record<string, string>[] | null } | { error: string } {
     const departureDay = offer ? istanbulDay(offer.departureTime) : '';
-    const err = duffelPassengerError(dp, departureDay, offer?.passengerFields);
-    if (err) return { error: err };
-    return { first: first.trim(), last: last.trim(), payload: duffelPassengerPayload(dp, offer?.passengerFields) };
+    for (let i = 0; i < adults; i++) {
+      const who = adults > 1 ? `${passengerTitle(i)}: ` : '';
+      if (!isValidPassengerName(firstOf(i)) || !isValidPassengerName(lastOf(i))) return { error: `${who}${NAME_ERROR}` };
+      const err = duffelPassengerError(dps[i], departureDay, offer?.passengerFields);
+      if (err) return { error: `${who}${err}` };
+    }
+    const group = adults > 1
+      ? duffelPassengersPayload(dps.map((p, i) => ({ ...p, firstName: firstOf(i), lastName: lastOf(i) })),
+        { email: lead.email, phone: normalizePhone(lead.phone) ?? lead.phone.trim() }, needsField(offer?.passengerFields, 'PASSPORT'))
+      : null;
+    return { first: firstOf(0).trim(), last: lastOf(0).trim(), payload: duffelPassengerPayload(lead, offer?.passengerFields), group };
   }
 
   /** Validated passengers for the order, or an error text. */
@@ -334,10 +374,14 @@ function OfferContent() {
       setError('');
       try {
         const promo = promoCode.trim() ? normalizePromoCode(promoCode) : undefined;
-        const res = await postFlightOrder({
-          offerId: offer.offerId, passengerFirstName: d.first, passengerLastName: d.last, ...d.payload, ...(promo ? { promoCode: promo } : {}),
-          ...(offerSeats.length > 0 ? { seats: seatsRequest(offerSeats) } : {}),
-        });
+        const seatsBody = seatsPicked.length > 0 ? { seats: seatsRequest(seatsPicked) } : {};
+        const bagsBody = bagsRequest(bagPick).length > 0 ? { bags: bagsRequest(bagPick) } : {};
+        const res = d.group
+          ? await postDuffelGroupOrder({ offerId: offer.offerId, flightPassengers: d.group, ...seatsBody, ...bagsBody }, promo)
+          : await postFlightOrder({
+            offerId: offer.offerId, passengerFirstName: d.first, passengerLastName: d.last, ...d.payload, ...(promo ? { promoCode: promo } : {}),
+            ...seatsBody, ...bagsBody,
+          });
         router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
       } catch (cause) {
         const code = (cause as ApiError).code;
@@ -346,6 +390,13 @@ function OfferContent() {
           setSeatNotice(flightErrorMessage(code, ''));
           setOfferSeats([]);
           setOfferMapTick(t => t + 1);
+          return;
+        }
+        if (code === 'BAG_UNAVAILABLE') {
+          // The bag is no longer offered: the message sits on the bag section, the choice is cleared and the extras reload.
+          setBagNotice(flightErrorMessage(code, ''));
+          setBagPick([]);
+          setExtrasTick(t => t + 1);
           return;
         }
         setExpired(mustSearchAgain(code));
@@ -400,7 +451,7 @@ function OfferContent() {
                 <p className="text-xs text-on-surface-variant">kişi başı</p>
               </div>
             </div>
-            <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {CABIN_LABEL[offer.cabin] ?? offer.cabin}</p>
+            <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {cabinText(offer.cabin)}</p>
             {!duffel && carrierAgentLines(offer.airline).map(l => <p key={l} className="text-xs text-on-surface-variant" data-testid="flight-carrier-agent">{l}</p>)}
             <DuffelCardHead o={offer} />
             <p className="mt-1 text-xs text-on-surface-variant">Kalkış {dateTime(offer.departureTime)} · Varış {dateTime(offer.arrivalTime)} · {duffel ? offerMiddleText(offer) : `${durationText(travelMinutes(offer.departureTime, offer.arrivalTime))} · Aktarmasız`}</p>
@@ -418,11 +469,11 @@ function OfferContent() {
             <Link href="/flights" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary">Yeniden ara</Link>
           ) : (
             <form onSubmit={submit} className="space-y-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
-              {duffel ? (
-                <DuffelPassengerCard first={firstOf(0)} last={lastOf(0)} dp={dp} fields={offer.passengerFields} departureDay={istanbulDay(offer.departureTime)}
-                  onNames={patch => patchPax(0, { ...(patch.first !== undefined ? { first: patch.first } : {}), ...(patch.last !== undefined ? { last: patch.last } : {}) })}
-                  onChange={patch => setDpEdit(prev => ({ ...prev, ...patch }))} />
-              ) : list.map((p, i) => (
+              {duffel ? list.map((_, i) => (
+                <DuffelPassengerCard key={i} index={i} count={adults} first={firstOf(i)} last={lastOf(i)} dp={dps[i]} fields={offer.passengerFields} departureDay={istanbulDay(offer.departureTime)}
+                  onNames={patch => patchPax(i, { ...(patch.first !== undefined ? { first: patch.first } : {}), ...(patch.last !== undefined ? { last: patch.last } : {}) })}
+                  onChange={patch => editDp(i, patch)} />
+              )) : list.map((p, i) => (
                 <PassengerCard key={i} index={i} pax={p} firstName={firstOf(i)} lastName={lastOf(i)} onChange={patch => patchPax(i, patch)} />
               ))}
               {!duffel && seats.length > 0 && (
@@ -431,7 +482,11 @@ function OfferContent() {
               )}
               {duffel && (
                 <OfferSeatMapSection map={offerMap} loading={offerMapState === 'idle' || offerMapState === 'loading'} failed={offerMapState === 'failed'}
-                  chosen={offerSeats} notice={seatNotice} onChange={next => { setOfferSeats(next); setSeatNotice(null); }} />
+                  chosen={seatsPicked} notice={seatNotice} passengers={adults} onChange={next => { setOfferSeats(next); setSeatNotice(null); }} />
+              )}
+              {duffel && offerBags.length > 0 && (
+                <BagsSection bags={offerBags} passengers={adults} segments={offer.segments} chosen={bagPick} notice={bagNotice}
+                  onChange={next => { setBagPick(next); setBagNotice(null); }} />
               )}
               {duffel && <DuffelNotices offer={offer} />}
               <div>
@@ -443,11 +498,14 @@ function OfferContent() {
                     <span>{serviceFeeLabel(feePerPax)}</span><span>{money(serviceFeeTotal(feePerPax, adults), offer.currency)}</span>
                   </p>
                 )}
-                {duffel && offerSeats.length > 0 && (
-                  <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-seats-line">{seatsLineText(offerSeats, v => money(v, offer.currency))}</p>
+                {duffel && seatsPicked.length > 0 && (
+                  <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-seats-line">{seatsLineText(seatsPicked, v => money(v, offer.currency))}</p>
+                )}
+                {duffel && bagsLineText(bagPick, v => money(v, offer.currency)) && (
+                  <p className="mb-1 text-sm text-on-surface-variant" data-testid="flight-bags-line">{bagsLineText(bagPick, v => money(v, offer.currency))}</p>
                 )}
                 <p className="mb-2 text-sm font-semibold text-on-surface">
-                  {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + (duffel ? seatsTotal(offerSeats) : 0) + serviceFeeTotal(feePerPax, adults), offer.currency)}
+                  {feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: {money(offer.groupTotal + extrasTotal + serviceFeeTotal(feePerPax, adults), offer.currency)}
                 </p>
                 <div>
                   <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} next={nextAfterAdd(plan, 'FLIGHT', { departureDay: istanbulDay(offer.departureTime), arrivalDay: istanbulDay(offer.arrivalTime) })} build={() => {
@@ -455,15 +513,18 @@ function OfferContent() {
                       const d = collectDuffel();
                       if ('error' in d) { setError(d.error); return null; }
                       return {
-                        vertical: 'FLIGHT', label: flightCartLabel(offer, 1), amount: offer.totalAmount + seatsTotal(offerSeats),
-                        ...(offerSeats.length > 0 ? { seats: offerSeats } : {}),
+                        vertical: 'FLIGHT', label: flightCartLabel(offer, adults), amount: offer.groupTotal + extrasTotal,
+                        ...(seatsPicked.length > 0 ? { seats: seatsPicked } : {}),
+                        ...(bagsRequest(bagPick).length > 0 ? { bags: bagPick } : {}),
                         currency: offer.currency, expiresAt: offer.expiresAt,
                         ...(offer.testMode ? { testMode: true } : {}),
-                        trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: 1 },
+                        trip: { flightNumber: offer.flightNumber, departureDate: istanbulDay(offer.departureTime), cabin: offer.cabin, passengers: adults },
                         when: cartWhen(offer.departureTime, offer.arrivalTime, offer.departureAirport, offer.arrivalAirport),
                         request: {
-                          offerId: offer.offerId, flightPassengers: [{ firstName: d.first, lastName: d.last }], ...d.payload,
-                          ...(offerSeats.length > 0 ? { seats: seatsRequest(offerSeats) } : {}),
+                          offerId: offer.offerId,
+                          ...(d.group ? { flightPassengers: d.group } : { flightPassengers: [{ firstName: d.first, lastName: d.last }], ...d.payload }),
+                          ...(seatsPicked.length > 0 ? { seats: seatsRequest(seatsPicked) } : {}),
+                          ...(bagsRequest(bagPick).length > 0 ? { bags: bagsRequest(bagPick) } : {}),
                         },
                       };
                     }

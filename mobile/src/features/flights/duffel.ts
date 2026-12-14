@@ -40,6 +40,7 @@ export const CANCEL_NOT_AVAILABLE_TEXT = 'Bu bilet çevrim içi iptal edilemiyor
 export const REFUND_QUOTE_EXPIRED_TEXT = 'İade teklifinin süresi doldu. Tutar yeniden hesaplandı, lütfen tekrar onaylayın.';
 export const AGE_UNSUPPORTED_TEXT = 'Şimdilik yalnız 18 yaş ve üstü yetişkin yolcu için bilet alınabilir.';
 export const SEAT_UNAVAILABLE_TEXT = 'Seçtiğiniz koltuk artık boş değil. Lütfen başka bir koltuk seçin.';
+export const BAG_UNAVAILABLE_TEXT = 'Seçtiğiniz bagaj artık sunulmuyor. Lütfen yeniden seçin.';
 export const PASSPORT_VALIDITY_NOTE = 'Bazı ülkeler en az 6 ay geçerlilik ister.';
 
 /** Duffel offers carry the DFL. id prefix and supplier DUFFEL; everything else is the INTERNAL inventory. */
@@ -246,6 +247,9 @@ export const DUFFEL_ERROR_MESSAGES: Record<string, string> = {
   REFUND_QUOTE_EXPIRED: REFUND_QUOTE_EXPIRED_TEXT,
   CANCEL_NOT_AVAILABLE: CANCEL_NOT_AVAILABLE_TEXT,
   SEAT_UNAVAILABLE: SEAT_UNAVAILABLE_TEXT,
+  BAG_UNAVAILABLE: BAG_UNAVAILABLE_TEXT,
+  PASSENGER_COUNT_MISMATCH: 'Bu teklif farklı bir yolcu sayısı için. Lütfen yeniden arama yapın.',
+  INVALID_CABIN: 'Geçersiz kabin seçimi. Lütfen yeniden arama yapın.',
 };
 
 export interface CancelQuote {

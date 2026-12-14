@@ -21,6 +21,7 @@ import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { policyKey, TEST_MODE_BADGE } from '@/lib/flight-duffel';
 import { seatsLineText } from '@/lib/seat-map';
+import { bagsLineText, passengerNamesText, seatNumbersText } from '@/lib/flight-extras';
 import { TripPlanLink } from '@/components/trip/TripPlanEntry';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
@@ -232,7 +233,9 @@ export default function CartPage() {
                   <p className="text-sm font-semibold text-on-surface">{cartItemDisplay(i).title}</p>
                   {cartItemDisplay(i).subtitle && <p className="num text-xs text-on-surface-variant" data-testid="cart-item-subtitle">{cartItemDisplay(i).subtitle}</p>}
                   {i.vertical === 'FLIGHT' && i.testMode && <p className="text-xs font-semibold text-on-tertiary-container" data-testid="cart-test-mode">{TEST_MODE_BADGE}</p>}
-                  {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="cart-seats">{seatsLineText(i.seats, v => money(v, i.currency ?? 'TRY'))}</p>}
+                  {i.vertical === 'FLIGHT' && passengerNamesText(i.request) && <p className="text-xs text-on-surface-variant" data-testid="cart-passengers">{passengerNamesText(i.request)}</p>}
+                  {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="cart-seats">{seatNumbersText(i.seats)} · {seatsLineText(i.seats, v => money(v, i.currency ?? 'TRY'))}</p>}
+                  {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY')) && <p className="text-xs text-on-surface-variant" data-testid="cart-bags">{bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'))}</p>}
                   {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(i.amount, i.currency)}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
                     <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>

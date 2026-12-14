@@ -5,6 +5,7 @@ import type { AvailableSeat } from './seats';
 import type { ServiceFee } from './serviceFee';
 import type { CancelQuote } from './duffel';
 import type { OfferSeatMap } from './seatMap';
+import type { OfferExtras, SearchCabin } from './extras';
 
 /** Known flight error codes become Turkish texts; everything else keeps the server message. */
 function mapFlightError(e: unknown): never {
@@ -21,11 +22,18 @@ export const noOffers = (): FlightSearchResult => Object.assign([] as FlightOffe
 
 const enc = encodeURIComponent;
 
+/** Query of a search: adults always, cabin when given (without it INTERNAL returns every cabin; the planner sends none). */
+function searchQs(p: Record<string, string>, adults: number | undefined, cabin: SearchCabin | undefined): string {
+  return new URLSearchParams({ ...p, adults: String(clampAdults(adults)), ...(cabin ? { cabin } : {}) }).toString();
+}
+
+type SearchParams = { from: string; to: string; date: string; adults?: number; cabin?: SearchCabin };
+
 export const flightsApi = {
   /** Search that also reads X-Waylo-Partial. */
-  searchMeta: async (p: { from: string; to: string; date: string; adults?: number }): Promise<FlightSearchResult> => {
+  searchMeta: async (p: SearchParams): Promise<FlightSearchResult> => {
     try {
-      const qs = new URLSearchParams({ from: p.from, to: p.to, date: p.date, adults: String(clampAdults(p.adults)) }).toString();
+      const qs = searchQs({ from: p.from, to: p.to, date: p.date }, p.adults, p.cabin);
       const res = await api.getWithHeader<FlightOffer[]>(`/api/flight-offers?${qs}`, 'X-Waylo-Partial');
       return Object.assign(res.data ?? [], { partial: !!res.header });
     } catch (err) {
@@ -37,10 +45,12 @@ export const flightsApi = {
   confirmCancel: (orderId: string, itemId: string, quoteId: string) => api.post(`/api/orders/${enc(orderId)}/items/${enc(itemId)}/cancel`, { quoteId }),
   /** FLIGHT-AGENT 1.2: public flight service fee shown before payment. */
   serviceFee: () => api.get<ServiceFee>('/api/service-fees/FLIGHT'),
-  search: (p: { from: string; to: string; date: string; adults?: number }) =>
-    api.get<FlightOffer[]>(`/api/flight-offers?${new URLSearchParams({ from: p.from, to: p.to, date: p.date, adults: String(clampAdults(p.adults)) }).toString()}`).catch(mapFlightError),
-  calendar: (p: { from: string; to: string; start: string; days?: number; adults?: number }) =>
-    api.get<FareDay[]>(`/api/flight-offers/calendar?${new URLSearchParams({ from: p.from, to: p.to, start: p.start, days: String(p.days ?? 7), adults: String(clampAdults(p.adults)) }).toString()}`).catch(mapFlightError),
+  search: (p: SearchParams) =>
+    api.get<FlightOffer[]>(`/api/flight-offers?${searchQs({ from: p.from, to: p.to, date: p.date }, p.adults, p.cabin)}`).catch(mapFlightError),
+  calendar: (p: { from: string; to: string; start: string; days?: number; adults?: number; cabin?: SearchCabin }) =>
+    api.get<FareDay[]>(`/api/flight-offers/calendar?${searchQs({ from: p.from, to: p.to, start: p.start, days: String(p.days ?? 7) }, p.adults, p.cabin)}`).catch(mapFlightError),
+  /** Extra bags of a Duffel offer (DUFFEL-PASSENGERS-BAGS-CONTRACT 2); `bags: []` = none. */
+  offerExtras: (offerId: string) => api.get<OfferExtras>(`/api/flight-offers/${enc(offerId)}/extras`),
   offer: (id: string, adults?: number) =>
     api.get<FlightOffer>(`/api/flight-offers/${encodeURIComponent(id)}?adults=${clampAdults(adults)}`).catch(mapFlightError),
   seats: (flightNumber: string) =>

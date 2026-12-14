@@ -5,6 +5,7 @@
 import type { FareDay } from './flight-fares';
 import { DUFFEL_ERROR_MESSAGES } from './flight-duffel';
 import type { CancelQuote, DuffelSegment, FareCondition, OfferBaggage } from './flight-duffel';
+import type { OfferExtras, SearchCabin } from './flight-extras';
 import { api, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE } from './api';
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -68,8 +69,10 @@ export interface FlightOrderRequest {
   passportNumber?: string;
   passportCountry?: string;
   passportExpiry?: string;
-  /** DUFFEL offers only (SEAT-MAP-CONTRACT 6.3): optional seats, at most one per segment */
-  seats?: { segmentIndex: number; designator: string }[];
+  /** DUFFEL offers only (SEAT-MAP-CONTRACT 6.3, D112 3): optional seats, at most one per segment and passenger */
+  seats?: { segmentIndex: number; designator: string; passengerIndex?: number }[];
+  /** DUFFEL offers only (DUFFEL-PASSENGERS-BAGS-CONTRACT 2): extra bags */
+  bags?: { id: string; quantity: number }[];
 }
 
 /** One passenger of a group booking (FLIGHT-SUPPLIER-CONTRACT.md 10.2); identity is personal data, never persisted. */
@@ -131,8 +134,8 @@ export interface SupplierLedgerPage {
 const enc = encodeURIComponent;
 
 /** `partial` is true when the X-Waylo-Partial header says a paid supplier did not answer (INTERNAL offers still came back). */
-export async function searchFlightOffers(params: { from: string; to: string; date: string; adults?: number }): Promise<{ data: FlightOffer[]; partial: boolean }> {
-  const qs = new URLSearchParams({ from: params.from, to: params.to, date: params.date, adults: String(parseAdults(params.adults)) }).toString();
+export async function searchFlightOffers(params: { from: string; to: string; date: string; adults?: number; cabin?: SearchCabin }): Promise<{ data: FlightOffer[]; partial: boolean }> {
+  const qs = new URLSearchParams({ from: params.from, to: params.to, date: params.date, adults: String(parseAdults(params.adults)), ...(params.cabin ? { cabin: params.cabin } : {}) }).toString();
   const res = await api.getWithHeader<FlightOffer[]>(`/api/flight-offers?${qs}`, 'X-Waylo-Partial');
   return { data: res.body.data, partial: !!res.header };
 }
@@ -151,8 +154,8 @@ export function cancelItemNow(orderId: string, itemId: string): Promise<{ data: 
   return api.post<unknown>(`/api/orders/${enc(orderId)}/items/${enc(itemId)}/cancel`, {});
 }
 
-export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number; adults?: number }): Promise<{ data: FareDay[] }> {
-  const qs = new URLSearchParams({ from: params.from, to: params.to, start: params.start, days: String(params.days ?? 7), adults: String(parseAdults(params.adults)) }).toString();
+export function getFlightCalendar(params: { from: string; to: string; start: string; days?: number; adults?: number; cabin?: SearchCabin }): Promise<{ data: FareDay[] }> {
+  const qs = new URLSearchParams({ from: params.from, to: params.to, start: params.start, days: String(params.days ?? 7), adults: String(parseAdults(params.adults)), ...(params.cabin ? { cabin: params.cabin } : {}) }).toString();
   return api.get<FareDay[]>(`/api/flight-offers/calendar?${qs}`);
 }
 
@@ -169,6 +172,11 @@ export function getOfferSeatMap(offerId: string): Promise<{ data: import('./seat
   return api.get<import('./seat-map').OfferSeatMap>(`/api/flight-offers/${enc(offerId)}/seat-map`);
 }
 
+/** Extra bags of a Duffel offer (DUFFEL-PASSENGERS-BAGS-CONTRACT 2); `bags: []` = none. */
+export function getOfferExtras(offerId: string): Promise<{ data: OfferExtras }> {
+  return api.get<OfferExtras>(`/api/flight-offers/${enc(offerId)}/extras`);
+}
+
 /** Every seat of the flight, occupied ones too (SEAT-MAP-CONTRACT.md). */
 export function getAllSeats(flightNumber: string): Promise<{ data: AvailableSeat[] }> {
   return api.get<AvailableSeat[]>(`/api/seat-inventory/seats/${enc(flightNumber)}`);
@@ -182,6 +190,16 @@ export function postFlightOrder(body: FlightOrderRequest): Promise<{ data: Fligh
 export function postFlightGroupOrder(offerId: string, flightPassengers: FlightPassengerInput[], promoCode?: string): Promise<{ data: FlightOrderResponse }> {
   return api.post<FlightOrderResponse>('/api/orders/package', {
     items: [{ vertical: 'FLIGHT', offerId, flightPassengers }],
+    ...(promoCode ? { promoCode } : {}),
+  });
+}
+
+/** Duffel offer for 2+ adults (D112 3): package order with one FLIGHT item carrying the passengers, seats and bags. */
+export function postDuffelGroupOrder(body: {
+  offerId: string; flightPassengers: Record<string, string>[]; seats?: FlightOrderRequest['seats']; bags?: FlightOrderRequest['bags'];
+}, promoCode?: string): Promise<{ data: FlightOrderResponse }> {
+  return api.post<FlightOrderResponse>('/api/orders/package', {
+    items: [{ vertical: 'FLIGHT', ...body }],
     ...(promoCode ? { promoCode } : {}),
   });
 }

@@ -22,6 +22,7 @@ import { REVIEW_WHEN_HINT, reviewApi, type ReviewableItem } from '@/lib/reviews'
 import { ReviewForm } from '@/components/ReviewForm';
 import { SplitCreate, SplitPanel } from './SplitPanel';
 import { TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE } from '@/lib/flight-duffel';
+import { orderPassengerLines, type OrderPassenger } from '@/lib/flight-extras';
 import { cancelItemNow, confirmItemCancel, flightErrorMessage, formatCountdown, getCancelQuote, secondsLeft } from '@/lib/flight';
 import {
   ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine,
@@ -82,7 +83,7 @@ interface OrderItem {
   taxNote?: string | null;
   flight?: { departureAt?: string | null; arrivalAt?: string | null; supplier?: string | null; airline?: string | null; flightNumber: string; passengerFirstName: string; passengerLastName: string; seatNumber: string; pnr: string | null; ticketNumber: string | null;
     /** DUFFEL: e-ticket numbers, segments and the carrier's Conditions of Carriage link */
-    ticketNumbers?: string[] | null; segments?: DuffelSegment[] | null; conditionsOfCarriageUrl?: string | null } | null;
+    ticketNumbers?: string[] | null; segments?: DuffelSegment[] | null; conditionsOfCarriageUrl?: string | null; passengers?: OrderPassenger[] | null } | null;
 }
 
 interface Order {
@@ -437,6 +438,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
     <div className="mt-1 space-y-1" data-testid="duffel-item">
       {f.pnr && <p>PNR: {f.pnr}</p>}
       {tickets.length > 0 && <p data-testid="eticket-numbers">E-bilet: {tickets.join(', ')}</p>}
+      {orderPassengerLines(f.passengers).map(l => <p key={l} data-testid="order-passenger">{l}</p>)}
       {f.segments && f.segments.length > 0 && (
         <ul className="space-y-0.5" data-testid="duffel-segments">
           {f.segments.map(s => (

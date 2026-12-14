@@ -5,7 +5,7 @@ import type { AvailableSeat } from '@/lib/flight';
 import {
   assignSeat, cabinPriceText, chosenSeatText, DECK_LABEL, FACILITY_LABEL, layoutFromOffer, layoutFromSeats, layoutSeatA11yLabel,
   layoutSeats, nextPassengerWithoutSeat, passengerSeatText, scrollEdges, seatOwner, seatPriceText, seatState, seatTypeLabel, segmentTabText, shortTry,
-  toggleOfferSeat, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap, type SeatState,
+  toggleOfferSeat, offerPassengerTabText, segmentSeatsByPassenger, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap, type SeatState,
 } from '@/lib/seat-map';
 
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
@@ -248,10 +248,15 @@ export interface OfferSeatMapProps {
   onChange: (next: ChosenOfferSeat[]) => void;
   /** Error shown above the map (SEAT_UNAVAILABLE). */
   notice?: string | null;
+  /** Adults of the booking (D112): passenger tabs from 2, each passenger one seat per segment. */
+  passengers?: number;
 }
 
-/** Duffel seat map (SEAT-MAP-CONTRACT 6.4): one optional seat per segment, segment and deck tabs. */
-export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, notice }: OfferSeatMapProps) {
+/** Duffel seat map (SEAT-MAP-CONTRACT 6.4, D112): one optional seat per segment and passenger; passenger, segment and deck tabs. */
+export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, notice, passengers: paxCount = 1 }: OfferSeatMapProps) {
+  const passengers = Math.max(1, paxCount);
+  const [paxTab, setPaxTab] = useState(0);
+  const pax = Math.min(paxTab, passengers - 1);
   const [segTab, setSegTab] = useState(0);
   const [deckTab, setDeckTab] = useState<number | null>(null);
   const segments = map?.segments ?? [];
@@ -259,7 +264,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
   const layout = useMemo(() => (seg ? layoutFromOffer(seg) : { cabins: [], decks: [] }), [seg]);
   const deck = deckTab != null && layout.decks.includes(deckTab) ? deckTab : (layout.decks[0] ?? 0);
   const cabins = layout.cabins.filter(c => c.deck === deck);
-  const mine = seg ? chosen.find(c => c.segmentIndex === seg.segmentIndex) : undefined;
+  const bySeat = seg ? segmentSeatsByPassenger(chosen, seg.segmentIndex, passengers) : [''];
   const available = useMemo(() => new Set(layoutSeats(layout).filter(x => x.available && x.price != null).map(x => x.seatNumber)), [layout]);
   const [edges, scrollerRef] = useScrollEdges();
 
@@ -283,15 +288,16 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
   }
 
   const renderSeat: SeatRender = (seat, key) => {
-    const state = seatState(seat, 0, [mine?.designator ?? ''], available);
+    const state = seatState(seat, pax, bySeat, available);
+    const owner = seatOwner(bySeat, seat.seatNumber);
     const disabled = state !== 'free' && state !== 'mine';
     const priceText = seat.price != null ? seatPriceText(seat.price) : null;
     return (
       <button key={key} type="button" disabled={disabled} aria-pressed={state === 'mine'}
-        aria-label={layoutSeatA11yLabel(seat, priceText, state, 0, 1)} title={priceText ? `${seat.seatNumber} · ${priceText}` : seat.seatNumber}
-        onClick={() => onChange(toggleOfferSeat(chosen, seg.segmentIndex, seat))}
+        aria-label={layoutSeatA11yLabel(seat, priceText, state, owner, passengers)} title={priceText ? `${seat.seatNumber} · ${priceText}` : seat.seatNumber}
+        onClick={() => onChange(toggleOfferSeat(chosen, seg.segmentIndex, seat, pax))}
         className={`flex ${CELL} items-center justify-center rounded-md rounded-t-xl border text-sm font-semibold transition ${LOOK[state]} ${FOCUS}`}>
-        <SeatMark state={state} passengers={1} owner={0} price={seat.price != null && seat.price > 0 ? shortTry(seat.price) : null} />
+        <SeatMark state={state} passengers={passengers} owner={owner} price={seat.price != null && seat.price > 0 ? shortTry(seat.price) : null} />
       </button>
     );
   };
@@ -302,6 +308,15 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
     <section aria-labelledby="offer-seat-map-title" className="space-y-3 sm:rounded-lg sm:border sm:border-outline-variant sm:p-3" data-testid="offer-seat-map">
       {title}
       {notice && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{notice}</p>}
+      {passengers > 1 && (
+        <div role="tablist" aria-label="Yolcular" className="flex flex-wrap gap-2" data-testid="offer-seat-passengers">
+          {Array.from({ length: passengers }, (_, i) => (
+            <button key={i} type="button" role="tab" aria-selected={i === pax} onClick={() => setPaxTab(i)} className={tab(i === pax)}>
+              {offerPassengerTabText(i, bySeat[i] ?? '')}
+            </button>
+          ))}
+        </div>
+      )}
       {segments.length > 1 && (
         <div role="tablist" aria-label="Uçuşlar" className="flex flex-wrap gap-2">
           {segments.map((g, i) => (
@@ -323,9 +338,11 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
           {chosen.map(c => {
             const g = segments.find(x => x.segmentIndex === c.segmentIndex);
             const disclosures = g ? layoutSeats(layoutFromOffer(g)).find(x => x.seatNumber === c.designator)?.disclosures ?? [] : [];
+            const who = c.passengerIndex ?? 0;
+            const head = [passengers > 1 ? `${who + 1}. yolcu` : null, segments.length > 1 && g ? segmentTabText(g) : null].filter(Boolean).join(' · ');
             return (
-              <div key={c.segmentIndex} className="space-y-1">
-                {segments.length > 1 && g && <p className="text-xs text-on-surface-variant">{segmentTabText(g)}</p>}
+              <div key={`${c.segmentIndex}-${who}`} className="space-y-1">
+                {head && <p className="text-xs text-on-surface-variant">{head}</p>}
                 <p className="text-sm font-medium text-on-surface">{chosenSeatText(c.designator, c.price)}</p>
                 {disclosures.length > 0 && (
                   <div className="text-xs text-on-surface-variant">
@@ -333,7 +350,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
                     {disclosures.map((d, k) => <p key={k}>{d}</p>)}
                   </div>
                 )}
-                <button type="button" onClick={() => onChange(chosen.filter(x => x.segmentIndex !== c.segmentIndex))}
+                <button type="button" onClick={() => onChange(chosen.filter(x => x !== c))}
                   className={`min-h-10 rounded-lg border border-outline-variant px-3 text-sm font-medium text-primary hover:bg-surface-container ${FOCUS}`}>
                   Koltuğu kaldırın
                 </button>
@@ -342,7 +359,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
           })}
         </div>
       )}
-      <Legend items={['freeOfCharge', 'paid', 'mine', 'occupied']} />
+      <Legend items={['freeOfCharge', 'paid', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied']} />
       {edges.overflow && <p id="offer-seat-map-scroll" className="text-xs text-on-surface-variant">{SCROLL_HINT_TEXT}</p>}
       <div className="relative">
         <div ref={scrollerRef} className={`overflow-x-auto ${edges.overflow ? `pb-2 rounded-b-2xl ${FOCUS}` : ''}`}

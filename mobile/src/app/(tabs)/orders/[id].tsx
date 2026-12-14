@@ -30,6 +30,7 @@ import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_
 import { OrderLoyaltyLines } from '@/features/loyalty/LoyaltySection';
 import { flightsApi } from '@/features/flights/api';
 import { flightErrorText } from '@/features/flights/passengers';
+import { orderPassengerLines } from '@/features/flights/extras';
 import { useToast } from '@/components/Toast';
 import {
   ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine,
@@ -144,6 +145,7 @@ function DuffelItem({ order, item, canCancel, onChanged }: { order: Order; item:
   return (
     <>
       {tickets.length > 0 ? <Muted>{`E-bilet: ${tickets.join(', ')}`}</Muted> : null}
+      {orderPassengerLines(f.passengers).map((l) => <Muted key={l}>{l}</Muted>)}
       {(f.segments ?? []).map((g) => (
         <Muted key={`${g.flightNumber}-${g.departureTime}`}>{`${g.carrierName ? `${g.carrierName} ` : ''}${g.flightNumber}: ${g.departureAirport} ${fmtLocal(g.departureTime)} - ${g.arrivalAirport} ${fmtLocal(g.arrivalTime)}`}</Muted>
       ))}
