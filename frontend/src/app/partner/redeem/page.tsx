@@ -7,6 +7,7 @@ import { parseVoucherPayload, redeemErrorMessage } from '@/lib/voucher';
 import { displayItemText } from '@/lib/order-text';
 import { guestLine } from '@/lib/guest';
 import { Button, Field, PageHeader, Section, inputClass } from '@/components/panel';
+import { CAMERA_TEXT, cameraErrorText, frameSize, scanIntervalMs, scanMode } from '@/lib/qr-scan';
 
 interface RedeemResult {
   voucherId: string;
@@ -30,8 +31,25 @@ function createDetector(): BarcodeDetectorLike | null {
   return Ctor ? new Ctor({ formats: ['qr_code'] }) : null;
 }
 
-function detectCamera(): boolean {
-  return createDetector() !== null && !!navigator.mediaDevices?.getUserMedia;
+function detectMode() {
+  return scanMode(createDetector() !== null, !!navigator.mediaDevices?.getUserMedia);
+}
+
+/** jsQR decoder on a downscaled offscreen canvas, for browsers without BarcodeDetector. */
+async function createJsDecoder(): Promise<(video: HTMLVideoElement) => string | null> {
+  const { default: jsQR } = await import('jsqr');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return video => {
+    if (!ctx || video.readyState < 2) return null;
+    const { width, height } = frameSize(video.videoWidth, video.videoHeight);
+    if (!width || !height) return null;
+    canvas.width = width;
+    canvas.height = height;
+    ctx.drawImage(video, 0, 0, width, height);
+    const img = ctx.getImageData(0, 0, width, height);
+    return jsQR(img.data, width, height, { inversionAttempts: 'dontInvert' })?.data ?? null;
+  };
 }
 
 export default function RedeemPage() {
@@ -41,7 +59,9 @@ export default function RedeemPage() {
   const [result, setResult] = useState<RedeemResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
-  const cameraSupported = useSyncExternalStore(() => () => {}, detectCamera, () => false);
+  const mode = useSyncExternalStore(() => () => {}, detectMode, () => 'none' as const);
+  const cameraSupported = mode !== 'none';
+  const [cameraMsg, setCameraMsg] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const busyRef = useRef(false);
@@ -50,6 +70,7 @@ export default function RedeemPage() {
     streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
     setScanning(false);
+    setCameraMsg(null);
   }, []);
 
   useEffect(() => stopCamera, [stopCamera]);
@@ -85,12 +106,15 @@ export default function RedeemPage() {
   }, [organizationId]);
 
   const startCamera = useCallback(async () => {
-    const detector = createDetector();
-    if (!detector) return;
+    if (!navigator.mediaDevices?.getUserMedia) return;
     try {
+      const detector = createDetector();
+      const decodeJs = detector ? null : await createJsDecoder();
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       streamRef.current = stream;
       setScanning(true);
+      setError(null);
+      setCameraMsg(CAMERA_TEXT.active);
       const video = videoRef.current;
       if (!video) return;
       video.srcObject = stream;
@@ -98,8 +122,8 @@ export default function RedeemPage() {
       const tick = async () => {
         if (!streamRef.current) return;
         try {
-          const codes = await detector.detect(video);
-          const hit = codes.map(c => c.rawValue).find(v => parseVoucherPayload(v));
+          const values = detector ? (await detector.detect(video)).map(c => c.rawValue) : [decodeJs?.(video) ?? ''];
+          const hit = values.find(v => parseVoucherPayload(v));
           if (hit) {
             stopCamera();
             await redeem(hit);
@@ -108,12 +132,12 @@ export default function RedeemPage() {
         } catch {
           // frame not ready, keep scanning
         }
-        setTimeout(tick, 250);
+        setTimeout(tick, scanIntervalMs());
       };
       void tick();
-    } catch {
-      setError('Kameraya erişilemedi. Kodu aşağıya yapıştırabilirsiniz.');
+    } catch (err) {
       stopCamera();
+      setError(cameraErrorText(err instanceof Error ? err.name : undefined));
     }
   }, [redeem, stopCamera]);
 
@@ -125,6 +149,7 @@ export default function RedeemPage() {
         {cameraSupported ? (
           <div className="space-y-2">
             <video ref={videoRef} className={scanning ? 'w-full rounded-xl bg-inverse-surface' : 'hidden'} muted playsInline />
+            <p role="status" aria-live="polite" className={cameraMsg ? 'text-sm text-on-surface' : 'sr-only'}>{cameraMsg ?? ''}</p>
             {scanning ? (
               <Button variant="secondary" icon="videocam_off" onClick={stopCamera}>Kamerayı kapat</Button>
             ) : (
@@ -132,7 +157,7 @@ export default function RedeemPage() {
             )}
           </div>
         ) : (
-          <p className="text-xs text-on-surface-variant">Bu tarayıcı kamera ile QR okumayı desteklemiyor, kodu yapıştırın.</p>
+          <p className="text-sm text-on-surface-variant">{CAMERA_TEXT.none}</p>
         )}
       </Section>
 
