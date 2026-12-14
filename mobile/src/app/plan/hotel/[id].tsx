@@ -18,6 +18,7 @@ import { usePlan } from '@/features/plan/PlanContext';
 import { PlanSteps } from '@/components/PlanSteps';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 import { packageRoomsFirst } from '@/features/packages/packagePlan';
+import { planHotelChildAges, planPartyText } from '@/features/plan/planParty';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { stayBarAction } from '@/features/plan/flow';
 import {
@@ -54,7 +55,10 @@ export default function PlanHotel() {
   const isOk = hotel.data?.kind === 'ok';
   useRecordHotelView(hotel.data?.kind === 'ok' ? hotel.data.hotel : null);
   const photos = useAsync(() => hotelsApi.photos(p.id), [p.id], isOk);
-  const calendar = useAsync(() => hotelsApi.calendar(p.id, { from: calendarFrom, days: PLAN_CALENDAR_DAYS, adults }), [p.id, calendarFrom, adults], isOk);
+  // D115: the plan's children and infants count for the room (calendar, availability and quote take childrenAges).
+  const kids = planHotelChildAges(plan);
+  const kidsKey = kids.join(',');
+  const calendar = useAsync(() => hotelsApi.calendar(p.id, { from: calendarFrom, days: PLAN_CALENDAR_DAYS, adults, childrenAges: kids }), [p.id, calendarFrom, adults, kidsKey], isOk);
   const [range, setRange] = useState<StayRange>(() => {
     const a = validIso(p.checkIn); const b = validIso(p.checkOut);
     return a && b && b > a ? { checkIn: a, checkOut: b } : { checkIn: null, checkOut: null };
@@ -62,10 +66,10 @@ export default function PlanHotel() {
   const [rangeErr, setRangeErr] = useState<string | null>(null);
   const checkIn = range.checkIn;
   const checkOut = range.checkOut;
-  const stay = checkIn && checkOut ? { checkIn, checkOut, rooms: 1, adults, childrenAges: [] as number[] } : null;
+  const stay = checkIn && checkOut ? { checkIn, checkOut, rooms: 1, adults, childrenAges: kids } : null;
   const avail = useAsync(
     () => (stay ? hotelsApi.availability(p.id, stay) : Promise.resolve(null as Availability | null)),
-    [p.id, checkIn, checkOut, adults], stay !== null);
+    [p.id, checkIn, checkOut, adults, kidsKey], stay !== null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [monthPick, setMonthPick] = useState<number | null>(null);
@@ -103,7 +107,7 @@ export default function PlanHotel() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      {okHotel ? null : <AppHeader title={hotelName} subtitle={`${adults} yetişkin`} onBack={goBack} />}
+      {okHotel ? null : <AppHeader title={hotelName} subtitle={planPartyText(adults, plan ?? {})} onBack={goBack} />}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={okHotel ? undefined : s.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={100}
         onScroll={(e) => { const past = offersY.current > 0 && e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height > offersY.current + 160; if (past !== atOffers) setAtOffers(past); }}>
         {okHotel ? (

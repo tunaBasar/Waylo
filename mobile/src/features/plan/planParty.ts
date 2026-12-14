@@ -52,3 +52,12 @@ export function legTotalsText(o: { totalAmount: number; currency: string; adults
 /** Subtitle part of the plan party: "2 yetişkin, 1 çocuk". */
 export const planPartyText = (adults: number, ages: PlanAges): string =>
   partyText({ adults, children: ages.childAges?.length ?? 0, infants: ages.infantAges?.length ?? 0 });
+
+/**
+ * Children of the hotel step (availability, calendar and quote take `childrenAges`): the plan's children and infants
+ * together, valid ages 0..11 only, at most 10 (the quote limit). Empty for an adult-only plan.
+ */
+export function planHotelChildAges(plan: PlanAges | null | undefined): number[] {
+  const all = [...(plan?.childAges ?? []), ...(plan?.infantAges ?? [])];
+  return all.filter((a) => Number.isInteger(a) && a >= 0 && a <= 11).slice(0, 10);
+}

@@ -19,8 +19,11 @@ export function discoverQueryString(q: DiscoverQuery): string {
   return params.toString();
 }
 
-export function calendarQueryString(q: { from: string; days: number; adults: number }): string {
-  return new URLSearchParams({ from: q.from, days: String(q.days), adults: String(q.adults), rooms: '1' }).toString();
+/** Calendar query; childrenAges (D115 family plans) only when there are any, so the adult-only string stays the same. */
+export function calendarQueryString(q: { from: string; days: number; adults: number; childrenAges?: number[] }): string {
+  const p = new URLSearchParams({ from: q.from, days: String(q.days), adults: String(q.adults), rooms: '1' });
+  (q.childrenAges ?? []).forEach((a) => p.append('childrenAges', String(a)));
+  return p.toString();
 }
 
 /** X-Total-Count as a number, null when absent or malformed (the header may not be exposed cross-origin). */
@@ -93,7 +96,7 @@ export const hotelsApi = {
   availability: (id: string, q: StayQuery) =>
     api.get<Availability>(`/api/hotels/${encodeURIComponent(id)}/availability?${stayQueryString(q)}`),
   createQuote: (body: { hotelId: string; roomTypeId: string; ratePlanId: string } & StayQuery) => api.post<Quote>('/api/quotes', body),
-  calendar: (id: string, q: { from: string; days: number; adults: number }) =>
+  calendar: (id: string, q: { from: string; days: number; adults: number; childrenAges?: number[] }) =>
     api.get<CalendarDay[]>(`/api/hotels/${encodeURIComponent(id)}/calendar?${calendarQueryString(q)}`),
   getQuote: (id: string) => api.get<Quote>(`/api/quotes/${encodeURIComponent(id)}`),
   orderFromQuote: (quoteId: string, promoCode?: string) =>

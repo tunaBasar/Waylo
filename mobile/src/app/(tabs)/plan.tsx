@@ -162,7 +162,7 @@ export default function Plan() {
               <FieldRow icon="calendar-blank-outline" label="Ne zaman" value={PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? ''} onPress={() => setSheet('when')} />
               <View style={s.fieldRow}>
                 <MaterialCommunityIcons name="account-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                <View style={{ flex: 1 }}><Stepper label="Kişi" value={adults} min={Math.max(PLAN_MIN_ADULTS, infantAges.length)} max={PLAN_MAX_ADULTS} onChange={(n) => {
+                <View style={{ flex: 1 }}><Stepper label="Yetişkin" value={adults} min={Math.max(PLAN_MIN_ADULTS, infantAges.length)} max={PLAN_MAX_ADULTS} onChange={(n) => {
                   edit(); setAdults(n);
                   const lim = planPartyLimits(n);
                   setChildAges((a) => a.slice(0, lim.children)); setInfantAges((a) => a.slice(0, lim.infants));

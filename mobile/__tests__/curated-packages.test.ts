@@ -10,7 +10,22 @@ import {
 import { toPackageRequest } from '@/features/cart/CartContext';
 import type { CalendarDay } from '@/api';
 import { presetOriginAirport, tagFollowsHotel } from '@/features/packages/packagePlan';
-import { legSeated, legTotalsText, planLegAges, planPartyLimits, planPartyText, resizeAges } from '@/features/plan/planParty';
+import { legSeated, legTotalsText, planHotelChildAges, planLegAges, planPartyLimits, planPartyText, resizeAges } from '@/features/plan/planParty';
+import { calendarQueryString } from '@/features/hotels/api';
+
+describe('APP3 hotel step children', () => {
+  it('hotel children = plan children and infants, valid ages, max 10', () => {
+    expect(planHotelChildAges({ childAges: [8, 4], infantAges: [1] })).toEqual([8, 4, 1]);
+    expect(planHotelChildAges(null)).toEqual([]);
+    expect(planHotelChildAges({ childAges: [12, -1, 5] })).toEqual([5]);
+    expect(planHotelChildAges({ childAges: [2, 2, 2, 2, 2, 2, 2, 2], infantAges: [0, 0, 0] })).toHaveLength(10);
+  });
+  it('calendar query carries childrenAges only when present', () => {
+    expect(calendarQueryString({ from: '2026-12-01', days: 60, adults: 3 })).toBe('from=2026-12-01&days=60&adults=3&rooms=1');
+    expect(calendarQueryString({ from: '2026-12-01', days: 60, adults: 2, childrenAges: [] })).toBe('from=2026-12-01&days=60&adults=2&rooms=1');
+    expect(calendarQueryString({ from: '2026-12-01', days: 60, adults: 2, childrenAges: [8, 1] })).toBe('from=2026-12-01&days=60&adults=2&rooms=1&childrenAges=8&childrenAges=1');
+  });
+});
 
 describe('APP2 helpers', () => {
   it('presetOriginAirport only for exactly one airport', () => {
