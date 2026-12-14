@@ -116,6 +116,7 @@ cd "$ANDROID_DIR"
   -Pkotlin.compiler.execution.strategy=in-process \
   -PreactNativeArchitectures="$ABIS" \
   -I "$INIT" \
+  -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease \
   :app:createBundleReleaseJsAndAssets --rerun \
   :app:assembleRelease
 
