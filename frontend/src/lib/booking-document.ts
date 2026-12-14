@@ -24,6 +24,8 @@ export interface DocOrder {
   id: string; status: string; currency: string; totalAmount: number; createdAt: string; items?: DocItem[] | null;
   /** Shown only when the API returns them; never guessed. */
   customerName?: string | null; customerEmail?: string | null; paidAt?: string | null;
+  /** D118: title of the Hazır paket the order came from; the caller resolves it, never guessed. */
+  packageTitle?: string | null;
 }
 export interface DocVoucher { orderItemId?: string | null; payload: string | null; status: string }
 /** QR matrix as the qrcode package returns it from QRCode.create(text).modules. */
@@ -194,6 +196,7 @@ export function bookingDocumentBody(order: DocOrder, vouchers: DocVoucher[], now
   const head = [
     row('Sipariş numarası', `#${order.id}`),
     row('Sipariş tarihi', docDateTime(order.createdAt)),
+    row('Hazır paket', order.packageTitle),
     row('Ad soyad', order.customerName),
     row('E-posta', order.customerEmail),
   ].join('');

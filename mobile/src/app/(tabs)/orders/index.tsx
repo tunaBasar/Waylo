@@ -15,6 +15,7 @@ import { useAsync } from '@/features/useAsync';
 import { AsyncView, Button, Card, Muted, Screen } from '@/components/ui';
 import { money, orderStatusInfo } from '@/features/format';
 import { sortOrdersForDisplay } from '@/features/orders/sort';
+import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
 import { orderSummary } from '@/features/orders/summary';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useCart } from '@/features/cart/CartContext';
@@ -69,6 +70,7 @@ function OrderList({ orders }: { orders: Order[] }) {
           </View>
           {sum.title ? <Text style={[type.titleMd, { color: color.onSurface }]} numberOfLines={2}>{sum.title}</Text> : null}
           {sum.count ? <Muted>{sum.count}</Muted> : null}
+          <OrderPackageTag order={o} />
           {o.shared ? <StatusPill tone="neutral" text={o.ownerDisplayName ? `Paylaşılan · ${o.ownerDisplayName}` : 'Paylaşılan'} /> : null}
           {o.status === 'EXPIRED' ? <Muted>Ödeme süresi doldu, ödeme yapılamaz.</Muted> : null}
           <Price amount={o.totalAmount} currency={o.currency} />

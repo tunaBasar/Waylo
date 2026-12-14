@@ -9,6 +9,7 @@ import { ApiError, type CancellationPreview, type Order, type OrderItem, type Vo
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
 import { OrderPayMode } from '@/features/orders/HostedPay';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
+import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
 import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
 import { splitApi } from '@/features/split/api';
@@ -342,6 +343,7 @@ export default function OrderDetail() {
                 <Button kind="secondary" title="Reddedilen test ödemesi" disabled={busy || !online} onPress={() => pay('TEST_DECLINE')} />
               </OrderPayMode>
             )}
+            <OrderPackageTag order={o} />
             <BookingDocumentButton order={o} />
             <ActionButton kind="secondary" title="Destek talebi aç" onPress={() => router.push(`/support/new?orderId=${o.id}` as Href)} />
             {o.status === 'CONFIRMED' && <Vouchers orderId={o.id} items={o.items ?? []} checkedInItemIds={new Set((checkins.data ?? []).map((c) => c.orderItemId))} freeCancel={Object.fromEntries((o.items ?? []).map((i) => [i.id, orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)]))} />}

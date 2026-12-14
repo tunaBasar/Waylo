@@ -8,6 +8,7 @@ import { api, ApiError } from '@/lib/api';
 import { displayItemText } from '@/lib/order-text';
 import { canOfferCancel } from '@/lib/order-actions';
 import { canShowBookingDocument } from '@/lib/booking-document';
+import { OrderPackageChip } from '@/components/OrderPackageChip';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
 import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderPolicyText } from '@/lib/cancellation';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/lib/service-fee';
@@ -101,6 +102,8 @@ interface Order {
   shared?: boolean | null;
   split?: boolean | null;
   ownerDisplayName?: string | null;
+  /** D118: set when the order came from a Hazır paket */
+  curatedPackageId?: string | null;
   items?: OrderItem[];
 }
 
@@ -717,6 +720,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           Ödeme süresi içinde tamamlanmadığı için rezervasyon tutmaları sona erdi. Ödeme yapılamaz, lütfen yeniden arama yapın.
         </p>
       )}
+      <OrderPackageChip packageId={order.curatedPackageId} />
       <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString('tr-TR')}</p>
       {split && <SplitPanel orderId={order.id} split={split} isOwner={isOwner} onChanged={refreshAll} />}
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (

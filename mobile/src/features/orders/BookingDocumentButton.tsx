@@ -8,6 +8,7 @@ import { Button, Muted } from '@/components/ui';
 import { space } from '@/theme/theme';
 import { ordersApi } from '@/features/orders/api';
 import { useAuth } from '@/features/auth/AuthContext';
+import { loadPackageTitle, packageIdOf } from '@/features/orders/OrderPackageTag';
 import {
   BOOKING_DOC_BUSY, BOOKING_DOC_ERROR, BOOKING_DOC_SHARE_TITLE, BOOKING_DOC_TITLE, bookingDocumentHtml, canShowBookingDocument, qrSvgFromModules,
 } from '@/features/orders/bookingDocument';
@@ -26,7 +27,9 @@ export function BookingDocumentButton({ order }: { order: Order }) {
       const vouchers = await ordersApi.vouchers(order.id);
       // the order API has no customer fields; the signed-in owner is the customer (orders are owner-only)
       const owner = user ? { customerName: `${user.firstName} ${user.lastName}`.trim(), customerEmail: user.email } : {};
-      const html = bookingDocumentHtml({ ...order, ...owner }, vouchers, new Date(), qr);
+      const pkgId = packageIdOf(order);
+      const packageTitle = pkgId ? await loadPackageTitle(pkgId) : null;
+      const html = bookingDocumentHtml({ ...order, ...owner, packageTitle }, vouchers, new Date(), qr);
       const { uri } = await Print.printToFileAsync({ html });
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: BOOKING_DOC_SHARE_TITLE });
     } catch { setFailed(true); }

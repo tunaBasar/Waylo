@@ -120,6 +120,13 @@ test('QR SVG from a module matrix', () => {
   assert.ok(svg.includes('M4 4h1v1h-1zM5 5h1v1h-1z'));
 });
 
+test('package title row only when resolved (D118)', () => {
+  const withPkg = m.bookingDocumentBody({ ...order, packageTitle: 'Kapadokya <3 gece>' }, [], NOW, qr);
+  assert.ok(withPkg.includes('<th scope="row">Hazır paket</th><td>Kapadokya &lt;3 gece&gt;</td>'));
+  assert.ok(!m.bookingDocumentBody(order, [], NOW, qr).includes('Hazır paket'));
+  assert.ok(!m.bookingDocumentBody({ ...order, packageTitle: null }, [], NOW, qr).includes('Hazır paket'));
+});
+
 test('both client copies of the builder are identical', async () => {
   const app = await readFile(new URL('../../mobile/src/features/orders/bookingDocument.ts', import.meta.url), 'utf8');
   assert.equal(app, source);

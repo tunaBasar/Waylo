@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import {
   BOOKING_DOC_CSS, BOOKING_DOC_PRINT, BOOKING_DOC_TITLE, bookingDocumentBody, canShowBookingDocument, qrSvgFromModules, type DocOrder, type DocVoucher,
 } from '@/lib/booking-document';
+import { curatedPackagePaths, type CuratedPackage } from '@/lib/curated-packages';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
 
@@ -42,7 +43,11 @@ export default function BookingDocumentPage() {
         if (!canShowBookingDocument(order)) { if (alive) setState({ kind: 'unpaid' }); return; }
         const vouchers = (await api.get<DocVoucher[]>(`/api/orders/${enc}/vouchers`)).data ?? [];
         const withOwner = { ...order, customerName: order.customerName ?? ownerName, customerEmail: order.customerEmail ?? ownerEmail };
-        if (alive) setState({ kind: 'ready', html: bookingDocumentBody(withOwner, vouchers, new Date(), qr) });
+        const pkgId = (order as DocOrder & { curatedPackageId?: string | null }).curatedPackageId;
+        const packageTitle = pkgId
+          ? await api.get<CuratedPackage>(curatedPackagePaths.get(pkgId)).then(p => p.data?.title ?? null).catch(() => null)
+          : null;
+        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, packageTitle }, vouchers, new Date(), qr) });
       })
       .catch((err: unknown) => {
         if (!alive) return;
