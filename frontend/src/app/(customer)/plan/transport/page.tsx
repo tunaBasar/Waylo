@@ -24,6 +24,8 @@ import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { NO_BUS_CITY_TEXT, NO_BUS_TEXT } from '@/lib/no-bus';
 import type { CartItem } from '@/lib/cart';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
+import { stepAfterTransport } from '@/lib/package-plan';
+import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 
 const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
   { key: 'FLIGHT', label: 'Uçak', icon: 'flight' },
@@ -171,10 +173,12 @@ export default function PlanTransportPage() {
   const saved = savedOrigin(plan, mode);
   const origin = saved?.value ?? null;
   const savedText = saved?.text ?? '';
+  const preset = plan?.curatedPackage ?? null;
+  const presetOrigin = preset && preset.transportMode === mode ? preset.originCity ?? '' : '';
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (savedText) setOriginText(t => t || savedText);
-  }, [savedText]);
+    if (savedText || presetOrigin) setOriginText(t => t || savedText || presetOrigin);
+  }, [savedText, presetOrigin]);
   useEffect(() => {
     if (!city || mode !== 'FLIGHT') return;
     let alive = true;
@@ -261,6 +265,7 @@ export default function PlanTransportPage() {
 
   return (
     <div className="space-y-space-md">
+      <PackagePlanBanner preset={preset} />
       <Link href={`/plan/hotel/${encodeURIComponent(hotel.id)}`} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otele dön
       </Link>
@@ -275,6 +280,7 @@ export default function PlanTransportPage() {
             className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl p-3 text-sm font-medium shadow-sm ${mode === o.key ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface'}`}>
             <span className="material-symbols-outlined text-[28px]" aria-hidden="true">{o.icon}</span>
             {o.label}
+            {preset?.transportMode === o.key && <PackageBadge />}
           </button>
         ))}
       </div>
@@ -291,7 +297,7 @@ export default function PlanTransportPage() {
               <p className="text-sm text-on-surface-variant">
                 {hotel.city} şehrinden {ddMM(checkOut)} tarihli dönüş seferlerini aşağıda bulabilirsiniz.
               </p>
-              <Link href="/plan/car" data-testid="plan-return-later"
+              <Link href={stepAfterTransport(preset)} data-testid="plan-return-later"
                 className="mt-1 inline-flex min-h-11 items-center text-sm text-on-surface-variant underline underline-offset-4 hover:text-on-surface active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 {RETURN_LATER}
               </Link>
@@ -357,7 +363,7 @@ export default function PlanTransportPage() {
       {mode && (
         <div className="flex flex-wrap justify-end gap-2">
           <Link href="/cart" className="flex min-h-11 items-center rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary">Sepete git</Link>
-          <Link href="/plan/car" className="flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-on-primary">Devam</Link>
+          <Link href={stepAfterTransport(preset)} className="flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-on-primary">Devam</Link>
         </div>
       )}
     </div>

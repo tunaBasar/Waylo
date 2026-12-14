@@ -20,6 +20,8 @@ import {
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../../usePlan';
 import { recordRecentHotel } from '@/lib/recent-hotels';
+import { packageRoomFirst, stepAfterHotel } from '@/lib/package-plan';
+import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 
 import { DateRangePicker } from '@/components/calendar/DateRangePicker';
 import { nightsTotal, priceChip, rangeSummary, formatDmy } from '@/components/calendar/calendar-utils';
@@ -105,6 +107,7 @@ export default function PlanHotelPage() {
   const total = shownRange.checkIn && shownRange.checkOut ? nightsTotal(prices, shownRange.checkIn, shownRange.checkOut) : null;
   const currentOffers = offers && offers.key === stayKey ? offers : null;
   const inCart = hotel ? hotelInCart(cart, hotel.name) : false;
+  const preset = plan?.curatedPackage && plan.hotel?.id === id ? plan.curatedPackage : null;
 
   function click(day: CalendarDay) {
     if (!calendar) return;
@@ -125,6 +128,7 @@ export default function PlanHotelPage() {
     setQuoting(true);
     setQuoteError(null);
     setPlan({ city: plan?.city ?? hotel.city, adults, from, transport: plan?.transport,
+      ...(plan?.curatedPackage && plan.hotel?.id === hotel.id ? { curatedPackage: plan.curatedPackage } : {}),
       hotel: { id: hotel.id, name: hotel.name, city: hotel.city }, checkIn: stay.checkIn, checkOut: stay.checkOut });
     hotelStayApi.createQuote({ hotelId: hotel.id, roomTypeId: offer.roomTypeId, ratePlanId: offer.ratePlanId, ...stay })
       .then(res => router.push(`/quotes/${res.data.quoteId}`))
@@ -152,6 +156,7 @@ export default function PlanHotelPage() {
 
   return (
     <div className="space-y-space-md">
+      <PackagePlanBanner preset={preset} />
       <Link href={back} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otellere dön
       </Link>
@@ -236,8 +241,8 @@ export default function PlanHotelPage() {
             {inCart && (
               <div className="mt-3 space-y-2">
                 <p className="text-sm font-medium text-primary">Otel sepette</p>
-                <Link href="/plan/transport" className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">
-                  Devam: ulaşım
+                <Link href={stepAfterHotel(preset)} className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">
+                  {preset && preset.transportMode === 'NONE' ? (preset.carBranchId ? 'Devam: araç' : 'Devam: plan özeti') : 'Devam: ulaşım'}
                 </Link>
               </div>
             )}
@@ -248,8 +253,11 @@ export default function PlanHotelPage() {
           {currentOffers && !currentOffers.error && currentOffers.offers.length === 0 && (
             <p className="text-center text-sm text-on-surface-variant">{emptyReasonText(currentOffers.emptyReason)}</p>
           )}
-          {currentOffers && groupRooms(currentOffers.offers).map(g => (
-            <RoomGroupCard key={g.roomTypeId} group={g} checkIn={stay?.checkIn ?? ''} pending={quoting} onSelect={lock} />
+          {currentOffers && packageRoomFirst(groupRooms(currentOffers.offers), preset).map(g => (
+            <div key={g.roomTypeId} className="relative">
+              {preset?.roomTypeId === g.roomTypeId && <PackageBadge className="absolute right-3 top-3 z-10" />}
+              <RoomGroupCard group={g} checkIn={stay?.checkIn ?? ''} pending={quoting} onSelect={lock} />
+            </div>
           ))}
         </aside>
       </div>

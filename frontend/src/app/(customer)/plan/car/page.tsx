@@ -17,6 +17,7 @@ import { branchesForCity, carInCart, carTimes, planApi, stayText, type PlanBranc
 import { fitCarTimes, fixButtonText, hoursLine, hoursWindow, timeFix, type HoursWindow } from '@/lib/car-form';
 import { carModelText } from '@/lib/cart-display';
 import { useCartItems, usePlan } from '../usePlan';
+import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 
 const TIME_SLOTS = generateTimeSlots();
 const money = (v: number, c: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: c }).format(v);
@@ -60,8 +61,11 @@ export default function PlanCarPage() {
   const list = branches && branches.city === city ? branches : null;
   const checkIn = plan?.checkIn;
   const checkOut = plan?.checkOut;
+  const preset = plan?.curatedPackage ?? null;
+  /** D118: the package branch, when it is one of the destination branches. */
+  const presetBranch = preset?.carBranchId && list?.list.some(b => b.id === preset.carBranchId) ? preset.carBranchId : '';
   // "Tüm şubeler" is the default; a chosen branch gives the branch search with the unavailable cards.
-  const branch = branchId || ALL_BRANCHES;
+  const branch = branchId || presetBranch || ALL_BRANCHES;
   /** Opening window of the chosen branch, or the widest one of the city; null while unknown. */
   const win: HoursWindow | null = useMemo(() => {
     const all = list?.list ?? [];
@@ -69,10 +73,11 @@ export default function PlanCarPage() {
   }, [list, branch]);
   // Untouched times follow the branch hours; once the user edits a time, `times` wins.
   const t: Times | null = checkIn && checkOut ? (times ?? fitCarTimes(carTimes(checkIn, checkOut), win, win)) : null;
-  const shown = useMemo(
-    () => (offers && cityResult ? applyCarFilters(offers as CityCarOffer[], filters) : offers ?? []),
-    [offers, cityResult, filters],
-  );
+  const shown = useMemo(() => {
+    const base = offers && cityResult ? applyCarFilters(offers as CityCarOffer[], filters) : offers ?? [];
+    const cat = preset?.carCategory;
+    return cat ? [...base.filter(o => o.category === cat), ...base.filter(o => o.category !== cat)] : base;
+  }, [offers, cityResult, filters, preset?.carCategory]);
 
   const runSearch = useCallback(async (branchToUse: string, tt: Times, ageText: string) => {
     setError('');
@@ -115,8 +120,8 @@ export default function PlanCarPage() {
     if (autoSearched.current || !hasBranches || !checkIn || !checkOut) return;
     autoSearched.current = true;
     const start = times ?? fitCarTimes(carTimes(checkIn, checkOut), win, win);
-    void Promise.resolve().then(() => runSearch(ALL_BRANCHES, start, '25'));
-  }, [hasBranches, checkIn, checkOut, runSearch, times, win]);
+    void Promise.resolve().then(() => runSearch(presetBranch || ALL_BRANCHES, start, '25'));
+  }, [hasBranches, checkIn, checkOut, runSearch, times, win, presetBranch]);
 
   if (!loaded) return null;
   if (!plan?.hotel || !checkIn || !checkOut || !t) {
@@ -146,6 +151,7 @@ export default function PlanCarPage() {
 
   return (
     <div className="space-y-space-md">
+      <PackagePlanBanner preset={preset} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/plan/transport" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Ulaşıma dön
@@ -170,7 +176,7 @@ export default function PlanCarPage() {
               <select value={branch} onChange={e => setBranchId(e.target.value)} className={field}
                 aria-describedby={branch === ALL_BRANCHES ? 'plan-car-city-note' : undefined}>
                 <option value={ALL_BRANCHES}>Tüm şubeler</option>
-                {list.list.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                {list.list.map(b => <option key={b.id} value={b.id}>{b.id === preset?.carBranchId ? `${b.name} (Pakette)` : b.name}</option>)}
               </select>
             </label>
           )}
@@ -228,7 +234,8 @@ export default function PlanCarPage() {
             )}
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="text-sm font-semibold text-on-surface">{carModelText(o.exampleModel)}</h4>
+                <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-on-surface">{carModelText(o.exampleModel)}
+                  {preset?.carBranchId === o.pickupBranchId && (!preset.carCategory || preset.carCategory === o.category) && <PackageBadge />}</h4>
                 <p className="text-xs text-on-surface-variant">{CATEGORY_LABEL[o.category]} · {TRANSMISSION_LABEL[o.transmission]} · {FUEL_LABEL[o.fuelType]} · {o.seatCount} koltuk</p>
               </div>
               <span className="num-strong text-base text-primary">{money(o.totalAmount, o.currency)}</span>

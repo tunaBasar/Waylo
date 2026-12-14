@@ -5,6 +5,7 @@
 import { api } from './api';
 import { foldPlace } from './places';
 import type { CartItem } from './cart';
+import type { PackagePreset } from './curated-packages';
 
 export interface Money { amount: number; currency: string }
 export interface CalendarDay { date: string; available: boolean; price: Money | null }
@@ -423,6 +424,22 @@ export interface PlanState {
   checkOut?: string;
   transport?: PlanTransport;
   origin?: PlanOrigin;
+  /** D118: the ready-made package this plan was started from ("Paketi planla"). */
+  curatedPackage?: PackagePreset;
+}
+
+const ostr = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+
+/** Stored preset back to a PackagePreset, null when malformed. */
+export function parsePreset(v: unknown): PackagePreset | null {
+  const o = v as Record<string, unknown> | null | undefined;
+  if (!o || typeof o !== 'object' || !ostr(o.id) || !ostr(o.title)) return null;
+  const mode = o.transportMode === 'FLIGHT' || o.transportMode === 'BUS' || o.transportMode === 'NONE' ? o.transportMode : null;
+  if (!mode) return null;
+  return {
+    id: o.id as string, title: o.title as string, roomTypeId: ostr(o.roomTypeId), carBranchId: ostr(o.carBranchId),
+    carCategory: ostr(o.carCategory), transportMode: mode, originCity: mode === 'NONE' ? null : ostr(o.originCity),
+  };
 }
 
 export const PLAN_KEY = 'waylo_plan';
@@ -450,6 +467,8 @@ export function parsePlan(raw: string | null): PlanState | null {
   if (og && (og.mode === 'FLIGHT' || og.mode === 'BUS') && str(og.value) && str(og.text)) {
     plan.origin = { mode: og.mode, value: og.value, text: og.text, ...(str(og.dest) ? { dest: og.dest } : {}) };
   }
+  const preset = parsePreset(o.curatedPackage);
+  if (preset) plan.curatedPackage = preset;
   return plan;
 }
 

@@ -26,6 +26,9 @@ import { TripPlanLink } from '@/components/trip/TripPlanEntry';
 import { useToast } from '@/components/Toast';
 import { SAVE_FAILED_TEXT, takePending } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
+import { checkoutPackageField, PACKAGE_TAG_REMOVE_TEXT, PACKAGE_UNAVAILABLE_TEXT, tagFrom, tagText, type PackageTag } from '@/lib/curated-packages';
+import { activeTag, isPackageUnavailable, loadTag, saveTag } from '@/lib/package-plan';
+import { loadPlan, savePlan } from '@/lib/plan';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
@@ -113,6 +116,16 @@ export default function CartPage() {
   const [feePerPax, setFeePerPax] = useState(0);
   // LOYALTY-CONTRACT.md 3.2: "Puanlarımı kullan", off by default
   const [usePoints, setUsePoints] = useState(false);
+  const [tag, setTag] = useState<PackageTag | null>(null);
+  const [packageNote, setPackageNote] = useState('');
+  /** "Paketten ayır" and every end of the package: only the tag and the planner preset go, the items stay. */
+  const dropPackage = useCallback(() => {
+    // Preset first: saveTag fires "waylo-cart" and refresh must not rebuild the tag from the preset.
+    const plan = loadPlan();
+    if (plan?.curatedPackage) { const { curatedPackage: _drop, ...rest } = plan; void _drop; savePlan(rest); }
+    saveTag(null);
+    setTag(null);
+  }, []);
   const [pointsBalance, setPointsBalance] = useState(0);
 
   useEffect(() => {
@@ -167,7 +180,15 @@ export default function CartPage() {
     return () => { alive = false; };
   }, []);
 
-  const refresh = useCallback(() => setItems(loadCart()), []);
+  const refresh = useCallback(() => {
+    const next = loadCart();
+    setItems(next);
+    // D118: the cart-level package tag; set from an active planner preset, gone with an empty cart.
+    let t = loadTag();
+    const preset = loadPlan()?.curatedPackage;
+    if (!t && preset && next.length > 0) { t = tagFrom(preset); saveTag(t); }
+    setTag(activeTag(t, next.length));
+  }, []);
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     refresh();
@@ -189,7 +210,9 @@ export default function CartPage() {
       const res = await api.post<{ id: string }>('/api/orders/package', {
         ...toPackageRequest(items, promo.trim() ? normalizePromoCode(promo) : undefined, { firstName: user.firstName, lastName: user.lastName }),
         ...(pointsUse.points > 0 ? { loyaltyPoints: pointsUse.points } : {}),
+        ...checkoutPackageField(tag),
       });
+      dropPackage();
       saveCart([]);
       // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
       const after = takePending(items);
@@ -204,7 +227,11 @@ export default function CartPage() {
         const base = err.code?.startsWith('LOYALTY_') ? loyaltyErrorMessage(err.code, err.message) : licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
           : promoErrorMessage(err.code) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
             : err.status === 422 ? 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
-        setError(which ? `${which}: ${base}. Hiçbir ayırma yapılmadı.` : base);
+        if (isPackageUnavailable(err.status, err.code)) {
+          // D118: the package is no longer sold; drop the tag, the next try goes through without it.
+          dropPackage();
+          setPackageNote(PACKAGE_UNAVAILABLE_TEXT);
+        } else setError(which ? `${which}: ${base}. Hiçbir ayırma yapılmadı.` : base);
       } else {
         setError('Sepet satın alınamadı');
       }
@@ -225,6 +252,16 @@ export default function CartPage() {
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Sepet</h2>
       <TripPlanLink />
+      {packageNote && <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-package-unavailable">{packageNote}</p>}
+      {tag && items.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2" data-testid="cart-package-tag">
+          <p className="flex items-center gap-2 text-sm font-medium text-on-surface">
+            <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">luggage</span>
+            {tagText(tag.title)}
+          </p>
+          <button type="button" onClick={dropPackage} className="min-h-11 px-2 text-sm font-medium text-primary underline underline-offset-4">{PACKAGE_TAG_REMOVE_TEXT}</button>
+        </div>
+      )}
       {items.length === 0 ? (
         <p className="py-12 text-center text-sm text-on-surface-variant">
           Sepetiniz boş. <Link href="/hotels" className="text-primary underline">Otel</Link>, <Link href="/vehicles" className="text-primary underline">araç</Link>,{' '}
@@ -248,7 +285,7 @@ export default function CartPage() {
                     <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
                   )}
                 </div>
-                <button onClick={() => saveCart(removeItem(items, i.id))} className="text-sm text-error underline">Kaldır</button>
+                <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">Kaldır</button>
                 {i.identityPending && (
                   <CartIdentity item={i} onChange={inputs => saveCart(items.map(x => (x.id === i.id ? withIdentities(x, inputs) : x)))} />
                 )}

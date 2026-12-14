@@ -23,6 +23,7 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { busPrefill, flightPrefill, foldCity, hotelPrefill, istanbulToday, readTripContext, validDates } from '@/lib/trip-context';
 import { airportsOf, busCitiesOf, saveFlightTrip, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
+import { PackagesShelf } from '@/components/packages/PackagesShelf';
 
 type Tab = 'plan' | 'flights' | 'hotels' | 'bus' | 'vehicles';
 
@@ -325,6 +326,8 @@ export default function CustomerHome() {
       {featured && <FeaturedCity city={featured} onPick={pickCity} />}
 
       {cities && <PopularCities cards={cities} onPick={pickCity} />}
+
+      <PackagesShelf />
 
       {trips.length > 0 && (
         <section aria-labelledby="trips-title">

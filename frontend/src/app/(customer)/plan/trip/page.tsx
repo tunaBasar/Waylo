@@ -7,6 +7,8 @@ import { api } from '@/lib/api';
 import { hotelStayApi } from '@/lib/hotel-stay';
 import { creditText, hotelCoverUrl } from '@/lib/hotel-media';
 import { loadPlan } from '@/lib/plan';
+import type { PackagePreset } from '@/lib/curated-packages';
+import { PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 import { serviceFeeApi } from '@/lib/pricing';
 import { effectiveFee } from '@/lib/service-fee';
 import { buildTimeline, FEE_INCLUDED_TEXT, hasTripPlan, summaryLine } from '@/lib/trip-timeline';
@@ -25,6 +27,10 @@ export default function TripPlanPage() {
   const [feePerPax, setFeePerPax] = useState(0);
   const [info, setInfo] = useState<{ quoteId: string; adults: number | null; hotel: Hotel | null } | null>(null);
   const [planInfo, setPlanInfo] = useState<{ adults: number | null; city: string | null }>({ adults: null, city: null });
+  const [preset, setPreset] = useState<PackagePreset | null>(null);
+  useEffect(() => {
+    void Promise.resolve().then(() => setPreset(loadPlan()?.curatedPackage ?? null));
+  }, []);
 
   // Same fee source as the cart page, so the plan total equals the cart total before points and promo codes.
   useEffect(() => {
@@ -88,6 +94,7 @@ export default function TripPlanPage() {
   return (
     <div className="mx-auto max-w-[1200px] space-y-6">
       <h2 className="sr-only">Seyahat planı</h2>
+      <PackagePlanBanner preset={preset} />
       <section aria-label={summary ? `${title}. ${summary}` : title}
         className={`relative flex flex-col justify-end overflow-hidden rounded-photo shadow-card ${cover ? 'min-h-44 sm:min-h-56' : 'bg-surface-container-lowest'}`}>
         {cover && (

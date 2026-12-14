@@ -24,6 +24,7 @@ import { PromoCodeField } from '@/components/PromoCodeField';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import { ddMMyyyy, type PlanTransport } from '@/lib/plan';
 import { usePlan } from '../../plan/usePlan';
+import { stepAfterHotel } from '@/lib/package-plan';
 import { currentLoginUrl } from '@/lib/surface';
 
 /** "Antalya" -> "Antalya'ya", "Kaş" -> "Kaş'a", "İzmir" -> "İzmir'e" (dative suffix with vowel harmony). */
@@ -245,7 +246,8 @@ function QuoteContent() {
     } else if (addToCart(item)) toast.success(addedMessage(cartItemDisplay(item).title));
     else if (loadCart().length >= CART_MAX_ITEMS) toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS));
     if (planned && plan) {
-      setPlan({ ...plan, transport: next });
+      // D118: a package plan keeps its transport mode unless the customer picks another one.
+      setPlan({ ...plan, transport: next ?? (plan.curatedPackage ? plan.transport : undefined) });
     } else {
       setPlan({
         city, adults: quote!.adults, from: quote!.checkIn,
@@ -258,7 +260,7 @@ function QuoteContent() {
 
   /** The one primary action: hotel into the cart (never twice), plan from the offer, then the transport step. */
   function chooseTransport() {
-    if (continueIn()) router.push('/plan/transport');
+    if (continueIn()) router.push(planned ? stepAfterHotel(plan?.curatedPackage) : '/plan/transport');
   }
 
   return (
