@@ -11,7 +11,16 @@ import { toPackageRequest } from '@/features/cart/CartContext';
 import type { CalendarDay } from '@/api';
 import { presetOriginAirport, tagFollowsHotel } from '@/features/packages/packagePlan';
 import { legSeated, legTotalsText, planHotelChildAges, planLegAges, planPartyLimits, planPartyText, resizeAges } from '@/features/plan/planParty';
-import { calendarQueryString } from '@/features/hotels/api';
+import { calendarQueryString, discoverQueryString } from '@/features/hotels/api';
+
+describe('APP4 discover children', () => {
+  it('discover query carries childrenAges only when present', () => {
+    const base = { city: 'Bodrum', adults: 2, page: 0, size: 10, sort: 'price' as const };
+    expect(discoverQueryString(base)).toBe('city=Bodrum&adults=2&page=0&size=10&sort=price');
+    expect(discoverQueryString({ ...base, childrenAges: [] })).toBe('city=Bodrum&adults=2&page=0&size=10&sort=price');
+    expect(discoverQueryString({ ...base, childrenAges: [8, 0] })).toBe('city=Bodrum&adults=2&page=0&size=10&sort=price&childrenAges=8&childrenAges=0');
+  });
+});
 
 describe('APP3 hotel step children', () => {
   it('hotel children = plan children and infants, valid ages, max 10', () => {

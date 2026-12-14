@@ -273,6 +273,41 @@ class HotelDiscoveryServiceTest {
     }
 
     @Test
+    void discoverWithChildrenNeedsAFittingRoomAndPricesTheFamilyOccupancy() {
+        HotelResponse h = hotel("H", 3, orgId);
+        when(hotelService.search("istanbul", null, null)).thenReturn(List.of(h));
+        HotelRoomType adultsOnly = roomType(h.id(), 2, 0, 2);
+        HotelRoomType family = roomType(h.id(), 2, 2, 4);
+        RatePlan rp = ratePlan(h.id(), CatalogStatus.ACTIVE);
+        stock(adultsOnly, TODAY, 5, 0, false);
+        rate(adultsOnly, rp, TODAY, 2, "80.00", "TRY");
+        stock(family, TODAY, 5, 0, false);
+        rate(family, rp, TODAY, 2, "100.00", "TRY");
+        rate(family, rp, TODAY, 4, "160.00", "TRY");
+
+        // adults only: the cheaper adult room
+        assertThat(service.discover("istanbul", 2, TODAY, 1, null, null, null, null, null, null).items().get(0)
+                .fromPrice().amount()).isEqualByComparingTo("80.00");
+        // two children: only the family room fits, priced for 4 guests
+        assertThat(service.discover("istanbul", 2, TODAY, 1, null, null, null, null, null, List.of(8, 1)).items().get(0)
+                .fromPrice().amount()).isEqualByComparingTo("160.00");
+        // three children: no room fits, the hotel drops out
+        assertThat(service.discover("istanbul", 2, TODAY, 1, null, null, null, null, null, List.of(8, 5, 1)).total())
+                .isZero();
+    }
+
+    @Test
+    void discoverRejectsBadChildrenAges() {
+        assertThatThrownBy(() -> service.discover("x", 2, null, null, null, null, null, null, null, List.of(18)))
+                .extracting("code").isEqualTo("INVALID_GUESTS");
+        assertThatThrownBy(() -> service.discover("x", 2, null, null, null, null, null, null, null, List.of(-1)))
+                .extracting("code").isEqualTo("INVALID_GUESTS");
+        assertThatThrownBy(() -> service.discover("x", 2, null, null, null, null, null, null, null,
+                List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)))
+                .extracting("code").isEqualTo("INVALID_GUESTS");
+    }
+
+    @Test
     void discoverSkipsStopSellInactivePlanAndUnfittingRooms() {
         HotelResponse h = hotel("H", 3, orgId);
         when(hotelService.search("istanbul", null, null)).thenReturn(List.of(h));

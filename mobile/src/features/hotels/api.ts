@@ -3,7 +3,7 @@ import { SERVICE_UNAVAILABLE_MESSAGE } from '@/api/client';
 import { API_URL } from '@/config';
 
 export type DiscoverSort = 'price' | 'rating' | 'stars';
-export interface DiscoverQuery { city?: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number }
+export interface DiscoverQuery { city?: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number; childrenAges?: number[] }
 export interface DiscoverPage { items: HotelDiscoveryItem[]; total: number | null }
 
 export function discoverQueryString(q: DiscoverQuery): string {
@@ -16,6 +16,8 @@ export function discoverQueryString(q: DiscoverQuery): string {
   if (q.from) params.set('from', q.from);
   if (q.days) params.set('days', String(q.days));
   if (q.maxPrice) params.set('maxPrice', String(q.maxPrice));
+  // D115 family plans: children (and lap infants) only when there are any.
+  (q.childrenAges ?? []).forEach((a) => params.append('childrenAges', String(a)));
   return params.toString();
 }
 

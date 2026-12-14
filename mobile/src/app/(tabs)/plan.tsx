@@ -33,7 +33,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { hotelPrefill, tripFlightAges } from '@/features/trip/trip';
-import { childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planPartyLimits, resizeAges } from '@/features/plan/planParty';
+import { childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planHotelChildAges, planPartyLimits, resizeAges } from '@/features/plan/planParty';
 import { TripHint } from '@/features/trip/TripHint';
 import { istanbulTodayIso } from '@/features/dates';
 
@@ -43,7 +43,7 @@ const SORTS: { key: DiscoverSort; label: string }[] = [
   { key: 'stars', label: 'Yıldız' },
 ];
 
-type Search = { city: string; adults: number; window: PlanWindow; maxPrice: number | null };
+type Search = { city: string; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[] };
 type Results = { items: HotelDiscoveryItem[]; total: number | null; lastPageSize: number };
 
 /**
@@ -100,7 +100,7 @@ export default function Plan() {
     setLoading(true); setError(null);
     if (page === 0) setResults(null);
     try {
-      const r = await discoverHotels({ city: q.city, adults: q.adults, page, size: PLAN_PAGE_SIZE, sort: by, from: q.window.from, days: q.window.days, maxPrice: q.maxPrice ?? undefined });
+      const r = await discoverHotels({ city: q.city, adults: q.adults, page, size: PLAN_PAGE_SIZE, sort: by, from: q.window.from, days: q.window.days, maxPrice: q.maxPrice ?? undefined, ...(q.kids.length ? { childrenAges: q.kids } : {}) });
       if (id !== seq.current) return;
       setResults((cur) => ({ items: page === 0 || !cur ? r.items : [...cur.items, ...r.items], total: r.total, lastPageSize: r.items.length }));
     } catch (e) {
@@ -114,11 +114,11 @@ export default function Plan() {
     // The city field sits on top of the home, scroll back so the error is seen.
     if (!picked) { setCityError('Tatil şehri seçin'); scrollRef.current?.scrollTo({ y: 0, animated: true }); return; }
     setCitySel(picked); setCity(picked.title); setCityError(undefined);
-    const q: Search = { city: picked.value, adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice) };
+    const q: Search = { city: picked.value, adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }) };
     startPlan(q.city, q.adults, q.window.from, q.maxPrice, { childAges, infantAges });
     writeTrip({ source: 'HOTEL', city: q.city, adults: q.adults, childAges, infantAges });
     setShowResults(true);
-    if (!search || search.city !== q.city || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || !results) {
+    if (!search || search.city !== q.city || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || search.kids.join(',') !== q.kids.join(',') || !results) {
       setSearch(q);
       void load(q, sort, 0);
     }

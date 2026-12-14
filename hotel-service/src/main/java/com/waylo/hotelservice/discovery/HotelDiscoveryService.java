@@ -62,9 +62,23 @@ public class HotelDiscoveryService {
     public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
                                   Integer pageParam, Integer sizeParam, String sortParam, Integer minStars,
                                   String maxPriceParam) {
+        return discover(city, adultsParam, fromParam, daysParam, pageParam, sizeParam, sortParam, minStars, maxPriceParam, null);
+    }
+
+    /**
+     * childrenAges (D115 family plans): up to 10 children aged 0..17, else 400 INVALID_GUESTS. Rooms must fit the
+     * children and are priced for adults + children, the same way the calendar and availability do.
+     */
+    public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
+                                  Integer pageParam, Integer sizeParam, String sortParam, Integer minStars,
+                                  String maxPriceParam, List<Integer> childrenAges) {
         int adults = adultsParam == null ? 2 : adultsParam;
         if (adults < 1 || adults > 10) {
             throw new DiscoveryValidationException("INVALID_GUESTS", "adults must be between 1 and 10");
+        }
+        List<Integer> ages = childrenAges == null ? List.of() : childrenAges;
+        if (ages.size() > 10 || ages.stream().anyMatch(a -> a == null || a < 0 || a > 17)) {
+            throw new DiscoveryValidationException("INVALID_GUESTS", "up to 10 children aged 0..17");
         }
         LocalDate from = resolveFrom(fromParam);
         int days = daysParam == null ? 30 : daysParam;
@@ -82,7 +96,7 @@ public class HotelDiscoveryService {
         List<HotelResponse> candidates = hotelService.search(city, null, minStars);
         Map<UUID, OneNightPricer> pricers = OneNightPricer.perHotel(
                 repository.load(candidates.stream().map(HotelResponse::id).toList(), from, from.plusDays(days - 1L)),
-                resolver, 1, adults, 0);
+                resolver, 1, adults, ages.size());
 
         List<HotelResponse> bookable = new ArrayList<>();
         List<Window> stats = new ArrayList<>();
