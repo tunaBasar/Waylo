@@ -44,6 +44,9 @@ export interface Hotel {
   coverCredit?: string | null;
   /** Cheapest offer for the searched stay (dated search only; absent on old servers). */
   cheapestOffer?: CheapestOffer | null;
+  /** Map pin (HOTEL-MAP-CONTRACT 1); null when the partner has not set it. */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface CheapestOffer {

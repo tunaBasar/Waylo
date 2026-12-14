@@ -334,6 +334,18 @@
   scrollbar-width: none;
 }
 
+/* Hotel map popup (HOTEL-MAP-CONTRACT 4): the card brings its own surface, the frame and tip follow the theme. */
+.waylo-map-popup .maplibregl-popup-content {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  border-radius: 20px;
+}
+.waylo-map-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--surface-container-lowest); }
+.waylo-map-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--surface-container-lowest); }
+.waylo-map-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface-container-lowest); }
+.waylo-map-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface-container-lowest); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

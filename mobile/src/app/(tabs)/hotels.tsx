@@ -41,6 +41,9 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { hasPrefill, hotelPrefill } from '@/features/trip/trip';
 import { TripHint } from '@/features/trip/TripHint';
+import { ResultsMap, type MapHotel } from '@/components/map/ResultsMap';
+import { ViewSwitch, type ResultsView } from '@/components/map/ViewSwitch';
+import { missingLine, nightlyOf, pinPoint } from '@/features/hotel/map';
 
 function stayDate(iso: string) {
   const d = parseIsoDate(iso);
@@ -65,6 +68,7 @@ export default function Hotels() {
   const [searchCity, setSearchCity] = useState('');
   const [collapsed, setCollapsed] = useState(false);
   const [filters, setFilters] = useState<HotelFilters>(DEFAULT_HOTEL_FILTERS);
+  const [view, setView] = useState<ResultsView>('list');
   const state = useAsync(() => (query ? hotelsApi.search(query, searchCity) : Promise.resolve([] as Hotel[])), [query, searchCity], query !== null);
 
   const landing = useAsync(() => discoverHotels(LANDING_QUERY), []);
@@ -97,6 +101,7 @@ export default function Hotels() {
     writeTrip({ source: 'HOTEL', city: cityValue, start: isoDate(cin), end: isoDate(cout), adults: nAdults });
     setSearchCity(cityValue);
     setFilters(DEFAULT_HOTEL_FILTERS);
+    setView('list');
     setQuery({ checkIn: isoDate(cin), checkOut: isoDate(cout), rooms: nRooms, adults: nAdults, childrenAges: nAges });
     setCollapsed(true);
     recent.add({ city: cityValue, checkIn: isoDate(cin), checkOut: isoDate(cout), rooms: nRooms, adults: nAdults, childrenAges: nAges });
@@ -121,6 +126,27 @@ export default function Hotels() {
   useBackToForm(!showForm, () => setCollapsed(false));
   const guestsText = `${rooms} oda · ${adults} yetişkin · ${ages.length} çocuk${ages.length ? ` (${ages.join(', ')} yaş)` : ''}`;
 
+  // Harita (HOTEL-MAP-CONTRACT 4): the switch shows when at least one result can be pinned; the map shows the filtered set.
+  const results = query && !showForm && !state.loading && !state.error ? state.data ?? [] : [];
+  const canMap = results.some((h) => pinPoint(h) !== null);
+  const filtered = canMap ? applyHotelFilters(results, filters) : [];
+  const mapHotels: MapHotel[] = filtered.flatMap((h) => {
+    const point = pinPoint(h);
+    return point ? [{
+      id: h.id, name: h.name, place: `${h.city}, ${countryLabel(h.country)}`, cover: hotelCoverUrl(API_URL, h), coverCredit: h.coverCredit,
+      rating: ratingChip(h.averageScore, h.reviewCount), nightly: nightlyOf(h.cheapestOffer), point,
+    }] : [];
+  });
+  const missing = canMap ? missingLine(filtered.length, mapHotels.length) : null;
+  const mapOn = canMap && view === 'map';
+  const switchBlock = canMap ? (
+    <View style={s.switchBlock}>
+      <ViewSwitch value={view} onChange={setView} />
+      {missing ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]} testID="map-missing-line">{missing}</Text> : null}
+    </View>
+  ) : null;
+  const openHotel = (id: string) => { if (query) router.push(`/hotel/${id}?${stayQueryString(query)}`); };
+
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -133,6 +159,15 @@ export default function Hotels() {
           onBack={() => setCollapsed(false)}
         />
       )}
+      {mapOn ? (
+        <View style={s.root}>
+          <View style={s.mapTop}>
+            {switchBlock}
+            <HotelFilterBar value={filters} onChange={setFilters} counts={hotelFilterCounts(results)} />
+          </View>
+          <ResultsMap hotels={mapHotels} onOpen={openHotel} onList={() => setView('list')} />
+        </View>
+      ) : (
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         {showForm ? (
           <>
@@ -225,6 +260,7 @@ export default function Hotels() {
             )}>
             {(hotels) => (
               <>
+                {switchBlock}
                 <HotelFilterBar value={filters} onChange={setFilters} counts={hotelFilterCounts(hotels)} />
                 {(() => {
                   const shown = applyHotelFilters(hotels, filters);
@@ -250,6 +286,7 @@ export default function Hotels() {
           </AsyncView>
         )}
       </ScrollView>
+      )}
     </View>
   );
 }
@@ -267,4 +304,6 @@ const makeStyles = ({ color, radius, card, shadow }: Theme) => StyleSheet.create
   recentHotelCover: { width: 144, height: 96, borderRadius: radius.md },
   guests: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.surfaceLowest, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, paddingHorizontal: space.md },
   steppers: { gap: space.md },
+  switchBlock: { gap: space.sm },
+  mapTop: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.sm, gap: space.sm, backgroundColor: color.surface },
 });

@@ -24,6 +24,8 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { reviewsApi, scoreText, type HotelReviewPage } from '@/features/reviews/api';
 import { ApiError } from '@/api';
 import { checkoutErrorMessage } from '@/features/orders/api';
+import { HotelLocation } from '@/components/map/HotelLocation';
+import { pinPoint } from '@/features/hotel/map';
 
 export function emptyReasonText(r: Availability['emptyReason']): string {
   if (!r) return 'Bu tarihlerde uygun oda yok.';
@@ -58,6 +60,8 @@ export default function HotelDetail() {
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const datesY = useRef(0);
+  const sheetY = useRef(0);
+  const konumY = useRef(0);
 
   const stayQs = () => {
     const qs = new URLSearchParams({ checkIn: p.checkIn ?? '', checkOut: p.checkOut ?? '', rooms: String(stay.rooms), adults: String(stay.adults) });
@@ -104,19 +108,22 @@ export default function HotelDetail() {
   }
   const h = okHotel;
   const town = [h.address, h.city].filter(Boolean).join(' · ');
+  const point = pinPoint(h);
+  const showMap = () => scrollRef.current?.scrollTo({ y: Math.max(sheetY.current + konumY.current - space.md, 0), animated: true });
 
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView ref={scrollRef} style={s.root} keyboardShouldPersistTaps="handled">
         <HotelHero hotelId={p.id} photo={photoList[0] ?? null} name={h.name} town={town} rating={ratingChip(h.averageScore, h.reviewCount)} onBack={back}
+          onShowMap={point ? showMap : undefined}
           actions={(
             <>
               <HeroCircle><ShareHotelButton hotel={h} /></HeroCircle>
               <HeroCircle><HeartButton hotelId={h.id} returnTo={`/hotel/${p.id}?${stayQs()}`} /></HeroCircle>
             </>
           )} />
-        <View style={s.sheet}>
+        <View style={s.sheet} onLayout={(e) => { sheetY.current = e.nativeEvent.layout.y; }}>
           <FavouriteError />
           <FactTiles tiles={factTiles(offers, p.checkIn)} />
           <PhotoStrip hotelId={p.id} photos={photoList} />
@@ -168,6 +175,11 @@ export default function HotelDetail() {
               </View>
             ) : groupRooms(a.offers).map((g) => <RoomGroupCard key={g[0].roomTypeId} group={g} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />)}
           </AsyncView>
+          {point ? (
+            <View onLayout={(e) => { konumY.current = e.nativeEvent.layout.y; }}>
+              <HotelLocation point={point} name={h.name} address={h.address ?? ''} city={h.city ?? ''} />
+            </View>
+          ) : null}
           <View style={s.offerFoot}>
             <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Değerlendirmeler</Text>
             {reviews.data && reviews.data.items.length > 0 && scoreText(h.averageScore, h.reviewCount) ? (

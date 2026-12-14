@@ -27,6 +27,9 @@ import { RatingChipView } from '@/components/hotel/RatingChip';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { saveTrip } from '@/lib/use-trip-context';
+import { pinPoint } from '@/lib/hotel-map';
+import { HotelLocation } from '@/components/map/HotelLocation';
+import { scrollBehavior } from '@/components/map/useMapScheme';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -343,6 +346,12 @@ function HotelsDetailContent() {
   const tiles = factTiles(shownOffers, searchQuery?.checkIn);
   const rating = ratingChip(hotel.averageScore, hotel.reviewCount);
   const town = cityCountryLine(hotel.city, hotel.country);
+  const point = pinPoint(hotel);
+  const showOnMap = (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    document.getElementById('konum')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    window.history.replaceState(null, '', '#konum');
+  };
   const isFavourite = favouriteIds.includes(hotel.id);
   const heart = (
     <FavouriteHeart hotelId={hotel.id} favourite={isFavourite} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite}
@@ -384,10 +393,16 @@ function HotelsDetailContent() {
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-2">
                 <h1 id="hotel-name" className="text-2xl font-bold tracking-tight text-on-surface lg:text-3xl">{hotel.name}</h1>
-                <p className="flex items-center gap-1 text-sm text-on-surface-variant">
+                <p className="flex flex-wrap items-center gap-1 text-sm text-on-surface-variant">
                   <span aria-hidden="true" className="material-symbols-outlined text-[18px]">location_on</span>
                   <span>{town}</span>
                   {hotel.starRating > 0 && <span>{` · ${hotel.starRating} yıldızlı`}</span>}
+                  {point && (
+                    <a href="#konum" onClick={showOnMap} data-testid="show-on-map"
+                      className="ml-1 inline-flex min-h-11 items-center rounded-lg px-1 font-semibold text-primary underline-offset-2 hover:underline active:text-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                      Haritada göster
+                    </a>
+                  )}
                 </p>
                 <RatingChipView rating={rating} className="shadow-none ring-1 ring-outline-variant" />
               </div>
@@ -491,6 +506,7 @@ function HotelsDetailContent() {
         </div>
       )}
 
+          {point && <div className="pt-4"><HotelLocation point={point} address={hotel.address} city={hotel.city} /></div>}
           <div className="pt-4"><HotelReviews hotelId={hotel.id} /></div>
         </section>
       </div>

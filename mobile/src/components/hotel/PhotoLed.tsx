@@ -26,9 +26,11 @@ export function HeroCircle({ children }: { children: ReactNode }) {
 }
 
 /** Full-bleed hero photo with a top action row, name, town, rating chip and the photo credit on a scrim. */
-export function HotelHero({ hotelId, photo, name, town, rating, onBack, actions }: {
+export function HotelHero({ hotelId, photo, name, town, rating, onBack, actions, onShowMap }: {
   hotelId: string; photo: HotelPhoto | null; name: string; town: string; rating: RatingChip | null;
   onBack: () => void; actions?: ReactNode;
+  /** Trailing "Haritada göster" on the town line (HOTEL-MAP-CONTRACT 3), only for a pinnable hotel. */
+  onShowMap?: () => void;
 }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
@@ -54,6 +56,11 @@ export function HotelHero({ hotelId, photo, name, town, rating, onBack, actions 
         <View style={s.townRow}>
           <MaterialCommunityIcons name="map-marker-outline" size={18} color={color.onPhoto} accessibilityElementsHidden importantForAccessibility="no" />
           <Text numberOfLines={1} style={[type.bodyLg, { color: color.onPhoto, flex: 1 }]}>{town}</Text>
+          {onShowMap ? (
+            <Pressable accessibilityRole="link" accessibilityLabel="Haritada göster" onPress={onShowMap} style={s.mapLink} testID="show-on-map">
+              <Text style={[type.labelLg, { color: color.onPhoto, textDecorationLine: 'underline' }]}>Haritada göster</Text>
+            </Pressable>
+          ) : null}
         </View>
         {rating ? (
           <View accessible accessibilityLabel={rating.label} style={s.chip} testID="rating-chip">
@@ -155,6 +162,7 @@ const makeStyles = ({ color, radius, card, name, scrim, shadow }: Theme) => Styl
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full },
   scrim: { backgroundColor: scrim.strong, paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xxxl + space.lg, gap: space.sm },
   townRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  mapLink: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.xs, borderRadius: radius.sm },
   chip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: color.surface, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.xs },
   tiles: { flexDirection: 'row', gap: space.md },
   tile: {

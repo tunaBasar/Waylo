@@ -40,6 +40,10 @@ import { urlSearchTarget } from '@/lib/hotel-url-search';
 import { hasPrefill, hotelPrefill, istanbulToday } from '@/lib/trip-context';
 import { saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
+import { missingLine, nightlyOf, pinPoint } from '@/lib/hotel-map';
+import { ResultsMap, type WebMapHotel } from '@/components/map';
+import { ViewSwitch, type ResultsView } from '@/components/map/ViewSwitch';
+import { scrollBehavior, useIsDesktop } from '@/components/map/useMapScheme';
 
 type CardHotel = Hotel & { fromPrice?: { amount: number; currency: string } | null; cheapestOffer?: CheapestOffer | null };
 
@@ -79,6 +83,11 @@ function HotelsContent() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [activeQuery, setActiveQuery] = useState<StayQuery | null>(null);
   const recent = useRecentSearches('hotel');
+  // Harita (HOTEL-MAP-CONTRACT 4): default Liste; selection and the list card's hover/focus highlight.
+  const [view, setView] = useState<ResultsView>('list');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const desktop = useIsDesktop();
 
   // Load all hotels on mount
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -220,10 +229,31 @@ function HotelsContent() {
 
   // Client-side filter on top of whichever list is shown
   const list = searchActive ? searchResults : hotels;
-  const named = list.filter(h => !search ||
+  const named = useMemo(() => list.filter(h => !search ||
     h.name?.toLowerCase().includes(search.toLowerCase()) ||
-    h.city?.toLowerCase().includes(search.toLowerCase()));
-  const filtered = applyHotelFilters(named, filters);
+    h.city?.toLowerCase().includes(search.toLowerCase())), [list, search]);
+  const filtered = useMemo(() => applyHotelFilters(named, filters), [named, filters]);
+
+  // Map pins of the shown results; prices only for a dated search (undated: plain pins).
+  const mapHotels = useMemo<WebMapHotel[]>(() => filtered.flatMap(h => {
+    const point = pinPoint(h);
+    if (!point) return [];
+    const dated = searchActive && activeQuery;
+    return [{
+      id: h.id, name: h.name, town: cityCountryLine(h.city, h.country),
+      href: dated ? `/hotels/${h.id}?${stayQueryString(dated)}` : `/hotels/${h.id}`,
+      coverUrl: hotelCoverUrl(API_BASE, h), coverCredit: h.coverCredit, averageScore: h.averageScore, reviewCount: h.reviewCount,
+      nightly: dated ? nightlyOf(h.cheapestOffer) : null, point,
+    }];
+  }), [filtered, searchActive, activeQuery]);
+  const resultsReady = !(searchActive ? searchLoading : loading) && !(!searchActive && loadError);
+  const canMap = resultsReady && mapHotels.length > 0;
+  const mapOn = canMap && view === 'map';
+  const missing = canMap ? missingLine(filtered.length, mapHotels.length) : null;
+  const selectPin = (id: string | null) => {
+    setSelectedId(id);
+    if (id && desktop) document.getElementById(`hotel-card-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
+  };
 
   // Build children age selects - ensure array length matches formChildren
   const displayChildrenAges: number[] = formChildrenAges.slice(0, formChildren);
@@ -353,6 +383,14 @@ function HotelsContent() {
         <HotelFilterBar value={filters} onChange={setFilters} hotels={named} shown={filtered.length} />
       )}
 
+      {/* Liste | Harita (HOTEL-MAP-CONTRACT 4): only when a shown result can be pinned */}
+      {canMap && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <ViewSwitch value={view} onChange={v => { setView(v); setSelectedId(null); }} />
+          {missing && <p className="text-sm text-on-surface-variant" data-testid="map-missing-line">{missing}</p>}
+        </div>
+      )}
+
       {/* Hotel Cards */}
       {searchActive && searchLoading ? (
         <div className="space-y-4">
@@ -389,9 +427,35 @@ function HotelsContent() {
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
           <p className="text-on-surface-variant text-sm">{searchActive || search || hasHotelFilters(filters) ? 'Otel bulunamadı' : LANDING_EMPTY_TEXT}</p>
         </div>
+      ) : mapOn && desktop ? (
+        <div className="grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] gap-6" data-testid="results-split">
+          <div className="space-y-space-md">
+            {filtered.map(hotel => (
+              <div key={hotel.id} id={`hotel-card-${hotel.id}`} className={`scroll-mt-24 rounded-photo transition-shadow motion-reduce:transition-none ${
+                selectedId === hotel.id ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''}`}
+                onMouseEnter={() => setHighlightId(hotel.id)} onMouseLeave={() => setHighlightId(null)}
+                onFocus={() => setHighlightId(hotel.id)} onBlur={() => setHighlightId(null)}>
+                {cardFor(hotel)}
+              </div>
+            ))}
+          </div>
+          <div className="sticky top-16 h-[calc(100dvh-4rem)] overflow-hidden rounded-photo shadow-card">
+            <ResultsMap hotels={mapHotels} selectedId={selectedId} highlightId={highlightId} onSelect={selectPin} desktop />
+          </div>
+        </div>
+      ) : mapOn ? (
+        <div className="h-[calc(100dvh-var(--customer-bottom-bar,0px)-8rem)] min-h-[24rem] overflow-hidden rounded-photo shadow-card">
+          <ResultsMap hotels={mapHotels} selectedId={selectedId} onSelect={selectPin} desktop={false} onList={() => { setView('list'); setSelectedId(null); }} />
+        </div>
       ) : (
         <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map(hotel => {
+          {filtered.map(hotel => cardFor(hotel))}
+        </div>
+      )}
+    </div>
+  );
+
+  function cardFor(hotel: CardHotel) {
             const query = activeQuery ?? {
               checkIn: formCheckIn,
               checkOut: formCheckOut,
@@ -417,11 +481,7 @@ function HotelsContent() {
                 ) : nightly ? <p>{LANDING_OCCUPANCY_TEXT}</p> : <p>Müsaitlik ve fiyatları görün</p>}
                 action={<FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite} />} />
             );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  }
 }
 
 export default function HotelsPage() {
