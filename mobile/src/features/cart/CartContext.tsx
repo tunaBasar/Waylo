@@ -5,6 +5,7 @@ import type { CartItem } from '@/api';
 import { isValidGuestName } from './guest';
 import { withIdentities } from './identity';
 import type { IdentityInput } from '@/features/bus/identity';
+import { checkoutPackageField, type PackageTag } from '@/features/packages/curatedPackages';
 
 const MAX_ITEMS = 10;
 
@@ -17,6 +18,9 @@ interface CartState {
   /** Memory-only: sets the passenger identities of a bus item (never persisted). */
   setIdentities(id: string, inputs: IdentityInput[]): void;
   clear(): void;
+  /** D118 cart-level "Hazır paket" tag (memory only); checkout sends its id. */
+  packageTag: PackageTag | null;
+  setPackageTag(tag: PackageTag | null): void;
 }
 
 const Ctx = createContext<CartState | null>(null);
@@ -30,6 +34,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 function CartScope({ userId, children }: { userId: string | null; children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [packageTag, setPackageTag] = useState<PackageTag | null>(null);
   const hydrated = useRef(false);
   // The cart belongs to one account: switching or leaving the account drops the in-memory items first.
   useEffect(() => {
@@ -53,12 +58,17 @@ function CartScope({ userId, children }: { userId: string | null; children: Reac
     });
     return ok;
   }, []);
-  const remove = useCallback((id: string) => setItems((c) => c.filter((i) => i.id !== id)), []);
+  const remove = useCallback((id: string) => setItems((c) => {
+    const next = c.filter((i) => i.id !== id);
+    // An emptied cart drops the package tag.
+    if (next.length === 0) setPackageTag(null);
+    return next;
+  }), []);
   /** Swaps an item in place (same position, same id), e.g. a fresh hotel offer for the same stay. */
   const replace = useCallback((id: string, item: Omit<CartItem, 'id'>) => setItems((c) => c.map((i) => (i.id === id ? { ...item, id } : i))), []);
   const setIdentities = useCallback((id: string, inputs: IdentityInput[]) => setItems((c) => c.map((i) => (i.id === id ? withIdentities(i, inputs) : i))), []);
-  const clear = useCallback(() => setItems([]), []);
-  const value = useMemo(() => ({ items, add, remove, replace, setIdentities, clear }), [items, add, remove, replace, setIdentities, clear]);
+  const clear = useCallback(() => { setItems([]); setPackageTag(null); }, []);
+  const value = useMemo(() => ({ items, add, remove, replace, setIdentities, clear, packageTag, setPackageTag }), [items, add, remove, replace, setIdentities, clear, packageTag]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -69,7 +79,7 @@ export function useCart(): CartState {
 }
 
 /** Wire shape of POST /api/orders/package. */
-export function toPackageRequest(items: CartItem[], promoCode?: string, guest?: { firstName?: string | null; lastName?: string | null }) {
+export function toPackageRequest(items: CartItem[], promoCode?: string, guest?: { firstName?: string | null; lastName?: string | null }, tag?: PackageTag | null) {
   // Hotel lead guest: only a name the backend would accept, never blocks the purchase.
   const first = isValidGuestName(guest?.firstName) ? guest!.firstName!.trim() : undefined;
   const last = isValidGuestName(guest?.lastName) ? guest!.lastName!.trim() : undefined;
@@ -81,5 +91,6 @@ export function toPackageRequest(items: CartItem[], promoCode?: string, guest?: 
       ...(i.vertical === 'HOTEL' && last ? { guestLastName: last } : {}),
     })),
     ...(promoCode && promoCode.trim() ? { promoCode: promoCode.trim().toUpperCase() } : {}),
+    ...checkoutPackageField(tag),
   };
 }

@@ -16,6 +16,8 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { setReturnTo } from '@/features/auth/gate';
 import { usePlan } from '@/features/plan/PlanContext';
 import { PlanSteps } from '@/components/PlanSteps';
+import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
+import { packageRoomsFirst } from '@/features/packages/packagePlan';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { stayBarAction } from '@/features/plan/flow';
 import {
@@ -116,6 +118,7 @@ export default function PlanHotel() {
         ) : null}
         <View style={okHotel ? s.sheet : s.plainBody}>
         <PlanSteps current="HOTEL" />
+        <PackagePlanBanner />
         <AsyncView<HotelResult> state={hotel} emptyText="Otel bulunamadı.">
           {(r) => r.kind === 'notPublic' ? (
             <>
@@ -187,7 +190,14 @@ export default function PlanHotel() {
                       <Text style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde uygun oda yok</Text>
                       <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason)}</Text>
                     </View>
-                  ) : groupRooms(a.offers).map((g) => <RoomGroupCard key={g[0].roomTypeId} group={g} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />)}
+                  ) : packageRoomsFirst(groupRooms(a.offers), plan?.curatedPackage && plan.hotel?.id === p.id ? plan.curatedPackage.roomTypeId : null).map((g) => (
+                    plan?.curatedPackage && plan.hotel?.id === p.id && plan.curatedPackage.roomTypeId === g[0].roomTypeId ? (
+                      <View key={g[0].roomTypeId} style={{ gap: space.xs }}>
+                        <PackageBadge />
+                        <RoomGroupCard group={g} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />
+                      </View>
+                    ) : <RoomGroupCard key={g[0].roomTypeId} group={g} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />
+                  ))}
                 </AsyncView>
               </View>
             ) : null}

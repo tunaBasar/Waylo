@@ -31,6 +31,8 @@ import { fmtLocal } from '@/features/format';
 import { durationText, travelMinutes } from '@/features/travelTime';
 import { PlaceField } from '@/components/PlaceField';
 import { PlanSteps } from '@/components/PlanSteps';
+import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
+import { skipCar, skipTransport } from '@/features/packages/packagePlan';
 import { AppHeader } from '@/components/AppHeader';
 import { AsyncView, Button, Muted } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -55,6 +57,11 @@ export default function PlanTransportScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/plan' as Href));
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const flightPartY = useRef(0);
+  const preset = plan?.curatedPackage;
+  // D118: a package without transport skips this step (and the car step too when it has no car).
+  useEffect(() => {
+    if (skipTransport(preset)) router.replace((skipCar(preset) ? '/cart' : '/plan/car') as Href);
+  }, [preset, router]);
 
   if (!stay) {
     return (
@@ -79,6 +86,7 @@ export default function PlanTransportScreen() {
       <AppHeader title="Ulaşım" subtitle={`${stay.hotel.name} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}`} onBack={back} />
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <PlanSteps current="TRANSPORT" />
+        <PackagePlanBanner />
         <View style={s.card}>
           <Text style={[type.titleMd, { color: color.onSurface }]}>{stay.hotel.name}</Text>
           <Text style={[type.monoMd, { color: color.onSurfaceVariant }]}>
@@ -94,6 +102,7 @@ export default function PlanTransportScreen() {
                 style={[s.option, on && s.optionOn]}>
                 <MaterialCommunityIcons name={o.icon} size={28} color={on ? color.onPrimary : color.primary} accessibilityElementsHidden importantForAccessibility="no" />
                 <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface, textAlign: 'center' }]}>{o.label}</Text>
+                {preset && preset.transportMode === o.key ? <PackageBadge /> : null}
               </Pressable>
             );
           })}
@@ -136,7 +145,9 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
   const scrollPending = useRef(false);
   // The departure (and a picked arrival airport) survive the trip to the flight screen: the return leg starts by itself.
   const saved = plan?.route?.mode === 'FLIGHT' ? plan.route : null;
-  const [origin, setOrigin] = useState(saved?.origin.title ?? '');
+  // D118: the package's departure city is written in; the traveller picks the airport from the suggestions.
+  const presetOrigin = plan?.curatedPackage?.transportMode === 'FLIGHT' ? plan.curatedPackage.originCity : null;
+  const [origin, setOrigin] = useState(saved?.origin.title ?? presetOrigin ?? '');
   const [originSel, setOriginSel] = useState<Suggestion | null>(saved?.origin ?? null);
   const [destText, setDestText] = useState(saved?.dest ?? '');
   const [destSel, setDestSel] = useState<Suggestion | null>(saved?.dest ? { key: saved.dest, title: saved.dest, value: saved.dest } : null);
@@ -290,8 +301,11 @@ function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city:
   const { plan, setRoute } = usePlan();
   const returning = plan?.leg === 'RETURN';
   const saved = plan?.route?.mode === 'BUS' ? plan.route : null;
-  const [origin, setOrigin] = useState(saved?.origin.title ?? '');
-  const [originSel, setOriginSel] = useState<Suggestion | null>(saved?.origin ?? null);
+  // D118: the package's departure city is preselected (bus places are city names).
+  const presetOrigin = plan?.curatedPackage?.transportMode === 'BUS' && plan.curatedPackage.originCity
+    ? { key: plan.curatedPackage.originCity, title: plan.curatedPackage.originCity, value: plan.curatedPackage.originCity } : null;
+  const [origin, setOrigin] = useState(saved?.origin.title ?? presetOrigin?.title ?? '');
+  const [originSel, setOriginSel] = useState<Suggestion | null>(saved?.origin ?? presetOrigin);
   useEffect(() => {
     if (originSel) setRoute({ mode: 'BUS', origin: { key: originSel.key, title: originSel.title, value: originSel.value } });
   }, [originSel, setRoute]);

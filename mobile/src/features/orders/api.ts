@@ -2,6 +2,7 @@ import { api, type CancellationPreview, type CartItem, type Order, type PaymentI
 import { toPackageRequest } from '@/features/cart/CartContext';
 import { flightErrorText } from '@/features/flights/passengers';
 import { loyaltyErrorMessage } from '@/features/loyalty/rules';
+import { PACKAGE_UNAVAILABLE_TEXT, type PackageTag } from '@/features/packages/curatedPackages';
 
 const e = encodeURIComponent;
 
@@ -14,9 +15,9 @@ export const ordersApi = {
   /** HOTEL, CAR and BUS item cancel (ITEM-CANCEL-CONTRACT 1): the quote has no quoteId, the cancel needs no body. */
   itemCancelQuote: (id: string, itemId: string) => api.get<{ quoteId: string | null; refundTry: number; refundTo: string }>(`/api/orders/${e(id)}/items/${e(itemId)}/cancel-quote`),
   itemCancel: (id: string, itemId: string) => api.post(`/api/orders/${e(id)}/items/${e(itemId)}/cancel`, {}),
-  createPackage: (items: CartItem[], promo?: string, guest?: { firstName?: string | null; lastName?: string | null } | null, loyaltyPoints = 0) =>
+  createPackage: (items: CartItem[], promo?: string, guest?: { firstName?: string | null; lastName?: string | null } | null, loyaltyPoints = 0, tag: PackageTag | null = null) =>
     api.post<{ id: string }>('/api/orders/package', {
-      ...toPackageRequest(items, promo, guest ?? undefined),
+      ...toPackageRequest(items, promo, guest ?? undefined, tag),
       ...(loyaltyPoints > 0 ? { loyaltyPoints } : {}), // LOYALTY 3.2 "Puanlarımı kullan"
     }),
   createIntent: (orderId: string) => api.post<PaymentIntent>(`/api/payments/orders/${e(orderId)}/intent`, {}),
@@ -38,6 +39,7 @@ export function checkoutErrorMessage(err: { status?: number; code?: string | nul
   const flightText = flightErrorText(err.code);
   if (flightText) return flightText;
   if (err.code?.startsWith('LOYALTY_')) return loyaltyErrorMessage(err.code, err.message);
+  if (err.code === 'PACKAGE_UNAVAILABLE') return PACKAGE_UNAVAILABLE_TEXT;
   if (err.code === 'ADMIN_CANNOT_PURCHASE') return 'Platform yöneticisi hesabı ile satın alma yapılamaz.';
   if (err.code === 'COMMISSION_RATE_MISSING') return 'Bu ürün için satış henüz açık değil.';
   if (err.code === 'HOTEL_NOT_BOOKABLE') return 'Bu otel şu anda rezervasyona açık değil.';

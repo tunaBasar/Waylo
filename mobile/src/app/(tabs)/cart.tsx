@@ -36,6 +36,8 @@ import { useToast } from '@/components/Toast';
 import { runAfterOrder } from '@/features/travellers/api';
 import { SAVE_FAILED_TEXT } from '@/features/travellers/helpers';
 import { takePending } from '@/features/travellers/pending';
+import { PACKAGE_TAG_REMOVE_TEXT, tagText } from '@/features/packages/curatedPackages';
+import { isPackageUnavailable, PACKAGE_UNAVAILABLE_TEXT } from '@/features/packages/packagePlan';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -92,7 +94,7 @@ export default function CartScreen() {
   async function buy() {
     setBusy(true); setError(null); setLicenceError(false);
     try {
-      const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user, pointsUse.points);
+      const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user, pointsUse.points, cart.packageTag);
       // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
       const after = takePending(cart.items);
       if (after.length > 0) void runAfterOrder(after).then((ok) => { if (!ok) toast.show(SAVE_FAILED_TEXT); });
@@ -100,6 +102,12 @@ export default function CartScreen() {
       if (router.canDismiss()) router.dismissAll();
       router.navigate(`/orders/${o.id}?yeni=1` as Href);
     } catch (e) {
+      // D118: a package that left the shelf drops only the tag; the next try buys the items one by one.
+      if (e instanceof ApiError && isPackageUnavailable(e)) {
+        cart.setPackageTag(null);
+        setError(PACKAGE_UNAVAILABLE_TEXT);
+        return;
+      }
       const lt = e instanceof ApiError ? licenceErrorText(e) : null;
       setLicenceError(lt !== null);
       setError(lt ?? (e instanceof ApiError ? checkoutErrorMessage(e, 'cart') : 'Sepet satın alınamadı'));
@@ -148,6 +156,15 @@ export default function CartScreen() {
             <Text style={[type.labelLg, { color: color.onPrimaryContainer, flex: 1 }]}>Seyahat planını görün</Text>
             <MaterialCommunityIcons name="chevron-right" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
           </Tap>
+        ) : null}
+        {cart.packageTag ? (
+          <View style={s.packageRow}>
+            <MaterialCommunityIcons name="package-variant-closed" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
+            <Text style={[type.labelLg, { color: color.onPrimaryContainer, flex: 1 }]}>{tagText(cart.packageTag.title)}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${PACKAGE_TAG_REMOVE_TEXT}: ${cart.packageTag.title}`} onPress={() => cart.setPackageTag(null)} style={s.remove}>
+              <Text style={[type.labelLg, { color: color.onPrimaryContainer, textDecorationLine: 'underline' }]}>{PACKAGE_TAG_REMOVE_TEXT}</Text>
+            </Pressable>
+          </View>
         ) : null}
         {cart.items.map((i) => (
           <Card key={i.id}>
@@ -221,6 +238,7 @@ const makeStyles = ({ color, radius }: Theme) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   rowText: { flex: 1, gap: space.xs },
   tripLink: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH + space.sm, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: color.primaryContainer },
+  packageRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH + space.sm, paddingLeft: space.lg, paddingRight: space.xs, borderRadius: radius.lg, backgroundColor: color.primaryContainer },
   remove: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm, borderRadius: radius.md },
   info: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   sumRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

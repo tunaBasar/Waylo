@@ -28,6 +28,8 @@ import { useToast } from '@/components/Toast';
 import { carModelText, rentalDetail } from '@/features/cart/display';
 import { arrivalBranch, arrivalFirst, DEFAULT_TIMES_NOTE, hasUntimedLeg, tripCarTimes, tripTimesNote } from '@/features/plan/tripTimes';
 import { AppHeader } from '@/components/AppHeader';
+import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
+import { skipCar } from '@/features/packages/packagePlan';
 import { DateField } from '@/components/DateField';
 import { Price } from '@/components/Price';
 import { AsyncView, Button, Field, FieldError, FieldHint, Muted } from '@/components/ui';
@@ -47,9 +49,15 @@ export default function PlanCar() {
   const { user } = useAuth();
   const { plan } = usePlan();
   const stay = activeStay(plan);
-  const [wants, setWants] = useState(plan?.transport === 'CAR');
+  const [wants, setWants] = useState(plan?.transport === 'CAR' || !!plan?.curatedPackage?.carBranchId);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/plan' as Href));
   const goCart = () => { if (user) router.push('/cart'); else { setReturnTo('/cart'); router.navigate('/(auth)/login'); } };
+  const preset = plan?.curatedPackage;
+  // D118: a package without a car skips this step.
+  useEffect(() => {
+    if (stay && skipCar(preset)) { if (user) router.replace('/cart'); else { setReturnTo('/cart'); router.navigate('/(auth)/login'); } }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset]);
 
   return (
     <View style={s.root}>
@@ -57,6 +65,7 @@ export default function PlanCar() {
       <AppHeader title="Araç kiralama" subtitle={stay ? `${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}` : undefined} onBack={back} />
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <PlanSteps current="CAR" />
+        <PackagePlanBanner />
         {!stay ? (
           <>
             <Muted>Önce bir otel ve tarih seçin.</Muted>
@@ -87,9 +96,12 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
   const s = useStyles(makeStyles);
   const { user } = useAuth();
   const cart = useCart();
+  const { plan } = usePlan();
+  const presetBranch = plan?.curatedPackage?.carBranchId ?? undefined;
+  const presetCategory = plan?.curatedPackage?.carCategory ?? null;
   const branches = useAsync(() => planApi.branches(city).then((list) => list.filter((b) => fold(b.city) === fold(city))), [city]);
-  /** undefined = not chosen yet (the arrival branch of the trip, else the whole city). */
-  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  /** undefined = not chosen yet (the arrival branch of the trip, else the whole city). D118: the package branch first. */
+  const [picked, setPicked] = useState<string | null | undefined>(presetBranch);
   const [timesEdited, setTimesEdited] = useState(false);
   const list = useMemo(() => branches.data ?? [], [branches.data]);
   // Planner trip with flights/buses in the cart: the car follows them (arrival + 45 min, return departure - 2 h / 1 h).
@@ -97,7 +109,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
   const [times] = useState(() => (trip ? { pickupAt: trip.pickupAt, returnAt: trip.returnAt } : carTimes({ checkIn, checkOut })));
   const arrival = useMemo(() => (trip ? arrivalBranch(list, trip.mode, trip.arrivalPlace) : null), [trip, list]);
   const branchId = picked === undefined ? arrival?.id ?? null : picked;
-  const [filters, setFilters] = useState<CarFilters>(DEFAULT_CAR_FILTERS);
+  const [filters, setFilters] = useState<CarFilters>(() => (presetCategory ? { ...DEFAULT_CAR_FILTERS, categories: [presetCategory] } : DEFAULT_CAR_FILTERS));
   /** Opening window of the chosen branch, or the widest one of the city; null while unknown. */
   const win = useMemo(() => hoursWindow(branchId ? list.filter((b) => b.id === branchId) : list), [list, branchId]);
   /** Set once the user edits a time: the branch hours then never move it. */
@@ -191,6 +203,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
                   style={[s.branch, on && s.branchOn]}>
                   <MaterialCommunityIcons name={on ? 'radiobox-marked' : 'radiobox-blank'} size={20} color={on ? color.primary : color.outline} accessibilityElementsHidden importantForAccessibility="no" />
                   <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{row.text}</Text>
+                  {row.id && row.id === presetBranch ? <PackageBadge /> : null}
                 </Pressable>
               );
             })}

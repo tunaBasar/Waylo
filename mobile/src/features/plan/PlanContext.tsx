@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useTrip } from '@/features/trip/TripContext';
+import type { PackagePreset } from '@/features/packages/curatedPackages';
 
 export type PlanTransport = 'FLIGHT' | 'BUS' | 'CAR' | 'SELF';
 export interface PlanHotel { id: string; name: string; city: string }
@@ -18,7 +19,11 @@ export interface Plan {
   leg?: PlanLeg;
   /** Departure place chosen on the transport step (kept for the return leg; place names only, no personal data). */
   route?: PlanRoute;
+  /** D118: the plan was started from a ready-made package ("Paketi planla"); every step preselects its parts. */
+  curatedPackage?: PackagePreset;
 }
+/** Everything "Paketi planla" writes at once (CURATED-PACKAGES-CONTRACT 7). */
+export interface PackagePlanStart { hotel: PlanHotel; checkIn: string; checkOut: string; adults: number; preset: PackagePreset }
 export interface PlanRoute { mode: PlanTransport; origin: { key: string; title: string; value: string }; dest?: string | null }
 export type PlanLeg = 'OUT' | 'RETURN';
 
@@ -31,11 +36,15 @@ interface PlanState {
   setLeg(l: PlanLeg): void;
   setRoute(r: PlanRoute): void;
   clearPlan(): void;
+  /** Replaces the plan with a package plan: city, adults, hotel, dates, transport mode and the preset. */
+  startPackagePlan(s: PackagePlanStart): void;
+  /** Drops only the package preset (the plan itself stays). */
+  clearPackage(): void;
 }
 
 const noop = () => {};
 /** Without a provider (unit tests of single screens) there is simply no active plan. */
-const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noop, setTransport: noop, setLeg: noop, setRoute: noop, clearPlan: noop });
+const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noop, setTransport: noop, setLeg: noop, setRoute: noop, clearPlan: noop, startPackagePlan: noop, clearPackage: noop });
 
 /** In-memory only (never persisted, holds no personal data): survives the login detour, not an app restart. */
 export function PlanProvider({ children }: { children: ReactNode }) {
@@ -51,13 +60,26 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       ...(cur ?? { city: s.hotel.city, adults: s.adults ?? 2 }),
       ...(s.adults ? { adults: s.adults } : {}),
       hotel: s.hotel, checkIn: s.checkIn, checkOut: s.checkOut, leg: 'OUT', route: undefined,
+      // A different hotel leaves the package.
+      curatedPackage: cur?.curatedPackage && cur.hotel?.id === s.hotel.id ? cur.curatedPackage : undefined,
     }));
   }, [writeTrip]);
   const setTransport = useCallback((t: PlanTransport) => setPlan((cur) => (cur ? { ...cur, transport: t, leg: cur.transport === t ? cur.leg : 'OUT' } : cur)), []);
   const setLeg = useCallback((l: PlanLeg) => setPlan((cur) => (cur ? { ...cur, leg: l } : cur)), []);
   const setRoute = useCallback((r: PlanRoute) => setPlan((cur) => (cur ? { ...cur, route: r } : cur)), []);
   const clearPlan = useCallback(() => setPlan(null), []);
-  const value = useMemo(() => ({ plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan }), [plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan]);
+  const startPackagePlan = useCallback((s: PackagePlanStart) => {
+    writeTrip({ source: 'HOTEL', city: s.hotel.city, start: s.checkIn, end: s.checkOut, adults: s.adults });
+    const mode = s.preset.transportMode;
+    setPlan({
+      city: s.hotel.city, adults: s.adults, from: s.checkIn, maxPrice: null,
+      hotel: s.hotel, checkIn: s.checkIn, checkOut: s.checkOut, leg: 'OUT',
+      transport: mode === 'FLIGHT' ? 'FLIGHT' : mode === 'BUS' ? 'BUS' : s.preset.carBranchId ? 'CAR' : 'SELF',
+      curatedPackage: s.preset,
+    });
+  }, [writeTrip]);
+  const clearPackage = useCallback(() => setPlan((cur) => (cur && cur.curatedPackage ? { ...cur, curatedPackage: undefined } : cur)), []);
+  const value = useMemo(() => ({ plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan, startPackagePlan, clearPackage }), [plan, startPlan, setStay, setTransport, setLeg, setRoute, clearPlan, startPackagePlan, clearPackage]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
