@@ -68,3 +68,18 @@ export function isPackageUnavailable(err: { status?: number; code?: string | nul
   return !!err && err.status === 422 && err.code === 'PACKAGE_UNAVAILABLE';
 }
 export { PACKAGE_UNAVAILABLE_TEXT };
+
+/** The package departure city's airport to preselect: exactly one, else null (several become quick choices). */
+export function presetOriginAirport<T>(list: T[] | null | undefined): T | null {
+  return list && list.length === 1 ? list[0] : null;
+}
+
+/**
+ * The cart tag follows the package hotel: false once the cart has a hotel item and none of them is the package hotel
+ * (hotel cart labels start with "Otel adı · Oda"). Without a hotel item yet the tag stays.
+ */
+export function tagFollowsHotel(items: { vertical: string; label: string }[], hotelName: string | null | undefined): boolean {
+  if (!hotelName) return true;
+  const hotels = items.filter((i) => i.vertical === 'HOTEL');
+  return hotels.length === 0 || hotels.some((i) => i.label.split(' · ')[0] === hotelName);
+}

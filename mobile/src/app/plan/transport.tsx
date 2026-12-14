@@ -11,7 +11,7 @@ import { busApi } from '@/features/bus/api';
 import { istanbulTodayIso } from '@/features/dates';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
 import { FareStrip } from '@/components/FareStrip';
-import { airportSuggestions, airportTitle, busCitySuggestions } from '@/features/places/api';
+import { airportSuggestions, airportTitle, airportToSuggestion, busCitySuggestions } from '@/features/places/api';
 import type { Suggestion } from '@/features/places/fold';
 import { buildBusReturn } from '@/features/returnState';
 import { useCart } from '@/features/cart/CartContext';
@@ -23,16 +23,16 @@ import { planApi } from '@/features/plan/api';
 import { resolveCityAirports } from '@/features/plan/airports';
 import { busCityFor, busFallbackNote, ddMM, fallbackPlace, flightLegOfferHref, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
 import { useTrip } from '@/features/trip/TripContext';
-import { tripFlightAges } from '@/features/trip/trip';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
-import { planFlightLimitNote, totalsText } from '@/features/flights/passengers';
+import { legTotalsText, planLegAges } from '@/features/plan/planParty';
+import { planFlightLimitNote } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { fmtLocal } from '@/features/format';
 import { durationText, travelMinutes } from '@/features/travelTime';
 import { PlaceField } from '@/components/PlaceField';
 import { PlanSteps } from '@/components/PlanSteps';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
-import { skipCar, skipTransport } from '@/features/packages/packagePlan';
+import { presetOriginAirport, skipCar, skipTransport } from '@/features/packages/packagePlan';
 import { AppHeader } from '@/components/AppHeader';
 import { AsyncView, Button, Muted } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -156,6 +156,17 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
     if (originSel) setRoute({ mode: 'FLIGHT', origin: { key: originSel.key, title: originSel.title, value: originSel.value }, dest: destCode ?? destSel?.value ?? null });
   }, [originSel, destCode, destSel, setRoute]);
   const airports = useAsync(() => resolveCityAirports(city), [city]);
+  // D118: the package's departure city resolves to its airports; exactly one is preselected, several become quick choices.
+  const originAirports = useAsync(
+    () => (presetOrigin ? resolveCityAirports(presetOrigin) : Promise.resolve({ list: [] as AirportSuggestion[], note: null as string | null })),
+    [presetOrigin], !!presetOrigin && !saved,
+  );
+  const originChoices = !saved && presetOrigin && !originSel ? (originAirports.data?.list ?? []) : [];
+  useEffect(() => {
+    const one = presetOriginAirport(originAirports.data?.list);
+    if (one && !saved) { setOrigin(airportTitle(one)); setOriginSel(airportToSuggestion(one)); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [originAirports.data]);
   const list = airports.data?.list ?? [];
   const airportNote = airports.data?.note ?? null;
   const dest = list.length === 1 ? list[0].iataCode : list.length > 1 ? destCode : destSel?.value ?? null;
@@ -168,6 +179,16 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
         fetchSuggestions={airportSuggestions}
         onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
         onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
+      {originChoices.length > 1 ? (
+        <View style={s.chips}>
+          {originChoices.map((a) => (
+            <Pressable key={a.iataCode} accessibilityRole="button" accessibilityLabel={`Nereden: ${airportTitle(a)}`}
+              onPress={() => { setOrigin(airportTitle(a)); setOriginSel(airportToSuggestion(a)); }} style={s.chip}>
+              <Text style={[type.labelLg, { color: color.onSurface }]}>{airportTitle(a)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       <AsyncView<{ list: AirportSuggestion[]; note: string | null }> state={airports} emptyText="Havalimanı bilgisi alınamadı.">
         {({ list: found }) => found.length === 1 ? (
           <>
@@ -223,9 +244,9 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
   const s = useStyles(makeStyles);
   const { items } = useCart();
   const [date, setDate] = useState(initialDate);
-  // FLIGHT-CHILDREN-CONTRACT 5: the trip's children and infants fly along with the plan's adults.
+  // FLIGHT-CHILDREN-CONTRACT 5: the plan's (else the trip's) children and infants fly along with the plan's adults.
   const { trip } = useTrip();
-  const ages = tripFlightAges(trip, flightQuery(from, to, date, adults).adults);
+  const ages = planLegAges(plan, trip, flightQuery(from, to, date, adults).adults);
   const query = flightQuery(from, to, date, adults, ages);
   const agesKey = `${(query.childAges ?? []).join(',')}|${(query.infantAges ?? []).join(',')}`;
   const flights = useAsync(() => flightsApi.search(query), [from, to, date, query.adults, agesKey]);
@@ -263,11 +284,11 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
               accessibilityLabel={`${o.airline} ${o.flightNumber}${multi ? `, ${groupA11yText(group)}` : o.cabin ? `, ${cabinLabel(o.cabin)}` : ''}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}${here ? ', sepette' : ''}`}
               onPress={press} style={s.flight}>
               <View style={{ flex: 1 }}>
-                <FlightCardBody o={o} multi={multi} options={{ count: group.length, open }} footer={[seatsLeftText(o), here, query.adults > 1 && !multi].some(Boolean) ? (
+                <FlightCardBody o={o} multi={multi} options={{ count: group.length, open }} footer={[seatsLeftText(o), here, legTotalsText(o, query) && !multi].some(Boolean) ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
                     {seatsLeftText(o) ? <Text style={[type.labelSm, { color: color.warning }]}>{seatsLeftText(o)}</Text> : null}
                     {here ? <Text style={[type.labelSm, { color: color.success }]}>Sepette</Text> : null}
-                    {query.adults > 1 && !multi && totalsText(o, query.adults) ? <Text style={[type.labelSm, { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] }]}>{totalsText(o, query.adults)}</Text> : null}
+                    {!multi && legTotalsText(o, query) ? <Text style={[type.labelSm, { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] }]}>{legTotalsText(o, query)}</Text> : null}
                   </View>
                 ) : null} />
               </View>

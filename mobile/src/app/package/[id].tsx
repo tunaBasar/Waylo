@@ -91,7 +91,7 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
       hotel: { id: pkg.hotel.id, name: pkg.hotel.name, city: pkg.city },
       checkIn: stay.checkIn, checkOut: stay.checkOut, adults, preset: presetFrom(pkg),
     });
-    cart.setPackageTag(tagFrom(pkg));
+    cart.setPackageTag(tagFrom(pkg), pkg.hotel.name);
     router.push(`/plan/hotel/${pkg.hotel.id}?${new URLSearchParams({ adults: String(adults), checkIn: stay.checkIn, checkOut: stay.checkOut })}` as Href);
   };
 

@@ -21,6 +21,9 @@ export interface Plan {
   route?: PlanRoute;
   /** D118: the plan was started from a ready-made package ("Paketi planla"); every step preselects its parts. */
   curatedPackage?: PackagePreset;
+  /** D115: children (2-11) and infants (0-1) of the plan form; flight legs carry them. */
+  childAges?: number[];
+  infantAges?: number[];
 }
 /** Everything "Paketi planla" writes at once (CURATED-PACKAGES-CONTRACT 7). */
 export interface PackagePlanStart { hotel: PlanHotel; checkIn: string; checkOut: string; adults: number; preset: PackagePreset }
@@ -29,7 +32,7 @@ export type PlanLeg = 'OUT' | 'RETURN';
 
 interface PlanState {
   plan: Plan | null;
-  startPlan(city: string, adults: number, from?: string, maxPrice?: number | null): void;
+  startPlan(city: string, adults: number, from?: string, maxPrice?: number | null, ages?: { childAges?: number[]; infantAges?: number[] }): void;
   /** Also starts a plan in the hotel city when none is active (a hotel screen opened directly). */
   setStay(stay: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number }): void;
   setTransport(t: PlanTransport): void;
@@ -49,8 +52,13 @@ const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noo
 /** In-memory only (never persisted, holds no personal data): survives the login detour, not an app restart. */
 export function PlanProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan | null>(null);
-  const startPlan = useCallback((city: string, adults: number, from?: string, maxPrice?: number | null) => {
-    setPlan((cur) => (cur && cur.city === city && cur.adults === adults && cur.from === from && (cur.maxPrice ?? null) === (maxPrice ?? null) ? cur : { city, adults, from, maxPrice: maxPrice ?? null }));
+  const startPlan = useCallback((city: string, adults: number, from?: string, maxPrice?: number | null, ages?: { childAges?: number[]; infantAges?: number[] }) => {
+    const childAges = ages?.childAges ?? [];
+    const infantAges = ages?.infantAges ?? [];
+    const same = (a: number[] | undefined, b: number[]) => (a ?? []).join(',') === b.join(',');
+    setPlan((cur) => (cur && cur.city === city && cur.adults === adults && cur.from === from && (cur.maxPrice ?? null) === (maxPrice ?? null)
+      && same(cur.childAges, childAges) && same(cur.infantAges, infantAges)
+      ? cur : { city, adults, from, maxPrice: maxPrice ?? null, ...(childAges.length ? { childAges } : {}), ...(infantAges.length ? { infantAges } : {}) }));
   }, []);
   const { writeTrip } = useTrip();
   const setStay = useCallback((s: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number }) => {

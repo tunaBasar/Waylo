@@ -6,6 +6,7 @@ import { isValidGuestName } from './guest';
 import { withIdentities } from './identity';
 import type { IdentityInput } from '@/features/bus/identity';
 import { checkoutPackageField, type PackageTag } from '@/features/packages/curatedPackages';
+import { tagFollowsHotel } from '@/features/packages/packagePlan';
 
 const MAX_ITEMS = 10;
 
@@ -20,7 +21,7 @@ interface CartState {
   clear(): void;
   /** D118 cart-level "Hazır paket" tag (memory only); checkout sends its id. */
   packageTag: PackageTag | null;
-  setPackageTag(tag: PackageTag | null): void;
+  setPackageTag(tag: PackageTag | null, hotelName?: string | null): void;
 }
 
 const Ctx = createContext<CartState | null>(null);
@@ -34,7 +35,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 function CartScope({ userId, children }: { userId: string | null; children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
-  const [packageTag, setPackageTag] = useState<PackageTag | null>(null);
+  const [packageTag, setTag] = useState<PackageTag | null>(null);
+  const [packageHotel, setPackageHotel] = useState<string | null>(null);
+  const setPackageTag = useCallback((tag: PackageTag | null, hotelName?: string | null) => {
+    setTag(tag);
+    setPackageHotel(tag ? hotelName ?? null : null);
+  }, []);
   const hydrated = useRef(false);
   // The cart belongs to one account: switching or leaving the account drops the in-memory items first.
   useEffect(() => {
@@ -48,6 +54,10 @@ function CartScope({ userId, children }: { userId: string | null; children: Reac
     return () => { alive = false; };
   }, [userId]);
   useEffect(() => { if (hydrated.current) void saveCart(userId, items); }, [items, userId]);
+  // The tag follows the package hotel: another hotel in the cart drops it quietly.
+  useEffect(() => {
+    if (packageTag && !tagFollowsHotel(items, packageHotel)) setPackageTag(null);
+  }, [items, packageTag, packageHotel, setPackageTag]);
   const add = useCallback((item: Omit<CartItem, 'id'>) => {
     let ok = false;
     setItems((cur) => {
@@ -68,7 +78,7 @@ function CartScope({ userId, children }: { userId: string | null; children: Reac
   const replace = useCallback((id: string, item: Omit<CartItem, 'id'>) => setItems((c) => c.map((i) => (i.id === id ? { ...item, id } : i))), []);
   const setIdentities = useCallback((id: string, inputs: IdentityInput[]) => setItems((c) => c.map((i) => (i.id === id ? withIdentities(i, inputs) : i))), []);
   const clear = useCallback(() => { setItems([]); setPackageTag(null); }, []);
-  const value = useMemo(() => ({ items, add, remove, replace, setIdentities, clear, packageTag, setPackageTag }), [items, add, remove, replace, setIdentities, clear, packageTag]);
+  const value = useMemo(() => ({ items, add, remove, replace, setIdentities, clear, packageTag, setPackageTag }), [items, add, remove, replace, setIdentities, clear, packageTag, setPackageTag]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

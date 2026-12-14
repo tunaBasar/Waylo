@@ -9,6 +9,49 @@ import {
 } from '@/features/packages/packagePlan';
 import { toPackageRequest } from '@/features/cart/CartContext';
 import type { CalendarDay } from '@/api';
+import { presetOriginAirport, tagFollowsHotel } from '@/features/packages/packagePlan';
+import { legSeated, legTotalsText, planLegAges, planPartyLimits, planPartyText, resizeAges } from '@/features/plan/planParty';
+
+describe('APP2 helpers', () => {
+  it('presetOriginAirport only for exactly one airport', () => {
+    expect(presetOriginAirport([{ iataCode: 'ADB' }])).toEqual({ iataCode: 'ADB' });
+    expect(presetOriginAirport([{ iataCode: 'IST' }, { iataCode: 'SAW' }])).toBeNull();
+    expect(presetOriginAirport([])).toBeNull();
+    expect(presetOriginAirport(null)).toBeNull();
+  });
+  it('tag follows the package hotel', () => {
+    expect(tagFollowsHotel([], 'Mavi Otel')).toBe(true);
+    expect(tagFollowsHotel([{ vertical: 'FLIGHT', label: 'WD1 IST → BJV' }], 'Mavi Otel')).toBe(true);
+    expect(tagFollowsHotel([{ vertical: 'HOTEL', label: 'Mavi Otel · Deniz manzaralı' }], 'Mavi Otel')).toBe(true);
+    expect(tagFollowsHotel([{ vertical: 'HOTEL', label: 'Yeşil Otel · Standart' }], 'Mavi Otel')).toBe(false);
+    expect(tagFollowsHotel([{ vertical: 'HOTEL', label: 'Yeşil Otel · Standart' }], null)).toBe(true);
+  });
+  it('plan party limits and resize', () => {
+    expect(planPartyLimits(2)).toEqual({ children: 7, infants: 2 });
+    expect(planPartyLimits(9)).toEqual({ children: 0, infants: 9 });
+    expect(planPartyLimits(1)).toEqual({ children: 8, infants: 1 });
+    expect(resizeAges([5], 3, 2)).toEqual([5, 2, 2]);
+    expect(resizeAges([5, 7], 1, 2)).toEqual([5]);
+  });
+  it('legs carry the plan party, else the trip party', () => {
+    expect(planLegAges({ childAges: [8], infantAges: [1] }, { childAges: [4] }, 2)).toEqual({ childAges: [8], infantAges: [1] });
+    expect(planLegAges({}, { childAges: [4] }, 2)).toEqual({ childAges: [4] });
+    expect(planLegAges(null, null, 2)).toEqual({});
+    // contract filter: adults + children <= 9, one infant per adult
+    expect(planLegAges({ childAges: [8, 8] }, null, 8)).toEqual({});
+    expect(planLegAges({ infantAges: [0, 1] }, null, 1)).toEqual({});
+  });
+  it('leg totals count every seated passenger', () => {
+    const o = { totalAmount: 1000, currency: 'TRY' };
+    expect(legSeated({ adults: 2, childAges: [8] })).toBe(3);
+    expect(legTotalsText(o, { adults: 1 })).toBeNull();
+    expect(legTotalsText(o, { adults: 2 })).toMatch(/^2 yolcu: .*2\.000,00/);
+    expect(legTotalsText(o, { adults: 2, childAges: [8], infantAges: [1] })).toMatch(/^2 yetişkin, 1 çocuk, 1 bebek: .*3\.000,00/);
+    expect(legTotalsText(o, { adults: 1, infantAges: [0] })).toMatch(/^1 yetişkin, 1 bebek: .*1\.000,00/);
+    expect(legTotalsText({ ...o, groupTotal: 2750 }, { adults: 1, childAges: [5] })).toMatch(/2\.750,00/);
+    expect(planPartyText(2, { childAges: [4] })).toBe('2 yetişkin, 1 çocuk');
+  });
+});
 
 const pkg = (over: Partial<CuratedPackage> = {}): CuratedPackage => ({
   id: 'p1', ownerType: 'PARTNER', creatorName: 'Ege Turizm', title: 'Bodrum kaçamağı', summary: 'Üç gece deniz kenarında.',

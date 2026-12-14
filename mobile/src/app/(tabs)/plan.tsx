@@ -32,7 +32,8 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
-import { hotelPrefill } from '@/features/trip/trip';
+import { hotelPrefill, tripFlightAges } from '@/features/trip/trip';
+import { childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planPartyLimits, resizeAges } from '@/features/plan/planParty';
 import { TripHint } from '@/features/trip/TripHint';
 import { istanbulTodayIso } from '@/features/dates';
 
@@ -66,6 +67,10 @@ export default function Plan() {
   const [citySel, setCitySel] = useState<Suggestion | null>(null);
   const [cityError, setCityError] = useState<string | undefined>(undefined);
   const [adults, setAdults] = useState(2);
+  // D115: children and infants of the plan (flight legs carry them).
+  const [childAges, setChildAges] = useState<number[]>([]);
+  const [infantAges, setInfantAges] = useState<number[]>([]);
+  const limits = planPartyLimits(adults);
   const [search, setSearch] = useState<Search | null>(null);
   const [windowChoice, setWindowChoice] = useState<PlanWindowChoice>('NOW');
   const [budgetChoice, setBudgetChoice] = useState<PlanBudgetChoice>('ANY');
@@ -82,10 +87,13 @@ export default function Plan() {
     const p = hotelPrefill(t, istanbulTodayIso(), PLAN_MAX_ADULTS);
     if (p.city) { setCity(p.city); setCitySel({ key: p.city, title: p.city, value: p.city }); setCityError(undefined); }
     if (p.adults) setAdults(Math.max(PLAN_MIN_ADULTS, p.adults));
+    const kids = tripFlightAges(t, p.adults ?? 2);
+    if (kids.childAges) setChildAges(kids.childAges);
+    if (kids.infantAges) setInfantAges(kids.infantAges);
     return !!(p.city || p.adults);
   });
   const edit = prefill.touch;
-  const clearPrefill = () => { edit(); setCity(''); setCitySel(null); setCityError(undefined); setAdults(2); };
+  const clearPrefill = () => { edit(); setCity(''); setCitySel(null); setCityError(undefined); setAdults(2); setChildAges([]); setInfantAges([]); };
 
   async function load(q: Search, by: DiscoverSort, page: number) {
     const id = ++seq.current;
@@ -107,8 +115,8 @@ export default function Plan() {
     if (!picked) { setCityError('Tatil şehri seçin'); scrollRef.current?.scrollTo({ y: 0, animated: true }); return; }
     setCitySel(picked); setCity(picked.title); setCityError(undefined);
     const q: Search = { city: picked.value, adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice) };
-    startPlan(q.city, q.adults, q.window.from, q.maxPrice);
-    writeTrip({ source: 'HOTEL', city: q.city, adults: q.adults });
+    startPlan(q.city, q.adults, q.window.from, q.maxPrice, { childAges, infantAges });
+    writeTrip({ source: 'HOTEL', city: q.city, adults: q.adults, childAges, infantAges });
     setShowResults(true);
     if (!search || search.city !== q.city || search.adults !== q.adults || search.window.from !== q.window.from || search.maxPrice !== q.maxPrice || !results) {
       setSearch(q);
@@ -154,8 +162,20 @@ export default function Plan() {
               <FieldRow icon="calendar-blank-outline" label="Ne zaman" value={PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? ''} onPress={() => setSheet('when')} />
               <View style={s.fieldRow}>
                 <MaterialCommunityIcons name="account-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-                <View style={{ flex: 1 }}><Stepper label="Kişi" value={adults} min={PLAN_MIN_ADULTS} max={PLAN_MAX_ADULTS} onChange={(n) => { edit(); setAdults(n); }} /></View>
+                <View style={{ flex: 1 }}><Stepper label="Kişi" value={adults} min={Math.max(PLAN_MIN_ADULTS, infantAges.length)} max={PLAN_MAX_ADULTS} onChange={(n) => {
+                  edit(); setAdults(n);
+                  const lim = planPartyLimits(n);
+                  setChildAges((a) => a.slice(0, lim.children)); setInfantAges((a) => a.slice(0, lim.infants));
+                }} /></View>
               </View>
+              <Stepper label={PLAN_CHILD_LABEL} value={childAges.length} min={0} max={limits.children} onChange={(n) => { edit(); setChildAges((a) => resizeAges(a, n, NEW_CHILD_AGE)); }} />
+              {childAges.map((a, i) => (
+                <Stepper key={`c${i}`} label={childAgeLabel(i)} value={a} min={2} max={11} onChange={(n) => { edit(); setChildAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
+              ))}
+              <Stepper label={PLAN_INFANT_LABEL} value={infantAges.length} min={0} max={limits.infants} onChange={(n) => { edit(); setInfantAges((a) => resizeAges(a, n, NEW_INFANT_AGE)); }} />
+              {infantAges.map((a, i) => (
+                <Stepper key={`i${i}`} label={infantAgeLabel(i)} value={a} min={0} max={1} onChange={(n) => { edit(); setInfantAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
+              ))}
               <FieldRow icon="cash" label="Gecelik bütçe" value={PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? ''} onPress={() => setSheet('budget')} />
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title="Tatil planla" onPress={() => show()} />
