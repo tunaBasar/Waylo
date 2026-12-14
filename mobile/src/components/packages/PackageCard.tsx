@@ -1,12 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable } from '@/components/Tap';
 import { PhotoFallback } from '@/components/PhotoFallback';
 import { CoverCredit } from '@/components/CoverCredit';
 import { API_URL } from '@/config';
-import { hotelCoverUrl } from '@/features/hotels/api';
+import { hotelCoverUrl, hotelsApi } from '@/features/hotels/api';
 import { creatorText, packageParts, type CuratedPackage } from '@/features/packages/curatedPackages';
+import { CARD_ADULTS, CARD_CALENDAR_DAYS, cheapestStay, istanbulToday, priceLineText } from '@/features/packages/packagePrice';
 import { cityNightsText } from '@/features/packages/packagePlan';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -23,21 +25,36 @@ const PART_ICON: Record<'HOTEL' | 'FLIGHT' | 'BUS' | 'CAR', { icon: IconName; la
 /** Cover URL of a package: the hotel cover snapshot (real, credited photo) or null for the fallback. */
 export const packageCoverUrl = (p: CuratedPackage): string | null => hotelCoverUrl(API_URL, { id: p.hotel.id, coverMediaId: p.hotel.coverMediaId });
 
-/** D118 card: hotel cover with credit, title, city · nights, creator line, part icons. No price (contract 7). */
+/** D118 card: hotel cover with credit, title, city · nights, creator line, part icons, stay price line (contract 7). */
 export function PackageCard({ pkg, onPress, width }: { pkg: CuratedPackage; onPress: () => void; width?: number }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const [priceLine, setPriceLine] = useState<string | null>(null);
   const cover = packageCoverUrl(pkg);
   const parts = packageParts(pkg);
   const partsLabel = `İçerik: ${parts.map((x) => PART_ICON[x].label).join(', ')}`;
+
+  // One hotel calendar call per card: from today, 60 days, 2 adults. No line when it fails or has no complete run.
+  const { id: hotelId } = pkg.hotel;
+  const { nights, startFrom, startTo } = pkg;
+  useEffect(() => {
+    let alive = true;
+    const today = istanbulToday();
+    hotelsApi.calendar(hotelId, { from: today, days: CARD_CALENDAR_DAYS, adults: CARD_ADULTS })
+      .then((days) => { if (alive) setPriceLine(priceLineText(cheapestStay(days ?? [], nights, { startFrom, startTo }, today), nights)); })
+      .catch(() => { if (alive) setPriceLine(null); });
+    return () => { alive = false; };
+  }, [hotelId, nights, startFrom, startTo]);
+
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${pkg.title}, ${cityNightsText(pkg)}, ${creatorText(pkg)}, ${partsLabel}`} onPress={onPress} style={[s.card, width ? { width } : null]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${pkg.title}, ${cityNightsText(pkg)}, ${creatorText(pkg)}, ${partsLabel}${priceLine ? `, ${priceLine}` : ''}`} onPress={onPress} style={[s.card, width ? { width } : null]}>
       {cover ? <Image source={{ uri: cover }} accessibilityLabel={pkg.hotel.name} contentFit="cover" style={s.cover} /> : <PhotoFallback style={s.cover} />}
       {cover ? <CoverCredit credit={pkg.hotel.coverCredit} /> : null}
       <View style={s.body}>
         <Text numberOfLines={2} style={[type.titleMd, { color: color.onSurface }]}>{pkg.title}</Text>
         <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{cityNightsText(pkg)}</Text>
         <Text numberOfLines={1} style={[type.labelSm, { color: color.onSurfaceVariant }]}>{creatorText(pkg)}</Text>
+        {priceLine ? <Text numberOfLines={2} style={[type.labelLg, { color: color.onSurface }]} testID="package-price">{priceLine}</Text> : null}
         <View style={s.parts} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {parts.map((x) => <MaterialCommunityIcons key={x} name={PART_ICON[x].icon} size={20} color={color.primary} />)}
         </View>

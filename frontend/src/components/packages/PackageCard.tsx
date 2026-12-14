@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { creditText, hotelCoverUrl } from '@/lib/hotel-media';
 import { creatorText, nightsText, packageParts, type CuratedPackage } from '@/lib/curated-packages';
+import { CARD_ADULTS, CARD_CALENDAR_DAYS, cheapestStay, istanbulToday, priceLineText } from '@/lib/package-price';
+import { planApi } from '@/lib/plan';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -17,12 +19,25 @@ const PART_ICON: Record<'HOTEL' | 'FLIGHT' | 'BUS' | 'CAR', { icon: string; labe
 /** Cover url of a package: the hotel cover snapshot (null = icon band, never a stock photo). */
 export const packageCoverUrl = (p: CuratedPackage) => hotelCoverUrl(API_BASE, { id: p.hotel.id, coverMediaId: p.hotel.coverMediaId });
 
-/** Photo-led package card (CURATED-PACKAGES-CONTRACT 7): hotel cover with credit, title, city · nights, creator, part icons. No price. */
+/** Photo-led package card (CURATED-PACKAGES-CONTRACT 7): hotel cover with credit, title, city · nights, creator, part icons, stay price line. */
 export function PackageCard({ pkg, className = '' }: { pkg: CuratedPackage; className?: string }) {
   const [failed, setFailed] = useState(false);
+  const [priceLine, setPriceLine] = useState<string | null>(null);
   const cover = packageCoverUrl(pkg);
   const credit = cover && !failed ? creditText(pkg.hotel.coverCredit) : null;
   const parts = packageParts(pkg);
+
+  // One hotel calendar call per card: from today, 60 days, 2 adults. No line when it fails or has no complete run.
+  const { id: hotelId } = pkg.hotel;
+  const { nights, startFrom, startTo } = pkg;
+  useEffect(() => {
+    let alive = true;
+    const today = istanbulToday();
+    planApi.calendar(hotelId, { from: today, adults: CARD_ADULTS, days: CARD_CALENDAR_DAYS })
+      .then(r => { if (alive) setPriceLine(priceLineText(cheapestStay(r.data ?? [], nights, { startFrom, startTo }, today), nights)); })
+      .catch(() => { if (alive) setPriceLine(null); });
+    return () => { alive = false; };
+  }, [hotelId, nights, startFrom, startTo]);
   return (
     <Link href={`/paketler/${encodeURIComponent(pkg.id)}`} data-testid="package-card"
       className={`group block h-full overflow-hidden rounded-photo bg-surface-container-lowest shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${className}`}>
@@ -49,6 +64,7 @@ export function PackageCard({ pkg, className = '' }: { pkg: CuratedPackage; clas
         <div className="min-w-0">
           <p className="truncate text-sm text-on-surface">{pkg.hotel.name}</p>
           <p className="truncate text-xs text-on-surface-variant">{creatorText(pkg)}</p>
+          {priceLine && <p className="mt-1 text-sm font-semibold text-on-surface" data-testid="package-price">{priceLine}</p>}
         </div>
         <ul className="flex shrink-0 items-center gap-1" aria-label="Paketin içeriği">
           {parts.map(part => (
