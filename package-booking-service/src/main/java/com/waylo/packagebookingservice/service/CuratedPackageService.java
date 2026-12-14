@@ -25,6 +25,7 @@ import com.waylo.packagebookingservice.repository.OrderRepository;
 import feign.FeignException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -73,7 +74,7 @@ public class CuratedPackageService {
         this(repository, orderRepository, hotelClient, organizationClient, accessClient, clock, null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public CuratedPackageService(CuratedPackageRepository repository, OrderRepository orderRepository,
                                  HotelServiceClient hotelClient, AuthOrganizationClient organizationClient,
                                  AuthAccessClient accessClient, Clock clock, CuratedPackageEventPublisher events) {
