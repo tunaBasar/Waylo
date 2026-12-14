@@ -476,6 +476,8 @@ def main():
     order_status = data(order_check)['status']
     check('order status CONFIRMED after payment',
           order_status == 'CONFIRMED', order_status)
+    # D116 booking document "Ödeme tarihi": paidAt is set when the payment confirms the order (V29).
+    check('order paidAt set after payment', bool(data(order_check).get('paidAt')), data(order_check).get('paidAt'))
 
     # Check rental via /api/rentals/me
     s, rentals_resp, _ = call('GET', '/api/rentals/me', token=cust_token)

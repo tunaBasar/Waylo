@@ -44,7 +44,7 @@ test('curated package: partner creates and submits, admin publishes, customer pl
   await pp.getByLabel('Kısa açıklama').fill('E2E test paketi, gerçek bir teklif değildir.');
   // A HOTEL organization sees its own hotels in the list before any search. The Field label wraps the select, so the
   // select is found through its label text span (its accessible name also carries the selected option).
-  const hotelSelect = pp.locator('label').filter({ has: pp.locator('span', { hasText: /^Otel$/ }) }).locator('select');
+  const hotelSelect = pp.locator('select').filter({ has: pp.locator('option', { hasText: /^Otel seçin$/ }) });
   await hotelSelect.selectOption({ label: `${s.hotelName} · ${s.hotelCity}` });
   await expect(pp.getByLabel('Oda tipi')).toBeEnabled();
   await pp.getByLabel('Gece sayısı').selectOption({ label: '1 gece' });
