@@ -127,3 +127,43 @@ Bildirimler, Destek taleplerim, Yardım, Ayarlar), then "Kişisel bilgiler" and 
 (closed by default, same forms), "Çıkış yap" last.
 7.4 Checks: jest for any pure helper; the bar stays visible on all three; dark mode; `emu_d103.sh` stays green (it waits
 for "Favori" on Favoriler and "Hesab|Profil|Çıkış" on Hesap).
+
+## 8. P6 web panels: partner, işletme başvurusu, admin (14.12.2026, D109)
+
+The panels take the customer site's D103 look. Same rules as sections 1, 5 and 6. Nothing changes in URLs, permissions
+(`lib/partner-permissions.ts`), guards (`SurfaceGuard`), API calls, flows or texts, except wrong Turkish letters met on
+the way ("oldugunuz", "ayrilmak") and "sen" voice. Desktop at 1440 px, phones at 390 px, light and dark.
+
+8.1 Shell (`components/SurfaceShell.tsx`, same props plus an optional `group` on `NavItem`; partner and admin layouts
+pass their existing lists). Desktop (from 1024 px): a white 64 px top header like 6.1 (teal "Waylo" wordmark, the
+surface name "İşletme Paneli" or "Yönetim", the partner `headerExtra` organisation switcher in the header, on the right
+"Müşteri sitesi" (/) and the account menu: name, e-mail, Çıkış yap; guests Giriş yap / Kayıt ol). Under it a 248 px
+left rail with the links grouped under small headings, active link a teal tonal pill with `aria-current="page"`, the
+rail scrolls on its own. Groups: admin "Genel" (Genel Bakış), "Operasyon" (Siparişler, Ödemeler, Check-in, Destek,
+Bildirimler, Değerlendirmeler), "İşletmeler ve belgeler" (İşletmeler, Otel Yayınları, Otel belgeleri, Araçlar, Araç
+Belgeleri, Ehliyetler, Otobüs Belgeleri, Otobüs Durakları, Acente bilgileri), "Uçuş" (Uçuşlar, Uçuş Planları,
+Havalimanları, Koltuklar, Tedarikçi Bakiyesi, Uçuş hizmet bedeli), "Finans" (Ödemeler (payout), Vergi oranları,
+Stopaj raporu, Kampanyalar), "Kullanıcılar" (Kullanıcılar, Müşteriler); partner: the organisation's product links
+first (otel, otobüs or araç lists as today), then "Satış" (Siparişler, QR Okut), "Finans" (Kazançlar), "Ekip ve
+destek" (Ekip, Destek, Yorumlar), "Hesap" (İşletmeler, İşletme başvurusu, Müşteri sayfası); a group with no visible
+link is not shown. Below 1024 px: a compact header (wordmark, surface name, menu button) and the same grouped links in
+a left drawer (scrim, focus trap, Escape and the scrim close it, focus returns to the button, closes on navigation);
+the bottom tab bar goes. Content max 1280 px, padding 16 px on phones, 32 px on desktop.
+8.2 Shared components in `components/panel/` (the partner `components/partner/ui.tsx` helpers re-export or move
+there, call sites keep working): `PageHeader` (title, subtitle, actions on the right, an optional back link for
+nested pages), `Section` (card with title, optional actions, hairline like WEB-D101 1.5), `StatCard` (label, value
+with tabular numbers, optional hint; only values the page already loads), `DataTable` (a table from 768 px, stacked
+cards below with the same fields, sticky header, empty slot, row actions at least 44 px), `StatusChip` (status to tone
+and text, never colour only), `EmptyState` (icon, one sentence, one action), `Toolbar` (search and filters in one
+row, wrapping on phones). Pressed, hover and focus states on every pressable; skeletons for loading lists.
+8.3 Pages: every partner, admin and işletme başvurusu page uses `PageHeader` plus sections, lists use `DataTable`
+and `StatusChip`, forms keep their fields and validation in sections with the action bar at the end. Partner home
+(`partner/page.tsx`, "İşletmeler"): organisation cards; a hotel card shows the hotel's own approved cover photo with its
+credit (no approved photo: a plain teal band, no stock photo). Admin home ("Platform genel bakış"): its numbers as
+`StatCard`s, its lists as sections. `isletme/page.tsx` (public landing) keeps its content and takes the photo tokens
+only. No new data, no invented numbers, no promo or chart that the API does not feed.
+8.4 Done when: tsc 0, eslint 0 on the changed files, node:test for any pure helper (nav grouping),
+`scripts/check-icon-a11y.py` 0; screenshots at 1440 and 390 px, light and dark, of partner home, partner orders,
+calendar, earnings, room types, admin home, admin payouts, admin hotel publications, işletme başvurusu; Playwright
+03, 04, 05, 06, 07, 10, 11, 13, 14, 16 pass (specs that clicked old nav links follow the new rail or drawer in the
+same lane).
