@@ -175,7 +175,7 @@ interface CuratedPackageRequest {
 ```
 
 ### 4.6 Error codes
-PACKAGE_NOT_FOUND 404, PACKAGE_INVALID 422 (+field), PACKAGE_NOT_EDITABLE 409, PACKAGE_STATE 409,
+PACKAGE_NOT_FOUND 404, PACKAGE_INVALID 422 (+field, sent as `details.field` in the existing ErrorResponse shape), PACKAGE_NOT_EDITABLE 409, PACKAGE_STATE 409,
 PACKAGE_LIMIT 409, PACKAGE_UNAVAILABLE 422, 403 without PACKAGE_MANAGE. Turkish texts live in the clients
 (`frontend/src/lib/curated-packages.ts`, `mobile/src/features/packages/curatedPackages.ts`).
 
@@ -258,4 +258,28 @@ Cart:
 
 ## 8. Not in v1
 Prices or discounts on packages, packages with activities, server-side checks of the cart against the package,
-children in the package party, mails on approve/reject, the creator's commission share.
+children in the package party, the creator's commission share.
+
+## 9. Review mails (D118 part 2, 14.12 15:20)
+package-booking-service publishes, through its existing outbox, one event per admin decision on a PARTNER package
+(never for WAYLO packages): topic `curated-package-events`, type `CURATED_PACKAGE_REVIEWED`.
+
+```json
+{ "eventId": "uuid", "occurredAt": "2026-12-14T12:00:00Z", "packageId": "uuid", "organizationId": "uuid",
+  "title": "...", "decision": "PUBLISHED | REJECTED | TAKEN_DOWN", "reason": "... or null" }
+```
+
+- `publish` of a PENDING_REVIEW package: PUBLISHED (reason null).
+- `reject` of a PENDING_REVIEW package: REJECTED; `reject` of a PUBLISHED package: TAKEN_DOWN.
+
+notification-service consumes it (idempotent on eventId like the other consumers) and mails the organization's
+contacts (the same auth-service contacts lookup the partner support mails use). Texts:
+
+| decision | subject | body |
+|---|---|---|
+| PUBLISHED | Paketiniz yayında: {title} | “{title}” paketiniz Waylo ekibi tarafından onaylandı ve müşterilere açıldı. Paketlerinizi işletme panelindeki Paketlerim sayfasından yönetebilirsiniz. |
+| REJECTED | Paketiniz onaylanmadı: {title} | “{title}” paketiniz yayına alınmadı. Gerekçe: {reason} Paketi düzenleyip yeniden incelemeye gönderebilirsiniz. |
+| TAKEN_DOWN | Paketiniz yayından kaldırıldı: {title} | “{title}” paketiniz Waylo ekibi tarafından yayından kaldırıldı. Gerekçe: {reason} Paketi düzenleyip yeniden incelemeye gönderebilirsiniz. |
+
+Every mail links to `{frontend base URL}/partner/packages/{packageId}` with the button text "Paketi görüntüle".
+The reason is the admin's own text, HTML-escaped; add a final period only when it does not end with . ! or ?.

@@ -48,7 +48,10 @@ export const packageLookupApi = {
 export function panelErrorText(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
     if (err.status === 403) return 'Bu işlem için yetkiniz yok.';
-    const field = err.body && typeof err.body.field === 'string' ? err.body.field : null;
+    const details = err.body && typeof err.body.details === 'object' && err.body.details ? err.body.details as Record<string, unknown> : null;
+    // PACKAGE_INVALID carries the field in details.field (ErrorResponse shape); a top-level field is accepted too.
+    const raw = details?.field ?? err.body?.field;
+    const field = typeof raw === 'string' ? raw : null;
     return packageErrorText(err.code, field) ?? (err.message || fallback);
   }
   return fallback;
