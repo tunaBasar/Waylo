@@ -232,7 +232,10 @@ Discovery:
 - The section is hidden when the list is empty. No placeholder packages, ever.
 
 Card: the hotel cover photo with its credit (the existing hotel cover helpers), title, city · nights, creator line,
-mode icons (hotel, flight or bus, car). No price on cards in v1.
+mode icons (hotel, flight or bus, car). Price line (added 14.12 15:25): one hotel calendar call per card
+(`/api/hotels/{id}/calendar`, from today, 60 days, 2 adults) and the cheapest run of `nights` consecutive available
+nights inside the package window gives "2 yetişkin · {n} gece konaklama {total} TL'den". No line when the calendar
+has no complete run or fails. Transport and car prices are never on the card (they depend on the date).
 
 Detail (web `/paketler/[id]`, app `package/[id]`):
 
