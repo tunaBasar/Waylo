@@ -31,7 +31,8 @@ class PriceAlertJobTest {
     private final PriceAlertJob job = new PriceAlertJob(repo, fares, outbox, tx);
     private final UUID customer = UUID.randomUUID();
     private final LocalDate today = LocalDate.of(2026, 12, 1);
-    private final LocalDate date = LocalDate.of(2026, 12, 12);
+    // run() checks against the real clock, so the travel date must stay in the future (a fixed date expired on 13.12.2026)
+    private final LocalDate date = LocalDate.now(PriceAlertService.ISTANBUL).plusDays(60);
     private final Instant now = Instant.parse("2026-12-01T09:00:00Z");
     private final Instant earlier = Instant.parse("2026-11-30T09:00:00Z");
 
