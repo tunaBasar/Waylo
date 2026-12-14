@@ -8,7 +8,9 @@ import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, type PlaceOption } from '@/lib/places';
 import { FlightGroupCard } from '@/components/FlightGroupCard';
 import { groupFlights } from '@/lib/offer-groups';
-import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer } from '@/lib/flight';
+import { CABIN_LABEL, flightErrorMessage, getFlightCalendar, searchFlightOffers, type FlightOffer, type PartyAges } from '@/lib/flight';
+import { offerHref } from '@/lib/flight-round';
+import { readTripContext, tripFlightAges } from '@/lib/trip-context';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart, type FareDay } from '@/lib/flight-fares';
 import { airportByCode, airportDecision, fallbackPlace, terminalFallbackNote } from '@/lib/plan-area';
@@ -43,20 +45,22 @@ function DayShift({ date, today, onChange }: { date: string; today: string; onCh
   );
 }
 
-function LegStrip({ kind, from, to, date, today, adults, onSelect }: { kind: 'flight' | 'bus'; from: string; to: string; date: string; today: string; adults: number; onSelect: (d: string) => void }) {
+function LegStrip({ kind, from, to, date, today, adults, ages, onSelect }: { kind: 'flight' | 'bus'; from: string; to: string; date: string; today: string; adults: number; ages?: PartyAges; onSelect: (d: string) => void }) {
   const start = stripStart(date, today);
-  const key = `${kind}|${from}|${to}|${start}|${adults}`;
+  const agesKey = `${(ages?.childAges ?? []).join(',')}|${(ages?.infantAges ?? []).join(',')}`;
+  const key = `${kind}|${from}|${to}|${start}|${adults}|${agesKey}`;
   const [res, setRes] = useState<{ key: string; days: FareDay[] | null } | null>(null);
   useEffect(() => {
     if (!start) return;
     let alive = true;
     const req = kind === 'flight'
-      ? getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS, adults })
+      ? getFlightCalendar({ from, to, start, days: FARE_STRIP_DAYS, adults, ...ages })
       : customerBusApi.calendar(from, to, start, FARE_STRIP_DAYS);
     req
       .then(r => { if (alive) setRes({ key, days: r.data }); })
       .catch(() => { if (alive) setRes({ key, days: null }); });
     return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `ages` is covered by `key`
   }, [kind, from, to, start, key, adults]);
   if (!start) return null;
   const cur = res && res.key === key ? res : null;
@@ -67,13 +71,24 @@ function LegStrip({ kind, from, to, date, today, adults, onSelect }: { kind: 'fl
 function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[] }) {
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string | null } | null>(null);
-  const key = `${from}|${to}|${date}|${adults}`;
+  // FLIGHT-CHILDREN-CONTRACT 5: the trip's children and infants fly along with the plan's adults (read after mount,
+  // the trip context lives in sessionStorage); null until read so the leg searches once.
+  const [ages, setAges] = useState<PartyAges | null>(null);
   useEffect(() => {
     let alive = true;
-    searchFlightOffers({ from, to, date, adults })
+    void Promise.resolve().then(() => { if (alive) setAges(tripFlightAges(readTripContext(), adults)); });
+    return () => { alive = false; };
+  }, [adults]);
+  const agesKey = ages ? `${(ages.childAges ?? []).join(',')}|${(ages.infantAges ?? []).join(',')}` : 'wait';
+  const key = `${from}|${to}|${date}|${adults}|${agesKey}`;
+  useEffect(() => {
+    if (!ages) return;
+    let alive = true;
+    searchFlightOffers({ from, to, date, adults, ...ages })
       .then(r => { if (alive) setRes({ key, offers: r.data ?? [], error: null }); })
       .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage((err as ApiError).code, 'Uçuş araması yapılamadı.') }); });
     return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `ages` is covered by `key`
   }, [from, to, date, adults, key]);
   const cur = res && res.key === key ? res : null;
   const inCart = cur ? offersInCart(cart, cur.offers) : [];
@@ -84,14 +99,14 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart }: { titl
         <h4 className="text-sm font-semibold text-on-surface">{title} · {ddMM(date)} <span className="num text-xs text-on-surface-variant">{from} - {to}</span></h4>
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
-      <LegStrip kind="flight" from={from} to={to} date={date} today={today} adults={adults} onSelect={setDate} />
+      {ages && <LegStrip kind="flight" from={from} to={to} date={date} today={today} adults={adults} ages={ages} onSelect={setDate} />}
       {entries.length > 0 && <p className="text-xs font-semibold text-primary">Sepette: {entries.map(e => legEntryText(e, time(e.departureTime), e.cabin ? CABIN_LABEL[e.cabin] : undefined)).join(', ')}</p>}
       {!cur && <p className="text-sm text-on-surface-variant">Uçuşlar aranıyor...</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
       {cur && groupFlights(cur.offers).map(g => (
         <FlightGroupCard key={g.key} group={g} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
-          selectHref={o => `/flights/offer?id=${encodeURIComponent(o.offerId)}&adults=${adults}`} />
+          selectHref={o => offerHref(o.offerId, adults, undefined, ages ?? undefined)} />
       ))}
     </section>
   );

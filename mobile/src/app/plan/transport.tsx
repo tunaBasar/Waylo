@@ -21,7 +21,9 @@ import { busLegInCart, outboundSummary, RETURN_LATER_TEXT, RETURN_TITLE } from '
 import { cabinLabel } from '@/features/results/filters';
 import { planApi } from '@/features/plan/api';
 import { resolveCityAirports } from '@/features/plan/airports';
-import { busCityFor, busFallbackNote, ddMM, fallbackPlace, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
+import { busCityFor, busFallbackNote, ddMM, fallbackPlace, flightLegOfferHref, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
+import { useTrip } from '@/features/trip/TripContext';
+import { tripFlightAges } from '@/features/trip/trip';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
 import { planFlightLimitNote, totalsText } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
@@ -210,14 +212,18 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
   const s = useStyles(makeStyles);
   const { items } = useCart();
   const [date, setDate] = useState(initialDate);
-  const query = flightQuery(from, to, date, adults);
-  const flights = useAsync(() => flightsApi.search(query), [from, to, date, query.adults]);
+  // FLIGHT-CHILDREN-CONTRACT 5: the trip's children and infants fly along with the plan's adults.
+  const { trip } = useTrip();
+  const ages = tripFlightAges(trip, flightQuery(from, to, date, adults).adults);
+  const query = flightQuery(from, to, date, adults, ages);
+  const agesKey = `${(query.childAges ?? []).join(',')}|${(query.infantAges ?? []).join(',')}`;
+  const flights = useAsync(() => flightsApi.search(query), [from, to, date, query.adults, agesKey]);
   const prev = shiftDate(date, -1);
   // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 10), centred on this leg's date, hidden on error.
   const strip = useAsync(() => {
     const start = stripStart(date, istanbulTodayIso());
-    return start ? flightsApi.calendar({ from, to, start, days: FARE_STRIP_DAYS, adults: query.adults }) : Promise.resolve(null);
-  }, [from, to, date, query.adults]);
+    return start ? flightsApi.calendar({ from, to, start, days: FARE_STRIP_DAYS, adults: query.adults, childAges: query.childAges, infantAges: query.infantAges }) : Promise.resolve(null);
+  }, [from, to, date, query.adults, agesKey]);
   const inCart = legInCart(items, flights.data ?? []);
   const summary = leg === 'OUT' ? outboundSummary(inCart?.text, plan?.leg === 'RETURN') : null;
   const collapsed = !!summary;
@@ -238,7 +244,7 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
       </View>
       <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText="Bu tarihte uçuş bulunamadı.">
         {(list) => groupOffers(list).map((group) => (
-          <FlightGroupCard key={group[0].offerId} group={group} onSelect={(o) => { setLeg(leg); router.push(`/flight/${o.offerId}?adults=${query.adults}`); }}>
+          <FlightGroupCard key={group[0].offerId} group={group} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
             {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (

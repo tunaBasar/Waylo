@@ -159,9 +159,13 @@ export default function CustomerHome() {
       if (date) params.set('date', date);
       if (fromPick && toPick && date) {
         // No count field in the hero: the travellers of the trip context go along (flight limit 9).
-        const n = flightPrefill(readTripContext(), istanbulToday(), null, null).adults;
+        // FLIGHT-CHILDREN-CONTRACT 5: the children and infants of the trip go along too.
+        const fp = flightPrefill(readTripContext(), istanbulToday(), null, null);
+        const n = fp.adults;
         if (n) params.set('adults', String(n));
-        saveFlightTrip({ from: fromPick.value, fromLabel: fromPick.label, to: toPick.value, toLabel: toPick.label, date, returnDate: null, ...(n ? { adults: n } : {}) });
+        if (fp.childAges) params.set('childAges', fp.childAges.join(','));
+        if (fp.infantAges) params.set('infantAges', fp.infantAges.join(','));
+        saveFlightTrip({ from: fromPick.value, fromLabel: fromPick.label, to: toPick.value, toLabel: toPick.label, date, returnDate: null, ...(n ? { adults: n, childAges: fp.childAges, infantAges: fp.infantAges } : {}) });
       }
     }
     if (tab === 'bus') {

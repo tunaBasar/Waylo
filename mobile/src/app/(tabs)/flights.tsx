@@ -33,7 +33,7 @@ import { ResultFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { applyFilters, cabinOptions, companyCounts, DEFAULT_FILTERS, flightRow, type ResultFilters } from '@/features/results/filters';
 import { cabinText, SEARCH_CABINS, type SearchCabin } from '@/features/flights/extras';
 import { RecentSearches } from '@/components/RecentSearches';
-import { chipLabel, chipText, type FlightRecent } from '@/features/recent/helpers';
+import { chipLabel, chipText, flightRecentAgesField, flightRecentParty, type FlightRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
 import { PriceAlertButton } from '@/features/priceAlerts/PriceAlertButton';
 import { flightAlertRequest } from '@/features/priceAlerts/helpers';
@@ -104,7 +104,7 @@ export default function Flights() {
     });
     setFilters(DEFAULT_FILTERS);
     setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}), cabin, ...(childAges.length > 0 ? { childAges } : {}), ...(infantAges.length > 0 ? { infantAges } : {}) });
-    recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: dep, ...(adults > 1 ? { adults } : {}), ...(returnDate ? { returnDate } : {}) });
+    recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: dep, ...(adults > 1 ? { adults } : {}), ...(returnDate ? { returnDate } : {}), ...flightRecentAgesField({ childAges, infantAges }) });
   };
   const pickRecent = (e: FlightRecent) => {
     const d = parseIsoDate(e.date);
@@ -113,12 +113,14 @@ export default function Flights() {
     setFrom(e.fromLabel); setTo(e.toLabel); setDate(d);
     setFromSel({ key: e.from, title: e.fromLabel, value: e.from }); setToSel({ key: e.to, title: e.toLabel, value: e.to });
     setFromError(undefined); setToError(undefined); setFormError(null);
-    const n = clampAdults(e.adults);
-    setAdults(n);
+    // FLIGHT-CHILDREN-CONTRACT 5: the chip replays its whole party; old entries are the adults alone.
+    const p = flightRecentParty({ ...e, adults: clampAdults(e.adults) });
+    const n = p.adults;
+    setParty(p);
     const r = e.returnDate ? parseIsoDate(e.returnDate) : null;
     if (r) { setRetDate(r); setMode('round'); } else setMode('oneway');
     setFilters(DEFAULT_FILTERS);
-    setQ({ from: e.from, to: e.to, date: e.date, adults: n, ...(r && e.returnDate ? { returnDate: e.returnDate } : {}), cabin });
+    setQ({ from: e.from, to: e.to, date: e.date, adults: n, ...(r && e.returnDate ? { returnDate: e.returnDate } : {}), cabin, ...flightRecentAgesField(p) });
     recent.add(e);
   };
   const [date, setDate] = useState(() => addDays(istanbulToday(), 7));

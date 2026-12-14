@@ -13,6 +13,9 @@ export interface TripContext {
   start?: string;
   end?: string;
   adults?: number;
+  /** Flight party (FLIGHT-CHILDREN-CONTRACT 5): ages of the children (2-11) and lap infants (0-1). */
+  childAges?: number[];
+  infantAges?: number[];
   source: TripSource;
   at: number;
 }
@@ -25,6 +28,9 @@ export interface TripPatch {
   start?: string;
   end?: string | null;
   adults?: number;
+  /** `null` or [] removes the list; absent keeps it; an invalid list removes it. */
+  childAges?: number[] | null;
+  infantAges?: number[] | null;
 }
 
 export const TRIP_CONTEXT_KEY = 'waylo.tripContext.v1';
@@ -88,6 +94,14 @@ export function mergeTrip(prev: TripContext | null, patch: TripPatch, source: Tr
   if (patch.end === null) delete next.end;
   else if (isIso(patch.end)) next.end = patch.end;
   if (typeof patch.adults === 'number' && Number.isFinite(patch.adults) && patch.adults >= 1) next.adults = Math.floor(patch.adults);
+  const ages = (key: 'childAges' | 'infantAges', lo: number, hi: number) => {
+    const v = patch[key];
+    if (v === undefined) return;
+    if (Array.isArray(v) && v.length > 0 && v.length <= 9 && v.every(a => Number.isInteger(a) && a >= lo && a <= hi)) next[key] = [...v];
+    else delete next[key];
+  };
+  ages('childAges', 2, 11);
+  ages('infantAges', 0, 1);
   return next;
 }
 
@@ -139,7 +153,7 @@ export function singleAirport(list: AirportLike[] | null | undefined, city: stri
   return hits.length === 1 ? { code: hits[0].iataCode.toUpperCase(), title: `${hits[0].name} (${hits[0].iataCode.toUpperCase()})` } : undefined;
 }
 
-export interface FlightPrefill { to?: TripAirport; from?: TripAirport; date?: string; returnDate?: string; round: boolean; adults?: number }
+export interface FlightPrefill { to?: TripAirport; from?: TripAirport; date?: string; returnDate?: string; round: boolean; adults?: number; childAges?: number[]; infantAges?: number[] }
 
 /** Flights: `toList`/`fromList` are the airport search results for the city (null when not looked up). */
 export function flightPrefill(ctx: TripContext | null, today: string, toList: AirportLike[] | null, fromList: AirportLike[] | null, maxAdults = 9): FlightPrefill {
@@ -154,6 +168,22 @@ export function flightPrefill(ctx: TripContext | null, today: string, toList: Ai
   if (d.start && d.end) { out.returnDate = d.end; out.round = true; }
   const a = clamp(ctx.adults, 1, maxAdults);
   if (a !== undefined) out.adults = a;
+  const n = a ?? 1;
+  if (ctx.childAges && ctx.childAges.length > 0 && n + ctx.childAges.length <= 9) out.childAges = [...ctx.childAges];
+  if (ctx.infantAges && ctx.infantAges.length > 0 && ctx.infantAges.length <= n) out.infantAges = [...ctx.infantAges];
+  return out;
+}
+
+/**
+ * Planner flight legs (FLIGHT-CHILDREN-CONTRACT 5): the trip's children and infants that fit the leg's adults
+ * (adults + children <= 9, infants <= adults). Only non-empty lists are returned, so an adult-only trip gives {}.
+ */
+export function tripFlightAges(ctx: Pick<TripContext, 'childAges' | 'infantAges'> | null | undefined, adults: number): { childAges?: number[]; infantAges?: number[] } {
+  const out: { childAges?: number[]; infantAges?: number[] } = {};
+  const c = ctx?.childAges?.filter(a => Number.isInteger(a) && a >= 2 && a <= 11) ?? [];
+  const i = ctx?.infantAges?.filter(a => Number.isInteger(a) && a >= 0 && a <= 1) ?? [];
+  if (c.length > 0 && c.length === ctx?.childAges?.length && adults + c.length <= 9) out.childAges = [...c];
+  if (i.length > 0 && i.length === ctx?.infantAges?.length && i.length <= adults) out.infantAges = [...i];
   return out;
 }
 

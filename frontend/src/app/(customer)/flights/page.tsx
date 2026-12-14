@@ -11,7 +11,7 @@ import { PlaceTypeahead, SwapPlacesButton } from '@/components/PlaceTypeahead';
 import { fetchFlightPlaceOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
-import { flightRecentAdults, flightRecentReturn, type FlightRecent } from '@/lib/recent-searches';
+import { flightRecentAgesField, flightRecentParty, flightRecentReturn, type FlightRecent } from '@/lib/recent-searches';
 import { FareStrip } from '@/components/FareStrip';
 import { FARE_STRIP_DAYS, stripStart } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
@@ -33,7 +33,7 @@ import { flightPrefill, hasPrefill, istanbulToday } from '@/lib/trip-context';
 import { airportsOf, saveFlightTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { PassengerPartyPicker } from '@/components/flights/PassengerPartyPicker';
-import { adultParty, partyError, partyFromParams, type Party } from '@/lib/flight-party';
+import { adultParty, partyError, partyFromParams, partyValid, type Party } from '@/lib/flight-party';
 import type { PartyAges } from '@/lib/flight';
 
 /** A flight offer as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25): group price for groups and mixed parties. */
@@ -115,7 +115,6 @@ function FlightsContent() {
   const urlAges = agesOf(urlParty);
   const [party, setParty] = useState<Party>(urlParty);
   const adults = party.adults;
-  const setAdults = (n: number) => setParty(adultParty(n));
   const urlCabin = searchCabin(params.get('cabin'));
   const [cabin, setCabin] = useState<SearchCabin>(urlCabin);
   const initialFrom = params.get('from') ?? '';
@@ -164,7 +163,10 @@ function FlightsContent() {
       if (p.date) setDate(p.date);
       setRound(p.round);
       setReturnDate(p.returnDate ?? '');
-      if (p.adults) setAdults(p.adults);
+      if (p.adults || p.childAges || p.infantAges) {
+        const next: Party = { adults: p.adults ?? 1, childAges: p.childAges ?? [], infantAges: p.infantAges ?? [] };
+        setParty(partyValid(next) ? next : adultParty(next.adults));
+      }
     };
   });
   const touch = trip.touch;
@@ -238,8 +240,9 @@ function FlightsContent() {
       if (err) { setError(err); return; }
     }
     setError('');
-    recent.save({ from, to, fromLabel: fromPick?.label ?? from, toLabel: toPick?.label ?? to, date, adults, ...(ret ? { returnDate: ret } : {}) });
-    saveFlightTrip({ from, fromLabel: fromPick?.label ?? from, to, toLabel: toPick?.label ?? to, date, returnDate: ret, adults });
+    const ages = agesOf(party);
+    recent.save({ from, to, fromLabel: fromPick?.label ?? from, toLabel: toPick?.label ?? to, date, adults, ...(ret ? { returnDate: ret } : {}), ...flightRecentAgesField(ages) });
+    saveFlightTrip({ from, fromLabel: fromPick?.label ?? from, to, toLabel: toPick?.label ?? to, date, returnDate: ret, adults, ...ages });
     router.push(`/flights?${searchQuery(from, to, date, adults, ret, cabin, agesOf(party))}`);
   }
 
@@ -249,13 +252,15 @@ function FlightsContent() {
     setFromSel({ key: e.from, label: e.fromLabel, value: e.from });
     setToSel({ key: e.to, label: e.toLabel, value: e.to });
     setDate(e.date);
-    const n = flightRecentAdults(e);
-    setAdults(n);
+    // FLIGHT-CHILDREN-CONTRACT 5: the chip replays its whole party; old entries are the adults alone.
+    const p = flightRecentParty(e);
+    const n = p.adults;
+    setParty(p);
     const ret = flightRecentReturn(e);
     setRound(ret !== null);
     setReturnDate(ret ?? '');
-    recent.save({ ...e, adults: n });
-    router.push(`/flights?${searchQuery(e.from, e.to, e.date, n, ret, cabin)}`);
+    recent.save({ from: e.from, to: e.to, fromLabel: e.fromLabel, toLabel: e.toLabel, date: e.date, adults: n, ...(ret ? { returnDate: ret } : {}), ...flightRecentAgesField(p) });
+    router.push(`/flights?${searchQuery(e.from, e.to, e.date, n, ret, cabin, agesOf(p))}`);
   }
 
   const sameFrom = params.get('from') ?? '';

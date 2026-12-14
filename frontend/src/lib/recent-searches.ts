@@ -5,7 +5,11 @@ export const RECENT_KEY = 'waylo.recentSearches.v1';
 export const RECENT_MAX = 5;
 
 export interface HotelRecent { city: string; checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges: number[] }
-export interface FlightRecent { from: string; to: string; fromLabel: string; toLabel: string; date: string; /** missing in old entries = 1 */ adults?: number; /** round trip: the return day (yyyy-MM-dd); missing in old entries = one-way */ returnDate?: string }
+export interface FlightRecent {
+  from: string; to: string; fromLabel: string; toLabel: string; date: string; /** missing in old entries = 1 */ adults?: number; /** round trip: the return day (yyyy-MM-dd); missing in old entries = one-way */ returnDate?: string;
+  /** FLIGHT-CHILDREN-CONTRACT 5: ages of the children (2-11) and lap infants (0-1); missing in old entries = none. */
+  childAges?: number[]; infantAges?: number[];
+}
 export interface CarRecent { pickupBranchId: string; returnBranchId: string; pickupLabel: string; returnLabel: string; pickupAt: string; returnAt: string }
 
 export interface BusRecent { fromCity: string; toCity: string; date: string }
@@ -32,6 +36,30 @@ export function flightRecentReturn(e: { date?: unknown; returnDate?: unknown }):
   const r = e.returnDate;
   if (typeof r !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r)) return null;
   return typeof e.date === 'string' && r >= e.date.slice(0, 10) ? r : null;
+}
+
+const agesIn = (v: unknown, lo: number, hi: number): number[] | null =>
+  (Array.isArray(v) && v.every(a => Number.isInteger(a) && a >= lo && a <= hi) ? [...(v as number[])] : null);
+
+/** Party of a flight entry: old entries and invalid mixes are the adults alone (FLIGHT-CHILDREN-CONTRACT 1). */
+export function flightRecentParty(e: { adults?: unknown; childAges?: unknown; infantAges?: unknown }): { adults: number; childAges: number[]; infantAges: number[] } {
+  const adults = flightRecentAdults(e);
+  const childAges = e.childAges === undefined ? [] : agesIn(e.childAges, 2, 11);
+  const infantAges = e.infantAges === undefined ? [] : agesIn(e.infantAges, 0, 1);
+  if (!childAges || !infantAges || childAges.length > 8 || adults + childAges.length > 9 || infantAges.length > adults) return { adults, childAges: [], infantAges: [] };
+  return { adults, childAges, infantAges };
+}
+
+/** Entry fields of the ages: only the non-empty lists, so adult-only entries stay as before. */
+export function flightRecentAgesField(p: { childAges?: number[]; infantAges?: number[] }): { childAges?: number[]; infantAges?: number[] } {
+  return { ...(p.childAges?.length ? { childAges: [...p.childAges] } : {}), ...(p.infantAges?.length ? { infantAges: [...p.infantAges] } : {}) };
+}
+
+/** Chip party: "2 yolcu" for adults only (unchanged), "1 yetişkin, 1 çocuk, 1 bebek" with children or infants, '' for one adult. */
+export function flightRecentPartyText(e: FlightRecent): string {
+  const p = flightRecentParty(e);
+  if (p.childAges.length + p.infantAges.length === 0) return p.adults > 1 ? `${p.adults} yolcu` : '';
+  return [`${p.adults} yetişkin`, p.childAges.length ? `${p.childAges.length} çocuk` : null, p.infantAges.length ? `${p.infantAges.length} bebek` : null].filter(Boolean).join(', ');
 }
 
 const validators: { [K in RecentKind]: (v: unknown) => v is RecentMap[K] } = {
@@ -83,9 +111,10 @@ export function parseRecent(raw: string | null | undefined, today: string): Rece
     const list = obj[kind];
     if (!Array.isArray(list)) return;
     const valid = list.filter(validators[kind]) as never[];
-    const norm = kind === 'flight' ? (valid as FlightRecent[]).map(({ returnDate: _drop, ...e }) => {
+    const norm = kind === 'flight' ? (valid as FlightRecent[]).map(({ returnDate: _drop, childAges: _c, infantAges: _i, ...e }) => {
       const ret = flightRecentReturn({ date: e.date, returnDate: _drop });
-      return { ...e, adults: flightRecentAdults(e), ...(ret ? { returnDate: ret } : {}) };
+      const party = flightRecentParty({ adults: e.adults, childAges: _c, infantAges: _i });
+      return { ...e, adults: flightRecentAdults(e), ...(ret ? { returnDate: ret } : {}), ...flightRecentAgesField(party) };
     }) as never[] : valid;
     (out[kind] as unknown[]) = dropPast(kind, norm, today).slice(0, RECENT_MAX);
   });
@@ -125,7 +154,8 @@ export function chipText<K extends RecentKind>(kind: K, entry: RecentMap[K]): st
   if (kind === 'flight') {
     const e = entry as FlightRecent;
     const ret = flightRecentReturn(e);
-    return `${e.from} ${ret ? '\u21c4' : '\u2192'} ${e.to} \u00b7 ${dayMonth(e.date, false)}${ret ? `-${dayMonth(ret, false)}` : ''}${flightRecentAdults(e) > 1 ? ` \u00b7 ${flightRecentAdults(e)} yolcu` : ''}`;
+    const who = flightRecentPartyText(e);
+    return `${e.from} ${ret ? '\u21c4' : '\u2192'} ${e.to} \u00b7 ${dayMonth(e.date, false)}${ret ? `-${dayMonth(ret, false)}` : ''}${who ? ` \u00b7 ${who}` : ''}`;
   }
   if (kind === 'bus') {
     const e = entry as BusRecent;
@@ -143,7 +173,8 @@ export function chipLabel<K extends RecentKind>(kind: K, entry: RecentMap[K]): s
   if (kind === 'flight') {
     const e = entry as FlightRecent;
     const ret = flightRecentReturn(e);
-    return `Son arama: ${e.fromLabel} - ${e.toLabel}, ${dayMonth(e.date, true)}${ret ? ` gidiş, ${dayMonth(ret, true)} dönüş` : ''}${flightRecentAdults(e) > 1 ? `, ${flightRecentAdults(e)} yolcu` : ''}`;
+    const who = flightRecentPartyText(e);
+    return `Son arama: ${e.fromLabel} - ${e.toLabel}, ${dayMonth(e.date, true)}${ret ? ` gidiş, ${dayMonth(ret, true)} dönüş` : ''}${who ? `, ${who}` : ''}`;
   }
   if (kind === 'bus') {
     const e = entry as BusRecent;

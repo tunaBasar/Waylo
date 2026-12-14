@@ -153,6 +153,19 @@ export function flightPrefill(t: Trip | null, todayIso: string, maxAdults: numbe
   return out;
 }
 
+/**
+ * Planner flight legs (FLIGHT-CHILDREN-CONTRACT 5): the trip's children and infants that fit the leg's adults
+ * (adults + children <= 9, infants <= adults). Only non-empty lists are returned, so an adult-only trip gives {}.
+ */
+export function tripFlightAges(t: Pick<Trip, 'childAges' | 'infantAges'> | null | undefined, adults: number): { childAges?: number[]; infantAges?: number[] } {
+  const out: { childAges?: number[]; infantAges?: number[] } = {};
+  const c = t?.childAges?.filter((a) => Number.isInteger(a) && a >= 2 && a <= 11) ?? [];
+  const i = t?.infantAges?.filter((a) => Number.isInteger(a) && a >= 0 && a <= 1) ?? [];
+  if (c.length > 0 && c.length === t?.childAges?.length && adults + c.length <= 9) out.childAges = [...c];
+  if (i.length > 0 && i.length === t?.infantAges?.length && i.length <= adults) out.infantAges = [...i];
+  return out;
+}
+
 /** Exactly one airport: use it. Several or none: leave the field empty. */
 export function singleAirport<T>(list: T[] | null | undefined): T | null {
   return list && list.length === 1 ? list[0] : null;

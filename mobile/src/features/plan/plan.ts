@@ -236,8 +236,16 @@ export function noBusOnDate(days: { date: string; minPrice: number | null }[] | 
 }
 export const busFallbackNote = (city: string, province: string): string => `${city} için ${province} otogarları gösteriliyor.`;
 
-/** Flight leg search: adults = min(plan adults, 9) (a flight takes 1 to 9 passengers). */
-export const flightQuery = (from: string, to: string, date: string, planAdults = 1) => ({ from, to, date, adults: planFlightAdults(planAdults) });
+/** Flight leg search: adults = min(plan adults, 9) (a flight takes 1 to 9 passengers); the trip's children and infants ride along (FLIGHT-CHILDREN-CONTRACT 5). */
+export const flightQuery = (from: string, to: string, date: string, planAdults = 1, ages: { childAges?: number[]; infantAges?: number[] } = {}) => ({
+  from, to, date, adults: planFlightAdults(planAdults),
+  ...(ages.childAges && ages.childAges.length > 0 ? { childAges: [...ages.childAges] } : {}),
+  ...(ages.infantAges && ages.infantAges.length > 0 ? { infantAges: [...ages.infantAges] } : {}),
+});
+
+/** Offer link of a planner flight leg: adults always, ages only when there are any. */
+export const flightLegOfferHref = (offerId: string, q: { adults: number; childAges?: number[]; infantAges?: number[] }): string =>
+  `/flight/${offerId}?${new URLSearchParams({ adults: String(q.adults), ...(q.childAges?.length ? { childAges: q.childAges.join(',') } : {}), ...(q.infantAges?.length ? { infantAges: q.infantAges.join(',') } : {}) }).toString()}`;
 
 /** Passenger count carried by the planner's bus link (`adults` param): 1 to 99, anything else is no hint. */
 export function parseAdultsParam(v: string | string[] | undefined): number | null {

@@ -70,9 +70,11 @@ export async function branchesOf(city: string | undefined) {
 }
 
 /** Flight search writer: from/to codes with their labels; the destination city is added when the airport is known. */
-export function saveFlightTrip(p: { from: string; fromLabel: string; to: string; toLabel: string; date: string; returnDate: string | null; adults?: number }) {
+export function saveFlightTrip(p: { from: string; fromLabel: string; to: string; toLabel: string; date: string; returnDate: string | null; adults?: number; childAges?: number[]; infantAges?: number[] }) {
   const air = (code: string, title: string) => ({ code, title });
-  saveTrip({ origin: { airport: air(p.from, p.fromLabel) }, airport: air(p.to, p.toLabel), start: p.date, end: p.returnDate ?? null, ...(p.adults ? { adults: p.adults } : {}) }, 'FLIGHT');
+  // FLIGHT-CHILDREN-CONTRACT 5: a search with a count writes its party; no ages removes stored ones.
+  const party = p.adults ? { adults: p.adults, childAges: p.childAges ?? null, infantAges: p.infantAges ?? null } : {};
+  saveTrip({ origin: { airport: air(p.from, p.fromLabel) }, airport: air(p.to, p.toLabel), start: p.date, end: p.returnDate ?? null, ...party }, 'FLIGHT');
   void Promise.all([airportsOf(p.to), airportsOf(p.from)]).then(([toList, fromList]) => {
     const toCity = toList?.find(a => a.iataCode.toUpperCase() === p.to.toUpperCase())?.city;
     const fromCity = fromList?.find(a => a.iataCode.toUpperCase() === p.from.toUpperCase())?.city;
