@@ -1,16 +1,25 @@
 import { expect, test } from '@playwright/test';
-import { API, adminAccount, api, expectNoRawIcons, loadState, login, signIn } from './helpers';
+import { API, adminAccount, api, expectNoRawIcons, loadState, login, pngBuffer, signIn } from './helpers';
 
 test.beforeEach(async ({ context }) => { await signIn(context, adminAccount()); });
 
 interface AdminMediaPage { items: { media: { id: string; hotelId: string; reviewStatus: string } }[] }
 
-test('admin media review: the uploaded photo appears and approving it makes it approved', async ({ page }) => {
+test('admin media review: a PENDING photo appears and approving it makes it approved', async ({ page }) => {
   const s = loadState();
   const admin = (await login(adminAccount())).token;
-  const pending = await api<AdminMediaPage>('GET', `/api/admin/hotel-media?reviewStatus=PENDING&hotelId=${s.hotelId}&size=50`, undefined, admin);
+  let pending = await api<AdminMediaPage>('GET', `/api/admin/hotel-media?reviewStatus=PENDING&hotelId=${s.hotelId}&size=50`, undefined, admin);
+  if (!pending.data.items.some(i => i.media.hotelId === s.hotelId)) {
+    // self-contained: spec 6 normally leaves a PENDING photo, but this spec must also pass when run alone
+    const partner = (await login(s.hotelPartner)).token;
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(pngBuffer(800, 600))], { type: 'image/png' }), 'e2e-admin-review.png');
+    const up = await api('POST', `/api/hotels/${s.hotelId}/media`, undefined, partner, form);
+    expect(up.status, 'own PENDING fixture photo uploaded').toBeLessThan(300);
+    pending = await api<AdminMediaPage>('GET', `/api/admin/hotel-media?reviewStatus=PENDING&hotelId=${s.hotelId}&size=50`, undefined, admin);
+  }
   const photo = pending.data.items.find(i => i.media.hotelId === s.hotelId);
-  expect(photo, 'spec 6 must have uploaded a PENDING photo').toBeTruthy();
+  expect(photo, 'a PENDING photo exists for the fixture hotel').toBeTruthy();
 
   await page.goto('/admin/hotel-publications');
   await page.getByRole('button', { name: 'Fotoğraflar', exact: true }).click();

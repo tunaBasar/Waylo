@@ -188,7 +188,7 @@ test('pickupLeadError accepts a pickup 2h or more ahead', () => {
 });
 
 test('pickupLeadError flags an unparsable value', () => {
-  assert.strictEqual(m.pickupLeadError('not-a-dateT09:00:00', Date.now()), 'Geçersiz tarih veya saat formatı.');
+  assert.strictEqual(m.pickupLeadError('not-a-dateT09:00:00', new Date('2026-11-24T17:45:00').getTime()), 'Geçersiz tarih veya saat formatı.');
 });
 
 // ── Admin sellability (F59) ──────────────────────────────────────────────────

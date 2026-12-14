@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -68,12 +68,13 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
     [pkg.hotel.id, bounds?.min, adults], !!bounds,
   );
   const days = useMemo(() => calendar.data ?? [], [calendar.data]);
-  const [start, setStart] = useState<string | null>(bounds?.min ?? null);
-  const [touched, setTouched] = useState(false);
-  // Until the traveller picks a date, the first start whose whole stay is free is preselected.
-  useEffect(() => {
-    if (!touched && calendar.data) setStart(firstStart(calendar.data, bounds, pkg.nights));
-  }, [touched, calendar.data, bounds, pkg.nights]);
+  // Until the traveller picks a date, the first start whose whole stay is free is preselected (derived, no effect).
+  const [picked, setPicked] = useState<string | null>(null);
+  const autoStart = useMemo(
+    () => (calendar.data ? firstStart(calendar.data, bounds, pkg.nights) : bounds?.min ?? null),
+    [calendar.data, bounds, pkg.nights],
+  );
+  const start = picked ?? autoStart;
   const check = start ? stayCheck(days, start, pkg.nights) : null;
   const full = check?.state === 'full';
   const stay = start ? stayFor(start, pkg.nights) : null;
@@ -81,9 +82,8 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
   const minDate = bounds ? parseIsoDate(bounds.min) : null;
 
   const onDate = (d: Date) => {
-    setTouched(true);
     const iso = isoDate(d);
-    setStart(bounds && iso > bounds.max ? bounds.max : bounds && iso < bounds.min ? bounds.min : iso);
+    setPicked(bounds && iso > bounds.max ? bounds.max : bounds && iso < bounds.min ? bounds.min : iso);
   };
   const plan = () => {
     if (!stay || !start || !inBounds(start, bounds) || full) return;
