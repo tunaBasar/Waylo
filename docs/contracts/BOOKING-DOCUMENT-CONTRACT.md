@@ -37,3 +37,24 @@ return; no backend change.
 ## 3. Done when
 jest and node:test pass, the app shares a PDF on the emulator (share sheet screenshot), the web page prints (screenshot),
 then the phone.
+
+## 4. Structured hotel and car lines (D120, 18.12.2026)
+Section 1 asks for the hotel address and city, the guests with the lead guest and the car branches; the first build
+showed hotel and car items only as the order's description text. Visa and insurance forms need the hotel address and
+the guest name, so they come from the APIs now. Old orders keep today's look (no backfill, nothing invented).
+- package-booking V30: `order_items.hotel_id uuid` and `order_items.return_branch_id uuid`, nullable, set when a HOTEL
+  or CAR item is created from its hold (every creation path: single hotel and car orders, the cart checkout,
+  curated packages). The customer order API (`OrderItemResponse`) adds `hotelId` (HOTEL), `pickupBranchId` (CAR, the
+  item's productRef) and `returnBranchId` (CAR); null elsewhere and on old rows. Partner and internal responses stay.
+- car-rental: public `GET /api/car-branches/{id}` returns the same `PublicBranchResponse` as the public list for a
+  branch the list would show, else 404 `BRANCH_NOT_FOUND`. Gateway: public GET route `/api/car-branches/*` next to
+  `/api/car-branches`; `scripts/check-gateway-routes.py` passes.
+- Clients (both builders stay identical): the callers (app `BookingDocumentButton`, web `/orders/[id]/belge`) fetch
+  `GET /api/hotels/{hotelId}` and `GET /api/car-branches/{id}` for the pickup and return branch in parallel, best
+  effort, and pass the results into the pure builder (like `packageTitle`); a failed call only leaves its rows out.
+- Hotel rows: "Otel" (name), "Adres" (address, city), "Konaklama" (today's description: room, dates, nights, rooms),
+  "Giriş" and "Çıkış" (dd.MM.yyyy from checkIn/checkOut), "Misafirler" ("2 yetişkin, 1 çocuk" from adults and
+  childrenCount), "Misafir adı" (guestFirstName guestLastName). Car rows: "Araç" (description), "Alış yeri" (branch name,
+  address), "Alış" (time), "Teslim yeri", "Teslim" (time). Every missing value leaves its row out.
+- Tests: Gradle (V30 columns set on each creation path, response fields, null on old rows; branch by id 200/404;
+  gateway route), jest and node:test (new rows, missing data, escaping, caller best effort with a failed fetch).

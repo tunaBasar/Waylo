@@ -53,3 +53,30 @@ Search parameters, passenger `type`/`infantOf`, the three new error codes.
 Gradle tests (offer request with ages, INTERNAL pricing and seat count, type and age checks, infant link in the Duffel
 order, fee per seated passenger), jest and node:test, live in Duffel test mode: 1 adult + 1 child (8) + 1 infant (1),
 ordered, paid, ticketed; an INTERNAL order with an infant; then the phone.
+
+## 7. Teens 12-17 (D119, 18.12.2026)
+Duffel books every traveller under 18 by age, but our children stopped at 11 and a Duffel adult must be 18+, so a
+family with a 12-17 year old could not book a Duffel flight at all (`PASSENGER_AGE_UNSUPPORTED`). From now on "Çocuk"
+means 2-17 on both suppliers; infants and adults keep their rules.
+- Search: `childAges` values 2..17 (was 2..11); everything else in section 1 stays (0-8 children, adults + children
+  <= 9, ages on the travel date, the return date for round trips, 422 `INVALID_PASSENGERS`, ages in the cache key).
+  The Duffel offer request keeps its shape: one `{"age": a}` per child after the adults.
+- Duffel offers: the airline decides how it prices a 12-17 year old and Duffel may return that passenger with type
+  `adult`. Our counts (`adults`, `children`, `infants`) and the passenger-id mapping at booking follow the ages we sent,
+  never Duffel's returned `type`: an offer passenger with an `age` is CHILD (2+) or INFANT (under 2), one without an age
+  is ADULT. Tests cover an offer whose 14-year-old comes back as type `adult`.
+- Booking: type CHILD fits ages 2-17 on the age date (was 2-11), INFANT under 2, ADULT 12+ as before (INTERNAL adults
+  still need no birth date). A Duffel ADULT stays 18+ (`PASSENGER_AGE_UNSUPPORTED`) with the new text "Bu uçuşta 18
+  yaşından küçük yolcuları çocuk olarak ekleyin." (server and both clients). The package FLIGHT item (package-booking
+  `FlightParty`) and saved travellers (D114, "fits this passenger card") use the same ranges.
+- INTERNAL: unchanged rule, a child (now 2-17) pays the adult fare and takes a seat. Seats, bags and the service fee as
+  section 2 (children are seated passengers).
+- Hotel: discover, calendar and quote already take children aged 0-17 (D115 follow-up); the planner passes flight
+  children 2-17 to the hotel step unchanged.
+- UI (web and app, every party picker incl. the planner): "Yetişkin (18 yaş ve üzeri)", "Çocuk (2-17 yaş)", age
+  pickers 2..17 ("1. çocuğun yaşı"); recent searches and the trip context accept the old 2..11 values and the new ones.
+- API-DOCS.md: the ranges and the new text.
+- Done when: Gradle tests (search accepts 12..17 and rejects 18 as a child, offer request with `{"age":14}`, offer
+  mapping with a teen typed `adult`, CHILD age 15 accepted and Duffel ADULT age 15 rejected with the new text,
+  INTERNAL child 15 at the adult fare, package FlightParty ranges), jest and node:test for the helpers and labels;
+  live in Duffel test mode (1 adult + 1 child of 14) when the user runs the stack.
