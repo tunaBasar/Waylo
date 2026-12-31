@@ -51,6 +51,7 @@ PDF = co.PDF
 JPEG = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9'
 TODAY = datetime.date.today()
 tour_ids = []
+campaigns = []
 paid_ids = []
 
 
@@ -202,7 +203,8 @@ def part_tour(f):
     f.dep_cancel = departure(f, f.tour, 50, capacity=6)
     f.dep31 = departure(f, f.tour, 31, capacity=4)
     f.dep29 = departure(f, f.tour, 29, capacity=4)
-    check('8.3 five departures added', all([f.dep, f.dep_race, f.dep_cancel, f.dep31, f.dep29]))
+    f.dep_promo = departure(f, f.tour, 55, capacity=4)
+    check('8.3 six departures added', all([f.dep, f.dep_race, f.dep_cancel, f.dep31, f.dep29, f.dep_promo]))
     s, b, _ = call('POST', f.P + f'/tours/{f.tour}/submit', None, f.tok['agency'])
     check('8.4 sent for review', s == 200 and (data(b) or {}).get('status') == 'PENDING_REVIEW', (s, err(b)))
     s, b, _ = call('POST', f'/api/admin/tours/{f.tour}/reject', {'reason': 'Program ikinci gün eksik'}, f.admin)
@@ -221,7 +223,7 @@ def part_tour(f):
     check('8.5 published', s == 200 and (data(b) or {}).get('status') == 'PUBLISHED', (s, err(b)))
     pub = data(call('GET', f'/api/tours/{f.tour}')) or {}
     check('8.5 public detail: agency, TÜRSAB number, departures with freeCancelUntil', pub.get('tursabNumber')
-          and len(pub.get('departures') or []) == 5 and all(d.get('freeCancelUntil') for d in pub['departures']), pub.get('tursabNumber'))
+          and len(pub.get('departures') or []) == 6 and all(d.get('freeCancelUntil') for d in pub['departures']), pub.get('tursabNumber'))
     lst = data(call('GET', '/api/tours?size=50')) or {}
     check('8.5 tour in the public list', any(c.get('id') == f.tour for c in lst.get('items') or lst.get('content') or []),
           list(lst.keys()))
@@ -368,6 +370,53 @@ def part_cancel(f):
     check('8.12 each of the two payers is refunded', payers in ('2', ''), payers)
 
 
+def part_promo_points(f):
+    print('\n=== 8.12b promo code and points on a tour, then the agency cancels ===')
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).replace(tzinfo=None)
+    iso = lambda d: d.strftime('%Y-%m-%dT%H:%M:%S')
+    code = 'TUR' + secrets.token_hex(3).upper()
+    s, b, _ = call('POST', '/api/admin/campaigns', {'name': 'test-tours ' + code, 'vertical': 'TUR', 'scopeOrgId': f.org,
+                                                    'discountType': 'PERCENTAGE', 'discountValue': 10,
+                                                    'startAt': iso(now - datetime.timedelta(hours=1)),
+                                                    'endAt': iso(now + datetime.timedelta(days=2)), 'fundedBy': 'PLATFORM',
+                                                    'description': 'test-tours'}, f.admin)
+    cid = (data(b) or (b if isinstance(b, dict) else {}) or {}).get('id')
+    if cid:
+        campaigns.append(cid)
+    s2, b2, _ = call('POST', '/api/admin/promo-codes', {'campaignId': cid, 'codes': [
+        {'code': code, 'validFrom': iso(now - datetime.timedelta(hours=1)), 'validUntil': iso(now + datetime.timedelta(days=2))}]},
+        f.admin)
+    check('8.12b TUR campaign and code created', s in (200, 201) and s2 in (200, 201), (s, err(b), s2, err(b2)))
+    who = f.tok['friend']
+    uid = jwt_sub(who)
+    call('POST', f'/api/customers/{uid}/loyalty/adjustments', {'points': 2000, 'reason': 'test-tours', 'requestKey': f'tur-{uid}'}, f.admin)
+    pts0 = (data(call('GET', '/api/customers/me/loyalty', token=who)) or {}).get('points', 0)
+    s, b, _ = call('POST', '/api/orders/package', {'items': [tour_item(f.dep_promo, [adult('Fatma')])], 'promoCode': code,
+                                                   'loyaltyPoints': 1000}, who)
+    o = data(b) or {}
+    if o.get('id'):
+        co.order_ids.append(o['id'])
+    it = (tour_items(o) or [{}])[0]
+    price = 5200.0
+    check('8.12b order: 10 % promo (PLATFORM) and 1000 points (10 TL) off the price', s == 201
+          and abs(float(o.get('totalAmount') or 0) - (price * 0.9 - 10)) < 0.01 and it.get('loyaltyPoints') == 1000,
+          (s, err(b), o.get('totalAmount'), it.get('loyaltyPoints')))
+    if not o.get('id') or not pay(who, o['id']):
+        check('8.12b paid', False)
+        return
+    money(f.admin, o['id'], 'the promo and points payment')
+    paid = float(o['totalAmount'])
+    s, b, _ = call('POST', f.P + f'/tours/{f.tour}/departures/{f.dep_promo}/cancel', {'reason': 'Rehber bulunamadı'}, f.tok['agency'])
+    check('8.12b agency cancel answered', s == 200 and (data(b) or {}).get('refundedHolds') == 1, (s, err(b)))
+    o2 = data(call('GET', f"/api/orders/{o['id']}", token=who)) or {}
+    it2 = (tour_items(o2) or [{}])[0]
+    check('8.12b everything paid comes back', it2.get('cancelOutcome') == 'REFUND' and abs(float(it2.get('refundAmount') or 0) - paid) < 0.01,
+          (it2.get('cancelOutcome'), it2.get('refundAmount'), paid))
+    me = data(call('GET', '/api/customers/me/loyalty', token=who)) or {}
+    check('8.12b the 1000 points are back', me.get('points') == pts0 and me.get('heldPoints') == 0, (pts0, me))
+    money(f.admin, o['id'], 'the agency cancel of the promo order')
+
+
 def part_customer_cancel(f):
     print('\n=== 8.13 customer cancel 31 and 29 days before ===')
     for dep, days, free in ((f.dep31, 31, True), (f.dep29, 29, False)):
@@ -403,8 +452,19 @@ def part_payout(f):
     print('\n=== 8.15 agency balance after the scan ===')
     s, b, _ = call('GET', f.P + '/payouts/balance', token=f.tok['agency'])
     d = data(b) or {}
-    check('8.15 balance readable and holds the released tour money', s == 200, (s, err(b)))
-    print('   balance:', {k: d.get(k) for k in list(d)[:6]})
+    check('8.15 balance readable', s == 200, (s, err(b)))
+    try_bal = next((x for x in d.get('balances') or [] if x.get('currency') == 'TRY'), {})
+    rows = psql('payment_db', f"SELECT order_id||'|'||status||'|'||gross_amount||'|'||coalesce(charged_amount,0)||'|'||commission_amount||'|'"
+                              f"||coalesce(withholding_tax_amount,0)||'|'||supplier_amount FROM escrow_items "
+                              f"WHERE supplier_organization_id='{f.org}' AND status='RELEASED' ORDER BY order_id").split()
+    total = 0.0
+    print('   released escrow rows (order|status|gross|charged|commission|withholding|supplier):')
+    for row in rows:
+        print('    ', row)
+        total += float(row.split('|')[-1])
+    check('8.15 payable = sum of the released supplier amounts (after commission and withholding)',
+          abs(float(try_bal.get('payable') or 0) - total) < 0.01, (try_bal, total))
+    print('   balance:', try_bal)
 
 
 def cleanup():
@@ -422,6 +482,9 @@ def cleanup():
         psql('package_booking_db', f'DELETE FROM tour_departures WHERE tour_id IN ({t})')
         psql('package_booking_db', f"DELETE FROM agency_documents WHERE organization_id IN (SELECT organization_id FROM tours WHERE id IN ({t}))")
         psql('package_booking_db', f'DELETE FROM tours WHERE id IN ({t})')
+    for cid in campaigns:
+        psql('pricing_db', f"DELETE FROM promo_codes WHERE campaign_id='{cid}'")
+        psql('pricing_db', f"DELETE FROM campaigns WHERE id='{cid}'")
     orgs = list(co.created_orgs)
     co.created_orgs.clear()
     co.cleanup()
@@ -438,6 +501,7 @@ def main():
             part_manifest(f)
             part_scan(f)
             part_cancel(f)
+            part_promo_points(f)
             part_customer_cancel(f)
             part_payout(f)
             part_revoke(f)
