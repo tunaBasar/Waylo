@@ -13,7 +13,7 @@ async function mod() {
     .replace(/import \{ api \} from '@\/lib\/api';\n?/, 'const api = { get: async () => ({}), post: async () => ({}), put: async () => ({}), patch: async () => ({}), del: async () => ({}); };\n')
     .replace(/import type { Hotel } from '@\/lib\/types';\n?/, '')
     .replace(/import type { MealPlan, CancellationPolicy } from '@\/lib\/partner';\n?/, '')
-    .replace(/import \{ ROOMS_EXCEED_ADULTS_TEXT[^\n]*\n?/, roomsStub);
+    .replace(/import \{[^}]*\} from '@\/lib\/rooms';\n?/, roomsStub);
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });

@@ -7,6 +7,7 @@ import {
   HOTEL_SORT_OPTIONS, STAR_ORDER, clearHotelFilters, hasHotelFilters, hotelCounts, hotelSummaryText,
   type HotelFilters, type HotelRow,
 } from '@/lib/hotel-filters';
+import { useT } from '@/lib/i18n-context';
 
 interface Props {
   value: HotelFilters;
@@ -29,6 +30,7 @@ function Chip({ label, count, on, onClick, testid }: { label: string; count: num
 }
 
 export function HotelFilterBar({ value, onChange, hotels, shown }: Props) {
+  const { t } = useT();
   const id = useId();
   const c = hotelCounts(hotels);
   const total = hotels.length;
@@ -40,10 +42,10 @@ export function HotelFilterBar({ value, onChange, hotels, shown }: Props) {
   const extras = c.score4 > 0 || value.score4 || c.free > 0 || value.free || c.breakfast > 0 || value.breakfast;
 
   return (
-    <div role="group" aria-label="Otelleri sırala ve filtrele" data-testid="hotel-filters"
+    <div role="group" aria-label={t('Otelleri sırala ve filtrele')} data-testid="hotel-filters"
       className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span id={`${id}-sort`} className="font-display text-base text-on-surface">Sıralama</span>
+        <span id={`${id}-sort`} className="font-display text-base text-on-surface">{t('Sıralama')}</span>
         <div role="radiogroup" aria-labelledby={`${id}-sort`} className="inline-flex flex-wrap rounded-lg border border-outline-variant bg-surface-container-lowest p-0.5">
           {HOTEL_SORT_OPTIONS.map(o => {
             const on = value.sort === o.key;
@@ -51,7 +53,7 @@ export function HotelFilterBar({ value, onChange, hotels, shown }: Props) {
               <button key={o.key} type="button" role="radio" aria-checked={on} data-testid={`hotel-sort-${o.key}`}
                 onClick={() => onChange({ ...value, sort: o.key })}
                 className={`min-h-9 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? 'bg-primary font-semibold text-on-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
-                {o.label}
+                {t(o.label)}
               </button>
             );
           })}
@@ -62,28 +64,28 @@ export function HotelFilterBar({ value, onChange, hotels, shown }: Props) {
         <div className="space-y-2 border-t border-outline-variant pt-3">
           {stars.length > 0 && (
             <fieldset className="flex flex-wrap items-center gap-2">
-              <legend className="sr-only">Yıldız</legend>
-              <span aria-hidden className="mr-1 w-20 text-xs text-on-surface-variant">Yıldız</span>
+              <legend className="sr-only">{t('Yıldız')}</legend>
+              <span aria-hidden className="mr-1 w-20 text-xs text-on-surface-variant">{t('Yıldız')}</span>
               {stars.map(s => (
-                <Chip key={s} label={`${s} yıldız`} count={c.stars[s]} on={value.stars.includes(s)}
+                <Chip key={s} label={t('{count} yıldız', { count: s })} count={c.stars[s]} on={value.stars.includes(s)}
                   onClick={() => toggleStar(s)} testid={`hotel-stars-${s}`} />
               ))}
             </fieldset>
           )}
           {extras && (
             <fieldset className="flex flex-wrap items-center gap-2">
-              <legend className="sr-only">Öne çıkanlar</legend>
-              <span aria-hidden className="mr-1 w-20 text-xs text-on-surface-variant">Öne çıkanlar</span>
+              <legend className="sr-only">{t('Öne çıkanlar')}</legend>
+              <span aria-hidden className="mr-1 w-20 text-xs text-on-surface-variant">{t('Öne çıkanlar')}</span>
               {(c.score4 > 0 || value.score4) && (
-                <Chip label="Puanı 4 ve üzeri" count={c.score4} on={value.score4}
+                <Chip label={t('Puanı 4 ve üzeri')} count={c.score4} on={value.score4}
                   onClick={() => onChange({ ...value, score4: !value.score4 })} testid="hotel-score-4" />
               )}
               {(c.free > 0 || value.free) && (
-                <Chip label="Ücretsiz iptal" count={c.free} on={value.free}
+                <Chip label={t('Ücretsiz iptal')} count={c.free} on={value.free}
                   onClick={() => onChange({ ...value, free: !value.free })} testid="hotel-free" />
               )}
               {(c.breakfast > 0 || value.breakfast) && (
-                <Chip label="Kahvaltı dahil" count={c.breakfast} on={value.breakfast}
+                <Chip label={t('Kahvaltı dahil')} count={c.breakfast} on={value.breakfast}
                   onClick={() => onChange({ ...value, breakfast: !value.breakfast })} testid="hotel-breakfast" />
               )}
             </fieldset>
@@ -93,12 +95,12 @@ export function HotelFilterBar({ value, onChange, hotels, shown }: Props) {
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-3">
         <p role="status" className="text-sm text-on-surface-variant" data-testid="result-summary">
-          <span className="tabular-nums">{hotelSummaryText(total, shown)}</span>
+          <span className="tabular-nums">{hotelSummaryText(total, shown, t)}</span>
         </p>
         {(empty || hasHotelFilters(value)) && (
           <button type="button" onClick={() => onChange(clearHotelFilters(value))}
             className="min-h-9 rounded-lg px-2 text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            Filtreleri temizle
+            {t('Filtreleri temizle')}
           </button>
         )}
       </div>

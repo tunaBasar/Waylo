@@ -29,7 +29,12 @@ export function splitByArea<T extends { name?: string | null; address?: string |
   return { area, inside, others: hotels.filter(h => !inArea(h, area)) };
 }
 
-export const areaHeading = (area: string, count: number): string => `${area} (${count} otel)`;
+/** Same shape as TFn of lib/i18n (kept local: this file is shared by node tests without imports). */
+export type AreaT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: AreaT = (text, values) => text.replace(/\{(\w+)\}/g, (all, name: string) => (values && name in values ? String(values[name]) : all));
+
+export const areaHeading = (area: string, count: number, t: AreaT = trT): string => t('{area} ({count} otel)', { area, count });
 /** Neutral wording: no Turkish suffix on a place name. */
-export const othersHeading = (city: string): string => `${city} içindeki diğer oteller`;
-export const areaEmptyText = (area: string, city: string): string => `${area} bölgesinde aramanıza uygun otel bulunamadı, ${city} içindeki otelleri gösteriyoruz.`;
+export const othersHeading = (city: string, t: AreaT = trT): string => t('{city} içindeki diğer oteller', { city });
+export const areaEmptyText = (area: string, city: string, t: AreaT = trT): string =>
+  t('{area} bölgesinde aramanıza uygun otel bulunamadı, {city} içindeki otelleri gösteriyoruz.', { area, city });

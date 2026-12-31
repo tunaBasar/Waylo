@@ -6,7 +6,11 @@
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import type { MealPlan, CancellationPolicy } from '@/lib/partner';
-import { ROOMS_EXCEED_ADULTS_TEXT, roomsForParty, roomsNeededText, type RoomGuests } from '@/lib/rooms';
+import { roomsExceedAdultsText, roomsForParty, roomsNeededText, type RoomGuests } from '@/lib/rooms';
+import type { TFn } from '@/lib/i18n';
+
+/** Turkish default of `t` (type-only import above: the node test stitches this file without the i18n module). */
+const stayTrT: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (all, name: string) => (values && name in values ? String(values[name]) : all));
 
 export interface StayQuery {
   checkIn: string;
@@ -69,20 +73,23 @@ export interface EmptyReason {
   roomsNeeded?: number | null;
 }
 
-/** Turkish, customer-facing sentence for an empty availability result. */
-export function emptyReasonText(r: EmptyReason | null | undefined): string {
-  if (!r) return 'Bu tarihlerde uygun oda yok';
-  const d = r.date ? ` (${r.date})` : '';
+/** Customer-facing sentence for an empty availability result (Turkish unless `t` is given). */
+export function emptyReasonText(r: EmptyReason | null | undefined, t: TFn = stayTrT): string {
+  if (!r) return t('Bu tarihlerde uygun oda yok');
   switch (r.code) {
-    case 'NO_STOCK': return `Bu tarihlerde oda kalmadı${d}`;
-    case 'NO_PRICE_FOR_OCCUPANCY': return `Bu kişi sayısı için fiyat tanımlı değil${d}`;
+    case 'NO_STOCK': return r.date ? t('Bu tarihlerde oda kalmadı ({date})', { date: r.date }) : t('Bu tarihlerde oda kalmadı');
+    case 'NO_PRICE_FOR_OCCUPANCY': return r.date
+      ? t('Bu kişi sayısı için fiyat tanımlı değil ({date})', { date: r.date }) : t('Bu kişi sayısı için fiyat tanımlı değil');
     case 'NO_ROOM_TYPE_FOR_GROUP': {
-      if (typeof r.roomsNeeded === 'number' && r.roomsNeeded >= 2) return roomsNeededText(r.roomsNeeded);
-      const why = [
-        r.largestRoomGuests ? `En büyük oda ${r.largestRoomGuests} kişilik` : null,
-        typeof r.freeRooms === 'number' ? `bu tarihlerde ${r.freeRooms} oda boş` : null,
-      ].filter(Boolean).join(', ');
-      return why ? `Bu grup için uygun oda tipi yok. ${why}.` : 'Bu grup için uygun oda tipi yok';
+      if (typeof r.roomsNeeded === 'number' && r.roomsNeeded >= 2) return roomsNeededText(r.roomsNeeded, t);
+      const largest = r.largestRoomGuests || null;
+      const free = typeof r.freeRooms === 'number' ? r.freeRooms : null;
+      if (largest && free != null) {
+        return t('Bu grup için uygun oda tipi yok. En büyük oda {count} kişilik, bu tarihlerde {rooms} oda boş.', { count: largest, rooms: free });
+      }
+      if (largest) return t('Bu grup için uygun oda tipi yok. En büyük oda {count} kişilik.', { count: largest });
+      if (free != null) return t('Bu grup için uygun oda tipi yok. Bu tarihlerde {count} oda boş.', { count: free });
+      return t('Bu grup için uygun oda tipi yok');
     }
   }
 }
@@ -162,36 +169,36 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
  * - rooms 1..10, adults 1..20, both integers, never more rooms than adults.
  * - childrenAges length <= 10, each integer 0..17.
  */
-export function validateStay(q: StayQuery, today: string = todayIso()): string | null {
+export function validateStay(q: StayQuery, today: string = todayIso(), t: TFn = stayTrT): string | null {
   // Validate date format
   const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (!dateRegex.test(q.checkIn)) return 'Giriş tarihi geçerli bir tarih formatında olmalı.';
+  if (!dateRegex.test(q.checkIn)) return t('Giriş tarihi geçerli bir tarih formatında olmalı.');
   // PERSONA-FIXES 9.2: no check-out date, the page asks for it
-  if (!q.checkOut) return 'Çıkış tarihini seçin.';
-  if (!dateRegex.test(q.checkOut)) return 'Çıkış tarihi geçerli bir tarih formatında olmalı.';
+  if (!q.checkOut) return t('Çıkış tarihini seçin.');
+  if (!dateRegex.test(q.checkOut)) return t('Çıkış tarihi geçerli bir tarih formatında olmalı.');
 
   // Validate checkIn >= today
-  if (q.checkIn < today) return 'Giriş tarihi bugünden önce olamaz.';
+  if (q.checkIn < today) return t('Giriş tarihi bugünden önce olamaz.');
 
   // Validate nights
   const nights = nightsBetween(q.checkIn, q.checkOut);
-  if (nights <= 0) return 'Çıkış tarihi giriş tarihinden sonra olmalıdır.';
-  if (nights > MAX_NIGHTS) return `En fazla ${MAX_NIGHTS} gece seçilebilir.`;
+  if (nights <= 0) return t('Çıkış tarihi giriş tarihinden sonra olmalıdır.');
+  if (nights > MAX_NIGHTS) return t('En fazla {count} gece seçilebilir.', { count: MAX_NIGHTS });
 
   // Validate rooms and adults (PERSONA-FIXES 9.2: one sentence for both limits)
-  if (Number.isInteger(q.rooms) && Number.isInteger(q.adults) && (q.rooms > 10 || q.adults > 20)) return 'En fazla 10 oda ve 20 yetişkin seçebilirsiniz.';
-  if (!Number.isInteger(q.rooms) || q.rooms < 1 || q.rooms > 10) return 'Oda sayısı 1 ile 10 arasında tam sayı olmalıdır.';
+  if (Number.isInteger(q.rooms) && Number.isInteger(q.adults) && (q.rooms > 10 || q.adults > 20)) return t('En fazla 10 oda ve 20 yetişkin seçebilirsiniz.');
+  if (!Number.isInteger(q.rooms) || q.rooms < 1 || q.rooms > 10) return t('Oda sayısı 1 ile 10 arasında tam sayı olmalıdır.');
 
   // Validate adults
-  if (!Number.isInteger(q.adults) || q.adults < 1 || q.adults > 20) return 'Yetişkin sayısı 1 ile 20 arasında tam sayı olmalıdır.';
+  if (!Number.isInteger(q.adults) || q.adults < 1 || q.adults > 20) return t('Yetişkin sayısı 1 ile 20 arasında tam sayı olmalıdır.');
 
   // PERSONA-FIXES 13.7: every room needs an adult
-  if (q.rooms > q.adults) return ROOMS_EXCEED_ADULTS_TEXT;
+  if (q.rooms > q.adults) return roomsExceedAdultsText(t);
 
   // Validate childrenAges
-  if (q.childrenAges.length > 10) return 'Çocuk sayısı en fazla 10 olabilir.';
+  if (q.childrenAges.length > 10) return t('Çocuk sayısı en fazla 10 olabilir.');
   for (const age of q.childrenAges) {
-    if (!Number.isInteger(age) || age < 0 || age > 17) return 'Çocuk yaşları 0 ile 17 arasında tam sayı olmalıdır.';
+    if (!Number.isInteger(age) || age < 0 || age > 17) return t('Çocuk yaşları 0 ile 17 arasında tam sayı olmalıdır.');
   }
 
   return null;

@@ -5,8 +5,9 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n-context';
 import {
-  ACCESSIBILITY_HELP_TEXT, ACCESSIBILITY_MISSING_TEXT, AMENITIES_MISSING_TEXT, accessibilityBlock, amenityBlock,
+  accessibilityBlock, amenityBlock,
   type HotelAmenitiesData,
 } from '@/lib/hotel-amenities';
 
@@ -39,17 +40,18 @@ export function useHotelAmenities(hotelId: string | null | undefined): HotelAmen
 }
 
 export function HotelAmenities({ data }: { data: HotelAmenitiesData | null }) {
+  const { t } = useT();
   if (!data) return null;
-  const amenities = amenityBlock(data);
-  const access = accessibilityBlock(data);
+  const amenities = amenityBlock(data, t);
+  const access = accessibilityBlock(data, t);
   const noAmenities = amenities.groups.length === 0 && amenities.rooms.length === 0;
 
   return (
     <div className="space-y-4 pt-4">
       <section aria-labelledby="amenities-title" className={card} data-testid="hotel-amenities">
-        <h2 id="amenities-title" className="text-xl font-bold text-on-surface">Olanaklar</h2>
+        <h2 id="amenities-title" className="text-xl font-bold text-on-surface">{t('Olanaklar')}</h2>
         {noAmenities ? (
-          <p className="mt-3 text-sm text-on-surface-variant">{AMENITIES_MISSING_TEXT}</p>
+          <p className="mt-3 text-sm text-on-surface-variant">{t('Bu otel olanak bilgisi girmedi.')}</p>
         ) : (
           <div className="mt-4 space-y-4">
             {amenities.groups.map(g => (
@@ -69,7 +71,7 @@ export function HotelAmenities({ data }: { data: HotelAmenitiesData | null }) {
       </section>
 
       <section aria-labelledby="access-title" className={card} data-testid="hotel-accessibility">
-        <h2 id="access-title" className="text-xl font-bold text-on-surface">Erişilebilirlik</h2>
+        <h2 id="access-title" className="text-xl font-bold text-on-surface">{t('Erişilebilirlik')}</h2>
         {access ? (
           <div className="mt-4 space-y-4">
             {access.lines.length > 0 && <Items items={access.lines} />}
@@ -82,10 +84,10 @@ export function HotelAmenities({ data }: { data: HotelAmenitiesData | null }) {
           </div>
         ) : (
           <div className="mt-3 space-y-2" data-testid="accessibility-missing">
-            <p className="text-sm text-on-surface-variant">{ACCESSIBILITY_MISSING_TEXT}</p>
+            <p className="text-sm text-on-surface-variant">{t('Bu otel erişilebilirlik bilgisi girmedi.')}</p>
             <Link href="/support?topic=ACCESSIBILITY"
               className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-primary underline-offset-2 hover:underline active:text-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-              {ACCESSIBILITY_HELP_TEXT}
+              {t('Erişilebilirlik hakkında yardım')}
             </Link>
           </div>
         )}

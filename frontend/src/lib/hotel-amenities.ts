@@ -68,7 +68,20 @@ export const AMENITIES: Amenity[] = [
 
 const BY_CODE = new Map(AMENITIES.map(x => [x.code, x]));
 
-export const amenityLabel = (code: string): string => BY_CODE.get(code)?.label ?? code;
+/** Same shape as TFn of lib/i18n (kept local so this file stays import free and identical on web and app). */
+export type AmenityT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+/** Turkish default: fills the placeholders of the Turkish text. */
+const trT: AmenityT = (text, values) => text.replace(/\{(\w+)\}/g, (all, name: string) => (values && name in values ? String(values[name]) : all));
+
+/** The catalogue name; English comes from the catalogue's English names (en.json mirrors V24 name_en, a test checks). */
+export const amenityLabel = (code: string, t: AmenityT = trT): string => {
+  const a = BY_CODE.get(code);
+  return a ? t(a.label) : code;
+};
+
+/** Group heading in the language. */
+export const amenityGroupLabel = (group: AmenityGroup, t: AmenityT = trT): string =>
+  t(AMENITY_GROUPS.find(g => g.key === group)?.label ?? group);
 
 /** Catalogue entries of one group, in catalogue order; level narrows to hotel or room level. */
 export const amenitiesOfGroup = (group: AmenityGroup, level?: AmenityLevel): Amenity[] =>
@@ -92,24 +105,15 @@ export const toggleAmenity = (codes: readonly string[], code: string): string[] 
   parseAmenityParam(codes.includes(code) ? codes.filter(c => c !== code) : [...codes, code]);
 
 /** Button text of the filter sheet: "Olanaklar" or "Olanaklar (2)". */
-export const amenityButtonText = (codes: readonly string[]): string =>
-  codes.length === 0 ? 'Olanaklar' : `Olanaklar (${codes.length})`;
-
-export const AMENITY_SHEET_TITLE = 'Olanaklar';
-export const AMENITY_SHEET_HINT = 'Seçtiğiniz olanakların hepsi olan oteller gösterilir.';
-export const AMENITY_APPLY_TEXT = 'Uygula';
-export const AMENITY_EMPTY_TEXT = 'Seçtiğiniz olanakların hepsine sahip otel bulunamadı.';
-export const AMENITY_CLEAR_TEXT = 'Olanak filtresini kaldır';
+export const amenityButtonText = (codes: readonly string[], t: AmenityT = trT): string =>
+  codes.length === 0 ? t('Olanaklar') : t('Olanaklar ({count})', { count: codes.length });
 
 // --- Hotel page rooms (the choice carried from the results) ---
 
-export const AMENITY_OTHER_ROOMS_TITLE = 'Seçtiğiniz olanakları sunmayan odalar';
-export const AMENITY_NO_MATCHING_ROOM_TEXT = 'Bu tarihlerde seçtiğiniz olanakları sunan boş oda yok. Diğer odalar aşağıda.';
-
 /** "Seçtiğiniz olanaklar: Ücretsiz Wi-Fi, Engelli odası"; '' without a choice. */
-export const amenityHintText = (codes: readonly string[]): string => {
+export const amenityHintText = (codes: readonly string[], t: AmenityT = trT): string => {
   const known = parseAmenityParam(codes);
-  return known.length === 0 ? '' : `Seçtiğiniz olanaklar: ${known.map(amenityLabel).join(', ')}`;
+  return known.length === 0 ? '' : t('Seçtiğiniz olanaklar: {list}', { list: known.map(c => amenityLabel(c, t)).join(', ') });
 };
 
 /** The chosen room level codes (only these decide which room types match). */
@@ -122,7 +126,7 @@ export const roomLevelAmenities = (codes: readonly string[]): string[] =>
  * matches. `label` is the line a matching room carries (the chosen room level codes, all on its own room type).
  */
 export function splitRoomsByAmenities<T>(
-  groups: readonly T[], chosen: readonly string[], roomCodes: Record<string, readonly string[]>, roomTypeIdOf: (g: T) => string,
+  groups: readonly T[], chosen: readonly string[], roomCodes: Record<string, readonly string[]>, roomTypeIdOf: (g: T) => string, t: AmenityT = trT,
 ): { roomLevel: string[]; matching: T[]; others: T[]; label: string } {
   const roomLevel = roomLevelAmenities(chosen);
   if (roomLevel.length === 0) return { roomLevel, matching: [...groups], others: [], label: '' };
@@ -131,7 +135,7 @@ export function splitRoomsByAmenities<T>(
     roomLevel,
     matching: groups.filter(fits),
     others: groups.filter(g => !fits(g)),
-    label: roomLevel.map(amenityLabel).join(', '),
+    label: roomLevel.map(c => amenityLabel(c, t)).join(', '),
   };
 }
 
@@ -144,44 +148,40 @@ export interface HotelAmenitiesData {
   accessibilityEntered: boolean;
 }
 
-export const ACCESSIBILITY_MISSING_TEXT = 'Bu otel erişilebilirlik bilgisi girmedi.';
-export const ACCESSIBILITY_HELP_TEXT = 'Erişilebilirlik hakkında yardım';
-export const AMENITIES_MISSING_TEXT = 'Bu otel olanak bilgisi girmedi.';
-
 /** Room type id to its codes, from GET /api/hotels/{id}/amenities. */
 export const roomCodesOf = (d: HotelAmenitiesData | null | undefined): Record<string, string[]> =>
   Object.fromEntries((d?.roomTypes ?? []).map(r => [r.roomTypeId, r.codes]));
 
 /** "Olanaklar" block: hotel level codes by group (accessibility has its own block), then room types with their codes. */
-export function amenityBlock(d: HotelAmenitiesData): {
+export function amenityBlock(d: HotelAmenitiesData, t: AmenityT = trT): {
   groups: { label: string; items: string[] }[];
   rooms: { name: string; items: string[] }[];
 } {
   const have = new Set(d.hotelCodes);
   const groups = AMENITY_GROUPS.filter(g => g.key !== 'ACCESSIBILITY')
-    .map(g => ({ label: g.label, items: amenitiesOfGroup(g.key, 'HOTEL').filter(x => have.has(x.code)).map(x => x.label) }))
+    .map(g => ({ label: t(g.label), items: amenitiesOfGroup(g.key, 'HOTEL').filter(x => have.has(x.code)).map(x => t(x.label)) }))
     .filter(g => g.items.length > 0);
   const rooms = d.roomTypes
-    .map(r => ({ name: r.name, items: parseAmenityParam(r.codes).filter(c => BY_CODE.get(c)?.group !== 'ACCESSIBILITY').map(amenityLabel) }))
+    .map(r => ({ name: r.name, items: parseAmenityParam(r.codes).filter(c => BY_CODE.get(c)?.group !== 'ACCESSIBILITY').map(c => amenityLabel(c, t)) }))
     .filter(r => r.items.length > 0);
   return { groups, rooms };
 }
 
 /**
  * "Erişilebilirlik" block: only what the hotel entered, never derived from other fields. null means the hotel
- * entered nothing (the page then shows ACCESSIBILITY_MISSING_TEXT with the help link).
+ * entered nothing (the page then says "Bu otel erişilebilirlik bilgisi girmedi." with the help link).
  */
-export function accessibilityBlock(d: HotelAmenitiesData): { lines: string[]; rooms: { name: string; items: string[] }[] } | null {
+export function accessibilityBlock(d: HotelAmenitiesData, t: AmenityT = trT): { lines: string[]; rooms: { name: string; items: string[] }[] } | null {
   if (!d.accessibilityEntered) return null;
   const lines: string[] = [];
   const { accessibleRooms, narrowestDoorCm, entranceSteps } = d.access;
-  if (accessibleRooms != null) lines.push(`Engelli odası sayısı: ${accessibleRooms}`);
-  if (narrowestDoorCm != null) lines.push(`En dar kapı genişliği: ${narrowestDoorCm} cm`);
-  if (entranceSteps != null) lines.push(entranceSteps === 0 ? 'Girişte basamak yok' : `Girişte ${entranceSteps} basamak var`);
+  if (accessibleRooms != null) lines.push(t('Engelli odası sayısı: {count}', { count: accessibleRooms }));
+  if (narrowestDoorCm != null) lines.push(t('En dar kapı genişliği: {width} cm', { width: narrowestDoorCm }));
+  if (entranceSteps != null) lines.push(entranceSteps === 0 ? t('Girişte basamak yok') : t('Girişte {count} basamak var', { count: entranceSteps }));
   const have = new Set(d.hotelCodes);
-  for (const x of amenitiesOfGroup('ACCESSIBILITY', 'HOTEL')) if (have.has(x.code)) lines.push(x.label);
+  for (const x of amenitiesOfGroup('ACCESSIBILITY', 'HOTEL')) if (have.has(x.code)) lines.push(t(x.label));
   const rooms = d.roomTypes
-    .map(r => ({ name: r.name, items: parseAmenityParam(r.codes).filter(c => BY_CODE.get(c)?.group === 'ACCESSIBILITY').map(amenityLabel) }))
+    .map(r => ({ name: r.name, items: parseAmenityParam(r.codes).filter(c => BY_CODE.get(c)?.group === 'ACCESSIBILITY').map(c => amenityLabel(c, t)) }))
     .filter(r => r.items.length > 0);
   return { lines, rooms };
 }

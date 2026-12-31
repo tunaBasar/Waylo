@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
 import { parseAmenityParam } from '@/lib/hotel-amenities';
+import { useT } from '@/lib/i18n-context';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE, connectionErrorText } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { groupRooms } from '@/lib/offer-groups';
@@ -40,6 +41,7 @@ export default function PlanHotelPage() {
   const id = params?.id as string;
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { t } = useT();
   const { plan, loaded, setPlan } = usePlan();
   const cart = useCartItems();
   const [today] = useState(todayIso);
@@ -76,9 +78,9 @@ export default function PlanHotelPage() {
         setHotel(res.data);
         recordRecentHotel({ id: res.data.id, name: res.data.name, city: res.data.city, coverUrl: hotelCoverUrl(API_BASE, res.data), coverCredit: res.data.coverCredit });
       })
-      .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel şu anda yayında değil.' : connectionErrorText(err) ?? 'Otel yüklenemedi.'); });
+      .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? t('Bu otel şu anda yayında değil.') : (connectionErrorText(err) ? t(connectionErrorText(err) as string) : t('Otel yüklenemedi.'))); });
     return () => { alive = false; };
-  }, [id]);
+  }, [id, t]);
 
   // Plan children and lap infants (0-1) are hotel children; adult-only plans send none, as before.
   const childrenAges = useMemo(() => planChildrenAges(plan), [plan]);
@@ -89,7 +91,7 @@ export default function PlanHotelPage() {
     let alive = true;
     planApi.calendar(id, { from, adults, rooms, ...(childrenAges.length ? { childrenAges } : {}) })
       .then(res => { if (alive) setDays({ key: calKey, list: res.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Takvim yüklenemedi.' }); });
+      .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : t('Takvim yüklenemedi.') }); });
     return () => { alive = false; };
     // childrenAges is covered by calKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -104,7 +106,7 @@ export default function PlanHotelPage() {
     let alive = true;
     hotelStayApi.availability(id, stay)
       .then(res => { if (alive) setOffers({ key: stayKey, offers: res.data.offers, emptyReason: res.data.emptyReason ?? null, error: null }); })
-      .catch((err: unknown) => { if (alive) setOffers({ key: stayKey, offers: [], emptyReason: null, error: err instanceof Error ? err.message : 'Teklifler yüklenemedi.' }); });
+      .catch((err: unknown) => { if (alive) setOffers({ key: stayKey, offers: [], emptyReason: null, error: err instanceof Error ? err.message : t('Teklifler yüklenemedi.') }); });
     return () => { alive = false; };
     // stay is derived from stayKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,10 +153,10 @@ export default function PlanHotelPage() {
       .then(res => router.push(`/quotes/${res.data.quoteId}`))
       .catch((err: unknown) => {
         setQuoting(false);
-        if (err instanceof ApiError && err.code === 'ADMIN_CANNOT_PURCHASE') setQuoteError(ADMIN_CANNOT_PURCHASE_MESSAGE);
-        else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') setQuoteError('Bu otel şu anda rezervasyona açık değil.');
-        else if (err instanceof ApiError && (err.status === 409 || err.status === 422)) setQuoteError('Fiyat veya müsaitlik değişti, lütfen tarihleri tekrar seçin.');
-        else setQuoteError(err instanceof Error ? err.message : 'Teklif oluşturulurken bir hata oluştu');
+        if (err instanceof ApiError && err.code === 'ADMIN_CANNOT_PURCHASE') setQuoteError(t(ADMIN_CANNOT_PURCHASE_MESSAGE));
+        else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') setQuoteError(t('Bu otel şu anda rezervasyona açık değil.'));
+        else if (err instanceof ApiError && (err.status === 409 || err.status === 422)) setQuoteError(t('Fiyat veya müsaitlik değişti, lütfen tarihleri tekrar seçin.'));
+        else setQuoteError(err instanceof Error ? err.message : t('Teklif oluşturulurken bir hata oluştu'));
       });
   }
 
@@ -162,11 +164,11 @@ export default function PlanHotelPage() {
     return (
       <div className="py-16 text-center">
         <p className="text-sm text-on-surface-variant">{hotelError}</p>
-        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Ana sayfaya dön</Link>
+        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">{t('Ana sayfaya dön')}</Link>
       </div>
     );
   }
-  if (!hotel) return <p className="py-16 text-center text-sm text-on-surface-variant">Yükleniyor...</p>;
+  if (!hotel) return <p className="py-16 text-center text-sm text-on-surface-variant">{t('Yükleniyor...')}</p>;
 
   const cover = hotelCoverUrl(API_BASE, hotel);
   const back = plan ? planUrl(plan.city, plan.adults, from, plan.maxPrice, plan.area, customRooms(rooms, plan.adults, partyChildren(plan))) : '/';
@@ -175,7 +177,7 @@ export default function PlanHotelPage() {
     <div className="space-y-space-md">
       <PackagePlanBanner preset={preset} />
       <Link href={back} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otellere dön
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> {t('Otellere dön')}
       </Link>
       <div className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm">
         {cover && (
@@ -190,26 +192,28 @@ export default function PlanHotelPage() {
           </p>
           <ShareButton hotel={hotel} className="mt-2" />
           <Link href={`/hotels/${encodeURIComponent(hotel.id)}`} className="mt-2 inline-block text-xs font-medium text-primary hover:underline">
-            Otel detayları ve yorumlar
+            {t('Otel detayları ve yorumlar')}
           </Link>
         </div>
       </div>
 
       <div className="grid gap-space-md lg:grid-cols-[2fr_1fr]">
-        <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6" aria-label="Takvim">
-          <h3 className="font-display text-2xl text-on-surface">Ne zaman kalacaksınız?</h3>
-          <p className="mb-4 mt-1 text-sm text-on-surface-variant">İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({planPartyText(adults, plan)}{rooms >= 2 ? `, ${rooms} oda, tüm odalar için` : ''}).</p>
+        <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6" aria-label={t('Takvim')}>
+          <h3 className="font-display text-2xl text-on-surface">{t('Ne zaman kalacaksınız?')}</h3>
+          <p className="mb-4 mt-1 text-sm text-on-surface-variant">{rooms >= 2
+            ? t('İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({party}, {count} oda, tüm odalar için).', { party: planPartyText(adults, plan), count: rooms })
+            : t('İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({party}).', { party: planPartyText(adults, plan) })}</p>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-md">
             <div className="rounded-xl border border-outline-variant bg-surface px-4 py-2">
-              <p className="text-xs text-on-surface-variant">Giriş</p>
-              <p className="num-strong text-base text-on-surface">{shownRange.checkIn ? formatDmy(shownRange.checkIn) : 'gg.aa.yyyy'}</p>
+              <p className="text-xs text-on-surface-variant">{t('Giriş')}</p>
+              <p className="num-strong text-base text-on-surface">{shownRange.checkIn ? formatDmy(shownRange.checkIn) : t('gg.aa.yyyy')}</p>
             </div>
             <div className={`rounded-xl border px-4 py-2 bg-surface ${shownRange.checkIn && !shownRange.checkOut ? 'border-primary' : 'border-outline-variant'}`}>
-              <p className="text-xs text-on-surface-variant">Çıkış</p>
-              <p className="num-strong text-base text-on-surface">{shownRange.checkOut ? formatDmy(shownRange.checkOut) : 'gg.aa.yyyy'}</p>
+              <p className="text-xs text-on-surface-variant">{t('Çıkış')}</p>
+              <p className="num-strong text-base text-on-surface">{shownRange.checkOut ? formatDmy(shownRange.checkOut) : t('gg.aa.yyyy')}</p>
             </div>
           </div>
-          {!calendar && <p className="py-8 text-center text-sm text-on-surface-variant">Takvim yükleniyor...</p>}
+          {!calendar && <p className="py-8 text-center text-sm text-on-surface-variant">{t('Takvim yükleniyor...')}</p>}
           {calendar?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{calendar.error}</p>}
           {windowMin && windowMax && (
             <DateRangePicker min={windowMin} max={windowMax} checkIn={shownRange.checkIn} checkOut={shownRange.checkOut}
@@ -232,20 +236,20 @@ export default function PlanHotelPage() {
               <div>
                 <p className="font-display text-lg text-on-surface">{rangeSummary(stay.checkIn, stay.checkOut)}</p>
                 {total && total.complete && total.total > 0 && (
-                  <p className="text-sm text-on-surface-variant"><span className="num-strong">{priceChip(total.total, currency)}</span>&apos;den başlayan toplam</p>
+                  <p className="text-sm text-on-surface-variant">{t("{price}'den başlayan toplam", { price: priceChip(total.total, currency) })}</p>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-on-surface-variant">{shownRange.checkIn ? 'Şimdi çıkış gününü seçin.' : 'Takvimden giriş gününü seçin.'}</p>
+              <p className="text-sm text-on-surface-variant">{shownRange.checkIn ? t('Şimdi çıkış gününü seçin.') : t('Takvimden giriş gününü seçin.')}</p>
             )}
             <div className="flex items-center gap-3">
               {(range.checkIn || planStay) && !cleared && (
                 <button type="button" onClick={() => { setRange({ checkIn: null, checkOut: null }); setCleared(true); setRangeErr(null); }}
-                  className="min-h-11 px-2 text-sm font-bold text-primary underline underline-offset-4">Temizle</button>
+                  className="min-h-11 px-2 text-sm font-bold text-primary underline underline-offset-4">{t('Temizle')}</button>
               )}
               <button type="button" disabled={!stay}
                 onClick={() => document.getElementById('plan-offers')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="min-h-11 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary disabled:opacity-50">Bu tarihleri seçin</button>
+                className="min-h-11 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary disabled:opacity-50">{t('Bu tarihleri seçin')}</button>
             </div>
           </div>
         </section>
@@ -253,24 +257,24 @@ export default function PlanHotelPage() {
         <aside id="plan-offers" className="space-y-space-sm scroll-mt-4">
           <AmenityHint amenities={amenities} onClear={clearAmenities} />
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
-            <h3 className="text-sm font-semibold text-on-surface">Konaklama</h3>
+            <h3 className="text-sm font-semibold text-on-surface">{t('Konaklama')}</h3>
             {stay ? <p className="mt-1 num text-sm text-on-surface">{stayText(stay.checkIn, stay.checkOut)}</p>
-              : <p className="mt-1 text-sm text-on-surface-variant">{shownRange.checkIn ? 'Şimdi çıkış gününü seçin.' : 'Takvimden giriş gününü seçin.'}</p>}
+              : <p className="mt-1 text-sm text-on-surface-variant">{shownRange.checkIn ? t('Şimdi çıkış gününü seçin.') : t('Takvimden giriş gününü seçin.')}</p>}
             {inCart && (
               <div className="mt-3 space-y-2">
-                <p className="text-sm font-medium text-primary">Otel sepette</p>
+                <p className="text-sm font-medium text-primary">{t('Otel sepette')}</p>
                 <Link href={stepAfterHotel(preset)} className="flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">
-                  {preset && preset.transportMode === 'NONE' ? (preset.carBranchId ? 'Devam: araç' : 'Devam: plan özeti') : 'Devam: ulaşım'}
+                  {preset && preset.transportMode === 'NONE' ? (preset.carBranchId ? t('Devam: araç') : t('Devam: plan özeti')) : t('Devam: ulaşım')}
                 </Link>
               </div>
             )}
           </div>
-          {stay && !currentOffers && <p className="text-center text-sm text-on-surface-variant">Teklifler yükleniyor...</p>}
+          {stay && !currentOffers && <p className="text-center text-sm text-on-surface-variant">{t('Teklifler yükleniyor...')}</p>}
           {currentOffers?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{currentOffers.error}</p>}
           {quoteError && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{quoteError}</p>}
           {currentOffers && !currentOffers.error && currentOffers.offers.length === 0 && (
             <div className="space-y-2 text-center">
-              <p className="text-sm text-on-surface-variant">{emptyReasonText(currentOffers.emptyReason)}</p>
+              <p className="text-sm text-on-surface-variant">{emptyReasonText(currentOffers.emptyReason, t)}</p>
               {(() => {
                 const n = currentOffers.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' ? currentOffers.emptyReason.roomsNeeded : null;
                 if (!plan || typeof n !== 'number' || n < 2 || n > Math.min(10, adults)) return null;
@@ -278,7 +282,7 @@ export default function PlanHotelPage() {
                   <button type="button" data-testid="plan-rooms-needed"
                     onClick={() => setPlan({ ...plan, rooms: n })}
                     className="min-h-11 rounded-lg border border-outline-variant px-5 text-sm font-medium text-primary hover:bg-surface-container-high">
-                    {roomsNeededButton(n)}
+                    {roomsNeededButton(n, t)}
                   </button>
                 );
               })()}

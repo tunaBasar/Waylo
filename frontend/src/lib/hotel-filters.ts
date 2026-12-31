@@ -23,6 +23,10 @@ export interface HotelRow {
 
 export const DEFAULT_HOTEL_FILTERS: HotelFilters = { sort: 'price', stars: [], score4: false, free: false, breakfast: false };
 
+/** Same shape as TFn of lib/i18n, local so this file stays import free. */
+export type HotelFilterT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: HotelFilterT = (text, values) => text.replace(/\{(\w+)\}/g, (all, name: string) => (values && name in values ? String(values[name]) : all));
+
 export const HOTEL_SORT_OPTIONS: { key: HotelSortKey; label: string }[] = [
   { key: 'price', label: 'En ucuz' },
   { key: 'rating', label: 'En yüksek puan' },
@@ -87,9 +91,9 @@ export function hotelCounts(items: HotelRow[]): HotelCounts {
 }
 
 /** "9 otelden 3 tanesi gösteriliyor"; "Bu filtrelerle sonuç yok." when filters hide everything. */
-export function hotelSummaryText(total: number, shown: number): string {
-  if (total > 0 && shown === 0) return 'Bu filtrelerle sonuç yok.';
-  return `${total} otelden ${shown} tanesi gösteriliyor`;
+export function hotelSummaryText(total: number, shown: number, t: HotelFilterT = trT): string {
+  if (total > 0 && shown === 0) return t('Bu filtrelerle sonuç yok.');
+  return t('{count} otelden {shown} tanesi gösteriliyor', { count: total, shown });
 }
 
 export const hasHotelFilters = (f: HotelFilters) => f.stars.length > 0 || f.score4 || f.free || f.breakfast;

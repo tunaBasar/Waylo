@@ -11,13 +11,15 @@ import {
   curatedPackagePaths, creatorText, nightsText, packageParts, TRANSPORT_MODE_TEXT,
   type CuratedPackage, type CuratedPackagePage,
 } from '@/lib/curated-packages';
-import { HOTEL_PACKAGES_SIZE, HOTEL_PACKAGES_TITLE, packagesForHotel } from '@/lib/hotel-packages';
+import { HOTEL_PACKAGES_SIZE, packagesForHotel } from '@/lib/hotel-packages';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n-context';
 
 const PART_ICON = { HOTEL: 'hotel', FLIGHT: 'flight', BUS: 'directions_bus', CAR: 'directions_car' } as const;
 const PART_TEXT = { HOTEL: 'Otel', FLIGHT: TRANSPORT_MODE_TEXT.FLIGHT, BUS: TRANSPORT_MODE_TEXT.BUS, CAR: 'Araç' } as const;
 
 export function HotelPackages({ hotelId, city }: { hotelId: string; city: string }) {
+  const { t } = useT();
   const [loaded, setLoaded] = useState<{ key: string; items: CuratedPackage[] } | null>(null);
   const key = `${hotelId}|${city}`;
 
@@ -35,7 +37,7 @@ export function HotelPackages({ hotelId, city }: { hotelId: string; city: string
 
   return (
     <section aria-labelledby="hotel-packages-title" className="space-y-3 pt-4">
-      <h2 id="hotel-packages-title" className="font-display text-xl font-bold text-on-surface">{HOTEL_PACKAGES_TITLE}</h2>
+      <h2 id="hotel-packages-title" className="font-display text-xl font-bold text-on-surface">{t('Bu otelle hazır paketler')}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
         {items.map(p => (
           <li key={p.id}>
@@ -51,7 +53,7 @@ export function HotelPackages({ hotelId, city }: { hotelId: string; city: string
                 {packageParts(p).map(part => (
                   <span key={part} className="inline-flex items-center gap-1">
                     <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">{PART_ICON[part]}</span>
-                    {PART_TEXT[part]}
+                    {t(PART_TEXT[part])}
                   </span>
                 ))}
               </span>

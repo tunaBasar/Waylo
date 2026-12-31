@@ -4,6 +4,8 @@ import { nightlyForText } from '@/lib/rooms';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { creditText } from '@/lib/hotel-media';
 import { FACT_ICON, nightlyText, photoStrip, type FactTile } from '@/lib/hotel-detail';
+import { useT } from '@/lib/i18n-context';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
 /** An approved public hotel photo (GET /api/hotels/{id}/media). */
 export interface HotelPhoto { id: string; caption: string | null; sortOrder: number; width: number; height: number; credit?: string | null }
@@ -32,14 +34,17 @@ function Img({ src, alt, className, eager }: { src: string; alt: string; classNa
 export function PhotoMosaic({ photos, urlOf, hotelName, onOpen }: {
   photos: HotelPhoto[]; urlOf: (p: HotelPhoto) => string; hotelName: string; onOpen: (index: number) => void;
 }) {
+  const { t } = useT();
   if (photos.length === 0) return null;
   const { shown, more } = photoStrip(photos, 4);
   const first = photos[0];
-  const credit = creditText(first.credit);
+  const credit = creditText(first.credit, t);
   const cols = shown.length === 0 ? 'grid-cols-1' : shown.length === 1 ? 'grid-cols-2' : 'grid-cols-4';
   return (
     <div className={`hidden h-[440px] gap-2 overflow-hidden rounded-photo lg:grid ${cols} grid-rows-2`} data-testid="hotel-photos">
-      <button type="button" onClick={() => onOpen(0)} aria-label={`Fotoğrafları açın, 1 / ${photos.length}${first.caption ? `, ${first.caption}` : ''}`}
+      <button type="button" onClick={() => onOpen(0)} aria-label={first.caption
+        ? t('Fotoğrafları açın, 1 / {count}, {caption}', { count: photos.length, caption: first.caption })
+        : t('Fotoğrafları açın, 1 / {count}', { count: photos.length })}
         className={`group relative row-span-2 overflow-hidden bg-surface-container ${shown.length >= 2 ? 'col-span-2' : ''} ${RING} focus-visible:-outline-offset-4`}>
         <Img src={urlOf(first)} alt={first.caption ?? hotelName} eager
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] group-active:scale-100 motion-reduce:transition-none" />
@@ -55,7 +60,9 @@ export function PhotoMosaic({ photos, urlOf, hotelName, onOpen }: {
         const span = shown.length === 1 ? 'row-span-2' : shown.length === 3 && i === 2 ? 'col-span-2' : shown.length === 2 ? 'col-span-2' : '';
         return (
           <button key={p.id} type="button" onClick={() => onOpen(index)}
-            aria-label={last ? `Tüm fotoğraflar, ${photos.length} fotoğraf` : `Fotoğrafı açın, ${index + 1} / ${photos.length}${p.caption ? `, ${p.caption}` : ''}`}
+            aria-label={last ? t('Tüm fotoğraflar, {count} fotoğraf', { count: photos.length })
+              : p.caption ? t('Fotoğrafı açın, {index} / {count}, {caption}', { index: index + 1, count: photos.length, caption: p.caption })
+              : t('Fotoğrafı açın, {index} / {count}', { index: index + 1, count: photos.length })}
             className={`group relative overflow-hidden bg-surface-container ${span} ${RING} focus-visible:-outline-offset-4`}>
             <Img src={urlOf(p)} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none" />
             {last && (
@@ -75,12 +82,13 @@ export function PhotoMosaic({ photos, urlOf, hotelName, onOpen }: {
 export function PhoneHero({ photos, urlOf, hotelName, onBack, onOpen, actions }: {
   photos: HotelPhoto[]; urlOf: (p: HotelPhoto) => string; hotelName: string; onBack: () => void; onOpen: (index: number) => void; actions: ReactNode;
 }) {
+  const { t } = useT();
   const first = photos[0];
-  const credit = creditText(first?.credit);
+  const credit = creditText(first?.credit, t);
   return (
     <div className="relative left-1/2 -mt-4 h-[340px] w-screen -translate-x-1/2 overflow-hidden bg-surface-container lg:hidden" data-testid="hotel-hero">
       {first ? (
-        <button type="button" onClick={() => onOpen(0)} aria-label={`Fotoğrafları açın, ${photos.length} fotoğraf`}
+        <button type="button" onClick={() => onOpen(0)} aria-label={t('Fotoğrafları açın, {count} fotoğraf', { count: photos.length })}
           className={`absolute inset-0 h-full w-full ${RING} focus-visible:-outline-offset-4`}>
           <Img src={urlOf(first)} alt={first.caption ?? hotelName} eager className="h-full w-full object-cover" />
         </button>
@@ -90,7 +98,7 @@ export function PhoneHero({ photos, urlOf, hotelName, onBack, onOpen, actions }:
         </div>
       )}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-scrim-soft px-4 py-3">
-        <div className="pointer-events-auto"><PhotoCircleButton label="Geri" icon="arrow_back" onClick={onBack} /></div>
+        <div className="pointer-events-auto"><PhotoCircleButton label={t('Geri')} icon="arrow_back" onClick={onBack} /></div>
         <div className="pointer-events-auto flex items-start gap-2">{actions}</div>
       </div>
       {(credit || photos.length > 1) && (
@@ -113,6 +121,7 @@ export function PhotoLightbox({ photos, urlOf, hotelName, index, onIndex, onClos
   photos: HotelPhoto[]; urlOf: (p: HotelPhoto) => string; hotelName: string; index: number; onIndex: (i: number) => void; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
+  const { t } = useT();
   const closeBtn = useRef<HTMLButtonElement>(null);
   const n = photos.length;
   const go = useCallback((d: number) => onIndex((index + d + n) % n), [index, n, onIndex]);
@@ -140,14 +149,14 @@ export function PhotoLightbox({ photos, urlOf, hotelName, index, onIndex, onClos
 
   const p = photos[index];
   if (!p) return null;
-  const credit = creditText(p.credit);
+  const credit = creditText(p.credit, t);
   const navBtn = `flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-lowest text-on-surface shadow-card transition hover:bg-surface-container-high active:scale-95 ${RING}`;
   return (
-    <div ref={dialog} role="dialog" aria-modal="true" aria-label={`${hotelName} fotoğrafları`} onKeyDown={onKeyDown}
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label={t('{name} fotoğrafları', { name: hotelName })} onKeyDown={onKeyDown}
       className="fixed inset-0 z-[100] flex flex-col bg-black/90 text-on-photo" data-testid="photo-lightbox">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <p className="num text-sm" aria-live="polite">{`${index + 1} / ${n}`}</p>
-        <button ref={closeBtn} type="button" aria-label="Kapat" onClick={onClose} className={navBtn}>
+        <button ref={closeBtn} type="button" aria-label={t('Kapat')} onClick={onClose} className={navBtn}>
           <span aria-hidden="true" className="material-symbols-outlined text-[24px]">close</span>
         </button>
       </div>
@@ -155,10 +164,10 @@ export function PhotoLightbox({ photos, urlOf, hotelName, index, onIndex, onClos
         <Img src={urlOf(p)} alt={p.caption ?? hotelName} eager className="max-h-full max-w-full rounded-lg object-contain" />
         {n > 1 && (
           <>
-            <button type="button" aria-label="Önceki fotoğraf" onClick={() => go(-1)} className={`absolute left-3 top-1/2 -translate-y-1/2 ${navBtn}`}>
+            <button type="button" aria-label={t('Önceki fotoğraf')} onClick={() => go(-1)} className={`absolute left-3 top-1/2 -translate-y-1/2 ${navBtn}`}>
               <span aria-hidden="true" className="material-symbols-outlined text-[26px]">chevron_left</span>
             </button>
-            <button type="button" aria-label="Sonraki fotoğraf" onClick={() => go(1)} className={`absolute right-3 top-1/2 -translate-y-1/2 ${navBtn}`}>
+            <button type="button" aria-label={t('Sonraki fotoğraf')} onClick={() => go(1)} className={`absolute right-3 top-1/2 -translate-y-1/2 ${navBtn}`}>
               <span aria-hidden="true" className="material-symbols-outlined text-[26px]">chevron_right</span>
             </button>
           </>
@@ -190,11 +199,13 @@ export function FactTiles({ tiles }: { tiles: FactTile[] }) {
 
 /** "Gecelik ₺X'den" block of the booking card and the phone bar; nothing without a real price. */
 export function NightlyPrice({ nightly, size = 'lg', rooms = 1 }: { nightly: { amount: number; currency: string } | null; size?: 'lg' | 'md'; rooms?: number }) {
+  const { t, locale } = useT();
   if (!nightly) return null;
   return (
     <p className="min-w-0" data-testid="hotel-nightly">
-      <span className="block text-sm text-on-surface-variant">{rooms >= 2 ? nightlyForText(rooms) : 'Gecelik'}</span>
-      <span className={`num block truncate font-bold text-on-surface ${size === 'lg' ? 'text-2xl' : 'text-xl'}`}>{nightlyText(nightly)}</span>
+      <span className="block text-sm text-on-surface-variant">{rooms >= 2 ? nightlyForText(rooms, t) : t('Gecelik')}</span>
+      <span className={`num block truncate font-bold text-on-surface ${size === 'lg' ? 'text-2xl' : 'text-xl'}`}>{nightlyText(nightly, false, locale, t)}</span>
+      {nightly.currency === 'TRY' && <ApproxForeign amount={nightly.amount} className="block" />}
     </p>
   );
 }

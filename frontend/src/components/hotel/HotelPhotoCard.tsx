@@ -6,7 +6,8 @@ import { creditText } from '@/lib/hotel-media';
 import { nightlyText, ratingChip } from '@/lib/hotel-detail';
 import { RatingChipView } from './RatingChip';
 import { HotelNameContext } from '@/components/FavouriteHeart';
-import { hotelCardName } from '@/lib/a11y-names';
+import { useT } from '@/lib/i18n-context';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
 export interface HotelPhotoCardProps {
   /** Detail page link (with the stay query when there is one). */
@@ -42,17 +43,23 @@ export interface HotelPhotoCardProps {
  * then the 5-point rating chip and "Gecelik ₺X'den". The whole card is one link; `action` sits on top of it.
  */
 export function HotelPhotoCard({
-  href, name, town, coverUrl, coverCredit, averageScore, reviewCount, starRating, nightly, nightlyLabel = 'Gecelik', detail, action, testId, className = '', priceDecimals = false, onClick,
+  href, name, town, coverUrl, coverCredit, averageScore, reviewCount, starRating, nightly, nightlyLabel, detail, action, testId, className = '', priceDecimals = false, onClick,
 }: HotelPhotoCardProps) {
+  const { t, locale } = useT();
   const [failed, setFailed] = useState(false);
-  const credit = coverUrl && !failed ? creditText(coverCredit) : null;
-  const rating = ratingChip(averageScore, reviewCount);
+  const credit = coverUrl && !failed ? creditText(coverCredit, t) : null;
+  const rating = ratingChip(averageScore, reviewCount, locale, t);
+  const label = nightlyLabel ?? t('Gecelik');
+  const price = nightly ? nightlyText(nightly, priceDecimals, locale, t) : null;
+  // Accessible name: name, town, stars, then the price line (rule of lib/a11y-names hotelCardName), in the language.
+  const cardName = [name, town, starRating ? t('{count} yıldızlı', { count: starRating }) : '', price ? `${label} ${price}` : '']
+    .filter(Boolean).join(', ');
   return (
     <div className={`relative ${className}`}>
       {action && <div className="absolute right-3 top-3 z-10"><HotelNameContext.Provider value={name}>{action}</HotelNameContext.Provider></div>}
       {/* the name leaves out the photo credit (it stays visible) */}
       <Link href={href} data-testid={testId} onClick={onClick}
-        aria-label={hotelCardName(name, town, starRating, nightly ? nightlyText(nightly, priceDecimals) : null, nightlyLabel)}
+        aria-label={cardName}
         className="group block h-full overflow-hidden rounded-photo bg-surface-container-lowest shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0">
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-container">
           {coverUrl && !failed ? (
@@ -78,15 +85,16 @@ export function HotelPhotoCard({
             <div className="flex flex-wrap items-center gap-2">
               <RatingChipView rating={rating} className="shadow-none ring-1 ring-outline-variant" />
               {!!starRating && (
-                <span className="text-xs text-on-surface-variant">{`${starRating} yıldızlı`}</span>
+                <span className="text-xs text-on-surface-variant">{t('{count} yıldızlı', { count: starRating })}</span>
               )}
             </div>
             {detail && <div className="text-xs text-on-surface-variant">{detail}</div>}
           </div>
           {nightly && (
             <p className="shrink-0 text-right" data-testid="card-nightly">
-              <span className="block text-xs text-on-surface-variant">{nightlyLabel}</span>
-              <span className="num text-lg font-bold text-on-surface">{nightlyText(nightly, priceDecimals)}</span>
+              <span className="block text-xs text-on-surface-variant">{label}</span>
+              <span className="num text-lg font-bold text-on-surface">{price}</span>
+              {nightly.currency === 'TRY' && <ApproxForeign amount={nightly.amount} className="block" />}
             </p>
           )}
         </div>

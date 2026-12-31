@@ -11,9 +11,9 @@ export function landingDiscoverQuery(): string {
   return new URLSearchParams({ adults: '2', days: '30', size: '50', sort: 'price' }).toString();
 }
 
-/** "₺1.250,00", identical to formatCurrency in utils.ts. */
-export function landingMoney(amount: number, currency = 'TRY'): string {
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
+/** "₺1.250,00", identical to formatCurrency in utils.ts; grouping of `locale`. */
+export function landingMoney(amount: number, currency = 'TRY', locale = 'tr-TR'): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(amount);
 }
 
 /** "Gecelik 1.250,00 TL'den baslayan" or null without a price. */

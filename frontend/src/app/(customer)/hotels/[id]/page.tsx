@@ -5,6 +5,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useId, useState } from 'react';
 import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { useT } from '@/lib/i18n-context';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
 import { amenityParam, parseAmenityParam } from '@/lib/hotel-amenities';
 import { currentLoginUrl } from '@/lib/surface';
@@ -42,22 +43,24 @@ import { scrollBehavior } from '@/components/map/useMapScheme';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 function ErrorState({ message }: { message: string }) {
+  const { t } = useT();
   return (
     <div className="text-center py-16">
       <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">error</span>
       <p className="text-on-surface-variant text-sm">{message}</p>
       <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> {t('Otellere dön')}
       </Link>
     </div>
   );
 }
 
 function LoadingState() {
+  const { t } = useT();
   return (
     <div className="text-center py-16">
       <div className="w-12 h-12 border-3 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-      <p className="text-on-surface-variant text-sm">Yükleniyor...</p>
+      <p className="text-on-surface-variant text-sm">{t('Yükleniyor...')}</p>
     </div>
   );
 }
@@ -68,6 +71,7 @@ interface StayFormProps {
 }
 
 function StayForm({ initial, onValidSubmit }: StayFormProps) {
+  const { t } = useT();
   const uid = useId();
   const [checkIn, setCheckIn] = useState(initial.checkIn);
   const [checkOut, setCheckOut] = useState(initial.checkOut);
@@ -85,11 +89,11 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
     if (Number.isInteger(n) && n >= 1 && (parseInt(rooms, 10) || 0) > n) setRooms(String(n));
   };
   const [childrenAges, setChildrenAges] = useState<number[]>(initial.childrenAges);
-  const [error, setError] = useState<string | null>(initial.checkIn && !initial.checkOut ? 'Çıkış tarihini seçin.' : null);
+  const [error, setError] = useState<string | null>(initial.checkIn && !initial.checkOut ? t('Çıkış tarihini seçin.') : null);
   // PERSONA-FIXES 9.2: a check-in on or after the check-out empties the check-out and asks for it, never a silent change
   const changeCheckIn = (v: string) => {
     setCheckIn(v);
-    if (checkOut && v && checkOut <= v) { setCheckOut(''); setError('Çıkış tarihini seçin.'); }
+    if (checkOut && v && checkOut <= v) { setCheckOut(''); setError(t('Çıkış tarihini seçin.')); }
   };
   const changeCheckOut = (v: string) => {
     setCheckOut(v);
@@ -105,13 +109,13 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
       adults: parseInt(adults, 10),
       childrenAges,
     };
-    const err = validateStay(q);
+    const err = validateStay(q, undefined, t);
     if (err) {
       setError(err);
       return;
     }
     onValidSubmit(q);
-  }, [checkIn, checkOut, rooms, adults, childrenAges, onValidSubmit]);
+  }, [checkIn, checkOut, rooms, adults, childrenAges, onValidSubmit, t]);
 
   const addChild = () => {
     setChildrenAges(prev => [...prev, 0]);
@@ -129,18 +133,18 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
     <div id="stay-form" className="scroll-mt-24">
       <div className="flex items-center gap-2 mb-3">
         <span aria-hidden="true" className="material-symbols-outlined text-primary text-[20px]">calendar_month</span>
-        <h3 className="text-sm font-semibold text-on-surface">Konaklama Araması</h3>
+        <h3 className="text-sm font-semibold text-on-surface">{t('Konaklama Araması')}</h3>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
-          <DateField kind="travel" label="Giriş" id={`${uid}-ci`} value={checkIn} onChange={changeCheckIn} />
+          <DateField kind="travel" label={t('Giriş')} id={`${uid}-ci`} value={checkIn} onChange={changeCheckIn} />
         </div>
         <div>
-          <DateField kind="travel" label="Çıkış" id={`${uid}-co`} value={checkOut} onChange={changeCheckOut} min={checkIn || undefined} />
+          <DateField kind="travel" label={t('Çıkış')} id={`${uid}-co`} value={checkOut} onChange={changeCheckOut} min={checkIn || undefined} />
         </div>
         <div>
-          <label htmlFor={`${uid}-rm`} className="block text-xs text-on-surface-variant mb-1">Oda</label>
+          <label htmlFor={`${uid}-rm`} className="block text-xs text-on-surface-variant mb-1">{t('Oda')}</label>
           <input
             id={`${uid}-rm`}
             type="number"
@@ -152,7 +156,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
           />
         </div>
         <div>
-          <label htmlFor={`${uid}-ad`} className="block text-xs text-on-surface-variant mb-1">Yetişkin</label>
+          <label htmlFor={`${uid}-ad`} className="block text-xs text-on-surface-variant mb-1">{t('Yetişkin')}</label>
           <input
             id={`${uid}-ad`}
             type="number"
@@ -167,22 +171,22 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
 
       <div className="mb-3">
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs text-on-surface-variant">Çocuklar ({childrenAges.length})</label>
+            <label className="text-xs text-on-surface-variant">{t('Çocuklar ({count})', { count: childrenAges.length })}</label>
             <button
               type="button"
               onClick={addChild}
               disabled={childrenAges.length >= 10}
               className="min-h-11 px-2 text-xs text-primary font-medium rounded-lg hover:underline disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
             >
-              + Çocuk ekle
+              {t('+ Çocuk ekle')}
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
             {childrenAges.map((age, index) => (
               <div key={index} className="flex items-center gap-1">
-                <span className="text-xs text-on-surface-variant">Çocuk {index + 1}:</span>
+                <span className="text-xs text-on-surface-variant">{t('Çocuk {index}:', { index: index + 1 })}</span>
                 <input
-                  aria-label={`Çocuk ${index + 1} yaş`}
+                  aria-label={t('Çocuk {index} yaş', { index: index + 1 })}
                   type="number"
                   min={0}
                   max={17}
@@ -194,7 +198,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
                   onClick={() => removeChild(index)}
                   type="button"
                   className="flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary"
-                  aria-label="Çocuk sil"
+                  aria-label={t('Çocuk sil')}
                 >
                   <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
                 </button>
@@ -213,7 +217,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
         onClick={handleSubmit}
         className="w-full min-h-11 bg-primary text-on-primary text-sm font-semibold py-2.5 rounded-xl shadow-sm hover:bg-primary-hover active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        Müsaitlik Ara
+        {t('Müsaitlik Ara')}
       </button>
     </div>
   );
@@ -224,6 +228,7 @@ function HotelsDetailContent() {
   const id = params?.id as string;
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t, locale } = useT();
 
   const { user: authUser } = useAuth();
   const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
@@ -270,10 +275,10 @@ function HotelsDetailContent() {
       setHotelLoading(false);
     }).catch((err: unknown) => {
       if (err instanceof ApiError && err.status === 404) setNotPublished(true);
-      else setHotelError('Otel bulunamadı');
+      else setHotelError(t('Otel bulunamadı'));
       setHotelLoading(false);
     });
-  }, [id]);
+  }, [id, t]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Approved photos only: the public list endpoint returns nothing else
@@ -313,10 +318,10 @@ function HotelsDetailContent() {
       setOfferLoading(false);
     }).catch(err => {
       setLoadedKey(key);
-      setOfferError(hotelErrorText(err));
+      setOfferError(hotelErrorText(err, undefined, t));
       setOfferLoading(false);
     });
-  }, [id, searchQuery, hotel]);
+  }, [id, searchQuery, hotel, t]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleFormSubmit = useCallback((q: StayQuery) => {
@@ -342,11 +347,11 @@ function HotelsDetailContent() {
     }).catch((err: unknown) => {
       setPendingQuote(false);
       if (err instanceof ApiError && err.code === 'ADMIN_CANNOT_PURCHASE') {
-        setOfferError(ADMIN_CANNOT_PURCHASE_MESSAGE);
+        setOfferError(t(ADMIN_CANNOT_PURCHASE_MESSAGE));
       } else if (err instanceof ApiError && err.code === 'HOTEL_NOT_BOOKABLE') {
-        setOfferError('Bu otel şu anda rezervasyona açık değil.');
+        setOfferError(t('Bu otel şu anda rezervasyona açık değil.'));
       } else if (err instanceof ApiError && (err.status === 409 || err.status === 422)) {
-        setNoticeMessage('Fiyat veya müsaitlik değişti, lütfen tekrar arayın');
+        setNoticeMessage(t('Fiyat veya müsaitlik değişti, lütfen tekrar arayın'));
         // Re-run availability to refresh
         if (searchQuery) {
           hotelStayApi.availability(hotel.id, searchQuery).then(r => {
@@ -356,32 +361,32 @@ function HotelsDetailContent() {
           });
         }
       } else {
-        setOfferError(hotelErrorText(err, 'Teklif oluşturulurken bir hata oluştu.'));
+        setOfferError(hotelErrorText(err, t('Teklif oluşturulurken bir hata oluştu.'), t));
       }
     });
-  }, [hotel, searchQuery, router, authUser]);
+  }, [hotel, searchQuery, router, authUser, t]);
 
   if (hotelLoading) return <LoadingState />;
   if (notPublished) {
     return (
       <div className="text-center py-16" data-testid="hotel-not-published">
         <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">visibility_off</span>
-        <h2 className="text-lg font-semibold text-on-surface">Bu otel şu anda yayında değil</h2>
-        <p className="text-on-surface-variant text-sm mt-1">Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.</p>
+        <h2 className="text-lg font-semibold text-on-surface">{t('Bu otel şu anda yayında değil')}</h2>
+        <p className="text-on-surface-variant text-sm mt-1">{t('Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.')}</p>
         <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> {t('Otellere dön')}
         </Link>
       </div>
     );
   }
-  if (hotelError || !hotel) return <ErrorState message={hotelError ?? 'Otel bulunamadı'} />;
+  if (hotelError || !hotel) return <ErrorState message={hotelError ?? t('Otel bulunamadı')} />;
 
   const urlOf = (p: PublicPhoto) => `${API_BASE}/api/hotels/${encodeURIComponent(hotel.id)}/media/${encodeURIComponent(p.id)}`;
   const queryLoaded = !!searchQuery && loadedKey === stayQueryString(searchQuery) && !offerLoading;
   const shownOffers = queryLoaded ? offers : [];
   const nightly = cheapestNightly(shownOffers);
-  const tiles = factTiles(shownOffers, searchQuery?.checkIn);
-  const rating = ratingChip(hotel.averageScore, hotel.reviewCount);
+  const tiles = factTiles(shownOffers, searchQuery?.checkIn, undefined, new Date(), locale, t);
+  const rating = ratingChip(hotel.averageScore, hotel.reviewCount, locale, t);
   const town = cityCountryLine(hotel.city, hotel.country);
   const point = pinPoint(hotel);
   const showOnMap = (e: { preventDefault: () => void }) => {
@@ -396,7 +401,7 @@ function HotelsDetailContent() {
   );
   const goBack = () => { if (window.history.length > 1) router.back(); else router.push('/hotels'); };
   // Phone bar: with offers it leads to the rooms, otherwise to the date picker (focus moves to the first date field)
-  const barAction = shownOffers.length > 0 ? 'Odaları görün' : 'Tarih seçin';
+  const barAction = shownOffers.length > 0 ? t('Odaları görün') : t('Tarih seçin');
   const onBarAction = () => {
     const target = document.getElementById(shownOffers.length > 0 ? 'rooms' : 'stay-form');
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -416,7 +421,7 @@ function HotelsDetailContent() {
 
       {/* Desktop: back link and photo mosaic */}
       <Link href="/hotels" className="mb-4 hidden min-h-11 items-center gap-1 rounded-lg text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:inline-flex">
-        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> {t('Otellere dön')}
       </Link>
       <PhotoMosaic photos={photos} urlOf={urlOf} hotelName={hotel.name} onOpen={lightbox.open} />
       {lightbox.index != null && photos.length > 0 && (
@@ -433,11 +438,11 @@ function HotelsDetailContent() {
                 <p className="flex flex-wrap items-center gap-1 text-sm text-on-surface-variant">
                   <span aria-hidden="true" className="material-symbols-outlined text-[18px]">location_on</span>
                   <span>{town}</span>
-                  {hotel.starRating > 0 && <span>{` · ${hotel.starRating} yıldızlı`}</span>}
+                  {hotel.starRating > 0 && <span>{t('· {count} yıldızlı', { count: hotel.starRating })}</span>}
                   {point && (
                     <a href="#konum" onClick={showOnMap} data-testid="show-on-map"
                       className="ml-1 inline-flex min-h-11 items-center rounded-lg px-1 font-semibold text-primary underline-offset-2 hover:underline active:text-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                      Haritada göster
+                      {t('Haritada göster')}
                     </a>
                   )}
                 </p>
@@ -468,10 +473,10 @@ function HotelsDetailContent() {
         </section>
 
         {/* Booking card: sticky on the right on desktop, in the flow on phones */}
-        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Rezervasyon">
+        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label={t('Rezervasyon')}>
           <div className="space-y-4 rounded-photo bg-surface-container-lowest p-5 shadow-card lg:sticky lg:top-24" data-testid="booking-card">
             {nightly ? <NightlyPrice nightly={nightly} rooms={searchQuery?.rooms} /> : (
-              <p className="text-sm text-on-surface-variant">Fiyatları görmek için tarih seçin.</p>
+              <p className="text-sm text-on-surface-variant">{t('Fiyatları görmek için tarih seçin.')}</p>
             )}
             <StayForm
         key={searchQuery ? stayQueryString(searchQuery) : 'default'}
@@ -493,10 +498,10 @@ function HotelsDetailContent() {
 
         {/* Rooms and reviews */}
         <section id="rooms" className="scroll-mt-24 space-y-4 lg:col-start-1 lg:row-start-2" aria-labelledby="rooms-title">
-          <h2 id="rooms-title" className="text-xl font-bold text-on-surface">Odalar</h2>
+          <h2 id="rooms-title" className="text-xl font-bold text-on-surface">{t('Odalar')}</h2>
       <AmenityHint amenities={amenities} onClear={clearAmenities} />
       {!searchQuery && (
-        <p className="text-sm text-on-surface-variant">Müsait odaları ve fiyatları görmek için tarihlerinizi seçin.</p>
+        <p className="text-sm text-on-surface-variant">{t('Müsait odaları ve fiyatları görmek için tarihlerinizi seçin.')}</p>
       )}
 
       {/* Notice / stale-price banner */}
@@ -520,7 +525,7 @@ function HotelsDetailContent() {
       {!offerLoading && searchQuery && loadedKey === stayQueryString(searchQuery) && offers.length === 0 && !offerError && (
         <div className="text-center py-12">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
-          <p className="text-on-surface-variant text-sm">{emptyReasonText(emptyReason)}</p>
+          <p className="text-on-surface-variant text-sm">{emptyReasonText(emptyReason, t)}</p>
           {emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && typeof emptyReason.roomsNeeded === 'number' && emptyReason.roomsNeeded >= 2 && emptyReason.roomsNeeded <= searchQuery.adults && (
             <button
               type="button"
@@ -528,7 +533,7 @@ function HotelsDetailContent() {
               className="mt-3 min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold"
               onClick={() => setSearchQuery({ ...searchQuery, rooms: emptyReason.roomsNeeded as number })}
             >
-              {roomsNeededButton(emptyReason.roomsNeeded)}
+              {roomsNeededButton(emptyReason.roomsNeeded, t)}
             </button>
           )}
           {nextCheckIn && (
@@ -537,7 +542,7 @@ function HotelsDetailContent() {
               className="mt-3 min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold"
               onClick={() => setSearchQuery({ ...searchQuery, ...shiftStay(searchQuery, nextCheckIn) })}
             >
-              {`Şu tarihleri göster: ${nextCheckIn}`}
+              {t('Şu tarihleri göster: {date}', { date: locale === 'tr-TR' ? nextCheckIn : new Date(`${nextCheckIn}T12:00:00`).toLocaleDateString(locale) })}
             </button>
           )}
         </div>

@@ -5,21 +5,22 @@
 // others under their own heading and still bookable. The label comes from each offer's own room type.
 import type { ReactNode } from 'react';
 import {
-  AMENITY_CLEAR_TEXT, AMENITY_NO_MATCHING_ROOM_TEXT, AMENITY_OTHER_ROOMS_TITLE, amenityHintText, roomCodesOf,
-  splitRoomsByAmenities, type HotelAmenitiesData,
+  amenityHintText, roomCodesOf, splitRoomsByAmenities, type HotelAmenitiesData,
 } from '@/lib/hotel-amenities';
+import { useT } from '@/lib/i18n-context';
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
 /** The choice and the button that removes it, on top of the rooms. Nothing without a choice. */
 export function AmenityHint({ amenities, onClear }: { amenities: string[]; onClear: () => void }) {
+  const { t } = useT();
   if (amenities.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/40 bg-surface-container-low px-4 py-3" data-testid="amenity-hint">
-        <p className="text-sm text-on-surface">{amenityHintText(amenities)}</p>
+        <p className="text-sm text-on-surface">{amenityHintText(amenities, t)}</p>
         <button type="button" onClick={onClear} data-testid="amenity-hint-clear"
           className={`min-h-11 rounded-lg px-2 text-sm font-semibold text-primary underline-offset-2 hover:underline active:text-primary-pressed ${focus}`}>
-          {AMENITY_CLEAR_TEXT}
+          {t('Olanak filtresini kaldır')}
         </button>
       </div>
   );
@@ -32,16 +33,17 @@ export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render 
   roomTypeIdOf: (g: T) => string;
   render: (g: T) => ReactNode;
 }) {
+  const { t } = useT();
   if (amenities.length === 0) return <>{groups.map(render)}</>;
   // Until the room types' amenities are known nothing is split (no room is called matching by guess).
-  const split = data ? splitRoomsByAmenities(groups, amenities, roomCodesOf(data), roomTypeIdOf) : null;
+  const split = data ? splitRoomsByAmenities(groups, amenities, roomCodesOf(data), roomTypeIdOf, t) : null;
   return (
     <div className="space-y-3">
       {!split ? groups.map(render) : (
         <>
           {split.roomLevel.length > 0 && split.matching.length === 0 && split.others.length > 0 && (
             <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="amenity-no-matching-room">
-              {AMENITY_NO_MATCHING_ROOM_TEXT}
+              {t('Bu tarihlerde seçtiğiniz olanakları sunan boş oda yok. Diğer odalar aşağıda.')}
             </p>
           )}
           {split.matching.map(g => (
@@ -56,7 +58,7 @@ export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render 
           ))}
           {split.others.length > 0 && split.roomLevel.length > 0 && (
             <section aria-labelledby="amenity-other-rooms" className="space-y-3 pt-2">
-              <h3 id="amenity-other-rooms" className="text-base font-semibold text-on-surface">{AMENITY_OTHER_ROOMS_TITLE}</h3>
+              <h3 id="amenity-other-rooms" className="text-base font-semibold text-on-surface">{t('Seçtiğiniz olanakları sunmayan odalar')}</h3>
               {split.others.map(render)}
             </section>
           )}

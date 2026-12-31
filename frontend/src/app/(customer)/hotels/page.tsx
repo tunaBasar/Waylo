@@ -12,13 +12,14 @@ import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import type { DiscoverItem } from '@/lib/plan';
 import {
-  LANDING_EMPTY_TEXT, LANDING_OCCUPANCY_TEXT, isoDateTr, landingDiscoverQuery, landingMoney, offerBadgeTexts,
+  isoDateTr, landingDiscoverQuery, landingMoney,
   type CheapestOffer,
 } from '@/lib/hotels-landing';
 
 import { applyHotelFilters, decodeHotelFilters, encodeHotelFilters, hasHotelFilters, type HotelFilters } from '@/lib/hotel-filters';
 import { AmenityEmpty, AmenityFilterButton } from '@/components/AmenityFilter';
 import { amenityParam, parseAmenityParam } from '@/lib/hotel-amenities';
+import { useT } from '@/lib/i18n-context';
 import { HotelFilterBar } from '@/components/HotelFilterBar';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
@@ -70,6 +71,8 @@ function HotelsContent() {
   const uid = useId();
   const router = useRouter();
   const params = useSearchParams();
+  const { t, locale } = useT();
+  const fmtIso = (iso: string) => (locale === 'tr-TR' ? isoDateTr(iso) : new Date(`${iso}T12:00:00`).toLocaleDateString(locale));
   const initialCity = params.get('city') ?? '';
   const ranKey = useRef('');
   const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
@@ -114,9 +117,9 @@ function HotelsContent() {
         setLandingTotal(res.total ?? items.length);
         setLoadError(null);
       })
-      .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : 'Oteller yüklenemedi'))
+      .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : t('Oteller yüklenemedi')))
       .finally(() => setLoading(false));
-  }, [amenityKey]);
+  }, [amenityKey, t]);
   const loadHotels = () => { setLoading(true); fetchHotels(); };
   useEffect(() => { fetchHotels(); }, [fetchHotels]);
 
@@ -130,10 +133,10 @@ function HotelsContent() {
         setActiveQuery(query);
       })
       .catch(e => {
-        setSearchError(hotelErrorText(e, 'Arama sırasında hata oluştu.'));
+        setSearchError(hotelErrorText(e, t('Arama sırasında hata oluştu.'), t));
       })
       .finally(() => setSearchLoading(false));
-  }, []);
+  }, [t]);
 
   // Run the search from the URL on load, back/forward and after the login return.
   const paramsText = params.toString();
@@ -178,7 +181,7 @@ function HotelsContent() {
         setFormRooms(party.rooms ?? roomsForParty(party.adults ?? 1, party.childrenAges?.length ?? 0));
         if (party.adults) setFormAdults(party.adults);
         if (party.childrenAges) { setFormChildren(party.childrenAges.length); setFormChildrenAges(party.childrenAges); }
-        setFormError('Çıkış tarihini seçin.');
+        setFormError(t('Çıkış tarihini seçin.'));
       });
       return;
     }
@@ -199,11 +202,11 @@ function HotelsContent() {
       setFormChildrenAges(query.childrenAges);
       setFormError(null);
       setSearchError(null);
-      const err = validateStay(query);
+      const err = validateStay(query, undefined, t);
       if (err) { setFormError(err); return; }
       runRequest(city, query, parseAmenityParam(p.getAll('amenities')));
     });
-  }, [paramsText, runRequest]);
+  }, [paramsText, runRequest, t]);
 
   const clearSearch = () => {
     ranKey.current = '';
@@ -234,7 +237,7 @@ function HotelsContent() {
     setCityError(null);
     const cityPick = fromRecent ? cityOption(fromRecent.city) : await resolvePlace(formCity, citySel, fetchCityOptions);
     if (!cityPick) {
-      setCityError('Şehir seçin');
+      setCityError(t('Şehir seçin'));
       return;
     }
     const cityName = cityPick.value;
@@ -247,7 +250,7 @@ function HotelsContent() {
         adults: formAdults,
         childrenAges: formChildrenAges,
       };
-    const err = validateStay(query);
+    const err = validateStay(query, undefined, t);
     if (err) {
       setFormError(err);
       return;
@@ -266,8 +269,8 @@ function HotelsContent() {
 
   // Build header label from the validated active query
   const headerLabel = searchActive && activeQuery
-    ? `${isoDateTr(activeQuery.checkIn)} - ${isoDateTr(activeQuery.checkOut)} tarih aralığında müsait tesis`
-    : 'Oteller';
+    ? t('{start} - {end} tarih aralığında müsait tesis', { start: fmtIso(activeQuery.checkIn), end: fmtIso(activeQuery.checkOut) })
+    : t('Oteller');
 
   // Client-side filter on top of whichever list is shown
   const list = searchActive ? searchResults : hotels;
@@ -297,7 +300,7 @@ function HotelsContent() {
   const resultsReady = !(searchActive ? searchLoading : loading) && !(!searchActive && loadError);
   const canMap = resultsReady && mapHotels.length > 0;
   const mapOn = canMap && view === 'map';
-  const missing = canMap ? missingLine(filtered.length, mapHotels.length) : null;
+  const missing = canMap ? missingLine(filtered.length, mapHotels.length, t) : null;
   const selectPin = (id: string | null) => {
     setSelectedId(id);
     if (id && desktop) document.getElementById(`hotel-card-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
@@ -314,7 +317,7 @@ function HotelsContent() {
     });
   };
 
-  const headerCount = searchActive ? `${list.length} Tesis` : loadError ? null : `${landingTotal ?? hotels.length} Tesis`;
+  const headerCount = searchActive ? t('{count} Tesis', { count: list.length }) : loadError ? null : t('{count} Tesis', { count: landingTotal ?? hotels.length });
 
   return (
     <div className="space-y-space-md">
@@ -336,30 +339,30 @@ function HotelsContent() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
           onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }}>
           <div className="sm:col-span-2">
-          <PlaceTypeahead label="Şehir" text={formCity} onTextChange={t => { touch(); setFormCity(t); }} onSelect={setCitySel} fetchOptions={fetchCityOptions}
-            placeholder="Şehir girin" error={cityError}
+          <PlaceTypeahead label={t('Şehir')} text={formCity} onTextChange={v => { touch(); setFormCity(v); }} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+            placeholder={t('Şehir girin')} error={cityError}
             labelClassName="text-xs text-on-surface-variant mb-1 block"
             inputClassName="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <DateField kind="travel" label="Giriş" id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); if (formCheckOut && d && formCheckOut <= d) { setFormCheckOut(''); setFormError('Çıkış tarihini seçin.'); } }} />
+            <DateField kind="travel" label={t('Giriş')} id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); if (formCheckOut && d && formCheckOut <= d) { setFormCheckOut(''); setFormError(t('Çıkış tarihini seçin.')); } }} />
           </div>
           <div>
-            <DateField kind="travel" label="Çıkış" id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); }} min={formCheckIn || undefined} />
+            <DateField kind="travel" label={t('Çıkış')} id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); }} min={formCheckIn || undefined} />
           </div>
           <div>
-            <label htmlFor={`${uid}-rm`} className="text-xs text-on-surface-variant mb-1 block">Oda</label>
+            <label htmlFor={`${uid}-rm`} className="text-xs text-on-surface-variant mb-1 block">{t('Oda')}</label>
             <input type="number" min={1} max={10} id={`${uid}-rm`} value={formRooms} onChange={e => { const n = Number(e.target.value); setFormRooms(n); if (n > formAdults) setFormAdults(Math.min(20, n)); }}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
             {formRooms >= 10 && <GroupLimitLink />}
           </div>
           <div>
-            <label htmlFor={`${uid}-ad`} className="text-xs text-on-surface-variant mb-1 block">Yetişkin</label>
+            <label htmlFor={`${uid}-ad`} className="text-xs text-on-surface-variant mb-1 block">{t('Yetişkin')}</label>
             <input type="number" min={1} max={20} id={`${uid}-ad`} value={formAdults} onChange={e => { const n = Number(e.target.value); setFormAdults(n); if (n >= 1 && formRooms > n) setFormRooms(n); }}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <label htmlFor={`${uid}-ch`} className="text-xs text-on-surface-variant mb-1 block">Çocuk</label>
+            <label htmlFor={`${uid}-ch`} className="text-xs text-on-surface-variant mb-1 block">{t('Çocuk')}</label>
             <input type="number" min={0} max={10} id={`${uid}-ch`} value={formChildren} onChange={e => setFormChildren(Number(e.target.value))}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
@@ -372,7 +375,7 @@ function HotelsContent() {
               ) : (
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px]">search</span>
               )}
-              <span>{searchLoading ? 'Aranıyor...' : 'Ara'}</span>
+              <span>{searchLoading ? t('Aranıyor...') : t('Ara')}</span>
             </button>
           </div>
         </div>
@@ -382,11 +385,11 @@ function HotelsContent() {
           <div className="mt-3 flex flex-wrap gap-2">
             {displayChildrenAges.map((age, idx) => (
               <div key={idx} className="flex items-center gap-1">
-                <span className="text-xs text-on-surface-variant">Çocuk {idx + 1}:</span>
-                <select aria-label={`Çocuk ${idx + 1} yaş`} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
+                <span className="text-xs text-on-surface-variant">{t('Çocuk {index}:', { index: idx + 1 })}</span>
+                <select aria-label={t('Çocuk {index} yaş', { index: idx + 1 })} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
                   className="bg-surface-container-lowest text-on-surface px-2 py-1 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all">
                   {Array.from({ length: 18 }, (_, i) => (
-                    <option key={i} value={i}>{i} yaş</option>
+                    <option key={i} value={i}>{t('{count} yaş', { count: i })}</option>
                   ))}
                 </select>
               </div>
@@ -412,7 +415,7 @@ function HotelsContent() {
         {searchActive && (
           <button onClick={clearSearch}
             className="mt-3 text-sm text-on-surface-variant underline hover:text-on-surface transition-colors">
-            Tarih filtresini temizle
+            {t('Tarih filtresini temizle')}
           </button>
         )}
       </div>
@@ -422,9 +425,9 @@ function HotelsContent() {
       {/* Search */}
       <div className="relative w-full">
         <span aria-hidden="true" className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
-        <input aria-label="Otel adı veya şehir ara" value={search} onChange={e => setSearch(e.target.value)}
+        <input aria-label={t('Otel adı veya şehir ara')} value={search} onChange={e => setSearch(e.target.value)}
           className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline pl-10 pr-10 py-2.5 rounded-xl text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all"
-          placeholder="Otel adı veya şehir ara..." />
+          placeholder={t('Otel adı veya şehir ara...')} />
       </div>
 
       {/* Amenity filter sheet (D123 5.4): asks the server again, so the counts below follow it */}
@@ -474,18 +477,18 @@ function HotelsContent() {
         <div className="text-center py-12" data-testid="load-error">
           <span aria-hidden="true" className="material-symbols-outlined text-error text-5xl mb-3 block">error</span>
           <p className="text-error text-sm mb-3">{loadError}</p>
-          <button onClick={loadHotels} className="px-4 py-2 min-h-11 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button>
+          <button onClick={loadHotels} className="px-4 py-2 min-h-11 rounded-full bg-primary text-on-primary text-sm font-medium">{t('Tekrar dene')}</button>
         </div>
       ) : list.length === 0 && amenities.length > 0 ? (
         <AmenityEmpty onClear={() => setAmenities([])} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
-          <p className="text-on-surface-variant text-sm">{moreRooms !== null && searchActive && !search && !hasHotelFilters(filters) ? listRoomsEmptyText(activeQuery!.rooms) : searchActive || search || hasHotelFilters(filters) ? 'Otel bulunamadı' : LANDING_EMPTY_TEXT}</p>
+          <p className="text-on-surface-variant text-sm">{moreRooms !== null && searchActive && !search && !hasHotelFilters(filters) ? listRoomsEmptyText(activeQuery!.rooms, t) : searchActive || search || hasHotelFilters(filters) ? t('Otel bulunamadı') : t('Şu an satışta otel yok.')}</p>
           {moreRooms !== null && searchActive && activeQuery && (
             <button type="button" data-testid="list-more-rooms" onClick={() => { const next = new URLSearchParams(paramsText); next.set('rooms', String(moreRooms)); router.push(`/hotels?${next.toString()}`); }}
               className="mt-3 min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">
-              {planRoomsEmptyButton(moreRooms)}
+              {planRoomsEmptyButton(moreRooms, t)}
             </button>
           )}
         </div>
@@ -513,15 +516,15 @@ function HotelsContent() {
         <div className="space-y-space-md" data-testid="area-groups">
           {areaSplit.inside.length > 0 ? (
             <section aria-labelledby="area-inside" className="space-y-space-md">
-              <h3 id="area-inside" className="text-base font-semibold text-on-surface">{areaHeading(areaSplit.area, areaSplit.inside.length)}</h3>
+              <h3 id="area-inside" className="text-base font-semibold text-on-surface">{areaHeading(areaSplit.area, areaSplit.inside.length, t)}</h3>
               <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3">{areaSplit.inside.map(hotel => cardFor(hotel))}</div>
             </section>
           ) : (
-            <p role="status" className="text-sm text-on-surface-variant">{areaEmptyText(areaSplit.area, areaCity)}</p>
+            <p role="status" className="text-sm text-on-surface-variant">{areaEmptyText(areaSplit.area, areaCity, t)}</p>
           )}
           {areaSplit.others.length > 0 && (
             <section aria-labelledby="area-others" className="space-y-space-md">
-              {areaSplit.inside.length > 0 && <h3 id="area-others" className="text-base font-semibold text-on-surface">{othersHeading(areaCity)}</h3>}
+              {areaSplit.inside.length > 0 && <h3 id="area-others" className="text-base font-semibold text-on-surface">{othersHeading(areaCity, t)}</h3>}
               <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3">{areaSplit.others.map(hotel => cardFor(hotel))}</div>
             </section>
           )}
@@ -547,18 +550,21 @@ function HotelsContent() {
             const nightly = offer
               ? (offer.nights > 0 ? { amount: Math.round(offer.totalAmount / offer.nights), currency: offer.currency } : null)
               : !searchActive ? hotel.fromPrice ?? null : null;
-            const badges = offer && activeQuery ? offerBadgeTexts(offer, activeQuery.checkIn, MEAL_PLAN_LABEL, offerPolicyText) : null;
+            const badges = offer && activeQuery ? {
+              meal: offer.mealPlan && MEAL_PLAN_LABEL[offer.mealPlan as keyof typeof MEAL_PLAN_LABEL] ? t(MEAL_PLAN_LABEL[offer.mealPlan as keyof typeof MEAL_PLAN_LABEL]) : null,
+              policy: offerPolicyText(offer.cancellationPolicy, offer.freeCancellationDaysBefore, activeQuery.checkIn, new Date(), t),
+            } : null;
             return (
               <HotelPhotoCard key={hotel.id} href={href} name={hotel.name} town={cityCountryLine(hotel.city, hotel.country)}
                 coverUrl={hotelCoverUrl(API_BASE, hotel)} coverCredit={hotel.coverCredit}
                 averageScore={hotel.averageScore} reviewCount={hotel.reviewCount} starRating={hotel.starRating} nightly={nightly}
-                nightlyLabel={offer && activeQuery && activeQuery.rooms >= 2 ? nightlyForText(activeQuery.rooms) : undefined}
+                nightlyLabel={offer && activeQuery && activeQuery.rooms >= 2 ? nightlyForText(activeQuery.rooms, t) : undefined}
                 detail={offer ? (
                   <>
-                    <p className="text-on-surface">{offer.nights} gece, toplam <span className="num-strong">{landingMoney(offer.totalAmount, offer.currency)}</span></p>
+                    <p className="text-on-surface">{t('{count} gece, toplam', { count: offer.nights })} <span className="num-strong">{landingMoney(offer.totalAmount, offer.currency, locale)}</span></p>
                     {badges && <p>{[badges.meal, badges.policy].filter(Boolean).join(' · ')}</p>}
                   </>
-                ) : nightly ? <p>{LANDING_OCCUPANCY_TEXT}</p> : <p>Müsaitlik ve fiyatları görün</p>}
+                ) : nightly ? <p>{t('2 kişi, 1 gece')}</p> : <p>{t('Müsaitlik ve fiyatları görün')}</p>}
                 action={<FavouriteHeart hotelId={hotel.id} favourite={favouriteIds.includes(hotel.id)} busy={busyIds.includes(hotel.id)} onToggle={toggleFavourite} />} />
             );
   }

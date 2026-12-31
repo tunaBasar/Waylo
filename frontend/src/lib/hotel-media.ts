@@ -11,9 +11,10 @@ export function hotelCoverUrl(
  * One-line photo credit under a photo: "Fotoğraf: <credit>" without doubling a "Fotoğraf:" / "Fotograf:"
  * prefix the credit already has. Null when there is no credit (OWNED photos, old stored entries).
  */
-export function creditText(credit: string | null | undefined): string | null {
-  const t = (credit ?? '').trim().replace(/^Foto[gğ]raf:\s*/i, '').trim();
-  return t ? `Fotoğraf: ${t}` : null;
+export function creditText(credit: string | null | undefined, t: (text: string, values?: Readonly<Record<string, string | number>>) => string
+  = (text, values) => text.replace('{credit}', String(values?.credit ?? ''))): string | null {
+  const c = (credit ?? '').trim().replace(/^Foto[gğ]raf:\s*/i, '').trim();
+  return c ? t('Fotoğraf: {credit}', { credit: c }) : null;
 }
 
 /** The fields of a partner's own photo (`/media/mine`) that decide the panel cover. */

@@ -2540,5 +2540,162 @@
   "Şablonu indir": "Download the template",
   "Şirket": "Company",
   "Şirket, okul, dernek ya da kalabalık aile gruplarınız için otel, otobüs, uçak, araç ve tur ihtiyacınızı yazın. Operasyon ekibimiz talebinizi inceleyip size yazılı bir teklif gönderir.": "Tell us what your company, school, association or large family group needs: hotel, bus, flight, car or tour. Our operations team reviews your request and sends you a written offer.",
-  "Şirket: 10 haneli vergi numarası. Şahıs şirketi: 11 haneli T.C. kimlik numarası.": "Company: 10 digit tax number. Sole trader: 11 digit Turkish ID number."
+  "Şirket: 10 haneli vergi numarası. Şahıs şirketi: 11 haneli T.C. kimlik numarası.": "Company: 10 digit tax number. Sole trader: 11 digit Turkish ID number.",
+  "Bu dönemde bu kişi sayısı için {count} odada yer bulunamadı.": {
+    "one": "No space found in {count} room for this party in this period.",
+    "other": "No space found in {count} rooms for this party in this period."
+  },
+  "Bu grup için uygun oda tipi yok. Bu tarihlerde {count} oda boş.": {
+    "one": "No room type fits this group. {count} room is free on these dates.",
+    "other": "No room type fits this group. {count} rooms are free on these dates."
+  },
+  "Bu grup için uygun oda tipi yok. En büyük oda {count} kişilik, bu tarihlerde {rooms} oda boş.": {
+    "one": "No room type fits this group. The largest room takes {count} guest, {rooms} free rooms on these dates.",
+    "other": "No room type fits this group. The largest room takes {count} guests, {rooms} free rooms on these dates."
+  },
+  "Bu grup için uygun oda tipi yok. En büyük oda {count} kişilik.": {
+    "one": "No room type fits this group. The largest room takes {count} guest.",
+    "other": "No room type fits this group. The largest room takes {count} guests."
+  },
+  "Bu kişi sayısı için fiyat tanımlı değil": "No price is set for this number of guests",
+  "Bu kişi sayısı için fiyat tanımlı değil ({date})": "No price is set for this number of guests ({date})",
+  "Bu otelde bu kişi sayısı için en az {count} oda gerekir.": {
+    "one": "This hotel needs at least {count} room for this party.",
+    "other": "This hotel needs at least {count} rooms for this party."
+  },
+  "Bu tarihlerde bu kişi sayısı için {count} odada yer bulunamadı.": {
+    "one": "No space found in {count} room for this party on these dates.",
+    "other": "No space found in {count} rooms for this party on these dates."
+  },
+  "Bu tarihlerde oda kalmadı": "No rooms left on these dates",
+  "Bu tarihlerde oda kalmadı ({date})": "No rooms left on these dates ({date})",
+  "Denize {distance} km": "{distance} km to the sea",
+  "Denize {distance} m": "{distance} m to the sea",
+  "Doğrulanmış konaklama": "Verified stay",
+  "En fazla {count} gece seçilebilir.": {
+    "one": "You can choose at most {count} night.",
+    "other": "You can choose at most {count} nights."
+  },
+  "En fazla {guests}": "Up to {guests}",
+  "En uygun gece:": "Best night:",
+  "Fotoğraf: {credit}": "Photo: {credit}",
+  "Fotoğrafları açın, 1 / {count}": "Open photos, 1 / {count}",
+  "Fotoğrafları açın, 1 / {count}, {caption}": "Open photos, 1 / {count}, {caption}",
+  "Fotoğrafları açın, {count} fotoğraf": {
+    "one": "Open photos, {count} photo",
+    "other": "Open photos, {count} photos"
+  },
+  "Fotoğrafı açın, {index} / {count}": "Open photo, {index} / {count}",
+  "Fotoğrafı açın, {index} / {count}, {caption}": "Open photo, {index} / {count}, {caption}",
+  "Girişte basamak yok": "No steps at the entrance",
+  "Girişte {count} basamak var": {
+    "one": "{count} step at the entrance",
+    "other": "{count} steps at the entrance"
+  },
+  "Her odada {guests}": "{guests} in each room",
+  "Oda başına en fazla {guests}": "Up to {guests} per room",
+  "Olanaklar ({count})": {
+    "one": "Amenities ({count})",
+    "other": "Amenities ({count})"
+  },
+  "Otelin konumu: {place}. Haritada açın": "Hotel location: {place}. Open in maps",
+  "Puan 5 üzerinden {score}, {reviews}": "Rated {score} out of 5, {reviews}",
+  "Puan 5 üzerinden {score}, {word}, {reviews}": "Rated {score} out of 5, {word}, {reviews}",
+  "Seçtiğiniz olanaklar: {list}": "Your amenities: {list}",
+  "Tüm fotoğraflar, {count} fotoğraf": {
+    "one": "All photos, {count} photo",
+    "other": "All photos, {count} photos"
+  },
+  "gecelik": "per night",
+  "gg.aa.yyyy": "dd/mm/yyyy",
+  "{area} ({count} otel)": {
+    "one": "{area} ({count} hotel)",
+    "other": "{area} ({count} hotels)"
+  },
+  "{count} Tesis": {
+    "one": "{count} property",
+    "other": "{count} properties"
+  },
+  "{count} değerlendirme": {
+    "one": "{count} review",
+    "other": "{count} reviews"
+  },
+  "{count} gece": {
+    "one": "{count} night",
+    "other": "{count} nights"
+  },
+  "{count} gece, toplam": {
+    "one": "{count} night, total",
+    "other": "{count} nights, total"
+  },
+  "{count} müsait gece": {
+    "one": "{count} available night",
+    "other": "{count} available nights"
+  },
+  "{count} oda, gecelik": {
+    "one": "{count} room, per night",
+    "other": "{count} rooms, per night"
+  },
+  "{count} odayla ara": {
+    "one": "Search with {count} room",
+    "other": "Search with {count} rooms"
+  },
+  "{count} odayla göster": {
+    "one": "Show with {count} room",
+    "other": "Show with {count} rooms"
+  },
+  "{count} otelden {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} hotel",
+    "other": "Showing {shown} of {count} hotels"
+  },
+  "{count} otelin konumu henüz eklenmedi; bu oteller listede.": {
+    "one": "{count} hotel has no location yet; it is in the list.",
+    "other": "{count} hotels have no location yet; they are in the list."
+  },
+  "{count} yorum": {
+    "one": "{count} review",
+    "other": "{count} reviews"
+  },
+  "{count} yıldız": {
+    "one": "{count} star",
+    "other": "{count} stars"
+  },
+  "{count}. oda: {guests}": {
+    "one": "Room {count}: {guests}",
+    "other": "Room {count}: {guests}"
+  },
+  "{day} Aralık'a kadar": "until {day} December",
+  "{day} Ağustos'a kadar": "until {day} August",
+  "{day} Ekim'e kadar": "until {day} October",
+  "{day} Eylül'e kadar": "until {day} September",
+  "{day} Haziran'a kadar": "until {day} June",
+  "{day} Kasım'a kadar": "until {day} November",
+  "{day} Mart'a kadar": "until {day} March",
+  "{day} Mayıs'a kadar": "until {day} May",
+  "{day} Nisan'a kadar": "until {day} April",
+  "{day} Ocak'a kadar": "until {day} January",
+  "{day} Temmuz'a kadar": "until {day} July",
+  "{day} Şubat'a kadar": "until {day} February",
+  "{name} fotoğrafları": "Photos of {name}",
+  "{price}'den başlayan toplam": "Total from {price}",
+  "{start} - {end} tarih aralığında müsait tesis": "Available properties from {start} to {end}",
+  "· {count} oda": {
+    "one": "· {count} room",
+    "other": "· {count} rooms"
+  },
+  "· {count} yıldızlı": {
+    "one": "· {count} star",
+    "other": "· {count} stars"
+  },
+  "Çocuk {index}:": "Child {index}:",
+  "Çocuklar ({count})": {
+    "one": "Children ({count})",
+    "other": "Children ({count})"
+  },
+  "İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({party}).": "First click is check-in, second click is check-out. Prices are for a 1-night stay ({party}).",
+  "İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({party}, {count} oda, tüm odalar için).": {
+    "one": "First click is check-in, second click is check-out. Prices are for a 1-night stay ({party}, {count} room, for all rooms).",
+    "other": "First click is check-in, second click is check-out. Prices are for a 1-night stay ({party}, {count} rooms, for all rooms)."
+  },
+  "Şu tarihleri göster: {date}": "Show these dates: {date}"
 }

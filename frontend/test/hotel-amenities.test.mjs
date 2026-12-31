@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
 
@@ -17,6 +18,11 @@ test('the catalogue is the one of V24 (code, group, level, Turkish name, order)'
     .map(r => ({ code: r[1], group: r[2], level: r[3], label: r[4].replace(/''/g, "'") }));
   assert.equal(rows.length, 44);
   assert.deepEqual(m.AMENITIES, rows);
+  // English names come from the catalogue (V24 name_en), never a second translation.
+  const en = JSON.parse(readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  for (const r of sql.matchAll(/\('[a-z0-9_]+',\s*'[A-Z_]+',\s*'(?:HOTEL|ROOM)',\s*'((?:[^']|'')+)',\s*'((?:[^']|'')+)',\s*\d+\)/g)) {
+    assert.equal(en[r[1].replace(/''/g, "'")], r[2].replace(/''/g, "'"), r[1]);
+  }
 });
 
 test('web and app helpers are twins', () => {
@@ -40,9 +46,10 @@ const data = (over = {}) => ({
   accessibilityEntered: false, ...over,
 });
 
-test('accessibility block: nothing entered means null, never guessed from other amenities', () => {
+test('accessibility block: nothing entered means null, never guessed from other amenities', async () => {
   assert.equal(m.accessibilityBlock(data({ hotelCodes: ['free_wifi', 'parking'] })), null);
-  assert.equal(m.ACCESSIBILITY_MISSING_TEXT, 'Bu otel erişilebilirlik bilgisi girmedi.');
+  const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  assert.equal(en['Bu otel erişilebilirlik bilgisi girmedi.'], 'This hotel has not entered accessibility information.');
 });
 
 test('accessibility block: numbers, hotel codes and room codes as entered', () => {
