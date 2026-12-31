@@ -1,6 +1,10 @@
 /** Pure helpers of the calendar family (MonthGrid, DateRangePicker, DateField). No imports, no DOM. */
 
 export const MONTH_NAMES_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+// Import-free t() default (I18N-GLOSSARY: `t: TFn = trT` last).
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 /** Monday first. */
 export const WEEKDAYS_TR = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
 
@@ -32,7 +36,7 @@ export function addMonths(ym: YearMonth, n: number): YearMonth {
   return { year: Math.floor(total / 12), month: (total % 12 + 12) % 12 + 1 };
 }
 
-export const monthTitle = (ym: YearMonth) => `${MONTH_NAMES_TR[ym.month - 1]} ${ym.year}`;
+export const monthTitle = (ym: YearMonth, t: TFn = trT) => `${t(MONTH_NAMES_TR[ym.month - 1])} ${ym.year}`;
 
 export function daysInMonth(ym: YearMonth): number {
   return new Date(Date.UTC(ym.year, ym.month, 0)).getUTCDate();
@@ -194,12 +198,12 @@ export function yearWindow(minIso: string | undefined, maxIso: string | undefine
 }
 
 /** Long spoken date: "20 Ocak 2027". */
-export function formatLongTr(iso: string | null | undefined): string {
+export function formatLongTr(iso: string | null | undefined, t: TFn = trT): string {
   const p = parseIso(iso);
-  return p ? `${p[2]} ${MONTH_NAMES_TR[p[1] - 1]} ${p[0]}` : '';
+  return p ? `${p[2]} ${t(MONTH_NAMES_TR[p[1] - 1])} ${p[0]}` : '';
 }
 
 /** Accessible name of a date field button: "Giriş: 20 Ocak 2027" or "Giriş: seçilmedi". */
-export function dateFieldName(label: string, value: string | null | undefined): string {
-  return `${label}: ${formatLongTr(value) || 'seçilmedi'}`;
+export function dateFieldName(label: string, value: string | null | undefined, t: TFn = trT): string {
+  return `${label}: ${formatLongTr(value, t) || t('seçilmedi')}`;
 }

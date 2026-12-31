@@ -1,6 +1,10 @@
 // Sort and filter flight and bus results (SEARCH-DISCOVERY-CONTRACT.md section 25): pure helpers, no I/O.
 // URL: sort=price|early|late|short, airline= or company= repeated, slot=morning|noon|evening|night repeated, cabin=.
 
+// Import-free t() default (I18N-GLOSSARY: `t: TFn = trT` last).
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 export type SortKey = 'price' | 'early' | 'late' | 'short';
 export type Slot = 'morning' | 'noon' | 'evening' | 'night';
 export type ResultKind = 'flight' | 'bus';
@@ -109,9 +113,9 @@ export function cabinOptions<T>(items: T[], row: (t: T) => ResultRow): { key: st
 }
 
 /** "7 uçuştan 3 tanesi gösteriliyor" / "5 seferden 2 tanesi gösteriliyor"; "Bu filtrelerle sonuç yok." when none shown. */
-export function summaryText(kind: ResultKind, total: number, shown: number): string {
-  if (total > 0 && shown === 0) return 'Bu filtrelerle sonuç yok.';
-  return kind === 'flight' ? `${total} uçuştan ${shown} tanesi gösteriliyor` : `${total} seferden ${shown} tanesi gösteriliyor`;
+export function summaryText(kind: ResultKind, total: number, shown: number, t: TFn = trT): string {
+  if (total > 0 && shown === 0) return t('Bu filtrelerle sonuç yok.');
+  return kind === 'flight' ? t('{total} uçuştan {shown} tanesi gösteriliyor', { total, shown }) : t('{total} seferden {shown} tanesi gösteriliyor', { total, shown });
 }
 
 export const isDefault = (f: ResultFilters) => f.sort === 'price' && f.companies.length === 0 && f.slots.length === 0 && !f.cabin;

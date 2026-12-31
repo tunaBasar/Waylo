@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { MonthGrid } from './MonthGrid';
+import { useT } from '@/lib/i18n-context';
 import {
   addMonths, clampIso, compareYm, dateFieldName, formatDmy, kindBounds, MONTH_NAMES_TR, openMonth, yearWindow, ymOf, type DateKind, type YearMonth,
 } from './calendar-utils';
@@ -35,6 +36,7 @@ export interface DateFieldProps {
 /** A single date: a button that looks like a field with the calendar icon, opening one MonthGrid in a popover. */
 export function DateField({ value, onChange, min: minProp, max: maxProp, kind, invalid, errorId, label, ariaLabel, id, placeholder = 'gg.aa.yyyy', disabled, required, className }: DateFieldProps) {
   const auto = useId();
+  const { t } = useT();
   const today = localToday();
   const { min, max } = kindBounds(kind, today, minProp, maxProp);
   const fieldId = id ?? auto;
@@ -118,32 +120,32 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
       onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(); } else trapTab(e); }}>
       {label && <label htmlFor={fieldId} className="mb-1 block text-xs font-bold text-on-surface-variant">{label}{required && <span aria-hidden="true"> *</span>}</label>}
       <button ref={button} id={fieldId} type="button" disabled={disabled} onClick={toggle}
-        aria-label={name ? dateFieldName(name, value) : undefined}
+        aria-label={name ? dateFieldName(name, value, t) : undefined}
         aria-haspopup="dialog" aria-expanded={open}
         data-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? errorId : undefined}
         className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border bg-surface-container-lowest px-3 py-2 text-left text-sm disabled:opacity-50 ${open ? 'border-primary' : 'border-outline-variant'}`}>
-        <span className={value ? 'num text-on-surface' : 'text-on-surface-variant'}>{value ? formatDmy(value) : placeholder}</span>
+        <span className={value ? 'num text-on-surface' : 'text-on-surface-variant'}>{value ? formatDmy(value) : t(placeholder)}</span>
         <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
       </button>
       {open && (
-        <div role="dialog" aria-label={label ?? ariaLabel ?? 'Tarih seç'}
+        <div role="dialog" aria-label={label ?? ariaLabel ?? t('Tarih seç')}
           className="absolute left-0 z-50 mt-2 w-[19rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-outline-variant bg-surface-container-lowest p-3 shadow-lg"
           // inside a <label> (form Field) a click on the panel must not re-activate the field button
           onClick={e => e.preventDefault()}>
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" onClick={() => go(-1)} disabled={!!minYm && compareYm(month, minYm) <= 0} aria-label="Önceki ay"
+            <button type="button" onClick={() => go(-1)} disabled={!!minYm && compareYm(month, minYm) <= 0} aria-label={t('Önceki ay')}
               className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-container disabled:opacity-35">
               <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
             </button>
             <div className="flex items-center gap-1">
-              <select aria-label="Ay" value={month.month} onChange={e => jump({ year: month.year, month: Number(e.target.value) })} className={pick}>
-                {MONTH_NAMES_TR.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
+              <select aria-label={t('Ay')} value={month.month} onChange={e => jump({ year: month.year, month: Number(e.target.value) })} className={pick}>
+                {MONTH_NAMES_TR.map((n, i) => <option key={n} value={i + 1}>{t(n)}</option>)}
               </select>
-              <select aria-label="Yıl" value={month.year} onChange={e => jump({ year: Number(e.target.value), month: month.month })} className={`${pick} num`}>
+              <select aria-label={t('Yıl')} value={month.year} onChange={e => jump({ year: Number(e.target.value), month: month.month })} className={`${pick} num`}>
                 {years.map(y => <option key={y} value={y}>{y}</option>)}
               </select>
             </div>
-            <button type="button" onClick={() => go(1)} disabled={!!maxYm && compareYm(month, maxYm) >= 0} aria-label="Sonraki ay"
+            <button type="button" onClick={() => go(1)} disabled={!!maxYm && compareYm(month, maxYm) >= 0} aria-label={t('Sonraki ay')}
               className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-container disabled:opacity-35">
               <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
             </button>

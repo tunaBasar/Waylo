@@ -4,7 +4,7 @@
 // passes the same values here, so the first client render equals the server HTML (no flash, no hydration warning).
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api } from '@/lib/api';
+import { api, setApiText } from '@/lib/api';
 import { usePathname } from 'next/navigation';
 import { LANG_COOKIE, isTurkishOnlyPath, localeOf, translate, type Dictionary, type Lang, type Values } from '@/lib/i18n';
 import { CURRENCY_COOKIE, foreignAmount, istanbulToday, type DisplayCurrency, type FxRate } from '@/lib/fx';
@@ -44,6 +44,8 @@ export function LanguageProvider({ lang: chosen, dict, currency, persistLang, ch
   // Partner, admin and /isletme stay Turkish, also in <html lang>, whatever the cookie says.
   const lang: Lang = isTurkishOnlyPath(usePathname()) ? 'tr' : chosen;
   const [rates, setRates] = useState<readonly FxRate[] | null>(null);
+  // The sentences api.ts builds itself follow the page language (set during render so the first request already has it).
+  setApiText(text => translate(dict, lang, text));
   useEffect(() => {
     document.documentElement.lang = lang;
     if (persistLang) writeCookie(LANG_COOKIE, chosen);

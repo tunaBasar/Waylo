@@ -10,6 +10,13 @@ export interface ApiResponse<T> {
 let refreshPromise: Promise<boolean> | null = null;
 
 /**
+ * DECISIONS-3112-CONTRACT 9: the sentences api.ts makes itself (connection, timeout, closed sales) in the chosen
+ * language. LanguageProvider sets the translator; without it (tests, server) the Turkish text stays. Import-free on purpose.
+ */
+let apiText: (text: string) => string = text => text;
+export function setApiText(fn: (text: string) => string): void { apiText = fn; }
+
+/**
  * D73 "Beni hatırla": the session (user, access and refresh token) lives in localStorage when remembered and in
  * sessionStorage otherwise, so closing the browser ends it. Only one of the two holds a session at a time.
  */
@@ -185,14 +192,14 @@ export const SERVICE_UNAVAILABLE_MESSAGE = 'Servis şu an yanıt vermiyor (yenid
 async function toApiError(res: Response): Promise<ApiError> {
   const body = await res.json().catch(() => null) as { message?: string; error?: string } | null;
   if (res.status === 403 && body?.error === 'ADMIN_CANNOT_PURCHASE') {
-    return new ApiError(ADMIN_CANNOT_PURCHASE_MESSAGE, 403, 'ADMIN_CANNOT_PURCHASE');
+    return new ApiError(apiText(ADMIN_CANNOT_PURCHASE_MESSAGE), 403, 'ADMIN_CANNOT_PURCHASE');
   }
   if (body?.error === 'COMMISSION_RATE_MISSING') {
-    return new ApiError(SALES_CLOSED_MESSAGE, res.status, 'COMMISSION_RATE_MISSING');
+    return new ApiError(apiText(SALES_CLOSED_MESSAGE), res.status, 'COMMISSION_RATE_MISSING');
   }
   // A service that says SERVICE_UNAVAILABLE may send an English message: the customer always reads the Turkish sentence.
   if (body?.error === 'SERVICE_UNAVAILABLE' || ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message)) {
-    return new ApiError(SERVICE_UNAVAILABLE_MESSAGE, res.status, 'SERVICE_UNAVAILABLE', body as Record<string, unknown> | null);
+    return new ApiError(apiText(SERVICE_UNAVAILABLE_MESSAGE), res.status, 'SERVICE_UNAVAILABLE', body as Record<string, unknown> | null);
   }
   return new ApiError(body?.message || res.statusText || `HTTP ${res.status}`, res.status, body?.error ?? null, body as Record<string, unknown> | null);
 }
@@ -204,7 +211,7 @@ async function parseBody<T>(res: Response): Promise<T> {
   // A 2xx envelope with success=false is a failure, never a success.
   if (body && typeof body === 'object' && (body as { success?: unknown }).success === false) {
     const b = body as { message?: string; error?: string } & Record<string, unknown>;
-    throw new ApiError(b.message || 'İşlem tamamlanamadı', res.status, b.error ?? 'UNSUCCESSFUL', b);
+    throw new ApiError(b.message || apiText('İşlem tamamlanamadı'), res.status, b.error ?? 'UNSUCCESSFUL', b);
   }
   return body as T;
 }
@@ -223,10 +230,10 @@ export function connectionErrorText(err: unknown): string | null {
   const e = (err && typeof err === 'object' ? err : null) as { status?: unknown; code?: unknown; message?: unknown } | null;
   if (!e || !(e.status === 0 || e.code === 'TIMEOUT' || e.code === 'SERVICE_UNAVAILABLE')) return null;
   // The gateway's code can come with an English body message from a service: always the Turkish sentence for it.
-  if (e.code === 'SERVICE_UNAVAILABLE') return SERVICE_UNAVAILABLE_MESSAGE;
+  if (e.code === 'SERVICE_UNAVAILABLE') return apiText(SERVICE_UNAVAILABLE_MESSAGE);
   // Status 0 is made by api.ts itself, its message is already Turkish.
   if (typeof e.message === 'string' && e.message.trim()) return e.message;
-  return e.code === 'TIMEOUT' ? 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.' : 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
+  return apiText(e.code === 'TIMEOUT' ? 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.' : 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
 }
 
 /**
@@ -240,7 +247,7 @@ async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
     try {
       return await fetch(url, init);
     } catch {
-      throw new ApiError('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.', 0, 'NETWORK');
+      throw new ApiError(apiText('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.'), 0, 'NETWORK');
     }
   }
   const controller = new AbortController();
@@ -252,9 +259,9 @@ async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (err) {
-    if (timedOut) throw new ApiError(GET_TIMEOUT_MESSAGE, 0, 'TIMEOUT');
+    if (timedOut) throw new ApiError(apiText(GET_TIMEOUT_MESSAGE), 0, 'TIMEOUT');
     if (outer?.aborted) throw err;
-    throw new ApiError('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.', 0, 'NETWORK');
+    throw new ApiError(apiText('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.'), 0, 'NETWORK');
   } finally {
     clearTimeout(timer);
     outer?.removeEventListener('abort', onOuterAbort);

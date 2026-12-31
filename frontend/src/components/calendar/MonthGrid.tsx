@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef } from 'react';
+import { useT } from '@/lib/i18n-context';
+import type { TFn } from '@/lib/i18n';
 import {
   WEEKDAYS_TR, MONTH_NAMES_TR, monthCells, monthTitle, moveDay, parseIso, rangeBand, ymKey, type YearMonth,
 } from './calendar-utils';
@@ -38,9 +40,9 @@ export interface MonthGridProps {
   className?: string;
 }
 
-const defaultLabel = (iso: string) => {
+const defaultLabel = (iso: string, t: TFn) => {
   const p = parseIso(iso);
-  return p ? `${p[2]} ${MONTH_NAMES_TR[p[1] - 1]} ${p[0]}` : iso;
+  return p ? `${p[2]} ${t(MONTH_NAMES_TR[p[1] - 1])} ${p[0]}` : iso;
 };
 
 /**
@@ -49,6 +51,7 @@ const defaultLabel = (iso: string) => {
  */
 export function MonthGrid({ ym, min, max, start, end, dayInfo, onSelect, onNeedDay, onEscape, dayTestId, hideTitle, className }: MonthGridProps) {
   const root = useRef<HTMLDivElement>(null);
+  const { t } = useT();
   const cells = monthCells(ym, min, max);
   // Roving tabindex: the start day, else the first enabled day of this month.
   const firstEnabled = cells.find((c): c is string => !!c && !dayInfo?.(c).disabled) ?? null;
@@ -72,9 +75,9 @@ export function MonthGrid({ ym, min, max, start, end, dayInfo, onSelect, onNeedD
 
   return (
     <div ref={root} className={className} data-cal-month={ymKey(ym)}>
-      {!hideTitle && <p className="mb-2 text-center font-display text-lg text-on-surface">{monthTitle(ym)}</p>}
+      {!hideTitle && <p className="mb-2 text-center font-display text-lg text-on-surface">{monthTitle(ym, t)}</p>}
       <div className="grid grid-cols-7 gap-y-1 text-center">
-        {WEEKDAYS_TR.map(w => <span key={w} className="py-1 text-xs font-bold text-on-surface-variant" aria-hidden="true">{w}</span>)}
+        {WEEKDAYS_TR.map(w => <span key={w} className="py-1 text-xs font-bold text-on-surface-variant" aria-hidden="true">{t(w)}</span>)}
         {cells.map((iso, i) => {
           if (!iso) return <span key={`b${i}`} aria-hidden="true" />;
           const info = dayInfo?.(iso) ?? {};
@@ -85,7 +88,7 @@ export function MonthGrid({ ym, min, max, start, end, dayInfo, onSelect, onNeedD
           return (
             <button key={iso} type="button" disabled={info.disabled} data-cal-day={iso} data-testid={dayTestId}
               tabIndex={iso === tabDay ? 0 : -1}
-              aria-label={info.ariaLabel ?? defaultLabel(iso)} aria-pressed={selected}
+              aria-label={info.ariaLabel ?? defaultLabel(iso, t)} aria-pressed={selected}
               onClick={() => onSelect(iso)} onKeyDown={e => onKeyDown(e, iso)}
               className={`relative flex min-h-12 flex-col items-center justify-center px-0.5 text-sm leading-tight disabled:cursor-not-allowed ${
                 edge ? 'rounded-lg bg-primary text-on-primary'

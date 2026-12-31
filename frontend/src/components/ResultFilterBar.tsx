@@ -7,6 +7,7 @@ import {
   SLOT_OPTIONS, SORT_OPTIONS, isDefault, summaryText, toggle,
   type ResultFilters, type ResultKind,
 } from '@/lib/result-filters';
+import { useT } from '@/lib/i18n-context';
 
 interface Props {
   kind: ResultKind;
@@ -26,8 +27,9 @@ const chip = (on: boolean) =>
 
 export function ResultFilterBar({ kind, value, onChange, companies, cabins = [], total, shown }: Props) {
   const id = useId();
-  const groupLabel = kind === 'flight' ? 'Uçuşları sırala ve filtrele' : 'Seferleri sırala ve filtrele';
-  const companyTitle = kind === 'flight' ? 'Havayolu' : 'Firma';
+  const { t } = useT();
+  const groupLabel = kind === 'flight' ? t('Uçuşları sırala ve filtrele') : t('Seferleri sırala ve filtrele');
+  const companyTitle = kind === 'flight' ? t('Havayolu') : t('Firma');
   // A selected company missing from the new day stays visible so it can be cleared.
   const listed = [...companies, ...value.companies.filter(c => !companies.some(x => x.name === c)).map(name => ({ name, count: 0 }))];
   const empty = total > 0 && shown === 0;
@@ -37,7 +39,7 @@ export function ResultFilterBar({ kind, value, onChange, companies, cabins = [],
     <div role="group" aria-label={groupLabel} data-testid="result-filters"
       className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span id={`${id}-sort`} className="font-display text-base text-on-surface">Sıralama</span>
+        <span id={`${id}-sort`} className="font-display text-base text-on-surface">{t('Sıralama')}</span>
         <div role="radiogroup" aria-labelledby={`${id}-sort`} className="inline-flex flex-wrap rounded-lg border border-outline-variant bg-surface-container-lowest p-0.5">
           {SORT_OPTIONS.map(o => {
             const on = value.sort === o.key;
@@ -45,7 +47,7 @@ export function ResultFilterBar({ kind, value, onChange, companies, cabins = [],
               <button key={o.key} type="button" role="radio" aria-checked={on} data-testid={`sort-${o.key}`}
                 onClick={() => onChange({ ...value, sort: o.key })}
                 className={`min-h-9 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? 'bg-primary font-semibold text-on-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
-                {o.label}
+                {t(o.label)}
               </button>
             );
           })}
@@ -53,14 +55,14 @@ export function ResultFilterBar({ kind, value, onChange, companies, cabins = [],
       </div>
 
       <fieldset className="flex flex-wrap items-center gap-2 border-t border-outline-variant pt-3">
-        <legend className="sr-only">Kalkış saati</legend>
-        <span aria-hidden className="mr-1 w-20 text-xs text-on-surface-variant">Kalkış</span>
+        <legend className="sr-only">{t('Kalkış saati')}</legend>
+        <span aria-hidden className="mr-1 w-20 text-xs text-on-surface-variant">{t('Kalkış')}</span>
         {SLOT_OPTIONS.map(s => {
           const on = value.slots.includes(s.key);
           return (
-            <button key={s.key} type="button" aria-pressed={on} aria-label={`${s.label} ${s.range}`} data-testid={`slot-${s.key}`}
+            <button key={s.key} type="button" aria-pressed={on} aria-label={`${t(s.label)} ${s.range}`} data-testid={`slot-${s.key}`}
               onClick={() => onChange({ ...value, slots: toggle(value.slots, s.key) })} className={chip(on)}>
-              <span>{s.label}</span>
+              <span>{t(s.label)}</span>
               <span className={`num text-xs ${on ? 'text-on-primary' : 'text-on-surface-variant'}`}>{s.range}</span>
             </button>
           );
@@ -88,13 +90,13 @@ export function ResultFilterBar({ kind, value, onChange, companies, cabins = [],
 
       {kind === 'flight' && (cabins.length > 1 || value.cabin) && (
         <fieldset className="flex flex-wrap items-center gap-2">
-          <legend className="sr-only">Kabin</legend>
-          <span aria-hidden className="mr-1 w-20 text-xs text-on-surface-variant">Kabin</span>
+          <legend className="sr-only">{t('Kabin')}</legend>
+          <span aria-hidden className="mr-1 w-20 text-xs text-on-surface-variant">{t('Kabin')}</span>
           {(cabins.length > 1 ? cabins : [{ key: value.cabin ?? '', label: value.cabin === 'BUSINESS' ? 'Business' : value.cabin === 'ECONOMY' ? 'Ekonomi' : value.cabin ?? '' }]).map(c => {
             const on = value.cabin === c.key;
             return (
               <button key={c.key} type="button" aria-pressed={on} data-testid={`cabin-${c.key}`}
-                onClick={() => onChange({ ...value, cabin: on ? null : c.key })} className={chip(on)}>{c.label}</button>
+                onClick={() => onChange({ ...value, cabin: on ? null : c.key })} className={chip(on)}>{t(c.label)}</button>
             );
           })}
         </fieldset>
@@ -102,12 +104,12 @@ export function ResultFilterBar({ kind, value, onChange, companies, cabins = [],
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-3">
         <p role="status" className="text-sm text-on-surface-variant" data-testid="result-summary">
-          {empty ? 'Bu filtrelerle sonuç yok.' : <span className="tabular-nums">{summaryText(kind, total, shown)}</span>}
+          {empty ? t('Bu filtrelerle sonuç yok.') : <span className="tabular-nums">{summaryText(kind, total, shown, t)}</span>}
         </p>
         {!isDefault({ ...value, sort: 'price' }) && (
           <button type="button" onClick={clear}
             className="min-h-9 rounded-lg px-2 text-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            Filtreleri temizle
+            {t('Filtreleri temizle')}
           </button>
         )}
       </div>

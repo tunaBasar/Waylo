@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MonthGrid, type DayInfo } from './MonthGrid';
+import { useT } from '@/lib/i18n-context';
 import {
   addMonths, cheapestDates, compareYm, monthCells, monthTitle, ymKey, ymOf, type YearMonth,
 } from './calendar-utils';
@@ -31,6 +32,7 @@ const navButton = 'flex h-11 w-11 items-center justify-center rounded-full bg-su
  * what a click means (lib/plan.ts clickDay).
  */
 export function DateRangePicker({ min, max, checkIn, checkOut, onDayClick, dayInfo, prices, dayTestId, legend = true, className }: DateRangePickerProps) {
+  const { t } = useT();
   const minYm = ymOf(min) ?? { year: 1970, month: 1 };
   const maxYm = ymOf(max) ?? minYm;
   const [month, setMonth] = useState<YearMonth>(() => ymOf(checkIn ?? min) ?? minYm);
@@ -84,12 +86,12 @@ export function DateRangePicker({ min, max, checkIn, checkOut, onDayClick, dayIn
       <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" onClick={() => go(-1)} disabled={!canPrev} aria-label="Önceki ay" className={navButton}>
+            <button type="button" onClick={() => go(-1)} disabled={!canPrev} aria-label={t('Önceki ay')} className={navButton}>
               <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
             </button>
-            <p className="font-display text-lg text-on-surface" aria-live="polite">{monthTitle(month)}</p>
+            <p className="font-display text-lg text-on-surface" aria-live="polite">{monthTitle(month, t)}</p>
             {/* phones show one month, so the next button lives here; from md up it sits above the second month */}
-            <button type="button" onClick={() => go(1)} disabled={!canNext} aria-label="Sonraki ay" className={`${navButton} md:invisible`}>
+            <button type="button" onClick={() => go(1)} disabled={!canNext} aria-label={t('Sonraki ay')} className={`${navButton} md:invisible`}>
               <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
             </button>
           </div>
@@ -99,8 +101,8 @@ export function DateRangePicker({ min, max, checkIn, checkOut, onDayClick, dayIn
           <div className="hidden md:block">
             <div className="mb-2 flex items-center justify-between">
               <span className="h-11 w-11" aria-hidden="true" />
-              <p className="font-display text-lg text-on-surface">{monthTitle(second)}</p>
-              <button type="button" onClick={() => go(1)} disabled={compareYm(second, maxYm) >= 0} aria-label="Sonraki ay" className={navButton}>
+              <p className="font-display text-lg text-on-surface">{monthTitle(second, t)}</p>
+              <button type="button" onClick={() => go(1)} disabled={compareYm(second, maxYm) >= 0} aria-label={t('Sonraki ay')} className={navButton}>
                 <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
               </button>
             </div>
@@ -110,10 +112,10 @@ export function DateRangePicker({ min, max, checkIn, checkOut, onDayClick, dayIn
       </div>
       {legend && (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
-          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-primary" aria-hidden="true" />Giriş ve çıkış</span>
-          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-tertiary" aria-hidden="true" />Ortalamadan uygun gece</span>
-          <span className="flex items-center gap-1.5"><span className="line-through">12</span>Dolu</span>
-          <span>Gecelik fiyat</span>
+          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-primary" aria-hidden="true" />{t('Giriş ve çıkış')}</span>
+          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-tertiary" aria-hidden="true" />{t('Ortalamadan uygun gece')}</span>
+          <span className="flex items-center gap-1.5"><span className="line-through">12</span>{t('Dolu')}</span>
+          <span>{t('Gecelik fiyat')}</span>
         </div>
       )}
     </div>
