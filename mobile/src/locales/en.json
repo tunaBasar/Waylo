@@ -138,6 +138,10 @@
     "one": "Free cancellation up to {count} day before",
     "other": "Free cancellation up to {count} days before"
   },
+  "{count} gün sonra": {
+    "one": "in {count} day",
+    "other": "in {count} days"
+  },
   "{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.": {
     "one": "{count} day is charged. If you return by {time} on {date}, you pay for {days} days.",
     "other": "{count} days are charged. If you return by {time} on {date}, you pay for {days} days."
@@ -270,8 +274,11 @@
   "{d} gün {h} saat": "{d} d {h} h",
   "{d} gün öncesine kadar ücretsiz iptal": "Free cancellation up to {d} days before",
   "{d} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {d} days",
+  "{date} {weekday}": "{weekday} {date}",
+  "{date} {weekday}, {time}": "{weekday} {date}, {time}",
   "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
   "{date}, dolu": "{date}, booked",
+  "{day} {month}": "{day} {month}",
   "{day} Ağustos'a kadar": "until {day} August",
   "{day} Aralık'a kadar": "until {day} December",
   "{day} Eylül'e kadar": "until {day} September",
@@ -381,9 +388,14 @@
   "{prefix} {label}": "{prefix} {label}",
   "{prefix}Ad ve soyadı kimlikteki gibi girin.": "{prefix}Enter your first and last name as on your ID.",
   "{price}'den": "from {price}",
+  "{price}'den başlayan": "from {price}",
   "{price}'den başlayan toplam": "Total from {price}",
   "{product} sepete eklendi": "{product} added to cart",
   "{product} sepette güncellendi": "{product} updated in your cart",
+  "{range}, {count} gece": {
+    "one": "{range}, {count} night",
+    "other": "{range}, {count} nights"
+  },
   "{rooms} {from}'den başlayan": "{rooms} from {from}",
   "{rooms} oda · {adults} yetişkin · {ages} çocuk{ya}": "{rooms} rooms · {adults} adults · {ages} children{ya}",
   "{score} / 5 ({count} değerlendirme)": {
@@ -445,6 +457,7 @@
   "Açıklama: {join}": "Legend: {join}",
   "Açıklama: boş, seçili, kadın yolcu {female}, erkek yolcu {male}": "Key: free, selected, female passenger {female}, male passenger {male}",
   "Açıklama: boş, seçili, kadın yolcu K, erkek yolcu E": "Legend: available, selected, female passenger K, male passenger E",
+  "Ad": "First name",
   "Ad soyad": "Full name",
   "Ad soyad (ehliyetteki gibi)": "Full name (as on the driving licence)",
   "Ad soyad en fazla 200 karakter olabilir.": "The full name can be at most 200 characters.",
@@ -1555,6 +1568,7 @@
   "Kompakt": "Compact",
   "Konaklama {g} TL'den başlıyor": "Stays from {g} TL",
   "Konaklama {price} TL'den başlıyor": "Stays from {price} TL",
+  "Konaklama {price}'den başlıyor": "Stays from {price}",
   "Konaklama vergisi": "Accommodation tax",
   "Konaklamanız tamamlanıp çıkışınız (check-out) kaydedildikten sonra yorum yapabilirsiniz.": "You can write a review once your stay is complete and your check-out is recorded.",
   "Kontrol et": "Check",
@@ -2019,6 +2033,7 @@
   "Silinemedi": "Could not be deleted",
   "Sipariş": "Order",
   "Sipariş {slice}": "Order {slice}",
+  "Sipariş #{id}": "Order #{id}",
   "Sipariş #{orderNo}": "Order #{orderNo}",
   "Sipariş #{slice}": "Order #{slice}",
   "Sipariş bilgisi bulunamadı.": "Order details not found.",
@@ -2420,6 +2435,7 @@
   "Yolcu bilgileri ({picked} / {MAX_SEATS} koltuk)": "Passenger details ({picked} / {MAX_SEATS} seats)",
   "Yolcu bilgileri aydınlatma metnini onaylıyorum": "I acknowledge the passenger privacy notice",
   "Yolcu bilgileri eksik, istenen tüm alanları doldurun.": "Passenger details are missing, fill in all the required fields.",
+  "Yolcu bilgileri geçersiz. Alanları kontrol edin.": "The traveller details are not valid. Check the fields.",
   "Yolcu bilgileri havayolu tarafından kabul edilmedi, kimlikteki gibi kontrol edin.": "The airline did not accept the passenger details, check them against the ID.",
   "Yolcu bilgileri şifreli saklanır, ekranda kısaltılmış görünür ve son seyahat gününden 30 gün sonra silinir.": "Passenger details are stored encrypted, shown shortened on screen and deleted 30 days after the last travel day.",
   "Yolcu bilgilerinin bilet düzenlenmesi ve otobüs firmasının U-ETDS bildirimi için firmaya aktarılmasını kabul ediyorum.": "I agree that the passenger details are passed to the bus company to issue the ticket and for its U-ETDS report.",
@@ -2468,21 +2484,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Ad": "First name",
-  "Konaklama {price}'den başlıyor": "Stays from {price}",
-  "Sipariş #{id}": "Order #{id}",
-  "Yolcu bilgileri geçersiz. Alanları kontrol edin.": "The traveller details are not valid. Check the fields.",
-  "{count} gün sonra": {
-    "one": "in {count} day",
-    "other": "in {count} days"
-  },
-  "{date} {weekday}": "{weekday} {date}",
-  "{date} {weekday}, {time}": "{weekday} {date}, {time}",
-  "{day} {month}": "{day} {month}",
-  "{price}'den başlayan": "from {price}",
-  "{range}, {count} gece": {
-    "one": "{range}, {count} night",
-    "other": "{range}, {count} nights"
-  }
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
