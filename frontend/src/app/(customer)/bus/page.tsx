@@ -56,6 +56,8 @@ import {
 } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
+import { departureDay, guardianErrors, guardianPayload, GENDER_FIRST_TEXT } from '@/lib/bus-guardian';
+import { BusGuardianFields } from '@/components/bus/BusGuardianFields';
 
 /** Bus seat gender is locked to the seat: a saved traveller never changes it (D114). */
 const BUS_SKIP: (keyof CardFields)[] = ['gender'];
@@ -70,12 +72,14 @@ const busRow = (o: TripOffer): ResultRow => ({
 interface Picked {
   seatNo: number; firstName: string; lastName: string; gender: Gender; disabled: boolean;
   identityType: IdentityType; identityNumber: string; nationality: string; nationalityQuery: string;
+  /** DECISIONS-3112 3.1 (lib/bus-guardian) */
+  birthDate: string; guardianSeatNo: number | null; guardianName: string; guardianPhone: string;
 }
 
 /** A guest's bus form kept through the sign-in (lib/form-draft, memory only). */
 interface BusFormDraft {
   picked: Picked[]; saveState: Record<number, SaveState>; contactPhone: string | null; contactEmail: string | null;
-  kvkkConsent: boolean; defaultGender: Gender;
+  kvkkConsent: boolean; defaultGender: Gender | null;
 }
 
 function BusContent() {
@@ -100,7 +104,8 @@ function BusContent() {
   const [selected, setSelected] = useState<TripOffer | null>(null);
   const [seatMap, setSeatMap] = useState<SeatMap | null>(null);
   const [picked, setPicked] = useState<Picked[]>([]);
-  const [defaultGender, setDefaultGender] = useState<Gender>('MALE');
+  // 3.1: nobody is preselected, the gender is chosen before the first seat
+  const [defaultGender, setDefaultGender] = useState<Gender | null>(null);
   // booking contact and KVKK consent (BUS-COMPLIANCE section 3); e-mail prefilled from the account
   const [contactPhoneTyped, setContactPhone] = useState<string | null>(null);
   const [contactEmail, setContactEmail] = useState<string | null>(null);
@@ -285,8 +290,10 @@ function BusContent() {
         return p.filter(x => x.seatNo !== seatNo);
       }
       if (p.length >= 5) { setError('Tek seferde en fazla 5 koltuk seçilebilir.'); return p; }
+      if (!defaultGender) { setError(GENDER_FIRST_TEXT); return p; }
       const pre = p.length === 0 ? passengerPrefill(user, authLoading) : null;
-      return [...p, { seatNo, firstName: pre?.firstName ?? '', lastName: pre?.lastName ?? '', gender: defaultGender, disabled: false, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' }];
+      return [...p, { seatNo, firstName: pre?.firstName ?? '', lastName: pre?.lastName ?? '', gender: defaultGender, disabled: false, identityType: 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '',
+        birthDate: '', guardianSeatNo: null, guardianName: '', guardianPhone: '' }];
     });
   }
 
@@ -306,14 +313,16 @@ function BusContent() {
   const cart = useCartItems();
   const contactPhone = contactPhoneTyped ?? (params.get('leg') === 'return' ? outboundBusPhone(cart, plan) : '');
   const contactErr = contactErrors(contactPhone, email);
+  const tripDay = departureDay(selected?.departureAt);
   const identities = picked.map(p => ({ identityType: p.identityType, identityNumber: p.identityNumber, nationality: p.nationality }));
   const duplicateAt = duplicateIdentityIndex(identities);
   const ready = picked.length > 0 && picked.every(p => nameComplete(p.firstName, p.lastName)) && conflicts.size === 0
     && identities.every(i => identityError(i) === null) && duplicateAt < 0
-    && !contactErr.phone && !contactErr.email && kvkkConsent;
+    && !contactErr.phone && !contactErr.email && kvkkConsent
+    && picked.every(p => Object.keys(guardianErrors(p, picked, tripDay)).length === 0);
   const passengersPayload = () => picked.map(p => ({
     seatNo: p.seatNo, name: passengerFullName(p.firstName, p.lastName), gender: p.gender, ...identityPayload(p),
-    ...(p.disabled ? { disabled: true } : {}),
+    ...(p.disabled ? { disabled: true } : {}), ...guardianPayload(p, tripDay),
   }));
   const contactPayload = () => ({ contactPhone: contactPhone.trim(), contactEmail: email.trim(), kvkkConsent });
 
@@ -425,7 +434,7 @@ function BusContent() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
             <div className="flex items-center gap-3 text-xs text-on-surface-variant">
-              <span>Yeni seçimde cinsiyet:</span>
+              <span>Koltuk seçmeden önce cinsiyet:</span>
               {(['MALE', 'FEMALE'] as Gender[]).map(g => (
                 <label key={g} className="flex items-center gap-1">
                   <input type="radio" name="g" checked={defaultGender === g} onChange={() => setDefaultGender(g)} />{GENDER_LABEL[g]}
@@ -512,6 +521,7 @@ function BusContent() {
                   </label>
                 </div>
                 {idErr && <p id={`bus-id-err-${p.seatNo}`} role="alert" className="w-full pl-16 text-xs text-error">{idErr}</p>}
+                <BusGuardianFields p={p} all={picked} day={tripDay} showErrors={false} onChange={patch => setPassenger(p.seatNo, patch)} />
                 {duplicateAt === idx && <p className="w-full pl-16 text-xs text-error">Aynı kimlik bilgisi başka bir yolcuda var.</p>}
                 {checkMode(p) && (
                   <div className="w-full pl-16">

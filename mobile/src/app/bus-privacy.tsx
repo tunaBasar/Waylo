@@ -10,7 +10,7 @@ import { useStyles } from '@/theme/ThemeContext';
 const SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Hangi bilgiler alınır',
-    body: 'Her yolcu için ad, soyad, cinsiyet, koltuk numarası, T.C. kimlik numarası (yabancı uyruklu yolcular için pasaport numarası ve uyruk) ve isteğe bağlı engelli yolcu bilgisi; biletleme için iletişim telefonu ve e-posta adresi.',
+    body: 'Her yolcu için ad, soyad, cinsiyet, doğum tarihi, koltuk numarası, T.C. kimlik numarası (yabancı uyruklu yolcular için pasaport numarası ve uyruk) ve isteğe bağlı engelli yolcu bilgisi; kalkış günü 18 yaşından küçük yolcular için velinin adı soyadı ve telefonu; biletleme için iletişim telefonu ve e-posta adresi.',
   },
   {
     title: 'Neden ve kime aktarılır',

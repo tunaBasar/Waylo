@@ -11,6 +11,7 @@ import {
   partnerBusApi, busErrorMessage, BOOKING_STATUS_LABEL, GENDER_LABEL, formatMoney, formatTripTime, type TripManifest,
 } from '@/lib/bus';
 import { IDENTITY_TYPE_LABEL, manifestCsv } from '@/lib/identity';
+import { guardianLine, manifestAgeText } from '@/lib/bus-guardian';
 import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
 
 type ManifestRow = TripManifest['rows'][number];
@@ -71,6 +72,15 @@ function ManifestContent() {
                 ),
               },
               { key: 'gender', header: 'Cinsiyet', cell: r => GENDER_LABEL[r.gender] },
+              {
+                key: 'age', header: 'Yaş / Veli',
+                cell: r => (
+                  <span className="text-xs">
+                    <span className="num">{manifestAgeText(r.age)}</span>
+                    {r.guardianName && <span className="block">{guardianLine(r.guardianName)}{r.guardianPhone ? `, ${r.guardianPhone}` : ''}</span>}
+                  </span>
+                ),
+              },
               {
                 key: 'identity', header: 'Kimlik',
                 cell: r => r.identityNumber

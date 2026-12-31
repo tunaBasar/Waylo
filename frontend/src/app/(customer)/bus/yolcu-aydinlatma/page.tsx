@@ -10,9 +10,9 @@ export default function BusPassengerPrivacyPage() {
       </p>
       <h2 className="text-base font-semibold">Hangi bilgiler alınır</h2>
       <p>
-        Her yolcu için ad, soyad, cinsiyet, koltuk numarası, T.C. kimlik numarası (yabancı uyruklu yolcular için
-        pasaport numarası ve uyruk) ve isteğe bağlı engelli yolcu bilgisi; biletleme için iletişim telefonu ve e-posta
-        adresi.
+        Her yolcu için ad, soyad, cinsiyet, doğum tarihi, koltuk numarası, T.C. kimlik numarası (yabancı uyruklu
+        yolcular için pasaport numarası ve uyruk) ve isteğe bağlı engelli yolcu bilgisi; kalkış günü 18 yaşından küçük
+        yolcular için velinin adı soyadı ve telefonu; biletleme için iletişim telefonu ve e-posta adresi.
       </p>
       <h2 className="text-base font-semibold">Neden ve kime aktarılır</h2>
       <p>

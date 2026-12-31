@@ -27,7 +27,7 @@ export interface DocItem {
   returnBranch?: { name?: string | null; address?: string | null } | null;
   /** Bus booking id (fulfillmentRef) and, resolved by the caller from its e-ticket (`busDocOf`), every passenger with seat (PERSONA-FIXES 9.3). */
   fulfillmentRef?: string | null;
-  bus?: { pnr?: string | null; passengers?: DocPassenger[] | null } | null;
+  bus?: { pnr?: string | null; passengers?: DocPassenger[] | null; /** DECISIONS-3112 3.1: "Koltuk 5: Ayşe Yılmaz" per minor */ guardians?: string[] | null } | null;
   flight?: {
     airline?: string | null; flightNumber?: string | null; departureAt?: string | null; arrivalAt?: string | null;
     passengerFirstName?: string | null; passengerLastName?: string | null; pnr?: string | null;
@@ -110,13 +110,15 @@ export function docPassengerLines(passengers: DocPassenger[] | null | undefined)
 }
 
 /** The bus part of a document from the e-ticket: booking code and every not cancelled ticket as a passenger with seat. */
-export function busDocOf(t: { pnr?: string | null; booking?: { tickets?: { seatNo: number; passengerName: string; status?: string | null }[] | null } | null } | null | undefined): DocItem['bus'] {
+export function busDocOf(t: { pnr?: string | null; booking?: { tickets?: { seatNo: number; passengerName: string; status?: string | null; guardianName?: string | null }[] | null } | null } | null | undefined): DocItem['bus'] {
   if (!t) return null;
   const tickets = (t.booking?.tickets ?? []).filter((x) => x.status !== 'CANCELLED' && x.status !== 'EXPIRED');
   return {
     pnr: t.pnr ?? null,
     passengers: [...tickets].sort((a, b) => a.seatNo - b.seatNo)
       .map((x, index) => ({ index, firstName: x.passengerName, lastName: '', seats: [String(x.seatNo)] })),
+    guardians: [...tickets].sort((a, b) => a.seatNo - b.seatNo).filter((x) => (x.guardianName ?? '').trim())
+      .map((x) => `Koltuk ${x.seatNo}: ${(x.guardianName ?? '').trim()}`),
   };
 }
 
@@ -174,6 +176,7 @@ function itemRows(i: DocItem): string {
     out.push(row('Varış', docDateTime(i.returnAt)));
     out.push(row('PNR', i.bus?.pnr));
     docPassengerLines(i.bus?.passengers).forEach((l) => out.push(row('Yolcu', l)));
+    (i.bus?.guardians ?? []).forEach((l) => out.push(row('Veli', l)));
   } else if (i.vertical === 'HOTEL') {
     out.push(row('Otel', i.hotel?.name));
     out.push(row('Adres', joinNonEmpty([i.hotel?.address, i.hotel?.city], ', ')));

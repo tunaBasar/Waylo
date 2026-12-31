@@ -6,6 +6,7 @@ import {
   customerBusApi, busErrorMessage, eTicketPartyLines, formatMoney, formatTripTime, GENDER_LABEL, type BusETicket,
 } from '@/lib/bus';
 import { busPolicyText, type PlatformPolicy } from '@/lib/cancellation';
+import { guardianLine } from '@/lib/bus-guardian';
 
 export function BusETicketView({ bookingId, rule }: { bookingId: string; rule?: PlatformPolicy }) {
   const [ticket, setTicket] = useState<BusETicket | null>(null);
@@ -48,6 +49,7 @@ export function BusETicketView({ bookingId, rule }: { bookingId: string; rule?: 
           <li key={t.id}>
             Koltuk {t.seatNo}: {t.passengerName} ({GENDER_LABEL[t.gender]}){t.identityNumber ? `, ${t.identityNumber}` : ''}
             {' · '}{formatMoney(t.price, ticket.booking.currency)}
+            {guardianLine(t.guardianName) && <span className="block">{guardianLine(t.guardianName)}</span>}
             <span className="block text-outline">Bilet no: {t.id}</span>
           </li>
         ))}

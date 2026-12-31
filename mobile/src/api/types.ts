@@ -217,7 +217,9 @@ export interface BusSaleInfo {
   /** The carrier's own address from its bus settings (BUS-COMPLIANCE 10.2 d); missing on older responses. */
   carrierAddress?: string | null;
 }
-export interface PassengerInput { seatNo: number; name: string; gender: Gender; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string; disabled?: boolean }
+export interface PassengerInput { seatNo: number; name: string; gender: Gender; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string; nationality?: string; disabled?: boolean;
+  /** DECISIONS-3112 3.1 (features/bus/guardian) */
+  birthDate?: string; guardianName?: string; guardianPhone?: string; guardianSeatNo?: number }
 
 export interface TripStop {
   seq: number;

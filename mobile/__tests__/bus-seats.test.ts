@@ -51,10 +51,11 @@ describe('bus seat helpers', () => {
   });
   it('passengersReady needs first and last names', () => {
     expect(passengersReady([], new Set())).toBe(false);
-    const ok = { ...newPassenger(1, 'MALE'), identityNumber: tckn('123456789') };
+    const ok = { ...newPassenger(1, 'MALE'), identityNumber: tckn('123456789'), birthDate: '1990-05-01' };
     expect(passengersReady([{ ...ok, firstName: 'Ay', lastName: '' }], new Set())).toBe(false);
     expect(passengersReady([{ ...ok, firstName: '', lastName: 'Ay' }], new Set())).toBe(false);
-    expect(passengersReady([{ ...ok, firstName: 'A', lastName: 'Y' }], new Set())).toBe(true);
+    expect(passengersReady([{ ...ok, firstName: 'A', lastName: 'Y' }], new Set(), '2027-01-01')).toBe(true);
+    expect(passengersReady([{ ...ok, firstName: 'A', lastName: 'Y', birthDate: '' }], new Set(), '2027-01-01')).toBe(false);
     expect(passengersReady([{ ...ok, firstName: 'A', lastName: 'Y', identityNumber: '123' }], new Set())).toBe(false);
     const other = { ...newPassenger(2, 'MALE'), firstName: 'Ali', lastName: 'Veli', identityNumber: tckn('123456789') };
     expect(passengersReady([{ ...ok, firstName: 'A', lastName: 'Y' }, other], new Set())).toBe(false);
@@ -89,7 +90,7 @@ describe('bus seat helpers', () => {
     expect(busCartRequest({ tripId: 't', fromSeq: 0, toSeq: 2 }, [{ ...newPassenger(4, 'FEMALE'), firstName: ' Ayşe ', lastName: ' Y ', identityNumber: tckn('123456789') }], contact))
       .toEqual({
         tripId: 't', fromSeq: 0, toSeq: 2,
-        passengers: [{ seatNo: 4, name: 'Ayşe Y', gender: 'FEMALE', identityType: 'TCKN', identityNumber: tckn('123456789') }],
+        passengers: [{ seatNo: 4, name: 'Ayşe Y', gender: 'FEMALE', identityType: 'TCKN', identityNumber: tckn('123456789'), birthDate: '' }],
         contactPhone: '0532 000 00 00', contactEmail: 'a@b.co', kvkkConsent: true,
       });
     const disabled = busCartRequest({ tripId: 't', fromSeq: 0, toSeq: 2 }, [{ ...newPassenger(1, 'MALE'), firstName: 'A', lastName: 'B', disabled: true, identityNumber: tckn('123456789') }], contact);

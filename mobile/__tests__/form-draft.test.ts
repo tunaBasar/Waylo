@@ -32,7 +32,7 @@ test('logout and adding to the cart drop the draft', () => {
 
 test('bus seats go back to the signed-in user only, never to a guest or after logout', () => {
   dropFormDraft();
-  saveBusDraft('t1|1|3', [{ seatNo: 3, firstName: 'Ali', lastName: 'Veli', gender: 'MALE', disabled: false, identityType: 'TCKN', identityNumber: '10000000146', nationality: '' }]);
+  saveBusDraft('t1|1|3', [{ seatNo: 3, firstName: 'Ali', lastName: 'Veli', gender: 'MALE', disabled: false, identityType: 'TCKN', identityNumber: '10000000146', nationality: '', birthDate: '', guardianSeatNo: null, guardianName: '', guardianPhone: '' }]);
   expect(takeBusDraft('t1|1|3', null)).toBeNull();
   formDraftUserChanged(null);
   expect(takeBusDraft('t1|1|3', 'u1')).toBeNull();

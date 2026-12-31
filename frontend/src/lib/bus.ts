@@ -155,6 +155,8 @@ export interface Ticket {
   identityType?: IdentityType | null; identityNumber?: string | null; nationality?: string | null;
   /** "Engelli yolcu" (BUS-COMPLIANCE section 3) */
   disabled?: boolean;
+  /** DECISIONS-3112 3.1: "Veli" of a minor; null for adults, missing on old tickets */
+  guardianName?: string | null;
 }
 export interface BusBooking {
   id: string; organizationId: string; tripId: string; fromSeq: number; toSeq: number; currency: string;
@@ -187,6 +189,8 @@ export interface BusSaleInfo {
 export interface PassengerInput {
   seatNo: number; name: string; gender: Gender; identityType: IdentityType; identityNumber: string; nationality?: string;
   disabled?: boolean;
+  /** DECISIONS-3112 3.1 (lib/bus-guardian): birth date always, guardian only for a minor on the departure day */
+  birthDate?: string; guardianName?: string; guardianPhone?: string; guardianSeatNo?: number;
 }
 /** contactPhone/contactEmail/kvkkConsent: BUS-COMPLIANCE section 3, required by the backend for new bookings. */
 export interface BusOrderRequest {
@@ -201,6 +205,8 @@ export interface ManifestPassenger {
   identityType: IdentityType | null; identityNumber: string | null; nationality: string | null; disabled: boolean;
   contactPhone: string | null; contactEmail: string | null; boardingStop: string | null; alightingStop: string | null;
   price: number; status: BookingStatus; bookedAt: string | null;
+  /** 3.1: age on the boarding day and the guardian; null on adults and old tickets without a birth date */
+  age?: number | null; guardianName?: string | null; guardianPhone?: string | null;
 }
 export interface TripManifest { tripId: string; code: string; departureAt: string; tripStatus: 'PUBLISHED' | 'CANCELLED'; rows: ManifestPassenger[] }
 
@@ -519,6 +525,8 @@ const ERROR_TEXT: Record<string, string> = {
   COMMISSION_RATE_MISSING: SALES_CLOSED_MESSAGE,
   INVALID_IDENTITY: 'Yolcu kimlik bilgileri geçersiz. T.C. kimlik no veya pasaport ve uyruk bilgisini kontrol edin.',
   DUPLICATE_IDENTITY: 'Aynı kimlik bilgisi bir biletleme içinde iki kez kullanılamaz.',
+  GUARDIAN_REQUIRED: '18 yaşından küçük yolcu için veli adı ve telefonu gerekli.',
+  INVALID_BIRTH_DATE: 'Yolcunun doğum tarihi geçersiz.',
   SCHEDULE_CODE_TAKEN: 'Bu plan kodu zaten kullanılıyor. Başka bir kod seçin.',
   INVALID_SCHEDULE: 'Plan bilgileri geçersiz: gün seçimi, tarih aralığı, kaç gün ileri ve durak saatlerini kontrol edin.',
 };

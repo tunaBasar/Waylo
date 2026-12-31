@@ -1,5 +1,6 @@
 import { ApiError, type BusSaleInfo, type Gender, type SeatLayout, type SeatState } from '@/api';
 import { duplicateIdentityIndex, identityError, identityPayload, type IdentityInput } from '@/features/bus/identity';
+import { departureDay, guardianErrors, guardianPayload } from '@/features/bus/guardian';
 
 export const GENDER_LABEL: Record<Gender, string> = { FEMALE: 'Kadın', MALE: 'Erkek' };
 export const MAX_SEATS = 5;
@@ -84,6 +85,8 @@ const ERROR_TEXT: Record<string, string> = {
   SEGMENT_NOT_OFFERED: 'Bu güzergah için fiyat yok.',
   INVALID_IDENTITY: 'Yolcu kimlik bilgileri geçersiz. T.C. kimlik no veya pasaport ve uyruk bilgisini kontrol edin.',
   DUPLICATE_IDENTITY: 'Aynı kimlik bilgisi bir biletlemede iki kez kullanılamaz.',
+  GUARDIAN_REQUIRED: '18 yaşından küçük yolcu için veli adı ve telefonu gerekli.',
+  INVALID_BIRTH_DATE: 'Yolcunun doğum tarihi geçersiz.',
   ADMIN_CANNOT_PURCHASE: 'Platform yöneticisi hesabı ile satın alma yapılamaz.',
 };
 
@@ -97,10 +100,15 @@ export function busErrorMessage(err: unknown, fallback: string): string {
  * Identity fields are personal data: kept in memory (and the login-detour draft) only. First and last name per seat,
  * gender from the seat choice (locked), optional "Engelli yolcu" flag (BUS-COMPLIANCE section 3).
  */
-export interface Picked extends IdentityInput { seatNo: number; firstName: string; lastName: string; gender: Gender; disabled: boolean }
+export interface Picked extends IdentityInput {
+  seatNo: number; firstName: string; lastName: string; gender: Gender; disabled: boolean;
+  /** DECISIONS-3112 3.1 (features/bus/guardian) */
+  birthDate: string; guardianSeatNo: number | null; guardianName: string; guardianPhone: string;
+}
 
 export const newPassenger = (seatNo: number, gender: Gender): Picked =>
-  ({ seatNo, firstName: '', lastName: '', gender, disabled: false, identityType: 'TCKN', identityNumber: '', nationality: '' });
+  ({ seatNo, firstName: '', lastName: '', gender, disabled: false, identityType: 'TCKN', identityNumber: '', nationality: '',
+    birthDate: '', guardianSeatNo: null, guardianName: '', guardianPhone: '' });
 
 export const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName.trim()} ${p.lastName.trim()}`.trim();
 const nameComplete = (p: Picked) => p.firstName.trim().length >= 1 && p.lastName.trim().length >= 1 && fullName(p).length >= 2;
@@ -110,9 +118,11 @@ export function conflictSeats(layout: SeatLayout, seats: SeatState[], picked: Pi
   return new Set(picked.filter((p) => seatBlockedByGender(layout, seats, p.seatNo, p.gender, nos, allowMixed)).map((p) => p.seatNo));
 }
 
-export const passengersReady = (picked: Picked[], conflicts: Set<number>) =>
+/** day: the departure day (features/bus/guardian departureDay); birth date and guardian are checked against it. */
+export const passengersReady = (picked: Picked[], conflicts: Set<number>, day = '') =>
   picked.length > 0 && picked.every((p) => nameComplete(p) && identityError(p) === null)
-  && duplicateIdentityIndex(picked) < 0 && conflicts.size === 0;
+  && duplicateIdentityIndex(picked) < 0 && conflicts.size === 0
+  && picked.every((p) => Object.keys(guardianErrors(p, picked, day)).length === 0);
 
 /** Booking contact and KVKK consent (section 3), required by the backend for every new bus booking. */
 export interface BusContact { phone: string; email: string; kvkkConsent: boolean }
@@ -131,10 +141,11 @@ export function contactErrors(phone: string, email: string): { phone?: string; e
 export const contactReady = (c: BusContact) => c.kvkkConsent && Object.keys(contactErrors(c.phone, c.email)).length === 0;
 
 /** Request of the BUS cart item, same wire shape as the web. */
-export function busCartRequest(o: { tripId: string; fromSeq: number; toSeq: number }, picked: Picked[], contact: BusContact) {
+export function busCartRequest(o: { tripId: string; fromSeq: number; toSeq: number; departureAt?: string }, picked: Picked[], contact: BusContact) {
+  const day = departureDay(o.departureAt);
   return {
     tripId: o.tripId, fromSeq: o.fromSeq, toSeq: o.toSeq,
-    passengers: picked.map((p) => ({ seatNo: p.seatNo, name: fullName(p), gender: p.gender, ...identityPayload(p), ...(p.disabled ? { disabled: true } : {}) })),
+    passengers: picked.map((p) => ({ seatNo: p.seatNo, name: fullName(p), gender: p.gender, ...identityPayload(p), ...(p.disabled ? { disabled: true } : {}), ...guardianPayload(p, day) })),
     contactPhone: contact.phone.trim(), contactEmail: contact.email.trim(), kvkkConsent: contact.kvkkConsent,
   };
 }

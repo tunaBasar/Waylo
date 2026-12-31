@@ -5,6 +5,7 @@ import {
   boardingInstant, eTicketPartyLines, eTicketTime, ETICKET_CANCELLED_BAND, isETicketCancelled, type BusETicket,
 } from '@/features/bus/eticket';
 import { GENDER_LABEL } from '@/features/bus/seats';
+import { guardianLine } from '@/features/bus/guardian';
 import { busPolicyText, money } from '@/features/format';
 import { useAsync } from '@/features/useAsync';
 import { AsyncView, Muted, Screen } from '@/components/ui';
@@ -71,6 +72,7 @@ export function BusETicketCard({ ticket, policy }: { ticket: BusETicket; policy?
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>
                 {`${GENDER_LABEL[t.gender]}${t.identityNumber ? ` · ${t.identityNumber}` : ''} · ${money(t.price, ticket.booking.currency)}`}
               </Text>
+              {guardianLine(t.guardianName) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{guardianLine(t.guardianName)}</Text> : null}
               <Text style={[type.monoSm, { color: color.onSurfaceVariant }]} selectable>{`Bilet no: ${t.id}`}</Text>
             </View>
           </View>

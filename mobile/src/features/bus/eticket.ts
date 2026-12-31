@@ -7,6 +7,8 @@ export type BusBookingStatus = 'HELD' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
 export interface BusETicketSeat {
   id: string; seatNo: number; passengerName: string; gender: Gender; price: number; status?: BusBookingStatus;
   identityType?: string | null; identityNumber?: string | null; disabled?: boolean;
+  /** DECISIONS-3112 3.1: "Veli" of a minor; null for adults, missing on old tickets */
+  guardianName?: string | null;
 }
 
 export interface BusETicket {

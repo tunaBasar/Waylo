@@ -14,6 +14,8 @@ import { ContactFields } from '@/features/bus/ContactFields';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travelTime';
 import { routeRowLabel, routeRows, showRoute, terminalLine } from '@/features/bus/route';
 import { IdentityFields } from '@/features/bus/IdentityFields';
+import { GuardianFields } from '@/features/bus/GuardianFields';
+import { departureDay, GENDER_FIRST_TEXT } from '@/features/bus/guardian';
 import { duplicateIdentityIndex } from '@/features/bus/identity';
 import { dropBusDraft, saveBusDraft, takeBusDraft } from '@/features/bus/draft';
 import { buildBusReturn, busReturnSignature, busTripKey, parseBusReturn } from '@/features/returnState';
@@ -128,7 +130,8 @@ function SeatPicker({ offer, search, onBar, register }: {
   const rules = usePlatformPolicies();
   const map = useAsync<SeatMap>(() => busApi.seats(offer.tripId, offer.fromSeq, offer.toSeq), [offer.tripId, offer.fromSeq, offer.toSeq]);
   const [picked, setPicked] = useState<Picked[]>(() => takeBusDraft(busTripKey(offer), user?.id ?? null) ?? []);
-  const [defaultGender, setDefaultGender] = useState<Gender>('MALE');
+  // 3.1: nobody is preselected, the gender is chosen before the first seat
+  const [defaultGender, setDefaultGender] = useState<Gender | null>(null);
   const toast = useToast();
   const { plan, setLeg } = usePlan();
   const inPlan = !!activeStay(plan) && plan?.transport === 'BUS';
@@ -141,7 +144,8 @@ function SeatPicker({ offer, search, onBar, register }: {
   const [msg, setMsg] = useState<string | null>(null);
   const seatData = map.data;
   const conflicts = useMemo(() => (seatData ? conflictSeats(seatData.layout, seatData.seats, picked, seatData.allowMixedGenderNeighbours) : new Set<number>()), [seatData, picked]);
-  const ready = passengersReady(picked, conflicts) && contactReady(contact);
+  const tripDay = departureDay(offer.departureAt);
+  const ready = passengersReady(picked, conflicts, tripDay) && contactReady(contact);
   const total = picked.length * offer.price;
   // D114 saved travellers: chips and the save checkbox for signed-in customers only (null for guests).
   const saved = useSavedTravellers();
@@ -170,6 +174,7 @@ function SeatPicker({ offer, search, onBar, register }: {
       return;
     }
     if (picked.length >= MAX_SEATS) { setErr('Tek seferde en fazla 5 koltuk seçilebilir.'); return; }
+    if (!defaultGender) { setErr(GENDER_FIRST_TEXT); return; }
     const fresh = newPassenger(seatNo, defaultGender);
     // Passenger 1 only, and only when its name is still empty: prefill from the account (name only, never identity).
     if (picked.length === 0) { const pre = passengerPrefill(user); fresh.firstName = pre.first; fresh.lastName = pre.last; }
@@ -290,6 +295,7 @@ function SeatPicker({ offer, search, onBar, register }: {
               <Text style={s.body} accessibilityLabel={`Koltuk ${p.seatNo} cinsiyet ${GENDER_LABEL[p.gender]}`}>{`Cinsiyet: ${GENDER_LABEL[p.gender]}`}</Text>
               {conflicts.has(p.seatNo) ? <Text accessibilityRole="alert" style={s.conflict}>{SEAT_GENDER_CONFLICT_TEXT}</Text> : null}
               <IdentityFields value={p} onChange={(d) => patch(p.seatNo, d)} duplicate={duplicateIdentityIndex(picked) === idx} />
+              <GuardianFields p={p} all={picked} day={tripDay} onChange={(d) => patch(p.seatNo, d)} />
               <View style={s.switchRow}>
                 <Text style={s.body}>Engelli yolcu</Text>
                 <Switch value={p.disabled} accessibilityLabel={`Koltuk ${p.seatNo} engelli yolcu`} accessibilityRole="switch"
@@ -342,7 +348,7 @@ function RouteToggle({ trip }: { trip: TripOffer }) {
   );
 }
 
-function GenderToggle({ value, onChange }: { value: Gender; onChange: (g: Gender) => void }) {
+function GenderToggle({ value, onChange }: { value: Gender | null; onChange: (g: Gender) => void }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   return (

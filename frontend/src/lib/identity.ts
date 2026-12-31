@@ -94,6 +94,8 @@ export interface ManifestRow {
   nationality: string | null; gender: string; price: number;
   disabled?: boolean; contactPhone?: string | null; contactEmail?: string | null;
   boardingStop?: string | null; alightingStop?: string | null; bookedAt?: string | null; status?: string | null;
+  /** DECISIONS-3112 3.1: age on the boarding day, guardian of a minor; null on old tickets */
+  age?: number | null; guardianName?: string | null; guardianPhone?: string | null;
 }
 
 const MANIFEST_STATUS: Record<string, string> = { CONFIRMED: 'Satıldı', CANCELLED: 'İptal edildi' };
@@ -104,12 +106,13 @@ const MANIFEST_STATUS: Record<string, string> = { CONFIRMED: 'Satıldı', CANCEL
  */
 export function manifestCsv(rows: ManifestRow[]): string {
   const head = ['Koltuk', 'Ad Soyad', 'Kimlik Tipi', 'Kimlik No', 'Uyruk', 'Cinsiyet', 'Ücret',
-    'Engelli', 'Telefon', 'E-posta', 'Biniş', 'İniş', 'Bilet zamanı', 'Durum'];
+    'Engelli', 'Telefon', 'E-posta', 'Biniş', 'İniş', 'Bilet zamanı', 'Durum', 'Yaş', 'Veli', 'Veli telefonu'];
   const lines = [head.join(',')];
   for (const r of [...rows].sort((a, b) => a.seatNo - b.seatNo)) {
     lines.push([r.seatNo, r.passengerName, r.identityType ?? '', r.identityNumber ?? '', r.nationality ?? '',
       r.gender, r.price.toFixed(2), r.disabled ? 'Evet' : 'Hayır', r.contactPhone ?? '', r.contactEmail ?? '',
       r.boardingStop ?? '', r.alightingStop ?? '', r.bookedAt ?? '', r.status ? (MANIFEST_STATUS[r.status] ?? r.status) : '',
+      typeof r.age === 'number' ? r.age : '', r.guardianName ?? '', r.guardianPhone ?? '',
     ].map(csvCell).join(','));
   }
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
