@@ -118,6 +118,12 @@ class PartnerDecisionListenerTest {
         assertThat(PartnerDecisionListener.decisionText(decision("DOCUMENT", "Ruhsat", "APPROVED", null), "")[0]).isEqualTo("Belgeniz onaylandı: Ruhsat");
         assertThat(PartnerDecisionListener.decisionText(decision("PUBLICATION", "Deniz Otel", "APPROVED", null), "")[0]).isEqualTo("Oteliniz yayında: Deniz Otel");
         assertThat(PartnerDecisionListener.decisionText(decision("PUBLICATION", "Deniz Otel", "REJECTED", "Foto"), "")[0]).isEqualTo("Yayın isteğiniz geri çevrildi: Deniz Otel");
+        PartnerEvent agency = decision("ORGANIZATION", "Acente", "APPROVED", null);
+        agency.setBusinessType("TRAVEL_AGENCY");
+        assertThat(String.join(" ", PartnerDecisionListener.decisionText(agency, ""))).contains("Şimdi ilk turunuzu ekleyebilirsiniz")
+                .doesNotContain("satışa başlayabilirsiniz");
+        assertThat(PartnerDecisionListener.nextStep("BUS")).contains("seferlerinizi");
+        assertThat(PartnerDecisionListener.nextStep(null)).contains("ilanlarınızı");
         assertThat(PartnerDecisionListener.decisionText(decision("TOUR", "Kapadokya turu", "APPROVED", null), "")[0]).isEqualTo("Turunuz yayında: Kapadokya turu");
         assertThat(PartnerDecisionListener.decisionText(decision("TOUR", "Kapadokya turu", "RETURNED", "Program eksik"), "")[0]).isEqualTo("Turunuz geri gönderildi: Kapadokya turu");
         assertThat(PartnerDecisionListener.decisionText(decision("TOUR_PHOTO", "Kapadokya turu", "REJECTED", "Bulanık"), "")[0]).isEqualTo("Tur fotoğrafınız reddedildi: Kapadokya turu");

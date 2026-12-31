@@ -111,13 +111,15 @@ public class TourService {
         Tour t = tours.findById(id).filter(x -> x.status == Tour.Status.PUBLISHED).orElseThrow(TourException::notFound);
         String tursab = tursabNumber(t.organizationId);
         if (tursab == null) throw TourException.notFound();
-        List<String> urls = photos.findByTourIdOrderByPositionAsc(id).stream()
-                .filter(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED).map(ph -> publicPhotoUrl(id, ph.id)).toList();
+        List<TourPhoto> approved = photos.findByTourIdOrderByPositionAsc(id).stream()
+                .filter(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED).toList();
+        List<String> urls = approved.stream().map(ph -> publicPhotoUrl(id, ph.id)).toList();
+        List<String> credits = approved.stream().map(ph -> ph.credit).collect(java.util.stream.Collectors.toList());
         List<Departure> deps = onSale(id).stream().map(d -> departure(d, 0, t.freeCancelDays, 0)).toList();
         return new PublicTour(t.id, t.title, t.summary, t.description, t.departureCity, list(t.placesJson), t.days, t.nights,
                 plan(t.planJson), list(t.includedJson), list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge),
                 toInt(t.maxAge), t.accessibilityNote, toInt(t.freeCancelDays), t.priceAdult, t.priceChild,
-                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursab);
+                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursab, credits);
     }
 
     /** Departures a customer can buy now: the same rule for the list, the detail page and the hold. */

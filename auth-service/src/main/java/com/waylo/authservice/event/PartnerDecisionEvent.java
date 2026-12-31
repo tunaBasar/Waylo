@@ -22,6 +22,8 @@ public class PartnerDecisionEvent {
     private String decision;
     private String reason;
     private String link;
+    /** HOTEL, CAR_RENTAL, BUS, TRAVEL_AGENCY: the approval mail says what comes next for this kind. Null on old events. */
+    private String businessType;
 
     public PartnerDecisionEvent() { }
 
@@ -36,8 +38,14 @@ public class PartnerDecisionEvent {
 
     /** One organization decision, written in the decision's transaction (keyed by the organization). */
     public static void write(OutboxWriter outbox, UUID organizationId, String organizationName, String decision, String reason) {
+        write(outbox, organizationId, organizationName, decision, reason, null);
+    }
+
+    public static void write(OutboxWriter outbox, UUID organizationId, String organizationName, String decision, String reason,
+                             String businessType) {
         PartnerDecisionEvent e = new PartnerDecisionEvent(organizationId, "ORGANIZATION", organizationName, decision, reason,
                 "RETURNED".equals(decision) ? "/isletme/basvuru" : "/partner");
+        e.businessType = businessType;
         outbox.write("ORGANIZATION", organizationId.toString(), TOPIC, organizationId.toString(), e);
     }
 
@@ -53,6 +61,8 @@ public class PartnerDecisionEvent {
     public void setOrganizationId(UUID v) { this.organizationId = v; }
     public String getSubjectType() { return subjectType; }
     public void setSubjectType(String v) { this.subjectType = v; }
+    public String getBusinessType() { return businessType; }
+    public void setBusinessType(String v) { this.businessType = v; }
     public String getSubjectName() { return subjectName; }
     public void setSubjectName(String v) { this.subjectName = v; }
     public String getDecision() { return decision; }

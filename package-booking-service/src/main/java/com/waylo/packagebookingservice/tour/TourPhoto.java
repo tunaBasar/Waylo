@@ -25,5 +25,7 @@ public class TourPhoto {
     @Column(name = "size_bytes", nullable = false) public long sizeBytes;
     @Enumerated(EnumType.STRING) @Column(name = "review_status", nullable = false) public Review reviewStatus;
     @Column(name = "reject_reason") public String rejectReason;
+    /** V42: "Fotoğraf: author · licence · source" for photos that are not the agency's own, else null. */
+    @Column(name = "credit") public String credit;
     @Column(name = "created_at", nullable = false, updatable = false) public Instant createdAt;
 }

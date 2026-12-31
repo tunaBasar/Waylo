@@ -16,7 +16,9 @@ public interface TourRepository extends JpaRepository<Tour, UUID> {
 
     @Query(value = "SELECT * FROM tours WHERE status = 'PUBLISHED'"
             + " AND (CAST(:city AS text) IS NULL OR " + FOLD_CITY + " = CAST(:city AS text))"
-            + " ORDER BY published_at DESC NULLS LAST, id",
+            // tours with a departure on sale first, by their next departure; tours with none last (DECISIONS-3112 8)
+            + " ORDER BY (SELECT min(d.start_date) FROM tour_departures d WHERE d.tour_id = tours.id"
+            + " AND d.state IN ('OPEN', 'GUARANTEED') AND d.start_date >= current_date) NULLS LAST, published_at DESC NULLS LAST, id",
             countQuery = "SELECT count(*) FROM tours WHERE status = 'PUBLISHED'"
             + " AND (CAST(:city AS text) IS NULL OR " + FOLD_CITY + " = CAST(:city AS text))",
             nativeQuery = true)

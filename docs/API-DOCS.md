@@ -2679,7 +2679,7 @@ All bodies are wrapped in `ApiResponse` (`data`). Errors use the SplitException 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/tours?city=&page=&size=` | PUBLISHED tours: `{items: [{id, title, summary, departureCity, places, days, nights, priceFrom, currency, coverUrl, nextDeparture, agencyName}], page, size, total}` |
-| GET | `/api/tours/{id}` | PUBLISHED tour with plan, included, excluded, rules, prices, approved `photoUrls`, sellable future `departures` and `agencyName`, `tursabNumber` (approved TÜRSAB document); else 404 TOUR_NOT_FOUND |
+| GET | `/api/tours/{id}` | PUBLISHED tour with plan, included, excluded, rules, prices, approved `photoUrls` with `photoCredits` (same order, null = own photo), sellable future `departures` (with `freeCancelUntil`) and `agencyName`, `tursabNumber` (approved TÜRSAB document); else 404 TOUR_NOT_FOUND |
 | GET | `/api/tours/{id}/photos/{photoId}` | the image file, only APPROVED photos of a PUBLISHED tour |
 
 ### 18.2 Partner (`X-User-Id`, TOUR_MANAGE)
@@ -2689,7 +2689,7 @@ Prefix `/api/partner/organizations/{orgId}`.
 | GET, POST | `/tours` | list (not archived) / create a DRAFT. Body: `{title 5..100, summary 10..300, description, departureCity, places[], days 1..60, nights 0..days, plan[{day, title, text}], included[], excluded[], meetingPoint, languages, minAge, maxAge, accessibilityNote, freeCancelDays 1..30 (default 30, Paket Tur Sözleşmeleri Yönetmeliği m.16: no deduction until 30 days before the start), priceAdult > 0, priceChild, childMaxAge 0..17 (required with priceChild), singleSupplement (null = no single room)}` |
 | GET, PUT, DELETE | `/tours/{id}` | read with photos and departures (`sold` = paid places) / edit a DRAFT or REJECTED tour (409 TOUR_NOT_EDITABLE) / archive (409 TOUR_STATE with sold future departures) |
 | POST | `/tours/{id}/submit`, `/tours/{id}/withdraw` | DRAFT/REJECTED -> PENDING_REVIEW (needs one photo) / PENDING_REVIEW or PUBLISHED -> DRAFT |
-| POST, GET, DELETE | `/tours/{id}/photos` (multipart `file`), `/tours/{id}/photos/{photoId}` | JPEG, PNG or WebP by magic bytes, at most 10 MB, 12 per tour; new photos are PENDING |
+| POST, GET, DELETE | `/tours/{id}/photos` (multipart `file`, optional `credit` up to 300 chars, V42), `/tours/{id}/photos/{photoId}` | JPEG, PNG or WebP by magic bytes, at most 10 MB, 12 per tour; new photos are PENDING. Only a refused photo is mailed to the agency |
 | POST | `/tours/{id}/departures` | `{date, time, capacity 1..1000, priceAdult, priceChild, minPeople}` -> OPEN |
 | PUT | `/tours/{id}/departures/{depId}` | capacity never below held plus sold places; date fixed once places are sold |
 | POST | `/tours/{id}/departures/{depId}/state` | `{state: OPEN|GUARANTEED|CLOSED}`; OPEN becomes GUARANTEED by itself when paid places reach `minPeople` |

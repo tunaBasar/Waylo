@@ -88,7 +88,8 @@ public class AdminOrganizationService {
         org.setStatus(OrganizationStatus.ACTIVE);
         org.recordDecision(null, adminId, now());
         organizationRepository.save(org);
-        com.waylo.authservice.event.PartnerDecisionEvent.write(outbox, organizationId, org.getName(), "APPROVED", null);
+        com.waylo.authservice.event.PartnerDecisionEvent.write(outbox, organizationId, org.getName(), "APPROVED", null,
+                org.getBusinessType() == null ? null : org.getBusinessType().name());
         log.info("Organization {} approved by admin {}", organizationId, adminId);
     }
 

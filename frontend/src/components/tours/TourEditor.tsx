@@ -251,7 +251,12 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
     const req = toRequest(form);
     const e = validateTour(req);
     setErrors(e);
-    if (Object.keys(e).length > 0 || !organizationId) return;
+    if (Object.keys(e).length > 0) {
+      // keyboard and screen reader users land on the first wrong field, not on the button at the bottom
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
+    if (!organizationId) return;
     setBusy(true);
     setError(null);
     try {
@@ -303,37 +308,15 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
   const text = (k: keyof Form, label: string, opts: { hint?: string; area?: number; max?: number; mode?: 'numeric' | 'decimal' } = {}) => (
     <Field label={label} hint={opts.hint} error={errors[k as keyof TourFormErrors]}>
       {opts.area
-        ? <textarea className={inputClass} rows={opts.area} maxLength={opts.max} disabled={!editable} value={form[k] as string} onChange={e => set(k, e.target.value as never)} />
-        : <input className={inputClass} inputMode={opts.mode} maxLength={opts.max} disabled={!editable} value={form[k] as string} onChange={e => set(k, e.target.value as never)} />}
+        ? <textarea className={inputClass} rows={opts.area} maxLength={opts.max} disabled={!editable} value={form[k] as string} onChange={e => set(k, e.target.value as never)}
+            aria-invalid={errors[k as keyof TourFormErrors] ? true : undefined} />
+        : <input className={inputClass} inputMode={opts.mode} maxLength={opts.max} disabled={!editable} value={form[k] as string} onChange={e => set(k, e.target.value as never)}
+            aria-invalid={errors[k as keyof TourFormErrors] ? true : undefined} />}
     </Field>
   );
 
-  return (
-    <div className="space-y-6">
-      <PageHeader title={tour ? tour.title : 'Yeni tur'} back={{ href: '/partner/tour', label: 'Turlar' }}
-        actions={tour ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusChip tone={TOUR_STATUS_TONE[tour.status]}>{TOUR_STATUS_LABEL[tour.status]}</StatusChip>
-            {(tour.status === 'DRAFT' || tour.status === 'REJECTED') && (
-              <Button type="button" disabled={busy || hasUnsavedChanges} onClick={() => void act('submit')}>İncelemeye gönder</Button>
-            )}
-            {(tour.status === 'PENDING_REVIEW' || tour.status === 'PUBLISHED') && (
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => void act('withdraw')}>
-                {tour.status === 'PUBLISHED' ? 'Yayından kaldır ve düzenle' : 'İncelemeden geri çek'}
-              </Button>
-            )}
-          </div>
-        ) : undefined} />
-      {tour && (tour.status === 'DRAFT' || tour.status === 'REJECTED') && (
-        <p className="text-sm text-on-surface-variant">
-          {hasUnsavedChanges ? 'Önce değişikliklerinizi kaydedin, sonra turu incelemeye gönderin.'
-            : 'Hazır olduğunda turu incelemeye gönderin: en az bir kapak fotoğrafı gerekir. Waylo ekibi inceler, yayına alır veya gerekçesiyle geri gönderir; sonucu e-postayla bildiririz.'}
-        </p>
-      )}
-      {tour?.status === 'REJECTED' && tour.rejectionReason && <ErrorNotice text={`Waylo turu geri gönderdi: ${tour.rejectionReason}`} />}
-      {!editable && <p className="text-sm text-on-surface-variant">Tur incelemede veya yayında. Değiştirmek için önce yukarıdaki düğmeyle geri çekin. Kalkış tarihlerini her zaman yönetebilirsiniz.</p>}
-      <ErrorNotice text={error} />
-
+  const formSections = (
+    <>
       <Section title="Temel bilgiler">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">{text('title', 'Tur adı', { max: 100 })}</div>
@@ -341,7 +324,7 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
           <div className="sm:col-span-2">{text('description', 'Açıklama', { area: 5, max: 4000 })}</div>
           {text('departureCity', 'Kalkış şehri', { max: 80 })}
           {text('places', 'Gezilecek yerler', { area: 3, hint: 'Her satıra bir yer yazın.' })}
-          <Field label="Gün" error={errors.days}><input inputMode="numeric" className={inputClass} disabled={!editable} value={form.days} onChange={e => setDays(e.target.value)} /></Field>
+          <Field label="Gün" error={errors.days}><input inputMode="numeric" className={inputClass} disabled={!editable} value={form.days} onChange={e => setDays(e.target.value)} aria-invalid={errors.days ? true : undefined} /></Field>
           {text('nights', 'Gece', { mode: 'numeric' })}
         </div>
       </Section>
@@ -396,8 +379,9 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
         </div>
       )}
 
-      {tour && organizationId && (
-        <>
+    </>
+  );
+  const photoSection = tour && organizationId ? (
           <Section title="Kapak fotoğrafları" description="JPEG, PNG veya WebP, en çok 10 MB. Fotoğraflar Waylo ekibi onayladıktan sonra müşterilere gösterilir.">
             {tour.photos.length > 0 && (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -416,7 +400,8 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
               </div>
             )}
           </Section>
-
+  ) : null;
+  const departureSection = tour && organizationId ? (
           <Section title="Kalkış tarihleri">
             {tour.departures.length > 0 ? (
               <ul className="mb-4 space-y-3">
@@ -425,6 +410,56 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
             ) : <p className="mb-4 text-sm text-on-surface-variant">Henüz kalkış tarihi yok.</p>}
             <NewDeparture orgId={organizationId} tourId={tour.id} onAdded={load} />
           </Section>
+  ) : null;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={tour ? tour.title : 'Yeni tur'} back={{ href: '/partner/tour', label: 'Turlar' }}
+        actions={tour ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusChip tone={TOUR_STATUS_TONE[tour.status]}>{TOUR_STATUS_LABEL[tour.status]}</StatusChip>
+            {(tour.status === 'DRAFT' || tour.status === 'REJECTED') && (
+              <Button type="button" disabled={busy || hasUnsavedChanges} onClick={() => void act('submit')}>İncelemeye gönder</Button>
+            )}
+            {(tour.status === 'PENDING_REVIEW' || tour.status === 'PUBLISHED') && (
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => void act('withdraw')}>
+                {tour.status === 'PUBLISHED' ? 'Yayından kaldır ve düzenle' : 'İncelemeden geri çek'}
+              </Button>
+            )}
+          </div>
+        ) : undefined} />
+      {tour && (tour.status === 'DRAFT' || tour.status === 'REJECTED') && (
+        <p className="text-sm text-on-surface-variant">
+          {hasUnsavedChanges ? 'Önce değişikliklerinizi kaydedin, sonra turu incelemeye gönderin.'
+            : 'Hazır olduğunda turu incelemeye gönderin: en az bir kapak fotoğrafı gerekir. Waylo ekibi inceler, yayına alır veya gerekçesiyle geri gönderir; sonucu e-postayla bildiririz.'}
+        </p>
+      )}
+      {tour?.status === 'REJECTED' && tour.rejectionReason && <ErrorNotice text={`Waylo turu geri gönderdi: ${tour.rejectionReason}`} />}
+      {!editable && <p className="text-sm text-on-surface-variant">Tur incelemede veya yayında. Değiştirmek için önce yukarıdaki düğmeyle geri çekin. Kalkış tarihlerini her zaman yönetebilirsiniz.</p>}
+      <ErrorNotice text={error} />
+
+      {tour && organizationId && !editable && (
+        <>
+          {departureSection}
+          <details className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4" data-testid="tour-locked-form">
+            <summary className="cursor-pointer font-semibold text-on-surface">Tur bilgileri ve fotoğraflar (incelemede veya yayında, değiştirmek için geri çekin)</summary>
+            <div className="mt-4 space-y-6">
+      {formSections}
+          {photoSection}
+            </div>
+          </details>
+        </>
+      )}
+
+      {(editable || !tour || !organizationId) && (
+        <>
+      {formSections}
+      {tour && organizationId && (
+        <>
+          {photoSection}
+          {departureSection}
+        </>
+      )}
         </>
       )}
     </div>

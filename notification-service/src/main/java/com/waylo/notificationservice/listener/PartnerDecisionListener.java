@@ -162,6 +162,17 @@ public class PartnerDecisionListener {
     }
 
     /** "Başvurunuz onaylandı" etc. (6.3), body: one sentence, the reason when there is one, one link. Null = unknown pair. */
+    /** What the approved company does next, by its kind (the mail used to say "satışa başlayabilirsiniz" before anything was listed). */
+    static String nextStep(String businessType) {
+        return switch (String.valueOf(businessType)) {
+            case "HOTEL" -> "Şimdi otelinizi, oda tiplerinizi ve fiyatlarınızı ekleyip yayın talebi gönderebilirsiniz.";
+            case "CAR_RENTAL" -> "Şimdi şubelerinizi, araçlarınızı ve fiyatlarınızı ekleyebilirsiniz.";
+            case "BUS" -> "Şimdi otobüslerinizi ve seferlerinizi ekleyebilirsiniz.";
+            case "TRAVEL_AGENCY" -> "Şimdi ilk turunuzu ekleyebilirsiniz. Turunuz Waylo incelemesinden sonra yayına girer.";
+            default -> "Şimdi işletme panelinden ilanlarınızı ekleyebilirsiniz.";
+        };
+    }
+
     static String[] decisionText(PartnerEvent e, String appBaseUrl) {
         String name = clean(e.getSubjectName());
         String type = String.valueOf(e.getSubjectType());
@@ -174,7 +185,7 @@ public class PartnerDecisionListener {
             case "ORGANIZATION" -> {
                 path = "RETURNED".equals(decision) ? "/isletme/basvuru" : "/partner";
                 switch (decision) {
-                    case "APPROVED" -> { subject = "Başvurunuz onaylandı"; line = "İşletme başvurunuz onaylandı, satışa başlayabilirsiniz."; }
+                    case "APPROVED" -> { subject = "Başvurunuz onaylandı"; line = "İşletme başvurunuz onaylandı. " + nextStep(e.getBusinessType()); }
                     case "RETURNED", "REJECTED" -> { subject = "Başvurunuz geri çevrildi"; line = "İşletme başvurunuz geri çevrildi. Bilgilerinizi düzeltip yeniden gönderebilirsiniz."; }
                     case "SUSPENDED" -> { subject = "İşletmeniz askıya alındı"; line = "İşletmeniz askıya alındı, satışlarınız durduruldu."; }
                     default -> { return null; }

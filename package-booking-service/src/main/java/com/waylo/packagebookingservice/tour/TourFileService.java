@@ -158,7 +158,7 @@ public class TourFileService {
     // ---- tour photos ----
 
     @Transactional
-    public TourDtos.Photo uploadPhoto(UUID userId, UUID orgId, UUID tourId, MultipartFile file) {
+    public TourDtos.Photo uploadPhoto(UUID userId, UUID orgId, UUID tourId, MultipartFile file, String credit) {
         tourService.requireTourManage(userId, orgId);
         Tour t = tourService.ownedBy(orgId, tourId);
         if (t.status != Tour.Status.DRAFT && t.status != Tour.Status.REJECTED) {
@@ -175,6 +175,9 @@ public class TourFileService {
         p.sizeBytes = content.length;
         p.storageKey = UUID.randomUUID().toString();
         p.reviewStatus = TourPhoto.Review.PENDING;
+        String c = credit == null ? null : credit.trim();
+        if (c != null && c.length() > 300) throw TourException.invalid("credit", "credit must be at most 300 characters");
+        p.credit = c == null || c.isEmpty() ? null : c;
         p.createdAt = Instant.now(clock);
         write(p.storageKey, content);
         photos.save(p);
@@ -229,7 +232,8 @@ public class TourFileService {
         }
         p.reviewStatus = approve ? TourPhoto.Review.APPROVED : TourPhoto.Review.REJECTED;
         photos.save(p);
-        Tour t = tours.findById(p.tourId).orElse(null);
+        // only a refused photo is mailed; approved photos are covered by the tour's own decision mail
+        Tour t = approve ? null : tours.findById(p.tourId).orElse(null);
         if (t != null) {
             new com.waylo.packagebookingservice.event.PartnerDecisionEvent(t.organizationId, "TOUR_PHOTO", t.title,
                     approve ? "APPROVED" : "REJECTED", p.rejectReason, "/partner/tour/" + t.id, false).writeTo(outbox);

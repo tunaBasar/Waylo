@@ -111,8 +111,8 @@ public class TourController {
     @PostMapping(value = PARTNER + "/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<TourDtos.Photo>> uploadPhoto(
             @RequestHeader(value = "X-User-Id", required = false) UUID userId, @PathVariable UUID orgId, @PathVariable UUID id,
-            @RequestPart("file") MultipartFile file) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(files.uploadPhoto(userId, orgId, id, file), "Photo uploaded"));
+            @RequestPart("file") MultipartFile file, @RequestParam(value = "credit", required = false) String credit) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(files.uploadPhoto(userId, orgId, id, file, credit), "Photo uploaded"));
     }
 
     @GetMapping(PARTNER + "/{id}/photos/{photoId}")

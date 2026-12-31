@@ -66,7 +66,19 @@ public final class TourDtos {
                              List<String> excluded, String meetingPoint, String languages, Integer minAge, Integer maxAge,
                              String accessibilityNote, Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild,
                              Integer childMaxAge, BigDecimal singleSupplement, String currency, List<String> photoUrls,
-                             List<Departure> departures, String agencyName, String tursabNumber) { }
+                             List<Departure> departures, String agencyName, String tursabNumber, List<String> photoCredits) {
+        /** photoCredits: one entry per photoUrls entry, null when the photo is the agency's own. */
+        public PublicTour(UUID id, String title, String summary, String description, String departureCity,
+                          List<String> places, int days, int nights, List<PlanDay> plan, List<String> included,
+                          List<String> excluded, String meetingPoint, String languages, Integer minAge, Integer maxAge,
+                          String accessibilityNote, Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild,
+                          Integer childMaxAge, BigDecimal singleSupplement, String currency, List<String> photoUrls,
+                          List<Departure> departures, String agencyName, String tursabNumber) {
+            this(id, title, summary, description, departureCity, places, days, nights, plan, included, excluded, meetingPoint,
+                    languages, minAge, maxAge, accessibilityNote, freeCancelDays, priceAdult, priceChild, childMaxAge,
+                    singleSupplement, currency, photoUrls, departures, agencyName, tursabNumber, List.of());
+        }
+    }
 
     public record ManagedPage(List<Managed> items, int page, int size, long total) { }
 

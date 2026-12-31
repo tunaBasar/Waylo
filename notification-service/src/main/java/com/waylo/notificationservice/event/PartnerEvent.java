@@ -37,6 +37,10 @@ public class PartnerEvent extends BaseEvent {
     public String getLink() { return link; }
     public void setLink(String v) { this.link = v; }
     public Boolean getRevoked() { return revoked; }
+    /** ORGANIZATION APPROVED: HOTEL, CAR_RENTAL, BUS, TRAVEL_AGENCY (null on old events). */
+    private String businessType;
+    public String getBusinessType() { return businessType; }
+    public void setBusinessType(String v) { this.businessType = v; }
     public void setRevoked(Boolean v) { this.revoked = v; }
     /** LICENCE_DECIDED REJECTED (DECISIONS-3112 2.2): nearest deadline of a rental waiting for the licence, else null. */
     private java.time.Instant deadline;
