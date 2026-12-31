@@ -1,0 +1,131 @@
+# Persona fixes contract (31.12.2026, user 05:45: fix what the persona sweep found)
+
+Source: the 19 persona reports and the two verification files of 31.12.2026 (notes/feedback/2026-12-31, local). Only
+verified bugs and clear gaps are here. Product direction (agency accounts, group and corporate sales, languages, when
+car money is released, private car listings, channel connections) is decided by the user and is NOT part of this file.
+Texts are formal Turkish ("siz") with correct letters. No invented data on screens.
+
+## 1. Money shown to partners (payment-service, partner earnings page)
+
+1.1 `EscrowItem.getWayloPayableAmount()` is 0 for a REFUNDED item and for an item settled as `CANCEL_OPEN_TICKET`
+(neither is ever paid out, PAYOUT-CONTRACT 2). Balances and payouts do not change, they never used this getter.
+1.2 A REFUNDED row on `/partner/earnings` shows "Komisyon: alınmadı", "Net: 0,00" and the line "Müşteriye iade edildi,
+size borç ya da alacak oluşmadı.". No "Waylo tarafından ödenecek" and no stopaj line. The API keeps the values of the
+sale (`gross`, `commission`, `partnerNet`), only the page changes; the card "İade edilen" becomes "İade edilen (net
+payınız)".
+1.3 The commission rate is visible. Each earnings row gets `commissionRate` (the escrow snapshot), the page shows it
+next to the amount ("120,00 TL (%8)"). New `GET /api/partner/organizations/{organizationId}/commission-rates` (same
+access check as the earnings, gateway route next to it) returns the rates in effect now for that organization:
+`[{ vertical, rate, organizationSpecific, validFrom }]` through `CommissionService.resolveRate`. The page asks for the
+verticals of the open organization and shows above the balance: "Waylo komisyonu: satış tutarının %10'u. Oran değişirse
+yalnız yeni satışlara uygulanır." (the rate is a snapshot at capture, PAYOUT-CONTRACT 2). Without a rate: nothing.
+1.4 One explanation of how the money arrives, instead of the two sentences that contradict each other (the page's
+"banka havalesiyle manuel" and `PROFILE_NOTE`):
+"Payınız iki yoldan gelir. iyzico, hizmet tamamlanınca payınızı doğrudan banka hesabınıza aktarır. iyzico'nun
+aktarmadığı tutar çekilebilir bakiyenizde birikir: talep ettiğinizde Waylo onaylar ve banka havalesiyle gönderir."
+`PROFILE_NOTE` keeps only "Bilgiler vergi levhanızla aynı olmalıdır." (IYZICO-CONTRACT 2.3 text follows). A private
+person (`legalForm` PERSONAL) sees "Bilgiler kimliğinizle aynı olmalıdır." instead.
+
+## 2. Accommodation tax in 2027 (pricing-service seed and texts)
+
+The 1 % rate was extended to 31.12.2027 (12059 sayılı Cumhurbaşkanı Kararı, RG 28.11.2026). The local database row was
+moved on 31.12.2026 through the admin API. The seed and TAX-ADMIN-CONTRACT 1.3, 2 and 3 follow:
+- `scripts/seed-tax-rates.py`: HOTEL KONAKLAMA_VERGISI 0.02 starts 2028-01-01 with the note "%1 indirimi 31.12.2027'ye
+  uzatıldı (12059 sayılı CK, RG 28.11.2026). Yeniden uzatılırsa düzeltin". When a not yet started 0.02 row exists on
+  another date, the seed moves it with PATCH instead of adding a second one.
+- Examples in the contract and in tests that only illustrate the rule may keep their dates.
+
+## 3. Dates, keyboard and screen reader (web customer pages and shared components)
+
+3.1 `components/calendar/DateField` gets `kind`: `travel` (min today, max today + 1 year unless given), `birth` (max
+today or the given max, 110 years back), `past` (up to today, 70 years back), `expiry` (from today, 20 years ahead),
+`filter` (panel lists: 3 years back, 2 years ahead). The year list shows only years that can be chosen, plus the year
+of the current value. Every use gets the right kind: no customer date field offers a day before today, the licence
+form uses birth (18 years or older), past and expiry, document uploads use expiry.
+3.2 Keyboard: arrows, PageUp and PageDown that reach a month that is not drawn move the focus to that day (as
+`DateRangePicker` already does). While the calendar is open Tab stays inside it. Escape and choosing a day close it and
+return the focus to the field. The field's accessible name says the value: "Giriş: 20 Ocak 2027" or "Giriş: seçilmedi".
+3.3 The first Tab stop of every page is "İçeriğe geç" (visible on focus, jumps to `<main>`), customer and panel shells.
+3.4 A button or link that repeats on a list names its item and starts with its visible text: "Seç: Standart oda, Oda
+kahvaltı, ₺2.900", "Seç: PC1886, 08:10 - 09:25, ₺1.705", "Favorilere ekle: {otel}". A card link's name is the hotel
+name, place, stars and price, never the photo credit (the credit stays visible).
+3.5 Form errors: a failed submit puts the message in a `role="alert"` element, marks the field with `aria-invalid` and
+`aria-describedby`, and moves the focus to the first wrong field. Forms: flight passengers, bus passengers, car, cart,
+register, login, code entry, profile, licence, saved travellers. The code page focuses its first box when it opens.
+3.6 The QR image has the text "Karekod: {kod}" and below it: "Görevliye bu karekodu gösterin ya da kodu okuyun.".
+3.7 Consent boxes and legal notes in the purchase steps are at least 14 px.
+3.8 Letters: "Zaten hesabınız var mı?", "Kapalı günler satılmaz", "Yarım pansiyon", "Her şey dahil".
+
+## 4. Partner panel forms (partner pages, auth-service member list)
+
+4.1 Car branch form: hours come as `HH:mm:ss` and are shown and kept as `HH:mm`, so "Güncelle" is enabled as soon as
+any field of a valid form changes.
+4.2 Bus schedule form: filling the arrival copies the time AND its "+1 gün" mark to an empty departure. The last stop
+has no departure field (the payload repeats the arrival). A time before the previous one is refused next to its field:
+"Bu saat bir önceki saatten erken. Gece yarısını geçtiyse \"+1 gün\" kutusunu işaretleyin.". `busErrorMessage` and the
+other panel error helpers never show a server field name: `stops[2].departureOffsetMinutes: ...` becomes "3. durak:
+saatleri kontrol edin.", `plateNumber: ...` becomes "Plaka: ...".
+4.3 Trip lists of the panel mark a stop on the next day with "+1" like the customer pages, are grouped by day and have a
+date range filter (opens on the next 14 days). The bus orders table says "Varış", not "Check-out".
+4.4 No raw code reaches a person: document types, statuses, categories and gearboxes go through one label map per area
+(known: `VEHICLE_REGISTRATION`, `RENTAL_INSURANCE`, `TRAFFIC_INSURANCE`, `APPROVED`, `ECONOMY / MANUAL`). An unknown
+code shows "Bilinmiyor", never the code.
+4.5 The banner "Eksik işletme belgeleri" lists only documents that are missing, rejected or expired. Uploaded ones are a
+second, neutral line: "İncelemede: Vergi levhası, Yetki belgesi". Same rule for hotel, car and bus.
+4.6 Team: `GET members` returns to a hotel-scoped role (HOTEL_OWNER, HOTEL_MANAGER) only the grants of his own hotels,
+an organization owner sees all. The page shows for each grant which hotel it is for, hides "Rol ver" and "Yetkiyi
+kaldır" from people who may not use them, and the hotel switcher lists only hotels the user has a role for. Menu entries
+of areas without permission are not shown.
+4.7 Hotel calendar: the row says the state ("Satışta", "Kapalı") and the button the action ("Kapat", "Aç"). New "Tarih
+aralığını kapat / aç": from, to (at most 366 days), all room types or a choice, preview "3 oda tipi, 90 gün kapatılacak.
+Mevcut rezervasyonlar etkilenmez.", saved in one request per room type through the existing inventory write (source
+MANUAL, so the automatic rule does not reopen the days).
+4.8 Room type form: a save that fails moves the focus to the wrong field and says which number is wrong ("Yetişkin
+sayısı en az ... olmalı"). Document upload: "Geçerlilik bitişi (zorunlu)" when the date is required, the help text
+follows the chosen document type, the vehicle list shows the plate.
+4.9 Stopping a vehicle asks first: "Araç yeni aramalarda görünmez. Mevcut kiralamalar etkilenmez.". Cancelling a trip
+without passengers uses the same dialog as one with passengers.
+
+## 5. Waylo operations (admin pages, auth, hotel, car, bus services)
+
+5.1 The admin home starts with "Bekleyen işler": applications, hotel, car and bus documents, hotel publications, driver
+licences, packages, payout requests, bank accounts and support cases, each with its count and the age of the oldest
+one, each a link to its queue. The same counts are badges in the menu. They refresh every 60 seconds while the page is
+visible. A count that fails to load says "yüklenemedi", never 0.
+5.2 An application can be returned: "Geri çevir" with a reason (3..500 chars). `POST
+/api/admin/organizations/{id}/return {reason}` only for PENDING with `submitted_at`: clears `submitted_at`, stores
+`status_reason`, `status_changed_by`, `status_changed_at` (new auth-service migration). The applicant sees "Başvurunuz
+geri çevrildi: {neden}. Düzeltip yeniden gönderebilirsiniz." and can submit again. `suspend` stores its reason in the
+same columns and the partner sees it. Drafts that were never submitted are not listed among waiting applications.
+5.3 Tax numbers: a TAX_CERTIFICATE document number must be a valid VKN (10 digits, checksum) or T.C. kimlik number (11
+digits, checksum), 400 with "Geçerli bir vergi ya da T.C. kimlik numarası girin.". The admin sees next to a document
+"Bu numara {n} işletmede daha var: {adlar}" (a warning, not a block: a chain may use one number). The three services
+answer `GET /api/admin/{hotel|car|bus}-documents/number-usage?number=` for this.
+5.4 Rejecting a car document asks for the reason before it is sent, exactly like hotel and bus documents.
+5.5 "Belgeyi aç" shows the PDF or image inside the page (dialog, works without a new tab), licence photos open large.
+5.6 Orders and support cases show the customer's name and e-mail and the company names, not ids. Orders can be searched
+by customer name or e-mail, vehicles by plate, brand or company, support cases by customer.
+5.7 A decision shows who made it and when. An approved document or licence can still be rejected with a reason ("Onayı
+geri al"), the consequences are those of a rejected document today (sales of what needed it stop, existing bookings
+stay).
+5.8 The companies table shows the owner's e-mail and the tax number of the newest tax certificate. The commission field
+in the approval dialog is read-only until "Oranı değiştir" is pressed.
+
+## 6. Messages to partners and licence holders (auth, hotel, car, bus, payment, notification services)
+
+6.1 Every decision about a partner reaches the owners by e-mail: application approved, returned, suspended; hotel, car
+and bus document approved or rejected; hotel publication approved or rejected; payout profile and bank account approved
+or rejected. A licence decision reaches the customer in the app list and by e-mail.
+6.2 Transport: the transactional outbox that auth, payment and package-booking already use (same table, relay, metric),
+added to hotel, car-rental and bus. One event type `PARTNER_DECISION` {eventId, organizationId, subjectType, subjectName,
+decision APPROVED|REJECTED|RETURNED|SUSPENDED, reason, link} on the topic `partner-events`, and `LICENCE_DECIDED`
+{userId, decision, reason} on the same topic. Written in the transaction of the decision.
+6.3 notification-service: `PartnerEventListener` rules apply (own group, processed once, not older than 24 h, fails
+soft). Subjects: "Başvurunuz onaylandı", "Başvurunuz geri çevrildi", "Belgeniz onaylandı: {belge}", "Belgeniz
+reddedildi: {belge}", "Oteliniz yayında: {otel}", "Yayın isteğiniz geri çevrildi: {otel}", "Ehliyetiniz onaylandı",
+"Ehliyetiniz onaylanmadı". The body has the reason and one link. Several approvals of one organization within 10
+minutes may be separate mails.
+6.4 Order mails: the confirmation mail of a customer lists the passenger or guest names, the PNR or booking code of each
+item, the cancellation condition and the seller or provider, as shown on the order page.
+6.5 The reason a bus company writes when it cancels a trip is sent to the passengers: "Firmanın açıklaması: ...". The
+form says so before sending: "Bu açıklama yolculara gönderilir.".
