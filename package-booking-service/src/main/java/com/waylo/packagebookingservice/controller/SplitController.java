@@ -20,9 +20,11 @@ import java.util.UUID;
 public class SplitController {
 
     private final SplitService splitService;
+    private final com.waylo.packagebookingservice.service.LegalAcceptanceService legalAcceptance;
 
-    public SplitController(SplitService splitService) {
+    public SplitController(SplitService splitService, com.waylo.packagebookingservice.service.LegalAcceptanceService legalAcceptance) {
         this.splitService = splitService;
+        this.legalAcceptance = legalAcceptance;
     }
 
     @PostMapping("/api/orders/{id}/split")
@@ -73,6 +75,7 @@ public class SplitController {
     @PostMapping("/api/orders/{id}/split/shares/{shareId}/payment-intent")
     public ResponseEntity<ApiResponse<SplitDtos.ShareIntentResponse>> paymentIntent(@RequestHeader(value = "X-User-Id", required = false) UUID userId,
             @PathVariable UUID id, @PathVariable UUID shareId, @RequestBody(required = false) SplitDtos.PaymentIntentRequest request) {
+        legalAcceptance.requireIfEnabled(userId, id, shareId); // DECISIONS-3112 6.4, off by default
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(splitService.createPaymentIntent(userId, id, shareId,
                 request == null ? null : request.consentCode()), "Share payment intent created"));
     }

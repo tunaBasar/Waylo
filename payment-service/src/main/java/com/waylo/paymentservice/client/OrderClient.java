@@ -32,6 +32,13 @@ public interface OrderClient {
 
     record SharePaidRequest(UUID intentId, UUID payerId) {}
 
+    /** DECISIONS-3112 6.4: whether the payer accepted the order documents and whether package-booking requires it. */
+    @GetMapping("/{orderId}/legal-acceptance")
+    Envelope<LegalAcceptanceDto> legalAcceptance(@PathVariable("orderId") UUID orderId,
+                                                 @org.springframework.web.bind.annotation.RequestParam("userId") UUID userId);
+
+    record LegalAcceptanceDto(boolean accepted, boolean required) {}
+
     record Envelope<T>(boolean success, T data, String message) {}
 
     record OrderDto(UUID id, UUID customerId, String status, String currency, BigDecimal totalAmount,

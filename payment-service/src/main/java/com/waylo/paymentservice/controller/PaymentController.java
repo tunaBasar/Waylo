@@ -24,9 +24,11 @@ import java.util.UUID;
 public class PaymentController {
 
     private final PaymentIntentService intentService;
+    private final com.waylo.paymentservice.service.LegalAcceptanceGuard legalGuard;
 
-    public PaymentController(PaymentIntentService intentService) {
+    public PaymentController(PaymentIntentService intentService, com.waylo.paymentservice.service.LegalAcceptanceGuard legalGuard) {
         this.intentService = intentService;
+        this.legalGuard = legalGuard;
     }
 
     @PostMapping("/orders/{orderId}/intent")
@@ -34,6 +36,7 @@ public class PaymentController {
             @RequestHeader(value = "X-User-Id", required = false) UUID userId,
             @RequestHeader(value = "X-User-Role", required = false) String role,
             @PathVariable UUID orderId) {
+        if (userId != null) legalGuard.check(userId, orderId);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.of(intentService.createIntent(userId, role, orderId), "Payment intent ready"));
     }
