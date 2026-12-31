@@ -1,0 +1,204 @@
+// Hotel amenities and accessibility (DECISIONS-3112-CONTRACT section 5): pure helpers, no imports, no I/O.
+// Twin of mobile/src/features/hotels/amenities.ts (same names, same behaviour). The catalogue mirrors
+// hotel-service V24__amenities.sql (a test compares both). URL: amenities=code,code (all of them must be there).
+
+export type AmenityGroup = 'GENERAL' | 'POOL_WELLNESS' | 'FAMILY' | 'ROOM' | 'FOOD' | 'BUSINESS' | 'ACCESSIBILITY';
+export type AmenityLevel = 'HOTEL' | 'ROOM';
+
+export interface Amenity { code: string; group: AmenityGroup; level: AmenityLevel; label: string }
+
+export const AMENITY_GROUPS: { key: AmenityGroup; label: string }[] = [
+  { key: 'GENERAL', label: 'Genel' },
+  { key: 'POOL_WELLNESS', label: 'Havuz ve sağlık' },
+  { key: 'FAMILY', label: 'Aile' },
+  { key: 'ROOM', label: 'Oda' },
+  { key: 'FOOD', label: 'Yiyecek' },
+  { key: 'BUSINESS', label: 'İş' },
+  { key: 'ACCESSIBILITY', label: 'Erişilebilirlik' },
+];
+
+const a = (code: string, group: AmenityGroup, level: AmenityLevel, label: string): Amenity => ({ code, group, level, label });
+
+export const AMENITIES: Amenity[] = [
+  a('free_wifi', 'GENERAL', 'HOTEL', 'Ücretsiz Wi-Fi'),
+  a('parking', 'GENERAL', 'HOTEL', 'Otopark'),
+  a('airport_shuttle', 'GENERAL', 'HOTEL', 'Havalimanı servisi'),
+  a('reception_24h', 'GENERAL', 'HOTEL', '24 saat açık resepsiyon'),
+  a('pets_allowed', 'GENERAL', 'HOTEL', 'Evcil hayvan kabul edilir'),
+  a('private_beach', 'GENERAL', 'HOTEL', 'Özel plaj'),
+  a('laundry', 'GENERAL', 'HOTEL', 'Çamaşır hizmeti'),
+  a('outdoor_pool', 'POOL_WELLNESS', 'HOTEL', 'Açık havuz'),
+  a('indoor_pool', 'POOL_WELLNESS', 'HOTEL', 'Kapalı havuz'),
+  a('thermal_spa', 'POOL_WELLNESS', 'HOTEL', 'Kaplıca (termal)'),
+  a('spa', 'POOL_WELLNESS', 'HOTEL', 'Spa'),
+  a('hammam', 'POOL_WELLNESS', 'HOTEL', 'Hamam'),
+  a('sauna', 'POOL_WELLNESS', 'HOTEL', 'Sauna'),
+  a('fitness', 'POOL_WELLNESS', 'HOTEL', 'Fitness merkezi'),
+  a('kids_club', 'FAMILY', 'HOTEL', 'Çocuk kulübü'),
+  a('kids_pool', 'FAMILY', 'HOTEL', 'Çocuk havuzu'),
+  a('playground', 'FAMILY', 'HOTEL', 'Oyun alanı'),
+  a('babysitting', 'FAMILY', 'HOTEL', 'Çocuk bakım hizmeti'),
+  a('baby_cot', 'FAMILY', 'HOTEL', 'Bebek yatağı'),
+  a('air_conditioning', 'ROOM', 'ROOM', 'Klima'),
+  a('balcony', 'ROOM', 'ROOM', 'Balkon'),
+  a('sea_view', 'ROOM', 'ROOM', 'Deniz manzarası'),
+  a('kitchenette', 'ROOM', 'ROOM', 'Mini mutfak'),
+  a('minibar', 'ROOM', 'ROOM', 'Minibar'),
+  a('in_room_safe', 'ROOM', 'ROOM', 'Oda kasası'),
+  a('bathtub', 'ROOM', 'ROOM', 'Küvet'),
+  a('family_room', 'ROOM', 'ROOM', 'Aile odası'),
+  a('work_desk', 'ROOM', 'ROOM', 'Çalışma masası'),
+  a('restaurant', 'FOOD', 'HOTEL', 'Restoran'),
+  a('bar', 'FOOD', 'HOTEL', 'Bar'),
+  a('room_service', 'FOOD', 'HOTEL', 'Oda servisi'),
+  a('vegetarian_menu', 'FOOD', 'HOTEL', 'Vejetaryen menü'),
+  a('meeting_room', 'BUSINESS', 'HOTEL', 'Toplantı salonu'),
+  a('business_centre', 'BUSINESS', 'HOTEL', 'İş merkezi'),
+  a('step_free_entrance', 'ACCESSIBILITY', 'HOTEL', 'Basamaksız giriş'),
+  a('ramp', 'ACCESSIBILITY', 'HOTEL', 'Rampa'),
+  a('elevator', 'ACCESSIBILITY', 'HOTEL', 'Asansör'),
+  a('accessible_room', 'ACCESSIBILITY', 'ROOM', 'Engelli odası'),
+  a('grab_bar_bathroom', 'ACCESSIBILITY', 'ROOM', 'Tutunma barlı banyo'),
+  a('accessible_parking', 'ACCESSIBILITY', 'HOTEL', 'Engelli otoparkı'),
+  a('braille_signage', 'ACCESSIBILITY', 'HOTEL', 'Kabartma yazı'),
+  a('hearing_loop', 'ACCESSIBILITY', 'HOTEL', 'İşitme döngüsü'),
+  a('guide_dog_welcome', 'ACCESSIBILITY', 'HOTEL', 'Rehber köpek kabul edilir'),
+  a('visual_alarm', 'ACCESSIBILITY', 'HOTEL', 'Işıklı uyarı'),
+];
+
+const BY_CODE = new Map(AMENITIES.map(x => [x.code, x]));
+
+export const amenityLabel = (code: string): string => BY_CODE.get(code)?.label ?? code;
+
+/** Catalogue entries of one group, in catalogue order; level narrows to hotel or room level. */
+export const amenitiesOfGroup = (group: AmenityGroup, level?: AmenityLevel): Amenity[] =>
+  AMENITIES.filter(x => x.group === group && (!level || x.level === level));
+
+/**
+ * Reads the `amenities` value(s) of an address: comma separated or repeated. Unknown codes are dropped
+ * (the server answers them with 400), duplicates removed, catalogue order kept.
+ */
+export function parseAmenityParam(raw: string | readonly (string | null | undefined)[] | null | undefined): string[] {
+  const values = raw == null ? [] : typeof raw === 'string' ? [raw] : raw;
+  const want = new Set<string>();
+  for (const v of values) for (const part of (v ?? '').split(',')) want.add(part.trim());
+  return AMENITIES.filter(x => want.has(x.code)).map(x => x.code);
+}
+
+/** The value for `amenities=`; '' when nothing is chosen (then the key is left out). */
+export const amenityParam = (codes: readonly string[]): string => parseAmenityParam(codes.join(',')).join(',');
+
+export const toggleAmenity = (codes: readonly string[], code: string): string[] =>
+  parseAmenityParam(codes.includes(code) ? codes.filter(c => c !== code) : [...codes, code]);
+
+/** Button text of the filter sheet: "Olanaklar" or "Olanaklar (2)". */
+export const amenityButtonText = (codes: readonly string[]): string =>
+  codes.length === 0 ? 'Olanaklar' : `Olanaklar (${codes.length})`;
+
+export const AMENITY_SHEET_TITLE = 'Olanaklar';
+export const AMENITY_SHEET_HINT = 'Seçtiğiniz olanakların hepsi olan oteller gösterilir.';
+export const AMENITY_APPLY_TEXT = 'Uygula';
+export const AMENITY_EMPTY_TEXT = 'Seçtiğiniz olanakların hepsine sahip otel bulunamadı.';
+export const AMENITY_CLEAR_TEXT = 'Olanak filtresini kaldır';
+
+// --- Hotel page blocks ---
+
+export interface HotelAmenitiesData {
+  hotelCodes: string[];
+  roomTypes: { roomTypeId: string; name: string; codes: string[] }[];
+  access: { accessibleRooms: number | null; narrowestDoorCm: number | null; entranceSteps: number | null };
+  accessibilityEntered: boolean;
+}
+
+export const ACCESSIBILITY_MISSING_TEXT = 'Bu otel erişilebilirlik bilgisi girmedi.';
+export const ACCESSIBILITY_HELP_TEXT = 'Erişilebilirlik hakkında yardım';
+export const AMENITIES_MISSING_TEXT = 'Bu otel olanak bilgisi girmedi.';
+
+/** "Olanaklar" block: hotel level codes by group (accessibility has its own block), then room types with their codes. */
+export function amenityBlock(d: HotelAmenitiesData): {
+  groups: { label: string; items: string[] }[];
+  rooms: { name: string; items: string[] }[];
+} {
+  const have = new Set(d.hotelCodes);
+  const groups = AMENITY_GROUPS.filter(g => g.key !== 'ACCESSIBILITY')
+    .map(g => ({ label: g.label, items: amenitiesOfGroup(g.key, 'HOTEL').filter(x => have.has(x.code)).map(x => x.label) }))
+    .filter(g => g.items.length > 0);
+  const rooms = d.roomTypes
+    .map(r => ({ name: r.name, items: parseAmenityParam(r.codes).filter(c => BY_CODE.get(c)?.group !== 'ACCESSIBILITY').map(amenityLabel) }))
+    .filter(r => r.items.length > 0);
+  return { groups, rooms };
+}
+
+/**
+ * "Erişilebilirlik" block: only what the hotel entered, never derived from other fields. null means the hotel
+ * entered nothing (the page then shows ACCESSIBILITY_MISSING_TEXT with the help link).
+ */
+export function accessibilityBlock(d: HotelAmenitiesData): { lines: string[]; rooms: { name: string; items: string[] }[] } | null {
+  if (!d.accessibilityEntered) return null;
+  const lines: string[] = [];
+  const { accessibleRooms, narrowestDoorCm, entranceSteps } = d.access;
+  if (accessibleRooms != null) lines.push(`Engelli odası sayısı: ${accessibleRooms}`);
+  if (narrowestDoorCm != null) lines.push(`En dar kapı genişliği: ${narrowestDoorCm} cm`);
+  if (entranceSteps != null) lines.push(entranceSteps === 0 ? 'Girişte basamak yok' : `Girişte ${entranceSteps} basamak var`);
+  const have = new Set(d.hotelCodes);
+  for (const x of amenitiesOfGroup('ACCESSIBILITY', 'HOTEL')) if (have.has(x.code)) lines.push(x.label);
+  const rooms = d.roomTypes
+    .map(r => ({ name: r.name, items: parseAmenityParam(r.codes).filter(c => BY_CODE.get(c)?.group === 'ACCESSIBILITY').map(amenityLabel) }))
+    .filter(r => r.items.length > 0);
+  return { lines, rooms };
+}
+
+// --- Partner form ---
+
+export interface AmenityForm {
+  hotelCodes: string[];
+  roomCodes: Record<string, string[]>;
+  accessibleRooms: string;
+  narrowestDoorCm: string;
+  entranceSteps: string;
+}
+
+export function amenityFormOf(d: HotelAmenitiesData): AmenityForm {
+  const n = (v: number | null) => (v == null ? '' : String(v));
+  return {
+    hotelCodes: parseAmenityParam(d.hotelCodes),
+    roomCodes: Object.fromEntries(d.roomTypes.map(r => [r.roomTypeId, parseAmenityParam(r.codes)])),
+    accessibleRooms: n(d.access.accessibleRooms),
+    narrowestDoorCm: n(d.access.narrowestDoorCm),
+    entranceSteps: n(d.access.entranceSteps),
+  };
+}
+
+const LIMITS = { accessibleRooms: [0, 10000], narrowestDoorCm: [30, 300], entranceSteps: [0, 100] } as const;
+const FIELD_ERROR = {
+  accessibleRooms: '0 ile 10000 arasında bir tam sayı girin.',
+  narrowestDoorCm: '30 ile 300 cm arasında bir tam sayı girin.',
+  entranceSteps: '0 ile 100 arasında bir tam sayı girin.',
+} as const;
+type NumberField = keyof typeof LIMITS;
+
+/** Field errors of the three numbers; an empty field means "not entered" and is valid. */
+export function amenityFormErrors(f: AmenityForm): Partial<Record<NumberField, string>> {
+  const out: Partial<Record<NumberField, string>> = {};
+  for (const k of Object.keys(LIMITS) as NumberField[]) {
+    const raw = f[k].trim();
+    if (raw === '') continue;
+    const v = Number(raw);
+    if (!/^\d+$/.test(raw) || v < LIMITS[k][0] || v > LIMITS[k][1]) out[k] = FIELD_ERROR[k];
+  }
+  return out;
+}
+
+/** PUT /api/hotels/{id}/amenities body. */
+export function amenityRequest(f: AmenityForm) {
+  const n = (s: string) => (s.trim() === '' ? null : Number(s.trim()));
+  return {
+    hotelCodes: parseAmenityParam(f.hotelCodes).filter(c => BY_CODE.get(c)?.level === 'HOTEL'),
+    roomTypes: Object.entries(f.roomCodes).map(([roomTypeId, codes]) => ({
+      roomTypeId, codes: parseAmenityParam(codes).filter(c => BY_CODE.get(c)?.level === 'ROOM'),
+    })),
+    accessibleRooms: n(f.accessibleRooms),
+    narrowestDoorCm: n(f.narrowestDoorCm),
+    entranceSteps: n(f.entranceSteps),
+  };
+}

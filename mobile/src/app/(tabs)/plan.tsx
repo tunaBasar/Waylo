@@ -3,7 +3,9 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Stack, useRouter, type Href } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { AmenityEmpty, AmenityFilterButton } from '@/components/hotel/AmenityFilter';
+import { amenityParam, parseAmenityParam } from '@/features/hotels/amenities';
 import { useBackToForm } from '@/features/nav/useBackToForm';
 import { API_URL } from '@/config';
 import { ApiError, type HotelDiscoveryItem } from '@/api';
@@ -86,6 +88,13 @@ export default function Plan() {
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'when' | 'budget'>(null);
   const seq = useRef(0);
+  // D123 5.4: amenities stay in the address (route params); unknown codes are dropped, the server filters on the rest.
+  const { amenities: amenityRaw } = useLocalSearchParams<{ amenities?: string }>();
+  const amenities = parseAmenityParam(amenityRaw ?? null);
+  const setAmenities = (codes: string[]) => {
+    router.setParams({ amenities: amenityParam(codes) || undefined });
+    if (search) void load(search, sort, 0, parseAmenityParam(codes));
+  };
   const { writeTrip } = useTrip();
   // Trip context prefill of the home form (TRIP-CONTEXT-CONTRACT 3): city and travellers only, never searches by itself.
   const prefill = useTripPrefill((t) => {
@@ -100,12 +109,12 @@ export default function Plan() {
   const edit = prefill.touch;
   const clearPrefill = () => { edit(); setCity(''); setCitySel(null); setCityError(undefined); setAdults(2); setChildAges([]); setInfantAges([]); resetRooms(); };
 
-  async function load(q: Search, by: DiscoverSort, page: number) {
+  async function load(q: Search, by: DiscoverSort, page: number, codes: string[] = amenities) {
     const id = ++seq.current;
     setLoading(true); setError(null);
     if (page === 0) setResults(null);
     try {
-      const r = await discoverHotels({ city: q.city, adults: q.adults, page, size: PLAN_PAGE_SIZE, sort: by, from: q.window.from, days: q.window.days, maxPrice: q.maxPrice ?? undefined, ...(q.kids.length ? { childrenAges: q.kids } : {}), rooms: q.rooms });
+      const r = await discoverHotels({ city: q.city, adults: q.adults, page, size: PLAN_PAGE_SIZE, sort: by, from: q.window.from, days: q.window.days, maxPrice: q.maxPrice ?? undefined, ...(q.kids.length ? { childrenAges: q.kids } : {}), rooms: q.rooms, amenities: codes });
       if (id !== seq.current) return;
       setResults((cur) => ({ items: page === 0 || !cur ? r.items : [...cur.items, ...r.items], total: r.total, lastPageSize: r.items.length }));
     } catch (e) {
@@ -207,6 +216,7 @@ export default function Plan() {
                 );
               })}
             </View>
+            <AmenityFilterButton value={amenities} onChange={setAmenities} />
             {(() => {
               const card = (h: HotelDiscoveryItem) => <DiscoverCard key={h.id} h={h} rooms={search.rooms} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party, {}, search.rooms)}` as Href)} />;
               const split = splitByArea(items, search.area);
@@ -231,7 +241,8 @@ export default function Plan() {
                 <Button title="Tekrar dene" kind="secondary" onPress={() => load(search, sort, results ? Math.ceil(items.length / PLAN_PAGE_SIZE) : 0)} />
               </View>
             ) : null}
-            {!loading && !error && results && items.length === 0 ? (() => {
+            {!loading && !error && results && items.length === 0 && amenities.length > 0 ? <AmenityEmpty onClear={() => setAmenities([])} /> : null}
+            {!loading && !error && results && items.length === 0 && amenities.length === 0 ? (() => {
               const more = nextRooms(search.rooms, search.adults, planPeople(search.party));
               return (
                 <View style={{ gap: space.sm }}>

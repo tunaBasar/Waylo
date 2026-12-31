@@ -1,0 +1,101 @@
+/**
+ * "Olanaklar" and "Erişilebilirlik" on the hotel detail screen (DECISIONS-3112-CONTRACT 5.3). Only what the hotel
+ * entered is shown; without accessibility data the block says so and links to the support topic, never guesses.
+ */
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter, type Href } from 'expo-router';
+import { subHeading } from '@/components/a11y';
+import { Tap } from '@/components/Tap';
+import { api } from '@/api';
+import {
+  ACCESSIBILITY_HELP_TEXT, ACCESSIBILITY_MISSING_TEXT, AMENITIES_MISSING_TEXT, accessibilityBlock, amenityBlock,
+  type HotelAmenitiesData,
+} from '@/features/hotels/amenities';
+import { MIN_TOUCH, space } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
+import { useStyles, useTheme } from '@/theme/ThemeContext';
+
+function Items({ items }: { items: string[] }) {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  return (
+    <View style={s.items}>
+      {items.map((x) => (
+        <View key={x} style={s.item}>
+          <MaterialCommunityIcons name="check" size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={[type.bodyMd, { color: color.onSurface }]}>{x}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function HotelAmenities({ hotelId }: { hotelId: string }) {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const router = useRouter();
+  const [data, setData] = useState<{ id: string; d: HotelAmenitiesData } | null>(null);
+
+  useEffect(() => {
+    let off = false;
+    api.get<HotelAmenitiesData>(`/api/hotels/${encodeURIComponent(hotelId)}/amenities`)
+      .then((d) => { if (!off) setData({ id: hotelId, d }); })
+      .catch(() => { /* a failed request shows nothing rather than "not entered" */ });
+    return () => { off = true; };
+  }, [hotelId]);
+
+  if (!data || data.id !== hotelId) return null;
+  const amenities = amenityBlock(data.d);
+  const access = accessibilityBlock(data.d);
+  const muted = [type.bodyMd, { color: color.onSurfaceVariant }];
+
+  return (
+    <View style={s.wrap}>
+      <View style={s.card} testID="hotel-amenities">
+        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Olanaklar</Text>
+        {amenities.groups.length === 0 && amenities.rooms.length === 0 ? <Text style={muted}>{AMENITIES_MISSING_TEXT}</Text> : null}
+        {[...amenities.groups.map((g) => ({ title: g.label, items: g.items })), ...amenities.rooms.map((r) => ({ title: r.name, items: r.items }))].map((g) => (
+          <View key={g.title} style={s.group}>
+            <Text style={[type.titleMd, { color: color.onSurface }]}>{g.title}</Text>
+            <Items items={g.items} />
+          </View>
+        ))}
+      </View>
+      <View style={s.card} testID="hotel-accessibility">
+        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Erişilebilirlik</Text>
+        {access ? (
+          <>
+            {access.lines.length > 0 ? <Items items={access.lines} /> : null}
+            {access.rooms.map((r) => (
+              <View key={r.name} style={s.group}>
+                <Text style={[type.titleMd, { color: color.onSurface }]}>{r.name}</Text>
+                <Items items={r.items} />
+              </View>
+            ))}
+          </>
+        ) : (
+          <>
+            <Text style={muted} testID="accessibility-missing">{ACCESSIBILITY_MISSING_TEXT}</Text>
+            <Tap accessibilityRole="link" onPress={() => router.push('/support/new?topic=ACCESSIBILITY' as Href)} style={s.link}>
+              <Text style={[type.titleMd, { color: color.primary }]}>{ACCESSIBILITY_HELP_TEXT}</Text>
+            </Tap>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const makeStyles = ({ radius, card }: Theme) => StyleSheet.create({
+  wrap: { gap: space.md },
+  card: {
+    backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, borderRadius: radius.lg,
+    padding: space.lg, gap: space.sm,
+  },
+  group: { gap: space.xs },
+  items: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  link: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
+});

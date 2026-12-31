@@ -133,6 +133,7 @@ const GROUP_ORDER = [SATIS, FINANS, EKIP, HESAP];
 
 const hotelNav: NavItem[] = [
   { href: '/partner/room-types', label: 'Oda tipleri', icon: 'bed' },
+  { href: '/partner/amenities', label: 'Olanaklar', icon: 'pool' },
   { href: '/partner/rate-plans', label: 'Fiyat planları', icon: 'sell' },
   { href: '/partner/calendar', label: 'Takvim', icon: 'calendar_month' },
   { href: '/partner/documents', label: 'Belgeler', icon: 'description' },

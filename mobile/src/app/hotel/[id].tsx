@@ -30,6 +30,7 @@ import { groupReasonText, hotelErrorText } from '@/features/hotels/errors';
 import { HotelLocation } from '@/components/map/HotelLocation';
 import { pinPoint } from '@/features/hotel/map';
 import { HotelPackages } from '@/components/hotel/HotelPackages';
+import { HotelAmenities } from '@/components/hotel/HotelAmenities';
 
 export function emptyReasonText(r: Availability['emptyReason']): string {
   if (!r) return 'Bu tarihlerde uygun oda yok.';
@@ -186,6 +187,7 @@ export default function HotelDetail() {
               </View>
             ) : groupRooms(a.offers).map((g) => <RoomGroupCard key={g[0].roomTypeId} group={g} rooms={stay.rooms} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />)}
           </AsyncView>
+          <HotelAmenities hotelId={h.id} />
           {point ? (
             <View onLayout={(e) => { konumY.current = e.nativeEvent.layout.y; }}>
               <HotelLocation point={point} name={h.name} address={h.address ?? ''} city={h.city ?? ''} />

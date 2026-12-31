@@ -52,7 +52,7 @@ const enc = encodeURIComponent;
 
 // ── Query builders ──────────────────────────────────────────────────────────
 
-export function discoverQuery(p: { city?: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null; childrenAges?: number[]; rooms?: number | null }): string {
+export function discoverQuery(p: { city?: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null; childrenAges?: number[]; rooms?: number | null; amenities?: string[] }): string {
   const params = new URLSearchParams();
   if (p.city && p.city.trim()) params.set('city', p.city.trim());
   params.set('adults', String(p.adults));
@@ -64,6 +64,7 @@ export function discoverQuery(p: { city?: string; adults: number; from: string; 
   params.set('sort', p.sort);
   if (p.maxPrice) params.set('maxPrice', String(p.maxPrice));
   for (const a of p.childrenAges ?? []) params.append('childrenAges', String(a));
+  if (p.amenities?.length) params.set('amenities', p.amenities.join(','));
   return params.toString();
 }
 

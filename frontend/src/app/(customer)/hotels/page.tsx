@@ -17,6 +17,8 @@ import {
 } from '@/lib/hotels-landing';
 
 import { applyHotelFilters, decodeHotelFilters, encodeHotelFilters, hasHotelFilters, type HotelFilters } from '@/lib/hotel-filters';
+import { AmenityEmpty, AmenityFilterButton } from '@/components/AmenityFilter';
+import { amenityParam, parseAmenityParam } from '@/lib/hotel-amenities';
 import { HotelFilterBar } from '@/components/HotelFilterBar';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
@@ -100,8 +102,11 @@ function HotelsContent() {
 
   // Load all hotels on mount
   const [loadError, setLoadError] = useState<string | null>(null);
+  // D123 5.4: amenities live in the address (unknown codes dropped); the server returns only hotels with all of them.
+  const amenityKey = amenityParam(parseAmenityParam(params.getAll('amenities')));
+  const amenities = useMemo(() => parseAmenityParam(amenityKey), [amenityKey]);
   const fetchHotels = useCallback(() => {
-    api.getWithTotal<DiscoverItem>(`/api/hotels/discover?${landingDiscoverQuery()}`)
+    api.getWithTotal<DiscoverItem>(`/api/hotels/discover?${landingDiscoverQuery()}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)
       .then(res => {
         const items = (res.body?.data ?? []) as unknown as CardHotel[];
         setHotels(items);
@@ -110,14 +115,14 @@ function HotelsContent() {
       })
       .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : 'Oteller yüklenemedi'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [amenityKey]);
   const loadHotels = () => { setLoading(true); fetchHotels(); };
   useEffect(() => { fetchHotels(); }, [fetchHotels]);
 
-  const runRequest = useCallback((cityName: string, query: StayQuery) => {
+  const runRequest = useCallback((cityName: string, query: StayQuery, codes: string[] = []) => {
     saveTrip({ city: cityName, start: query.checkIn, end: query.checkOut, adults: query.adults, ...tripAgesOfHotel(query.childrenAges) }, 'HOTEL');
     setSearchLoading(true);
-    hotelStayApi.search(query, { city: cityName })
+    hotelStayApi.search(query, { city: cityName, amenities: codes })
       .then(res => {
         setSearchResults(res.data);
         setSearchActive(true);
@@ -153,6 +158,11 @@ function HotelsContent() {
   const filters = useMemo(() => decodeHotelFilters(new URLSearchParams(paramsText)), [paramsText]);
   const setFilters = (next: HotelFilters) =>
     router.replace(`/hotels?${encodeHotelFilters(new URLSearchParams(paramsText), next)}`, { scroll: false });
+  const setAmenities = (codes: string[]) => {
+    const next = new URLSearchParams(paramsText);
+    if (amenityParam(codes)) next.set('amenities', amenityParam(codes)); else next.delete('amenities');
+    router.replace(`/hotels?${next.toString()}`, { scroll: false });
+  };
   useEffect(() => {
     const p = new URLSearchParams(paramsText);
     const today = todayIso();
@@ -174,7 +184,7 @@ function HotelsContent() {
     const target = urlSearchTarget(p.get('city'), parseStayQuery(p), { checkIn: today, checkOut: addDaysIso(today, 1), ...urlParty(p), ...linkRooms(p) });
     if (!target) return;
     const { city, query } = target;
-    const key = searchUrlQuery(city, query);
+    const key = `${searchUrlQuery(city, query)}|${amenityParam(parseAmenityParam(p.getAll('amenities')))}`;
     if (key === ranKey.current) return;
     ranKey.current = key;
     queueMicrotask(() => {
@@ -190,7 +200,7 @@ function HotelsContent() {
       setSearchError(null);
       const err = validateStay(query);
       if (err) { setFormError(err); return; }
-      runRequest(city, query);
+      runRequest(city, query, parseAmenityParam(p.getAll('amenities')));
     });
   }, [paramsText, runRequest]);
 
@@ -242,13 +252,15 @@ function HotelsContent() {
       return;
     }
     recent.save({ city: cityName, ...query, childrenAges: [...query.childrenAges] });
-    ranKey.current = searchUrlQuery(cityName, query);
+    const baseQuery = searchUrlQuery(cityName, query);
+    ranKey.current = `${baseQuery}|${amenityKey}`;
     // PERSONA-FIXES 9.6: a district row ("Kaş (Antalya)") keeps its district in the URL, its hotels come first
-    const areaParams = new URLSearchParams(ranKey.current);
+    const areaParams = new URLSearchParams(baseQuery);
+    if (amenityKey) areaParams.set('amenities', amenityKey);
     const pickedArea = fromRecent ? null : areaOf(cityPick);
     if (pickedArea) areaParams.set('area', pickedArea);
     router.push(`/hotels?${encodeHotelFilters(areaParams, filters)}`);
-    runRequest(cityName, query);
+    runRequest(cityName, query, amenities);
   };
 
   // Build header label from the validated active query
@@ -413,6 +425,11 @@ function HotelsContent() {
           placeholder="Otel adı veya şehir ara..." />
       </div>
 
+      {/* Amenity filter sheet (D123 5.4): asks the server again, so the counts below follow it */}
+      {!(searchActive ? searchLoading : loading) && !(!searchActive && loadError) && (list.length > 0 || amenities.length > 0) && (
+        <div><AmenityFilterButton value={amenities} onChange={setAmenities} /></div>
+      )}
+
       {/* Sort and filter bar (section 28): landing list and dated results */}
       {!(searchActive ? searchLoading : loading) && !(!searchActive && loadError) && list.length > 0 && (
         <HotelFilterBar value={filters} onChange={setFilters} hotels={named} shown={filtered.length} />
@@ -457,6 +474,8 @@ function HotelsContent() {
           <p className="text-error text-sm mb-3">{loadError}</p>
           <button onClick={loadHotels} className="px-4 py-2 min-h-11 rounded-full bg-primary text-on-primary text-sm font-medium">Tekrar dene</button>
         </div>
+      ) : list.length === 0 && amenities.length > 0 ? (
+        <AmenityEmpty onClear={() => setAmenities([])} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>

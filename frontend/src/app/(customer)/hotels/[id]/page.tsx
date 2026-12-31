@@ -4,6 +4,7 @@ import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useId, useState } from 'react';
+import { HotelAmenities } from '@/components/hotel/HotelAmenities';
 import { currentLoginUrl } from '@/lib/surface';
 import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -545,6 +546,7 @@ function HotelsDetailContent() {
         </div>
       )}
 
+          <HotelAmenities hotelId={hotel.id} />
           {point && <div className="pt-4"><HotelLocation point={point} address={hotel.address} city={hotel.city} /></div>}
           <div className="pt-4"><HotelReviews hotelId={hotel.id} /></div>
           {hotel.city && <HotelPackages hotelId={hotel.id} city={hotel.city} />}

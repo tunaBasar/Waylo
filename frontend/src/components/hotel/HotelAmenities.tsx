@@ -1,0 +1,93 @@
+'use client';
+
+// "Olanaklar" and "Erişilebilirlik" blocks of the hotel page (DECISIONS-3112-CONTRACT 5.3). Only what the hotel
+// entered is shown; without accessibility data the block says so and links to the support topic, never guesses.
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import {
+  ACCESSIBILITY_HELP_TEXT, ACCESSIBILITY_MISSING_TEXT, AMENITIES_MISSING_TEXT, accessibilityBlock, amenityBlock,
+  type HotelAmenitiesData,
+} from '@/lib/hotel-amenities';
+
+const card = 'rounded-photo bg-surface-container-lowest p-5 shadow-card lg:p-6';
+
+function Items({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {items.map(x => (
+        <li key={x} className="inline-flex min-h-8 items-center gap-1 rounded-full bg-surface-container px-3 text-sm text-on-surface">
+          <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary">check</span>{x}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function HotelAmenities({ hotelId }: { hotelId: string }) {
+  const [data, setData] = useState<HotelAmenitiesData | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get<HotelAmenitiesData>(`/api/hotels/${hotelId}/amenities`)
+      .then(res => { if (!cancelled) setData(res.data ?? null); })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [hotelId]);
+
+  // A failed request shows nothing rather than claiming the hotel entered nothing.
+  if (failed || !data) return null;
+  const amenities = amenityBlock(data);
+  const access = accessibilityBlock(data);
+  const noAmenities = amenities.groups.length === 0 && amenities.rooms.length === 0;
+
+  return (
+    <div className="space-y-4 pt-4">
+      <section aria-labelledby="amenities-title" className={card} data-testid="hotel-amenities">
+        <h2 id="amenities-title" className="text-xl font-bold text-on-surface">Olanaklar</h2>
+        {noAmenities ? (
+          <p className="mt-3 text-sm text-on-surface-variant">{AMENITIES_MISSING_TEXT}</p>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {amenities.groups.map(g => (
+              <div key={g.label} className="space-y-2">
+                <h3 className="text-sm font-semibold text-on-surface">{g.label}</h3>
+                <Items items={g.items} />
+              </div>
+            ))}
+            {amenities.rooms.map(r => (
+              <div key={r.name} className="space-y-2">
+                <h3 className="text-sm font-semibold text-on-surface">{r.name}</h3>
+                <Items items={r.items} />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="access-title" className={card} data-testid="hotel-accessibility">
+        <h2 id="access-title" className="text-xl font-bold text-on-surface">Erişilebilirlik</h2>
+        {access ? (
+          <div className="mt-4 space-y-4">
+            {access.lines.length > 0 && <Items items={access.lines} />}
+            {access.rooms.map(r => (
+              <div key={r.name} className="space-y-2">
+                <h3 className="text-sm font-semibold text-on-surface">{r.name}</h3>
+                <Items items={r.items} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-3 space-y-2" data-testid="accessibility-missing">
+            <p className="text-sm text-on-surface-variant">{ACCESSIBILITY_MISSING_TEXT}</p>
+            <Link href="/support?topic=ACCESSIBILITY"
+              className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-primary underline-offset-2 hover:underline active:text-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              {ACCESSIBILITY_HELP_TEXT}
+            </Link>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

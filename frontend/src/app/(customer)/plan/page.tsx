@@ -2,7 +2,9 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { AmenityEmpty, AmenityFilterButton } from '@/components/AmenityFilter';
+import { amenityParam, parseAmenityParam } from '@/lib/hotel-amenities';
 import { todayIso } from '@/lib/hotel-stay';
 import { ApiError } from '@/lib/api';
 import { hotelCoverUrl } from '@/lib/hotel-media';
@@ -44,12 +46,20 @@ function PlanResults() {
   const rooms = parsePlanRooms(params.get('rooms'), adults, partyChildren(partyNow));
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}|${rooms}|${partyNow ? childrenAges.join(',') : 'wait'}`;
+  // D123 5.4: amenities stay in the address; unknown codes are dropped here, the server filters on the rest.
+  const router = useRouter();
+  const amenities = parseAmenityParam(params.getAll('amenities'));
+  const setAmenities = (codes: string[]) => {
+    const next = new URLSearchParams(params.toString());
+    if (amenityParam(codes)) next.set('amenities', amenityParam(codes)); else next.delete('amenities');
+    router.replace(`/plan?${next.toString()}`, { scroll: false });
+  };
+  const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}|${rooms}|${partyNow ? childrenAges.join(',') : 'wait'}|${amenityParam(amenities)}`;
 
   useEffect(() => {
     if (!city || !partyNow) return;
     let alive = true;
-    planApi.discover({ city, adults, rooms, from, page: 0, sort, maxPrice, childrenAges })
+    planApi.discover({ city, adults, rooms, from, page: 0, sort, maxPrice, childrenAges, amenities })
       .then(res => { if (alive) setResults({ key, items: res.body?.data ?? [], total: res.total, page: 0, error: null }); })
       .catch((err: unknown) => {
         if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yüklenemedi.' });
@@ -63,7 +73,7 @@ function PlanResults() {
     if (!results) return;
     const next = results.page + 1;
     setLoadingMore(true);
-    planApi.discover({ city, adults, rooms, from, page: next, sort, maxPrice, childrenAges })
+    planApi.discover({ city, adults, rooms, from, page: next, sort, maxPrice, childrenAges, amenities })
       .then(res => setResults(r => (r && r.key === key ? { ...r, items: [...r.items, ...(res.body?.data ?? [])], total: res.total ?? r.total, page: next } : r)))
       .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yüklenemedi.' } : r)))
       .finally(() => setLoadingMore(false));
@@ -106,11 +116,13 @@ function PlanResults() {
             {s.label}
           </button>
         ))}
+        <AmenityFilterButton value={amenities} onChange={setAmenities} />
       </div>
 
       {!current && <p className="py-12 text-center text-sm text-on-surface-variant">Oteller yükleniyor...</p>}
       {current?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{current.error}</p>}
-      {current && !current.error && current.items.length === 0 && (
+      {current && !current.error && current.items.length === 0 && amenities.length > 0 && <AmenityEmpty onClear={() => setAmenities([])} />}
+      {current && !current.error && current.items.length === 0 && amenities.length === 0 && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">hotel</span>
           <p className="text-sm text-on-surface-variant">{emptyText(maxPrice, rooms, adults, partyChildren(partyNow))}</p>

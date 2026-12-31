@@ -6,7 +6,9 @@ import { Pressable } from '@/components/Tap';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { API_URL } from '@/config';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { AmenityEmpty, AmenityFilterButton } from '@/components/hotel/AmenityFilter';
+import { amenityParam, parseAmenityParam } from '@/features/hotels/amenities';
 import { useBackToForm } from '@/features/nav/useBackToForm';
 import { PlaceField } from '@/components/PlaceField';
 import { hotelCitySuggestions } from '@/features/places/api';
@@ -76,7 +78,12 @@ export default function Hotels() {
   const [collapsed, setCollapsed] = useState(false);
   const [filters, setFilters] = useState<HotelFilters>(DEFAULT_HOTEL_FILTERS);
   const [view, setView] = useState<ResultsView>('list');
-  const state = useAsync(() => (query ? hotelsApi.search(query, searchCity) : Promise.resolve([] as Hotel[])), [query, searchCity], query !== null);
+  // D123 5.4: amenities stay in the address (route params); unknown codes are dropped, the server filters on the rest.
+  const { amenities: amenityRaw } = useLocalSearchParams<{ amenities?: string }>();
+  const amenityKey = amenityParam(parseAmenityParam(amenityRaw ?? null));
+  const amenities = parseAmenityParam(amenityKey);
+  const setAmenities = (codes: string[]) => router.setParams({ amenities: amenityParam(codes) || undefined });
+  const state = useAsync(() => (query ? hotelsApi.search(query, searchCity, parseAmenityParam(amenityKey)) : Promise.resolve([] as Hotel[])), [query, searchCity, amenityKey], query !== null);
 
   const landing = useAsync(() => discoverHotels(LANDING_QUERY), []);
   const landingItems = landing.data?.items ?? [];
@@ -262,8 +269,9 @@ export default function Hotels() {
             ) : null}
           </>
         ) : null}
+        {query && !showForm ? <AmenityFilterButton value={amenities} onChange={setAmenities} /> : null}
         {query && !showForm && (
-          <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText={moreRooms ? hotelsNoRoomsText(query.rooms) : 'Bu tarihlerde uygun otel bulunamadı.'}
+          <AsyncView<Hotel[]> state={state} isEmpty={(d) => d.length === 0} emptyText={amenities.length > 0 ? ' ' : moreRooms ? hotelsNoRoomsText(query.rooms) : 'Bu tarihlerde uygun otel bulunamadı.'}
             loadingView={(
               <View accessible accessibilityLabel="Oteller yükleniyor" style={s.landing}>
                 <HotelPhotoCardSkeleton />
@@ -310,7 +318,10 @@ export default function Hotels() {
             )}
           </AsyncView>
         )}
-        {query && !showForm && moreRooms && !state.loading && !state.error && state.data && state.data.length === 0 ? (
+        {query && !showForm && amenities.length > 0 && !state.loading && !state.error && state.data && state.data.length === 0 ? (
+          <AmenityEmpty onClear={() => setAmenities([])} />
+        ) : null}
+        {query && !showForm && amenities.length === 0 && moreRooms && !state.loading && !state.error && state.data && state.data.length === 0 ? (
           <Button title={searchWithRoomsText(moreRooms)} kind="secondary" onPress={() => { setRooms(moreRooms); setAdults((a) => Math.max(a, moreRooms)); runSearch(searchCity, checkIn, checkOut, moreRooms, Math.max(adults, moreRooms), ages); }} />
         ) : null}
       </ScrollView>

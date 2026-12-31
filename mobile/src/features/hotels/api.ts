@@ -3,7 +3,7 @@ import { fetchGetWithTimeout, SERVICE_UNAVAILABLE_MESSAGE } from '@/api/client';
 import { API_URL } from '@/config';
 
 export type DiscoverSort = 'price' | 'rating' | 'stars';
-export interface DiscoverQuery { city?: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number; childrenAges?: number[]; rooms?: number }
+export interface DiscoverQuery { city?: string; adults: number; page: number; size: number; sort: DiscoverSort; from?: string; days?: number; maxPrice?: number; childrenAges?: number[]; rooms?: number; amenities?: string[] }
 export interface DiscoverPage { items: HotelDiscoveryItem[]; total: number | null }
 
 export function discoverQueryString(q: DiscoverQuery): string {
@@ -20,6 +20,8 @@ export function discoverQueryString(q: DiscoverQuery): string {
   if (q.rooms && q.rooms > 1) params.set('rooms', String(q.rooms));
   // D115 family plans: children (and lap infants) only when there are any.
   (q.childrenAges ?? []).forEach((a) => params.append('childrenAges', String(a)));
+  // D123 5.4: every chosen amenity must be there.
+  if (q.amenities?.length) params.set('amenities', q.amenities.join(','));
   return params.toString();
 }
 
@@ -90,8 +92,8 @@ export function photoAspect(width: number, height: number): number {
 
 export const hotelsApi = {
   photos: (id: string) => api.get<HotelPhoto[]>(`/api/hotels/${encodeURIComponent(id)}/media`),
-  search: (q: StayQuery, city?: string) =>
-    api.get<Hotel[]>(`/api/hotels/search?${stayQueryString(q)}${city ? `&city=${encodeURIComponent(city)}` : ''}`),
+  search: (q: StayQuery, city?: string, amenities: string[] = []) =>
+    api.get<Hotel[]>(`/api/hotels/search?${stayQueryString(q)}${city ? `&city=${encodeURIComponent(city)}` : ''}${amenities.length ? `&amenities=${encodeURIComponent(amenities.join(','))}` : ''}`),
   get: (id: string) => api.get<Hotel>(`/api/hotels/${encodeURIComponent(id)}`),
   /** Public tourism operation certificate number of a published hotel, null when there is none (or it cannot be read). */
   certificateNumber: (id: string) =>

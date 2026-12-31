@@ -237,11 +237,12 @@ export function parseStayQuery(params: URLSearchParams): StayQuery | null {
 const enc = encodeURIComponent;
 
 export const hotelStayApi = {
-  search: (q: StayQuery, filters: { city?: string; minStars?: number } = {}) => {
+  search: (q: StayQuery, filters: { city?: string; minStars?: number; amenities?: string[] } = {}) => {
     const qs = stayQueryString(q);
     const parts: string[] = [qs];
     if (filters.city !== undefined) parts.push(`city=${enc(filters.city)}`);
     if (filters.minStars !== undefined) parts.push(`minStars=${enc(String(filters.minStars))}`);
+    if (filters.amenities?.length) parts.push(`amenities=${enc(filters.amenities.join(','))}`);
     return api.get<Hotel[]>(`/api/hotels/search?${parts.join('&')}`);
   },
   availability: (hotelId: string, q: StayQuery) =>

@@ -17,15 +17,15 @@ const makeStyles = (_t: Theme) => StyleSheet.create({
 
 /** /support/new?orderId=... opens a case on an order, /support/new alone opens one on a topic (PERSONA-FIXES 11.2). */
 export default function NewSupportCase() {
-  const { orderId } = useLocalSearchParams<{ orderId?: string }>();
-  return orderId ? <NewOrderCase orderId={orderId} /> : <NewTopicCase />;
+  const { orderId, topic } = useLocalSearchParams<{ orderId?: string; topic?: string }>();
+  return orderId ? <NewOrderCase orderId={orderId} /> : <NewTopicCase initialTopic={TOPIC_ORDER.find((t) => t === topic) ?? null} />;
 }
 
-function NewTopicCase() {
+function NewTopicCase({ initialTopic }: { initialTopic: SupportTopic | null }) {
   const router = useRouter();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
-  const [topic, setTopic] = useState<SupportTopic | null>(null);
+  const [topic, setTopic] = useState<SupportTopic | null>(initialTopic);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [errs, setErrs] = useState<{ topic: string | null; subject: string | null; message: string | null } | null>(null);
