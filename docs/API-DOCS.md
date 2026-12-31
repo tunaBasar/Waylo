@@ -731,6 +731,11 @@ period in which a unit is free, extended while it stays free, else the first fre
 30 days after the requested pickup, else null; same availability rules and buffers as the offers) or `DRIVER_TOO_YOUNG`
 (`minDriverAge` set, `freeFrom/freeUntil` null). Empty list when the organization is not sellable.
 
+#### `GET /api/car-settings` - Private Listings Gate (Public)
+
+No parameters, no customer data. `{individualListingsOpen}`: whether private persons (`legalType INDIVIDUAL`) can list cars. The
+/isletme page and the application form read it to tell private persons before they apply.
+
 ### Customer: Rentals
 
 #### `GET /api/rentals/me` - List My Rentals (Customer)
@@ -2746,6 +2751,9 @@ A support case is opened on the customer's own order. There is no live chat. Cas
 Status: `OPEN` (customer wrote last), `ANSWERED` (partner or admin wrote last), `CLOSED` (terminal, no more messages). Messages are append-only.
 
 - Customer (JWT): `POST /api/me/support-cases` `{orderId, orderItemId?, subject (max 150), message (max 4000)}` -> 201 (404 if the order is not yours),
+  or `{topic, subject, message}` without an order (`topic`: `GENERAL | BEFORE_ORDER | ACCESSIBILITY | BUSINESS`, no supplier, never visible to
+  partners): both or neither of `orderId`/`topic` -> 400 `SUPPORT_ORDER_OR_TOPIC`, a 6th open case without an order -> 422 `SUPPORT_LIMIT`.
+  `CaseResponse` has `topic` and `orderId` may be null; the `support-events` event carries `topic` too.
   `GET /api/me/support-cases`, `GET /api/me/support-cases/{id}` (with `messages`), `POST /api/me/support-cases/{id}/messages` `{body}`,
   `POST /api/me/support-cases/{id}/close`. Another customer's case is 404.
 - Partner (`RESERVATION_READ` on the organization, else 403): `GET /api/partner/organizations/{orgId}/support-cases`, `GET .../{id}`,

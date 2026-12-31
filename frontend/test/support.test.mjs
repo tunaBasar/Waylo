@@ -46,9 +46,47 @@ test('support: validation mirrors backend limits', async () => {
 test('support: capabilitiesText is honest when the decision is pending', async () => {
   const { capabilitiesText } = await mod();
   const t = capabilitiesText({ liveChat: false, channels: [], hours: null, decisionPending: true });
-  assert.equal(t, 'Destek kanalları ve çalışma saatleri henüz belirlenmedi; talebinize bu sayfadan yanıt verilir.');
+  assert.equal(t, 'Telefonla destek henüz yok. Talebinize bu sayfadan yanıt verilir.');
   assert.ok(!/canlı/i.test(t));
+  assert.ok(!/belirlenmedi/.test(t));
   const d = capabilitiesText({ liveChat: false, channels: ['E-posta'], hours: '09-18', decisionPending: false });
   assert.match(d, /E-posta/);
   assert.match(d, /09-18/);
+});
+
+// ---- PERSONA-FIXES 11.1/11.2: cases without an order ----
+
+test('support: caseOrigin never prints "Sipariş #null" and names the topic', async () => {
+  const { caseOrigin } = await mod();
+  assert.equal(caseOrigin({ orderId: 'abc', topic: null }), 'Sipariş #abc');
+  assert.equal(caseOrigin({ orderId: null, topic: 'ACCESSIBILITY' }), 'Erişilebilirlik ve özel ihtiyaç');
+  assert.equal(caseOrigin({ orderId: null, topic: 'BEFORE_ORDER' }), 'Satın almadan önce bir soru');
+  assert.equal(caseOrigin({ orderId: null }), 'Genel talep');
+  assert.ok(!/null|undefined/.test(caseOrigin({ orderId: null, topic: null })));
+});
+
+test('support: the four topics carry the contract labels in order', async () => {
+  const { TOPIC_LABEL, TOPIC_ORDER } = await mod();
+  assert.deepEqual(TOPIC_ORDER, ['GENERAL', 'BEFORE_ORDER', 'ACCESSIBILITY', 'BUSINESS']);
+  assert.deepEqual(TOPIC_ORDER.map(t => TOPIC_LABEL[t]), [
+    'Genel soru', 'Satın almadan önce bir soru', 'Erişilebilirlik ve özel ihtiyaç', 'İşletme başvurusu ve panel',
+  ]);
+});
+
+test('support: validateNewTopicCase asks for a topic, subject and message', async () => {
+  const { validateNewTopicCase } = await mod();
+  assert.equal(validateNewTopicCase('', 'Konu', 'Mesaj').topic, 'Bir konu seçin.');
+  assert.deepEqual(validateNewTopicCase('GENERAL', 'Konu', 'Mesaj'), { topic: null, subject: null, message: null });
+  assert.equal(validateNewTopicCase('GENERAL', ' ', 'Mesaj').subject, 'Başlık boş olamaz.');
+  assert.equal(validateNewTopicCase('GENERAL', 'x'.repeat(151), 'Mesaj').subject, 'Başlık en fazla 150 karakter olabilir.');
+  assert.equal(validateNewTopicCase('BUSINESS', 'Konu', '').message, 'Mesaj boş olamaz.');
+});
+
+test('support: topicFromParam accepts only the four topics (/support?topic=BUSINESS)', async () => {
+  const { topicFromParam } = await mod();
+  assert.equal(topicFromParam('BUSINESS'), 'BUSINESS');
+  assert.equal(topicFromParam('GENERAL'), 'GENERAL');
+  assert.equal(topicFromParam('business'), undefined);
+  assert.equal(topicFromParam('x'), undefined);
+  assert.equal(topicFromParam(null), undefined);
 });

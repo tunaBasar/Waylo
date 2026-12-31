@@ -4,9 +4,9 @@ import { Pressable } from '@/components/Tap';
 import { Stack } from 'expo-router';
 import { useRouter, type Href } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
-import { capabilitiesText, STATUS_LABEL, supportApi, type SupportCase } from '@/features/support/api';
+import { capabilitiesText, caseOrigin, STATUS_LABEL, supportApi, type SupportCase } from '@/features/support/api';
 import { SUPPORT_HOURS_TEXT } from '@/features/support/hours';
-import { AsyncView } from '@/components/ui';
+import { AsyncView, Button } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { StatusPill } from '@/components/StatusPill';
 import { Hint, Icon, Section, useAccountStyles } from '@/features/account/AccountUi';
@@ -48,7 +48,8 @@ export default function SupportList() {
         </Pressable>
       </Section>
       {caps.data ? <Section><Hint>{capabilitiesText(caps.data)}</Hint></Section> : null}
-      <AsyncView<SupportCase[]> state={cases} isEmpty={(d) => d.length === 0} emptyText="Henüz destek talebiniz yok. Bir siparişin detayından talep açabilirsiniz.">
+      <Button title="Yeni talep" onPress={() => router.push('/support/new' as Href)} />
+      <AsyncView<SupportCase[]> state={cases} isEmpty={(d) => d.length === 0} emptyText="Henüz destek talebiniz yok. Yeni talep açabilir ya da bir siparişinizin detayından talep oluşturabilirsiniz.">
         {(list) => list.map((c) => (
           <Pressable key={c.id} accessibilityRole="button"
             accessibilityLabel={`${c.subject}, ${STATUS_LABEL[c.status]}`}
@@ -57,7 +58,7 @@ export default function SupportList() {
               <View style={s.rowLine}>
                 <View style={s.grow}>
                   <Text style={accountStyles.strong}>{c.subject}</Text>
-                  <Text style={accountStyles.meta}>{new Date(c.updatedAt).toLocaleString('tr-TR')}</Text>
+                  <Text style={accountStyles.meta}>{caseOrigin(c)} · {new Date(c.updatedAt).toLocaleString('tr-TR')}</Text>
                 </View>
                 <Icon name="chevron-right" tint={color.outline} />
               </View>

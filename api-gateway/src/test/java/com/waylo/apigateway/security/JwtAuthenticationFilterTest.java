@@ -1295,6 +1295,23 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void publicCarSettingsGet_anon_passesWithoutIdentity() {
+        AtomicReference<ServerHttpRequest> capturedRequest = new AtomicReference<>();
+        GatewayFilterChain chain = exchange -> {
+            capturedRequest.set(exchange.getRequest());
+            return exchange.getResponse().setComplete();
+        };
+
+        ServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/car-settings").build());
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(new JwtVerifier(SECRET), new ObjectMapper());
+
+        filter.filter(exchange, chain).block();
+
+        assertThat(capturedRequest.get()).isNotNull();
+        assertThat(capturedRequest.get().getHeaders().getFirst("X-User-Id")).isNull();
+    }
+
+    @Test
     void publicCarOffersGet_withValidToken_forwardIdentityHeaders() {
         AtomicReference<ServerHttpRequest> capturedRequest = new AtomicReference<>();
         GatewayFilterChain chain = exchange -> {

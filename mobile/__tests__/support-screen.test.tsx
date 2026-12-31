@@ -14,7 +14,20 @@ describe('Support list screen', () => {
     jest.spyOn(supportApi, 'myList').mockResolvedValue([]);
     await render(<SupportList />);
     await waitFor(() => expect(screen.getByText(/Henüz destek talebiniz yok/)).toBeTruthy());
-    await waitFor(() => expect(screen.getByText(/henüz belirlenmedi/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Telefonla destek henüz yok/)).toBeTruthy());
+    expect(screen.getByText('Yeni talep')).toBeTruthy();
+    expect(screen.queryByText(/henüz belirlenmedi/)).toBeNull();
+  });
+
+  it('prints the topic, never "Sipariş #null", for a case without an order', async () => {
+    jest.spyOn(supportApi, 'capabilities').mockResolvedValue(caps);
+    jest.spyOn(supportApi, 'myList').mockResolvedValue([
+      { id: 'c2', customerId: 'u', orderId: null, topic: 'BEFORE_ORDER', orderItemId: null, supplierOrganizationId: null, subject: 'Bebek yatağı', status: 'OPEN', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z', messages: null },
+    ]);
+    await render(<SupportList />);
+    await waitFor(() => expect(screen.getByText('Bebek yatağı')).toBeTruthy());
+    expect(screen.getByText(/Satın almadan önce bir soru/)).toBeTruthy();
+    expect(screen.queryByText(/null/)).toBeNull();
   });
 
   it('renders a case from the API', async () => {

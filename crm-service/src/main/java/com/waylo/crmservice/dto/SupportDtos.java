@@ -13,9 +13,15 @@ import java.util.UUID;
 public final class SupportDtos {
     private SupportDtos() {}
 
-    public record OpenCaseRequest(@NotNull UUID orderId, UUID orderItemId,
+    /** Either orderId (then orderItemId is optional) or topic. Both or neither is a 400 (checked in the service). */
+    public record OpenCaseRequest(UUID orderId, UUID orderItemId,
                                   @NotBlank @Size(max = 150) String subject,
-                                  @NotBlank @Size(max = 4000) String message) {}
+                                  @NotBlank @Size(max = 4000) String message,
+                                  SupportCase.Topic topic) {
+        public OpenCaseRequest(UUID orderId, UUID orderItemId, String subject, String message) {
+            this(orderId, orderItemId, subject, message, null);
+        }
+    }
 
     public record MessageRequest(@NotBlank @Size(max = 4000) String body) {}
 
@@ -28,11 +34,11 @@ public final class SupportDtos {
     /** messages is null in list views. */
     public record CaseResponse(UUID id, UUID customerId, UUID orderId, UUID orderItemId, UUID supplierOrganizationId,
                                String subject, SupportCase.Status status, Instant createdAt, Instant updatedAt,
-                               List<MessageResponse> messages) {
+                               List<MessageResponse> messages, SupportCase.Topic topic) {
         public static CaseResponse of(SupportCase c, List<SupportMessage> messages) {
             return new CaseResponse(c.getId(), c.getCustomerId(), c.getOrderId(), c.getOrderItemId(), c.getSupplierOrganizationId(),
                     c.getSubject(), c.getStatus(), c.getCreatedAt(), c.getUpdatedAt(),
-                    messages == null ? null : messages.stream().map(MessageResponse::of).toList());
+                    messages == null ? null : messages.stream().map(MessageResponse::of).toList(), c.getTopic());
         }
     }
 

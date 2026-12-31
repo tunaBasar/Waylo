@@ -113,7 +113,8 @@ test('application banner texts and dates use Istanbul time', () => {
   assert.equal(draft.href, '/isletme/basvuru');
   const sent = A.applicationBanner({ organizationStatus: 'PENDING', submittedAt: '2026-12-01T21:30:00Z' });
   assert.equal(sent.text, 'Başvurunuz inceleniyor, gönderildi 02.12.2026');
-  assert.equal(sent.href, null);
+  assert.equal(sent.href, '/partner/support');
+  assert.equal(sent.action, "Waylo'ya yazın");
   assert.equal(A.formatSubmittedDateTime('2026-12-01T21:30:00Z'), '02.12.2026 00:30');
   assert.equal(A.submissionLabel(null), 'Taslak');
   assert.equal(A.submissionLabel('2026-12-01T10:05:00Z'), 'Başvuru gönderildi 01.12.2026 13:05');
@@ -125,6 +126,8 @@ test('a returned application shows the reason and a suspended one its reason (co
   assert.equal(returned.href, '/isletme/basvuru');
   const resent = A.applicationBanner({ organizationStatus: 'PENDING', submittedAt: '2026-12-01T21:30:00Z', statusReason: 'Eski neden' });
   assert.equal(resent.text, 'Başvurunuz inceleniyor, gönderildi 02.12.2026');
+  assert.equal(resent.href, '/partner/support');
+  assert.equal(resent.action, "Waylo'ya yazın");
   assert.equal(A.applicationBanner({ organizationStatus: 'SUSPENDED', submittedAt: null, statusReason: 'Sahte belge' }).text,
     'İşletmeniz askıya alındı: Sahte belge');
   assert.equal(A.applicationBanner({ organizationStatus: 'SUSPENDED', submittedAt: null }).text, 'İşletmeniz askıya alındı.');
@@ -137,4 +140,34 @@ test('applicationBody trims and the landing content covers the three types', () 
   assert.equal(A.APPROVAL_SEQUENCE.length, 4);
   assert.deepEqual(A.APPROVAL_SEQUENCE.map(s => s.title), ['Başvuru', 'Belgeler', 'Waylo incelemesi', 'Satışa açılış']);
   assert.equal(A.BUSINESS_TYPE_LABEL.BUS, 'Otobüs firması');
+});
+
+// ---- PERSONA-FIXES 11.3 and 11.5 ----
+
+test('a submitted application links to the partner support page "Waylo\'ya yazın"', () => {
+  const sent = A.applicationBanner({ organizationStatus: 'PENDING', submittedAt: '2026-12-01T21:30:00Z' });
+  assert.equal(sent.href, '/partner/support');
+  assert.equal(sent.action, "Waylo'ya yazın");
+  assert.equal(A.applicationBanner({ organizationStatus: 'PENDING', submittedAt: null }).href, '/isletme/basvuru');
+});
+
+test('the private listing notice shows only for car rental + Şahıs and a closed gate', () => {
+  assert.equal(A.showIndividualClosedNotice('CAR_RENTAL', 'INDIVIDUAL', false), true);
+  assert.equal(A.showIndividualClosedNotice('CAR_RENTAL', 'INDIVIDUAL', true), false);
+  assert.equal(A.showIndividualClosedNotice('CAR_RENTAL', 'INDIVIDUAL', null), false); // unknown: no guess
+  assert.equal(A.showIndividualClosedNotice('CAR_RENTAL', 'COMPANY', false), false);
+  assert.equal(A.showIndividualClosedNotice('HOTEL', 'INDIVIDUAL', false), false);
+  assert.equal(A.showIndividualClosedNotice(null, 'INDIVIDUAL', false), false);
+  assert.equal(A.INDIVIDUAL_CLOSED_NOTICE,
+    'Şahıs araç ilanları yasal düzenleme tamamlanana kadar satışa kapalı. Şimdi başvurursanız aracınız açılış gününe kadar müşterilere gösterilmez.');
+});
+
+test('documents are listed per kind of business and per legal form', () => {
+  const car = A.documentGroups('CAR_RENTAL');
+  assert.equal(car.length, 2);
+  assert.deepEqual(car[0].documents, ['Araç kiralama yetki belgesi', 'Vergi levhası']);
+  assert.match(car[1].title, /^Şahıs/);
+  assert.deepEqual(car[1].documents, ['Kimlik belgesi']);
+  assert.equal(A.documentGroups('HOTEL').length, 1);
+  assert.deepEqual(A.documentGroups('BUS')[0].documents, ['Yetki belgesi (D1)', 'Vergi levhası']);
 });

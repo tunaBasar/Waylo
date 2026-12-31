@@ -1,4 +1,4 @@
-import { BODY_MAX, canClose, canReply, capabilitiesText, ROLE_LABEL, STATUS_LABEL, SUBJECT_MAX, supportErrorMessage, validateMessage, validateNewCase } from '../src/features/support/api';
+import { BODY_MAX, canClose, canReply, capabilitiesText, caseOrigin, ROLE_LABEL, STATUS_LABEL, SUBJECT_MAX, supportErrorMessage, TOPIC_LABEL, TOPIC_ORDER, validateMessage, validateNewCase, validateNewTopicCase } from '../src/features/support/api';
 
 describe('support helpers', () => {
   it('labels', () => {
@@ -23,8 +23,17 @@ describe('support helpers', () => {
   });
   it('capabilitiesText is honest while pending', () => {
     const t = capabilitiesText({ liveChat: false, channels: [], hours: null, decisionPending: true });
-    expect(t).toMatch(/henüz belirlenmedi/);
+    expect(t).toBe('Telefonla destek henüz yok. Talebinize bu sayfadan yanıt verilir.');
     expect(capabilitiesText({ liveChat: false, channels: ['E-posta'], hours: '09-18', decisionPending: false })).toMatch(/E-posta.*09-18/);
+  });
+  it('topic cases: origin line, labels and validation', () => {
+    expect(caseOrigin({ orderId: null, topic: 'ACCESSIBILITY' })).toBe('Erişilebilirlik ve özel ihtiyaç');
+    expect(caseOrigin({ orderId: null })).toBe('Genel talep');
+    expect(caseOrigin({ orderId: 'abcdef1234', topic: null })).toBe('Sipariş #abcdef12');
+    expect(TOPIC_ORDER.map((t) => TOPIC_LABEL[t])).toEqual(['Genel soru', 'Satın almadan önce bir soru', 'Erişilebilirlik ve özel ihtiyaç', 'İşletme başvurusu ve panel']);
+    expect(validateNewTopicCase(null, 'Konu', 'Mesaj').topic).toBe('Bir konu seçin.');
+    expect(validateNewTopicCase('GENERAL', ' ', 'Mesaj').subject).toBe('Başlık boş olamaz.');
+    expect(validateNewTopicCase('GENERAL', 'Konu', 'Mesaj')).toEqual({ topic: null, subject: null, message: null });
   });
   it('supportErrorMessage', () => {
     expect(supportErrorMessage({ status: 422, code: 'CASE_CLOSED' })).toMatch(/kapatılmış/);

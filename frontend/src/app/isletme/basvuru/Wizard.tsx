@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/Toast';
 import { DocumentUploadTile, type TileUpload } from '@/components/partner/DocumentUploadTile';
+import { IndividualListingsNotice } from '@/components/partner/IndividualListingsNotice';
 import { Button, Card, Field, LoadingRows, PageHeader, StatusPill, focusRing, inputClass } from '@/components/partner/ui';
 
 const PRIMARY_LINK = cn('inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:bg-primary-pressed', focusRing);
@@ -18,7 +19,7 @@ import {
 import {
   APPROVAL_SEQUENCE, BUSINESS_TYPE_INFO, BUSINESS_TYPE_LABEL, EMPTY_COMPANY, EMPTY_FACILITY, LEGAL_TYPE_LABEL, STEP_HINT, STEP_LABEL,
   applicationBody, applicationView, docStateOf, documentsUploaded, formatSubmittedDate, nextStep, organizationApplicationApi, previousStep,
-  resumeStep, stepsFor, validateCompany, validateFacility, wizardDocDefs,
+  resumeStep, stepsFor, validateCompany, validateFacility, wizardDocDefs, WRITE_TO_WAYLO_ACTION, WRITE_TO_WAYLO_PATH,
   type CompanyErrors, type CompanyForm, type FacilityErrors, type FacilityForm, type WizardStep,
 } from '@/lib/org-application';
 
@@ -308,6 +309,7 @@ export function Wizard() {
         <p className="mt-2 text-sm text-on-surface-variant">Gönderildi <span className="num">{formatSubmittedDate(submittedAt)}</span></p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/partner" className={PRIMARY_LINK}>İşletme paneline git</Link>
+          <Link href={WRITE_TO_WAYLO_PATH} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-primary underline" data-testid="write-to-waylo">{WRITE_TO_WAYLO_ACTION}</Link>
         </div>
       </div>
     );
@@ -325,6 +327,7 @@ export function Wizard() {
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/partner" className={PRIMARY_LINK}>İşletme paneline git</Link>
+          {view.kind === 'submitted' && <Link href={WRITE_TO_WAYLO_PATH} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-primary underline" data-testid="write-to-waylo">{WRITE_TO_WAYLO_ACTION}</Link>}
           <Button variant="ghost" onClick={() => setStartNew(true)}>Başka bir işletme için başvur</Button>
         </div>
       </div>
@@ -398,6 +401,9 @@ export function Wizard() {
                   <input className={inputClass} value={LEGAL_TYPE_LABEL.COMPANY} disabled readOnly />
                 </Field>
               )}
+              <div className="sm:col-span-2">
+                <IndividualListingsNotice type={type} legalType={company.legalType} />
+              </div>
               <Field label="Yetkili ad soyad" error={companyErrors.contactName}>
                 <input className={inputClass} value={company.contactName} maxLength={120} autoComplete="name"
                   onChange={e => setCompany({ ...company, contactName: e.target.value })} />

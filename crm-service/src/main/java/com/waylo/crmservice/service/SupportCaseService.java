@@ -7,6 +7,8 @@ import com.waylo.crmservice.domain.SupportMessage;
 import com.waylo.crmservice.dto.SupportDtos.CaseResponse;
 import com.waylo.crmservice.dto.SupportDtos.OpenCaseRequest;
 import com.waylo.crmservice.exception.AccessDeniedException;
+import com.waylo.crmservice.exception.BusinessRuleException;
+import com.waylo.crmservice.exception.InvalidRequestException;
 import com.waylo.crmservice.exception.ResourceNotFoundException;
 import com.waylo.crmservice.event.OutboxWriter;
 import com.waylo.crmservice.event.SupportCaseUpdatedEvent;
@@ -30,6 +32,8 @@ public class SupportCaseService {
 
     public static final String PERMISSION = "RESERVATION_READ";
 
+    public static final int MAX_OPEN_WITHOUT_ORDER = 5;
+
     private final SupportCaseRepository cases;
     private final SupportMessageRepository messages;
     private final OrderClient orderClient;
@@ -49,6 +53,11 @@ public class SupportCaseService {
 
     @Transactional
     public CaseResponse open(UUID customerId, OpenCaseRequest req) {
+        if ((req.orderId() == null) == (req.topic() == null)) {
+            throw new InvalidRequestException("SUPPORT_ORDER_OR_TOPIC",
+                    "Bir sipariş ya da bir konu seçin, ikisini birden değil.");
+        }
+        if (req.orderId() == null) return openOnTopic(customerId, req);
         OrderClient.OrderDto order = loadOrder(req.orderId());
         if (order == null || !customerId.equals(order.customerId())) throw notFound("Order", req.orderId());
         List<OrderClient.ItemDto> items = order.items() == null ? List.of() : order.items();
@@ -63,6 +72,18 @@ public class SupportCaseService {
         }
         Instant now = Instant.now();
         SupportCase c = cases.save(new SupportCase(customerId, req.orderId(), req.orderItemId(), supplier, req.subject().trim(), now));
+        SupportMessage m = messages.save(new SupportMessage(c.getId(), SupportMessage.Role.CUSTOMER, customerId, req.message().trim(), now));
+        emit(c, SupportCaseUpdatedEvent.Kind.CREATED, SupportCaseUpdatedEvent.AuthorRole.CUSTOMER);
+        return CaseResponse.of(c, List.of(m));
+    }
+
+    /** Contract 11.1: belongs to Waylo alone (no supplier), at most 5 open ones per person. */
+    private CaseResponse openOnTopic(UUID customerId, OpenCaseRequest req) {
+        if (cases.countByCustomerIdAndOrderIdIsNullAndStatusNot(customerId, SupportCase.Status.CLOSED) >= MAX_OPEN_WITHOUT_ORDER) {
+            throw new BusinessRuleException("SUPPORT_LIMIT", "Kapanmamış 5 talebiniz var. Yenisini açmadan önce birini kapatın.");
+        }
+        Instant now = Instant.now();
+        SupportCase c = cases.save(SupportCase.onTopic(customerId, req.topic(), req.subject().trim(), now));
         SupportMessage m = messages.save(new SupportMessage(c.getId(), SupportMessage.Role.CUSTOMER, customerId, req.message().trim(), now));
         emit(c, SupportCaseUpdatedEvent.Kind.CREATED, SupportCaseUpdatedEvent.AuthorRole.CUSTOMER);
         return CaseResponse.of(c, List.of(m));
@@ -161,7 +182,7 @@ public class SupportCaseService {
     private void emit(SupportCase c, SupportCaseUpdatedEvent.Kind kind, SupportCaseUpdatedEvent.AuthorRole role) {
         outbox.write("SUPPORT_CASE", c.getId().toString(), "support-events", c.getId().toString(),
                 new SupportCaseUpdatedEvent(c.getId(), c.getCustomerId(), c.getOrderId(), c.getSubject(), kind, role,
-                        c.getSupplierOrganizationId()));
+                        c.getSupplierOrganizationId(), c.getTopic() == null ? null : c.getTopic().name()));
     }
 
     private CaseResponse detail(SupportCase c) {

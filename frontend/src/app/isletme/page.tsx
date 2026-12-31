@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { APPROVAL_SEQUENCE, BUSINESS_TYPE_INFO } from '@/lib/org-application';
+import { APPROVAL_SEQUENCE, BUSINESS_TYPE_INFO, documentGroups } from '@/lib/org-application';
+import { IndividualListingsNotice } from '@/components/partner/IndividualListingsNotice';
 
 export const metadata = { title: 'Waylo İşletme: otelini, filonu veya firmanı listele' };
 
@@ -21,6 +22,9 @@ export default function BusinessLandingPage() {
           <Link href="/isletme/basvuru" className={CTA}>İşletme başvurusu yap</Link>
           <Link href="/isletme#belgeler" className={`inline-flex min-h-11 items-center rounded-full px-2 text-base font-bold text-primary underline-offset-4 hover:underline active:text-primary-pressed ${FOCUS}`}>Gerekli belgelere bakın</Link>
         </div>
+        <p className="mt-4 text-sm text-on-surface-variant">
+          Başvurudan önce sorunuz mu var? <Link href="/support?topic=BUSINESS" className="font-semibold text-primary underline" data-testid="write-to-waylo-before">Waylo&apos;ya yazın</Link>
+        </p>
       </section>
 
       <section id="belgeler" className="border-y border-outline-variant bg-surface-container-lowest">
@@ -36,9 +40,15 @@ export default function BusinessLandingPage() {
                   {t.lists.map(l => <li key={l}>{l}</li>)}
                 </ul>
                 <p className="mt-5 text-sm font-bold text-on-surface">İstenen belgeler</p>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface">
-                  {t.documents.map(d => <li key={d}>{d}</li>)}
-                </ul>
+                {documentGroups(t.type).map(g => (
+                  <div key={g.title ?? 'all'} className="mt-1">
+                    {g.title && <p className="mt-2 text-sm font-semibold text-on-surface-variant">{g.title}</p>}
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-on-surface">
+                      {g.documents.map(d => <li key={d}>{d}</li>)}
+                    </ul>
+                    {g.title?.startsWith('Şahıs') && <IndividualListingsNotice type={t.type} legalType="INDIVIDUAL" className="mt-3" />}
+                  </div>
+                ))}
               </article>
             ))}
           </div>

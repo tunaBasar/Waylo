@@ -35,7 +35,7 @@ test('support: customer opens a case, admin answers in the UI, customer sees the
   // init scripts run in order on each navigation, so the customer's (added last) wins over the admin's
   await signIn(context, s.customer);
   await page.goto('/support');
-  await expect(page.getByText(/henüz belirlenmedi/)).toBeVisible(); // honest capabilities text, no invented hours
+  await expect(page.getByText(/Telefonla destek henüz yok/)).toBeVisible(); // honest capabilities text, no invented hours
   await page.getByText(subject).first().click();
   await expect(page.getByTestId('support-message').filter({ hasText: 'Faturaniz e-posta ile gonderildi.' })).toBeVisible();
 });

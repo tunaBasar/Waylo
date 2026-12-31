@@ -14,6 +14,8 @@ public class SupportCaseUpdatedEvent extends BaseEvent {
     private Kind kind;
     private AuthorRole authorRole;
     private UUID supplierOrganizationId;
+    /** GENERAL | BEFORE_ORDER | ACCESSIBILITY | BUSINESS for a case without an order, otherwise null (then orderId is set). */
+    private String topic;
 
     public SupportCaseUpdatedEvent() { super("SUPPORT_CASE_UPDATED", "crm-service"); }
 
@@ -29,6 +31,14 @@ public class SupportCaseUpdatedEvent extends BaseEvent {
         this.supplierOrganizationId = supplierOrganizationId;
     }
 
+    public SupportCaseUpdatedEvent(UUID caseId, UUID customerId, UUID orderId, String subject, Kind kind, AuthorRole authorRole,
+                                  UUID supplierOrganizationId, String topic) {
+        this(caseId, customerId, orderId, subject, kind, authorRole, supplierOrganizationId);
+        this.topic = topic;
+    }
+
+    public String getTopic() { return topic; }
+    public void setTopic(String topic) { this.topic = topic; }
     public UUID getCaseId() { return caseId; }
     public void setCaseId(UUID caseId) { this.caseId = caseId; }
     public UUID getCustomerId() { return customerId; }

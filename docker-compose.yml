@@ -632,6 +632,11 @@ services:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       SPRING_MAIL_USERNAME: "${MAIL_USERNAME:-}"
       SPRING_MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+      # sender and SMTP server; empty keeps the defaults of notification-service application.yml (PERSONA-FIXES 11.6)
+      MAIL_FROM: "${MAIL_FROM:-waylo353241@gmail.com}"
+      MAIL_FROM_NAME: "${MAIL_FROM_NAME:-Waylo}"
+      MAIL_HOST: "${MAIL_HOST:-smtp.gmail.com}"
+      MAIL_PORT: "${MAIL_PORT:-587}"
       EXPO_PUSH_ENABLED: "${EXPO_PUSH_ENABLED:-false}"
       WAYLO_ADMIN_NOTIFY_EMAILS: "${WAYLO_ADMIN_NOTIFY_EMAILS:-}"
     depends_on:

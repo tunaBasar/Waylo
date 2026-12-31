@@ -244,8 +244,12 @@ export function applicationBanner(m: Pick<Membership, 'organizationStatus' | 'su
     return { tone: 'warning', text: `Başvurunuz geri çevrildi: ${reason}. Düzeltip yeniden gönderebilirsiniz.`, href: WIZARD_PATH, action: 'Başvuruyu düzeltin' };
   }
   if (!m.submittedAt) return { tone: 'warning', text: 'İşletme başvurunuz henüz gönderilmedi.', href: WIZARD_PATH, action: 'Başvurunuzu tamamlayın' };
-  return { tone: 'neutral', text: `Başvurunuz inceleniyor, gönderildi ${formatSubmittedDate(m.submittedAt)}`, href: null, action: null };
+  return { tone: 'neutral', text: `Başvurunuz inceleniyor, gönderildi ${formatSubmittedDate(m.submittedAt)}`, href: WRITE_TO_WAYLO_PATH, action: WRITE_TO_WAYLO_ACTION };
 }
+
+/** PERSONA-FIXES 11.3: the partner support page, where an applicant writes to Waylo about the application. */
+export const WRITE_TO_WAYLO_PATH = '/partner/support';
+export const WRITE_TO_WAYLO_ACTION = "Waylo'ya yazın";
 
 /** Admin organizations list: "Başvuru gönderildi dd.MM.yyyy HH:mm" or "Taslak". */
 export function submissionLabel(submittedAt: string | null | undefined): string {
@@ -277,6 +281,35 @@ export function applicationBody(form: CompanyForm): ApplicationBody {
     name: form.name.trim(), legalType: form.legalType, contactName: form.contactName.trim(),
     contactTitle: form.contactTitle.trim(), contactPhone: form.contactPhone.trim(),
   };
+}
+
+// ---- private car listings (PERSONA-FIXES 11.5) ----
+
+export const INDIVIDUAL_CLOSED_NOTICE =
+  'Şahıs araç ilanları yasal düzenleme tamamlanana kadar satışa kapalı. Şimdi başvurursanız aracınız açılış gününe kadar müşterilere gösterilmez.';
+
+/** The notice shows as soon as car rental and a private person are chosen and the gate is known to be closed. */
+export function showIndividualClosedNotice(type: BusinessType | null, legalType: LegalType | null, individualListingsOpen: boolean | null): boolean {
+  return type === 'CAR_RENTAL' && legalType === 'INDIVIDUAL' && individualListingsOpen === false;
+}
+
+export interface CarSettings { individualListingsOpen: boolean }
+
+export const carSettingsApi = {
+  get: () => api.get<CarSettings>('/api/car-settings'),
+};
+
+export interface DocumentGroup { title: string | null; documents: string[] }
+
+/** Documents per kind of business and per legal form (landing page): one group per legal form where they differ. */
+export function documentGroups(type: BusinessType): DocumentGroup[] {
+  const labels = (t: BusinessType, legal: LegalType) => wizardDocDefs(t, legal).map(d => d.label);
+  if (type === 'HOTEL') return [{ title: null, documents: [WIZARD_DOC_LABEL.TAX_CERTIFICATE, WIZARD_DOC_LABEL.TOURISM_CERTIFICATE] }];
+  if (type === 'BUS') return [{ title: null, documents: labels('BUS', 'COMPANY') }];
+  return [
+    { title: LEGAL_TYPE_LABEL.COMPANY, documents: labels('CAR_RENTAL', 'COMPANY') },
+    { title: `${LEGAL_TYPE_LABEL.INDIVIDUAL} (gerçek kişi)`, documents: labels('CAR_RENTAL', 'INDIVIDUAL') },
+  ];
 }
 
 // ---- landing page content ----

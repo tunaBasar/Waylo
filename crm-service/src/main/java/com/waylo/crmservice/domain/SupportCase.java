@@ -13,12 +13,18 @@ public class SupportCase {
 
     public enum Status { OPEN, ANSWERED, CLOSED }
 
+    public enum Topic { GENERAL, BEFORE_ORDER, ACCESSIBILITY, BUSINESS }
+
     @Id
     private UUID id;
     @Column(name = "customer_id", nullable = false, updatable = false)
     private UUID customerId;
-    @Column(name = "order_id", nullable = false, updatable = false)
+    /** Null for a case on a topic (contract 11.1): exactly one of orderId and topic is set. */
+    @Column(name = "order_id", updatable = false)
     private UUID orderId;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20, updatable = false)
+    private Topic topic;
     @Column(name = "order_item_id", updatable = false)
     private UUID orderItemId;
     @Column(name = "supplier_organization_id", updatable = false)
@@ -48,6 +54,13 @@ public class SupportCase {
         this.updatedAt = now;
     }
 
+    /** A case without an order: belongs to Waylo alone, no supplier organization. */
+    public static SupportCase onTopic(UUID customerId, Topic topic, String subject, Instant now) {
+        SupportCase c = new SupportCase(customerId, null, null, null, subject, now);
+        c.topic = topic;
+        return c;
+    }
+
     /** A new message moves the case: customer -> OPEN, partner/admin -> ANSWERED. A CLOSED case accepts nothing. */
     public void onMessage(SupportMessage.Role role, Instant now) {
         if (status == Status.CLOSED) throw new BusinessRuleException("CASE_CLOSED", "This support case is closed");
@@ -64,6 +77,7 @@ public class SupportCase {
     public UUID getId() { return id; }
     public UUID getCustomerId() { return customerId; }
     public UUID getOrderId() { return orderId; }
+    public Topic getTopic() { return topic; }
     public UUID getOrderItemId() { return orderItemId; }
     public UUID getSupplierOrganizationId() { return supplierOrganizationId; }
     public String getSubject() { return subject; }

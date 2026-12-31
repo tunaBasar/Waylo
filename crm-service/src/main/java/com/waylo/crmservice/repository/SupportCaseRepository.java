@@ -9,6 +9,7 @@ import java.util.UUID;
 public interface SupportCaseRepository extends JpaRepository<SupportCase, UUID> {
     List<SupportCase> findTop200ByCustomerIdOrderByCreatedAtDesc(UUID customerId);
     List<SupportCase> findTop200BySupplierOrganizationIdOrderByCreatedAtDesc(UUID organizationId);
+    long countByCustomerIdAndOrderIdIsNullAndStatusNot(UUID customerId, SupportCase.Status status);
     List<SupportCase> findTop200ByOrderByCreatedAtDesc();
     List<SupportCase> findTop200ByStatusOrderByCreatedAtDesc(SupportCase.Status status);
 }

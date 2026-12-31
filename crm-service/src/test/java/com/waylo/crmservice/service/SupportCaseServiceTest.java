@@ -10,6 +10,7 @@ import com.waylo.crmservice.event.OutboxWriter;
 import com.waylo.crmservice.event.SupportCaseUpdatedEvent;
 import com.waylo.crmservice.exception.AccessDeniedException;
 import com.waylo.crmservice.exception.BusinessRuleException;
+import com.waylo.crmservice.exception.InvalidRequestException;
 import com.waylo.crmservice.exception.ResourceNotFoundException;
 import com.waylo.crmservice.repository.SupportCaseRepository;
 import com.waylo.crmservice.repository.SupportMessageRepository;
@@ -255,5 +256,98 @@ class SupportCaseServiceTest {
         assertThat(e.getKind()).isEqualTo(SupportCaseUpdatedEvent.Kind.CREATED);
         assertThat(e.getSupplierOrganizationId()).isEqualTo(orgA);
         assertThat(e.getCustomerId()).isEqualTo(customerA);
+        assertThat(e.getTopic()).as("order case carries no topic").isNull();
+        assertThat(e.getOrderId()).isEqualTo(orderId);
+    }
+
+    // ---- PERSONA-FIXES 11.1: a case without an order ----
+
+    @Test
+    void openOnTopicStoresNoOrderNoSupplierAndWritesTopicInTheEvent() {
+        CaseResponse r = service.open(customerA, new OpenCaseRequest(null, null, " Rampa var mı? ", " Mesaj ", SupportCase.Topic.ACCESSIBILITY));
+        assertThat(r.orderId()).isNull();
+        assertThat(r.supplierOrganizationId()).isNull();
+        assertThat(r.topic()).isEqualTo(SupportCase.Topic.ACCESSIBILITY);
+        assertThat(r.subject()).isEqualTo("Rampa var mı?");
+        assertThat(r.messages()).hasSize(1);
+        verifyNoInteractions(orders);   // no order is looked up
+        SupportCaseUpdatedEvent e = (SupportCaseUpdatedEvent) captureEvent(r.id());
+        assertThat(e.getKind()).isEqualTo(SupportCaseUpdatedEvent.Kind.CREATED);
+        assertThat(e.getOrderId()).isNull();
+        assertThat(e.getTopic()).isEqualTo("ACCESSIBILITY");
+        assertThat(e.getSupplierOrganizationId()).isNull();
+    }
+
+    @Test
+    void openWithOrderAndTopicIsBadRequest() {
+        assertThatThrownBy(() -> service.open(customerA, new OpenCaseRequest(orderId, null, "s", "m", SupportCase.Topic.GENERAL)))
+                .isInstanceOf(InvalidRequestException.class);
+        verify(cases, never()).save(any());
+    }
+
+    @Test
+    void openWithNeitherOrderNorTopicIsBadRequest() {
+        assertThatThrownBy(() -> service.open(customerA, new OpenCaseRequest(null, null, "s", "m", null)))
+                .isInstanceOf(InvalidRequestException.class);
+        verify(cases, never()).save(any());
+    }
+
+    @Test
+    void sixthOpenCaseWithoutOrderIsRefusedWithSupportLimit() {
+        when(cases.countByCustomerIdAndOrderIdIsNullAndStatusNot(customerA, SupportCase.Status.CLOSED)).thenReturn(5L);
+        assertThatThrownBy(() -> service.open(customerA, new OpenCaseRequest(null, null, "s", "m", SupportCase.Topic.GENERAL)))
+                .isInstanceOfSatisfying(BusinessRuleException.class, ex -> {
+                    assertThat(ex.getRuleCode()).isEqualTo("SUPPORT_LIMIT");
+                    assertThat(ex.getMessage()).isEqualTo("Kapanmamış 5 talebiniz var. Yenisini açmadan önce birini kapatın.");
+                });
+        verify(cases, never()).save(any());
+    }
+
+    @Test
+    void fifthOpenCaseWithoutOrderIsStillAccepted() {
+        when(cases.countByCustomerIdAndOrderIdIsNullAndStatusNot(customerA, SupportCase.Status.CLOSED)).thenReturn(4L);
+        assertThat(service.open(customerA, new OpenCaseRequest(null, null, "s", "m", SupportCase.Topic.BUSINESS)).topic())
+                .isEqualTo(SupportCase.Topic.BUSINESS);
+    }
+
+    @Test
+    void orderCasesAreNotLimited() {
+        when(cases.countByCustomerIdAndOrderIdIsNullAndStatusNot(any(), any())).thenReturn(99L);
+        assertThat(service.open(customerA, new OpenCaseRequest(orderId, itemId, "s", "m")).orderId()).isEqualTo(orderId);
+    }
+
+    @Test
+    void partnerCannotReadOrAnswerACaseWithoutAnOrder() {
+        UUID partner = UUID.randomUUID();
+        allow(partner, orgA, true);
+        SupportCase c = SupportCase.onTopic(customerA, SupportCase.Topic.BUSINESS, "Başvuru", Instant.now());
+        when(cases.findById(c.getId())).thenReturn(Optional.of(c));
+        assertThatThrownBy(() -> service.getForOrganization(partner, orgA, c.getId())).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.partnerReply(partner, orgA, c.getId(), "hi")).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void customerCanReplyAndCloseHisTopicCaseAndAdminAnswersIt() {
+        SupportCase c = SupportCase.onTopic(customerA, SupportCase.Topic.GENERAL, "Soru", Instant.now());
+        when(cases.findById(c.getId())).thenReturn(Optional.of(c));
+        assertThat(service.customerReply(customerA, c.getId(), "ek").topic()).isEqualTo(SupportCase.Topic.GENERAL);
+        assertThat(service.adminReply(UUID.randomUUID(), c.getId(), "yanıt").status()).isEqualTo(SupportCase.Status.ANSWERED);
+        assertThatThrownBy(() -> service.closeMine(customerB, c.getId())).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(service.closeMine(customerA, c.getId()).status()).isEqualTo(SupportCase.Status.CLOSED);
+    }
+
+    @Test
+    void migrationMakesOrderNullableAndRequiresExactlyOneOfOrderAndTopic() throws Exception {
+        String sql = new String(getClass().getResourceAsStream("/db/migration/V11__support_case_topic.sql").readAllBytes());
+        assertThat(sql).contains("ALTER COLUMN order_id DROP NOT NULL")
+                .contains("ADD COLUMN topic")
+                .contains("(order_id IS NULL) <> (topic IS NULL)")
+                .contains("topic IS NULL OR supplier_organization_id IS NULL");
+    }
+
+    private Object captureEvent(UUID caseId) {
+        ArgumentCaptor<Object> ev = ArgumentCaptor.forClass(Object.class);
+        verify(outbox, times(1)).write(eq("SUPPORT_CASE"), eq(caseId.toString()), eq("support-events"), eq(caseId.toString()), ev.capture());
+        return ev.getValue();
     }
 }
