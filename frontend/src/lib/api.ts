@@ -164,8 +164,15 @@ async function send(path: string, options?: RequestInit): Promise<Response> {
   return res;
 }
 
+/** Fired after every successful admin decision (non-GET under /api/admin/): "Bekleyen işler" and the badges reload. */
+export const ADMIN_CHANGED_EVENT = 'waylo:admin-changed';
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  return parseBody<T>(await send(path, options));
+  const body = await parseBody<T>(await send(path, options));
+  if (options?.method && options.method !== 'GET' && path.startsWith('/api/admin/') && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(ADMIN_CHANGED_EVENT));
+  }
+  return body;
 }
 
 /**

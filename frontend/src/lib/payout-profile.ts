@@ -237,6 +237,12 @@ export function profileItems(res: PayoutProfile[] | { items: PayoutProfile[] } |
   return Array.isArray(res) ? res : res?.items ?? [];
 }
 
+/** The admin review queue of payout profiles: SUBMITTED and SYNC_FAILED. One rule for the list and the "Bekleyen işler" row. */
+export async function reviewPayoutProfiles(): Promise<PayoutProfile[]> {
+  const [sub, failed] = await Promise.all([adminProfileApi.list('SUBMITTED'), adminProfileApi.list('SYNC_FAILED')]);
+  return [...profileItems(sub.data), ...profileItems(failed.data)];
+}
+
 // ---- partner earnings split (IYZICO-CONTRACT 4.2) ----
 
 /** "iyzico tarafından aktarılan" and "Waylo tarafından ödenecek" lines of one earnings row; none when both are 0 or unknown (TEST). */

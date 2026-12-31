@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ApiError } from '@/lib/api';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import {
-  LEGAL_FORM_LABEL, adminProfileApi, profileBadge, profileItems, syncErrorText, type PayoutProfile,
+  LEGAL_FORM_LABEL, adminProfileApi, profileBadge, reviewPayoutProfiles, syncErrorText, type PayoutProfile,
 } from '@/lib/payout-profile';
 import { BANK_STATUS_LABEL } from '@/lib/partner';
 import { formatDate } from '@/lib/utils';
@@ -24,8 +24,7 @@ export function PayoutProfilesReview({ orgName }: { orgName: (organizationId: st
 
   const load = useCallback(async () => {
     try {
-      const [sub, failed] = await Promise.all([adminProfileApi.list('SUBMITTED'), adminProfileApi.list('SYNC_FAILED')]);
-      setItems([...profileItems(sub.data), ...profileItems(failed.data)]);
+      setItems(await reviewPayoutProfiles());
       setError(null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Ödeme alma bilgileri yüklenemedi');
@@ -64,7 +63,7 @@ export function PayoutProfilesReview({ orgName }: { orgName: (organizationId: st
       {notice && <p role="status" className="rounded-lg bg-success-container px-3 py-2 text-sm text-on-success-container">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {items === null ? <LoadingRows rows={2} /> : items.length === 0 ? (
-        <EmptyState bare icon="badge" title="İncelenecek ödeme alma bilgisi yok" />
+        <EmptyState bare icon="badge" title="İncelenecek ödeme alma bilgisi yok" description="Banka hesapları (IBAN) aşağıda ayrı listelenir." />
       ) : (
         <div className="space-y-3">
           {items.map(p => {

@@ -2,12 +2,14 @@
 
 /**
  * "Bekleyen işler" (PERSONA-FIXES-CONTRACT 5.1): one count and the age of the oldest item per review queue, from the
- * list endpoints that exist. Refreshed every 60 seconds while the page is visible and on return to the tab. A failed
+ * list endpoints that exist. Refreshed every 60 seconds while the page is visible, on return to the tab and right after
+ * every admin decision (ADMIN_CHANGED_EVENT of lib/api.ts). A failed
  * source has count null and shows "yüklenemedi", never 0. One provider in the admin layout feeds the menu badges and
  * the admin home, so the queues are asked once per minute.
  */
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ADMIN_CHANGED_EVENT, api } from '@/lib/api';
+import { reviewPayoutProfiles } from '@/lib/payout-profile';
 import { adminApi, type AdminBankAccount } from '@/lib/admin';
 import { adminHotelDocumentsApi } from '@/lib/hotel-documents';
 import { getAdminCarDocuments } from '@/lib/car';
@@ -97,6 +99,11 @@ const SOURCES: (WaitingSource & { load: () => Promise<Loaded> })[] = [
     },
   },
   {
+    // the first queue of the "Ödeme alma bilgileri" tab (same rule as PayoutProfilesReview), shown above the bank accounts
+    key: 'payout-profiles', label: 'Ödeme alma bilgileri', href: '/admin/payouts',
+    load: async () => summarize((await reviewPayoutProfiles()).map(p => p.updatedAt)),
+  },
+  {
     key: 'support', label: 'Destek talepleri', href: '/admin/support',
     load: async () => summarize(((await supportApi.adminList('OPEN')).data ?? []).map(c => c.createdAt)),
   },
@@ -114,8 +121,10 @@ const WaitingContext = createContext<WaitingState>({ items: null, byHref: {}, re
 export function WaitingWorkProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<WaitingCount[] | null>(null);
 
+  const seq = useRef(0);
   const reload = useCallback(() => {
-    void loadWaiting(SOURCES).then(setItems);
+    const n = ++seq.current; // an older, slower answer never overwrites the one after a decision
+    void loadWaiting(SOURCES).then(r => { if (n === seq.current) setItems(r); });
   }, []);
 
   useEffect(() => {
@@ -123,7 +132,11 @@ export function WaitingWorkProvider({ children }: { children: React.ReactNode })
     const timer = setInterval(() => { if (document.visibilityState === 'visible') reload(); }, REFRESH_MS);
     const onVisible = () => { if (document.visibilityState === 'visible') reload(); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+    // right after a decision, not at the next minute (w1-operasyon 01.01.2027: the row still counted it a minute later)
+    window.addEventListener(ADMIN_CHANGED_EVENT, reload);
+    return () => {
+      clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener(ADMIN_CHANGED_EVENT, reload);
+    };
   }, [reload]);
 
   const byHref: Record<string, WaitingCount[]> = {};
