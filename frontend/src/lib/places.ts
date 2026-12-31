@@ -1,5 +1,4 @@
 import { api } from './api';
-import { trT, type TFn } from './i18n';
 
 /** One selectable place in a typeahead list. `value` is what the search uses (city name or IATA code).
  * `alias` is the district or region typed for a row that leads elsewhere ("Kaş" of "Kaş (Antalya)", PERSONA-FIXES 9.6). */
@@ -64,7 +63,11 @@ export const fetchAirportOptions: PlaceFetcher = async q => {
 };
 
 /** DUFFEL-ADAPTER-CONTRACT 2.6: Turkish airports first, then Duffel airports and cities. Falls back to the airport list when the route is not there. */
-export const flightPlaceFetcher = (t: TFn = trT): PlaceFetcher => async q => {
+/** The translator (useT().t); the default keeps the Turkish text (tests load this file without its imports). */
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const fill: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (m, k: string) => (values && k in values ? String(values[k]) : m));
+
+export const flightPlaceFetcher = (t: TFn = fill): PlaceFetcher => async q => {
   const text = q.trim().slice(0, 50);
   if (text.length < 2) return [];
   try {
