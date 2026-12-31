@@ -55,7 +55,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** "2026-12-01" -> "01.12.2026". */
 function isoToDmy(iso: string): string {
-  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+  const sep = isTurkishLocale() ? '.' : '/';
+  return `${iso.slice(8, 10)}${sep}${iso.slice(5, 7)}${sep}${iso.slice(0, 4)}`;
 }
 
 function shiftIso(iso: string, days: number): string {
@@ -70,7 +71,8 @@ function localTodayIso(now: Date): string {
 /** Instant -> "dd.MM.yyyy HH:mm" in Europe/Istanbul (fixed UTC+3, no DST). */
 function fmtIstanbul(instant: string): string {
   const t = new Date(new Date(instant).getTime() + 3 * 3_600_000);
-  return `${pad2(t.getUTCDate())}.${pad2(t.getUTCMonth() + 1)}.${t.getUTCFullYear()} ${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}`;
+  const sep = isTurkishLocale() ? '.' : '/';
+  return `${pad2(t.getUTCDate())}${sep}${pad2(t.getUTCMonth() + 1)}${sep}${t.getUTCFullYear()} ${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}`;
 }
 
 /** "2026-12-05" -> day before as "04.12.2026". */
@@ -241,7 +243,7 @@ export function busPolicyText(rule: PlatformPolicy, startInstant?: string | null
   return hours == null ? t('Kalkışa kadar tam iade') : `${t('Kalkıştan {count} saat öncesine kadar tam iade.', { count: hours })} ${openTicketSentence(t)}`;
 }
 
-const taxTypes = (t: TFn): Record<string, string> => ({ KDV: 'KDV', KONAKLAMA_VERGISI: t('Konaklama vergisi') });
+const taxTypes = (t: TFn): Record<string, string> => ({ KDV: t('KDV'), KONAKLAMA_VERGISI: t('Konaklama vergisi') });
 
 /** "KDV 1.000,00 TL · Konaklama vergisi 100,00 TL"; empty string without lines (TAX-ADMIN-CONTRACT.md section 4). */
 export function taxLinesText(lines: { type: string; amount: number }[] | null | undefined, currency = 'TRY', t: TFn = trT, locale = 'tr-TR'): string {
