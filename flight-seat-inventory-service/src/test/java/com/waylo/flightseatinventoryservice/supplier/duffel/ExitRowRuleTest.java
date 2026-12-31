@@ -40,6 +40,19 @@ class ExitRowRuleTest {
     }
 
     @Test
+    void aRowOfExitMarkersWithoutSeats_makesTheNextSeatRowTheExitRow() {
+        // live Duffel map 31.12: lavatory + exit_row markers in their own row, then row 37
+        String maps = "[{\"cabins\":[{\"rows\":["
+                + "{\"sections\":[{\"elements\":[{\"type\":\"seat\",\"designator\":\"35A\"}]}]},"
+                + "{\"sections\":[{\"elements\":[{\"type\":\"exit_row\"},{\"type\":\"lavatory\"}]},{\"elements\":[{\"type\":\"exit_row\"}]}]},"
+                + "{\"sections\":[{\"elements\":[{\"type\":\"seat\",\"designator\":\"37A\"}]}]},"
+                + "{\"sections\":[{\"elements\":[{\"type\":\"seat\",\"designator\":\"38A\"}]}]}]}]}]";
+        assertFalse(DuffelSeatMapMapper.exitRow(json(maps), json(OFFER), 0, "35A"));
+        assertTrue(DuffelSeatMapMapper.exitRow(json(maps), json(OFFER), 0, "37A"));
+        assertFalse(DuffelSeatMapMapper.exitRow(json(maps), json(OFFER), 0, "38A"));
+    }
+
+    @Test
     void adultOf18WithoutInfantMaySit() {
         var list = List.of(pax(0, PassengerTypes.ADULT, LocalDate.of(2000, 1, 1), null));
         assertFalse(DuffelFlightSupplier.exitRowBarred(list, 0, DAY));

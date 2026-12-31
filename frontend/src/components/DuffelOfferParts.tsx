@@ -1,4 +1,5 @@
-import { baggageText, changeText, AIRLINE_RULES_SHORT, isDuffelOffer, refundText, stopsText, testBadgeText, totalDurationText } from '@/lib/flight-duffel';
+import { AIRLINE_CANCEL_TEXT } from '@/lib/cancellation';
+import { baggageText, changeText, isDuffelOffer, refundText, stopsText, testBadgeText, totalDurationText } from '@/lib/flight-duffel';
 import type { FlightOffer } from '@/lib/flight';
 import { durationText, travelMinutes } from '@/lib/travel-time';
 
@@ -24,14 +25,15 @@ export function DuffelCardHead({ o }: { o: FlightOffer }) {
 }
 
 /** Baggage, refund and change conditions of a DUFFEL offer card, plus the airline rules line. */
-export function DuffelCardRules({ o, rule }: { o: FlightOffer; rule?: string | null }) {
+/** `rule` is ignored since 31.12 (kept so old callers compile): a DUFFEL flight shows the airline sentence only. */
+export function DuffelCardRules({ o }: { o: FlightOffer; rule?: string | null }) {
   if (!isDuffelOffer(o)) return null;
   const lines = [baggageText(o.baggage), refundText(o.refund), changeText(o.change)].filter((x): x is string => !!x);
   return (
     <div className="mt-3 space-y-0.5 text-xs text-on-surface-variant" data-testid="duffel-rules">
       {lines.map(l => <p key={l}>{l}</p>)}
-      {rule && <p data-testid="flight-platform-rule">{rule}</p>}
-      <p data-testid="flight-cancel-rule">{AIRLINE_RULES_SHORT}</p>
+      {/* the platform's own rule never applies to a DUFFEL flight (DUFFEL-ADAPTER 3.5): one airline sentence everywhere */}
+      <p data-testid="flight-cancel-rule">{AIRLINE_CANCEL_TEXT}</p>
     </div>
   );
 }

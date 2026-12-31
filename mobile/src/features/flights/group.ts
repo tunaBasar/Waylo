@@ -8,7 +8,7 @@ export const clockText = (iso: string): string => { const t = fmtLocal(iso); con
 /** Short stop line for the card: "Direkt" or "1 aktarma" (the detail screen lists the airports). */
 export function shortStopsText(o: Pick<FlightOffer, 'segments' | 'stops'>): string {
   const n = o.segments && o.segments.length > 1 ? o.segments.length - 1 : o.stops ?? 0;
-  return n > 0 ? `${n} aktarma` : 'Direkt';
+  return n > 0 ? `${n} aktarma` : 'Aktarmasız';
 }
 
 /** Journey time for the card line, e.g. "1 sa 25 dk". */

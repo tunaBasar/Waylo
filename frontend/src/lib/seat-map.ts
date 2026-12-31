@@ -455,6 +455,23 @@ export function seatForPassenger<S extends Pick<LayoutSeat, 'available' | 'price
   return { ...seat, available: !!sold, price: sold ? sold.price : null };
 }
 
+/**
+ * PERSONA-FIXES (live 31.12): an INTERNAL seat of the chosen fare costs nothing extra, the fare price is already in the
+ * ticket. Its spoken name and the cabin heading say "bilete dahil" instead of a price that looked like a surcharge; seats
+ * of other classes say "bu tarifeye dahil değil" (seatStateText) without a price, occupied seats no price either.
+ */
+export const SEAT_INCLUDED_TEXT = 'bilete dahil';
+export function internalSeatPriceText(state: SeatState): string | null {
+  return state === 'free' || state === 'mine' || state === 'other' ? SEAT_INCLUDED_TEXT : null;
+}
+/** Cabin heading of an INTERNAL map: "bilete dahil" when the fare may take a seat of this cabin, else nothing. */
+export function internalCabinPriceText(cabin: Pick<LayoutCabin, 'rows'>, allowed: ReadonlySet<string>): string | null {
+  for (const r of cabin.rows) for (const sec of r.sections) for (const c of sec) {
+    if (c.kind === 'seat' && allowed.has(c.seat.seatNumber)) return SEAT_INCLUDED_TEXT;
+  }
+  return null;
+}
+
 /** PERSONA-FIXES-CONTRACT 7.4: who may not sit in an exit row (also checked by the seat service, 422 SEAT_EXIT_ROW). */
 export const EXIT_ROW_TEXT = 'Acil çıkış sırası 18 yaşından küçükler ve kucağında bebek olan yolcular için seçilemez.';
 export const EXIT_ROW_MIN_AGE = 18;

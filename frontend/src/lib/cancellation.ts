@@ -128,6 +128,32 @@ export function platformPolicyText(
   return `${word} ${rule.freeHoursBefore} saat öncesine kadar ücretsiz iptal`;
 }
 
+/** DUFFEL-ADAPTER-CONTRACT 3.5: a DUFFEL flight follows the airline's fare rules, the same sentence on cart, order and mail. */
+export const AIRLINE_CANCEL_TEXT = 'Havayolunun ücret kurallarına göre iptal ve iade';
+
+/** A cart item / offer of a DUFFEL flight (DFL. offer id or supplier DUFFEL). */
+const duffelFlight = (vertical: string, o: { offerId?: unknown; supplier?: unknown } | null | undefined): boolean =>
+  vertical === 'FLIGHT' && !!o && ((typeof o.offerId === 'string' && o.offerId.trim().startsWith('DFL.')) || o.supplier === 'DUFFEL');
+
+/**
+ * PERSONA-FIXES (live 31.12): the cancellation line of a cart item. DUFFEL flights get the airline sentence (never the
+ * platform's FLIGHT_DUFFEL / FLIGHT rule, which promised a Waylo free cancellation); other items the platform rule of
+ * their vertical, nothing while the rules are not loaded yet.
+ */
+export function cartItemPolicyText(vertical: string, request: Record<string, unknown>, rules: PlatformPolicies,
+  startInstant?: string | null, now: Date = new Date()): string | null {
+  if (duffelFlight(vertical, request)) return AIRLINE_CANCEL_TEXT;
+  if (vertical !== 'FLIGHT' && vertical !== 'CAR' && vertical !== 'BUS') return null;
+  return platformPolicyText(vertical, rules[vertical], startInstant, now);
+}
+
+/** Order card line of an item: the airline sentence for a DUFFEL flight, else the stored snapshot (orderPolicyText). */
+export function orderItemPolicyText(item: { vertical?: string | null; flight?: { supplier?: string | null } | null;
+  cancellationPolicy?: string | null; cancelFreeHoursBefore?: number | null; freeCancellationUntil?: string | null }, now: Date = new Date()): string {
+  if (item.vertical === 'FLIGHT' && item.flight?.supplier === 'DUFFEL') return AIRLINE_CANCEL_TEXT;
+  return orderPolicyText(item.cancellationPolicy, item.cancelFreeHoursBefore, item.freeCancellationUntil, now);
+}
+
 const OPEN_TICKET_SENTENCE = 'Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.';
 
 /**

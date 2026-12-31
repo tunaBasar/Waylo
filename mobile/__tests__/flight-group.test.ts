@@ -37,7 +37,7 @@ describe('flight groups (APP-HOME-CONTRACT 2.1)', () => {
   });
   it('writes card times without the date and a short stop line', () => {
     expect(clockText('2026-12-19T06:30:00')).toBe('06:30');
-    expect(shortStopsText({ segments: null, stops: 0 })).toBe('Direkt');
+    expect(shortStopsText({ segments: null, stops: 0 })).toBe('Aktarmasız');
     expect(shortStopsText({ segments: [{}, {}] as never, stops: null })).toBe('1 aktarma');
   });
   it('counts flights, not offers (one offer per flight, the cheapest)', () => {

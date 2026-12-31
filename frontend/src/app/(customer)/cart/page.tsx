@@ -20,9 +20,9 @@ import { normalizePromoCode, pricingApi, promoErrorMessage, serviceFeeApi, type 
 import { eligibleTotal, findOpenTicket, pointsFromQuote, promoExcluded, pricingVertical, type OpenTicketCoupon, type PointsQuote } from '@/lib/cart-points';
 import { applyPoints, balanceText, loyaltyErrorMessage } from '@/lib/loyalty';
 import { cartFlightLegs, cartItemShownAmount, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
-import { platformPolicyText } from '@/lib/cancellation';
+import { cartItemPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
-import { policyKey, TEST_MODE_BADGE } from '@/lib/flight-duffel';
+import { TEST_MODE_BADGE } from '@/lib/flight-duffel';
 import { seatsLineText } from '@/lib/seat-map';
 import { bagsLineText, passengerNamesText, seatNumbersText } from '@/lib/flight-extras';
 import { TripPlanLink } from '@/components/trip/TripPlanEntry';
@@ -355,9 +355,9 @@ export default function CartPage() {
                   {i.vertical === 'FLIGHT' && passengerNamesText(i.request) && <p className="text-xs text-on-surface-variant" data-testid="cart-passengers">{passengerNamesText(i.request)}</p>}
                   {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="cart-seats">{seatNumbersText(i.seats)} · {seatsLineText(i.seats, v => money(v, i.currency ?? 'TRY'))}</p>}
                   {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY')) && <p className="text-xs text-on-surface-variant" data-testid="cart-bags">{bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'))}</p>}
-                  {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(cartItemShownAmount(i, feePerPax) ?? i.amount, i.currency)}{i.vertical === 'FLIGHT' && i.currency === 'TRY' && feePerPax > 0 ? <span className="ml-1 text-xs font-normal text-on-surface-variant">(hizmet bedeli dahil)</span> : null}</p>}
+                  {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(cartItemShownAmount(i, feePerPax) ?? i.amount, i.currency)}{i.vertical === 'FLIGHT' && i.currency === 'TRY' && feePerPax > 0 ? <>{' '}<span className="text-xs font-normal text-on-surface-variant">(hizmet bedeli dahil)</span></> : null}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
-                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
+                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
                   )}
                 </div>
                 <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">Kaldır</button>

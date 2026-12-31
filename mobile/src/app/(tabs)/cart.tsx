@@ -17,10 +17,10 @@ import { AppHeader } from '@/components/AppHeader';
 import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { useOnline } from '@/features/network/NetworkContext';
-import { verticalText, platformPolicyText, money } from '@/features/format';
+import { verticalText, cartItemPolicyText, money } from '@/features/format';
 import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
-import { policyKey, TEST_MODE_BADGE } from '@/features/flights/duffel';
+import { TEST_MODE_BADGE } from '@/features/flights/duffel';
 import { cartFlightLegs, cartItemShownAmount, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
@@ -187,7 +187,7 @@ export default function CartScreen() {
                 {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, (v) => money(v, i.currency ?? 'TRY')) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{bagsLineText(i.bags, (v) => money(v, i.currency ?? 'TRY'))}</Text> : null}
                 {i.amount != null && i.currency ? <Price amount={cartItemShownAmount(i, feePerPax) ?? i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
-                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null), i.vertical === 'FLIGHT' && feePerPax > 0 ? SERVICE_FEE_NOT_REFUNDED : null)}</Text>
+                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null), i.vertical === 'FLIGHT' && feePerPax > 0 ? SERVICE_FEE_NOT_REFUNDED : null)}</Text>
                 ) : null}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Kaldır: ${cartItemView(i).title}`} onPress={() => cart.remove(i.id)} style={s.remove}>

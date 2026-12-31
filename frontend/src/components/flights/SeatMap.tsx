@@ -5,7 +5,7 @@ import type { AvailableSeat } from '@/lib/flight';
 import {
   assignSeat, cabinPriceText, chosenSeatText, DECK_LABEL, FACILITY_LABEL, layoutFromOffer, layoutFromSeats, layoutSeatA11yLabel,
   layoutSeats, nextPassengerWithoutSeat, passengerSeatText, scrollEdges, seatOwner, seatPriceText, seatState, seatTypeLabel, segmentTabText, shortTry,
-  toggleOfferSeat, offerPassengerTabText, segmentSeatsByPassenger, EXIT_ROW_TEXT, seatForPassenger, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap, type SeatState,
+  toggleOfferSeat, offerPassengerTabText, segmentSeatsByPassenger, EXIT_ROW_TEXT, seatForPassenger, internalCabinPriceText, internalSeatPriceText, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap, type SeatState,
 } from '@/lib/seat-map';
 
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
@@ -150,12 +150,11 @@ export interface SeatMapProps {
 }
 
 /** Top-down cabin seat map with passenger tabs (SEAT-MAP-CONTRACT.md, internal offers). */
-export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapProps) {
+export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
   const [active, setActive] = useState(0);
   const layout = useMemo(() => layoutFromSeats(seats), [seats]);
   const passengers = chosen.length;
   const current = Math.min(active, Math.max(0, passengers - 1));
-  const fmt = (v: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
 
   function pick(seat: LayoutSeat, state: SeatState) {
     if (state === 'mine') { onChange(assignSeat(chosen, current, '')); return; }
@@ -171,7 +170,7 @@ export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapP
     const disabled = state === 'other' || state === 'occupied' || state === 'notAllowed';
     return (
       <button key={key} type="button" disabled={disabled} onClick={() => pick(seat, state)} aria-pressed={state === 'mine'}
-        aria-label={layoutSeatA11yLabel(seat, fmt(seat.price ?? 0), state, owner, passengers)} title={`${seat.seatNumber} · ${fmt(seat.price ?? 0)}`}
+        aria-label={layoutSeatA11yLabel(seat, internalSeatPriceText(state), state, owner, passengers)} title={internalSeatPriceText(state) ? `${seat.seatNumber} · ${internalSeatPriceText(state)}` : seat.seatNumber}
         className={`flex ${CELL} items-center justify-center rounded-md rounded-t-xl border text-sm font-semibold transition ${LOOK[state]} ${FOCUS}`}>
         <SeatMark state={state} passengers={passengers} owner={owner} price={null} />
       </button>
@@ -204,7 +203,7 @@ export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapP
       <div className={FRAME}>
         {layout.cabins.map(cabin => (
           <CabinBlock key={cabin.seatType} cabin={cabin} bands={false} renderSeat={renderSeat}
-            priceText={cabin.minPrice != null && cabin.maxPrice != null ? cabinPriceText({ minPrice: cabin.minPrice, maxPrice: cabin.maxPrice }, fmt) : null} />
+            priceText={internalCabinPriceText(cabin, allowed)} />
         ))}
       </div>
     </section>

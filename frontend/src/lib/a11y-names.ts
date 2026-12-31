@@ -1,7 +1,10 @@
 /** Pure helpers for accessible names of repeated buttons and cards (PERSONA-FIXES-CONTRACT 3.4). The visible text comes first. */
 
-const lira = (v: number, currency: string) =>
-  new Intl.NumberFormat('tr-TR', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(v);
+/** Whole amounts without kuruş ("₺2.900"), otherwise always two decimals ("₺2.470,80", never "₺2.470,8"). */
+const lira = (v: number, currency: string) => {
+  const whole = Math.round(v * 100) % 100 === 0;
+  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(v);
+};
 
 /** "Seç: Standart oda, Oda kahvaltı, ₺2.900". */
 export function selectRoomName(roomName: string, ratePlanName: string, amount: number, currency: string): string {

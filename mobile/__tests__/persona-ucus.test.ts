@@ -1,7 +1,8 @@
 // PERSONA-FIXES-CONTRACT 7.2 to 7.7 (lane ucus), app twins: cart rule per item kind, error item names, exit rows, ages, fee.
 import { identityNeed, identitiesReady, identityReason, itemIdentitiesOk, markPendingIdentities, needsIdentity, stripIdentities, withPassportNumbers } from '../src/features/cart/identity';
 import { itemFailPrefix } from '../src/features/cart/display';
-import { dropBarredExitSeats, EXIT_ROW_TEXT, exitRowBarred, exitSeatKeys, layoutFromOffer, layoutSeats, seatForPassenger } from '../src/features/flights/seatMap';
+import { cartItemPolicyText, orderItemPolicyText } from '../src/features/format';
+import { dropBarredExitSeats, EXIT_ROW_TEXT, exitRowBarred, exitSeatKeys, internalSeatPriceText, layoutFromOffer, layoutSeats, seatForPassenger } from '../src/features/flights/seatMap';
 import { MAX_PASSENGERS_TEXT, overPassengerLimit, partyAges, typedBirthDateError, typedPassengerTitle } from '../src/features/flights/party';
 import { flightErrorText, priceNoteText, totalsText, withServiceFee } from '../src/features/flights/passengers';
 import { fareChips } from '../src/features/flights/fareStrip';
@@ -126,5 +127,21 @@ describe('7.9 round trip and 7.1 split text', () => {
   });
   it('split refused for a DUFFEL order says why', () => {
     expect(splitErrorMessage({ status: 409, code: 'SPLIT_HOLD_UNAVAILABLE' })).toBe('Bu siparişteki uçuşun fiyatını havayolu 24 saat tutmadığı için hesap bölüştürülemez.');
+  });
+});
+
+describe('live 31.12: one airline sentence for DUFFEL, INTERNAL seats in the fare', () => {
+  const AIRLINE = 'Havayolunun ücret kurallarına göre iptal ve iade';
+  it('cart and order line of a DUFFEL flight', () => {
+    const free = { policy: 'FREE_UNTIL', freeHoursBefore: null };
+    expect(cartItemPolicyText('FLIGHT', { offerId: 'DFL.off_1' }, { FLIGHT_DUFFEL: free, FLIGHT: free })).toBe(AIRLINE);
+    expect(cartItemPolicyText('FLIGHT', { offerId: 'DFL.off_1' }, {})).toBe(AIRLINE);
+    expect(cartItemPolicyText('FLIGHT', { offerId: 'o1' }, {})).toBeNull();
+    expect(orderItemPolicyText({ vertical: 'FLIGHT', flight: { supplier: 'DUFFEL' }, cancellationPolicy: 'NON_REFUNDABLE' })).toBe(AIRLINE);
+    expect(orderItemPolicyText({ vertical: 'FLIGHT', flight: { supplier: 'INTERNAL' }, cancellationPolicy: 'NON_REFUNDABLE' })).toBe('İade edilmez');
+  });
+  it('INTERNAL seat texts', () => {
+    expect(internalSeatPriceText('free')).toBe('bilete dahil');
+    expect(internalSeatPriceText('notAllowed')).toBeNull();
   });
 });

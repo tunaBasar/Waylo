@@ -19,8 +19,8 @@ test('names are transliterated to Latin capitals', () => {
 });
 
 test('stops text: direct, one stop, two stops', () => {
-  assert.equal(h.stopsText(undefined), 'Direkt');
-  assert.equal(h.stopsText([seg('IST', 'LHR', '2026-12-20T08:00:00Z', '2026-12-20T11:00:00Z')]), 'Direkt');
+  assert.equal(h.stopsText(undefined), 'Aktarmasız');
+  assert.equal(h.stopsText([seg('IST', 'LHR', '2026-12-20T08:00:00Z', '2026-12-20T11:00:00Z')]), 'Aktarmasız');
   const one = [seg('AYT', 'IST', '2026-12-20T08:00:00Z', '2026-12-20T09:30:00Z'), seg('IST', 'LHR', '2026-12-20T10:50:00Z', '2026-12-20T14:00:00Z')];
   assert.equal(h.stopsText(one), '1 aktarma (IST, 1 sa 20 dk)');
   const two = [...one, seg('LHR', 'JFK', '2026-12-20T16:00:00Z', '2026-12-20T20:00:00Z')];

@@ -10,7 +10,7 @@ import { canOfferCancel, canShowTicket, voucherShowsCode } from '@/lib/order-act
 import { canShowBookingDocument } from '@/lib/booking-document';
 import { OrderPackageChip } from '@/components/OrderPackageChip';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
-import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderPolicyText } from '@/lib/cancellation';
+import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderItemPolicyText } from '@/lib/cancellation';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/lib/service-fee';
 import { BusETicketView } from '@/components/BusETicket';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
@@ -667,7 +667,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
               {item.taxAmount != null && ` · Vergi dahil: ${money(item.taxAmount, item.currency)}`}
             </p>
           )}
-          <p data-testid="item-policy">İptal koşulu: {orderPolicyText(item.cancellationPolicy, item.cancelFreeHoursBefore, item.freeCancellationUntil)}</p>
+          <p data-testid="item-policy">İptal koşulu: {orderItemPolicyText(item)}</p>
           {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">Vergiler dahil: {taxLinesText(item.taxLines, item.currency)}</p>}
           {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
           {item.cancelOutcome && (

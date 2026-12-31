@@ -201,3 +201,45 @@ test('7.9 the outbound leg of a round trip waits for its return, the cart says s
   assert.equal(returnLegInCart([out, ret], '2027-02-20'), true);
   assert.equal(missingReturns([out, ret]).length, 0);
 });
+
+// ── live round (31.12): one airline sentence for DUFFEL, spoken prices, INTERNAL seats are in the fare ──
+
+const cancel = () => load('../src/lib/cancellation.ts');
+const names = () => load('../src/lib/a11y-names.ts');
+const AIRLINE = 'Havayolunun ücret kurallarına göre iptal ve iade';
+
+test('cart line of a DUFFEL flight is the airline sentence, never a platform free cancellation; unknown rules say nothing', async () => {
+  const { cartItemPolicyText } = await cancel();
+  const free = { policy: 'FREE_UNTIL', freeHoursBefore: null }; // the FLIGHT_DUFFEL rule that promised "başlangıcına kadar ücretsiz iptal"
+  assert.equal(cartItemPolicyText('FLIGHT', { offerId: 'DFL.off_1' }, { FLIGHT_DUFFEL: free, FLIGHT: free }), AIRLINE);
+  assert.equal(cartItemPolicyText('FLIGHT', { offerId: 'DFL.off_1' }, {}), AIRLINE, 'also before the rules are loaded');
+  assert.equal(cartItemPolicyText('FLIGHT', { offerId: 'o1' }, {}), null, 'INTERNAL, rules not loaded: nothing');
+  assert.match(cartItemPolicyText('FLIGHT', { offerId: 'o1' }, { FLIGHT: { policy: 'FREE_UNTIL', freeHoursBefore: 24 } }), /24 saat öncesine kadar ücretsiz iptal/);
+  assert.equal(cartItemPolicyText('HOTEL', {}, {}), null);
+});
+
+test('order card of a DUFFEL item says the same sentence as cart and mail, not the stored NON_REFUNDABLE', async () => {
+  const { orderItemPolicyText } = await cancel();
+  assert.equal(orderItemPolicyText({ vertical: 'FLIGHT', flight: { supplier: 'DUFFEL' }, cancellationPolicy: 'NON_REFUNDABLE' }), AIRLINE);
+  assert.equal(orderItemPolicyText({ vertical: 'FLIGHT', flight: { supplier: 'INTERNAL' }, cancellationPolicy: 'NON_REFUNDABLE' }), 'İade edilmez');
+});
+
+test('spoken prices keep two decimals when there are kuruş', async () => {
+  const { selectFlightName } = await names();
+  assert.match(selectFlightName('ZZ1', '2027-01-20T08:10:00', '2027-01-20T09:25:00', 2470.8, 'TRY'), /₺2\.470,80$/);
+  assert.match(selectFlightName('ZZ1', '2027-01-20T08:10:00', '2027-01-20T09:25:00', 1705, 'TRY'), /₺1\.705$/);
+});
+
+test('INTERNAL seats of the chosen fare are "bilete dahil", other classes carry no price', async () => {
+  const { internalSeatPriceText, internalCabinPriceText, layoutFromSeats, layoutSeatA11yLabel, layoutSeats } = await seats();
+  assert.equal(internalSeatPriceText('free'), 'bilete dahil');
+  assert.equal(internalSeatPriceText('notAllowed'), null);
+  assert.equal(internalSeatPriceText('occupied'), null);
+  const layout = layoutFromSeats([{ seatNumber: '3A', seatType: 'ECONOMY', price: 1650, available: true }, { seatNumber: '1A', seatType: 'BUSINESS', price: 4000, available: true }]);
+  const eco = layout.cabins.find(c => c.seatType === 'ECONOMY'), bus = layout.cabins.find(c => c.seatType === 'BUSINESS');
+  const allowed = new Set(['3A']);
+  assert.equal(internalCabinPriceText(eco, allowed), 'bilete dahil');
+  assert.equal(internalCabinPriceText(bus, allowed), null);
+  const s1a = layoutSeats(layout).find(x => x.seatNumber === '1A');
+  assert.equal(layoutSeatA11yLabel(s1a, internalSeatPriceText('notAllowed'), 'notAllowed', -1, 1).includes('₺'), false);
+});

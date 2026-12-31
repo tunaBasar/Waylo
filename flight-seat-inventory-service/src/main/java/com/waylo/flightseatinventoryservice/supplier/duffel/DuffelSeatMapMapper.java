@@ -90,8 +90,9 @@ public final class DuffelSeatMapMapper {
     }
 
     /**
-     * PERSONA-FIXES-CONTRACT 7.4: whether the seat sits in an exit row of the segment's map (a row with an exit_row
-     * element, the same rule the map shows); false when the seat is not on the map.
+     * PERSONA-FIXES-CONTRACT 7.4: whether the seat sits in an exit row of the segment's map: a row with an exit_row
+     * element, or the first seat row after a row of exit_row markers without seats (Duffel draws the door as its own
+     * row, live 31.12); the same rule the map shows. False when the seat is not on the map.
      */
     public static boolean exitRow(JsonNode seatMaps, JsonNode offer, int segmentIndex, String designator) {
         if (designator == null) return false;
@@ -100,16 +101,22 @@ public final class DuffelSeatMapMapper {
             JsonNode map = maps.get(i);
             if (segmentIndex(offer, map, i) != segmentIndex) continue;
             for (JsonNode cabin : map.path("cabins")) {
+                boolean carry = false;
                 for (JsonNode row : cabin.path("rows")) {
-                    boolean exit = false, here = false;
+                    boolean exit = false, here = false, seats = false;
                     for (JsonNode section : row.path("sections")) {
                         for (JsonNode el : section.path("elements")) {
                             String type = el.path("type").asString("").toLowerCase(Locale.ROOT);
                             if ("exit_row".equals(type)) exit = true;
-                            else if ("seat".equals(type) && designator.equalsIgnoreCase(el.path("designator").asString(""))) here = true;
+                            else if ("seat".equals(type)) {
+                                seats = true;
+                                if (designator.equalsIgnoreCase(el.path("designator").asString(""))) here = true;
+                            }
                         }
                     }
-                    if (here) return exit;
+                    if (here) return exit || carry;
+                    if (seats) carry = false;
+                    else if (exit) carry = true;
                 }
             }
         }
@@ -118,6 +125,7 @@ public final class DuffelSeatMapMapper {
 
     private static SeatCabin cabin(JsonNode cabin, List<String> passengerIds, TcmbFxService.Rate rate, BigDecimal buffer) {
         List<SeatRow> rows = new ArrayList<>();
+        boolean carry = false; // a row of exit_row markers without seats makes the next seat row the exit row
         for (JsonNode row : cabin.path("rows")) {
             boolean exit = false;
             String firstSeat = null;
@@ -157,6 +165,12 @@ public final class DuffelSeatMapMapper {
                             DuffelOfferMapper.text(el, "name"), List.copyOf(disclosures), List.copyOf(sold)));
                 }
                 sections.add(cells);
+            }
+            if (firstSeat != null) {
+                exit = exit || carry;
+                carry = false;
+            } else if (exit) {
+                carry = true;
             }
             rows.add(new SeatRow(rowNumber(firstSeat), exit, sections));
         }

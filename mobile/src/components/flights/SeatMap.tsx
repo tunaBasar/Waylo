@@ -4,12 +4,11 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable } from '@/components/Tap';
 import { Button } from '@/components/ui';
-import { money } from '@/features/format';
 import type { AvailableSeat } from '@/features/flights/seats';
 import {
   assignSeat, cabinPriceText, chosenSeatText, DECK_LABEL, FACILITY_LABEL, layoutColumns, layoutFromOffer, layoutFromSeats, layoutSeatA11yLabel,
   layoutSeats, nextPassengerWithoutSeat, passengerSeatText, scrollEdges, seatCellSize, seatOwner, seatPriceText, seatState, seatTypeLabel, segmentTabText,
-  offerPassengerTabText, segmentSeatsByPassenger, shortTry, toggleOfferSeat, EXIT_ROW_TEXT, seatForPassenger, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap,
+  offerPassengerTabText, segmentSeatsByPassenger, shortTry, toggleOfferSeat, EXIT_ROW_TEXT, seatForPassenger, internalCabinPriceText, internalSeatPriceText, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap,
   type SeatState,
 } from '@/features/flights/seatMap';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -123,7 +122,7 @@ export interface SeatMapProps {
 }
 
 /** Top-down cabin seat map with passenger tabs (SEAT-MAP-CONTRACT.md, internal offers). */
-export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapProps) {
+export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
   const [active, setActive] = useState(0);
@@ -133,7 +132,6 @@ export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapP
   const current = Math.min(active, Math.max(0, passengers - 1));
   const columns = layoutColumns(layout).columns;
   const size = seatCellSize(width, columns, AISLE, GAP, MIN_TOUCH, MAX_SEAT);
-  const fmt = (v: number) => money(v, currency);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width - 2 * FRAME_PAD - 2);
 
@@ -153,7 +151,7 @@ export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapP
     const disabled = state === 'other' || state === 'occupied' || state === 'notAllowed';
     return (
       <Pressable key={key} accessibilityRole="button"
-        accessibilityLabel={layoutSeatA11yLabel(seat, fmt(seat.price ?? 0), state, owner, passengers)}
+        accessibilityLabel={layoutSeatA11yLabel(seat, internalSeatPriceText(state), state, owner, passengers)}
         accessibilityState={{ selected: state === 'mine', disabled }} disabled={disabled} onPress={() => pick(seat, state)}
         style={[s.seat, look, { width: size, height: size, borderTopLeftRadius: size * 0.36, borderTopRightRadius: size * 0.36 }, state === 'notAllowed' && s.muted]}>
         <SeatMark state={state} color={fg} passengers={passengers} owner={owner} price={null} />
@@ -186,7 +184,7 @@ export function SeatMap({ seats, allowed, chosen, currency, onChange }: SeatMapP
       <View style={s.frame} onLayout={onLayout}>
         {width > 0 ? layout.cabins.map((cabin) => (
           <CabinBlock key={cabin.seatType} cabin={cabin} size={size} gap={GAP} bands={false} renderSeat={renderSeat}
-            priceText={cabin.minPrice != null && cabin.maxPrice != null ? cabinPriceText({ minPrice: cabin.minPrice, maxPrice: cabin.maxPrice }, fmt) : null} />
+            priceText={internalCabinPriceText(cabin, allowed)} />
         )) : null}
       </View>
     </View>

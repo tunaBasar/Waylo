@@ -102,9 +102,9 @@ export function layoverMinutes(segments: DuffelSegment[], i: number): number {
   return Math.max(0, minutesBetween(segments[i].arrivalTime, segments[i + 1].departureTime));
 }
 
-/** "Direkt" or "1 aktarma (IST, 1 sa 20 dk)"; several stops are listed with " · ". */
+/** "Aktarmasız" (same word as INTERNAL and the order card, live 31.12) or "1 aktarma (IST, 1 sa 20 dk)"; several stops are listed with " · ". */
 export function stopsText(segments: DuffelSegment[] | null | undefined): string {
-  if (!segments || segments.length <= 1) return 'Direkt';
+  if (!segments || segments.length <= 1) return 'Aktarmasız';
   const stops = segments.slice(0, -1).map((s, i) => `${s.arrivalAirport}, ${minutesText(layoverMinutes(segments, i))}`);
   return `${stops.length} aktarma (${stops.join(' · ')})`;
 }

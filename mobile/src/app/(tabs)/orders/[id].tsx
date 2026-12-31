@@ -41,7 +41,7 @@ import {
 import {
   AIRLINE_RULES_NOTICE_PLAIN, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_ROUTE, TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE, refundQuoteText, type CancelQuote,
 } from '@/features/flights/duffel';
-import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, ORDER_STATUS_TR, orderStatusInfo, orderPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
+import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, ORDER_STATUS_TR, orderStatusInfo, orderItemPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
 const ORDER_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
@@ -307,7 +307,7 @@ export default function OrderDetail() {
               {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} /> : null}
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
-                  <Muted>{`${displayItemText(i.description)} · ${orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)}`}</Muted>
+                  <Muted>{`${displayItemText(i.description)} · ${orderItemPolicyText(i)}`}</Muted>
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`Vergiler dahil: ${taxLinesText(i.taxLines, i.currency)}`}</Muted> : null}
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
                   {i.cancelOutcome ? <Muted>{`${cancelledItemPrefix(o.status, i.cancelOutcome)}${itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency), i.openTicketCode)}`}</Muted> : null}
@@ -347,7 +347,7 @@ export default function OrderDetail() {
             <OrderPackageTag order={o} />
             <BookingDocumentButton order={o} />
             <ActionButton kind="secondary" title="Destek talebi aç" onPress={() => router.push(`/support/new?orderId=${o.id}` as Href)} />
-            {o.status === 'CONFIRMED' && <Vouchers orderId={o.id} items={o.items ?? []} checkedInItemIds={new Set((checkins.data ?? []).map((c) => c.orderItemId))} freeCancel={Object.fromEntries((o.items ?? []).map((i) => [i.id, orderPolicyText(i.cancellationPolicy, i.cancelFreeHoursBefore, i.freeCancellationUntil)]))} />}
+            {o.status === 'CONFIRMED' && <Vouchers orderId={o.id} items={o.items ?? []} checkedInItemIds={new Set((checkins.data ?? []).map((c) => c.orderItemId))} freeCancel={Object.fromEntries((o.items ?? []).map((i) => [i.id, orderItemPolicyText(i)]))} />}
             {o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data) && <Muted>{CHECKED_IN_NO_CANCEL_TEXT}</Muted>}
             {(o.status === 'PENDING' || o.status === 'CONFIRMED') && !preview && canOfferCancel(o, vouchers.data) && !(o.status === 'CONFIRMED' && hasCheckedInFlight(o.items ?? [], checkins.data)) && !(o.status === 'CONFIRMED' && (o.items ?? []).some(isDuffelItem)) && !(o.status === 'CONFIRMED' && (o.items ?? []).some((x) => !!x.cancelOutcome)) && (
               <ActionButton kind="tonalError" title="Siparişi iptal et" disabled={busy} onPress={loadPreview} />

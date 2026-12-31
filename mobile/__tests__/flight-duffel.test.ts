@@ -25,8 +25,8 @@ describe('names', () => {
 describe('stops and durations', () => {
   const one = [seg('AYT', 'IST', '2026-12-20T08:00:00Z', '2026-12-20T09:30:00Z'), seg('IST', 'LHR', '2026-12-20T10:50:00Z', '2026-12-20T14:00:00Z')];
   it('stops text', () => {
-    expect(stopsText(undefined)).toBe('Direkt');
-    expect(stopsText([one[0]])).toBe('Direkt');
+    expect(stopsText(undefined)).toBe('Aktarmasız');
+    expect(stopsText([one[0]])).toBe('Aktarmasız');
     expect(stopsText(one)).toBe('1 aktarma (IST, 1 sa 20 dk)');
     expect(stopsText([...one, seg('LHR', 'JFK', '2026-12-20T16:00:00Z', '2026-12-20T20:00:00Z')])).toBe('2 aktarma (IST, 1 sa 20 dk · LHR, 2 sa)');
   });
