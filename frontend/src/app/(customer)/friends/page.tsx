@@ -23,7 +23,7 @@ export default function FriendsPage() {
     Promise.all([friendsApi.list(), friendsApi.requests()])
       .then(([f, r]) => { setFriends(f.data ?? []); setRequests(r.data ?? { incoming: [], outgoing: [] }); setError(null); })
       .catch((err: unknown) => setError(errorText(err, t, lang, 'Arkadaşlar yüklenemedi')));
-  }, []);
+  }, [t, lang]);
   useEffect(() => { load(); }, [load]);
 
   const run = async (fn: () => Promise<unknown>, fail: string) => {

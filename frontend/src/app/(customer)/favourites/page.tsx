@@ -34,7 +34,7 @@ export default function FavouritesPage() {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [t, lang]);
 
   async function unfavourite(hotelId: string) {
     const before = hotels;

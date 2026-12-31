@@ -22,7 +22,7 @@ export default function SplitInvitationsPage() {
     splitApi.invitations()
       .then(r => { setList(r.data ?? []); setError(null); })
       .catch((err: unknown) => setError(err instanceof ApiError ? splitErrorText(err) : t('Davetler yüklenemedi')));
-  }, []);
+  }, [t]);
   useEffect(() => { load(); }, [load]);
 
   const answer = async (inv: SplitInvitation, accept: boolean) => {

@@ -28,7 +28,7 @@ export default function PriceAlertsPage() {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [t, lang]);
 
   async function remove(id: string) {
     setDeleteError(null);

@@ -1,6 +1,7 @@
 import { api } from './api';
 import type { Hotel } from './types';
-import { trT, type TFn } from './i18n';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 /** One favourite as the crm-service returns it (newest first). */
 export interface FavouriteHotel { hotelId: string; createdAt: string }

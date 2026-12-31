@@ -1,5 +1,6 @@
 import { api } from './api';
-import { trT, type TFn } from './i18n';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 /** One price alert as crm-service returns it (SEARCH-DISCOVERY-CONTRACT.md section 18.1). */
 export interface PriceAlert {

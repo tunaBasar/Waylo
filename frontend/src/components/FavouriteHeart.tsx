@@ -15,6 +15,7 @@ import { useT } from '@/lib/i18n-context';
  * sends them through the login gate and the favourite is added when they are back signed in.
  */
 export function useFavourites() {
+  const { t } = useT();
   const { user, loading } = useAuth();
   const router = useRouter();
   const userId = user?.id ?? null;
@@ -62,7 +63,7 @@ export function useFavourites() {
     } finally {
       setBusyIds(b => { const i = b.indexOf(hotelId); return i < 0 ? b : [...b.slice(0, i), ...b.slice(i + 1)]; });
     }
-  }, [userId, loading, router, ids]);
+  }, [userId, loading, router, ids, t]);
 
   return { favouriteIds: ids, busyIds, toggle, error, clearError };
 }
