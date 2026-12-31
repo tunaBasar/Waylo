@@ -152,6 +152,14 @@ export function departureText(d: Pick<TourDeparture, 'date' | 'time'>, locale = 
   return `${formatDate(d.date, locale)} ${d.time.slice(0, 5)}`;
 }
 
+/**
+ * Tour form hint (TourService: freeCancelDays 1 to 30, Paket Tur Sözleşmeleri Yönetmeliği m.16): what may be entered and what
+ * it does for the customer.
+ */
+export const FREE_CANCEL_DAYS_HINT =
+  '1 ile 30 arasında bir gün sayısı girin. 30 yasal sınırdır: kalkıştan 30 gün ve daha önce yapılan iptalde ücretin tamamı her durumda iade edilir, bu yüzden 30\'dan büyük bir sayı girilemez. '
+  + 'Daha az gün seçebilirsiniz: örneğin 7 girerseniz müşteri kalkıştan 7 gün öncesine kadar ücretsiz iptal eder ve ödediği tutarın tamamı iade edilir. Bu süreden sonra iade yapılmaz.';
+
 /** The cancellation line of the tour page (Paket Tur Sözleşmeleri Yönetmeliği m.16: at least 30 days, empty = 30). */
 export function cancelTermsText(freeCancelDays: number | null): string {
   return `Hareketten ${freeCancelDays ?? 30} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.`;

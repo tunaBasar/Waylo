@@ -16,7 +16,7 @@ import { usePartner } from '@/lib/partner-context';
 import { ApiError } from '@/lib/api';
 import {
   DEPARTURE_STATE_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, departureText, formatTry, lines,
-  partnerTourApi, tourErrorText, validateTour,
+  partnerTourApi, tourErrorText, validateTour, FREE_CANCEL_DAYS_HINT,
   type ManagedTour, type TourDeparture, type TourFormErrors, type TourPhoto, type TourRequest,
 } from '@/lib/tours';
 
@@ -368,7 +368,7 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">{text('meetingPoint', 'Buluşma noktası', { max: 300 })}</div>
           {text('languages', 'Rehberlik dilleri', { max: 200 })}
-          {text('freeCancelDays', 'Kalkıştan kaç gün öncesine kadar ücretsiz iptal edilebilir?', { mode: 'numeric', hint: 'Yönetmelik gereği kalkıştan 30 gün öncesine kadar kesinti yapılamaz. Daha kısa bir süre seçerek müşteriye daha uzun ücretsiz iptal hakkı verebilirsiniz.' })}
+          {text('freeCancelDays', 'Kalkıştan kaç gün öncesine kadar ücretsiz iptal edilebilir?', { mode: 'numeric', hint: FREE_CANCEL_DAYS_HINT })}
           {text('minAge', 'Alt yaş sınırı', { mode: 'numeric' })}
           {text('maxAge', 'Üst yaş sınırı', { mode: 'numeric' })}
           <div className="sm:col-span-2">{text('accessibilityNote', 'Erişilebilirlik notu', { area: 2, max: 1000 })}</div>
