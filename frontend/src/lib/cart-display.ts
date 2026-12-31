@@ -46,11 +46,14 @@ export function stayLine(checkIn: string, checkOut: string, t: DisplayT = fill):
  * "Renault Clio veya benzeri": the server already sends the model with the suffix, so it is added only when it is
  * missing, and a doubled suffix ("veya benzeri veya benzeri", "ve benzeri veya benzeri") collapses to one.
  */
-export function carModelText(model: string | null | undefined): string {
-  const t = (model ?? '').trim().replace(/\s+/g, ' ');
-  if (!t) return '';
-  const collapsed = t.replace(/\b((?:veya|ve) benzeri)(?:\s+(?:veya|ve)\s+benzeri)+/gi, '$1');
-  return /benzeri/i.test(collapsed) ? collapsed : `${collapsed} veya benzeri`;
+export function carModelText(model: string | null | undefined, t: DisplayT = fill): string {
+  const text = (model ?? '').trim().replace(/\s+/g, ' ');
+  if (!text) return '';
+  const collapsed = text.replace(/\b((?:veya|ve) benzeri)(?:\s+(?:veya|ve)\s+benzeri)+/gi, '$1');
+  if (t === fill) return /benzeri/i.test(collapsed) ? collapsed : `${collapsed} veya benzeri`;
+  // Other languages: the Turkish suffix from the server goes, the bare model goes into the translated sentence.
+  const bare = collapsed.replace(/\s+(?:veya|ve) benzeri\s*$/i, '');
+  return t('{model} veya benzeri', { model: bare });
 }
 
 const LABEL_MAX = 60;

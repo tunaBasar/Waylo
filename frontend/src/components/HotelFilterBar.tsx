@@ -14,6 +14,8 @@ interface Props {
   onChange: (next: HotelFilters) => void;
   hotels: HotelRow[];
   shown: number;
+  /** All hotels of the list when only the first page is loaded, so the line matches the count in the heading. */
+  total?: number;
 }
 
 const chip = (on: boolean) =>
@@ -29,11 +31,11 @@ function Chip({ label, count, on, onClick, testid }: { label: string; count: num
   );
 }
 
-export function HotelFilterBar({ value, onChange, hotels, shown }: Props) {
+export function HotelFilterBar({ value, onChange, hotels, shown, total: allHotels }: Props) {
   const { t } = useT();
   const id = useId();
   const c = hotelCounts(hotels);
-  const total = hotels.length;
+  const total = Math.max(hotels.length, allHotels ?? 0);
   const empty = total > 0 && shown === 0;
   // A chip is shown when a hotel matches it, or while it is selected so it can be cleared.
   const stars = STAR_ORDER.filter(s => c.stars[s] > 0 || value.stars.includes(s));

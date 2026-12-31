@@ -24,7 +24,7 @@ import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
 const TIME_SLOTS = generateTimeSlots();
-const money = (v: number, c: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency: c }).format(v);
+const money = (v: number, c: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).format(v);
 const field = 'w-full rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface min-h-11';
 const lbl = 'mb-1 block text-xs font-medium text-on-surface-variant';
 /** Branch select value of the city mode (SEARCH-DISCOVERY-CONTRACT.md section 26.1); never sent as a branch id. */
@@ -242,7 +242,7 @@ export default function PlanCarPage() {
             )}
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-on-surface">{carModelText(o.exampleModel)}
+                <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-on-surface">{carModelText(o.exampleModel, tr)}
                   {preset?.carBranchId === o.pickupBranchId && (!preset.carCategory || preset.carCategory === o.category) && <PackageBadge />}</h4>
                 <p className="text-xs text-on-surface-variant">{tr('{category} · {transmission} · {fuel} · {count} koltuk', { category: tr(CATEGORY_LABEL[o.category]), transmission: tr(TRANSMISSION_LABEL[o.transmission]), fuel: tr(FUEL_LABEL[o.fuelType]), count: o.seatCount })}</p>
               </div>

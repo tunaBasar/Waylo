@@ -16,7 +16,7 @@ import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { useT } from '@/lib/i18n-context';
 
-const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
+const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 const btn = 'rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary disabled:opacity-50';
 const btn2 = 'rounded-xl bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface disabled:opacity-50';
 const input = 'rounded-xl bg-surface-container-low px-3 py-2 text-sm text-on-surface';

@@ -437,7 +437,8 @@ function HotelsContent() {
 
       {/* Sort and filter bar (section 28): landing list and dated results */}
       {!(searchActive ? searchLoading : loading) && !(!searchActive && loadError) && list.length > 0 && (
-        <HotelFilterBar value={filters} onChange={setFilters} hotels={named} shown={filtered.length} />
+        <HotelFilterBar value={filters} onChange={setFilters} hotels={named} shown={filtered.length}
+          total={!searchActive && !search ? landingTotal ?? undefined : undefined} />
       )}
 
       {/* Liste | Harita (HOTEL-MAP-CONTRACT 4): only when a shown result can be pinned */}

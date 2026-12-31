@@ -5,7 +5,7 @@ import { CHARGES_NOTICE, chargeText, conditionText, fuelLabel, type ReturnView }
 import { trT, type TFn } from '@/lib/i18n';
 
 function money(n: number, currency: string, locale = 'tr-TR') {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(n);
+  return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(n);
 }
 
 /** Loads the photos as blob URLs (the files need the session token) and frees them on unmount. */

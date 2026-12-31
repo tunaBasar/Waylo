@@ -5,7 +5,7 @@ import { carModelText } from '@/lib/cart-display';
 import { useT } from '@/lib/i18n-context';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
-const money = (v: number, c: string, locale: string) => new Intl.NumberFormat(locale, { style: 'currency', currency: c }).format(v);
+const money = (v: number, c: string, locale: string) => new Intl.NumberFormat(locale, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).format(v);
 
 /**
  * Car cards for categories that are not offered for the searched dates, each with the reason and, when there is a
@@ -28,7 +28,7 @@ export function CarUnavailableCards({ items, title, onSearchDates }: {
             className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 opacity-90">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-base font-bold text-on-surface">{carModelText(u.exampleModel)}</p>
+                <p className="text-base font-bold text-on-surface">{carModelText(u.exampleModel, t)}</p>
                 <p className="mt-1 text-xs text-on-surface-variant">
                   {t('{category} · {transmission} · {fuel} · {count} koltuk', { category: t(CATEGORY_LABEL[u.category]), transmission: t(TRANSMISSION_LABEL[u.transmission]), fuel: t(FUEL_LABEL[u.fuelType]), count: u.seatCount })}
                 </p>

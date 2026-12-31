@@ -78,7 +78,7 @@ export function alertPassengersText(a: Pick<PriceAlert, 'vertical' | 'adults'>, 
   return a.vertical === 'FLIGHT' ? t('{count} yolcu', { count: a.adults }) : null;
 }
 
-const money = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
+const money = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 
 /** "Ilk fiyat 1.650,00 TL"; null when no baseline price was read. */
 export function alertFirstPriceText(a: Pick<PriceAlert, 'baselinePrice' | 'currency'>, t: TFn = trT, locale = 'tr-TR'): string | null {

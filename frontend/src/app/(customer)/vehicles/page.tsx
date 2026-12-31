@@ -365,7 +365,7 @@ function VehiclesContent() {
 
   const money = (val: number | null | undefined, currency: string) => {
     if (val == null) return '-';
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(val);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(val);
   };
 
   return (
@@ -497,7 +497,7 @@ function VehiclesContent() {
               )}
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-base font-bold text-on-surface">{carModelText(offer.exampleModel)}</p>
+                  <p className="text-base font-bold text-on-surface">{carModelText(offer.exampleModel, t)}</p>
                   <p className="text-xs text-on-surface-variant mt-1">
                     {t('{category} · {transmission} · {fuel} · {count} koltuk', { category: t(CATEGORY_LABEL[offer.category]), transmission: t(TRANSMISSION_LABEL[offer.transmission]), fuel: t(FUEL_LABEL[offer.fuelType]), count: offer.seatCount })}
                   </p>

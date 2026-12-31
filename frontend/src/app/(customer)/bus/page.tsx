@@ -368,7 +368,7 @@ function BusContent() {
   }
 
   const total = selected ? picked.length * selected.price : 0;
-  const planHint = busPlanHint(k => params.get(k));
+  const planHint = busPlanHint(k => params.get(k), t);
   // PERSONA-FIXES 12.3: opened from the planner, a trip arriving after the check-in day says the first night is on the road.
   const fromPlanner = !!parseBusParty(k => params.get(k));
   // D108: route vs date from the loaded low-fare strip (unknown while it loads or after a failure).
@@ -384,7 +384,7 @@ function BusContent() {
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label={t('Nereye')} text={toText} onTextChange={v => { touch(); setToText(v); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')}
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <DateField kind="travel" label={busDateLabel(k => params.get(k))} min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
+        <DateField kind="travel" label={busDateLabel(k => params.get(k), t)} min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="w-full" />}
         <button type="submit" disabled={searching} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
           {searching ? t('Aranıyor') : t('Sefer ara')}</button>
@@ -408,7 +408,7 @@ function BusContent() {
             <button type="button" data-testid="bus-nearest-day"
               onClick={() => { setDate(nearestDay); void runSearch(searched.from, searched.to, nearestDay, null, null, false, true); }}
               className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-              {nearestBusText(nearestDay)}
+              {nearestBusText(nearestDay, t)}
             </button>
           )}
         </div>
@@ -422,7 +422,7 @@ function BusContent() {
               <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
             </div>
             <div>
-              <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt))}</p>
+              <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt), t)}</p>
               {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o)}</p>}
             </div>
             <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>

@@ -151,7 +151,7 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
   );
 }
 
-const moneyIn = (locale: string) => (amount: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
+const moneyIn = (locale: string) => (amount: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(amount);
 
 /**
  * PERSONA-FIXES 9.5 (lane web-musteri): while the licence is under review the cart offers to buy the rest without
