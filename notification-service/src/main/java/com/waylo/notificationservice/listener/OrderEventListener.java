@@ -73,6 +73,7 @@ public class OrderEventListener {
         if (e.getCancelReason() != null && e.getItems() != null && !e.getItems().isEmpty()) {
             if (e.getItems().stream().allMatch(i -> "FLIGHT".equals(i.vertical()))) return t.t("Uçuşunuz iptal edildi");
             if (e.getItems().stream().allMatch(i -> "BUS".equals(i.vertical()))) return t.t("Seferiniz iptal edildi");
+            if (e.getItems().stream().allMatch(i -> "TOUR".equals(i.vertical()))) return t.t("Turunuz iptal edildi");
         }
         return t.t("Siparişiniz iptal edildi");
     }
@@ -93,6 +94,7 @@ public class OrderEventListener {
             case "CAR" -> t.t("Araç rezervasyonunuz iptal edildi");
             case "BUS" -> t.t("Biletiniz iptal edildi");
             case "FLIGHT" -> t.t("Uçuş biletiniz iptal edildi");
+            case "TOUR" -> t.t("Tur rezervasyonunuz iptal edildi");
             default -> null;
         };
     }
@@ -314,7 +316,8 @@ public class OrderEventListener {
             if (p.seat() != null && !p.seat().isBlank()) sb.append(" (").append(t.t("koltuk {seat}", "seat", p.seat().trim())).append(")");
         }
         if (sb.length() == 0) return null;
-        return "HOTEL".equals(i.vertical()) ? t.t("Misafir: {names}", "names", sb) : t.t("Yolcu: {names}", "names", sb);
+        return "HOTEL".equals(i.vertical()) ? t.t("Misafir: {names}", "names", sb)
+                : "TOUR".equals(i.vertical()) ? t.t("Katılımcı: {names}", "names", sb) : t.t("Yolcu: {names}", "names", sb);
     }
 
     static String confirmationBody(OrderEvent e, String appBaseUrl, java.util.Map<UUID, String> sellers) {

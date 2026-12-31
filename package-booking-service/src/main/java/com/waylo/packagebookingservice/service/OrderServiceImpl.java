@@ -77,6 +77,19 @@ public class OrderServiceImpl implements OrderService {
         this.curatedPackageService = curatedPackageService;
     }
 
+    /** DECISIONS-3112 8.3: the local tour hold; setter-injected so the existing constructor (and its tests) stay unchanged. */
+    private com.waylo.packagebookingservice.tour.TourHoldService tourHoldService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setTourHoldService(com.waylo.packagebookingservice.tour.TourHoldService tourHoldService) {
+        this.tourHoldService = tourHoldService;
+    }
+
+    private com.waylo.packagebookingservice.tour.TourHoldService tours() {
+        if (tourHoldService == null) throw new BusinessRuleException("TOUR_NOT_AVAILABLE", "Tours are not available");
+        return tourHoldService;
+    }
+
     public OrderServiceImpl(OrderRepository orderRepository,
                              OrderItemRepository orderItemRepository,
                              OrderEventPublisher eventPublisher,
@@ -731,6 +744,7 @@ public class OrderServiceImpl implements OrderService {
                     case CAR -> carHoldClient.extend(h.holdId(), new CarHoldClient.ExtendRequest(until));
                     case BUS -> busHoldClient.extend(h.holdId(), new BusHoldClient.ExtendRequest(until));
                     case FLIGHT -> flightHoldClient.extend(h.holdId(), new FlightHoldClient.ExtendRequest(until));
+                    case TOUR -> tours().extend(h.holdId(), until);
                 }
             } catch (RuntimeException e) {
                 // the hold clients' own decoders (client/*HoldFeignConfig) turn 404/409/422 into *RejectedException;
@@ -753,7 +767,8 @@ public class OrderServiceImpl implements OrderService {
                 || e instanceof com.waylo.packagebookingservice.exception.CarRejectedException
                 || e instanceof com.waylo.packagebookingservice.exception.BusRejectedException
                 || e instanceof com.waylo.packagebookingservice.exception.FlightRejectedException
-                || e instanceof com.waylo.packagebookingservice.exception.HotelUnavailableException;
+                || e instanceof com.waylo.packagebookingservice.exception.HotelUnavailableException
+                || e instanceof com.waylo.packagebookingservice.tour.TourException;
         return business ? e : new com.waylo.packagebookingservice.exception.HotelUnavailableException(
                 "The " + v + " service could not extend the hold", e);
     }
@@ -764,6 +779,7 @@ public class OrderServiceImpl implements OrderService {
                 : e instanceof com.waylo.packagebookingservice.exception.CarRejectedException x ? x.getCarStatus()
                 : e instanceof com.waylo.packagebookingservice.exception.BusRejectedException x ? x.getBusStatus()
                 : e instanceof com.waylo.packagebookingservice.exception.FlightRejectedException x ? x.getFlightStatus()
+                : e instanceof com.waylo.packagebookingservice.tour.TourException x ? x.getStatus()
                 : e instanceof feign.FeignException x ? x.status() : -1;
         return s == 404 || s == 409 || s == 422;
     }
@@ -809,6 +825,8 @@ public class OrderServiceImpl implements OrderService {
                     : blank(i.passengerLastName()) ? "passengerLastName" : null;
             case BUS -> i.tripId() == null ? "tripId" : i.fromSeq() == null ? "fromSeq" : i.toSeq() == null ? "toSeq"
                     : i.passengers() == null || i.passengers().isEmpty() ? "passengers" : null;
+            case TOUR -> i.tour() == null || i.tour().departureId() == null ? "tour.departureId"
+                    : i.tour().travellers() == null || i.tour().travellers().isEmpty() ? "tour.travellers" : null;
         };
     }
 
@@ -1009,6 +1027,23 @@ public class OrderServiceImpl implements OrderService {
                                 r.passengerBirthDate(), r.passengerEmail(), r.passengerPhone(), r.passportNumber(),
                                 r.passportCountry(), r.passportExpiry()), r.seats());
             }
+            case TOUR -> {
+                var t = r.tour();
+                var hold = tours().hold(new com.waylo.packagebookingservice.tour.TourHoldService.HoldRequest(t.departureId(),
+                        t.travellers(), t.singleRooms() == null ? 0 : t.singleRooms(), user, orderId, key, r.contactPhone(),
+                        r.contactEmail()));
+                return new Held(index, OrderItemVertical.TOUR, "TUR", hold.organizationId(), hold.total(), hold.currency(),
+                        hold.startAt().toLocalDate(), hold.expiresAt(), hold.holdId(), item -> {
+                            item.setProductRef(hold.departureId());
+                            item.setDescription(hold.description());
+                            item.setPickupAt(hold.startAt());
+                            item.setReturnAt(hold.endAt());
+                            item.setAdults(hold.adults());
+                            item.setChildrenCount(hold.children());
+                            item.setTourPassengersJson(hold.mailPassengersJson());
+                            policyResolver.applyTour(item, hold.freeCancelDays());
+                        });
+            }
         }
         throw new IllegalStateException("unreachable");
     }
@@ -1020,6 +1055,7 @@ public class OrderServiceImpl implements OrderService {
                 case CAR -> carHoldClient.release(holdId);
                 case BUS -> busHoldClient.release(holdId);
                 case FLIGHT -> flightHoldClient.release(holdId);
+                case TOUR -> tours().release(holdId);
             }
         } catch (RuntimeException e) {
             log.error("Could not release {} hold {}; expiry scheduler will reclaim it", vertical, holdId, e);
@@ -1321,7 +1357,7 @@ public class OrderServiceImpl implements OrderService {
         OrderItem item = orderItemRepository.findById(itemId).filter(i -> orderId.equals(i.getOrderId()))
                 .orElseThrow(() -> new ResourceNotFoundException("OrderItem", "id", itemId));
         if (item.getVertical() != OrderItemVertical.HOTEL && item.getVertical() != OrderItemVertical.CAR
-                && item.getVertical() != OrderItemVertical.BUS) {
+                && item.getVertical() != OrderItemVertical.BUS && item.getVertical() != OrderItemVertical.TOUR) {
             throw new com.waylo.packagebookingservice.exception.SplitException(409, "CANCEL_NOT_AVAILABLE", ITEM_NOT_AVAILABLE_TEXT);
         }
         if (item.getCancelOutcome() != null || order.getStatus() == OrderStatus.CANCELLED) {
@@ -1444,6 +1480,8 @@ public class OrderServiceImpl implements OrderService {
             busHoldClient.release(item.getFulfillmentRef());
         } else if (item.getVertical() == OrderItemVertical.FLIGHT) {
             flightHoldClient.release(item.getFulfillmentRef());
+        } else if (item.getVertical() == OrderItemVertical.TOUR) {
+            tours().release(item.getFulfillmentRef());
         }
     }
 
@@ -1454,14 +1492,41 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public void carrierCancelBus(UUID orderId, java.util.Collection<UUID> busHoldIds, String message) {
+        sellerCancel(orderId, OrderItemVertical.BUS, busHoldIds, message);
+    }
+
+    /**
+     * DECISIONS-3112-CONTRACT 8.4: the agency cancelled a departure (or it did not reach its minimum). The same seller
+     * cancellation path as a cancelled bus trip: every TOUR item of these holds is refunded in full to its payers
+     * (split shares, promo and points included), the places are given back. Idempotent.
+     */
+    @Override
+    public void agencyCancelTour(UUID orderId, java.util.Collection<UUID> tourHoldIds, String message) {
+        sellerCancel(orderId, OrderItemVertical.TOUR, tourHoldIds, message);
+        for (OrderItem i : orderItemRepository.findByOrderId(orderId)) {
+            if (i.getVertical() == OrderItemVertical.TOUR && tourHoldIds.contains(i.getFulfillmentRef())
+                    && "REFUND".equals(i.getCancelOutcome())) {
+                voucherService.voidForItem(i.getId());
+            }
+        }
+    }
+
+    /** Items a seller cancellation of {@code path} may refund: TOUR for an agency, BUS and CAR on the bus path. */
+    private static boolean sellerVertical(OrderItemVertical path, OrderItemVertical item) {
+        return path == OrderItemVertical.TOUR ? item == OrderItemVertical.TOUR
+                : item == OrderItemVertical.BUS || item == OrderItemVertical.CAR;
+    }
+
+    /** A seller (bus company, travel agency) cancelled the service: full refund of the given holds' items. */
+    private void sellerCancel(UUID orderId, OrderItemVertical vertical, java.util.Collection<UUID> busHoldIds, String message) {
         Order order = findOrThrow(orderId);
-        if (order.getStatus() != OrderStatus.CONFIRMED) return; // unpaid holds are released by bus-service itself
+        if (order.getStatus() != OrderStatus.CONFIRMED) return; // unpaid holds are released by the seller's side itself
         List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
         BigDecimal refunded = BigDecimal.ZERO;
         boolean changed = false;
         List<PaymentEscrowClient.CancellationDto> refunds = new java.util.ArrayList<>();
         for (OrderItem item : items) {
-            if ((item.getVertical() != OrderItemVertical.BUS && item.getVertical() != OrderItemVertical.CAR) // CAR: DECISIONS-3112 2.3
+            if (!sellerVertical(vertical, item.getVertical()) // CAR rides the BUS path: DECISIONS-3112 2.3
                     || !busHoldIds.contains(item.getFulfillmentRef())
                     || item.getCancelOutcome() != null) continue;
             var policy = new PaymentEscrowClient.PolicyDto("FREE_CANCELLATION", null, CancellationPolicyResolver.serviceStart(item));
@@ -1485,8 +1550,7 @@ public class OrderServiceImpl implements OrderService {
             voucherService.voidForOrder(order.getId());
         }
         OrderCancelledEvent e = new OrderCancelledEvent(order.getId(), order.getCustomerId(), true, order.getCurrency(), refunded,
-                after.stream().filter(i -> (i.getVertical() == OrderItemVertical.BUS || i.getVertical() == OrderItemVertical.CAR)
-                                && busHoldIds.contains(i.getFulfillmentRef()))
+                after.stream().filter(i -> sellerVertical(vertical, i.getVertical()) && busHoldIds.contains(i.getFulfillmentRef()))
                         .map(OrderServiceImpl::eventItem).toList());
         e.setCancelReason(message);
         e.setPayerRefunds(payerRefunds(order, refunds));
@@ -1677,7 +1741,7 @@ public class OrderServiceImpl implements OrderService {
             String start = null, end = null;
             switch (i.getVertical()) {
                 case HOTEL -> { start = String.valueOf(i.getCheckIn()); end = String.valueOf(i.getCheckOut()); }
-                case CAR, BUS -> { start = i.getPickupAt() == null ? null : i.getPickupAt().toString();
+                case CAR, BUS, TOUR -> { start = i.getPickupAt() == null ? null : i.getPickupAt().toString();
                                    end = i.getReturnAt() == null ? null : i.getReturnAt().toString(); }
                 case FLIGHT -> start = i.getDepartureAt() == null ? null : i.getDepartureAt().toString();
             }
@@ -1715,6 +1779,7 @@ public class OrderServiceImpl implements OrderService {
     static java.util.List<OrderPaidEvent.Passenger> mailPassengers(OrderItem i) {
         java.util.List<OrderPaidEvent.Passenger> out = new java.util.ArrayList<>();
         String json = i.getVertical() == OrderItemVertical.BUS ? i.getBusPassengersJson()
+                : i.getVertical() == OrderItemVertical.TOUR ? i.getTourPassengersJson()
                 : i.getVertical() == OrderItemVertical.FLIGHT ? i.getDuffelPassengersJson() : null;
         if (json != null && !json.isBlank()) {
             try {
@@ -1773,6 +1838,7 @@ public class OrderServiceImpl implements OrderService {
             case HOTEL -> hotelHoldClient.confirm(item.getFulfillmentRef());
             case CAR -> carHoldClient.confirm(item.getFulfillmentRef());
             case BUS -> busHoldClient.confirm(item.getFulfillmentRef());
+            case TOUR -> tours().confirm(item.getFulfillmentRef());
             case FLIGHT -> {
                 // confirm issues the ticket (PNR + e-ticket number), copy them onto the item
                 FlightHoldClient.HoldDto ticketed;

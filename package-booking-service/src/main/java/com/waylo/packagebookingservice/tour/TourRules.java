@@ -1,0 +1,121 @@
+package com.waylo.packagebookingservice.tour;
+
+import com.waylo.packagebookingservice.service.PassengerIdentity;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Pure rules of a tour party (DECISIONS-3112-CONTRACT 8.3 with the guardian rule of 3.1, written here with the same
+ * behaviour as bus-service's rule): every traveller gives a birth date; under 18 on the departure day (Istanbul date)
+ * also a guardian name and phone, unless an adult of the same purchase is chosen as the guardian, then only the phone.
+ * 422 GUARDIAN_REQUIRED and INVALID_BIRTH_DATE carry the passenger number ("Passenger 2: ...").
+ */
+public final class TourRules {
+
+    public static final int ADULT_AGE = 18;
+    public static final int MAX_PARTY = 20;
+    static final String PHONE = "^\\+?[0-9 ()-]{10,20}$";
+    static final LocalDate EARLIEST_BIRTH = LocalDate.of(1900, 1, 1);
+
+    private TourRules() { }
+
+    /** A traveller as sent by the client. guardianOf: 1-based number of an adult of this purchase chosen as guardian. */
+    public record Traveller(String firstName, String lastName, String identityType, String identityNumber,
+                            String nationality, LocalDate birthDate, String guardianName, String guardianPhone,
+                            Integer guardianOf) { }
+
+    /** A checked traveller: identity normalized, age on the departure day, child price or not, guardian resolved. */
+    public record Checked(String firstName, String lastName, PassengerIdentity.Identity identity, LocalDate birthDate,
+                          int age, boolean child, String guardianName, String guardianPhone) {
+        public String name() { return firstName + " " + lastName; }
+    }
+
+    public record Price(BigDecimal adult, BigDecimal child, Integer childMaxAge, BigDecimal singleSupplement) { }
+
+    public record Party(List<Checked> travellers, int adults, int children, int singleRooms, BigDecimal total) { }
+
+    public static int ageOn(LocalDate birth, LocalDate day) {
+        return Period.between(birth, day).getYears();
+    }
+
+    /** Checks the whole party against the departure day, the tour's age limits and prices; computes the total. */
+    public static Party check(List<Traveller> list, LocalDate departureDay, LocalDate today, Short minAge, Short maxAge,
+                              Price price, int singleRooms) {
+        if (list == null || list.isEmpty()) throw new TourException(422, "TOUR_PARTY_INVALID", "At least one traveller is required");
+        if (list.size() > MAX_PARTY) throw new TourException(422, "TOUR_PARTY_INVALID", "At most " + MAX_PARTY + " travellers per purchase");
+        int[] ages = new int[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            Traveller t = list.get(i);
+            String who = "Passenger " + (i + 1) + ": ";
+            if (t == null || blank(t.firstName()) || blank(t.lastName())) {
+                throw new TourException(422, "TOUR_PARTY_INVALID", who + "first and last name are required");
+            }
+            LocalDate b = t.birthDate();
+            if (b == null || b.isBefore(EARLIEST_BIRTH) || b.isAfter(today) || b.isAfter(departureDay)) {
+                throw new TourException(422, "INVALID_BIRTH_DATE", who + "the birth date is missing or impossible");
+            }
+            ages[i] = ageOn(b, departureDay);
+            if ((minAge != null && ages[i] < minAge) || (maxAge != null && ages[i] > maxAge)) {
+                throw new TourException(422, "AGE_NOT_ALLOWED", who + "the age is outside the tour's age limits");
+            }
+        }
+        List<Checked> out = new ArrayList<>();
+        java.util.Set<String> identities = new java.util.HashSet<>();
+        int adults = 0;
+        int children = 0;
+        BigDecimal total = BigDecimal.ZERO;
+        boolean childPrice = price.child() != null && price.childMaxAge() != null;
+        for (int i = 0; i < list.size(); i++) {
+            Traveller t = list.get(i);
+            String who = "Passenger " + (i + 1) + ": ";
+            PassengerIdentity.Identity id = PassengerIdentity.normalize(who, t.identityType(), t.identityNumber(), t.nationality());
+            if (!identities.add(id.type() + ":" + id.number())) {
+                throw new com.waylo.packagebookingservice.exception.InvalidIdentityException("DUPLICATE_IDENTITY",
+                        who + "the same identity number appears twice in this booking");
+            }
+            String gName = null;
+            String gPhone = null;
+            if (ages[i] < ADULT_AGE) {
+                gPhone = t.guardianPhone() == null ? "" : t.guardianPhone().trim();
+                if (t.guardianOf() != null) {
+                    int g = t.guardianOf() - 1;
+                    if (g < 0 || g >= list.size() || g == i || ages[g] < ADULT_AGE) {
+                        throw new TourException(422, "GUARDIAN_REQUIRED", who + "the chosen guardian must be an adult of this purchase");
+                    }
+                    gName = list.get(g).firstName().trim() + " " + list.get(g).lastName().trim();
+                } else {
+                    gName = t.guardianName() == null ? "" : t.guardianName().trim();
+                    if (gName.length() < 2 || gName.length() > 150) {
+                        throw new TourException(422, "GUARDIAN_REQUIRED", who + "a traveller under 18 needs a guardian name and phone");
+                    }
+                }
+                if (!gPhone.matches(PHONE)) {
+                    throw new TourException(422, "GUARDIAN_REQUIRED", who + "a traveller under 18 needs a guardian phone");
+                }
+            }
+            boolean child = childPrice && ages[i] <= price.childMaxAge();
+            if (child) children++; else adults++;
+            total = total.add(child ? price.child() : price.adult());
+            out.add(new Checked(t.firstName().trim(), t.lastName().trim(), id, t.birthDate(), ages[i], child, gName, gPhone));
+        }
+        if (singleRooms < 0 || singleRooms > adults) {
+            throw new TourException(422, "TOUR_PARTY_INVALID", "Single rooms must be between 0 and the number of adults");
+        }
+        if (singleRooms > 0) {
+            if (price.singleSupplement() == null) {
+                throw new TourException(422, "SINGLE_ROOM_NOT_OFFERED", "This tour offers no single room");
+            }
+            total = total.add(price.singleSupplement().multiply(BigDecimal.valueOf(singleRooms)));
+        }
+        return new Party(out, adults, children, singleRooms, total.setScale(2, RoundingMode.HALF_EVEN));
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.isBlank();
+    }
+}

@@ -100,7 +100,7 @@ spring:
             - id: package-booking-service
               uri: lb://package-booking-service
               predicates:
-                - Path=/api/bookings/**,/api/orders/**,/api/cancellation-policies,/api/admin/orders,/api/admin/orders/**,/api/partner/organizations/*/order-items,/api/partner/organizations/*/order-items/*/check-out,/api/partner/organizations/*/vouchers/redeem,/api/partner/organizations/*/car-money,/api/split-invitations,/api/split-invitations/**,/api/curated-packages,/api/curated-packages/**,/api/admin/curated-packages,/api/admin/curated-packages/**,/api/partner/organizations/*/curated-packages,/api/partner/organizations/*/curated-packages/**,/api/partner/organizations/*/order-items/*/invoice
+                - Path=/api/bookings/**,/api/orders/**,/api/cancellation-policies,/api/admin/orders,/api/admin/orders/**,/api/partner/organizations/*/order-items,/api/partner/organizations/*/order-items/*/check-out,/api/partner/organizations/*/vouchers/redeem,/api/partner/organizations/*/car-money,/api/split-invitations,/api/split-invitations/**,/api/curated-packages,/api/curated-packages/**,/api/admin/curated-packages,/api/admin/curated-packages/**,/api/partner/organizations/*/curated-packages,/api/partner/organizations/*/curated-packages/**,/api/partner/organizations/*/order-items/*/invoice,/api/tours,/api/tours/**,/api/admin/tours,/api/admin/tours/**,/api/partner/organizations/*/tours,/api/partner/organizations/*/tours/**,/api/partner/organizations/*/agency-documents,/api/partner/organizations/*/agency-documents/**,/api/admin/agency-documents,/api/admin/agency-documents/**
             - id: pricing-service
               uri: lb://pricing-service
               predicates:

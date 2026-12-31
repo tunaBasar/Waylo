@@ -156,9 +156,11 @@
   "Teklifi reddettiniz. Yeni bir teklif isterseniz talep sayfanızdan bize yazabilirsiniz.": "You declined the offer. If you would like a new offer, you can write to us from your request page.",
   "Teklifin geçerlilik süresi doldu. Yeni bir teklif için bizimle iletişime geçebilirsiniz.": "The offer has expired. You can contact us for a new offer.",
   "Grup talebiniz kapatıldı.": "Your group request was closed.",
-  "Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.": "Depending on your bank it can take a few working days for the amount to appear on your card.",
   "Ehliyetiniz araç alışından 24 saat öncesine kadar onaylanmadığı için araç kiralamanız Waylo tarafından ücretsiz iptal edildi. Ödediğiniz tutarın tamamı iade edilir.": "Waylo cancelled your car rental free of charge because your driving licence was not approved 24 hours before pick-up. The full amount you paid is refunded.",
   "Onaylanan ehliyet bilgileriniz bu aracın koşullarını karşılamadığı için araç kiralamanız Waylo tarafından ücretsiz iptal edildi. Ödediğiniz tutarın tamamı iade edilir.": "Waylo cancelled your car rental free of charge because your approved driving licence does not meet this car's conditions. The full amount you paid is refunded.",
   "İade, havayolu kredisi olarak verilir; kod e-postayla gönderilir.": "The refund is given as airline credit; the code is sent by email.",
-  "Bu bilet çevrim içi iptal edilemiyor. Destek talebi açabilirsiniz.": "This ticket cannot be cancelled online. You can open a support request."
+  "Bu bilet çevrim içi iptal edilemiyor. Destek talebi açabilirsiniz.": "This ticket cannot be cancelled online. You can open a support request.",
+  "Turunuz iptal edildi": "Your tour was cancelled",
+  "Tur rezervasyonunuz iptal edildi": "Your tour booking was cancelled",
+  "Katılımcı: {names}": "Travellers: {names}"
 }

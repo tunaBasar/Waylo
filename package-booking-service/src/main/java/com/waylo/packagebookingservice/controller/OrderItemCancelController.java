@@ -57,7 +57,7 @@ public class OrderItemCancelController {
     private boolean internalItem(UUID orderId, UUID itemId) {
         return itemRepository.findById(itemId).filter(i -> orderId.equals(i.getOrderId()))
                 .map(i -> i.getVertical() == OrderItemVertical.HOTEL || i.getVertical() == OrderItemVertical.CAR
-                        || i.getVertical() == OrderItemVertical.BUS)
+                        || i.getVertical() == OrderItemVertical.BUS || i.getVertical() == OrderItemVertical.TOUR)
                 .orElse(false);
     }
 }

@@ -8,5 +8,7 @@ public enum OrderItemVertical {
     HOTEL,
     FLIGHT,
     CAR,
-    BUS
+    BUS,
+    /** DECISIONS-3112-CONTRACT 8.3: a package tour of a travel agency, held in this service (package tour). */
+    TOUR
 }

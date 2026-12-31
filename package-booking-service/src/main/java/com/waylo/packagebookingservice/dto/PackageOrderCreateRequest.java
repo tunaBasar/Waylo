@@ -56,7 +56,24 @@ public record PackageOrderCreateRequest(
             /** FLIGHT with a DUFFEL offer only (SEAT-MAP-CONTRACT.md 6.3, per passenger since D112); INTERNAL 422 SEATS_NOT_SUPPORTED. */
             @Size(max = 18) List<@NotNull @Valid SeatChoice> seats,
             /** FLIGHT with a DUFFEL offer only (DUFFEL-PASSENGERS-BAGS-CONTRACT.md 2): extra bags [{id, quantity}]. */
-            @Size(max = 60) List<@NotNull @Valid BagChoice> bags) {
+            @Size(max = 60) List<@NotNull @Valid BagChoice> bags,
+            /** TOUR only (DECISIONS-3112-CONTRACT 8.3): departure, travellers and single rooms; contact in contactPhone/contactEmail. */
+            com.waylo.packagebookingservice.tour.TourDtos.OrderPart tour) {
+        public Item(OrderItemVertical vertical, UUID quoteId, UUID pickupBranchId, UUID returnBranchId, String category,
+                    String transmission, LocalDateTime pickupAt, LocalDateTime returnAt, Integer driverAge, String offerId,
+                    String seatNumber, String passengerFirstName, String passengerLastName, String identityType,
+                    String identityNumber, String nationality, UUID tripId, Integer fromSeq, Integer toSeq,
+                    List<BusOrderCreateRequest.Passenger> passengers, String guestFirstName, String guestLastName,
+                    List<FlightPassenger> flightPassengers, String contactPhone, String contactEmail, Boolean kvkkConsent,
+                    String passengerGender, java.time.LocalDate passengerBirthDate, String passengerEmail,
+                    String passengerPhone, String passportNumber, String passportCountry, java.time.LocalDate passportExpiry,
+                    List<SeatChoice> seats, List<BagChoice> bags) {
+            this(vertical, quoteId, pickupBranchId, returnBranchId, category, transmission, pickupAt, returnAt, driverAge,
+                    offerId, seatNumber, passengerFirstName, passengerLastName, identityType, identityNumber, nationality,
+                    tripId, fromSeq, toSeq, passengers, guestFirstName, guestLastName, flightPassengers, contactPhone,
+                    contactEmail, kvkkConsent, passengerGender, passengerBirthDate, passengerEmail, passengerPhone,
+                    passportNumber, passportCountry, passportExpiry, seats, bags, null);
+        }
         public Item(OrderItemVertical vertical, UUID quoteId, UUID pickupBranchId, UUID returnBranchId, String category,
                     String transmission, LocalDateTime pickupAt, LocalDateTime returnAt, Integer driverAge, String offerId,
                     String seatNumber, String passengerFirstName, String passengerLastName, String identityType,

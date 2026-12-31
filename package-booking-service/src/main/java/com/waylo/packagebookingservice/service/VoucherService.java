@@ -87,6 +87,11 @@ public class VoucherService {
             Instant boarding = item.getPickupAt().atZone(DEFAULT_ZONE).toInstant();
             return new Instant[] { boarding.minus(Duration.ofHours(2)), boarding.plus(Duration.ofHours(1)) };
         }
+        if (item.getVertical() == OrderItemVertical.TOUR && item.getPickupAt() != null) {
+            // DECISIONS-3112 8.3: the agency scans on the departure day (Istanbul), from 00:00 to the end of that day
+            java.time.LocalDate day = item.getPickupAt().toLocalDate();
+            return new Instant[] { day.atStartOfDay(DEFAULT_ZONE).toInstant(), day.plusDays(1).atStartOfDay(DEFAULT_ZONE).toInstant() };
+        }
         if (item.getVertical() == OrderItemVertical.FLIGHT && item.getDepartureAt() != null) {
             // check-in desk opens ~3h before departure; 1h grace after scheduled departure for delays
             return new Instant[] { item.getDepartureAt().minus(Duration.ofHours(3)), item.getDepartureAt().plus(Duration.ofHours(1)) };

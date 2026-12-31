@@ -1,0 +1,72 @@
+package com.waylo.packagebookingservice.tour;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.UUID;
+
+/** Request and response shapes of the tour endpoints (DECISIONS-3112-CONTRACT 8.2, docs/API-DOCS.md "Tours"). */
+public final class TourDtos {
+
+    private TourDtos() { }
+
+    public record PlanDay(int day, String title, String text) { }
+
+    /** Partner draft. freeCancelDays null = no free cancellation. Prices in TRY, tax included. */
+    public record Request(String title, String summary, String description, String departureCity, List<String> places,
+                          Integer days, Integer nights, List<PlanDay> plan, List<String> included, List<String> excluded,
+                          String meetingPoint, String languages, Integer minAge, Integer maxAge, String accessibilityNote,
+                          Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild, Integer childMaxAge,
+                          BigDecimal singleSupplement) { }
+
+    public record Photo(UUID id, int position, String review, String rejectReason, String url) { }
+
+    public record Departure(UUID id, LocalDate date, LocalTime time, int capacity, int free, int sold,
+                            BigDecimal priceAdult, BigDecimal priceChild, Integer minPeople, String state,
+                            String cancelReason) { }
+
+    public record DepartureRequest(LocalDate date, LocalTime time, Integer capacity, BigDecimal priceAdult,
+                                   BigDecimal priceChild, Integer minPeople) { }
+
+    public record StateRequest(String state) { }
+
+    public record CancelRequest(String reason) { }
+
+    public record RejectRequest(String reason) { }
+
+    /** TOUR item of POST /api/orders/package: the departure, the travellers (birth date, guardian under 18), single rooms. */
+    public record OrderPart(UUID departureId, List<TourRules.Traveller> travellers, Integer singleRooms) { }
+
+    public record Managed(UUID id, UUID organizationId, String agencyName, String status, String rejectionReason,
+                          String title, String summary, String description, String departureCity, List<String> places,
+                          int days, int nights, List<PlanDay> plan, List<String> included, List<String> excluded,
+                          String meetingPoint, String languages, Integer minAge, Integer maxAge, String accessibilityNote,
+                          Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild, Integer childMaxAge,
+                          BigDecimal singleSupplement, String currency, List<Photo> photos, List<Departure> departures,
+                          Instant submittedAt, Instant publishedAt, Instant updatedAt) { }
+
+    public record PublicCard(UUID id, String title, String summary, String departureCity, List<String> places, int days,
+                             int nights, BigDecimal priceFrom, String currency, String coverUrl, LocalDate nextDeparture,
+                             String agencyName) { }
+
+    public record PublicPage(List<PublicCard> items, int page, int size, long total) { }
+
+    /** Detail page: agency name and TÜRSAB number are shown (8.4). Only sellable future departures. */
+    public record PublicTour(UUID id, String title, String summary, String description, String departureCity,
+                             List<String> places, int days, int nights, List<PlanDay> plan, List<String> included,
+                             List<String> excluded, String meetingPoint, String languages, Integer minAge, Integer maxAge,
+                             String accessibilityNote, Integer freeCancelDays, BigDecimal priceAdult, BigDecimal priceChild,
+                             Integer childMaxAge, BigDecimal singleSupplement, String currency, List<String> photoUrls,
+                             List<Departure> departures, String agencyName, String tursabNumber) { }
+
+    public record ManagedPage(List<Managed> items, int page, int size, long total) { }
+
+    public record Document(UUID id, UUID organizationId, String type, String documentNumber, LocalDate validUntil,
+                           String status, String rejectReason, String fileName, Instant createdAt) { }
+
+    /** One traveller on the agency's departure list (identity masked, age, guardian). */
+    public record ManifestRow(UUID holdId, UUID orderId, String name, int age, String identity, String guardian,
+                              String status, String contactPhone) { }
+}

@@ -44,6 +44,7 @@ public class PricingApplier {
             case HOTEL -> "OTEL";
             case CAR -> "ARAÇ";
             case BUS -> "OTOBÜS";
+            case TOUR -> "TUR";
             default -> null;
         };
         if (vertical == null) return;

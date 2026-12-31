@@ -247,7 +247,19 @@ public class SplitService {
             case CAR -> carHoldClient.extend(holdId, new CarHoldClient.ExtendRequest(until));
             case BUS -> busHoldClient.extend(holdId, new BusHoldClient.ExtendRequest(until));
             case FLIGHT -> flightHoldClient.extend(holdId, new FlightHoldClient.ExtendRequest(until));
+            case TOUR -> {
+                if (tourHoldService == null) throw new IllegalStateException("Tour holds are not available");
+                tourHoldService.extend(holdId, until);
+            }
         }
+    }
+
+    /** DECISIONS-3112 8.3: the local tour hold; setter-injected so the existing constructor stays unchanged. */
+    private com.waylo.packagebookingservice.tour.TourHoldService tourHoldService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setTourHoldService(com.waylo.packagebookingservice.tour.TourHoldService tourHoldService) {
+        this.tourHoldService = tourHoldService;
     }
 
     // ---------------------------------------------------------------- reads

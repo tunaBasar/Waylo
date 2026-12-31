@@ -184,6 +184,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         if (path.equals("/api/support/capabilities")) {
             return true;
         }
+        // Tours (DECISIONS-3112 8.3): published list, one published tour and its approved photos. Partner/admin stay authenticated.
+        if (path.equals("/api/tours") || path.matches("/api/tours/[^/]+") || path.matches("/api/tours/[^/]+/photos/[^/]+")) {
+            return true;
+        }
         return false;
     }
 

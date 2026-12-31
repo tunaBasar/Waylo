@@ -46,6 +46,9 @@ public interface OrderService {
     /** BUS-COMPLIANCE section 5.4: bus company cancelled the trip; full refund of the given bus holds, carrier text to the customer. */
     void carrierCancelBus(UUID orderId, java.util.Collection<UUID> busHoldIds, String message);
 
+    /** DECISIONS-3112 8.4: the travel agency cancelled a departure; full refund of the given tour holds (seller path). */
+    void agencyCancelTour(UUID orderId, java.util.Collection<UUID> tourHoldIds, String message);
+
     /**
      * FLIGHT-AGENT-CONTRACT.md 1.4: the airline or Waylo cancelled the flight (flightNumber null = every flight item).
      * Full fare refund whatever the policy says; the items are marked carrier_cancelled. Returns the service fees of every

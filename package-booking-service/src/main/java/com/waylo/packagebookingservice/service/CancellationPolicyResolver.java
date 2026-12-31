@@ -46,6 +46,20 @@ public class CancellationPolicyResolver {
         hours[i] = pol.equals("FREE_UNTIL") ? hrs : null;
     }
 
+    /**
+     * DECISIONS-3112 8.2: a tour's own terms, "free until N days before the departure, else none". N null: no free
+     * cancellation (NON_REFUNDABLE). The deadline counts from the departure time (serviceStart = pickupAt).
+     */
+    public void applyTour(OrderItem item, Integer freeDaysBefore) {
+        if (freeDaysBefore == null || freeDaysBefore < 1) {
+            item.setCancellationPolicy("NON_REFUNDABLE");
+            item.setCancelFreeHoursBefore(null);
+        } else {
+            item.setCancellationPolicy("FREE_UNTIL");
+            item.setCancelFreeHoursBefore(freeDaysBefore * 24);
+        }
+    }
+
     /** Hotel: rate plan policy from the hold. A missing value (older hotel-service) falls back to FREE_CANCELLATION. */
     public void applyHotel(OrderItem item, String holdPolicy, Integer freeDaysBefore) {
         if ("NON_REFUNDABLE".equals(holdPolicy)) {
@@ -64,7 +78,7 @@ public class CancellationPolicyResolver {
     public void applyConfigured(OrderItem item) {
         int i = switch (item.getVertical()) {
             case CAR -> 0;
-            case BUS -> 1;
+            case BUS -> 1; // no TOUR case: a tour carries its own terms (applyTour)
             case FLIGHT -> 2;
             default -> -1;
         };
@@ -77,7 +91,7 @@ public class CancellationPolicyResolver {
     public Integer[] effective(OrderItemVertical v) {
         int i = switch (v) {
             case CAR -> 0;
-            case BUS -> 1;
+            case BUS -> 1; // no TOUR case: a tour carries its own terms (applyTour)
             case FLIGHT -> 2;
             default -> -1;
         };

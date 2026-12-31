@@ -1,0 +1,531 @@
+package com.waylo.packagebookingservice.tour;
+
+import com.waylo.packagebookingservice.client.AuthAccessClient;
+import com.waylo.packagebookingservice.client.AuthOrganizationClient;
+import com.waylo.packagebookingservice.exception.AccessDeniedException;
+import com.waylo.packagebookingservice.exception.AuthenticationRequiredException;
+import com.waylo.packagebookingservice.exception.AuthorizationUnavailableException;
+import com.waylo.packagebookingservice.tour.TourDtos.Departure;
+import com.waylo.packagebookingservice.tour.TourDtos.DepartureRequest;
+import com.waylo.packagebookingservice.tour.TourDtos.Managed;
+import com.waylo.packagebookingservice.tour.TourDtos.ManagedPage;
+import com.waylo.packagebookingservice.tour.TourDtos.PlanDay;
+import com.waylo.packagebookingservice.tour.TourDtos.PublicCard;
+import com.waylo.packagebookingservice.tour.TourDtos.PublicPage;
+import com.waylo.packagebookingservice.tour.TourDtos.PublicTour;
+import com.waylo.packagebookingservice.tour.TourDtos.Request;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * DECISIONS-3112-CONTRACT 8.2: tours of travel agencies. Draft, review, publish like curated packages
+ * (CURATED-PACKAGES-CONTRACT.md 3): the partner edits a DRAFT or REJECTED tour and sends it, an admin publishes it or
+ * returns it with a reason. The tables have no RLS: a tour of another organization is 404 here.
+ */
+@Service
+public class TourService {
+
+    static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
+    static final int PARTNER_LIMIT = 100;
+    static final int MAX_DEPARTURES = 200;
+    static final JsonMapper JSON = JsonMapper.builder().build();
+
+    private static final Logger log = LoggerFactory.getLogger(TourService.class);
+
+    private final TourRepository tours;
+    private final TourDepartureRepository departures;
+    private final TourPhotoRepository photos;
+    private final TourHoldRepository holds;
+    private final AgencyDocumentRepository documents;
+    private final AuthAccessClient accessClient;
+    private final AuthOrganizationClient organizationClient;
+    private final Clock clock;
+
+    public TourService(TourRepository tours, TourDepartureRepository departures, TourPhotoRepository photos,
+                       TourHoldRepository holds, AgencyDocumentRepository documents, AuthAccessClient accessClient,
+                       AuthOrganizationClient organizationClient, Clock clock) {
+        this.tours = tours;
+        this.departures = departures;
+        this.photos = photos;
+        this.holds = holds;
+        this.documents = documents;
+        this.accessClient = accessClient;
+        this.organizationClient = organizationClient;
+        this.clock = clock;
+    }
+
+    // ---- public ----
+
+    @Transactional(readOnly = true)
+    public PublicPage publicList(String city, int page, int size) {
+        int p = Math.max(page, 0);
+        int s = Math.min(Math.max(size, 1), 50);
+        String folded = city == null || city.isBlank() ? null : fold(city);
+        Page<Tour> result = tours.findPublic(folded, PageRequest.of(p, s));
+        List<UUID> ids = result.getContent().stream().map(t -> t.id).toList();
+        Map<UUID, UUID> covers = ids.isEmpty() ? Map.of() : photos.findByTourIdInAndReviewStatusOrderByPositionAsc(ids, TourPhoto.Review.APPROVED)
+                .stream().collect(Collectors.toMap(ph -> ph.tourId, ph -> ph.id, (a, b) -> a));
+        List<PublicCard> cards = new ArrayList<>();
+        for (Tour t : result.getContent()) {
+            List<TourDeparture> open = departures.findSellable(t.id, today());
+            BigDecimal from = open.stream().map(d -> d.priceAdult == null ? t.priceAdult : d.priceAdult)
+                    .min(Comparator.naturalOrder()).orElse(t.priceAdult);
+            UUID cover = covers.get(t.id);
+            cards.add(new PublicCard(t.id, t.title, t.summary, t.departureCity, list(t.placesJson), t.days, t.nights, from,
+                    t.currency, cover == null ? null : publicPhotoUrl(t.id, cover),
+                    open.isEmpty() ? null : open.get(0).startDate, t.agencyName));
+        }
+        return new PublicPage(cards, p, s, result.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public PublicTour publicGet(UUID id) {
+        Tour t = tours.findById(id).filter(x -> x.status == Tour.Status.PUBLISHED).orElseThrow(TourException::notFound);
+        List<String> urls = photos.findByTourIdOrderByPositionAsc(id).stream()
+                .filter(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED).map(ph -> publicPhotoUrl(id, ph.id)).toList();
+        List<Departure> deps = departures.findSellable(id, today()).stream()
+                .filter(d -> !startOf(d).isBefore(Instant.now(clock))).map(d -> departure(d, 0)).toList();
+        return new PublicTour(t.id, t.title, t.summary, t.description, t.departureCity, list(t.placesJson), t.days, t.nights,
+                plan(t.planJson), list(t.includedJson), list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge),
+                toInt(t.maxAge), t.accessibilityNote, toInt(t.freeCancelDays), t.priceAdult, t.priceChild,
+                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursabNumber(t.organizationId));
+    }
+
+    /** The agency's approved TÜRSAB number (shown on the tour page), null when none is approved. */
+    @Transactional(readOnly = true)
+    public String tursabNumber(UUID orgId) {
+        return documents.findByOrganizationIdOrderByCreatedAtDesc(orgId).stream()
+                .filter(d -> d.type == AgencyDocument.Type.TURSAB_CERTIFICATE && d.status == AgencyDocument.Status.APPROVED)
+                .map(d -> d.documentNumber).findFirst().orElse(null);
+    }
+
+    // ---- partner ----
+
+    @Transactional(readOnly = true)
+    public List<Managed> partnerList(UUID userId, UUID orgId) {
+        requireTourManage(userId, orgId);
+        return tours.findByOrganizationIdAndStatusNotOrderByUpdatedAtDesc(orgId, Tour.Status.ARCHIVED).stream()
+                .map(t -> managed(t, false)).toList();
+    }
+
+    @Transactional
+    public Managed partnerCreate(UUID userId, UUID orgId, Request r) {
+        requireTourManage(userId, orgId);
+        if (tours.findByOrganizationIdAndStatusNotOrderByUpdatedAtDesc(orgId, Tour.Status.ARCHIVED).size() >= PARTNER_LIMIT) {
+            throw new TourException(409, "TOUR_LIMIT", "An agency may have at most " + PARTNER_LIMIT + " tours that are not archived");
+        }
+        Tour t = new Tour();
+        t.id = UUID.randomUUID();
+        t.organizationId = orgId;
+        t.createdBy = userId;
+        t.status = Tour.Status.DRAFT;
+        apply(t, r);
+        t.agencyName = organizationName(orgId);
+        t.createdAt = now();
+        t.updatedAt = t.createdAt;
+        return managed(tours.save(t), true);
+    }
+
+    @Transactional(readOnly = true)
+    public Managed partnerGet(UUID userId, UUID orgId, UUID id) {
+        requireTourManage(userId, orgId);
+        return managed(ownedBy(orgId, id), true);
+    }
+
+    @Transactional
+    public Managed partnerUpdate(UUID userId, UUID orgId, UUID id, Request r) {
+        requireTourManage(userId, orgId);
+        Tour t = ownedBy(orgId, id);
+        if (t.status != Tour.Status.DRAFT && t.status != Tour.Status.REJECTED) {
+            throw new TourException(409, "TOUR_NOT_EDITABLE", "Only a draft or returned tour can be edited, withdraw it first");
+        }
+        apply(t, r);
+        t.agencyName = organizationName(orgId);
+        t.updatedAt = now();
+        return managed(tours.save(t), true);
+    }
+
+    @Transactional
+    public Managed submit(UUID userId, UUID orgId, UUID id) {
+        requireTourManage(userId, orgId);
+        Tour t = ownedBy(orgId, id);
+        if (t.status != Tour.Status.DRAFT && t.status != Tour.Status.REJECTED) {
+            throw TourException.state("Only a draft or returned tour can be sent for review");
+        }
+        if (photos.countByTourId(id) == 0) throw TourException.invalid("photos", "At least one cover photo is required");
+        t.status = Tour.Status.PENDING_REVIEW;
+        t.rejectionReason = null;
+        t.submittedAt = now();
+        t.updatedAt = t.submittedAt;
+        return managed(tours.save(t), true);
+    }
+
+    /** PENDING_REVIEW or PUBLISHED -> DRAFT. Sold places stay valid; a draft is not on sale. */
+    @Transactional
+    public Managed withdraw(UUID userId, UUID orgId, UUID id) {
+        requireTourManage(userId, orgId);
+        Tour t = ownedBy(orgId, id);
+        if (t.status != Tour.Status.PENDING_REVIEW && t.status != Tour.Status.PUBLISHED) {
+            throw TourException.state("Only a tour in review or on sale can be withdrawn");
+        }
+        t.status = Tour.Status.DRAFT;
+        t.updatedAt = now();
+        return managed(tours.save(t), true);
+    }
+
+    @Transactional
+    public void partnerArchive(UUID userId, UUID orgId, UUID id) {
+        requireTourManage(userId, orgId);
+        Tour t = ownedBy(orgId, id);
+        boolean active = departures.findByTourIdOrderByStartDateAscStartTimeAsc(id).stream()
+                .anyMatch(d -> d.state != TourDeparture.State.CANCELLED && d.taken > 0 && !startOf(d).isBefore(now()));
+        if (active) throw TourException.state("A tour with sold future departures cannot be archived, cancel them first");
+        t.status = Tour.Status.ARCHIVED;
+        t.updatedAt = now();
+        tours.save(t);
+    }
+
+    // ---- departures (partner) ----
+
+    @Transactional
+    public Departure addDeparture(UUID userId, UUID orgId, UUID tourId, DepartureRequest r) {
+        requireTourManage(userId, orgId);
+        Tour t = ownedBy(orgId, tourId);
+        if (t.status == Tour.Status.ARCHIVED) throw TourException.state("The tour is archived");
+        if (departures.findByTourIdOrderByStartDateAscStartTimeAsc(tourId).size() >= MAX_DEPARTURES) {
+            throw new TourException(409, "TOUR_LIMIT", "A tour may have at most " + MAX_DEPARTURES + " departures");
+        }
+        TourDeparture d = new TourDeparture();
+        d.id = UUID.randomUUID();
+        d.tourId = tourId;
+        d.state = TourDeparture.State.OPEN;
+        d.createdAt = now();
+        applyDeparture(d, r, 0);
+        d.updatedAt = d.createdAt;
+        return departure(departures.save(d), 0);
+    }
+
+    @Transactional
+    public Departure updateDeparture(UUID userId, UUID orgId, UUID tourId, UUID departureId, DepartureRequest r) {
+        requireTourManage(userId, orgId);
+        ownedBy(orgId, tourId);
+        TourDeparture d = departureOf(tourId, departureId);
+        if (d.state == TourDeparture.State.CANCELLED) throw TourException.state("A cancelled departure cannot be changed");
+        int sold = (int) holds.soldPlaces(d.id);
+        if (sold > 0 && (r.date() != null && !r.date().equals(d.startDate) || r.time() != null && !r.time().equals(d.startTime))) {
+            throw TourException.state("The date of a departure with sold places cannot change, cancel it instead");
+        }
+        applyDeparture(d, r, d.taken);
+        d.updatedAt = now();
+        return departure(departures.save(d), sold);
+    }
+
+    /** OPEN, GUARANTEED or CLOSED (stop sales). Cancelling has its own endpoint because it refunds every customer. */
+    @Transactional
+    public Departure setDepartureState(UUID userId, UUID orgId, UUID tourId, UUID departureId, String state) {
+        requireTourManage(userId, orgId);
+        ownedBy(orgId, tourId);
+        TourDeparture d = departureOf(tourId, departureId);
+        if (d.state == TourDeparture.State.CANCELLED) throw TourException.state("A cancelled departure cannot be reopened");
+        TourDeparture.State s;
+        try {
+            s = TourDeparture.State.valueOf(state == null ? "" : state.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            s = null;
+        }
+        if (s == null || s == TourDeparture.State.CANCELLED) {
+            throw TourException.invalid("state", "state must be OPEN, GUARANTEED or CLOSED");
+        }
+        d.state = s;
+        d.updatedAt = now();
+        return departure(departures.save(d), (int) holds.soldPlaces(d.id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TourDtos.ManifestRow> manifest(UUID userId, UUID orgId, UUID tourId, UUID departureId) {
+        requireTourManage(userId, orgId);
+        ownedBy(orgId, tourId);
+        departureOf(tourId, departureId);
+        List<TourDtos.ManifestRow> rows = new ArrayList<>();
+        for (TourHold h : holds.findByDepartureIdAndStatusIn(departureId, List.of(TourHold.Status.CONFIRMED))) {
+            for (Map<String, Object> p : TourHoldService.passengers(h.passengersJson)) {
+                Object guardian = p.get("guardianName");
+                String g = guardian == null ? null : guardian + " " + p.getOrDefault("guardianPhone", "");
+                rows.add(new TourDtos.ManifestRow(h.id, h.orderId, String.valueOf(p.get("name")),
+                        ((Number) p.get("age")).intValue(), String.valueOf(p.get("identityMasked")), g == null ? null : g.trim(),
+                        h.status.name(), h.contactPhone));
+            }
+        }
+        return rows;
+    }
+
+    // ---- admin ----
+
+    @Transactional(readOnly = true)
+    public ManagedPage adminList(String role, Tour.Status status, int page, int size) {
+        requireAdmin(role);
+        int p = Math.max(page, 0);
+        int s = Math.min(Math.max(size, 1), 100);
+        Page<Tour> result = tours.findForAdmin(status, PageRequest.of(p, s));
+        return new ManagedPage(result.getContent().stream().map(t -> managed(t, false)).toList(), p, s, result.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public Managed adminGet(String role, UUID id) {
+        requireAdmin(role);
+        return managed(tours.findById(id).orElseThrow(TourException::notFound), true);
+    }
+
+    /** PENDING_REVIEW -> PUBLISHED. Needs an approved TÜRSAB document of the agency and one approved photo. */
+    @Transactional
+    public Managed publish(String role, UUID id) {
+        requireAdmin(role);
+        Tour t = tours.findById(id).orElseThrow(TourException::notFound);
+        if (t.status != Tour.Status.PENDING_REVIEW) throw TourException.state("Only a tour in review can be published");
+        if (tursabNumber(t.organizationId) == null) {
+            throw new TourException(409, "AGENCY_NOT_VERIFIED", "The agency has no approved TÜRSAB document");
+        }
+        boolean photo = photos.findByTourIdOrderByPositionAsc(id).stream().anyMatch(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED);
+        if (!photo) throw new TourException(409, "PHOTO_NOT_APPROVED", "Approve at least one cover photo first");
+        t.status = Tour.Status.PUBLISHED;
+        t.rejectionReason = null;
+        t.publishedAt = now();
+        t.updatedAt = t.publishedAt;
+        return managed(tours.save(t), true);
+    }
+
+    /** PENDING_REVIEW or PUBLISHED -> REJECTED with a reason (5..500). */
+    @Transactional
+    public Managed reject(String role, UUID id, String reason) {
+        requireAdmin(role);
+        String r = reason == null ? "" : reason.trim();
+        if (r.length() < 5 || r.length() > 500) throw TourException.invalid("reason", "Reason must be 5 to 500 characters");
+        Tour t = tours.findById(id).orElseThrow(TourException::notFound);
+        if (t.status != Tour.Status.PENDING_REVIEW && t.status != Tour.Status.PUBLISHED) {
+            throw TourException.state("Only a tour in review or on sale can be returned");
+        }
+        t.status = Tour.Status.REJECTED;
+        t.rejectionReason = r;
+        t.updatedAt = now();
+        return managed(tours.save(t), true);
+    }
+
+    // ---- shared ----
+
+    Tour ownedBy(UUID orgId, UUID id) {
+        Tour t = tours.findById(id).orElseThrow(TourException::notFound);
+        if (!orgId.equals(t.organizationId)) throw TourException.notFound();
+        return t;
+    }
+
+    TourDeparture departureOf(UUID tourId, UUID departureId) {
+        return departures.findById(departureId).filter(d -> d.tourId.equals(tourId))
+                .orElseThrow(() -> new TourException(404, "DEPARTURE_NOT_FOUND", "Departure not found"));
+    }
+
+    static void requireAdmin(String role) {
+        if (!"ADMIN".equals(role)) throw new AccessDeniedException("Administrator role required");
+    }
+
+    void requireTourManage(UUID userId, UUID orgId) {
+        if (userId == null) throw new AuthenticationRequiredException("Authentication required");
+        AuthAccessClient.AccessDecision decision;
+        try {
+            decision = accessClient.check(userId, orgId, "TOUR_MANAGE");
+        } catch (RuntimeException e) {
+            log.warn("Authorization service unavailable for userId={}, permission=TOUR_MANAGE", userId);
+            throw new AuthorizationUnavailableException("Authorization service unavailable");
+        }
+        if (decision == null || !decision.allowed()) {
+            throw new AccessDeniedException("Not allowed to manage tours of this organization");
+        }
+    }
+
+    private String organizationName(UUID orgId) {
+        AuthOrganizationClient.OrganizationDetail org;
+        try {
+            org = organizationClient.getOrganization(orgId);
+        } catch (RuntimeException e) {
+            throw new TourException(503, "ORGANIZATION_UNAVAILABLE", "Organization service unavailable");
+        }
+        if (org == null || org.name() == null || org.name().isBlank()) {
+            throw new TourException(503, "ORGANIZATION_UNAVAILABLE", "Organization name unavailable");
+        }
+        String name = org.name().trim();
+        return name.length() > 120 ? name.substring(0, 120) : name;
+    }
+
+    Managed managed(Tour t, boolean withChildren) {
+        List<TourDtos.Photo> ph = withChildren ? photos.findByTourIdOrderByPositionAsc(t.id).stream()
+                .map(p -> new TourDtos.Photo(p.id, p.position, p.reviewStatus.name(), p.rejectReason,
+                        "/api/partner/organizations/" + t.organizationId + "/tours/" + t.id + "/photos/" + p.id)).toList() : List.of();
+        List<Departure> deps = withChildren ? departures.findByTourIdOrderByStartDateAscStartTimeAsc(t.id).stream()
+                .map(d -> departure(d, (int) holds.soldPlaces(d.id))).toList() : List.of();
+        return new Managed(t.id, t.organizationId, t.agencyName, t.status.name(), t.rejectionReason, t.title, t.summary,
+                t.description, t.departureCity, list(t.placesJson), t.days, t.nights, plan(t.planJson), list(t.includedJson),
+                list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge), toInt(t.maxAge), t.accessibilityNote,
+                toInt(t.freeCancelDays), t.priceAdult, t.priceChild, toInt(t.childMaxAge), t.singleSupplement, t.currency, ph,
+                deps, t.submittedAt, t.publishedAt, t.updatedAt);
+    }
+
+    static Departure departure(TourDeparture d, int sold) {
+        return new Departure(d.id, d.startDate, d.startTime, d.capacity, d.free(), sold, d.priceAdult, d.priceChild,
+                d.minPeople, d.state.name(), d.cancelReason);
+    }
+
+    static String publicPhotoUrl(UUID tourId, UUID photoId) {
+        return "/api/tours/" + tourId + "/photos/" + photoId;
+    }
+
+    /** Start of a departure (Istanbul). */
+    static Instant startOf(TourDeparture d) {
+        return d.startDate.atTime(d.startTime).atZone(ISTANBUL).toInstant();
+    }
+
+    void applyDeparture(TourDeparture d, DepartureRequest r, int taken) {
+        if (r == null) throw TourException.invalid("date", "Body required");
+        if (r.date() != null) d.startDate = r.date();
+        if (r.time() != null) d.startTime = r.time();
+        if (d.startDate == null) throw TourException.invalid("date", "date required");
+        if (d.startTime == null) throw TourException.invalid("time", "time required");
+        if (d.startDate.isBefore(today())) throw TourException.invalid("date", "The date is in the past");
+        if (r.capacity() != null) d.capacity = r.capacity();
+        if (d.capacity < 1 || d.capacity > 1000) throw TourException.invalid("capacity", "capacity must be 1 to 1000");
+        if (d.capacity < taken) throw TourException.invalid("capacity", "capacity cannot be below the places already held or sold");
+        if (r.priceAdult() != null && r.priceAdult().signum() <= 0) throw TourException.invalid("priceAdult", "must be above 0");
+        if (r.priceChild() != null && r.priceChild().signum() < 0) throw TourException.invalid("priceChild", "must not be negative");
+        if (r.minPeople() != null && (r.minPeople() < 1 || r.minPeople() > d.capacity)) {
+            throw TourException.invalid("minPeople", "minPeople must be 1 to the capacity");
+        }
+        d.priceAdult = money(r.priceAdult());
+        d.priceChild = money(r.priceChild());
+        d.minPeople = r.minPeople();
+    }
+
+    /** Checks the draft and copies it into the tour. */
+    void apply(Tour t, Request r) {
+        if (r == null) throw TourException.invalid("title", "Body required");
+        t.title = text(r.title(), "title", 5, 100, true);
+        t.summary = text(r.summary(), "summary", 10, 300, true);
+        t.description = text(r.description(), "description", 0, 4000, false);
+        t.departureCity = text(r.departureCity(), "departureCity", 2, 80, true);
+        t.placesJson = writeList(r.places(), "places", 30, 80);
+        if (r.days() == null || r.days() < 1 || r.days() > 60) throw TourException.invalid("days", "days must be 1 to 60");
+        int nights = r.nights() == null ? -1 : r.nights();
+        if (nights < 0 || nights > r.days()) throw TourException.invalid("nights", "nights must be 0 to the number of days");
+        t.days = r.days().shortValue();
+        t.nights = (short) nights;
+        List<PlanDay> plan = r.plan() == null ? List.of() : r.plan();
+        if (plan.size() > 60) throw TourException.invalid("plan", "At most 60 days");
+        List<PlanDay> cleanPlan = new ArrayList<>();
+        for (PlanDay day : plan) {
+            if (day == null || day.day() < 1 || day.day() > r.days()) throw TourException.invalid("plan", "Each day must be within the tour");
+            cleanPlan.add(new PlanDay(day.day(), text(day.title(), "plan.title", 2, 120, true), text(day.text(), "plan.text", 0, 2000, false)));
+        }
+        t.planJson = JSON.writeValueAsString(cleanPlan);
+        t.includedJson = writeList(r.included(), "included", 40, 200);
+        t.excludedJson = writeList(r.excluded(), "excluded", 40, 200);
+        t.meetingPoint = text(r.meetingPoint(), "meetingPoint", 0, 300, false);
+        t.languages = text(r.languages(), "languages", 0, 200, false);
+        if (r.minAge() != null && (r.minAge() < 0 || r.minAge() > 99)) throw TourException.invalid("minAge", "minAge must be 0 to 99");
+        if (r.maxAge() != null && (r.maxAge() < 0 || r.maxAge() > 120)) throw TourException.invalid("maxAge", "maxAge must be 0 to 120");
+        if (r.minAge() != null && r.maxAge() != null && r.maxAge() < r.minAge()) throw TourException.invalid("maxAge", "maxAge below minAge");
+        t.minAge = r.minAge() == null ? null : r.minAge().shortValue();
+        t.maxAge = r.maxAge() == null ? null : r.maxAge().shortValue();
+        t.accessibilityNote = text(r.accessibilityNote(), "accessibilityNote", 0, 1000, false);
+        if (r.freeCancelDays() != null && (r.freeCancelDays() < 1 || r.freeCancelDays() > 365)) {
+            throw TourException.invalid("freeCancelDays", "freeCancelDays must be 1 to 365 or empty");
+        }
+        t.freeCancelDays = r.freeCancelDays() == null ? null : r.freeCancelDays().shortValue();
+        if (r.priceAdult() == null || r.priceAdult().signum() <= 0) throw TourException.invalid("priceAdult", "priceAdult must be above 0");
+        if (r.priceChild() != null && r.priceChild().signum() < 0) throw TourException.invalid("priceChild", "must not be negative");
+        if (r.priceChild() != null && r.childMaxAge() == null) throw TourException.invalid("childMaxAge", "Give the age limit of the child price");
+        if (r.childMaxAge() != null && (r.childMaxAge() < 0 || r.childMaxAge() > 17)) throw TourException.invalid("childMaxAge", "childMaxAge must be 0 to 17");
+        if (r.singleSupplement() != null && r.singleSupplement().signum() < 0) throw TourException.invalid("singleSupplement", "must not be negative");
+        t.priceAdult = money(r.priceAdult());
+        t.priceChild = money(r.priceChild());
+        t.childMaxAge = r.priceChild() == null ? null : r.childMaxAge().shortValue();
+        t.singleSupplement = money(r.singleSupplement());
+        t.currency = "TRY";
+    }
+
+    private static BigDecimal money(BigDecimal v) {
+        return v == null ? null : v.setScale(2, java.math.RoundingMode.HALF_EVEN);
+    }
+
+    private static String writeList(List<String> values, String field, int maxItems, int maxLen) {
+        List<String> out = new ArrayList<>();
+        if (values != null) {
+            for (String v : values) {
+                String s = text(v, field, 0, maxLen, false);
+                if (s != null) out.add(s);
+            }
+        }
+        if (out.size() > maxItems) throw TourException.invalid(field, "At most " + maxItems + " entries");
+        return JSON.writeValueAsString(out);
+    }
+
+    static List<String> list(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        return JSON.readValue(json, new TypeReference<List<String>>() { });
+    }
+
+    static List<PlanDay> plan(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        return JSON.readValue(json, new TypeReference<List<PlanDay>>() { });
+    }
+
+    private static Integer toInt(Short s) {
+        return s == null ? null : s.intValue();
+    }
+
+    private static String text(String value, String field, int min, int max, boolean required) {
+        String v = value == null ? null : value.trim();
+        if (v == null || v.isEmpty()) {
+            if (required) throw TourException.invalid(field, field + " required");
+            return null;
+        }
+        if (v.length() < min || v.length() > max) {
+            throw TourException.invalid(field, field + " must be " + min + " to " + max + " characters");
+        }
+        return v;
+    }
+
+    static String fold(String s) {
+        String from = "ÇĞİIÖŞÜÂÎÛçğıöşüâîû";
+        String to = "cgiiosuaiucgiosuaiu";
+        StringBuilder sb = new StringBuilder(s.length());
+        for (char c : s.trim().toCharArray()) {
+            int i = from.indexOf(c);
+            sb.append(i >= 0 ? to.charAt(i) : c);
+        }
+        return sb.toString().toLowerCase(Locale.ROOT);
+    }
+
+    private Instant now() {
+        return Instant.now(clock);
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(ISTANBUL));
+    }
+}
