@@ -12,6 +12,7 @@ import { adminApi, type AdminBankAccount } from '@/lib/admin';
 import { adminHotelDocumentsApi } from '@/lib/hotel-documents';
 import { getAdminCarDocuments } from '@/lib/car';
 import { driverLicenceApi } from '@/lib/licence';
+import { adminTourApi } from '@/lib/tours';
 import { supportApi } from '@/lib/support';
 import { curatedPackagePaths, type ManagedCuratedPackagePage } from '@/lib/curated-packages';
 import { loadWaiting, summarize, type WaitingCount, type WaitingSource } from '@/lib/admin-review';
@@ -44,6 +45,18 @@ const SOURCES: (WaitingSource & { load: () => Promise<Loaded> })[] = [
     key: 'bus-documents', label: 'Otobüs belgeleri', href: '/admin/bus-documents',
     load: async () => summarize(((await api.get<{ document: { createdAt?: string | null } }[]>('/api/admin/bus-documents?status=PENDING')).data ?? [])
       .map(i => i.document.createdAt)),
+  },
+  {
+    // DECISIONS-3112 8.1: TÜRSAB belgesi and vergi levhası of travel agencies
+    key: 'agency-documents', label: 'Acente belgeleri', href: '/admin/tours',
+    load: async () => summarize(((await adminTourApi.documents('PENDING')).data ?? []).map(d => d.createdAt)),
+  },
+  {
+    key: 'tours', label: 'İncelemedeki turlar', href: '/admin/tours',
+    load: async () => {
+      const r = await adminTourApi.list('PENDING_REVIEW');
+      return paged(r.data?.total, (r.data?.items ?? []).map(t => t.submittedAt ?? t.updatedAt));
+    },
   },
   {
     key: 'hotel-publications', label: 'Otel yayınları', href: '/admin/hotel-publications',
