@@ -18,13 +18,15 @@ export interface Suggestion {
   title: string;
   subtitle?: string;
   value: string;
+  /** District or region typed for a row that leads elsewhere ("Kaş" of "Kaş (Antalya)", PERSONA-FIXES 9.6). */
+  alias?: string;
 }
 
 /** The suggestion whose folded title or value equals the folded text (an exact typed match counts as selected). */
 export function pickExact(text: string, suggestions: Suggestion[]): Suggestion | null {
   const f = fold(text);
   if (!f) return null;
-  return suggestions.find((s) => fold(s.title) === f || fold(s.value) === f) ?? null;
+  return suggestions.find((s) => fold(s.title) === f || fold(s.value) === f || (!!s.alias && fold(s.alias) === f)) ?? null;
 }
 
 /** Trailing-edge debounce with cancel. */

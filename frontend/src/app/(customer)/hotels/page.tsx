@@ -37,6 +37,7 @@ import {
   hotelStayApi,
 } from '@/lib/hotel-stay';
 import { hotelErrorText } from '@/lib/hotel-errors';
+import { areaEmptyText, areaHeading, areaOf, othersHeading, splitByArea } from '@/lib/hotel-area';
 import { urlParty, urlSearchTarget } from '@/lib/hotel-url-search';
 import { hasPrefill, hotelPrefill, istanbulToday, tripAgesOfHotel } from '@/lib/trip-context';
 import { saveTrip, useTripPrefill } from '@/lib/use-trip-context';
@@ -235,7 +236,11 @@ function HotelsContent() {
     }
     recent.save({ city: cityName, ...query, childrenAges: [...query.childrenAges] });
     ranKey.current = searchUrlQuery(cityName, query);
-    router.push(`/hotels?${encodeHotelFilters(new URLSearchParams(ranKey.current), filters)}`);
+    // PERSONA-FIXES 9.6: a district row ("Kaş (Antalya)") keeps its district in the URL, its hotels come first
+    const areaParams = new URLSearchParams(ranKey.current);
+    const pickedArea = fromRecent ? null : areaOf(cityPick);
+    if (pickedArea) areaParams.set('area', pickedArea);
+    router.push(`/hotels?${encodeHotelFilters(areaParams, filters)}`);
     runRequest(cityName, query);
   };
 
@@ -250,6 +255,10 @@ function HotelsContent() {
     h.name?.toLowerCase().includes(search.toLowerCase()) ||
     h.city?.toLowerCase().includes(search.toLowerCase())), [list, search]);
   const filtered = useMemo(() => applyHotelFilters(named, filters), [named, filters]);
+  const areaParam = new URLSearchParams(paramsText).get('area');
+  const areaSplit = useMemo(() => (searchActive ? splitByArea(filtered, areaParam) : null), [searchActive, filtered, areaParam]);
+  const shownList = areaSplit ? [...areaSplit.inside, ...areaSplit.others] : filtered;
+  const areaCity = new URLSearchParams(paramsText).get('city') ?? '';
 
   // Map pins of the shown results; prices only for a dated search (undated: plain pins).
   const mapHotels = useMemo<WebMapHotel[]>(() => filtered.flatMap(h => {
@@ -447,7 +456,7 @@ function HotelsContent() {
       ) : mapOn && desktop ? (
         <div className="grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] gap-6" data-testid="results-split">
           <div className="space-y-space-md">
-            {filtered.map(hotel => (
+            {shownList.map(hotel => (
               <div key={hotel.id} id={`hotel-card-${hotel.id}`} className={`scroll-mt-24 rounded-photo transition-shadow motion-reduce:transition-none ${
                 selectedId === hotel.id ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''}`}
                 onMouseEnter={() => setHighlightId(hotel.id)} onMouseLeave={() => setHighlightId(null)}
@@ -463,6 +472,23 @@ function HotelsContent() {
       ) : mapOn ? (
         <div className="h-[calc(100dvh-var(--customer-bottom-bar,0px)-8rem)] min-h-[24rem] overflow-hidden rounded-photo shadow-card">
           <ResultsMap hotels={mapHotels} selectedId={selectedId} onSelect={selectPin} desktop={false} onList={() => { setView('list'); setSelectedId(null); }} />
+        </div>
+      ) : areaSplit ? (
+        <div className="space-y-space-md" data-testid="area-groups">
+          {areaSplit.inside.length > 0 ? (
+            <section aria-labelledby="area-inside" className="space-y-space-md">
+              <h3 id="area-inside" className="text-base font-semibold text-on-surface">{areaHeading(areaSplit.area, areaSplit.inside.length)}</h3>
+              <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3">{areaSplit.inside.map(hotel => cardFor(hotel))}</div>
+            </section>
+          ) : (
+            <p role="status" className="text-sm text-on-surface-variant">{areaEmptyText(areaSplit.area, areaCity)}</p>
+          )}
+          {areaSplit.others.length > 0 && (
+            <section aria-labelledby="area-others" className="space-y-space-md">
+              {areaSplit.inside.length > 0 && <h3 id="area-others" className="text-base font-semibold text-on-surface">{othersHeading(areaCity)}</h3>}
+              <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3">{areaSplit.others.map(hotel => cardFor(hotel))}</div>
+            </section>
+          )}
         </div>
       ) : (
         <div className="grid gap-space-md sm:grid-cols-2 xl:grid-cols-3">

@@ -125,9 +125,13 @@ export function cancelBlockedText(reason: string | null | undefined): string {
   return `Bu sipariş iptal edilemez (${reason ?? 'bilinmeyen neden'}).`;
 }
 
+/** PERSONA-FIXES 9.4: the one refund sentence of screen, mail and help (same as frontend/src/lib/cancellation.ts). */
+export const REFUND_BANK_NOTE = 'Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.';
+export const refundDoneText = (refund: string): string => `${refund} iade edildi. ${REFUND_BANK_NOTE}`;
+
 /** Order item result after cancel, with the open ticket code (section 5.2). */
 export function itemOutcomeText(outcome: string, refund: string, openTicketCode?: string | null): string {
-  if (outcome === 'REFUND') return `İade edildi: ${refund}`;
+  if (outcome === 'REFUND') return refundDoneText(refund);
   if (outcome === 'NO_SHOW') return 'Gelinmedi, iade yapılmadı';
   if (outcome === 'OPEN_TICKET') return openTicketCode ? `Açık bilet verildi: ${openTicketCode} (6 ay geçerli)` : 'Açık bilet verildi (6 ay geçerli)';
   return 'İade yapılmadı';

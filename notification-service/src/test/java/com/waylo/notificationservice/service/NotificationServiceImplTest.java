@@ -175,6 +175,29 @@ class NotificationServiceImplTest {
         assertThat(service.getInbox(customerId)).containsExactly(pushResp, otherResp);
     }
 
+    @Test
+    void getInbox_twoCancellationsTenMinutesApart_stayTwo_oneEventOnTwoChannels_isOne() {
+        service = newService();
+        java.time.Instant t0 = java.time.Instant.parse("2027-01-05T10:00:00Z");
+        Notification firstEmail = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        firstEmail.setSubject("Otel rezervasyonunuz iptal edildi");
+        firstEmail.setCreatedAt(t0);
+        Notification firstPush = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        firstPush.setSubject("Otel rezervasyonunuz iptal edildi");
+        firstPush.setType(NotificationType.PUSH);
+        firstPush.setCreatedAt(t0.plusSeconds(3));
+        Notification secondEmail = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        secondEmail.setSubject("Otel rezervasyonunuz iptal edildi");
+        secondEmail.setCreatedAt(t0.plusSeconds(600));
+        NotificationResponse a = mock(NotificationResponse.class);
+        NotificationResponse b = mock(NotificationResponse.class);
+        when(repository.findByCustomerId(customerId)).thenReturn(List.of(firstEmail, firstPush, secondEmail));
+        when(mapper.toResponse(firstPush)).thenReturn(a);
+        when(mapper.toResponse(secondEmail)).thenReturn(b);
+
+        assertThat(service.getInbox(customerId)).containsExactly(a, b);
+    }
+
     // --- getByBookingId ---
 
     @Test

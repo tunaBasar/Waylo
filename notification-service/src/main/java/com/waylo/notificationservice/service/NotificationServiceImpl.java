@@ -157,19 +157,36 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     /**
-     * PERSONA-FIXES 9.7: one order gives one notification in the bell. The EMAIL, PUSH and SMS rows of one event
-     * (same booking and subject) are one entry, the PUSH row wins; rows without a booking stay as they are.
+     * PERSONA-FIXES 9.7: one event gives one entry in the bell. Rows are one event when they share booking and subject,
+     * were created within 2 minutes of each other and come on different channels (EMAIL, PUSH, SMS); the PUSH row
+     * is shown. Two events of one order with the same subject (two cancellations) stay two entries.
      */
     static List<Notification> inboxRows(List<Notification> rows) {
-        java.util.Map<String, Notification> pick = new java.util.LinkedHashMap<>();
+        List<List<Notification>> events = new java.util.ArrayList<>();
         for (Notification n : rows) {
-            String key = n.getBookingId() == null ? "id|" + n.getId() : n.getBookingId() + "|" + n.getSubject();
-            Notification have = pick.get(key);
-            if (have == null || (n.getType() == NotificationType.PUSH && have.getType() != NotificationType.PUSH)) {
-                pick.put(key, n);
+            List<Notification> event = n.getBookingId() == null ? null : events.stream()
+                    .filter(g -> sameEvent(g, n)).findFirst().orElse(null);
+            if (event == null) {
+                events.add(new java.util.ArrayList<>(List.of(n)));
+            } else {
+                event.add(n);
             }
         }
-        return new java.util.ArrayList<>(pick.values());
+        return events.stream().map(g -> g.stream().filter(x -> x.getType() == NotificationType.PUSH).findFirst().orElse(g.get(0))).toList();
+    }
+
+    private static boolean sameEvent(List<Notification> event, Notification n) {
+        Notification first = event.get(0);
+        if (!n.getBookingId().equals(first.getBookingId()) || !java.util.Objects.equals(n.getSubject(), first.getSubject())) {
+            return false;
+        }
+        if (event.stream().anyMatch(x -> x.getType() == n.getType())) {
+            return false;
+        }
+        if (n.getCreatedAt() == null || first.getCreatedAt() == null) {
+            return true;
+        }
+        return Math.abs(java.time.Duration.between(first.getCreatedAt(), n.getCreatedAt()).toSeconds()) <= 120;
     }
 
     @Override @Transactional(readOnly = true)

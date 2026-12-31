@@ -48,6 +48,7 @@ import { inAppMapsAvailable } from '@/components/map/mapsAvailable';
 import { missingLine, nightlyOf, pinPoint } from '@/features/hotel/map';
 import { NextTripCard } from '@/features/orders/NextTripCard';
 import { PackageShelf } from '@/components/packages/PackageShelf';
+import { areaEmptyText, areaHeading, areaOf, othersHeading, splitByArea } from '@/features/hotels/area';
 
 function stayDate(iso: string) {
   const d = parseIsoDate(iso);
@@ -70,6 +71,7 @@ export default function Hotels() {
   const [formError, setFormError] = useState<string | null>(null);
   const [query, setQuery] = useState<StayQuery | null>(null);
   const [searchCity, setSearchCity] = useState('');
+  const [searchArea, setSearchArea] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [filters, setFilters] = useState<HotelFilters>(DEFAULT_HOTEL_FILTERS);
   const [view, setView] = useState<ResultsView>('list');
@@ -114,6 +116,7 @@ export default function Hotels() {
     const picked = await resolvePlace(city, citySel, hotelCitySuggestions);
     if (!picked) { setCityError('Şehir seçin'); return; }
     setCitySel(picked); setCityError(undefined);
+    setSearchArea(areaOf(picked));
     runSearch(picked.value, checkIn, checkOut, rooms, adults, ages);
   };
   const pickRecent = (e: HotelRecent) => {
@@ -123,6 +126,7 @@ export default function Hotels() {
     edit();
     setCity(e.city); setCitySel({ key: e.city, title: e.city, value: e.city }); setCityError(undefined);
     setCheckIn(cin); setCheckOut(cout); setRooms(e.rooms); setAdults(e.adults); setAges(e.childrenAges);
+    setSearchArea(null);
     runSearch(e.city, cin, cout, e.rooms, e.adults, e.childrenAges);
   };
   const login = () => { setReturnTo('/hotels'); router.navigate('/(auth)/login'); };
@@ -270,19 +274,32 @@ export default function Hotels() {
                 <HotelFilterBar value={filters} onChange={setFilters} counts={hotelFilterCounts(hotels)} />
                 {(() => {
                   const shown = applyHotelFilters(hotels, filters);
+                  // PERSONA-FIXES 9.6: the district picked ("Kaş (Antalya)") comes first, then the rest of the province
+                  const split = splitByArea(shown, searchArea);
+                  const card = (h: Hotel) => {
+                    const price = resultPriceInfo(h.cheapestOffer, query.checkIn);
+                    return (
+                      <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={`${h.city}, ${countryLabel(h.country)}`}
+                        starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount)}
+                        price={price ? `${price.lead} ${price.amount}` : null} detail={price ? price.badges.join(' · ') : null}
+                        accessibilityLabel={price ? `${h.name}, ${h.city}, ${price.line}, ${price.badges.join(', ')}` : `${h.name}, ${h.city}`}
+                        returnTo="/hotels" onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} />
+                    );
+                  };
                   return (
                     <>
                 <ResultSummary kind="hotel" total={hotels.length} shown={shown.length} onClear={() => setFilters({ ...DEFAULT_HOTEL_FILTERS, sort: filters.sort })} />
-                {shown.map((h) => {
-                  const price = resultPriceInfo(h.cheapestOffer, query.checkIn);
-                  return (
-                    <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={`${h.city}, ${countryLabel(h.country)}`}
-                      starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount)}
-                      price={price ? `${price.lead} ${price.amount}` : null} detail={price ? price.badges.join(' · ') : null}
-                      accessibilityLabel={price ? `${h.name}, ${h.city}, ${price.line}, ${price.badges.join(', ')}` : `${h.name}, ${h.city}`}
-                      returnTo="/hotels" onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} />
-                  );
-                })}
+                {split ? (
+                  <>
+                    {split.inside.length > 0
+                      ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{areaHeading(split.area, split.inside.length)}</Text>
+                      : <Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{areaEmptyText(split.area, searchCity)}</Text>}
+                    {split.inside.map(card)}
+                    {split.inside.length > 0 && split.others.length > 0
+                      ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{othersHeading(searchCity)}</Text> : null}
+                    {split.others.map(card)}
+                  </>
+                ) : shown.map(card)}
                     </>
                   );
                 })()}

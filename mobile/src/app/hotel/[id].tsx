@@ -25,6 +25,7 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { reviewsApi, scoreText, type HotelReviewPage } from '@/features/reviews/api';
 import { ApiError } from '@/api';
 import { checkoutErrorMessage } from '@/features/orders/api';
+import { groupReasonText, hotelErrorText } from '@/features/hotels/errors';
 import { HotelLocation } from '@/components/map/HotelLocation';
 import { pinPoint } from '@/features/hotel/map';
 import { HotelPackages } from '@/components/hotel/HotelPackages';
@@ -34,7 +35,7 @@ export function emptyReasonText(r: Availability['emptyReason']): string {
   const d = r.date ? ` (${r.date})` : '';
   if (r.code === 'NO_STOCK') return `Bu tarihlerde oda kalmadı${d}.`;
   if (r.code === 'NO_PRICE_FOR_OCCUPANCY') return `Bu kişi sayısı için fiyat tanımlı değil${d}.`;
-  return 'Bu grup için uygun oda tipi yok.';
+  return groupReasonText(r);
 }
 
 export function shiftedStay(checkIn: string, checkOut: string, next: string): { checkIn: string; checkOut: string } {
@@ -54,7 +55,11 @@ export default function HotelDetail() {
   const hotel = useAsync(() => getHotelOrNotPublic(p.id), [p.id]);
   const notPublic = hotel.data?.kind === 'notPublic';
   useRecordHotelView(hotel.data?.kind === 'ok' ? hotel.data.hotel : null);
-  const avail = useAsync(() => hotelsApi.availability(p.id, stay), [p.id, p.checkIn, p.checkOut], !notPublic && !hotel.loading);
+  const avail = useAsync(() => hotelsApi.availability(p.id, stay).catch((e: unknown) => {
+    // PERSONA-FIXES 9.2: no English server text; offline keeps its own banner
+    if (e instanceof ApiError && !e.isNetwork) throw new ApiError(hotelErrorText(e), e.status, e.code, e.details);
+    throw e;
+  }), [p.id, p.checkIn, p.checkOut], !notPublic && !hotel.loading);
   const reviews = useAsync(() => reviewsApi.list(p.id), [p.id], !notPublic && !hotel.loading);
   const photos = useAsync(() => hotelsApi.photos(p.id), [p.id], hotel.data?.kind === 'ok');
   const certificate = useAsync(() => hotelsApi.certificateNumber(p.id), [p.id], hotel.data?.kind === 'ok');
@@ -82,7 +87,7 @@ export default function HotelDetail() {
       const q = await hotelsApi.createQuote({ hotelId: p.id, roomTypeId, ratePlanId, ...stay });
       router.push(`/quote/${q.quoteId}`);
     } catch (e) {
-      setError(e instanceof ApiError ? checkoutErrorMessage(e) : 'Teklif oluşturulamadı');
+      setError(e instanceof ApiError ? hotelErrorText(e, checkoutErrorMessage(e)) : 'Teklif oluşturulamadı');
     } finally { setBusy(null); }
   }
 

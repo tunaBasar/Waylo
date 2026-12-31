@@ -1782,7 +1782,7 @@ Response: list of `OrderCheckinResponse`.
 
 #### `GET /api/notifications/me` - My notifications (customer)
 
-`X-User-Id` required. Response: list of `{id, customerId, bookingId, type, recipient, subject, body, status, retryCount, sentAt, createdAt, updatedAt}`. Since 31.12 (PERSONA-FIXES 9.7) one entry per event: rows of the same `bookingId` and `subject` on several channels (EMAIL, PUSH, SMS) come back once, the PUSH row preferred; rows without `bookingId` are all returned.
+`X-User-Id` required. Response: list of `{id, customerId, bookingId, type, recipient, subject, body, status, retryCount, sentAt, createdAt, updatedAt}`. Since 31.12 (PERSONA-FIXES 9.7) one entry per event: rows with the same `bookingId` and `subject` on different channels (EMAIL, PUSH, SMS) created within 2 minutes of each other come back once, the PUSH row preferred; two events with the same subject (two cancellations) stay two entries; rows without `bookingId` are all returned.
 
 #### `POST /api/me/devices` - Register a push device (customer)
 

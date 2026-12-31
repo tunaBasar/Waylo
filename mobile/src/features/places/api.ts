@@ -11,6 +11,8 @@ export function airportToSuggestion(a: AirportSuggestion): Suggestion {
 }
 
 export function hotelCityToSuggestion(c: CitySuggestion): Suggestion {
+  // PERSONA-FIXES 9.6: a district or region row shows where it leads, "Kaş (Antalya)"
+  if (c.label) return { key: c.label, title: c.label, subtitle: `${c.hotelCount} otel`, value: c.city, alias: c.label.replace(/\s*\(.*\)$/, '') };
   return { key: c.city, title: c.city, subtitle: `${c.hotelCount} otel`, value: c.city };
 }
 

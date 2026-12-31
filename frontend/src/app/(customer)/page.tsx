@@ -23,6 +23,7 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { busPrefill, flightPrefill, foldCity, hotelPrefill, istanbulToday, readTripContext, tripAgesOfHotel, validDates } from '@/lib/trip-context';
 import { airportsOf, busCitiesOf, saveFlightTrip, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
+import { areaOf } from '@/lib/hotel-area';
 import { PackagesShelf } from '@/components/packages/PackagesShelf';
 import { PartyAgesField } from '@/components/plan/PartyAgesField';
 import { PLAN_ADULT_LABEL, planPartyLimits } from '@/lib/plan-party';
@@ -165,6 +166,9 @@ export default function CustomerHome() {
     if (tab === 'hotels' && city.trim()) {
       const pick = await resolvePlace(city, citySel, fetchCityOptions);
       params.set('city', (pick?.value ?? city).trim());
+      // PERSONA-FIXES 9.6: "Kaş (Antalya)" searches Antalya and lists the Kaş hotels first
+      const area = areaOf(pick);
+      if (area) params.set('area', area);
       // The hero has no date fields for hotels: the stay of the trip context goes along for the same city.
       const stay = hotelPrefill(readTripContext(), istanbulToday(), PLAN_MAX_ADULTS);
       if (stay.city && foldCity(stay.city) === foldCity(params.get('city')) && stay.checkIn && stay.checkOut) {

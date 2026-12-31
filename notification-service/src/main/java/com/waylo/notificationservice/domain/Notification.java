@@ -107,5 +107,7 @@ public class Notification {
     }
 
     public Instant getCreatedAt() { return createdAt; }
+    /** For tests and imports only; Hibernate sets it on insert. */
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

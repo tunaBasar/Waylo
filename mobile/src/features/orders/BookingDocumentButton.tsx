@@ -12,8 +12,9 @@ import { hotelsApi } from '@/features/hotels/api';
 import { carsApi } from '@/features/cars/api';
 import { loadPackageTitle, packageIdOf } from '@/features/orders/OrderPackageTag';
 import {
-  BOOKING_DOC_BUSY, BOOKING_DOC_ERROR, BOOKING_DOC_SHARE_TITLE, BOOKING_DOC_TITLE, bookingDocumentHtml, canShowBookingDocument, qrSvgFromModules, type DocItem,
+  BOOKING_DOC_BUSY, BOOKING_DOC_ERROR, BOOKING_DOC_SHARE_TITLE, BOOKING_DOC_TITLE, bookingDocumentHtml, busDocOf, canShowBookingDocument, qrSvgFromModules, type DocItem,
 } from '@/features/orders/bookingDocument';
+import { busApi } from '@/features/bus/api';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
 
@@ -40,6 +41,12 @@ export async function withPlaces(items: OrderItem[]): Promise<DocItem[]> {
         pickupBranch: pickup ? { name: pickup.name, address: pickup.address } : null,
         returnBranch: ret ? { name: ret.name, address: ret.address } : null,
       };
+    }
+    if (i.vertical === 'BUS' && i.fulfillmentRef) {
+      // PERSONA-FIXES 9.3: every passenger with seat and the booking code, from the bus e-ticket
+      const [b] = await Promise.allSettled([busApi.eTicket(i.fulfillmentRef)]);
+      const t = settled(b);
+      return { ...i, bus: t ? busDocOf(t) : null };
     }
     return i;
   }));

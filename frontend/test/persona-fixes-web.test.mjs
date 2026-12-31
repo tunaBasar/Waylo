@@ -93,6 +93,26 @@ test('9.6 district rows show where they lead and match what people type', async 
   assert.equal(p.pickExact('kas', opts), kas);
 });
 
+test('9.6 the district picked comes first, an empty district says so honestly', async () => {
+  const a = await load('hotel-area.ts');
+  assert.equal(a.areaOf({ value: 'Antalya', alias: 'Kaş' }), 'Kaş');
+  assert.equal(a.areaOf({ value: 'Kapadokya', alias: 'Kapadokya' }), null);
+  assert.equal(a.areaOf({ value: 'Antalya' }), null);
+  const hotels = [
+    { id: '1', name: 'Lara Otel', address: 'Lara Cd. 5, Muratpaşa' },
+    { id: '2', name: 'Mavi Koy', address: 'Andifli Mah., KAŞ / Antalya' },
+    { id: '3', name: 'Kas Pansiyon', address: 'Merkez' },
+    { id: '4', name: 'Kaşlıca Otel', address: 'Kepez' },
+  ];
+  const s = a.splitByArea(hotels, 'Kaş');
+  assert.deepEqual(s.inside.map(h => h.id), ['2', '3']);
+  assert.deepEqual(s.others.map(h => h.id), ['1', '4']);
+  assert.equal(a.areaHeading('Kaş', 2), 'Kaş (2 otel)');
+  assert.equal(a.splitByArea(hotels, 'Side').inside.length, 0);
+  assert.equal(a.areaEmptyText('Side', 'Antalya'), 'Side bölgesinde otel bulunamadı, Antalya içindeki otelleri gösteriyoruz.');
+  assert.equal(a.splitByArea(hotels, null), null);
+});
+
 test('9.7 shared hotel link carries dates and party', async () => {
   const s = await load('share.ts');
   assert.equal(s.hotelShareUrl('https://w.example.com', 'h1', { checkIn: '2027-01-05', checkOut: '2027-01-07', rooms: 1, adults: 2, childrenAges: [14] }),
