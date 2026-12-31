@@ -55,8 +55,9 @@ public class FlightPlacesService {
             throw new BadRequestException("INVALID_PLACE_QUERY", "q must have at least 2 characters");
         }
         Map<String, Place> byCode = new LinkedHashMap<>();
-        for (Place p : ours(q)) byCode.putIfAbsent(p.type() + ":" + p.iataCode(), p);
-        for (Place p : duffelPlaces(q)) byCode.putIfAbsent(p.type() + ":" + p.iataCode(), p);
+        List<Place> own = ours(q);
+        for (Place p : own) byCode.putIfAbsent(p.type() + ":" + p.iataCode(), p);
+        for (Place p : turkishCityNames(duffelPlaces(q), own, this::ours)) byCode.putIfAbsent(p.type() + ":" + p.iataCode(), p);
         List<Place> out = new ArrayList<>(byCode.values());
         return out.size() > LIMIT ? List.copyOf(out.subList(0, LIMIT)) : out;
     }
@@ -88,6 +89,40 @@ public class FlightPlacesService {
             log.warn("Duffel place suggestions failed: HTTP {}", e.status());
             return List.of();
         }
+    }
+
+    /**
+     * Duffel names Turkish cities in English ("Istanbul", "Izmir"): a city with country TR takes the Turkish name of our own
+     * airport list (name and cityName), matched without Turkish letters and case. When the airports found for the query do not
+     * name that city (a search typed "Izmir"), our list is asked once more with Duffel's city name. Unknown cities and
+     * foreign ones stay as they come.
+     */
+    static List<Place> turkishCityNames(List<Place> duffelPlaces, List<Place> own, java.util.function.Function<String, List<Place>> lookup) {
+        Map<String, String> turkish = new LinkedHashMap<>();
+        java.util.function.Consumer<List<Place>> learn = list -> {
+            for (Place p : list) {
+                if (p.cityName() != null && !p.cityName().isBlank()) turkish.putIfAbsent(fold(p.cityName()), p.cityName());
+            }
+        };
+        learn.accept(own);
+        List<Place> out = new ArrayList<>(duffelPlaces.size());
+        for (Place p : duffelPlaces) {
+            if (!"city".equals(p.type()) || !"TR".equals(p.countryCode()) || p.name() == null) {
+                out.add(p);
+                continue;
+            }
+            if (!turkish.containsKey(fold(p.name())) && p.name().trim().length() >= 2) learn.accept(lookup.apply(p.name().trim()));
+            String tr = turkish.get(fold(p.name()));
+            out.add(tr == null ? p : new Place(p.iataCode(), tr, tr, p.countryCode(), p.type()));
+        }
+        return out;
+    }
+
+    /** "İstanbul", "Istanbul", "ISTANBUL" and "istanbul" fold to the same key (marks removed, dotless i as i). */
+    static String fold(String s) {
+        if (s == null) return "";
+        String n = java.text.Normalizer.normalize(s.trim(), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return n.replace('ı', 'i').replace('İ', 'I').toLowerCase(Locale.ROOT);
     }
 
     /** Duffel places/suggestions data -> airports and cities with an IATA code. */

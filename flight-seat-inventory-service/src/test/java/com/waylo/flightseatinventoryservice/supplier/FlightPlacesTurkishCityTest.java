@@ -1,0 +1,117 @@
+package com.waylo.flightseatinventoryservice.supplier;
+
+import com.waylo.flightseatinventoryservice.client.AirportClient;
+import com.waylo.flightseatinventoryservice.client.AirportClient.AirportDetail;
+import com.waylo.flightseatinventoryservice.dto.ApiResponse;
+import com.waylo.flightseatinventoryservice.supplier.FlightPlacesService.Place;
+import com.waylo.flightseatinventoryservice.supplier.duffel.DuffelClient;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.time.Clock;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
+/** GET /api/flight-places: Duffel's English names of Turkish cities become the Turkish names of our airport list. */
+class FlightPlacesTurkishCityTest {
+
+    AirportClient airports = mock(AirportClient.class);
+    DuffelClient duffel = mock(DuffelClient.class);
+    FlightPlacesService service;
+
+    static final AirportDetail IST = new AirportDetail("IST", "İstanbul Havalimanı", "İstanbul", "Türkiye");
+    static final AirportDetail SAW = new AirportDetail("SAW", "Sabiha Gökçen Havalimanı", "İstanbul", "Türkiye");
+    static final AirportDetail ADB = new AirportDetail("ADB", "İzmir Adnan Menderes Havalimanı", "İzmir", "Türkiye");
+    static final AirportDetail ESB = new AirportDetail("ESB", "Ankara Esenboğa Havalimanı", "Ankara", "Türkiye");
+
+    @BeforeEach
+    @SuppressWarnings("unchecked")
+    void setUp() {
+        ObjectProvider<DuffelClient> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(duffel);
+        service = new FlightPlacesService(airports, provider, Clock.systemUTC());
+        when(airports.search(anyString(), anyInt())).thenReturn(ApiResponse.of(List.of()));
+    }
+
+    static JsonNode duffelJson(String json) {
+        return JsonMapper.builder().build().readTree(json);
+    }
+
+    static String city(String code, String name, String country) {
+        return "{\"type\":\"city\",\"iata_code\":\"" + code + "\",\"name\":\"" + name + "\",\"iata_country_code\":\"" + country + "\"}";
+    }
+
+    static String airport(String code, String name, String cityName, String country) {
+        return "{\"type\":\"airport\",\"iata_code\":\"" + code + "\",\"name\":\"" + name + "\",\"city_name\":\"" + cityName
+                + "\",\"iata_country_code\":\"" + country + "\"}";
+    }
+
+    Place find(List<Place> places, String type, String code) {
+        return places.stream().filter(p -> p.type().equals(type) && p.iataCode().equals(code)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void istanbulCityTakesTheTurkishName() {
+        when(airports.search(eq("İstanbul"), anyInt())).thenReturn(ApiResponse.of(List.of(IST, SAW)));
+        when(duffel.placeSuggestions("İstanbul")).thenReturn(duffelJson("[" + city("IST", "Istanbul", "TR") + "]"));
+        List<Place> out = service.search("İstanbul");
+        Place c = find(out, "city", "IST");
+        assertEquals("İstanbul", c.name());
+        assertEquals("İstanbul", c.cityName());
+        assertEquals("İstanbul Havalimanı", find(out, "airport", "IST").name()); // our airport first, unchanged
+    }
+
+    @Test
+    void izmirTypedWithoutTurkishLettersAsksOurListWithTheCityName() {
+        // "izmir" finds nothing in our list (no folding there), Duffel answers "Izmir": our list is asked with "Izmir"
+        when(airports.search(eq("Izmir"), anyInt())).thenReturn(ApiResponse.of(List.of(ADB)));
+        when(duffel.placeSuggestions("izmir")).thenReturn(duffelJson("[" + city("IZM", "Izmir", "TR") + ","
+                + airport("ADB", "Adnan Menderes Airport", "Izmir", "TR") + "]"));
+        List<Place> out = service.search("izmir");
+        assertEquals("İzmir", find(out, "city", "IZM").name());
+        assertEquals("İzmir", find(out, "city", "IZM").cityName());
+        assertEquals("Adnan Menderes Airport", find(out, "airport", "ADB").name()); // airports are not renamed
+    }
+
+    @Test
+    void istanbulTypedInCapitalsWithoutDot() {
+        when(airports.search(eq("ISTANBUL"), anyInt())).thenReturn(ApiResponse.of(List.of(IST)));
+        when(duffel.placeSuggestions("ISTANBUL")).thenReturn(duffelJson("[" + city("IST", "Istanbul", "TR") + "]"));
+        assertEquals("İstanbul", find(service.search("ISTANBUL"), "city", "IST").name());
+    }
+
+    @Test
+    void ankaraStaysAnkara() {
+        when(airports.search(eq("ank"), anyInt())).thenReturn(ApiResponse.of(List.of(ESB)));
+        when(duffel.placeSuggestions("ank")).thenReturn(duffelJson("[" + city("ANK", "Ankara", "TR") + "]"));
+        Place c = find(service.search("ank"), "city", "ANK");
+        assertEquals("Ankara", c.name());
+        assertEquals("Ankara", c.cityName());
+    }
+
+    @Test
+    void londonAndUnknownTurkishCitiesStayAsTheyCome() {
+        when(duffel.placeSuggestions("lon")).thenReturn(duffelJson("[" + city("LON", "London", "GB") + ","
+                + city("XQZ", "Nowhereabad", "TR") + "]"));
+        List<Place> out = service.search("lon");
+        assertEquals("London", find(out, "city", "LON").name());
+        assertEquals("London", find(out, "city", "LON").cityName());
+        assertEquals("Nowhereabad", find(out, "city", "XQZ").name());
+        verify(airports, never()).search(eq("London"), anyInt()); // foreign cities are never looked up
+    }
+
+    @Test
+    void foldTreatsTurkishLettersAndCaseAlike() {
+        assertEquals(FlightPlacesService.fold("İstanbul"), FlightPlacesService.fold("Istanbul"));
+        assertEquals(FlightPlacesService.fold("İZMİR"), FlightPlacesService.fold("izmir"));
+        assertEquals(FlightPlacesService.fold("Muğla"), FlightPlacesService.fold("Mugla"));
+        assertEquals(FlightPlacesService.fold("Şanlıurfa"), FlightPlacesService.fold("Sanliurfa"));
+    }
+}
