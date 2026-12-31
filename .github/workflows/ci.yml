@@ -50,6 +50,8 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx eslint
       - run: npm test
+      # catches what tsc and the tests cannot see (cacheComponents rules, server component errors)
+      - run: npx next build
 
   mobile:
     runs-on: ubuntu-latest

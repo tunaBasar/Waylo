@@ -787,6 +787,8 @@ services:
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
+      # server components (the /isletme money section) reach the gateway by its service name, not by localhost
+      API_INTERNAL_URL: http://api-gateway:8080
     depends_on:
       api-gateway:
         condition: service_healthy
