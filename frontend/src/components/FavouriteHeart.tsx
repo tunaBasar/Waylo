@@ -8,6 +8,7 @@ import { currentLoginUrl } from '@/lib/surface';
 import {
   favouriteErrorText, favouriteLabel, favouritesApi, rememberPendingFavourite, takePendingFavourite, withFavourite,
 } from '@/lib/favourites';
+import { useT } from '@/lib/i18n-context';
 
 /**
  * Favourite hotel ids of the signed-in customer. Guests get an empty set; toggling as a guest remembers the hotel,
@@ -57,7 +58,7 @@ export function useFavourites() {
       setError(null);
     } catch (e) {
       setIds(withFavourite(ids, hotelId, !add));
-      setError(favouriteErrorText((e as { code?: string | null }).code));
+      setError(favouriteErrorText((e as { code?: string | null }).code, t));
     } finally {
       setBusyIds(b => { const i = b.indexOf(hotelId); return i < 0 ? b : [...b.slice(0, i), ...b.slice(i + 1)]; });
     }
@@ -68,11 +69,12 @@ export function useFavourites() {
 
 /** Inline, accessible failure message of a favourite write, with a dismiss button. Renders nothing without a message. */
 export function FavouriteError({ message, onClose }: { message: string | null; onClose: () => void }) {
+  const { t } = useT();
   if (!message) return null;
   return (
     <p role="alert" data-testid="favourite-error" className="flex items-center justify-between gap-3 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
       <span>{message}</span>
-      <button type="button" onClick={onClose} className="shrink-0 rounded px-2 py-1 text-xs font-medium underline">Kapat</button>
+      <button type="button" onClick={onClose} className="shrink-0 rounded px-2 py-1 text-xs font-medium underline">{t('Kapat')}</button>
     </p>
   );
 }

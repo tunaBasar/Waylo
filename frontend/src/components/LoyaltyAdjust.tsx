@@ -3,9 +3,11 @@
 import { FormEvent, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { adjustmentError, balanceText } from '@/lib/loyalty';
+import { useT } from '@/lib/i18n-context';
 
 /** LOYALTY-CONTRACT.md 5 admin: manual +/- points with a required reason (ledger type ADJUST). One request key per submit. */
 export function LoyaltyAdjust({ customerId, points, onDone }: { customerId: string; points: number; onDone: (newPoints: number) => void }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -28,7 +30,7 @@ export function LoyaltyAdjust({ customerId, points, onDone }: { customerId: stri
       setAmount(''); setReason(''); setOpen(false);
       onDone(points + delta);
     } catch (cause) {
-      setMsg(cause instanceof ApiError ? cause.message : 'Puan düzeltilemedi');
+      setMsg(cause instanceof ApiError ? cause.message : t('Puan düzeltilemedi'));
     } finally { setBusy(false); }
   }
 
@@ -36,16 +38,16 @@ export function LoyaltyAdjust({ customerId, points, onDone }: { customerId: stri
     <div className="mt-2 text-xs" data-testid="loyalty-adjust">
       <div className="flex items-center gap-2">
         <span className="text-on-surface-variant">{balanceText(points)}</span>
-        <button type="button" className="font-medium text-primary" onClick={() => setOpen(o => !o)}>Puan düzelt</button>
+        <button type="button" className="font-medium text-primary" onClick={() => setOpen(o => !o)}>{t('Puan düzelt')}</button>
       </div>
       {open && (
         <form onSubmit={submit} className="mt-2 flex flex-wrap items-end gap-2">
-          <input aria-label="Puan (+/-)" value={amount} onChange={e => setAmount(e.target.value)} placeholder="+500 / -500"
+          <input aria-label={t('Puan (+/-)')} value={amount} onChange={e => setAmount(e.target.value)} placeholder="+500 / -500"
             className="w-24 rounded-lg bg-surface-container px-2 py-1" inputMode="numeric" />
-          <input aria-label="Gerekçe" value={reason} onChange={e => setReason(e.target.value)} placeholder="Gerekçe (zorunlu)" maxLength={500}
+          <input aria-label={t('Gerekçe')} value={reason} onChange={e => setReason(e.target.value)} placeholder={t('Gerekçe (zorunlu)')} maxLength={500}
             className="min-w-[12rem] flex-1 rounded-lg bg-surface-container px-2 py-1" />
           <button type="submit" disabled={busy} className="rounded-lg bg-primary px-3 py-1 text-on-primary disabled:opacity-50">
-            {busy ? 'Kaydediliyor...' : 'Kaydet'}
+            {busy ? 'Kaydediliyor...' : t('Kaydet')}
           </button>
         </form>
       )}

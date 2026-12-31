@@ -3,14 +3,16 @@
 import { useState } from 'react';
 import { Button, Card, StatusPill, inputClass } from '@/components/partner/ui';
 import {
-  BODY_MAX, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, canClose, canReply, validateMessage,
+  BODY_MAX, STATUS_TONE, roleLabel, statusLabel, canClose, canReply, validateMessage,
   type SupportCase, type SupportRole,
 } from '@/lib/support';
+import { useT } from '@/lib/i18n-context';
+import { errorText } from '@/lib/error-text';
 
-const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
 
 export function SupportStatusPill({ status }: { status: SupportCase['status'] }) {
-  return <StatusPill tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</StatusPill>;
+  const { t } = useT();
+  return <StatusPill tone={STATUS_TONE[status]}>{statusLabel(status, t)}</StatusPill>;
 }
 
 /** Thread view with reply box and optional close. Case must carry messages (detail response). */
@@ -20,6 +22,8 @@ export function SupportThread({ detail, role, onReply, onClose }: {
   onReply: (body: string) => Promise<void>;
   onClose?: () => Promise<void>;
 }) {
+  const { t, lang, locale } = useT();
+  const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,14 +35,14 @@ export function SupportThread({ detail, role, onReply, onClose }: {
       await fn();
       after?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'İşlem başarısız');
+      setError(errorText(e, t, lang, 'İşlem başarısız'));
     } finally {
       setBusy(false);
     }
   };
 
   const send = () => {
-    const invalid = validateMessage(body);
+    const invalid = validateMessage(body, t);
     if (invalid) { setError(invalid); return; }
     void run(() => onReply(body.trim()), () => setBody(''));
   };
@@ -53,7 +57,7 @@ export function SupportThread({ detail, role, onReply, onClose }: {
         {(detail.messages ?? []).map(m => (
           <li key={m.id} data-testid="support-message"
             className={`rounded-lg p-3 text-sm ${m.authorRole === role ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface'}`}>
-            <p className="text-[11px] font-semibold opacity-70">{ROLE_LABEL[m.authorRole]} · {fmt(m.createdAt)}</p>
+            <p className="text-[11px] font-semibold opacity-70">{roleLabel(m.authorRole, t)} · {fmt(m.createdAt)}</p>
             <p className="whitespace-pre-wrap">{m.body}</p>
           </li>
         ))}
@@ -61,17 +65,17 @@ export function SupportThread({ detail, role, onReply, onClose }: {
       {canReply(detail.status, role) ? (
         <div className="space-y-2">
           <textarea className={inputClass} rows={3} maxLength={BODY_MAX} value={body} data-testid="support-reply-input"
-            onChange={e => setBody(e.target.value)} placeholder="Yanıtınız" />
+            onChange={e => setBody(e.target.value)} placeholder={t('Yanıtınız')} />
           <div className="flex gap-2">
-            <Button disabled={busy} onClick={send} data-testid="support-reply-send">Gönder</Button>
+            <Button disabled={busy} onClick={send} data-testid="support-reply-send">{t('Gönder')}</Button>
             {onClose && canClose(detail.status, role) && (
               <Button variant="secondary" disabled={busy} data-testid="support-close"
-                onClick={() => void run(onClose)}>Talebi kapat</Button>
+                onClick={() => void run(onClose)}>{t('Talebi kapat')}</Button>
             )}
           </div>
         </div>
       ) : (
-        <p className="text-xs text-on-surface-variant" data-testid="support-closed-note">Bu talep kapatıldı, yeni mesaj gönderilemez.</p>
+        <p className="text-xs text-on-surface-variant" data-testid="support-closed-note">{t('Bu talep kapatıldı, yeni mesaj gönderilemez.')}</p>
       )}
       {error && <p className="text-xs text-error" data-testid="support-error">{error}</p>}
     </Card>

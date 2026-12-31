@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { badgeText, notificationHref, unreadCount, whenText, type AppNotification } from '@/lib/app-notifications';
+import { useT } from '@/lib/i18n-context';
 
 const SEEN_KEY = 'waylo.notifications.seenAt';
 const POLL_MS = 60000;
@@ -20,6 +21,7 @@ function readSeenAt(): string | null {
  * Unread = newer than the last time the panel was opened (the backend has no read flag).
  */
 export function NotificationBell() {
+  const { t } = useT();
   const [list, setList] = useState<AppNotification[] | null>(null);
   const [error, setError] = useState(false);
   const [open, setOpen] = useState(false);
@@ -63,7 +65,7 @@ export function NotificationBell() {
 
   return (
     <div ref={box} className="relative" data-testid="notification-bell">
-      <button type="button" onClick={toggle} aria-label={badge ? `Bildirimler, ${unread} yeni` : 'Bildirimler'}
+      <button type="button" onClick={toggle} aria-label={badge ? `Bildirimler, ${unread} yeni` : t('Bildirimler')}
         aria-expanded={open} data-testid="notification-bell-button"
         className="relative flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition hover:bg-surface-container">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -75,11 +77,11 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div role="dialog" aria-label="Bildirimler" data-testid="notification-panel"
+        <div role="dialog" aria-label={t('Bildirimler')} data-testid="notification-panel"
           className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] space-y-2 rounded-2xl border border-outline-variant bg-surface p-3 shadow-lg">
-          <p className="text-sm font-semibold text-on-surface">Bildirimler</p>
-          {error && !list && <p className="text-xs text-error">Bildirimler yüklenemedi.</p>}
-          {list && list.length === 0 && <p className="text-xs text-on-surface-variant">Henüz bildirim yok.</p>}
+          <p className="text-sm font-semibold text-on-surface">{t('Bildirimler')}</p>
+          {error && !list && <p className="text-xs text-error">{t('Bildirimler yüklenemedi.')}</p>}
+          {list && list.length === 0 && <p className="text-xs text-on-surface-variant">{t('Henüz bildirim yok.')}</p>}
           <ul className="max-h-96 space-y-2 overflow-y-auto">
             {(list ?? []).map(n => {
               const href = notificationHref(n);

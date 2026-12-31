@@ -1,17 +1,23 @@
 import { api } from './api';
 import type { Hotel } from './types';
+import { trT, type TFn } from './i18n';
 
 /** One favourite as the crm-service returns it (newest first). */
 export interface FavouriteHotel { hotelId: string; createdAt: string }
 
-export const FAVOURITES_EMPTY_TEXT = 'Henüz favori oteliniz yok.';
-export const FAVOURITE_ADD_LABEL = 'Favorilere ekle';
-export const FAVOURITE_REMOVE_LABEL = 'Favorilerden çıkar';
-export const FAVOURITES_LIMIT_MESSAGE = 'En fazla 200 favori otel ekleyebilirsiniz.';
-export const FAVOURITE_FAILED_MESSAGE = 'Favori güncellenemedi. Tekrar deneyin.';
+export const favouritesEmptyText = (t: TFn = trT) => t('Henüz favori oteliniz yok.');
+export const FAVOURITES_EMPTY_TEXT = favouritesEmptyText();
+export const favouriteAddLabel = (t: TFn = trT) => t('Favorilere ekle');
+export const FAVOURITE_ADD_LABEL = favouriteAddLabel();
+export const favouriteRemoveLabel = (t: TFn = trT) => t('Favorilerden çıkar');
+export const FAVOURITE_REMOVE_LABEL = favouriteRemoveLabel();
+export const favouritesLimitMessage = (t: TFn = trT) => t('En fazla 200 favori otel ekleyebilirsiniz.');
+export const FAVOURITES_LIMIT_MESSAGE = favouritesLimitMessage();
+export const favouriteFailedMessage = (t: TFn = trT) => t('Favori güncellenemedi. Tekrar deneyin.');
+export const FAVOURITE_FAILED_MESSAGE = favouriteFailedMessage();
 
 /** Inline text for a failed favourite write (the API code FAVOURITES_LIMIT has its own message). */
-export const favouriteErrorText = (code?: string | null) => (code === 'FAVOURITES_LIMIT' ? FAVOURITES_LIMIT_MESSAGE : FAVOURITE_FAILED_MESSAGE);
+export const favouriteErrorText = (code?: string | null, t: TFn = trT) => (code === 'FAVOURITES_LIMIT' ? favouritesLimitMessage(t) : favouriteFailedMessage(t));
 
 /** Guest clicked a heart: the hotel id waits here across the login redirect and is added after login. */
 export const PENDING_FAVOURITE_KEY = 'waylo_pending_favourite';

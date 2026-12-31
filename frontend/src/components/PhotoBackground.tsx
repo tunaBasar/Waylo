@@ -1,13 +1,17 @@
+'use client';
+
 import Image from 'next/image';
-import { LOGIN_PHOTO, loginPhotoCaption } from '@/lib/login-photo';
+import { LOGIN_PHOTO, loginPhotoAlt, loginPhotoCaption } from '@/lib/login-photo';
+import { useT } from '@/lib/i18n-context';
 
 /** Full-bleed still photo with the scrim of the theme and its credit line (author and licence). */
 export default function PhotoBackground() {
+  const { t } = useT();
   return (
     <>
       <Image
         src={LOGIN_PHOTO.src}
-        alt={LOGIN_PHOTO.alt}
+        alt={loginPhotoAlt(t)}
         fill
         priority
         sizes="100vw"

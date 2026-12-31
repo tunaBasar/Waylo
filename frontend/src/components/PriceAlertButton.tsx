@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useT } from '@/lib/i18n-context';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
 import {
@@ -15,6 +16,7 @@ import {
  */
 export function PriceAlertButton({ request }: { request: PriceAlertRequest }) {
   const { user, loading } = useAuth();
+  const { t } = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
@@ -27,10 +29,10 @@ export function PriceAlertButton({ request }: { request: PriceAlertRequest }) {
     try {
       const res = await priceAlertsApi.create(request);
       setFailed(false);
-      setText(createResultText(res.status));
+      setText(createResultText(res.status, t));
     } catch (e) {
       setFailed(true);
-      setText(createResultText((e as { code?: string | null }).code ?? null));
+      setText(createResultText((e as { code?: string | null }).code ?? null, t));
     } finally {
       setBusy(false);
     }
@@ -41,7 +43,7 @@ export function PriceAlertButton({ request }: { request: PriceAlertRequest }) {
       <button type="button" onClick={() => void click()} disabled={busy} aria-busy={busy} data-testid="price-alert-button"
         className="flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary disabled:opacity-50">
         <span className="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
-        {PRICE_ALERT_BUTTON_LABEL}
+        {t(PRICE_ALERT_BUTTON_LABEL)}
       </button>
       <p aria-live="polite" className={`text-sm ${failed ? 'text-error' : 'text-on-surface-variant'}`}>{text}</p>
     </div>

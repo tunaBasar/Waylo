@@ -2744,5 +2744,60 @@
   "{count} satış": {
     "one": "{count} sale",
     "other": "{count} sales"
-  }
+  },
+  "Başlık en fazla {count} karakter olabilir.": {
+    "one": "The title can be at most {count} character.",
+    "other": "The title can be at most {count} characters."
+  },
+  "Bu hesabın şifresi yok. Bağlantıyı kaldırmadan önce giriş sayfasındaki \"Şifremi unuttum\" ile bir şifre belirleyin.": "This account has no password. Before you remove the link, set a password with \"Forgot password\" on the sign-in page.",
+  "Bu siparişte {count} puan kullanıldı": {
+    "one": "{count} point was used on this order",
+    "other": "{count} points were used on this order"
+  },
+  "Bu siparişten {count} puan kazandınız": {
+    "one": "You earned {count} point from this order",
+    "other": "You earned {count} points from this order"
+  },
+  "Destek kanalları: {channels}.": "Support channels: {channels}.",
+  "Google hesabınızı bağlarsanız giriş sayfasında \"Google ile devam et\" ile hızlıca giriş yapabilirsiniz.": "If you link your Google account, you can sign in quickly with \"Continue with Google\" on the sign-in page.",
+  "Kodu tekrar gönder ({secondsLeft} sn)": "Resend code ({secondsLeft} s)",
+  "Konu en fazla {count} karakter olabilir.": {
+    "one": "The subject can be at most {count} character.",
+    "other": "The subject can be at most {count} characters."
+  },
+  "Mesaj en fazla {count} karakter olabilir.": {
+    "one": "The message can be at most {count} character.",
+    "other": "The message can be at most {count} characters."
+  },
+  "Payınız: {amount}": "Your share: {amount}",
+  "Sipariş #{orderNo}": "Order #{orderNo}",
+  "Sorularınızın cevabı {link} olabilir.": "The answer to your questions may be {link}.",
+  "Talebinize bu sayfadan yanıt verilir.": "Your request is answered on this page.",
+  "Waylo'ya katılmak için bilgilerinizi girin": "Enter your details to join Waylo",
+  "pazartesi": "Monday",
+  "{count} puan = {amount} TL": {
+    "one": "{count} point = {amount} TL",
+    "other": "{count} points = {amount} TL"
+  },
+  "{count} puan hesabınıza geri yüklendi": {
+    "one": "{count} point was restored to your account",
+    "other": "{count} points were restored to your account"
+  },
+  "{count} puan ödemesi bekleyen siparişte ayrıldı.": {
+    "one": "{count} point is reserved on an order awaiting payment.",
+    "other": "{count} points are reserved on an order awaiting payment."
+  },
+  "{count} yolcu": {
+    "one": "{count} passenger",
+    "other": "{count} passengers"
+  },
+  "{email} adresine 6 haneli bir kod gönderdik.": "We sent a 6-digit code to {email}.",
+  "{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.": "We sent a 6-digit code to {email}. The code is valid for 15 minutes.",
+  "{email} adresine 6 haneli bir şifre sıfırlama kodu gönderildi.": "A 6-digit password reset code was sent to {email}.",
+  "{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.": "Enter the 6-digit code sent to {email} and your new password. The code is valid for 15 minutes.",
+  "{label}, {number}. hane": "{label}, digit {number}",
+  "{name} hesabı sizinle bölüşmek istiyor": "{name} wants to split with you",
+  "Çalışma saatleri: {hours}.": "Working hours: {hours}.",
+  "İlk fiyat {price}": "First price {price}",
+  "Şimdi {price}": "Now {price}"
 }

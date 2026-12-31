@@ -7,12 +7,17 @@ import { useAuth } from '@/lib/auth';
 import PhotoBackground from '@/components/PhotoBackground';
 import CodeInput from '@/components/CodeInput';
 import ResendCodeButton from '@/components/ResendCodeButton';
+import { useT } from '@/lib/i18n-context';
+import type { TFn } from '@/lib/i18n';
+import { tNode } from '@/lib/i18n-node';
+import { errorText } from '@/lib/error-text';
 
-const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
+const passwordHint = (t: TFn) => t('Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı');
 const isStrongPassword = (p: string, email?: string) =>
   p.length >= 10 && p.length <= 128 && /\p{L}/u.test(p) && /\p{N}/u.test(p) && (!email || p.toLowerCase() !== email.trim().toLowerCase());
 
 function ResetContent() {
+  const { t, lang } = useT();
   const { resetPassword, forgotPassword } = useAuth();
   const searchParams = useSearchParams();
   // D72: /forgot-password sends a code and opens this screen with ?email=
@@ -31,17 +36,17 @@ function ResetContent() {
     e.preventDefault();
     setError('');
 
-    if (!email) { setError('E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.'); return; }
-    if (code.length !== 6) { setError('E-postanıza gelen 6 haneli kodu girin'); return; }
-    if (password !== confirm) { setError('Şifreler uyuşmuyor'); return; }
-    if (!isStrongPassword(password, email)) { setError(PASSWORD_HINT); return; }
+    if (!email) { setError(t('E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.')); return; }
+    if (code.length !== 6) { setError(t('E-postanıza gelen 6 haneli kodu girin')); return; }
+    if (password !== confirm) { setError(t('Şifreler uyuşmuyor')); return; }
+    if (!isStrongPassword(password, email)) { setError(passwordHint(t)); return; }
 
     setLoading(true);
     try {
       await resetPassword(email, code, password);
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Şifre sıfırlanamadı');
+      setError(errorText(err, t, lang, 'Şifre sıfırlanamadı'));
     } finally {
       setLoading(false);
     }
@@ -60,18 +65,18 @@ function ResetContent() {
             <div className="w-16 h-16 rounded-full bg-success-container flex items-center justify-center mx-auto mb-4">
               <span aria-hidden="true" className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
             </div>
-            <h2 className="text-lg font-semibold text-on-surface mb-2">Şifre Güncellendi!</h2>
-            <p className="text-sm text-on-surface-variant mb-6">Yeni şifrenizle giriş yapabilirsiniz.</p>
+            <h2 className="text-lg font-semibold text-on-surface mb-2">{t('Şifre Güncellendi!')}</h2>
+            <p className="text-sm text-on-surface-variant mb-6">{t('Yeni şifrenizle giriş yapabilirsiniz.')}</p>
             <Link href="/login"
               className="inline-flex items-center min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
-              Giriş Yap
+              {t('Giriş Yap')}
             </Link>
           </div>
         ) : (
           <>
-            <h1 className="text-lg font-semibold text-on-surface mb-1">Yeni Şifre Belirle</h1>
+            <h1 className="text-lg font-semibold text-on-surface mb-1">{t('Yeni Şifre Belirle')}</h1>
             <p className="text-sm text-on-surface-variant mb-6 text-center">
-              {email ? <><strong>{email}</strong> adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.</> : 'Yeni şifrenizi girin'}
+              {email ? <>{tNode(t, '{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.', 'email', <strong>{email}</strong>)}</> : t('Yeni şifrenizi girin')}
             </p>
 
             {error && (
@@ -82,33 +87,33 @@ function ResetContent() {
 
             <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4">
               <div className="flex flex-col gap-2 items-center">
-                <span className="text-xs font-medium text-on-surface-variant self-start">Sıfırlama kodu</span>
-                <CodeInput value={boxes} onChange={setBoxes} disabled={loading} label="Sıfırlama kodu" />
+                <span className="text-xs font-medium text-on-surface-variant self-start">{t('Sıfırlama kodu')}</span>
+                <CodeInput value={boxes} onChange={setBoxes} disabled={loading} label={t('Sıfırlama kodu')} />
                 {email && <ResendCodeButton send={() => forgotPassword(email)} onError={setError} />}
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-on-surface-variant">Yeni Şifre</label>
+                <label className="text-xs font-medium text-on-surface-variant">{t('Yeni Şifre')}</label>
                 <div className="relative">
                   <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                   <input type={showPass ? 'text' : 'password'} value={password}
                     onChange={e => setPassword(e.target.value)} required
                     className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
-                    placeholder="En az 10 karakter" />
-                  <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-3 top-1/2 -translate-y-1/2">
+                    placeholder={t('En az 10 karakter')} />
+                  <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? t('Şifreyi gizle') : t('Şifreyi göster')} className="absolute right-3 top-1/2 -translate-y-1/2">
                     <span aria-hidden="true" className="material-symbols-outlined text-outline text-[18px]">{showPass ? 'visibility_off' : 'visibility'}</span>
                   </button>
                 </div>
-                <p className="text-xs text-on-surface-variant">{PASSWORD_HINT}</p>
+                <p className="text-xs text-on-surface-variant">{passwordHint(t)}</p>
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-on-surface-variant">Şifre Tekrar</label>
+                <label className="text-xs font-medium text-on-surface-variant">{t('Şifre Tekrar')}</label>
                 <div className="relative">
                   <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                   <input type="password" value={confirm}
                     onChange={e => setConfirm(e.target.value)} required
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
-                    placeholder="Şifreyi tekrar girin" />
+                    placeholder={t('Şifreyi tekrar girin')} />
                 </div>
               </div>
 
@@ -116,7 +121,7 @@ function ResetContent() {
                 className="w-full min-h-11 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-50">
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-on-primary/30 border-t-on-primary rounded-full animate-spin mx-auto" />
-                ) : 'Şifreyi Güncelle'}
+                ) : t('Şifreyi Güncelle')}
               </button>
             </form>
           </>

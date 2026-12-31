@@ -8,10 +8,13 @@ import { hotelCoverUrl } from '@/lib/hotel-media';
 import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
 import { FAVOURITES_EMPTY_TEXT, FAVOURITE_FAILED_MESSAGE, favouriteHotels, favouritesApi } from '@/lib/favourites';
 import { FavouriteError, FavouriteHeart } from '@/components/FavouriteHeart';
+import { useT } from '@/lib/i18n-context';
+import { errorText } from '@/lib/error-text';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export default function FavouritesPage() {
+  const { t, lang } = useT();
   const [hotels, setHotels] = useState<Hotel[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyIds, setBusyIds] = useState<string[]>([]);
@@ -27,7 +30,7 @@ export default function FavouritesPage() {
           api.get<Hotel>(`/api/hotels/${encodeURIComponent(f.hotelId)}`).then(r => r.data, () => null)));
         if (alive) setHotels(favouriteHotels(favs, loaded));
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : 'Favoriler yüklenemedi');
+        if (alive) setError(errorText(e, t, lang, 'Favoriler yüklenemedi'));
       }
     })();
     return () => { alive = false; };
@@ -42,7 +45,7 @@ export default function FavouritesPage() {
       setWriteError(null);
     } catch {
       setHotels(before);
-      setWriteError(FAVOURITE_FAILED_MESSAGE);
+      setWriteError(t(FAVOURITE_FAILED_MESSAGE));
     } finally {
       setBusyIds(b => b.filter(x => x !== hotelId));
     }
@@ -50,14 +53,14 @@ export default function FavouritesPage() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold tracking-tight text-on-surface">Favorilerim</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-on-surface">{t('Favorilerim')}</h2>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       <FavouriteError message={writeError} onClose={() => setWriteError(null)} />
-      {!error && !hotels && <p className="py-12 text-center text-sm text-on-surface-variant">Favoriler yükleniyor...</p>}
+      {!error && !hotels && <p className="py-12 text-center text-sm text-on-surface-variant">{t('Favoriler yükleniyor...')}</p>}
       {hotels && hotels.length === 0 && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">favorite</span>
-          <p className="text-sm text-on-surface-variant">{FAVOURITES_EMPTY_TEXT}</p>
+          <p className="text-sm text-on-surface-variant">{t(FAVOURITES_EMPTY_TEXT)}</p>
         </div>
       )}
       {hotels && hotels.length > 0 && (

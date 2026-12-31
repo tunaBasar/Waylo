@@ -1,11 +1,13 @@
 import { api } from './api';
+import { trT, type TFn } from './i18n';
 
 export interface Friend { userId: string; displayName: string }
 export interface FriendRequest { id: string; displayName: string; createdAt: string }
 export interface FriendRequests { incoming: FriendRequest[]; outgoing: FriendRequest[] }
 
 /** Shown after every add attempt: the backend answers 202 identically, so the UI must not reveal whether the e-mail exists. */
-export const FRIEND_REQUEST_NEUTRAL_TEXT = 'Bu e-posta ile bir hesap varsa arkadaşlık isteği gönderildi.';
+export const friendRequestNeutralText = (t: TFn = trT) => t('Bu e-posta ile bir hesap varsa arkadaşlık isteği gönderildi.');
+export const FRIEND_REQUEST_NEUTRAL_TEXT = friendRequestNeutralText();
 
 const enc = encodeURIComponent;
 

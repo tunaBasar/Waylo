@@ -1961,5 +1961,8 @@
   "Yunanistan": "Greece",
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
-  "Yüklenmedi": "Not uploaded"
+  "Yüklenmedi": "Not uploaded",
+  "Kodu tekrar gönder ({secondsLeft} sn)": "Resend code ({secondsLeft} s)",
+  "{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.": "We sent a 6-digit code to {email}. The code is valid for 15 minutes.",
+  "{email} adresine gelen 6 haneli kodu ve yeni şifrenizi girin. Kod 15 dakika geçerli.": "Enter the 6-digit code sent to {email} and your new password. The code is valid for 15 minutes."
 }

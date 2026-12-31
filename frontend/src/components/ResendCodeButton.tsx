@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { cooldownSeconds, RESEND_COOLDOWN_SECONDS } from '@/lib/email-verification';
+import { useT } from '@/lib/i18n-context';
+import { errorText } from '@/lib/error-text';
 
 /** D72: "Kodu tekrar gönder" with a 60 s countdown (a code was just sent when the screen opens). */
 export default function ResendCodeButton({ send, onError, onSent }: {
@@ -9,13 +11,14 @@ export default function ResendCodeButton({ send, onError, onSent }: {
   onError: (message: string) => void;
   onSent?: () => void;
 }) {
+  const { t, lang } = useT();
   const [left, setLeft] = useState(RESEND_COOLDOWN_SECONDS);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (left <= 0) return;
-    const t = setTimeout(() => setLeft(s => s - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setLeft(s => s - 1), 1000);
+    return () => clearTimeout(timer);
   }, [left]);
 
   async function handle() {
@@ -27,7 +30,7 @@ export default function ResendCodeButton({ send, onError, onSent }: {
     } catch (err) {
       const wait = cooldownSeconds(err);
       if (wait !== null) setLeft(wait);
-      else onError(err instanceof Error ? err.message : 'Gönderilemedi');
+      else onError(errorText(err, t, lang, 'Gönderilemedi'));
     } finally {
       setSending(false);
     }
@@ -36,7 +39,7 @@ export default function ResendCodeButton({ send, onError, onSent }: {
   return (
     <button type="button" onClick={handle} disabled={sending || left > 0}
       className="text-sm text-primary font-semibold hover:text-primary-hover transition-colors disabled:text-on-surface-variant disabled:cursor-not-allowed">
-      {left > 0 ? `Kodu tekrar gönder (${left} sn)` : 'Kodu tekrar gönder'}
+      {left > 0 ? t('Kodu tekrar gönder ({secondsLeft} sn)', { secondsLeft: left }) : t('Kodu tekrar gönder')}
     </button>
   );
 }

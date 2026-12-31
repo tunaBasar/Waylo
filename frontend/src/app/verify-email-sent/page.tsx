@@ -6,8 +6,12 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
 import PhotoBackground from '@/components/PhotoBackground';
 import { safePath } from '@/lib/pending-next';
+import { useT } from '@/lib/i18n-context';
+import { tNode } from '@/lib/i18n-node';
+import { errorText } from '@/lib/error-text';
 
 function SentContent() {
+  const { t, lang } = useT();
   const { resendVerification } = useAuth();
   const params = useSearchParams();
   const email = params.get('email') ?? '';
@@ -23,10 +27,10 @@ function SentContent() {
     try {
       await resendVerification(email);
       setIsError(false);
-      setInfo('Yeni kod gönderildi.');
+      setInfo(t('Yeni kod gönderildi.'));
     } catch (err) {
       setIsError(true);
-      setInfo(err instanceof Error ? err.message : 'Gönderilemedi');
+      setInfo(errorText(err, t, lang, 'Gönderilemedi'));
     } finally {
       setSending(false);
     }
@@ -42,15 +46,15 @@ function SentContent() {
         <div className="w-16 h-16 rounded-full bg-warning-container flex items-center justify-center mb-4">
           <span aria-hidden="true" className="material-symbols-outlined text-on-warning-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>mail</span>
         </div>
-        <h1 className="text-lg font-semibold text-on-surface">E-postanızı Doğrulayın</h1>
+        <h1 className="text-lg font-semibold text-on-surface">{t('E-postanızı Doğrulayın')}</h1>
         <p className="text-sm text-on-surface-variant mt-2 mb-6">
-          {email ? <><strong>{email}</strong> adresine 6 haneli bir kod gönderdik.</> : 'E-posta adresinize 6 haneli bir kod gönderdik.'}
-          {' '}Kodu doğrulama ekranına girin.
+          {email ? <>{tNode(t, '{email} adresine 6 haneli bir kod gönderdik.', 'email', <strong>{email}</strong>)}</> : t('E-posta adresinize 6 haneli bir kod gönderdik.')}
+          {' '}{t('Kodu doğrulama ekranına girin.')}
         </p>
         {email && (
           <Link href={`/verify?email=${encodeURIComponent(email)}${next ? `&next=${encodeURIComponent(next)}` : ''}`}
             className="mb-4 min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
-            Kodu gir
+            {t('Kodu gir')}
           </Link>
         )}
 
@@ -60,10 +64,10 @@ function SentContent() {
 
         <button type="button" onClick={handleResend} disabled={sending || !email}
           className="min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-50">
-          Tekrar gönder
+          {t('Tekrar gönder')}
         </button>
         <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="mt-4 text-sm text-primary font-medium hover:text-primary-hover transition-colors">
-          Giriş sayfasına dön
+          {t('Giriş sayfasına dön')}
         </Link>
       </div>
     </div>

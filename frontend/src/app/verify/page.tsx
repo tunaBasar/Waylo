@@ -10,11 +10,16 @@ import CodeInput from '@/components/CodeInput';
 import ResendCodeButton from '@/components/ResendCodeButton';
 import { readPendingNext, safePath } from '@/lib/pending-next';
 import { FormError, useFormError } from '@/lib/form-errors';
+import { useT } from '@/lib/i18n-context';
+import type { TFn } from '@/lib/i18n';
+import { tNode } from '@/lib/i18n-node';
+import { errorText } from '@/lib/error-text';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 /** D72: register and unverified login land here with ?email=; the 6-digit code signs the user in. */
 function CodeContent({ email, next }: { email: string; next: string | null }) {
+  const { t, lang } = useT();
   const { verifyEmailCode, resendVerification } = useAuth();
   const [boxes, setBoxes] = useState<string[]>(['', '', '', '', '', '']);
   const { error, attempt, setError } = useFormError();
@@ -29,7 +34,7 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
     try {
       await verifyEmailCode(email, code, next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Doğrulama başarısız');
+      setError(errorText(err, t, lang, 'Doğrulama başarısız'));
       setBusy(false);
     }
   }
@@ -41,21 +46,21 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
           <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
           <span className="text-2xl font-bold text-on-surface">Waylo</span>
         </div>
-        <h1 className="text-lg font-semibold text-on-surface">E-postanızı doğrulayın</h1>
+        <h1 className="text-lg font-semibold text-on-surface">{t('E-postanızı doğrulayın')}</h1>
         <p className="text-sm text-on-surface-variant">
-          <strong>{email}</strong> adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.
+          {tNode(t, '{email} adresine 6 haneli bir kod gönderdik. Kod 15 dakika geçerli.', 'email', <strong>{email}</strong>)}
         </p>
         <CodeInput value={boxes} onChange={setBoxes} disabled={busy} autoFocusFirst invalid={!!error} errorId="verify-error" />
         <FormError id="verify-error" message={error} attempt={attempt} />
         {info && <p role="status" className="text-sm text-on-surface-variant">{info}</p>}
         <button type="submit" disabled={busy || code.length !== 6}
           className="w-full min-h-11 py-3 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-50">
-          Doğrula ve giriş yap
+          {t('Doğrula ve giriş yap')}
         </button>
         <ResendCodeButton send={() => resendVerification(email)} onError={setError}
-          onSent={() => setInfo('Yeni kod gönderildi.')} />
+          onSent={() => setInfo(t('Yeni kod gönderildi.'))} />
         <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="text-sm text-primary font-medium hover:text-primary-hover transition-colors">
-          Giriş sayfasına dön
+          {t('Giriş sayfasına dön')}
         </Link>
       </form>
     </div>
@@ -63,13 +68,13 @@ function CodeContent({ email, next }: { email: string; next: string | null }) {
 }
 
 /** Links sent before D72 (valid 24 h) still open /verify?token=. */
-async function verifyLegacyLink(token: string): Promise<{ success: boolean; message: string }> {
+async function verifyLegacyLink(token: string, t: TFn): Promise<{ success: boolean; message: string }> {
   try {
     const res = await fetch(`${API_BASE}/api/auth/verify?token=${encodeURIComponent(token)}`);
     const body = await res.json();
     return { success: !!body.success, message: body.message ?? '' };
   } catch {
-    return { success: false, message: 'Doğrulama sırasında bir hata oluştu' };
+    return { success: false, message: t('Doğrulama sırasında bir hata oluştu') };
   }
 }
 
@@ -82,6 +87,7 @@ function VerifyContent() {
 }
 
 function LegacyContent() {
+  const { t } = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
@@ -92,14 +98,14 @@ function LegacyContent() {
   useEffect(() => {
     if (!token) return;
 
-    verifyLegacyLink(token).then(result => {
+    verifyLegacyLink(token, t).then(result => {
       setStatus(result.success ? 'success' : 'error');
       setMessage(result.message);
     }).catch(() => {
       setStatus('error');
-      setMessage('Doğrulama sırasında bir hata oluştu');
+      setMessage(t('Doğrulama sırasında bir hata oluştu'));
     });
-  }, [token]);
+  }, [token, t]);
 
   useEffect(() => {
     if (status !== 'success') return;
@@ -108,7 +114,7 @@ function LegacyContent() {
   }, [status, router, urlNext]);
 
   const displayStatus = token ? status : 'error';
-  const displayMessage = token ? message : 'Doğrulama kodu için e-posta adresi bulunamadı. Lütfen giriş yapın.';
+  const displayMessage = token ? message : t('Doğrulama kodu için e-posta adresi bulunamadı. Lütfen giriş yapın.');
 
   return (
     <div className="relative w-full max-w-md mx-4 z-10">
@@ -121,8 +127,8 @@ function LegacyContent() {
         {displayStatus === 'loading' && (
           <>
             <div className="w-12 h-12 border-3 border-primary/30 border-t-primary rounded-full animate-spin mb-4" />
-            <h2 className="text-lg font-semibold text-on-surface">E-posta Doğrulanıyor...</h2>
-            <p className="text-sm text-on-surface-variant mt-2">Lütfen bekleyin</p>
+            <h2 className="text-lg font-semibold text-on-surface">{t('E-posta Doğrulanıyor...')}</h2>
+            <p className="text-sm text-on-surface-variant mt-2">{t('Lütfen bekleyin')}</p>
           </>
         )}
 
@@ -131,11 +137,11 @@ function LegacyContent() {
             <div className="w-16 h-16 rounded-full bg-success-container flex items-center justify-center mb-4">
               <span aria-hidden="true" className="material-symbols-outlined text-on-success-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
             </div>
-            <h2 className="text-lg font-semibold text-on-surface">E-posta Doğrulandı!</h2>
+            <h2 className="text-lg font-semibold text-on-surface">{t('E-posta Doğrulandı!')}</h2>
             <p className="text-sm text-on-surface-variant mt-2 mb-6">{displayMessage}</p>
             <Link href={(urlNext || readPendingNext()) ? `/login?next=${encodeURIComponent((urlNext || readPendingNext()) as string)}` : '/login'}
               className="inline-flex items-center min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
-              Giriş Yap
+              {t('Giriş Yap')}
             </Link>
           </>
         )}
@@ -145,11 +151,11 @@ function LegacyContent() {
             <div className="w-16 h-16 rounded-full bg-error-container flex items-center justify-center mb-4">
               <span aria-hidden="true" className="material-symbols-outlined text-on-error-container text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>error</span>
             </div>
-            <h2 className="text-lg font-semibold text-on-surface">Doğrulama Başarısız</h2>
+            <h2 className="text-lg font-semibold text-on-surface">{t('Doğrulama Başarısız')}</h2>
             <p className="text-sm text-on-surface-variant mt-2 mb-6">{displayMessage}</p>
             <Link href="/login"
               className="inline-flex items-center min-h-11 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
-              Girişe Dön
+              {t('Girişe Dön')}
             </Link>
           </>
         )}

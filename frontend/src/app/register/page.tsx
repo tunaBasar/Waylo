@@ -9,14 +9,17 @@ import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { GOOGLE_FAILED_MESSAGE, googleButtonVisible } from '@/lib/google-signin';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { LegalNotice } from '@/components/legal/LegalNotice';
+import { useT } from '@/lib/i18n-context';
+import type { TFn } from '@/lib/i18n';
+import { errorText } from '@/lib/error-text';
 
-const MISMATCH = 'Şifreler uyuşmuyor';
 
-const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
+const passwordHint = (t: TFn) => t('Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı');
 const isStrongPassword = (p: string, email?: string) =>
   p.length >= 10 && p.length <= 128 && /\p{L}/u.test(p) && /\p{N}/u.test(p) && (!email || p.toLowerCase() !== email.trim().toLowerCase());
 
 export default function RegisterPage() {
+  const { t, lang } = useT();
   const { register, loginWithGoogle } = useAuth();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -28,13 +31,13 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (form.password !== form.confirm) { setError(MISMATCH); return; }
-    if (!isStrongPassword(form.password, form.email)) { setError(PASSWORD_HINT); return; }
+    if (form.password !== form.confirm) { setError(t('Şifreler uyuşmuyor')); return; }
+    if (!isStrongPassword(form.password, form.email)) { setError(passwordHint(t)); return; }
     setLoading(true);
     try {
       await register({ firstName: form.firstName, lastName: form.lastName, email: form.email, password: form.password }, new URLSearchParams(window.location.search).get('next'));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Kayıt oluşturulamadı. Bu e-posta zaten kullanılmış olabilir.');
+      setError(errorText(cause, t, lang, 'Kayıt oluşturulamadı. Bu e-posta zaten kullanılmış olabilir.'));
     } finally {
       setLoading(false);
     }
@@ -46,7 +49,7 @@ export default function RegisterPage() {
     try {
       await loginWithGoogle(idToken, new URLSearchParams(window.location.search).get('next'), false);
     } catch (cause) {
-      setError(cause instanceof Error && cause.message ? cause.message : GOOGLE_FAILED_MESSAGE);
+      setError(errorText(cause, t, lang, GOOGLE_FAILED_MESSAGE));
     } finally {
       setLoading(false);
     }
@@ -64,8 +67,8 @@ export default function RegisterPage() {
               <span aria-hidden="true" className="material-symbols-outlined text-primary text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>flight</span>
               <span className="text-2xl font-bold text-on-surface">Waylo</span>
             </div>
-            <h1 className="text-lg font-semibold text-on-surface mb-1">Hesap Oluştur</h1>
-            <p className="text-sm text-on-surface-variant">Waylo&apos;ya katılmak için bilgilerinizi girin</p>
+            <h1 className="text-lg font-semibold text-on-surface mb-1">{t('Hesap Oluştur')}</h1>
+            <p className="text-sm text-on-surface-variant">{t("Waylo'ya katılmak için bilgilerinizi girin")}</p>
           </div>
 
           <FormError id={`${uid}-err`} message={error} attempt={attempt} icon="error" scope={formRef}
@@ -74,59 +77,59 @@ export default function RegisterPage() {
           <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label htmlFor={`${uid}-first`} className="text-xs font-medium text-on-surface-variant">Ad</label>
+                <label htmlFor={`${uid}-first`} className="text-xs font-medium text-on-surface-variant">{t('Ad')}</label>
                 <div className="relative">
                   <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">person</span>
                   <input id={`${uid}-first`} type="text" value={form.firstName} onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} required
                     className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
-                    placeholder="Adınız" />
+                    placeholder={t('Adınız')} />
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <label htmlFor={`${uid}-last`} className="text-xs font-medium text-on-surface-variant">Soyad</label>
+                <label htmlFor={`${uid}-last`} className="text-xs font-medium text-on-surface-variant">{t('Soyad')}</label>
                 <div className="relative">
                   <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">badge</span>
                   <input id={`${uid}-last`} type="text" value={form.lastName} onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} required
                     className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
-                    placeholder="Soyadınız" />
+                    placeholder={t('Soyadınız')} />
                 </div>
               </div>
             </div>
 
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${uid}-email`} className="text-xs font-medium text-on-surface-variant">E-posta</label>
+              <label htmlFor={`${uid}-email`} className="text-xs font-medium text-on-surface-variant">{t('E-posta')}</label>
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">alternate_email</span>
                 <input id={`${uid}-email`} type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required
-                  {...fieldErrorProps(`${uid}-err`, error && error !== PASSWORD_HINT && error !== MISMATCH ? error : null)}
+                  {...fieldErrorProps(`${uid}-err`, error && error !== passwordHint(t) && error !== t('Şifreler uyuşmuyor') ? error : null)}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="ornek@waylo.com" />
               </div>
             </div>
 
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${uid}-pass`} className="text-xs font-medium text-on-surface-variant">Şifre</label>
+              <label htmlFor={`${uid}-pass`} className="text-xs font-medium text-on-surface-variant">{t('Şifre')}</label>
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-pass`} type={showPass ? 'text' : 'password'} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} required
-                  {...fieldErrorProps(`${uid}-err`, error === PASSWORD_HINT ? error : null)}
+                  {...fieldErrorProps(`${uid}-err`, error === passwordHint(t) ? error : null)}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  placeholder="En az 10 karakter" />
-                <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-3 top-1/2 -translate-y-1/2">
+                  placeholder={t('En az 10 karakter')} />
+                <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? t('Şifreyi gizle') : t('Şifreyi göster')} className="absolute right-3 top-1/2 -translate-y-1/2">
                   <span aria-hidden="true" className="material-symbols-outlined text-outline text-[18px]">{showPass ? 'visibility_off' : 'visibility'}</span>
                 </button>
               </div>
-                <p className="text-xs text-on-surface-variant">{PASSWORD_HINT}</p>
+                <p className="text-xs text-on-surface-variant">{passwordHint(t)}</p>
             </div>
 
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${uid}-confirm`} className="text-xs font-medium text-on-surface-variant">Şifre Tekrar</label>
+              <label htmlFor={`${uid}-confirm`} className="text-xs font-medium text-on-surface-variant">{t('Şifre Tekrar')}</label>
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-confirm`} type="password" value={form.confirm} onChange={e => setForm(f => ({ ...f, confirm: e.target.value }))} required
-                  {...fieldErrorProps(`${uid}-err`, error === MISMATCH ? error : null)}
+                  {...fieldErrorProps(`${uid}-err`, error === t('Şifreler uyuşmuyor') ? error : null)}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  placeholder="Şifreyi tekrar girin" />
+                  placeholder={t('Şifreyi tekrar girin')} />
               </div>
             </div>
 
@@ -135,7 +138,7 @@ export default function RegisterPage() {
               className="w-full min-h-11 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 mt-1">
               {loading ? (
                 <div className="w-5 h-5 border-2 border-on-primary/30 border-t-on-primary rounded-full animate-spin mx-auto" />
-              ) : 'Kayıt Ol'}
+              ) : t('Kayıt Ol')}
             </button>
           </form>
 
@@ -149,13 +152,13 @@ export default function RegisterPage() {
           )}
 
           <p className="mt-4 text-center text-xs text-on-surface-variant">
-            Otel, araç kiralama veya otobüs işletmeniz mi? <Link href="/isletme" className="font-semibold text-primary">Waylo İşletme</Link> sayfasından başvurun.
+            {t('Otel, araç kiralama veya otobüs işletmeniz mi?')}{' '}<Link href="/isletme" className="font-semibold text-primary">{t('Waylo İşletme')}</Link>{' '}{t('sayfasından başvurun.')}
           </p>
 
           <div className="mt-4 text-center">
             <p className="text-sm text-on-surface-variant">
-              Zaten hesabınız var mı?{' '}
-              <KeepNextLink href="/login" className="text-primary font-semibold hover:text-primary-hover transition-colors">Giriş Yap</KeepNextLink>
+              {t('Zaten hesabınız var mı?')}{' '}
+              <KeepNextLink href="/login" className="text-primary font-semibold hover:text-primary-hover transition-colors">{t('Giriş Yap')}</KeepNextLink>
             </p>
           </div>
         </div>

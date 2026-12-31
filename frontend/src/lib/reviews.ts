@@ -1,5 +1,6 @@
 /** Verified hotel review API client (RM-29). */
 import { api } from '@/lib/api';
+import { trT, type TFn } from './i18n';
 
 export interface HotelReview {
   id: string;
@@ -55,17 +56,19 @@ export function scoreLabel(score: number | null | undefined): string | null {
 }
 
 /** When a stay becomes reviewable (RM-29: a recorded check-out is required). */
-export const REVIEW_WHEN_HINT = 'Konaklamanız tamamlanıp çıkışınız (check-out) kaydedildikten sonra değerlendirme yapabilirsiniz.';
+export const reviewWhenHint = (t: TFn = trT) => t('Konaklamanız tamamlanıp çıkışınız (check-out) kaydedildikten sonra değerlendirme yapabilirsiniz.');
+export const REVIEW_WHEN_HINT = reviewWhenHint();
 
-export const REVIEW_REASON_MESSAGE: Record<string, string> = {
-  REVIEW_NOT_CHECKED_OUT: 'Bu konaklama için çıkışınız (check-out) henüz kaydedilmedi. ' + REVIEW_WHEN_HINT,
-  REVIEW_NOT_CHECKED_IN: 'Bu konaklama için giriş (check-in) kaydedilmediği için değerlendirme yapılamıyor.',
-  REVIEW_CANCELLED_OR_NO_SHOW: 'İptal edilen veya gelinmeyen konaklamalar değerlendirilemez.',
-  REVIEW_ORDER_NOT_CONFIRMED: 'Siparişiniz onaylanmadığı için değerlendirme yapılamıyor.',
-  ORG_MEMBER_CANNOT_REVIEW: 'Bu otelin işletmesinde çalışan hesaplar otele değerlendirme yapamaz.',
-};
+const reviewReasonMessages = (t: TFn): Record<string, string> => ({
+  REVIEW_NOT_CHECKED_OUT: `${t('Bu konaklama için çıkışınız (check-out) henüz kaydedilmedi.')} ${reviewWhenHint(t)}`,
+  REVIEW_NOT_CHECKED_IN: t('Bu konaklama için giriş (check-in) kaydedilmediği için değerlendirme yapılamıyor.'),
+  REVIEW_CANCELLED_OR_NO_SHOW: t('İptal edilen veya gelinmeyen konaklamalar değerlendirilemez.'),
+  REVIEW_ORDER_NOT_CONFIRMED: t('Siparişiniz onaylanmadığı için değerlendirme yapılamıyor.'),
+  ORG_MEMBER_CANNOT_REVIEW: t('Bu otelin işletmesinde çalışan hesaplar otele değerlendirme yapamaz.'),
+});
+export const REVIEW_REASON_MESSAGE: Record<string, string> = reviewReasonMessages(trT);
 
 /** Turkish message for a failed review submission; unknown codes keep the server message. */
-export function reviewErrorMessage(code: string | null | undefined, fallback: string): string {
-  return (code && REVIEW_REASON_MESSAGE[code]) || fallback || 'Değerlendirme gönderilemedi';
+export function reviewErrorMessage(code: string | null | undefined, fallback: string, t: TFn = trT): string {
+  return (code && reviewReasonMessages(t)[code]) || fallback || t('Değerlendirme gönderilemedi');
 }

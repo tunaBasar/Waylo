@@ -2,8 +2,14 @@
  * Google sign-in switches (GOOGLE-SIGNIN-CONTRACT.md section 2). Pure and import-free so node tests can load it.
  * The OAuth client id is public (it is in every Google page source); with no id nothing is shown.
  */
-export const GOOGLE_FAILED_MESSAGE = 'Google ile giriş yapılamadı. Lütfen tekrar deneyin.';
-export const GOOGLE_BUTTON_TEXT = 'Google ile devam et';
+type TFn = (text: string, values?: Record<string, string | number>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
+// Turkish source texts; screens pass them through their t().
+export const googleFailedMessage = (t: TFn = trT) => t('Google ile giriş yapılamadı. Lütfen tekrar deneyin.');
+export const googleButtonText = (t: TFn = trT) => t('Google ile devam et');
+export const GOOGLE_FAILED_MESSAGE = googleFailedMessage();
+export const GOOGLE_BUTTON_TEXT = googleButtonText();
 
 /** The configured client id, or '' when the feature is off. */
 export function googleClientId(raw: string | undefined | null): string {
@@ -15,8 +21,10 @@ export function googleButtonVisible(raw: string | undefined | null): boolean {
   return googleClientId(raw) !== '';
 }
 
-export const GOOGLE_LINK_TITLE = 'Google hesabınızı bağlayın';
-export const GOOGLE_LINK_DONE = 'Google hesabı bağlandı.';
+export const googleLinkTitle = (t: TFn = trT) => t('Google hesabınızı bağlayın');
+export const googleLinkDone = (t: TFn = trT) => t('Google hesabı bağlandı.');
+export const GOOGLE_LINK_TITLE = googleLinkTitle();
+export const GOOGLE_LINK_DONE = googleLinkDone();
 
 export type GoogleLinkStatus = { enabled: boolean; linked: boolean; hasPassword: boolean };
 

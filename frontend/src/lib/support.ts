@@ -1,4 +1,5 @@
 import { api } from './api';
+import { trT, type TFn } from './i18n';
 
 export type SupportStatus = 'OPEN' | 'ANSWERED' | 'CLOSED';
 export type SupportRole = 'CUSTOMER' | 'PARTNER' | 'ADMIN';
@@ -6,19 +7,21 @@ export type SupportRole = 'CUSTOMER' | 'PARTNER' | 'ADMIN';
 /** Topic of a case without an order (PERSONA-FIXES 11.1). */
 export type SupportTopic = 'GENERAL' | 'BEFORE_ORDER' | 'ACCESSIBILITY' | 'BUSINESS';
 
-export const TOPIC_LABEL: Record<SupportTopic, string> = {
-  GENERAL: 'Genel soru',
-  BEFORE_ORDER: 'Satın almadan önce bir soru',
-  ACCESSIBILITY: 'Erişilebilirlik ve özel ihtiyaç',
-  BUSINESS: 'İşletme başvurusu ve panel',
-};
+const topicLabels = (t: TFn): Record<SupportTopic, string> => ({
+  GENERAL: t('Genel soru'),
+  BEFORE_ORDER: t('Satın almadan önce bir soru'),
+  ACCESSIBILITY: t('Erişilebilirlik ve özel ihtiyaç'),
+  BUSINESS: t('İşletme başvurusu ve panel'),
+});
+export const TOPIC_LABEL: Record<SupportTopic, string> = topicLabels(trT);
+export const topicLabel = (k: SupportTopic, t: TFn = trT) => topicLabels(t)[k];
 
 export const TOPIC_ORDER: SupportTopic[] = ['GENERAL', 'BEFORE_ORDER', 'ACCESSIBILITY', 'BUSINESS'];
 
 /** The one line under a case title: the order, else the topic. A case without an order never prints "Sipariş #null". */
-export function caseOrigin(c: { orderId: string | null; topic?: SupportTopic | null }): string {
-  if (c.orderId) return `Sipariş #${c.orderId}`;
-  return c.topic ? TOPIC_LABEL[c.topic] : 'Genel talep';
+export function caseOrigin(c: { orderId: string | null; topic?: SupportTopic | null }, t: TFn = trT): string {
+  if (c.orderId) return t('Sipariş #{orderNo}', { orderNo: c.orderId });
+  return c.topic ? topicLabels(t)[c.topic] : t('Genel talep');
 }
 
 export interface SupportMessage {
@@ -55,11 +58,13 @@ export interface SupportCapabilities {
 export const SUBJECT_MAX = 150;
 export const BODY_MAX = 4000;
 
-export const STATUS_LABEL: Record<SupportStatus, string> = {
-  OPEN: 'Açık',
-  ANSWERED: 'Yanıtlandı',
-  CLOSED: 'Kapalı',
-};
+const statusLabels = (t: TFn): Record<SupportStatus, string> => ({
+  OPEN: t('Açık'),
+  ANSWERED: t('Yanıtlandı'),
+  CLOSED: t('Kapalı'),
+});
+export const STATUS_LABEL: Record<SupportStatus, string> = statusLabels(trT);
+export const statusLabel = (s: SupportStatus, t: TFn = trT) => statusLabels(t)[s];
 
 export type StatusTone = 'success' | 'warning' | 'error' | 'neutral';
 
@@ -69,11 +74,13 @@ export const STATUS_TONE: Record<SupportStatus, StatusTone> = {
   CLOSED: 'neutral',
 };
 
-export const ROLE_LABEL: Record<SupportRole, string> = {
-  CUSTOMER: 'Müşteri',
-  PARTNER: 'İşletme',
+const roleLabels = (t: TFn): Record<SupportRole, string> => ({
+  CUSTOMER: t('Müşteri'),
+  PARTNER: t('İşletme'),
   ADMIN: 'Waylo',
-};
+});
+export const ROLE_LABEL: Record<SupportRole, string> = roleLabels(trT);
+export const roleLabel = (r: SupportRole, t: TFn = trT) => roleLabels(t)[r];
 
 /** Anyone in the thread may reply until the case is closed. */
 export function canReply(status: SupportStatus, role: SupportRole): boolean {
@@ -85,37 +92,38 @@ export function canClose(status: SupportStatus, role: SupportRole): boolean {
   return status !== 'CLOSED' && (role === 'CUSTOMER' || role === 'ADMIN');
 }
 
-export function validateMessage(body: string): string | null {
-  if (!body.trim()) return 'Mesaj boş olamaz.';
-  if (body.length > BODY_MAX) return `Mesaj en fazla ${BODY_MAX} karakter olabilir.`;
+export function validateMessage(body: string, t: TFn = trT): string | null {
+  if (!body.trim()) return t('Mesaj boş olamaz.');
+  if (body.length > BODY_MAX) return t('Mesaj en fazla {count} karakter olabilir.', { count: BODY_MAX });
   return null;
 }
 
-export function validateNewCase(subject: string, message: string): { subject: string | null; message: string | null } {
+export function validateNewCase(subject: string, message: string, t: TFn = trT): { subject: string | null; message: string | null } {
   let s: string | null = null;
-  if (!subject.trim()) s = 'Konu boş olamaz.';
-  else if (subject.length > SUBJECT_MAX) s = `Konu en fazla ${SUBJECT_MAX} karakter olabilir.`;
-  return { subject: s, message: validateMessage(message) };
+  if (!subject.trim()) s = t('Konu boş olamaz.');
+  else if (subject.length > SUBJECT_MAX) s = t('Konu en fazla {count} karakter olabilir.', { count: SUBJECT_MAX });
+  return { subject: s, message: validateMessage(message, t) };
 }
 
-export const NO_PHONE_TEXT = 'Telefonla destek henüz yok. Talebinize bu sayfadan yanıt verilir.';
+const noPhoneText = (t: TFn) => t('Telefonla destek henüz yok. Talebinize bu sayfadan yanıt verilir.');
+export const NO_PHONE_TEXT = noPhoneText(trT);
 
-export function capabilitiesText(cap: SupportCapabilities): string {
-  if (cap.decisionPending) return NO_PHONE_TEXT;
+export function capabilitiesText(cap: SupportCapabilities, t: TFn = trT): string {
+  if (cap.decisionPending) return noPhoneText(t);
   const parts: string[] = [];
-  if (cap.channels.length > 0) parts.push(`Destek kanalları: ${cap.channels.join(', ')}.`);
-  if (cap.hours) parts.push(`Çalışma saatleri: ${cap.hours}.`);
-  if (parts.length === 0) parts.push('Talebinize bu sayfadan yanıt verilir.');
+  if (cap.channels.length > 0) parts.push(t('Destek kanalları: {channels}.', { channels: cap.channels.join(', ') }));
+  if (cap.hours) parts.push(t('Çalışma saatleri: {hours}.', { hours: cap.hours }));
+  if (parts.length === 0) parts.push(t('Talebinize bu sayfadan yanıt verilir.'));
   return parts.join(' ');
 }
 
 /** Topic form: the topic ("Konu") is required, the title ("Başlık") and message as for an order case. */
-export function validateNewTopicCase(topic: SupportTopic | '', subject: string, message: string):
+export function validateNewTopicCase(topic: SupportTopic | '', subject: string, message: string, t: TFn = trT):
   { topic: string | null; subject: string | null; message: string | null } {
   let s: string | null = null;
-  if (!subject.trim()) s = 'Başlık boş olamaz.';
-  else if (subject.length > SUBJECT_MAX) s = `Başlık en fazla ${SUBJECT_MAX} karakter olabilir.`;
-  return { topic: topic ? null : 'Bir konu seçin.', subject: s, message: validateMessage(message) };
+  if (!subject.trim()) s = t('Başlık boş olamaz.');
+  else if (subject.length > SUBJECT_MAX) s = t('Başlık en fazla {count} karakter olabilir.', { count: SUBJECT_MAX });
+  return { topic: topic ? null : t('Bir konu seçin.'), subject: s, message: validateMessage(message, t) };
 }
 
 /** "?topic=BUSINESS" of /support: only the four known topics count. */

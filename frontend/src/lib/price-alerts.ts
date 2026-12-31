@@ -1,4 +1,5 @@
 import { api } from './api';
+import { trT, type TFn } from './i18n';
 
 /** One price alert as crm-service returns it (SEARCH-DISCOVERY-CONTRACT.md section 18.1). */
 export interface PriceAlert {
@@ -25,9 +26,12 @@ export interface PriceAlertRequest {
   adults?: number;
 }
 
-export const PRICE_ALERT_BUTTON_LABEL = 'Fiyat alarmı kur';
-export const PRICE_ALERTS_EMPTY_TEXT = 'Henüz fiyat alarminiz yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.';
-export const PRICE_ALERT_FAILED_TEXT = 'Fiyat alarmı kurulamadı. Tekrar deneyin.';
+export const priceAlertButtonLabel = (t: TFn = trT) => t('Fiyat alarmı kur');
+export const PRICE_ALERT_BUTTON_LABEL = priceAlertButtonLabel();
+export const priceAlertsEmptyText = (t: TFn = trT) => t('Henüz fiyat alarminiz yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.');
+export const PRICE_ALERTS_EMPTY_TEXT = priceAlertsEmptyText();
+export const priceAlertFailedText = (t: TFn = trT) => t('Fiyat alarmı kurulamadı. Tekrar deneyin.');
+export const PRICE_ALERT_FAILED_TEXT = priceAlertFailedText();
 
 const enc = encodeURIComponent;
 
@@ -48,12 +52,12 @@ export function alertRequestFromBusSearch(s: { fromCity: string; toCity: string;
 }
 
 /** Text under the button after a create call: 201 / 200 or the backend error code. */
-export function createResultText(result: number | string | null | undefined): string {
-  if (result === 201) return 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.';
-  if (result === 200) return 'Bu arama için alarminiz zaten var.';
-  if (result === 'PRICE_ALERT_LIMIT') return 'En fazla 10 aktif fiyat alarminiz olabilir.';
-  if (result === 'PRICE_ALERT_INVALID') return 'Bu arama için alarm kurulamaz. Tarih ve yolcu sayısını kontrol edin.';
-  return PRICE_ALERT_FAILED_TEXT;
+export function createResultText(result: number | string | null | undefined, t: TFn = trT): string {
+  if (result === 201) return t('Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
+  if (result === 200) return t('Bu arama için alarminiz zaten var.');
+  if (result === 'PRICE_ALERT_LIMIT') return t('En fazla 10 aktif fiyat alarminiz olabilir.');
+  if (result === 'PRICE_ALERT_INVALID') return t('Bu arama için alarm kurulamaz. Tarih ve yolcu sayısını kontrol edin.');
+  return priceAlertFailedText(t);
 }
 
 /** "IST -> AYT" (buses: the city names). */
@@ -62,31 +66,31 @@ export function alertRoute(a: Pick<PriceAlert, 'origin' | 'destination'>): strin
 }
 
 /** "12 Aralık 2026" from a yyyy-MM-dd date, independent of the machine time zone. */
-export function alertDateText(iso: string): string {
+export function alertDateText(iso: string, locale = 'tr-TR'): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 /** "2 yolcu" for flights, null for buses. */
-export function alertPassengersText(a: Pick<PriceAlert, 'vertical' | 'adults'>): string | null {
-  return a.vertical === 'FLIGHT' ? `${a.adults} yolcu` : null;
+export function alertPassengersText(a: Pick<PriceAlert, 'vertical' | 'adults'>, t: TFn = trT): string | null {
+  return a.vertical === 'FLIGHT' ? t('{count} yolcu', { count: a.adults }) : null;
 }
 
-const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+const money = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
 
 /** "Ilk fiyat 1.650,00 TL"; null when no baseline price was read. */
-export function alertFirstPriceText(a: Pick<PriceAlert, 'baselinePrice' | 'currency'>): string | null {
-  return a.baselinePrice == null ? null : `İlk fiyat ${money(a.baselinePrice, a.currency ?? 'TRY')}`;
+export function alertFirstPriceText(a: Pick<PriceAlert, 'baselinePrice' | 'currency'>, t: TFn = trT, locale = 'tr-TR'): string | null {
+  return a.baselinePrice == null ? null : t('İlk fiyat {price}', { price: money(a.baselinePrice, a.currency ?? 'TRY', locale) });
 }
 
 /** "Simdi 1.480,00 TL" or "Satista yok" when nothing is on sale. */
-export function alertNowPriceText(a: Pick<PriceAlert, 'lastPrice' | 'currency'>): string {
-  return a.lastPrice == null ? 'Satışta yok' : `Şimdi ${money(a.lastPrice, a.currency ?? 'TRY')}`;
+export function alertNowPriceText(a: Pick<PriceAlert, 'lastPrice' | 'currency'>, t: TFn = trT, locale = 'tr-TR'): string {
+  return a.lastPrice == null ? t('Satışta yok') : t('Şimdi {price}', { price: money(a.lastPrice, a.currency ?? 'TRY', locale) });
 }
 
-export function alertStatusText(status: PriceAlert['status']): string {
-  return status === 'ACTIVE' ? 'Aktif' : 'Süresi doldu';
+export function alertStatusText(status: PriceAlert['status'], t: TFn = trT): string {
+  return status === 'ACTIVE' ? t('Aktif') : t('Süresi doldu');
 }
 
 /** The search page of this alert, in the keys those pages read (flights: from/to/date/adults>1, bus: from/to/date). */

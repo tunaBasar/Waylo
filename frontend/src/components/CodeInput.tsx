@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { fillCodeBoxes } from '@/lib/email-verification';
+import { useT } from '@/lib/i18n-context';
 
 /** D72: six boxes for the e-mailed code. Pasting all 6 digits fills every box; numeric keyboard on phones. */
-export default function CodeInput({ value, onChange, disabled, label = 'Doğrulama kodu', autoFocusFirst, invalid, errorId }: {
+export default function CodeInput({ value, onChange, disabled, label: labelProp, autoFocusFirst, invalid, errorId }: {
   value: string[];
   onChange: (boxes: string[]) => void;
   disabled?: boolean;
@@ -15,6 +16,8 @@ export default function CodeInput({ value, onChange, disabled, label = 'Doğrula
   invalid?: boolean;
   errorId?: string;
 }) {
+  const { t } = useT();
+  const label = labelProp ?? t('Doğrulama kodu');
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useEffect(() => { if (autoFocusFirst) refs.current[0]?.focus(); }, [autoFocusFirst]);
 
@@ -38,7 +41,7 @@ export default function CodeInput({ value, onChange, disabled, label = 'Doğrula
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           pattern="[0-9]*"
           maxLength={6}
-          aria-label={`${label}, ${i + 1}. hane`}
+          aria-label={t('{label}, {number}. hane', { label, number: i + 1 })}
           aria-invalid={invalid ? true : undefined}
           aria-describedby={invalid && errorId ? errorId : undefined}
           onChange={e => put(i, e.target.value)}
