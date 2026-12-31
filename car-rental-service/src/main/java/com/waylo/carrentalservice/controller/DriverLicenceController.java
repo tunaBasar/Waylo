@@ -35,12 +35,14 @@ public class DriverLicenceController {
     public ApiResponse<LicenceResponse> upload(@RequestHeader("X-User-Id") UUID user,
                                                @RequestParam(value = "front", required = false) MultipartFile front,
                                                @RequestParam(value = "back", required = false) MultipartFile back,
+                                               @RequestParam(value = "extra", required = false) MultipartFile extra,
+                                               @RequestParam(value = "country", required = false) String country,
                                                @RequestParam(value = "fullName", required = false) String fullName,
                                                @RequestParam(value = "licenceClass", required = false) String licenceClass,
                                                @RequestParam(value = "birthDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate birthDate,
                                                @RequestParam(value = "issueDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate issueDate,
                                                @RequestParam(value = "expiryDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate expiryDate) {
-        return ApiResponse.of(licences.upload(user, front, back, fullName, licenceClass, birthDate, issueDate, expiryDate));
+        return ApiResponse.of(licences.upload(user, front, back, extra, fullName, licenceClass, birthDate, issueDate, expiryDate, country));
     }
 
     @GetMapping("/api/driver-licence/files/{side}")
@@ -55,8 +57,9 @@ public class DriverLicenceController {
     }
 
     @GetMapping("/api/admin/driver-licences")
-    public ApiResponse<List<AdminLicenceResponse>> adminList(@RequestParam(value = "status", required = false) LicenceStatus status) {
-        return ApiResponse.of(licences.adminList(status));
+    public ApiResponse<List<AdminLicenceResponse>> adminList(@RequestParam(value = "status", required = false) LicenceStatus status,
+                                                             @RequestParam(value = "country", required = false) String country) {
+        return ApiResponse.of(licences.adminList(status, country));
     }
 
     @GetMapping("/api/admin/driver-licences/{id}/files/{side}")
@@ -65,8 +68,9 @@ public class DriverLicenceController {
     }
 
     @PostMapping("/api/admin/driver-licences/{id}/approve")
-    public ApiResponse<AdminLicenceResponse> approve(@RequestHeader("X-User-Id") UUID admin, @PathVariable UUID id) {
-        return ApiResponse.of(licences.approve(admin, id));
+    public ApiResponse<AdminLicenceResponse> approve(@RequestHeader("X-User-Id") UUID admin, @PathVariable UUID id,
+                                                     @RequestBody(required = false) com.waylo.carrentalservice.dto.LicenceDtos.LicenceApproveRequest req) {
+        return ApiResponse.of(licences.approve(admin, id, req == null ? null : req.licenceClass()));
     }
 
     @PostMapping("/api/admin/driver-licences/{id}/reject")

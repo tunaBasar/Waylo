@@ -12,6 +12,8 @@ public class LicenceDecidedEvent extends BaseEvent {
     /** APPROVED or REJECTED. */
     private String decision;
     private String reason;
+    /** DECISIONS-3112 2.2: on a rejection, the nearest deadline of a rental waiting for this licence, else null. */
+    private java.time.Instant deadline;
 
     public LicenceDecidedEvent() { super("LICENCE_DECIDED", "car-rental-service"); }
 
@@ -28,4 +30,6 @@ public class LicenceDecidedEvent extends BaseEvent {
     public void setDecision(String v) { this.decision = v; }
     public String getReason() { return reason; }
     public void setReason(String v) { this.reason = v; }
+    public java.time.Instant getDeadline() { return deadline; }
+    public void setDeadline(java.time.Instant v) { this.deadline = v; }
 }

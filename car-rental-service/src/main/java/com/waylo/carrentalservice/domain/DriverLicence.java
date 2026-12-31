@@ -26,4 +26,9 @@ public class DriverLicence extends Audited {
     @Column(name = "reviewed_at") public Instant reviewedAt;
     /** Time of the latest upload (first or again after a rejection), V12; createdAt stays the first one. */
     @Column(name = "submitted_at", nullable = false) public Instant submittedAt;
+    /** DECISIONS-3112 2.5 (V14): ISO country of issue, TR by default; foreign licences may have class OTHER until review. */
+    @Column(nullable = false) public String country = "TR";
+    /** Optional third image: translation or international driving permit. */
+    @Column(name = "extra_storage_key") public String extraStorageKey;
+    @Column(name = "extra_content_type") public String extraContentType;
 }

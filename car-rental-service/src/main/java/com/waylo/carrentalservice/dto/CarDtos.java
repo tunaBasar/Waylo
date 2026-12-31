@@ -116,19 +116,21 @@ public final class CarDtos {
                                  BigDecimal dailyRate, BigDecimal oneWayFee, BigDecimal totalAmount, String currency,
                                  BigDecimal depositAmount, Integer kmLimitPerDay, int driverAge, RentalStatus status,
                                  Instant holdExpiresAt, Instant createdAt, Instant updatedAt,
-                                 DriverLicenceSummary driverLicence) {
+                                 DriverLicenceSummary driverLicence, boolean licencePending, Instant licenceDeadlineAt,
+                                 String cancelReason) {
         public static RentalResponse of(Rental r) {
             return new RentalResponse(r.id, r.organizationId, r.customerId, r.vehicleId, r.pickupBranchId,
                     r.returnBranchId, r.category, r.transmission, local(r.pickupAt), local(r.returnAt),
                     r.chargeableDays, r.dailyRate, r.oneWayFee, r.totalAmount, r.currency, r.depositAmount,
-                    r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt, null);
+                    r.kmLimitPerDay, r.driverAge, r.status, r.holdExpiresAt, r.createdAt, r.updatedAt, null,
+                    r.licencePending, r.licenceDeadlineAt, r.cancelReason);
         }
 
         public RentalResponse withDriverLicence(DriverLicenceSummary summary) {
             return new RentalResponse(id, organizationId, customerId, vehicleId, pickupBranchId, returnBranchId,
                     category, transmission, pickupAt, returnAt, chargeableDays, dailyRate, oneWayFee, totalAmount,
                     currency, depositAmount, kmLimitPerDay, driverAge, status, holdExpiresAt, createdAt, updatedAt,
-                    summary);
+                    summary, licencePending, licenceDeadlineAt, cancelReason);
         }
     }
 
@@ -137,6 +139,10 @@ public final class CarDtos {
                                        String fullName, Instant verifiedAt) {
         /** Rental snapshot first (taken at the hold gate, so APPROVED), the current record only for older rentals. */
         public static DriverLicenceSummary of(Rental r, DriverLicence current) {
+            if (r.licencePending) {
+                // DECISIONS-3112 2.4: "Ehliyet onayı bekleniyor"; no unapproved data is shown to the partner
+                return new DriverLicenceSummary("PENDING", null, null, null, null);
+            }
             if (r.licenceClass != null) {
                 return new DriverLicenceSummary("APPROVED", r.licenceClass, r.licenceExpiryDate,
                         r.licenceFullName != null ? r.licenceFullName : current != null ? current.fullName : null,

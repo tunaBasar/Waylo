@@ -35,5 +35,12 @@ public class Rental extends Audited {
     @Column(name = "licence_expiry_date") public java.time.LocalDate licenceExpiryDate;
     @Column(name = "licence_verified_at") public Instant licenceVerifiedAt;
     @Column(name = "licence_full_name") public String licenceFullName;
+    /** DECISIONS-3112 2.2 (V14): ordered while the licence was PENDING; the approval fills the snapshot above. */
+    @Column(name = "licence_pending", nullable = false) public boolean licencePending;
+    @Column(name = "licence_deadline_at") public Instant licenceDeadlineAt;
+    @Column(name = "min_license_years") public Integer minLicenseYears;
+    @Column(name = "min_driver_age") public Integer minDriverAge;
+    /** LICENCE_DEADLINE or LICENCE_CHECK_FAILED when Waylo cancelled the rental (V14), else null. */
+    @Column(name = "cancel_reason") public String cancelReason;
     @Version public Long version;
 }

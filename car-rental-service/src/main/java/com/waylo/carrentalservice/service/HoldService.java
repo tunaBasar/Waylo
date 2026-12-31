@@ -98,7 +98,9 @@ public class HoldService {
         // the self-declared search age is no longer trusted: the approved licence decides (DRIVER-LICENCE-CONTRACT.md)
         LocalDate pickupDate = req.pickupAt().toLocalDate();
         DriverLicence licence = licences.findByUserId(req.principalUserId()).orElse(null);
-        LicenceRules.checkForRental(licence, rate.minLicenseYears, rate.minDriverAge, pickupDate, returnDate);
+        // DECISIONS-3112 2.1: a PENDING licence may order while the pickup is more than 24 h away
+        boolean licencePending = LicenceRules.checkForHold(licence, rate.minLicenseYears, rate.minDriverAge, pickupDate,
+                returnDate, pickupAt, now);
         if (routeCurrency != null && !routeCurrency.equals(rate.currency)) {
             throw new BusinessRuleException("ROUTE_NOT_OFFERED", "One-way route currency does not match the rate");
         }
@@ -144,10 +146,18 @@ public class HoldService {
         r.depositAmount = rate.depositAmount;
         r.kmLimitPerDay = rate.kmLimitPerDay;
         r.driverAge = LicenceRules.fullYears(licence.birthDate, pickupDate);
-        r.licenceClass = licence.licenceClass;
-        r.licenceExpiryDate = licence.expiryDate;
-        r.licenceVerifiedAt = licence.reviewedAt;
-        r.licenceFullName = licence.fullName;
+        if (licencePending) {
+            // no approved data yet: the approval checks again and writes the snapshot (DriverLicenceService.approve)
+            r.licencePending = true;
+            r.licenceDeadlineAt = pickupAt.minus(LicenceRules.PENDING_LEAD);
+            r.minLicenseYears = rate.minLicenseYears;
+            r.minDriverAge = rate.minDriverAge;
+        } else {
+            r.licenceClass = licence.licenceClass;
+            r.licenceExpiryDate = licence.expiryDate;
+            r.licenceVerifiedAt = licence.reviewedAt;
+            r.licenceFullName = licence.fullName;
+        }
         r.status = RentalStatus.HELD;
         r.holdExpiresAt = now.plusSeconds(settings.holdTtlMinutes() * 60L);
         r.idempotencyKey = req.idempotencyKey();

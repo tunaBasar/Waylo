@@ -186,10 +186,52 @@ class HoldServiceTest {
     }
 
     @Test
-    void hold_pendingLicence_isPending() {
+    void hold_pendingLicence_moreThan24hAhead_isAcceptedAndWaits() {
         sellableSetup();
         licence.status = LicenceStatus.PENDING;
-        assertGate("DRIVER_LICENCE_PENDING");
+        licence.fullName = "Ayse Demir";
+        service.hold(request("k1", 30));
+        // pickup 2027-02-10 10:00 Istanbul = 07:00Z, deadline 24 h earlier; no approved snapshot yet
+        verify(rentals).saveAndFlush(argThat(r -> r.licencePending
+                && Instant.parse("2027-02-09T07:00:00Z").equals(r.licenceDeadlineAt)
+                && r.licenceClass == null && r.licenceFullName == null && r.licenceVerifiedAt == null
+                && r.minLicenseYears == 2 && r.minDriverAge == 21 && r.driverAge == 36));
+    }
+
+    @Test
+    void hold_pendingLicence_within24h_isPending() {
+        sellableSetup();
+        licence.status = LicenceStatus.PENDING;
+        LocalDateTime pickup = LocalDateTime.of(2027, 2, 1, 18, 0); // 15:00Z, 15 h after the clock
+        HoldRequest req = new HoldRequest(branch.id, branch.id, CarCategory.ECONOMY, Transmission.MANUAL, pickup,
+                pickup.plusDays(1), 30, UUID.randomUUID(), "k2", "corr");
+        assertThatThrownBy(() -> service.hold(req)).isInstanceOf(BusinessRuleException.class)
+                .extracting(e -> ((BusinessRuleException) e).getRuleCode()).isEqualTo("DRIVER_LICENCE_PENDING");
+    }
+
+    @Test
+    void hold_pendingLicence_dataChecksRunOnUploadedData() {
+        sellableSetup();
+        licence.status = LicenceStatus.PENDING;
+        licence.issueDate = LocalDate.of(2026, 5, 5); // under the 2 licence years of the rate
+        assertGate("DRIVER_LICENCE_TOO_NEW");
+    }
+
+    @Test
+    void hold_pendingForeignLicenceWithClassOther_isAccepted() {
+        sellableSetup();
+        licence.status = LicenceStatus.PENDING;
+        licence.country = "DE";
+        licence.licenceClass = "OTHER";
+        service.hold(request("k1", 30));
+        verify(rentals).saveAndFlush(argThat(r -> r.licencePending));
+    }
+
+    @Test
+    void hold_approvedLicence_doesNotWait() {
+        sellableSetup();
+        service.hold(request("k1", 30));
+        verify(rentals).saveAndFlush(argThat(r -> !r.licencePending && r.licenceDeadlineAt == null));
     }
 
     @Test

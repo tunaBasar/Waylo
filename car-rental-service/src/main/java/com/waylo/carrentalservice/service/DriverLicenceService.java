@@ -33,11 +33,13 @@ public class DriverLicenceService {
     private final Clock clock;
     private final Path baseDir;
     private final com.waylo.carrentalservice.event.OutboxWriter outbox;
+    private final LicenceWaitService waits;
 
     public DriverLicenceService(DriverLicenceRepository licences, Clock clock,
                                 @Value("${waylo.car.documents-dir:/data/car-documents}") String baseDir,
-                                com.waylo.carrentalservice.event.OutboxWriter outbox) {
+                                com.waylo.carrentalservice.event.OutboxWriter outbox, LicenceWaitService waits) {
         this.outbox = outbox;
+        this.waits = waits;
         this.licences = licences;
         this.clock = clock;
         this.baseDir = Path.of(baseDir).resolve("driver-licences");
@@ -45,18 +47,36 @@ public class DriverLicenceService {
 
     @Transactional(readOnly = true)
     public LicenceResponse mine(UUID userId) {
-        return LicenceResponse.of(own(userId));
+        return withWaiting(LicenceResponse.of(own(userId)), userId);
     }
 
+    /** DECISIONS-3112 2.2: how many rentals wait for this licence and the nearest deadline (warning before delete). */
+    private LicenceResponse withWaiting(LicenceResponse r, UUID userId) {
+        var waiting = waits.waiting(userId);
+        return r.withWaiting(waiting.size(), waiting.isEmpty() ? null : waiting.get(0).licenceDeadlineAt);
+    }
+
+    /** Turkish licence (old callers). */
     @Transactional
     public LicenceResponse upload(UUID userId, MultipartFile front, MultipartFile back, String fullName,
                                   String licenceClass, LocalDate birthDate, LocalDate issueDate, LocalDate expiryDate) {
-        LicenceRules.validateUpload(fullName, licenceClass, birthDate, issueDate, expiryDate,
+        return upload(userId, front, back, null, fullName, licenceClass, birthDate, issueDate, expiryDate, null);
+    }
+
+    /** DECISIONS-3112 2.5: {@code country} blank is TR; {@code extra} (translation or permit) is optional. */
+    @Transactional
+    public LicenceResponse upload(UUID userId, MultipartFile front, MultipartFile back, MultipartFile extra, String fullName,
+                                  String licenceClass, LocalDate birthDate, LocalDate issueDate, LocalDate expiryDate,
+                                  String country) {
+        String c = LicenceRules.country(country);
+        LicenceRules.validateUpload(c, fullName, licenceClass, birthDate, issueDate, expiryDate,
                 LocalDate.now(clock.withZone(CarSettings.ZONE)));
         byte[] frontBytes = read(front);
         byte[] backBytes = read(back);
         String frontType = imageType(frontBytes);
         String backType = imageType(backBytes);
+        byte[] extraBytes = extra == null || extra.isEmpty() ? null : read(extra);
+        String extraType = extraBytes == null ? null : imageType(extraBytes);
 
         DriverLicence l = licences.findByUserId(userId).orElse(null);
         List<String> oldKeys = new ArrayList<>();
@@ -67,7 +87,11 @@ public class DriverLicenceService {
         } else {
             oldKeys.add(l.frontStorageKey);
             oldKeys.add(l.backStorageKey);
+            oldKeys.add(l.extraStorageKey);
         }
+        l.country = c;
+        l.extraStorageKey = extraBytes == null ? null : write(extraBytes);
+        l.extraContentType = extraType;
         l.fullName = fullName.trim();
         l.licenceClass = licenceClass;
         l.birthDate = birthDate;
@@ -84,7 +108,7 @@ public class DriverLicenceService {
         l.submittedAt = clock.instant();
         DriverLicence saved = licences.save(l);
         oldKeys.forEach(this::deleteQuietly);
-        return LicenceResponse.of(saved);
+        return withWaiting(LicenceResponse.of(saved), userId);
     }
 
     @Transactional(readOnly = true)
@@ -98,15 +122,37 @@ public class DriverLicenceService {
         licences.delete(l);
         deleteQuietly(l.frontStorageKey);
         deleteQuietly(l.backStorageKey);
+        deleteQuietly(l.extraStorageKey);
     }
 
     // ---- admin ----
 
     @Transactional(readOnly = true)
     public List<AdminLicenceResponse> adminList(LicenceStatus status) {
+        return adminList(status, null);
+    }
+
+    /**
+     * DECISIONS-3112 2.4 and 2.5: {@code country} TR, FOREIGN or an ISO code filters; each row carries the nearest
+     * deadline of a rental waiting for it, and the PENDING list is sorted by that deadline (none last, then oldest upload).
+     */
+    @Transactional(readOnly = true)
+    public List<AdminLicenceResponse> adminList(LicenceStatus status, String country) {
         List<DriverLicence> raw = status == null ? licences.findAllByOrderBySubmittedAtDesc()
                 : licences.findByStatusOrderBySubmittedAt(status);
-        return raw.stream().map(AdminLicenceResponse::of).toList();
+        String filter = country == null || country.isBlank() ? null : country.trim().toUpperCase(java.util.Locale.ROOT);
+        List<AdminLicenceResponse> out = new ArrayList<>();
+        for (DriverLicence l : raw) {
+            if (filter != null && !("FOREIGN".equals(filter) ? !LicenceRules.TR.equals(l.country) : filter.equals(l.country))) continue;
+            var waiting = waits.waiting(l.userId);
+            out.add(AdminLicenceResponse.of(l).withWaiting(waiting.size(),
+                    waiting.isEmpty() ? null : waiting.get(0).licenceDeadlineAt));
+        }
+        if (status == LicenceStatus.PENDING) {
+            out.sort(java.util.Comparator.comparing(AdminLicenceResponse::nearestDeadline,
+                    java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+        }
+        return out;
     }
 
     @Transactional(readOnly = true)
@@ -116,12 +162,31 @@ public class DriverLicenceService {
 
     @Transactional
     public AdminLicenceResponse approve(UUID adminId, UUID id) {
+        return approve(adminId, id, null);
+    }
+
+    /**
+     * DECISIONS-3112 2.5: a foreign licence sent as OTHER needs {@code licenceClass} B or BE (400 LICENCE_CLASS_REQUIRED).
+     * 2.2: rentals waiting for this licence are checked again with the approved data in the same transaction.
+     */
+    @Transactional
+    public AdminLicenceResponse approve(UUID adminId, UUID id, String licenceClass) {
         DriverLicence l = reviewable(id, LicenceStatus.APPROVED);
+        if (licenceClass != null && !licenceClass.isBlank()) {
+            if (!LicenceRules.CLASSES.contains(licenceClass)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "licenceClass must be B or BE");
+            }
+            l.licenceClass = licenceClass;
+        }
+        if (LicenceRules.OTHER.equals(l.licenceClass)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LICENCE_CLASS_REQUIRED", "Choose class B or BE to approve");
+        }
         l.status = LicenceStatus.APPROVED;
         l.rejectReason = null;
         stamp(l, adminId);
         AdminLicenceResponse r = AdminLicenceResponse.of(licences.save(l));
-        decided(l, "APPROVED", null);
+        decided(l, "APPROVED", null, null);
+        waits.onApproved(l);
         return r;
     }
 
@@ -136,14 +201,16 @@ public class DriverLicenceService {
         l.rejectReason = trimmed;
         stamp(l, adminId);
         AdminLicenceResponse r = AdminLicenceResponse.of(licences.save(l));
-        decided(l, "REJECTED", trimmed);
+        var waiting = waits.waiting(l.userId);
+        decided(l, "REJECTED", trimmed, waiting.isEmpty() ? null : waiting.get(0).licenceDeadlineAt);
         return r;
     }
 
     /** PERSONA-FIXES 6.1: the customer's app list and mail, written in this decision's transaction (no licence data). */
-    private void decided(DriverLicence l, String decision, String reason) {
+    private void decided(DriverLicence l, String decision, String reason, java.time.Instant deadline) {
         com.waylo.carrentalservice.event.LicenceDecidedEvent e =
                 new com.waylo.carrentalservice.event.LicenceDecidedEvent(l.userId, decision, reason);
+        e.setDeadline(deadline);
         outbox.write("USER", l.userId.toString(), com.waylo.carrentalservice.event.PartnerDecisionEvent.TOPIC, l.userId.toString(), e);
     }
 
@@ -181,8 +248,13 @@ public class DriverLicenceService {
         } else if ("back".equals(side)) {
             key = l.backStorageKey;
             type = l.backContentType;
+        } else if ("extra".equals(side) && l.extraStorageKey != null) {
+            key = l.extraStorageKey;
+            type = l.extraContentType;
+        } else if ("extra".equals(side)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "DRIVER_LICENCE_NOT_FOUND", "Driving licence file is not available");
         } else {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "side must be front or back");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "side must be front, back or extra");
         }
         try {
             String ext = "image/png".equals(type) ? ".png" : ".jpg";

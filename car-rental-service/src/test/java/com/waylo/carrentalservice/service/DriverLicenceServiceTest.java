@@ -37,8 +37,10 @@ class DriverLicenceServiceTest {
     private DriverLicenceService service(Path dir) {
         when(licences.save(any(DriverLicence.class))).thenAnswer(i -> i.getArgument(0));
         when(licences.findByUserId(any())).thenReturn(Optional.empty());
-        return new DriverLicenceService(licences, clock, dir.toString(), outbox);
+        return new DriverLicenceService(licences, clock, dir.toString(), outbox, waits);
     }
+
+    private final LicenceWaitService waits = mock(LicenceWaitService.class);
 
     private final com.waylo.carrentalservice.event.OutboxWriter outbox = mock(com.waylo.carrentalservice.event.OutboxWriter.class);
 
