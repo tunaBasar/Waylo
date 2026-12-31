@@ -183,7 +183,8 @@ public class PartnerDecisionListener {
             case "DOCUMENT" -> {
                 // without the event's link: the documents page of the producing service
                 path = "car-rental-service".equals(e.getSource()) ? "/partner/car/documents"
-                        : "bus-service".equals(e.getSource()) ? "/partner/bus/documents" : "/partner/documents";
+                        : "bus-service".equals(e.getSource()) ? "/partner/bus/documents"
+                        : "package-booking-service".equals(e.getSource()) ? "/partner/tour/documents" : "/partner/documents";
                 if (approved) { subject = "Belgeniz onaylandı: " + name; line = "Belgeniz onaylandı: " + name + "."; }
                 else if ("REJECTED".equals(decision) && Boolean.TRUE.equals(e.getRevoked())) { subject = "Belgenizin onayı geri alındı: " + name; line = "Belgenizin onayı geri alındı: " + name + ". Güncel belgeyi yeniden yükleyebilirsiniz."; }
                 else if ("REJECTED".equals(decision)) { subject = "Belgeniz reddedildi: " + name; line = "Belgeniz reddedildi: " + name + ". Belgeyi yeniden yükleyebilirsiniz."; }
@@ -193,6 +194,19 @@ public class PartnerDecisionListener {
                 path = "/partner";
                 if (approved) { subject = "Oteliniz yayında: " + name; line = name + " artık müşterilere görünüyor."; }
                 else if ("REJECTED".equals(decision)) { subject = "Yayın isteğiniz geri çevrildi: " + name; line = name + " için yayın isteğiniz geri çevrildi."; }
+                else return null;
+            }
+            case "TOUR" -> {
+                // DECISIONS-3112 8: a travel agency's tour, published or returned by the admin
+                path = "/partner/tour";
+                if (approved) { subject = "Turunuz yayında: " + name; line = name + " artık müşterilere görünüyor."; }
+                else if ("RETURNED".equals(decision) || "REJECTED".equals(decision)) { subject = "Turunuz geri gönderildi: " + name; line = name + " yayına alınmadı. Turu düzeltip yeniden incelemeye gönderebilirsiniz."; }
+                else return null;
+            }
+            case "TOUR_PHOTO" -> {
+                path = "/partner/tour";
+                if (approved) { subject = "Tur fotoğrafınız onaylandı: " + name; line = name + " turunun fotoğrafı onaylandı."; }
+                else if ("REJECTED".equals(decision)) { subject = "Tur fotoğrafınız reddedildi: " + name; line = name + " turunun bir fotoğrafı reddedildi. Yeni bir fotoğraf yükleyebilirsiniz."; }
                 else return null;
             }
             case "PAYOUT_PROFILE" -> {

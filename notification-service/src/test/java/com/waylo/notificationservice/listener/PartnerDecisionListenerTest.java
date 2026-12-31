@@ -118,6 +118,15 @@ class PartnerDecisionListenerTest {
         assertThat(PartnerDecisionListener.decisionText(decision("DOCUMENT", "Ruhsat", "APPROVED", null), "")[0]).isEqualTo("Belgeniz onaylandı: Ruhsat");
         assertThat(PartnerDecisionListener.decisionText(decision("PUBLICATION", "Deniz Otel", "APPROVED", null), "")[0]).isEqualTo("Oteliniz yayında: Deniz Otel");
         assertThat(PartnerDecisionListener.decisionText(decision("PUBLICATION", "Deniz Otel", "REJECTED", "Foto"), "")[0]).isEqualTo("Yayın isteğiniz geri çevrildi: Deniz Otel");
+        assertThat(PartnerDecisionListener.decisionText(decision("TOUR", "Kapadokya turu", "APPROVED", null), "")[0]).isEqualTo("Turunuz yayında: Kapadokya turu");
+        assertThat(PartnerDecisionListener.decisionText(decision("TOUR", "Kapadokya turu", "RETURNED", "Program eksik"), "")[0]).isEqualTo("Turunuz geri gönderildi: Kapadokya turu");
+        assertThat(PartnerDecisionListener.decisionText(decision("TOUR_PHOTO", "Kapadokya turu", "REJECTED", "Bulanık"), "")[0]).isEqualTo("Tur fotoğrafınız reddedildi: Kapadokya turu");
+        PartnerEvent tursab = decision("DOCUMENT", "TÜRSAB belgesi", "REJECTED", "Lisans iptal edildi");
+        tursab.setSource("package-booking-service");
+        tursab.setRevoked(Boolean.TRUE);
+        String[] tursabText = PartnerDecisionListener.decisionText(tursab, "");
+        assertThat(tursabText[0]).isEqualTo("Belgenizin onayı geri alındı: TÜRSAB belgesi");
+        assertThat(String.join(" ", tursabText)).contains("/partner/tour/documents");
         assertThat(PartnerDecisionListener.decisionText(decision("PAYOUT_PROFILE", null, "REJECTED", "Unvan"), "")[0]).isEqualTo("Ödeme bilgileriniz onaylanmadı");
         assertThat(PartnerDecisionListener.decisionText(decision("BANK_ACCOUNT", null, "APPROVED", null), "")[0]).isEqualTo("Banka hesabınız onaylandı");
         PartnerEvent revoked = decision("DOCUMENT", "Ruhsat", "REJECTED", "Sahte");
