@@ -105,7 +105,8 @@ public class OfferService {
         List<UUID> ids = candidates.stream().map(t -> t.id).toList();
         Map<UUID, List<TripStop>> stopMap = stops.findByTripIdInOrderBySeq(ids).stream().collect(Collectors.groupingBy(s -> s.tripId));
         Map<UUID, List<TripFare>> fareMap = fares.findByTripIdIn(ids).stream().collect(Collectors.groupingBy(f -> f.tripId));
-        Map<UUID, List<Ticket>> ticketMap = tickets.findBlockingForTrips(ids, now).stream().collect(Collectors.groupingBy(t -> t.tripId));
+        Map<UUID, List<Ticket>> ticketMap = java.util.stream.Stream.concat(tickets.findBlockingForTrips(ids, now).stream(),
+                SeatBlock.asTickets(tickets.findActiveBlocksForTrips(ids)).stream()).collect(Collectors.groupingBy(t -> t.tripId));
         Map<UUID, Terminal> tm = terminals.findAll().stream().collect(Collectors.toMap(t -> t.id, t -> t));
         Map<UUID, Optional<OrgInfo>> orgs = new HashMap<>();
         Map<String, Boolean> orgOk = new HashMap<>();
@@ -176,7 +177,9 @@ public class OfferService {
         Trip trip = trips.findById(tripId).filter(t -> t.status == TripStatus.PUBLISHED)
                 .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
         Bus bus = buses.findById(trip.busId).orElseThrow();
-        Map<Integer, Gender> occupied = SeatRules.occupied(fromSeq, toSeq, tickets.findBlocking(tripId, clock.instant()));
+        List<Ticket> occupying = new ArrayList<>(tickets.findBlocking(tripId, clock.instant()));
+        occupying.addAll(SeatBlock.asTickets(tickets.findActiveBlocks(tripId)));
+        Map<Integer, Gender> occupied = SeatRules.occupied(fromSeq, toSeq, occupying);
         List<SeatState> seats = new ArrayList<>();
         for (int n = 1; n <= bus.seatCount; n++) {
             seats.add(new SeatState(n, !occupied.containsKey(n), occupied.get(n)));

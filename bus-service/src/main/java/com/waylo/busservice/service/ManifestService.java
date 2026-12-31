@@ -59,8 +59,19 @@ public class ManifestService {
                     return new ManifestRow(t.id, b.id, t.seatNo, t.passengerName, t.gender, t.identityType,
                             t.identityNumber, t.nationality, t.disabled, b.contactPhone, b.contactEmail,
                             stopName.get(b.fromSeq), stopName.get(b.toSeq), t.price, t.status, b.createdAt,
-                            age(t, tripStops, b.fromSeq), t.guardianName, t.guardianPhone);
+                            age(t, tripStops, b.fromSeq), t.guardianName, t.guardianPhone, false);
                 }).toList();
+        // 3.3: seats the company sold itself are listed as "Firma satışı" (no identity, no price on Waylo's side)
+        List<ManifestRow> companyRows = tickets.findActiveBlocks(trip.id).stream()
+                .map(k -> new ManifestRow(k.id, null, k.seatNo, k.passengerName, k.gender, null, null, null, false, null, null,
+                        stopName.get(k.fromSeq), stopName.get(k.toSeq), null, BookingStatus.CONFIRMED, k.createdAt,
+                        null, null, null, true)).toList();
+        if (!companyRows.isEmpty()) {
+            List<ManifestRow> all = new ArrayList<>(rows);
+            all.addAll(companyRows);
+            all.sort(Comparator.comparingInt(ManifestRow::seatNo));
+            rows = all;
+        }
         return new TripManifest(trip.id, trip.code, BusDtos.local(trip.departureAt), trip.status, rows);
     }
 

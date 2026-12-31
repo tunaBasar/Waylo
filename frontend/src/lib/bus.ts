@@ -201,10 +201,12 @@ export interface BusOrderRequest {
 export interface BusCompanySettings { allowMixedGenderNeighbours: boolean; address?: string | null }
 /** Carrier manifest row (section 7): full identity, only on this screen. */
 export interface ManifestPassenger {
-  ticketId: string; bookingId: string; seatNo: number; passengerName: string; gender: Gender;
+  ticketId: string; bookingId: string | null; seatNo: number; passengerName: string | null; gender: Gender | null;
   identityType: IdentityType | null; identityNumber: string | null; nationality: string | null; disabled: boolean;
   contactPhone: string | null; contactEmail: string | null; boardingStop: string | null; alightingStop: string | null;
-  price: number; status: BookingStatus; bookedAt: string | null;
+  price: number | null; status: BookingStatus; bookedAt: string | null;
+  /** 3.3: a seat the company sold itself, "Firma satışı"; identity, contact and price are null then */
+  companySale?: boolean;
   /** 3.1: age on the boarding day and the guardian; null on adults and old tickets without a birth date */
   age?: number | null; guardianName?: string | null; guardianPhone?: string | null;
 }

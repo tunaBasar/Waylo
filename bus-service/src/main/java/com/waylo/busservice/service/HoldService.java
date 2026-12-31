@@ -109,7 +109,9 @@ public class HoldService {
         TripFare fare = fares.findByTripIdAndFromSeqAndToSeq(trip.id, req.fromSeq(), req.toSeq())
                 .orElseThrow(() -> new BusinessRuleException("SEGMENT_NOT_OFFERED", "This segment has no fare"));
 
-        List<Ticket> blocking = tickets.findBlocking(trip.id, now);
+        // 3.2: company sold seats occupy like tickets, read under the same trip lock as SeatBlockService
+        List<Ticket> blocking = new ArrayList<>(tickets.findBlocking(trip.id, now));
+        blocking.addAll(SeatBlock.asTickets(tickets.findActiveBlocks(trip.id)));
         SeatRules.validate(bus, req.fromSeq(), req.toSeq(), req.passengers(), blocking,
                 orgSettings.allowsMixedNeighbours(trip.organizationId));
 

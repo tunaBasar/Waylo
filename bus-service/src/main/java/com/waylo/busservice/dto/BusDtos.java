@@ -216,12 +216,14 @@ public final class BusDtos {
     /**
      * One seat on the carrier's trip manifest (BUS-COMPLIANCE-CONTRACT.md section 7, for U-ETDS): full identity,
      * contact of the booking, disability flag, booking time and the ticket status (cancellations show at once).
+     * companySale (DECISIONS-3112 3.3): a seat the company sold itself, "Firma satışı"; bookingId, identity and price
+     * are null then, passengerName is the company's optional note name.
      */
     public record ManifestRow(UUID ticketId, UUID bookingId, int seatNo, String passengerName, Gender gender,
                               String identityType, String identityNumber, String nationality, boolean disabled,
                               String contactPhone, String contactEmail, String boardingStop, String alightingStop,
                               BigDecimal price, BookingStatus status, Instant bookedAt,
-                              Integer age, String guardianName, String guardianPhone) { }
+                              Integer age, String guardianName, String guardianPhone, boolean companySale) { }
 
     public record TripManifest(UUID tripId, String code, LocalDateTime departureAt, TripStatus tripStatus,
                                List<ManifestRow> rows) { }

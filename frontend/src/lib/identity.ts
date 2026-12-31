@@ -90,12 +90,14 @@ function csvCell(v: string | number | null | undefined): string {
 
 /** Optional fields come from the trip manifest endpoint (BUS-COMPLIANCE section 7); blank when missing. */
 export interface ManifestRow {
-  seatNo: number; passengerName: string; identityType: string | null; identityNumber: string | null;
-  nationality: string | null; gender: string; price: number;
+  seatNo: number; passengerName: string | null; identityType: string | null; identityNumber: string | null;
+  nationality: string | null; gender: string | null; price: number | null;
   disabled?: boolean; contactPhone?: string | null; contactEmail?: string | null;
   boardingStop?: string | null; alightingStop?: string | null; bookedAt?: string | null; status?: string | null;
   /** DECISIONS-3112 3.1: age on the boarding day, guardian of a minor; null on old tickets */
   age?: number | null; guardianName?: string | null; guardianPhone?: string | null;
+  /** DECISIONS-3112 3.3: a seat the company sold itself ("Firma satışı"), no identity and no Waylo price */
+  companySale?: boolean;
 }
 
 const MANIFEST_STATUS: Record<string, string> = { CONFIRMED: 'Satıldı', CANCELLED: 'İptal edildi' };
@@ -110,8 +112,8 @@ export function manifestCsv(rows: ManifestRow[]): string {
   const lines = [head.join(',')];
   for (const r of [...rows].sort((a, b) => a.seatNo - b.seatNo)) {
     lines.push([r.seatNo, r.passengerName, r.identityType ?? '', r.identityNumber ?? '', r.nationality ?? '',
-      r.gender, r.price.toFixed(2), r.disabled ? 'Evet' : 'Hayır', r.contactPhone ?? '', r.contactEmail ?? '',
-      r.boardingStop ?? '', r.alightingStop ?? '', r.bookedAt ?? '', r.status ? (MANIFEST_STATUS[r.status] ?? r.status) : '',
+      r.gender ?? '', r.price == null ? '' : r.price.toFixed(2), r.disabled ? 'Evet' : 'Hayır', r.contactPhone ?? '', r.contactEmail ?? '',
+      r.boardingStop ?? '', r.alightingStop ?? '', r.bookedAt ?? '', r.companySale ? 'Firma satışı' : r.status ? (MANIFEST_STATUS[r.status] ?? r.status) : '',
       typeof r.age === 'number' ? r.age : '', r.guardianName ?? '', r.guardianPhone ?? '',
     ].map(csvCell).join(','));
   }

@@ -12,6 +12,7 @@ import {
 } from '@/lib/bus';
 import { IDENTITY_TYPE_LABEL, manifestCsv } from '@/lib/identity';
 import { guardianLine, manifestAgeText } from '@/lib/bus-guardian';
+import { COMPANY_SALE_LABEL } from '@/lib/bus-seat-plan';
 import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
 
 type ManifestRow = TripManifest['rows'][number];
@@ -46,7 +47,7 @@ function ManifestContent() {
   if (!tripId) return <EmptyState icon="error" title="Sefer seçilmedi" description="Seferler sayfasından bir sefer seçin." />;
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error || !manifest) return <EmptyState icon="error" title="Yüklenemedi" description={error ?? ''} />;
-  const sold = manifest.rows.filter(r => r.status === 'CONFIRMED').length;
+  const sold = manifest.rows.filter(r => r.status === 'CONFIRMED' && !r.companySale).length;
 
   return (
     <div className="space-y-space-lg">
@@ -66,12 +67,12 @@ function ManifestContent() {
                 key: 'passenger', header: 'Yolcu', primary: true,
                 cell: r => (
                   <span>
-                    <span className="num">Koltuk {r.seatNo}</span>: {r.passengerName}
+                    <span className="num">Koltuk {r.seatNo}</span>: {r.passengerName ?? (r.companySale ? COMPANY_SALE_LABEL : '')}
                     {r.disabled && <span className="block text-xs text-primary">Engelli yolcu</span>}
                   </span>
                 ),
               },
-              { key: 'gender', header: 'Cinsiyet', cell: r => GENDER_LABEL[r.gender] },
+              { key: 'gender', header: 'Cinsiyet', cell: r => (r.gender ? GENDER_LABEL[r.gender] : '') },
               {
                 key: 'age', header: 'Yaş / Veli',
                 cell: r => (
@@ -91,8 +92,8 @@ function ManifestContent() {
               { key: 'contact', header: 'İletişim', cell: r => <span className="text-xs">{r.contactPhone ?? ''}{r.contactEmail && <span className="block">{r.contactEmail}</span>}</span> },
               { key: 'stops', header: 'Biniş - İniş', cell: r => <span className="text-xs">{r.boardingStop ?? '?'} - {r.alightingStop ?? '?'}</span> },
               { key: 'booked', header: 'Bilet zamanı', cell: r => <span className="num text-xs">{r.bookedAt ? new Date(r.bookedAt).toLocaleString('tr-TR') : ''}</span> },
-              { key: 'price', header: 'Ücret', numeric: true, cell: r => <span className="num">{formatMoney(r.price)}</span> },
-              { key: 'status', header: 'Durum', cell: r => <StatusChip tone={r.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[r.status]}</StatusChip> },
+              { key: 'price', header: 'Ücret', numeric: true, cell: r => <span className="num">{r.price == null ? '' : formatMoney(r.price)}</span> },
+              { key: 'status', header: 'Durum', cell: r => (r.companySale ? <StatusChip tone="info">{COMPANY_SALE_LABEL}</StatusChip> : <StatusChip tone={r.status === 'CONFIRMED' ? 'success' : 'neutral'}>{BOOKING_STATUS_LABEL[r.status]}</StatusChip>) },
             ]}
           />
         </div>

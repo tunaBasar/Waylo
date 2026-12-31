@@ -24,4 +24,11 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID> {
     @Query("select t from Ticket t where t.tripId in :tripIds and (t.status = 'CONFIRMED' "
             + "or (t.status = 'HELD' and t.holdExpiresAt > :now))")
     List<Ticket> findBlockingForTrips(@Param("tripIds") Collection<UUID> tripIds, @Param("now") Instant now);
+
+    /** DECISIONS-3112 3.2: active seats the company sold itself; they occupy like tickets (SeatBlock.asTickets). */
+    @Query("select b from SeatBlock b where b.tripId = :tripId and b.releasedAt is null")
+    List<com.waylo.busservice.domain.SeatBlock> findActiveBlocks(@Param("tripId") UUID tripId);
+
+    @Query("select b from SeatBlock b where b.tripId in :tripIds and b.releasedAt is null")
+    List<com.waylo.busservice.domain.SeatBlock> findActiveBlocksForTrips(@Param("tripIds") Collection<UUID> tripIds);
 }

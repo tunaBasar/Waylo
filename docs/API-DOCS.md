@@ -1293,6 +1293,10 @@ identityNumber (required, max 30), nationality (ISO 3166-1 alpha-2, required for
 Passenger identity (U-ETDS): TCKN = 11 digits, first digit not 0, both check digits valid; PASSPORT = 5..20 characters A-Z 0-9 (upper-cased, spaces removed).
 Errors (400): `INVALID_IDENTITY` (message names passenger index and seat, never the value), `DUPLICATE_IDENTITY` (same identity twice in one booking).
 The same rules apply to BUS items of `POST /api/orders/package`. The identity is checked here before the bus hold and again by bus-service.
+DECISIONS-3112 3.1: every passenger also sends `birthDate` (ISO day). A passenger under 18 on the departure day (Europe/Istanbul)
+sends `guardianName` (2..150) and `guardianPhone`, or `guardianSeatNo` (an adult of the same purchase, then only `guardianPhone`).
+Errors (422, from bus-service): `INVALID_BIRTH_DATE` (missing, after the departure day or over 120 years), `GUARDIAN_REQUIRED`;
+the message starts with `Passenger N (seat S):` and never carries the values. Tickets sold before the rule have no birth date.
 
 #### `POST /api/orders/package` - Create multi-item order (customer, 201)
 
@@ -2175,6 +2179,27 @@ stops: [{seq, terminalId, city, terminalName, arrivalAt, departureAt}], fares: [
 #### `POST /api/bus-partner/organizations/{orgId}/trips/{id}/cancel` - Cancel trip (partner)
 
 No body. Response `TripResponse`.
+
+#### `GET /api/bus-partner/organizations/{orgId}/trips/{tripId}/seat-plan?fromSeq=&toSeq=` - Seat plan (partner)
+
+DECISIONS-3112 3.3, "Koltuk planı". No segment = the whole route. Response `SeatPlan {tripId, code, tripStatus, departureAt,
+layout, rowCount, fromSeq, toSeq, stops[] {seq, city, terminalName, departureAt}, seats[] {seatNo, state FREE|WAYLO_SOLD|HELD|COMPANY_SOLD,
+gender, blockId (COMPANY_SOLD only), neighbourFree}, blocks[] SeatBlock}`. Waylo tickets show no name or identity here.
+
+#### `POST /api/bus-partner/organizations/{orgId}/trips/{tripId}/seat-blocks` - Mark seats sold by the company (partner, 201)
+
+DECISIONS-3112 3.2. Body `{fromSeq, toSeq, seats[1..60] {seatNo, gender FEMALE|MALE|null}, name (max 150), note (max 300)}`.
+Takes the same trip row lock as a customer hold: of two parallel attempts on one seat exactly one wins. A block takes the seat on
+the segment like a ticket; customers see it as taken and counts follow. `gender` is required when the neighbour seat is free on
+the segment and not in the same request. Response `SeatBlock[] {id, seatNo, fromSeq, toSeq, gender, name, note, createdAt}`.
+Errors: 409 `SEAT_TAKEN`; 422 `SEAT_BLOCK_GENDER_REQUIRED`, `INVALID_SEGMENT`, `INVALID_SEAT`, `DUPLICATE_SEAT`, `TRIP_DEPARTED`,
+`TRIP_NOT_AVAILABLE`; 404 for another company's trip. Blocks belong to one trip, a schedule never copies them.
+
+#### `DELETE /api/bus-partner/organizations/{orgId}/trips/{tripId}/seat-blocks/{blockId}` - Take a company sale back (partner)
+
+Releases the block (idempotent), the seat is free again. Response `SeatBlock`.
+The trip manifest lists active blocks as rows with `companySale: true` ("Firma satışı"; bookingId, identity and price null)
+and every ticket row gains `age` (on the boarding day, null on old tickets), `guardianName`, `guardianPhone` (DECISIONS-3112 3.1).
 
 #### `GET /api/bus-partner/organizations/{orgId}/documents` - List documents (partner)
 #### `POST /api/bus-partner/organizations/{orgId}/documents` - Upload document (partner, 201)

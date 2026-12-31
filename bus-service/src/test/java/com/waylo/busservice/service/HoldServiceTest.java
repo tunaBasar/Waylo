@@ -204,6 +204,20 @@ class HoldServiceTest {
     }
 
     @Test
+    void seatSoldByTheCompanyIsTakenForCustomersOnOverlappingSegmentsOnly() {
+        SeatBlock b = new SeatBlock();
+        b.id = UUID.randomUUID();
+        b.tripId = trip.id;
+        b.seatNo = 9;
+        b.fromSeq = 0;
+        b.toSeq = 1;
+        when(tickets.findActiveBlocks(trip.id)).thenReturn(List.of(b));
+        assertThatThrownBy(() -> tx(req("k-blk", 0, 2, p(9, Gender.MALE)))).isInstanceOf(ConflictException.class);
+        tx(req("k-blk2", 1, 2, p(9, Gender.MALE)));
+        assertThat(byKey).containsKey("k-blk2");
+    }
+
+    @Test
     void minorWithoutGuardianIsRejectedWithThePassengerNumber() {
         // departure 2027-02-02 22:00 Istanbul: born 2010-01-01 is 17
         assertThatThrownBy(() -> tx(req("k-minor", 0, 2, p(1, Gender.FEMALE), p(2, Gender.FEMALE, LocalDate.of(2010, 1, 1), null, null, null))))

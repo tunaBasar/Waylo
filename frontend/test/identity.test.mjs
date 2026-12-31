@@ -65,9 +65,20 @@ test('manifest CSV: header, seat order, quoting and formula guard', () => {
     { seatNo: 1, passengerName: 'Veli, Ali', identityType: 'TCKN', identityNumber: '12345678950', nationality: null, gender: 'FEMALE', price: 850.5 },
   ]);
   const lines = csv.replace('\uFEFF', '').trim().split('\r\n');
-  assert.equal(lines[0], 'Koltuk,Ad Soyad,Kimlik Tipi,Kimlik No,Uyruk,Cinsiyet,Ücret,Engelli,Telefon,E-posta,Biniş,İniş,Bilet zamanı,Durum');
-  assert.equal(lines[1], '1,"Veli, Ali",TCKN,12345678950,,FEMALE,850.50,Hayır,,,,,,');
-  assert.equal(lines[2], "2,'=cmd,PASSPORT,AB12345,DE,MALE,850.00,Hayır,,,,,,");
+  assert.equal(lines[0], 'Koltuk,Ad Soyad,Kimlik Tipi,Kimlik No,Uyruk,Cinsiyet,Ücret,Engelli,Telefon,E-posta,Biniş,İniş,Bilet zamanı,Durum,Yaş,Veli,Veli telefonu');
+  assert.equal(lines[1], '1,"Veli, Ali",TCKN,12345678950,,FEMALE,850.50,Hayır,,,,,,,,,');
+  assert.equal(lines[2], "2,'=cmd,PASSPORT,AB12345,DE,MALE,850.00,Hayır,,,,,,,,,");
+});
+
+test('manifestCsv: age and guardian (3.1), company sale rows (3.3)', () => {
+  const csv = m.manifestCsv([
+    { seatNo: 3, passengerName: 'Can Yılmaz', identityType: 'TCKN', identityNumber: '10000000146', nationality: null, gender: 'MALE', price: 500,
+      age: 12, guardianName: 'Ayşe Yılmaz', guardianPhone: '0532 111 22 33' },
+    { seatNo: 5, passengerName: null, identityType: null, identityNumber: null, nationality: null, gender: null, price: null, companySale: true, status: 'CONFIRMED' },
+  ]);
+  const lines = csv.replace('\uFEFF', '').trim().split('\r\n');
+  assert.ok(lines[1].endsWith(',12,Ayşe Yılmaz,0532 111 22 33'));
+  assert.equal(lines[2], '5,,,,,,,Hayır,,,,,,Firma satışı,,,');
 });
 
 test('manifestCsv: section 7 columns (disability, contact, stops, booking time, status)', () => {
@@ -77,7 +88,7 @@ test('manifestCsv: section 7 columns (disability, contact, stops, booking time, 
     boardingStop: 'Ankara - AŞTİ', alightingStop: 'İstanbul - Esenler', bookedAt: '2027-02-01T10:00:00Z', status: 'CANCELLED',
   }]);
   const line = csv.replace('\uFEFF', '').trim().split('\r\n')[1];
-  assert.equal(line, '4,Ayşe Yılmaz,TCKN,10000000146,TR,FEMALE,500.00,Evet,0532 000 00 00,a@b.co,Ankara - AŞTİ,İstanbul - Esenler,2027-02-01T10:00:00Z,İptal edildi');
+  assert.equal(line, '4,Ayşe Yılmaz,TCKN,10000000146,TR,FEMALE,500.00,Evet,0532 000 00 00,a@b.co,Ankara - AŞTİ,İstanbul - Esenler,2027-02-01T10:00:00Z,İptal edildi,,,');
 });
 
 test('duplicateIdentityIndex ignores blank numbers, still flags typed repeats', () => {

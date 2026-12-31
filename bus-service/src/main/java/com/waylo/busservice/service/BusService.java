@@ -290,7 +290,8 @@ public class BusService {
         List<FareResponse> fs = fares.findByTripId(trip.id).stream()
                 .sorted(Comparator.comparingInt((TripFare f) -> f.fromSeq).thenComparingInt(f -> f.toSeq))
                 .map(f -> new FareResponse(f.fromSeq, f.toSeq, f.price)).toList();
-        long sold = tickets.findBlocking(trip.id, clock.instant()).stream().map(t -> t.seatNo).distinct().count();
+        long sold = java.util.stream.Stream.concat(tickets.findBlocking(trip.id, clock.instant()).stream(),
+                SeatBlock.asTickets(tickets.findActiveBlocks(trip.id)).stream()).map(t -> t.seatNo).distinct().count();
         return new TripResponse(trip.id, trip.organizationId, trip.busId, trip.code, trip.status, trip.currency,
                 ss, fs, sold, bus.seatCount, trip.scheduleId);
     }

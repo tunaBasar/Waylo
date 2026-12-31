@@ -103,7 +103,27 @@ class ManifestServiceTest {
     void emptyTripHasNoRows() {
         when(bookings.findByTripIdAndStatusIn(eq(trip.id), any())).thenReturn(List.of());
         assertThat(service.manifest(user, orgId, trip.id).rows()).isEmpty();
-        verifyNoInteractions(tickets);
+        verify(tickets, never()).findByBookingIdIn(any());
+    }
+
+    @Test
+    void seatsSoldByTheCompanyAreListedAsCompanySale() {
+        when(bookings.findByTripIdAndStatusIn(eq(trip.id), any())).thenReturn(List.of());
+        SeatBlock b = new SeatBlock();
+        b.id = UUID.randomUUID();
+        b.tripId = trip.id;
+        b.seatNo = 12;
+        b.fromSeq = 0;
+        b.toSeq = 1;
+        b.gender = Gender.FEMALE;
+        when(tickets.findActiveBlocks(trip.id)).thenReturn(List.of(b));
+        assertThat(service.manifest(user, orgId, trip.id).rows()).singleElement().satisfies(r -> {
+            assertThat(r.companySale()).isTrue();
+            assertThat(r.seatNo()).isEqualTo(12);
+            assertThat(r.identityNumber()).isNull();
+            assertThat(r.price()).isNull();
+            assertThat(r.age()).isNull();
+        });
     }
 
     private Ticket ticket(int seat, BookingStatus status, String identity, boolean disabled) {

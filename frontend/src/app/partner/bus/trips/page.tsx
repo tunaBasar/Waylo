@@ -258,6 +258,7 @@ export default function TripsPage() {
                 className={cn('inline-flex min-h-11 items-center rounded-full border border-outline-variant px-4 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low active:bg-surface-container', focusRing)}>
                 Yolcu listesi
               </Link>
+              {t.status === 'PUBLISHED' && <Link href={`/partner/bus/seat-plan?trip=${encodeURIComponent(t.id)}`} className={cn('inline-flex min-h-11 items-center rounded-full border border-outline-variant px-4 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low active:bg-surface-container', focusRing)}>Koltuk planı</Link>}
               {t.status === 'PUBLISHED' && <Button variant="ghost" icon="cancel" onClick={() => cancel(t)}>İptal et</Button>}
             </>
           )}
