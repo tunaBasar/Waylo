@@ -9,7 +9,7 @@ Hazırlayan: geliştirme ekibi, 31.12.2026. Metinlerin hepsi taslaktır. Bu belg
 2. Hizmeti, siparişte kalem kalem adı yazan işletme sunar: otel, otobüs firması, araç kiralama firması, seyahat acentesi (paket tur). Havayolu biletleri ya Waylo'nun kendi uçuş envanterinden ya da Duffel Technology Ltd. (Birleşik Krallık) üzerinden havayolundan alınır.
 3. Müşteri tüm sepeti tek seferde, ödeme kuruluşunun (iyzico) sayfasında kartla öder. Kart bilgisini Waylo görmez.
 4. Para Waylo'da bekler. İşletmenin alacağı şu anlarda doğar: hizmet kullanıldığında (QR kod okutulduğunda), araç kiralamada firma aracın dönüşünü onayladığında, gelinmeyen hizmette hizmet zamanı geçtiğinde. Para, işletme talep ettikten sonra elle havale edilir. İptalde iade aynı karta yapılır.
-5. Yazılım bugün vergi faturası düzenlemez. Hizmet bedelinin ve Waylo'nun kendi gelirinin (uçuş hizmet bedeli, komisyon) faturasını kimin keseceği açıktır (soru 8).
+5. Yazılım bugün vergi faturası düzenlemez. Ödeme ekranı müşteriden bireysel veya kurumsal fatura bilgisi alır ve "Faturayı Waylo değil, hizmeti satan firma düzenler" der. Waylo'nun kendi gelirinin (uçuş hizmet bedeli, komisyon) faturasını kimin keseceği açıktır (soru 8).
 
 ## 2. Metinler
 Adresler web içindir (`https://<alan adı>/yasal/...`). Uygulamada aynı metinler Hesap > Yasal metinler altında açılır.
