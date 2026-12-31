@@ -264,7 +264,7 @@ def part_passengers(t, rid):
     check('operations export the full list (44 rows, full T.C. number, no-store)', first_tckn in full and full.count('\n') >= 44
           and 'no-store' in cc, (cc, full[:80]))
     delete_after = psql('crm_db', f"SELECT DISTINCT delete_after FROM group_passengers WHERE request_id='{rid}'")
-    end = (datetime.date.today() + datetime.timedelta(days=33)).isoformat()
+    end = (datetime.date.today() + datetime.timedelta(days=33 + 30)).isoformat()  # last travel day + 30
     check('deleted 30 days after the last travel day', delete_after == end, (delete_after, end))
 
     print('\n=== 7.4 Yolcularım import up to 20 ===')
