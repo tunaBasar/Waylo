@@ -38,4 +38,19 @@ describe('faq search', () => {
     expect(JSON.stringify(points)).toContain('100 puan');
     expect(filterFaq(FAQ_GROUPS, 'PUAN').some((g) => g.id === 'puanlar')).toBe(true);
   });
+  const answer = (q: string) => FAQ_GROUPS.flatMap((g) => g.items).find((i) => i.q === q)?.a ?? '';
+  it('states the facts of 31.12: flight cancel, check-in, split with a flight, support without an order', () => {
+    const cancel = answer('Uçuşu ne zaman iptal edebilirim?');
+    expect(cancel).not.toContain('24 saat öncesine kadar ücretsiz');
+    expect(cancel).toContain('iptal koşulu teklifte ve siparişte yazar');
+    expect(cancel).toContain("Waylo'nun kendi uçuşlarını kalkıştan 24 saat öncesine kadar iptal edebilirsiniz.");
+    expect(cancel).toContain('havayolunun ücret kurallarına göre');
+    expect(cancel).toContain('Hizmet bedeli sizin iptalinizde iade edilmez');
+    const checkin = answer('Uçuş için online check-in ne zaman açılır?');
+    expect(checkin).toContain('kendi uçuşlarında');
+    expect(checkin).toContain('havayolunun sitesinden');
+    expect(answer('Arkadaşlarımla ödemeyi nasıl bölüşürüm?')).toContain('24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez');
+    expect(answer('Destek talebini nasıl açarım?')).toContain('sipariş vermeden önce de talep açabilirsiniz');
+    expect(JSON.stringify(FAQ_GROUPS)).not.toMatch(/Duffel|INTERNAL|\u2013|\u2014/);
+  });
 });

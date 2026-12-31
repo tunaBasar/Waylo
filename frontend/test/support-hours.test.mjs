@@ -61,3 +61,32 @@ test('FAQ states the product rules and has the points group', async () => {
   assert.ok(JSON.stringify(points).includes('100 puan') && JSON.stringify(points).includes('en fazla yarısı'));
   assert.ok(filterFaq(FAQ_GROUPS, 'PUAN').some(g => g.id === 'puanlar'));
 });
+
+const answer = (groups, q) => groups.flatMap(g => g.items).find(i => i.q === q)?.a ?? '';
+
+test('FAQ facts of 31.12: flight cancel, check-in, split with a flight, support without an order', async () => {
+  const { FAQ_GROUPS } = await load('faq.ts');
+  const cancel = answer(FAQ_GROUPS, 'Uçuşu ne zaman iptal edebilirim?');
+  assert.ok(!cancel.includes('24 saat öncesine kadar ücretsiz'), 'no blanket 24 h promise for every flight');
+  assert.ok(cancel.includes('iptal koşulu teklifte ve siparişte yazar'));
+  assert.ok(cancel.includes("Waylo'nun kendi uçuşlarını kalkıştan 24 saat öncesine kadar iptal edebilirsiniz."), 'own flights: package-booking cancellation.flight.free-hours-before 24');
+  assert.ok(cancel.includes('havayolunun ücret kurallarına göre'));
+  assert.ok(cancel.includes('Hizmet bedeli sizin iptalinizde iade edilmez'));
+  const checkin = answer(FAQ_GROUPS, 'Uçuş için online check-in ne zaman açılır?');
+  assert.ok(checkin.includes('kendi uçuşlarında') && checkin.includes('havayolunun sitesinden'));
+  assert.ok(answer(FAQ_GROUPS, 'Arkadaşlarımla ödemeyi nasıl bölüşürüm?').includes('24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez'));
+  assert.ok(answer(FAQ_GROUPS, 'Destek talebini nasıl açarım?').includes('sipariş vermeden önce de talep açabilirsiniz'));
+  const all = JSON.stringify(FAQ_GROUPS);
+  assert.ok(!/Duffel|INTERNAL|\u2013|\u2014/.test(all), 'no internal words, no dash characters');
+  const page = await readFile(new URL('../src/app/(customer)/yardim/page.tsx', import.meta.url), 'utf8');
+  assert.ok(page.includes('sipariş vermeden önce de talep açabilirsiniz') && !page.includes('Seyahatlerim sayfasından talep açabilir'));
+});
+
+test('web and app FAQ are the same facts', async () => {
+  const web = (await load('faq.ts')).FAQ_GROUPS;
+  const src = await readFile(new URL('../../mobile/src/features/help/faq.ts', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+  const app = (await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)).FAQ_GROUPS;
+  const norm = (g) => JSON.stringify(g).replace(/Profil ekranındaki/g, 'Profil sayfasındaki').replace(/Sipariş ayrıntısında/g, 'Sipariş kartında');
+  assert.equal(norm(app), norm(web));
+});

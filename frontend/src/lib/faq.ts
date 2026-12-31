@@ -12,7 +12,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     items: [
       { q: 'Biletim ve QR kodum nerede?', a: 'Ödeme tamamlanınca siparişiniz onaylanır. QR kodunuz Seyahatlerim sayfasında, onay e-postasında da sipariş bilgileriniz yer alır.' },
       { q: 'Aynı sepette otel, uçuş, araç ve otobüs alabilir miyim?', a: 'Evet. Sepete farklı türden ürünler ekleyip tek siparişte satın alabilirsiniz. Sepetteki ürünlerin para birimi aynı olmalıdır.' },
-      { q: 'Uçuş için online check-in ne zaman açılır?', a: 'Uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz.' },
+      { q: 'Uçuş için online check-in ne zaman açılır?', a: 'Waylo\'nun kendi uçuşlarında check-in uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz. Havayolundan alınan biletlerde check-in işlemini havayolunun sitesinden yaparsınız.' },
       { q: 'Seçtiğim fiyat ne kadar süre geçerli?', a: 'Teklif ve rezervasyon tutmaları kısa süre geçerlidir. Teklif sayfasındaki geri sayım bitince aramayı yenilemeniz gerekir.' },
     ],
   },
@@ -20,7 +20,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     id: 'iptal', title: 'İptal ve iade',
     items: [
       { q: 'Otel rezervasyonunu ne zamana kadar ücretsiz iptal edebilirim?', a: 'Her otelin iptal koşulu farklıdır. Teklif ve siparişte "gün sonuna kadar ücretsiz iptal" tarihi yazar. Bu tarihten sonra iade yapılmaz. İade edilmeyen tarifelerde iptal hakkı yoktur.' },
-      { q: 'Uçuşu ne zaman iptal edebilirim?', a: 'Kalkıştan 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Check-in yapılmış bir uçuşu içeren sipariş iptal edilemez.' },
+      { q: 'Uçuşu ne zaman iptal edebilirim?', a: 'Her uçuşun iptal koşulu teklifte ve siparişte yazar. Waylo\'nun kendi uçuşlarını kalkıştan 24 saat öncesine kadar iptal edebilirsiniz. Havayolundan alınan biletlerde havayolunun ücret kurallarına göre iptal ve iade yapılır. İade tutarını iptali onaylamadan önce görürsünüz. Hizmet bedeli sizin iptalinizde iade edilmez, havayolu veya Waylo uçuşu iptal ederse iade edilir. Check-in yapılmış bir uçuşu içeren sipariş iptal edilemez.' },
       { q: 'Araç kiralamayı ne zaman iptal edebilirim?', a: 'Teslimden 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Sonrasında iade yapılmaz.' },
       { q: 'Otobüs biletimi iptal edersem ne olur?', a: 'Kalkıştan 12 saat öncesine kadar iptal ederseniz ödediğiniz tutarın tamamı iade edilir. Sonrasında kalkışa kadar iptal ederseniz para iadesi olmaz, ödediğiniz tutar kadar 6 ay geçerli bir açık bilet kuponu alırsınız. Kalkıştan sonra iptal edilemez. Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.' },
       { q: 'İade ne zaman hesabıma geçer?', a: 'İptal onaylanınca iade ödeme yönteminize yapılır. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.' },
@@ -31,7 +31,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     id: 'odeme', title: 'Ödeme',
     items: [
       { q: 'Nasıl ödeme yaparım?', a: 'Siparişinizi oluşturduktan sonra ödeme adımında kartınızla ödersiniz. Ödemeniz, hizmet kullanılana kadar güvence altında tutulur.' },
-      { q: 'Arkadaşlarımla ödemeyi nasıl bölüşürüm?', a: 'Ödeme bekleyen bir siparişi arkadaşlarınızla bölebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır.' },
+      { q: 'Arkadaşlarımla ödemeyi nasıl bölüşürüm?', a: 'Ödeme bekleyen bir siparişi arkadaşlarınızla bölebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.' },
       { q: 'Herkes süre içinde ödemezse ne olur?', a: 'Süre dolduğunda ödeme tamamlanmamışsa sipariş iptal edilir ve yapılan her ödeme iade edilir.' },
       { q: 'Promosyon kodunu nereye yazarım?', a: 'Kodu sepette ya da ürün kartındaki promosyon alanına yazarsınız. Kod geçerliyse indirim ödenecek tutara yansır.' },
     ],
@@ -57,7 +57,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     id: 'destek', title: 'Destek',
     items: [
       { q: 'Destek ekibine ne zaman ulaşabilirim?', a: 'Destek ekibimiz hafta içi 09.00-18.00 arasında çalışır. Taleplerinize en geç 24 iş saati içinde yanıt veririz.' },
-      { q: 'Destek talebini nasıl açarım?', a: 'Seyahatlerim sayfasında ilgili siparişten talep açın. Yanıtlar Destek taleplerim sayfasında görünür, yanıt geldiğinde e-posta alırsınız. Canlı sohbet ve telefon hattı yoktur.' },
+      { q: 'Destek talebini nasıl açarım?', a: 'Destek taleplerim sayfasında Yeni talep ile, sipariş vermeden önce de talep açabilirsiniz. Bir siparişle ilgili sorunuzu Seyahatlerim sayfasında o siparişten de sorabilirsiniz. Yanıtlar Destek taleplerim sayfasında görünür, yanıt geldiğinde e-posta alırsınız. Canlı sohbet ve telefon hattı yoktur.' },
     ],
   },
 ];

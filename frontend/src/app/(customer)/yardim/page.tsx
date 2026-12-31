@@ -45,7 +45,7 @@ export default function HelpPage() {
       ))}
 
       <p className="text-sm text-on-surface-variant">
-        Cevabı bulamadınız mı? Seyahatlerim sayfasından talep açabilir, yanıtları <Link href="/support" className="font-medium text-primary underline">Destek taleplerim</Link> sayfasında görebilirsiniz.
+        Cevabı bulamadınız mı? <Link href="/support" className="font-medium text-primary underline">Destek taleplerim</Link> sayfasında Yeni talep ile, sipariş vermeden önce de talep açabilirsiniz. Yanıtlar da orada görünür.
       </p>
     </div>
   );
