@@ -67,7 +67,8 @@ export async function fetchGetWithTimeout(doFetch: typeof fetch, url: string, in
 
 async function toError(res: Response): Promise<ApiError> {
   const body = (await res.json().catch(() => null)) as { message?: string; error?: string; code?: string; details?: Record<string, unknown> | null } | null;
-  if ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message) {
+  // A service may send SERVICE_UNAVAILABLE with an English message: the customer always reads the Turkish sentence.
+  if ((body?.code ?? body?.error) === 'SERVICE_UNAVAILABLE' || ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message)) {
     return new ApiError(SERVICE_UNAVAILABLE_MESSAGE, res.status, 'SERVICE_UNAVAILABLE');
   }
   return new ApiError(body?.message || res.statusText || `HTTP ${res.status}`, res.status, body?.code ?? body?.error ?? null, body?.details ?? null);

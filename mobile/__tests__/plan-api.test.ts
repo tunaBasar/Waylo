@@ -60,3 +60,11 @@ describe('discoverHotels without an answer (PERSONA-FIXES 14.2)', () => {
     expect(err.message).toBe('Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
   });
 });
+
+describe('discoverHotels with SERVICE_UNAVAILABLE and an English message', () => {
+  it('reads the Turkish sentence', async () => {
+    const fetchImpl = (async () => new Response(JSON.stringify({ success: false, code: 'SERVICE_UNAVAILABLE', message: 'Order service returned HTTP 500' }), { status: 503, headers: { 'Content-Type': 'application/json' } })) as unknown as typeof fetch;
+    await expect(discoverHotels({ city: 'Antalya', adults: 2, page: 0, size: 10, sort: 'price' }, fetchImpl))
+      .rejects.toMatchObject({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.' });
+  });
+});

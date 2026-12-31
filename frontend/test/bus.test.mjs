@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { connStub } from './_conn.mjs';
 
 let sequence = 0;
 const panelErrors = (await readFile(new URL('../src/lib/panel-errors.ts', import.meta.url), 'utf8')).replace(/^export /gm, '');
 async function mod() {
   const source = await readFile(new URL('../src/lib/bus.ts', import.meta.url), 'utf8');
   const stub = "class ApiError extends Error { constructor(m, s, c) { super(m); this.status = s; this.code = c; } }\nconst api = {};\nconst SALES_CLOSED_MESSAGE = 'Bu ürün su anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.';\n";
-  const stripped = stub + source.replace(/import \{[^}]+\} from '\.\/api';\n?/, '').replace(/import \{ friendlyFieldError \} from '\.\/panel-errors';\n?/, panelErrors);
+  const stripped = (await connStub()) + '\n' + stub + source.replace(/import \{[^}]+\} from '\.\/api';\n?/, '').replace(/import \{ friendlyFieldError \} from '\.\/panel-errors';\n?/, panelErrors);
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });
@@ -198,4 +199,10 @@ test('section 6.2: e-ticket party lines carry carrier, agent, address and tax da
   // no carrier name known: the address still shows, first
   const noName = { ...t, sale: { ...t.sale, carrierName: null, carrierAddress: 'Adres' } };
   assert.equal(m.eTicketPartyLines(noName)[0], 'Taşıyıcı adresi: Adres');
+});
+test('busErrorMessage: a connection problem reads the sentence of api.ts first (PERSONA-FIXES 14.2)', () => {
+  assert.equal(m.busErrorMessage({ status: 0, code: 'NETWORK', message: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.' }, 'Yedek.'), 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+  assert.equal(m.busErrorMessage({ status: 0, code: 'TIMEOUT', message: 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.' }, 'Yedek.'), 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  assert.match(m.busErrorMessage({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.' }, 'Yedek.'), /Servis şu an yanıt vermiyor/);
+  assert.equal(m.busErrorMessage({ status: 500, code: null, message: '' }, 'Yedek.'), 'Yedek.');
 });

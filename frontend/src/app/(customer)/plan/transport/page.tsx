@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ApiError } from '@/lib/api';
 import { todayIso } from '@/lib/hotel-stay';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { airportOption, fetchAirportOptions, fetchBusCityOptions, resolvePlace, type PlaceOption } from '@/lib/places';
@@ -110,7 +109,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
     let alive = true;
     searchFlightOffers({ from, to, date, adults, ...ages })
       .then(r => { if (alive) setRes({ key, offers: r.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage((err as ApiError).code, 'Uçuş araması yapılamadı.') }); });
+      .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage(err, 'Uçuş araması yapılamadı.') }); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `ages` is covered by `key`
   }, [from, to, date, adults, key]);

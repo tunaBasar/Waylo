@@ -190,7 +190,8 @@ async function toApiError(res: Response): Promise<ApiError> {
   if (body?.error === 'COMMISSION_RATE_MISSING') {
     return new ApiError(SALES_CLOSED_MESSAGE, res.status, 'COMMISSION_RATE_MISSING');
   }
-  if ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message) {
+  // A service that says SERVICE_UNAVAILABLE may send an English message: the customer always reads the Turkish sentence.
+  if (body?.error === 'SERVICE_UNAVAILABLE' || ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message)) {
     return new ApiError(SERVICE_UNAVAILABLE_MESSAGE, res.status, 'SERVICE_UNAVAILABLE', body as Record<string, unknown> | null);
   }
   return new ApiError(body?.message || res.statusText || `HTTP ${res.status}`, res.status, body?.error ?? null, body as Record<string, unknown> | null);
@@ -211,6 +212,22 @@ async function parseBody<T>(res: Response): Promise<T> {
 /** PERSONA-FIXES 14.2: a GET with no answer after this long ends like an unreachable server. */
 export const apiConfig = { getTimeoutMs: 45_000 };
 export const GET_TIMEOUT_MESSAGE = 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.';
+
+/**
+ * The sentence for a failure that is no business answer: the server could not be reached (status 0, code NETWORK), did
+ * not answer in time (TIMEOUT) or the gateway said 502/503/504 without a message (SERVICE_UNAVAILABLE). null for
+ * everything else, so the mapping helpers (flightErrorMessage, busErrorMessage, errorToMessage, hotelErrorText) can say
+ * it first and keep their business codes for the rest. Self-contained: tests copy this function.
+ */
+export function connectionErrorText(err: unknown): string | null {
+  const e = (err && typeof err === 'object' ? err : null) as { status?: unknown; code?: unknown; message?: unknown } | null;
+  if (!e || !(e.status === 0 || e.code === 'TIMEOUT' || e.code === 'SERVICE_UNAVAILABLE')) return null;
+  // The gateway's code can come with an English body message from a service: always the Turkish sentence for it.
+  if (e.code === 'SERVICE_UNAVAILABLE') return SERVICE_UNAVAILABLE_MESSAGE;
+  // Status 0 is made by api.ts itself, its message is already Turkish.
+  if (typeof e.message === 'string' && e.message.trim()) return e.message;
+  return e.code === 'TIMEOUT' ? 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.' : 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
+}
 
 /**
  * fetch that turns a thrown network failure into a typed ApiError. A GET also ends after `apiConfig.getTimeoutMs`
@@ -235,7 +252,7 @@ async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (err) {
-    if (timedOut) throw new ApiError(GET_TIMEOUT_MESSAGE, 0, 'NETWORK');
+    if (timedOut) throw new ApiError(GET_TIMEOUT_MESSAGE, 0, 'TIMEOUT');
     if (outer?.aborted) throw err;
     throw new ApiError('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.', 0, 'NETWORK');
   } finally {

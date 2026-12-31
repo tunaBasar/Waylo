@@ -442,7 +442,7 @@ function OfferContent() {
         if (!alive) return;
         const code = (cause as ApiError).code;
         setExpired(mustSearchAgain(code));
-        setError(flightErrorMessage(code, 'Teklif yüklenemedi.'));
+        setError(flightErrorMessage(cause, 'Teklif yüklenemedi.'));
       });
     return () => { alive = false; };
   }, [offerId, adults, childAgesKey, infantAgesKey, setError]);

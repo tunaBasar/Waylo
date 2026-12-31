@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { connStub } from './_conn.mjs';
 
 let sequence = 0;
 async function mod() {
   const source = await readFile(new URL('../src/lib/flight.ts', import.meta.url), 'utf8');
-  const stripped = source
+  const stripped = (await connStub()) + '\n' + source
     .replace(/import \{[^}]+\} from '\.\/api';\n?/, '')
     .replace(/import \{ DUFFEL_ERROR_MESSAGES \} from '\.\/flight-duffel';\n?/, '')
     .replace(/\.\.\.DUFFEL_ERROR_MESSAGES,/, '')
@@ -108,4 +109,18 @@ test('group flight error texts', () => {
   assert.equal(m.flightErrorMessage('DUPLICATE_IDENTITY', 'x'), 'Aynı kimlik numarası birden fazla yolcuda kullanılamaz.');
   assert.equal(m.flightErrorMessage('DUPLICATE_SEAT', 'x'), 'Aynı koltuk iki yolcuya seçilemez.');
   assert.equal(m.flightErrorMessage('NO_SEAT_AVAILABLE', 'x'), 'Bu kabinde yeterli boş koltuk kalmadı.');
+});
+test('flightErrorMessage: a connection problem reads the sentence of api.ts, business codes stay first, plain codes still work (PERSONA-FIXES 14.2)', () => {
+  assert.equal(m.flightErrorMessage({ status: 0, code: 'NETWORK', message: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.' }, 'Yedek.'), 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+  assert.equal(m.flightErrorMessage({ status: 0, code: 'TIMEOUT', message: 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.' }, 'Yedek.'), 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  assert.match(m.flightErrorMessage({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.' }, 'Yedek.'), /Servis şu an yanıt vermiyor/);
+  assert.notEqual(m.flightErrorMessage({ status: 409, code: 'OFFER_EXPIRED', message: 'x' }, 'Yedek.'), 'Yedek.');
+  assert.equal(m.flightErrorMessage('OFFER_EXPIRED', 'Yedek.'), m.flightErrorMessage({ status: 409, code: 'OFFER_EXPIRED', message: 'x' }, 'Yedek.'));
+  assert.equal(m.flightErrorMessage({ status: 500, code: 'UNKNOWN', message: 'x' }, 'Yedek.'), 'Yedek.');
+  assert.equal(m.flightErrorMessage(null, 'Yedek.'), 'Yedek.');
+});
+
+test('flightErrorMessage: SERVICE_UNAVAILABLE with an English message reads the Turkish sentence', () => {
+  assert.equal(m.flightErrorMessage({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Order service returned HTTP 500' }, 'Yedek.'),
+    'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.');
 });

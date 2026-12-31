@@ -1,12 +1,15 @@
 /**
  * Turkish texts for hotel availability and quote errors (PERSONA-FIXES 9.2): the server's English message is never
- * shown. Import-free so node tests can load it; `err` is anything with an optional `code` and `message` (ApiError).
+ * shown. `err` is anything with an optional `code` and `message` (ApiError); a connection problem says its own sentence first.
  */
+import { connectionErrorText } from './api';
 
 export const HOTEL_GROUP_LIMIT_TEXT = 'En fazla 10 oda ve 20 yetişkin seçebilirsiniz.';
 export const HOTEL_CHILDREN_LIMIT_TEXT = 'En fazla 10 çocuk seçebilirsiniz, yaşlar 0 ile 17 arasında olmalıdır.';
 
 export function hotelErrorText(err: unknown, fallback = 'Müsaitlik şu anda alınamadı. Lütfen tekrar deneyin.'): string {
+  const conn = connectionErrorText(err);
+  if (conn) return conn;
   const e = (err && typeof err === 'object' ? err : {}) as { code?: string | null; message?: string };
   const msg = (e.message ?? '').toLowerCase();
   switch (e.code) {

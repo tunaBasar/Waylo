@@ -43,7 +43,7 @@ export async function discoverHotels(q: DiscoverQuery, fetchImpl: typeof fetch =
   catch (e) { if (e instanceof ApiError) throw e; throw new ApiError('Sunucuya bağlanılamıyor. Bağlantınızı kontrol edin.', 0, 'NETWORK'); }
   const body = (await res.json().catch(() => null)) as (Partial<ApiEnvelope<HotelDiscoveryItem[]>> & { error?: string }) | null;
   if (!res.ok || !body || body.success === false) {
-    if ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message) throw new ApiError(SERVICE_UNAVAILABLE_MESSAGE, res.status, 'SERVICE_UNAVAILABLE');
+    if ((body?.code ?? body?.error) === 'SERVICE_UNAVAILABLE' || ((res.status === 502 || res.status === 503 || res.status === 504) && !body?.message)) throw new ApiError(SERVICE_UNAVAILABLE_MESSAGE, res.status, 'SERVICE_UNAVAILABLE');
     throw new ApiError(body?.message || `HTTP ${res.status}`, res.status, body?.code ?? body?.error ?? null);
   }
   return { items: body.data ?? [], total: totalFromHeader(res.headers.get('X-Total-Count')) };

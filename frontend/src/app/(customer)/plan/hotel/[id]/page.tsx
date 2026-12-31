@@ -4,7 +4,7 @@ import { cityCountryLine } from '@/lib/country';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
+import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE, connectionErrorText } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { groupRooms } from '@/lib/offer-groups';
 import { RoomGroupCard } from '@/components/RoomGroupCard';
@@ -68,7 +68,7 @@ export default function PlanHotelPage() {
         setHotel(res.data);
         recordRecentHotel({ id: res.data.id, name: res.data.name, city: res.data.city, coverUrl: hotelCoverUrl(API_BASE, res.data), coverCredit: res.data.coverCredit });
       })
-      .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel şu anda yayında değil.' : 'Otel yüklenemedi.'); });
+      .catch((err: unknown) => { if (alive) setHotelError(err instanceof ApiError && err.status === 404 ? 'Bu otel şu anda yayında değil.' : connectionErrorText(err) ?? 'Otel yüklenemedi.'); });
     return () => { alive = false; };
   }, [id]);
 

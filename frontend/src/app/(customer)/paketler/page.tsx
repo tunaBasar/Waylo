@@ -2,7 +2,7 @@
 
 import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { api } from '@/lib/api';
+import { api, connectionErrorText } from '@/lib/api';
 import { curatedPackagePaths, PACKAGE_SHELF_TITLE, type CuratedPackage, type CuratedPackagePage } from '@/lib/curated-packages';
 import { PackageCard } from '@/components/packages/PackageCard';
 
@@ -22,7 +22,7 @@ function PackageList() {
     let alive = true;
     api.get<CuratedPackagePage>(curatedPackagePaths.list({ city: city || null, page: 0, size: PAGE_SIZE }))
       .then(r => { if (alive) setList({ key: city, items: r.data?.items ?? [], total: r.data?.total ?? 0, page: 0, error: null }); })
-      .catch(() => { if (alive) setList({ key: city, items: [], total: 0, page: 0, error: 'Paketler yüklenemedi. Lütfen tekrar deneyin.' }); });
+      .catch((err: unknown) => { if (alive) setList({ key: city, items: [], total: 0, page: 0, error: connectionErrorText(err) ?? 'Paketler yüklenemedi. Lütfen tekrar deneyin.' }); });
     return () => { alive = false; };
   }, [city]);
 
@@ -32,7 +32,7 @@ function PackageList() {
     setLoadingMore(true);
     api.get<CuratedPackagePage>(curatedPackagePaths.list({ city: city || null, page: next, size: PAGE_SIZE }))
       .then(r => setList(l => (l && l.key === city ? { ...l, items: [...l.items, ...(r.data?.items ?? [])], total: r.data?.total ?? l.total, page: next } : l)))
-      .catch(() => setList(l => (l ? { ...l, error: 'Paketler yüklenemedi. Lütfen tekrar deneyin.' } : l)))
+      .catch((err: unknown) => setList(l => (l ? { ...l, error: connectionErrorText(err) ?? 'Paketler yüklenemedi. Lütfen tekrar deneyin.' } : l)))
       .finally(() => setLoadingMore(false));
   }
 

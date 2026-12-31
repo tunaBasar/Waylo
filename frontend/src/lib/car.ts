@@ -5,7 +5,7 @@
  * and adds customer/admin-specific types. All pure helpers live at the bottom so tests can import
  * them without the api dependency.
  */
-import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE } from './api';
+import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE, connectionErrorText } from './api';
 import type { Category, Transmission, FuelType, DocumentStatus, RentalStatus } from './partner-car';
 import type { Rental as PartnerRental } from './partner-car';
 
@@ -371,8 +371,11 @@ export function formatLocalDateTime(iso: string | null | undefined): string {
   }
 }
 
-/** Map a backend error code to a Turkish user-facing message. */
-export function errorToMessage(code: string | null | undefined, fallback: string): string {
+/** Map a backend error (the error itself or just its code) to a Turkish user-facing message; a connection problem says so first. */
+export function errorToMessage(err: unknown, fallback: string): string {
+  const conn = connectionErrorText(err);
+  if (conn) return conn;
+  const code = typeof err === 'string' ? err : (err as { code?: string | null } | null)?.code;
   switch (code) {
     case 'NO_VEHICLE_AVAILABLE':
       return 'Seçilen tarihlerde müsait araç bulunamadı.';

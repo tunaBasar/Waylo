@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { connStub } from './_conn.mjs';
 
 let sequence = 0;
 async function load(path, rewrite = s => s) {
@@ -11,7 +12,8 @@ async function load(path, rewrite = s => s) {
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}#${sequence++}`);
 }
 const cart = () => load('../src/lib/cart.ts');
-const flight = () => load('../src/lib/flight.ts', s => s
+const connSource = await connStub();
+const flight = () => load('../src/lib/flight.ts', s => connSource + '\n' + s
   .replace(/import \{[^}]+\} from '\.\/api';\n?/, '')
   .replace(/import \{ DUFFEL_ERROR_MESSAGES \} from '\.\/flight-duffel';\n?/, '')
   .replace(/\.\.\.DUFFEL_ERROR_MESSAGES,/, '')

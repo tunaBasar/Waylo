@@ -7,7 +7,7 @@ import { DUFFEL_ERROR_MESSAGES } from './flight-duffel';
 import { PARTY_ERROR_MESSAGES } from './flight-party';
 import type { CancelQuote, DuffelSegment, FareCondition, OfferBaggage } from './flight-duffel';
 import type { OfferExtras, SearchCabin } from './flight-extras';
-import { api, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE } from './api';
+import { api, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE, connectionErrorText } from './api';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -297,8 +297,14 @@ export function orderFailText(code: string | null | undefined, status: number | 
   return flight ? `${flight}: ${text}` : text;
 }
 
-/** Customer-facing message for a flight API error code, falling back to `fallback`. */
-export function flightErrorMessage(code: string | null | undefined, fallback: string): string {
+/**
+ * Customer-facing message for a flight API error (the error itself or just its code), falling back to `fallback`.
+ * A connection problem (unreachable, no answer, gateway down) reads the sentence api.ts made; business codes follow.
+ */
+export function flightErrorMessage(err: unknown, fallback: string): string {
+  const conn = connectionErrorText(err);
+  if (conn) return conn;
+  const code = typeof err === 'string' ? err : (err as { code?: string | null } | null)?.code;
   return (code && ERROR_MESSAGES[code]) || fallback;
 }
 

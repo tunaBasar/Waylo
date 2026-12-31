@@ -8,7 +8,7 @@ import { currentLoginUrl } from '@/lib/surface';
 import { FormEvent, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { ApiError } from '@/lib/api';
+import { ApiError, connectionErrorText } from '@/lib/api';
 import {
   getCarBranches, getCarOffers, getCarUnavailable, getCityCarOffers, postCarOrder, errorToMessage, pickupLeadError,
   generateTimeSlots, offerPlaceName, toLocalDateTime, formatLocalDateTime,
@@ -103,7 +103,7 @@ function VehiclesContent() {
     let alive = true;
     getCarBranches(city || undefined)
       .then(res => { if (alive) setBranches(res.data); })
-      .catch(() => { if (alive) setError('Şubeler yüklenemedi.'); })
+      .catch((err: unknown) => { if (alive) setError(connectionErrorText(err) ?? 'Şubeler yüklenemedi.'); })
       .finally(() => { if (alive) setLoadingBranches(false); });
     return () => { alive = false; };
   }, [city]);
@@ -144,8 +144,8 @@ function VehiclesContent() {
     if (r.changed) setReturnTime(r.time);
     setHoursMessage(p.changed && pw ? hoursNote(pw, p.time) : r.changed && rw ? hoursNote(rw, r.time) : '');
   }
-  const searchErrorText = (code: string | null | undefined) =>
-    code === 'OUTSIDE_BRANCH_HOURS' ? closedReasonText(pickupWindow ?? returnWindow) : errorToMessage(code, 'Teklifler yüklenemedi.');
+  const searchErrorText = (err: ApiError) =>
+    err.code === 'OUTSIDE_BRANCH_HOURS' ? closedReasonText(pickupWindow ?? returnWindow) : errorToMessage(err, 'Teklifler yüklenemedi.');
 
   // Trip context (TRIP-CONTEXT-CONTRACT 3): pick-up city with all its branches, stay days at the planner times.
   const trip = useTripPrefill(!params.get('city') && !fromAddress.pickupDate, async ctx => {
@@ -257,7 +257,7 @@ function VehiclesContent() {
         setSearched(true);
       } catch (cause) {
         const apiError = cause as ApiError;
-        setError(searchErrorText(apiError.code));
+        setError(searchErrorText(apiError));
       } finally {
         setLoadingOffers(false);
       }
@@ -278,7 +278,7 @@ function VehiclesContent() {
       setSearched(true);
     } catch (cause) {
       const apiError = cause as ApiError;
-      setError(searchErrorText(apiError.code));
+      setError(searchErrorText(apiError));
     } finally {
       setLoadingOffers(false);
     }

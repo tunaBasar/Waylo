@@ -2,7 +2,7 @@
  * Bus vertical: types, API client (partner, admin, customer) and pure helpers.
  * Field names mirror bus-service DTOs (see BUS-CONTRACT.md). Partner paths use /api/bus-partner.
  */
-import { api, ApiError, SALES_CLOSED_MESSAGE } from './api';
+import { api, ApiError, SALES_CLOSED_MESSAGE, connectionErrorText } from './api';
 import { friendlyFieldError } from './panel-errors';
 import type { IdentityType } from './identity';
 import type { FareDay } from './flight-fares';
@@ -538,6 +538,8 @@ const TRIP_RULE_TEXT: [RegExp, string][] = [
 ];
 
 export function busErrorMessage(err: unknown, fallback: string): string {
+  const conn = connectionErrorText(err);
+  if (conn) return conn;
   const code = err instanceof ApiError ? err.code : null;
   if (code && ERROR_TEXT[code]) return ERROR_TEXT[code];
   const message = err instanceof Error ? err.message : '';

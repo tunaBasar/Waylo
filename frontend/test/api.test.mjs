@@ -335,7 +335,7 @@ test('14.2 a GET with no answer ends with the unreachable error text after the t
   apiConfig.getTimeoutMs = 20;
   globalThis.fetch = hang;
   try {
-    await assert.rejects(() => api.get('/api/x'), err => err instanceof ApiError && err.code === 'NETWORK' && err.status === 0
+    await assert.rejects(() => api.get('/api/x'), err => err instanceof ApiError && err.code === 'TIMEOUT' && err.status === 0
       && err.message === 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
   } finally { globalThis.fetch = original; }
 });
@@ -364,5 +364,29 @@ test('14.2 a binary GET times out too', async () => {
   globalThis.fetch = hang;
   try {
     await assert.rejects(() => api.getBlob('/api/z'), /yanıt vermiyor/);
+  } finally { globalThis.fetch = original; }
+});
+
+test('connectionErrorText: unreachable, no answer and gateway down say their sentence, business errors give null', async () => {
+  const { connectionErrorText, ApiError, GET_TIMEOUT_MESSAGE, SERVICE_UNAVAILABLE_MESSAGE } = await transport();
+  assert.equal(connectionErrorText(new ApiError('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.', 0, 'NETWORK')), 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+  assert.equal(connectionErrorText(new ApiError(GET_TIMEOUT_MESSAGE, 0, 'TIMEOUT')), 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  assert.equal(connectionErrorText(new ApiError(SERVICE_UNAVAILABLE_MESSAGE, 503, 'SERVICE_UNAVAILABLE')), SERVICE_UNAVAILABLE_MESSAGE);
+  assert.equal(connectionErrorText(new ApiError('', 0, 'NETWORK')), 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+  assert.equal(connectionErrorText(new ApiError('', 0, 'TIMEOUT')), 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  assert.equal(connectionErrorText({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Order service returned HTTP 500' }), SERVICE_UNAVAILABLE_MESSAGE);
+  assert.equal(connectionErrorText(new ApiError('Süre doldu', 409, 'OFFER_EXPIRED')), null);
+  assert.equal(connectionErrorText(new ApiError('Not found', 404, null)), null);
+  assert.equal(connectionErrorText(null), null);
+  assert.equal(connectionErrorText('OFFER_EXPIRED'), null);
+  assert.equal(connectionErrorText(new Error('boom')), null);
+});
+
+test('a SERVICE_UNAVAILABLE body with an English message still becomes the Turkish sentence', async () => {
+  const { api, SERVICE_UNAVAILABLE_MESSAGE } = await transport();
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: 'SERVICE_UNAVAILABLE', message: 'Order service returned HTTP 500' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+  try {
+    await assert.rejects(() => api.get('/api/x'), err => err.code === 'SERVICE_UNAVAILABLE' && err.message === SERVICE_UNAVAILABLE_MESSAGE);
   } finally { globalThis.fetch = original; }
 });

@@ -4,7 +4,7 @@ import { DateField } from '@/components/calendar/DateField';
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ApiError } from '@/lib/api';
+import { connectionErrorText } from '@/lib/api';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { AddToCartButton } from '@/components/AddToCartButton';
 import { CarUnavailableCards } from '@/components/CarUnavailableCards';
@@ -55,7 +55,7 @@ export default function PlanCarPage() {
     let alive = true;
     planApi.branches(city)
       .then(r => { if (alive) setBranches({ city, list: branchesForCity(r.data ?? [], city), error: null }); })
-      .catch(() => { if (alive) setBranches({ city, list: [], error: 'Şubeler yüklenemedi.' }); });
+      .catch((err: unknown) => { if (alive) setBranches({ city, list: [], error: connectionErrorText(err) ?? 'Şubeler yüklenemedi.' }); });
     return () => { alive = false; };
   }, [city]);
 
@@ -109,7 +109,7 @@ export default function PlanCarPage() {
       setSearched(tt);
     } catch (err) {
       setOffers(null);
-      setError(errorToMessage(err instanceof ApiError ? err.code : null, err instanceof Error ? err.message : 'Teklifler yüklenemedi.'));
+      setError(errorToMessage(err, err instanceof Error ? err.message : 'Teklifler yüklenemedi.'));
     } finally {
       setLoading(false);
     }

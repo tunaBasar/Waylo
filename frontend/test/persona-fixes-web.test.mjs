@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { connStub } from './_conn.mjs';
 
 // PERSONA-FIXES section 9 (lane web-musteri): pure helpers. Each module is loaded alone; api imports are stubbed.
 let n = 0;
@@ -10,6 +11,7 @@ async function load(path, strip = s => s) {
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}#${n++}`);
 }
+const hotelStrip = async () => { const c = await connStub(); return s => c + '\n' + s.replace(/^import .*$/gm, ''); };
 const noApi = s => s.replace(/^import .*$/gm, '').replace(/^/, 'const api = {};\n');
 
 test('9.1 hotel prefill carries the children and infants of the trip, hotel ages split back', async () => {
@@ -37,7 +39,7 @@ test('8.3 trip summary shows the whole party', async () => {
 });
 
 test('9.2 hotel errors are Turkish, limits in one sentence, group reason says why, no check-out asks', async () => {
-  const e = await load('hotel-errors.ts');
+  const e = await load('hotel-errors.ts', await hotelStrip());
   assert.equal(e.hotelErrorText({ code: null, message: 'rooms must be between 1 and 10' }), 'En fazla 10 oda ve 20 yetişkin seçebilirsiniz.');
   assert.equal(e.hotelErrorText({ code: 'STAY_RANGE_INVALID', message: 'checkOut must be after checkIn' }), 'Çıkış tarihi giriş tarihinden sonra olmalıdır.');
   assert.doesNotMatch(e.hotelErrorText({ code: 'X', message: 'Something English' }), /English/);
@@ -128,6 +130,14 @@ test('8.8 car days: a started day counts, the note names the day before', async 
 });
 
 test('13.7 ROOMS_EXCEED_ADULTS gets its Turkish text', async () => {
-  const e = await load('hotel-errors.ts');
+  const e = await load('hotel-errors.ts', await hotelStrip());
   assert.equal(e.hotelErrorText({ code: 'ROOMS_EXCEED_ADULTS', message: 'rooms exceed adults' }), 'Her odada en az bir yetişkin olmalı.');
+});
+
+test('14.2 hotelErrorText: a connection problem reads the sentence of api.ts, hotel codes stay', async () => {
+  const e = await load('hotel-errors.ts', await hotelStrip());
+  assert.equal(e.hotelErrorText({ status: 0, code: 'NETWORK', message: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.' }), 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+  assert.equal(e.hotelErrorText({ status: 0, code: 'TIMEOUT', message: 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.' }, 'Yedek.'), 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  assert.match(e.hotelErrorText({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.' }), /Servis şu an yanıt vermiyor/);
+  assert.equal(e.hotelErrorText({ status: 409, code: 'INVENTORY_UNAVAILABLE', message: 'x' }), 'Bu tarihlerde bu odadan yeterli sayıda boş oda kalmadı.');
 });

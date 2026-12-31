@@ -125,3 +125,14 @@ describe('GET without an answer (PERSONA-FIXES 14.2)', () => {
     } finally { jest.useRealTimers(); }
   });
 });
+
+describe('SERVICE_UNAVAILABLE with an English body message (PERSONA-FIXES 14)', () => {
+  it('the customer reads the Turkish sentence, whatever the service sent', async () => {
+    const tokens = createMemoryTokenStore({ token: 't', refreshToken: 'r' });
+    const client = createApiClient({ baseUrl: 'http://x', tokens, fetchImpl: (async () => json(503, { code: 'SERVICE_UNAVAILABLE', message: 'Order service returned HTTP 500' })) as unknown as typeof fetch });
+    const err = await client.get('/api/x').catch((e: unknown) => e) as ApiError;
+    expect(err.status).toBe(503);
+    expect(err.code).toBe('SERVICE_UNAVAILABLE');
+    expect(err.message).toBe(SERVICE_UNAVAILABLE_MESSAGE);
+  });
+});

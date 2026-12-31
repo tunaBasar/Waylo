@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { connStub } from './_conn.mjs';
 
 // formatDateTime renders in the local time zone. Pin it so CI (UTC) and local (Europe/Istanbul) runs agree.
 // node --test runs each file in its own process, so this does not leak into other test files.
@@ -12,7 +13,7 @@ let sequence = 0;
 async function mod() {
   const source = await readFile(new URL('../src/lib/car.ts', import.meta.url), 'utf8');
   // Strip the import that pulls in api/types - replace with stubs.
-  const stripped = source
+  const stripped = (await connStub()) + '\n' + source
     .replace(/import \{[^}]+\} from '\.\/api';\n?/, '')
     .replace(/import type \{[^}]+\} from '\.\/partner-car';\n?/, '')
     .replace(/ADMIN_CANNOT_PURCHASE_MESSAGE/g, "'Platform yonetıcisi hesabı ile satın alma yapılamaz.'")
@@ -221,4 +222,14 @@ test('offerPlaceName prefers the city offer branchName, else looks the branch up
 
 test('formatDateTime pads the day and month to two digits (order pay deadline, vouchers)', () => {
   assert.equal(m.formatDateTime('2027-01-01T07:48:00+03:00').replace(',', ''), '01.01.2027 07:48');
+});
+
+test('errorToMessage: a connection problem reads the sentence of api.ts, business codes stay first, plain codes still work (PERSONA-FIXES 14.2)', () => {
+  assert.equal(m.errorToMessage({ status: 0, code: 'NETWORK', message: 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.' }, 'Yedek.'), 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+  assert.equal(m.errorToMessage({ status: 0, code: 'TIMEOUT', message: 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.' }, 'Yedek.'), 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  assert.match(m.errorToMessage({ status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Servis şu an yanıt vermiyor (yeniden başlıyor olabilir). Biraz sonra tekrar deneyin.' }, 'Yedek.'), /Servis şu an yanıt vermiyor/);
+  assert.notEqual(m.errorToMessage({ status: 409, code: 'NO_VEHICLE_AVAILABLE', message: 'x' }, 'Yedek.'), 'Yedek.');
+  assert.equal(m.errorToMessage('NO_VEHICLE_AVAILABLE', 'Yedek.'), m.errorToMessage({ status: 409, code: 'NO_VEHICLE_AVAILABLE', message: 'x' }, 'Yedek.'));
+  assert.equal(m.errorToMessage({ status: 500, code: 'UNKNOWN', message: 'x' }, 'Yedek.'), 'Yedek.');
+  assert.equal(m.errorToMessage(null, 'Yedek.'), 'Yedek.');
 });
