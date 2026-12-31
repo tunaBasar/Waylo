@@ -261,7 +261,7 @@ export function SurfaceShell({ subtitle, nav, groupOrder, headerExtra, children 
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-primary">
         İçeriğe geç
       </a>
-      <header className="fixed inset-x-0 top-0 z-40 h-16 border-b border-outline-variant bg-surface-container-lowest">
+      <header className="fixed inset-x-0 top-0 z-40 h-16 print:hidden border-b border-outline-variant bg-surface-container-lowest">
         <div className="flex h-full items-center gap-2 px-2 sm:px-4 lg:gap-4 lg:px-6">
           <button ref={menuButton} type="button" onClick={() => setDrawerOpen(true)}
             aria-label="Menüyü aç" aria-expanded={drawerOpen} aria-controls="panel-drawer"
@@ -283,7 +283,7 @@ export function SurfaceShell({ subtitle, nav, groupOrder, headerExtra, children 
         </div>
       </header>
 
-      <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[248px] border-r border-outline-variant bg-surface-container-lowest lg:block">
+      <aside className="fixed bottom-0 left-0 top-16 z-30 hidden print:!hidden w-[248px] border-r border-outline-variant bg-surface-container-lowest lg:block">
         <nav aria-label={subtitle} className="h-full overflow-y-auto overscroll-contain px-3 py-5">
           <NavGroups nav={nav} groupOrder={groupOrder} idPrefix="rail" />
         </nav>
@@ -291,7 +291,7 @@ export function SurfaceShell({ subtitle, nav, groupOrder, headerExtra, children 
 
       <NavDrawer open={drawerOpen} onClose={closeDrawer} subtitle={subtitle} nav={nav} groupOrder={groupOrder} returnFocus={menuButton} />
 
-      <main id="panel-main" tabIndex={-1} className="min-h-screen bg-background pt-16 outline-none lg:pl-[248px]">
+      <main id="panel-main" tabIndex={-1} className="min-h-screen bg-background pt-16 outline-none lg:pl-[248px] print:min-h-0 print:pt-0 lg:print:pl-0">
         <div className="mx-auto max-w-[1280px] px-4 py-6 lg:px-8 lg:py-8">
           {headerExtra && <div className="mb-6 empty:hidden lg:hidden">{headerExtra}</div>}
           {children}

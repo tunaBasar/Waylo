@@ -48,16 +48,22 @@ function ManifestContent() {
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error || !manifest) return <EmptyState icon="error" title="Yüklenemedi" description={error ?? ''} />;
   const sold = manifest.rows.filter(r => r.status === 'CONFIRMED' && !r.companySale).length;
+  const companySold = manifest.rows.filter(r => r.companySale).length;
 
   return (
     <div className="space-y-space-lg">
       <PageHeader title={`Yolcu listesi: ${manifest.code}`} back={{ href: '/partner/bus/trips', label: 'Seferlere dön' }}
-        subtitle={`${formatTripTime(manifest.departureAt)} · ${sold} satılan koltuk. U-ETDS bildirimi için kullanın.`}
-        actions={manifest.rows.length > 0 && <Button icon="download" onClick={() => download(manifest)}>CSV indir</Button>} />
+        subtitle={`${formatTripTime(manifest.departureAt)} · ${sold} Waylo bileti${companySold > 0 ? `, ${companySold} firma satışı` : ''}. U-ETDS bildirimi için kullanın.`}
+        actions={manifest.rows.length > 0 && (
+          <span className="flex flex-wrap gap-2 print:hidden">
+            <Button icon="print" variant="secondary" onClick={() => window.print()}>Yazdır</Button>
+            <Button icon="download" onClick={() => download(manifest)}>CSV indir</Button>
+          </span>
+        )} />
       {manifest.rows.length === 0 ? (
         <EmptyState icon="group" title="Henüz yolcu yok" description="Ödemesi tamamlanan biletler burada görünür." />
       ) : (
-        <div className="md:overflow-x-auto">
+        <div className="md:overflow-x-auto md:[&_thead]:static print:overflow-visible print:text-[10px]">
           <DataTable<ManifestRow>
             caption={`Yolcu listesi: ${manifest.code}`}
             rows={manifest.rows}
