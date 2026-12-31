@@ -212,20 +212,22 @@ def main():
     check('every seat of that try free again', free_seats(fno) == before, (before, free_seats(fno)))
 
     print('\n=== 6. the internal hold: type rules ===')
-    tok = service_token.headers('package-booking-service', 'flight-seat-inventory-service')
+    def tok():  # a signed service token is single use (replay = 401): a fresh one per call
+        return service_token.headers('package-booking-service', 'flight-seat-inventory-service')
+
     s, offers = search(date, 1)
     base = {'offerId': offers[0]['offerId'], 'passengerFirstName': 'Ali', 'passengerLastName': 'Deneme',
             'principalUserId': jwt_sub(t_own), 'orderCorrelationId': 'cf-' + sfx, 'nationality': 'TR', **flight_identity()}
     for t, code in (('TEEN', 'INVALID_PASSENGER_TYPE'), ('INFANT', 'INFANT_TAKES_NO_SEAT')):
         s, b = call('POST', '/internal/flight-holds', {**base, 'idempotencyKey': f'cf-{sfx}-{t}', 'passengerType': t},
-                    base=fo.SEATS_DIRECT, headers=tok)
+                    base=fo.SEATS_DIRECT, headers=tok())
         check(f'passengerType {t}: 422 {code}', s == 422 and b.get('error') == code, (s, b.get('error')))
-    s, b = call('POST', '/internal/flight-holds', {**base, 'idempotencyKey': f'cf-{sfx}-none'}, base=fo.SEATS_DIRECT, headers=tok)
+    s, b = call('POST', '/internal/flight-holds', {**base, 'idempotencyKey': f'cf-{sfx}-none'}, base=fo.SEATS_DIRECT, headers=tok())
     h = data((s, b)) or {}
     check('no passengerType (old package-booking): adult fare', s == 200 and d(h.get('totalAmount')) == ADULT_FARE,
           (s, b.get('error'), h.get('totalAmount')))
     if h.get('holdId'):
-        call('POST', f"/internal/flight-holds/{h['holdId']}/release", None, base=fo.SEATS_DIRECT, headers=tok)
+        call('POST', f"/internal/flight-holds/{h['holdId']}/release", None, base=fo.SEATS_DIRECT, headers=tok())
     check('only the 2 seats of the paid split order stay taken', free_seats(fno) == 10, free_seats(fno))
 
     failed = [n for n, ok in fo.results if not ok]
