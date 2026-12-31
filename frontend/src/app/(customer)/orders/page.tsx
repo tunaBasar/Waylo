@@ -47,6 +47,7 @@ import { type CheckoutMode } from '@/lib/hosted-pay';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
 import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
+import { eTicketText } from '@/lib/ticket-numbers';
 
 // ── Local types ───────────────────────────────────────────────────────────────
 
@@ -433,7 +434,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
     return () => clearInterval(t);
   }, [quote]);
   if (!f) return null;
-  const tickets = f.ticketNumbers && f.ticketNumbers.length > 0 ? f.ticketNumbers : f.ticketNumber ? [f.ticketNumber] : [];
+  const ticketLine = eTicketText(f, item.testMode);
   const left = quote ? secondsLeft(quote.expiresAt, now) : 0;
   const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback) : fallback);
   const loadQuote = async (note?: string) => {
@@ -472,7 +473,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
   return (
     <div className="mt-1 space-y-1" data-testid="duffel-item">
       {f.pnr && <p>PNR: {f.pnr}</p>}
-      {tickets.length > 0 && <p data-testid="eticket-numbers">E-bilet: {tickets.join(', ')}</p>}
+      {ticketLine && <p data-testid="eticket-numbers">{ticketLine}</p>}
       {orderPassengerLines(f.passengers).map(l => <p key={l} data-testid="order-passenger">{l}</p>)}
       {f.segments && f.segments.length > 0 && (
         <ul className="space-y-0.5" data-testid="duffel-segments">

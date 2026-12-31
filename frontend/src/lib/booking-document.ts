@@ -158,7 +158,9 @@ function itemRows(i: DocItem): string {
         out.push(row('Segment', `${g.carrierName ? `${g.carrierName} ` : ''}${g.flightNumber}: ${g.departureAirport} ${docDateTime(g.departureTime)} - ${g.arrivalAirport} ${docDateTime(g.arrivalTime)}`));
       }
       out.push(row('PNR', f.pnr));
-      const tickets = f.ticketNumbers && f.ticketNumbers.length > 0 ? f.ticketNumbers : f.ticketNumber ? [f.ticketNumber] : [];
+      // live run 31.12: only real e-ticket numbers (13 digits); a Duffel test order's "1", "2" are not shown
+      const tickets = (f.ticketNumbers && f.ticketNumbers.length > 0 ? f.ticketNumbers : f.ticketNumber ? [f.ticketNumber] : [])
+        .map((n) => String(n ?? '').replace(/[\s-]/g, '')).filter((n) => /^\d{13}$/.test(n));
       if (tickets.length > 0) out.push(row('E-bilet', tickets.join(', ')));
       const lines = docPassengerLines(f.passengers);
       if (lines.length > 0) lines.forEach((l) => out.push(row('Yolcu', l)));

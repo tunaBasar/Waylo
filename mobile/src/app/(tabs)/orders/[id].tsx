@@ -45,6 +45,7 @@ import {
 } from '@/features/flights/duffel';
 import { cancelBlockedText, cancelPreviewText, displayItemText, fmtLocal, itemOutcomeText, money, ORDER_STATUS_TR, orderStatusInfo, orderItemPolicyText, taxLinesText, verticalText, voucherStatusText } from '@/features/format';
 import { CarLicenceWaitNote } from '@/features/licence/CarLicenceNotes';
+import { eTicketText } from '@/features/orders/ticketNumbers';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
 const ORDER_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
@@ -129,7 +130,7 @@ function DuffelItem({ order, item, canCancel, onChanged }: { order: Order; item:
     return () => clearInterval(id);
   }, [quote]);
   if (!f) return null;
-  const tickets = f.ticketNumbers && f.ticketNumbers.length > 0 ? f.ticketNumbers : f.ticketNumber ? [f.ticketNumber] : [];
+  const ticketLine = eTicketText(f, item.testMode);
   const left = quote ? Math.max(0, Math.floor((new Date(quote.expiresAt).getTime() - now) / 1000)) : 0;
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   const fail = (e: unknown, fallback: string) => (e instanceof ApiError ? flightErrorText(e.code) ?? (e.message || fallback) : fallback);
@@ -151,7 +152,7 @@ function DuffelItem({ order, item, canCancel, onChanged }: { order: Order; item:
   }
   return (
     <>
-      {tickets.length > 0 ? <Muted>{`E-bilet: ${tickets.join(', ')}`}</Muted> : null}
+      {ticketLine ? <Muted>{ticketLine}</Muted> : null}
       {orderPassengerLines(f.passengers).map((l) => <Muted key={l}>{l}</Muted>)}
       {(f.segments ?? []).map((g) => (
         <Muted key={`${g.flightNumber}-${g.departureTime}`}>{`${g.carrierName ? `${g.carrierName} ` : ''}${g.flightNumber}: ${g.departureAirport} ${fmtLocal(g.departureTime)} - ${g.arrivalAirport} ${fmtLocal(g.arrivalTime)}`}</Muted>
