@@ -148,7 +148,9 @@ always has a reason with a way out. Same rule in the app.
 missing), never only "Sipariş oluşturulamadı.". The message names the item.
 7.4 Exit rows (`exitRow` true) are only for passengers of 18 and older who do not carry a lap infant. For the others the
 seat is not selectable: "Acil çıkış sırası 18 yaşından küçükler ve kucağında bebek olan yolcular için seçilemez.". The seat
-service checks it too when it knows the row (422 `SEAT_EXIT_ROW`).
+service checks it too when it knows the row (422 `SEAT_EXIT_ROW`). The DUFFEL map is computed today for the first
+passenger only: each seat must say for which passengers it is sold (`available_services[].passenger_id`) and at which
+price, the clients disable it for the others. "Acil çıkış sırası" is part of the seat's spoken name.
 7.5 Passenger cards carry the age of the search: "3. yolcu · Çocuk (9 yaş)". A birth date that does not fit says which
 passenger and which age: "3. yolcu: doğum tarihi aramada yazdığınız yaşla (9) uyuşmuyor.".
 7.6 More than 9 passengers: the field stops at 9 and says "Tek seferde en fazla 9 yolcu için bilet alınabilir.". No value is
@@ -156,6 +158,10 @@ lowered silently.
 7.7 The service fee is part of every flight price from the first list on: "2 yolcu: ₺3.398,00 (hizmet bedeli dahil)". The
 price per person stays visible. Same number in list, offer, cart and order.
 7.8 Flight result cards fit a 360 px wide screen, every button is inside the card.
+7.9 Round trip: each leg stays its own cart item (FLIGHT-SUPPLIER-CONTRACT), but nobody buys one way by mistake. While
+the other leg is missing the offer page says "Bu yalnız gidiş uçuşu. Dönüş: 20.02.2027", the main button is "Sepete ekle
+ve dönüşü seç" and leads to the return list, the second one "Yalnız gidişi al". The cart shows "Dönüş uçuşu seçilmedi"
+with a link while a round trip has one leg.
 
 ## 8. The app keeps the family (mobile)
 
@@ -169,7 +175,9 @@ reads the children from it when the plan is empty.
 included.
 8.4 When a session ends by itself the app says so: "Oturumunuz kapandı. Sepetiniz giriş yapınca geri gelir.".
 8.5 Licence form (app and web): no date is filled in for the person. Birth, issue and expiry date start empty ("Seçin"),
-sending is possible only when all three were chosen, the rules are checked before the upload.
+the first tap opens the picker and a value exists only after the person confirmed it (today `OptionalDate` in the app
+writes 7 January 1997 and today's date on the first tap). Sending is possible only when all three were chosen, the
+rules are checked before the upload.
 8.6 The planner's transport step: choosing a return trip never leads back to the hotel page.
 8.7 Split bill: a time over one hour reads "23 sa 58 dk". The panel says what happens: "24 saat içinde herkes ödemezse
 sipariş iptal olur, ödenen paylar tam iade edilir.". "Siparişi iptal et" is shown only to the owner (SPLIT-BILL-CONTRACT 2).
@@ -187,6 +195,7 @@ neither ticket nor QR is shown, "E-bileti göster" appears only for paid, not ca
 9.4 One wording for refunds everywhere: "₺5.800,00 iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü
 sürebilir.".
 9.5 "Kirala" without an approved licence opens an explanation with a button to the licence form before anything is sent.
+An error of a car card appears in that card next to its button, not at the top of the page 5000 px away.
 Car cards say "Onaylı ehliyet gerekir" for people without one. While a licence is under review the cart offers "Aracı
 çıkarıp kalanını satın al".
 9.6 Place search finds districts and regions people really type (Kapadokya, Kaş, Alaçatı, Side, Ölüdeniz, Uludağ) and shows
