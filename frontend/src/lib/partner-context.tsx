@@ -35,6 +35,8 @@ interface PartnerContextValue {
   isCarRentalOrg: boolean;
   /** True when the currently selected org is BUS. */
   isBusOrg: boolean;
+  /** True when the currently selected org is TRAVEL_AGENCY (DECISIONS-3112 8). */
+  isTourOrg: boolean;
 }
 
 const PartnerContext = createContext<PartnerContextValue | null>(null);
@@ -143,6 +145,7 @@ export function PartnerProvider({ children }: { children: React.ReactNode }) {
     setHasUnsavedChanges,
     isCarRentalOrg: membership?.organizationBusinessType === 'CAR_RENTAL',
     isBusOrg: membership?.organizationBusinessType === 'BUS',
+    isTourOrg: membership?.organizationBusinessType === 'TRAVEL_AGENCY',
   }), [loading, error, memberships, organizationId, hotels, hotelId, membership, selectOrganization, selectHotel, reload, hasUnsavedChanges]);
 
   return <PartnerContext.Provider value={value}>{children}</PartnerContext.Provider>;

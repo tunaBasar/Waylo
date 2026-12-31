@@ -1,0 +1,205 @@
+/**
+ * Tours of travel agencies (DECISIONS-3112-CONTRACT 8): the pure rules of the app's tour screens. Twin of the pure part
+ * of frontend/src/lib/tours.ts (same names and behaviour); the API calls live in ./api.
+ */
+import { ApiError } from '@/api/client';
+
+export type DepartureState = 'OPEN' | 'GUARANTEED' | 'CLOSED' | 'CANCELLED';
+
+export interface PlanDay { day: number; title: string; text: string | null }
+
+export interface TourDeparture {
+  id: string; date: string; time: string; capacity: number; free: number; sold: number;
+  priceAdult: number | null; priceChild: number | null; minPeople: number | null; state: DepartureState; cancelReason: string | null;
+}
+
+export interface TourCard {
+  id: string; title: string; summary: string; departureCity: string; places: string[]; days: number; nights: number;
+  priceFrom: number; currency: string; coverUrl: string | null; nextDeparture: string | null; agencyName: string;
+}
+
+export interface PublicTour {
+  id: string; title: string; summary: string; description: string | null; departureCity: string; places: string[];
+  days: number; nights: number; plan: PlanDay[]; included: string[]; excluded: string[]; meetingPoint: string | null;
+  languages: string | null; minAge: number | null; maxAge: number | null; accessibilityNote: string | null;
+  freeCancelDays: number | null; priceAdult: number; priceChild: number | null; childMaxAge: number | null;
+  singleSupplement: number | null; currency: string; photoUrls: string[]; departures: TourDeparture[];
+  agencyName: string; tursabNumber: string | null;
+}
+
+export interface Traveller {
+  firstName: string; lastName: string; identityType: 'TCKN' | 'PASSPORT'; identityNumber: string;
+  nationality: string | null; birthDate: string; guardianName: string | null; guardianPhone: string | null;
+  /** 1-based number of an adult of this purchase chosen as guardian. */
+  guardianOf: number | null;
+}
+
+export const DEPARTURE_STATE_LABEL: Record<DepartureState, string> = {
+  OPEN: 'Satışta', GUARANTEED: 'Kesin hareket', CLOSED: 'Satışa kapalı', CANCELLED: 'İptal edildi',
+};
+
+export const TOUR_ERROR_TEXT: Record<string, string> = {
+  TOUR_NOT_FOUND: 'Tur bulunamadı.',
+  DEPARTURE_NOT_FOUND: 'Kalkış tarihi bulunamadı.',
+  TOUR_NOT_EDITABLE: 'Bu tur şu an düzenlenemez. Önce yayından veya incelemeden geri çekin.',
+  TOUR_STATE: 'Bu işlem turun şu anki durumunda yapılamaz.',
+  TOUR_LIMIT: 'Bu sınırı aştınız.',
+  TOUR_INVALID: 'Bazı alanlar eksik veya hatalı.',
+  AGENCY_NOT_VERIFIED: 'Acentenin onaylı bir TÜRSAB belgesi yok.',
+  PHOTO_NOT_APPROVED: 'Önce en az bir kapak fotoğrafını onaylayın.',
+  DEPARTURE_NOT_ON_SALE: 'Bu kalkış tarihi satışta değil.',
+  TOUR_SOLD_OUT: 'Bu kalkışta yeterli boş yer kalmadı.',
+  TOUR_HOLD_GONE: 'Ayırmanızın süresi doldu. Turu yeniden sepete ekleyin.',
+  GUARDIAN_REQUIRED: '18 yaşından küçük katılımcı için veli adı ve telefonu gerekir.',
+  INVALID_BIRTH_DATE: 'Doğum tarihi eksik veya geçersiz.',
+  AGE_NOT_ALLOWED: 'Katılımcının yaşı bu turun yaş sınırının dışında.',
+  SINGLE_ROOM_NOT_OFFERED: 'Bu turda tek kişilik oda sunulmuyor.',
+  TOUR_PARTY_INVALID: 'Katılımcı bilgilerini kontrol edin.',
+  DUPLICATE_IDENTITY: 'Aynı kimlik numarası iki kez girildi.',
+  INVALID_TAX_NUMBER: 'Vergi numarası 10, T.C. kimlik numarası 11 haneli olmalıdır.',
+  UNSUPPORTED_FILE_TYPE: 'Bu dosya türü kabul edilmiyor.',
+  FILE_TOO_LARGE: 'Dosya 10 MB sınırını aşıyor.',
+};
+
+export function tourErrorText(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) {
+    if (err.status === 403) return 'Bu işlem için yetkiniz yok.';
+    const text = err.code ? TOUR_ERROR_TEXT[err.code] : undefined;
+    const n = passengerNumber(err.message);
+    if (text) return n ? `${n}. katılımcı: ${text}` : text;
+  }
+  return fallback;
+}
+
+export function formatTry(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return '';
+  return `${n.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} TL`;
+}
+
+export function durationText(days: number, nights: number): string {
+  return nights > 0 ? `${days} gün, ${nights} gece` : `${days} gün`;
+}
+
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return y && m && d ? `${d}.${m}.${y}` : '';
+}
+
+export function departureText(d: Pick<TourDeparture, 'date' | 'time'>): string {
+  return `${formatDate(d.date)} ${d.time.slice(0, 5)}`;
+}
+
+export function cancelTermsText(freeCancelDays: number | null): string {
+  return freeCancelDays
+    ? `Hareketten ${freeCancelDays} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.`
+    : 'Bu turda ücretsiz iptal yoktur, iptalde iade yapılmaz.';
+}
+
+export const AGENCY_CANCEL_NOTE = 'Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir.';
+
+export const ADULT_AGE = 18;
+
+export function ageOn(birthDate: string, day: string): number {
+  const b = new Date(`${birthDate}T00:00:00Z`);
+  const d = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(b.getTime()) || Number.isNaN(d.getTime())) return NaN;
+  let age = d.getUTCFullYear() - b.getUTCFullYear();
+  const m = d.getUTCMonth() - b.getUTCMonth();
+  if (m < 0 || (m === 0 && d.getUTCDate() < b.getUTCDate())) age--;
+  return age;
+}
+
+export function needsGuardian(birthDate: string, departureDate: string): boolean {
+  const a = ageOn(birthDate, departureDate);
+  return Number.isFinite(a) && a < ADULT_AGE;
+}
+
+export interface PriceInfo { priceAdult: number; priceChild: number | null; childMaxAge: number | null; singleSupplement: number | null }
+
+export function partyTotal(price: PriceInfo, birthDates: string[], departureDate: string, singleRooms: number): number {
+  let total = 0;
+  for (const b of birthDates) {
+    const a = ageOn(b, departureDate);
+    const child = price.priceChild != null && price.childMaxAge != null && Number.isFinite(a) && a <= price.childMaxAge;
+    total += child ? price.priceChild! : price.priceAdult;
+  }
+  if (singleRooms > 0 && price.singleSupplement != null) total += price.singleSupplement * singleRooms;
+  return Math.round(total * 100) / 100;
+}
+
+export function departurePrice(tour: PriceInfo, d: Pick<TourDeparture, 'priceAdult' | 'priceChild'>): PriceInfo {
+  return { ...tour, priceAdult: d.priceAdult ?? tour.priceAdult, priceChild: d.priceChild ?? tour.priceChild };
+}
+
+const PHONE = /^\+?[0-9 ()-]{10,20}$/;
+
+export type TravellerErrors = Partial<Record<keyof Traveller, string>>;
+
+export function validateTravellers(list: Traveller[], departureDate: string, today: string,
+                                   limits: { minAge: number | null; maxAge: number | null }): TravellerErrors[] {
+  return list.map((t, i) => {
+    const e: TravellerErrors = {};
+    if (!t.firstName.trim()) e.firstName = 'Adı yazın.';
+    if (!t.lastName.trim()) e.lastName = 'Soyadı yazın.';
+    if (t.identityType === 'TCKN' ? !/^[1-9][0-9]{10}$/.test(t.identityNumber.trim()) : !/^[A-Za-z0-9 ]{5,20}$/.test(t.identityNumber.trim())) {
+      e.identityNumber = t.identityType === 'TCKN' ? 'T.C. kimlik numarası 11 haneli olmalıdır.' : 'Pasaport numarasını yazın.';
+    }
+    if (t.identityType === 'PASSPORT' && !/^[A-Za-z]{2}$/.test((t.nationality ?? '').trim())) e.nationality = 'Uyruğu seçin.';
+    const age = t.birthDate ? ageOn(t.birthDate, departureDate) : NaN;
+    if (!t.birthDate || !Number.isFinite(age) || t.birthDate > today || t.birthDate < '1900-01-01') {
+      e.birthDate = 'Geçerli bir doğum tarihi girin.';
+    } else if ((limits.minAge != null && age < limits.minAge) || (limits.maxAge != null && age > limits.maxAge)) {
+      e.birthDate = 'Bu turun yaş sınırının dışında.';
+    } else if (age < ADULT_AGE) {
+      if (t.guardianOf != null) {
+        const g = list[t.guardianOf - 1];
+        if (!g || t.guardianOf - 1 === i || !g.birthDate || ageOn(g.birthDate, departureDate) < ADULT_AGE) {
+          e.guardianOf = 'Veli olarak bu satın almadaki bir yetişkini seçin.';
+        }
+      } else if ((t.guardianName ?? '').trim().length < 2) {
+        e.guardianName = '18 yaşından küçük katılımcı için veli adını yazın.';
+      }
+      if (!PHONE.test((t.guardianPhone ?? '').trim())) e.guardianPhone = 'Velinin telefon numarasını yazın.';
+    }
+    return e;
+  });
+}
+
+export function passengerNumber(message: string | null | undefined): number | null {
+  const m = /Passenger (\d+):/.exec(message ?? '');
+  return m ? Number(m[1]) : null;
+}
+
+export function tourOrderRequest(departureId: string, travellers: Traveller[], singleRooms: number,
+                                 contact: { phone: string; email: string }, promoCode?: string | null) {
+  return {
+    items: [{
+      vertical: 'TOUR',
+      contactPhone: contact.phone.trim(),
+      contactEmail: contact.email.trim(),
+      tour: {
+        departureId,
+        singleRooms,
+        travellers: travellers.map(t => ({
+          firstName: t.firstName.trim(), lastName: t.lastName.trim(), identityType: t.identityType,
+          identityNumber: t.identityNumber.replace(/\s/g, ''), nationality: t.identityType === 'PASSPORT' ? (t.nationality ?? '').trim().toUpperCase() : null,
+          birthDate: t.birthDate, guardianName: t.guardianOf != null ? null : (t.guardianName?.trim() || null),
+          guardianPhone: t.guardianPhone?.trim() || null, guardianOf: t.guardianOf,
+        })),
+      },
+    }],
+    ...(promoCode && promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
+  };
+}
+
+/** App only (the web uses a date input): "GG.AA.YYYY" typed by the customer to ISO "YYYY-MM-DD" ('' while incomplete). */
+export function isoFromTr(text: string): string {
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text.trim());
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+}
+
+export const EMPTY_TRAVELLER: Traveller = {
+  firstName: '', lastName: '', identityType: 'TCKN', identityNumber: '', nationality: null, birthDate: '',
+  guardianName: null, guardianPhone: null, guardianOf: null,
+};

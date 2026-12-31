@@ -19,7 +19,7 @@ export const STEP_LABEL: Record<WizardStep, string> = {
 };
 
 export const STEP_HINT: Record<WizardStep, string> = {
-  type: 'Otel, araç veya otobüs',
+  type: 'Otel, araç, otobüs veya tur',
   company: 'Unvan ve başvuruyu yapan kişi',
   facility: 'İlk oteliniz',
   documents: 'Türüne göre değişir',
@@ -47,6 +47,7 @@ export const BUSINESS_TYPE_LABEL: Record<BusinessType, string> = {
   HOTEL: 'Otel',
   CAR_RENTAL: 'Araç kiralama',
   BUS: 'Otobüs firması',
+  TRAVEL_AGENCY: 'Seyahat acentesi',
 };
 
 export const LEGAL_TYPE_LABEL: Record<LegalType, string> = {
@@ -58,7 +59,7 @@ export const LEGAL_TYPE_LABEL: Record<LegalType, string> = {
 
 export type WizardDocType =
   | 'TAX_CERTIFICATE' | 'TOURISM_CERTIFICATE'
-  | 'RENTAL_AUTHORIZATION' | 'IDENTITY_DOCUMENT' | 'TRANSPORT_AUTHORIZATION';
+  | 'RENTAL_AUTHORIZATION' | 'IDENTITY_DOCUMENT' | 'TRANSPORT_AUTHORIZATION' | 'TURSAB_CERTIFICATE';
 
 export const WIZARD_DOC_LABEL: Record<WizardDocType, string> = {
   TAX_CERTIFICATE: 'Vergi levhası',
@@ -66,6 +67,7 @@ export const WIZARD_DOC_LABEL: Record<WizardDocType, string> = {
   RENTAL_AUTHORIZATION: 'Araç kiralama yetki belgesi',
   IDENTITY_DOCUMENT: 'Kimlik belgesi',
   TRANSPORT_AUTHORIZATION: 'Yetki belgesi (D1)',
+  TURSAB_CERTIFICATE: 'TÜRSAB belgesi',
 };
 
 export interface WizardDocDef {
@@ -84,6 +86,7 @@ export function wizardDocDefs(type: BusinessType, legalType: LegalType): WizardD
       : [def('RENTAL_AUTHORIZATION', true), def('TAX_CERTIFICATE', false)];
   }
   if (type === 'BUS') return [def('TRANSPORT_AUTHORIZATION', true), def('TAX_CERTIFICATE', false)];
+  if (type === 'TRAVEL_AGENCY') return [def('TURSAB_CERTIFICATE', false), def('TAX_CERTIFICATE', false)];
   return [def('TAX_CERTIFICATE', false)];
 }
 
@@ -140,6 +143,7 @@ export function validateCompany(form: CompanyForm, type: BusinessType | null): C
   if (!name) errors.name = 'Unvanı yazın.';
   else if (name.length > 255) errors.name = 'Unvan en fazla 255 karakter olabilir.';
   if (type === 'BUS' && form.legalType !== 'COMPANY') errors.legalType = 'Otobüs firmaları şirket olmalıdır.';
+  if (type === 'TRAVEL_AGENCY' && form.legalType !== 'COMPANY') errors.legalType = 'Seyahat acenteleri şirket olarak başvurur.';
   const contact = form.contactName.trim();
   if (!contact) errors.contactName = 'Yetkilinin adını ve soyadını yazın.';
   else if (contact.length > 120) errors.contactName = 'En fazla 120 karakter olabilir.';
@@ -306,6 +310,7 @@ export function documentGroups(type: BusinessType): DocumentGroup[] {
   const labels = (t: BusinessType, legal: LegalType) => wizardDocDefs(t, legal).map(d => d.label);
   if (type === 'HOTEL') return [{ title: null, documents: [WIZARD_DOC_LABEL.TAX_CERTIFICATE, WIZARD_DOC_LABEL.TOURISM_CERTIFICATE] }];
   if (type === 'BUS') return [{ title: null, documents: labels('BUS', 'COMPANY') }];
+  if (type === 'TRAVEL_AGENCY') return [{ title: null, documents: labels('TRAVEL_AGENCY', 'COMPANY') }];
   return [
     { title: LEGAL_TYPE_LABEL.COMPANY, documents: labels('CAR_RENTAL', 'COMPANY') },
     { title: `${LEGAL_TYPE_LABEL.INDIVIDUAL} (gerçek kişi)`, documents: labels('CAR_RENTAL', 'INDIVIDUAL') },
@@ -342,11 +347,17 @@ export const BUSINESS_TYPE_INFO: BusinessTypeInfo[] = [
     lists: ['Otobüs', 'Sefer'],
     documents: [WIZARD_DOC_LABEL.TRANSPORT_AUTHORIZATION, WIZARD_DOC_LABEL.TAX_CERTIFICATE],
   },
+  {
+    type: 'TRAVEL_AGENCY', title: 'Seyahat acentesi',
+    blurb: 'Paket turlarınızı, programını ve kalkış tarihlerini girin. Turunuz, Waylo ekibi inceleyip onayladıktan sonra yayına girer.',
+    lists: ['Tur', 'Kalkış tarihi', 'Katılımcı listesi'],
+    documents: [WIZARD_DOC_LABEL.TURSAB_CERTIFICATE, WIZARD_DOC_LABEL.TAX_CERTIFICATE],
+  },
 ];
 
 export const APPROVAL_SEQUENCE: { title: string; text: string }[] = [
   { title: 'Başvuru', text: 'İşletme türünü seçin, firma ve yetkili bilgilerini girin. Otel için ilk tesisinizi de eklersiniz.' },
   { title: 'Belgeler', text: 'Türüne göre istenen belgeleri PDF veya fotoğraf olarak yükleyin.' },
   { title: 'Waylo incelemesi', text: 'Waylo ekibi işletmenizi ve belgelerinizi inceler. Sonuç size e-posta ile de bildirilir. Eksik veya reddedilen belgenin sebebini işletme panelinde görürsünüz.' },
-  { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarınızı eklersiniz: otel için oda tipi, fiyat planı, müsaitlik ve yayın talebi, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer.' },
+  { title: 'Satışa açılış', text: 'Onaydan sonra ilanlarınızı eklersiniz: otel için oda tipi, fiyat planı, müsaitlik ve yayın talebi, araç için şube, araç ve fiyat, otobüs için otobüs ve sefer, acente için tur ve kalkış tarihi.' },
 ];

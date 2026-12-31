@@ -1,16 +1,17 @@
 import { parseTrAmount } from './amount';
 
-export type RateVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS';
+export type RateVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS' | 'TOUR';
 export interface RateRow { id: string; vertical: RateVertical; supplierOrganizationId: string | null; rate: number }
 
-export const ALL_VERTICALS: RateVertical[] = ['HOTEL', 'CAR', 'FLIGHT', 'BUS'];
-export const VERTICAL_TR: Record<RateVertical, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
+export const ALL_VERTICALS: RateVertical[] = ['HOTEL', 'CAR', 'FLIGHT', 'BUS', 'TOUR'];
+export const VERTICAL_TR: Record<RateVertical, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
 
 /** Organization business type -> commission vertical. */
 export function verticalOf(businessType: string | null | undefined): RateVertical | null {
   if (businessType === 'HOTEL') return 'HOTEL';
   if (businessType === 'CAR_RENTAL') return 'CAR';
   if (businessType === 'BUS') return 'BUS';
+  if (businessType === 'TRAVEL_AGENCY') return 'TOUR';
   return null;
 }
 

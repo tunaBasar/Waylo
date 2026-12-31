@@ -2669,6 +2669,56 @@ Standard `ErrorResponse` (`status`, `error` = code, `message`, `path`, `timestam
 
 ---
 
+## 18. Tours of travel agencies (DECISIONS-3112-CONTRACT 8, package-booking-service)
+
+Business type `TRAVEL_AGENCY` (auth V16, company only), permission `TOUR_MANAGE` (organization owner of an agency).
+Tables V36 (agency_documents, tours, tour_photos, tour_departures), V37 (tour_holds), V38 (order_items.tour_passengers_json).
+All bodies are wrapped in `ApiResponse` (`data`). Errors use the SplitException shape `{status, error, message}`.
+
+### 18.1 Public (no token)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/tours?city=&page=&size=` | PUBLISHED tours: `{items: [{id, title, summary, departureCity, places, days, nights, priceFrom, currency, coverUrl, nextDeparture, agencyName}], page, size, total}` |
+| GET | `/api/tours/{id}` | PUBLISHED tour with plan, included, excluded, rules, prices, approved `photoUrls`, sellable future `departures` and `agencyName`, `tursabNumber` (approved TÜRSAB document); else 404 TOUR_NOT_FOUND |
+| GET | `/api/tours/{id}/photos/{photoId}` | the image file, only APPROVED photos of a PUBLISHED tour |
+
+### 18.2 Partner (`X-User-Id`, TOUR_MANAGE)
+Prefix `/api/partner/organizations/{orgId}`.
+| Method | Path | Notes |
+|---|---|---|
+| GET, POST | `/tours` | list (not archived) / create a DRAFT. Body: `{title 5..100, summary 10..300, description, departureCity, places[], days 1..60, nights 0..days, plan[{day, title, text}], included[], excluded[], meetingPoint, languages, minAge, maxAge, accessibilityNote, freeCancelDays (null = no free cancellation), priceAdult > 0, priceChild, childMaxAge 0..17 (required with priceChild), singleSupplement (null = no single room)}` |
+| GET, PUT, DELETE | `/tours/{id}` | read with photos and departures (`sold` = paid places) / edit a DRAFT or REJECTED tour (409 TOUR_NOT_EDITABLE) / archive (409 TOUR_STATE with sold future departures) |
+| POST | `/tours/{id}/submit`, `/tours/{id}/withdraw` | DRAFT/REJECTED -> PENDING_REVIEW (needs one photo) / PENDING_REVIEW or PUBLISHED -> DRAFT |
+| POST, GET, DELETE | `/tours/{id}/photos` (multipart `file`), `/tours/{id}/photos/{photoId}` | JPEG, PNG or WebP by magic bytes, at most 10 MB, 12 per tour; new photos are PENDING |
+| POST | `/tours/{id}/departures` | `{date, time, capacity 1..1000, priceAdult, priceChild, minPeople}` -> OPEN |
+| PUT | `/tours/{id}/departures/{depId}` | capacity never below held plus sold places; date fixed once places are sold |
+| POST | `/tours/{id}/departures/{depId}/state` | `{state: OPEN|GUARANTEED|CLOSED}`; OPEN becomes GUARANTEED by itself when paid places reach `minPeople` |
+| POST | `/tours/{id}/departures/{depId}/cancel` | `{reason 5..500}`: CANCELLED, unpaid holds released, every paid hold refunded in full on the seller cancellation path (same as a bus trip cancelled by its company: split payers, promo and points included), customers mailed with "{agency} bu turu iptal etti: {reason}". Answer `{departure, refundedHolds, releasedHolds, failedHolds}`; calling again retries failed refunds |
+| GET | `/tours/{id}/departures/{depId}/travellers` | paid travellers: name, age on the departure day, masked identity, guardian, contact phone |
+| GET, POST | `/agency-documents` (multipart `file`, `type` TURSAB_CERTIFICATE or TAX_CERTIFICATE, `documentNumber`, `validUntil`) | PDF, JPEG or PNG, 10 MB; new documents are PENDING |
+| GET | `/agency-documents/{id}/file` | the file |
+
+### 18.3 Admin (`X-User-Role: ADMIN`)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/admin/tours?status=` | page of tours |
+| GET | `/api/admin/tours/{id}` | tour with photos and departures |
+| POST | `/api/admin/tours/{id}/publish` | PENDING_REVIEW -> PUBLISHED; 409 AGENCY_NOT_VERIFIED without an approved TÜRSAB document, 409 PHOTO_NOT_APPROVED without an approved photo |
+| POST | `/api/admin/tours/{id}/reject` | `{reason 5..500}`, PENDING_REVIEW or PUBLISHED -> REJECTED |
+| GET, POST | `/api/admin/tours/photos/{photoId}`, `.../approve`, `.../reject` (`{reason}`) | photo review |
+| GET | `/api/admin/agency-documents?status=` | documents |
+| GET, POST | `/api/admin/agency-documents/{id}/file`, `.../approve`, `.../reject` (`{reason}`) | document review |
+
+### 18.4 Ordering a tour
+`POST /api/orders/package` with an item `{vertical: "TOUR", contactPhone, contactEmail, tour: {departureId, singleRooms, travellers: [{firstName, lastName, identityType TCKN|PASSPORT, identityNumber, nationality, birthDate, guardianName, guardianPhone, guardianOf}]}}`.
+The hold is taken in the same database with one conditional update (the last place is sold once), 15 minutes, extended at checkout like every hold.
+Price per traveller (child price up to `childMaxAge` on the departure day, else adult) plus single rooms; tax lines from the admin tax table (vertical TOUR, pricing V6), commission from payment's TOUR rate (payment V26, no sale without it: 422 COMMISSION_RATE_MISSING).
+Under 18 on the departure day: guardian name and phone, or `guardianOf` (1-based number of an adult of the same purchase) and a phone.
+Errors: 422 GUARDIAN_REQUIRED, INVALID_BIRTH_DATE, AGE_NOT_ALLOWED (message "Passenger N: ..."), 422 SINGLE_ROOM_NOT_OFFERED, TOUR_PARTY_INVALID, 409 TOUR_SOLD_OUT, DEPARTURE_NOT_ON_SALE, TOUR_HOLD_GONE, 400 INVALID_IDENTITY, DUPLICATE_IDENTITY.
+Cancellation: the tour's own terms (FREE_UNTIL N days before the departure time, else NON_REFUNDABLE); a single TOUR item can be cancelled on its own. Voucher valid on the departure day (Istanbul); the agency scans it with `/partner/redeem`, which releases the money; no scan by the end of the day is a no-show.
+
+---
+
 
 ## Enums Reference
 

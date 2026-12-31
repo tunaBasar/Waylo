@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+// lib/tours.ts without its './api' import (DECISIONS-3112 8): pure rules of the tour screens.
+const stub = "class ApiError extends Error { constructor(m, s, c) { super(m); this.status = s; this.code = c; } }\nconst api = {};\n";
+const source = (await readFile(new URL('../src/lib/tours.ts', import.meta.url), 'utf8')).replace(/import \{[^}]+\} from '\.\/api';\n?/, '');
+const { outputText } = ts.transpileModule(stub + source + '\nexport { ApiError };',
+  { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+const m = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+
+const DEP = '2027-06-10';
+const TODAY = '2027-01-05';
+const t = (over) => ({ ...m.EMPTY_TRAVELLER, firstName: 'Ayşe', lastName: 'Yılmaz', identityNumber: '10000000146', birthDate: '1980-01-01', ...over });
+
+test('ageOn counts full years on the departure day; 18 on the day is an adult', () => {
+  assert.equal(m.ageOn('2009-06-10', DEP), 18);
+  assert.equal(m.ageOn('2009-06-11', DEP), 17);
+  assert.equal(m.needsGuardian('2009-06-11', DEP), true);
+  assert.equal(m.needsGuardian('2009-06-10', DEP), false);
+});
+
+test('partyTotal: child price up to childMaxAge, adults otherwise, single rooms added (same as the server)', () => {
+  const price = { priceAdult: 10000, priceChild: 6000, childMaxAge: 11, singleSupplement: 2500 };
+  assert.equal(m.partyTotal(price, ['1980-01-01', '2019-01-01'], DEP, 1), 18500);
+  assert.equal(m.partyTotal({ ...price, priceChild: null }, ['2019-01-01'], DEP, 0), 10000);
+  assert.equal(m.partyTotal(m.departurePrice(price, { priceAdult: 9000, priceChild: null }), ['1980-01-01'], DEP, 0), 9000);
+});
+
+test('validateTravellers: a minor needs a guardian name and phone, or an adult of the purchase and a phone', () => {
+  const alone = m.validateTravellers([t({ birthDate: '2012-03-01' })], DEP, TODAY, { minAge: null, maxAge: null });
+  assert.ok(alone[0].guardianName);
+  assert.ok(alone[0].guardianPhone);
+  const withAdult = m.validateTravellers([t({}), t({ identityNumber: '11111111110', birthDate: '2012-03-01', guardianOf: 1, guardianPhone: '+905320000000' })],
+    DEP, TODAY, { minAge: null, maxAge: null });
+  assert.deepEqual(withAdult, [{}, {}]);
+  const badGuardian = m.validateTravellers([t({ birthDate: '2012-03-01', guardianOf: 1, guardianPhone: '+905320000000' })], DEP, TODAY, { minAge: null, maxAge: null });
+  assert.ok(badGuardian[0].guardianOf);
+});
+
+test('validateTravellers: impossible birth dates and age limits', () => {
+  assert.ok(m.validateTravellers([t({ birthDate: '2028-01-01' })], DEP, TODAY, { minAge: null, maxAge: null })[0].birthDate);
+  assert.ok(m.validateTravellers([t({ birthDate: '' })], DEP, TODAY, { minAge: null, maxAge: null })[0].birthDate);
+  assert.ok(m.validateTravellers([t({ birthDate: '2021-01-01', guardianName: 'Veli', guardianPhone: '+905320000000' })], DEP, TODAY, { minAge: 7, maxAge: null })[0].birthDate);
+});
+
+test('tourOrderRequest builds one TOUR item; a chosen guardian sends no name', () => {
+  const body = m.tourOrderRequest('d1', [t({}), t({ birthDate: '2012-03-01', guardianOf: 1, guardianName: 'x', guardianPhone: ' +905320000000 ' })], 0,
+    { phone: ' +905320000000 ', email: 'a@b.co ' });
+  assert.equal(body.items.length, 1);
+  assert.equal(body.items[0].vertical, 'TOUR');
+  assert.equal(body.items[0].tour.departureId, 'd1');
+  assert.equal(body.items[0].tour.travellers[1].guardianName, null);
+  assert.equal(body.items[0].tour.travellers[1].guardianOf, 1);
+  assert.equal(body.items[0].contactEmail, 'a@b.co');
+  assert.equal('promoCode' in body, false);
+});
+
+test('server errors become Turkish texts with the passenger number', () => {
+  const e = new m.ApiError('Item 0: Passenger 2: a traveller under 18 needs a guardian phone', 422, 'GUARDIAN_REQUIRED');
+  assert.equal(m.tourErrorText(e, 'x'), `2. katılımcı: ${m.TOUR_ERROR_TEXT.GUARDIAN_REQUIRED}`);
+  assert.equal(m.tourErrorText(new m.ApiError('nope', 409, 'TOUR_SOLD_OUT'), 'x'), m.TOUR_ERROR_TEXT.TOUR_SOLD_OUT);
+  assert.equal(m.tourErrorText(new Error('boom'), 'Yedek'), 'Yedek');
+});
+
+test('labels and texts', () => {
+  assert.equal(m.durationText(3, 2), '3 gün, 2 gece');
+  assert.equal(m.durationText(1, 0), '1 gün');
+  assert.equal(m.formatDate('2027-06-10'), '10.06.2027');
+  assert.match(m.cancelTermsText(7), /7 gün öncesine kadar ücretsiz iptal/);
+  assert.match(m.cancelTermsText(null), /ücretsiz iptal yoktur/);
+  assert.deepEqual(m.validateTour({ title: 'Kapadokya', summary: 'İki gün Kapadokya turu', departureCity: 'İstanbul', places: [], days: 2, nights: 1,
+    plan: [], included: [], excluded: [], meetingPoint: null, languages: null, minAge: null, maxAge: null, accessibilityNote: null,
+    freeCancelDays: null, priceAdult: 1000, priceChild: null, childMaxAge: null, singleSupplement: null, description: null }), {});
+});

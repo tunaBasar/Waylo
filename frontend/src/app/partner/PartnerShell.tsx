@@ -11,6 +11,7 @@ import { inputClass } from '@/components/partner/ui';
 import { cn } from '@/lib/utils';
 import { missingOrgDocumentsText, documentTypeLabel, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
 import { BUS_DOC_LABEL, missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
+import { TOUR_NAV } from './tour/nav';
 import { inReviewDocumentsText, splitDocumentBanner, type BannerDocument } from '@/lib/panel-labels';
 
 const UNSAVED_LEAVE_MESSAGE =
@@ -191,7 +192,7 @@ const busNav: NavItem[] = [
 const switcherSelect = cn(inputClass, 'min-h-11 py-1.5 lg:min-h-10');
 
 function WorkspaceBar() {
-  const { memberships, organizationId, hotels, hotelId, selectOrganization, selectHotel, loading, error, hasUnsavedChanges, isCarRentalOrg, isBusOrg } = usePartner();
+  const { memberships, organizationId, hotels, hotelId, selectOrganization, selectHotel, loading, error, hasUnsavedChanges, isCarRentalOrg, isBusOrg, isTourOrg } = usePartner();
   if (error || loading || memberships.length === 0) return null;
   return (
     <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 lg:flex-nowrap">
@@ -205,7 +206,7 @@ function WorkspaceBar() {
         </select>
       </label>
       {/* Hotel selector only for HOTEL orgs */}
-      {!isCarRentalOrg && !isBusOrg && (
+      {!isCarRentalOrg && !isBusOrg && !isTourOrg && (
         <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none lg:max-w-[16rem]">
           <span className="shrink-0 text-xs font-medium text-on-surface-variant">Otel</span>
           <select className={switcherSelect} value={hotelId ?? ''} disabled={hotels.length === 0 || hasUnsavedChanges}
@@ -239,7 +240,7 @@ function WorkspaceError() {
 
 function PartnerChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { hotelId, hasUnsavedChanges, isCarRentalOrg, isBusOrg, membership } = usePartner();
+  const { hotelId, hasUnsavedChanges, isCarRentalOrg, isBusOrg, isTourOrg, membership } = usePartner();
   const leaving = useRef(false);
 
   // ---- link-click guard (existing) ----
@@ -296,7 +297,7 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
       {(membership?.organizationStatus === 'PENDING' || membership?.organizationStatus === 'SUSPENDED') && <ApplicationNotice membership={membership} />}
       {isBusOrg && <BusStatusBanner />}
       {/* key: switching hotel remounts the page for HOTEL orgs; for CAR_RENTAL, switching org remounts too */}
-      <div key={isCarRentalOrg ? 'car' : isBusOrg ? 'bus' : (hotelId ?? 'none')}>{children}</div>
+      <div key={isCarRentalOrg ? 'car' : isBusOrg ? 'bus' : isTourOrg ? 'tour' : (hotelId ?? 'none')}>{children}</div>
     </div>
   );
 }
@@ -304,16 +305,16 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
 // ── Frame (selects nav based on businessType) ─────────────────────────────────
 
 function PartnerFrame({ children }: { children: React.ReactNode }) {
-  const { memberships, loading, error, membership, hotelId, isCarRentalOrg, isBusOrg } = usePartner();
+  const { memberships, loading, error, membership, hotelId, isCarRentalOrg, isBusOrg, isTourOrg } = usePartner();
   const hasMembership = loading || error ? null : memberships.length > 0;
 
   // Determine nav and subtitle
   const noOrg = !loading && !error && memberships.length === 0;
-  const nav = packagesNavFor(membership, financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : hotelNavFor(membership, hotelId, hotelNav)));
+  const nav = packagesNavFor(membership, financeNavFor(membership, noOrg ? onboardingNav : isCarRentalOrg ? carNav : isBusOrg ? busNav : isTourOrg ? TOUR_NAV : hotelNavFor(membership, hotelId, hotelNav)));
 
   return (
     <SurfaceGuard hasMembership={hasMembership}>
-      <SurfaceShell brand="Waylo" subtitle="İşletme Paneli" icon={isCarRentalOrg ? 'directions_car' : isBusOrg ? 'directions_bus' : 'storefront'}
+      <SurfaceShell brand="Waylo" subtitle="İşletme Paneli" icon={isCarRentalOrg ? 'directions_car' : isBusOrg ? 'directions_bus' : isTourOrg ? 'tour' : 'storefront'}
         nav={nav} groupOrder={GROUP_ORDER} headerExtra={<WorkspaceBar />}>
         <PartnerChrome>{children}</PartnerChrome>
       </SurfaceShell>

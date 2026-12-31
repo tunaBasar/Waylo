@@ -25,6 +25,9 @@ export function PackageShelf() {
         <Pressable accessibilityRole="button" accessibilityLabel={PACKAGE_ALL_TEXT} onPress={() => router.push('/packages' as Href)} style={s.all}>
           <Text style={[type.labelLg, { color: color.primary }]}>{PACKAGE_ALL_TEXT}</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Turlar" onPress={() => router.push('/turlar' as Href)} style={s.all}>
+          <Text style={[type.labelLg, { color: color.primary }]}>Turlar</Text>
+        </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
         {items.map((p) => <PackageCard key={p.id} pkg={p} width={260} onPress={() => router.push(`/package/${p.id}` as Href)} />)}

@@ -12,6 +12,7 @@ const PRIMARY_LINK = cn('inline-flex min-h-11 items-center rounded-full bg-prima
 import { partnerApi, type BusinessType, type Membership, type PartnerHotel } from '@/lib/partner';
 import { partnerCarApi, type OrgDocumentType } from '@/lib/partner-car';
 import { partnerBusApi, type BusDocType } from '@/lib/bus';
+import { partnerTourApi, type AgencyDocType } from '@/lib/tours';
 import {
   hotelDocumentsApi, requirementTitle, REQUIREMENT_STATE_LABEL, REQUIREMENT_STATE_TONE, TOURISM_CERTIFICATE_HINT,
   type HotelDocumentType, type RequirementState,
@@ -37,11 +38,12 @@ interface DocRow {
 
 interface OrgRef { id: string; legalType: CompanyForm['legalType'] }
 
-const TYPE_ICON: Record<BusinessType, string> = { HOTEL: 'hotel', CAR_RENTAL: 'directions_car', BUS: 'directions_bus' };
+const TYPE_ICON: Record<BusinessType, string> = { HOTEL: 'hotel', CAR_RENTAL: 'directions_car', BUS: 'directions_bus', TRAVEL_AGENCY: 'tour' };
 const TYPE_BLURB: Record<BusinessType, string> = {
   HOTEL: 'Pansiyon, butik otel, apart veya hostel',
   CAR_RENTAL: 'Şirket veya şahıs olarak araç kiralayan işletmeler',
   BUS: 'Şehirlerarası yolcu taşımacılığı yapan firmalar',
+  TRAVEL_AGENCY: 'Paket tur düzenleyen TÜRSAB üyesi acenteler',
 };
 
 async function loadDocRows(orgId: string, type: BusinessType, legalType: CompanyForm['legalType']): Promise<DocRow[]> {
@@ -53,7 +55,8 @@ async function loadDocRows(orgId: string, type: BusinessType, legalType: Company
       hotelId: r.hotelId, state: r.state, rejectReason: r.rejectReason, needsDate: false, dateOptional: true,
     }));
   }
-  const docs = type === 'BUS' ? (await partnerBusApi.documents(orgId)).data : (await partnerCarApi.documents(orgId)).data;
+  const docs = type === 'BUS' ? (await partnerBusApi.documents(orgId)).data
+    : type === 'TRAVEL_AGENCY' ? (await partnerTourApi.documents(orgId)).data : (await partnerCarApi.documents(orgId)).data;
   return wizardDocDefs(type, legalType).map(def => {
     const s = docStateOf(def.type, docs ?? []);
     return { key: def.type, type: def.type, label: def.label, hotelId: null, state: s.state, rejectReason: s.rejectReason, needsDate: def.needsDate, dateOptional: false };
@@ -69,6 +72,8 @@ async function uploadRow(orgId: string, type: BusinessType, row: DocRow, up: Til
       file: up.file, type: row.type as BusDocType, documentNumber: up.documentNumber, validUntil: up.validUntil, busId: null,
       authorizationType: row.type === 'TRANSPORT_AUTHORIZATION' ? 'D1' : null,
     });
+  } else if (type === 'TRAVEL_AGENCY') {
+    await partnerTourApi.uploadDocument(orgId, { file: up.file, type: row.type as AgencyDocType, documentNumber: up.documentNumber, validUntil: up.validUntil });
   } else {
     await partnerCarApi.uploadDocument(orgId, { file: up.file, type: row.type as OrgDocumentType, documentNumber: up.documentNumber, validUntil: up.validUntil, vehicleId: null });
   }
@@ -227,7 +232,7 @@ export function Wizard() {
   function chooseType(t: BusinessType) {
     if (org) return;
     setType(t);
-    if (t === 'BUS') setCompany(c => ({ ...c, legalType: 'COMPANY' }));
+    if (t === 'BUS' || t === 'TRAVEL_AGENCY') setCompany(c => ({ ...c, legalType: 'COMPANY' }));
   }
 
   function saveCompany() {
@@ -348,7 +353,7 @@ export function Wizard() {
               Seçiminiz, sonraki adımlarda istenen belgeleri belirler. Birden fazla türünüz varsa her biri için ayrı başvuru yaparsınız.
             </p>
             <div role="radiogroup" aria-label="İşletme türü" className="mt-6 space-y-3">
-              {(['HOTEL', 'CAR_RENTAL', 'BUS'] as BusinessType[]).map(t => (
+              {(['HOTEL', 'CAR_RENTAL', 'BUS', 'TRAVEL_AGENCY'] as BusinessType[]).map(t => (
                 <button key={t} type="button" role="radio" aria-checked={type === t} disabled={!!org && type !== t} onClick={() => chooseType(t)}
                   className={cn('flex w-full items-center gap-4 rounded-xl border-2 p-4 text-left transition-colors active:scale-[0.99] disabled:opacity-50', focusRing,
                     type === t ? 'border-primary bg-primary-container/20' : 'border-outline-variant bg-surface-container-lowest hover:border-primary/60 hover:bg-surface-container-low active:bg-surface-container')}>
@@ -388,7 +393,7 @@ export function Wizard() {
                     onChange={e => setCompany({ ...company, name: e.target.value })} />
                 </Field>
               </div>
-              {type !== 'BUS' ? (
+              {type !== 'BUS' && type !== 'TRAVEL_AGENCY' ? (
                 <Field label="Hukuki şekil" error={companyErrors.legalType}>
                   <select className={inputClass} value={company.legalType}
                     onChange={e => setCompany({ ...company, legalType: e.target.value as CompanyForm['legalType'] })}>
@@ -397,7 +402,7 @@ export function Wizard() {
                   </select>
                 </Field>
               ) : (
-                <Field label="Hukuki şekil" hint="Otobüs firmaları şirket olarak başvurur.">
+                <Field label="Hukuki şekil" hint={type === 'BUS' ? 'Otobüs firmaları şirket olarak başvurur.' : 'Seyahat acenteleri şirket olarak başvurur.'}>
                   <input className={inputClass} value={LEGAL_TYPE_LABEL.COMPANY} disabled readOnly />
                 </Field>
               )}

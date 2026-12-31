@@ -136,7 +136,7 @@ test('a returned application shows the reason and a suspended one its reason (co
 test('applicationBody trims and the landing content covers the three types', () => {
   const body = A.applicationBody({ name: ' Kaya ', legalType: 'COMPANY', contactName: ' A ', contactTitle: ' B ', contactPhone: ' +90 532 000 00 00 ' });
   assert.deepEqual(body, { name: 'Kaya', legalType: 'COMPANY', contactName: 'A', contactTitle: 'B', contactPhone: '+90 532 000 00 00' });
-  assert.deepEqual(A.BUSINESS_TYPE_INFO.map(t => t.type), ['HOTEL', 'CAR_RENTAL', 'BUS']);
+  assert.deepEqual(A.BUSINESS_TYPE_INFO.map(t => t.type), ['HOTEL', 'CAR_RENTAL', 'BUS', 'TRAVEL_AGENCY']);
   assert.equal(A.APPROVAL_SEQUENCE.length, 4);
   assert.deepEqual(A.APPROVAL_SEQUENCE.map(s => s.title), ['Başvuru', 'Belgeler', 'Waylo incelemesi', 'Satışa açılış']);
   assert.equal(A.BUSINESS_TYPE_LABEL.BUS, 'Otobüs firması');

@@ -2,11 +2,11 @@
  * Admin tax rates page logic (TAX-ADMIN-CONTRACT.md section 2). Pure helpers, no imports, so node tests can load it.
  * Rates are fractions (0.01 = %1). Rows: global scope only.
  */
-export type TaxVertical = 'HOTEL' | 'FLIGHT' | 'CAR' | 'BUS';
+export type TaxVertical = 'HOTEL' | 'FLIGHT' | 'CAR' | 'BUS' | 'TOUR';
 export type TaxType = 'KDV' | 'KONAKLAMA_VERGISI';
 
-export const TAX_VERTICALS: TaxVertical[] = ['HOTEL', 'FLIGHT', 'CAR', 'BUS'];
-export const TAX_VERTICAL_LABEL: Record<TaxVertical, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', CAR: 'Araç', BUS: 'Otobüs' };
+export const TAX_VERTICALS: TaxVertical[] = ['HOTEL', 'FLIGHT', 'CAR', 'BUS', 'TOUR'];
+export const TAX_VERTICAL_LABEL: Record<TaxVertical, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', CAR: 'Araç', BUS: 'Otobüs', TOUR: 'Tur' };
 export const TAX_TYPES: TaxType[] = ['KDV', 'KONAKLAMA_VERGISI'];
 export const TAX_TYPE_LABEL: Record<string, string> = { KDV: 'KDV', KONAKLAMA_VERGISI: 'Konaklama vergisi' };
 export const NO_RATE_TEXT = 'Bu ürün türü için oran girilmedi; fişte vergi dökümü gösterilmez.';

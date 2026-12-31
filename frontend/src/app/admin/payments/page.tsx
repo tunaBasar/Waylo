@@ -18,7 +18,7 @@ import {
 
 interface CommissionRate {
   id: string;
-  vertical: 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS';
+  vertical: 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS' | 'TOUR';
   supplierOrganizationId: string | null;
   rate: number;
   validFrom: string;

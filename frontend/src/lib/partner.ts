@@ -9,7 +9,7 @@ import { api, ApiError } from './api';
 
 // ---------- shared enums (string unions, values identical to backend enums) ----------
 
-export type BusinessType = 'HOTEL' | 'CAR_RENTAL' | 'BUS';
+export type BusinessType = 'HOTEL' | 'CAR_RENTAL' | 'BUS' | 'TRAVEL_AGENCY';
 export type LegalType = 'COMPANY' | 'INDIVIDUAL';
 export type OrganizationStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
 export type MembershipStatus = 'ACTIVE' | 'SUSPENDED' | 'REVOKED';
@@ -724,6 +724,7 @@ export function pendingOrganizationHint(businessType: BusinessType | null | unde
   const base = 'Onay bekleniyor. Platform ekibi işletmenizi inceler.';
   if (businessType === 'CAR_RENTAL') return `${base} Bu sırada belgelerinizi, şubelerinizi ve araçlarınızı girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
   if (businessType === 'BUS') return `${base} Bu sırada belgelerinizi, otobüslerinizi ve seferlerinizi girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
+  if (businessType === 'TRAVEL_AGENCY') return `${base} Bu sırada belgelerinizi ve turlarınızı girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
   return `${base} Bu sırada otel ve fiyat girebilirsiniz, ancak onaydan önce müşterilere gösterilmez.`;
 }
 

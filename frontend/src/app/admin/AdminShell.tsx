@@ -34,6 +34,7 @@ const nav: NavItem[] = [
   { href: '/admin/bus-documents', label: 'Otobüs Belgeleri', icon: 'assignment_turned_in', group: ISLETMELER },
   { href: '/admin/bus-terminals', label: 'Otobüs Durakları', icon: 'directions_bus', group: ISLETMELER },
   { href: '/admin/bus-agent', label: 'Acente bilgileri', icon: 'badge', group: ISLETMELER },
+  { href: '/admin/tours', label: 'Turlar ve acenteler', icon: 'tour', group: ISLETMELER },
   { href: '/admin/flights', label: 'Uçuşlar', icon: 'flight', group: UCUS },
   { href: '/admin/flight-schedules', label: 'Uçuş Planları', icon: 'event_repeat', group: UCUS },
   { href: '/admin/airports', label: 'Havalimanları', icon: 'flight_takeoff', group: UCUS },

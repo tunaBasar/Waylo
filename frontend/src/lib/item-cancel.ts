@@ -4,13 +4,14 @@ export interface CancelableItem { id: string; vertical: string; cancelOutcome?: 
 
 /** Verticals that cancel at once after a quote without a quote id (the DUFFEL flight keeps its own panel). */
 export function isSimpleCancelVertical(vertical: string): boolean {
-  return vertical === 'HOTEL' || vertical === 'CAR' || vertical === 'BUS';
+  return vertical === 'HOTEL' || vertical === 'CAR' || vertical === 'BUS' || vertical === 'TOUR';
 }
 
 /** Button text that opens the quote. */
 export function itemCancelLabel(vertical: string): string {
   if (vertical === 'HOTEL') return 'Bu oteli iptal et';
   if (vertical === 'CAR') return 'Bu aracı iptal et';
+  if (vertical === 'TOUR') return 'Bu turu iptal et';
   return 'Bu bileti iptal et';
 }
 
@@ -18,6 +19,7 @@ export function itemCancelLabel(vertical: string): string {
 export function itemCancelToast(vertical: string): string {
   if (vertical === 'HOTEL') return 'Otel iptal edildi';
   if (vertical === 'CAR') return 'Araç iptal edildi';
+  if (vertical === 'TOUR') return 'Tur iptal edildi';
   return 'Bilet iptal edildi';
 }
 

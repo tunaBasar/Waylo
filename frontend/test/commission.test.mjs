@@ -48,7 +48,7 @@ test('identical override detection and missing defaults', () => {
   assert.equal(m.hasIdenticalOverride(rows, 'CAR', 'o1', 0.1), true);
   assert.equal(m.hasIdenticalOverride(rows, 'CAR', 'o1', 0.11), false);
   assert.equal(m.hasIdenticalOverride(rows, 'CAR', 'o2', 0.1), false);
-  assert.deepEqual(m.verticalsWithoutDefault(rows), ['CAR', 'FLIGHT', 'BUS']);
+  assert.deepEqual(m.verticalsWithoutDefault(rows), ['CAR', 'FLIGHT', 'BUS', 'TOUR']);
 });
 
 test('defaultRateRows lists only vertical defaults, in vertical order, with Turkish names', () => {

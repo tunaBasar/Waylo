@@ -1,0 +1,150 @@
+'use client';
+
+/**
+ * DECISIONS-3112 8.1 and 8.2 admin review: agency documents (TÜRSAB belgesi, vergi levhası) and tours in review with
+ * their cover photos. A tour is published when the agency has an approved TÜRSAB document and one photo is approved.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { Button, DataTable, EmptyState, PageHeader, Section, StatusChip, type Column } from '@/components/panel';
+import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { ErrorNotice } from '@/components/packages/panel/Dialogs';
+import { useAuth } from '@/lib/auth';
+import {
+  AGENCY_DOC_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, adminTourApi, durationText, formatDate, formatTry,
+  tourErrorText, type AgencyDocument, type ManagedTour, type TourPhoto,
+} from '@/lib/tours';
+
+function AdminPhoto({ photo, onDone }: { photo: TourPhoto; onDone: () => Promise<void> }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let url: string | null = null;
+    void adminTourApi.photoBlob(photo.id).then(b => { url = URL.createObjectURL(b); setSrc(url); }).catch(() => setSrc(null));
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [photo.id]);
+  async function run(fn: () => Promise<unknown>) { setBusy(true); try { await fn(); await onDone(); } finally { setBusy(false); } }
+  return (
+    <li className="overflow-hidden rounded-xl border border-outline-variant">
+      {/* eslint-disable-next-line @next/next/no-img-element -- private blob URL */}
+      {src ? <img src={src} alt={`Kapak fotoğrafı ${photo.position + 1}`} className="aspect-[4/3] w-full object-cover" />
+        : <div className="aspect-[4/3] w-full bg-surface-container" aria-hidden="true" />}
+      <div className="flex flex-wrap items-center gap-2 p-2">
+        <StatusChip tone={photo.review === 'APPROVED' ? 'success' : photo.review === 'REJECTED' ? 'error' : 'warning'}>{PHOTO_REVIEW_LABEL[photo.review]}</StatusChip>
+        {photo.review !== 'APPROVED' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => adminTourApi.approvePhoto(photo.id))}>Onayla</Button>}
+        {photo.review !== 'REJECTED' && <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejecting(true)}>Reddet</Button>}
+      </div>
+      {rejecting && (
+        <ReasonDialog title="Fotoğrafı reddet" confirmLabel="Reddet" busy={busy} min={5}
+          onClose={() => setRejecting(false)} onConfirm={r => void run(() => adminTourApi.rejectPhoto(photo.id, r)).then(() => setRejecting(false))} />
+      )}
+    </li>
+  );
+}
+
+export default function AdminToursPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
+  const [docs, setDocs] = useState<AgencyDocument[] | null>(null);
+  const [tours, setTours] = useState<ManagedTour[] | null>(null);
+  const [open, setOpen] = useState<ManagedTour | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [rejectDoc, setRejectDoc] = useState<AgencyDocument | null>(null);
+  const [rejectTour, setRejectTour] = useState(false);
+  const [preview, setPreview] = useState<AgencyDocument | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [d, t] = await Promise.all([adminTourApi.documents('PENDING'), adminTourApi.list('PENDING_REVIEW')]);
+      setDocs(d.data ?? []);
+      setTours(t.data?.items ?? []);
+    } catch (e) {
+      setDocs([]); setTours([]);
+      setError(tourErrorText(e, 'Kayıtlar yüklenemedi.'));
+    }
+  }, []);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount
+  useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
+
+  async function openTour(id: string) {
+    try { setOpen((await adminTourApi.get(id)).data); } catch (e) { setError(tourErrorText(e, 'Tur açılamadı.')); }
+  }
+
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try { await fn(); await load(); if (open) await openTour(open.id); } catch (e) { setError(tourErrorText(e, 'İşlem tamamlanamadı.')); } finally { setBusy(false); }
+  }
+
+  const docColumns: Column<AgencyDocument>[] = [
+    { key: 'type', header: 'Belge', primary: true, cell: d => AGENCY_DOC_LABEL[d.type] },
+    { key: 'number', header: 'Belge no', cell: d => d.documentNumber },
+    { key: 'org', header: 'İşletme', cell: d => d.organizationId.slice(0, 8) },
+    { key: 'date', header: 'Yüklendi', cell: d => formatDate(d.createdAt) },
+  ];
+  const tourColumns: Column<ManagedTour>[] = [
+    { key: 'title', header: 'Tur', primary: true, cell: t => t.title },
+    { key: 'agency', header: 'Acente', cell: t => t.agencyName },
+    { key: 'days', header: 'Süre', cell: t => durationText(t.days, t.nights) },
+    { key: 'price', header: 'Yetişkin', numeric: true, cell: t => formatTry(t.priceAdult) },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Turlar ve acenteler" subtitle="Acente belgelerini ve incelemedeki turları onaylayın veya gerekçeyle geri gönderin." />
+      <ErrorNotice text={error} />
+      <Section title="Bekleyen acente belgeleri">
+        <DataTable columns={docColumns} rows={docs ?? []} rowKey={d => d.id} loading={docs === null} caption="Acente belgeleri"
+          empty={<EmptyState bare icon="assignment_turned_in" title="Bekleyen belge yok." />}
+          actions={d => (
+            <>
+              <Button type="button" variant="secondary" onClick={() => setPreview(d)}>Görüntüle</Button>
+              <Button type="button" disabled={busy} onClick={() => void run(() => adminTourApi.approveDocument(d.id))}>Onayla</Button>
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejectDoc(d)}>Reddet</Button>
+            </>
+          )} />
+      </Section>
+      <Section title="İncelemedeki turlar">
+        <DataTable columns={tourColumns} rows={tours ?? []} rowKey={t => t.id} loading={tours === null} caption="İncelemedeki turlar"
+          empty={<EmptyState bare icon="tour" title="İncelemede tur yok." />}
+          actions={t => <Button type="button" variant="secondary" onClick={() => void openTour(t.id)}>İncele</Button>} />
+      </Section>
+      {open && (
+        <Section title={open.title} description={`${open.agencyName}, ${open.departureCity} kalkışlı, ${durationText(open.days, open.nights)}`}
+          actions={<StatusChip tone={TOUR_STATUS_TONE[open.status]}>{TOUR_STATUS_LABEL[open.status]}</StatusChip>}>
+          <div className="space-y-4">
+            <p className="text-sm text-on-surface">{open.summary}</p>
+            {open.description && <p className="whitespace-pre-line text-sm text-on-surface-variant">{open.description}</p>}
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              {open.plan.map(p => <li key={p.day}><span className="font-semibold">{p.title}</span>{p.text ? `: ${p.text}` : ''}</li>)}
+            </ol>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {open.photos.map(p => <AdminPhoto key={p.id} photo={p} onDone={() => openTour(open.id)} />)}
+            </ul>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setOpen(null)}>Kapat</Button>
+              <Button type="button" variant="danger" disabled={busy} onClick={() => setRejectTour(true)}>Geri gönder</Button>
+              <Button type="button" disabled={busy || open.status !== 'PENDING_REVIEW'}
+                onClick={() => void run(async () => { await adminTourApi.publish(open.id); setOpen(null); })}>Yayınla</Button>
+            </div>
+          </div>
+        </Section>
+      )}
+      {rejectDoc && (
+        <ReasonDialog title="Belgeyi reddet" text="Gerekçe acenteye gösterilir." confirmLabel="Reddet" busy={busy} min={5}
+          onClose={() => setRejectDoc(null)} onConfirm={r => void run(() => adminTourApi.rejectDocument(rejectDoc.id, r)).then(() => setRejectDoc(null))} />
+      )}
+      {rejectTour && open && (
+        <ReasonDialog title="Turu geri gönder" text="Gerekçe acenteye gösterilir." confirmLabel="Geri gönder" busy={busy} min={5}
+          onClose={() => setRejectTour(false)}
+          onConfirm={r => void run(async () => { await adminTourApi.reject(open.id, r); setOpen(null); }).then(() => setRejectTour(false))} />
+      )}
+      {preview && (
+        <DocumentPreviewDialog title={AGENCY_DOC_LABEL[preview.type]} fileName={preview.fileName}
+          load={() => adminTourApi.documentBlob(preview.id)} onClose={() => setPreview(null)} />
+      )}
+    </div>
+  );
+}

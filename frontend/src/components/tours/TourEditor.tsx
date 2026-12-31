@@ -1,0 +1,367 @@
+'use client';
+
+/**
+ * DECISIONS-3112 8.2 tour editor of the agency: the draft (texts, plan day by day, included and not included, rules,
+ * prices), cover photos (checked by Waylo) and departures (date, time, capacity, own price, minimum, state, cancel).
+ * Phone width first; errors stay at their field.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Button, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/panel';
+import { ErrorNotice } from '@/components/packages/panel/Dialogs';
+import { FileDrop } from '@/components/FileDrop';
+import { usePartner } from '@/lib/partner-context';
+import {
+  DEPARTURE_STATE_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, departureText, formatTry, lines,
+  partnerTourApi, tourErrorText, validateTour,
+  type ManagedTour, type TourDeparture, type TourFormErrors, type TourPhoto, type TourRequest,
+} from '@/lib/tours';
+
+interface Form {
+  title: string; summary: string; description: string; departureCity: string; places: string;
+  days: string; nights: string; plan: { title: string; text: string }[]; included: string; excluded: string;
+  meetingPoint: string; languages: string; minAge: string; maxAge: string; accessibilityNote: string;
+  freeCancelDays: string; priceAdult: string; priceChild: string; childMaxAge: string; singleSupplement: string;
+}
+
+const EMPTY: Form = {
+  title: '', summary: '', description: '', departureCity: '', places: '', days: '1', nights: '0', plan: [{ title: '', text: '' }],
+  included: '', excluded: '', meetingPoint: '', languages: 'Türkçe', minAge: '', maxAge: '', accessibilityNote: '',
+  freeCancelDays: '', priceAdult: '', priceChild: '', childMaxAge: '', singleSupplement: '',
+};
+
+const num = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
+
+function fromTour(t: ManagedTour): Form {
+  const plan = Array.from({ length: t.days }, (_, i) => {
+    const d = t.plan.find(p => p.day === i + 1);
+    return { title: d?.title ?? '', text: d?.text ?? '' };
+  });
+  const s = (n: number | null) => (n == null ? '' : String(n));
+  return {
+    title: t.title, summary: t.summary, description: t.description ?? '', departureCity: t.departureCity, places: t.places.join('\n'),
+    days: String(t.days), nights: String(t.nights), plan, included: t.included.join('\n'), excluded: t.excluded.join('\n'),
+    meetingPoint: t.meetingPoint ?? '', languages: t.languages ?? '', minAge: s(t.minAge), maxAge: s(t.maxAge),
+    accessibilityNote: t.accessibilityNote ?? '', freeCancelDays: s(t.freeCancelDays), priceAdult: s(t.priceAdult),
+    priceChild: s(t.priceChild), childMaxAge: s(t.childMaxAge), singleSupplement: s(t.singleSupplement),
+  };
+}
+
+function toRequest(f: Form): TourRequest {
+  const days = Number(f.days);
+  return {
+    title: f.title.trim(), summary: f.summary.trim(), description: f.description.trim() || null, departureCity: f.departureCity.trim(),
+    places: lines(f.places), days, nights: Number(f.nights),
+    plan: f.plan.slice(0, days).map((p, i) => ({ day: i + 1, title: p.title.trim(), text: p.text.trim() || null })).filter(p => p.title),
+    included: lines(f.included), excluded: lines(f.excluded), meetingPoint: f.meetingPoint.trim() || null,
+    languages: f.languages.trim() || null, minAge: num(f.minAge), maxAge: num(f.maxAge),
+    accessibilityNote: f.accessibilityNote.trim() || null, freeCancelDays: num(f.freeCancelDays), priceAdult: num(f.priceAdult) ?? 0,
+    priceChild: num(f.priceChild), childMaxAge: num(f.childMaxAge), singleSupplement: num(f.singleSupplement),
+  };
+}
+
+function PhotoThumb({ orgId, tourId, photo, editable, onDelete }: {
+  orgId: string; tourId: string; photo: TourPhoto; editable: boolean; onDelete: () => void;
+}) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let url: string | null = null;
+    void partnerTourApi.photoBlob(orgId, tourId, photo.id).then(b => { url = URL.createObjectURL(b); setSrc(url); }).catch(() => setSrc(null));
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [orgId, tourId, photo.id]);
+  return (
+    <li className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
+      {/* eslint-disable-next-line @next/next/no-img-element -- private blob URL, not optimizable */}
+      {src ? <img src={src} alt={`Kapak fotoğrafı ${photo.position + 1}`} className="aspect-[4/3] w-full object-cover" />
+        : <div className="aspect-[4/3] w-full bg-surface-container" aria-hidden="true" />}
+      <div className="flex items-center justify-between gap-2 p-2">
+        <StatusChip tone={photo.review === 'APPROVED' ? 'success' : photo.review === 'REJECTED' ? 'error' : 'warning'}>
+          {PHOTO_REVIEW_LABEL[photo.review]}
+        </StatusChip>
+        {editable && <Button type="button" variant="ghost" icon="delete" onClick={onDelete} aria-label="Fotoğrafı sil">Sil</Button>}
+      </div>
+      {photo.rejectReason && <p className="px-2 pb-2 text-xs text-error">{photo.rejectReason}</p>}
+    </li>
+  );
+}
+
+function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: ManagedTour; d: TourDeparture; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState('');
+  const cancelled = d.state === 'CANCELLED';
+
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try { await fn(); await onChanged(); } catch (e) { setError(tourErrorText(e, 'İşlem tamamlanamadı.')); } finally { setBusy(false); }
+  }
+
+  return (
+    <li className="space-y-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold text-on-surface">{departureText(d)}</span>
+        <StatusChip tone={cancelled ? 'error' : d.state === 'GUARANTEED' ? 'success' : d.state === 'CLOSED' ? 'neutral' : 'info'}>
+          {DEPARTURE_STATE_LABEL[d.state]}
+        </StatusChip>
+      </div>
+      <p className="text-sm text-on-surface-variant">
+        Kapasite {d.capacity}, satılan {d.sold}, boş {d.free}
+        {d.minPeople ? `, en az ${d.minPeople} kişi` : ''}
+        {d.priceAdult ? `, yetişkin ${formatTry(d.priceAdult)}` : ''}
+      </p>
+      {d.cancelReason && <p className="text-sm text-error">İptal gerekçesi: {d.cancelReason}</p>}
+      {error && <p role="alert" className="text-sm text-error">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/partner/tour/${tour.id}/departures/${d.id}`}
+          className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-primary hover:bg-surface-container-low active:bg-surface-container">
+          Katılımcılar
+        </Link>
+        {!cancelled && d.state !== 'OPEN' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'OPEN'))}>Satışa aç</Button>}
+        {!cancelled && d.state !== 'GUARANTEED' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'GUARANTEED'))}>Kesin hareket</Button>}
+        {!cancelled && d.state !== 'CLOSED' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'CLOSED'))}>Satışı durdur</Button>}
+        {!cancelled && <Button type="button" variant="danger" disabled={busy} onClick={() => setCancelling(true)}>Kalkışı iptal et</Button>}
+        {cancelled && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.cancelDeparture(orgId, tour.id, d.id, d.cancelReason ?? 'İptal'))}>İadeleri yeniden dene</Button>}
+      </div>
+      {cancelling && (
+        <div className="space-y-2 rounded-xl bg-error-container/40 p-3">
+          <p className="text-sm text-on-surface">
+            Bu kalkışı satın alan her müşteriye ödediği tutarın tamamı iade edilir ve müşterilere e-posta gider. Bu işlem geri alınamaz.
+          </p>
+          <Field label="İptal gerekçesi" hint="5 ile 500 karakter. Gerekçe müşterilere gösterilir, örneğin yetersiz katılım.">
+            <textarea className={inputClass} rows={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
+          </Field>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setCancelling(false)}>Vazgeç</Button>
+            <Button type="button" variant="danger" disabled={busy || reason.trim().length < 5}
+              onClick={() => void run(async () => { await partnerTourApi.cancelDeparture(orgId, tour.id, d.id, reason.trim()); setCancelling(false); })}>
+              İptal et ve iade et
+            </Button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function NewDeparture({ orgId, tourId, onAdded }: { orgId: string; tourId: string; onAdded: () => Promise<void> }) {
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('08:00');
+  const [capacity, setCapacity] = useState('');
+  const [minPeople, setMinPeople] = useState('');
+  const [priceAdult, setPriceAdult] = useState('');
+  const [priceChild, setPriceChild] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function add() {
+    const cap = Number(capacity);
+    if (!date) { setError('Tarihi seçin.'); return; }
+    if (!Number.isInteger(cap) || cap < 1 || cap > 1000) { setError('Kapasite 1 ile 1000 arasında olmalıdır.'); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      await partnerTourApi.addDeparture(orgId, tourId, {
+        date, time, capacity: cap, minPeople: num(minPeople), priceAdult: num(priceAdult), priceChild: num(priceChild),
+      });
+      setDate(''); setCapacity(''); setMinPeople(''); setPriceAdult(''); setPriceChild('');
+      await onAdded();
+    } catch (e) {
+      setError(tourErrorText(e, 'Kalkış eklenemedi.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Field label="Tarih"><input type="date" className={inputClass} value={date} onChange={e => setDate(e.target.value)} /></Field>
+      <Field label="Saat"><input type="time" className={inputClass} value={time} onChange={e => setTime(e.target.value)} /></Field>
+      <Field label="Kapasite (kişi)"><input inputMode="numeric" className={inputClass} value={capacity} onChange={e => setCapacity(e.target.value)} /></Field>
+      <Field label="En az katılımcı" hint="Boş bırakılabilir."><input inputMode="numeric" className={inputClass} value={minPeople} onChange={e => setMinPeople(e.target.value)} /></Field>
+      <Field label="Bu tarihe özel yetişkin fiyatı" hint="Boşsa tur fiyatı geçerlidir."><input inputMode="decimal" className={inputClass} value={priceAdult} onChange={e => setPriceAdult(e.target.value)} /></Field>
+      <Field label="Bu tarihe özel çocuk fiyatı"><input inputMode="decimal" className={inputClass} value={priceChild} onChange={e => setPriceChild(e.target.value)} /></Field>
+      {error && <p role="alert" className="text-sm text-error sm:col-span-3">{error}</p>}
+      <div className="sm:col-span-3"><Button type="button" icon="add" disabled={busy} onClick={() => void add()}>Kalkış ekle</Button></div>
+    </div>
+  );
+}
+
+export function TourEditor({ tourId }: { tourId: string | null }) {
+  const router = useRouter();
+  const { organizationId, setHasUnsavedChanges } = usePartner();
+  const [tour, setTour] = useState<ManagedTour | null>(null);
+  const [form, setForm] = useState<Form>(EMPTY);
+  const [errors, setErrors] = useState<TourFormErrors>({});
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!!tourId);
+  const [busy, setBusy] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const editable = !tour || tour.status === 'DRAFT' || tour.status === 'REJECTED';
+
+  const load = useCallback(async () => {
+    if (!organizationId || !tourId) return;
+    try {
+      const t = (await partnerTourApi.get(organizationId, tourId)).data;
+      setTour(t);
+      setForm(fromTour(t));
+    } catch (e) {
+      setError(tourErrorText(e, 'Tur yüklenemedi.'));
+    } finally {
+      setLoading(false);
+    }
+  }, [organizationId, tourId]);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the response
+  useEffect(() => { void load(); }, [load]);
+
+  function set<K extends keyof Form>(k: K, v: Form[K]) {
+    setForm(f => ({ ...f, [k]: v }));
+    setHasUnsavedChanges(true);
+  }
+
+  function setDays(v: string) {
+    const n = Math.max(1, Math.min(60, Number(v) || 1));
+    setForm(f => ({ ...f, days: v, plan: Array.from({ length: n }, (_, i) => f.plan[i] ?? { title: '', text: '' }) }));
+    setHasUnsavedChanges(true);
+  }
+
+  async function save() {
+    const req = toRequest(form);
+    const e = validateTour(req);
+    setErrors(e);
+    if (Object.keys(e).length > 0 || !organizationId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = tour ? (await partnerTourApi.update(organizationId, tour.id, req)).data : (await partnerTourApi.create(organizationId, req)).data;
+      setHasUnsavedChanges(false);
+      if (!tour) router.replace(`/partner/tour/${saved.id}`);
+      else { setTour(saved); setForm(fromTour(saved)); }
+    } catch (err) {
+      setError(tourErrorText(err, 'Tur kaydedilemedi.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function upload(file: File) {
+    if (!organizationId || !tour) return;
+    setError(null);
+    try { await partnerTourApi.uploadPhoto(organizationId, tour.id, file); await load(); } catch (e) { setError(tourErrorText(e, 'Fotoğraf yüklenemedi.')); }
+  }
+
+  if (loading) return <LoadingRows rows={6} />;
+
+  const text = (k: keyof Form, label: string, opts: { hint?: string; area?: number; max?: number; mode?: 'numeric' | 'decimal' } = {}) => (
+    <Field label={label} hint={opts.hint} error={errors[k as keyof TourFormErrors]}>
+      {opts.area
+        ? <textarea className={inputClass} rows={opts.area} maxLength={opts.max} disabled={!editable} value={form[k] as string} onChange={e => set(k, e.target.value as never)} />
+        : <input className={inputClass} inputMode={opts.mode} maxLength={opts.max} disabled={!editable} value={form[k] as string} onChange={e => set(k, e.target.value as never)} />}
+    </Field>
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={tour ? tour.title : 'Yeni tur'} back={{ href: '/partner/tour', label: 'Turlar' }}
+        actions={tour ? <StatusChip tone={TOUR_STATUS_TONE[tour.status]}>{TOUR_STATUS_LABEL[tour.status]}</StatusChip> : undefined} />
+      {tour?.status === 'REJECTED' && tour.rejectionReason && <ErrorNotice text={`Waylo turu geri gönderdi: ${tour.rejectionReason}`} />}
+      {!editable && <p className="text-sm text-on-surface-variant">Tur incelemede veya yayında. Değiştirmek için önce Turlar sayfasından geri çekin. Kalkış tarihlerini her zaman yönetebilirsiniz.</p>}
+      <ErrorNotice text={error} />
+
+      <Section title="Temel bilgiler">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">{text('title', 'Tur adı', { max: 100 })}</div>
+          <div className="sm:col-span-2">{text('summary', 'Kısa özet', { area: 2, max: 300 })}</div>
+          <div className="sm:col-span-2">{text('description', 'Açıklama', { area: 5, max: 4000 })}</div>
+          {text('departureCity', 'Kalkış şehri', { max: 80 })}
+          {text('places', 'Gezilecek yerler', { area: 3, hint: 'Her satıra bir yer yazın.' })}
+          <Field label="Gün" error={errors.days}><input inputMode="numeric" className={inputClass} disabled={!editable} value={form.days} onChange={e => setDays(e.target.value)} /></Field>
+          {text('nights', 'Gece', { mode: 'numeric' })}
+        </div>
+      </Section>
+
+      <Section title="Gün gün program">
+        <ol className="space-y-4">
+          {form.plan.map((p, i) => (
+            <li key={i} className="grid gap-2">
+              <Field label={`${i + 1}. gün başlığı`}>
+                <input className={inputClass} maxLength={120} disabled={!editable} value={p.title}
+                  onChange={e => set('plan', form.plan.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
+              </Field>
+              <Field label={`${i + 1}. gün programı`}>
+                <textarea className={inputClass} rows={3} maxLength={2000} disabled={!editable} value={p.text}
+                  onChange={e => set('plan', form.plan.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
+              </Field>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section title="Dahil olanlar ve olmayanlar">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {text('included', 'Fiyata dahil', { area: 5, hint: 'Her satıra bir madde.' })}
+          {text('excluded', 'Fiyata dahil değil', { area: 5, hint: 'Her satıra bir madde.' })}
+        </div>
+      </Section>
+
+      <Section title="Kurallar ve bilgiler">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">{text('meetingPoint', 'Buluşma noktası', { max: 300 })}</div>
+          {text('languages', 'Rehberlik dilleri', { max: 200 })}
+          {text('freeCancelDays', 'Ücretsiz iptal (hareketten kaç gün önceye kadar)', { mode: 'numeric', hint: 'Boşsa ücretsiz iptal yoktur.' })}
+          {text('minAge', 'Alt yaş sınırı', { mode: 'numeric' })}
+          {text('maxAge', 'Üst yaş sınırı', { mode: 'numeric' })}
+          <div className="sm:col-span-2">{text('accessibilityNote', 'Erişilebilirlik notu', { area: 2, max: 1000 })}</div>
+        </div>
+      </Section>
+
+      <Section title="Fiyat" description="Fiyatlar kişi başı, Türk lirası ve vergiler dahildir.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {text('priceAdult', 'Yetişkin fiyatı', { mode: 'decimal' })}
+          {text('singleSupplement', 'Tek kişilik oda farkı', { mode: 'decimal', hint: 'Boşsa tek kişilik oda sunulmaz.' })}
+          {text('priceChild', 'Çocuk fiyatı', { mode: 'decimal', hint: 'Boşsa çocuklar yetişkin fiyatı öder.' })}
+          {text('childMaxAge', 'Çocuk fiyatının geçerli olduğu en büyük yaş', { mode: 'numeric' })}
+        </div>
+      </Section>
+
+      {editable && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" disabled={busy} onClick={() => void save()}>{tour ? 'Kaydet' : 'Taslak olarak kaydet'}</Button>
+        </div>
+      )}
+
+      {tour && organizationId && (
+        <>
+          <Section title="Kapak fotoğrafları" description="JPEG, PNG veya WebP, en çok 10 MB. Fotoğraflar Waylo ekibi onayladıktan sonra müşterilere gösterilir.">
+            {tour.photos.length > 0 && (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {tour.photos.map(p => (
+                  <PhotoThumb key={p.id} orgId={organizationId} tourId={tour.id} photo={p} editable={editable}
+                    onDelete={() => void partnerTourApi.deletePhoto(organizationId, tour.id, p.id).then(load).catch(e => setError(tourErrorText(e, 'Fotoğraf silinemedi.')))} />
+                ))}
+              </ul>
+            )}
+            {editable && (
+              <div className="mt-3 space-y-2">
+                <FileDrop label="Kapak fotoğrafı" value={photoFile} onChange={setPhotoFile} accept="image/jpeg,image/png,image/webp"
+                  hint="JPEG, PNG veya WebP, en fazla 10 MB" />
+                <Button type="button" icon="upload" disabled={!photoFile || busy}
+                  onClick={() => { if (photoFile) void upload(photoFile).then(() => setPhotoFile(null)); }}>Fotoğrafı yükle</Button>
+              </div>
+            )}
+          </Section>
+
+          <Section title="Kalkış tarihleri">
+            {tour.departures.length > 0 ? (
+              <ul className="mb-4 space-y-3">
+                {tour.departures.map(d => <DepartureRow key={d.id} orgId={organizationId} tour={tour} d={d} onChanged={load} />)}
+              </ul>
+            ) : <p className="mb-4 text-sm text-on-surface-variant">Henüz kalkış tarihi yok.</p>}
+            <NewDeparture orgId={organizationId} tourId={tour.id} onAdded={load} />
+          </Section>
+        </>
+      )}
+    </div>
+  );
+}

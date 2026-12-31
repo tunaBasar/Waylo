@@ -21,6 +21,7 @@ export const PRODUCT_LINKS = [
   { href: '/hotels', label: 'Otel', icon: 'hotel' },
   { href: '/bus', label: 'Otobüs', icon: 'directions_bus' },
   { href: '/vehicles', label: 'Araç', icon: 'directions_car' },
+  { href: '/turlar', label: 'Tur', icon: 'tour' },
 ] as const;
 
 export const isActivePath = (pathname: string, href: string, exact = false) =>

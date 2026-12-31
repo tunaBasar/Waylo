@@ -28,7 +28,7 @@ export type OrgStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
 /** createdAt and owner are not in the auth-service OrganizationResponse yet: shown only when the API sends them. */
 export interface AdminOrganization {
   id: string; name: string; status: OrgStatus;
-  businessType?: 'HOTEL' | 'CAR_RENTAL' | 'BUS' | null; legalType?: 'COMPANY' | 'INDIVIDUAL' | null;
+  businessType?: 'HOTEL' | 'CAR_RENTAL' | 'BUS' | 'TRAVEL_AGENCY' | null; legalType?: 'COMPANY' | 'INDIVIDUAL' | null;
   createdAt?: string | null; ownerName?: string | null; ownerEmail?: string | null;
   contactName?: string | null; contactTitle?: string | null; contactPhone?: string | null; submittedAt?: string | null;
   /** Last admin decision (PERSONA-FIXES-CONTRACT 5.2, 5.7): reason of a return or suspension, who and when. */
@@ -53,7 +53,7 @@ export type SeatType = 'ECONOMY' | 'PREMIUM_ECONOMY' | 'BUSINESS' | 'FIRST';
 export const SEAT_TYPES: SeatType[] = ['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST'];
 
 export interface AdminOrderItem {
-  id: string; vertical: 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS'; description: string; netAmount: number;
+  id: string; vertical: 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS' | 'TOUR'; description: string; netAmount: number;
   promoCode: string | null; cancelOutcome: string | null; refundAmount: number | null;
   supplierOrganizationId?: string | null;
 }
