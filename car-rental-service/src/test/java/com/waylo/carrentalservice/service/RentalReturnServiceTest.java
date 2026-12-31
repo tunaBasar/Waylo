@@ -129,6 +129,7 @@ class RentalReturnServiceTest {
         assertThat(d.facts().allowedKm()).isEqualTo(600);
         assertThat(d.facts().extraKmFee()).isEqualByComparingTo("4.50");
         assertThat(d.facts().phase()).isEqualTo(Phase.COMPLETED);
+        assertThat(d.facts().moneyNotice()).isNull();
         verify(outbox).write(eq("RENTAL"), eq(rental.id.toString()), eq("car-rental-events"), eq(rental.id.toString()),
                 argThat(e -> e instanceof RentalReturnedEvent r && r.getRecordVersion() == 1 && r.getPickedUpAt() != null));
     }
@@ -212,6 +213,8 @@ class RentalReturnServiceTest {
         // scanned before the change: no pickup time, the escrow was released at the scan (1.8)
         service.record(user, orgId, rental.id, req(ReturnCondition.NO_DAMAGE, null, List.of()));
         verify(outbox).write(any(), any(), any(), any(), argThat(e -> e instanceof RentalReturnedEvent r && r.getPickedUpAt() == null));
+        assertThat(service.partnerDetail(user, orgId, rental.id).facts().moneyNotice())
+                .isEqualTo("Teslimde QR kodu okutulmamış. Bu kiralamanın parası dönüş kaydıyla açılmaz.");
     }
 
     @Test

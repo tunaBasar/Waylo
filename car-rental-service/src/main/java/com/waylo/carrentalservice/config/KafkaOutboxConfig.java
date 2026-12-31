@@ -19,7 +19,8 @@ public class KafkaOutboxConfig {
     public static final String TYPE_MAPPINGS = "partnerDecision:com.waylo.carrentalservice.event.PartnerDecisionEvent"
           + ",licenceDecided:com.waylo.carrentalservice.event.LicenceDecidedEvent"
           + ",carLicenceDeadline:com.waylo.carrentalservice.event.CarLicenceDeadlineEvent"
-          + ",carRentalReturned:com.waylo.carrentalservice.event.RentalReturnedEvent";
+          + ",carRentalReturned:com.waylo.carrentalservice.event.RentalReturnedEvent"
+          + ",carReturnRecorded:com.waylo.carrentalservice.event.CarReturnNoticeEvent";
 
     /** DECISIONS-3112 sections 1 and 2: rental events for package-booking-service (car return, licence deadline). */
     public static final String CAR_RENTAL_EVENTS_TOPIC = "car-rental-events";

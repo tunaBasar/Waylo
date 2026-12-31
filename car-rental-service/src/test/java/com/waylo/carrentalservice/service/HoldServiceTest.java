@@ -384,6 +384,15 @@ class HoldServiceTest {
     }
 
     @Test
+    void release_refusedForAPickedUpRental_3112() {
+        Rental r = rental(RentalStatus.CONFIRMED, clock.instant().plusSeconds(60));
+        r.pickedUpAt = clock.instant();
+        assertThatThrownBy(() -> service.release(r.id))
+                .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.getRuleCode()).isEqualTo("RENTAL_PICKED_UP"));
+        assertThat(r.status).isEqualTo(RentalStatus.CONFIRMED);
+    }
+
+    @Test
     void expireOverdue_marksHeldRentalsExpired() {
         Rental r = rental(RentalStatus.HELD, clock.instant().minusSeconds(5));
         when(rentals.findExpiredHolds(clock.instant())).thenReturn(List.of(r));

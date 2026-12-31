@@ -67,7 +67,11 @@ public class RentalReturnService {
 
     /** What the "Dönüşü kaydet" screen computes with: allowed km and the extra km fee of the rental. */
     public record RentalFacts(UUID rentalId, Instant pickupAt, Instant returnAt, Instant pickedUpAt, Integer pickupOdometer,
-                              Integer pickupFuel, Integer allowedKm, BigDecimal extraKmFee, String currency, Phase phase) { }
+                              Integer pickupFuel, Integer allowedKm, BigDecimal extraKmFee, String currency, Phase phase,
+                              String moneyNotice) { }
+
+    /** A rental whose QR was never scanned (or scanned before the change) opens no money with its return record. */
+    public static final String NOT_SCANNED_NOTICE = "Teslimde QR kodu okutulmamış. Bu kiralamanın parası dönüş kaydıyla açılmaz.";
 
     public record RentalState(UUID rentalId, Phase phase, Instant pickedUpAt, Instant returnRecordedAt, boolean overdue) { }
 
@@ -271,6 +275,8 @@ public class RentalReturnService {
         returns.saveAndFlush(v);
         new RentalReturnedEvent(r.id, r.organizationId, r.customerId, r.orderCorrelationId, v.version, v.returnedAt,
                 v.condition.name(), byOps, r.pickedUpAt).writeTo(outbox);
+        new com.waylo.carrentalservice.event.CarReturnNoticeEvent(r.customerId, r.organizationId, v.version > 1,
+                v.condition.name(), r.orderCorrelationId == null ? "/orders" : "/orders/" + r.orderCorrelationId).writeTo(outbox);
         return detail(r);
     }
 
@@ -335,7 +341,8 @@ public class RentalReturnService {
         CategoryRate rate = rates.findByBranchIdAndCategoryAndTransmission(r.pickupBranchId, r.category, r.transmission).orElse(null);
         Integer allowed = r.kmLimitPerDay == null ? null : r.kmLimitPerDay * r.chargeableDays;
         RentalFacts facts = new RentalFacts(r.id, r.pickupAt, r.returnAt, r.pickedUpAt, r.pickupOdometer, r.pickupFuel, allowed,
-                rate == null ? null : rate.extraKmFee, r.currency, phase(r, !versions.isEmpty(), clock.instant()));
+                rate == null ? null : rate.extraKmFee, r.currency, phase(r, !versions.isEmpty(), clock.instant()),
+                r.pickedUpAt == null ? NOT_SCANNED_NOTICE : null);
         return new ReturnDetail(views.isEmpty() ? null : views.get(views.size() - 1), views, facts);
     }
 

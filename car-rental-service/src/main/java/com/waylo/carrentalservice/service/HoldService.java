@@ -179,6 +179,7 @@ public class HoldService {
     @Transactional
     public HoldDto release(UUID id) {
         Rental r = rentals.findById(id).orElseThrow(() -> new ResourceNotFoundException("Hold not found: " + id));
+        if (r.pickedUpAt != null) throw new BusinessRuleException("RENTAL_PICKED_UP", RentalPickupService.PICKED_UP_TEXT); // DECISIONS-3112 1.2, @Version settles a race with the pickup
         if (r.status == RentalStatus.HELD || r.status == RentalStatus.CONFIRMED) {
             r.status = RentalStatus.CANCELLED;
             rentals.save(r);

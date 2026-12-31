@@ -66,10 +66,4 @@ public class RentalPickupService {
     void checkForPickup(Rental r) {
         // connected at integration: LicenceRules.checkForPickup(r);
     }
-
-    /** True when the rental was handed over; such a rental cannot be released (cancelled) any more. */
-    @Transactional(readOnly = true)
-    public boolean isPickedUp(UUID rentalId) {
-        return rentals.findById(rentalId).map(r -> r.pickedUpAt != null).orElse(false);
-    }
 }
