@@ -321,4 +321,16 @@ class RentalReturnServiceTest {
         @Override public Clock withZone(ZoneId zone) { return this; }
         @Override public Instant instant() { return now; }
     }
+
+    @Test
+    void returnInTheMinuteOfThePickupScanIsAccepted_anEarlierMinuteIsNot() {
+        // live run 31.12: scan at 20:30:41, the form sends 20:30; that is not before the pickup
+        Rental r = new Rental();
+        r.pickedUpAt = NOW.plusSeconds(41);
+        var same = new ReturnRequest(NOW, null, null, null, null, ReturnCondition.NO_DAMAGE, null, null, null, null);
+        RentalReturnService.validate(r, same, NOW.plusSeconds(60));
+        var before = new ReturnRequest(NOW.minusSeconds(60), null, null, null, null, ReturnCondition.NO_DAMAGE, null, null, null, null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> RentalReturnService.validate(r, before, NOW.plusSeconds(60)))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("teslim zamanından önce");
+    }
 }

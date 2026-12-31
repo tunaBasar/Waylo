@@ -312,7 +312,8 @@ public class RentalReturnService {
         if (req.returnedAt().isAfter(now.plus(Duration.ofMinutes(5)))) {
             throw new BusinessRuleException("RETURN_TIME_IN_FUTURE", "Dönüş zamanı ileri bir tarih olamaz.");
         }
-        if (r.pickedUpAt != null && req.returnedAt().isBefore(r.pickedUpAt)) {
+        // the return form sends whole minutes: a return in the minute of the pickup scan is not before it (live run 31.12)
+        if (r.pickedUpAt != null && req.returnedAt().isBefore(r.pickedUpAt.truncatedTo(java.time.temporal.ChronoUnit.MINUTES))) {
             throw new BusinessRuleException("RETURN_BEFORE_PICKUP", "Dönüş zamanı teslim zamanından önce olamaz.");
         }
         if (req.condition() == null) throw new BusinessRuleException("CONDITION_REQUIRED", "Aracın durumunu seçin.");
