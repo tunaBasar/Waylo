@@ -31,7 +31,8 @@ export interface TravellerImport { added: number; duplicates: number; overLimit:
 export const GROUP_LIMIT_LINK_TEXT = 'Daha kalabalık mısınız? Grup teklifi isteyin.';
 export const GROUP_PAGE_TITLE = 'Kurumsal ve grup seyahatleri';
 export const GROUP_PAGE_INTRO = 'Şirket, okul, dernek ya da kalabalık aile gruplarınız için otel, otobüs, uçak, araç ve tur ihtiyacınızı yazın. Operasyon ekibimiz talebinizi inceleyip size yazılı bir teklif gönderir.';
-export const GROUP_SIGN_IN_TEXT = 'Grup talebi göndermek için giriş yapın. Teklif ve yolcu listesi hesabınızda saklanır.';
+export const GROUP_GUEST_TEXT = 'Formu hesabınız olmadan doldurabilirsiniz. Göndermek için giriş yapmanızı isteyeceğiz, yazdıklarınız kaybolmaz.';
+export const GROUP_SIGN_IN_AND_SEND = 'Giriş yapın ve teklif isteyin';
 export const GROUP_PAYMENT_NOTE = 'Teklifi kabul ettiğinizde ödeme alınmaz. Ödemeyi ve sonraki adımları operasyon ekibimiz sizinle birlikte ayarlar.';
 export const GROUP_SENT_TEXT = 'Talebiniz alındı. Teklif hazır olduğunda size e-posta göndereceğiz.';
 export const PASSENGER_LIST_NOTE = 'Yolcu bilgileri şifreli saklanır, ekranda kısaltılmış görünür ve son seyahat gününden 30 gün sonra silinir.';
@@ -189,21 +190,22 @@ export function validateOffer(lines: OfferLineDraft[], validUntil: string, condi
 }
 
 /** "1.250,50 TL" from kuruş. */
-export function formatKurus(k: number): string {
+export function formatKurus(k: number, lang: string = 'tr'): string {
   const lira = Math.floor(k / 100);
   const kurus = String(k % 100).padStart(2, '0');
+  if (lang === 'en') return `₺${lira.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${kurus}`; // en-GB: lira first
   return `${lira.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${kurus} TL`;
 }
 
-export function formatTry(amount: number): string {
-  return formatKurus(Math.round(amount * 100));
+export function formatTry(amount: number, lang: string = 'tr'): string {
+  return formatKurus(Math.round(amount * 100), lang);
 }
 
 /** 31.12.2026 from 2026-12-31. */
-export function formatDay(iso: string | null | undefined): string {
+export function formatDay(iso: string | null | undefined, lang: string = 'tr'): string {
   if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
   const [y, m, d] = iso.slice(0, 10).split('-');
-  return `${d}.${m}.${y}`;
+  return lang === 'en' ? `${d}/${m}/${y}` : `${d}.${m}.${y}`;
 }
 
 /** Today's date in Europe/Istanbul as yyyy-mm-dd. */

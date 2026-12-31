@@ -88,3 +88,10 @@ describe('leaveForPlanner', () => {
     expect(r.navigate).not.toHaveBeenCalledWith('/');
   });
 });
+
+describe('group request (DECISIONS-3112 7.2)', () => {
+  it('lets a guest open and fill /kurumsal, own requests need an account', () => {
+    expect(needsLogin('/kurumsal')).toBe(false);
+    expect(needsLogin('/kurumsal/abc')).toBe(true);
+  });
+});

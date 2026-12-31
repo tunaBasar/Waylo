@@ -2727,7 +2727,7 @@
   "Tam listeyi indir (CSV)": "Download the full list (CSV)",
   "Teklif tarihi": "Offer date",
   "Teklife en az bir satır ekleyin.": "Add at least one line to the offer.",
-  "Teklifi kabul ettiniz.": "You accepted the offer.",
+  "Teklifi kabul ettiniz.": "You have accepted the offer.",
   "Ulaşım: {city} çıkışlı otobüs, gidiş-dönüş": "Transport: return bus from {city}",
   "Ulaşım: {city} çıkışlı uçak, gidiş-dönüş": "Transport: return flight from {city}",
   "Yolcularım:": "My travellers:",
@@ -2949,5 +2949,8 @@
   "Katılımcıların adı, kimlik veya pasaport numarası, doğum tarihi ve 18 yaşından küçükler için veli bilgisi tur için toplanır ve turu düzenleyen acenteye iletilir.": "The travellers' names, identity or passport numbers, dates of birth and, for anyone under 18, the guardian's details are collected for the tour and passed to the agency that organises it.",
   "Kimlik numarasını kontrol edin.": "Check the identity number.",
   "Tarihi veya katılımcıları değiştir": "Change the date or the travellers",
-  "{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of {date}. No refund after that."
+  "{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of {date}. No refund after that.",
+  "%{rate}": "{rate}%",
+  "Formu hesabınız olmadan doldurabilirsiniz. Göndermek için giriş yapmanızı isteyeceğiz, yazdıklarınız kaybolmaz.": "You can fill in the form without an account. To send it we will ask you to log in, and what you typed is kept.",
+  "Giriş yapın ve teklif isteyin": "Log in and request an offer"
 }

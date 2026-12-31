@@ -19,7 +19,7 @@ const TONE = { NEW: 'warning', IN_REVIEW: 'neutral', OFFERED: 'warning', ACCEPTE
 
 /** DECISIONS-3112-CONTRACT 7.3/7.4 app: one group request, the offer with accept or decline, the passenger list (pasted rows). */
 export default function GroupRequestScreen() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { id, sent } = useLocalSearchParams<{ id: string; sent?: string }>();
   const state = useAsync(() => api.get<GroupRequest>(groupPaths.one(id)), [id]);
   const [override, setOverride] = useState<GroupRequest | null>(null);
@@ -49,16 +49,16 @@ export default function GroupRequestScreen() {
               {sent === '1' && r.status === 'NEW' ? <SuccessNote text={t(GROUP_SENT_TEXT)} /> : null}
               <Section title={r.organizationName}>
                 <StatusPill tone={TONE[r.status]} text={t(STATUS_LABEL[r.status])} />
-                <Muted>{`${r.origin ? `${r.origin} - ` : ''}${r.destination}, ${formatDay(r.startDate)} - ${formatDay(r.endDate)}`}</Muted>
+                <Muted>{`${r.origin ? `${r.origin} - ` : ''}${r.destination}, ${formatDay(r.startDate, lang)} - ${formatDay(r.endDate, lang)}`}</Muted>
                 <Muted>{`${peopleText(r, t)}, ${r.needs.map((n) => t(NEED_LABEL[n])).join(', ')}`}</Muted>
               </Section>
               {r.offer && r.offer.status !== 'SUPERSEDED' ? (
                 <Section title={t('Teklif')}>
                   {r.offer.lines.map((l) => (
-                    <Muted key={l.position}>{t('{description}: {count} x {price} (KDV %{rate} dahil) = {amount}', { description: l.description, count: l.quantity, price: formatTry(l.unitPrice), rate: l.vatRate, amount: formatTry(l.amount) })}</Muted>
+                    <Muted key={l.position}>{t('{description}: {count} x {price} (KDV %{rate} dahil) = {amount}', { description: l.description, count: l.quantity, price: formatTry(l.unitPrice, lang), rate: l.vatRate, amount: formatTry(l.amount, lang) })}</Muted>
                   ))}
-                  <OfferTotal text={t('Toplam (KDV dahil): {amount}', { amount: formatTry(r.offer.total) })} />
-                  <Muted>{t('Son geçerlilik günü: {date}', { date: formatDay(r.offer.validUntil) })}</Muted>
+                  <OfferTotal text={t('Toplam (KDV dahil): {amount}', { amount: formatTry(r.offer.total, lang) })} />
+                  <Muted>{t('Son geçerlilik günü: {date}', { date: formatDay(r.offer.validUntil, lang) })}</Muted>
                   {r.offer.conditions ? <Muted>{t('Koşullar: {text}', { text: r.offer.conditions })}</Muted> : null}
                   <Muted>{t(GROUP_PAYMENT_NOTE)}</Muted>
                   {r.offer.expired && r.status === 'OFFERED' ? <Muted>{t('Teklifin geçerlilik süresi doldu. Yeni teklif için bizimle iletişime geçin.')}</Muted> : null}
@@ -96,7 +96,7 @@ function OfferTotal({ text }: { text: string }) {
 }
 
 function Passengers({ id }: { id: string }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const list = useAsync(() => api.get<PassengerView[]>(groupPaths.passengers(id)), [id]);
   const [text, setText] = useState('');
   const [check, setCheck] = useState<PassengerCheck | null>(null);

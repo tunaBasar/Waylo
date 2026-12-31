@@ -9,7 +9,7 @@ import { STATUS_LABEL, STATUS_TONE, formatDay, groupPaths, peopleText, type Grou
 
 /** DECISIONS-3112-CONTRACT 7.3: the customer's group requests, newest first. */
 export default function MyGroupRequestsPage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [rows, setRows] = useState<GroupRequest[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -24,7 +24,7 @@ export default function MyGroupRequestsPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{t('Grup taleplerim')}</h2>
         <Link href="/kurumsal" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary active:opacity-90">
-          Yeni grup talebi
+          {t('Yeni grup talebi')}
         </Link>
       </header>
       {failed && <p role="alert" className="text-sm text-error">{t('Talepler yüklenemedi. Sayfayı yenileyin.')}</p>}
@@ -44,7 +44,7 @@ export default function MyGroupRequestsPage() {
                   <span className="font-semibold text-on-surface">{r.organizationName}, {r.destination}</span>
                   <StatusChip tone={STATUS_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</StatusChip>
                 </span>
-                <span className="text-sm text-on-surface-variant">{formatDay(r.startDate)} - {formatDay(r.endDate)}, {peopleText(r, t)}</span>
+                <span className="text-sm text-on-surface-variant">{formatDay(r.startDate, lang)} - {formatDay(r.endDate, lang)}, {peopleText(r, t)}</span>
               </Link>
             </li>
           ))}

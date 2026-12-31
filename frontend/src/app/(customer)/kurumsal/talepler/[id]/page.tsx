@@ -19,7 +19,7 @@ export default function GroupRequestPage() {
 }
 
 function GroupRequestView() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { id } = useParams<{ id: string }>();
   const sent = useSearchParams().get('gonderildi') === '1';
   const [r, setR] = useState<GroupRequest | null>(null);
@@ -56,7 +56,7 @@ function GroupRequestView() {
     <div className="mx-auto max-w-3xl space-y-space-md">
       <style>{GROUP_OFFER_PRINT_CSS}</style>
       <Link href="/kurumsal/talepler" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
-        Grup taleplerime dön
+        {t('Grup taleplerime dön')}
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{r.organizationName}</h2>
@@ -68,7 +68,7 @@ function GroupRequestView() {
         <dt className="text-on-surface-variant">{t('Kurum türü')}</dt><dd>{t(ORG_KIND_LABEL[r.organizationKind])}</dd>
         <dt className="text-on-surface-variant">{t('İhtiyaç')}</dt><dd>{r.needs.map(n => t(NEED_LABEL[n])).join(', ')}</dd>
         <dt className="text-on-surface-variant">{t('Güzergâh')}</dt><dd>{r.origin ? `${r.origin} - ${r.destination}` : r.destination}</dd>
-        <dt className="text-on-surface-variant">{t('Tarihler')}</dt><dd>{formatDay(r.startDate)} - {formatDay(r.endDate)}, {t(FLEX_LABEL[r.flexibility])}</dd>
+        <dt className="text-on-surface-variant">{t('Tarihler')}</dt><dd>{formatDay(r.startDate, lang)} - {formatDay(r.endDate, lang)}, {t(FLEX_LABEL[r.flexibility])}</dd>
         <dt className="text-on-surface-variant">{t('Kişiler')}</dt><dd>{peopleText(r, t)}{r.wheelchairUsers ? `, ${t('{count} tekerlekli sandalye kullanıcısı', { count: r.wheelchairUsers })}` : ''}</dd>
         {r.rooms != null && <><dt className="text-on-surface-variant">{t('Oda')}</dt><dd>{r.rooms}</dd></>}
         {r.specialNeeds && <><dt className="text-on-surface-variant">{t('Diğer ihtiyaçlar')}</dt><dd className="whitespace-pre-line">{r.specialNeeds}</dd></>}
@@ -90,23 +90,23 @@ function GroupRequestView() {
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => window.print()}
               className="min-h-11 rounded-xl border border-outline px-4 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high">
-              Teklifi yazdır
+              {t('Teklifi yazdır')}
             </button>
             {canAnswerOffer(r) && !confirmDecline && (
               <>
                 <button type="button" disabled={busy} onClick={() => void answer(true)} data-testid="offer-accept"
                   className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary active:opacity-90 disabled:opacity-50">
-                  Teklifi kabul et
+                  {t('Teklifi kabul et')}
                 </button>
                 <button type="button" disabled={busy} onClick={() => setConfirmDecline(true)} data-testid="offer-decline"
                   className="min-h-11 rounded-xl px-4 text-sm font-semibold text-error hover:bg-error-container active:bg-error-container">
-                  Reddet
+                  {t('Reddet')}
                 </button>
               </>
             )}
             {confirmDecline && (
               <span className="flex flex-wrap items-center gap-2 text-sm text-on-surface">
-                Teklifi reddetmek istediğinize emin misiniz?
+                {t('Teklifi reddetmek istediğinize emin misiniz?')}
                 <button type="button" disabled={busy} onClick={() => void answer(false)} data-testid="offer-decline-confirm"
                   className="min-h-11 rounded-xl bg-error px-4 text-sm font-semibold text-on-error disabled:opacity-50">{t('Evet, reddet')}</button>
                 <button type="button" onClick={() => setConfirmDecline(false)}
@@ -115,7 +115,7 @@ function GroupRequestView() {
             )}
           </div>
           {canAnswerOffer(r) && <p className="text-xs text-on-surface-variant">{t(GROUP_PAYMENT_NOTE)}</p>}
-          {r.status === 'ACCEPTED' && <p role="status" className="text-sm text-on-surface" data-testid="offer-accepted">Teklifi kabul ettiniz. {t(GROUP_PAYMENT_NOTE)}</p>}
+          {r.status === 'ACCEPTED' && <p role="status" className="text-sm text-on-surface" data-testid="offer-accepted">{t('Teklifi kabul ettiniz.')} {t(GROUP_PAYMENT_NOTE)}</p>}
           {msg && <p role="alert" className="text-sm text-error">{msg}</p>}
         </section>
       )}

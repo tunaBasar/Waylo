@@ -29,7 +29,7 @@ const errorOf = (e: unknown) => ({
  * with unsaved Kurumsal data saves it first (invoice-gate); a problem stops the payment and shows here. After the payment
  * it shows the stored snapshot. Split participants see one line: the organizer enters the invoice for the whole order.
  */
-export function OrderInvoiceBlock({ orderId, owner = true }: { orderId: string; owner?: boolean }) {
+export function OrderInvoiceBlock({ orderId, owner = true, status }: { orderId: string; owner?: boolean; status?: string }) {
   const { t } = useT();
   const [invoice, setInvoice] = useState<OrderInvoice | null>(null);
   const [kind, setKind] = useState<InvoiceKind>('PERSONAL');
@@ -53,7 +53,7 @@ export function OrderInvoiceBlock({ orderId, owner = true }: { orderId: string; 
       if (r.data.kind === 'COMPANY') { setForm(invoiceFormFrom(r.data)); setSaved(true); profileLoaded.current = true; }
     }).catch(() => { if (alive) setLoadFailed(true); });
     return () => { alive = false; };
-  }, [orderId, owner]);
+  }, [orderId, owner, status]); // a payment locks the snapshot: load it again
 
   const putInvoice = async (body: Record<string, unknown>) => {
     const r = (await api.put<OrderInvoice>(`/api/orders/${encodeURIComponent(orderId)}/invoice`, body)).data;
@@ -75,6 +75,7 @@ export function OrderInvoiceBlock({ orderId, owner = true }: { orderId: string; 
         setError(null);
         const out = await runInvoiceGate(latest.current, putInvoice, errorOf);
         setBusy(false);
+        if (out.ok) setErrors({});
         if (!out.ok) {
           setErrors(out.errors);
           setError(t(out.message));
@@ -168,7 +169,7 @@ export function OrderInvoiceBlock({ orderId, owner = true }: { orderId: string; 
           {FIELDS.map(f => (
             <Field key={f} label={t(INVOICE_FIELD_LABEL[f])} error={errors[f] ? t(errors[f] as string) : undefined}
               hint={f === 'taxNumber' ? t(INVOICE_TAX_NUMBER_HINT) : undefined}>
-              <input value={form[f]} onChange={e => { setForm({ ...form, [f]: e.target.value }); setSaved(false); }}
+              <input value={form[f]} onChange={e => { setForm({ ...form, [f]: e.target.value }); setSaved(false); setErrors(x => ({ ...x, [f]: undefined })); }}
                 autoComplete={AUTOCOMPLETE[f]} inputMode={f === 'taxNumber' ? 'numeric' : f === 'email' ? 'email' : undefined}
                 type={f === 'email' ? 'email' : 'text'} maxLength={f === 'taxNumber' ? 14 : f === 'address' ? 255 : 200}
                 data-testid={`invoice-${f}`} className={inputClass} {...fieldErrorProps(`invoice-${f}-error`, errors[f])} />

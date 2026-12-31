@@ -52,6 +52,9 @@ export function isPublicBrowsePath(pathname: string): boolean {
     || pathname === '/bus/yolcu-aydinlatma'
     || pathname === '/ucus/yolcu-aydinlatma'
     || under(pathname, '/yasal')
+    || pathname === '/kurumsal' // DECISIONS-3112 7.2: read and fill in as a guest, sending asks for the login
+    || under(pathname, '/paketler')
+    || under(pathname, '/turlar')
     || pathname === '/isletme';
 }
 

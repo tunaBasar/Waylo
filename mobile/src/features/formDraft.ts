@@ -9,7 +9,7 @@ interface Draft { key: string; data: unknown }
 let draft: Draft | null = null;
 
 /** Key of one form: kind, offer or trip id and the party, so another search never gets this form. */
-export function formDraftKey(kind: 'flight' | 'bus' | 'tour', id: string, party: string): string {
+export function formDraftKey(kind: 'flight' | 'bus' | 'tour' | 'group', id: string, party: string): string {
   return `${kind}:${id}:${party}`;
 }
 

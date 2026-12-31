@@ -8,7 +8,8 @@ const LOGIN_REQUIRED_PREFIXES = ['/orders', '/profile', '/cart', '/order', '/quo
 export function needsLogin(path: string | null | undefined): boolean {
   if (!path) return false;
   const p = path.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-  return LOGIN_REQUIRED_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`));
+  return LOGIN_REQUIRED_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`))
+    || p.startsWith('/kurumsal/'); // the group request page is open, the own requests need an account
 }
 
 export type GateDecision = 'wait' | 'login' | 'allow';

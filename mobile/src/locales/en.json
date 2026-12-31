@@ -2579,5 +2579,11 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "%{rate}": "{rate}%",
+  "Formu hesabınız olmadan doldurabilirsiniz. Göndermek için giriş yapmanızı isteyeceğiz, yazdıklarınız kaybolmaz.": "You can fill in the form without an account. To send it we will ask you to log in, and what you typed is kept.",
+  "Giriş yapın ve teklif isteyin": "Log in and request an offer",
+  "Grup taleplerime dön": "Back to my group requests",
+  "Tam listeyi indir (CSV)": "Download the full list (CSV)",
+  "Teklifi kabul ettiniz.": "You have accepted the offer."
 }

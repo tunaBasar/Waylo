@@ -9,7 +9,7 @@ import { PassengerListPanel } from '@/components/group/PassengerListPanel';
 import { cn } from '@/lib/utils';
 import { useWaitingWork } from '@/components/admin/WaitingWork';
 import {
-  EMPTY_OFFER_LINE, FLEX_LABEL, GROUP_PAYMENT_NOTE, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, STATUS_TONE, canUploadPassengers,
+  EMPTY_OFFER_LINE, FLEX_LABEL, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, STATUS_TONE, canUploadPassengers,
   formatDay, formatKurus, groupPaths, istanbulToday, offerTotalKurus, peopleText, validateOffer,
   type GroupRequest, type GroupStatus, type OfferLineDraft,
 } from '@/lib/group-request';
@@ -32,7 +32,7 @@ export default function AdminGroupRequestsPage() {
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Grup talepleri" subtitle={GROUP_PAYMENT_NOTE} />
+      <PageHeader title="Grup talepleri" subtitle="Müşteri teklifi kabul edince ödeme alınmaz. Ödemeyi ve sonraki adımları müşteriyle siz ayarlarsınız." />
       <Toolbar>
         <Field label="Durum">
           <select className={inputClass} value={status} onChange={e => setStatus(e.target.value as GroupStatus | '')} data-testid="group-status-filter">
@@ -153,7 +153,7 @@ function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => vo
         <fieldset className="space-y-3 rounded-xl bg-surface-container p-3" data-testid="offer-editor">
           <legend className="px-1 text-base font-semibold text-on-surface">{r.offer ? 'Yeni teklif gönder (öncekinin yerine geçer)' : 'Teklif hazırla'}</legend>
           {lines.map((l, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_6rem_8rem_5rem_auto] sm:items-end">
+            <div key={i} className="grid gap-2 sm:grid-cols-[minmax(12rem,1fr)_5.5rem_11rem_5.5rem_auto] sm:items-end">
               <Field label={`${i + 1}. satır açıklama`}><input value={l.description} onChange={e => setLine(i, 'description', e.target.value)} maxLength={300} className={inputClass} /></Field>
               <Field label="Adet"><input value={l.quantity} onChange={e => setLine(i, 'quantity', e.target.value)} inputMode="numeric" className={inputClass} /></Field>
               <Field label="Birim fiyat (KDV dahil)"><input value={l.unitPrice} onChange={e => setLine(i, 'unitPrice', e.target.value)} inputMode="decimal" className={inputClass} /></Field>

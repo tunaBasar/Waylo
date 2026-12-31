@@ -1,5 +1,5 @@
 import { useT } from '@/i18n/LanguageContext';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Pressable } from '@/components/Tap';
@@ -13,10 +13,14 @@ import { useAsync } from '@/features/useAsync';
 import { MIN_TOUCH, space, type Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import {
-  EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAYMENT_NOTE, GROUP_SIGN_IN_TEXT, NEED_LABEL, NEEDS,
+  EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAYMENT_NOTE, GROUP_GUEST_TEXT, GROUP_SIGN_IN_AND_SEND, NEED_LABEL, NEEDS,
   ORG_KIND_LABEL, ORG_KINDS, STATUS_LABEL, formatDay, groupPaths, istanbulToday, validateGroupForm,
   type GroupErrors, type GroupField, type GroupForm, type GroupRequest,
 } from '@/features/group/groupRequest';
+import { setReturnTo } from '@/features/auth/gate';
+import { formDraftKey, saveFormDraft, takeFormDraft } from '@/features/formDraft';
+
+const GROUP_DRAFT_KEY = formDraftKey('group', 'kurumsal', '');
 
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -24,7 +28,7 @@ const TONE = { NEW: 'warning', IN_REVIEW: 'neutral', OFFERED: 'warning', ACCEPTE
 
 /** DECISIONS-3112-CONTRACT 7.2 app screen under Hesap: the group request form and the customer's requests. */
 export default function CorporateScreen() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { user } = useAuth();
   const router = useRouter();
   const s = useStyles(makeStyles);
@@ -36,12 +40,25 @@ export default function CorporateScreen() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
+  // Back from the sign-in: the form the guest typed comes back once.
+  const userId = user ? String(user.id) : null;
+  useEffect(() => {
+    const d = takeFormDraft<GroupForm>(GROUP_DRAFT_KEY, userId);
+    if (d) setForm(d);
+  }, [userId]);
+
   const set = <K extends GroupField>(k: K, v: GroupForm[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   async function submit() {
     const { body, errors: errs } = validateGroupForm(form, today);
     setErrors(errs);
     if (!body) { setMsg(t('Formdaki işaretli alanları düzeltin.')); return; }
+    if (!user) { // a guest keeps the typed form through the sign-in (in memory only, see features/formDraft)
+      saveFormDraft(GROUP_DRAFT_KEY, form);
+      setReturnTo('/kurumsal');
+      router.navigate('/(auth)/login');
+      return;
+    }
     setBusy(true); setMsg(null);
     try {
       const created = await api.post<GroupRequest>(groupPaths.mine, body);
@@ -65,24 +82,25 @@ export default function CorporateScreen() {
       <Muted>{t(GROUP_PAYMENT_NOTE)}</Muted>
       {!user ? (
         <Section>
-          <Muted>{t(GROUP_SIGN_IN_TEXT)}</Muted>
-          <Button title={t('Giriş yapın')} onPress={() => router.push('/login' as Href)} />
+          <Muted>{t(GROUP_GUEST_TEXT)}</Muted>
+          <Button kind="secondary" title={t('Giriş yapın')} onPress={() => { setReturnTo('/kurumsal'); router.navigate('/(auth)/login'); }} />
         </Section>
-      ) : (
+      ) : null}
+      {(
         <>
-          <AsyncView state={mine} emptyText={t('Henüz grup talebiniz yok.')}>
+          {user ? <AsyncView state={mine} emptyText={t('Henüz grup talebiniz yok.')}>
             {(rows) => rows.length > 0 ? (
               <Section title={t('Grup taleplerim')}>
                 {rows.map((r, i) => (
                   <View key={r.id} style={s.rowWrap}>
-                    <NavRow icon="domain" label={`${r.organizationName}, ${r.destination}, ${formatDay(r.startDate)}`}
+                    <NavRow icon="domain" label={`${r.organizationName}, ${r.destination}, ${formatDay(r.startDate, lang)}`}
                       onPress={() => router.push(`/kurumsal/${r.id}` as Href)} last={i === rows.length - 1} />
                     <StatusPill tone={TONE[r.status]} text={t(STATUS_LABEL[r.status])} />
                   </View>
                 ))}
               </Section>
             ) : null}
-          </AsyncView>
+          </AsyncView> : null}
 
           <Section title={t('Kurum')}>
             <View style={s.wrap} accessibilityRole="radiogroup">
@@ -141,7 +159,7 @@ export default function CorporateScreen() {
           </Section>
 
           <ErrorBanner message={msg} />
-          <Button title={busy ? t('Gönderiliyor...') : t('Teklif iste')} disabled={busy} onPress={submit} />
+          <Button title={busy ? t('Gönderiliyor...') : user ? t('Teklif iste') : t(GROUP_SIGN_IN_AND_SEND)} disabled={busy} onPress={submit} />
           <View style={s.hint}><Icon name="information-outline" /><Muted>{t('Teklifiniz hazır olduğunda e-posta ile haber veririz.')}</Muted></View>
         </>
       )}

@@ -1,19 +1,24 @@
 'use client';
 
 import { useT } from '@/lib/i18n-context';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { saveFormDraft, takeFormDraft, formDraftKey } from '@/lib/form-draft';
+import { loginUrl } from '@/lib/surface';
+
 import { Field, inputClass } from '@/components/partner/ui';
 import { DateField } from '@/components/calendar/DateField';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import {
-  EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAGE_TITLE, GROUP_PAYMENT_NOTE, GROUP_SIGN_IN_TEXT,
+  EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAGE_TITLE, GROUP_PAYMENT_NOTE, GROUP_GUEST_TEXT, GROUP_SIGN_IN_AND_SEND,
   NEED_LABEL, NEEDS, ORG_KIND_LABEL, ORG_KINDS, groupPaths, istanbulToday, validateGroupForm,
   type GroupErrors, type GroupField, type GroupForm, type GroupNeed, type GroupRequest,
 } from '@/lib/group-request';
+
+const GROUP_DRAFT_KEY = formDraftKey('group', 'kurumsal', '');
 
 const chip = (on: boolean) =>
   `min-h-11 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on
@@ -39,12 +44,24 @@ export default function CorporatePage() {
   const toggleNeed = (n: GroupNeed) => set('needs', form.needs.includes(n) ? form.needs.filter(x => x !== n) : [...form.needs, n]);
   const err = (k: GroupField) => fieldErrorProps(`gr-${k}-error`, errors[k]);
 
+  // Back from the sign-in: the form the guest typed comes back once.
+  const userId = user ? String(user.id) : null;
+  useEffect(() => {
+    const d = takeFormDraft<GroupForm>(GROUP_DRAFT_KEY, userId);
+    if (d) setForm(d); // eslint-disable-line react-hooks/set-state-in-effect -- one restore after the sign-in
+  }, [userId]);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
     const { body, errors: errs } = validateGroupForm(form, today);
     setErrors(errs);
     if (!body) { setError(t('Formdaki işaretli alanları düzeltin.')); return; }
+    if (!user) { // a guest keeps the typed form through the sign-in (in memory only, see lib/form-draft)
+      saveFormDraft(GROUP_DRAFT_KEY, form);
+      router.push(loginUrl('/kurumsal'));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -72,20 +89,21 @@ export default function CorporatePage() {
         {user && (
           <Link href="/kurumsal/talepler" data-testid="my-group-requests"
             className="inline-flex min-h-11 items-center rounded-xl px-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
-            Grup taleplerim
+            {t('Grup taleplerim')}
           </Link>
         )}
       </header>
 
-      {!user ? (
+      {!user && (
         <div className="rounded-xl bg-surface-container p-4 text-sm text-on-surface" data-testid="group-sign-in">
-          <p>{t(GROUP_SIGN_IN_TEXT)}</p>
+          <p>{t(GROUP_GUEST_TEXT)}</p>
           <Link href={`/login?next=${encodeURIComponent('/kurumsal')}`}
-            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary active:opacity-90">
-            Giriş yapın
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-outline px-4 text-sm font-semibold text-on-surface active:bg-surface-container-high">
+            {t('Giriş yapın')}
           </Link>
         </div>
-      ) : (
+      )}
+      {(
         <form ref={formRef} onSubmit={e => void submit(e)} noValidate className="space-y-space-md" data-testid="group-form">
           <fieldset className="space-y-3 rounded-xl border border-outline-variant/60 p-4">
             <legend className="px-1 text-base font-semibold text-on-surface">{t('Kurum')}</legend>
@@ -191,7 +209,7 @@ export default function CorporatePage() {
           <FormError message={error} attempt={attempt} scope={formRef} />
           <button type="submit" disabled={busy} data-testid="gr-submit"
             className="min-h-11 w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary active:opacity-90 disabled:opacity-50 sm:w-auto">
-            {busy ? t('Gönderiliyor...') : t('Teklif iste')}
+            {busy ? t('Gönderiliyor...') : user ? t('Teklif iste') : t(GROUP_SIGN_IN_AND_SEND)}
           </button>
         </form>
       )}

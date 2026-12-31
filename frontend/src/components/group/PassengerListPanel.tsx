@@ -112,13 +112,13 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
         {templatePath && (
           <button type="button" onClick={() => void download(templatePath, 'yolcu-listesi-sablonu.csv')}
             className="min-h-11 rounded-xl border border-outline px-4 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high">
-            Şablonu indir
+            {t('Şablonu indir')}
           </button>
         )}
         {exportPath && list && list.length > 0 && (
           <button type="button" onClick={() => void download(exportPath, 'grup-yolculari.csv')} data-testid="passenger-export"
             className="min-h-11 rounded-xl border border-outline px-4 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high">
-            Tam listeyi indir (CSV)
+            {t('Tam listeyi indir (CSV)')}
           </button>
         )}
       </div>
@@ -158,7 +158,7 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void send(true)} data-testid="passenger-check"
               className="min-h-11 rounded-xl border border-outline px-4 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high disabled:opacity-50">
-              Kontrol et
+              {t('Kontrol et')}
             </button>
             <button type="submit" disabled={busy} data-testid="passenger-save"
               className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary active:opacity-90 disabled:opacity-50">
@@ -167,7 +167,7 @@ export function PassengerListPanel({ path, canUpload, templatePath, exportPath, 
             {importPath && (
               <button type="button" disabled={busy} onClick={() => void importTravellers()}
                 className="min-h-11 rounded-xl px-3 text-sm font-semibold text-primary hover:bg-surface-container active:bg-surface-container-high disabled:opacity-50">
-                Yolcularıma da ekle
+                {t('Yolcularıma da ekle')}
               </button>
             )}
           </div>

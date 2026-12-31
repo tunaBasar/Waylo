@@ -42,7 +42,7 @@ export function useInvoicePayTitle(orderId: string, title: string, suffix = ''):
  * with unsaved Kurumsal data saves it first (invoiceGate); a problem stops the payment and shows here. After the payment it
  * shows the snapshot. Split participants see one line: the organizer enters the invoice for the whole order.
  */
-export function OrderInvoiceBlock({ orderId, owner = true }: { orderId: string; owner?: boolean }) {
+export function OrderInvoiceBlock({ orderId, owner = true, status }: { orderId: string; owner?: boolean; status?: string }) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
   const { t } = useT();
@@ -66,7 +66,7 @@ export function OrderInvoiceBlock({ orderId, owner = true }: { orderId: string; 
       if (r.kind === 'COMPANY') { setForm(invoiceFormFrom(r)); setSaved(true); profileLoaded.current = true; }
     }).catch(() => { /* the block stays hidden */ });
     return () => { alive = false; };
-  }, [orderId, owner]);
+  }, [orderId, owner, status]); // a payment locks the snapshot: load it again
 
   const putInvoice = async (body: Record<string, unknown>) => {
     setInvoice(await invoiceApi.put(orderId, body));
@@ -86,6 +86,7 @@ export function OrderInvoiceBlock({ orderId, owner = true }: { orderId: string; 
         setMsg(null);
         const out = await runInvoiceGate(latest.current, putInvoice, errorOf);
         setBusy(false);
+        if (out.ok) setErrors({});
         if (!out.ok) { setErrors(out.errors); setMsg(t(out.message)); }
         return out.ok;
       },
@@ -167,7 +168,7 @@ export function OrderInvoiceBlock({ orderId, owner = true }: { orderId: string; 
           {FIELDS.map((f) => (
             <View key={f} style={{ gap: space.xs }}>
               <Field label={t(INVOICE_FIELD_LABEL[f])} value={form[f]} testID={`invoice-${f}`}
-                onChangeText={(v) => { setForm({ ...form, [f]: v }); setSaved(false); }}
+                onChangeText={(v) => { setForm({ ...form, [f]: v }); setSaved(false); setErrors((x) => ({ ...x, [f]: undefined })); }}
                 keyboardType={f === 'taxNumber' ? 'number-pad' : f === 'email' ? 'email-address' : 'default'}
                 autoCapitalize={f === 'email' || f === 'taxNumber' ? 'none' : 'sentences'}
                 maxLength={f === 'taxNumber' ? 14 : f === 'address' ? 255 : 200} />

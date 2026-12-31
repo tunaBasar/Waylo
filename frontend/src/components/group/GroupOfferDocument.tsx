@@ -9,13 +9,13 @@ import { GROUP_PAYMENT_NOTE, formatDay, formatTry, type GroupOffer, type GroupRe
  * rate, amount), total, valid until, conditions and the payment note. Printed alone with the .group-offer-print rules.
  */
 export function GroupOfferDocument({ request, offer }: { request: GroupRequest; offer: GroupOffer }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   return (
     <article id="group-offer" className="space-y-3 rounded-xl bg-white p-4 text-sm text-neutral-900 shadow-sm sm:p-6" data-testid="group-offer">
       <header className="space-y-1">
         <h3 className="text-lg font-semibold">{t('Grup teklifi')}</h3>
-        <p>{request.organizationName}, {request.destination}, {formatDay(request.startDate)} - {formatDay(request.endDate)}</p>
-        <p className="text-neutral-600">{t('Teklif tarihi {date}, son geçerlilik günü {until}', { date: formatDay(offer.createdAt), until: formatDay(offer.validUntil) })}</p>
+        <p>{request.organizationName}, {request.destination}, {formatDay(request.startDate, lang)} - {formatDay(request.endDate, lang)}</p>
+        <p className="text-neutral-600">{t('Teklif tarihi {date}, son geçerlilik günü {until}', { date: formatDay(offer.createdAt, lang), until: formatDay(offer.validUntil, lang) })}</p>
       </header>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] border-collapse text-left">
@@ -35,9 +35,9 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
                 <tr className="border-b border-neutral-200">
                   <td className="py-2 pr-2">{l.description}</td>
                   <td className="num py-2 pr-2 text-right">{l.quantity}</td>
-                  <td className="num py-2 pr-2 text-right">{formatTry(l.unitPrice)}</td>
-                  <td className="num py-2 pr-2 text-right">%{Number(l.vatRate).toLocaleString('tr-TR')}</td>
-                  <td className="num py-2 text-right">{formatTry(l.amount)}</td>
+                  <td className="num py-2 pr-2 text-right">{formatTry(l.unitPrice, lang)}</td>
+                  <td className="num py-2 pr-2 text-right">{t('%{rate}', { rate: Number(l.vatRate).toLocaleString(lang === 'en' ? 'en-GB' : 'tr-TR') })}</td>
+                  <td className="num py-2 text-right">{formatTry(l.amount, lang)}</td>
                 </tr>
               </Fragment>
             ))}
@@ -45,7 +45,7 @@ export function GroupOfferDocument({ request, offer }: { request: GroupRequest; 
           <tfoot>
             <tr>
               <th scope="row" colSpan={4} className="py-2 pr-2 text-right font-semibold">{t('Toplam (KDV dahil)')}</th>
-              <td className="num-strong py-2 text-right font-semibold" data-testid="group-offer-total">{formatTry(offer.total)}</td>
+              <td className="num-strong py-2 text-right font-semibold" data-testid="group-offer-total">{formatTry(offer.total, lang)}</td>
             </tr>
           </tfoot>
         </table>
