@@ -28,7 +28,7 @@ class TourConfirmationMailTest {
     void english() {
         String body = OrderEventListener.confirmationBody(event(), "", Map.of(), MailText.EN);
         assertThat(body).contains("Kapadokya Balon Turu, 10/01/2027 05:30, 2 adults, 1 child")
-                .contains("Travellers: Ayşe Yılmaz").contains("Departure: 10/01/2027 05:30").contains("Return: 11/01/2027 18:00")
+                .contains("Travellers: Ayşe Yılmaz").contains("Departure: 10/01/2027 05:30").contains("Return: 11/01/2027").doesNotContain("18:00")
                 .contains("Meeting point: Göreme Otogarı önü").doesNotContain("Hareket").doesNotContain("yetişkin");
     }
 
@@ -36,7 +36,7 @@ class TourConfirmationMailTest {
     void turkishUnchangedPlusNewLines() {
         String body = OrderEventListener.confirmationBody(event(), "", Map.of(), MailText.TR);
         assertThat(body).contains("Kapadokya Balon Turu, 10.01.2027 05:30, 2 yetişkin, 1 çocuk")
-                .contains("Katılımcı: Ayşe Yılmaz").contains("Hareket: 10.01.2027 05:30").contains("Dönüş: 11.01.2027 18:00")
+                .contains("Katılımcı: Ayşe Yılmaz").contains("Hareket: 10.01.2027 05:30").contains("Dönüş: 11.01.2027").doesNotContain("18:00")
                 .contains("Buluşma noktası: Göreme Otogarı önü");
     }
 }
