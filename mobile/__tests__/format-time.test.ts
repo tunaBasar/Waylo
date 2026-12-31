@@ -57,3 +57,14 @@ describe('meal plan text', () => {
     expect(offerSubtitle('Esnek iptal', 'BREAKFAST', 2)).toBe('Esnek iptal · Kahvaltı dahil · 2 gece');
   });
 });
+
+describe('displayItemText English dates', () => {
+  const dict: Record<string, string> = { 'biniş {stop}': 'boarding at {stop}', 'koltuk {seats}': 'seats {seats}' };
+  const en = (k: string, v?: Record<string, string | number>) => (dict[k] ?? k).replace(/\{(\w+)\}/g, (a, n) => (v && n in v ? String(v[n]) : a));
+  const tr = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (a, n) => (v && n in v ? String(v[n]) : a));
+  const line = 'İstanbul - İzmir, 07.01.2027 21:00, biniş Esenler Otogarı, koltuk 1, 2';
+  it('slashes in English, dots in Turkish', () => {
+    expect(displayItemText(line, en)).toBe('İstanbul - İzmir, 07/01/2027 21:00, boarding at Esenler Otogarı, seats 1, 2');
+    expect(displayItemText(line, tr)).toBe(line);
+  });
+});

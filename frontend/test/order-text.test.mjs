@@ -30,9 +30,19 @@ test('bus and flight lines of package-booking (busDescription, flightDescription
   const t = (s, v) => i18n.translate(en, 'en', s, v);
   const bus = 'İstanbul - Ankara, 20.01.2027 09:00, biniş Esenler Otogarı, koltuk 1, 2';
   const flight = 'PC2036 IST-AYT, 20.01.2027 11:45, koltuk 12A';
-  assert.equal(displayItemText(bus, t), 'İstanbul - Ankara, 20.01.2027 09:00, boarding at Esenler Otogarı, seats 1, 2');
-  assert.equal(displayItemText('İstanbul - Ankara, 20.01.2027 09:00, koltuk 7', t), 'İstanbul - Ankara, 20.01.2027 09:00, seat 7');
-  assert.equal(displayItemText(flight, t), 'PC2036 IST-AYT, 20.01.2027 11:45, seat 12A');
+  assert.equal(displayItemText(bus, t), 'İstanbul - Ankara, 20/01/2027 09:00, boarding at Esenler Otogarı, seats 1, 2');
+  assert.equal(displayItemText('İstanbul - Ankara, 20.01.2027 09:00, koltuk 7', t), 'İstanbul - Ankara, 20/01/2027 09:00, seat 7');
+  assert.equal(displayItemText(flight, t), 'PC2036 IST-AYT, 20/01/2027 11:45, seat 12A');
   assert.equal(displayItemText(bus), bus);
   assert.equal(displayItemText(bus, i18n.trT), bus);
+});
+
+test('displayItemText: slashes in English, dots in Turkish', () => {
+  const dict = { 'biniş {stop}': 'boarding at {stop}', 'koltuk {seats}': 'seats {seats}' };
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (a, n) => (v && n in v ? String(v[n]) : a));
+  const en = (k, v) => fill(dict[k] ?? k, v);
+  const tr = (k, v) => fill(k, v);
+  const line = 'İstanbul - İzmir, 07.01.2027 21:00, biniş Esenler Otogarı, koltuk 1, 2';
+  assert.equal(displayItemText(line, en), 'İstanbul - İzmir, 07/01/2027 21:00, boarding at Esenler Otogarı, seats 1, 2');
+  assert.equal(displayItemText(line, tr), line);
 });

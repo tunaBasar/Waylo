@@ -160,7 +160,10 @@ export function displayItemText(text: string | null | undefined, t?: (text: stri
   const counted = dated.replace(/(\d+) (gece|oda|yetişkin|çocuk|bebek|koltuk|kişi|yolcu|gün)(?![\p{L}])/gu, (_m, n: string, w: string) => t(`{count} ${w}`, { count: Number(n) }));
   // Bus and flight lines of package-booking (busDescription, flightDescription): ", biniş <stop>" and ", koltuk 1, 2" /
   // ", koltuk 12A" at the end. The stop name stays as stored (same frames as the mails, CountWords.java).
-  return counted
+  // English page: the dates the line carries ("07.01.2027 21:00") get slashes, like the rest of the page
+  const english = t('biniş {stop}', { stop: 'x' }) !== 'biniş x';
+  const dates = english ? counted.replace(/(\d{2})\.(\d{2})\.(\d{4})(?!\d)/g, '$1/$2/$3') : counted;
+  return dates
     .replace(/, biniş (.+?)(?=, koltuk |$)/u, (_m, stop: string) => `, ${t('biniş {stop}', { stop })}`)
     .replace(/, koltuk ([0-9A-Z]+(?:, [0-9A-Z]+)*)$/u, (_m, seats: string) => `, ${t('koltuk {seats}', { seats, count: seats.split(', ').length })}`);
 }
