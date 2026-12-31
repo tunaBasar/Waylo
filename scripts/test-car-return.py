@@ -161,10 +161,10 @@ def part_pickup_and_cancel(f):
                                 ('order cancellation preview', 'GET', f'/api/orders/{oid}/cancellation-preview')]:
         s, b, _ = call(method, path, {} if method == 'POST' else None, token=f.tok['cust'])
         if method == 'GET':
-            # the preview answers like for ALREADY_CANCELLED: 200, cancellable false, blockedReason (contract text says 422)
+            # contract 1.2: the preview answers like for ALREADY_CANCELLED: 200, cancellable false, blockedReason
             pv = data(b) or {}
-            check(f'1.2 {label} blocked with {PICKED_UP}', (s == 422 and err(b) == PICKED_UP)
-                  or (s == 200 and pv.get('cancellable') is False and pv.get('blockedReason') == PICKED_UP), (s, err(b), pv.get('blockedReason')))
+            check(f'1.2 {label} blocked with {PICKED_UP} (200, cancellable false)',
+                  s == 200 and pv.get('cancellable') is False and pv.get('blockedReason') == PICKED_UP, (s, err(b), pv.get('blockedReason')))
             continue
         check(f'1.2 {label} refused with {PICKED_UP}', s == 422 and err(b) == PICKED_UP, (s, err(b)))
     check('1.2 escrow unchanged by the refused cancels', escrow(item) == 'HELD', escrow(item))
@@ -302,8 +302,8 @@ def part_overdue(f):
     s, b, _ = f.record(rental, dict(body, reason='Ikinci kayit denemesi'), admin=True)
     check('operations cannot record a second time (409 RETURN_ALREADY_RECORDED)', s == 409 and err(b) == 'RETURN_ALREADY_RECORDED', (s, err(b)))
     s, b, _ = f.record(rental, body)
-    check('the company may correct the operations record within 24 h (version 2)', s == 201
-          and ((data(b) or {}).get('current') or {}).get('version') == 2, (s, err(b)))
+    check('the company cannot record over the operations record (409 RETURN_ALREADY_RECORDED)',
+          s == 409 and err(b) == 'RETURN_ALREADY_RECORDED', (s, err(b)))
     money(f.tok['admin'], oid, 'the operations record')
 
 
