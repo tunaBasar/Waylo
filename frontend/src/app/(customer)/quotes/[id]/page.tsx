@@ -249,11 +249,11 @@ function QuoteContent() {
     const up = upsertHotelQuote(loadCart(), { ...item, id: '' }, hotelName || t('Otel'));
     if (up.result === 'replaced') {
       saveCart(up.items);
-      toast.success(updatedMessage(hotelName || t('Otel')));
+      toast.success(updatedMessage(hotelName || t('Otel'), t));
     } else if (up.result === 'same') {
       // same quote already in the cart: nothing to change
-    } else if (addToCart(item)) toast.success(addedMessage(cartItemDisplay(item).title));
-    else if (loadCart().length >= CART_MAX_ITEMS) toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS));
+    } else if (addToCart(item)) toast.success(addedMessage(cartItemDisplay(item, t).title, t));
+    else if (loadCart().length >= CART_MAX_ITEMS) toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS, t));
     if (planned && plan) {
       // D118: a package plan keeps its transport mode unless the customer picks another one.
       setPlan({ ...plan, transport: next ?? (plan.curatedPackage ? plan.transport : undefined) });

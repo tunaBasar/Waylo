@@ -5,6 +5,10 @@
 
 const LABEL_MAX = 60;
 
+/** The translator (useT().t); the default fills the placeholders and keeps the Turkish text. */
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const fill: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (m, k: string) => (values && k in values ? String(values[k]) : m));
+
 /** The product name inside the toast: long labels (route, dates, seats) are cut with an ellipsis. */
 export function shortCartLabel(label: string): string {
   const t = (label ?? '').trim().replace(/\s+/g, ' ');
@@ -12,16 +16,16 @@ export function shortCartLabel(label: string): string {
 }
 
 /** Toast after a successful add: "<ürün> sepete eklendi". */
-export function addedMessage(label: string): string {
+export function addedMessage(label: string, t: TFn = fill): string {
   const name = shortCartLabel(label);
-  return name ? `${name} sepete eklendi` : 'Ürün sepete eklendi';
+  return name ? t('{name} sepete eklendi', { name }) : t('Ürün sepete eklendi');
 }
 
 /** Why an add did nothing: the cart is full, otherwise the same product is already in it. */
-export function notAddedMessage(itemCount: number, max: number): string {
+export function notAddedMessage(itemCount: number, max: number, t: TFn = fill): string {
   return itemCount >= max
-    ? `Sepetiniz dolu (en fazla ${max} ürün). Sepetten bir ürünü çıkarıp tekrar deneyin.`
-    : 'Bu ürün zaten sepetinizde.';
+    ? t('Sepetiniz dolu (en fazla {count} ürün). Sepetten bir ürünü çıkarıp tekrar deneyin.', { count: max })
+    : t('Bu ürün zaten sepetinizde.');
 }
 
 /** A second press while the first add runs is ignored. */
@@ -73,4 +77,5 @@ export function upsertHotelQuote<T extends QuoteCartItem>(items: T[], item: T, h
   return { items: next, result: 'replaced' };
 }
 
-export const updatedMessage = (hotelName: string): string => `${hotelName.trim() || 'Otel'} sepette güncellendi`;
+export const updatedMessage = (hotelName: string, t: TFn = fill): string =>
+  t('{name} sepette güncellendi', { name: hotelName.trim() || t('Otel') });

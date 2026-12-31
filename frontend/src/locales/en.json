@@ -142,7 +142,8 @@
   "{number}. yolcu · {type}": "Passenger {number} · {type}",
   "{number}. yolcu · {type} ({age})": "Passenger {number} · {type} ({age})",
   "{number}. yolcu: doğum tarihi aramada yazdığınız yaşla ({age}) uyuşmuyor.": "Passenger {number}: the date of birth does not match the age you entered in the search ({age}).",
-  "{Otel} sepette güncellendi": "{Otel} updated in the cart",
+  "{name} sepete eklendi": "{name} added to the cart",
+  "{name} sepette güncellendi": "{name} updated in the cart",
   "{party} için": "for {party}",
   "{partySize} kişi": {
     "one": "{partySize} person",
@@ -711,6 +712,7 @@
   "Ek bagaj": "Extra baggage",
   "Ek bagaj {chosen}": "Extra baggage {chosen}",
   "Ek km ücreti:": "Extra km fee:",
+  "Ekleniyor...": "Adding...",
   "Eki": "Oct",
   "Ekim": "October",
   "ekleyin.": ".",
@@ -1621,7 +1623,10 @@
   "Sepeti satın al": "Buy the cart",
   "Sepetiniz boş.": "Your cart is empty.",
   "Sepetiniz boş. Seyahat planı, sepetinizde bir otel ile bir uçuş, otobüs veya araç olduğunda gün gün gösterilir.": "Your cart is empty. The travel plan is shown day by day once your cart has a hotel and a flight, bus or car.",
-  "Sepetiniz dolu (en fazla {max} ürün). Sepetten bir ürünü çıkarıp tekrar deneyin.": "Your cart is full (at most {max} items). Remove an item from the cart and try again.",
+  "Sepetiniz dolu (en fazla {count} ürün). Sepetten bir ürünü çıkarıp tekrar deneyin.": {
+    "one": "Your cart is full (at most {count} item). Remove an item from the cart and try again.",
+    "other": "Your cart is full (at most {count} items). Remove an item from the cart and try again."
+  },
   "Sepetinizdeki otel ve ulaşım gün gün": "The hotel and transport in your cart, day by day",
   "Sepette": "In the cart",
   "Sepette \"Puanlarımı kullan\" seçeneğini açın. 100 puan 1 TL indirim sağlar ve puanlar 100'ün katları olarak kullanılır. Siparişin en fazla yarısı puanla ödenebilir, kalanı kartla ödersiniz.": "Turn on \"Use my points\" in the cart. 100 points give a 1 TL discount and points are used in steps of 100. At most half of the order can be paid with points, you pay the rest by card.",

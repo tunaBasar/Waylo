@@ -8,6 +8,7 @@ import { addToCart, loadCart, CART_MAX_ITEMS, type CartItem } from '@/lib/cart';
 import { addedMessage, canStartAdd, notAddedMessage } from '@/lib/cart-add';
 import { cartItemDisplay } from '@/lib/cart-display';
 import { useToast } from '@/components/Toast';
+import { useT } from '@/lib/i18n-context';
 
 /** Shared look of the primary buttons: visible pressed tone and keyboard focus ring. */
 export const PRIMARY_BUTTON =
@@ -26,7 +27,7 @@ export const OUTLINE_BUTTON =
  * While the add runs it shows a spinner and ignores further presses. Success opens the cart with a toast,
  * a refusal (duplicate, full cart) shows the reason in a toast and stays on the page.
  */
-export function AddToCartButton({ build, disabled, onAdded, onGuest, className, next = '/cart', label = 'Sepete ekle' }: {
+export function AddToCartButton({ build, disabled, onAdded, onGuest, className, next = '/cart', label }: {
   build: () => Omit<CartItem, 'id'> | null;
   /** Called right before a guest is sent to sign in, so the page can keep its typed form (lib/form-draft). */
   onGuest?: () => void;
@@ -35,7 +36,7 @@ export function AddToCartButton({ build, disabled, onAdded, onGuest, className, 
   className?: string;
   /** Page opened after a successful add (default: the cart). */
   next?: string;
-  /** Button text (default "Sepete ekle"; round trip outbound: "Sepete ekle ve dönüşü seç"). */
+  /** Button text, already translated (default t("Sepete ekle"); round trip outbound: "Sepete ekle ve dönüşü seç"). */
   label?: string;
 }) {
   const [running, setRunning] = useState(false);
@@ -43,6 +44,7 @@ export function AddToCartButton({ build, disabled, onAdded, onGuest, className, 
   const { user, loading } = useAuth();
   const router = useRouter();
   const toast = useToast();
+  const { t } = useT();
 
   function add() {
     if (loading) return; // F78: session not read yet
@@ -54,14 +56,14 @@ export function AddToCartButton({ build, disabled, onAdded, onGuest, className, 
       const item = build();
       if (!item) { inFlight.current = false; setRunning(false); return; }
       if (addToCart(item)) {
-        toast.success(addedMessage(cartItemDisplay(item).title));
+        toast.success(addedMessage(cartItemDisplay(item, t).title, t));
         onAdded?.();
         router.push(next); // the page unmounts: the button stays busy until then
         return;
       }
-      toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS));
+      toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS, t));
     } catch {
-      toast.error('Ürün sepete eklenemedi. Lütfen tekrar deneyin.');
+      toast.error(t('Ürün sepete eklenemedi. Lütfen tekrar deneyin.'));
     }
     inFlight.current = false;
     setRunning(false);
@@ -71,7 +73,7 @@ export function AddToCartButton({ build, disabled, onAdded, onGuest, className, 
     <button type="button" onClick={add} disabled={disabled || running} aria-busy={running}
       className={className ?? PRIMARY_BUTTON}>
       {running && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-on-primary/30 border-t-on-primary" />}
-      {running ? 'Ekleniyor...' : label}
+      {running ? t('Ekleniyor...') : (label ?? t('Sepete ekle'))}
     </button>
   );
 }

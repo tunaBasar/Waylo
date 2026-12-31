@@ -50,3 +50,16 @@ test('nextAfterAdd: outbound returns to transport, return goes on to the car', a
   assert.equal(nextAfterAdd({ ...plan, transport: 'BUS' }, 'BUS', { departureDay: '2026-12-09', arrivalDay: '2026-12-10' }), '/plan/transport');
   assert.equal(nextAfterAdd(plan, 'FLIGHT', {}), '/cart');
 });
+
+test('the cart messages go through the translator, Turkish unchanged without one', async () => {
+  const { addedMessage, notAddedMessage, updatedMessage } = await load();
+  const en = { '{name} sepete eklendi': '{name} added to the cart', 'Bu ürün zaten sepetinizde.': 'This product is already in your cart.',
+    '{name} sepette güncellendi': '{name} updated in the cart', 'Otel': 'Hotel',
+    'Sepetiniz dolu (en fazla {count} ürün). Sepetten bir ürünü çıkarıp tekrar deneyin.': 'Your cart is full (at most {count} items).' };
+  const t = (k, v) => (en[k] ?? k).replace(/\{(\w+)\}/g, (m, n) => (v && n in v ? String(v[n]) : m));
+  assert.equal(addedMessage('Hilton Antalya', t), 'Hilton Antalya added to the cart');
+  assert.equal(notAddedMessage(3, 10, t), 'This product is already in your cart.');
+  assert.equal(notAddedMessage(10, 10, t), 'Your cart is full (at most 10 items).');
+  assert.equal(updatedMessage(' ', t), 'Hotel updated in the cart');
+  assert.equal(updatedMessage('Rixos'), 'Rixos sepette güncellendi');
+});

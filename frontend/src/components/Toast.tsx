@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import { useT } from '@/lib/i18n-context';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -30,6 +31,7 @@ const toastConfig: Record<ToastType, { icon: string; bg: string; iconColor: stri
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const { t: tr } = useT();
 
   const removeToast = useCallback((id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
@@ -66,7 +68,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               className={`flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg animate-in slide-in-from-right-5 fade-in duration-200 ${cfg.bg}`}>
               <span aria-hidden="true" className={`material-symbols-outlined text-[18px] mt-0.5 shrink-0 ${cfg.iconColor}`}>{cfg.icon}</span>
               <p className="text-sm flex-1">{t.message}</p>
-              <button onClick={() => removeToast(t.id)} aria-label="Bildirimi kapat" className="shrink-0 opacity-60 hover:opacity-100">
+              <button onClick={() => removeToast(t.id)} aria-label={tr('Bildirimi kapat')} className="shrink-0 opacity-60 hover:opacity-100">
                 <span aria-hidden="true" className="material-symbols-outlined text-[14px]">close</span>
               </button>
             </div>

@@ -5,11 +5,13 @@ import { duplicateIdentityIndex, type IdentityInput } from '@/features/bus/ident
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import { IDENTITY_NOTE, groupKey, identityInputs } from './identity';
 
 /** Per-passenger identity inputs of a bus item restored without identity numbers. Values stay in memory. */
 export function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: IdentityInput[]) => void }) {
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const inputs = identityInputs(item);
   const flight = item.vertical === 'FLIGHT';
   const key = groupKey(item);
@@ -19,7 +21,7 @@ export function CartIdentity({ item, onChange }: { item: CartItem; onChange: (in
   const dup = duplicateIdentityIndex(inputs);
   return (
     <View style={s.wrap}>
-      <Text style={s.note}>{IDENTITY_NOTE}</Text>
+      <Text style={s.note}>{t(IDENTITY_NOTE)}</Text>
       {inputs.map((inp, idx) => {
         const raw = rawPassengers[idx];
         const name = flight ? `${String(raw?.firstName ?? raw?.passengerFirstName ?? '')} ${String(raw?.lastName ?? raw?.passengerLastName ?? '')}`.trim()
@@ -27,8 +29,8 @@ export function CartIdentity({ item, onChange }: { item: CartItem; onChange: (in
         const seat = flight ? undefined : raw?.seatNo;
         return (
           <View key={idx} style={s.passenger}>
-            <Text style={s.name}>{`${name || `${idx + 1}. yolcu`}${seat != null ? ` · Koltuk ${String(seat)}` : ''}`}</Text>
-            <IdentityFields a11yPrefix={name || `${idx + 1}. yolcu`} value={inp} duplicate={dup === idx}
+            <Text style={s.name}>{`${name || t('{number}. yolcu', { number: idx + 1 })}${seat != null ? ` · ${t('Koltuk {seat}', { seat: String(seat) })}` : ''}`}</Text>
+            <IdentityFields a11yPrefix={name || t('{number}. yolcu', { number: idx + 1 })} value={inp} duplicate={dup === idx}
               onChange={(patch) => onChange(inputs.map((x, j) => (j === idx ? { ...x, ...patch } : x)))} />
           </View>
         );

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/api';
 import { curatedPackagePaths, tagText, type CuratedPackage } from '@/features/packages/curatedPackages';
 import { StatusPill } from '@/components/StatusPill';
+import { useT } from '@/i18n/LanguageContext';
 
 const titles = new Map<string, Promise<string | null>>();
 
@@ -35,5 +36,6 @@ export function usePackageTitle(packageId: string | null): string | null {
 export function OrderPackageTag({ order }: { order: object }) {
   const id = packageIdOf(order);
   const title = usePackageTitle(id);
-  return id ? <StatusPill tone="neutral" text={title ? tagText(title) : 'Hazır paket'} /> : null;
+  const { t } = useT();
+  return id ? <StatusPill tone="neutral" text={title ? tagText(title, t) : t('Hazır paket')} /> : null;
 }
