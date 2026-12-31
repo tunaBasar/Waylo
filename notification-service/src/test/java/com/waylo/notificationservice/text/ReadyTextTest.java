@@ -22,6 +22,7 @@ class ReadyTextTest {
         m.put("Hizmet başlangıcına kadar ücretsiz iptal", null);
         m.put("02.01.2027 gün sonuna kadar ücretsiz iptal", "Free cancellation until the end of 02/01/2027");
         m.put("02.01.2027 10:00 saatine kadar ücretsiz iptal", "Free cancellation until 02/01/2027 10:00");
+        m.put("Başlangıçtan 24 saat öncesine kadar ücretsiz iptal", "Free cancellation up to 24 hours before the start");
         m.put("Başlangıca 24 saat kalaya kadar ücretsiz iptal", "Free cancellation up to 24 hours before the start");
         m.put("Başlangıca 1 saat kalaya kadar ücretsiz iptal", "Free cancellation up to 1 hour before the start");
         m.put("Bilet kesilemedi: uçuşun fiyatı değişti. Ödemeniz iade edildi.", "The ticket could not be issued: the fare of the flight changed. Your payment has been refunded.");

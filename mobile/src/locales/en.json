@@ -696,11 +696,6 @@
   "Başka ülke": "Another country",
   "Başkasının payını öde": "Pay someone else's share",
   "Başkasının payını ödemek için onay kodu gerekir.": "A confirmation code is needed to pay someone else's share.",
-  "Başlangıca {count} saat kalaya kadar ücretsiz iptal": {
-    "one": "Free cancellation up to {count} hour before the start",
-    "other": "Free cancellation up to {count} hours before the start"
-  },
-  "Başlangıca {hours} saat kalaya kadar ücretsiz iptal": "Free cancellation until {hours} hours before the start",
   "Başlangıç tarihi bugün ya da sonrası olmalı.": "The start date must be today or later.",
   "başlık": "title",
   "Başlık": "Title",
@@ -2823,5 +2818,9 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Başlangıçtan {count} saat öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before the start",
+    "other": "Free cancellation up to {count} hours before the start"
+  }
 }

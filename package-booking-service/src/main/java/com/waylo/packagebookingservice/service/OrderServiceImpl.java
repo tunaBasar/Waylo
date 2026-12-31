@@ -1873,7 +1873,7 @@ public class OrderServiceImpl implements OrderService {
             return z.format(DMY_HM) + " saatine kadar ücretsiz iptal";
         }
         if ("FREE_UNTIL".equals(item.getCancellationPolicy()) && item.getCancelFreeHoursBefore() != null) {
-            return "Başlangıca " + item.getCancelFreeHoursBefore() + " saat kalaya kadar ücretsiz iptal";
+            return "Başlangıçtan " + item.getCancelFreeHoursBefore() + " saat öncesine kadar ücretsiz iptal";
         }
         return "Hizmet başlangıcına kadar ücretsiz iptal";
     }

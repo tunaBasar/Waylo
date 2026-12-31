@@ -329,10 +329,6 @@
   "Başka biri (adını yazın)": "Someone else (type the name)",
   "Başkasının payını öde": "Pay someone else's share",
   "Başkasının payını ödemek için onay kodu gerekir.": "A confirmation code is needed to pay someone else's share.",
-  "Başlangıca {count} saat kalaya kadar ücretsiz iptal": {
-    "one": "Free cancellation up to {count} hour before the start",
-    "other": "Free cancellation up to {count} hours before the start"
-  },
   "başlık": "title",
   "Başlık": "Title",
   "Başlık 5 ile 80 karakter arasında olmalı.": "The title must be between 5 and 80 characters.",
@@ -3146,5 +3142,9 @@
   "En az {min} kişiyle kesinleşir. Olmazsa ödediğiniz tutarın tamamı iade edilir.": "Confirmed with at least {min} people. Otherwise you get the full amount back.",
   "Kalkışın kesinleşip kesinleşmediği {date} tarihinde belli olur.": "Whether the departure goes ahead is decided on {date}.",
   "Kesin kalkış": "Confirmed departure",
-  "Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.": "If too few people book, the tour is cancelled and you get the full amount back."
+  "Yeterli katılım olmazsa tur iptal edilir ve ödediğiniz tutarın tamamı iade edilir.": "If too few people book, the tour is cancelled and you get the full amount back.",
+  "Başlangıçtan {count} saat öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before the start",
+    "other": "Free cancellation up to {count} hours before the start"
+  }
 }

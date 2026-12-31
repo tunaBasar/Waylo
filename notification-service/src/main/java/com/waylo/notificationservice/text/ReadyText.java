@@ -21,7 +21,7 @@ public final class ReadyText {
 
     private static final Pattern END_OF_DAY = Pattern.compile("(\\d{2}\\.\\d{2}\\.\\d{4}) gün sonuna kadar ücretsiz iptal");
     private static final Pattern UNTIL_TIME = Pattern.compile("(\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}) saatine kadar ücretsiz iptal");
-    private static final Pattern HOURS_BEFORE = Pattern.compile("Başlangıca (\\d+) saat kalaya kadar ücretsiz iptal");
+    private static final Pattern HOURS_BEFORE = Pattern.compile("(?:Başlangıçtan (\\d+) saat öncesine|Başlangıca (\\d+) saat kalaya) kadar ücretsiz iptal");
     private static final Pattern TICKET_FAILED = Pattern.compile("Bilet kesilemedi: (.+)\\. Ödemeniz iade edildi\\.");
     private static final Pattern BUS_CANCELLED = Pattern.compile(
             "(?s)(.+) (\\d{2}\\.\\d{2}\\.\\d{4}) (\\d{2}:\\d{2}) seferini iptal etti, ödemeniz iade edildi\\.(?:\\nFirmanın açıklaması: (.*))?");
@@ -57,7 +57,7 @@ public final class ReadyText {
         }
         m = HOURS_BEFORE.matcher(s);
         if (m.matches()) {
-            String n = m.group(1);
+            String n = m.group(1) != null ? m.group(1) : m.group(2);
             return "Free cancellation up to " + n + ("1".equals(n) ? " hour" : " hours") + " before the start";
         }
         m = TICKET_FAILED.matcher(s);

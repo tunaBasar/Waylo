@@ -276,7 +276,7 @@ export default function RatePlansPage() {
     if (x === 0) {
       return 'Giriş gününe kadar ücretsiz iptal';
     }
-    return `Girişe ${x} gün kalaya kadar ücretsiz iptal`;
+    return `Girişten ${x} gün öncesine kadar ücretsiz iptal`;
   };
 
   if (workspaceLoading) return <LoadingRows />;

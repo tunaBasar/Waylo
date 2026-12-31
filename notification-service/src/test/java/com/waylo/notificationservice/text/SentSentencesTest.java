@@ -65,9 +65,11 @@ class SentSentencesTest {
         fixed.forEach(SentSentencesTest::english);
         // built sentences: the fixed parts must still be the ones ReadyText recognises
         assertThat(body).contains("\" gün sonuna kadar ücretsiz iptal\"", "\" saatine kadar ücretsiz iptal\"",
-                "\"Başlangıca \"", "\" saat kalaya kadar ücretsiz iptal\"");
+                "\"Başlangıçtan \"", "\" saat öncesine kadar ücretsiz iptal\"");
         english("02.01.2027 gün sonuna kadar ücretsiz iptal");
         english("02.01.2027 10:00 saatine kadar ücretsiz iptal");
+        english("Başlangıçtan 48 saat öncesine kadar ücretsiz iptal");
+        // orders written before 01.01.2027 keep the old sentence
         english("Başlangıca 48 saat kalaya kadar ücretsiz iptal");
     }
 

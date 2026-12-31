@@ -116,7 +116,7 @@ export function orderPolicyText(
     }
     return t('{stamp} saatine kadar ücretsiz iptal', { stamp });
   }
-  if (policy === 'FREE_UNTIL' && hours != null) return t('Başlangıca {count} saat kalaya kadar ücretsiz iptal', { count: hours });
+  if (policy === 'FREE_UNTIL' && hours != null) return t('Başlangıçtan {count} saat öncesine kadar ücretsiz iptal', { count: hours });
   return t('Hizmet başlangıcına kadar ücretsiz iptal');
 }
 
