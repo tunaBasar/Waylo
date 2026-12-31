@@ -44,6 +44,8 @@ import {
   type Gender, type SeatMap, type TripOffer,
 } from '@/lib/bus';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
+import { FilterFold, SEARCH_BUTTON, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
+import { formatDmy } from '@/components/calendar/calendar-utils';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { platformPolicyText } from '@/lib/cancellation';
 import { BusRoute } from '@/components/BusRoute';
@@ -186,7 +188,7 @@ function BusContent() {
     const fromCity = fromPick?.value ?? '', toCity = toPick?.value ?? '';
     if (!fromCity || !toCity || fromCity === toCity || !day) {
       setError('Kalkış, varış ve tarih seçin.');
-      return;
+      return false;
     }
     // Search state in the URL (SEARCH-DISCOVERY-CONTRACT.md section 14); a run that came from the URL does not push again.
     const key = `${fromCity}|${toCity}|${day}`;
@@ -223,16 +225,24 @@ function BusContent() {
     } finally {
       setSearching(false);
     }
+    return true;
   }, [router, saveRecent, setError]);
 
   function search(e: FormEvent) {
     e.preventDefault();
-    void runSearch(fromText, toText, date, fromSel, toSel);
+    void runSearch(fromText, toText, date, fromSel, toSel).then(ok => { if (ok) searchFold.fold(); });
   }
 
   // The URL holds the search (?from=&to=&date=, also used by the planner): prefill and search when sales are open,
   // on load, on back/forward and after the login return.
   const paramsText = params.toString();
+  // Phones (hog 31.12): the search in the address as one line, read from the address so nothing jumps while loading
+  const urlFrom = params.get('from'), urlTo = params.get('to'), urlDay = params.get('date');
+  const urlAdults = Number(params.get('adults') ?? '1');
+  const urlSummary = urlFrom && urlTo && urlDay && /^\d{4}-\d{2}-\d{2}$/.test(urlDay)
+    ? `${urlFrom} - ${urlTo} · ${formatDmy(urlDay)} · ${t('{count} yolcu', { count: urlAdults >= 1 ? urlAdults : 1 })}`
+    : null;
+  const searchFold = useSearchFold(urlSummary, 'bus-results', 'bus-search-form');
   const filters = useMemo(() => decodeFilters('bus', new URLSearchParams(paramsText)), [paramsText]);
   const setFilters = (next: ResultFilters) =>
     router.replace(`/bus?${encodeFilters('bus', new URLSearchParams(paramsText), next)}`, { scroll: false });
@@ -376,20 +386,26 @@ function BusContent() {
   const nearestDay = busEmpty.kind === 'date' ? busEmpty.nearest : null;
   return (
     <div className="space-y-space-lg">
-      <h1 className="text-xl font-semibold text-on-surface tracking-tight">{t('Otobüs bileti')}</h1>
+      <h1 id="bus-results" className="text-xl font-semibold text-on-surface tracking-tight outline-none">{t('Otobüs bileti')}</h1>
       {planHint && <p className="text-sm text-on-surface-variant">{planHint}</p>}
-      <form onSubmit={search} className="flex flex-wrap items-end gap-3">
-        <PlaceTypeahead label={t('Nereden')} text={fromText} onTextChange={v => { touch(); setFromText(v); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')}
-          labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block min-h-11 rounded-lg bg-surface-container px-3 py-2 text-sm" />
+      <SearchSummaryButton summary={urlSummary} folded={searchFold.folded} onExpand={searchFold.expand} controls="bus-search-form" />
+      <div id="bus-search-form" className={`space-y-space-md ${searchFold.folded ? 'hidden lg:block' : ''}`}>
+      {/* the same grid as the flight form: one field per row on a phone, swap button between the two places */}
+      <form onSubmit={search} className="grid min-w-0 grid-cols-1 gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto_1fr_1fr_auto]">
+        <PlaceTypeahead label={t('Nereden')} text={fromText} onTextChange={v => { touch(); setFromText(v); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')} />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label={t('Nereye')} text={toText} onTextChange={v => { touch(); setToText(v); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')}
-          labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block min-h-11 rounded-lg bg-surface-container px-3 py-2 text-sm" />
-        <DateField kind="travel" label={busDateLabel(k => params.get(k), t)} min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
-        {trip.filled && <TripPrefillHint onClear={clearTrip} className="w-full" />}
-        <button type="submit" disabled={searching} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
-          {searching ? t('Aranıyor') : t('Sefer ara')}</button>
+        <PlaceTypeahead label={t('Nereye')} text={toText} onTextChange={v => { touch(); setToText(v); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')} />
+        <div>
+          <DateField kind="travel" label={busDateLabel(k => params.get(k), t)} min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
+        </div>
+        {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
+        <div className="flex items-end">
+          <button type="submit" disabled={searching} className={SEARCH_BUTTON}>
+            {searching ? t('Aranıyor') : t('Sefer ara')}</button>
+        </div>
       </form>
       <RecentSearches kind="bus" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
+      </div>
       <FormError message={error ? t(error) : error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
       {picked.length >= 5 && <GroupLimitLink />}
 
@@ -398,8 +414,10 @@ function BusContent() {
           onSelect={d => { setDate(d); void runSearch(searched.from, searched.to, d, null, null, false, true); }} />
       )}
       {offers && offers.length > 0 && !searching && (
-        <ResultFilterBar kind="bus" value={filters} onChange={setFilters} companies={companyCounts(offers, busRow)}
-          total={offers.length} shown={applyFilters(offers, filters, busRow).length} />
+        <FilterFold activeCount={(filters.sort !== 'price' ? 1 : 0) + filters.companies.length + filters.slots.length}>
+          <ResultFilterBar kind="bus" value={filters} onChange={setFilters} companies={companyCounts(offers, busRow)}
+            total={offers.length} shown={applyFilters(offers, filters, busRow).length} />
+        </FilterFold>
       )}
       {searched && offers && offers.length === 0 && !searching && (
         <div className="space-y-2">
