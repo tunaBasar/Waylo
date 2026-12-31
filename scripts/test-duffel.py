@@ -368,8 +368,8 @@ def family_on():
     date = day(27)
 
     print('\n=== search: 1 adult, child 8, infant 1 ===')
-    s, _, r = search_party('IST', 'LHR', date, 1, (14,), (1,))
-    check('child aged 14 422 INVALID_PASSENGERS', s == 422 and err(r) == 'INVALID_PASSENGERS', (s, err(r)))
+    s, _, r = search_party('IST', 'LHR', date, 1, (18,), (1,))
+    check('child aged 18 422 INVALID_PASSENGERS (children 2-17, D119)', s == 422 and err(r) == 'INVALID_PASSENGERS', (s, err(r)))
     s, _, r = search_party('IST', 'LHR', date, 1, (), (1, 0))
     check('two infants on one adult 422 INVALID_PASSENGERS', s == 422 and err(r) == 'INVALID_PASSENGERS', (s, err(r)))
     s, offers, r = search_party('IST', 'LHR', date, 1, (8,), (1,))
