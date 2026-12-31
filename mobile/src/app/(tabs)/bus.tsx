@@ -209,7 +209,7 @@ function SeatPicker({ offer, search, onBar, register }: {
     }
     setMsg(null);
     const next = afterTransportAdd(inPlan, plan?.leg);
-    toast.show(addedToast(tx('{from} - {to} otobüs bileti', { from: offer.fromCity, to: offer.toCity })));
+    toast.show(addedToast(tx('{from} - {to} otobüs bileti', { from: offer.fromCity, to: offer.toCity }), tx));
     if (next.nextLeg) setLeg(next.nextLeg);
     if (next.route === '/plan/transport') router.navigate(next.route as never); else router.push(next.route as never);
   }

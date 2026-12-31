@@ -302,7 +302,7 @@ export default function Cars() {
                   });
                   if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
                   setMsg(null);
-                  toast.show(addedToast(carModelText(o.exampleModel)));
+                  toast.show(addedToast(carModelText(o.exampleModel), t));
                   router.push('/cart');
                 }} />
               </Card>

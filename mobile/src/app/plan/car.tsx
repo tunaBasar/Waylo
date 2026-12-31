@@ -280,7 +280,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
                   request: { pickupBranchId: o.pickupBranchId, returnBranchId: o.returnBranchId, category: o.category, transmission: o.transmission, pickupAt: q.pickupAt, returnAt: q.returnAt, driverAge: q.driverAge },
                 });
                 if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
-                toast.show(addedToast(carModelText(o.exampleModel)));
+                toast.show(addedToast(carModelText(o.exampleModel), t));
                 onAdded();
               }} />
             </View>

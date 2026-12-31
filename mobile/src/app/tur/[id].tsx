@@ -249,7 +249,7 @@ function Body({ tour }: { tour: PublicTour }) {
     if (!cart.add({ ...item, detail: [departureText(departure, locale), t('{count} kişi', { count: travellers.length }), tour.agencyName].join(', ') })) { toast.show(ADD_FAILED_TEXT); return; }
     afterOrder().forEach((a, k) => setPending(tourTravellerKey(departure.id, k), a));
     dropFormDraft(draftKey);
-    toast.show(addedToast(tour.title));
+    toast.show(addedToast(tour.title, t));
     router.push('/cart' as Href);
   }
 
