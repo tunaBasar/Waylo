@@ -306,8 +306,11 @@ export default function CustomerHome() {
         {tab === 'plan' && (
           <form id="home-panel-plan" role="tabpanel" aria-labelledby="home-tab-plan" onSubmit={startPlan} onChangeCapture={onEdit} className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto]">
             <p className="text-sm text-on-surface-variant sm:col-span-2">{t('Boş odası olan oteller, sonra ulaşım ve araç: hepsi tek sepette.')}</p>
-            <PlaceTypeahead label={t('Tatil şehri')} text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
-              placeholder={t('Şehir yazın ve listeden seçin')} labelClassName={label} inputClassName={field} error={planError} />
+            {/* both columns: alone in the 1fr column the field ended one gap (16 px) before the card's right edge */}
+            <div className="sm:col-span-2">
+              <PlaceTypeahead label={t('Tatil şehri')} text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
+                placeholder={t('Şehir yazın ve listeden seçin')} labelClassName={label} inputClassName={field} error={planError} />
+            </div>
             {partyFields}
             <div className="sm:col-span-2">
               <span className={label} id="planner-when">{t('Ne zaman?')}</span>

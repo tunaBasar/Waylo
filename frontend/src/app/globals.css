@@ -1,5 +1,7 @@
 @import "tailwindcss";
-
+/* Icon font in the base layer: its .material-symbols-outlined rule (24px, inline-block, line-height 1) must lose
+   against utilities such as text-[18px], flex, hidden or leading-none written on an icon. */
+@import "material-symbols/outlined.css" layer(base);
 /*
  * Waylo web theme: the mobile identity (mobile/src/theme/theme.ts).
  * WEB-D101 (D101 ticket-app look): light = light grey and white with one teal brand colour (D103, default),
@@ -320,9 +322,11 @@
   letter-spacing: 0;
 }
 
-/* Material Symbols sizing helpers */
-.material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+/* Material Symbols sizing helpers (base layer, below utilities) */
+@layer base {
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
 }
 
 /* Custom scrollbar hide */

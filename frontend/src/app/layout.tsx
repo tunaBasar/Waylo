@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Fira_Sans, Source_Code_Pro } from 'next/font/google';
-import 'material-symbols/outlined.css';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import { ToastProvider } from '@/components/Toast';

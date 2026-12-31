@@ -24,7 +24,8 @@ export function HomeHero({ greeting, city }: { greeting: string; city: CityCard 
         </div>
       </div>
       {credit && (
-        <p className="absolute right-2 top-2 max-w-[70%] truncate rounded-full bg-photo-scrim px-3 py-1 text-xs text-on-photo"
+        // bottom edge of the visible photo: the search card covers the lowest 5rem (6rem on lg), the headline box sits on top
+        <p className="absolute bottom-[5.5rem] right-2 max-w-[70%] truncate rounded-full bg-photo-scrim px-3 py-1 text-xs text-on-photo lg:bottom-[6.5rem]"
           title={city?.credit ?? undefined} data-testid="cover-credit">
           {`${credit} · ${t(city?.title ?? '')}`}
         </p>

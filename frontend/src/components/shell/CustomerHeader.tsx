@@ -60,7 +60,7 @@ export function CartLink() {
     <Link href="/cart" aria-label={badge ? t('Sepet, {count} ürün', { count }) : t('Sepet')} aria-current={active ? 'page' : undefined}
       className={cn('relative flex h-11 w-11 items-center justify-center rounded-full text-on-surface transition-colors hover:bg-surface-container-low active:bg-surface-container',
         active && 'text-primary', FOCUS_RING)}>
-      <span aria-hidden="true" className="material-symbols-outlined text-[24px]">shopping_cart</span>
+      <span aria-hidden="true" className="material-symbols-outlined text-[22px]">shopping_cart</span>
       {badge && (
         <span aria-hidden="true" data-testid="cart-badge"
           className="absolute right-0.5 top-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] font-bold leading-5 text-on-primary">
