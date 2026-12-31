@@ -49,7 +49,7 @@ class OrderConfirmationFlightAgentTest {
                 new BigDecimal("150.00"), null, null, null, "Duffel Airways", new BigDecimal("49.00"), null,
                 "ABC123", List.of("123-4567890", "123-4567891"), Boolean.TRUE)), "");
         assertThat(body).contains("Rezervasyon kodu (PNR): ABC123").contains("E-bilet no: 123-4567890, 123-4567891")
-                .contains("Test modu: gerçek bilet kesilmez").contains("E-biletiniz ve rezervasyon kodunuz Siparişlerim sayfasında.")
+                .contains("Test modu: gerçek bilet kesilmez").contains("E-biletiniz ve rezervasyon kodunuz Seyahatlerim sayfasında.")
                 .doesNotContain("QR kodunuz").doesNotContain("(29.12.2026").doesNotContain("null");
     }
 
@@ -57,7 +57,7 @@ class OrderConfirmationFlightAgentTest {
     void internalFlightHasSingleDateAndQr() {
         String body = OrderEventListener.confirmationBody(event(new OrderEvent.Item("FLIGHT", "CS9731 IST-ESB, 09.12.2026 04:52, koltuk 1B", "2026-12-09T01:52:00Z", null,
                 new BigDecimal("150.00"), null, null, null, "Corendon", null)), "");
-        assertThat(body).contains("CS9731 IST-ESB, 09.12.2026 04:52, koltuk 1B: ").contains("QR kodunuz Siparişlerim sayfasında.")
+        assertThat(body).contains("CS9731 IST-ESB, 09.12.2026 04:52, koltuk 1B: ").contains("QR kodunuz Seyahatlerim sayfasında.")
                 .doesNotContain("(09.12.2026").doesNotContain("PNR").doesNotContain("E-biletiniz");
     }
 }

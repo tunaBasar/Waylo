@@ -206,9 +206,32 @@ public class OrderEventListener {
         return description != null && w != null && description.contains(w);
     }
 
+    /**
+     * PERSONA-FIXES 12.5: an Instant serialized as a number (Jackson timestamps): epoch seconds with a fraction
+     * ("1798775945.069197000") or epoch milliseconds (13 digits). Null for any other text.
+     */
+    static java.time.Instant numericInstant(String s) {
+        String t = s.trim();
+        if (!t.matches("\\d{9,13}(\\.\\d{1,9})?")) return null;
+        int dot = t.indexOf('.');
+        if (dot < 0 && t.length() >= 12) return java.time.Instant.ofEpochMilli(Long.parseLong(t));
+        long seconds = Long.parseLong(dot < 0 ? t : t.substring(0, dot));
+        long nanos = dot < 0 ? 0 : Long.parseLong((t.substring(dot + 1) + "000000000").substring(0, 9));
+        return java.time.Instant.ofEpochSecond(seconds, nanos);
+    }
+
+    /** "01.01.2027 06:59 saatine kadar" (Istanbul time) for a deadline; the plain text when it cannot be read. */
+    static String until(String s) {
+        String w = when(s);
+        if (w == null) return null;
+        return w.matches("\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}") ? w + " saatine kadar" : w;
+    }
+
     static String when(String s) {
         if (s == null) return null;
         try {
+            java.time.Instant numeric = numericInstant(s);
+            if (numeric != null) return numeric.atZone(ISTANBUL).format(DATE_TIME);
             if (s.length() == 10) return LocalDate.parse(s).format(DATE);
             if (s.endsWith("Z") || s.matches(".*[+-]\\d{2}:\\d{2}$")) {
                 return java.time.OffsetDateTime.parse(s).atZoneSameInstant(ISTANBUL).format(DATE_TIME);
@@ -276,7 +299,8 @@ public class OrderEventListener {
                 }
                 String seller = sellers == null || i.supplierOrganizationId() == null ? null : sellers.get(i.supplierOrganizationId());
                 if (!"FLIGHT".equals(i.vertical()) && seller != null && !seller.isBlank()) {
-                    sb.append("  Satıcı: ").append(seller.trim()).append("\n");
+                    // a bus company is the carrier on the e-ticket (Waylo sells as agent), hotels and car rentals sell themselves
+                    sb.append("BUS".equals(i.vertical()) ? "  Taşıyıcı: " : "  Satıcı: ").append(seller.trim()).append("\n");
                 }
                 if ("FLIGHT".equals(i.vertical())) {
                     // FLIGHT-AGENT-CONTRACT.md 2: Waylo sells as the airline's agent, the airline carries
@@ -310,9 +334,9 @@ public class OrderEventListener {
             }
         }
         if (e.getItems() == null || e.getItems().isEmpty()) qr = true;
-        if (qr) sb.append("QR kodunuz Siparişlerim sayfasında.");
+        if (qr) sb.append("QR kodunuz Seyahatlerim sayfasında.");
         if (qr && eTicket) sb.append("\n");
-        if (eTicket) sb.append("E-biletiniz ve rezervasyon kodunuz Siparişlerim sayfasında.");
+        if (eTicket) sb.append("E-biletiniz ve rezervasyon kodunuz Seyahatlerim sayfasında.");
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (!base.isEmpty()) sb.append("\nSiparişinizi görmek için: ").append(base).append("/orders");

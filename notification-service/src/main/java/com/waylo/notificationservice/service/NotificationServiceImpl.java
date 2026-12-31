@@ -164,7 +164,8 @@ public class NotificationServiceImpl implements NotificationService {
     static List<Notification> inboxRows(List<Notification> rows) {
         List<List<Notification>> events = new java.util.ArrayList<>();
         for (Notification n : rows) {
-            List<Notification> event = n.getBookingId() == null ? null : events.stream()
+            // rows without an order (licence and partner decisions) group the same way: bookingId null on both rows
+            List<Notification> event = events.stream()
                     .filter(g -> sameEvent(g, n)).findFirst().orElse(null);
             if (event == null) {
                 events.add(new java.util.ArrayList<>(List.of(n)));
@@ -175,9 +176,18 @@ public class NotificationServiceImpl implements NotificationService {
         return events.stream().map(g -> g.stream().filter(x -> x.getType() == NotificationType.PUSH).findFirst().orElse(g.get(0))).toList();
     }
 
+    private static String firstLine(String body) {
+        return body == null ? null : body.split("\n", 2)[0].strip();
+    }
+
     private static boolean sameEvent(List<Notification> event, Notification n) {
         Notification first = event.get(0);
-        if (!n.getBookingId().equals(first.getBookingId()) || !java.util.Objects.equals(n.getSubject(), first.getSubject())) {
+        if (!java.util.Objects.equals(n.getBookingId(), first.getBookingId()) || !java.util.Objects.equals(n.getSubject(), first.getSubject())) {
+            return false;
+        }
+        // PERSONA-FIXES 12.6: two friend requests (same subject, no booking) differ in the first body line; the PUSH row
+        // carries the first line of the e-mail body, so one event's rows always agree on it
+        if (!java.util.Objects.equals(firstLine(n.getBody()), firstLine(first.getBody()))) {
             return false;
         }
         if (event.stream().anyMatch(x -> x.getType() == n.getType())) {

@@ -63,7 +63,7 @@ class SplitNotificationTest {
         NotificationRequest mail = c.getAllValues().get(0);
         assertThat(mail.type()).isEqualTo(NotificationType.EMAIL);
         assertThat(mail.customerId()).isEqualTo(recipient);
-        assertThat(mail.body()).startsWith("Ece K. hesabı seninle bölüşmek istiyor: payın 1.250,00 TL, son gün 30.11.2026 15:00");
+        assertThat(mail.body()).startsWith("Ece K. hesabı sizinle bölüşmek istiyor: payınız 1.250,00 TL, son gün 30.11.2026 15:00 saatine kadar");
         assertThat(c.getAllValues().get(1).type()).isEqualTo(NotificationType.PUSH);
         verify(processed).save(any());
         verify(ack).acknowledge();
@@ -82,7 +82,7 @@ class SplitNotificationTest {
         verify(notifications, times(2)).send(c.capture());
         assertThat(c.getAllValues()).allSatisfy(r -> {
             assertThat(r.customerId()).isEqualTo(recipient);
-            assertThat(r.body()).isEqualTo("Ali Y. senin payını ödemek istiyor. Onaylıyorsan bu kodu ona söyle: 493817. Kod 10 dakika geçerli.");
+            assertThat(r.body()).isEqualTo("Ali Y. sizin payınızı ödemek istiyor. Onaylıyorsanız bu kodu ona söyleyin: 493817. Kod 10 dakika geçerli.");
         });
         assertThat(e.toString()).doesNotContain("493817");
     }
@@ -142,7 +142,7 @@ class SplitNotificationTest {
         ArgumentCaptor<NotificationRequest> c = ArgumentCaptor.forClass(NotificationRequest.class);
         verify(notifications, times(2)).send(c.capture());
         assertThat(c.getAllValues().get(0).subject()).isEqualTo("Yeni arkadaşlık isteği");
-        assertThat(c.getAllValues().get(0).body()).contains("Ece K. sana arkadaşlık isteği gönderdi");
+        assertThat(c.getAllValues().get(0).body()).contains("Ece K. size arkadaşlık isteği gönderdi");
         verify(processed).save(any());
     }
 
@@ -157,6 +157,6 @@ class SplitNotificationTest {
         friends().handleFriendEvent(rec("friend-events", e), ack);
 
         verifyNoInteractions(notifications);
-        assertThat(FriendEventListener.text(e, null)[0]).isEqualTo("Arkadaşlık isteğin kabul edildi");
+        assertThat(FriendEventListener.text(e, null)[0]).isEqualTo("Arkadaşlık isteğiniz kabul edildi");
     }
 }

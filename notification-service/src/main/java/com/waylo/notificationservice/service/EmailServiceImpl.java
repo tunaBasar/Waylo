@@ -50,7 +50,7 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("email-verification", ctx);
-        if (sendHtmlMail(to, "Waylo - E-posta adresini doğrula", html)) {
+        if (sendHtmlMail(to, "Waylo - E-posta adresinizi doğrulayın", html)) {
             log.info("Verification email sent to {}", to);
         }
     }
@@ -76,7 +76,7 @@ public class EmailServiceImpl implements EmailService {
         ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("welcome", ctx);
-        if (sendHtmlMail(to, "Waylo'ya hoş geldin", html)) {
+        if (sendHtmlMail(to, "Waylo'ya hoş geldiniz", html)) {
             log.info("Welcome email sent to {}", to);
         }
     }
@@ -100,15 +100,15 @@ public class EmailServiceImpl implements EmailService {
         switch (purpose) {
             case "RESET_PASSWORD" -> {
                 subject = "Waylo - Şifre sıfırlama kodu";
-                intro = "Şifreni sıfırlamak için bu kodu gir:";
+                intro = "Şifrenizi sıfırlamak için bu kodu girin:";
             }
             case "CHANGE_EMAIL" -> {
                 subject = "Waylo - E-posta değişikliği kodu";
-                intro = "Bu adresi Waylo hesabına bağlamak için bu kodu gir:";
+                intro = "Bu adresi Waylo hesabınıza bağlamak için bu kodu girin:";
             }
             default -> {
                 subject = "Waylo - E-posta doğrulama kodu";
-                intro = "Hesabını etkinleştirmek için bu kodu gir:";
+                intro = "Hesabınızı etkinleştirmek için bu kodu girin:";
             }
         }
         Context ctx = new Context();

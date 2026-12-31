@@ -69,7 +69,7 @@ class OrderEventListenerTest {
         assertThat(r.bookingId()).isEqualTo(orderId);
         assertThat(r.recipient()).isEqualTo("c@example.test");
         assertThat(r.subject()).isEqualTo("Siparişiniz onaylandı");
-        assertThat(r.body()).contains("Otel Test", "01.12.2026", "03.12.2026", "1.500,00 TL", "QR kodunuz Siparişlerim sayfasında",
+        assertThat(r.body()).contains("Otel Test", "01.12.2026", "03.12.2026", "1.500,00 TL", "QR kodunuz Seyahatlerim sayfasında",
                 "Siparişinizi görmek için: https://waylo.test/orders");
         verify(processed).save(any());
         verify(ack).acknowledge();

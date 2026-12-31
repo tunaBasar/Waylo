@@ -12,9 +12,9 @@
           <h1 style="color:#ffffff;font-family:Georgia,'Times New Roman',serif;font-size:28px;margin:0;">&#9992; Waylo</h1>
         </td></tr>
         <tr><td style="padding:40px;">
-          <h2 style="color:#241916;font-family:Georgia,'Times New Roman',serif;font-size:22px;margin:0 0 16px;">Merhaba <span th:text="${name}">Deniz</span>,</h2>
-          <p style="color:#57423d;font-size:15px;line-height:1.6;margin:0 0 16px;">Hesabın için e-posta adresi değişikliği istendi. Değişiklik, yeni adrese gönderilen bağlantı açılana kadar uygulanmaz.</p>
-          <p style="color:#57423d;font-size:15px;line-height:1.6;margin:0;">Bu isteği sen yapmadıysan şifreni hemen değiştir ve bizimle iletişime geç.</p>
+          <h2 style="color:#241916;font-family:Georgia,'Times New Roman',serif;font-size:22px;margin:0 0 16px;"><span th:text="|Merhaba ${#strings.trim(name)},|">Merhaba Deniz,</span></h2>
+          <p style="color:#57423d;font-size:15px;line-height:1.6;margin:0 0 16px;">Hesabınız için e-posta adresi değişikliği istendi. Değişiklik, yeni adrese gönderilen bağlantı açılana kadar uygulanmaz.</p>
+          <p style="color:#57423d;font-size:15px;line-height:1.6;margin:0;">Bu isteği siz yapmadıysanız şifrenizi hemen değiştirin ve bizimle iletişime geçin.</p>
         </td></tr>
         <tr><td style="background:#faf7f2;padding:20px 40px;text-align:center;">
           <p style="color:#57423d;font-size:12px;margin:0;">&copy; <span th:text="${year}">2024</span> Waylo Travel. Tüm hakları saklıdır.</p>

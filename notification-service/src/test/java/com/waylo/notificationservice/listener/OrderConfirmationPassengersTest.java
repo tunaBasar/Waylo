@@ -39,7 +39,7 @@ class OrderConfirmationPassengersTest {
         assertThat(body).contains("  Yolcu: Ada Yılmaz (koltuk 12), Can Demir (koltuk 14)")
                 .contains("  Bilet kodu (PNR): AB12CD34")
                 .contains("  İptal koşulu: 04.01.2027 21:00 saatine kadar ücretsiz iptal")
-                .contains("  Satıcı: Mavi Turizm");
+                .contains("  Taşıyıcı: Mavi Turizm").doesNotContain("Satıcı: Mavi Turizm");
     }
 
     @Test
@@ -62,7 +62,7 @@ class OrderConfirmationPassengersTest {
                 List.of(new OrderEvent.Passenger("Ada Yılmaz", "7C")), "Hizmet başlangıcına kadar ücretsiz iptal");
         String body = OrderEventListener.confirmationBody(paid(flight), "", Map.of());
         assertThat(body).contains("Rezervasyon kodu (PNR): PNR123").contains("Yolcu: Ada Yılmaz (koltuk 7C)")
-                .contains("QR kodunuz Siparişlerim sayfasında.").doesNotContain("E-biletiniz");
+                .contains("QR kodunuz Seyahatlerim sayfasında.").doesNotContain("E-biletiniz");
     }
 
     @Test
@@ -72,7 +72,7 @@ class OrderConfirmationPassengersTest {
                 List.of(new OrderEvent.Passenger("Ada Yılmaz", null)), "Havayolunun ücret kurallarına göre iptal ve iade");
         String body = OrderEventListener.confirmationBody(paid(duffel), "", Map.of());
         assertThat(body).contains("Rezervasyon kodu (PNR): XY7Z9Q")
-                .contains("E-biletiniz ve rezervasyon kodunuz Siparişlerim sayfasında.")
+                .contains("E-biletiniz ve rezervasyon kodunuz Seyahatlerim sayfasında.")
                 .doesNotContain("QR kodunuz").doesNotContain("Test modu");
     }
 }

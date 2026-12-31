@@ -76,9 +76,10 @@ created; idempotent (never shortens); other states -> 409. Expiry jobs keep work
 
 ## 5. Notifications (notification-service)
 New event types with Turkish texts (in-app list + push + e-mail): FRIEND_REQUESTED, FRIEND_ACCEPTED, SPLIT_INVITED
-("{owner} hesabı seninle bölüşmek istiyor: payın {amount}, son gün {deadline}"), SPLIT_SHARE_DECLINED,
-SPLIT_CONSENT_CODE ("{payer} senin payını ödemek istiyor. Onaylıyorsan bu kodu ona söyle: {code}. Kod 10 dakika
-geçerli."), SPLIT_COMPLETED, SPLIT_EXPIRED (with refund note). The code appears only in that user's notification and
+("{owner} hesabı sizinle bölüşmek istiyor: payınız {amount}, son gün {deadline} saatine kadar", deadline as dd.MM.yyyy HH:mm Istanbul
+time, PERSONA-FIXES 12.4/12.5), SPLIT_SHARE_DECLINED,
+SPLIT_CONSENT_CODE ("{payer} sizin payınızı ödemek istiyor. Onaylıyorsanız bu kodu ona söyleyin: {code}. Kod 10 dakika
+geçerli."), SPLIT_COMPLETED, SPLIT_EXPIRED (with refund note). All texts use "siz" and name the page "Seyahatlerim". The code appears only in that user's notification and
 e-mail body, never in logs.
 
 ## 6. Clients (mobile + web)

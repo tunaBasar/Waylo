@@ -62,17 +62,17 @@ public class FriendEventListener {
 
     /** {subject, body} or null for unknown types. */
     static String[] text(FriendEvent e, String appBaseUrl) {
-        String actor = e.getActorDisplayName() == null || e.getActorDisplayName().isBlank() ? "Bir kullanıcı" : e.getActorDisplayName();
+        String actor = e.getActorDisplayName() == null || e.getActorDisplayName().isBlank() ? "Bir kullanıcı" : e.getActorDisplayName().strip();
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         String link = base.isEmpty() ? "" : "\n" + base + "/friends";
         if ("FRIEND_REQUESTED".equals(e.getEventType())) {
             return new String[]{"Yeni arkadaşlık isteği",
-                    actor + " sana arkadaşlık isteği gönderdi. Kabul etmek için Waylo'da Arkadaşlar sayfasını aç." + link};
+                    actor + " size arkadaşlık isteği gönderdi. Kabul etmek için Waylo'da Arkadaşlar sayfasını açın." + link};
         }
         if ("FRIEND_ACCEPTED".equals(e.getEventType())) {
-            return new String[]{"Arkadaşlık isteğin kabul edildi",
-                    actor + " arkadaşlık isteğini kabul etti. Artık hesabı birlikte bölüşebilirsiniz." + link};
+            return new String[]{"Arkadaşlık isteğiniz kabul edildi",
+                    actor + " arkadaşlık isteğinizi kabul etti. Artık hesabı birlikte bölüşebilirsiniz." + link};
         }
         return null;
     }
