@@ -163,6 +163,10 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const draftKey = formDraftKey('tour', id, '');
   const userId = user ? String(user.id) : null;
   useEffect(() => { formDraftUserChanged(userId); }, [userId]);
+  function applyDraft(d: TourFormDraft) {
+    if (d.departureId && tour?.departures.some(x => x.id === d.departureId)) setDepartureId(d.departureId);
+    setTravellers(d.travellers); setSaveState(d.saveState); setSingleRooms(d.singleRooms); setPhone(d.phone); setEmail(d.email);
+  }
   useEffect(() => {
     if (!tour || !userId) return;
     const d = takeFormDraft<TourFormDraft>(draftKey, userId);
@@ -173,10 +177,6 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
     /* eslint-enable react-hooks/set-state-in-effect */
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per loaded tour and user
   }, [tour, userId]);
-  function applyDraft(d: TourFormDraft) {
-    if (d.departureId && tour?.departures.some(x => x.id === d.departureId)) setDepartureId(d.departureId);
-    setTravellers(d.travellers); setSaveState(d.saveState); setSingleRooms(d.singleRooms); setPhone(d.phone); setEmail(d.email);
-  }
   function keepDraft() {
     saveFormDraft(draftKey, { departureId, travellers, saveState, singleRooms, phone, email } satisfies TourFormDraft);
   }
