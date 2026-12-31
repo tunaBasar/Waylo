@@ -209,9 +209,8 @@ def part_tour(f):
     check('8.4 admin returns it with a reason', s == 200 and (data(b) or {}).get('status') == 'REJECTED', (s, err(b)))
     t = data(call('GET', f.P + f'/tours/{f.tour}', token=f.tok['agency'])) or {}
     check('8.4 agency sees the reason', t.get('rejectionReason') == 'Program ikinci gün eksik', t.get('rejectionReason'))
-    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(plan=[{'day': 1, 'title': 'Yola çıkış', 'text': 'Sabah'},
-                                                                    {'day': 2, 'title': 'Vadiler', 'text': 'Göreme'}]),
-                   f.tok['agency'])
+    f.plan = [{'day': 1, 'title': 'Yola çıkış', 'text': 'Sabah'}, {'day': 2, 'title': 'Vadiler', 'text': 'Göreme'}]
+    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(plan=f.plan), f.tok['agency'])
     check('8.5 fixed', s == 200, (s, err(b)))
     call('POST', f.P + f'/tours/{f.tour}/submit', None, f.tok['agency'])
     s, b, _ = call('POST', f'/api/admin/tours/{f.tour}/publish', None, f.admin)
@@ -291,11 +290,13 @@ def part_race(f):
 def part_m10(f):
     print('\n=== 8.9 essential change with sold places (m.10) ===')
     call('POST', f.P + f'/tours/{f.tour}/withdraw', None, f.tok['agency'])
-    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(days=3, nights=2), f.tok['agency'])
+    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(plan=f.plan, days=3, nights=2), f.tok['agency'])
     check('8.9 days cannot change with sold places (TOUR_ESSENTIALS_LOCKED)', s == 409 and err(b) == 'TOUR_ESSENTIALS_LOCKED', (s, err(b)))
-    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(departureCity='Ankara'), f.tok['agency'])
+    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(plan=f.plan, departureCity='Ankara'), f.tok['agency'])
     check('8.9 departure city locked too', s == 409 and err(b) == 'TOUR_ESSENTIALS_LOCKED', (s, err(b)))
-    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(priceAdult=5200, description='Yeni açıklama'), f.tok['agency'])
+    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(plan=f.plan, meetingPoint='Taksim'), f.tok['agency'])
+    check('8.9 meeting point locked too', s == 409 and err(b) == 'TOUR_ESSENTIALS_LOCKED', (s, err(b)))
+    s, b, _ = call('PUT', f.P + f'/tours/{f.tour}', tour_body(plan=f.plan, priceAdult=5200, description='Yeni açıklama'), f.tok['agency'])
     check('8.9 price and description can change', s == 200, (s, err(b)))
     s, b, _ = call('PUT', f.P + f'/tours/{f.tour}/departures/{f.dep}', {'date': str(TODAY + datetime.timedelta(days=41))},
                    f.tok['agency'])
