@@ -10,6 +10,7 @@ import { inAppMapsAvailable } from '@/components/map/mapsAvailable';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /** Opens the phone's maps app at the hotel; Google Maps in the browser when that fails (HOTEL-MAP-CONTRACT 2). */
 export async function openInMaps(point: LatLon, name: string): Promise<void> {
@@ -29,11 +30,12 @@ export function HotelLocation({ point, name, address, city }: { point: LatLon; n
   const theme = useTheme();
   const { color, type } = theme;
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const open = () => openInMaps(point, name);
   const town = [address, city].filter(Boolean).join(' · ');
   return (
     <View style={s.section} testID="hotel-location">
-      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Konum</Text>
+      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Konum')}</Text>
       {inAppMapsAvailable() ? (
       <Pressable accessibilityRole="button" accessibilityLabel={previewLabel(address, city)} onPress={open} style={s.preview}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -49,7 +51,7 @@ export function HotelLocation({ point, name, address, city }: { point: LatLon; n
         <MaterialCommunityIcons name="map-marker-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
         <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{town}</Text>
       </View>
-      <Button title="Haritada açın" kind="secondary" onPress={open} />
+      <Button title={t('Haritada açın')} kind="secondary" onPress={open} />
     </View>
   );
 }

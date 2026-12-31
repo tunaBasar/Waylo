@@ -17,6 +17,7 @@ import { AsyncView, Button } from '@/components/ui';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /** Public hotel data of the favourite ids, newest favourite first. Hotels the catalog no longer returns are skipped. */
 async function loadHotels(ids: string[]): Promise<Hotel[]> {
@@ -27,6 +28,7 @@ async function loadHotels(ids: string[]): Promise<Hotel[]> {
 /** Favoriler tab (D103 bottom bar). Lives in (tabs), so the /favourites URL and its deep links are unchanged. */
 export default function Favourites() {
   const router = useRouter();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   const fav = useFavourites();
   const key = fav.ids.join(',');
@@ -38,11 +40,11 @@ export default function Favourites() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ExploreHeader title="Favorilerim" />
+      <ExploreHeader title={t('Favorilerim')} />
       <ScrollView style={s.root} contentContainerStyle={s.content}>
       <FavouriteError />
       {fav.loading || (state.loading && !state.data) ? (
-        <View accessible accessibilityLabel="Favorileriniz yükleniyor" style={s.content0}>
+        <View accessible accessibilityLabel={t('Favorileriniz yükleniyor')} style={s.content0}>
           <HotelPhotoCardSkeleton />
           <HotelPhotoCardSkeleton />
         </View>
@@ -51,11 +53,11 @@ export default function Favourites() {
       ) : shown && shown.length === 0 && !state.error ? (
         empty
       ) : (
-        <AsyncView<Hotel[]> state={{ ...state, data: shown }} isEmpty={(d) => d.length === 0} emptyText="Henüz favori oteliniz yok.">
+        <AsyncView<Hotel[]> state={{ ...state, data: shown }} isEmpty={(d) => d.length === 0} emptyText={t('Henüz favori oteliniz yok.')}>
           {(hotels) => hotels.map((h) => (
             <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city}
               starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount)}
-              accessibilityLabel={`${h.name}, ${h.city}`} returnTo="/favourites" onPress={() => router.push(`/hotel/${h.id}?${stay}`)} />
+              accessibilityLabel={t('{name}, {city}', { name: h.name, city: h.city })} returnTo="/favourites" onPress={() => router.push(`/hotel/${h.id}?${stay}`)} />
           ))}
         </AsyncView>
       )}
@@ -67,15 +69,16 @@ export default function Favourites() {
 /** PHOTO-LED-DESIGN-CONTRACT 7.2 empty state. */
 function FavouritesEmpty({ onExplore }: { onExplore: () => void }) {
   const { color, type } = useTheme();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   return (
     <View style={s.empty}>
       <View style={s.emptyIcon}>
         <MaterialCommunityIcons name="heart-outline" size={32} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
       </View>
-      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface, textAlign: 'center' }]}>Henüz favori oteliniz yok.</Text>
-      <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>Beğendiğiniz otellerin fotoğrafındaki kalbe dokunun, burada listelensin.</Text>
-      <Button title="Otelleri keşfedin" onPress={onExplore} />
+      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface, textAlign: 'center' }]}>{t('Henüz favori oteliniz yok.')}</Text>
+      <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Beğendiğiniz otellerin fotoğrafındaki kalbe dokunun, burada listelensin.')}</Text>
+      <Button title={t('Otelleri keşfedin')} onPress={onExplore} />
     </View>
   );
 }

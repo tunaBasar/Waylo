@@ -1,4 +1,5 @@
 import { api } from '@/api';
+import { trT, type TFn } from '@/i18n/i18n';
 
 export interface HotelReview {
   id: string; hotelId: string; score: number; text: string | null; partnerResponse: string | null; createdAt: string;
@@ -9,35 +10,38 @@ export interface ReviewableItem { orderItemId: string; hotelId: string; hotelNam
 export const MAX_REVIEW_TEXT = 2000;
 
 /** Returns an error message or null. Score is an integer 1..5. */
-export function validateReview(score: number, text: string): string | null {
-  if (!Number.isInteger(score) || score < 1 || score > 5) return 'Puan 1 ile 5 arasında olmalı.';
-  if (text.trim().length > MAX_REVIEW_TEXT) return `Yorum en fazla ${MAX_REVIEW_TEXT} karakter olabilir.`;
+export function validateReview(score: number, text: string, t: TFn = trT): string | null {
+  if (!Number.isInteger(score) || score < 1 || score > 5) return t('Puan 1 ile 5 arasında olmalı.');
+  if (text.trim().length > MAX_REVIEW_TEXT) return t('Yorum en fazla {count} karakter olabilir.', { count: MAX_REVIEW_TEXT });
   return null;
 }
 
-export const REVIEW_WHEN_HINT = 'Konaklamanız tamamlanıp çıkışınız (check-out) kaydedildikten sonra yorum yapabilirsiniz.';
+export const reviewWhenHint = (t: TFn = trT) => t('Konaklamanız tamamlanıp çıkışınız (check-out) kaydedildikten sonra yorum yapabilirsiniz.');
+export const REVIEW_WHEN_HINT = reviewWhenHint(trT);
 
-const REVIEW_REASONS: Record<string, string> = {
-  REVIEW_NOT_CHECKED_OUT: 'Bu konaklama için çıkışınız (check-out) henüz kaydedilmedi. ' + REVIEW_WHEN_HINT,
-  REVIEW_NOT_CHECKED_IN: 'Bu konaklama için giriş (check-in) kaydedilmediği için yorum yapılamıyor.',
-  REVIEW_CANCELLED_OR_NO_SHOW: 'İptal edilen veya gelinmeyen konaklamalar için yorum yapılamaz.',
-  REVIEW_ORDER_NOT_CONFIRMED: 'Siparişiniz onaylanmadığı için yorum yapılamıyor.',
-  ORG_MEMBER_CANNOT_REVIEW: 'Bu otelin işletmesinde çalışan hesaplar otele yorum yapamaz.',
-};
+const reviewReasons = (t: TFn): Record<string, string> => ({
+  REVIEW_NOT_CHECKED_OUT: `${t('Bu konaklama için çıkışınız (check-out) henüz kaydedilmedi.')} ${reviewWhenHint(t)}`,
+  REVIEW_NOT_CHECKED_IN: t('Bu konaklama için giriş (check-in) kaydedilmediği için yorum yapılamıyor.'),
+  REVIEW_CANCELLED_OR_NO_SHOW: t('İptal edilen veya gelinmeyen konaklamalar için yorum yapılamaz.'),
+  REVIEW_ORDER_NOT_CONFIRMED: t('Siparişiniz onaylanmadığı için yorum yapılamıyor.'),
+  ORG_MEMBER_CANNOT_REVIEW: t('Bu otelin işletmesinde çalışan hesaplar otele yorum yapamaz.'),
+});
 
 /** Turkish message for a review submission error. Unknown codes fall back to the given text. */
-export function reviewErrorMessage(err: { status?: number; code?: string | null; message?: string }): string {
-  if (err.code && REVIEW_REASONS[err.code]) return REVIEW_REASONS[err.code];
-  if (err.status === 0) return 'Sunucuya bağlanılamıyor. Lütfen internet bağlantınızı kontrol edin.';
-  return err.message || 'Yorum gönderilemedi';
+export function reviewErrorMessage(err: { status?: number; code?: string | null; message?: string }, t: TFn = trT): string {
+  const reasons = reviewReasons(t);
+  if (err.code && reasons[err.code]) return reasons[err.code];
+  if (err.status === 0) return t('Sunucuya bağlanılamıyor. Lütfen internet bağlantınızı kontrol edin.');
+  return err.message || t('Yorum gönderilemedi');
 }
 
 export const scoreLabel = (s: number | null | undefined) => (s == null ? null : s.toFixed(1));
 
 /** '4,6 / 5 (328 değerlendirme)' with a Turkish decimal comma, or null when there are no reviews or no average. */
-export function scoreText(average: number | null | undefined, count: number | null | undefined): string | null {
+export function scoreText(average: number | null | undefined, count: number | null | undefined, t: TFn = trT, locale = 'tr-TR'): string | null {
   if (average == null || !count || count <= 0) return null;
-  return `${average.toFixed(1).replace('.', ',')} / 5 (${count} değerlendirme)`;
+  const score = locale.startsWith('tr') ? average.toFixed(1).replace('.', ',') : average.toFixed(1);
+  return t('{score} / 5 ({count} değerlendirme)', { score, count });
 }
 
 export const reviewsApi = {

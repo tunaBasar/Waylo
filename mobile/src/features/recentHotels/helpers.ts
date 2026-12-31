@@ -1,4 +1,5 @@
 /** Recently viewed hotels: device only, no prices, nothing personal. */
+import { trT, type TFn } from '@/i18n/i18n';
 export const MAX_RECENT_HOTELS = 10;
 
 export type RecentHotel = {
@@ -39,4 +40,4 @@ export function parseRecentHotels(raw: string | null | undefined): RecentHotel[]
   return out;
 }
 
-export const recentHotelLabel = (e: RecentHotel): string => `Son baktığınız otel: ${e.name}, ${e.city}`;
+export const recentHotelLabel = (e: RecentHotel, t: TFn = trT): string => t('Son baktığınız otel: {name}, {city}', { name: e.name, city: e.city });

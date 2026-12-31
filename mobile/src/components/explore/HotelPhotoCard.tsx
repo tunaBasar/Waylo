@@ -9,6 +9,7 @@ import type { RatingChip } from '@/features/hotel/detail';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 export type HotelPhotoCardProps = {
   hotelId: string;
@@ -47,6 +48,7 @@ export function clampStars(n: number): number {
 export function HotelPhotoCard(p: HotelPhotoCardProps) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const stars = clampStars(p.starRating);
   return (
     <View>
@@ -65,9 +67,9 @@ export function HotelPhotoCard(p: HotelPhotoCardProps) {
         {p.cover ? <CoverCredit credit={p.coverCredit ?? null} /> : null}
         <View style={s.resultBody}>
           <View style={s.metaRow}>
-            <View accessible accessibilityLabel={`${stars} yıldız`} style={s.starBox}>
+            <View accessible accessibilityLabel={t('{count} yıldız', { count: stars })} style={s.starBox}>
               <MaterialCommunityIcons name="star" size={16} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
-              <Text style={[type.labelLg, { color: color.primary }]}>{`${stars} yıldız`}</Text>
+              <Text style={[type.labelLg, { color: color.primary }]}>{t('{count} yıldız', { count: stars })}</Text>
             </View>
             {p.scoreText ? <View style={s.chip}><Text style={[type.monoSm, { color: color.onSurface }]}>{p.scoreText}</Text></View> : null}
           </View>

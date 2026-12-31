@@ -8,23 +8,26 @@ import type { CityCard } from '@/features/plan/home';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import type { TFn } from '@/i18n/i18n';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
-const PRODUCTS: { key: Mode; label: string; icon: IconName }[] = [
-  { key: 'plan', label: 'Tatil', icon: 'white-balance-sunny' },
-  { key: 'flights', label: 'Uçak', icon: 'airplane' },
-  { key: 'hotels', label: 'Otel', icon: 'bed-outline' },
-  { key: 'bus', label: 'Otobüs', icon: 'bus' },
-  { key: 'cars', label: 'Araç', icon: 'car-outline' },
+const products = (t: TFn): { key: Mode; label: string; icon: IconName }[] => [
+  { key: 'plan', label: t('Tatil'), icon: 'white-balance-sunny' },
+  { key: 'flights', label: t('Uçak'), icon: 'airplane' },
+  { key: 'hotels', label: t('Otel'), icon: 'bed-outline' },
+  { key: 'bus', label: t('Otobüs'), icon: 'bus' },
+  { key: 'cars', label: t('Araç'), icon: 'car-outline' },
 ];
 
 /** D103 five round product buttons (they replace the D101 product tab card and open the same forms). */
 export function ProductButtons({ onPick }: { onPick: (m: Mode) => void }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   return (
     <View style={s.row}>
-      {PRODUCTS.map((p) => (
+      {products(t).map((p) => (
         <Pressable key={p.key} accessibilityRole="button" accessibilityLabel={p.label} onPress={() => onPick(p.key)} scale style={s.product}>
           <View style={s.circle}>
             <MaterialCommunityIcons name={p.icon} size={26} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
@@ -39,17 +42,18 @@ export function ProductButtons({ onPick }: { onPick: (m: Mode) => void }) {
 /** "Öne çıkan": the city with the most bookable hotels, its cheapest nightly price on a photo with a dark scrim. */
 export function FeaturedCity({ city, onPress }: { city: CityCard; onPress: () => void }) {
   const { type, color } = useTheme();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Öne çıkan: ${city.title}, gecelik ${city.price}'den. Tatil planla.`} onPress={onPress} scale style={s.featured}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t("Öne çıkan: {title}, gecelik {price}'den. Tatil planla.", { title: city.title, price: city.price })} onPress={onPress} scale style={s.featured}>
       {city.cover ? <Image source={{ uri: city.cover }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors accessible={false} /> : null}
       <View pointerEvents="none" style={[s.featuredScrim, { backgroundColor: color.photoScrim }]} />
       <PhotoCredit credit={city.cover ? city.credit : null} style={s.featuredCredit} />
       <View style={s.featuredBody}>
-        <View style={s.tag}><Text style={s.tagText}>Öne çıkan</Text></View>
+        <View style={s.tag}><Text style={s.tagText}>{t('Öne çıkan')}</Text></View>
         <Text numberOfLines={1} style={[type.headlineLg, s.onPhoto]}>{city.title}</Text>
         <Text numberOfLines={1} style={[type.bodyLg, s.onPhoto]}>
-          {'Gecelik '}<Text style={{ fontFamily: type.titleMd.fontFamily }}>{`${city.price}'den`}</Text>
+          {t("Gecelik {price}'den", { price: city.price })}
         </Text>
       </View>
     </Pressable>

@@ -7,35 +7,38 @@ import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 import { KVKK_TRANSFER_TEXT } from '@/features/flights/duffel';
+import { useT } from '@/i18n/LanguageContext';
+import type { TFn } from '@/i18n/i18n';
 
-const SECTIONS: { title: string; body: string }[] = [
+const sections = (t: TFn): { title: string; body: string }[] => [
   {
-    title: 'Hangi bilgiler alınır',
-    body: 'Her yolcu için ad ve soyad, doğum tarihi, cinsiyet (unvan), iletişim için e-posta adresi ve telefon numarası. Bilet yurt dışı uçuş için pasaport istiyorsa ayrıca pasaport numarası, pasaportu veren ülke ve son geçerlilik tarihi alınır.',
+    title: t('Hangi bilgiler alınır'),
+    body: t('Her yolcu için ad ve soyad, doğum tarihi, cinsiyet (unvan), iletişim için e-posta adresi ve telefon numarası. Bilet yurt dışı uçuş için pasaport istiyorsa ayrıca pasaport numarası, pasaportu veren ülke ve son geçerlilik tarihi alınır.'),
   },
   {
-    title: 'Neden işlenir',
-    body: 'Bilgiler yalnız biletin düzenlenmesi (biletleme) amacıyla işlenir. Pazarlama amacıyla kullanılmaz ve paylaşılmaz. İşleme, bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması nedeniyle KVKK madde 5/2-c uyarınca yapılır.',
+    title: t('Neden işlenir'),
+    body: t('Bilgiler yalnız biletin düzenlenmesi (biletleme) amacıyla işlenir. Pazarlama amacıyla kullanılmaz ve paylaşılmaz. İşleme, bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması nedeniyle KVKK madde 5/2-c uyarınca yapılır.'),
   },
   {
-    title: 'Kime aktarılır',
-    body: `${KVKK_TRANSFER_TEXT} Bu aktarım yurt dışına yapılan bir aktarımdır ve KVKK madde 9 hükümlerine uygun olarak gerçekleştirilir. Rezervasyonunuz havayolunun ücret kurallarına ve Taşıma Koşullarına tabidir, check-in işlemini havayolunun sitesinden yaparsınız.`,
+    title: t('Kime aktarılır'),
+    body: `${t(KVKK_TRANSFER_TEXT)} ${t('Bu aktarım yurt dışına yapılan bir aktarımdır ve KVKK madde 9 hükümlerine uygun olarak gerçekleştirilir. Rezervasyonunuz havayolunun ücret kurallarına ve Taşıma Koşullarına tabidir, check-in işlemini havayolunun sitesinden yaparsınız.')}`,
   },
   {
-    title: 'Haklarınız',
-    body: 'KVKK madde 11 kapsamında verilerinize erişme, düzeltilmesini veya silinmesini isteme ve işlemeye itiraz etme haklarına sahipsiniz. Taleplerinizi destek ekranından iletebilirsiniz.',
+    title: t('Haklarınız'),
+    body: t('KVKK madde 11 kapsamında verilerinize erişme, düzeltilmesini veya silinmesini isteme ve işlemeye itiraz etme haklarına sahipsiniz. Taleplerinizi destek ekranından iletebilirsiniz.'),
   },
 ];
 
 export default function FlightPrivacy() {
   const s = useStyles(makeStyles);
+  const { t } = useT();
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Yolcu aydınlatma metni' }} />
+      <Stack.Screen options={{ title: t('Yolcu aydınlatma metni') }} />
       <Text style={s.body}>
-        Waylo üzerinden uçak bileti satın alırken girdiğiniz yolcu bilgileri, veri sorumlusu Waylo tarafından 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aşağıdaki amaçlarla işlenir.
+        {t('Waylo üzerinden uçak bileti satın alırken girdiğiniz yolcu bilgileri, veri sorumlusu Waylo tarafından 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aşağıdaki amaçlarla işlenir.')}
       </Text>
-      {SECTIONS.map((x) => (
+      {sections(t).map((x) => (
         <Text key={x.title} style={s.body}>
           <Text {...subHeading} style={s.title}>{`${x.title}\n`}</Text>
           {x.body}

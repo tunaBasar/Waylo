@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useT } from '@/i18n/LanguageContext';
 import { applyFavourite, favouriteErrorText, favouritesApi, takePendingFavourite } from './api';
 
 interface FavouritesState {
@@ -19,6 +20,9 @@ const Ctx = createContext<FavouritesState | null>(null);
 /** Loaded after login, dropped on logout or account switch (own state reset per user id, children stay mounted). */
 export function FavouritesProvider({ children }: { children: ReactNode }) {
   const userId = useAuth().user?.id ?? null;
+  const { t } = useT();
+  const tRef = useRef(t);
+  useEffect(() => { tRef.current = t; });
   const [ids, setIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(!!userId);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +58,7 @@ export function FavouritesProvider({ children }: { children: ReactNode }) {
       if (userRef.current !== userId) return; // the account changed meanwhile, its list is gone
       // roll back only this hotel, other toggles may have happened meanwhile
       set(applyFavourite(idsRef.current, hotelId, !adding));
-      setError(favouriteErrorText(e as { status?: number; code?: string | null }, adding));
+      setError(favouriteErrorText(e as { status?: number; code?: string | null }, adding, tRef.current));
     } finally { busy.current.delete(hotelId); }
   }, [userId, set]);
 
@@ -68,7 +72,7 @@ export function FavouritesProvider({ children }: { children: ReactNode }) {
         const pending = takePendingFavourite();
         if (pending && !rows.some((r) => r.hotelId === pending)) void toggle(pending);
       })
-      .catch(() => { if (alive) setError('Favoriler yüklenemedi.'); })
+      .catch(() => { const t = tRef.current; if (alive) setError(t('Favoriler yüklenemedi.')); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [userId, set, toggle]);

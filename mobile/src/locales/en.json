@@ -1341,5 +1341,125 @@
     "other": "Showing {shown} of {count} flights"
   },
   "{label} artır": "Increase {label}",
-  "{label} azalt": "Decrease {label}"
+  "{label} azalt": "Decrease {label}",
+  "Açık bilet verildi: {code} (6 ay geçerli)": "Open ticket issued: {code} (valid for 6 months)",
+  "Başlangıca {count} saat kalaya kadar ücretsiz iptal": {
+    "one": "Free cancellation until {count} hour before the start",
+    "other": "Free cancellation until {count} hours before the start"
+  },
+  "Başlık en fazla {count} karakter olabilir.": {
+    "one": "The title can be at most {count} character.",
+    "other": "The title can be at most {count} characters."
+  },
+  "Bu aktarım yurt dışına yapılan bir aktarımdır ve KVKK madde 9 hükümlerine uygun olarak gerçekleştirilir. Rezervasyonunuz havayolunun ücret kurallarına ve Taşıma Koşullarına tabidir, check-in işlemini havayolunun sitesinden yaparsınız.": "This is a transfer abroad and is carried out in line with KVKK Article 9. Your booking is subject to the airline's fare rules and Conditions of Carriage, and you check in on the airline's website.",
+  "Bu sipariş iptal edilemez ({reason}).": "This order cannot be cancelled ({reason}).",
+  "Bu siparişte {count} puan kullanıldı": {
+    "one": "{count} point was used on this order",
+    "other": "{count} points were used on this order"
+  },
+  "Bu siparişten {count} puan kazandınız": {
+    "one": "You earned {count} point from this order",
+    "other": "You earned {count} points from this order"
+  },
+  "Destek kanalları: {channels}.": "Support channels: {channels}.",
+  "Kalan süre: {duration}": "Time left: {duration}",
+  "Kalkıştan {count} saat öncesine kadar tam iade.": {
+    "one": "Full refund up to {count} hour before departure.",
+    "other": "Full refund up to {count} hours before departure."
+  },
+  "Kalkıştan {count} saat öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before departure",
+    "other": "Free cancellation up to {count} hours before departure"
+  },
+  "Kaydediliyor...": "Saving...",
+  "Konu en fazla {count} karakter olabilir.": {
+    "one": "The subject can be at most {count} character.",
+    "other": "The subject can be at most {count} characters."
+  },
+  "Mesaj en fazla {count} karakter olabilir.": {
+    "one": "The message can be at most {count} character.",
+    "other": "The message can be at most {count} characters."
+  },
+  "Payınız: {amount}": "Your share: {amount}",
+  "Sipariş #{orderNo}": "Order #{orderNo}",
+  "Son arama: {city}, tüm şubeler, {date} {time}": "Last search: {city}, all branches, {date} {time}",
+  "Son arama: {city}, {dates}, {guests}": "Last search: {city}, {dates}, {guests}",
+  "Son arama: {from} - {to}, {date}": "Last search: {from} - {to}, {date}",
+  "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş": "Last search: {from} - {to}, {date} outbound, {returnDate} return",
+  "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş, {party}": "Last search: {from} - {to}, {date} outbound, {returnDate} return, {party}",
+  "Son arama: {from} - {to}, {date}, {party}": "Last search: {from} - {to}, {date}, {party}",
+  "Son arama: {place}, {date} {time}": "Last search: {place}, {date} {time}",
+  "Talebinize bu sayfadan yanıt verilir.": "Your request is answered on this page.",
+  "Tam iade süresi geçtiği için para iadesi yapılmaz. {amount} tutarında, 6 ay geçerli ve tüm otobüs firmalarında kullanılabilen açık bilet verilecek.": "The full refund period has passed, so no money is refunded. You will get an open ticket worth {amount}, valid for 6 months and usable with all bus companies.",
+  "Teslimden {count} saat öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before return",
+    "other": "Free cancellation up to {count} hours before return"
+  },
+  "Toplam: {amount}": "Total: {amount}",
+  "Varış {time} (ertesi gün) · {duration}": "Arrives {time} (next day) · {duration}",
+  "Varış {time} (ertesi gün) · {duration} · Aktarmasız": "Arrives {time} (next day) · {duration} · Direct",
+  "Varış {time} · {duration}": "Arrives {time} · {duration}",
+  "Varış {time} · {duration} · Aktarmasız": "Arrives {time} · {duration} · Direct",
+  "Yorum en fazla {count} karakter olabilir.": {
+    "one": "The review can be at most {count} character.",
+    "other": "The review can be at most {count} characters."
+  },
+  "bilinmeyen neden": "unknown reason",
+  "pazartesi": "Monday",
+  "{amount} iade edildi.": "{amount} refunded.",
+  "{amount} iade edilecek": "{amount} will be refunded",
+  "{city} · Tüm şubeler · {date} {time}": "{city} · All branches · {date} {time}",
+  "{count} bebek": {
+    "one": "{count} infant",
+    "other": "{count} infants"
+  },
+  "{count} gece": {
+    "one": "{count} night",
+    "other": "{count} nights"
+  },
+  "{count} puan = {amount} TL": {
+    "one": "{count} point = {amount} TL",
+    "other": "{count} points = {amount} TL"
+  },
+  "{count} puan hesabınıza geri yüklendi": {
+    "one": "{count} point was restored to your account",
+    "other": "{count} points were restored to your account"
+  },
+  "{count} puan ödemesi bekleyen siparişte ayrıldı.": {
+    "one": "{count} point is reserved on an order awaiting payment.",
+    "other": "{count} points are reserved on an order awaiting payment."
+  },
+  "{count} yetişkin": {
+    "one": "{count} adult",
+    "other": "{count} adults"
+  },
+  "{count} yolcu": {
+    "one": "{count} passenger",
+    "other": "{count} passengers"
+  },
+  "{count} yıldız": {
+    "one": "{count} star",
+    "other": "{count} stars"
+  },
+  "{count} çocuk": {
+    "one": "{count} child",
+    "other": "{count} children"
+  },
+  "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
+  "{hours} sa": "{hours} h",
+  "{hours} sa {minutes} dk": "{hours} h {minutes} min",
+  "{minutes} dk": "{minutes} min",
+  "{name} arkadaşlıktan çıkar": "Remove {name} from friends",
+  "{name} hesabı sizinle bölüşmek istiyor": "{name} wants to split with you",
+  "{name} isteğini kabul et": "Accept the request from {name}",
+  "{name} isteğini reddet": "Decline the request from {name}",
+  "{name}, {city}": "{name}, {city}",
+  "{score} / 5 ({count} değerlendirme)": {
+    "one": "{score} / 5 ({count} review)",
+    "other": "{score} / 5 ({count} reviews)"
+  },
+  "{stamp} saatine kadar tam iade.": "Full refund until {stamp}.",
+  "Çalışma saatleri: {hours}.": "Working hours: {hours}.",
+  "İlk fiyat: {price}": "First price: {price}",
+  "Şimdi: {price}": "Now: {price}"
 }

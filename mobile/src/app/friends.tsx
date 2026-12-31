@@ -10,10 +10,12 @@ import { useAsync } from '@/features/useAsync';
 import { friendsApi } from '@/features/split/api';
 import { FRIEND_REQUEST_SENT, isEmail, splitErrorMessage } from '@/features/split/rules';
 import { RowButton } from '@/features/split/SplitUi';
+import { useT } from '@/i18n/LanguageContext';
 
 export default function FriendsScreen() {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const friends = useAsync(() => friendsApi.list(), []);
   const requests = useAsync(() => friendsApi.requests(), []);
   const [email, setEmail] = useState('');
@@ -22,12 +24,12 @@ export default function FriendsScreen() {
 
   async function run(fn: () => Promise<unknown>, okText?: string) {
     setBusy(true); setMsg(null);
-    try { await fn(); if (okText) setMsg({ ok: true, text: okText }); friends.reload(); requests.reload(); }
-    catch (e) { setMsg({ ok: false, text: e instanceof ApiError ? splitErrorMessage(e) : e instanceof Error ? e.message : 'İşlem başarısız' }); }
+    try { await fn(); if (okText) setMsg({ ok: true, text: t(okText) }); friends.reload(); requests.reload(); }
+    catch (e) { setMsg({ ok: false, text: e instanceof ApiError ? splitErrorMessage(e) : e instanceof Error ? e.message : t('İşlem başarısız') }); }
     finally { setBusy(false); }
   }
   async function add() {
-    if (!isEmail(email)) { setMsg({ ok: false, text: 'Geçerli bir e-posta adresi girin.' }); return; }
+    if (!isEmail(email)) { setMsg({ ok: false, text: t('Geçerli bir e-posta adresi girin.') }); return; }
     await run(() => friendsApi.request(email), FRIEND_REQUEST_SENT);
     setEmail('');
   }
@@ -36,40 +38,40 @@ export default function FriendsScreen() {
   const outgoing = requests.data?.outgoing ?? [];
   const list = friends.data ?? [];
   return (
-    <StackScreen title="Arkadaşlarım">
-      <Section title="Arkadaş ekle">
-        <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
+    <StackScreen title={t('Arkadaşlarım')}>
+      <Section title={t('Arkadaş ekle')}>
+        <Field label={t('E-posta')} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
         {msg ? (msg.ok ? <SuccessNote text={msg.text} /> : <ErrorBanner message={msg.text} />) : null}
-        <Button title={busy ? 'İşleniyor...' : 'İstek gönder'} disabled={busy} onPress={add} />
+        <Button title={busy ? t('İşleniyor...') : t('İstek gönder')} disabled={busy} onPress={add} />
       </Section>
       {incoming.length > 0 ? (
-        <Section title="Gelen istekler">
+        <Section title={t('Gelen istekler')}>
           {incoming.map((r) => (
             <View key={r.id} style={s.row}>
               <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{r.displayName}</Text>
-              <RowButton title="Kabul et" label={`${r.displayName} isteğini kabul et`} disabled={busy} onPress={() => run(() => friendsApi.accept(r.id))} />
-              <RowButton title="Reddet" label={`${r.displayName} isteğini reddet`} tone="neutral" disabled={busy} onPress={() => run(() => friendsApi.decline(r.id))} />
+              <RowButton title={t('Kabul et')} label={t('{name} isteğini kabul et', { name: r.displayName })} disabled={busy} onPress={() => run(() => friendsApi.accept(r.id))} />
+              <RowButton title={t('Reddet')} label={t('{name} isteğini reddet', { name: r.displayName })} tone="neutral" disabled={busy} onPress={() => run(() => friendsApi.decline(r.id))} />
             </View>
           ))}
         </Section>
       ) : null}
       {outgoing.length > 0 ? (
-        <Section title="Gönderilen istekler">
+        <Section title={t('Gönderilen istekler')}>
           {outgoing.map((r) => (
             <View key={r.id} style={s.row}>
               <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{r.displayName}</Text>
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Yanıt bekleniyor</Text>
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Yanıt bekleniyor')}</Text>
             </View>
           ))}
         </Section>
       ) : null}
-      <Section title="Arkadaşlar">
+      <Section title={t('Arkadaşlar')}>
         {friends.error ? <ErrorBanner message={friends.error} /> : null}
-        {!friends.loading && !friends.error && list.length === 0 ? <EmptyNote icon="account-multiple-outline" text="Henüz arkadaşınız yok. E-posta ile istek gönderebilirsiniz." /> : null}
+        {!friends.loading && !friends.error && list.length === 0 ? <EmptyNote icon="account-multiple-outline" text={t('Henüz arkadaşınız yok. E-posta ile istek gönderebilirsiniz.')} /> : null}
         {list.map((f) => (
           <View key={f.userId} style={s.row}>
             <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{f.displayName}</Text>
-            <RowButton title="Çıkar" label={`${f.displayName} arkadaşlıktan çıkar`} tone="danger" disabled={busy} onPress={() => run(() => friendsApi.remove(f.userId))} />
+            <RowButton title={t('Çıkar')} label={t('{name} arkadaşlıktan çıkar', { name: f.displayName })} tone="danger" disabled={busy} onPress={() => run(() => friendsApi.remove(f.userId))} />
           </View>
         ))}
       </Section>

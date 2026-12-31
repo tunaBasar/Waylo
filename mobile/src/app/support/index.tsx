@@ -12,6 +12,7 @@ import { StatusPill } from '@/components/StatusPill';
 import { Hint, Icon, Section, useAccountStyles } from '@/features/account/AccountUi';
 import { space, type Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 const makeStyles = ({ color }: Theme) => StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
@@ -22,6 +23,7 @@ const makeStyles = ({ color }: Theme) => StyleSheet.create({
 
 export default function SupportList() {
   const router = useRouter();
+  const { t, locale } = useT();
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   const accountStyles = useAccountStyles();
@@ -38,31 +40,31 @@ export default function SupportList() {
   return (
     <View style={s.root}>
     <Stack.Screen options={{ headerShown: false }} />
-    <AppHeader title="Destek taleplerim" onBack={() => (router.canGoBack() ? router.back() : router.replace('/hotels'))} />
+    <AppHeader title={t('Destek taleplerim')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/hotels'))} />
     <ScrollView style={s.root} contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} accessibilityLabel="Yenile" />}>
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} accessibilityLabel={t('Yenile')} />}>
       <Section>
-        <Hint>{SUPPORT_HOURS_TEXT}</Hint>
-        <Pressable accessibilityRole="link" accessibilityLabel="Yardım ve sık sorulan sorular" onPress={() => router.push('/yardim' as Href)}>
-          <Text style={accountStyles.strong}>Yardım ve sık sorulan sorular</Text>
+        <Hint>{t(SUPPORT_HOURS_TEXT)}</Hint>
+        <Pressable accessibilityRole="link" accessibilityLabel={t('Yardım ve sık sorulan sorular')} onPress={() => router.push('/yardim' as Href)}>
+          <Text style={accountStyles.strong}>{t('Yardım ve sık sorulan sorular')}</Text>
         </Pressable>
       </Section>
-      {caps.data ? <Section><Hint>{capabilitiesText(caps.data)}</Hint></Section> : null}
-      <Button title="Yeni talep" onPress={() => router.push('/support/new' as Href)} />
-      <AsyncView<SupportCase[]> state={cases} isEmpty={(d) => d.length === 0} emptyText="Henüz destek talebiniz yok. Yeni talep açabilir ya da bir siparişinizin detayından talep oluşturabilirsiniz.">
+      {caps.data ? <Section><Hint>{capabilitiesText(caps.data, t)}</Hint></Section> : null}
+      <Button title={t('Yeni talep')} onPress={() => router.push('/support/new' as Href)} />
+      <AsyncView<SupportCase[]> state={cases} isEmpty={(d) => d.length === 0} emptyText={t('Henüz destek talebiniz yok. Yeni talep açabilir ya da bir siparişinizin detayından talep oluşturabilirsiniz.')}>
         {(list) => list.map((c) => (
           <Pressable key={c.id} accessibilityRole="button"
-            accessibilityLabel={`${c.subject}, ${STATUS_LABEL[c.status]}`}
+            accessibilityLabel={`${c.subject}, ${t(STATUS_LABEL[c.status])}`}
             onPress={() => router.push(`/support/${c.id}` as Href)}>
             <Section>
               <View style={s.rowLine}>
                 <View style={s.grow}>
                   <Text style={accountStyles.strong}>{c.subject}</Text>
-                  <Text style={accountStyles.meta}>{caseOrigin(c)} · {new Date(c.updatedAt).toLocaleString('tr-TR')}</Text>
+                  <Text style={accountStyles.meta}>{caseOrigin(c, t)} · {new Date(c.updatedAt).toLocaleString(locale)}</Text>
                 </View>
                 <Icon name="chevron-right" tint={color.outline} />
               </View>
-              <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={STATUS_LABEL[c.status]} />
+              <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={t(STATUS_LABEL[c.status])} />
             </Section>
           </Pressable>
         ))}

@@ -6,14 +6,16 @@ import { notificationHref, notificationTarget } from '@/features/notifications/t
 import { useAsync } from '@/features/useAsync';
 import { AsyncView } from '@/components/ui';
 import { StackScreen, useAccountStyles, Icon, Section } from '@/features/account/AccountUi';
+import { useT } from '@/i18n/LanguageContext';
 
 export default function Notifications() {
   const state = useAsync(() => notificationsApi.mine(), []);
   const accountStyles = useAccountStyles();
   const router = useRouter();
+  const { t, locale } = useT();
   return (
-    <StackScreen title="Bildirimler">
-      <AsyncView<AppNotification[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Bildiriminiz yok.">
+    <StackScreen title={t('Bildirimler')}>
+      <AsyncView<AppNotification[]> state={state} isEmpty={(d) => d.length === 0} emptyText={t('Bildiriminiz yok.')}>
         {(list) => list.map((n) => {
           const target = notificationTarget(n);
           const href = target ? notificationHref(target) : null;
@@ -25,7 +27,7 @@ export default function Notifications() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={accountStyles.strong}>{n.subject || n.type}</Text>
                 <Text style={accountStyles.body}>{n.body}</Text>
-                <Text style={accountStyles.meta}>{new Date(n.createdAt).toLocaleString('tr-TR')}</Text>
+                <Text style={accountStyles.meta}>{new Date(n.createdAt).toLocaleString(locale)}</Text>
               </View>
             </Pressable>
           </Section>

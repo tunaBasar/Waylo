@@ -1,3 +1,4 @@
+import { trT, translate, type TFn } from '@/i18n/i18n';
 import { fmtDate, parseIsoDate } from '@/features/dates';
 import { money } from '@/features/format';
 import { fold } from '@/features/places/fold';
@@ -25,12 +26,13 @@ export interface PriceAlert {
 
 export interface PriceAlertRequest { vertical: AlertVertical; origin: string; destination: string; travelDate: string; adults?: number }
 
-export const ALERT_CREATED_TEXT = 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.';
-export const ALERT_EXISTS_TEXT = 'Bu arama için alarmınız zaten var.';
-export const ALERT_LIMIT_TEXT = 'En fazla 10 aktif fiyat alarmınız olabilir.';
-export const ALERT_FAILED_TEXT = 'Fiyat alarmı kurulamadı. Tekrar deneyin.';
-export const ALERT_EMPTY_TEXT = 'Henüz fiyat alarmınız yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.';
-export const ALERT_DELETE_FAILED_TEXT = 'Fiyat alarmı silinemedi. Tekrar deneyin.';
+// Turkish source texts: the screens pass them through their t().
+export const ALERT_CREATED_TEXT = translate(null, 'tr', 'Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
+export const ALERT_EXISTS_TEXT = translate(null, 'tr', 'Bu arama için alarmınız zaten var.');
+export const ALERT_LIMIT_TEXT = translate(null, 'tr', 'En fazla 10 aktif fiyat alarmınız olabilir.');
+export const ALERT_FAILED_TEXT = translate(null, 'tr', 'Fiyat alarmı kurulamadı. Tekrar deneyin.');
+export const ALERT_EMPTY_TEXT = translate(null, 'tr', 'Henüz fiyat alarmınız yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.');
+export const ALERT_DELETE_FAILED_TEXT = translate(null, 'tr', 'Fiyat alarmı silinemedi. Tekrar deneyin.');
 
 export function flightAlertRequest(q: { from: string; to: string; date: string; adults: number }): PriceAlertRequest {
   return { vertical: 'FLIGHT', origin: q.from.trim().toUpperCase(), destination: q.to.trim().toUpperCase(), travelDate: q.date, adults: q.adults };
@@ -50,9 +52,9 @@ export function findExistingAlert(list: PriceAlert[], r: PriceAlertRequest): Pri
 }
 
 /** Turkish text of a failed create. */
-export function alertErrorText(err: { status?: number; code?: string | null }): string {
-  if (err.code === 'PRICE_ALERT_LIMIT') return ALERT_LIMIT_TEXT;
-  return ALERT_FAILED_TEXT;
+export function alertErrorText(err: { status?: number; code?: string | null }, t: TFn = trT): string {
+  if (err.code === 'PRICE_ALERT_LIMIT') return t(ALERT_LIMIT_TEXT);
+  return t(ALERT_FAILED_TEXT);
 }
 
 export const alertRoute = (a: Pick<PriceAlert, 'origin' | 'destination'>) => `${a.origin} → ${a.destination}`;
@@ -63,28 +65,29 @@ export function alertDateText(iso: string): string {
 }
 
 /** "2 yolcu" for flights (also "1 yolcu"), nothing for buses. */
-export const alertPassengersText = (a: Pick<PriceAlert, 'vertical' | 'adults'>): string | null => (a.vertical === 'FLIGHT' ? `${a.adults} yolcu` : null);
+export const alertPassengersText = (a: Pick<PriceAlert, 'vertical' | 'adults'>, t: TFn = trT): string | null => (a.vertical === 'FLIGHT' ? t('{count} yolcu', { count: a.adults }) : null);
 
-export function alertBaselineText(a: Pick<PriceAlert, 'baselinePrice' | 'currency'>): string | null {
-  return a.baselinePrice !== null && a.currency ? `İlk fiyat: ${money(a.baselinePrice, a.currency)}` : null;
+export function alertBaselineText(a: Pick<PriceAlert, 'baselinePrice' | 'currency'>, t: TFn = trT, locale = 'tr-TR'): string | null {
+  return a.baselinePrice !== null && a.currency ? t('İlk fiyat: {price}', { price: money(a.baselinePrice, a.currency, locale) }) : null;
 }
 
 /** Current minimum, or "Satışta yok" when nothing is on sale. */
-export function alertNowText(a: Pick<PriceAlert, 'lastPrice' | 'currency' | 'lastCheckedAt'>): string | null {
-  if (a.lastPrice !== null && a.currency) return `Şimdi: ${money(a.lastPrice, a.currency)}`;
-  return a.lastCheckedAt ? 'Satışta yok' : null;
+export function alertNowText(a: Pick<PriceAlert, 'lastPrice' | 'currency' | 'lastCheckedAt'>, t: TFn = trT, locale = 'tr-TR'): string | null {
+  if (a.lastPrice !== null && a.currency) return t('Şimdi: {price}', { price: money(a.lastPrice, a.currency, locale) });
+  return a.lastCheckedAt ? t('Satışta yok') : null;
 }
 
-export const alertStatusText = (a: Pick<PriceAlert, 'status'>) => (a.status === 'ACTIVE' ? 'Aktif' : 'Süresi doldu');
+export const alertStatusText = (a: Pick<PriceAlert, 'status'>, t: TFn = trT) => (a.status === 'ACTIVE' ? t('Aktif') : t('Süresi doldu'));
 
 /** Screen row: one line per fact, empty facts left out (no fake data). */
-export function alertRowLines(a: PriceAlert): string[] {
-  return [`${alertDateText(a.travelDate)}${alertPassengersText(a) ? ` · ${alertPassengersText(a)}` : ''}`, alertBaselineText(a), alertNowText(a)]
+export function alertRowLines(a: PriceAlert, t: TFn = trT, locale = 'tr-TR'): string[] {
+  const who = alertPassengersText(a, t);
+  return [`${alertDateText(a.travelDate)}${who ? ` · ${who}` : ''}`, alertBaselineText(a, t, locale), alertNowText(a, t, locale)]
     .filter((x): x is string => x !== null);
 }
 
-export function alertRowLabel(a: PriceAlert): string {
-  return [alertRoute(a), ...alertRowLines(a), alertStatusText(a)].join(', ');
+export function alertRowLabel(a: PriceAlert, t: TFn = trT, locale = 'tr-TR'): string {
+  return [alertRoute(a), ...alertRowLines(a, t, locale), alertStatusText(a, t)].join(', ');
 }
 
 /** Tab path that re-opens the search of an alert: the bus tab reads from/to/date, the flights tab takes no params. */

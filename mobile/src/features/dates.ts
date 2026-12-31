@@ -1,4 +1,5 @@
 /** Local-calendar date helpers. Never go through toISOString (that shifts the day by timezone). */
+import { trT, type TFn } from '@/i18n/i18n';
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 export const isoDate = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
@@ -30,17 +31,17 @@ export const fmtDate = (d: Date) => `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.
 export const fmtTime = (d: Date) => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
 
 /** Returns an error message or null. Dates are ISO yyyy-mm-dd, `today` injectable for tests. */
-export function validateStayDates(checkIn: string, checkOut: string, today: Date = istanbulToday()): string | null {
+export function validateStayDates(checkIn: string, checkOut: string, today: Date = istanbulToday(), t: TFn = trT): string | null {
   const a = parseIsoDate(checkIn);
   const b = parseIsoDate(checkOut);
-  if (!a || !b) return 'Geçerli tarih seçin.';
-  if (a < new Date(today.getFullYear(), today.getMonth(), today.getDate())) return 'Giriş tarihi geçmişte olamaz.';
-  if (b <= a) return 'Çıkış tarihi giriş tarihinden sonra olmalı.';
+  if (!a || !b) return t('Geçerli tarih seçin.');
+  if (a < new Date(today.getFullYear(), today.getMonth(), today.getDate())) return t('Giriş tarihi geçmişte olamaz.');
+  if (b <= a) return t('Çıkış tarihi giriş tarihinden sonra olmalı.');
   return null;
 }
 
-export function validateRentalTimes(pickupAt: Date, returnAt: Date, now: Date = new Date()): string | null {
-  if (pickupAt.getTime() < now.getTime()) return 'Alış zamanı geçmişte olamaz.';
-  if (returnAt.getTime() <= pickupAt.getTime()) return 'Teslim zamanı alıştan sonra olmalı.';
+export function validateRentalTimes(pickupAt: Date, returnAt: Date, now: Date = new Date(), t: TFn = trT): string | null {
+  if (pickupAt.getTime() < now.getTime()) return t('Alış zamanı geçmişte olamaz.');
+  if (returnAt.getTime() <= pickupAt.getTime()) return t('Teslim zamanı alıştan sonra olmalı.');
   return null;
 }

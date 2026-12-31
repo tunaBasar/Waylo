@@ -13,28 +13,30 @@ import { StatusPill } from '@/components/StatusPill';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 function AlertRow({ alert, onOpen, onRemove, error, busy }: {
   alert: PriceAlert; onOpen: () => void; onRemove: () => void; error: string | null; busy: boolean;
 }) {
   const s = useStyles(makeStyles);
+  const { t, locale } = useT();
   const route = alertRoute(alert);
   return (
     <View style={s.card}>
-      <View accessible accessibilityLabel={alertRowLabel(alert)} style={s.info}>
+      <View accessible accessibilityLabel={alertRowLabel(alert, t, locale)} style={s.info}>
         <View style={s.head}>
           <Text style={s.route}>{route}</Text>
-          <StatusPill tone={alert.status === 'ACTIVE' ? 'success' : 'warning'} text={alertStatusText(alert)} />
+          <StatusPill tone={alert.status === 'ACTIVE' ? 'success' : 'warning'} text={alertStatusText(alert, t)} />
         </View>
-        {alertRowLines(alert).map((l) => <Text key={l} style={s.line}>{l}</Text>)}
+        {alertRowLines(alert, t, locale).map((l) => <Text key={l} style={s.line}>{l}</Text>)}
       </View>
       {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.err}>{error}</Text> : null}
       <View style={s.actions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Aramayı aç: ${route}`} onPress={onOpen} style={s.action}>
-          <Text style={s.actionText}>Aramayı aç</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Aramayı aç: {route}', { route })} onPress={onOpen} style={s.action}>
+          <Text style={s.actionText}>{t('Aramayı aç')}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Sil: ${route}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onRemove} style={[s.action, busy && s.busy]}>
-          <Text style={s.deleteText}>Sil</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Sil: {route}', { route })} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onRemove} style={[s.action, busy && s.busy]}>
+          <Text style={s.deleteText}>{t('Sil')}</Text>
         </Pressable>
       </View>
     </View>
@@ -43,6 +45,7 @@ function AlertRow({ alert, onOpen, onRemove, error, busy }: {
 
 export default function PriceAlerts() {
   const router = useRouter();
+  const { t } = useT();
   const state = useAsync(() => priceAlertsApi.list(), []);
   const [removed, setRemoved] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -55,20 +58,20 @@ export default function PriceAlerts() {
       await priceAlertsApi.remove(id);
       setRemoved((cur) => [...cur, id]);
     } catch {
-      setErrors((cur) => ({ ...cur, [id]: ALERT_DELETE_FAILED_TEXT }));
+      setErrors((cur) => ({ ...cur, [id]: t(ALERT_DELETE_FAILED_TEXT) }));
     } finally { setBusyId(null); }
   }
 
   const rows = state.data ? state.data.filter((a) => !removed.includes(a.id)) : null;
   return (
-    <StackScreen title="Fiyat alarmlarım">
+    <StackScreen title={t('Fiyat alarmlarım')}>
       <AsyncView<PriceAlert[]> state={{ ...state, data: rows }} isEmpty={(d) => d.length === 0} emptyText="">
         {(list) => list.map((a) => (
           <AlertRow key={a.id} alert={a} busy={busyId === a.id} error={errors[a.id] || null}
             onOpen={() => router.navigate(alertSearchHref(a) as Href)} onRemove={() => { void remove(a.id); }} />
         ))}
       </AsyncView>
-      {!state.loading && !state.error && rows !== null && rows.length === 0 ? <EmptyNote icon="bell-outline" text={ALERT_EMPTY_TEXT} /> : null}
+      {!state.loading && !state.error && rows !== null && rows.length === 0 ? <EmptyNote icon="bell-outline" text={t(ALERT_EMPTY_TEXT)} /> : null}
     </StackScreen>
   );
 }

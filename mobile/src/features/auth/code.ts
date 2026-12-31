@@ -1,4 +1,4 @@
-import { trText, type TFn } from '@/i18n/tr';
+import { trT, type TFn } from '@/i18n/i18n';
 
 /**
  * D72 e-mail codes and D73 remember me on mobile. Pure helpers so jest can check them without React Native.
@@ -41,6 +41,6 @@ export function resetHref(email: string): string {
   return `/reset-password?email=${encodeURIComponent(email)}`;
 }
 
-export function resendLabel(secondsLeft: number, t: TFn = trText): string {
+export function resendLabel(secondsLeft: number, t: TFn = trT): string {
   return secondsLeft > 0 ? t('Kodu tekrar gönder ({secondsLeft} sn)', { secondsLeft }) : t('Kodu tekrar gönder');
 }

@@ -2,8 +2,7 @@
 import type { FlightOffer, TripOffer } from '@/api';
 import { offerGroupTotal } from '@/features/flights/passengers';
 import { travelMinutes } from '@/features/travelTime';
-import { translate } from '@/i18n/i18n';
-import { trText, type TFn } from '@/i18n/tr';
+import { translate, trT, type TFn } from '@/i18n/i18n';
 
 export type SortKey = 'price' | 'early' | 'late' | 'short';
 export type Slot = 'morning' | 'noon' | 'evening' | 'night';
@@ -102,7 +101,7 @@ export function companyCounts<T>(items: T[], row: (t: T) => ResultRow): { name: 
   return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
 }
 
-export const cabinLabel = (c: string, t: TFn = trText): string => (c === 'ECONOMY' ? t('Ekonomi') : c === 'BUSINESS' ? t('Business') : c === 'PREMIUM_ECONOMY' ? t('Premium Ekonomi') : c === 'FIRST' ? t('First') : c);
+export const cabinLabel = (c: string, t: TFn = trT): string => (c === 'ECONOMY' ? t('Ekonomi') : c === 'BUSINESS' ? t('Business') : c === 'PREMIUM_ECONOMY' ? t('Premium Ekonomi') : c === 'FIRST' ? t('First') : c);
 
 /** Cabins to offer as a filter: only when the day has two or more different cabins (Ekonomi first). */
 export function cabinOptions<T>(items: T[], row: (t: T) => ResultRow): string[] {
@@ -130,7 +129,7 @@ export const activeFilterCount = (f: ResultFilters): number => f.companies.lengt
 export const NO_MATCH_TEXT = translate(null, 'tr', 'Bu filtrelerle sonuç yok.');
 
 /** "7 uçuştan 3 tanesi gösteriliyor" / "5 seferden 2 tanesi gösteriliyor"; NO_MATCH_TEXT when none is left. */
-export function summaryText(kind: ResultKind, total: number, shown: number, t: TFn = trText): string {
+export function summaryText(kind: ResultKind, total: number, shown: number, t: TFn = trT): string {
   if (total > 0 && shown === 0) return t(NO_MATCH_TEXT);
   const v = { count: total, shown };
   return kind === 'flight' ? t('{count} uçuştan {shown} tanesi gösteriliyor', v) : kind === 'car' ? t('{count} araçtan {shown} tanesi gösteriliyor', v)
@@ -138,8 +137,8 @@ export function summaryText(kind: ResultKind, total: number, shown: number, t: T
 }
 
 export const companyChipLabel = (name: string, count: number): string => `${name} (${count})`;
-export const slotChipLabel = (s: Slot, t: TFn = trText): string => { const o = SLOT_OPTIONS.find((x) => x.key === s); return o ? `${t(o.name)} ${o.range}` : s; };
-export const sortLabel = (k: SortKey, t: TFn = trText): string => t((SORT_OPTIONS.find((o) => o.key === k) ?? SORT_OPTIONS[0]).label);
+export const slotChipLabel = (s: Slot, t: TFn = trT): string => { const o = SLOT_OPTIONS.find((x) => x.key === s); return o ? `${t(o.name)} ${o.range}` : s; };
+export const sortLabel = (k: SortKey, t: TFn = trT): string => t((SORT_OPTIONS.find((o) => o.key === k) ?? SORT_OPTIONS[0]).label);
 
 export function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];

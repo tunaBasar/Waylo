@@ -10,12 +10,14 @@ import { cartBadge } from '@/features/plan/home';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /** Compact D103 tab header (PHOTO-LED-DESIGN-CONTRACT 7.1): title, "Giriş yap" for guests, cart with its count badge. */
 export function ExploreHeader({ title, onLogin }: { title: string; onLogin?: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { t } = useT();
   const { items } = useCart();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
@@ -25,11 +27,11 @@ export function ExploreHeader({ title, onLogin }: { title: string; onLogin?: () 
     <View style={[s.bar, { paddingTop: insets.top + space.sm }]}>
       <Text accessibilityRole="header" numberOfLines={1} style={[type.headlineLg, s.title]}>{title}</Text>
       {!user && onLogin ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Giriş yap" onPress={onLogin} style={s.login}>
-          <Text style={[type.labelLg, { color: color.primary }]}>Giriş yap</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Giriş yap')} onPress={onLogin} style={s.login}>
+          <Text style={[type.labelLg, { color: color.primary }]}>{t('Giriş yap')}</Text>
         </Pressable>
       ) : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={badge ? `Sepet, ${items.length} ürün` : 'Sepet'} onPress={openCart} style={s.iconBtn}>
+      <Pressable accessibilityRole="button" accessibilityLabel={badge ? t('Sepet, {items} ürün', { items: items.length }) : t('Sepet')} onPress={openCart} style={s.iconBtn}>
         <MaterialCommunityIcons name="cart-outline" size={24} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
         {badge ? <View style={s.badge}><Text style={[type.labelSm, s.badgeText]}>{badge}</Text></View> : null}
       </Pressable>

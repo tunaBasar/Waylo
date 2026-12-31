@@ -242,7 +242,7 @@ export function HotelFilterBar({ value, onChange, counts }: HotelBarProps) {
               <Text style={s.groupTitle}>{t('Yıldız')}</Text>
               <View style={s.wrap}>
                 {counts.stars.map((o) => (
-                  <Chip key={o.star} label={t('{star} yıldız ({count})', { star: o.star, count: o.count })} text={t('{star} yıldız', { star: o.star })} mono={`(${o.count})`}
+                  <Chip key={o.star} label={t('{star} yıldız ({count})', { star: o.star, count: o.count })} text={t('{count} yıldız', { count: o.star })} mono={`(${o.count})`}
                     on={value.stars.includes(o.star)} onPress={() => onChange({ ...value, stars: toggle(value.stars, o.star) })} />
                 ))}
               </View>

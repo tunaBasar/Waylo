@@ -13,6 +13,7 @@ import type { RatingChip } from '@/features/hotel/detail';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 export type MapHotel = {
   id: string;
@@ -35,6 +36,7 @@ export type MapHotel = {
  */
 export function ResultsMap({ hotels, onOpen, onList }: { hotels: MapHotel[]; onOpen: (id: string) => void; onList: () => void }) {
   const theme = useTheme();
+  const { t } = useT();
   const { color, type } = theme;
   const s = useStyles(makeStyles);
   const ref = useRef<MapView>(null);
@@ -69,9 +71,9 @@ export function ResultsMap({ hotels, onOpen, onList }: { hotels: MapHotel[]; onO
       ) : null}
 
       <View style={s.listFab} pointerEvents="box-none">
-        <Pressable accessibilityRole="button" accessibilityLabel="Liste" onPress={onList} tone="surface" style={s.fab} testID="map-back-to-list">
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Liste')} onPress={onList} tone="surface" style={s.fab} testID="map-back-to-list">
           <MaterialCommunityIcons name="format-list-bulleted" size={18} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text style={[type.labelLg, { color: color.onSurface }]}>Liste</Text>
+          <Text style={[type.labelLg, { color: color.onSurface }]}>{t('Liste')}</Text>
         </Pressable>
       </View>
 
@@ -92,12 +94,12 @@ export function ResultsMap({ hotels, onOpen, onList }: { hotels: MapHotel[]; onO
               <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{sel.place}</Text>
               {sel.nightly ? <Text style={[type.titleMd, { color: color.onSurface }]}>{nightlyLine(sel.nightly)}</Text> : null}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={() => setSelected(null)} style={s.close} testID="map-card-close">
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Kapat')} onPress={() => setSelected(null)} style={s.close} testID="map-card-close">
               <MaterialCommunityIcons name="close" size={22} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
             </Pressable>
           </View>
           {sel.cover ? <CoverCredit credit={sel.coverCredit ?? null} padded={false} /> : null}
-          <Button title="Oteli görün" onPress={() => onOpen(sel.id)} />
+          <Button title={t('Oteli görün')} onPress={() => onOpen(sel.id)} />
         </View>
       ) : null}
     </View>

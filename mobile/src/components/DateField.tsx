@@ -7,7 +7,7 @@ import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
-import { trText, type TFn } from '@/i18n/tr';
+import { trT, type TFn } from '@/i18n/i18n';
 import { fmtTime, isoDate } from '@/features/dates';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -20,7 +20,7 @@ const daysShort = (t: TFn) => [t('Paz'), t('Pzt'), t('Sal'), t('Çar'), t('Per')
  * Turkish date text for field rows: "16 Aralık Çarşamba"; compact "16 Ara Çar"; another year adds the year
  * ("3 Mart 2001 Cumartesi"). No Intl, so Hermes and the web render the same text.
  */
-export function longTrDate(d: Date, compact = false, now: Date = new Date(), t: TFn = trText): string {
+export function longTrDate(d: Date, compact = false, now: Date = new Date(), t: TFn = trT): string {
   const month = compact ? months(t)[d.getMonth()].slice(0, 3) : months(t)[d.getMonth()];
   const day = (compact ? daysShort(t) : days(t))[d.getDay()];
   const year = d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : '';

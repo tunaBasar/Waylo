@@ -1,6 +1,7 @@
 import { api } from '@/api';
 import type { AirportSuggestion, CitySuggestion, Terminal } from '@/api';
 import { distinctCities, type Suggestion } from './fold';
+import { trT, type TFn } from '@/i18n/i18n';
 
 export const MAX_SUGGESTIONS = 8;
 
@@ -27,11 +28,11 @@ export const airportSuggestions = async (q: string): Promise<Suggestion[]> =>
 
 export interface FlightPlace { iataCode: string; name: string; cityName?: string | null; countryCode?: string | null; type?: string | null }
 
-export function flightPlaceToSuggestion(p: FlightPlace): Suggestion {
+export function flightPlaceToSuggestion(p: FlightPlace, t: TFn = trT): Suggestion {
   const city = p.type === 'city';
   return {
     key: `${p.type ?? 'airport'}-${p.iataCode}`,
-    title: city ? `${p.name} (tüm havalimanları, ${p.iataCode})` : `${p.name} (${p.iataCode})`,
+    title: city ? t('{name} (tüm havalimanları, {iataCode})', { name: p.name, iataCode: p.iataCode }) : `${p.name} (${p.iataCode})`,
     ...(p.cityName ? { subtitle: p.cityName } : {}),
     value: p.iataCode,
   };
@@ -42,7 +43,7 @@ export const flightPlaceSuggestions = async (q: string): Promise<Suggestion[]> =
   const text = q.trim().slice(0, 50);
   if (text.length < 2) return [];
   try {
-    return (await api.get<FlightPlace[]>(`/api/flight-places?${new URLSearchParams({ q: text }).toString()}`)).map(flightPlaceToSuggestion);
+    return (await api.get<FlightPlace[]>(`/api/flight-places?${new URLSearchParams({ q: text }).toString()}`)).map((p) => flightPlaceToSuggestion(p));
   } catch {
     return airportSuggestions(q);
   }

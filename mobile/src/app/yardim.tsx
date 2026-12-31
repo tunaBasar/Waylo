@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
-import { FAQ_GROUPS, filterFaq } from '@/features/help/faq';
+import { faqGroups, filterFaq } from '@/features/help/faq';
 import { SUPPORT_HOURS_TEXT } from '@/features/support/hours';
 import { Hint, Icon, Section, StackScreen } from '@/features/account/AccountUi';
 import { MIN_TOUCH, space, type Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 const makeStyles = ({ color, radius }: Theme) => StyleSheet.create({
   search: { minHeight: MIN_TOUCH, borderRadius: radius.lg, backgroundColor: color.surfaceContainer, paddingHorizontal: space.md },
@@ -34,14 +35,15 @@ function Question({ q, a, open }: { q: string; a: string; open: boolean }) {
 export default function Help() {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const [query, setQuery] = useState('');
-  const groups = useMemo(() => filterFaq(FAQ_GROUPS, query), [query]);
+  const groups = useMemo(() => filterFaq(faqGroups(t), query), [query, t]);
   const searching = query.trim().length > 0;
   return (
-    <StackScreen title="Yardım ve sık sorulan sorular" subtitle={SUPPORT_HOURS_TEXT}>
-      <TextInput accessibilityLabel="Sorularda ara" placeholder="Örneğin: iptal, otobüs, check-in" placeholderTextColor={color.outline}
+    <StackScreen title={t('Yardım ve sık sorulan sorular')} subtitle={t(SUPPORT_HOURS_TEXT)}>
+      <TextInput accessibilityLabel={t('Sorularda ara')} placeholder={t('Örneğin: iptal, otobüs, check-in')} placeholderTextColor={color.outline}
         value={query} onChangeText={setQuery} autoCorrect={false} style={[s.search, type.bodyLg, { color: color.onSurface }]} />
-      {groups.length === 0 ? <Hint>Aramanızla eşleşen soru yok. Başka bir sözcük deneyin.</Hint> : null}
+      {groups.length === 0 ? <Hint>{t('Aramanızla eşleşen soru yok. Başka bir sözcük deneyin.')}</Hint> : null}
       {groups.map((g) => (
         <Section key={g.id} title={g.title}>
           {g.items.map((i) => <Question key={i.q} q={i.q} a={i.a} open={searching} />)}

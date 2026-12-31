@@ -7,6 +7,7 @@ import { initials } from '@/components/explore/initials';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -14,6 +15,7 @@ type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 /** D103 account header card (PHOTO-LED-DESIGN-CONTRACT 7.3): avatar, name, e-mail, verified chip. */
 export function AccountHeaderCard({ firstName, lastName, email, verified }: { firstName: string; lastName: string; email: string; verified: boolean }) {
   const { color, type } = useTheme();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   return (
     <View style={s.card}>
@@ -25,7 +27,7 @@ export function AccountHeaderCard({ firstName, lastName, email, verified }: { fi
         <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{email}</Text>
         <View style={[s.chip, { backgroundColor: verified ? color.primaryContainer : color.surfaceContainer }]}>
           <MaterialCommunityIcons name={verified ? 'check-decagram' : 'alert-circle-outline'} size={16} color={verified ? color.onPrimaryContainer : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text style={[type.labelSm, { color: verified ? color.onPrimaryContainer : color.onSurfaceVariant }]}>{verified ? 'E-posta doğrulandı' : 'E-posta doğrulanmadı'}</Text>
+          <Text style={[type.labelSm, { color: verified ? color.onPrimaryContainer : color.onSurfaceVariant }]}>{verified ? t('E-posta doğrulandı') : t('E-posta doğrulanmadı')}</Text>
         </View>
       </View>
     </View>

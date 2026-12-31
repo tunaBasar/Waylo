@@ -1,8 +1,12 @@
-export const VERTICAL_TR: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
-export const verticalText = (v: string) => VERTICAL_TR[v] ?? v;
+import { trT, type TFn } from '@/i18n/i18n';
 
-export const money = (v: number, currency: string) => {
-  try { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v); }
+const verticalNames = (t: TFn): Record<string, string> => ({ HOTEL: t('Otel'), CAR: t('Araç'), FLIGHT: t('Uçuş'), BUS: t('Otobüs') });
+export const VERTICAL_TR: Record<string, string> = verticalNames(trT);
+export const verticalText = (v: string, t: TFn = trT) => verticalNames(t)[v] ?? v;
+
+/** `locale` is the language's number locale (useT().locale); the default keeps today's Turkish text. */
+export const money = (v: number, currency: string, locale = 'tr-TR') => {
+  try { return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v); }
   catch { return `${v.toFixed(2)} ${currency}`; }
 };
 
@@ -25,21 +29,24 @@ export function fmtLocal(iso: string | null | undefined): string {
 }
 
 /** Same labels as the web order page. */
-export const VOUCHER_STATUS_TR: Record<string, string> = {
-  ACTIVE: 'Geçerli', REDEEMED: 'Kullanıldı', VOID: 'İptal edildi', NO_SHOW: 'Gelinmedi',
-};
-export const voucherStatusText = (s: string) => VOUCHER_STATUS_TR[s] ?? s;
+const voucherStatuses = (t: TFn): Record<string, string> => ({
+  ACTIVE: t('Geçerli'), REDEEMED: t('Kullanıldı'), VOID: t('İptal edildi'), NO_SHOW: t('Gelinmedi'),
+});
+export const VOUCHER_STATUS_TR: Record<string, string> = voucherStatuses(trT);
+export const voucherStatusText = (s: string, t: TFn = trT) => voucherStatuses(t)[s] ?? s;
 
-export const ORDER_STATUS_TR: Record<string, string> = {
-  PENDING: 'Ödeme bekleniyor', CONFIRMED: 'Onaylandı', CANCELLED: 'İptal edildi', EXPIRED: 'Süresi doldu',
-};
+const orderStatuses = (t: TFn): Record<string, string> => ({
+  PENDING: t('Ödeme bekleniyor'), CONFIRMED: t('Onaylandı'), CANCELLED: t('İptal edildi'), EXPIRED: t('Süresi doldu'),
+});
+export const ORDER_STATUS_TR: Record<string, string> = orderStatuses(trT);
 
-export const ORDER_EXPIRED_NOTE = 'Ödeme süresi içinde tamamlanmadığı için rezervasyon tutmaları sona erdi. Ödeme yapılamaz, lütfen yeniden arama yapın.';
+const orderExpiredNote = (t: TFn) => t('Ödeme süresi içinde tamamlanmadığı için rezervasyon tutmaları sona erdi. Ödeme yapılamaz, lütfen yeniden arama yapın.');
+export const ORDER_EXPIRED_NOTE = orderExpiredNote(trT);
 
 /** Known statuses get a Turkish label, unknown future ones show raw in a neutral badge. */
-export function orderStatusInfo(status: string): { label: string; known: boolean; note: string | null } {
-  const label = ORDER_STATUS_TR[status];
-  return { label: label ?? status, known: label !== undefined, note: status === 'EXPIRED' ? ORDER_EXPIRED_NOTE : null };
+export function orderStatusInfo(status: string, t: TFn = trT): { label: string; known: boolean; note: string | null } {
+  const label = orderStatuses(t)[status];
+  return { label: label ?? status, known: label !== undefined, note: status === 'EXPIRED' ? orderExpiredNote(t) : null };
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -78,12 +85,13 @@ export function offerPolicyText(
   daysBefore: number | null | undefined,
   checkIn: string | null | undefined,
   now: Date = new Date(),
+  t: TFn = trT,
 ): string {
-  if (policy === 'NON_REFUNDABLE') return 'İade edilmez';
-  if (daysBefore == null || !checkIn) return 'Ücretsiz iptal koşulu için giriş tarihi seçin';
+  if (policy === 'NON_REFUNDABLE') return t('İade edilmez');
+  if (daysBefore == null || !checkIn) return t('Ücretsiz iptal koşulu için giriş tarihi seçin');
   const deadline = shiftIso(checkIn, daysBefore);
-  if (deadline <= localTodayIso(now)) return 'İade edilmez (ücretsiz iptal süresi geçti)';
-  return `${prevDayDmy(deadline)} gün sonuna kadar ücretsiz iptal`;
+  if (deadline <= localTodayIso(now)) return t('İade edilmez (ücretsiz iptal süresi geçti)');
+  return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(deadline) });
 }
 
 /** Order card (after booking), from the stored snapshot. No Turkish suffix is ever appended to a time. */
@@ -92,49 +100,51 @@ export function orderPolicyText(
   hours: number | null | undefined,
   freeCancellationUntil: string | null | undefined,
   now: Date = new Date(),
+  t: TFn = trT,
 ): string {
-  if (policy === 'NON_REFUNDABLE') return 'İade edilmez';
+  if (policy === 'NON_REFUNDABLE') return t('İade edilmez');
   if (freeCancellationUntil) {
-    if (new Date(freeCancellationUntil).getTime() <= now.getTime()) return 'İade edilmez (ücretsiz iptal süresi geçti)';
+    if (new Date(freeCancellationUntil).getTime() <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
     const stamp = fmtIstanbul(freeCancellationUntil); // "dd.MM.yyyy HH:mm"
     if (stamp.endsWith(' 00:00')) {
       const [d, m, y] = stamp.slice(0, 10).split('.');
-      return `${prevDayDmy(`${y}-${m}-${d}`)} gün sonuna kadar ücretsiz iptal`;
+      return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(`${y}-${m}-${d}`) });
     }
-    return `${stamp} saatine kadar ücretsiz iptal`;
+    return t('{stamp} saatine kadar ücretsiz iptal', { stamp });
   }
-  if (policy === 'FREE_UNTIL' && hours != null) return `Başlangıca ${hours} saat kalaya kadar ücretsiz iptal`;
-  return 'Hizmet başlangıcına kadar ücretsiz iptal';
+  if (policy === 'FREE_UNTIL' && hours != null) return t('Başlangıca {count} saat kalaya kadar ücretsiz iptal', { count: hours });
+  return t('Hizmet başlangıcına kadar ücretsiz iptal');
 }
 
-export function refundText(amount: number, currency: string): string {
-  return amount > 0 ? `${money(amount, currency)} iade edilecek` : 'İade yapılmayacak';
+export function refundText(amount: number, currency: string, t: TFn = trT, locale = 'tr-TR'): string {
+  return amount > 0 ? t('{amount} iade edilecek', { amount: money(amount, currency, locale) }) : t('İade yapılmayacak');
 }
 
 /** Cancel dialog (BUS-COMPLIANCE-CONTRACT.md section 5), same texts as the web: refund and/or the 6-month open ticket. */
 export function cancelPreviewText(totalRefund: number, currency: string,
-  items: { outcome?: string | null; chargedAmount?: number | null }[] | null | undefined): string {
+  items: { outcome?: string | null; chargedAmount?: number | null }[] | null | undefined, t: TFn = trT, locale = 'tr-TR'): string {
   const open = (items ?? []).filter((i) => i.outcome === 'OPEN_TICKET').reduce((sum, i) => sum + (i.chargedAmount ?? 0), 0);
-  if (!(open > 0)) return refundText(totalRefund, currency);
-  const ticket = `Tam iade süresi geçtiği için para iadesi yapılmaz. ${money(open, currency)} tutarında, 6 ay geçerli ve tüm otobüs firmalarında kullanılabilen açık bilet verilecek.`;
-  return totalRefund > 0 ? `${refundText(totalRefund, currency)}. ${ticket}` : ticket;
+  if (!(open > 0)) return refundText(totalRefund, currency, t, locale);
+  const ticket = t('Tam iade süresi geçtiği için para iadesi yapılmaz. {amount} tutarında, 6 ay geçerli ve tüm otobüs firmalarında kullanılabilen açık bilet verilecek.', { amount: money(open, currency, locale) });
+  return totalRefund > 0 ? `${refundText(totalRefund, currency, t, locale)}. ${ticket}` : ticket;
 }
 
-export function cancelBlockedText(reason: string | null | undefined): string {
-  if (reason === 'DEPARTED') return 'Otobüs kalkış yaptı, bilet iptal edilemez.';
-  return `Bu sipariş iptal edilemez (${reason ?? 'bilinmeyen neden'}).`;
+export function cancelBlockedText(reason: string | null | undefined, t: TFn = trT): string {
+  if (reason === 'DEPARTED') return t('Otobüs kalkış yaptı, bilet iptal edilemez.');
+  return t('Bu sipariş iptal edilemez ({reason}).', { reason: reason ?? t('bilinmeyen neden') });
 }
 
 /** PERSONA-FIXES 9.4: the one refund sentence of screen, mail and help (same as frontend/src/lib/cancellation.ts). */
-export const REFUND_BANK_NOTE = 'Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.';
-export const refundDoneText = (refund: string): string => `${refund} iade edildi. ${REFUND_BANK_NOTE}`;
+const refundBankNote = (t: TFn) => t('Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.');
+export const REFUND_BANK_NOTE = refundBankNote(trT);
+export const refundDoneText = (refund: string, t: TFn = trT): string => `${t('{amount} iade edildi.', { amount: refund })} ${refundBankNote(t)}`;
 
 /** Order item result after cancel, with the open ticket code (section 5.2). */
-export function itemOutcomeText(outcome: string, refund: string, openTicketCode?: string | null): string {
-  if (outcome === 'REFUND') return refundDoneText(refund);
-  if (outcome === 'NO_SHOW') return 'Gelinmedi, iade yapılmadı';
-  if (outcome === 'OPEN_TICKET') return openTicketCode ? `Açık bilet verildi: ${openTicketCode} (6 ay geçerli)` : 'Açık bilet verildi (6 ay geçerli)';
-  return 'İade yapılmadı';
+export function itemOutcomeText(outcome: string, refund: string, openTicketCode?: string | null, t: TFn = trT): string {
+  if (outcome === 'REFUND') return refundDoneText(refund, t);
+  if (outcome === 'NO_SHOW') return t('Gelinmedi, iade yapılmadı');
+  if (outcome === 'OPEN_TICKET') return openTicketCode ? t('Açık bilet verildi: {code} (6 ay geçerli)', { code: openTicketCode }) : t('Açık bilet verildi (6 ay geçerli)');
+  return t('İade yapılmadı');
 }
 
 /** Display only: old hotel orders stored "2026-11-27-2026-11-29, 2 gece, 1 oda". Shows the leading ISO range as dd.MM.yyyy-dd.MM.yyyy. */
@@ -143,21 +153,22 @@ export function displayItemText(text: string | null | undefined): string {
   return text.replace(/^(\d{4})-(\d{2})-(\d{2})-(\d{4})-(\d{2})-(\d{2})(?=\D|$)/, '$3.$2.$1-$6.$5.$4');
 }
 
-export const MEAL_PLAN_TR: Record<string, string> = {
-  ROOM_ONLY: 'Sadece oda', BREAKFAST: 'Kahvaltı dahil', HALF_BOARD: 'Yarım pansiyon',
-  FULL_BOARD: 'Tam pansiyon', ALL_INCLUSIVE: 'Her şey dahil',
-};
-export const mealPlanText = (code: string) => MEAL_PLAN_TR[code] ?? code;
+const mealPlans = (t: TFn): Record<string, string> => ({
+  ROOM_ONLY: t('Sadece oda'), BREAKFAST: t('Kahvaltı dahil'), HALF_BOARD: t('Yarım pansiyon'),
+  FULL_BOARD: t('Tam pansiyon'), ALL_INCLUSIVE: t('Her şey dahil'),
+});
+export const MEAL_PLAN_TR: Record<string, string> = mealPlans(trT);
+export const mealPlanText = (code: string, t: TFn = trT) => mealPlans(t)[code] ?? code;
 
 const fold = (v: string) => v.replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ç/g, 'c').replace(/ö/g, 'o').replace(/ü/g, 'u');
 
 /** "Rate plan · meal plan · N gece", skipping the meal text when the rate plan name already says it. */
-export function offerSubtitle(ratePlanName: string, mealPlan: string, nights: number): string {
-  const meal = mealPlanText(mealPlan);
+export function offerSubtitle(ratePlanName: string, mealPlan: string, nights: number, t: TFn = trT): string {
+  const meal = mealPlanText(mealPlan, t);
   const parts = [ratePlanName];
   if (!fold(ratePlanName).includes(fold(meal))) parts.push(meal);
-  parts.push(`${nights} gece`);
+  parts.push(t('{count} gece', { count: nights }));
   return parts.join(' · ');
 }
 
@@ -170,23 +181,25 @@ export function platformPolicyText(
   rule: PlatformPolicy | null | undefined,
   startInstant?: string | null,
   now: Date = new Date(),
+  t: TFn = trT,
 ): string | null {
   if (!rule) return null;
-  if (vertical === 'BUS') return busPolicyText(rule, startInstant, now);
-  if (rule.policy === 'NON_REFUNDABLE') return 'İade edilmez';
-  if (rule.policy !== 'FREE_UNTIL' || rule.freeHoursBefore == null) return 'Hizmet başlangıcına kadar ücretsiz iptal';
+  if (vertical === 'BUS') return busPolicyText(rule, startInstant, now, t);
+  if (rule.policy === 'NON_REFUNDABLE') return t('İade edilmez');
+  if (rule.policy !== 'FREE_UNTIL' || rule.freeHoursBefore == null) return t('Hizmet başlangıcına kadar ücretsiz iptal');
   const start = startInstant ? new Date(startInstant).getTime() : NaN;
   if (!Number.isNaN(start)) {
     const deadline = start - rule.freeHoursBefore * 3_600_000;
-    if (deadline <= now.getTime()) return 'İade edilmez (ücretsiz iptal süresi geçti)';
-    return `${fmtIstanbul(new Date(deadline).toISOString())} saatine kadar ücretsiz iptal`;
+    if (deadline <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
+    return t('{stamp} saatine kadar ücretsiz iptal', { stamp: fmtIstanbul(new Date(deadline).toISOString()) });
   }
-  const word = vertical === 'CAR' ? 'Teslimden' : 'Kalkıştan';
-  return `${word} ${rule.freeHoursBefore} saat öncesine kadar ücretsiz iptal`;
+  return vertical === 'CAR' ? t('Teslimden {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore })
+    : t('Kalkıştan {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore });
 }
 
 /** DUFFEL-ADAPTER-CONTRACT 3.5: a DUFFEL flight follows the airline's fare rules, the same sentence on cart, order and mail. */
-export const AIRLINE_CANCEL_TEXT = 'Havayolunun ücret kurallarına göre iptal ve iade';
+const airlineCancelText = (t: TFn) => t('Havayolunun ücret kurallarına göre iptal ve iade');
+export const AIRLINE_CANCEL_TEXT = airlineCancelText(trT);
 
 /** A cart item / offer of a DUFFEL flight (DFL. offer id or supplier DUFFEL). */
 const duffelFlight = (vertical: string, o: { offerId?: unknown; supplier?: unknown } | null | undefined): boolean =>
@@ -198,39 +211,40 @@ const duffelFlight = (vertical: string, o: { offerId?: unknown; supplier?: unkno
  * their vertical, nothing while the rules are not loaded yet.
  */
 export function cartItemPolicyText(vertical: string, request: Record<string, unknown>, rules: PlatformPolicies,
-  startInstant?: string | null, now: Date = new Date()): string | null {
-  if (duffelFlight(vertical, request)) return AIRLINE_CANCEL_TEXT;
+  startInstant?: string | null, now: Date = new Date(), t: TFn = trT): string | null {
+  if (duffelFlight(vertical, request)) return airlineCancelText(t);
   if (vertical !== 'FLIGHT' && vertical !== 'CAR' && vertical !== 'BUS') return null;
-  return platformPolicyText(vertical, rules[vertical], startInstant, now);
+  return platformPolicyText(vertical, rules[vertical], startInstant, now, t);
 }
 
 /** Order card line of an item: the airline sentence for a DUFFEL flight, else the stored snapshot (orderPolicyText). */
 export function orderItemPolicyText(item: { vertical?: string | null; flight?: { supplier?: string | null } | null;
-  cancellationPolicy?: string | null; cancelFreeHoursBefore?: number | null; freeCancellationUntil?: string | null }, now: Date = new Date()): string {
-  if (item.vertical === 'FLIGHT' && item.flight?.supplier === 'DUFFEL') return AIRLINE_CANCEL_TEXT;
-  return orderPolicyText(item.cancellationPolicy, item.cancelFreeHoursBefore, item.freeCancellationUntil, now);
+  cancellationPolicy?: string | null; cancelFreeHoursBefore?: number | null; freeCancellationUntil?: string | null }, now: Date = new Date(), t: TFn = trT): string {
+  if (item.vertical === 'FLIGHT' && item.flight?.supplier === 'DUFFEL') return airlineCancelText(t);
+  return orderPolicyText(item.cancellationPolicy, item.cancelFreeHoursBefore, item.freeCancellationUntil, now, t);
 }
 
-const OPEN_TICKET_SENTENCE = 'Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.';
+const openTicketSentence = (t: TFn) => t('Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.');
 
 /** Bus rule (BUS-COMPLIANCE-CONTRACT.md 5.1-5.3), same texts as the web: full refund, then open ticket, nothing after departure. */
-export function busPolicyText(rule: PlatformPolicy, startInstant?: string | null, now: Date = new Date()): string {
+export function busPolicyText(rule: PlatformPolicy, startInstant?: string | null, now: Date = new Date(), t: TFn = trT): string {
   const hours = rule.policy === 'FREE_UNTIL' && rule.freeHoursBefore != null ? rule.freeHoursBefore : null;
   const start = startInstant ? new Date(startInstant).getTime() : NaN;
   if (!Number.isNaN(start)) {
-    if (start <= now.getTime()) return 'Kalkış gerçekleşti, iptal yapılamaz';
+    if (start <= now.getTime()) return t('Kalkış gerçekleşti, iptal yapılamaz');
     const deadline = hours == null ? start : start - hours * 3_600_000;
-    if (deadline <= now.getTime()) return 'Tam iade süresi geçti: kalkışa kadar iptalde 6 ay geçerli açık bilet verilir';
-    return `${fmtIstanbul(new Date(deadline).toISOString())} saatine kadar tam iade. ${OPEN_TICKET_SENTENCE}`;
+    if (deadline <= now.getTime()) return t('Tam iade süresi geçti: kalkışa kadar iptalde 6 ay geçerli açık bilet verilir');
+    return `${t('{stamp} saatine kadar tam iade.', { stamp: fmtIstanbul(new Date(deadline).toISOString()) })} ${openTicketSentence(t)}`;
   }
-  return hours == null ? 'Kalkışa kadar tam iade' : `Kalkıştan ${hours} saat öncesine kadar tam iade. ${OPEN_TICKET_SENTENCE}`;
+  return hours == null ? t('Kalkışa kadar tam iade') : `${t('Kalkıştan {count} saat öncesine kadar tam iade.', { count: hours })} ${openTicketSentence(t)}`;
 }
 
-const TAX_TYPE_TR: Record<string, string> = { KDV: 'KDV', KONAKLAMA_VERGISI: 'Konaklama vergisi' };
+const taxTypes = (t: TFn): Record<string, string> => ({ KDV: 'KDV', KONAKLAMA_VERGISI: t('Konaklama vergisi') });
 
 /** "KDV 1.000,00 TL · Konaklama vergisi 100,00 TL"; empty string without lines (TAX-ADMIN-CONTRACT.md section 4). */
-export function taxLinesText(lines: { type: string; amount: number }[] | null | undefined, currency = 'TRY'): string {
+export function taxLinesText(lines: { type: string; amount: number }[] | null | undefined, currency = 'TRY', t: TFn = trT, locale = 'tr-TR'): string {
   if (!lines || lines.length === 0) return '';
   const unit = currency === 'TRY' ? 'TL' : currency;
-  return lines.map((l) => `${TAX_TYPE_TR[l.type] ?? l.type} ${l.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unit}`).join(' · ');
+  const names = taxTypes(t);
+  return lines.map((l) => `${names[l.type] ?? l.type} ${l.amount.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unit}`).join(' · ');
 }

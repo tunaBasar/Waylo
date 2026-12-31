@@ -11,6 +11,7 @@ import { cartBadge } from '@/features/plan/home';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 type Props = {
   greeting: string;
@@ -28,6 +29,7 @@ type Props = {
 export function HomeHero({ greeting, photo, cartCount, onCart, onLogin }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   const { color } = useTheme();
   const s = useStyles(makeStyles);
   // White status bar icons over the dark scrim only while this tab is focused (unmount hands the bar back).
@@ -48,20 +50,20 @@ export function HomeHero({ greeting, photo, cartCount, onCart, onLogin }: Props)
         <Text accessibilityRole="header" style={s.brand}>Waylo</Text>
         <View style={{ flex: 1 }} />
         {onLogin ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Giriş yap" onPress={onLogin} tone="onColor" style={s.login}>
-            <Text style={s.loginText}>Giriş yap</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Giriş yap')} onPress={onLogin} tone="onColor" style={s.login}>
+            <Text style={s.loginText}>{t('Giriş yap')}</Text>
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={badge ? `Sepet, ${cartCount} ürün` : 'Sepet'} onPress={onCart} tone="onColor" style={s.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={badge ? t('Sepet, {items} ürün', { items: cartCount }) : t('Sepet')} onPress={onCart} tone="onColor" style={s.iconBtn}>
           <MaterialCommunityIcons name="cart-outline" size={24} color="#FFFFFF" accessibilityElementsHidden importantForAccessibility="no" />
           {badge ? <View style={s.badge}><Text style={s.badgeText}>{badge}</Text></View> : null}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Bildirimler" onPress={() => router.push('/notifications')} tone="onColor" style={s.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Bildirimler')} onPress={() => router.push('/notifications')} tone="onColor" style={s.iconBtn}>
           <MaterialCommunityIcons name="bell-outline" size={24} color="#FFFFFF" accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
       </View>
       <Text numberOfLines={1} style={s.greeting}>{greeting}</Text>
-      <Text accessibilityRole="header" style={s.title}>Nereye gitmek istersiniz?</Text>
+      <Text accessibilityRole="header" style={s.title}>{t('Nereye gitmek istersiniz?')}</Text>
       {photo ? <PhotoCredit credit={photo.credit} style={s.credit} /> : null}
     </View>
   );

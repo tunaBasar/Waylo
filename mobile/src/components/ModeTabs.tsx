@@ -6,7 +6,7 @@ import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
-import type { TFn } from '@/i18n/tr';
+import type { TFn } from '@/i18n/i18n';
 
 export type Mode = 'hotels' | 'flights' | 'cars' | 'bus';
 const modes = (t: TFn): { key: Mode; label: string; icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'] }[] => [

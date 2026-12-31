@@ -5,33 +5,35 @@ import { Pressable } from '@/components/Tap';
 import { Card, Muted } from '@/components/ui';
 import { useAsync } from '@/features/useAsync';
 import { useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import { loyaltyApi } from './api';
 import { balanceText, historyRows, orderLoyaltyLines } from './rules';
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
+const day = (iso: string, locale: string) => new Date(iso).toLocaleDateString(locale, { timeZone: 'Europe/Istanbul' });
 
 /** LOYALTY-CONTRACT.md 5 (profile): balance in points and TL, "Nasıl çalışır?" and the ledger history. */
 export function LoyaltySection() {
   const { color, type } = useTheme();
+  const { t, locale } = useT();
   const state = useAsync(() => loyaltyApi.mine(20), []);
   const [open, setOpen] = useState(false);
   const d = state.data;
-  if (!d) return state.error ? <Muted>Puan bilgisi şu an alınamadı.</Muted> : null;
+  if (!d) return state.error ? <Muted>{t('Puan bilgisi şu an alınamadı.')}</Muted> : null;
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Puanlarım</Text>
-        <Text style={[type.labelLg, { color: color.primary }]}>{balanceText(d.points)}</Text>
+        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Puanlarım')}</Text>
+        <Text style={[type.labelLg, { color: color.primary }]}>{balanceText(d.points, t)}</Text>
       </View>
-      {d.heldPoints > 0 ? <Muted>{`${d.heldPoints.toLocaleString('tr-TR')} puan ödemesi bekleyen siparişte ayrıldı.`}</Muted> : null}
+      {d.heldPoints > 0 ? <Muted>{t('{count} puan ödemesi bekleyen siparişte ayrıldı.', { count: d.heldPoints.toLocaleString(locale) })}</Muted> : null}
       <Pressable accessibilityRole="button" onPress={() => setOpen((o) => !o)}>
-        <Text style={[type.labelLg, { color: color.primary }]}>Nasıl çalışır?</Text>
+        <Text style={[type.labelLg, { color: color.primary }]}>{t('Nasıl çalışır?')}</Text>
       </Pressable>
-      {open ? d.howItWorks.map((t) => <Muted key={t}>{`• ${t}`}</Muted>) : null}
-      {d.history.length === 0 ? <Muted>Henüz puan hareketi yok.</Muted> : historyRows(d.history).map((r) => (
+      {open ? d.howItWorks.map((line) => <Muted key={line}>{`• ${line}`}</Muted>) : null}
+      {d.history.length === 0 ? <Muted>{t('Henüz puan hareketi yok.')}</Muted> : historyRows(d.history, t).map((r) => (
         <View key={r.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           {/* The text wraps and the points keep their full width (11.12 emulator: "+5.000" was cut off at the card edge). */}
-          <View style={{ flex: 1, minWidth: 0 }}><Muted>{`${day(r.createdAt)} · ${r.text}`}</Muted></View>
+          <View style={{ flex: 1, minWidth: 0 }}><Muted>{`${day(r.createdAt, locale)} · ${r.text}`}</Muted></View>
           <Text style={[type.labelLg, { flexShrink: 0, color: r.delta.startsWith('-') ? color.error : color.success }]}>{r.delta}</Text>
         </View>
       ))}
@@ -41,8 +43,9 @@ export function LoyaltySection() {
 
 /** Order detail: "Bu siparişte 1.250 puan kullanıldı" / "Bu siparişten 980 puan kazandınız". */
 export function OrderLoyaltyLines({ orderId }: { orderId: string }) {
+  const { t, locale } = useT();
   const state = useAsync(() => loyaltyApi.forOrder(orderId), [orderId]);
-  const lines = state.data ? orderLoyaltyLines(state.data) : [];
+  const lines = state.data ? orderLoyaltyLines(state.data, t, locale) : [];
   if (lines.length === 0) return null;
   return <>{lines.map((l) => <Muted key={l}>{l}</Muted>)}</>;
 }

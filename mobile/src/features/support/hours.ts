@@ -3,13 +3,16 @@
  * frontend/src/lib/support-hours.ts. Monday to Friday 09.00-18.00 Europe/Istanbul (fixed UTC+3); public holidays are
  * not modelled (documented assumption).
  */
+import { trT, type TFn } from '@/i18n/i18n';
+
 export const SUPPORT_OPEN_HOUR = 9;
 export const SUPPORT_CLOSE_HOUR = 18;
 export const REPLY_TARGET_WORKING_HOURS = 24;
 
-export const SUPPORT_HOURS_TEXT =
-  'Destek ekibimiz hafta içi 09.00-18.00 arasında çalışır. Taleplerinize en geç 24 iş saati içinde yanıt veririz.';
-export const OUT_OF_HOURS_NOTE = 'Şu an mesai dışındayız; talebiniz ilk iş saatinde ele alınacak.';
+const supportHoursText = (t: TFn) => t('Destek ekibimiz hafta içi 09.00-18.00 arasında çalışır. Taleplerinize en geç 24 iş saati içinde yanıt veririz.');
+const outOfHoursNote = (t: TFn) => t('Şu an mesai dışındayız; talebiniz ilk iş saatinde ele alınacak.');
+export const SUPPORT_HOURS_TEXT = supportHoursText(trT);
+export const OUT_OF_HOURS_NOTE = outOfHoursNote(trT);
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -24,17 +27,17 @@ function isWorkDay(d: Date): boolean {
 }
 
 /** "Talebiniz alındı (#no). Beklenen yanıt: bugün 18.00'e kadar." / "yarın" / "pazartesi", plus the out-of-hours note. */
-export function expectedReplyText(created: Date, caseNo: string): string {
-  const t = ist(created.getTime());
-  const dow = t.getUTCDay();
-  const h = t.getUTCHours() + t.getUTCMinutes() / 60;
-  const working = isWorkDay(t) && h >= SUPPORT_OPEN_HOUR && h < SUPPORT_CLOSE_HOUR;
+export function expectedReplyText(created: Date, caseNo: string, t: TFn = trT): string {
+  const at = ist(created.getTime());
+  const dow = at.getUTCDay();
+  const h = at.getUTCHours() + at.getUTCMinutes() / 60;
+  const working = isWorkDay(at) && h >= SUPPORT_OPEN_HOUR && h < SUPPORT_CLOSE_HOUR;
   let when: string;
-  if (isWorkDay(t) && h < SUPPORT_CLOSE_HOUR) when = "bugün 18.00'e kadar";
-  else if (dow >= 1 && dow <= 4) when = 'yarın';
-  else when = 'pazartesi';
-  const base = `Talebiniz alındı (#${caseNo}). Beklenen yanıt: ${when}.`;
-  return working ? base : `${base} ${OUT_OF_HOURS_NOTE}`;
+  if (isWorkDay(at) && h < SUPPORT_CLOSE_HOUR) when = t("bugün 18.00'e kadar");
+  else if (dow >= 1 && dow <= 4) when = t('yarın');
+  else when = t('pazartesi');
+  const base = t('Talebiniz alındı (#{caseNo}). Beklenen yanıt: {when}.', { caseNo, when });
+  return working ? base : `${base} ${outOfHoursNote(t)}`;
 }
 
 /** Working minutes between two instants (Istanbul, Monday to Friday 09.00-18.00). */
