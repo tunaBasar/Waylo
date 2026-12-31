@@ -855,8 +855,8 @@ function OrdersContent() {
           <p className="text-base font-semibold text-on-surface">{t('Henüz siparişiniz yok.')}</p>
           <p className="text-sm text-on-surface-variant">{t('Otel, uçuş, araç ya da otobüs seçtiğinizde siparişleriniz burada görünür.')}</p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <Link href="/" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">{t('Tatil planla')}</Link>
-            <Link href="/hotels" className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-semibold text-on-surface">{t('Otel ara')}</Link>
+            <Link href="/" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">{t('Tatil planla')}</Link>
+            <Link href="/hotels" className="inline-flex min-h-11 items-center rounded-lg bg-surface-container-high px-4 py-2 text-sm font-semibold text-on-surface">{t('Otel ara')}</Link>
           </div>
         </div>
       ) : (
