@@ -23,7 +23,7 @@ describe('tours (twin of frontend/src/lib/tours.ts)', () => {
     const body = tourOrderRequest('d1', [t({})], 0, { phone: '+905320000000', email: 'a@b.co' });
     expect(body.items[0].vertical).toBe('TOUR');
     expect(passengerNumber('Item 0: Passenger 3: x')).toBe(3);
-    expect(cancelTermsText(null)).toMatch(/ücretsiz iptal yoktur/);
+    expect(cancelTermsText(null)).toMatch(/30 gün öncesine kadar ücretsiz iptal/);
   });
   it('turns GG.AA.YYYY into an ISO date', () => {
     expect(isoFromTr('10.06.2027')).toBe('2027-06-10');

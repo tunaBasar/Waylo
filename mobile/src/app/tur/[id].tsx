@@ -8,20 +8,28 @@ import { AsyncView, Button, ErrorBanner, Field, FieldError, Muted } from '@/comp
 import { Tap } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useAsync } from '@/features/useAsync';
+import { useT } from '@/i18n/LanguageContext';
 import { tourApi, tourPhotoSrc } from '@/features/tours/api';
 import {
-  AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, cancelTermsText, departurePrice, departureText, durationText,
+  AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, cancelTermsLabel, departurePrice, departureText, durationLabel,
   formatTry, isoFromTr, needsGuardian, partyTotal, tourErrorText, tourOrderRequest, validateTravellers,
-  type PublicTour, type Traveller, type TravellerErrors,
+  type PublicTour, type Translate, type Traveller, type TravellerErrors,
 } from '@/features/tours/tours';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 
+/** A tour error text, also "N. katılımcı: ..." from tourErrorText, through the translation keys (same as the web page). */
+function tText(t: Translate, text: string): string {
+  const m = /^(\d+)\. katılımcı: (.*)$/.exec(text);
+  return m ? t('{n}. katılımcı: {text}', { n: m[1], text: t(m[2]) }) : t(text);
+}
+
 /** DECISIONS-3112 8.3 and 8.4 tour detail and booking (twin of the web page /turlar/[id]). */
 export default function TourDetail() {
   const router = useRouter();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const state = useAsync(() => tourApi.get(id).catch((e) => {
     if (e instanceof ApiError && e.status === 404) return null;
@@ -31,9 +39,9 @@ export default function TourDetail() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title={state.data?.title ?? 'Tur'} onBack={back} />
+      <AppHeader title={state.data?.title ?? t('Tur')} onBack={back} />
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <AsyncView<PublicTour | null> state={state} isEmpty={(d) => !d} emptyText="Bu tur yayında değil.">
+        <AsyncView<PublicTour | null> state={state} isEmpty={(d) => !d} emptyText={t('Bu tur yayında değil.')}>
           {(tour) => (tour ? <Body tour={tour} /> : null)}
         </AsyncView>
       </ScrollView>
@@ -41,62 +49,64 @@ export default function TourDetail() {
   );
 }
 
-function TravellerFields({ i, t, birthText, all, departureDate, errors, onChange, onBirth }: {
-  i: number; t: Traveller; birthText: string; all: Traveller[]; departureDate: string; errors: TravellerErrors;
+function TravellerFields({ i, tr, birthText, all, departureDate, errors, onChange, onBirth }: {
+  i: number; tr: Traveller; birthText: string; all: Traveller[]; departureDate: string; errors: TravellerErrors;
   onChange: (t: Traveller) => void; onBirth: (text: string) => void;
 }) {
   const s = useStyles(makeStyles);
-  const minor = !!t.birthDate && needsGuardian(t.birthDate, departureDate);
+  const { t } = useT();
+  const err = (m: string | undefined) => (m ? t(m) : null);
+  const minor = !!tr.birthDate && needsGuardian(tr.birthDate, departureDate);
   const adults = all.map((x, k) => ({ x, k })).filter(({ x, k }) => k !== i && x.birthDate && !needsGuardian(x.birthDate, departureDate));
   return (
     <View style={s.box}>
-      <Text style={s.h3} accessibilityRole="header">{`${i + 1}. katılımcı`}</Text>
-      <Field label="Ad" value={t.firstName} onChangeText={(v) => onChange({ ...t, firstName: v })} autoComplete="given-name" />
-      <FieldError message={errors.firstName} />
-      <Field label="Soyad" value={t.lastName} onChangeText={(v) => onChange({ ...t, lastName: v })} autoComplete="family-name" />
-      <FieldError message={errors.lastName} />
+      <Text style={s.h3} accessibilityRole="header">{t('{n}. katılımcı', { n: i + 1 })}</Text>
+      <Field label={t('Ad')} value={tr.firstName} onChangeText={(v) => onChange({ ...tr, firstName: v })} autoComplete="given-name" />
+      <FieldError message={err(errors.firstName)} />
+      <Field label={t('Soyad')} value={tr.lastName} onChangeText={(v) => onChange({ ...tr, lastName: v })} autoComplete="family-name" />
+      <FieldError message={err(errors.lastName)} />
       <View style={s.row}>
         {(['TCKN', 'PASSPORT'] as const).map((k) => (
-          <Tap key={k} onPress={() => onChange({ ...t, identityType: k })} accessibilityRole="radio" accessibilityState={{ selected: t.identityType === k }}
-            style={[s.chip, t.identityType === k && s.chipOn]}>
-            <Text style={s.chipText}>{k === 'TCKN' ? 'T.C. kimlik' : 'Pasaport'}</Text>
+          <Tap key={k} onPress={() => onChange({ ...tr, identityType: k })} accessibilityRole="radio" accessibilityState={{ selected: tr.identityType === k }}
+            style={[s.chip, tr.identityType === k && s.chipOn]}>
+            <Text style={s.chipText}>{k === 'TCKN' ? t('T.C. kimlik') : t('Pasaport')}</Text>
           </Tap>
         ))}
       </View>
-      <Field label={t.identityType === 'TCKN' ? 'T.C. kimlik numarası' : 'Pasaport numarası'} value={t.identityNumber}
-        keyboardType={t.identityType === 'TCKN' ? 'number-pad' : 'default'} onChangeText={(v) => onChange({ ...t, identityNumber: v })} />
-      <FieldError message={errors.identityNumber} />
-      {t.identityType === 'PASSPORT' ? (
+      <Field label={tr.identityType === 'TCKN' ? t('T.C. kimlik numarası') : t('Pasaport numarası')} value={tr.identityNumber}
+        keyboardType={tr.identityType === 'TCKN' ? 'number-pad' : 'default'} onChangeText={(v) => onChange({ ...tr, identityNumber: v })} />
+      <FieldError message={err(errors.identityNumber)} />
+      {tr.identityType === 'PASSPORT' ? (
         <>
-          <Field label="Uyruk (ülke kodu, örneğin DE)" value={t.nationality ?? ''} maxLength={2} autoCapitalize="characters"
-            onChangeText={(v) => onChange({ ...t, nationality: v })} />
-          <FieldError message={errors.nationality} />
+          <Field label={t('Uyruk (ülke kodu, örneğin DE)')} value={tr.nationality ?? ''} maxLength={2} autoCapitalize="characters"
+            onChangeText={(v) => onChange({ ...tr, nationality: v })} />
+          <FieldError message={err(errors.nationality)} />
         </>
       ) : null}
-      <Field label="Doğum tarihi (GG.AA.YYYY)" value={birthText} keyboardType="numbers-and-punctuation" onChangeText={onBirth} />
-      <FieldError message={errors.birthDate} />
+      <Field label={t('Doğum tarihi (GG.AA.YYYY)')} value={birthText} keyboardType="numbers-and-punctuation" onChangeText={onBirth} />
+      <FieldError message={err(errors.birthDate)} />
       {minor ? (
         <View style={s.guardian}>
-          <Muted>Bu katılımcı kalkış günü 18 yaşından küçük. Veli bilgisi gerekir.</Muted>
+          <Muted>{t('Bu katılımcı kalkış günü 18 yaşından küçük. Veli bilgisi gerekir.')}</Muted>
           {adults.length > 0 ? (
             <View style={s.row}>
               {adults.map(({ x, k }) => (
-                <Tap key={k} onPress={() => onChange({ ...t, guardianOf: t.guardianOf === k + 1 ? null : k + 1 })} accessibilityRole="radio"
-                  accessibilityState={{ selected: t.guardianOf === k + 1 }} style={[s.chip, t.guardianOf === k + 1 && s.chipOn]}>
-                  <Text style={s.chipText}>{`Veli: ${`${x.firstName} ${x.lastName}`.trim() || `${k + 1}. katılımcı`}`}</Text>
+                <Tap key={k} onPress={() => onChange({ ...tr, guardianOf: tr.guardianOf === k + 1 ? null : k + 1 })} accessibilityRole="radio"
+                  accessibilityState={{ selected: tr.guardianOf === k + 1 }} style={[s.chip, tr.guardianOf === k + 1 && s.chipOn]}>
+                  <Text style={s.chipText}>{t('Veli: {name}', { name: `${x.firstName} ${x.lastName}`.trim() || t('{n}. katılımcı', { n: k + 1 }) })}</Text>
                 </Tap>
               ))}
             </View>
           ) : null}
-          <FieldError message={errors.guardianOf} />
-          {t.guardianOf == null ? (
+          <FieldError message={err(errors.guardianOf)} />
+          {tr.guardianOf == null ? (
             <>
-              <Field label="Veli adı soyadı" value={t.guardianName ?? ''} onChangeText={(v) => onChange({ ...t, guardianName: v })} />
-              <FieldError message={errors.guardianName} />
+              <Field label={t('Veli adı soyadı')} value={tr.guardianName ?? ''} onChangeText={(v) => onChange({ ...tr, guardianName: v })} />
+              <FieldError message={err(errors.guardianName)} />
             </>
           ) : null}
-          <Field label="Veli telefonu" value={t.guardianPhone ?? ''} keyboardType="phone-pad" onChangeText={(v) => onChange({ ...t, guardianPhone: v })} />
-          <FieldError message={errors.guardianPhone} />
+          <Field label={t('Veli telefonu')} value={tr.guardianPhone ?? ''} keyboardType="phone-pad" onChangeText={(v) => onChange({ ...tr, guardianPhone: v })} />
+          <FieldError message={err(errors.guardianPhone)} />
         </View>
       ) : null}
     </View>
@@ -106,6 +116,7 @@ function TravellerFields({ i, t, birthText, all, departureDate, errors, onChange
 function Body({ tour }: { tour: PublicTour }) {
   const router = useRouter();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const { user } = useAuth();
   const [departureId, setDepartureId] = useState<string | null>(tour.departures[0]?.id ?? null);
   const [travellers, setTravellers] = useState<Traveller[]>([{ ...EMPTY_TRAVELLER }]);
@@ -119,7 +130,7 @@ function Body({ tour }: { tour: PublicTour }) {
   const [buying, setBuying] = useState(false);
   const departure = tour.departures.find((d) => d.id === departureId) ?? null;
   const total = useMemo(() => (departure
-    ? partyTotal(departurePrice(tour, departure), travellers.map((t) => t.birthDate), departure.date, singleRooms) : null),
+    ? partyTotal(departurePrice(tour, departure), travellers.map((x) => x.birthDate), departure.date, singleRooms) : null),
   [tour, departure, travellers, singleRooms]);
   const photo = tourPhotoSrc(tour.photoUrls[0]);
 
@@ -129,7 +140,7 @@ function Body({ tour }: { tour: PublicTour }) {
     const e = validateTravellers(travellers, departure.date, today, { minAge: tour.minAge, maxAge: tour.maxAge });
     setErrors(e);
     const ok = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
-    setContactError(ok ? null : 'Geçerli bir telefon numarası ve e-posta adresi yazın.');
+    setContactError(ok ? null : t('Geçerli bir telefon numarası ve e-posta adresi yazın.'));
     if (e.some((x) => Object.keys(x).length > 0) || !ok) return;
     if (!user) { router.push('/login' as Href); return; }
     setBuying(true);
@@ -138,72 +149,73 @@ function Body({ tour }: { tour: PublicTour }) {
       const res = await tourApi.order(tourOrderRequest(departure.id, travellers, singleRooms, { phone, email }));
       router.replace(`/order/${res.id}` as Href);
     } catch (err) {
-      setError(err instanceof ApiError && err.code === 'COMMISSION_RATE_MISSING' ? err.message : tourErrorText(err, 'Rezervasyon yapılamadı.'));
+      setError(err instanceof ApiError && err.code === 'COMMISSION_RATE_MISSING' ? t(err.message) : tText(t, tourErrorText(err, 'Rezervasyon yapılamadı.')));
     } finally {
       setBuying(false);
     }
   }
 
+  const where = t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) });
   return (
     <View style={s.stack}>
       {photo ? <Image source={{ uri: photo }} style={s.cover} contentFit="cover" accessibilityLabel={tour.title} /> : null}
-      <Muted>{`${tour.departureCity} kalkışlı, ${durationText(tour.days, tour.nights)}${tour.places.length ? `, ${tour.places.join(', ')}` : ''}`}</Muted>
-      <Muted>{`Düzenleyen: ${tour.agencyName}${tour.tursabNumber ? `, TÜRSAB belge no ${tour.tursabNumber}` : ''}`}</Muted>
+      <Muted>{`${where}${tour.places.length ? `, ${tour.places.join(', ')}` : ''}`}</Muted>
+      <Muted>{`${t('Düzenleyen:')} ${tour.agencyName}${tour.tursabNumber ? `, ${t('TÜRSAB belge no')} ${tour.tursabNumber}` : ''}`}</Muted>
       <Text style={s.p}>{tour.summary}</Text>
       {tour.description ? <Muted>{tour.description}</Muted> : null}
-      {tour.plan.length > 0 ? <Text style={s.h2} accessibilityRole="header">Program</Text> : null}
+      {tour.plan.length > 0 ? <Text style={s.h2} accessibilityRole="header">{t('Program')}</Text> : null}
       {tour.plan.map((p) => (
         <View key={p.day}>
-          <Text style={s.h3}>{`${p.day}. gün: ${p.title}`}</Text>
+          <Text style={s.h3}>{t('{n}. gün: {title}', { n: p.day, title: p.title })}</Text>
           {p.text ? <Muted>{p.text}</Muted> : null}
         </View>
       ))}
-      {tour.included.length > 0 ? <><Text style={s.h2} accessibilityRole="header">Fiyata dahil</Text>{tour.included.map((x) => <Muted key={x}>{`• ${x}`}</Muted>)}</> : null}
-      {tour.excluded.length > 0 ? <><Text style={s.h2} accessibilityRole="header">Fiyata dahil değil</Text>{tour.excluded.map((x) => <Muted key={x}>{`• ${x}`}</Muted>)}</> : null}
-      <Text style={s.h2} accessibilityRole="header">Bilmeniz gerekenler</Text>
-      {tour.meetingPoint ? <Muted>{`Buluşma noktası: ${tour.meetingPoint}`}</Muted> : null}
-      {tour.languages ? <Muted>{`Rehberlik dili: ${tour.languages}`}</Muted> : null}
-      {tour.accessibilityNote ? <Muted>{`Erişilebilirlik: ${tour.accessibilityNote}`}</Muted> : null}
-      <Muted>{cancelTermsText(tour.freeCancelDays)}</Muted>
-      <Muted>{AGENCY_CANCEL_NOTE}</Muted>
+      {tour.included.length > 0 ? <><Text style={s.h2} accessibilityRole="header">{t('Fiyata dahil')}</Text>{tour.included.map((x) => <Muted key={x}>{`• ${x}`}</Muted>)}</> : null}
+      {tour.excluded.length > 0 ? <><Text style={s.h2} accessibilityRole="header">{t('Fiyata dahil değil')}</Text>{tour.excluded.map((x) => <Muted key={x}>{`• ${x}`}</Muted>)}</> : null}
+      <Text style={s.h2} accessibilityRole="header">{t('Bilmeniz gerekenler')}</Text>
+      {tour.meetingPoint ? <Muted>{t('Buluşma noktası: {place}', { place: tour.meetingPoint })}</Muted> : null}
+      {tour.languages ? <Muted>{t('Rehberlik dili: {languages}', { languages: tour.languages })}</Muted> : null}
+      {tour.accessibilityNote ? <Muted>{t('Erişilebilirlik: {note}', { note: tour.accessibilityNote })}</Muted> : null}
+      <Muted>{cancelTermsLabel(t, tour.freeCancelDays)}</Muted>
+      <Muted>{t(AGENCY_CANCEL_NOTE)}</Muted>
 
-      <Text style={s.h2} accessibilityRole="header">Rezervasyon</Text>
-      {tour.departures.length === 0 ? <Muted>Şu anda satışta kalkış tarihi yok.</Muted> : null}
+      <Text style={s.h2} accessibilityRole="header">{t('Rezervasyon')}</Text>
+      {tour.departures.length === 0 ? <Muted>{t('Şu anda satışta kalkış tarihi yok.')}</Muted> : null}
       {tour.departures.map((d) => (
         <Tap key={d.id} onPress={() => setDepartureId(d.id)} accessibilityRole="radio" accessibilityState={{ selected: d.id === departureId }}
           style={[s.dep, d.id === departureId && s.chipOn]}>
-          <Text style={s.p}>{`${departureText(d)}${d.state === 'GUARANTEED' ? `, ${DEPARTURE_STATE_LABEL.GUARANTEED}` : ''}`}</Text>
-          <Muted>{d.free > 0 ? `${d.free} boş yer` : 'Dolu'}</Muted>
+          <Text style={s.p}>{`${departureText(d)}${d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}`}</Text>
+          <Muted>{d.free > 0 ? t('{n} boş yer', { n: d.free }) : t('Dolu')}</Muted>
         </Tap>
       ))}
       {departure ? (
         <>
-          {travellers.map((t, i) => (
-            <TravellerFields key={i} i={i} t={t} birthText={birthTexts[i] ?? ''} all={travellers} departureDate={departure.date} errors={errors[i] ?? {}}
-              onChange={(nt) => setTravellers((l) => l.map((x, k) => (k === i ? nt : x)))}
+          {travellers.map((x, i) => (
+            <TravellerFields key={i} i={i} tr={x} birthText={birthTexts[i] ?? ''} all={travellers} departureDate={departure.date} errors={errors[i] ?? {}}
+              onChange={(nt) => setTravellers((l) => l.map((y, k) => (k === i ? nt : y)))}
               onBirth={(text) => {
-                setBirthTexts((l) => l.map((x, k) => (k === i ? text : x)));
-                setTravellers((l) => l.map((x, k) => (k === i ? { ...x, birthDate: isoFromTr(text) } : x)));
+                setBirthTexts((l) => l.map((y, k) => (k === i ? text : y)));
+                setTravellers((l) => l.map((y, k) => (k === i ? { ...y, birthDate: isoFromTr(text) } : y)));
               }} />
           ))}
           <View style={s.row}>
-            <Button title="Katılımcı ekle" kind="secondary" disabled={travellers.length >= Math.min(20, departure.free)}
+            <Button title={t('Katılımcı ekle')} kind="secondary" disabled={travellers.length >= Math.min(20, departure.free)}
               onPress={() => { setTravellers((l) => [...l, { ...EMPTY_TRAVELLER }]); setBirthTexts((l) => [...l, '']); }} />
             {travellers.length > 1 ? (
-              <Button title="Son katılımcıyı çıkar" kind="secondary"
+              <Button title={t('Son katılımcıyı çıkar')} kind="secondary"
                 onPress={() => { setTravellers((l) => l.slice(0, -1)); setBirthTexts((l) => l.slice(0, -1)); }} />
             ) : null}
           </View>
           {tour.singleSupplement != null ? (
-            <Field label={`Tek kişilik oda sayısı (oda başı ${formatTry(tour.singleSupplement)} fark)`} value={String(singleRooms)} keyboardType="number-pad"
+            <Field label={t('Tek kişilik oda sayısı (oda başı {price} fark)', { price: formatTry(tour.singleSupplement) })} value={String(singleRooms)} keyboardType="number-pad"
               onChangeText={(v) => setSingleRooms(Math.max(0, Math.min(travellers.length, Number(v) || 0)))} />
           ) : null}
-          <Field label="İletişim telefonu" value={phone} keyboardType="phone-pad" autoComplete="tel" onChangeText={setPhone} />
-          <Field label="E-posta" value={email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" onChangeText={setEmail} />
+          <Field label={t('İletişim telefonu')} value={phone} keyboardType="phone-pad" autoComplete="tel" onChangeText={setPhone} />
+          <Field label={t('E-posta')} value={email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" onChangeText={setEmail} />
           <FieldError message={contactError} />
-          {total != null ? <Text style={s.p}>{`Toplam ${formatTry(total)}, vergiler dahil`}</Text> : null}
+          {total != null ? <Text style={s.p}>{t('Toplam {price}, vergiler dahil', { price: formatTry(total) })}</Text> : null}
           <ErrorBanner message={error} />
-          <Button title="Rezervasyon yap" onPress={() => void buy()} loading={buying} disabled={buying || departure.free === 0} />
+          <Button title={t('Rezervasyon yap')} onPress={() => void buy()} loading={buying} disabled={buying || departure.free === 0} />
         </>
       ) : null}
     </View>

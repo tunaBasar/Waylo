@@ -1041,6 +1041,9 @@ public class OrderServiceImpl implements OrderService {
                             item.setAdults(hold.adults());
                             item.setChildrenCount(hold.children());
                             item.setTourPassengersJson(hold.mailPassengersJson());
+                            item.setTourId(hold.tourId());
+                            item.setTourAgencyName(hold.agencyName());
+                            item.setTourTursabNumber(hold.tursabNumber());
                             policyResolver.applyTour(item, hold.freeCancelDays());
                         });
             }
@@ -1502,6 +1505,14 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public void agencyCancelTour(UUID orderId, java.util.Collection<UUID> tourHoldIds, String message) {
+        // same locks, same order as the departure-day scan and a customer item cancel (voucher, then item)
+        for (UUID holdId : tourHoldIds) {
+            for (String itemId : orderItemRepository.findTourItemIdsByFulfillmentRef(holdId)) {
+                UUID id = UUID.fromString(itemId);
+                orderItemRepository.lockVoucherOfItem(id);
+                orderItemRepository.lockItem(id);
+            }
+        }
         sellerCancel(orderId, OrderItemVertical.TOUR, tourHoldIds, message);
         for (OrderItem i : orderItemRepository.findByOrderId(orderId)) {
             if (i.getVertical() == OrderItemVertical.TOUR && tourHoldIds.contains(i.getFulfillmentRef())
@@ -2136,7 +2147,8 @@ public class OrderServiceImpl implements OrderService {
                 item.getVertical() == OrderItemVertical.HOTEL ? item.getCheckOut() : null,
                 item.getVertical() == OrderItemVertical.HOTEL ? item.getHotelId() : null,
                 item.getVertical() == OrderItemVertical.CAR ? item.getProductRef() : null,
-                item.getVertical() == OrderItemVertical.CAR ? item.getReturnBranchId() : null
+                item.getVertical() == OrderItemVertical.CAR ? item.getReturnBranchId() : null,
+                item.getTourId(), item.getTourAgencyName(), item.getTourTursabNumber()
         );
     }
 

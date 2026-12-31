@@ -47,17 +47,13 @@ public class CancellationPolicyResolver {
     }
 
     /**
-     * DECISIONS-3112 8.2: a tour's own terms, "free until N days before the departure, else none". N null: no free
-     * cancellation (NON_REFUNDABLE). The deadline counts from the departure time (serviceStart = pickupAt).
+     * DECISIONS-3112 8.2 and Paket Tur Sözleşmeleri Yönetmeliği m.16: free until N days (1..30) before the departure
+     * time, then no refund. A missing or out of range N counts as 30, so a tour is never sold with less than the law.
      */
     public void applyTour(OrderItem item, Integer freeDaysBefore) {
-        if (freeDaysBefore == null || freeDaysBefore < 1) {
-            item.setCancellationPolicy("NON_REFUNDABLE");
-            item.setCancelFreeHoursBefore(null);
-        } else {
-            item.setCancellationPolicy("FREE_UNTIL");
-            item.setCancelFreeHoursBefore(freeDaysBefore * 24);
-        }
+        int days = freeDaysBefore == null || freeDaysBefore < 1 || freeDaysBefore > 30 ? 30 : freeDaysBefore;
+        item.setCancellationPolicy("FREE_UNTIL");
+        item.setCancelFreeHoursBefore(days * 24);
     }
 
     /** Hotel: rate plan policy from the hold. A missing value (older hotel-service) falls back to FREE_CANCELLATION. */

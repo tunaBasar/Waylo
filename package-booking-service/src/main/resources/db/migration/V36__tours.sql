@@ -43,7 +43,9 @@ CREATE TABLE IF NOT EXISTS tours (
     min_age             SMALLINT NULL CHECK (min_age IS NULL OR min_age BETWEEN 0 AND 99),
     max_age             SMALLINT NULL CHECK (max_age IS NULL OR max_age BETWEEN 0 AND 120),
     accessibility_note  VARCHAR(1000) NULL,
-    free_cancel_days    SMALLINT NULL CHECK (free_cancel_days IS NULL OR free_cancel_days BETWEEN 1 AND 365),
+    -- Paket Tur Sözleşmeleri Yönetmeliği m.16: free cancellation until at least 30 days before the start; the agency may
+    -- grant a longer free period (fewer days). After the deadline no refund.
+    free_cancel_days    SMALLINT      NOT NULL DEFAULT 30 CHECK (free_cancel_days BETWEEN 1 AND 30),
     price_adult         NUMERIC(12,2) NOT NULL CHECK (price_adult > 0),
     price_child         NUMERIC(12,2) NULL CHECK (price_child IS NULL OR price_child >= 0),
     child_max_age       SMALLINT NULL CHECK (child_max_age IS NULL OR child_max_age BETWEEN 0 AND 17),

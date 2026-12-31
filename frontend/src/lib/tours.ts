@@ -142,15 +142,26 @@ export function departureText(d: Pick<TourDeparture, 'date' | 'time'>): string {
   return `${formatDate(d.date)} ${d.time.slice(0, 5)}`;
 }
 
-/** The cancellation line of the tour page. */
+/** The cancellation line of the tour page (Paket Tur Sözleşmeleri Yönetmeliği m.16: at least 30 days, empty = 30). */
 export function cancelTermsText(freeCancelDays: number | null): string {
-  return freeCancelDays
-    ? `Hareketten ${freeCancelDays} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.`
-    : 'Bu turda ücretsiz iptal yoktur, iptalde iade yapılmaz.';
+  return `Hareketten ${freeCancelDays ?? 30} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.`;
 }
 
 /** What the agency's cancellation means for the customer (8.4). */
 export const AGENCY_CANCEL_NOTE = 'Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir.';
+
+/** The i18n helper `t` of useT (lib/i18n-context, app i18n/LanguageContext). */
+export type Translate = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+
+/** durationText through the translation keys. */
+export function durationLabel(t: Translate, days: number, nights: number): string {
+  return nights > 0 ? t('{days} gün, {nights} gece', { days, nights }) : t('{days} gün', { days });
+}
+
+/** cancelTermsText through the translation keys. */
+export function cancelTermsLabel(t: Translate, freeCancelDays: number | null): string {
+  return t('Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { days: freeCancelDays ?? 30 });
+}
 
 // ---- rules ----
 
@@ -245,7 +256,9 @@ export function validateTour(r: TourRequest): TourFormErrors {
   if (r.priceChild != null && r.childMaxAge == null) e.childMaxAge = 'Çocuk fiyatının geçerli olduğu yaşı yazın.';
   if (r.childMaxAge != null && (r.childMaxAge < 0 || r.childMaxAge > 17)) e.childMaxAge = 'Çocuk yaşı 0 ile 17 arasında olmalıdır.';
   if (r.minAge != null && r.maxAge != null && r.maxAge < r.minAge) e.maxAge = 'Üst yaş sınırı alt sınırdan küçük olamaz.';
-  if (r.freeCancelDays != null && (r.freeCancelDays < 1 || r.freeCancelDays > 365)) e.freeCancelDays = 'Gün sayısı 1 ile 365 arasında olmalıdır.';
+  if (r.freeCancelDays == null || !Number.isInteger(r.freeCancelDays) || r.freeCancelDays < 1 || r.freeCancelDays > 30) {
+    e.freeCancelDays = 'Gün sayısı 1 ile 30 arasında olmalıdır.';
+  }
   return e;
 }
 

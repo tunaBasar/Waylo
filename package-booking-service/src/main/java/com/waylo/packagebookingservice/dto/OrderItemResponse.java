@@ -68,8 +68,30 @@ public record OrderItemResponse(
         /** D120: pickup branch of a CAR item (= productRef); null elsewhere. */
         UUID pickupBranchId,
         /** D120: return branch of a CAR item; null elsewhere and on old rows. */
-        UUID returnBranchId
+        UUID returnBranchId,
+        /** DECISIONS-3112 8 (V39): TOUR items only, snapshot at the sale: the tour, the agency's name and TÜRSAB number. */
+        UUID tourId,
+        String agencyName,
+        String tursabNumber
 ) {
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode, BigDecimal serviceFeeAmount,
+                             Integer loyaltyPoints, boolean international, String taxNote, String ticketingStatus,
+                             String ticketingMessage, boolean testMode, LocalDate checkIn, LocalDate checkOut, UUID hotelId,
+                             UUID pickupBranchId, UUID returnBranchId) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
+                serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode,
+                checkIn, checkOut, hotelId, pickupBranchId, returnBranchId, null, null, null);
+    }
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
                              String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,

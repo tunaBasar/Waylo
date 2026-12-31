@@ -42,6 +42,10 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
     @Query(value = "SELECT CASE WHEN picked_up_at IS NULL THEN 0 ELSE 1 END FROM order_items WHERE id = :itemId", nativeQuery = true)
     Integer pickedUpFlag(@Param("itemId") UUID itemId);
 
+    /** DECISIONS-3112 8.4: TOUR item ids of a tour hold without loading the entities (the caller locks them first). */
+    @Query(value = "SELECT CAST(id AS varchar) FROM order_items WHERE fulfillment_ref = :ref AND vertical = 'TOUR'", nativeQuery = true)
+    List<String> findTourItemIdsByFulfillmentRef(@Param("ref") UUID ref);
+
 
     List<OrderItem> findByOrderId(UUID orderId);
 

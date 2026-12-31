@@ -2686,7 +2686,7 @@ All bodies are wrapped in `ApiResponse` (`data`). Errors use the SplitException 
 Prefix `/api/partner/organizations/{orgId}`.
 | Method | Path | Notes |
 |---|---|---|
-| GET, POST | `/tours` | list (not archived) / create a DRAFT. Body: `{title 5..100, summary 10..300, description, departureCity, places[], days 1..60, nights 0..days, plan[{day, title, text}], included[], excluded[], meetingPoint, languages, minAge, maxAge, accessibilityNote, freeCancelDays (null = no free cancellation), priceAdult > 0, priceChild, childMaxAge 0..17 (required with priceChild), singleSupplement (null = no single room)}` |
+| GET, POST | `/tours` | list (not archived) / create a DRAFT. Body: `{title 5..100, summary 10..300, description, departureCity, places[], days 1..60, nights 0..days, plan[{day, title, text}], included[], excluded[], meetingPoint, languages, minAge, maxAge, accessibilityNote, freeCancelDays 1..30 (default 30, Paket Tur Sözleşmeleri Yönetmeliği m.16: no deduction until 30 days before the start), priceAdult > 0, priceChild, childMaxAge 0..17 (required with priceChild), singleSupplement (null = no single room)}` |
 | GET, PUT, DELETE | `/tours/{id}` | read with photos and departures (`sold` = paid places) / edit a DRAFT or REJECTED tour (409 TOUR_NOT_EDITABLE) / archive (409 TOUR_STATE with sold future departures) |
 | POST | `/tours/{id}/submit`, `/tours/{id}/withdraw` | DRAFT/REJECTED -> PENDING_REVIEW (needs one photo) / PENDING_REVIEW or PUBLISHED -> DRAFT |
 | POST, GET, DELETE | `/tours/{id}/photos` (multipart `file`), `/tours/{id}/photos/{photoId}` | JPEG, PNG or WebP by magic bytes, at most 10 MB, 12 per tour; new photos are PENDING |
@@ -2715,7 +2715,7 @@ The hold is taken in the same database with one conditional update (the last pla
 Price per traveller (child price up to `childMaxAge` on the departure day, else adult) plus single rooms; tax lines from the admin tax table (vertical TOUR, pricing V6), commission from payment's TOUR rate (payment V26, no sale without it: 422 COMMISSION_RATE_MISSING).
 Under 18 on the departure day: guardian name and phone, or `guardianOf` (1-based number of an adult of the same purchase) and a phone.
 Errors: 422 GUARDIAN_REQUIRED, INVALID_BIRTH_DATE, AGE_NOT_ALLOWED (message "Passenger N: ..."), 422 SINGLE_ROOM_NOT_OFFERED, TOUR_PARTY_INVALID, 409 TOUR_SOLD_OUT, DEPARTURE_NOT_ON_SALE, TOUR_HOLD_GONE, 400 INVALID_IDENTITY, DUPLICATE_IDENTITY.
-Cancellation: the tour's own terms (FREE_UNTIL N days before the departure time, else NON_REFUNDABLE); a single TOUR item can be cancelled on its own. Voucher valid on the departure day (Istanbul); the agency scans it with `/partner/redeem`, which releases the money; no scan by the end of the day is a no-show.
+Cancellation: the tour's own terms, FREE_UNTIL N (1..30) days before the departure time, then no refund; 31 days before is always a full refund. A force majeure refund (m.16/4) is done by operations with the existing staff refund. A TOUR item carries `tourId`, `agencyName`, `tursabNumber` (V39, snapshot at the sale); a single TOUR item can be cancelled on its own. Voucher valid on the departure day (Istanbul); the agency scans it with `/partner/redeem`, which releases the money; no scan by the end of the day is a no-show.
 
 ---
 

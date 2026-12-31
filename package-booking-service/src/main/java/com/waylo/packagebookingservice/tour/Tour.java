@@ -15,7 +15,7 @@ import java.util.UUID;
 /**
  * DECISIONS-3112-CONTRACT 8.2: a package tour of a travel agency. The partner edits a DRAFT, sends it (PENDING_REVIEW),
  * an admin publishes it or returns it with a reason (REJECTED). Lists (places, plan, included, not included) are JSON.
- * freeCancelDays null = no free cancellation; else free until N days before the departure day.
+ * freeCancelDays: free until N days before the departure (1..30, Paket Tur Sözleşmeleri Yönetmeliği m.16), then no refund.
  */
 @Entity
 @Table(name = "tours")
@@ -43,7 +43,7 @@ public class Tour {
     @Column(name = "min_age") public Short minAge;
     @Column(name = "max_age") public Short maxAge;
     @Column(name = "accessibility_note") public String accessibilityNote;
-    @Column(name = "free_cancel_days") public Short freeCancelDays;
+    @Column(name = "free_cancel_days", nullable = false) public Short freeCancelDays = 30;
     @Column(name = "price_adult", nullable = false) public BigDecimal priceAdult;
     @Column(name = "price_child") public BigDecimal priceChild;
     @Column(name = "child_max_age") public Short childMaxAge;

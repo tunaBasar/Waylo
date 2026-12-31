@@ -122,6 +122,10 @@ public class OrderItem {
     @Column(name = "bus_passengers_json", columnDefinition = "TEXT") private String busPassengersJson;
     /** DECISIONS-3112 8.3 (V38): [{name, type}] of a TOUR item, never identity or birth date. */
     @Column(name = "tour_passengers_json", columnDefinition = "TEXT") private String tourPassengersJson;
+    /** DECISIONS-3112 8 (V39): TOUR snapshot for the seller box and order documents. */
+    @Column(name = "tour_id") private UUID tourId;
+    @Column(name = "tour_agency_name", length = 120) private String tourAgencyName;
+    @Column(name = "tour_tursab_number", length = 100) private String tourTursabNumber;
     @Column(name = "conditions_of_carriage_url", length = 500) private String conditionsOfCarriageUrl;
     /** fox 08.12: PENDING while a DUFFEL ticket's outcome is unknown, then TICKETED or FAILED; null otherwise. */
     @Column(name = "ticketing_status", length = 20) private String ticketingStatus;
@@ -266,6 +270,12 @@ public class OrderItem {
     public void setBusPassengersJson(String v) { this.busPassengersJson = v; }
     public String getTourPassengersJson() { return tourPassengersJson; }
     public void setTourPassengersJson(String v) { this.tourPassengersJson = v; }
+    public UUID getTourId() { return tourId; }
+    public void setTourId(UUID v) { this.tourId = v; }
+    public String getTourAgencyName() { return tourAgencyName; }
+    public void setTourAgencyName(String v) { this.tourAgencyName = v; }
+    public String getTourTursabNumber() { return tourTursabNumber; }
+    public void setTourTursabNumber(String v) { this.tourTursabNumber = v; }
     public String getConditionsOfCarriageUrl() { return conditionsOfCarriageUrl; }
     public void setConditionsOfCarriageUrl(String v) { this.conditionsOfCarriageUrl = v; }
     public String getTicketingStatus() { return ticketingStatus; }

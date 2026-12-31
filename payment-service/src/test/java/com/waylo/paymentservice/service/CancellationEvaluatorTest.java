@@ -28,6 +28,15 @@ class CancellationEvaluatorTest {
         assertThat(CancellationEvaluator.decide(null, null, TOMORROW, NOW)).isEqualTo(FULL_REFUND);
     }
 
+    /** DECISIONS-3112 8 with Paket Tur Sözleşmeleri Yönetmeliği m.16: a tour is FREE_UNTIL 30 days (720 h) at the least. */
+    @Test
+    void tourThirtyOneDaysBeforeIsAlwaysAFullRefund_twentyNineIsNot() {
+        assertThat(CancellationEvaluator.decide(CancellationPolicy.FREE_UNTIL, 720, NOW.plus(Duration.ofDays(31)), NOW)).isEqualTo(FULL_REFUND);
+        assertThat(CancellationEvaluator.decide(CancellationPolicy.FREE_UNTIL, 720, NOW.plus(Duration.ofDays(29)), NOW)).isEqualTo(NO_REFUND);
+        // an agency that grants more (7 days) still refunds 31 days before
+        assertThat(CancellationEvaluator.decide(CancellationPolicy.FREE_UNTIL, 168, NOW.plus(Duration.ofDays(31)), NOW)).isEqualTo(FULL_REFUND);
+    }
+
     @Test
     void nonRefundableNeverRefunds() {
         assertThat(CancellationEvaluator.decide(CancellationPolicy.NON_REFUNDABLE, null, TOMORROW, NOW)).isEqualTo(NO_REFUND);

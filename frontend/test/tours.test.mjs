@@ -69,8 +69,13 @@ test('labels and texts', () => {
   assert.equal(m.durationText(1, 0), '1 gün');
   assert.equal(m.formatDate('2027-06-10'), '10.06.2027');
   assert.match(m.cancelTermsText(7), /7 gün öncesine kadar ücretsiz iptal/);
-  assert.match(m.cancelTermsText(null), /ücretsiz iptal yoktur/);
+  assert.match(m.cancelTermsText(null), /30 gün öncesine kadar ücretsiz iptal/);
   assert.deepEqual(m.validateTour({ title: 'Kapadokya', summary: 'İki gün Kapadokya turu', departureCity: 'İstanbul', places: [], days: 2, nights: 1,
     plan: [], included: [], excluded: [], meetingPoint: null, languages: null, minAge: null, maxAge: null, accessibilityNote: null,
-    freeCancelDays: null, priceAdult: 1000, priceChild: null, childMaxAge: null, singleSupplement: null, description: null }), {});
+    freeCancelDays: 30, priceAdult: 1000, priceChild: null, childMaxAge: null, singleSupplement: null, description: null }), {});
+  const base = { title: 'Kapadokya', summary: 'İki gün Kapadokya turu', departureCity: 'İstanbul', places: [], days: 2, nights: 1,
+    plan: [], included: [], excluded: [], meetingPoint: null, languages: null, minAge: null, maxAge: null, accessibilityNote: null,
+    priceAdult: 1000, priceChild: null, childMaxAge: null, singleSupplement: null, description: null };
+  // Paket Tur Sözleşmeleri Yönetmeliği m.16: 1 to 30 days, no tour without free cancellation
+  for (const bad of [null, 0, 31]) assert.ok(m.validateTour({ ...base, freeCancelDays: bad }).freeCancelDays, String(bad));
 });

@@ -47,6 +47,8 @@ public class TourService {
     static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
     static final int PARTNER_LIMIT = 100;
     static final int MAX_DEPARTURES = 200;
+    /** Paket Tur Sözleşmeleri Yönetmeliği m.16: a cancellation 30 or more days before the start is refunded in full. */
+    static final int MAX_FREE_CANCEL_DAYS = 30;
     static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static final Logger log = LoggerFactory.getLogger(TourService.class);
@@ -452,10 +454,12 @@ public class TourService {
         t.minAge = r.minAge() == null ? null : r.minAge().shortValue();
         t.maxAge = r.maxAge() == null ? null : r.maxAge().shortValue();
         t.accessibilityNote = text(r.accessibilityNote(), "accessibilityNote", 0, 1000, false);
-        if (r.freeCancelDays() != null && (r.freeCancelDays() < 1 || r.freeCancelDays() > 365)) {
-            throw TourException.invalid("freeCancelDays", "freeCancelDays must be 1 to 365 or empty");
+        // Paket Tur Sözleşmeleri Yönetmeliği m.16: no deduction until 30 days before the start; empty = 30
+        int freeDays = r.freeCancelDays() == null ? MAX_FREE_CANCEL_DAYS : r.freeCancelDays();
+        if (freeDays < 1 || freeDays > MAX_FREE_CANCEL_DAYS) {
+            throw TourException.invalid("freeCancelDays", "freeCancelDays must be 1 to 30");
         }
-        t.freeCancelDays = r.freeCancelDays() == null ? null : r.freeCancelDays().shortValue();
+        t.freeCancelDays = (short) freeDays;
         if (r.priceAdult() == null || r.priceAdult().signum() <= 0) throw TourException.invalid("priceAdult", "priceAdult must be above 0");
         if (r.priceChild() != null && r.priceChild().signum() < 0) throw TourException.invalid("priceChild", "must not be negative");
         if (r.priceChild() != null && r.childMaxAge() == null) throw TourException.invalid("childMaxAge", "Give the age limit of the child price");

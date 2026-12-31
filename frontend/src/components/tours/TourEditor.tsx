@@ -28,7 +28,7 @@ interface Form {
 const EMPTY: Form = {
   title: '', summary: '', description: '', departureCity: '', places: '', days: '1', nights: '0', plan: [{ title: '', text: '' }],
   included: '', excluded: '', meetingPoint: '', languages: 'Türkçe', minAge: '', maxAge: '', accessibilityNote: '',
-  freeCancelDays: '', priceAdult: '', priceChild: '', childMaxAge: '', singleSupplement: '',
+  freeCancelDays: '30', priceAdult: '', priceChild: '', childMaxAge: '', singleSupplement: '',
 };
 
 const num = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')));
@@ -43,7 +43,7 @@ function fromTour(t: ManagedTour): Form {
     title: t.title, summary: t.summary, description: t.description ?? '', departureCity: t.departureCity, places: t.places.join('\n'),
     days: String(t.days), nights: String(t.nights), plan, included: t.included.join('\n'), excluded: t.excluded.join('\n'),
     meetingPoint: t.meetingPoint ?? '', languages: t.languages ?? '', minAge: s(t.minAge), maxAge: s(t.maxAge),
-    accessibilityNote: t.accessibilityNote ?? '', freeCancelDays: s(t.freeCancelDays), priceAdult: s(t.priceAdult),
+    accessibilityNote: t.accessibilityNote ?? '', freeCancelDays: s(t.freeCancelDays ?? 30), priceAdult: s(t.priceAdult),
     priceChild: s(t.priceChild), childMaxAge: s(t.childMaxAge), singleSupplement: s(t.singleSupplement),
   };
 }
@@ -309,7 +309,7 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">{text('meetingPoint', 'Buluşma noktası', { max: 300 })}</div>
           {text('languages', 'Rehberlik dilleri', { max: 200 })}
-          {text('freeCancelDays', 'Ücretsiz iptal (hareketten kaç gün önceye kadar)', { mode: 'numeric', hint: 'Boşsa ücretsiz iptal yoktur.' })}
+          {text('freeCancelDays', 'Kalkıştan kaç gün öncesine kadar ücretsiz iptal edilebilir?', { mode: 'numeric', hint: 'Yönetmelik gereği kalkıştan 30 gün öncesine kadar kesinti yapılamaz. Daha kısa bir süre seçerek müşteriye daha uzun ücretsiz iptal hakkı verebilirsiniz.' })}
           {text('minAge', 'Alt yaş sınırı', { mode: 'numeric' })}
           {text('maxAge', 'Üst yaş sınırı', { mode: 'numeric' })}
           <div className="sm:col-span-2">{text('accessibilityNote', 'Erişilebilirlik notu', { area: 2, max: 1000 })}</div>

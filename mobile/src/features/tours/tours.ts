@@ -91,12 +91,23 @@ export function departureText(d: Pick<TourDeparture, 'date' | 'time'>): string {
 }
 
 export function cancelTermsText(freeCancelDays: number | null): string {
-  return freeCancelDays
-    ? `Hareketten ${freeCancelDays} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.`
-    : 'Bu turda ücretsiz iptal yoktur, iptalde iade yapılmaz.';
+  return `Hareketten ${freeCancelDays ?? 30} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.`;
 }
 
 export const AGENCY_CANCEL_NOTE = 'Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir.';
+
+/** The i18n helper `t` of useT (lib/i18n-context, app i18n/LanguageContext). */
+export type Translate = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+
+/** durationText through the translation keys. */
+export function durationLabel(t: Translate, days: number, nights: number): string {
+  return nights > 0 ? t('{days} gün, {nights} gece', { days, nights }) : t('{days} gün', { days });
+}
+
+/** cancelTermsText through the translation keys. */
+export function cancelTermsLabel(t: Translate, freeCancelDays: number | null): string {
+  return t('Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { days: freeCancelDays ?? 30 });
+}
 
 export const ADULT_AGE = 18;
 

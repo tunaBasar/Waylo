@@ -5,8 +5,9 @@ import { AppHeader } from '@/components/AppHeader';
 import { AsyncView, Muted } from '@/components/ui';
 import { Tap } from '@/components/Tap';
 import { useAsync } from '@/features/useAsync';
+import { useT } from '@/i18n/LanguageContext';
 import { tourApi, tourPhotoSrc } from '@/features/tours/api';
-import { durationText, formatDate, formatTry, type TourCard } from '@/features/tours/tours';
+import { durationLabel, formatDate, formatTry, type TourCard } from '@/features/tours/tours';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
@@ -15,26 +16,28 @@ import { useStyles } from '@/theme/ThemeContext';
 export default function ToursScreen() {
   const router = useRouter();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const state = useAsync(() => tourApi.list().then((r) => r.items), []);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/hotels' as Href));
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Turlar" onBack={back} />
+      <AppHeader title={t('Turlar')} onBack={back} />
       <ScrollView style={s.root} contentContainerStyle={s.content}>
-        <Muted>TÜRSAB üyesi seyahat acentelerinin rehberli paket turları.</Muted>
-        <AsyncView<TourCard[]> state={state} isEmpty={(d) => d.length === 0} emptyText="Şu anda yayında tur yok.">
-          {(items) => items.map((t) => {
-            const src = tourPhotoSrc(t.coverUrl);
+        <Muted>{t('TÜRSAB üyesi seyahat acentelerinin rehberli paket turları.')}</Muted>
+        <AsyncView<TourCard[]> state={state} isEmpty={(d) => d.length === 0} emptyText={t('Şu anda yayında tur yok.')}>
+          {(items) => items.map((tour) => {
+            const src = tourPhotoSrc(tour.coverUrl);
+            const where = t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) });
             return (
-              <Tap key={t.id} onPress={() => router.push(`/tur/${t.id}` as Href)} accessibilityRole="button"
-                accessibilityLabel={`${t.title}, ${t.departureCity} kalkışlı, ${formatTry(t.priceFrom)}`} style={s.card}>
+              <Tap key={tour.id} onPress={() => router.push(`/tur/${tour.id}` as Href)} accessibilityRole="button"
+                accessibilityLabel={`${tour.title}, ${where}, ${formatTry(tour.priceFrom)}`} style={s.card}>
                 {src ? <Image source={{ uri: src }} style={s.cover} contentFit="cover" accessible={false} /> : null}
                 <View style={s.body}>
-                  <Text style={s.title}>{t.title}</Text>
-                  <Muted>{`${t.departureCity} kalkışlı, ${durationText(t.days, t.nights)}`}</Muted>
-                  <Text style={s.price}>{`${formatTry(t.priceFrom)} kişi başı başlayan fiyat`}</Text>
-                  <Muted>{t.nextDeparture ? `En yakın kalkış ${formatDate(t.nextDeparture)}, ${t.agencyName}` : `Şu anda satışta kalkış yok, ${t.agencyName}`}</Muted>
+                  <Text style={s.title}>{tour.title}</Text>
+                  <Muted>{where}</Muted>
+                  <Text style={s.price}>{t('{price} kişi başı başlayan fiyat', { price: formatTry(tour.priceFrom) })}</Text>
+                  <Muted>{`${tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture) }) : t('Şu anda satışta kalkış yok')}, ${tour.agencyName}`}</Muted>
                 </View>
               </Tap>
             );

@@ -84,7 +84,8 @@ class AgencyCancelTourTest {
         tour.setUnitAmount(new BigDecimal("17300.00"));
         tour.setQuantity(1);
         tour.setPickupAt(LocalDateTime.now().plusDays(20));
-        // the tour's own terms: no free cancellation; promo 2000 and 700 TL of points already off the price
+        // the tour's own terms: free until 30 days before (law minimum, null counts as 30); 20 days before = past the
+        // deadline; promo 2000 and 700 TL of points already off the price
         new CancellationPolicyResolver("", "", "", "", "FREE_UNTIL", "24").applyTour(tour, null);
         tour.setLoyaltyPoints(700);
         when(items.findByOrderId(orderId)).thenAnswer(i -> List.of(tour));
@@ -154,7 +155,64 @@ class AgencyCancelTourTest {
         service.itemCancel(owner, orderId, tour.getId());
         ArgumentCaptor<PaymentEscrowClient.PolicyDto> policy = ArgumentCaptor.forClass(PaymentEscrowClient.PolicyDto.class);
         verify(escrow).cancel(eq(tour.getId()), policy.capture());
-        assertThat(policy.getValue().policy()).isEqualTo("NON_REFUNDABLE");
+        assertThat(policy.getValue().policy()).isEqualTo("FREE_UNTIL");
+        assertThat(policy.getValue().freeHoursBefore()).isEqualTo(720);
         verify(tourHolds).release(hold);
+    }
+
+    /** Paket Tur Sözleşmeleri Yönetmeliği m.16: 31 days before the departure the customer gets everything back. */
+    @Test
+    void customerCancel31DaysBefore_splitWithPromoAndPoints_fullRefund() {
+        tour.setPickupAt(LocalDateTime.now().plusDays(31));
+        var payers = List.of(new PaymentEscrowClient.PayerRefundDto(owner, new BigDecimal("8650.00")),
+                new PaymentEscrowClient.PayerRefundDto(friend, new BigDecimal("8650.00")));
+        when(escrow.preview(eq(tour.getId()), any())).thenReturn(new PaymentEscrowClient.Envelope<>(true, dto("REFUND", true, "17300.00", payers), null));
+        when(escrow.cancel(eq(tour.getId()), any())).thenReturn(new PaymentEscrowClient.Envelope<>(true, dto("REFUND", true, "17300.00", payers), null));
+        when(items.findById(tour.getId())).thenReturn(Optional.of(tour));
+        var q = service.itemCancel(owner, orderId, tour.getId());
+        ArgumentCaptor<PaymentEscrowClient.PolicyDto> policy = ArgumentCaptor.forClass(PaymentEscrowClient.PolicyDto.class);
+        verify(escrow).cancel(eq(tour.getId()), policy.capture());
+        // the deadline the escrow evaluates: departure - 720 h, which is still ahead 31 days before (CancellationEvaluator)
+        assertThat(policy.getValue().policy()).isEqualTo("FREE_UNTIL");
+        assertThat(policy.getValue().serviceStartAt().minus(java.time.Duration.ofHours(policy.getValue().freeHoursBefore())))
+                .isAfter(java.time.Instant.now());
+        assertThat(q.refundTry()).isEqualByComparingTo("17300.00");
+        verify(pricing).returnLoyalty(orderId, tour, new BigDecimal("17300.00"));
+        assertThat(q.payerRefunds().stream().map(p -> p.amount()).reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("17300.00");
+        // collected = refunded + held + released
+        assertThat(new BigDecimal("17300.00")).isEqualByComparingTo(tour.getRefundAmount().add(BigDecimal.ZERO).add(BigDecimal.ZERO));
+    }
+
+    /** A package (hotel and tour) cancelled 31 days before: both lines go back in full, the tour places too. */
+    @Test
+    void packageOrderCancel31DaysBefore_fullRefund() {
+        tour.setPickupAt(LocalDateTime.now().plusDays(31));
+        OrderItem hotel = new OrderItem();
+        hotel.setId(UUID.randomUUID());
+        hotel.setOrderId(orderId);
+        hotel.setVertical(OrderItemVertical.HOTEL);
+        hotel.setFulfillmentRef(UUID.randomUUID());
+        hotel.setDescription("Otel");
+        hotel.setUnitAmount(new BigDecimal("2700.00"));
+        hotel.setQuantity(1);
+        hotel.setCheckIn(java.time.LocalDate.now().plusDays(31));
+        hotel.setCheckOut(java.time.LocalDate.now().plusDays(33));
+        hotel.setCancellationPolicy("FREE_CANCELLATION");
+        when(items.findByOrderId(orderId)).thenAnswer(i -> List.of(hotel, tour));
+        when(escrow.preview(any(), any())).thenAnswer(i -> new PaymentEscrowClient.Envelope<>(true, refundOf(i.getArgument(0)), null));
+        when(escrow.cancel(any(), any())).thenAnswer(i -> new PaymentEscrowClient.Envelope<>(true, refundOf(i.getArgument(0)), null));
+        service.cancel(owner, orderId, null);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(tour.getCancelOutcome()).isEqualTo("REFUND");
+        assertThat(hotel.getCancelOutcome()).isEqualTo("REFUND");
+        verify(tourHolds).release(hold);
+        BigDecimal collected = new BigDecimal("20000.00");
+        assertThat(collected).isEqualByComparingTo(tour.getRefundAmount().add(hotel.getRefundAmount()));
+    }
+
+    private PaymentEscrowClient.CancellationDto refundOf(UUID itemId) {
+        BigDecimal amount = itemId.equals(tour.getId()) ? new BigDecimal("17300.00") : new BigDecimal("2700.00");
+        return new PaymentEscrowClient.CancellationDto(itemId, "REFUND", true, null, amount, amount, BigDecimal.ZERO,
+                BigDecimal.ZERO, "TRY", "REFUNDED");
     }
 }

@@ -38,12 +38,15 @@ public class TourHoldService {
     private final TourRepository tours;
     private final TourDepartureRepository departures;
     private final TourHoldRepository holds;
+    private final AgencyDocumentRepository documents;
     private final Clock clock;
 
-    public TourHoldService(TourRepository tours, TourDepartureRepository departures, TourHoldRepository holds, Clock clock) {
+    public TourHoldService(TourRepository tours, TourDepartureRepository departures, TourHoldRepository holds,
+                           AgencyDocumentRepository documents, Clock clock) {
         this.tours = tours;
         this.departures = departures;
         this.holds = holds;
+        this.documents = documents;
         this.clock = clock;
     }
 
@@ -53,7 +56,8 @@ public class TourHoldService {
     /** What the order item is written from. freeCancelDays null = no free cancellation. */
     public record Held(UUID holdId, UUID organizationId, UUID tourId, UUID departureId, BigDecimal total, String currency,
                        LocalDateTime startAt, LocalDateTime endAt, Instant expiresAt, String description,
-                       Integer freeCancelDays, int adults, int children, String mailPassengersJson) { }
+                       Integer freeCancelDays, int adults, int children, String mailPassengersJson, String agencyName,
+                       String tursabNumber) { }
 
     @Transactional
     public Held hold(HoldRequest r) {
@@ -161,7 +165,13 @@ public class TourHoldService {
         LocalDateTime end = d.startDate.plusDays(Math.max(t.days - 1, 0)).atTime(23, 59);
         return new Held(h.id, h.organizationId, h.tourId, h.departureId, h.totalAmount, h.currency, start, end,
                 h.expiresAt, description(t, d, h), t.freeCancelDays == null ? null : t.freeCancelDays.intValue(),
-                h.adults, h.children, mailPassengersJson(passengers(h.passengersJson)));
+                h.adults, h.children, mailPassengersJson(passengers(h.passengersJson)), t.agencyName, tursabNumber(t.organizationId));
+    }
+
+    private String tursabNumber(UUID orgId) {
+        return documents.findByOrganizationIdOrderByCreatedAtDesc(orgId).stream()
+                .filter(d -> d.type == AgencyDocument.Type.TURSAB_CERTIFICATE && d.status == AgencyDocument.Status.APPROVED)
+                .map(d -> d.documentNumber).findFirst().orElse(null);
     }
 
     static String description(Tour t, TourDeparture d, TourHold h) {
