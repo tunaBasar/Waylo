@@ -75,3 +75,24 @@ test('sectionErrorMessage maps 403 to Turkish text with the role', async () => {
   assert.equal(m.sectionErrorMessage(new E('Boom', 500, null), staff.roles, 'x'), 'Boom');
   assert.equal(m.sectionErrorMessage('weird', staff.roles, 'fallback'), 'fallback');
 });
+
+test('team scope (4.6): hotel lists, grant and revoke follow the server rules', () => {
+  const hotels = [{ id: 'h1' }, { id: 'h2' }];
+  assert.deepEqual(perms.hotelsForMembership(owner, hotels).map(h => h.id), ['h1', 'h2']);
+  assert.deepEqual(perms.hotelsForMembership(manager, hotels).map(h => h.id), ['h1']);
+  const hotelOwner1 = ms(['HOTEL_OWNER', 'HOTEL', 'h1']);
+  assert.deepEqual(perms.hotelsForGrant(hotelOwner1, hotels).map(h => h.id), ['h1']);
+  assert.deepEqual(perms.hotelsForGrant(manager, hotels), []);
+  assert.deepEqual(perms.hotelsForGrant(owner, hotels).map(h => h.id), ['h1', 'h2']);
+  assert.deepEqual(perms.grantableRolesFor(owner, 'h1'), ['HOTEL_MANAGER', 'HOTEL_STAFF', 'HOTEL_OWNER']);
+  assert.deepEqual(perms.grantableRolesFor(hotelOwner1, 'h1'), ['HOTEL_MANAGER', 'HOTEL_STAFF']);
+  assert.deepEqual(perms.grantableRolesFor(hotelOwner1, 'h2'), []);
+  assert.deepEqual(perms.grantableRolesFor(manager, 'h1'), []);
+  const g = (role, scopeId = 'h1') => ({ role, scopeType: 'HOTEL', scopeId });
+  assert.equal(perms.canRevokeGrant(owner, g('HOTEL_OWNER')), true);
+  assert.equal(perms.canRevokeGrant(owner, { role: 'ORGANIZATION_OWNER', scopeType: 'ORGANIZATION', scopeId: 'o' }), false);
+  assert.equal(perms.canRevokeGrant(hotelOwner1, g('HOTEL_STAFF')), true);
+  assert.equal(perms.canRevokeGrant(hotelOwner1, g('HOTEL_OWNER')), false);
+  assert.equal(perms.canRevokeGrant(hotelOwner1, g('HOTEL_STAFF', 'h2')), false);
+  assert.equal(perms.canRevokeGrant(manager, g('HOTEL_STAFF')), false);
+});

@@ -33,7 +33,7 @@ function dates(i: PartnerOrderItem): string | null {
 }
 
 export default function PartnerOrdersPage() {
-  const { organizationId, loading: workspaceLoading } = usePartner();
+  const { organizationId, loading: workspaceLoading, isBusOrg } = usePartner();
   const [status, setStatus] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -156,8 +156,9 @@ export default function PartnerOrdersPage() {
                 cell: i => i.refundAmount != null && i.refundAmount > 0 ? <span className="num">{formatMoney(i.refundAmount, i.currency)}</span> : '-',
               },
               {
-                key: 'checkout', header: 'Check-out',
-                cell: i => i.vertical === 'HOTEL' && i.checkedOutAt ? <span className="num">{formatDate(i.checkedOutAt)}</span> : '-',
+                key: 'checkout', header: isBusOrg ? 'Varış' : 'Check-out',
+                cell: i => i.vertical === 'HOTEL' && i.checkedOutAt ? <span className="num">{formatDate(i.checkedOutAt)}</span>
+                  : isBusOrg && i.vertical === 'BUS' && i.checkOut ? <span className="num">{formatDay(i.checkOut)}</span> : '-',
               },
             ]}
             actions={i => i.vertical === 'HOTEL' && i.voucherStatus === 'REDEEMED' && !i.checkedOutAt ? (

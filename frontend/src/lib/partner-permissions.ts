@@ -60,3 +60,41 @@ export function hotelNavFor<T extends NavLike>(membership: Membership | null | u
     return true;
   });
 }
+
+// ---------- team page and hotel switcher (contract 4.6), mirrors auth-service RoleGrantService ----------
+
+type RoleLike = { role: string; scopeType: string; scopeId: string };
+type MembershipLike = { roles: RoleLike[] } | null | undefined;
+
+function isOrgOwner(membership: MembershipLike): boolean {
+  return !!membership && membership.roles.some(r => r.role === 'ORGANIZATION_OWNER' && r.scopeType === 'ORGANIZATION');
+}
+
+/** Hotels the user has any role for. An organization owner has all of them. */
+export function hotelsForMembership<H extends { id: string }>(membership: MembershipLike, hotels: H[]): H[] {
+  if (!membership || isOrgOwner(membership)) return hotels;
+  return hotels.filter(h => membership.roles.some(r => r.scopeType === 'HOTEL' && r.scopeId === h.id));
+}
+
+/** Hotels in which the user may hand out roles ("Rol ver"): the organization owner everywhere, a hotel owner on his hotels. */
+export function hotelsForGrant<H extends { id: string }>(membership: MembershipLike, hotels: H[]): H[] {
+  if (!membership) return [];
+  if (isOrgOwner(membership)) return hotels;
+  return hotels.filter(h => membership.roles.some(r => r.role === 'HOTEL_OWNER' && r.scopeType === 'HOTEL' && r.scopeId === h.id));
+}
+
+/** Roles the user may give on a hotel: hotel owners give manager and staff, only the organization owner gives owner. */
+export function grantableRolesFor(membership: MembershipLike, hotelId: string | null | undefined): string[] {
+  if (!membership || !hotelId) return [];
+  if (isOrgOwner(membership)) return ['HOTEL_MANAGER', 'HOTEL_STAFF', 'HOTEL_OWNER'];
+  const ownsHotel = membership.roles.some(r => r.role === 'HOTEL_OWNER' && r.scopeType === 'HOTEL' && r.scopeId === hotelId);
+  return ownsHotel ? ['HOTEL_MANAGER', 'HOTEL_STAFF'] : [];
+}
+
+/** "Yetkiyi kaldır" is shown only to people who may use it (server: organization owner, or hotel owner for manager/staff). */
+export function canRevokeGrant(membership: MembershipLike, grant: { role: string; scopeType: string; scopeId: string }): boolean {
+  if (!membership || grant.role === 'ORGANIZATION_OWNER') return false;
+  if (isOrgOwner(membership)) return true;
+  return grant.role !== 'HOTEL_OWNER' && grant.scopeType === 'HOTEL'
+    && membership.roles.some(r => r.role === 'HOTEL_OWNER' && r.scopeType === 'HOTEL' && r.scopeId === grant.scopeId);
+}

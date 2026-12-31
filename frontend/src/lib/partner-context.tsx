@@ -8,6 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { partnerApi, type Membership, type PartnerHotel } from './partner';
 import { type BusinessType } from './partner-car';
+import { hotelsForMembership } from './partner-permissions';
 
 const ORG_KEY = 'waylo_partner_org';
 const HOTEL_KEY = 'waylo_partner_hotel';
@@ -48,6 +49,7 @@ export function PartnerProvider({ children }: { children: React.ReactNode }) {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const hotelRequest = useRef(0);
+  const membershipsRef = useRef<Membership[]>([]);
   const workspaceRequest = useRef(0);
   const loadHotels = useCallback(async (orgId: string | null, preferredHotelId?: string) => {
     const request = ++hotelRequest.current;
@@ -60,7 +62,7 @@ export function PartnerProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await partnerApi.hotelsByOrganization(orgId);
       if (request !== hotelRequest.current) return;
-      const list = res.data ?? [];
+      const list = hotelsForMembership(membershipsRef.current.find(m => m.organizationId === orgId), res.data ?? []);
       setHotels(list);
       const stored = preferredHotelId ?? localStorage.getItem(HOTEL_KEY);
       const next = list.find(h => h.id === stored)?.id ?? list[0]?.id ?? null;
@@ -79,6 +81,7 @@ export function PartnerProvider({ children }: { children: React.ReactNode }) {
       if (request !== workspaceRequest.current) return;
       const list = (res.data ?? []).filter(m => m.status === 'ACTIVE');
       setMemberships(list);
+      membershipsRef.current = list;
       const stored = preferred?.organizationId ?? localStorage.getItem(ORG_KEY);
       const orgId = list.find(m => m.organizationId === stored)?.organizationId ?? list[0]?.organizationId ?? null;
       setOrganizationId(orgId);

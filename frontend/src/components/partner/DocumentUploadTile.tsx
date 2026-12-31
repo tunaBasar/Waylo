@@ -77,9 +77,8 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
                 onChange={e => setDocumentNumber(e.target.value)} />
             </Field>
             {(needsDate || dateOptional) && (
-              <Field label={needsDate ? 'Geçerlilik bitişi' : 'Geçerlilik bitişi (isteğe bağlı)'}>
-                <DateField kind="expiry" ariaLabel={needsDate ? 'Geçerlilik bitişi' : 'Geçerlilik bitişi (isteğe bağlı)'} value={validUntil} disabled={saving} onChange={setValidUntil} />
-              </Field>
+              <Field label={needsDate ? 'Geçerlilik bitişi (zorunlu)' : 'Geçerlilik bitişi (isteğe bağlı)'}>
+                <DateField kind="expiry" ariaLabel={needsDate ? 'Geçerlilik bitişi (zorunlu)' : 'Geçerlilik bitişi (isteğe bağlı)'} value={validUntil} disabled={saving} onChange={setValidUntil} />              </Field>
             )}
           </div>
           {error && <p role="alert" className="text-xs text-error">{error}</p>}

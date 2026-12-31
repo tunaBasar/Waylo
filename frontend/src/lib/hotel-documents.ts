@@ -146,7 +146,12 @@ export function approvedCount(reqs: Pick<HotelDocumentRequirement, 'state'>[]): 
 
 /** Requirements that still block a publication request, as readable names. */
 export function missingRequirementNames(reqs: HotelDocumentRequirement[]): string[] {
-  return reqs.filter(r => r.state !== 'APPROVED').map(requirementTitle);
+  return reqs.filter(r => r.state === 'MISSING' || r.state === 'REJECTED' || r.state === 'EXPIRED').map(requirementTitle);
+}
+
+/** Uploaded and waiting for Waylo's review: shown on a neutral line, never as missing (contract 4.5). */
+export function inReviewRequirementNames(reqs: HotelDocumentRequirement[]): string[] {
+  return reqs.filter(r => r.state === 'PENDING').map(requirementTitle);
 }
 
 /** Client check that mirrors the backend upload rules; returns a message or null. */

@@ -19,6 +19,7 @@ import { useToast } from '@/components/Toast';
 import { partnerErrorMessage } from '@/lib/partner';
 import {
   partnerCarApi,
+  CAR_DOC_HINT,
   type Document,
   type DocumentType,
   type Vehicle,
@@ -30,7 +31,7 @@ import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section,
 function UploadForm({ organizationId, legalType, vehicles, onDone }: {
   organizationId: string;
   legalType: string;
-  vehicles: { id: string; name: string }[];
+  vehicles: { id: string; name: string; plateNumber: string }[];
   onDone: (saved: boolean) => void;
 }) {
   const toast = useToast();
@@ -77,7 +78,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
   return (
     <Section title="Belge yükle">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Belge tipi">
+        <Field label="Belge tipi" hint={CAR_DOC_HINT[type]}>
           <select className={inputClass} value={type} onChange={e => setType(e.target.value as DocumentType)}>
             {validTypes.map(t => (
               <option key={t} value={t}>{documentTypeLabel(t)}</option>
@@ -90,16 +91,15 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
             maxLength={100} autoFocus />
         </Field>
 
-        <Field label="Geçerlilik bitiş" hint={needsDate ? 'Gerekli' : 'İsteğe bağlı'} error={needsDate && !validUntil ? 'Bu belge için geçerlilik tarihi gerekli' : undefined}>
-          <DateField kind="expiry" ariaLabel="Geçerlilik bitiş" value={validUntil} onChange={setValidUntil} />
-        </Field>
+        <Field label={needsDate ? 'Geçerlilik bitişi (zorunlu)' : 'Geçerlilik bitişi'} hint={needsDate ? undefined : 'İsteğe bağlı'} error={needsDate && !validUntil ? 'Bu belge için geçerlilik tarihi gerekli' : undefined}>
+          <DateField kind="expiry" ariaLabel={needsDate ? 'Geçerlilik bitişi (zorunlu)' : 'Geçerlilik bitişi'} value={validUntil} onChange={setValidUntil} />        </Field>
 
         <Field label="Araç">
           <select className={inputClass} value={vehicleId}
             onChange={e => setVehicleId(e.target.value)} disabled={isOrgLevel}>
-            <option value="">{isOrgLevel ? 'Belge şube seviyesinde' : 'Belge yok'}</option>
+            <option value="">{isOrgLevel ? 'Belge işletme seviyesinde' : 'Araç seçin'}</option>
             {!isOrgLevel && vehicles.map(v => (
-              <option key={v.id} value={v.id}>{v.name}</option>
+              <option key={v.id} value={v.id}>{v.name} ({v.plateNumber})</option>
             ))}
           </select>
         </Field>
@@ -212,7 +212,7 @@ export default function DocumentsPage() {
         <UploadForm
           organizationId={organizationId!}
           legalType={membership?.organizationLegalType ?? 'COMPANY'}
-          vehicles={vehicles.map(v => ({ id: v.id, name: v.brand + ' ' + v.model }))}
+          vehicles={vehicles.map(v => ({ id: v.id, name: v.brand + ' ' + v.model, plateNumber: v.plateNumber }))}
           onDone={saved => { setShowForm(false); if (saved) reload(); }}
         />
       )}

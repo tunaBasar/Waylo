@@ -80,8 +80,18 @@ const DOCUMENT_TYPE_LABEL: Record<DocumentType, string> = {
   TRAFFIC_INSURANCE: 'Zorunlu trafik sigortası',
 };
 
-export function documentTypeLabel(t: DocumentType): string {
-  return DOCUMENT_TYPE_LABEL[t];
+/** Help text that follows the chosen car document type (contract 4.8). */
+export const CAR_DOC_HINT: Partial<Record<DocumentType, string>> = {
+  RENTAL_AUTHORIZATION: 'Araç kiralama yetki belgenizin numarasını ve bitiş tarihini yazın.',
+  TAX_CERTIFICATE: 'Vergi levhanızın son halini yükleyin. Bitiş tarihi gerekmez.',
+  IDENTITY_DOCUMENT: 'Kimliğinizin ön ve arka yüzünü okunur şekilde yükleyin.',
+  VEHICLE_REGISTRATION: 'Araç ruhsatı; plaka ile eşleşen araç seçilmelidir.',
+  RENTAL_INSURANCE: 'Geçerli kasko poliçesi; araç seçin ve poliçe bitiş tarihini yazın.',
+  TRAFFIC_INSURANCE: 'Geçerli zorunlu trafik sigortası; araç seçin ve bitiş tarihini yazın.',
+};
+
+export function documentTypeLabel(t: DocumentType | string): string {
+  return Object.prototype.hasOwnProperty.call(DOCUMENT_TYPE_LABEL, t) ? DOCUMENT_TYPE_LABEL[t as DocumentType] : 'Bilinmiyor';
 }
 
 /** car-rental DocumentType.validUntilRequired: every type except the tax certificate has an expiry (F74). */
@@ -91,7 +101,7 @@ export function carDocumentNeedsValidUntil(t: DocumentType): boolean {
 
 /** Banner text for missing organization documents (F63): Turkish labels, never the raw enum. */
 export function missingOrgDocumentsText(types: string[]): string {
-  const labels = types.map(t => DOCUMENT_TYPE_LABEL[t as DocumentType] ?? t);
+  const labels = types.map(documentTypeLabel);
   return `Eksik işletme belgeleri: ${labels.join(', ')}. Belgeler sayfasından yükleyin.`;
 }
 
@@ -466,6 +476,15 @@ export function formatTime(t: string): string {
   const match = t.match(/^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/);
   if (!match) return t;
   return `${match[1].replace(/^0/, '')}:${match[2]}`;
+}
+
+/**
+ * Keep a server time ("09:00:00") as the "HH:mm" the form fields use.
+ */
+export function toHhmm(t: string | null | undefined): string {
+  if (!t || typeof t !== 'string') return '';
+  const match = t.match(/^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/);
+  return match ? `${match[1]}:${match[2]}` : t;
 }
 
 /**

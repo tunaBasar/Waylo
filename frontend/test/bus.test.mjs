@@ -4,10 +4,11 @@ import test from 'node:test';
 import ts from 'typescript';
 
 let sequence = 0;
+const panelErrors = (await readFile(new URL('../src/lib/panel-errors.ts', import.meta.url), 'utf8')).replace(/^export /gm, '');
 async function mod() {
   const source = await readFile(new URL('../src/lib/bus.ts', import.meta.url), 'utf8');
   const stub = "class ApiError extends Error { constructor(m, s, c) { super(m); this.status = s; this.code = c; } }\nconst api = {};\nconst SALES_CLOSED_MESSAGE = 'Bu ürün su anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.';\n";
-  const stripped = stub + source.replace(/import \{[^}]+\} from '\.\/api';\n?/, '');
+  const stripped = stub + source.replace(/import \{[^}]+\} from '\.\/api';\n?/, '').replace(/import \{ friendlyFieldError \} from '\.\/panel-errors';\n?/, panelErrors);
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });
@@ -75,7 +76,8 @@ test('missingBusDocumentsText uses Turkish labels, never the raw enum (F70)', ()
   const t = m.missingBusDocumentsText(['TRANSPORT_AUTHORIZATION', 'TAX_CERTIFICATE', 'AGENCY_CONTRACT']);
   assert.equal(t, 'Eksik firma belgeleri: Yetki belgesi (D1/B1), Vergi levhası, Acentelik sözleşmesi. Belgeler sayfasından yükleyin.');
   assert.ok(!t.includes('TRANSPORT_AUTHORIZATION'));
-  assert.match(m.missingBusDocumentsText(['SOMETHING_NEW']), /SOMETHING_NEW/);
+  assert.match(m.missingBusDocumentsText(['SOMETHING_NEW']), /Bilinmiyor/);
+  assert.ok(!m.missingBusDocumentsText(['SOMETHING_NEW']).includes('SOMETHING_NEW'));
 });
 
 test('busErrorMessage turns the trip rule texts into Turkish (F71)', () => {

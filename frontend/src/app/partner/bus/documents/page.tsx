@@ -75,9 +75,8 @@ function UploadForm({ organizationId, buses, onDone }: {
           <input className={inputClass} value={documentNumber} maxLength={100}
           onChange={e => setDocumentNumber(e.target.value)} /></Field>
         {unscheduled && <p className="sm:col-span-2 text-sm text-error">{UNSCHEDULED_AUTHORIZATION_MESSAGE}</p>}
-        <Field label="Geçerlilik bitiş" hint={needsDate ? 'Gerekli' : 'İsteğe bağlı'}>
-          <DateField kind="expiry" ariaLabel="Geçerlilik bitiş" value={validUntil} onChange={setValidUntil} />
-        </Field>
+        <Field label={needsDate ? 'Geçerlilik bitişi (zorunlu)' : 'Geçerlilik bitişi'} hint={needsDate ? undefined : 'İsteğe bağlı'}>
+          <DateField kind="expiry" ariaLabel={needsDate ? 'Geçerlilik bitişi (zorunlu)' : 'Geçerlilik bitişi'} value={validUntil} onChange={setValidUntil} />        </Field>
         <Field label="Otobüs">
           <select className={inputClass} value={busId} disabled={!busLevel} onChange={e => setBusId(e.target.value)}>
             <option value="">{busLevel ? 'Otobüs seçin' : 'Firma belgesi'}</option>

@@ -3,6 +3,7 @@
  * Field names mirror bus-service DTOs (see BUS-CONTRACT.md). Partner paths use /api/bus-partner.
  */
 import { api, ApiError, SALES_CLOSED_MESSAGE } from './api';
+import { friendlyFieldError } from './panel-errors';
 import type { IdentityType } from './identity';
 import type { FareDay } from './flight-fares';
 
@@ -74,7 +75,7 @@ export const AGENT_PROFILE_MISSING_WARNING =
 
 /** Banner text for missing company documents (F70): Turkish labels, never the raw enum. */
 export function missingBusDocumentsText(types: string[]): string {
-  const labels = types.map(t => BUS_DOC_LABEL[t as BusDocType] ?? t);
+  const labels = types.map(t => (Object.prototype.hasOwnProperty.call(BUS_DOC_LABEL, t) ? BUS_DOC_LABEL[t as BusDocType] : 'Bilinmiyor'));
   return `Eksik firma belgeleri: ${labels.join(', ')}. Belgeler sayfasından yükleyin.`;
 }
 
@@ -434,14 +435,53 @@ export function scheduleOffsets(departureTime: string, stops: ScheduleClockStop[
   for (let i = 0; i < stops.length; i++) {
     const s = stops[i];
     if (i === 0) { out.push({ terminalId: s.terminalId, arrivalOffsetMinutes: 0, departureOffsetMinutes: 0 }); continue; }
+    const last = i === stops.length - 1;
     const a = clockMinutes(s.arrival);
-    const d = clockMinutes(s.departure);
+    const d = last ? a : clockMinutes(s.departure);
     if (a === null || d === null) return null;
-    out.push({
-      terminalId: s.terminalId,
-      arrivalOffsetMinutes: a + (s.arrivalNextDay ? 1440 : 0) - base,
-      departureOffsetMinutes: d + (s.departureNextDay ? 1440 : 0) - base,
-    });
+    const arrival = a + (s.arrivalNextDay ? 1440 : 0) - base;
+    // The last stop has no departure field: the payload repeats the arrival.
+    const departure = last ? arrival : d + (s.departureNextDay ? 1440 : 0) - base;
+    out.push({ terminalId: s.terminalId, arrivalOffsetMinutes: arrival, departureOffsetMinutes: departure });
+  }
+  return out;
+}
+
+export const CLOCK_ORDER_MESSAGE = 'Bu saat bir önceki saatten erken. Gece yarısını geçtiyse "+1 gün" kutusunu işaretleyin.';
+
+/**
+ * Per stop and field, the message to show next to a time that is earlier than the one before it (night trips need
+ * the "+1 gün" mark). Index 0 is never wrong. Stops with missing times are skipped.
+ */
+export function scheduleClockErrors(
+  departureTime: string, stops: ScheduleClockStop[],
+): { arrival: string | null; departure: string | null }[] {
+  const none = (): { arrival: string | null; departure: string | null } => ({ arrival: null, departure: null });
+  const out = stops.map(none);
+  const offsets = scheduleOffsets(departureTime, stops);
+  if (!offsets) {
+    // Fill what can be judged: walk the stops with the values that parse.
+    const base = clockMinutes(departureTime);
+    if (base === null) return out;
+    let prev = 0;
+    for (let i = 1; i < stops.length; i++) {
+      const a = clockMinutes(stops[i].arrival);
+      if (a === null) continue;
+      const av = a + (stops[i].arrivalNextDay ? 1440 : 0) - base;
+      if (av < prev) out[i].arrival = CLOCK_ORDER_MESSAGE; else prev = av;
+      if (i === stops.length - 1) continue;
+      const d = clockMinutes(stops[i].departure);
+      if (d === null) continue;
+      const dv = d + (stops[i].departureNextDay ? 1440 : 0) - base;
+      if (dv < prev) out[i].departure = CLOCK_ORDER_MESSAGE; else prev = dv;
+    }
+    return out;
+  }
+  let prev = 0;
+  for (let i = 1; i < offsets.length; i++) {
+    if (offsets[i].arrivalOffsetMinutes < prev) out[i].arrival = CLOCK_ORDER_MESSAGE; else prev = offsets[i].arrivalOffsetMinutes;
+    if (i === offsets.length - 1) continue;
+    if (offsets[i].departureOffsetMinutes < prev) out[i].departure = CLOCK_ORDER_MESSAGE; else prev = offsets[i].departureOffsetMinutes;
   }
   return out;
 }
@@ -502,7 +542,7 @@ export function busErrorMessage(err: unknown, fallback: string): string {
   if (code && ERROR_TEXT[code]) return ERROR_TEXT[code];
   const message = err instanceof Error ? err.message : '';
   const rule = message ? TRIP_RULE_TEXT.find(([re]) => re.test(message)) : undefined;
-  return rule?.[1] || message || fallback;
+  return rule?.[1] || (message ? friendlyFieldError(message) : '') || fallback;
 }
 
 /**
@@ -525,4 +565,53 @@ export function sortTripsForPartner<T extends { status: string; stops: { departu
 /** Current Europe/Istanbul wall time as "yyyy-MM-ddTHH:mm:ss" (fixed UTC+3, no DST), for sortTripsForPartner. */
 export function istanbulNowLocal(nowMs: number = Date.now()): string {
   return new Date(nowMs + 3 * 3600_000).toISOString().slice(0, 19);
+}
+
+/** Clock of a stop for panel lists; a stop on a later day than the first departure gets "+1" like the customer pages (contract 4.3). */
+export function stopClockWithDay(stopIso: string | null | undefined, firstIso: string | null | undefined): string {
+  const clock = formatClock(stopIso);
+  if (!clock) return '';
+  const day = (stopIso ?? '').slice(0, 10);
+  const first = (firstIso ?? '').slice(0, 10);
+  if (!day || !first || day <= first) return clock;
+  const diff = Math.round((Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10))
+    - Date.UTC(+first.slice(0, 4), +first.slice(5, 7) - 1, +first.slice(8, 10))) / 86_400_000);
+  return `${clock} +${diff}`;
+}
+
+function isoDayPlus(iso: string, n: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** The panel trip list opens on the next 14 days: today to today + 13 (14 days). */
+export function defaultTripRange(nowLocal: string): { from: string; to: string } {
+  const from = nowLocal.slice(0, 10);
+  return { from, to: isoDayPlus(from, 13) };
+}
+
+/** Trips whose first departure day lies in from..to (inclusive, empty bound = open). */
+export function filterTripsByRange<T extends { stops: { departureAt: string | null }[] }>(trips: T[], from: string, to: string): T[] {
+  return trips.filter(t => {
+    const day = (t.stops[0]?.departureAt ?? '').slice(0, 10);
+    if (!day) return false;
+    return (!from || day >= from) && (!to || day <= to);
+  });
+}
+
+/** Groups trips by the day of the first departure, keeping the order of the input (already sorted). */
+export function groupTripsByDay<T extends { stops: { departureAt: string | null }[] }>(trips: T[]): { day: string; trips: T[] }[] {
+  const out: { day: string; trips: T[] }[] = [];
+  for (const t of trips) {
+    const day = (t.stops[0]?.departureAt ?? '').slice(0, 10);
+    const last = out[out.length - 1];
+    if (last && last.day === day) last.trips.push(t); else out.push({ day, trips: [t] });
+  }
+  return out;
+}
+
+/** "31.12.2026" from an ISO day. */
+export function formatTripDay(day: string): string {
+  const m = day.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : day;
 }

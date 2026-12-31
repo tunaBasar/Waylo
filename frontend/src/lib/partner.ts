@@ -718,9 +718,9 @@ export const REVISION_STATUS_LABEL: Record<RevisionStatus, string> = {
 /** Hint under a PENDING organization card, per business type (F62: a car or bus org must not be told to add hotels). */
 export function pendingOrganizationHint(businessType: BusinessType | null | undefined): string {
   const base = 'Onay bekleniyor. Platform ekibi işletmenizi inceler.';
-  if (businessType === 'CAR_RENTAL') return `${base} Bu sirada belgelerinizi, şubelerinizi ve araçlarınızı girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
-  if (businessType === 'BUS') return `${base} Bu sirada belgelerinizi, otobüslerinizi ve seferlerinizi girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
-  return `${base} Bu sirada otel ve fiyat girebilirsiniz, ancak onaydan önce müşterilere gösterilmez.`;
+  if (businessType === 'CAR_RENTAL') return `${base} Bu sırada belgelerinizi, şubelerinizi ve araçlarınızı girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
+  if (businessType === 'BUS') return `${base} Bu sırada belgelerinizi, otobüslerinizi ve seferlerinizi girebilirsiniz; onaydan önce müşterilere gösterilmez.`;
+  return `${base} Bu sırada otel ve fiyat girebilirsiniz, ancak onaydan önce müşterilere gösterilmez.`;
 }
 
 /** HOTEL_MANAGE holders: organization owner, or owner/manager granted on this very hotel (HOTEL_STAFF cannot). */
@@ -787,9 +787,9 @@ export const ESCROW_STATE_LABEL: Record<EscrowState, string> = {
 export const MEAL_PLAN_LABEL: Record<MealPlan, string> = {
   ROOM_ONLY: 'Sadece oda',
   BREAKFAST: 'Kahvaltı dahil',
-  HALF_BOARD: 'Yarim pansiyon',
+  HALF_BOARD: 'Yarım pansiyon',
   FULL_BOARD: 'Tam pansiyon',
-  ALL_INCLUSIVE: 'Her sey dahil',
+  ALL_INCLUSIVE: 'Her şey dahil',
 };
 
 export const CANCELLATION_POLICY_LABEL: Record<CancellationPolicy, string> = {

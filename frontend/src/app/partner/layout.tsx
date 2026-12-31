@@ -9,8 +9,9 @@ import { SurfaceGuard } from '@/components/SurfaceGuard';
 import { ApplicationNotice } from '@/components/partner/ApplicationNotice';
 import { inputClass } from '@/components/partner/ui';
 import { cn } from '@/lib/utils';
-import { missingOrgDocumentsText, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
-import { missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
+import { missingOrgDocumentsText, documentTypeLabel, partnerCarApi, type PartnerCarStatus } from '@/lib/partner-car';
+import { BUS_DOC_LABEL, missingBusDocumentsText, partnerBusApi, type BusPartnerStatus } from '@/lib/bus';
+import { inReviewDocumentsText, splitDocumentBanner, type BannerDocument } from '@/lib/panel-labels';
 
 const UNSAVED_LEAVE_MESSAGE =
   'Kaydedilmemiş değişiklikler kaybolacak. Sayfadan ayrılmak istiyor musunuz?';
@@ -20,19 +21,23 @@ const UNSAVED_LEAVE_MESSAGE =
 function CarStatusBanner() {
   const { organizationId, membership } = usePartner();
   // Status is stored with the org it belongs to, so switching orgs never shows a stale banner.
-  const [loaded, setLoaded] = useState<{ orgId: string; status: PartnerCarStatus } | null>(null);
+  const [loaded, setLoaded] = useState<{ orgId: string; status: PartnerCarStatus; docs: BannerDocument[] } | null>(null);
 
   useEffect(() => {
     if (!organizationId) return;
     let cancelled = false;
     partnerCarApi.status(organizationId)
-      .then(res => { if (!cancelled) setLoaded({ orgId: organizationId, status: res.data }); })
+      .then(async res => {
+        const docs = await partnerCarApi.documents(organizationId).then(d => d.data ?? []).catch(() => [] as BannerDocument[]);
+        if (!cancelled) setLoaded({ orgId: organizationId, status: res.data, docs });
+      })
       .catch(() => { /* banner is advisory; page itself reports API errors */ });
     return () => { cancelled = true; };
   }, [organizationId]);
 
   const status = loaded && loaded.orgId === organizationId ? loaded.status : null;
   if (!status) return null;
+  const docSplit = splitDocumentBanner(status.missingOrgDocuments, loaded?.docs ?? [], new Date().toISOString().slice(0, 10));
 
   const isIndividual = membership?.organizationLegalType === 'INDIVIDUAL';
   const gateClosed = isIndividual && !status.individualGateOpen;
@@ -48,10 +53,16 @@ function CarStatusBanner() {
         </div>
       )}
       {/* Missing org documents */}
-      {status.missingOrgDocuments.length > 0 && (
+      {docSplit.missing.length > 0 && (
         <div className="flex items-start gap-2">
           <span aria-hidden="true" className="material-symbols-outlined text-[20px]">description</span>
-          <span>{missingOrgDocumentsText(status.missingOrgDocuments)} <a href="/partner/car/documents" className="font-semibold underline">Belgelere git</a></span>
+          <span>{missingOrgDocumentsText(docSplit.missing)} <a href="/partner/car/documents" className="font-semibold underline">Belgelere git</a></span>
+        </div>
+      )}
+      {docSplit.inReview.length > 0 && (
+        <div className="flex items-start gap-2 text-on-surface-variant">
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">hourglass_top</span>
+          <span>{inReviewDocumentsText(docSplit.inReview.map(documentTypeLabel))}</span>
         </div>
       )}
       {/* No sellable vehicles (missingOrgDocuments empty) */}
@@ -69,19 +80,23 @@ function CarStatusBanner() {
 
 function BusStatusBanner() {
   const { organizationId } = usePartner();
-  const [loaded, setLoaded] = useState<{ orgId: string; status: BusPartnerStatus } | null>(null);
+  const [loaded, setLoaded] = useState<{ orgId: string; status: BusPartnerStatus; docs: BannerDocument[] } | null>(null);
 
   useEffect(() => {
     if (!organizationId) return;
     let cancelled = false;
     partnerBusApi.status(organizationId)
-      .then(res => { if (!cancelled) setLoaded({ orgId: organizationId, status: res.data }); })
+      .then(async res => {
+        const docs = await partnerBusApi.documents(organizationId).then(d => d.data ?? []).catch(() => [] as BannerDocument[]);
+        if (!cancelled) setLoaded({ orgId: organizationId, status: res.data, docs });
+      })
       .catch(() => { /* advisory only */ });
     return () => { cancelled = true; };
   }, [organizationId]);
 
   const status = loaded && loaded.orgId === organizationId ? loaded.status : null;
   if (!status || (status.sellable && status.salesEnabled)) return null;
+  const docSplit = splitDocumentBanner(status.missingOrgDocuments, loaded?.docs ?? [], new Date().toISOString().slice(0, 10));
   return (
     <div className="space-y-2 rounded-xl bg-warning-container px-4 py-3 text-sm text-on-warning-container">
       {!status.salesEnabled && (
@@ -90,10 +105,16 @@ function BusStatusBanner() {
           <span>Otobüs bileti satışı yasal onay tamamlanana kadar kapalı. Otobüs, sefer ve belgelerinizi şimdiden hazırlayabilirsiniz.</span>
         </div>
       )}
-      {status.missingOrgDocuments.length > 0 && (
+      {docSplit.missing.length > 0 && (
         <div className="flex items-start gap-2">
           <span aria-hidden="true" className="material-symbols-outlined text-[20px]">description</span>
-          <span>{missingBusDocumentsText(status.missingOrgDocuments)} <a href="/partner/bus/documents" className="font-semibold underline">Belgelere git</a></span>
+          <span>{missingBusDocumentsText(docSplit.missing)} <a href="/partner/bus/documents" className="font-semibold underline">Belgelere git</a></span>
+        </div>
+      )}
+      {docSplit.inReview.length > 0 && (
+        <div className="flex items-start gap-2 text-on-surface-variant">
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">hourglass_top</span>
+          <span>{inReviewDocumentsText(docSplit.inReview.map(t => (Object.prototype.hasOwnProperty.call(BUS_DOC_LABEL, t) ? BUS_DOC_LABEL[t as keyof typeof BUS_DOC_LABEL] : 'Bilinmiyor')))}</span>
         </div>
       )}
     </div>

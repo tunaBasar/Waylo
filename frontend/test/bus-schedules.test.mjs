@@ -4,10 +4,11 @@ import test from 'node:test';
 import ts from 'typescript';
 
 let sequence = 0;
+const panelErrors = (await readFile(new URL('../src/lib/panel-errors.ts', import.meta.url), 'utf8')).replace(/^export /gm, '');
 async function mod() {
   const source = await readFile(new URL('../src/lib/bus.ts', import.meta.url), 'utf8');
   const stub = "class ApiError extends Error { constructor(m, s, c) { super(m); this.status = s; this.code = c; } }\nconst api = {};\nconst SALES_CLOSED_MESSAGE = 'closed';\nexport { ApiError };\n";
-  const stripped = stub + source.replace(/import \{[^}]+\} from '\.\/api';\n?/, '');
+  const stripped = stub + source.replace(/import \{[^}]+\} from '\.\/api';\n?/, '').replace(/import \{ friendlyFieldError \} from '\.\/panel-errors';\n?/, panelErrors);
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });
@@ -65,4 +66,47 @@ test('sortTripsForPartner: next departure first, then cancelled/past newest firs
 
 test('istanbulNowLocal: UTC+3 wall time without offset', () => {
   assert.equal(m.istanbulNowLocal(Date.parse('2026-11-27T21:30:00Z')), '2026-11-28T00:30:00');
+});
+
+test('last stop has no departure: the payload repeats the arrival (4.2)', () => {
+  const r = m.scheduleOffsets('22:30', [stop('', ''), stop('06:00', '', true, false)]);
+  assert.equal(r[1].arrivalOffsetMinutes, 450);
+  assert.equal(r[1].departureOffsetMinutes, 450);
+});
+
+test('scheduleClockErrors: a time before the previous one is refused next to its field (4.2)', () => {
+  const bad = m.scheduleClockErrors('22:30', [stop('', ''), stop('00:30', '00:40', false, false), stop('06:00', '', true, false)]);
+  assert.equal(bad[1].arrival, m.CLOCK_ORDER_MESSAGE);
+  assert.match(bad[1].arrival, /\+1 gün/);
+  const ok = m.scheduleClockErrors('22:30', [stop('', ''), stop('00:30', '00:40', true, true), stop('06:00', '', true, false)]);
+  assert.ok(ok.every(e => e.arrival === null && e.departure === null));
+  // an incomplete form is judged only where times exist
+  const partial = m.scheduleClockErrors('22:30', [stop('', ''), stop('', ''), stop('06:00', '', false, false)]);
+  assert.equal(partial[2].arrival, m.CLOCK_ORDER_MESSAGE);
+});
+
+test('busErrorMessage never shows a server field name (4.2)', () => {
+  const e = msg => new m.ApiError(msg, 400, null);
+  assert.equal(m.busErrorMessage(e('stops[2].departureOffsetMinutes: must be greater than or equal to 0'), 'f'), '3. durak: saatleri kontrol edin.');
+  assert.equal(m.busErrorMessage(e('plateNumber: invalid plate'), 'f'), 'Plaka: invalid plate');
+  assert.equal(m.busErrorMessage(e('somethingElse: bad value'), 'f'), 'bad value');
+  assert.equal(m.busErrorMessage(e('Bus is not active'), 'f'), 'Otobüs pasif, önce etkinleştirin.');
+});
+
+test('panel trip lists: +1 on the next day, grouped by day, 14 day default range (4.3)', () => {
+  assert.equal(m.stopClockWithDay('2026-12-09T00:30:00', '2026-12-08T22:00:00'), '00:30 +1');
+  assert.equal(m.stopClockWithDay('2026-12-08T23:30:00', '2026-12-08T22:00:00'), '23:30');
+  assert.deepEqual(m.defaultTripRange('2026-12-31T05:00:00'), { from: '2026-12-31', to: '2027-01-13' });
+  const t = (id, dep) => ({ id, stops: [{ departureAt: dep }] });
+  const trips = [t('a', '2026-12-31T08:00:00'), t('b', '2026-12-31T20:00:00'), t('c', '2027-01-02T08:00:00'), t('d', '2027-02-01T08:00:00')];
+  const inRange = m.filterTripsByRange(trips, '2026-12-31', '2027-01-13');
+  assert.deepEqual(inRange.map(x => x.id), ['a', 'b', 'c']);
+  const groups = m.groupTripsByDay(inRange);
+  assert.deepEqual(groups.map(g => [g.day, g.trips.length]), [['2026-12-31', 2], ['2027-01-02', 1]]);
+  assert.equal(m.formatTripDay('2027-01-02'), '02.01.2027');
+});
+
+test('missingBusDocumentsText shows Bilinmiyor for an unknown code (4.4)', () => {
+  assert.ok(!m.missingBusDocumentsText(['NOPE']).includes('NOPE'));
+  assert.match(m.missingBusDocumentsText(['NOPE']), /Bilinmiyor/);
 });

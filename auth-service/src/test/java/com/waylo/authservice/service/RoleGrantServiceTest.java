@@ -530,4 +530,36 @@ class RoleGrantServiceTest {
                 () -> roleGrantService.listMembers(ACTOR_ID, ORGANIZATION_ID));
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
     }
+
+    @Test
+    void listMembers_hotelManager_seesOnlyGrantsOfOwnHotel() throws Exception {
+        RoleAssignment managerOwn = new RoleAssignment(actorMembership, Role.HOTEL_MANAGER, ScopeType.HOTEL, HOTEL_ID);
+        RoleAssignment staffOwnHotel = new RoleAssignment(targetMembership, Role.HOTEL_STAFF, ScopeType.HOTEL, HOTEL_ID);
+        RoleAssignment staffOtherHotel = new RoleAssignment(targetMembership, Role.HOTEL_STAFF, ScopeType.HOTEL, OTHER_HOTEL_ID);
+        RoleAssignment orgOwner = new RoleAssignment(targetMembership, Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, ORGANIZATION_ID);
+        when(membershipRepository.findByUserIdAndOrganizationId(ACTOR_ID, ORGANIZATION_ID))
+                .thenReturn(Optional.of(actorMembership));
+        when(roleAssignmentRepository.findByMembershipId(MEMBERSHIP_ID)).thenReturn(List.of(managerOwn));
+        when(roleAssignmentRepository.findAllByOrganization(ORGANIZATION_ID))
+                .thenReturn(List.of(managerOwn, staffOwnHotel, staffOtherHotel, orgOwner));
+
+        var rows = roleGrantService.listMembers(ACTOR_ID, ORGANIZATION_ID);
+
+        assertEquals(2, rows.size());
+        assertTrue(rows.stream().allMatch(r -> HOTEL_ID.equals(r.scopeId())));
+    }
+
+    @Test
+    void listMembers_organizationOwner_seesAllHotels() throws Exception {
+        RoleAssignment ownerAssign = createActorOrgOwnerAssignment(actorMembership);
+        RoleAssignment staffOtherHotel = new RoleAssignment(targetMembership, Role.HOTEL_STAFF, ScopeType.HOTEL, OTHER_HOTEL_ID);
+        RoleAssignment staffOwnHotel = new RoleAssignment(targetMembership, Role.HOTEL_STAFF, ScopeType.HOTEL, HOTEL_ID);
+        when(membershipRepository.findByUserIdAndOrganizationId(ACTOR_ID, ORGANIZATION_ID))
+                .thenReturn(Optional.of(actorMembership));
+        when(roleAssignmentRepository.findByMembershipId(MEMBERSHIP_ID)).thenReturn(List.of(ownerAssign));
+        when(roleAssignmentRepository.findAllByOrganization(ORGANIZATION_ID))
+                .thenReturn(List.of(ownerAssign, staffOtherHotel, staffOwnHotel));
+
+        assertEquals(3, roleGrantService.listMembers(ACTOR_ID, ORGANIZATION_ID).size());
+    }
 }

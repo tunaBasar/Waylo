@@ -6,9 +6,11 @@ import Link from 'next/link';
 import { usePartner } from '@/lib/partner-context';
 import {
   busErrorMessage, partnerBusApi, formatTripTime, formatMoney, tripBadge, validateFares, sortTripsForPartner, istanbulNowLocal,
+  stopClockWithDay, defaultTripRange, filterTripsByRange, groupTripsByDay, formatTripDay,
   type BusUnit, type Terminal, type Trip, type TripFareInput,
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
+import { DateField } from '@/components/calendar/DateField';
 import ScheduleSection from './ScheduleSection';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, focusRing, inputClass } from '@/components/partner/ui';
 import { cn } from '@/lib/utils';
@@ -123,6 +125,8 @@ export default function TripsPage() {
   const [showForm, setShowForm] = useState(false);
   const [version, setVersion] = useState(0);
   const [cancelling, setCancelling] = useState<{ id: string; reason: string } | null>(null);
+  const [rangeFrom, setRangeFrom] = useState(() => defaultTripRange(istanbulNowLocal()).from);
+  const [rangeTo, setRangeTo] = useState(() => defaultTripRange(istanbulNowLocal()).to);
   // Sellability for the trip badge: company status plus every bus (inactive ones too, a trip may still point at one).
   const [companySellable, setCompanySellable] = useState<boolean | null>(null);
   const [busSellable, setBusSellable] = useState<Record<string, boolean>>({});
@@ -147,13 +151,13 @@ export default function TripsPage() {
     return () => { alive = false; };
   }, [organizationId, version]);
 
-  async function cancel(t: Trip, reason?: string) {
+  async function cancel(t: Trip, reasonForDialog?: string) {
     if (!organizationId) return;
-    // BUS-COMPLIANCE section 5.4: a trip with sold tickets needs a reason; every ticket is refunded in full
-    if (t.soldSeats > 0 && reason === undefined) { setCancelling({ id: t.id, reason: '' }); return; }
-    if (t.soldSeats === 0 && !window.confirm(`${t.code} seferi iptal edilsin mi?`)) return;
+    // BUS-COMPLIANCE section 5.4: a trip with sold tickets needs a reason; every ticket is refunded in full.
+    // Trips without passengers use the same dialog (contract 4.9), the reason is optional there.
+    if (reasonForDialog === undefined) { setCancelling({ id: t.id, reason: '' }); return; }
     try {
-      await partnerBusApi.cancelTrip(organizationId, t.id, reason);
+      await partnerBusApi.cancelTrip(organizationId, t.id, reasonForDialog || undefined);
       setCancelling(null);
       setVersion(v => v + 1);
     } catch (e) {
@@ -164,6 +168,8 @@ export default function TripsPage() {
   if (workspaceLoading || loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
   const canCreate = buses.length > 0 && terminals.length >= 2;
+  const defaults = defaultTripRange(istanbulNowLocal());
+  const groups = groupTripsByDay(filterTripsByRange(trips, rangeFrom, rangeTo));
 
   return (
     <div className="space-y-space-lg">
@@ -181,9 +187,19 @@ export default function TripsPage() {
       {trips.length === 0 ? (
         !showForm && <EmptyState icon="route" title="Henüz sefer yok" description="İlk seferinizi oluşturun." />
       ) : (
+        <div className="space-y-space-md">
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Başlangıç"><DateField kind="filter" ariaLabel="Sefer başlangıç tarihi" value={rangeFrom} max={rangeTo || undefined} onChange={setRangeFrom} /></Field>
+          <Field label="Bitiş"><DateField kind="filter" ariaLabel="Sefer bitiş tarihi" value={rangeTo} min={rangeFrom || undefined} onChange={setRangeTo} /></Field>
+          <Button variant="ghost" onClick={() => { setRangeFrom(defaults.from); setRangeTo(defaults.to); }}>Sonraki 14 gün</Button>
+        </div>
+        {groups.length === 0 && <p className="text-sm text-on-surface-variant">Seçilen tarih aralığında sefer yok.</p>}
+        {groups.map(g => (
+        <section key={g.day} aria-labelledby={`trip-day-${g.day}`} className="space-y-space-sm">
+        <h2 id={`trip-day-${g.day}`} className="text-base font-semibold text-on-surface">{formatTripDay(g.day)}</h2>
         <DataTable<Trip>
-          caption="Seferler"
-          rows={trips}
+          caption={`Seferler ${formatTripDay(g.day)}`}
+          rows={g.trips}
           rowKey={t => t.id}
           columns={[
             {
@@ -196,7 +212,7 @@ export default function TripsPage() {
                   </p>
                   {t.scheduleId && <p className="text-xs font-normal text-on-surface-variant">Plan: {t.code}</p>}
                   <p className="text-xs font-normal text-on-surface-variant">
-                    {t.stops.map(s => `${s.city} ${formatTripTime(s.departureAt).slice(11)}`).join(' > ')}
+                    {t.stops.map(s => `${s.city} ${stopClockWithDay(s.departureAt, t.stops[0]?.departureAt)}`).join(' > ')}
                   </p>
                   <p className="text-xs font-normal text-on-surface-variant">
                     {t.fares.map(f => `${t.stops[f.fromSeq]?.city}-${t.stops[f.toSeq]?.city}: ${formatMoney(f.price, t.currency)}`).join(', ')}
@@ -204,14 +220,16 @@ export default function TripsPage() {
                   {cancelling?.id === t.id && (
                     <div className="space-y-2 rounded-lg bg-error-container/40 p-3 font-normal">
                       <p className="text-xs text-on-surface">
-                        Bu seferde {t.soldSeats} satılmış koltuk var. İptalde tüm biletlerin ücreti yolculara tam olarak iade edilir ve
-                        yolculara bildirim gider.
+                        {t.soldSeats > 0
+                          ? `Bu seferde ${t.soldSeats} satılmış koltuk var. İptalde tüm biletlerin ücreti yolculara tam olarak iade edilir ve yolculara bildirim gider.`
+                          : `${t.code} seferi iptal edilsin mi? Bu seferde satılmış bilet yok.`}
                       </p>
-                      <input className={inputClass} value={cancelling.reason} maxLength={500} placeholder="İptal nedeni (ör. araç arızası)"
+                      <input className={inputClass} value={cancelling.reason} maxLength={500}
+                        placeholder={t.soldSeats > 0 ? 'İptal nedeni (ör. araç arızası)' : 'İptal nedeni (isteğe bağlı)'}
                         aria-label="İptal nedeni" onChange={e => setCancelling({ id: t.id, reason: e.target.value })} />
                       <div className="flex flex-wrap gap-2">
-                        <Button variant="danger" icon="cancel" disabled={!cancelling.reason.trim()}
-                          onClick={() => cancel(t, cancelling.reason.trim())}>Seferi iptal et ve iade et</Button>
+                        <Button variant="danger" icon="cancel" disabled={t.soldSeats > 0 && !cancelling.reason.trim()}
+                          onClick={() => cancel(t, cancelling.reason.trim())}>{t.soldSeats > 0 ? 'Seferi iptal et ve iade et' : 'Seferi iptal et'}</Button>
                         <Button variant="ghost" onClick={() => setCancelling(null)}>Vazgeç</Button>
                       </div>
                     </div>
@@ -243,6 +261,9 @@ export default function TripsPage() {
             </>
           )}
         />
+        </section>
+        ))}
+        </div>
       )}
     </div>
   );

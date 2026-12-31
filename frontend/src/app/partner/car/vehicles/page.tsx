@@ -13,7 +13,6 @@ import { useToast } from '@/components/Toast';
 import {
   partnerCarApi,
   documentTypeLabel,
-  type DocumentType,
   type Vehicle,
   type VehicleCreateRequest,
   type VehicleUpdateRequest,
@@ -151,7 +150,7 @@ function VehicleForm({ vehicle, organizationId, branches, onDone }: {
           <div className="sm:col-span-2 rounded-lg border border-error-container p-3">
             <p className="text-sm text-error">Eksik belgeler:</p>
             <ul className="text-sm text-on-surface-variant list-disc ml-5 mt-1">
-              {missingDocuments.map(d => <li key={d}>{d}</li>)}
+              {missingDocuments.map(d => <li key={d}>{documentTypeLabel(d)}</li>)}
             </ul>
           </div>
         )}
@@ -215,6 +214,8 @@ export default function VehiclesPage() {
 
   async function toggleActive(v: Vehicle) {
     if (!organizationId || toggleInFlight.current.has(v.id)) return;
+    // Contract 4.9: stopping asks first.
+    if (isActive(v) && !window.confirm(`${v.plateNumber} durdurulsun mı? Araç yeni aramalarda görünmez. Mevcut kiralamalar etkilenmez.`)) return;
     toggleInFlight.current.add(v.id);
     const active = isActive(v);
     try {
@@ -279,7 +280,7 @@ export default function VehiclesPage() {
                   <p className="num text-sm font-normal text-on-surface-variant">{v.plateNumber}</p>
                   {v.missingDocuments.length > 0 && (
                     <p className="text-xs font-normal text-error">
-                      Eksik belgeler: {v.missingDocuments.map(d => documentTypeLabel(d as DocumentType) ?? d).join(', ')}
+                      Eksik belgeler: {v.missingDocuments.map(d => documentTypeLabel(d)).join(', ')}
                     </p>
                   )}
                 </div>

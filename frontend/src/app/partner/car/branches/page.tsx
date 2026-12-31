@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { usePartner } from '@/lib/partner-context';
-import { partnerCarApi, type Branch, type BranchCreateRequest, type BranchUpdateRequest, formatTime, isValidTime } from '@/lib/partner-car';
+import { partnerCarApi, type Branch, type BranchCreateRequest, type BranchUpdateRequest, formatTime, isValidTime, toHhmm } from '@/lib/partner-car';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 function BranchForm({ branch, organizationId, onDone }: {
@@ -25,8 +25,8 @@ function BranchForm({ branch, organizationId, onDone }: {
   const [city, setCity] = useState(branch?.city ?? '');
   const [address, setAddress] = useState(branch?.address ?? '');
   const [phone, setPhone] = useState(branch?.phone ?? '');
-  const [openTime, setOpenTime] = useState(branch?.openTime ?? '09:00');
-  const [closeTime, setCloseTime] = useState(branch?.closeTime ?? '18:00');
+  const [openTime, setOpenTime] = useState(branch?.openTime ? toHhmm(branch.openTime) : '09:00');
+  const [closeTime, setCloseTime] = useState(branch?.closeTime ? toHhmm(branch.closeTime) : '18:00');
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
 

@@ -132,8 +132,9 @@ test('missingOrgDocumentsText uses Turkish labels, never the raw enum (F63)', ()
   assert.strictEqual(t, 'Eksik işletme belgeleri: Nüfus cüzdanı / kimlik. Belgeler sayfasından yükleyin.');
   assert.ok(!t.includes('IDENTITY_DOCUMENT'));
   assert.match(m.missingOrgDocumentsText(['RENTAL_AUTHORIZATION', 'TAX_CERTIFICATE']), /yetki belgesi, Vergi levhası/);
-  // an unknown future type still shows something instead of crashing
-  assert.match(m.missingOrgDocumentsText(['SOMETHING_NEW']), /SOMETHING_NEW/);
+  // an unknown future type shows "Bilinmiyor", never the raw code (4.4)
+  assert.match(m.missingOrgDocumentsText(['SOMETHING_NEW']), /Bilinmiyor/);
+  assert.ok(!m.missingOrgDocumentsText(['SOMETHING_NEW']).includes('SOMETHING_NEW'));
 });
 
 // ── CATEGORY_LABEL ───────────────────────────────────────────────────────────
@@ -377,4 +378,19 @@ test('formatLocalDate is Turkish dd.MM.yyyy; queue empty texts name the filter (
   assert.strictEqual(m.formatLocalDate('not-a-date'), 'not-a-date');
   assert.strictEqual(m.documentQueueEmptyText('PENDING'), 'Onay bekleyen belge yok.');
   assert.strictEqual(m.documentQueueEmptyText('ALL'), 'Henüz belge yüklenmemiş.');
+});
+
+test('toHhmm keeps the server time as HH:mm so the branch form is valid (4.1)', () => {
+  assert.strictEqual(m.toHhmm('09:00:00'), '09:00');
+  assert.strictEqual(m.toHhmm('23:59:00'), '23:59');
+  assert.strictEqual(m.toHhmm('07:30'), '07:30');
+  assert.strictEqual(m.toHhmm(null), '');
+  assert.strictEqual(m.isValidTime(m.toHhmm('00:00:00')), true);
+  assert.strictEqual(m.isValidTime('00:00:00'), false);
+});
+
+test('documentTypeLabel never returns a raw code (4.4)', () => {
+  assert.strictEqual(m.documentTypeLabel('SOMETHING_NEW'), 'Bilinmiyor');
+  assert.strictEqual(m.documentTypeLabel('VEHICLE_REGISTRATION'), 'Araç ruhsatı');
+  assert.ok(!m.missingOrgDocumentsText(['SOMETHING_NEW']).includes('SOMETHING_NEW'));
 });

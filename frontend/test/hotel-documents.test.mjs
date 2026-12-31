@@ -48,7 +48,8 @@ test('approvedCount and missingRequirementNames', () => {
     { type: 'TOURISM_CERTIFICATE', hotelName: 'Gamma', state: 'MISSING' },
   ];
   assert.equal(H.approvedCount(reqs), 1);
-  assert.equal(H.missingRequirementNames(reqs).length, 2);
+  assert.equal(H.missingRequirementNames(reqs).length, 1);
+  assert.equal(H.inReviewRequirementNames(reqs).length, 1);
 });
 
 test('validateHotelDocumentUpload mirrors the backend rules', () => {

@@ -8,7 +8,8 @@
  */
 import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
-import { partnerCarApi, type Rental, formatDriverLicence, RENTAL_STATUS_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
+import { partnerCarApi, type Rental, formatDriverLicence, RENTAL_STATUS_LABEL, CATEGORY_LABEL, TRANSMISSION_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
+import { categoryGearboxLabel } from '@/lib/panel-labels';
 import { DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, type Tone } from '@/components/partner/ui';
 
 export default function RentalsPage() {
@@ -83,7 +84,7 @@ export default function RentalsPage() {
             },
             {
               key: 'vehicle', header: 'Kategori',
-              cell: r => <span className="text-sm">{r.category} / {r.transmission}<span className="num block text-on-surface-variant">Süresi: {r.chargeableDays} gün</span></span>,
+              cell: r => <span className="text-sm">{categoryGearboxLabel(CATEGORY_LABEL, TRANSMISSION_LABEL, r.category, r.transmission)}<span className="num block text-on-surface-variant">Süresi: {r.chargeableDays} gün</span></span>,
             },
             {
               key: 'amount', header: 'Tutar', numeric: true,

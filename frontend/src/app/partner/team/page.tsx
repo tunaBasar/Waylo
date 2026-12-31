@@ -4,10 +4,9 @@ import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import { ROLE_LABEL, partnerErrorMessage, sectionErrorMessage, partnerApi, teamInviteErrorMessage, type PartnerRole, type TeamMember } from '@/lib/partner';
 import { formatDate } from '@/lib/utils';
+import { canRevokeGrant, grantableRolesFor, hotelsForGrant } from '@/lib/partner-permissions';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, Card, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
-
-const GRANTABLE: PartnerRole[] = ['HOTEL_MANAGER', 'HOTEL_STAFF', 'HOTEL_OWNER'];
 
 export default function PartnerTeamPage() {
   const { membership, organizationId, hotels, hotelId, isCarRentalOrg, isBusOrg, loading: workspaceLoading } = usePartner();
@@ -35,8 +34,14 @@ export default function PartnerTeamPage() {
   const members = result?.members ?? [];
   const error = result?.error ?? null;
 
-  const canInvite = !isCarRentalOrg && !isBusOrg;
-  const targetHotel = inviteHotel || hotelId || hotels[0]?.id || '';
+  const grantHotels = hotelsForGrant(membership, hotels);
+  const canInvite = !isCarRentalOrg && !isBusOrg && grantHotels.length > 0;
+  const targetHotel = grantHotels.find(h => h.id === inviteHotel)?.id
+    ?? grantHotels.find(h => h.id === hotelId)?.id ?? grantHotels[0]?.id ?? '';
+  const roleOptions = grantableRolesFor(membership, targetHotel) as PartnerRole[];
+  const effectiveRole = roleOptions.includes(role) ? role : (roleOptions[0] ?? role);
+  const hotelName = (m: TeamMember) => m.scopeType === 'ORGANIZATION' ? 'Tüm işletme'
+    : hotels.find(h => h.id === m.scopeId)?.name ?? 'Diğer otel';
 
   async function invite(e: React.FormEvent) {
     e.preventDefault();
@@ -45,7 +50,7 @@ export default function PartnerTeamPage() {
       setBusy(true);
       setNotice(null);
       try {
-        await partnerApi.grantRole(organizationId, { email: email.trim(), role, hotelId: targetHotel });
+        await partnerApi.grantRole(organizationId, { email: email.trim(), role: effectiveRole, hotelId: targetHotel });
         setEmail('');
         setNotice('Rol verildi');
         await load();
@@ -89,13 +94,13 @@ export default function PartnerTeamPage() {
               <input type="email" required className={inputClass} value={email} onChange={e => setEmail(e.target.value)} />
             </Field>
             <Field label="Rol">
-              <select className={inputClass} value={role} onChange={e => setRole(e.target.value as PartnerRole)}>
-                {GRANTABLE.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+              <select className={inputClass} value={effectiveRole} onChange={e => setRole(e.target.value as PartnerRole)}>
+                {roleOptions.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
               </select>
             </Field>
             <Field label="Otel">
               <select className={inputClass} value={targetHotel} onChange={e => setInviteHotel(e.target.value)}>
-                {hotels.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
+                {grantHotels.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
               </select>
             </Field>
             <Button type="submit" disabled={busy || !targetHotel || !email.trim()}>Rol ver</Button>
@@ -115,10 +120,11 @@ export default function PartnerTeamPage() {
             { key: 'name', header: 'Kişi', primary: true, cell: m => m.name || m.email },
             { key: 'email', header: 'E-posta', cell: m => <span className="break-all text-on-surface-variant">{m.email}</span> },
             { key: 'role', header: 'Rol', cell: m => <StatusChip tone="info" icon="badge">{ROLE_LABEL[m.role]}</StatusChip> },
+            { key: 'hotel', header: 'Otel', cell: m => hotelName(m) },
             { key: 'since', header: 'Tarih', cell: m => <span className="num">{formatDate(m.createdAt)}</span> },
           ]}
-          actions={m => m.role !== 'ORGANIZATION_OWNER'
-            ? <Button variant="danger" disabled={busy} onClick={() => void remove(m)}>Kaldır</Button>
+          actions={m => canRevokeGrant(membership, m)
+            ? <Button variant="danger" disabled={busy} onClick={() => void remove(m)}>Yetkiyi kaldır</Button>
             : null}
         />
       )}

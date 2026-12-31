@@ -6,7 +6,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { useEffect, useState } from 'react';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import {
-  busErrorMessage, formatClock, formatTripTime, partnerBusApi, scheduleOffsets, validateFares, weekdayLabel, WEEKDAYS,
+  busErrorMessage, formatClock, formatTripTime, partnerBusApi, scheduleClockErrors, scheduleOffsets, validateFares, weekdayLabel, WEEKDAYS,
   type BusUnit, type ScheduleClockStop, type Terminal, type TripFareInput, type TripSchedule, type Weekday,
 } from '@/lib/bus';
 import { useToast } from '@/components/Toast';
@@ -54,6 +54,7 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
     e.preventDefault();
     const offsets = scheduleOffsets(time, stops);
     if (!offsets) { setError('Durak saatlerini SS:dd biçiminde girin.'); return; }
+    if (!clockOk) { setError('Saat sırasını kontrol edin: kırmızı işaretli saatler bir öncekinden erken.'); return; }
     const fares: TripFareInput[] = pairs
       .filter(([i, j]) => Number(prices[`${i}>${j}`]) > 0)
       .map(([i, j]) => ({ fromSeq: i, toSeq: j, price: Number(prices[`${i}>${j}`]) }));
@@ -77,7 +78,9 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
     });
   }
 
-  const stopsOk = stops.every((s, i) => s.terminalId && (i === 0 || (s.arrival && s.departure)));
+  const stopsOk = stops.every((s, i) => s.terminalId && (i === 0 || (s.arrival && (s.departure || i === stops.length - 1))));
+  const clockErrors = scheduleClockErrors(time, stops);
+  const clockOk = clockErrors.every(c => !c.arrival && !c.departure);
   return (
     <Section title="Yeni plan">
       <form onSubmit={submit} className="space-y-4">
@@ -115,18 +118,22 @@ function ScheduleForm({ organizationId, buses, terminals, onDone }: {
                   <Field label="Varış">
                     <span className="flex items-center gap-2">
                       <input className={inputClass} type="time" value={s.arrival}
-                        onChange={e => setStop(i, { arrival: e.target.value, departure: s.departure || e.target.value })} />
+                        onChange={e => setStop(i, { arrival: e.target.value, departure: s.departure || e.target.value, departureNextDay: s.departure ? s.departureNextDay : s.arrivalNextDay })} />
                       <label className="flex min-h-11 items-center gap-1 whitespace-nowrap text-xs"><input type="checkbox" className="accent-primary" checked={s.arrivalNextDay}
-                        onChange={e => setStop(i, { arrivalNextDay: e.target.checked })} /> +1 gün</label>
+                        onChange={e => setStop(i, { arrivalNextDay: e.target.checked, ...(s.departure === s.arrival ? { departureNextDay: e.target.checked } : {}) })} /> +1 gün</label>
                     </span>
+                    {clockErrors[i]?.arrival && <p role="alert" className="mt-1 text-xs text-error">{clockErrors[i].arrival}</p>}
                   </Field>
+                  {i < stops.length - 1 && (
                   <Field label="Kalkış">
                     <span className="flex items-center gap-2">
                       <input className={inputClass} type="time" value={s.departure} onChange={e => setStop(i, { departure: e.target.value })} />
                       <label className="flex min-h-11 items-center gap-1 whitespace-nowrap text-xs"><input type="checkbox" className="accent-primary" checked={s.departureNextDay}
                         onChange={e => setStop(i, { departureNextDay: e.target.checked })} /> +1 gün</label>
                     </span>
+                    {clockErrors[i]?.departure && <p role="alert" className="mt-1 text-xs text-error">{clockErrors[i].departure}</p>}
                   </Field>
+                  )}
                 </>
               )}
               {stops.length > 2 && i > 0 && <Button type="button" variant="ghost" icon="delete"

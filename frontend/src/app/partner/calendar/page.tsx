@@ -28,6 +28,8 @@ import {
 } from '@/lib/partner';
 import { Button, Card, EmptyState, LoadingRows, NeedsHotel, PageHeader, StatusPill, inputClass } from '@/components/partner/ui';
 import { cn } from '@/lib/utils';
+import { DateField } from '@/components/calendar/DateField';
+import { bulkPreviewText, bulkRangeDays, bulkRangeError, missingDaysText, planBulkStopSell } from '@/lib/calendar-bulk';
 
 const WINDOW_DAYS = 14;
 const MAX_AHEAD_DAYS = 730;
@@ -72,6 +74,109 @@ function ManualMark() {
   return <span className="ml-1 rounded bg-surface-container px-1 text-[9px] font-semibold text-on-surface-variant">Elle</span>;
 }
 
+
+/** "Tarih aralığını kapat / aç" (contract 4.7): one inventory write per room type, source MANUAL set by the server. */
+function BulkRangeCard({ hotelId, roomTypes, today, disabled, onDone }: {
+  hotelId: string; roomTypes: RoomType[]; today: IsoDate; disabled: boolean; onDone: () => void;
+}) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState<IsoDate>('');
+  const [to, setTo] = useState<IsoDate>('');
+  const [close, setClose] = useState(true);
+  const [picked, setPicked] = useState<string[] | null>(null); // null = all room types
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+
+  const ids = picked ?? roomTypes.map(r => r.id);
+  const rangeError = from && to ? bulkRangeError(from, to) : null;
+  const days = from && to && !rangeError ? bulkRangeDays(from, to) : null;
+  const ready = !!days && ids.length > 0;
+
+  async function run() {
+    if (running.current || !days || ids.length === 0) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      const rows: Record<string, DailyInventory[]> = {};
+      for (const id of ids) rows[id] = (await partnerApi.inventory(hotelId, from, to, id)).data ?? [];
+      const plan = planBulkStopSell({ from, to, roomTypeIds: ids, close, rows });
+      if (!plan) return;
+      // Days without an inventory row stay open for sale once the calendar reaches them: say so before saving.
+      if (close && plan.skipped > 0 && !window.confirm(`${missingDaysText(plan.skipped)} Devam edilsin mi?`)) return;
+      let written = 0;
+      for (const req of plan.requests) {
+        await partnerApi.updateInventory(hotelId, req.items, close ? 'Tarih aralığı kapatma' : 'Tarih aralığı açma');
+        written += req.items.length;
+      }
+      toast.success(written === 0
+        ? 'Değişecek gün yok.'
+        : `${written} gün ${close ? 'kapatıldı' : 'açıldı'}.`);
+      if (plan.skipped > 0) toast.success(missingDaysText(plan.skipped));
+      onDone();
+    } catch (e) {
+      toast.error(partnerErrorMessage(e, 'Kaydedilemedi'));
+      onDone();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <div>
+        <Button variant="secondary" icon="event_busy" disabled={disabled} onClick={() => setOpen(true)}>Tarih aralığını kapat / aç</Button>
+      </div>
+    );
+  }
+  return (
+    <Card className="p-3 space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="space-y-1">
+          <span className="text-[11px] font-medium text-on-surface-variant">Başlangıç</span>
+          <DateField kind="travel" ariaLabel="Başlangıç" value={from} min={today} onChange={setFrom} />
+        </label>
+        <label className="space-y-1">
+          <span className="text-[11px] font-medium text-on-surface-variant">Bitiş (dahil)</span>
+          <DateField kind="travel" ariaLabel="Bitiş" value={to} min={from || today} onChange={setTo} />
+        </label>
+        <fieldset className="flex items-center gap-3">
+          <legend className="sr-only">İşlem</legend>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="radio" name="bulk-action" className="h-5 w-5 accent-primary" checked={close} onChange={() => setClose(true)} />Kapat
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="radio" name="bulk-action" className="h-5 w-5 accent-primary" checked={!close} onChange={() => setClose(false)} />Aç
+          </label>
+        </fieldset>
+      </div>
+      <fieldset className="flex flex-wrap items-center gap-3">
+        <legend className="text-[11px] font-medium text-on-surface-variant">Oda tipleri</legend>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5 accent-primary" checked={picked === null} onChange={e => setPicked(e.target.checked ? null : [])} />
+          Tüm oda tipleri
+        </label>
+        {picked !== null && roomTypes.map(r => (
+          <label key={r.id} className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" className="h-5 w-5 accent-primary" checked={picked.includes(r.id)}
+              onChange={e => setPicked(p => (e.target.checked ? [...(p ?? []), r.id] : (p ?? []).filter(x => x !== r.id)))} />
+            {r.name}
+          </label>
+        ))}
+      </fieldset>
+      {rangeError && <p role="alert" className="text-sm text-error">{rangeError}</p>}
+      {picked !== null && picked.length === 0 && <p role="alert" className="text-sm text-error">En az bir oda tipi seçin.</p>}
+      {ready && <p role="status" className="text-sm text-on-surface-variant">{bulkPreviewText({ roomTypes: ids.length, days: days! }, close)}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button variant={close ? 'danger' : 'secondary'} disabled={busy || disabled || !ready} onClick={() => void run()}>
+          {busy ? 'İşleniyor' : close ? 'Aralığı kapat' : 'Aralığı aç'}
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Vazgeç</Button>
+      </div>
+    </Card>
+  );
+}
 
 export default function CalendarPage() {
   const toast = useToast();
@@ -399,6 +504,11 @@ export default function CalendarPage() {
         )}
       </Card>
 
+      {hotelId && (
+        <BulkRangeCard hotelId={hotelId} roomTypes={roomTypes} today={today} disabled={changeCount > 0 || saving || gridBlocked}
+          onDone={() => { if (roomTypeId) void loadGrid(hotelId, roomTypeId, from); }} />
+      )}
+
       {gridError && (
         <Card className="p-3 flex items-center gap-3 text-error">
           <span className="flex-1 text-sm">{gridError}. Düzenlemeleriniz korunuyor. Devam etmeden önce takvimi yeniden yükleyin.</span>
@@ -410,7 +520,7 @@ export default function CalendarPage() {
           <div role="status" data-testid="calendar-missing-prices">
             <span className="font-medium">Bu gecelerde oda var ama fiyat yok: </span>
             {missingPrices.join(', ')}.
-            {' '}Fiyat girilmediği için müşteriler bu tarihleri goremeyebilir.
+            {' '}Fiyat girilmediği için müşteriler bu tarihleri göremeyebilir.
           </div>
         </Card>
       )}
@@ -463,15 +573,18 @@ export default function CalendarPage() {
             <tr className="border-t border-outline-variant/50">
               <td className="sticky left-0 z-10 bg-surface-container-lowest px-3 py-2">
                 <div className="font-medium text-on-surface">Satış durumu</div>
-                <div className="text-[11px] text-outline">Kapalı günler satilmaz</div>
+                <div className="text-[11px] text-outline">Kapalı günler satılmaz</div>
               </td>
               {dates.map(d => {
                 const closed = stopSellValue(d);
                 const needsAllot = stopSellNeedsAllotment(d);
                 return (
                   <td key={d} className="px-1 py-1.5 text-center align-top">
+                    <div className={cn('text-[11px] font-semibold mb-0.5', closed ? 'text-error' : 'text-on-surface-variant')}>
+                      {closed ? 'Kapalı' : 'Satışta'}
+                    </div>
                     <button
-                      type="button" aria-label={`Satışa kapalı ${d}`} aria-pressed={closed}
+                      type="button" aria-label={`${closed ? 'Aç' : 'Kapat'} ${d}`}
                       disabled={!editable(d) || saving || gridBlocked}
                       onClick={() => { if (!inFlight.current && !gridLoading) setEdits(x => ({ ...x, stopSell: { ...x.stopSell, [d]: !closed } })); }}
                       className={cn(
@@ -479,9 +592,7 @@ export default function CalendarPage() {
                         closed ? 'bg-error-container text-on-error-container' : 'bg-surface-container text-outline hover:bg-surface-container-high',
                         edits.stopSell[d] !== undefined && 'ring-2 ring-primary',
                       )}>
-                      {closed
-                        ? <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold"><span aria-hidden="true" className="material-symbols-outlined text-[14px]">block</span>Kapalı</span>
-                        : <span className="text-[11px] font-medium">Açık</span>}
+                      <span className="text-[11px] font-medium">{closed ? 'Aç' : 'Kapat'}</span>
                     </button>
                     {needsAllot && <div className="text-[10px] text-error mt-0.5 leading-tight">Önce kontenjan</div>}
                   </td>
@@ -529,7 +640,7 @@ export default function CalendarPage() {
 
       <p className="text-xs text-on-surface-variant">
         Boş hücreler henüz tanımlanmamış günlerdir. Bir günü satışa açmak için kontenjan ve en az bir fiyat girin.
-        Fiyat silme bu ekranda henüz yok. Fiyatlar 1.250 veya 1250,50 seklinde yazılabilir.
+        Fiyat silme bu ekranda henüz yok. Fiyatlar 1.250 veya 1250,50 şeklinde yazılabilir.
       </p>
       <p className="text-xs text-on-surface-variant" data-testid="calendar-manual-legend">
         <ManualMark /> Elle girilen günler otomatik kurallarla değişmez.

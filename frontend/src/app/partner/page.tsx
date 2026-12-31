@@ -31,6 +31,7 @@ import { creditText, pickHotelCover } from '@/lib/hotel-media';
 import { PACKAGE_PARTNER_EMPTY_TEXT, PACKAGE_SHELF_TITLE, curatedPackagePaths, type ManagedCuratedPackage } from '@/lib/curated-packages';
 import { api } from '@/lib/api';
 import { canViewFinance } from '@/lib/partner-permissions';
+import { labelOf, PUBLICATION_REQUEST_STATUS_LABEL } from '@/lib/panel-labels';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -403,7 +404,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
 
       {status === 'SUBMITTED' && (
         <div className="space-y-2">
-          <p className="text-sm text-on-surface-variant">Otel platform incelemesinde. Bu sirada düzenleme yapılamaz.</p>
+          <p className="text-sm text-on-surface-variant">Otel platform incelemesinde. Bu sırada düzenleme yapılamaz.</p>
           {canManage && openRequest && (
             <Button variant="secondary" icon="undo" disabled={busy}
               onClick={() => void run(() => partnerApi.withdrawPublication(hotel.id, openRequest.id), 'Talep geri çekildi')}>Geri çek</Button>
@@ -447,7 +448,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
           <ul className="space-y-1 text-sm">
             {requests.map(r => (
               <li key={r.id} className="text-on-surface-variant">
-                {r.kind === 'INITIAL' ? 'İlk yayın' : 'İçerik değişikliği'} &middot; {new Date(r.submittedAt).toLocaleString('tr-TR')} &middot; {r.status}{r.mediaCount > 0 && <span> &middot; {r.mediaCount} fotoğraf</span>}
+                {r.kind === 'INITIAL' ? 'İlk yayın' : 'İçerik değişikliği'} &middot; {new Date(r.submittedAt).toLocaleString('tr-TR')} &middot; {labelOf(PUBLICATION_REQUEST_STATUS_LABEL, r.status)}{r.mediaCount > 0 && <span> &middot; {r.mediaCount} fotoğraf</span>}
                 {r.decision?.reason && <span>: {r.decision.reason}</span>}
               </li>
             ))}

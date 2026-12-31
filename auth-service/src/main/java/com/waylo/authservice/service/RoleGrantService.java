@@ -153,12 +153,28 @@ public class RoleGrantService {
     public List<MemberResponse> listMembers(UUID actorId, UUID organizationId) {
         Optional<OrganizationMembership> actorMember =
                 membershipRepository.findByUserIdAndOrganizationId(actorId, organizationId);
+        List<RoleAssignment> actorAssignments = actorMember.isPresent()
+                ? roleAssignmentRepository.findByMembershipId(actorMember.get().getId()) : List.of();
         if (actorMember.isEmpty() || actorMember.get().getStatus() != MembershipStatus.ACTIVE
-                || roleAssignmentRepository.findByMembershipId(actorMember.get().getId()).stream()
-                        .noneMatch(a -> MEMBER_VIEW_ROLES.contains(a.getRole()))) {
+                || actorAssignments.stream().noneMatch(a -> MEMBER_VIEW_ROLES.contains(a.getRole()))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not allowed to view members");
         }
+        boolean orgOwner = actorAssignments.stream()
+                .anyMatch(a -> a.getRole() == Role.ORGANIZATION_OWNER
+                        && a.getScopeType() == ScopeType.ORGANIZATION
+                        && organizationId.equals(a.getScopeId()));
+        // A hotel owner or manager sees only the grants of the hotels he holds a role for (no other hotel's staff).
+        Set<UUID> ownHotels = new java.util.HashSet<>();
+        if (!orgOwner) {
+            for (RoleAssignment a : actorAssignments) {
+                if ((a.getRole() == Role.HOTEL_OWNER || a.getRole() == Role.HOTEL_MANAGER)
+                        && a.getScopeType() == ScopeType.HOTEL && a.getScopeId() != null) {
+                    ownHotels.add(a.getScopeId());
+                }
+            }
+        }
         return roleAssignmentRepository.findAllByOrganization(organizationId).stream()
+                .filter(a -> orgOwner || (a.getScopeType() == ScopeType.HOTEL && ownHotels.contains(a.getScopeId())))
                 .map(a -> {
                     User u = a.getMembership().getUser();
                     String name = ((u.getFirstName() == null ? "" : u.getFirstName()) + " "
