@@ -15,9 +15,11 @@ type Ctx = {
   dict: Dictionary | null;
   currency: DisplayCurrency;
   rates: readonly FxRate[] | null;
+  /** This page view chose the language from the browser (no stored choice yet). */
+  detected: boolean;
 };
 
-const LanguageCtx = createContext<Ctx>({ lang: 'tr', dict: null, currency: 'TRY', rates: null });
+const LanguageCtx = createContext<Ctx>({ lang: 'tr', dict: null, currency: 'TRY', rates: null, detected: false });
 
 const YEAR = 60 * 60 * 24 * 365;
 
@@ -56,7 +58,7 @@ export function LanguageProvider({ lang: chosen, dict, currency, persistLang, ch
     loadRates().then(r => { if (alive) setRates(r); });
     return () => { alive = false; };
   }, [currency]);
-  const value = useMemo<Ctx>(() => ({ lang, dict, currency, rates }), [lang, dict, currency, rates]);
+  const value = useMemo<Ctx>(() => ({ lang, dict, currency, rates, detected: persistLang }), [lang, dict, currency, rates, persistLang]);
   return <LanguageCtx.Provider value={value}>{children}</LanguageCtx.Provider>;
 }
 
@@ -85,6 +87,11 @@ export function useT() {
   const { lang, dict } = useContext(LanguageCtx);
   const t = useCallback((text: string, values?: Values) => translate(dict, lang, text, values), [dict, lang]);
   return { t, lang, locale: localeOf(lang) };
+}
+
+/** True on the first page view when the browser chose the language (the way-back note uses it). */
+export function useDetectedLanguage(): boolean {
+  return useContext(LanguageCtx).detected;
 }
 
 /** The display currency and the "yaklaşık € 65" text for a lira amount, or null when none may be shown. */

@@ -45,8 +45,10 @@ describe('i18n twins (DECISIONS-3112-CONTRACT 9.1)', () => {
     expect(resolveLang(null, ['en-US'], true)).toBe('en');
     expect(resolveLang(null, ['de-DE'], true)).toBe('tr');
     expect(resolveLang('tr', ['en-US'], true)).toBe('tr');
-    // Phase 1: no detection yet, without a stored choice the app is Turkish.
-    expect(resolveLang(null, ['en-US'])).toBe('tr');
+    // Phase 2 (9.1): without a stored choice the phone decides, English only when it ranks above Turkish.
+    expect(resolveLang(null, ['en-US'])).toBe('en');
+    expect(resolveLang(null, ['tr-TR', 'en-US'])).toBe('tr');
+    expect(resolveLang(null, ['de-DE'])).toBe('tr');
     expect(resolveLang('en', ['tr-TR'])).toBe('en');
   });
 

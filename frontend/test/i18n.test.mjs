@@ -28,8 +28,11 @@ test('translate: Turkish source, English entry, fallback, placeholders, plural',
 });
 
 test('language choice: cookie first, then the browser list (when detection is on), Turkish otherwise', () => {
-  assert.equal(i18n.DETECT_FIRST_VISIT, false, 'detection stays off until phase 2 is complete');
-  assert.equal(i18n.resolveLang(null, 'en-GB,en;q=0.9'), 'tr');
+  assert.equal(i18n.DETECT_FIRST_VISIT, true, 'phase 2: the first visit follows the browser (9.1)');
+  assert.equal(i18n.resolveLang(null, 'en-GB,en;q=0.9,tr;q=0.8'), 'en');
+  assert.equal(i18n.resolveLang(null, 'tr-TR,en;q=0.5'), 'tr');
+  assert.equal(i18n.resolveLang('tr', 'en-GB'), 'tr');
+  assert.equal(i18n.resolveLang(null, 'en-GB,en;q=0.9', false), 'tr');
   assert.equal(i18n.resolveLang('en', 'tr-TR'), 'en');
   assert.equal(i18n.isTurkishOnlyPath('/partner/orders'), true);
   assert.equal(i18n.isTurkishOnlyPath('/admin'), true);

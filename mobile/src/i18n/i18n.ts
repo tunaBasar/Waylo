@@ -49,7 +49,7 @@ export function langFromPreferred(list: string | readonly string[] | null | unde
  * First visit without a stored choice: follow the browser or phone. Off until every customer screen is wrapped (phase 2),
  * so nobody sees an English header over Turkish pages. One switch for the web server, the head script and the app.
  */
-export const DETECT_FIRST_VISIT = false;
+export const DETECT_FIRST_VISIT = true;
 
 /** The choice wins; without one the browser or phone decides when DETECT_FIRST_VISIT is on, otherwise Turkish. */
 export function resolveLang(stored: string | null | undefined, preferred: string | readonly string[] | null | undefined,
