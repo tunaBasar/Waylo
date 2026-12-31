@@ -9,6 +9,7 @@ import { orderItemPolicyText } from '@/lib/cancellation';
 import { taxLinesText } from '@/lib/tax-rates';
 import { orderContractSections, type ContractItemFacts, type LegalSection } from '@/lib/legal-texts';
 import { sellerFacts } from '@/lib/seller-facts';
+import { splitApi } from '@/lib/split';
 import { useT } from '@/lib/i18n-context';
 import { DraftNote, LegalSections } from '@/components/legal/LegalSections';
 
@@ -38,7 +39,9 @@ export default function OrderContractPage() {
       .then(async (r) => {
         const o = r.data;
         const items = o.items ?? [];
-        const sellers = await sellerFacts(items);
+        // 6.3: in a split the reader accepts only his own share; no split (404) leaves the whole order
+        const [sellers, split] = await Promise.all([sellerFacts(items), splitApi.get(o.id).then((x) => x.data).catch(() => null)]);
+        const myShare = split?.myShareId ? split.shares.find((x) => x.shareId === split.myShareId) : null;
         const facts: ContractItemFacts[] = items.map((i) => ({
           vertical: i.vertical,
           title: `${KIND[i.vertical] ?? 'Hizmet'}: ${docItemText(i.description)}`,
@@ -53,6 +56,7 @@ export default function OrderContractPage() {
         }));
         const sections = orderContractSections({
           orderId: o.id, createdText: docDateTime(o.createdAt), totalText: docMoney(o.totalAmount, o.currency), items: facts,
+          shareText: myShare ? docMoney(myShare.amount, myShare.currency ?? o.currency) : null,
         });
         if (alive) setState({ kind: 'ready', sections });
       })
