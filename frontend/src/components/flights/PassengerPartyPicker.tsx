@@ -60,10 +60,10 @@ export function PassengerPartyPicker({ value, onChange }: { value: Party; onChan
   };
   return (
     <div ref={box} className="relative">
-      <span id={labelId} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Yolcular')}</span>
+      <span id={labelId} className="mb-1 block text-xs font-bold text-on-surface-variant">{t('Yolcular')}</span>
       <button type="button" aria-labelledby={`${labelId} ${panelId}-sum`} aria-expanded={open} aria-controls={panelId} data-testid="party-field"
         onClick={() => setOpen(v => !v)}
-        className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg bg-surface-container px-3 py-2 text-left text-sm text-on-surface hover:bg-surface-container-high ${FOCUS}`}>
+        className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-left text-sm text-on-surface hover:bg-surface-container-low ${FOCUS}`}>
         <span id={`${panelId}-sum`}>{partyText(value, t)}</span>
         <span aria-hidden="true" className="material-symbols-outlined text-base text-on-surface-variant">{open ? 'expand_less' : 'expand_more'}</span>
       </button>

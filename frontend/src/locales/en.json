@@ -3082,5 +3082,10 @@
   "koltuk {seats}": {
     "one": "seat {seats}",
     "other": "seats {seats}"
+  },
+  "Sırala ve filtrele": "Sort and filter",
+  "{count} filtre etkin": {
+    "one": "{count} filter on",
+    "other": "{count} filters on"
   }
 }

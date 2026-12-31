@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n-context';
 import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { MAX_PLACE_ROWS, PLACE_DEBOUNCE_MS, pickExact } from '@/lib/places';
 import type { PlaceFetcher, PlaceOption } from '@/lib/places';
+import { SEARCH_FIELD, SEARCH_LABEL } from '@/components/search/SearchFold';
 
 interface Props {
   label: string;
@@ -19,8 +20,9 @@ interface Props {
   labelClassName?: string;
 }
 
-const DEFAULT_INPUT = 'w-full rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface outline-none';
-const DEFAULT_LABEL = 'mb-1 block text-xs font-medium text-on-surface-variant';
+// one field look for every search form (components/search/SearchFold.tsx)
+const DEFAULT_INPUT = SEARCH_FIELD;
+const DEFAULT_LABEL = SEARCH_LABEL;
 
 export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptions, placeholder, error, inputClassName, labelClassName }: Props) {
   const uid = useId();

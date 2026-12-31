@@ -51,6 +51,7 @@ import { ResultsMap, type WebMapHotel } from '@/components/map';
 import { ViewSwitch, type ResultsView } from '@/components/map/ViewSwitch';
 import { scrollBehavior, useIsDesktop } from '@/components/map/useMapScheme';
 import { GroupLimitLink } from '@/components/group/GroupLimitLink';
+import { FilterFold, SEARCH_BUTTON, SEARCH_FIELD, SEARCH_LABEL, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
 
 type CardHotel = Hotel & { fromPrice?: { amount: number; currency: string } | null; cheapestOffer?: CheapestOffer | null };
 
@@ -265,7 +266,22 @@ function HotelsContent() {
     if (pickedArea) areaParams.set('area', pickedArea);
     router.push(`/hotels?${encodeHotelFilters(areaParams, filters)}`);
     runRequest(cityName, query, amenities);
+    searchFold.fold();
   };
+
+  // Phones (hog 31.12): the search in the address as one line, read at the first render so nothing jumps.
+  const urlSummary = useMemo(() => {
+    const p = new URLSearchParams(paramsText);
+    const linkIn = p.get('checkIn');
+    if (!p.get('city') || (linkIn && !p.get('checkOut'))) return null;
+    const today = todayIso();
+    const target = urlSearchTarget(p.get('city'), parseStayQuery(p), { checkIn: today, checkOut: addDaysIso(today, 1), ...urlParty(p), ...linkRooms(p) });
+    if (!target) return null;
+    const people = target.query.adults + target.query.childrenAges.length;
+    return `${target.city} · ${fmtIso(target.query.checkIn)} - ${fmtIso(target.query.checkOut)} · ${t('{count} kişi', { count: people })}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paramsText, locale]);
+  const searchFold = useSearchFold(urlSummary, `${uid}-results`, `${uid}-form`);
 
   // Build header label from the validated active query
   const headerLabel = searchActive && activeQuery
@@ -318,6 +334,7 @@ function HotelsContent() {
   };
 
   const headerCount = searchActive ? t('{count} Tesis', { count: list.length }) : loadError ? null : t('{count} Tesis', { count: landingTotal ?? hotels.length });
+  const activeFilters = (search ? 1 : 0) + amenities.length + filters.stars.length + (filters.score4 ? 1 : 0) + (filters.free ? 1 : 0) + (filters.breakfast ? 1 : 0);
 
   return (
     <div className="space-y-space-md">
@@ -325,7 +342,7 @@ function HotelsContent() {
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex items-center justify-between gap-space-sm">
         <div className="flex items-center gap-space-xs min-w-0">
-          <h2 className="text-xl font-semibold text-on-surface tracking-tight">{headerLabel}</h2>
+          <h2 id={`${uid}-results`} className="text-xl font-semibold text-on-surface tracking-tight outline-none">{headerLabel}</h2>
           {headerCount && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container-high text-primary-pressed text-xs font-semibold">
               {headerCount}
@@ -334,15 +351,18 @@ function HotelsContent() {
         </div>
       </div>
 
+      {/* Phones with a search in the address: one summary line instead of the open form */}
+      <SearchSummaryButton summary={urlSummary} folded={searchFold.folded} onExpand={searchFold.expand} controls={`${uid}-form`} />
+
       {/* Search Form */}
-      <div className="bg-surface-container-low p-4 rounded-xl">
+      <div id={`${uid}-form`} className={`bg-surface-container-low p-4 rounded-xl ${searchFold.folded ? 'hidden lg:block' : ''}`}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
           onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }}>
           <div className="sm:col-span-2">
           <PlaceTypeahead label={t('Şehir')} text={formCity} onTextChange={v => { touch(); setFormCity(v); }} onSelect={setCitySel} fetchOptions={fetchCityOptions}
             placeholder={t('Şehir girin')} error={cityError}
-            labelClassName="text-xs text-on-surface-variant mb-1 block"
-            inputClassName="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
+            labelClassName={SEARCH_LABEL}
+            inputClassName={SEARCH_FIELD} />
           </div>
           <div>
             <DateField kind="travel" label={t('Giriş')} id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); if (formCheckOut && d && formCheckOut <= d) { setFormCheckOut(''); setFormError(t('Çıkış tarihini seçin.')); } }} />
@@ -351,25 +371,24 @@ function HotelsContent() {
             <DateField kind="travel" label={t('Çıkış')} id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); }} min={formCheckIn || undefined} />
           </div>
           <div>
-            <label htmlFor={`${uid}-rm`} className="text-xs text-on-surface-variant mb-1 block">{t('Oda')}</label>
+            <label htmlFor={`${uid}-rm`} className={SEARCH_LABEL}>{t('Oda')}</label>
             <input type="number" min={1} max={10} id={`${uid}-rm`} value={formRooms} onChange={e => { const n = Number(e.target.value); setFormRooms(n); if (n > formAdults) setFormAdults(Math.min(20, n)); }}
-              className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
+              className={SEARCH_FIELD} />
             {formRooms >= 10 && <GroupLimitLink />}
           </div>
           <div>
-            <label htmlFor={`${uid}-ad`} className="text-xs text-on-surface-variant mb-1 block">{t('Yetişkin')}</label>
+            <label htmlFor={`${uid}-ad`} className={SEARCH_LABEL}>{t('Yetişkin')}</label>
             <input type="number" min={1} max={20} id={`${uid}-ad`} value={formAdults} onChange={e => { const n = Number(e.target.value); setFormAdults(n); if (n >= 1 && formRooms > n) setFormRooms(n); }}
-              className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
+              className={SEARCH_FIELD} />
           </div>
           <div>
-            <label htmlFor={`${uid}-ch`} className="text-xs text-on-surface-variant mb-1 block">{t('Çocuk')}</label>
+            <label htmlFor={`${uid}-ch`} className={SEARCH_LABEL}>{t('Çocuk')}</label>
             <input type="number" min={0} max={10} id={`${uid}-ch`} value={formChildren} onChange={e => setFormChildren(Number(e.target.value))}
-              className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
+              className={SEARCH_FIELD} />
           </div>
           {trip.filled && <TripPrefillHint onClear={clearTrip} className="sm:col-span-2 lg:col-span-4" />}
           <div className="flex items-end">
-            <button onClick={() => void doSearch()} disabled={searchLoading}
-              className="w-full px-4 py-2 min-h-11 rounded-lg bg-primary text-on-primary text-sm font-medium shadow-sm hover:bg-primary-hover active:scale-95 transition-all flex items-center justify-center gap-1 disabled:opacity-50">
+            <button onClick={() => void doSearch()} disabled={searchLoading} className={SEARCH_BUTTON}>
               {searchLoading ? (
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
               ) : (
@@ -387,7 +406,7 @@ function HotelsContent() {
               <div key={idx} className="flex items-center gap-1">
                 <span className="text-xs text-on-surface-variant">{t('Çocuk {index}:', { index: idx + 1 })}</span>
                 <select aria-label={t('Çocuk {index} yaş', { index: idx + 1 })} value={age} onChange={e => handleChildAgeChange(idx, e.target.value)}
-                  className="bg-surface-container-lowest text-on-surface px-2 py-1 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all">
+                  className="min-h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-2 text-sm text-on-surface outline-none focus:border-primary">
                   {Array.from({ length: 18 }, (_, i) => (
                     <option key={i} value={i}>{t('{count} yaş', { count: i })}</option>
                   ))}
@@ -420,8 +439,13 @@ function HotelsContent() {
         )}
       </div>
 
-      <RecentSearches kind="hotel" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
+      <div className={searchFold.folded ? 'hidden lg:block' : ''}>
+        <RecentSearches kind="hotel" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
+      </div>
 
+      {/* Phones: name search, amenities and sort/filters behind one button (desktop: always open) */}
+      <FilterFold activeCount={activeFilters}>
+      <div className="space-y-space-md">
       {/* Search */}
       <div className="relative w-full">
         <span aria-hidden="true" className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
@@ -440,6 +464,8 @@ function HotelsContent() {
         <HotelFilterBar value={filters} onChange={setFilters} hotels={named} shown={filtered.length}
           total={!searchActive && !search ? landingTotal ?? undefined : undefined} />
       )}
+      </div>
+      </FilterFold>
 
       {/* Liste | Harita (HOTEL-MAP-CONTRACT 4): only when a shown result can be pinned */}
       {canMap && (
