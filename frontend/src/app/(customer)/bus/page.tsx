@@ -380,10 +380,10 @@ function BusContent() {
       {planHint && <p className="text-sm text-on-surface-variant">{planHint}</p>}
       <form onSubmit={search} className="flex flex-wrap items-end gap-3">
         <PlaceTypeahead label={t('Nereden')} text={fromText} onTextChange={v => { touch(); setFromText(v); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')}
-          labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
+          labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block min-h-11 rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label={t('Nereye')} text={toText} onTextChange={v => { touch(); setToText(v); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')}
-          labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
+          labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block min-h-11 rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <DateField kind="travel" label={busDateLabel(k => params.get(k), t)} min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="w-full" />}
         <button type="submit" disabled={searching} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
@@ -428,7 +428,7 @@ function BusContent() {
             <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>
             {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{BUS_NEXT_DAY_TEXT}</p>}
             <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency, lang)} <ApproxForeign amount={o.currency === 'TRY' ? o.price : null} /></p>
-            <button onClick={() => choose(o)} className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">{t('Koltuk seç')}</button>
+            <button onClick={() => choose(o)} className="min-h-11 rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">{t('Koltuk seç')}</button>
             <BusRoute stops={o.stops} fromSeq={o.fromSeq} toSeq={o.toSeq} />
           </div>
         ))}
