@@ -716,6 +716,7 @@
   "Bilinmiyor": "Unknown",
   "Bilmeniz gerekenler": "Good to know",
   "Biniş": "Boarding",
+  "biniş {stop}": "boarding at {stop}",
   "Biniş durağı": "Boarding stop",
   "Biniş kartı (QR)": "Boarding pass (QR)",
   "Biniş sırasında bu ekranı ve kimliğinizi gösterin.": "Show this screen and your ID when boarding.",
@@ -1723,6 +1724,10 @@
   "Koltuk {seatNo}, dolu{yolcu}": "Seat {seatNo}, taken{yolcu}",
   "Koltuk {seatNo}: {text}": "Seat {seatNo}: {text}",
   "Koltuk {seatNumber}, {priceText}": "Seat {seatNumber}, {priceText}",
+  "koltuk {seats}": {
+    "one": "seat {seats}",
+    "other": "seats {seats}"
+  },
   "Koltuk {seats}": "Seat {seats}",
   "Koltuk haritası alınamadı.": "The seat map could not be loaded.",
   "Koltuk haritası yükleniyor": "Loading seat map",
@@ -2747,10 +2752,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "biniş {stop}": "boarding at {stop}",
-  "koltuk {seats}": {
-    "one": "seat {seats}",
-    "other": "seats {seats}"
-  }
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
