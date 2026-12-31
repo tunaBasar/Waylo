@@ -18,5 +18,7 @@ public enum Permission {
     /** Manage buses, trips and documents for BUS orgs: ORGANIZATION_OWNER of a BUS org only. */
     BUS_MANAGE,
     /** Manage curated packages (D118): ORGANIZATION_OWNER of any business type, HOTEL_OWNER, HOTEL_MANAGER (not HOTEL_STAFF). */
-    PACKAGE_MANAGE
+    PACKAGE_MANAGE,
+    /** Manage tours, departures and agency documents (DECISIONS-3112 8): ORGANIZATION_OWNER of a TRAVEL_AGENCY org only. */
+    TOUR_MANAGE
 }

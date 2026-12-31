@@ -37,6 +37,7 @@ public class TaxService {
             case "ARAÇ", "ARAC", "CAR" -> "CAR";
             case "UÇUŞ", "UCUS", "FLIGHT" -> "FLIGHT";
             case "OTOBÜS", "OTOBUS", "BUS" -> "BUS";
+            case "TUR", "TOUR" -> "TOUR";
             default -> null;
         };
     }

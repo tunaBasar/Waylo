@@ -182,8 +182,8 @@ public class AdminService {
 
     public TaxRateResponse createTaxRate(TaxRateRequest req) {
         String vertical = req.vertical() == null ? null : req.vertical().trim().toUpperCase(java.util.Locale.ROOT);
-        if (!List.of("HOTEL", "CAR", "FLIGHT", "BUS").contains(vertical)) {
-            throw new BusinessRuleException("TAX_RATE_INVALID", "vertical must be HOTEL, CAR, FLIGHT or BUS");
+        if (!List.of("HOTEL", "CAR", "FLIGHT", "BUS", "TOUR").contains(vertical)) {
+            throw new BusinessRuleException("TAX_RATE_INVALID", "vertical must be HOTEL, CAR, FLIGHT, BUS or TOUR");
         }
         if (!TaxCalculator.TYPES.contains(req.taxType())) {
             throw new BusinessRuleException("TAX_RATE_INVALID", "taxType must be KDV or KONAKLAMA_VERGISI");

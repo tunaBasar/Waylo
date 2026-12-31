@@ -473,6 +473,26 @@ class AccessServiceTest {
     }
 
     @Nested
+    @DisplayName("TOUR_MANAGE")
+    class TourManageTests {
+
+        @Test
+        @DisplayName("Only the owner of a TRAVEL_AGENCY org may manage tours; agencies cannot create hotels")
+        void tourManage_onlyAgencyOwner() {
+            var agency = makeGrantWithBusinessType(Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION,
+                    CAR_ORG_ID, BusinessType.TRAVEL_AGENCY);
+            when(accessQueryRepository.findActiveGrants(USER_ID, CAR_ORG_ID)).thenReturn(List.of(agency));
+            assertTrue(accessService.check(USER_ID, CAR_ORG_ID, null, Permission.TOUR_MANAGE).allowed());
+            assertFalse(accessService.check(USER_ID, CAR_ORG_ID, null, Permission.HOTEL_CREATE).allowed());
+            for (BusinessType type : List.of(BusinessType.HOTEL, BusinessType.CAR_RENTAL, BusinessType.BUS)) {
+                var grant = makeGrantWithBusinessType(Role.ORGANIZATION_OWNER, ScopeType.ORGANIZATION, ORG_ID, type);
+                when(accessQueryRepository.findActiveGrants(USER_ID, ORG_ID)).thenReturn(List.of(grant));
+                assertFalse(accessService.check(USER_ID, ORG_ID, null, Permission.TOUR_MANAGE).allowed());
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("BUS_MANAGE")
     class BusManageTests {
 

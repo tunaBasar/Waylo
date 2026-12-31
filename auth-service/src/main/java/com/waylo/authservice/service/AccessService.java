@@ -106,7 +106,8 @@ public class AccessService {
         if (permission == Permission.HOTEL_CREATE) {
             if (scopeType == ScopeType.ORGANIZATION) {
                 BusinessType businessType = getOrganizationBusinessType(grant);
-                if (businessType == BusinessType.CAR_RENTAL || businessType == BusinessType.BUS) {
+                if (businessType == BusinessType.CAR_RENTAL || businessType == BusinessType.BUS
+                        || businessType == BusinessType.TRAVEL_AGENCY) {
                     return false;
                 }
                 return true;
@@ -128,6 +129,14 @@ public class AccessService {
                 return false;
             }
             return getOrganizationBusinessType(grant) == BusinessType.BUS;
+        }
+
+        // TOUR_MANAGE: allowed only for ORGANIZATION_OWNER of a TRAVEL_AGENCY org (DECISIONS-3112 8.1).
+        if (permission == Permission.TOUR_MANAGE) {
+            if (role != Role.ORGANIZATION_OWNER || scopeType != ScopeType.ORGANIZATION) {
+                return false;
+            }
+            return getOrganizationBusinessType(grant) == BusinessType.TRAVEL_AGENCY;
         }
 
         switch (role) {

@@ -59,7 +59,8 @@ public class OrganizationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Organization limit reached");
         }
 
-        if (req.businessType() == com.waylo.authservice.domain.BusinessType.BUS
+        if ((req.businessType() == com.waylo.authservice.domain.BusinessType.BUS
+                || req.businessType() == com.waylo.authservice.domain.BusinessType.TRAVEL_AGENCY)
                 && req.legalType() != com.waylo.authservice.domain.LegalType.COMPANY) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Bus partners must be companies");
         }
@@ -86,7 +87,8 @@ public class OrganizationService {
         if (org.getStatus() != OrganizationStatus.PENDING || org.getSubmittedAt() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "APPLICATION_LOCKED");
         }
-        if (org.getBusinessType() == BusinessType.BUS && req.legalType() != LegalType.COMPANY) {
+        if ((org.getBusinessType() == BusinessType.BUS || org.getBusinessType() == BusinessType.TRAVEL_AGENCY)
+                && req.legalType() != LegalType.COMPANY) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Bus partners must be companies");
         }
         org.setName(req.name());

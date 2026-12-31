@@ -7,5 +7,7 @@ package com.waylo.authservice.domain;
 public enum BusinessType {
     HOTEL,
     CAR_RENTAL,
-    BUS
+    BUS,
+    /** Seyahat acentesi (DECISIONS-3112 8.1): sells its own tours. */
+    TRAVEL_AGENCY
 }

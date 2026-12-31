@@ -77,6 +77,7 @@ public final class HostedBasket {
             case "FLIGHT" -> "Uçak bileti";
             case "BUS" -> "Otobüs bileti";
             case "CAR" -> "Araç kiralama";
+            case "TOUR" -> "Paket tur";
             default -> "Seyahat";
         };
     }
