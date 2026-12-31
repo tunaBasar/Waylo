@@ -5,6 +5,7 @@
  * Every /partner page reads the selection from here instead of fetching it itself.
  * The selection is remembered in localStorage so a reload keeps the same hotel.
  */
+import { membershipStatusChanged } from './membership-refresh';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { partnerApi, type Membership, type PartnerHotel } from './partner';
 import { type BusinessType } from './partner-car';
@@ -108,6 +109,25 @@ export function PartnerProvider({ children }: { children: React.ReactNode }) {
     void Promise.resolve().then(() => { if (!cancelled) return fetchAll(); });
     return () => { cancelled = true; };
   }, [fetchAll]);
+
+  // A pending application is decided elsewhere (admin): ask again on return to the tab and every minute, so
+  // "Başvurunuz inceleniyor" goes once it is approved. Only the memberships, the selection and hotels stay.
+  const pending = memberships.some(m => m.organizationStatus === 'PENDING');
+  useEffect(() => {
+    if (!pending) return;
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      void partnerApi.myMemberships().then(res => {
+        const list = (res.data ?? []).filter(m => m.status === 'ACTIVE');
+        if (!membershipStatusChanged(membershipsRef.current, list)) return;
+        membershipsRef.current = list;
+        setMemberships(list);
+      }, () => {});
+    };
+    const timer = setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+  }, [pending]);
 
   // Ignored while a page has unsaved edits. The selects are also disabled in the UI, but a disabled
   // control can still be changed programmatically, so the guard lives here where the state does.
