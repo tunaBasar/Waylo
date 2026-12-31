@@ -14,7 +14,8 @@ test('web and app keep one identical draft module', async () => {
 });
 
 test('the draft never touches storage or the URL', () => {
-  assert.doesNotMatch(source, /localStorage|sessionStorage|AsyncStorage|SecureStore|location|URLSearchParams/);
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(code, /localStorage|sessionStorage|AsyncStorage|SecureStore|location|URLSearchParams/);
 });
 
 test('a guest draft goes back once to whoever signs in, only for its own key', () => {
