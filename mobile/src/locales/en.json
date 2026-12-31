@@ -249,6 +249,10 @@
     "one": "{count} option, from {price} per person",
     "other": "{count} options, from {price} per person"
   },
+  "{count} seçenek, en düşük {price}, {party}": {
+    "one": "{count} option, from {price}, {party}",
+    "other": "{count} options, from {price}, {party}"
+  },
   "{count} seferden {shown} tanesi gösteriliyor": {
     "one": "Showing {shown} of {count} trip",
     "other": "Showing {shown} of {count} trips"
@@ -2761,9 +2765,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "{count} seçenek, en düşük {price}, {party}": {
-    "one": "{count} option, from {price}, {party}",
-    "other": "{count} options, from {price}, {party}"
-  }
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
