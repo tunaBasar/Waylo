@@ -19,5 +19,6 @@ public record DailyInventoryResponse(
         boolean stopSell,
         Long version,
         Instant updatedAt,
-        RowSource source
+        RowSource source,
+        int ownSold
 ) {}

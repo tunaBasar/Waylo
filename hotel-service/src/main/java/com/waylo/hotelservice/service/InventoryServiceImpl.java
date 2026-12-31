@@ -305,13 +305,14 @@ public class InventoryServiceImpl implements InventoryService {
                     "outOfService (" + row.getOutOfService() + ") cannot exceed allotment (" + row.getAllotment() + ")");
         }
 
-        // allotment - outOfService must be >= held + confirmed (never reduce sellable capacity below committed)
+        // allotment - outOfService must be >= held + confirmed + ownSold (never reduce sellable capacity below committed)
         int sellable = row.getAllotment() - row.getOutOfService();
-        int committed = row.getHeld() + row.getConfirmed();
+        int committed = row.getCommitted();
         if (sellable < committed) {
             throw new BusinessRuleException("INVENTORY_BELOW_COMMITTED",
                     "Available capacity (allotment - outOfService = " + sellable
-                            + ") is less than committed (held + confirmed = " + committed + ")");
+                            + ") is less than committed (held + confirmed + ownSold = " + committed + ") on "
+                            + row.getStayDate());
         }
     }
 
@@ -329,7 +330,8 @@ public class InventoryServiceImpl implements InventoryService {
                 row.isStopSell(),
                 row.getVersion(),
                 row.getUpdatedAt(),
-                row.getSource()
+                row.getSource(),
+                row.getOwnSold()
         );
     }
 }

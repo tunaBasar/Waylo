@@ -45,6 +45,10 @@ public class DailyInventory {
     @Column(name = "confirmed", nullable = false)
     private int confirmed = 0;
 
+    /** Rooms the hotel sold itself (sum of active hotel_own_sales rows for this night). */
+    @Column(name = "own_sold", nullable = false)
+    private int ownSold = 0;
+
     @Column(name = "stop_sell", nullable = false)
     private boolean stopSell = false;
 
@@ -92,6 +96,9 @@ public class DailyInventory {
     public int getConfirmed() { return confirmed; }
     public void setConfirmed(int confirmed) { this.confirmed = confirmed; }
 
+    public int getOwnSold() { return ownSold; }
+    public void setOwnSold(int ownSold) { this.ownSold = ownSold; }
+
     public boolean isStopSell() { return stopSell; }
     public void setStopSell(boolean stopSell) { this.stopSell = stopSell; }
 
@@ -107,11 +114,16 @@ public class DailyInventory {
     public java.time.Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(java.time.Instant updatedAt) { this.updatedAt = updatedAt; }
 
+    /** Rooms already promised for this night: held + confirmed (Waylo) + own sold (the hotel). */
+    public int getCommitted() {
+        return held + confirmed + ownSold;
+    }
+
     /**
-     * Compute available = allotment - outOfService - held - confirmed.
-     * Derived value; not stored in DB.
+     * The one availability formula: allotment - outOfService - held - confirmed - ownSold.
+     * Derived value; not stored in DB (the same expression is the chk_daily_inventory_available constraint).
      */
     public int getAvailable() {
-        return allotment - outOfService - held - confirmed;
+        return allotment - outOfService - getCommitted();
     }
 }

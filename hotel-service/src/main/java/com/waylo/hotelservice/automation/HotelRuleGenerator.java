@@ -156,7 +156,7 @@ public class HotelRuleGenerator {
                 row.setStopSell(false);
                 changed.add(row);
             }
-            int committed = row.getOutOfService() + row.getHeld() + row.getConfirmed();
+            int committed = row.getOutOfService() + row.getCommitted();
             int target = Math.max(rule.getDefaultAllotment(), committed);
             if (row.getAllotment() != target) {
                 row.setAllotment(target);
