@@ -14,7 +14,7 @@ import { money } from '@/features/format';
 import { friendsApi, payShareSandbox, splitApi } from './api';
 import { RowButton } from './SplitUi';
 import { HostedPay } from '@/features/orders/HostedPay';
-import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitErrorMessage, splitStatusText } from './rules';
+import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText } from './rules';
 
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? splitErrorMessage(e) : fallback);
 
@@ -30,6 +30,7 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
   const [msg, setMsg] = useState<string | null>(null);
   const preview = sharePreview(order.totalAmount, picked.length);
 
+  if (splitBlockedText(order.items)) return <Muted>{splitBlockedText(order.items)}</Muted>;
   if (!open) return <RowButton tone="neutral" title="Hesabı bölüştür" onPress={() => setOpen(true)} />;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < 9 ? [...p, id] : p));
   async function confirm() {

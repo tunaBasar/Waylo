@@ -13,6 +13,14 @@ export function sharePreview(totalAmount: number, participantCount: number): { o
 
 /** PERSONA-FIXES 8.7: what happens to an open split, shown to everyone in it. */
 export const SPLIT_OUTCOME_TEXT = '24 saat içinde herkes ödemezse sipariş iptal olur, ödenen paylar tam iade edilir.';
+/** Shown instead of the split button: a DUFFEL hold cannot wait for the split deadline (SplitService). */
+export const SPLIT_DUFFEL_TEXT = 'Havayolu bu uçuşun fiyatını kısa süre tuttuğu için hesap bölüştürülemez.';
+
+/** The text when an item of the order is a DUFFEL flight, else null. */
+export function splitBlockedText(items: { vertical?: string; flight?: { supplier?: string | null } | null }[] | null | undefined): string | null {
+  return items?.some((i) => i.vertical === 'FLIGHT' && i.flight?.supplier === 'DUFFEL') ? SPLIT_DUFFEL_TEXT : null;
+}
+
 /** Line under "Başkasının payını öde" (8.7). */
 export const PAY_OTHER_SHARE_TEXT = 'Arkadaşınıza giden onay koduyla onun payını siz ödersiniz.';
 

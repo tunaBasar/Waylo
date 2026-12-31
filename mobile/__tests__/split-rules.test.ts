@@ -1,4 +1,4 @@
-import { sharePreview, deadlineText, isConsentCode, isEmail, shareStatusText, splitStatusText, declinedShares, splitErrorMessage, payTimeLeft, expiredSplitReason } from '@/features/split/rules';
+import { sharePreview, splitBlockedText, deadlineText, isConsentCode, isEmail, shareStatusText, splitStatusText, declinedShares, splitErrorMessage, payTimeLeft, expiredSplitReason } from '@/features/split/rules';
 
 test('split reasons come from details and fall back to the code text', () => {
   const mk = (reason?: string) => ({ status: 422, code: 'ORDER_NOT_SPLITTABLE', message: 'x', details: reason ? { reason } : null });
@@ -75,4 +75,11 @@ test('rate limit and split error texts', () => {
   expect(splitErrorMessage({ code: 'FRIEND_REQUEST_LIMIT' })).toBe('Bugün çok fazla arkadaşlık isteği gönderdiniz. Yarın tekrar deneyin.');
   expect(splitErrorMessage({ code: 'CONSENT_REQUEST_LIMIT' })).toBe('Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.');
   expect(splitErrorMessage({ code: 'ORDER_IS_SPLIT' })).toBe('Bu sipariş bölüştürüldü, herkes kendi payını öder.');
+});
+
+test('a DUFFEL flight in the order shows the reason instead of the split button', () => {
+  const text = 'Havayolu bu uçuşun fiyatını kısa süre tuttuğu için hesap bölüştürülemez.';
+  expect(splitBlockedText([{ vertical: 'HOTEL' }, { vertical: 'FLIGHT', flight: { supplier: 'DUFFEL' } }])).toBe(text);
+  expect(splitBlockedText([{ vertical: 'FLIGHT', flight: { supplier: 'WAYLO' } }, { vertical: 'BUS' }])).toBeNull();
+  expect(splitBlockedText(undefined)).toBeNull();
 });

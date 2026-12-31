@@ -64,3 +64,10 @@ test('rate limit and split codes have ASCII client texts', () => {
   assert.equal(split.splitErrorText({ code: 'CONSENT_REQUEST_LIMIT' }), 'Çok fazla onay kodu istendi. Bir saat sonra tekrar deneyin.');
   assert.equal(split.splitErrorText({ code: 'ORDER_IS_SPLIT' }), 'Bu sipariş bölüştürüldü, herkes kendi payını öder.');
 });
+
+test('a DUFFEL flight in the order shows the reason instead of the split button', () => {
+  const text = 'Havayolu bu uçuşun fiyatını kısa süre tuttuğu için hesap bölüştürülemez.';
+  assert.equal(split.splitBlockedText([{ vertical: 'HOTEL' }, { vertical: 'FLIGHT', flight: { supplier: 'DUFFEL' } }]), text);
+  assert.equal(split.splitBlockedText([{ vertical: 'FLIGHT', flight: { supplier: 'WAYLO' } }, { vertical: 'BUS' }]), null);
+  assert.equal(split.splitBlockedText(undefined), null);
+});

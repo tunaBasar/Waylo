@@ -43,6 +43,14 @@ export interface SplitInvitation {
 export interface ConsentRequest { shareId: string; expiresAt: string }
 export interface ShareIntent { intentId: string; amount: number; currency: string; checkoutMode?: 'TEST_BUTTONS' | 'HOSTED_PAGE' }
 
+/** Shown instead of the split button: a DUFFEL hold cannot wait for the split deadline (SplitService). */
+export const SPLIT_DUFFEL_TEXT = 'Havayolu bu uçuşun fiyatını kısa süre tuttuğu için hesap bölüştürülemez.';
+
+/** The text when an item of the order is a DUFFEL flight, else null. */
+export function splitBlockedText(items: { vertical?: string; flight?: { supplier?: string | null } | null }[] | null | undefined): string | null {
+  return items?.some(i => i.vertical === 'FLIGHT' && i.flight?.supplier === 'DUFFEL') ? SPLIT_DUFFEL_TEXT : null;
+}
+
 export const SPLIT_DEADLINE_NOTE = 'Herkesin 24 saat içinde payını ödemesi gerekir. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.';
 export const MAX_SPLIT_PARTICIPANTS = 9;
 

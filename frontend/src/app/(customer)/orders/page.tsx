@@ -745,7 +745,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString('tr-TR')}</p>
       {split && <SplitPanel orderId={order.id} split={split} isOwner={isOwner} onChanged={refreshAll} />}
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
-        <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} onCreated={refreshAll} />
+        <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
       )}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (

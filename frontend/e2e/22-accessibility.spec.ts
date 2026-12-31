@@ -35,12 +35,17 @@ test('calendar: spoken value, arrows into the next month, Tab stays inside, Esca
   await expect(after).toHaveCount(1);
   expect(await after.getAttribute('data-cal-day')).not.toBe(before);
 
-  // Tab never leaves the open calendar
-  for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
-  await expect(dialog.locator(':focus')).toHaveCount(1);
+  // Tab never leaves the open calendar, and the days stay reachable: keep pressing Tab until a day has the focus
+  const controls = await dialog.locator('button:not(:disabled), select').count();
+  let onDay = false;
+  for (let i = 0; i < controls + 1 && !onDay; i++) {
+    await page.keyboard.press('Tab');
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    onDay = (await dialog.locator('[data-cal-day]:focus').count()) === 1;
+  }
+  expect(onDay, 'Tab reaches a day again inside the dialog').toBe(true);
 
   // choosing a day closes it and the field says the date
-  await dialog.locator('[data-cal-day]:focus').first().focus();
   await page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Giriş: \d{1,2} \p{L}+ \d{4}$/u })).toBeFocused();

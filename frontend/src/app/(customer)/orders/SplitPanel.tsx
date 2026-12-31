@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { friendsApi, type Friend } from '@/lib/friends';
 import {
-  MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitErrorText, deadlineCountdown, equalShares, isValidConsentCode,
+  MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitBlockedText, splitErrorText, deadlineCountdown, equalShares, isValidConsentCode,
   shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
 } from '@/lib/split';
 import { HostedPay } from '@/components/HostedPay';
@@ -17,12 +17,13 @@ const btn2 = 'rounded-xl bg-surface-container px-3 py-1.5 text-xs font-semibold 
 const input = 'rounded-xl bg-surface-container-low px-3 py-2 text-sm text-on-surface';
 
 /** "Hesabi bolustur" for an unpaid order of the owner: friend picker, share preview, 24 h note, confirm. */
-export function SplitCreate({ orderId, total, currency, onCreated }: { orderId: string; total: number; currency: string; onCreated: () => void }) {
+export function SplitCreate({ orderId, total, currency, items, onCreated }: { orderId: string; total: number; currency: string; items?: Parameters<typeof splitBlockedText>[0]; onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const blocked = splitBlockedText(items);
 
   const start = () => {
     setOpen(true);
@@ -45,6 +46,7 @@ export function SplitCreate({ orderId, total, currency, onCreated }: { orderId: 
     } finally { setBusy(false); }
   };
 
+  if (blocked) return <p className="mt-3 text-xs text-on-surface-variant" data-testid="split-blocked">{blocked}</p>;
   if (!open) {
     return <button type="button" onClick={start} data-testid="split-open" className={`mt-3 ${btn2}`}>Hesabı bölüştür</button>;
   }
