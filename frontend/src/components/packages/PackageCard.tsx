@@ -6,6 +6,7 @@ import { creditText, hotelCoverUrl } from '@/lib/hotel-media';
 import { creatorText, nightsText, packageParts, type CuratedPackage } from '@/lib/curated-packages';
 import { CARD_ADULTS, CARD_CALENDAR_DAYS, cheapestStay, istanbulToday, priceLineText } from '@/lib/package-price';
 import { planApi } from '@/lib/plan';
+import { useT } from '@/lib/i18n-context';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -21,6 +22,7 @@ export const packageCoverUrl = (p: CuratedPackage) => hotelCoverUrl(API_BASE, { 
 
 /** Photo-led package card (CURATED-PACKAGES-CONTRACT 7): hotel cover with credit, title, city · nights, creator, part icons, stay price line. */
 export function PackageCard({ pkg, className = '' }: { pkg: CuratedPackage; className?: string }) {
+  const { t, locale } = useT();
   const [failed, setFailed] = useState(false);
   const [priceLine, setPriceLine] = useState<string | null>(null);
   const cover = packageCoverUrl(pkg);
@@ -34,10 +36,10 @@ export function PackageCard({ pkg, className = '' }: { pkg: CuratedPackage; clas
     let alive = true;
     const today = istanbulToday();
     planApi.calendar(hotelId, { from: today, adults: CARD_ADULTS, days: CARD_CALENDAR_DAYS })
-      .then(r => { if (alive) setPriceLine(priceLineText(cheapestStay(r.data ?? [], nights, { startFrom, startTo }, today), nights)); })
+      .then(r => { if (alive) setPriceLine(priceLineText(cheapestStay(r.data ?? [], nights, { startFrom, startTo }, today), nights, t, locale)); })
       .catch(() => { if (alive) setPriceLine(null); });
     return () => { alive = false; };
-  }, [hotelId, nights, startFrom, startTo]);
+  }, [hotelId, nights, startFrom, startTo, t, locale]);
   return (
     <Link href={`/paketler/${encodeURIComponent(pkg.id)}`} data-testid="package-card"
       className={`group block h-full overflow-hidden rounded-photo bg-surface-container-lowest shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${className}`}>
@@ -55,7 +57,7 @@ export function PackageCard({ pkg, className = '' }: { pkg: CuratedPackage; clas
           <h3 className="line-clamp-2 text-lg font-bold leading-snug">{pkg.title}</h3>
           <p className="flex items-center gap-1 text-sm">
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">location_on</span>
-            <span className="truncate">{pkg.city} · {nightsText(pkg.nights)}</span>
+            <span className="truncate">{pkg.city} · {nightsText(pkg.nights, t)}</span>
           </p>
           {credit && <p className="truncate text-[11px] leading-4 opacity-90" title={pkg.hotel.coverCredit ?? undefined} data-testid="cover-credit">{credit}</p>}
         </div>
@@ -63,14 +65,14 @@ export function PackageCard({ pkg, className = '' }: { pkg: CuratedPackage; clas
       <div className="flex items-center justify-between gap-3 p-4">
         <div className="min-w-0">
           <p className="truncate text-sm text-on-surface">{pkg.hotel.name}</p>
-          <p className="truncate text-xs text-on-surface-variant">{creatorText(pkg)}</p>
+          <p className="truncate text-xs text-on-surface-variant">{creatorText(pkg, t)}</p>
           {priceLine && <p className="mt-1 text-sm font-semibold text-on-surface" data-testid="package-price">{priceLine}</p>}
         </div>
-        <ul className="flex shrink-0 items-center gap-1" aria-label="Paketin içeriği">
+        <ul className="flex shrink-0 items-center gap-1" aria-label={t('Paketin içeriği')}>
           {parts.map(part => (
-            <li key={part} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-container text-primary" title={PART_ICON[part].label}>
+            <li key={part} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-container text-primary" title={t(PART_ICON[part].label)}>
               <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{PART_ICON[part].icon}</span>
-              <span className="sr-only">{PART_ICON[part].label}</span>
+              <span className="sr-only">{t(PART_ICON[part].label)}</span>
             </li>
           ))}
         </ul>

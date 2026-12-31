@@ -13,10 +13,12 @@ import {
 } from '@/lib/curated-packages';
 import { packagePlanPath, planFromPackage, saveTag, startAvailable, stayFromText, stayTotal } from '@/lib/package-plan';
 import { packageCoverUrl } from '@/components/packages/PackageCard';
+import { useT } from '@/lib/i18n-context';
 
 const CAL_DAYS = 90;
 
 export default function PackageDetailPage() {
+  const { t, locale } = useT();
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
@@ -63,12 +65,12 @@ export default function PackageDetailPage() {
     return null;
   }, [calendar, pkg, bounds]);
 
-  if (state === 'loading') return <p className="py-16 text-center text-sm text-on-surface-variant">Yükleniyor...</p>;
+  if (state === 'loading') return <p className="py-16 text-center text-sm text-on-surface-variant">{t('Yükleniyor...')}</p>;
   if (state !== 'ok' || !pkg) {
     return (
       <div className="py-16 text-center" data-testid="package-missing">
-        <p className="text-sm text-on-surface-variant">{state === 'missing' ? 'Paket bulunamadı veya artık yayında değil.' : 'Paket yüklenemedi. Lütfen tekrar deneyin.'}</p>
-        <Link href="/paketler" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">Tüm paketlere dön</Link>
+        <p className="text-sm text-on-surface-variant">{state === 'missing' ? t('Paket bulunamadı veya artık yayında değil.') : t('Paket yüklenemedi. Lütfen tekrar deneyin.')}</p>
+        <Link href="/paketler" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">{t('Tüm paketlere dön')}</Link>
       </div>
     );
   }
@@ -76,7 +78,7 @@ export default function PackageDetailPage() {
   const cover = packageCoverUrl(pkg);
   const credit = cover && !imgFailed ? creditText(pkg.hotel.coverCredit) : null;
   const stay = validStart ? stayFor(start, pkg.nights) : null;
-  const startError = start && !validStart ? 'Bu paket için seçilebilecek tarih aralığının dışında.' : available === false ? 'Otel bu tarihlerde dolu. Başka bir giriş tarihi seçin.' : null;
+  const startError = start && !validStart ? t('Bu paket için seçilebilecek tarih aralığının dışında.') : available === false ? t('Otel bu tarihlerde dolu. Başka bir giriş tarihi seçin.') : null;
   const canPlan = validStart && available !== false && partySize >= 1;
 
   function plan() {
@@ -89,7 +91,7 @@ export default function PackageDetailPage() {
   return (
     <div className="space-y-space-md">
       <Link href="/paketler" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Tüm paketler
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> {t('Tüm paketler')}
       </Link>
       <div className="overflow-hidden rounded-photo bg-surface-container-lowest shadow-card">
         <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-surface-container">
@@ -103,7 +105,7 @@ export default function PackageDetailPage() {
           )}
           <div className="absolute inset-x-0 bottom-0 space-y-1 bg-photo-scrim px-4 pb-3 pt-6 text-on-photo sm:px-6">
             <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{pkg.title}</h1>
-            <p className="text-sm">{pkg.city} · {nightsText(pkg.nights)} · {creatorText(pkg)}</p>
+            <p className="text-sm">{pkg.city} · {nightsText(pkg.nights, t)} · {creatorText(pkg, t)}</p>
             {credit && <p className="truncate text-[11px] leading-4 opacity-90" title={pkg.hotel.coverCredit ?? undefined} data-testid="cover-credit">{credit}</p>}
           </div>
         </div>
@@ -115,53 +117,53 @@ export default function PackageDetailPage() {
 
       <div className="grid gap-space-md lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="pkg-included" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6">
-          <h2 id="pkg-included" className="text-lg font-semibold text-on-surface">{PACKAGE_INCLUDED_TITLE}</h2>
+          <h2 id="pkg-included" className="text-lg font-semibold text-on-surface">{t(PACKAGE_INCLUDED_TITLE)}</h2>
           <ul className="mt-3 space-y-2">
-            {includedLines(pkg).map(line => (
+            {includedLines(pkg, t).map(line => (
               <li key={line} className="flex items-start gap-2 text-sm text-on-surface">
                 <span aria-hidden="true" className="material-symbols-outlined mt-0.5 text-[18px] text-primary">check_circle</span>
                 <span>{line}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-xs text-on-surface-variant">{PACKAGE_PRICE_NOTE}</p>
+          <p className="mt-4 text-xs text-on-surface-variant">{t(PACKAGE_PRICE_NOTE)}</p>
         </section>
 
         <section aria-labelledby="pkg-plan" className="space-y-4 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6">
-          <h2 id="pkg-plan" className="text-lg font-semibold text-on-surface">Tarih ve kişi sayısı</h2>
+          <h2 id="pkg-plan" className="text-lg font-semibold text-on-surface">{t('Tarih ve kişi sayısı')}</h2>
           {!bounds ? (
-            <p className="text-sm text-on-surface-variant">Bu paketin satış dönemi sona erdi.</p>
+            <p className="text-sm text-on-surface-variant">{t('Bu paketin satış dönemi sona erdi.')}</p>
           ) : (
             <>
               <div>
-                <label htmlFor="pkg-start" className="text-xs text-on-surface-variant">Giriş tarihi</label>
+                <label htmlFor="pkg-start" className="text-xs text-on-surface-variant">{t('Giriş tarihi')}</label>
                 <input id="pkg-start" type="date" value={start} min={bounds.min} max={bounds.max}
                   onChange={e => setStart(e.target.value)} aria-describedby="pkg-start-help"
                   aria-invalid={startError ? true : undefined}
                   className="mt-1 min-h-11 w-full rounded-lg border border-outline-variant bg-surface px-3 text-sm text-on-surface" />
                 <p id="pkg-start-help" className="mt-1 text-xs text-on-surface-variant">
-                  {stay ? stayText(stay.checkIn, stay.checkOut) : `Çıkış tarihi giriş tarihinden ${nightsText(pkg.nights)} sonradır.`}
+                  {stay ? stayText(stay.checkIn, stay.checkOut) : t('Çıkış tarihi giriş tarihinden {nights} sonradır.', { nights: nightsText(pkg.nights, t) })}
                 </p>
                 {!start && firstFree && (
                   <button type="button" onClick={() => setStart(firstFree)} className="mt-1 min-h-11 text-sm font-medium text-primary underline underline-offset-4">
-                    İlk müsait tarihi seç
+                    {t('İlk müsait tarihi seç')}
                   </button>
                 )}
                 {startError && <p role="alert" className="mt-1 text-sm text-error">{startError}</p>}
               </div>
               <div>
-                <label htmlFor="pkg-adults" className="text-xs text-on-surface-variant">Yetişkin</label>
+                <label htmlFor="pkg-adults" className="text-xs text-on-surface-variant">{t('Yetişkin')}</label>
                 <select id="pkg-adults" value={partySize} onChange={e => setAdults(Number(e.target.value))}
                   className="mt-1 min-h-11 w-full rounded-lg border border-outline-variant bg-surface px-3 text-sm text-on-surface">
-                  {Array.from({ length: maxAdults }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n} yetişkin</option>)}
+                  {Array.from({ length: maxAdults }, (_, i) => i + 1).map(n => <option key={n} value={n}>{t('{count} yetişkin', { count: n })}</option>)}
                 </select>
               </div>
               {total && (
-                <p className="text-sm font-semibold text-on-surface" data-testid="pkg-stay-from">{stayFromText(total.total, total.currency)}</p>
+                <p className="text-sm font-semibold text-on-surface" data-testid="pkg-stay-from">{stayFromText(total.total, total.currency, t, locale)}</p>
               )}
               <button type="button" onClick={plan} disabled={!canPlan} data-testid="pkg-plan"
                 className="min-h-11 w-full rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-hover disabled:opacity-50">
-                {PACKAGE_PLAN_BUTTON}
+                {t(PACKAGE_PLAN_BUTTON)}
               </button>
             </>
           )}

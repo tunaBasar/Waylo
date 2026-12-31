@@ -2824,5 +2824,36 @@
   "{city} otelleri": "Hotels in {city}",
   "{city} şehrinden {date} tarihli dönüş seferlerini aşağıda bulabilirsiniz.": "You can find the return trips from {city} on {date} below.",
   "{party}: {amount}": "{party}: {amount}",
-  "Ödenen paylar tam iade edilir:": "Paid shares are refunded in full:"
+  "Ödenen paylar tam iade edilir:": "Paid shares are refunded in full:",
+  "Depozito": "Deposit",
+  "Kaydediliyor...": "Saving...",
+  "Kilometre": "Mileage",
+  "Konaklama {price}'den başlıyor": "Stays from {price}",
+  "Otel #{id}": "Hotel #{id}",
+  "Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.": "Your hotel offer is ready. With the “Choose transport” button we list trips for your check-in day, {date}.",
+  "Otel, araç kiralama veya otobüs işletmeniz mi? {link} sayfasından başvurun.": "Do you run a hotel, car rental or bus business? Apply on the {link} page.",
+  "Son arama: {city}, {dates}, {guests}": "Last search: {city}, {dates}, {guests}",
+  "Son arama: {from} - {to}, {date}": "Last search: {from} - {to}, {date}",
+  "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş": "Last search: {from} - {to}, outbound {date}, return {returnDate}",
+  "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş, {party}": "Last search: {from} - {to}, outbound {date}, return {returnDate}, {party}",
+  "Son arama: {from} - {to}, {date}, {party}": "Last search: {from} - {to}, {date}, {party}",
+  "Son arama: {place}, {date} {time}": "Last search: {place}, {date} {time}",
+  "Tek yön {price}": "One way {price}",
+  "Yolcu bilgileri geçersiz. Alanları kontrol edin.": "The traveller details are not valid. Check the fields.",
+  "veya": "or",
+  "{city} nasıl gideceksiniz?": "How will you get to {city}?",
+  "{count} gece konaklama {price}'den": {
+    "one": "{count} night from {price}",
+    "other": "{count} nights from {price}"
+  },
+  "{count} gün · Günlük {price}": {
+    "one": "{count} day · {price} per day",
+    "other": "{count} days · {price} per day"
+  },
+  "{rooms} oda, {adults} yetişkin": {
+    "one": "{rooms} room, {adults} adults",
+    "other": "{rooms} rooms, {adults} adults"
+  },
+  "{title}: {name}, başka bir yolcuda kullanıldı": "{title}: {name}, already used for another passenger",
+  "İşletmelerin ve Waylo'nun hazırladığı otel, ulaşım ve araç içeren tatil paketleri. Fiyat, seçtiğiniz tarihlere göre canlı olarak hesaplanır.": "Holiday packages prepared by businesses and Waylo, with a hotel, transport and a car. The price is calculated live for the dates you choose."
 }

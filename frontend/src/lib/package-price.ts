@@ -5,6 +5,9 @@
  * transpile this file on its own. Transport and car prices are never part of it.
  */
 
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 export interface PriceDay { date: string; available: boolean; price: { amount: number; currency: string } | null }
 export interface StayPrice { total: number; currency: string; checkIn: string }
 
@@ -61,9 +64,9 @@ export function cheapestStay(
 }
 
 /** "2 yetişkin · 3 gece konaklama 4.500 TL'den", null without a price. TRY is written TL. */
-export function priceLineText(stay: StayPrice | null, nights: number): string | null {
+export function priceLineText(stay: StayPrice | null, nights: number, t: TFn = trT, locale = 'tr-TR'): string | null {
   if (!stay) return null;
-  const amount = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(Math.round(stay.total));
+  const amount = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(stay.total));
   const unit = stay.currency === 'TRY' ? 'TL' : stay.currency;
-  return `${CARD_ADULTS} yetişkin · ${nights} gece konaklama ${amount} ${unit}'den`;
+  return `${t('{count} yetişkin', { count: CARD_ADULTS })} · ${t("{count} gece konaklama {price}'den", { count: nights, price: `${amount} ${unit}` })}`;
 }

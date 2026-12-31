@@ -3,6 +3,9 @@
  * step order of a preset, and the cart-level package tag. Pure helpers on top, storage wrappers at the bottom.
  * Imports are type-only so tests can transpile this file alone.
  */
+
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 import type { CuratedPackage, PackagePreset, PackageTag } from './curated-packages';
 import type { PlanState } from './plan';
 
@@ -105,9 +108,9 @@ export function stayTotal(
 }
 
 /** "Konaklama 12.500 TL'den başlıyor". */
-export function stayFromText(total: number, currency: string): string {
-  const digits = String(Math.round(total)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `Konaklama ${digits} ${currency === 'TRY' ? 'TL' : currency}'den başlıyor`;
+export function stayFromText(total: number, currency: string, t: TFn = trT, locale = 'tr-TR'): string {
+  const digits = String(Math.round(total)).replace(/\B(?=(\d{3})+(?!\d))/g, locale.startsWith('tr') ? '.' : ',');
+  return t("Konaklama {price}'den başlıyor", { price: `${digits} ${currency === 'TRY' ? 'TL' : currency}` });
 }
 
 // ── Cart tag ────────────────────────────────────────────────────────────────
