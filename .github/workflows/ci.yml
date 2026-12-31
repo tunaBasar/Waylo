@@ -30,6 +30,8 @@ jobs:
           python3 scripts/check-service-auth-callers.py
           python3 scripts/check-gateway-routes.py
           python3 scripts/check-icon-a11y.py
+          python3 scripts/check-entity-columns.py
+          python3 scripts/test-check-entity-columns.py
       - name: Gradle test (all modules)
         run: ./gradlew test --no-daemon --continue
 

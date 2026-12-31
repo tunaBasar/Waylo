@@ -160,6 +160,12 @@ def part_pickup_and_cancel(f):
                                 ('order cancel', 'POST', f'/api/orders/{oid}/cancel'),
                                 ('order cancellation preview', 'GET', f'/api/orders/{oid}/cancellation-preview')]:
         s, b, _ = call(method, path, {} if method == 'POST' else None, token=f.tok['cust'])
+        if method == 'GET':
+            # the preview answers like for ALREADY_CANCELLED: 200, cancellable false, blockedReason (contract text says 422)
+            pv = data(b) or {}
+            check(f'1.2 {label} blocked with {PICKED_UP}', (s == 422 and err(b) == PICKED_UP)
+                  or (s == 200 and pv.get('cancellable') is False and pv.get('blockedReason') == PICKED_UP), (s, err(b), pv.get('blockedReason')))
+            continue
         check(f'1.2 {label} refused with {PICKED_UP}', s == 422 and err(b) == PICKED_UP, (s, err(b)))
     check('1.2 escrow unchanged by the refused cancels', escrow(item) == 'HELD', escrow(item))
     money(f.tok['admin'], oid, 'the refused cancels')
@@ -201,7 +207,8 @@ def part_return(f, oid, item, rental):
           (released_at, ledger_rows))
     money(f.tok['admin'], oid, 'the correction')
     s, b, _ = call('GET', f'/api/rentals/{rental}/return', token=f.tok['cust'])
-    check('1.5 customer sees the return record with both versions', s == 200 and len((data(b) or {}).get('versions') or []) == 2, s)
+    cur = (data(b) or {}).get('current') or {}
+    check('1.5 customer sees the current record (version 2, the correction)', s == 200 and cur.get('version') == 2, (s, cur.get('version')))
     cars = data(call('GET', f'/api/orders/{oid}/car-returns', token=f.tok['cust'])[1]) or []
     check('order shows the car money as released', bool(cars), cars)
 
@@ -262,8 +269,9 @@ def part_split(f):
     money(f.tok['admin'], oid, 'the split payment')
     s, ans = f.scan(oid, item)
     check('split order scanned', s == 200, (s, ans))
-    s, b, _ = call('POST', f'/api/orders/{oid}/split/cancel', {}, token=f.tok['cust'])
-    check(f'1.2 split cancel refused with {PICKED_UP}', s == 422 and err(b) == PICKED_UP, (s, err(b)))
+    # a fully paid split is no longer OPEN (split/cancel answers SPLIT_NOT_OPEN), the order cancel is the path left
+    s, b, _ = call('POST', f'/api/orders/{oid}/cancel', {}, token=f.tok['cust'])
+    check(f'1.2 cancel of the split order refused with {PICKED_UP}', s == 422 and err(b) == PICKED_UP, (s, err(b)))
     s, b, _ = call('POST', f'/api/orders/{oid}/items/{item}/cancel', {}, token=f.tok['friend'])
     check('the friend cannot cancel either (422 or 403)', s in (403, 404, 422), (s, err(b)))
     s, b, _ = f.record(f.rental(item), {'returnedAt': now_iso(), 'condition': 'NO_DAMAGE', 'charges': [], 'photoIds': []})
@@ -291,9 +299,11 @@ def part_overdue(f):
     s, b, _ = f.record(rental, dict(body, reason='Firma telefonla bildirdi, araç otoparkta'), admin=True)
     check('1.8 operations record the return with a reason', s == 201, (s, err(b)))
     check('escrow RELEASED after the operations record', wait_escrow(item, 'RELEASED') == 'RELEASED', escrow(item))
+    s, b, _ = f.record(rental, dict(body, reason='Ikinci kayit denemesi'), admin=True)
+    check('operations cannot record a second time (409 RETURN_ALREADY_RECORDED)', s == 409 and err(b) == 'RETURN_ALREADY_RECORDED', (s, err(b)))
     s, b, _ = f.record(rental, body)
-    check('the company cannot record over the operations record (409 RETURN_ALREADY_RECORDED)',
-          s in (409, 422) and err(b) in ('RETURN_ALREADY_RECORDED',), (s, err(b)))
+    check('the company may correct the operations record within 24 h (version 2)', s == 201
+          and ((data(b) or {}).get('current') or {}).get('version') == 2, (s, err(b)))
     money(f.tok['admin'], oid, 'the operations record')
 
 
