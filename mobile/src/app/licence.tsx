@@ -45,6 +45,15 @@ export default function LicenceScreen() {
   const [foreignMode, setForeignMode] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const foreign = foreignMode || isForeignCountry(country);
+  // live run 31.12: a re-upload after a rejection starts from the stored data, only the photos are picked again
+  const [prefilled, setPrefilled] = useState(false);
+  if (licence && !prefilled) {
+    const day = (iso: string) => { const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? null : d; };
+    setPrefilled(true);
+    setFullName(licence.fullName); setCls(licence.licenceClass); setCountry(licence.country ?? 'TR');
+    setForeignMode(isForeignCountry(licence.country ?? 'TR'));
+    setBirth(day(licence.birthDate)); setIssue(day(licence.issueDate)); setExpiry(day(licence.expiryDate));
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);

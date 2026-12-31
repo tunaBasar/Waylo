@@ -50,7 +50,10 @@ export function LicenceSection() {
 
   const load = useCallback(async () => {
     try {
-      setLicence(await driverLicenceApi.get());
+      const l = await driverLicenceApi.get();
+      setLicence(l);
+      // live run 31.12: a re-upload after a rejection starts from the stored data, only the photos are picked again
+      if (l) setForm(f => (f.fullName ? f : { fullName: l.fullName, licenceClass: l.licenceClass, birthDate: l.birthDate, issueDate: l.issueDate, expiryDate: l.expiryDate, country: l.country ?? 'TR' }));
       setLoadError('');
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Ehliyet bilgisi yüklenemedi');
