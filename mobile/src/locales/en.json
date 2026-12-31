@@ -2761,5 +2761,9 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "{count} seçenek, en düşük {price}, {party}": {
+    "one": "{count} option, from {price}, {party}",
+    "other": "{count} options, from {price}, {party}"
+  }
 }

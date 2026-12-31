@@ -2,6 +2,9 @@ import en from '../src/locales/en.json';
 import { translate, type Dictionary } from '@/i18n/i18n';
 import { CHILD_FARE_HINT, fareBreakdownText, partyCounts, partyFareTotal, showChildFareHint } from '@/features/flights/childFare';
 import { offerGroupTotal, withServiceFee } from '@/features/flights/passengers';
+import { groupA11yText } from '@/features/flights/group';
+import { applyFilters, DEFAULT_FILTERS, flightRow } from '@/features/results/filters';
+import type { FlightOffer } from '@/api';
 
 // FLIGHT-CHILDREN-CONTRACT 8 (D124): twin of frontend/test/flight-child-fare.test.mjs.
 const t = (s: string, v?: Record<string, string | number>) => translate(en as unknown as Dictionary, 'en', s, v);
@@ -50,5 +53,23 @@ describe('party totals', () => {
     expect(offerGroupTotal({ totalAmount: 1699, currency: 'TRY' }, 2, 1)).toBe(5097);
     expect(offerGroupTotal({ totalAmount: 1699, currency: 'TRY', groupTotal: 4000 }, 2, 1)).toBe(4000);
     expect(offerGroupTotal({ totalAmount: 1699, currency: 'TRY' }, 2)).toBe(3398);
+  });
+});
+
+describe('results with children (D124)', () => {
+  const base = { flightNumber: 'X1', airline: 'A', departureAirport: 'IST', arrivalAirport: 'AYT', departureTime: '2027-02-01T08:00:00', arrivalTime: '2027-02-01T09:20:00', cabin: 'ECONOMY', currency: 'TRY', availableSeats: 9, expiresAt: '2027-02-01T00:00:00Z', adults: 1, children: 1, infants: 0 };
+  const own = { ...base, offerId: 'own', supplier: 'INTERNAL', totalAmount: 1000, childFare: 750, groupTotal: 1750 } as FlightOffer;
+  const duffel = { ...base, offerId: 'duf', supplier: 'DUFFEL', flightNumber: 'TK1', totalAmount: 900, childFare: null, groupTotal: 1800 } as FlightOffer;
+  it('sorts one adult and a child by the family total, not the adult fare', () => {
+    expect(flightRow(own, 1).price).toBe(1750);
+    expect(flightRow(duffel, 1).price).toBe(1800);
+    expect(applyFilters([duffel, own], (o) => flightRow(o, 1), DEFAULT_FILTERS).map((o) => o.offerId)).toEqual(['own', 'duf']);
+    // a one-adult party without children keeps the per-person price
+    expect(flightRow({ ...duffel, children: 0, groupTotal: 900 }, 1).price).toBe(900);
+  });
+  it('the spoken option line names the family total for a mixed party', () => {
+    expect(nbsp(groupA11yText([own, own], undefined, '1 yetişkin, 1 çocuk için'))).toBe('2 seçenek, en düşük ₺1.750,00, 1 yetişkin, 1 çocuk için');
+    expect(nbsp(groupA11yText([own, own]))).toBe('2 seçenek, en düşük ₺1.000,00 kişi başı');
+    expect(nbsp(groupA11yText([own, own], t, 'for 1 adult, 1 child'))).toMatch(/^2 options, from ₺1.750,00, for 1 adult, 1 child$/);
   });
 });

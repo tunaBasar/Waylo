@@ -19,9 +19,13 @@ export const fromPrice = (o: FlightOffer, multi: boolean, feePerPax = 0, t: TFn 
   return multi ? t("{price}'den", { price }) : price;
 };
 
+/** Group total of an offer with every seated passenger's fee; the per-person price when the server sent no groupTotal. */
+export const groupAmount = (o: FlightOffer, feePerPax = 0): number =>
+  typeof o.groupTotal === 'number' ? withServiceFee(o.groupTotal, feePerPax, (o.adults ?? 1) + (o.children ?? 0), o.currency) : withServiceFee(o.totalAmount, feePerPax, 1, o.currency);
+
 /** Mixed party (FLIGHT-CHILDREN-CONTRACT 5): the group total ("₺5.400'den" for several options) instead of the per-person price; with every seated passenger's fee (7.7). */
 export const groupFromPrice = (o: FlightOffer, multi: boolean, feePerPax = 0, t: TFn = trT) => {
-  const price = money(typeof o.groupTotal === 'number' ? withServiceFee(o.groupTotal, feePerPax, (o.adults ?? 1) + (o.children ?? 0), o.currency) : withServiceFee(o.totalAmount, feePerPax, 1, o.currency), o.currency);
+  const price = money(groupAmount(o, feePerPax), o.currency);
   return multi ? t("{price}'den", { price }) : price;
 };
 
@@ -46,7 +50,7 @@ export function FlightCardBody({ o, multi, footer, options, partyLine, feePerPax
         </View>
         <View style={{ alignItems: 'flex-end', flexShrink: 1, maxWidth: '60%' }}>
           <Text style={[type.titleMd, s.tab, { color: color.onSurface }]} numberOfLines={1}>{partyLine ? groupFromPrice(o, multi, feePerPax, t) : fromPrice(o, multi, feePerPax, t)}</Text>
-          {o.currency === 'TRY' ? <ApproxForeign amount={partyLine && typeof o.groupTotal === 'number' ? withServiceFee(o.groupTotal, feePerPax, (o.adults ?? 1) + (o.children ?? 0), o.currency) : withServiceFee(o.totalAmount, feePerPax, 1, o.currency)} /> : null}
+          {o.currency === 'TRY' ? <ApproxForeign amount={partyLine ? groupAmount(o, feePerPax) : withServiceFee(o.totalAmount, feePerPax, 1, o.currency)} /> : null}
           <Text style={[muted, { textAlign: 'right' }]} numberOfLines={2}>{priceNoteText(partyLine ?? t('kişi başı'), feePerPax, o.currency, t)}</Text>
           {options && options.count > 1 ? (
             <Text style={[type.labelSm, { color: color.primary }]} numberOfLines={1}>
@@ -83,11 +87,15 @@ export function FlightCardBody({ o, multi, footer, options, partyLine, feePerPax
  * sits on top. A single offer behaves like the old card (tap selects). With several offers a tap opens the options
  * inside the card under a hairline: one row per offer, cheapest first, each with a "Seç" button.
  */
-export function FlightGroupCard({ group, onSelect, children, feePerPax = 0 }: {
+export function FlightGroupCard({ group, onSelect, children, feePerPax = 0, partyLine, optionNote }: {
   group: FlightOffer[]; onSelect: (o: FlightOffer) => void;
   children: (p: { head: FlightOffer; multi: boolean; open: boolean; press: () => void }) => ReactNode;
   /** 7.7: service fee per passenger for the option rows, 0 when off */
   feePerPax?: number;
+  /** mixed party (D124): the option rows show the group total with this line ("2 yetişkin, 1 çocuk için") */
+  partyLine?: string | null;
+  /** planner: an extra line under an option row, e.g. the leg total of the plan's party */
+  optionNote?: (o: FlightOffer) => string | null;
 }) {
   const s = useStyles(makeStyles);
   const { type, color } = useTheme();
@@ -104,8 +112,9 @@ export function FlightGroupCard({ group, onSelect, children, feePerPax = 0 }: {
           <View style={{ flex: 1 }}>
             <Text style={[type.titleMd, { color: color.onSurface }]}>{optionLabel(o, t)}</Text>
             {optionDetail(o, t, locale) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{optionDetail(o, t, locale)}</Text> : null}
-            <Text style={[type.monoMd, { color: color.onSurface }]} numberOfLines={2}>{`${fromPrice(o, false, feePerPax, t)} ${priceNoteText(t('kişi başı'), feePerPax, o.currency, t)}`}</Text>
-            {o.currency === 'TRY' ? <ApproxForeign amount={withServiceFee(o.totalAmount, feePerPax, 1, o.currency)} /> : null}
+            <Text style={[type.monoMd, { color: color.onSurface }]} numberOfLines={2}>{partyLine ? `${groupFromPrice(o, false, feePerPax, t)} ${priceNoteText(partyLine, feePerPax, o.currency, t)}` : `${fromPrice(o, false, feePerPax, t)} ${priceNoteText(t('kişi başı'), feePerPax, o.currency, t)}`}</Text>
+            {o.currency === 'TRY' ? <ApproxForeign amount={partyLine ? groupAmount(o, feePerPax) : withServiceFee(o.totalAmount, feePerPax, 1, o.currency)} /> : null}
+            {optionNote?.(o) ? <Text style={[type.labelSm, { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] }]}>{optionNote(o)}</Text> : null}
           </View>
           <Button title={t('Seç')} onPress={() => onSelect(o)} />
         </View>

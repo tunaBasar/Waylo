@@ -18,9 +18,16 @@ export function shortStopsText(o: Pick<FlightOffer, 'segments' | 'stops'>, t: TF
 /** Journey time for the card line, e.g. "1 sa 25 dk". */
 export const cardDurationText = (o: FlightOffer, t: TFn = trT): string => totalDurationText(o, t);
 
-/** Screen reader part of a multi-option card: "2 seçenek, en düşük ₺1.800,00 kişi başı" (group is cheapest first). */
-export const groupA11yText = (group: FlightOffer[], t: TFn = trT): string =>
-  t('{count} seçenek, en düşük {price} kişi başı', { count: group.length, price: money(group[0].totalAmount, group[0].currency) });
+/**
+ * Screen reader part of a multi-option card: "2 seçenek, en düşük ₺1.800,00 kişi başı" (group is cheapest first). A mixed
+ * party (D124) hears the group total of the cheapest option with its party line: "2 seçenek, en düşük ₺4.672,25, 2 yetişkin, 1 çocuk için".
+ */
+export const groupA11yText = (group: FlightOffer[], t: TFn = trT, partyLine?: string | null): string => {
+  const o = group[0];
+  return partyLine
+    ? t('{count} seçenek, en düşük {price}, {party}', { count: group.length, price: money(typeof o.groupTotal === 'number' ? o.groupTotal : o.totalAmount, o.currency), party: partyLine })
+    : t('{count} seçenek, en düşük {price} kişi başı', { count: group.length, price: money(o.totalAmount, o.currency) });
+};
 
 /** APP-HOME-CONTRACT 2.1: one card per flight. Offers of the same flight (other cabin or fare brand) share a group. */
 export const groupKey = (o: FlightOffer): string => `${o.supplier}|${o.flightNumber}|${o.departureTime}|${o.arrivalTime}`;

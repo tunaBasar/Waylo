@@ -338,7 +338,7 @@ function OfferList({ state, party, filters, onClear, returnDate }: { state: Asyn
           <>
           <ResultSummary kind="flight" total={groupOffers(all).length} shown={groupOffers(offers).length} onClear={onClear} />
           {groupOffers(offers).map((group) => (
-            <FlightGroupCard key={group[0].offerId} group={group} feePerPax={feePerPax} onSelect={(o) => router.push(`/flight/${o.offerId}?${offerQs}`)}>
+            <FlightGroupCard key={group[0].offerId} group={group} feePerPax={feePerPax} partyLine={partyLine} onSelect={(o) => router.push(`/flight/${o.offerId}?${offerQs}`)}>
               {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (

@@ -292,7 +292,7 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
       </View>
       <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText={t('Bu tarihte uçuş bulunamadı.')}>
         {(list) => groupOffers(list).map((group) => (
-          <FlightGroupCard key={group[0].offerId} group={group} feePerPax={stripFee} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
+          <FlightGroupCard key={group[0].offerId} group={group} feePerPax={stripFee} optionNote={(g) => legTotalsText(g, query, t)} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
             {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (

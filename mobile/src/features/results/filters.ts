@@ -41,7 +41,8 @@ export interface ResultRow {
 }
 
 export const flightRow = (o: FlightOffer, adults: number): ResultRow => ({
-  price: adults > 1 ? offerGroupTotal(o, adults) : o.totalAmount,
+  // D124: the family total as soon as the offer has children or infants (as the web), so INTERNAL child fares sort right
+  price: adults > 1 || (o.children ?? 0) + (o.infants ?? 0) > 0 ? offerGroupTotal(o, adults, o.children ?? 0) : o.totalAmount,
   dep: o.departureTime, arr: o.arrivalTime, company: o.airline, cabin: o.cabin,
 });
 
