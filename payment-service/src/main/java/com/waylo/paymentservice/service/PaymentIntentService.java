@@ -15,6 +15,7 @@ import com.waylo.paymentservice.dto.IntentResponse;
 import com.waylo.paymentservice.dto.OrderPaymentResponse;
 import com.waylo.paymentservice.dto.ShareIntentDtos;
 import com.waylo.paymentservice.exception.ConflictException;
+import com.waylo.paymentservice.exception.OrderServiceUnavailableException;
 import com.waylo.paymentservice.exception.AccessDeniedException;
 import com.waylo.paymentservice.exception.AuthenticationRequiredException;
 import com.waylo.paymentservice.exception.BusinessRuleException;
@@ -191,7 +192,7 @@ public class PaymentIntentService {
                 log.error("Could not cancel provider payment {} after order paid-call failure, reconcile manually",
                         result.providerPaymentId(), cancelFailure);
             }
-            throw e; // rolls the local transaction back: no escrow, no ledger, intent unchanged
+            throw finalIfCancelled(e, intent.getOrderId()); // rolls the local transaction back: no escrow, no ledger, intent unchanged
         }
         BusinessMetrics.increment("waylo.payments", "outcome", "confirmed");
         return IntentResponse.from(intent);
@@ -508,7 +509,7 @@ public class PaymentIntentService {
                 log.error("Could not cancel provider payment {} after split paid-call failure, reconcile manually",
                         result.providerPaymentId(), cancelFailure);
             }
-            throw e;
+            throw finalIfCancelled(e, intent.getOrderId());
         }
         BusinessMetrics.increment("waylo.payments", "outcome", "confirmed");
         return IntentResponse.from(intent);
@@ -751,7 +752,12 @@ public class PaymentIntentService {
         List<Plan> plans = plan(order);
         intent.setProviderPaymentId(providerPaymentId);
         if (intent.getShareId() == null) {
-            OrderClient.Envelope<OrderClient.OrderDto> paid = orderClient.markPaid(intent.getOrderId());
+            OrderClient.Envelope<OrderClient.OrderDto> paid;
+            try {
+                paid = orderClient.markPaid(intent.getOrderId());
+            } catch (RuntimeException e) {
+                throw finalIfCancelled(e, intent.getOrderId()); // CheckoutService voids a final refusal
+            }
             intent.setStatus(PaymentIntentStatus.AUTHORIZED);
             intent.setFailureCode(null);
             intent.setFailureMessage(null);
@@ -808,6 +814,34 @@ public class PaymentIntentService {
      */
     static ReleaseTrigger triggerFor(Vertical vertical) {
         return ReleaseTrigger.REDEMPTION;
+    }
+
+    public static final String ORDER_CANCELLED_NOT_CHARGED = "ORDER_CANCELLED_NOT_CHARGED";
+    public static final String ORDER_CANCELLED_TEXT = "Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.";
+
+    /**
+     * The order refused the paid call because it was cancelled at the same moment (409 CONCURRENT_MODIFICATION, or 422
+     * ORDER_NOT_PAYABLE when the cancel won first): that is final, not an outage. The provider payment is already voided
+     * by the caller; the customer gets 409 ORDER_CANCELLED_NOT_CHARGED instead of "try again" (abuse check 01.01.2027).
+     * Anything else (a real outage, an expired order) is passed on unchanged.
+     */
+    RuntimeException finalIfCancelled(RuntimeException e, UUID orderId) {
+        return finalIfCancelled(e, orderId, orderClient);
+    }
+
+    static RuntimeException finalIfCancelled(RuntimeException e, UUID orderId, OrderClient orderClient) {
+        boolean maybe = e instanceof OrderServiceUnavailableException
+                || (e instanceof BusinessRuleException b && "ORDER_NOT_PAYABLE".equals(b.getRuleCode()));
+        if (!maybe) return e;
+        try {
+            OrderClient.OrderDto now = orderClient.getOrder(orderId).data();
+            if (now != null && "CANCELLED".equals(now.status())) {
+                return new ConflictException(ORDER_CANCELLED_NOT_CHARGED, ORDER_CANCELLED_TEXT);
+            }
+        } catch (RuntimeException ignored) {
+            // the order cannot be read: keep the original answer
+        }
+        return e;
     }
 
     private OrderClient.OrderDto loadOrder(UUID orderId) {

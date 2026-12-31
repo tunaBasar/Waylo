@@ -26,6 +26,7 @@ export const ERROR_TEXT: Readonly<Record<string, string>> = {
   LEGAL_ACCEPTANCE_REQUIRED: 'Ödemeye geçmek için ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.',
   LEGAL_ACCEPTANCE_UNAVAILABLE: 'Onayınız şu anda doğrulanamadı, ödeme alınmadı. Lütfen tekrar deneyin.',
   PAYMENT_SERVICE_UNAVAILABLE: 'Ödeme servisi şu an kullanılamıyor, kupon kullanılmadı. Tekrar deneyin.',
+  ORDER_CANCELLED_NOT_CHARGED: 'Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.',
   // promo codes and points
   PROMO_CODE_INVALID: 'Promosyon kodu geçersiz veya bu ürün için kullanılamaz.',
   PROMO_CODE_EXPIRED: 'Promosyon kodunun süresi dolmuş.',

@@ -270,7 +270,7 @@ public class CheckoutService {
             log.warn("Order {} refused the paid call ({}) after hosted payment {}: voiding", intent.getOrderId(), code, s.getId());
             voidPayment(s, r);
             intent.setProviderPaymentId(r.paymentId());
-            fail(intent, s, "ORDER_EXPIRED_REFUNDED", null, now);
+            fail(intent, s, PaymentIntentService.ORDER_CANCELLED_NOT_CHARGED.equals(code) ? code : "ORDER_EXPIRED_REFUNDED", null, now);
             return outcome(intent, s, RESULT_FAILED);
         }
         s.setStatus(CheckoutSession.Status.COMPLETED);

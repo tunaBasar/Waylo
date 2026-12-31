@@ -30,6 +30,7 @@ public record IntentResponse(UUID id, UUID orderId, BigDecimal amount, String cu
             case "FRAUD_REJECTED" -> "Ödeme güvenlik kontrolünden geçmedi.";
             case "PROVIDER_MISMATCH" -> "Ödeme doğrulanamadı, tahsilat iptal edildi.";
             case "ORDER_EXPIRED_REFUNDED" -> "Rezervasyon süresi dolduğu için ödeme iptal edildi.";
+            case "ORDER_CANCELLED_NOT_CHARGED" -> "Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.";
             default -> "Ödeme tamamlanamadı.";
         };
     }
