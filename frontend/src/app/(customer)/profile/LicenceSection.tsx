@@ -8,7 +8,7 @@ import { FileDrop } from '@/components/FileDrop';
 import { IMAGE_JPG_PNG_ACCEPT } from '@/lib/file-drop';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  driverLicenceApi, statusLabel, validateLicenceFiles, validateLicenceForm, LICENCE_KVKK_NOTE,
+  driverLicenceApi, licenceDatesChosen, statusLabel, validateLicenceFiles, validateLicenceForm, LICENCE_DATE_PLACEHOLDER, LICENCE_DATES_MISSING, LICENCE_KVKK_NOTE,
   type DriverLicence,
 } from '@/lib/licence';
 
@@ -117,13 +117,13 @@ export function LicenceSection() {
           </select>
         </div>
         <div className="space-y-1">
-          <DateField kind="birth" max={adultMax()} label="Doğum tarihi" id="lic-birth" invalid={dateBad(/18|tarihler/)} errorId="lic-error" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
+          <DateField kind="birth" max={adultMax()} label="Doğum tarihi" id="lic-birth" placeholder={LICENCE_DATE_PLACEHOLDER} invalid={dateBad(/18|tarihler/) || (error === LICENCE_DATES_MISSING && !form.birthDate)} errorId="lic-error" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <DateField kind="past" label="Veriliş tarihi" id="lic-issue" invalid={dateBad(/Veriliş|tarihler/)} errorId="lic-error" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
+          <DateField kind="past" label="Veriliş tarihi" id="lic-issue" placeholder={LICENCE_DATE_PLACEHOLDER} invalid={dateBad(/^Veriliş|tarihler/) || (error === LICENCE_DATES_MISSING && !form.issueDate)} errorId="lic-error" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <DateField kind="expiry" label="Geçerlilik tarihi" id="lic-expiry" invalid={dateBad(/^Geçerlilik|tarihler/)} errorId="lic-error" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
+          <DateField kind="expiry" label="Geçerlilik tarihi" id="lic-expiry" placeholder={LICENCE_DATE_PLACEHOLDER} invalid={dateBad(/^Geçerlilik|tarihler/) || (error === LICENCE_DATES_MISSING && !form.expiryDate)} errorId="lic-error" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
           <span className="text-xs text-on-surface-variant">Ön yüz</span>
@@ -136,7 +136,7 @@ export function LicenceSection() {
         <p className="text-sm text-on-surface-variant">{LICENCE_KVKK_NOTE}</p>
         <FormError id="lic-error" message={error} attempt={attempt} className="text-xs text-error" />
         {msg && <p className="text-xs text-success">{msg}</p>}
-        <button onClick={submit} disabled={busy}
+        <button onClick={submit} disabled={busy || !licenceDatesChosen(form)}
           className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
           {busy ? 'Yükleniyor...' : licence ? 'Yeniden yükle' : 'Ehliyeti yükle'}
         </button>

@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
 import { displayItemText } from '@/lib/order-text';
-import { canOfferCancel } from '@/lib/order-actions';
+import { canOfferCancel, canShowTicket, voucherShowsCode } from '@/lib/order-actions';
 import { canShowBookingDocument } from '@/lib/booking-document';
 import { OrderPackageChip } from '@/components/OrderPackageChip';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
@@ -184,7 +184,7 @@ function QrImage({ payload }: { payload: string }) {
   return src ? <img src={src} alt={`Karekod: ${payload}`} width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
 }
 
-function VoucherList({ orderId, testMode, onLoaded }: { orderId: string; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
+function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: { id: string; cancelOutcome?: string | null }[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
   const [vouchers, setVouchers] = useState<Voucher[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -212,9 +212,9 @@ function VoucherList({ orderId, testMode, onLoaded }: { orderId: string; testMod
               Gidiş: {formatOffsetDateTime(v.pickupAt)} · Dönüş: {formatOffsetDateTime(v.returnAt)}
             </p>
           )}
-          {v.payload && <QrImage payload={v.payload} />}
-          {v.payload && <p className="text-sm text-on-surface-variant">Görevliye bu karekodu gösterin ya da kodu okuyun.</p>}
-          {v.payload && (
+          {voucherShowsCode(v, order) && v.payload && <QrImage payload={v.payload} />}
+          {voucherShowsCode(v, order) && <p className="text-sm text-on-surface-variant">Görevliye bu karekodu gösterin ya da kodu okuyun.</p>}
+          {voucherShowsCode(v, order) && (
             <div className="flex flex-wrap items-center gap-2">
               <code className="num break-all rounded-lg bg-surface-container-lowest px-2 py-1 text-xs text-on-surface">{v.payload}</code>
               <button type="button" onClick={() => void navigator.clipboard?.writeText(v.payload ?? '')}
@@ -678,7 +678,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           {canCancelSingleItem(order.status, order.items, item, isOwner, split?.status === 'OPEN') && (
             <ItemCancelPanel order={order} item={item} onChanged={onChanged} />
           )}
-          {item.vertical === 'BUS' && item.fulfillmentRef && <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />}
+          {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />}
           {item.vertical === 'FLIGHT' && item.flight && (
             <>
               <p>Yolcu: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>
@@ -748,7 +748,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         </Link>
       )}
       {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Ödeme modu doğrulanamadı.</p>}
-      {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} testMode={testMode} onLoaded={setVouchers} />}
+      {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} order={order} testMode={testMode} onLoaded={setVouchers} />}
     </div>
   );
 }

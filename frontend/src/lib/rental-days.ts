@@ -1,0 +1,28 @@
+/**
+ * PERSONA-FIXES 8.8 / CAR-RENTAL-CONTRACT: a car is charged per started 24-hour block, ceil(minutes / 1440), at least 1.
+ * Pure, no imports: lane web-musteri keeps an identical copy (frontend), keep both the same.
+ */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Charged days between pickup and return: every started 24 hours counts. */
+export function rentalDays(pickupAt: Date, returnAt: Date): number {
+  const ms = returnAt.getTime() - pickupAt.getTime();
+  if (!(ms > 0)) return 1;
+  return Math.max(1, Math.ceil(Math.round(ms / 60000) / 1440));
+}
+
+const p2 = (n: number): string => String(n).padStart(2, '0');
+
+/**
+ * Note when the return hour starts one more day, else null:
+ * "6 gün ücretlenir. 30.01 saat 09:30 veya öncesinde bırakırsanız 5 gün ödersiniz."
+ * (no Turkish suffix after the hour, it would have to fit the number).
+ */
+export function extraDayNote(pickupAt: Date, returnAt: Date): string | null {
+  const days = rentalDays(pickupAt, returnAt);
+  const minutes = Math.round((returnAt.getTime() - pickupAt.getTime()) / 60000);
+  if (days < 2 || minutes % 1440 === 0) return null;
+  const latest = new Date(pickupAt.getTime() + (days - 1) * DAY_MS);
+  const when = `${p2(latest.getDate())}.${p2(latest.getMonth() + 1)} saat ${p2(latest.getHours())}:${p2(latest.getMinutes())}`;
+  return `${days} gün ücretlenir. ${when} veya öncesinde bırakırsanız ${days - 1} gün ödersiniz.`;
+}

@@ -299,7 +299,8 @@ function QuoteContent() {
             <h2 className="text-2xl text-on-surface">
               {hotelLoading ? 'Yükleniyor...' : (hotelName || `Otel #${quote.hotelId}`)}
             </h2>
-            <p className="mt-1 text-sm text-on-surface-variant">{quote.roomTypeName} · {quote.ratePlanName}</p>
+            {/* PERSONA-FIXES 9.8: the partner's rate plan name may carry its own cancellation words; the card shows only the computed rule below */}
+            <p className="mt-1 text-sm text-on-surface-variant">{quote.roomTypeName}</p>
           </div>
 
           <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">

@@ -23,7 +23,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       { q: 'Uçuşu ne zaman iptal edebilirim?', a: 'Kalkıştan 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Check-in yapılmış bir uçuşu içeren sipariş iptal edilemez.' },
       { q: 'Araç kiralamayı ne zaman iptal edebilirim?', a: 'Teslimden 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Sonrasında iade yapılmaz.' },
       { q: 'Otobüs biletimi iptal edersem ne olur?', a: 'Kalkıştan 12 saat öncesine kadar iptal ederseniz ödediğiniz tutarın tamamı iade edilir. Sonrasında kalkışa kadar iptal ederseniz para iadesi olmaz, ödediğiniz tutar kadar 6 ay geçerli bir açık bilet kuponu alırsınız. Kalkıştan sonra iptal edilemez. Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.' },
-      { q: 'İade ne zaman hesabıma geçer?', a: 'İptal onaylanınca iade ödeme yönteminize yapılır. Bankanıza bağlı olarak hesabınıza yansıması birkaç iş günü sürebilir.' },
+      { q: 'İade ne zaman hesabıma geçer?', a: 'İptal onaylanınca iade ödeme yönteminize yapılır. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.' },
       { q: 'İptal etmem ya da gelmezsem ne olur?', a: 'İptal koşulu geçmişse veya hizmeti kullanmazsanız iade yapılmaz. Sipariş ekranında her ürünün iptal koşulu açıkça yazar.' },
     ],
   },

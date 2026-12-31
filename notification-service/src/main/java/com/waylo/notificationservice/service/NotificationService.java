@@ -12,6 +12,8 @@ public interface NotificationService {
     NotificationResponse getById(UUID id);
     List<NotificationResponse> getAll();
     List<NotificationResponse> getByCustomerId(UUID customerId);
+    /** The customer's own bell list: one entry per event, not one per channel (PERSONA-FIXES 9.7). */
+    List<NotificationResponse> getInbox(UUID customerId);
     List<NotificationResponse> getByBookingId(UUID bookingId);
     NotificationResponse retry(UUID id);
     List<NotificationResponse> getByStatus(com.waylo.notificationservice.domain.NotificationStatus status);

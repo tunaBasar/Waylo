@@ -129,9 +129,19 @@ const clamp = (n: number | undefined, min: number, max: number) =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : undefined;
 
 /** The city of an airport title "Milas-Bodrum (BJV)" is not parsed: only the stored city counts. */
-export interface HotelPrefill { city?: string; checkIn?: string; checkOut?: string; adults?: number }
+export interface HotelPrefill { city?: string; checkIn?: string; checkOut?: string; adults?: number; childrenAges?: number[] }
 
-/** Hotels: city, check-in/out (end missing: start + 1 night), adults 1..10. */
+/** Hotel child ages (0-17) of a trip party: children first, then lap infants (PERSONA-FIXES 9.1). */
+export function hotelChildAges(p: Pick<TripContext, 'childAges' | 'infantAges'> | null | undefined): number[] {
+  return [...(p?.childAges ?? []), ...(p?.infantAges ?? [])];
+}
+
+/** The trip party of hotel child ages: 0-1 are lap infants, 2-17 children (empty lists drop the stored ones). */
+export function tripAgesOfHotel(childrenAges: number[]): { childAges: number[]; infantAges: number[] } {
+  return { childAges: childrenAges.filter(a => a >= 2), infantAges: childrenAges.filter(a => a < 2) };
+}
+
+/** Hotels: city, check-in/out (end missing: start + 1 night), adults 1..10, the children and infants of the trip. */
 export function hotelPrefill(ctx: TripContext | null, today: string, maxAdults = 10): HotelPrefill {
   if (!ctx) return {};
   const d = validDates(ctx, today);
@@ -140,6 +150,8 @@ export function hotelPrefill(ctx: TripContext | null, today: string, maxAdults =
   if (d.start) { out.checkIn = d.start; out.checkOut = d.end ?? addDaysIso(d.start, 1); }
   const a = clamp(ctx.adults, 1, maxAdults);
   if (a !== undefined) out.adults = a;
+  const kids = hotelChildAges(ctx);
+  if (kids.length > 0 && kids.length <= 10) out.childrenAges = kids;
   return out;
 }
 

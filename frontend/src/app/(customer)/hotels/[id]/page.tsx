@@ -28,6 +28,9 @@ import { RatingChipView } from '@/components/hotel/RatingChip';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { hotelCoverUrl } from '@/lib/hotel-media';
 import { saveTrip } from '@/lib/use-trip-context';
+import { tripAgesOfHotel } from '@/lib/trip-context';
+import { hotelErrorText } from '@/lib/hotel-errors';
+import { urlParty } from '@/lib/hotel-url-search';
 import { pinPoint } from '@/lib/hotel-map';
 import { HotelLocation } from '@/components/map/HotelLocation';
 import { scrollBehavior } from '@/components/map/useMapScheme';
@@ -67,7 +70,16 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
   const [rooms, setRooms] = useState(String(initial.rooms));
   const [adults, setAdults] = useState(String(initial.adults));
   const [childrenAges, setChildrenAges] = useState<number[]>(initial.childrenAges);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initial.checkIn && !initial.checkOut ? 'Çıkış tarihini seçin.' : null);
+  // PERSONA-FIXES 9.2: a check-in on or after the check-out empties the check-out and asks for it, never a silent change
+  const changeCheckIn = (v: string) => {
+    setCheckIn(v);
+    if (checkOut && v && checkOut <= v) { setCheckOut(''); setError('Çıkış tarihini seçin.'); }
+  };
+  const changeCheckOut = (v: string) => {
+    setCheckOut(v);
+    if (v) setError(null);
+  };
 
   const handleSubmit = useCallback(() => {
     setError(null);
@@ -107,10 +119,10 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
 
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
-          <DateField kind="travel" label="Giriş" id={`${uid}-ci`} value={checkIn} onChange={setCheckIn} />
+          <DateField kind="travel" label="Giriş" id={`${uid}-ci`} value={checkIn} onChange={changeCheckIn} />
         </div>
         <div>
-          <DateField kind="travel" label="Çıkış" id={`${uid}-co`} value={checkOut} onChange={setCheckOut} min={checkIn || undefined} />
+          <DateField kind="travel" label="Çıkış" id={`${uid}-co`} value={checkOut} onChange={changeCheckOut} min={checkIn || undefined} />
         </div>
         <div>
           <label htmlFor={`${uid}-rm`} className="block text-xs text-on-surface-variant mb-1">Oda</label>
@@ -177,7 +189,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
         </div>
 
       {error && (
-        <div className="mb-3 p-2.5 rounded-lg bg-error-container text-error text-xs font-medium">
+        <div role="alert" className="mb-3 p-2.5 rounded-lg bg-error-container text-error text-xs font-medium">
           {error}
         </div>
       )}
@@ -265,7 +277,7 @@ function HotelsDetailContent() {
   useEffect(() => {
     if (!searchQuery || !id || !hotel) return;
     // A stay looked at on the hotel page is the trip context (TRIP-CONTEXT-CONTRACT 2).
-    saveTrip({ city: hotel.city, start: searchQuery.checkIn, end: searchQuery.checkOut, adults: searchQuery.adults }, 'HOTEL');
+    saveTrip({ city: hotel.city, start: searchQuery.checkIn, end: searchQuery.checkOut, adults: searchQuery.adults, ...tripAgesOfHotel(searchQuery.childrenAges) }, 'HOTEL');
     setOfferLoading(true);
     setOfferError(null);
     const key = stayQueryString(searchQuery);
@@ -277,7 +289,7 @@ function HotelsDetailContent() {
       setOfferLoading(false);
     }).catch(err => {
       setLoadedKey(key);
-      setOfferError(err instanceof Error ? err.message : 'Araba sırasında bir hata oluştu');
+      setOfferError(hotelErrorText(err));
       setOfferLoading(false);
     });
   }, [id, searchQuery, hotel]);
@@ -320,7 +332,7 @@ function HotelsDetailContent() {
           });
         }
       } else {
-        setOfferError(err instanceof Error ? err.message : 'Teklif oluşturulurken bir hata oluştu');
+        setOfferError(hotelErrorText(err, 'Teklif oluşturulurken bir hata oluştu.'));
       }
     });
   }, [hotel, searchQuery, router, authUser]);
@@ -374,7 +386,7 @@ function HotelsDetailContent() {
       {/* Phones: the app's full-bleed hero */}
       <PhoneHero photos={photos} urlOf={urlOf} hotelName={hotel.name} onBack={goBack} onOpen={lightbox.open}
         actions={<>
-          <ShareButton hotel={hotel} className="rounded-full bg-surface-container-lowest shadow-card [&>p:empty]:hidden" />
+          <ShareButton hotel={hotel} stay={searchQuery} className="rounded-full bg-surface-container-lowest shadow-card [&>p:empty]:hidden" />
           {heart}
         </>} />
 
@@ -408,7 +420,7 @@ function HotelsDetailContent() {
                 <RatingChipView rating={rating} className="shadow-none ring-1 ring-outline-variant" />
               </div>
               <div className="hidden shrink-0 items-start gap-2 lg:flex">
-                <ShareButton hotel={hotel} />
+                <ShareButton hotel={hotel} stay={searchQuery} />
                 {heart}
               </div>
             </div>
@@ -440,11 +452,13 @@ function HotelsDetailContent() {
             <StayForm
         key={searchQuery ? stayQueryString(searchQuery) : 'default'}
         initial={searchQuery || {
-          checkIn: todayIso(),
-          checkOut: addDaysIso(todayIso(), 1),
+          // PERSONA-FIXES 9.2: a link with a check-in but no check-out keeps the check-in and asks for the check-out
+          checkIn: /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('checkIn') ?? '') ? searchParams.get('checkIn') as string : todayIso(),
+          checkOut: searchParams.get('checkIn') ? '' : addDaysIso(todayIso(), 1),
           rooms: 1,
           adults: 1,
           childrenAges: [],
+          ...urlParty(searchParams),
         }}
         onValidSubmit={handleFormSubmit}
       />

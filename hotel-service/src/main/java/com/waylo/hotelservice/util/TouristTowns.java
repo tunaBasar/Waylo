@@ -18,6 +18,8 @@ public final class TouristTowns {
     public static final String REGION_PROVINCE = "Nevşehir";
 
     private static final Map<String, String> TOWN_TO_PROVINCE = new HashMap<>();
+    /** Display spelling of each town, in the order added (PERSONA-FIXES 9.6 typeahead rows). */
+    private static final Map<String, String> TOWN_DISPLAY = new java.util.LinkedHashMap<>();
     private static final Map<String, List<String>> TOWN_TO_AIRPORTS = new HashMap<>();
     private static final Set<String> PROVINCE_KEYS = new HashSet<>();
     private static final Set<String> REGION_ALIASES = Set.of("kapadokya", "cappadocia");
@@ -59,11 +61,17 @@ public final class TouristTowns {
     private static void add(String province, String... towns) {
         for (String town : towns) {
             TOWN_TO_PROVINCE.put(PlaceNames.normalizeForSearch(town), province);
+            TOWN_DISPLAY.put(town, province);
         }
     }
 
     private static void airports(String town, String... codes) {
         TOWN_TO_AIRPORTS.put(PlaceNames.normalizeForSearch(town), List.of(codes));
+    }
+
+    /** Every known town (display spelling) with its province, in a stable order. */
+    public static Map<String, String> townsWithProvince() {
+        return java.util.Collections.unmodifiableMap(TOWN_DISPLAY);
     }
 
     /** Ordered IATA codes (first = usual choice) of the airports used for a town, empty when none. */

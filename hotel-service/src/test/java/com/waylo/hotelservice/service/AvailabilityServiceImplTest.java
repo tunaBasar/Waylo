@@ -744,6 +744,22 @@ class AvailabilityServiceImplTest {
     }
 
     @Test
+    void emptyReason_noRoomTypeForGroup_tellsLargestRoomAndFreeRooms() {
+        stubCatalog(buildRoomType(roomTypeId, 2, 3, 1), buildRatePlan(ratePlanId));
+        LocalDate lastNight = checkOut.minusDays(1);
+        when(dailyInventoryRepository.findByHotelIdAndStayDateBetween(eq(hotelId), any(), any()))
+                .thenReturn(List.of(
+                        buildDailyInventory(hotelId, roomTypeId, checkIn, 5, false),
+                        buildDailyInventory(hotelId, roomTypeId, lastNight, 2, false)));
+
+        AvailabilityResponse r = availabilityService.getAvailability(hotelId, checkIn, checkOut, 10, 20, List.of());
+
+        assertThat(r.emptyReason().code()).isEqualTo("NO_ROOM_TYPE_FOR_GROUP");
+        assertThat(r.emptyReason().largestRoomGuests()).isEqualTo(3);
+        assertThat(r.emptyReason().freeRooms()).isEqualTo(2);
+    }
+
+    @Test
     void nextAvailableCheckIn_foundWithinSixtyDays() {
         stubCatalog(buildRoomType(roomTypeId, 2, 4, 2), buildRatePlan(ratePlanId));
         LocalDate freeFrom = checkIn.plusDays(5);

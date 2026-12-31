@@ -77,9 +77,9 @@ class NotificationControllerTest {
 
     // me
     @Test void me_returnsOwnOnly() {
-        when(notificationService.getByCustomerId(customerId)).thenReturn(List.of(resp(customerId)));
+        when(notificationService.getInbox(customerId)).thenReturn(List.of(resp(customerId)));
         assertThat(controller.mine(customerId.toString(), "CUSTOMER").getBody().data()).hasSize(1);
-        verify(notificationService).getByCustomerId(customerId);
+        verify(notificationService).getInbox(customerId);
     }
     @Test void me_anonymous_401() {
         assertThatThrownBy(() -> controller.mine(null, null)).isInstanceOf(AuthenticationRequiredException.class);

@@ -7,8 +7,9 @@ import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
-  BOOKING_DOC_CSS, BOOKING_DOC_PRINT, BOOKING_DOC_TITLE, bookingDocumentBody, canShowBookingDocument, qrSvgFromModules, type DocOrder, type DocVoucher,
+  BOOKING_DOC_CSS, BOOKING_DOC_PRINT, BOOKING_DOC_TITLE, bookingDocumentBody, busDocOf, canShowBookingDocument, qrSvgFromModules, type DocOrder, type DocVoucher,
 } from '@/lib/booking-document';
+import { customerBusApi } from '@/lib/bus';
 import { withPlaces, type PlacesFetchers } from '@/lib/booking-document-places';
 import { curatedPackagePaths, type CuratedPackage } from '@/lib/curated-packages';
 
@@ -17,6 +18,7 @@ const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorC
 const placeFetchers: PlacesFetchers = {
   hotel: (id) => api.get<{ name: string; address: string; city: string }>(`/api/hotels/${encodeURIComponent(id)}`).then((r) => r.data),
   branch: (id) => api.get<{ name: string; address: string }>(`/api/car-branches/${encodeURIComponent(id)}`).then((r) => r.data),
+  bus: (bookingId) => customerBusApi.eTicket(bookingId).then((r) => busDocOf(r.data)),
 };
 
 // The app chrome stays on screen but only the document prints (A4, black on white).

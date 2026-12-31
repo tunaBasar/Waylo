@@ -442,7 +442,7 @@ Province names in `city` are stored in Turkish spelling ("Istanbul" is saved as 
 Public projection: PUBLISHED, active, organisation ACTIVE. Hotels without an organisation are not public since 30.11 (D48).
 
 #### `GET /api/hotels/cities?q=&limit=` - City typeahead (public)
-Cities of the publicly visible hotels (the set `/api/hotels/search` can return), one row per folded city key (case/Turkish letters ignored). Since 30.11 (D50, SEARCH-DISCOVERY-CONTRACT 22) a province row also counts the hotels of its tourist towns (Göreme in Nevşehir, Bodrum in Muğla), and a province with hotels only in its towns ("Muğla") or the region "Kapadokya" gets its own row; the `city` filter of `/api/hotels/search` and `/api/hotels/discover` accepts those names and returns the hotels of the towns. `q` optional (blank: all cities by `hotelCount` desc then name), max 50 chars else `400 INVALID_QUERY`; ranking 0 exact, 1 prefix, 2 word prefix, 3 contains (3+ chars), ties alphabetical. `limit` default 10, clamped 1..50. `city`/`country` are the most frequent stored spelling (tie: the one with Turkish characters, then alphabetical). Response `ApiResponse<List<CitySuggestion>>`, `CitySuggestion { city, country, hotelCount }`.
+Cities of the publicly visible hotels (the set `/api/hotels/search` can return), one row per folded city key (case/Turkish letters ignored). Since 30.11 (D50, SEARCH-DISCOVERY-CONTRACT 22) a province row also counts the hotels of its tourist towns (Göreme in Nevşehir, Bodrum in Muğla), and a province with hotels only in its towns ("Muğla") or the region "Kapadokya" gets its own row; the `city` filter of `/api/hotels/search` and `/api/hotels/discover` accepts those names and returns the hotels of the towns. `q` optional (blank: all cities by `hotelCount` desc then name), max 50 chars else `400 INVALID_QUERY`; ranking 0 exact, 1 prefix, 2 word prefix, 3 contains (3+ chars), ties alphabetical. `limit` default 10, clamped 1..50. `city`/`country` are the most frequent stored spelling (tie: the one with Turkish characters, then alphabetical). Response `ApiResponse<List<CitySuggestion>>`, `CitySuggestion { city, country, hotelCount, label }`. Since 31.12 (PERSONA-FIXES 9.6) `label` says where a row leads: the region row has `label: "Kapadokya (Nevşehir)"`, and a query of 3+ characters that is a prefix of a known tourist town without hotels stored under its own name (Kaş, Alaçatı, Side, Ölüdeniz, Uludağ, ...) adds a row `{ city: <province>, label: "Kaş (Antalya)" }` when the province has public hotels; `label` is null for a plain city. Clients show `label` and search with `city`.
 
 #### `GET /api/hotels/area?city=` - Province of a city or tourist town (public)
 Resolves a typed place to its province (SEARCH-DISCOVERY-CONTRACT 24.1, D52). `city` is required (blank or missing: `400 CITY_REQUIRED`), max 50 chars after trimming else `400 INVALID_QUERY`. A province name in any case or Turkish-letter folding ("istanbul") returns its Turkish spelling ("İstanbul"), a known tourist town returns its province (Göreme gives Nevşehir, Bodrum gives Muğla), anything else returns `province: null`. Response `ApiResponse<AreaResponse>`, `AreaResponse { city, province, airports }` where `city` is the trimmed input and `airports` is the ordered list of IATA codes travellers use for the town (first = usual choice, e.g. Kuşadası gives `["ADB","BJV"]`, Göreme `["NAV","ASR"]`), an empty array when none (SEARCH-DISCOVERY-CONTRACT 24.3).
@@ -536,6 +536,7 @@ Query: `checkIn` (ISO date, required), `checkOut` (ISO date, required), `rooms` 
 Response `data`: `{hotelId, checkIn, checkOut, nights, rooms, adults, childrenAges, occupancy, offers: [{roomTypeId, roomTypeCode, roomTypeName,
 maxAdults, maxChildren, maxOccupancy, ratePlanId, ratePlanCode, ratePlanName, mealPlan, cancellationPolicy, freeCancellationDaysBefore, nights,
 rooms, occupancy, currency, totalAmount, nightly: [{stayDate, amount, currency}]}]}`.
+Without offers `emptyReason { code, date, largestRoomGuests, freeRooms }` says why; since 31.12 (PERSONA-FIXES 9.2) `NO_ROOM_TYPE_FOR_GROUP` carries `largestRoomGuests` (the most guests one active room type takes) and `freeRooms` (rooms free on every night of the stay over all room types), both null for the other codes.
 
 #### `POST /api/hotels/{hotelId}/room-types` - Create room type (partner + ROOM_MANAGE)
 
@@ -1781,7 +1782,7 @@ Response: list of `OrderCheckinResponse`.
 
 #### `GET /api/notifications/me` - My notifications (customer)
 
-`X-User-Id` required. Response: list of `{id, customerId, bookingId, type, recipient, subject, body, status, retryCount, sentAt, createdAt, updatedAt}`.
+`X-User-Id` required. Response: list of `{id, customerId, bookingId, type, recipient, subject, body, status, retryCount, sentAt, createdAt, updatedAt}`. Since 31.12 (PERSONA-FIXES 9.7) one entry per event: rows of the same `bookingId` and `subject` on several channels (EMAIL, PUSH, SMS) come back once, the PUSH row preferred; rows without `bookingId` are all returned.
 
 #### `POST /api/me/devices` - Register a push device (customer)
 

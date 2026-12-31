@@ -39,7 +39,7 @@ public class NotificationController {
     public ResponseEntity<ApiResponse<List<NotificationResponse>>> mine(
             @RequestHeader(value = "X-User-Id", required = false) String userId,
             @RequestHeader(value = "X-User-Role", required = false) String role) {
-        return ResponseEntity.ok(ApiResponse.of(notificationService.getByCustomerId(requireUser(userId))));
+        return ResponseEntity.ok(ApiResponse.of(notificationService.getInbox(requireUser(userId))));
     }
 
     @GetMapping("/{id}")

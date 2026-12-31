@@ -20,7 +20,7 @@ import { NextTripCard } from '@/components/home/NextTripCard';
 import { homeGreeting, pickFeatured, pickHero, type CityCard } from '@/lib/home';
 import { FeaturedCity, PopularCities, usePopularCities } from '@/components/home/PopularCities';
 import { HomeHero } from '@/components/home/HomeHero';
-import { busPrefill, flightPrefill, foldCity, hotelPrefill, istanbulToday, readTripContext, validDates } from '@/lib/trip-context';
+import { busPrefill, flightPrefill, foldCity, hotelPrefill, istanbulToday, readTripContext, tripAgesOfHotel, validDates } from '@/lib/trip-context';
 import { airportsOf, busCitiesOf, saveFlightTrip, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { PackagesShelf } from '@/components/packages/PackagesShelf';
@@ -97,10 +97,16 @@ export default function CustomerHome() {
     const f = flightPrefill(ctx, today, toList, fromList);
     const b = busPrefill(ctx, today, busTo, busFromList);
     const d = validDates(ctx, today);
-    if (!h.city && !f.to && !f.from && !f.date && !b.to && !b.from && !h.adults) return null;
+    if (!h.city && !f.to && !f.from && !f.date && !b.to && !b.from && !h.adults && !h.childrenAges) return null;
     return () => {
       if (h.city) { setCity(h.city); setCitySel({ key: h.city, label: h.city, value: h.city }); setPlanCity(h.city); setPlanCitySel({ key: h.city, label: h.city, value: h.city }); }
       if (h.adults) setPlanAdults(Math.max(PLAN_MIN_ADULTS, h.adults));
+      // PERSONA-FIXES 9.1: "Son aramanız" restores the children and infants too, within the party field's limits.
+      if (h.childrenAges) {
+        const lim = planPartyLimits(Math.max(PLAN_MIN_ADULTS, h.adults ?? 2));
+        const a = tripAgesOfHotel(h.childrenAges);
+        setPlanChildAges(a.childAges.slice(0, lim.children)); setPlanInfantAges(a.infantAges.slice(0, lim.infants));
+      }
       if (f.to) { setTo(f.to.title); setToSel({ key: f.to.code, label: f.to.title, value: f.to.code }); }
       if (f.from) { setFrom(f.from.title); setFromSel({ key: f.from.code, label: f.from.title, value: f.from.code }); }
       if (f.date) setDate(f.date);
@@ -163,8 +169,11 @@ export default function CustomerHome() {
       const stay = hotelPrefill(readTripContext(), istanbulToday(), PLAN_MAX_ADULTS);
       if (stay.city && foldCity(stay.city) === foldCity(params.get('city')) && stay.checkIn && stay.checkOut) {
         params.set('checkIn', stay.checkIn); params.set('checkOut', stay.checkOut);
-        if (stay.adults) params.set('adults', String(stay.adults));
       }
+      // PERSONA-FIXES 9.1: the party field of the tab goes along, children and infants as childrenAges.
+      params.set('adults', String(planAdults));
+      for (const age of [...planChildAges, ...planInfantAges]) params.append('childrenAges', String(age));
+      saveTrip({ adults: planAdults, childAges: planChildAges, infantAges: planInfantAges }, 'HOTEL');
     }
     if (tab === 'flights') {
       const [fromPick, toPick] = await Promise.all([resolvePlace(from, fromSel, fetchAirportOptions), resolvePlace(to, toSel, fetchAirportOptions)]);
@@ -220,6 +229,27 @@ export default function CustomerHome() {
     </div>
   );
 
+  const partyFields = (
+    <>
+      <div>
+        <span className={label} id="planner-adults">{PLAN_ADULT_LABEL}</span>
+        <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
+          <button type="button" aria-label="Yetişkin azalt" disabled={planAdults <= Math.max(PLAN_MIN_ADULTS, planInfantAges.length)}
+            onClick={() => { touch(); const n = Math.max(PLAN_MIN_ADULTS, planInfantAges.length, planAdults - 1); const lim = planPartyLimits(n); setPlanAdults(n); setPlanChildAges(a => a.slice(0, lim.children)); setPlanInfantAges(a => a.slice(0, lim.infants)); }} className={stepper}>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
+          <button type="button" aria-label="Yetişkin artır" disabled={planAdults >= PLAN_MAX_ADULTS}
+            onClick={() => { touch(); const n = Math.min(PLAN_MAX_ADULTS, planAdults + 1); setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); }} className={stepper}>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+          </button>
+        </div>
+      </div>
+      <PartyAgesField kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
+      <PartyAgesField kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
+    </>
+  );
+
   return (
     <div className="space-y-10">
       <HomeHero greeting={homeGreeting(user)} city={hero} />
@@ -245,22 +275,7 @@ export default function CustomerHome() {
             <p className="text-sm text-on-surface-variant sm:col-span-2">Boş odası olan oteller, sonra ulaşım ve araç: hepsi tek sepette.</p>
             <PlaceTypeahead label="Tatil şehri" text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
               placeholder="Şehir yazın ve listeden seçin" labelClassName={label} inputClassName={field} error={planError} />
-            <div>
-              <span className={label} id="planner-adults">{PLAN_ADULT_LABEL}</span>
-              <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
-                <button type="button" aria-label="Yetişkin azalt" disabled={planAdults <= Math.max(PLAN_MIN_ADULTS, planInfantAges.length)}
-                  onClick={() => { touch(); const n = Math.max(PLAN_MIN_ADULTS, planInfantAges.length, planAdults - 1); const lim = planPartyLimits(n); setPlanAdults(n); setPlanChildAges(a => a.slice(0, lim.children)); setPlanInfantAges(a => a.slice(0, lim.infants)); }} className={stepper}>
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
-                </button>
-                <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
-                <button type="button" aria-label="Yetişkin artır" disabled={planAdults >= PLAN_MAX_ADULTS}
-                  onClick={() => { touch(); const n = Math.min(PLAN_MAX_ADULTS, planAdults + 1); setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); }} className={stepper}>
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
-                </button>
-              </div>
-            </div>
-            <PartyAgesField kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
-            <PartyAgesField kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
+            {partyFields}
             <div className="sm:col-span-2">
               <span className={label} id="planner-when">Ne zaman?</span>
               <div className="flex flex-wrap gap-2" role="group" aria-labelledby="planner-when">
@@ -300,6 +315,7 @@ export default function CustomerHome() {
                   placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
               </div>
             )}
+            {tab === 'hotels' && partyFields}
             {tab === 'flights' && (
               <>
                 <PlaceTypeahead label="Kalkış" text={from} onTextChange={setFrom} onSelect={setFromSel} fetchOptions={fetchAirportOptions}

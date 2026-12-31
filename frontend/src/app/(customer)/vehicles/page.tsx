@@ -19,7 +19,8 @@ import { CarFilterBar } from '@/components/CarFilterBar';
 import { applyCarFilters, cityEmptyText, companyBranchLine, decodeCarFilters, encodeCarFilters, type CarFilters } from '@/lib/car-filters';
 import { CarUnavailableCards } from '@/components/CarUnavailableCards';
 import Link from 'next/link';
-import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
+import { extraDayNote } from '@/lib/rental-days';
+import { driverLicenceApi, isLicenceCode, licenceErrorMessage, licenceGateText, needsLicence, LICENCE_NEEDED_LINE, LICENCE_PATH, type DriverLicence } from '@/lib/licence';
 import { RecentSearches, useRecentSearches } from '@/components/RecentSearches';
 import type { CarRecent } from '@/lib/recent-searches';
 import { PromoCodeField } from '@/components/PromoCodeField';
@@ -76,6 +77,18 @@ function VehiclesContent() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [licenceErr, setLicenceErr] = useState(false);
+  // PERSONA-FIXES 9.5: the signed-in person's licence (undefined = not known yet or not signed in), the card whose
+  // "Kirala" opened the licence explanation, and an order error shown in the card that caused it.
+  const [licence, setLicence] = useState<DriverLicence | null | undefined>(undefined);
+  const [licenceAsk, setLicenceAsk] = useState<string | null>(null);
+  const [cardError, setCardError] = useState<{ key: string; text: string; licence: boolean } | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    driverLicenceApi.get().then(l => { if (alive) setLicence(l); }).catch(() => { /* unknown: the server still decides */ });
+    return () => { alive = false; };
+  }, [user]);
+  const blocked = !!user && needsLicence(licence);
   const [promoCode, setPromoCode] = useState('');
   const [renting, setRenting] = useState<string | null>(null);
   const recent = useRecentSearches('car');
@@ -280,6 +293,7 @@ function VehiclesContent() {
       router.push(currentLoginUrl());
       return;
     }
+    if (blocked) { setCardError(null); setLicenceAsk(offerKey(offer)); return; }
     const pickupAt = toLocalDateTime(pickupDate, pickupTime);
     const returnAt = toLocalDateTime(returnDate, returnTime);
     const age = Number(driverAge);
@@ -287,6 +301,8 @@ function VehiclesContent() {
     setRenting(offerKey(offer));
     setError('');
     setLicenceErr(false);
+    setCardError(null);
+    setLicenceAsk(null);
     setMessage('');
     try {
       const res = await postCarOrder({
@@ -302,8 +318,10 @@ function VehiclesContent() {
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
       const apiError = cause as ApiError;
-      setLicenceErr(isLicenceCode(apiError.code));
-      setError(licenceErrorMessage(apiError.code, apiError.message) ?? promoErrorMessage(apiError.code) ?? errorToMessage(apiError.code, 'Araç kiralanamadı.'));
+      setCardError({
+        key: offerKey(offer), licence: isLicenceCode(apiError.code),
+        text: licenceErrorMessage(apiError.code, apiError.message) ?? promoErrorMessage(apiError.code) ?? errorToMessage(apiError.code, 'Araç kiralanamadı.'),
+      });
     } finally {
       setRenting(null);
     }
@@ -405,6 +423,11 @@ function VehiclesContent() {
       </form>
 
       {hoursMessage && <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant" data-testid="car-hours-note">{hoursMessage}</p>}
+      {pickupDate && returnDate && extraDayNote(new Date(`${pickupDate}T${pickupTime}`), new Date(`${returnDate}T${returnTime}`)) && (
+        <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant" data-testid="car-extra-day">
+          {extraDayNote(new Date(`${pickupDate}T${pickupTime}`), new Date(`${returnDate}T${returnTime}`))}
+        </p>
+      )}
 
       <RecentSearches kind="car" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
 
@@ -476,6 +499,7 @@ function VehiclesContent() {
                 <p>Min yaş: <span className="font-medium text-on-surface">{offer.minDriverAge}</span></p>
                 <p>Min ehliyet: <span className="font-medium text-on-surface">{offer.minLicenseYears} yıl</span></p>
               </div>
+              {blocked && <p className="mt-2 text-xs font-medium text-on-surface" data-testid="car-licence-needed">{LICENCE_NEEDED_LINE}</p>}
 
               {/* Yetki belgesi */}
               {offer.authorizationDocumentNumber && (
@@ -504,6 +528,21 @@ function VehiclesContent() {
                   {renting === offerKey(offer) ? 'Kiralanıyor...' : 'Kirala'}
                 </button>
               </div>
+              {licenceAsk === offerKey(offer) && (
+                <div role="alert" className="mt-3 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="car-licence-gate">
+                  <p>{licenceGateText(licence)}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {licence?.status !== 'PENDING' && <Link href={LICENCE_PATH} className={OUTLINE_BUTTON}>Ehliyet formuna git</Link>}
+                    <button type="button" onClick={() => setLicenceAsk(null)} className="min-h-11 px-3 text-sm font-medium underline">Vazgeç</button>
+                  </div>
+                </div>
+              )}
+              {cardError?.key === offerKey(offer) && (
+                <p role="alert" className="mt-3 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" data-testid="car-card-error">
+                  {cardError.text}
+                  {cardError.licence && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}
+                </p>
+              )}
             </div>
           ))}
           {searched && unavailable.length > 0 && (

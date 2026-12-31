@@ -36,8 +36,9 @@ import {
   type StayQuery,
   hotelStayApi,
 } from '@/lib/hotel-stay';
-import { urlSearchTarget } from '@/lib/hotel-url-search';
-import { hasPrefill, hotelPrefill, istanbulToday } from '@/lib/trip-context';
+import { hotelErrorText } from '@/lib/hotel-errors';
+import { urlParty, urlSearchTarget } from '@/lib/hotel-url-search';
+import { hasPrefill, hotelPrefill, istanbulToday, tripAgesOfHotel } from '@/lib/trip-context';
 import { saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { missingLine, nightlyOf, pinPoint } from '@/lib/hotel-map';
@@ -106,7 +107,7 @@ function HotelsContent() {
   useEffect(() => { fetchHotels(); }, [fetchHotels]);
 
   const runRequest = useCallback((cityName: string, query: StayQuery) => {
-    saveTrip({ city: cityName, start: query.checkIn, end: query.checkOut, adults: query.adults }, 'HOTEL');
+    saveTrip({ city: cityName, start: query.checkIn, end: query.checkOut, adults: query.adults, ...tripAgesOfHotel(query.childrenAges) }, 'HOTEL');
     setSearchLoading(true);
     hotelStayApi.search(query, { city: cityName })
       .then(res => {
@@ -115,7 +116,7 @@ function HotelsContent() {
         setActiveQuery(query);
       })
       .catch(e => {
-        setSearchError(e instanceof Error ? e.message : 'Arama sırasında hata oluştu.');
+        setSearchError(hotelErrorText(e, 'Arama sırasında hata oluştu.'));
       })
       .finally(() => setSearchLoading(false));
   }, []);
@@ -130,6 +131,7 @@ function HotelsContent() {
       if (p.city) { setFormCity(p.city); setCitySel(cityOption(p.city)); }
       if (p.checkIn && p.checkOut) { setFormCheckIn(p.checkIn); setFormCheckOut(p.checkOut); }
       if (p.adults) setFormAdults(p.adults);
+      if (p.childrenAges) { setFormChildren(p.childrenAges.length); setFormChildrenAges(p.childrenAges); }
     };
   });
   const touch = trip.touch;
@@ -146,7 +148,22 @@ function HotelsContent() {
   useEffect(() => {
     const p = new URLSearchParams(paramsText);
     const today = todayIso();
-    const target = urlSearchTarget(p.get('city'), parseStayQuery(p), { checkIn: today, checkOut: addDaysIso(today, 1) });
+    // PERSONA-FIXES 9.2: a link with a check-in but no check-out asks for it instead of searching other dates
+    const linkIn = p.get('checkIn');
+    if (p.get('city') && linkIn && !p.get('checkOut') && /^\d{4}-\d{2}-\d{2}$/.test(linkIn)) {
+      const city = p.get('city') as string;
+      queueMicrotask(() => {
+        setFormCity(city); setCitySel(cityOption(city));
+        setFormCheckIn(linkIn); setFormCheckOut('');
+        const party = urlParty(p);
+        if (party.rooms) setFormRooms(party.rooms);
+        if (party.adults) setFormAdults(party.adults);
+        if (party.childrenAges) { setFormChildren(party.childrenAges.length); setFormChildrenAges(party.childrenAges); }
+        setFormError('Çıkış tarihini seçin.');
+      });
+      return;
+    }
+    const target = urlSearchTarget(p.get('city'), parseStayQuery(p), { checkIn: today, checkOut: addDaysIso(today, 1), ...urlParty(p) });
     if (!target) return;
     const { city, query } = target;
     const key = searchUrlQuery(city, query);
@@ -294,7 +311,7 @@ function HotelsContent() {
             inputClassName="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
-            <DateField kind="travel" label="Giriş" id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); }} />
+            <DateField kind="travel" label="Giriş" id={`${uid}-ci`} value={formCheckIn} onChange={d => { touch(); setFormCheckIn(d); if (formCheckOut && d && formCheckOut <= d) { setFormCheckOut(''); setFormError('Çıkış tarihini seçin.'); } }} />
           </div>
           <div>
             <DateField kind="travel" label="Çıkış" id={`${uid}-co`} value={formCheckOut} onChange={d => { touch(); setFormCheckOut(d); }} min={formCheckIn || undefined} />

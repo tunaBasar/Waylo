@@ -73,7 +73,28 @@ public class HotelCityService {
                     regionHotels.addAll(entry.getValue());
                 }
             }
-            addExtra(rows, TouristTowns.REGION_NAME, regionHotels, regionKey, key, (s, r) -> new Row(s, r, regionKey));
+            addExtra(rows, TouristTowns.REGION_NAME, regionHotels, regionKey, key,
+                    (s, r) -> new Row(s.withLabel(TouristTowns.REGION_NAME + " (" + TouristTowns.REGION_PROVINCE + ")"), r, regionKey));
+        }
+        // PERSONA-FIXES 9.6: a district people type (Kaş, Alaçatı, Side, Ölüdeniz, Uludağ) without hotels stored under
+        // its own name leads to its province, shown as "Kaş (Antalya)".
+        if (key != null && key.length() >= 3) {
+            for (Map.Entry<String, String> town : TouristTowns.townsWithProvince().entrySet()) {
+                String townKey = PlaceNames.normalizeForSearch(town.getKey());
+                int r = rank(townKey, key);
+                if (groups.containsKey(townKey) || r > 1) {
+                    continue;
+                }
+                String provinceKey = PlaceNames.normalizeForSearch(town.getValue());
+                List<HotelResponse> hotels = new ArrayList<>(groups.getOrDefault(provinceKey, List.of()));
+                hotels.addAll(townHotels(groups, provinceKey));
+                if (hotels.isEmpty()) {
+                    continue;
+                }
+                String country = mostFrequent(hotels.stream().map(HotelResponse::country).toList());
+                rows.add(new Row(new CitySuggestion(town.getValue(), country, hotels.size(),
+                        town.getKey() + " (" + town.getValue() + ")"), r, townKey));
+            }
         }
 
         Comparator<Row> order = key == null

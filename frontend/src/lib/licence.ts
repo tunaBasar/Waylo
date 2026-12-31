@@ -52,12 +52,30 @@ function rejectedText(reason: string | null | undefined): string {
   return r ? `Ehliyetiniz onaylanmadı: ${r}. Yeniden yükleyin.` : 'Ehliyetiniz onaylanmadı. Yeniden yükleyin.';
 }
 
+/** PERSONA-FIXES 9.5: card line for a signed-in person without an approved licence. */
+export const LICENCE_NEEDED_LINE = 'Onaylı ehliyet gerekir';
+
+/** True when a signed-in person cannot rent yet (no licence, under review or rejected). `undefined` = not known, never blocks. */
+export function needsLicence(licence: { status: LicenceStatus } | null | undefined): boolean {
+  return licence !== undefined && licence?.status !== 'APPROVED';
+}
+
+/** PERSONA-FIXES 9.5: the explanation "Kirala" opens before anything is sent. */
+export function licenceGateText(licence: { status: LicenceStatus; rejectReason?: string | null } | null | undefined): string {
+  if (licence?.status === 'PENDING') return LICENCE_PENDING_TEXT;
+  if (licence?.status === 'REJECTED') return rejectedText(licence.rejectReason);
+  return 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
+}
+
+/** Text of DRIVER_LICENCE_PENDING (also the cart's "buy the rest without the car" trigger, PERSONA-FIXES 9.5). */
+export const LICENCE_PENDING_TEXT = 'Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.';
+
 /** Order error code -> contract text, or null when it is not a licence error. TOO_YOUNG keeps the server text. */
 export function licenceErrorMessage(code: string | null | undefined, serverMessage?: string | null): string | null {
   const msg = serverMessage ?? '';
   switch (code) {
     case 'DRIVER_LICENCE_REQUIRED': return 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
-    case 'DRIVER_LICENCE_PENDING': return 'Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.';
+    case 'DRIVER_LICENCE_PENDING': return LICENCE_PENDING_TEXT;
     case 'DRIVER_LICENCE_REJECTED': {
       const m = msg.match(/onaylanmad[ıi]:\s*(.+?)\.?\s*(Yeniden y[üu]kleyin\.?)?$/i);
       return rejectedText(m ? m[1] : null);
@@ -81,6 +99,12 @@ function parseIso(s: string): Date | null {
 }
 const addYears = (d: Date, n: number) => new Date(d.getFullYear() + n, d.getMonth(), d.getDate());
 
+/** PERSONA-FIXES 8.5: no date is filled in for the person; sending waits for all three. */
+export const LICENCE_DATES_MISSING = 'Doğum, veriliş ve geçerlilik tarihini seçin.';
+export const LICENCE_DATE_PLACEHOLDER = 'Seçin';
+export const licenceDatesChosen = (f: Pick<LicenceForm, 'birthDate' | 'issueDate' | 'expiryDate'>): boolean =>
+  !!f.birthDate && !!f.issueDate && !!f.expiryDate;
+
 /** Mirrors the backend rules: age >= 18 today, issue after the 18th birthday and not in the future, expiry after today and issue. */
 export function validateLicenceForm(f: LicenceForm, today: Date = new Date()): string | null {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -88,6 +112,7 @@ export function validateLicenceForm(f: LicenceForm, today: Date = new Date()): s
   if (name.length < 3) return 'Ad soyadı ehliyetteki gibi girin.';
   if (name.length > 200) return 'Ad soyad en fazla 200 karakter olabilir.';
   if (f.licenceClass !== 'B' && f.licenceClass !== 'BE') return 'Ehliyet sınıfı B veya BE olmalı.';
+  if (!f.birthDate || !f.issueDate || !f.expiryDate) return LICENCE_DATES_MISSING;
   const birth = parseIso(f.birthDate), issue = parseIso(f.issueDate), expiry = parseIso(f.expiryDate);
   if (!birth || !issue || !expiry) return 'Geçerli tarihler girin.';
   if (addYears(birth, 18) > day) return 'Ehliyet yüklemek için en az 18 yaşında olmalısınız.';

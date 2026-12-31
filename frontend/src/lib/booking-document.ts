@@ -23,6 +23,9 @@ export interface DocItem {
   /** D120: resolved by the caller from GET /api/car-branches/{id}. */
   pickupBranch?: { name?: string | null; address?: string | null } | null;
   returnBranch?: { name?: string | null; address?: string | null } | null;
+  /** Bus booking id (fulfillmentRef) and, resolved by the caller from its e-ticket (`busDocOf`), every passenger with seat (PERSONA-FIXES 9.3). */
+  fulfillmentRef?: string | null;
+  bus?: { pnr?: string | null; passengers?: DocPassenger[] | null } | null;
   flight?: {
     airline?: string | null; flightNumber?: string | null; departureAt?: string | null; arrivalAt?: string | null;
     passengerFirstName?: string | null; passengerLastName?: string | null; pnr?: string | null;
@@ -104,6 +107,17 @@ export function docPassengerLines(passengers: DocPassenger[] | null | undefined)
   });
 }
 
+/** The bus part of a document from the e-ticket: booking code and every not cancelled ticket as a passenger with seat. */
+export function busDocOf(t: { pnr?: string | null; booking?: { tickets?: { seatNo: number; passengerName: string; status?: string | null }[] | null } | null } | null | undefined): DocItem['bus'] {
+  if (!t) return null;
+  const tickets = (t.booking?.tickets ?? []).filter((x) => x.status !== 'CANCELLED' && x.status !== 'EXPIRED');
+  return {
+    pnr: t.pnr ?? null,
+    passengers: [...tickets].sort((a, b) => a.seatNo - b.seatNo)
+      .map((x, index) => ({ index, firstName: x.passengerName, lastName: '', seats: [String(x.seatNo)] })),
+  };
+}
+
 /** Square-module SVG from a QR matrix; black on white, quiet zone of 4 modules. */
 export function qrSvgFromModules(m: QrModules, sizePx = 132): string {
   const q = 4;
@@ -156,6 +170,8 @@ function itemRows(i: DocItem): string {
     out.push(row('Sefer', text));
     out.push(row('Kalkış', docDateTime(i.pickupAt)));
     out.push(row('Varış', docDateTime(i.returnAt)));
+    out.push(row('PNR', i.bus?.pnr));
+    docPassengerLines(i.bus?.passengers).forEach((l) => out.push(row('Yolcu', l)));
   } else if (i.vertical === 'HOTEL') {
     out.push(row('Otel', i.hotel?.name));
     out.push(row('Adres', joinNonEmpty([i.hotel?.address, i.hotel?.city], ', ')));

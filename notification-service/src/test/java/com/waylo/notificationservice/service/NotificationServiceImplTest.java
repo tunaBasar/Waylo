@@ -154,6 +154,27 @@ class NotificationServiceImplTest {
         assertThat(result).containsExactly(response);
     }
 
+    // --- getInbox (PERSONA-FIXES 9.7) ---
+
+    @Test
+    void getInbox_oneEntryPerEvent_pushRowWins() {
+        service = newService();
+        Notification email = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        email.setSubject("Siparişiniz onaylandı");
+        Notification push = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        push.setSubject("Siparişiniz onaylandı");
+        push.setType(NotificationType.PUSH);
+        Notification other = buildNotification(UUID.randomUUID(), NotificationStatus.SENT);
+        other.setSubject("Siparişiniz iptal edildi");
+        NotificationResponse pushResp = mock(NotificationResponse.class);
+        NotificationResponse otherResp = mock(NotificationResponse.class);
+        when(repository.findByCustomerId(customerId)).thenReturn(List.of(email, push, other));
+        when(mapper.toResponse(push)).thenReturn(pushResp);
+        when(mapper.toResponse(other)).thenReturn(otherResp);
+
+        assertThat(service.getInbox(customerId)).containsExactly(pushResp, otherResp);
+    }
+
     // --- getByBookingId ---
 
     @Test

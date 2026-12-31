@@ -1,17 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { browserShareEnv, COPIED_MESSAGE, COPIED_VISIBLE_MS, hotelShareData, shareOrCopy } from '@/lib/share';
+import { browserShareEnv, COPIED_MESSAGE, COPIED_VISIBLE_MS, hotelShareData, shareOrCopy, type ShareStay } from '@/lib/share';
 
-/** "Paylas" button for a hotel page: system share, else copy the link, else show it for hand copying. */
-export function ShareButton({ hotel, className = '' }: { hotel: { id: string; name: string; city?: string | null }; className?: string }) {
+/** "Paylas" button for a hotel page: system share, else copy the link, else show it for hand copying. `stay` puts the dates and party in the link. */
+export function ShareButton({ hotel, stay, className = '' }: { hotel: { id: string; name: string; city?: string | null }; stay?: ShareStay | null; className?: string }) {
   const [status, setStatus] = useState('');
   const [manualUrl, setManualUrl] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   async function onClick() {
-    const data = hotelShareData(window.location.origin, hotel);
+    const data = hotelShareData(window.location.origin, hotel, stay);
     const outcome = await shareOrCopy(browserShareEnv(), data);
     if (timer.current) clearTimeout(timer.current);
     setManualUrl(outcome === 'manual' ? data.url : null);

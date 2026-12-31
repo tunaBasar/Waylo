@@ -71,5 +71,5 @@ test('cancel dialog: open ticket amount, departed reason, item outcome with code
   assert.match(cancelPreviewText(100, 'TRY', [{ outcome: 'REFUND', chargedAmount: 100 }]), /iade edilecek$/);
   assert.equal(cancelBlockedText('DEPARTED'), 'Otobüs kalkış yaptı, bilet iptal edilemez.');
   assert.equal(itemOutcomeText('OPEN_TICKET', '0 TL', 'ACIK-ABC'), 'Açık bilet verildi: ACIK-ABC (6 ay geçerli)');
-  assert.equal(itemOutcomeText('REFUND', '10 TL'), 'İade edildi: 10 TL');
+  assert.equal(itemOutcomeText('REFUND', '₺5.800,00'), '₺5.800,00 iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.');
 });

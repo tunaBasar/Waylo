@@ -32,7 +32,7 @@ final class SplitTexts {
                 return new String[]{"Hesap bölüşme süresi doldu",
                         "Süre doldu ve herkes ödemediği için sipariş iptal edildi. Ödediğin pay varsa tamamı iade edilir"
                                 + (amount ? " (" + OrderEventListener.money(e.getRefundAmount(), currency) + ")" : "")
-                                + ". İade, ödeme yönteminize bankanıza bağlı olarak birkaç iş günü içinde yansır."};
+                                + ". Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir."};
             default:
                 return null;
         }

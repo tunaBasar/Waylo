@@ -48,6 +48,8 @@ export interface Timeline {
   /** Rows of items without a date. */
   undated: TimelineRow[];
   partySize: number | null;
+  /** The whole party, "2 yetişkin, 1 çocuk, 1 bebek" (PERSONA-FIXES 8.3), set by the page when it knows the ages. */
+  partyText?: string | null;
   /** "20-22 Aralık", null without days. */
   dateRange: string | null;
   nights: number | null;
@@ -203,8 +205,8 @@ export function buildTimeline(items: TripItem[], opts: TimelineOptions = {}): Ti
 }
 
 /** "20-22 Aralık · 2 kişi · 3 gün" (parts without data are left out). */
-export const summaryLine = (t: Pick<Timeline, 'dateRange' | 'partySize' | 'dayCount'>): string =>
-  [t.dateRange, t.partySize ? `${t.partySize} kişi` : null, t.dayCount ? `${t.dayCount} gün` : null].filter(Boolean).join(' · ');
+export const summaryLine = (t: Pick<Timeline, 'dateRange' | 'partySize' | 'dayCount' | 'partyText'>): string =>
+  [t.dateRange, t.partyText || (t.partySize ? `${t.partySize} kişi` : null), t.dayCount ? `${t.dayCount} gün` : null].filter(Boolean).join(' · ');
 
 /** The cart has a hotel stay and at least one flight, bus or car item: the trip plan is worth showing. */
 export const hasTripPlan = (items: { vertical: string }[]): boolean =>

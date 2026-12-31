@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -145,5 +146,23 @@ class HotelCityServiceTest {
         List<CitySuggestion> rows = service.suggest("mugla", null);
         assertThat(rows).hasSize(1);
         assertThat(rows.get(0).hotelCount()).isEqualTo(2);
+    }
+
+    @Test
+    void districtWithoutOwnHotelsLeadsToItsProvince_personaFixes96() {
+        only(hotel("Antalya", "Türkiye"), hotel("İzmir", "Türkiye"), hotel("Bursa", "Türkiye"));
+        List<CitySuggestion> kas = service.suggest("Kaş", null);
+        assertThat(kas).extracting(CitySuggestion::city, CitySuggestion::label).containsExactly(tuple("Antalya", "Kaş (Antalya)"));
+        assertThat(service.suggest("alacati", null)).extracting(CitySuggestion::label).containsExactly("Alaçatı (İzmir)");
+        assertThat(service.suggest("Side", null)).extracting(CitySuggestion::label).containsExactly("Side (Antalya)");
+        assertThat(service.suggest("Uludağ", null)).extracting(CitySuggestion::label).containsExactly("Uludağ (Bursa)");
+        assertThat(service.suggest("ölüdeniz", null)).isEmpty(); // no hotel in Muğla
+    }
+
+    @Test
+    void regionRowSaysWhereItLeads() {
+        only(hotel("Nevşehir", "Türkiye"));
+        assertThat(service.suggest("Kapadokya", null)).extracting(CitySuggestion::city, CitySuggestion::label)
+                .containsExactly(tuple("Kapadokya", "Kapadokya (Nevşehir)"));
     }
 }

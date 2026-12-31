@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cartItemDisplay } from '@/lib/cart-display';
-import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
+import { isLicenceCode, licenceErrorMessage, LICENCE_PATH, LICENCE_PENDING_TEXT } from '@/lib/licence';
 import {
   hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, withIdentities, cartPassengerRows, type CartItem,
 } from '@/lib/cart';
@@ -101,6 +101,27 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
 }
 
 const money = (amount: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
+
+/**
+ * PERSONA-FIXES 9.5 (lane web-musteri): while the licence is under review the cart offers to buy the rest without
+ * the car. The car items leave the cart first, the purchase runs once the cart no longer holds a car.
+ */
+function BuyWithoutCar({ items, error, busy, onBuy }: { items: CartItem[]; error: string; busy: boolean; onBuy: () => void }) {
+  const [pending, setPending] = useState(false);
+  const hasCar = items.some(i => i.vertical === 'CAR');
+  useEffect(() => {
+    if (!pending || hasCar) return;
+    setPending(false); // eslint-disable-line react-hooks/set-state-in-effect
+    onBuy();
+  }, [pending, hasCar, onBuy]);
+  if (!error.includes(LICENCE_PENDING_TEXT) || !hasCar || !items.some(i => i.vertical !== 'CAR')) return null;
+  return (
+    <button type="button" disabled={busy || pending} onClick={() => { setPending(true); saveCart(items.filter(i => i.vertical !== 'CAR')); }}
+      className="w-full min-h-11 rounded-lg border border-outline px-4 py-2 text-sm font-medium text-on-surface disabled:opacity-50">
+      Aracı çıkarıp kalanını satın al
+    </button>
+  );
+}
 
 export default function CartPage() {
   const rules = usePlatformPolicies();
@@ -332,6 +353,7 @@ export default function CartPage() {
             ))}
             <p className="text-sm text-on-surface-variant">Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.</p>
             <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</FormError>
+            <BuyWithoutCar items={items} error={error} busy={busy} onBuy={() => void buy()} />
             {!identitiesOk && <p className="text-sm text-error">{IDENTITY_NOTE}</p>}
             <button onClick={buy} disabled={busy || mixed || !identitiesOk}
               className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">

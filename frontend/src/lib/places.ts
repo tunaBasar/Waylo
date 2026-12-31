@@ -1,7 +1,8 @@
 import { api } from './api';
 
-/** One selectable place in a typeahead list. `value` is what the search uses (city name or IATA code). */
-export interface PlaceOption { key: string; label: string; value: string }
+/** One selectable place in a typeahead list. `value` is what the search uses (city name or IATA code).
+ * `alias` is the district or region typed for a row that leads elsewhere ("Kaş" of "Kaş (Antalya)", PERSONA-FIXES 9.6). */
+export interface PlaceOption { key: string; label: string; value: string; alias?: string }
 
 export const MAX_PLACE_ROWS = 8;
 export const PLACE_DEBOUNCE_MS = 250;
@@ -19,14 +20,14 @@ export function foldPlace(text: string | null | undefined): string {
 export function pickExact(text: string, options: PlaceOption[]): PlaceOption | null {
   const t = foldPlace(text);
   if (!t) return null;
-  return options.find(o => foldPlace(o.label) === t || foldPlace(o.value) === t) ?? null;
+  return options.find(o => foldPlace(o.label) === t || foldPlace(o.value) === t || (!!o.alias && foldPlace(o.alias) === t)) ?? null;
 }
 
-/** Distinct options by folded value, first spelling wins, order kept. */
+/** Distinct options by key (a plain city's key is its folded name), first spelling wins, order kept. */
 export function distinctPlaces(options: PlaceOption[]): PlaceOption[] {
   const seen = new Set<string>();
   return options.filter(o => {
-    const k = foldPlace(o.value);
+    const k = o.key;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -41,13 +42,19 @@ export function cityOption(city: string): PlaceOption {
   return { key: foldPlace(city), label: city, value: city };
 }
 
+/** A row of GET /api/hotels/cities: a district or region with a server label ("Kapadokya (Nevşehir)") keeps it. */
+export function hotelCityOption(c: { city: string; label?: string | null }): PlaceOption {
+  if (!c.label) return cityOption(c.city);
+  return { key: foldPlace(c.label), label: c.label, value: c.city, alias: c.label.replace(/\s*\(.*\)$/, '') };
+}
+
 const enc = encodeURIComponent;
 
 export type PlaceFetcher = (q: string) => Promise<PlaceOption[]>;
 
 export const fetchCityOptions: PlaceFetcher = async q => {
-  const res = await api.get<Array<{ city: string }>>(`/api/hotels/cities?q=${enc(q.trim())}&limit=10`);
-  return distinctPlaces((res.data ?? []).map(c => cityOption(c.city)));
+  const res = await api.get<Array<{ city: string; label?: string | null }>>(`/api/hotels/cities?q=${enc(q.trim())}&limit=10`);
+  return distinctPlaces((res.data ?? []).map(hotelCityOption));
 };
 
 export const fetchAirportOptions: PlaceFetcher = async q => {

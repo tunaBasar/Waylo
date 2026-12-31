@@ -151,7 +151,7 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         }
 
         // 7. No offers: explain why and look for the next workable check-in date
-        EmptyReason reason = explainEmpty(fitting, ratePlans, index, checkIn, checkOut, rooms, occupancy);
+        EmptyReason reason = explainEmpty(roomTypes, fitting, ratePlans, index, checkIn, checkOut, rooms, occupancy);
         LocalDate next = null;
         if (!fitting.isEmpty()) {
             LocalDate searchEnd = checkIn.plusDays(NEXT_AVAILABLE_WINDOW_DAYS);
@@ -183,6 +183,11 @@ public class AvailabilityServiceImpl implements AvailabilityService {
                 rates.computeIfAbsent(dr.getRoomTypeId() + "|" + dr.getRatePlanId() + "|" + dr.getStayDate(),
                         k -> new ArrayList<>()).add(dr);
             }
+        }
+
+        int free(UUID roomTypeId, LocalDate date) {
+            DailyInventory inv = inventory.get(roomTypeId + "|" + date);
+            return inv == null || inv.isStopSell() ? 0 : Math.max(0, inv.getAvailable());
         }
 
         boolean hasStock(UUID roomTypeId, LocalDate date, int rooms) {
@@ -246,12 +251,26 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         return offers;
     }
 
-    private EmptyReason explainEmpty(List<HotelRoomType> fitting, List<RatePlan> ratePlans, Index index,
-                                     LocalDate checkIn, LocalDate checkOut, int rooms, int occupancy) {
-        if (fitting.isEmpty()) {
-            return new EmptyReason(EmptyReason.NO_ROOM_TYPE_FOR_GROUP, null);
-        }
+    private EmptyReason explainEmpty(List<HotelRoomType> roomTypes, List<HotelRoomType> fitting, List<RatePlan> ratePlans,
+                                     Index index, LocalDate checkIn, LocalDate checkOut, int rooms, int occupancy) {
         LocalDate lastNight = checkOut.minusDays(1);
+        if (fitting.isEmpty()) {
+            // PERSONA-FIXES 9.2: say why, the largest room and how many rooms are free on every night
+            int largest = 0;
+            for (HotelRoomType rt : roomTypes) {
+                largest = Math.max(largest, rt.getMaxOccupancy());
+            }
+            int freeRooms = Integer.MAX_VALUE;
+            for (LocalDate date = checkIn; !date.isAfter(lastNight); date = date.plusDays(1)) {
+                int night = 0;
+                for (HotelRoomType rt : roomTypes) {
+                    night += index.free(rt.getId(), date);
+                }
+                freeRooms = Math.min(freeRooms, night);
+            }
+            return new EmptyReason(EmptyReason.NO_ROOM_TYPE_FOR_GROUP, null, largest,
+                    freeRooms == Integer.MAX_VALUE ? 0 : freeRooms);
+        }
         for (LocalDate date = checkIn; !date.isAfter(lastNight); date = date.plusDays(1)) {
             boolean stocked = false;
             for (HotelRoomType rt : fitting) {

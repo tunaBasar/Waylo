@@ -6,18 +6,24 @@ export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'manual';
 export const COPIED_MESSAGE = 'Bağlantı kopyalandı';
 export const COPIED_VISIBLE_MS = 4000;
 
-/** Stable public hotel page: no dates, no personal data. */
-export function hotelSharePath(hotelId: string): string {
-  return `/hotels/${encodeURIComponent(hotelId)}`;
+/** Stable public hotel page: no personal data. A stay (PERSONA-FIXES 9.7) adds its dates and party, nothing else. */
+export function hotelSharePath(hotelId: string, stay?: ShareStay | null): string {
+  const base = `/hotels/${encodeURIComponent(hotelId)}`;
+  if (!stay || !stay.checkIn || !stay.checkOut) return base;
+  const p = new URLSearchParams({ checkIn: stay.checkIn, checkOut: stay.checkOut, rooms: String(stay.rooms), adults: String(stay.adults) });
+  for (const age of stay.childrenAges ?? []) p.append('childrenAges', String(age));
+  return `${base}?${p.toString()}`;
 }
 
-export function hotelShareUrl(origin: string, hotelId: string): string {
-  return `${origin.replace(/\/+$/, '')}${hotelSharePath(hotelId)}`;
+export interface ShareStay { checkIn: string; checkOut: string; rooms: number; adults: number; childrenAges?: number[] }
+
+export function hotelShareUrl(origin: string, hotelId: string, stay?: ShareStay | null): string {
+  return `${origin.replace(/\/+$/, '')}${hotelSharePath(hotelId, stay)}`;
 }
 
-export function hotelShareData(origin: string, hotel: { id: string; name: string; city?: string | null }): ShareData {
+export function hotelShareData(origin: string, hotel: { id: string; name: string; city?: string | null }, stay?: ShareStay | null): ShareData {
   const title = [hotel.name, hotel.city].map(v => (v ?? '').trim()).filter(Boolean).join(', ');
-  return { title, text: title, url: hotelShareUrl(origin, hotel.id) };
+  return { title, text: title, url: hotelShareUrl(origin, hotel.id, stay) };
 }
 
 export interface ShareEnv {

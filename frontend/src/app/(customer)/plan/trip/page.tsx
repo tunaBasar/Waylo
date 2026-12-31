@@ -7,6 +7,8 @@ import { api } from '@/lib/api';
 import { hotelStayApi } from '@/lib/hotel-stay';
 import { creditText, hotelCoverUrl } from '@/lib/hotel-media';
 import { loadPlan } from '@/lib/plan';
+import { agesOf, planPartyText, type PlanAges } from '@/lib/plan-party';
+import { tripAgesOfHotel } from '@/lib/trip-context';
 import type { PackagePreset } from '@/lib/curated-packages';
 import { PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 import { serviceFeeApi } from '@/lib/pricing';
@@ -25,8 +27,8 @@ export default function TripPlanPage() {
   const { items, ready } = useCartItems();
   const [tab, setTab] = useState<TripTab>('Plan');
   const [feePerPax, setFeePerPax] = useState(0);
-  const [info, setInfo] = useState<{ quoteId: string; adults: number | null; hotel: Hotel | null } | null>(null);
-  const [planInfo, setPlanInfo] = useState<{ adults: number | null; city: string | null }>({ adults: null, city: null });
+  const [info, setInfo] = useState<{ quoteId: string; adults: number | null; ages: PlanAges | null; hotel: Hotel | null } | null>(null);
+  const [planInfo, setPlanInfo] = useState<{ adults: number | null; ages: PlanAges; city: string | null }>({ adults: null, ages: {}, city: null });
   const [preset, setPreset] = useState<PackagePreset | null>(null);
   useEffect(() => {
     void Promise.resolve().then(() => setPreset(loadPlan()?.curatedPackage ?? null));
@@ -42,7 +44,7 @@ export default function TripPlanPage() {
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const p = loadPlan();
-    setPlanInfo({ adults: p?.adults ?? null, city: p?.hotel?.city ?? p?.city ?? null });
+    setPlanInfo({ adults: p?.adults ?? null, ages: agesOf(p), city: p?.hotel?.city ?? p?.city ?? null });
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -55,14 +57,19 @@ export default function TripPlanPage() {
     void (async () => {
       const q = await hotelStayApi.getQuote(quoteId).then(r => r.data).catch(() => null);
       const h = q ? await api.get<Hotel>(`/api/hotels/${encodeURIComponent(q.hotelId)}`).then(r => r.data ?? null).catch(() => null) : null;
-      if (alive) setInfo({ quoteId, adults: q?.adults ?? null, hotel: h });
+      if (alive) setInfo({ quoteId, adults: q?.adults ?? null, ages: q ? tripAgesOfHotel(q.childrenAges ?? []) : null, hotel: h });
     })();
     return () => { alive = false; };
   }, [quoteId]);
   const current = info && info.quoteId === quoteId ? info : null;
 
-  const t = useMemo(() => buildTimeline(items, { adults: current?.adults ?? planInfo.adults, feePerPassenger: feePerPax }),
-    [items, current?.adults, planInfo.adults, feePerPax]);
+  // PERSONA-FIXES 8.3: the whole party ("2 yetişkin, 1 çocuk, 1 bebek"), the hotel quote's children first, else the plan's.
+  const partyAdults = current?.adults ?? planInfo.adults;
+  const partyAges = current?.ages ?? planInfo.ages;
+  const t = useMemo(() => ({
+    ...buildTimeline(items, { adults: partyAdults, feePerPassenger: feePerPax }),
+    partyText: partyAdults ? planPartyText(partyAdults, partyAges) : null,
+  }), [items, partyAdults, partyAges, feePerPax]);
 
   if (!ready) return <p role="status" className="text-sm text-on-surface-variant">Yükleniyor...</p>;
 
@@ -132,7 +139,7 @@ export default function TripPlanPage() {
             {t.partySize && (
               <div>
                 <dt className="sr-only">Kişi sayısı</dt>
-                <dd className="flex items-center gap-3 text-on-surface"><span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">group</span>{t.partySize} kişi</dd>
+                <dd className="flex items-center gap-3 text-on-surface"><span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">group</span>{t.partyText ?? `${t.partySize} kişi`}</dd>
               </div>
             )}
           </dl>

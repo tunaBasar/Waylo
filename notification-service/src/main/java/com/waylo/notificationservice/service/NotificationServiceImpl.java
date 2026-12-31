@@ -152,6 +152,27 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override @Transactional(readOnly = true)
+    public List<NotificationResponse> getInbox(UUID customerId) {
+        return inboxRows(repository.findByCustomerId(customerId)).stream().map(mapper::toResponse).toList();
+    }
+
+    /**
+     * PERSONA-FIXES 9.7: one order gives one notification in the bell. The EMAIL, PUSH and SMS rows of one event
+     * (same booking and subject) are one entry, the PUSH row wins; rows without a booking stay as they are.
+     */
+    static List<Notification> inboxRows(List<Notification> rows) {
+        java.util.Map<String, Notification> pick = new java.util.LinkedHashMap<>();
+        for (Notification n : rows) {
+            String key = n.getBookingId() == null ? "id|" + n.getId() : n.getBookingId() + "|" + n.getSubject();
+            Notification have = pick.get(key);
+            if (have == null || (n.getType() == NotificationType.PUSH && have.getType() != NotificationType.PUSH)) {
+                pick.put(key, n);
+            }
+        }
+        return new java.util.ArrayList<>(pick.values());
+    }
+
+    @Override @Transactional(readOnly = true)
     public List<NotificationResponse> getByBookingId(UUID bookingId) {
         return repository.findByBookingId(bookingId).stream().map(mapper::toResponse).toList();
     }

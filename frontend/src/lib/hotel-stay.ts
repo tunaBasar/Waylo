@@ -59,6 +59,9 @@ export interface Availability {
 export interface EmptyReason {
   code: 'NO_STOCK' | 'NO_PRICE_FOR_OCCUPANCY' | 'NO_ROOM_TYPE_FOR_GROUP';
   date: string | null;
+  /** NO_ROOM_TYPE_FOR_GROUP only: the most guests one room takes and the rooms free on every night (PERSONA-FIXES 9.2). */
+  largestRoomGuests?: number | null;
+  freeRooms?: number | null;
 }
 
 /** Turkish, customer-facing sentence for an empty availability result. */
@@ -68,7 +71,13 @@ export function emptyReasonText(r: EmptyReason | null | undefined): string {
   switch (r.code) {
     case 'NO_STOCK': return `Bu tarihlerde oda kalmadı${d}`;
     case 'NO_PRICE_FOR_OCCUPANCY': return `Bu kişi sayısı için fiyat tanımlı değil${d}`;
-    case 'NO_ROOM_TYPE_FOR_GROUP': return 'Bu grup için uygun oda tipi yok';
+    case 'NO_ROOM_TYPE_FOR_GROUP': {
+      const why = [
+        r.largestRoomGuests ? `En büyük oda ${r.largestRoomGuests} kişilik` : null,
+        typeof r.freeRooms === 'number' ? `bu tarihlerde ${r.freeRooms} oda boş` : null,
+      ].filter(Boolean).join(', ');
+      return why ? `Bu grup için uygun oda tipi yok. ${why}.` : 'Bu grup için uygun oda tipi yok';
+    }
   }
 }
 
@@ -150,6 +159,8 @@ export function validateStay(q: StayQuery, today: string = todayIso()): string |
   // Validate date format
   const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
   if (!dateRegex.test(q.checkIn)) return 'Giriş tarihi geçerli bir tarih formatında olmalı.';
+  // PERSONA-FIXES 9.2: no check-out date, the page asks for it
+  if (!q.checkOut) return 'Çıkış tarihini seçin.';
   if (!dateRegex.test(q.checkOut)) return 'Çıkış tarihi geçerli bir tarih formatında olmalı.';
 
   // Validate checkIn >= today
@@ -160,7 +171,8 @@ export function validateStay(q: StayQuery, today: string = todayIso()): string |
   if (nights <= 0) return 'Çıkış tarihi giriş tarihinden sonra olmalıdır.';
   if (nights > MAX_NIGHTS) return `En fazla ${MAX_NIGHTS} gece seçilebilir.`;
 
-  // Validate rooms
+  // Validate rooms and adults (PERSONA-FIXES 9.2: one sentence for both limits)
+  if (Number.isInteger(q.rooms) && Number.isInteger(q.adults) && (q.rooms > 10 || q.adults > 20)) return 'En fazla 10 oda ve 20 yetişkin seçebilirsiniz.';
   if (!Number.isInteger(q.rooms) || q.rooms < 1 || q.rooms > 10) return 'Oda sayısı 1 ile 10 arasında tam sayı olmalıdır.';
 
   // Validate adults

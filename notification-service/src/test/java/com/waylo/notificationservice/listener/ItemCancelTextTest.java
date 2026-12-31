@@ -28,7 +28,7 @@ class ItemCancelTextTest {
         OrderEvent e = cancelled(true, "HOTEL", "1500.00");
         assertThat(OrderEventListener.cancelSubject(e)).isEqualTo("Otel rezervasyonunuz iptal edildi");
         String body = OrderEventListener.refundBody(e);
-        assertThat(body).startsWith("Otel rezervasyonunuz iptal edildi.").contains("Otel Test").contains("İade tutarı:")
+        assertThat(body).startsWith("Otel rezervasyonunuz iptal edildi.").contains("Otel Test").contains("₺1.500,00 iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.")
                 .doesNotContain("Siparişiniz iptal edildi");
     }
 
@@ -58,7 +58,7 @@ class ItemCancelTextTest {
         assertThat(OrderEventListener.cancelSubject(e)).isEqualTo("Uçuş biletiniz iptal edildi");
         assertThat(OrderEventListener.refundBody(e)).startsWith("Uçuş biletiniz iptal edildi.").contains("havayolu kredisi");
         assertThat(OrderEventListener.cancelSubject(cancelled(true, "FLIGHT", "3951.02"))).isEqualTo("Uçuş biletiniz iptal edildi");
-        assertThat(OrderEventListener.refundBody(cancelled(true, "FLIGHT", "3951.02"))).contains("İade tutarı:");
+        assertThat(OrderEventListener.refundBody(cancelled(true, "FLIGHT", "3951.02"))).contains("₺3.951,02 iade edildi.");
     }
 
     @Test

@@ -113,7 +113,7 @@ class OrderEventListenerTest {
 
         ArgumentCaptor<NotificationRequest> c = ArgumentCaptor.forClass(NotificationRequest.class);
         verify(notifications, times(2)).send(c.capture());
-        assertThat(c.getAllValues().get(0).body()).contains("İade tutarı: 1.234,50 TL");
+        assertThat(c.getAllValues().get(0).body()).contains("₺1.234,50 iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.");
     }
 
     @Test

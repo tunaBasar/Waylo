@@ -153,6 +153,17 @@ public class OrderEventListener {
     }
 
     /**
+     * PERSONA-FIXES 9.4: the one refund sentence of screen, mail and help, "₺5.800,00 iade edildi. Tutarın kartınıza
+     * yansıması bankanıza göre birkaç iş günü sürebilir."
+     */
+    static String refundDoneText(BigDecimal v, String currency) {
+        BigDecimal x = (v == null ? BigDecimal.ZERO : v).setScale(2, RoundingMode.HALF_EVEN);
+        DecimalFormat f = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("tr-TR")));
+        String amount = currency == null || "TRY".equals(currency) ? "₺" + f.format(x) : f.format(x) + " " + currency;
+        return amount + " iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.";
+    }
+
+    /**
      * DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3 (was SEAT-MAP-CONTRACT.md 6.3): the line of a ticket whose extra services
      * (seats or bags) the airline refused; null when none was refused. Amount as "₺450,00".
      */
@@ -302,8 +313,7 @@ public class OrderEventListener {
                         + (e.getOpenTicketAmount() != null ? " (" + money(e.getOpenTicketAmount(), e.getCurrency()) + ")" : "")
                         + ". 6 ay içinde Waylo'da tüm otobüs firmalarının biletlerinde kullanabilirsiniz.";
         return head
-                + (refunded ? "İade tutarı: " + money(e.getRefundAmount(), e.getCurrency())
-                        + ". İade, ödeme yönteminize bankanıza bağlı olarak birkaç iş günü içinde yansır."
+                + (refunded ? refundDoneText(e.getRefundAmount(), e.getCurrency())
                         : e.getOpenTicketCode() != null ? "Para iadesi yapılmaz." : "İptal koşulları gereği iade yapılmayacaktır.")
                 + openTicket;
     }

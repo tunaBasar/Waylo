@@ -107,7 +107,7 @@ export function TripDays({ t, tab, cartEmpty }: { t: Timeline; tab: Exclude<Trip
   );
 }
 
-export const totalLabel = (t: Timeline) => (t.partySize ? `Toplam · ${t.partySize} kişi` : 'Toplam');
+export const totalLabel = (t: Timeline) => (t.partyText ? `Toplam · ${t.partyText}` : t.partySize ? `Toplam · ${t.partySize} kişi` : 'Toplam');
 
 /** Bütçe: one line per cart item, the service fee on its own line, the total. */
 export function TripBudget({ t }: { t: Timeline }) {
