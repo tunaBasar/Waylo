@@ -373,36 +373,9 @@ public class EscrowService {
      */
     private void settleSplitToPaidSupplier(EscrowItem item, BigDecimal seatAmount) {
         List<PaymentIntent> funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(item.getOrderId()));
-        List<ShareItemAllocation> rows = SplitShares.rowsCovering(
-                allocationRepository.findByOrderIdAndOrderItemId(item.getOrderId(), item.getOrderItemId()), item.getChargedAmount(), funders);
-        if (rows.isEmpty()) {
+        if (!SplitShares.settleToPaidSupplier(item, seatAmount, funders, allocationRepository, provider, ledgerService)) {
             throw new BusinessRuleException("SPLIT_REFUND_UNSUPPORTED", "A split order item cannot be settled to a paid supplier");
         }
-        BigDecimal refund = seatRefund(item, seatAmount);
-        List<BigDecimal> refunds = refund.signum() > 0
-                ? SplitShares.proRata(refund, rows.stream().map(ShareItemAllocation::getAmount).toList())
-                : rows.stream().map(r -> BigDecimal.ZERO.setScale(2)).toList();
-        for (int k = 0; k < rows.size(); k++) {
-            ShareItemAllocation row = rows.get(k);
-            PaymentIntent payer = SplitShares.funderOf(row, funders);
-            BigDecimal part = refunds.get(k);
-            if (part.signum() > 0) {
-                ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(payer.getProviderPaymentId(),
-                        row.getProviderItemRef(), part, item.getCurrency()));
-                ledgerService.recordSupplierSettlementWithRefund(item.getOrderId(), item.getOrderItemId(), row.getAmount(), part,
-                        item.getCurrency(), payer.getId());
-            } else {
-                ledgerService.recordSupplierSettlement(item.getOrderId(), item.getOrderItemId(), row.getAmount(), item.getCurrency(),
-                        payer.getId());
-            }
-            ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
-                    "WAYLO-PLATFORM", BigDecimal.ZERO.setScale(2), row.getAmount().subtract(part), item.getCurrency()));
-        }
-        SplitShares.markRows(rows, EscrowStatus.RELEASED, Instant.now(), allocationRepository);
-        item.setSeatRefundAmount(refund);
-        item.setStatus(EscrowStatus.RELEASED);
-        item.setSettlementReason("TICKETING");
-        item.setReleasedAt(Instant.now());
     }
 
     /**

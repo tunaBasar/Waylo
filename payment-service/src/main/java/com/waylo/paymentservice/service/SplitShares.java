@@ -118,6 +118,71 @@ final class SplitShares {
     // ---- SPLIT-BILL-CONTRACT.md section 7: per share allocation rows ----
 
     /**
+     * PERSONA-FIXES-CONTRACT.md 12.21: a split order whose rows of this item carry fee parts gives every payer his part of
+     * {@code amount} back from his own payment and his own item ref (pro rata over the fee parts, exact for the whole fee),
+     * one ledger group per payer. False (nothing done) without funders or without rows with a fee part (older rows).
+     */
+    static boolean refundFeePerPayer(java.util.UUID orderId, java.util.UUID orderItemId, BigDecimal amount, String currency,
+                                     List<PaymentIntent> funders, ShareItemAllocationRepository repository,
+                                     PaymentProvider provider, LedgerService ledger) {
+        if (funders.isEmpty()) return false;
+        List<ShareItemAllocation> rows = repository.findByOrderIdAndOrderItemId(orderId, orderItemId).stream()
+                .filter(r -> r.getServiceFeeAmount() != null && r.getServiceFeeAmount().signum() > 0)
+                .filter(r -> funders.stream().anyMatch(f -> f.getId().equals(r.getPaymentIntentId())))
+                .sorted(Comparator.comparing(r -> r.getPaymentIntentId().toString())).toList();
+        if (rows.isEmpty()) return false;
+        List<BigDecimal> parts = proRata(amount, rows.stream().map(ShareItemAllocation::getServiceFeeAmount).toList());
+        for (int k = 0; k < rows.size(); k++) {
+            BigDecimal part = parts.get(k);
+            if (part.signum() <= 0) continue;
+            ShareItemAllocation row = rows.get(k);
+            PaymentIntent payer = funderOf(row, funders);
+            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
+                    part, currency));
+            ledger.recordServiceFeeRefund(orderId, orderItemId, part, currency, payer.getId());
+        }
+        return true;
+    }
+
+    /**
+     * PERSONA-FIXES-CONTRACT.md 12.21: a ticketed DUFFEL item of a split order settled per allocation row (each share payment
+     * on its own item ref, ledger per intent); refused seats refunded pro rata to the rows. False (nothing done) without
+     * complete HELD rows. The caller saves the item.
+     */
+    static boolean settleToPaidSupplier(EscrowItem item, BigDecimal seatAmount, List<PaymentIntent> funders,
+                                        ShareItemAllocationRepository repository, PaymentProvider provider, LedgerService ledger) {
+        List<ShareItemAllocation> rows = rowsCovering(
+                repository.findByOrderIdAndOrderItemId(item.getOrderId(), item.getOrderItemId()), item.getChargedAmount(), funders);
+        if (rows.isEmpty()) return false;
+        BigDecimal refund = EscrowService.seatRefund(item, seatAmount);
+        List<BigDecimal> refunds = refund.signum() > 0
+                ? proRata(refund, rows.stream().map(ShareItemAllocation::getAmount).toList())
+                : rows.stream().map(r -> BigDecimal.ZERO.setScale(2)).toList();
+        for (int k = 0; k < rows.size(); k++) {
+            ShareItemAllocation row = rows.get(k);
+            PaymentIntent payer = funderOf(row, funders);
+            BigDecimal part = refunds.get(k);
+            if (part.signum() > 0) {
+                ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(payer.getProviderPaymentId(),
+                        row.getProviderItemRef(), part, item.getCurrency()));
+                ledger.recordSupplierSettlementWithRefund(item.getOrderId(), item.getOrderItemId(), row.getAmount(), part,
+                        item.getCurrency(), payer.getId());
+            } else {
+                ledger.recordSupplierSettlement(item.getOrderId(), item.getOrderItemId(), row.getAmount(), item.getCurrency(),
+                        payer.getId());
+            }
+            ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
+                    "WAYLO-PLATFORM", BigDecimal.ZERO.setScale(2), row.getAmount().subtract(part), item.getCurrency()));
+        }
+        markRows(rows, EscrowStatus.RELEASED, Instant.now(), repository);
+        item.setSeatRefundAmount(refund);
+        item.setStatus(EscrowStatus.RELEASED);
+        item.setSettlementReason("TICKETING");
+        item.setReleasedAt(Instant.now());
+        return true;
+    }
+
+    /**
      * PERSONA-FIXES-CONTRACT.md 12.11: who gets the charged amount of {@code item} back, per payer (user id, in funder order,
      * two shares of one payer added up, zero parts left out). From the item's allocation rows when they belong to the funders
      * and cover the item (whatever their status, so preview and answer agree), else pro rata like {@link #refundItem}.

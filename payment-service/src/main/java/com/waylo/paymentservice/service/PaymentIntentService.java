@@ -500,7 +500,7 @@ public class PaymentIntentService {
             if (exact != null) storeAllocations(intent, exact, result.itemRefs());
             OrderClient.Envelope<OrderClient.OrderDto> paid = orderClient.markSharePaid(intent.getOrderId(), intent.getShareId(),
                     new OrderClient.SharePaidRequest(intent.getId(), userId));
-            fundSplitIfComplete(intent.getOrderId(), order, paid == null || paid.data() == null ? null : paid.data().refundItemIds());
+            fundSplitIfComplete(intent.getOrderId(), order, paid == null ? null : paid.data());
         } catch (RuntimeException e) {
             try {
                 ZeroPayment.cancel(provider, result.providerPaymentId());
@@ -550,14 +550,46 @@ public class PaymentIntentService {
         }
     }
 
-    /** Funds the order's escrow when the captured share intents cover the order total. Returns true when it funded now. */
-    private boolean fundSplitIfComplete(UUID orderId, OrderClient.OrderDto order, List<UUID> refundItemIds) {
+    /**
+     * Funds the order's escrow when the captured share intents cover the order total. Returns true when it funded now. Then,
+     * like a single payment (settlePaidSupplierItems): a FLIGHT item whose ticket failed gets its fee back from every payer's
+     * own payment, and a ticketed DUFFEL item is settled per row (PERSONA-FIXES-CONTRACT.md 12.21).
+     */
+    private boolean fundSplitIfComplete(UUID orderId, OrderClient.OrderDto order, OrderClient.OrderDto paid) {
         List<PaymentIntent> funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(orderId));
         if (funders.isEmpty() || SplitShares.total(funders).compareTo(order.totalAmount()) != 0) return false;
         PaymentIntent anchor = SplitShares.anchor(funders);
         holdInEscrow(anchor, plan(order), null, Instant.now(), funders);
-        refundFailedItems(anchor, refundItemIds);
+        refundFailedItems(anchor, paid == null ? null : paid.refundItemIds());
+        settleSplitPaidSupplierItems(orderId, anchor.getCurrency(), paid, funders);
         return true;
+    }
+
+    /** Split twin of settlePaidSupplierItems. Idempotent; items without complete fee/allocation rows keep today's state. */
+    private void settleSplitPaidSupplierItems(UUID orderId, String currency, OrderClient.OrderDto paid, List<PaymentIntent> funders) {
+        if (paid == null || paid.items() == null) return;
+        List<UUID> failed = paid.refundItemIds() == null ? List.of() : paid.refundItemIds();
+        boolean changed = false;
+        for (OrderClient.OrderItemDto i : paid.items()) {
+            if (failed.contains(i.orderItemId())) {
+                BigDecimal fee = i.effectiveServiceFee().min(ledgerService.serviceFeeBalance(orderId));
+                if (fee.signum() > 0 && !ledgerService.serviceFeeRefunded(orderId, i.orderItemId())) {
+                    changed |= SplitShares.refundFeePerPayer(orderId, i.orderItemId(), fee.setScale(2, java.math.RoundingMode.HALF_EVEN),
+                            currency, funders, allocationRepository, provider, ledgerService);
+                }
+                continue;
+            }
+            if (!"DUFFEL".equals(i.supplier()) || i.isTicketingPending()) continue; // pending: settled by settle-ticketed
+            EscrowItem e = escrowRepository.findByOrderItemId(i.orderItemId()).orElse(null);
+            if (e == null || e.getStatus() != EscrowStatus.HELD) continue;
+            if (SplitShares.settleToPaidSupplier(e, i.seatRefundAmount(), funders, allocationRepository, provider, ledgerService)) {
+                escrowRepository.saveAndFlush(e);
+                changed = true;
+            }
+        }
+        if (!changed) return;
+        SplitShares.applyStatus(funders, escrowRepository.findByOrderId(orderId), allocationRepository);
+        funders.forEach(intentRepository::saveAndFlush);
     }
 
     /**
@@ -747,7 +779,7 @@ public class PaymentIntentService {
                     allocationRepository.save(row);
                 }
             }
-            fundSplitIfComplete(intent.getOrderId(), order, paid == null || paid.data() == null ? null : paid.data().refundItemIds());
+            fundSplitIfComplete(intent.getOrderId(), order, paid == null ? null : paid.data());
             // 4.1 split: an item's provider part is the sum of its rows' parts (every share is its own payment)
             for (EscrowItem e : escrowRepository.findByOrderId(intent.getOrderId())) {
                 BigDecimal sum = allocationRepository.findByOrderIdAndOrderItemId(intent.getOrderId(), e.getOrderItemId()).stream()

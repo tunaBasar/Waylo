@@ -674,6 +674,65 @@ class SplitPaymentTest {
     }
 
     @Test
+    void hotelAndFailedFlight_twoPeople_fareAndFeeBackPerPayer_hotelHeld_12_21() {
+        OrderClient.OrderItemDto hotel = new OrderClient.OrderItemDto(itemId, "HOTEL", supplier, new BigDecimal("1000.00"), "TRY");
+        OrderClient.OrderItemDto air = flight(item2Id, "1670.00", "49.00", "INTERNAL");
+        givenItems(hotel, air);
+        // the last share's paid call: the ticket could not be issued
+        when(orderClient.markSharePaid(eq(orderId), eq(shareFriend), any())).thenReturn(new OrderClient.Envelope<>(true,
+                new OrderClient.OrderDto(orderId, owner, "CONFIRMED", "TRY", new BigDecimal("2719.00"), List.of(hotel, air), List.of(item2Id)), null));
+        pay(shareIntentAt(shareOwner, owner, "1359.50", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "1359.50", "1359.50"));
+
+        Map<UUID, BigDecimal> refunds = refundsByIntent();
+        assertThat(refunds).hasSize(2);
+        for (ShareItemAllocation row : rowsOf(item2Id)) {
+            assertThat(row.getStatus()).isEqualTo(EscrowStatus.REFUNDED);
+            assertThat(refunds.get(row.getPaymentIntentId())).isEqualByComparingTo(row.getAmount().add(row.getServiceFeeAmount()));
+        }
+        assertThat(refunds.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("1719.00");
+        assertThat(new LedgerService(ledgerRepo).serviceFeeBalance(orderId)).isEqualByComparingTo("0");
+        assertThat(escrowStore.stream().filter(e -> e.getOrderItemId().equals(itemId)).findFirst().orElseThrow().getStatus())
+                .isEqualTo(EscrowStatus.HELD);
+        assertThat(rowsOf(itemId)).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.HELD));
+        assertLedgerBalanced();
+        assertMoneyRule();
+        assertBreakdownBalanced();
+    }
+
+    @Test
+    void ticketedDuffelFlight_twoPeople_refusedSeat_settledPerPayerAtFunding_secondCallChangesNothing_12_21() {
+        OrderClient.OrderItemDto air = new OrderClient.OrderItemDto(itemId, "FLIGHT", flightSupplier, new BigDecimal("1670.00"), "TRY",
+                new BigDecimal("1670.00"), BigDecimal.ZERO, null, new BigDecimal("49.00"), null, null, "DUFFEL", false, null,
+                new BigDecimal("100.00"));
+        givenItems(air);
+        when(orderClient.markSharePaid(eq(orderId), eq(shareFriend), any())).thenReturn(new OrderClient.Envelope<>(true,
+                new OrderClient.OrderDto(orderId, owner, "CONFIRMED", "TRY", new BigDecimal("1719.00"), List.of(air), List.of()), null));
+        pay(shareIntentAt(shareOwner, owner, "859.50", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "859.50", "859.50"));
+
+        EscrowItem e = escrowStore.get(0);
+        assertThat(e.getStatus()).isEqualTo(EscrowStatus.RELEASED);
+        assertThat(e.getSettlementReason()).isEqualTo("TICKETING");
+        assertThat(e.getSeatRefundAmount()).isEqualByComparingTo("100.00");
+        verify(provider, times(2)).releaseItem(any());
+        verify(provider, times(2)).refundItem(any());
+        Map<UUID, BigDecimal> refunds = refundsByIntent();
+        assertThat(refunds).hasSize(2);
+        assertThat(refunds.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("100.00");
+        assertThat(rowsOf(itemId)).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.RELEASED));
+        int entries = ledgerStore.size();
+
+        escrowService.settleTicketed(itemId, new BigDecimal("100.00")); // second call
+        verify(provider, times(2)).releaseItem(any());
+        verify(provider, times(2)).refundItem(any());
+        assertThat(ledgerStore).hasSize(entries);
+        assertLedgerBalanced();
+        assertMoneyRule();
+        assertBreakdownBalanced();
+    }
+
+    @Test
     void itemCancelled_givesEveryPayerHisProportion_12_10() {
         // the live case of 31.12: 152.50 in two equal shares, hotel 112.50, bus 20.00, bus 20.00; one bus cancelled
         givenOrder(new OrderClient.OrderDto(orderId, owner, "PENDING", "TRY", new BigDecimal("152.50"), List.of(
