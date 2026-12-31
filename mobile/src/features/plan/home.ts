@@ -1,4 +1,6 @@
 /** Pure picks for the D103 home (PHOTO-LED-DESIGN-CONTRACT 2.1) from the popular city cards. */
+
+import { trT, type TFn } from '@/i18n/i18n';
 export type CityCard = { value: string; title: string; cover: string | null; credit: string | null; price: string; total: number | null };
 
 /** "Öne çıkan": the city with the most bookable hotels (discover total); ties keep list order. Null when no city has any. */
@@ -14,10 +16,10 @@ export function pickHero<T extends Pick<CityCard, 'value' | 'cover'>>(cards: T[]
 }
 
 /** Hero greeting: the first name of a signed-in user, guests get the planning line. */
-export function homeGreeting(user: { firstName?: string | null; name?: string | null; fullName?: string | null } | null): string {
-  if (!user) return 'Seyahatinizi planlayın';
+export function homeGreeting(user: { firstName?: string | null; name?: string | null; fullName?: string | null } | null, t: TFn = trT): string {
+  if (!user) return t('Seyahatinizi planlayın');
   const name = (user.firstName ?? user.name ?? user.fullName ?? '').trim().split(/\s+/)[0];
-  return name ? `Merhaba, ${name}` : 'Merhaba';
+  return name ? t('Merhaba, {name}', { name }) : t('Merhaba');
 }
 
 /** Cart badge text: nothing for an empty cart, 99+ above 99. */

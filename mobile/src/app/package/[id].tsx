@@ -29,11 +29,14 @@ import { dayMonthText, PLAN_CALENDAR_DAYS } from '@/features/plan/plan';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign } from '@/i18n/ForeignPrice';
 
 /** D118 package detail (contract section 7). A missing or unpublished package shows the not-found state. */
 export default function PackageDetail() {
   const router = useRouter();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const state = useAsync(() => packagesApi.get(id).catch((e) => {
     if (e instanceof ApiError && e.status === 404) return null;
@@ -43,12 +46,12 @@ export default function PackageDetail() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title={state.data?.title ?? 'Hazır paket'} onBack={back} />
+      <AppHeader title={state.data?.title ?? t('Hazır paket')} onBack={back} />
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <AsyncView<CuratedPackage | null> state={state} isEmpty={(d) => !d} emptyText={PACKAGE_NOT_FOUND_TEXT}>
+        <AsyncView<CuratedPackage | null> state={state} isEmpty={(d) => !d} emptyText={t(PACKAGE_NOT_FOUND_TEXT)}>
           {(pkg) => (pkg ? <Body pkg={pkg} /> : null)}
         </AsyncView>
-        {!state.loading && !state.error && !state.data ? <Button title="Tüm paketler" kind="secondary" onPress={() => router.replace('/packages' as Href)} /> : null}
+        {!state.loading && !state.error && !state.data ? <Button title={t('Tüm paketler')} kind="secondary" onPress={() => router.replace('/packages' as Href)} /> : null}
       </ScrollView>
     </View>
   );
@@ -58,6 +61,7 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
   const router = useRouter();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t, locale } = useT();
   const { startPackagePlan } = usePlan();
   const cart = useCart();
   const [today] = useState(() => istanbulTodayIso());
@@ -103,16 +107,16 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
         {cover ? <CoverCredit credit={pkg.hotel.coverCredit} /> : null}
         <View style={s.cardBody}>
           <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{pkg.title}</Text>
-          <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{creatorText(pkg)}</Text>
-          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${pkg.city} · ${nightsText(pkg.nights)}`}</Text>
+          <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{creatorText(pkg, t)}</Text>
+          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${pkg.city} · ${nightsText(pkg.nights, t)}`}</Text>
           <Text style={[type.bodyMd, { color: color.onSurface }]}>{pkg.summary}</Text>
           {pkg.description ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{pkg.description}</Text> : null}
         </View>
       </View>
 
       <View style={s.card}>
-        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{PACKAGE_INCLUDED_TITLE}</Text>
-        {includedLines(pkg).map((line) => (
+        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t(PACKAGE_INCLUDED_TITLE)}</Text>
+        {includedLines(pkg, t).map((line) => (
           <View key={line} style={s.line}>
             <MaterialCommunityIcons name="check" size={18} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
             <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{line}</Text>
@@ -121,17 +125,18 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
       </View>
 
       <View style={s.card}>
-        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Tarih ve kişi</Text>
-        {!bounds || !minDate ? <Muted>{PACKAGE_NO_DATE_TEXT}</Muted> : (
+        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Tarih ve kişi')}</Text>
+        {!bounds || !minDate ? <Muted>{t(PACKAGE_NO_DATE_TEXT)}</Muted> : (
           <>
-            <DateField label="Giriş tarihi" value={parseIsoDate(start ?? bounds.min) ?? minDate} minimumDate={minDate} onChange={onDate} />
-            {stay ? <Text style={[type.monoMd, { color: color.onSurface }]}>{`${dayMonthText(stay.checkIn)} - ${dayMonthText(stay.checkOut)} · ${nightsText(pkg.nights)}`}</Text> : null}
-            {bounds.max ? <Muted>{`Son giriş tarihi: ${dayMonthText(bounds.max)}`}</Muted> : null}
-            <Stepper label="Yetişkin" value={adults} min={1} max={maxAdultsFor(mode)} onChange={(n) => setAdults(clampAdults(n, mode))} />
-            {full ? <ErrorBanner message={PACKAGE_DATE_UNAVAILABLE_TEXT} /> : null}
-            {check?.state === 'ok' && check.total != null ? <Text style={[type.titleMd, { color: color.onSurface }]}>{stayFromText(check.total)}</Text> : null}
-            <Muted>{PACKAGE_PRICE_NOTE}</Muted>
-            <Button title={PACKAGE_PLAN_BUTTON} disabled={!start || full} onPress={plan} />
+            <DateField label={t('Giriş tarihi')} value={parseIsoDate(start ?? bounds.min) ?? minDate} minimumDate={minDate} onChange={onDate} />
+            {stay ? <Text style={[type.monoMd, { color: color.onSurface }]}>{`${dayMonthText(stay.checkIn, t)} - ${dayMonthText(stay.checkOut, t)} · ${nightsText(pkg.nights, t)}`}</Text> : null}
+            {bounds.max ? <Muted>{t('Son giriş tarihi: {date}', { date: dayMonthText(bounds.max, t) })}</Muted> : null}
+            <Stepper label={t('Yetişkin')} value={adults} min={1} max={maxAdultsFor(mode)} onChange={(n) => setAdults(clampAdults(n, mode))} />
+            {full ? <ErrorBanner message={t(PACKAGE_DATE_UNAVAILABLE_TEXT)} /> : null}
+            {check?.state === 'ok' && check.total != null ? <Text style={[type.titleMd, { color: color.onSurface }]}>{stayFromText(check.total, t, locale)}</Text> : null}
+            {check?.state === 'ok' && check.total != null ? <ApproxForeign amount={check.total} /> : null}
+            <Muted>{t(PACKAGE_PRICE_NOTE)}</Muted>
+            <Button title={t(PACKAGE_PLAN_BUTTON)} disabled={!start || full} onPress={plan} />
           </>
         )}
       </View>

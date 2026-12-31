@@ -1,4 +1,8 @@
 /** Car times that follow the trip's flights/buses (planner car step). Pure, unit tested. */
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import type { Branch, CartItem } from '@/api';
 import { fold } from '@/features/places/fold';
 
@@ -52,13 +56,15 @@ function addDaysIso(iso: string, n: number): string {
 export const hasUntimedLeg = (items: CartItem[]): boolean =>
   items.some((i) => (i.vertical === 'FLIGHT' || i.vertical === 'BUS') && !parseLocal(i.when?.departAt));
 
-export const DEFAULT_TIMES_NOTE = 'Saatler varsayılan değerlerdir, uçuş veya otobüs saatinize göre değiştirebilirsiniz.';
+export const DEFAULT_TIMES_NOTE = t('Saatler varsayılan değerlerdir, uçuş veya otobüs saatinize göre değiştirebilirsiniz.');
 
 /** "16.12 08:45" */
 const short = (d: Date) => `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 /** "Uçuşlarınıza göre ayarlandı: alış 16.12 08:45, teslim 18.12 07:50" */
-export const tripTimesNote = (t: { pickupAt: Date; returnAt: Date; mode: 'FLIGHT' | 'BUS' }): string =>
-  `${t.mode === 'BUS' ? 'Otobüs seferlerinize' : 'Uçuşlarınıza'} göre ayarlandı: alış ${short(t.pickupAt)}, teslim ${short(t.returnAt)}`;
+export const tripTimesNote = (tm: { pickupAt: Date; returnAt: Date; mode: 'FLIGHT' | 'BUS' }, t: TFn = trT): string => {
+  const values = { pickup: short(tm.pickupAt), return: short(tm.returnAt) };
+  return tm.mode === 'BUS' ? t('Otobüs seferlerinize göre ayarlandı: alış {pickup}, teslim {return}', values) : t('Uçuşlarınıza göre ayarlandı: alış {pickup}, teslim {return}', values);
+};
 
 /** Branch at the arrival point: an airport branch (name says Havalimanı/Havaalanı or the IATA code) or a bus-station branch. */
 export function arrivalBranch(branches: Branch[], mode: 'FLIGHT' | 'BUS', place: string): Branch | null {

@@ -152,7 +152,7 @@ export function duffelPassengersPayload(
 }
 
 /** "1. yolcu", "2. yolcu". */
-export const passengerTitle = (index: number): string => `${index + 1}. yolcu`;
+export const passengerTitle = (index: number, t: TFn = trT): string => t('{number}. yolcu', { number: index + 1 });
 
 /** Cart line of a group flight item: "Yolcular: Ayşe Yılmaz, Mehmet Yılmaz"; null for one passenger or no list. */
 export function passengerNamesText(request: Record<string, unknown>, t: TFn = trT): string | null {

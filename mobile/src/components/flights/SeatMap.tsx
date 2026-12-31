@@ -14,6 +14,10 @@ import {
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 
 const AISLE = 28;
 const GAP = space.xs;
@@ -24,7 +28,7 @@ const MAX_SEAT = MIN_TOUCH;
 const FRAME_PAD = space.xs;
 /** Width of the soft fade on the side of a wide Duffel cabin that has more seats. */
 const FADE = 32;
-export const SCROLL_HINT_TEXT = 'Kabinin devamı için yana kaydırın.';
+export const SCROLL_HINT_TEXT = t('Kabinin devamı için yana kaydırın.');
 
 const FACILITY_ICON: Record<FacilityKind, keyof typeof MaterialCommunityIcons.glyphMap> = {
   LAVATORY: 'human-male-female', GALLEY: 'silverware-fork-knife', CLOSET: 'hanger', STAIRS: 'stairs', BASSINET: 'baby-carriage',
@@ -37,16 +41,17 @@ function CabinBlock({ cabin, size, gap, priceText, renderSeat, bands }: {
   cabin: LayoutCabin; size: number; gap: number; priceText: string | null; renderSeat: SeatRender; bands: boolean;
 }) {
   const s = useStyles(makeStyles);
+  const { t, locale } = useT();
   const sectionWidth = (n: number) => n * size + Math.max(0, n - 1) * gap;
   const firstWing = cabin.rows.findIndex((r) => r.wing);
   const cell = (c: LayoutCell, key: string, stretch: boolean) => {
     if (c.kind === 'seat') return renderSeat(c.seat, key);
     if (c.kind === 'facility') {
       return (
-        <View key={key} accessible accessibilityLabel={FACILITY_LABEL[c.facility]}
+        <View key={key} accessible accessibilityLabel={t(FACILITY_LABEL[c.facility])}
           style={[s.facility, stretch ? { flex: 1, height: size } : { width: size, height: size }]}>
           <MaterialCommunityIcons name={FACILITY_ICON[c.facility]} size={16} color={s.facilityText.color as string} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text style={s.facilityText} numberOfLines={2} adjustsFontSizeToFit importantForAccessibility="no">{FACILITY_LABEL[c.facility]}</Text>
+          <Text style={s.facilityText} numberOfLines={2} adjustsFontSizeToFit importantForAccessibility="no">{t(FACILITY_LABEL[c.facility])}</Text>
         </View>
       );
     }
@@ -59,8 +64,8 @@ function CabinBlock({ cabin, size, gap, priceText, renderSeat, bands }: {
   return (
     <View style={s.cabin}>
       <View style={s.cabinHead} accessible accessibilityRole="header"
-        accessibilityLabel={`${seatTypeLabel(cabin.seatType)} kabini${priceText ? `, ${priceText}` : ''}`}>
-        <Text style={s.cabinName}>{seatTypeLabel(cabin.seatType)}</Text>
+        accessibilityLabel={priceText ? t('{cabin} kabini, {price}', { cabin: seatTypeLabel(cabin.seatType, t), price: priceText }) : t('{cabin} kabini', { cabin: seatTypeLabel(cabin.seatType, t) })}>
+        <Text style={s.cabinName}>{seatTypeLabel(cabin.seatType, t)}</Text>
         {priceText ? <Text style={s.cabinPrice}>{priceText}</Text> : null}
       </View>
       <View style={[s.row, bands && s.bandPad]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -73,11 +78,11 @@ function CabinBlock({ cabin, size, gap, priceText, renderSeat, bands }: {
       </View>
       {cabin.rows.map((r, ri) => (
         <View key={ri} style={s.rowWrap}>
-          {bands && ri === firstWing ? <Text style={s.wingCaption} importantForAccessibility="no">Kanat</Text> : null}
+          {bands && ri === firstWing ? <Text style={s.wingCaption} importantForAccessibility="no">{t('Kanat')}</Text> : null}
           {r.exitRow ? (
             <View style={s.exitLine} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text style={s.exitText}>Acil çıkış</Text>
-              <Text style={s.exitText}>Acil çıkış</Text>
+              <Text style={s.exitText}>{t('Acil çıkış')}</Text>
+              <Text style={s.exitText}>{t('Acil çıkış')}</Text>
             </View>
           ) : null}
           <View style={[s.row, bands && s.bandPad]}>
@@ -125,6 +130,7 @@ export interface SeatMapProps {
 export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
+  const { t, locale } = useT();
   const [active, setActive] = useState(0);
   const [width, setWidth] = useState(0);
   const layout = useMemo(() => layoutFromSeats(seats), [seats]);
@@ -151,7 +157,7 @@ export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
     const disabled = state === 'other' || state === 'occupied' || state === 'notAllowed';
     return (
       <Pressable key={key} accessibilityRole="button"
-        accessibilityLabel={layoutSeatA11yLabel(seat, internalSeatPriceText(state), state, owner, passengers)}
+        accessibilityLabel={layoutSeatA11yLabel(seat, internalSeatPriceText(state), state, owner, passengers, t, locale)}
         accessibilityState={{ selected: state === 'mine', disabled }} disabled={disabled} onPress={() => pick(seat, state)}
         style={[s.seat, look, { width: size, height: size, borderTopLeftRadius: size * 0.36, borderTopRightRadius: size * 0.36 }, state === 'notAllowed' && s.muted]}>
         <SeatMark state={state} color={fg} passengers={passengers} owner={owner} price={null} />
@@ -161,24 +167,24 @@ export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
 
   return (
     <View style={s.root}>
-      <Text accessibilityRole="header" style={s.title}>Koltuk seçimi (isteğe bağlı)</Text>
-      <Text style={s.hint}>Seçmezseniz koltuğunuz bilet düzenlenirken otomatik atanır.</Text>
+      <Text accessibilityRole="header" style={s.title}>{t('Koltuk seçimi (isteğe bağlı)')}</Text>
+      <Text style={s.hint}>{t('Seçmezseniz koltuğunuz bilet düzenlenirken otomatik atanır.')}</Text>
       {passengers > 1 ? (
         <View style={s.tabs} accessibilityRole="tablist">
           {chosen.map((seat, i) => {
             const on = i === current;
             return (
               <Pressable key={i} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                accessibilityLabel={`${i + 1}. yolcu, koltuk ${seat || 'otomatik'}`} onPress={() => setActive(i)} style={[s.tab, on && s.tabOn]}>
-                <Text style={[s.tabText, on && s.tabTextOn]}>{passengerSeatText(i, seat)}</Text>
+                accessibilityLabel={seat ? t('{number}. yolcu, koltuk {seat}', { number: i + 1, seat }) : t('{number}. yolcu, koltuk otomatik', { number: i + 1 })} onPress={() => setActive(i)} style={[s.tab, on && s.tabOn]}>
+                <Text style={[s.tabText, on && s.tabTextOn]}>{passengerSeatText(i, seat, t)}</Text>
               </Pressable>
             );
           })}
         </View>
       ) : (
-        <Text style={s.single}>{`Koltuğunuz: ${chosen[0] || 'Otomatik'}`}</Text>
+        <Text style={s.single}>{t('Koltuğunuz: {seat}', { seat: chosen[0] || t('Otomatik') })}</Text>
       )}
-      <Button kind="secondary" title="Koltuğu otomatik ata" disabled={(chosen[current] ?? '') === ''}
+      <Button kind="secondary" title={t('Koltuğu otomatik ata')} disabled={(chosen[current] ?? '') === ''}
         onPress={() => onChange(assignSeat(chosen, current, ''))} />
       <Legend items={internalLegend(passengers)} />
       <View style={s.frame} onLayout={onLayout}>
@@ -193,12 +199,13 @@ export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
 
 type LegendKey = 'free' | 'paid' | 'freeOfCharge' | 'mine' | 'other' | 'occupied' | 'notAllowed';
 const LEGEND_TEXT: Record<LegendKey, string> = {
-  free: 'Boş', freeOfCharge: 'Ücretsiz', paid: 'Ücretli', mine: 'Seçili', other: 'Diğer yolcu', occupied: 'Dolu', notAllowed: 'Tarifeye dahil değil',
+  free: t('Boş'), freeOfCharge: t('Ücretsiz'), paid: t('Ücretli'), mine: t('Seçili'), other: t('Diğer yolcu'), occupied: t('Dolu'), notAllowed: t('Tarifeye dahil değil'),
 };
 const internalLegend = (passengers: number): LegendKey[] => ['free', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied', 'notAllowed'];
 
 function Legend({ items }: { items: LegendKey[] }) {
   const s = useStyles(makeStyles);
+  const { t, locale } = useT();
   const { color } = useTheme();
   const look: Record<LegendKey, { box: ViewStyle[]; mark: ReactNode }> = {
     free: { box: [s.free], mark: null },
@@ -210,18 +217,18 @@ function Legend({ items }: { items: LegendKey[] }) {
     notAllowed: { box: [s.free, s.muted], mark: null },
   };
   return (
-    <View style={s.legend} accessible accessibilityLabel={`Açıklama: ${items.map((i) => LEGEND_TEXT[i].toLocaleLowerCase('tr-TR')).join(', ')}`}>
+    <View style={s.legend} accessible accessibilityLabel={t('Açıklama: {items}', { items: items.map((i) => t(LEGEND_TEXT[i]).toLocaleLowerCase(locale)).join(', ') })}>
       {items.map((i) => (
         <View key={i} style={s.legendItem}>
           <View style={[s.legendBox, ...look[i].box]} importantForAccessibility="no-hide-descendants">{look[i].mark}</View>
-          <Text style={s.legendText}>{LEGEND_TEXT[i]}</Text>
+          <Text style={s.legendText}>{t(LEGEND_TEXT[i])}</Text>
         </View>
       ))}
     </View>
   );
 }
 
-export const NO_SEAT_MAP_TEXT = 'Bu uçuşta koltuğunuzu havayolu check-in sırasında atar.';
+export const NO_SEAT_MAP_TEXT = t('Bu uçuşta koltuğunuzu havayolu check-in sırasında atar.');
 
 /** Soft fade from the frame colour to transparent, over the edge of a scrolled cabin. */
 function EdgeFade({ side, tint }: { side: 'left' | 'right'; tint: string }) {
@@ -262,6 +269,7 @@ export interface OfferSeatMapProps {
 export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, notice, passengers: paxCount = 1, exitBarred }: OfferSeatMapProps) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
+  const { t, locale } = useT();
   const passengers = Math.max(1, paxCount);
   const [paxTab, setPaxTab] = useState(0);
   const pax = Math.min(paxTab, passengers - 1);
@@ -281,10 +289,10 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
   const edges = scrollEdges(contentW, frameW, offset);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setOffset(e.nativeEvent.contentOffset.x);
 
-  const header = <Text accessibilityRole="header" style={s.title}>Koltuk seçimi (isteğe bağlı)</Text>;
+  const header = <Text accessibilityRole="header" style={s.title}>{t('Koltuk seçimi (isteğe bağlı)')}</Text>;
   if (loading) {
     return (
-      <View style={s.root} accessibilityLabel="Koltuk haritası yükleniyor" accessible>
+      <View style={s.root} accessibilityLabel={t('Koltuk haritası yükleniyor')} accessible>
         {header}
         <View style={[s.skeleton, { height: 20, width: '60%' }]} />
         <View style={[s.skeleton, { height: 220 }]} />
@@ -295,7 +303,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
     return (
       <View style={s.root}>
         {header}
-        <Text style={s.hint}>{NO_SEAT_MAP_TEXT}</Text>
+        <Text style={s.hint}>{t(NO_SEAT_MAP_TEXT)}</Text>
       </View>
     );
   }
@@ -309,14 +317,14 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
     const owner = seatOwner(bySeat, seat.seatNumber);
     const fg = state === 'mine' ? color.seatSelectedFg : state === 'other' ? color.onPrimaryContainer : color.onSurfaceVariant;
     const disabled = state !== 'free' && state !== 'mine';
-    const priceText = seat.price != null ? seatPriceText(seat.price) : null;
+    const priceText = seat.price != null ? seatPriceText(seat.price, t, locale) : null;
     return (
-      <Pressable key={key} accessibilityRole="button" accessibilityLabel={exitBlocked ? `Koltuk ${seat.seatNumber}, acil çıkış sırası. ${EXIT_ROW_TEXT}` : layoutSeatA11yLabel(seat, priceText, state, owner, passengers)}
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={exitBlocked ? t('Koltuk {number}, acil çıkış sırası. {note}', { number: seat.seatNumber, note: t(EXIT_ROW_TEXT) }) : layoutSeatA11yLabel(seat, priceText, state, owner, passengers, t, locale)}
         accessibilityState={{ selected: state === 'mine', disabled }} disabled={disabled}
         onPress={() => onChange(toggleOfferSeat(chosen, seg.segmentIndex, seat, pax))}
         style={[s.seat, state === 'mine' ? s.mine : state === 'other' ? s.other : state === 'occupied' ? s.occupied : s.free,
           { width: MIN_TOUCH, height: MIN_TOUCH, borderTopLeftRadius: MIN_TOUCH * 0.36, borderTopRightRadius: MIN_TOUCH * 0.36 }, exitBlocked && s.muted]}>
-        <SeatMark state={state} color={fg} passengers={passengers} owner={owner} price={seat.price != null && seat.price > 0 ? shortTry(seat.price) : null} />
+        <SeatMark state={state} color={fg} passengers={passengers} owner={owner} price={seat.price != null && seat.price > 0 ? shortTry(seat.price, locale) : null} />
       </Pressable>
     );
   };
@@ -325,7 +333,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
     <View style={s.root}>
       {header}
       {notice ? <Text style={s.notice} accessibilityLiveRegion="polite">{notice}</Text> : null}
-      {exitBarred?.[pax] && layoutSeats(layout).some((x) => x.exitRow) ? <Text style={s.hint}>{`${passengers > 1 ? `${pax + 1}. yolcu: ` : ''}${EXIT_ROW_TEXT}`}</Text> : null}
+      {exitBarred?.[pax] && layoutSeats(layout).some((x) => x.exitRow) ? <Text style={s.hint}>{passengers > 1 ? t('{number}. yolcu: {note}', { number: pax + 1, note: t(EXIT_ROW_TEXT) }) : t(EXIT_ROW_TEXT)}</Text> : null}
       {passengers > 1 ? (
         <View style={s.tabs} accessibilityRole="tablist">
           {Array.from({ length: passengers }, (_, i) => {
@@ -333,8 +341,8 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
             const seatHere = bySeat[i] ?? '';
             return (
               <Pressable key={i} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                accessibilityLabel={`${i + 1}. yolcu, koltuk ${seatHere || 'seçilmedi'}`} onPress={() => setPaxTab(i)} style={[s.tab, on && s.tabOn]}>
-                <Text style={[s.tabText, on && s.tabTextOn]}>{offerPassengerTabText(i, seatHere)}</Text>
+                accessibilityLabel={seatHere ? t('{number}. yolcu, koltuk {seat}', { number: i + 1, seat: seatHere }) : t('{number}. yolcu, koltuk seçilmedi', { number: i + 1 })} onPress={() => setPaxTab(i)} style={[s.tab, on && s.tabOn]}>
+                <Text style={[s.tabText, on && s.tabTextOn]}>{offerPassengerTabText(i, seatHere, t)}</Text>
               </Pressable>
             );
           })}
@@ -346,7 +354,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
             const on = g === seg;
             return (
               <Pressable key={g.segmentIndex} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setSegTab(i); setDeckTab(null); }} style={[s.tab, on && s.tabOn]}>
-                <Text style={[s.tabText, on && s.tabTextOn]}>{segmentTabText(g)}</Text>
+                <Text style={[s.tabText, on && s.tabTextOn]}>{segmentTabText(g, t)}</Text>
               </Pressable>
             );
           })}
@@ -358,7 +366,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
             const on = d === deck;
             return (
               <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setDeckTab(d)} style={[s.tab, on && s.tabOn]}>
-                <Text style={[s.tabText, on && s.tabTextOn]}>{DECK_LABEL(d)}</Text>
+                <Text style={[s.tabText, on && s.tabTextOn]}>{DECK_LABEL(d, t)}</Text>
               </Pressable>
             );
           })}
@@ -370,25 +378,25 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
             const g = segments.find((x) => x.segmentIndex === c.segmentIndex);
             const disclosures = g ? layoutSeats(layoutFromOffer(g)).find((x) => x.seatNumber === c.designator)?.disclosures ?? [] : [];
             const who = c.passengerIndex ?? 0;
-            const head = [passengers > 1 ? `${who + 1}. yolcu` : null, segments.length > 1 && g ? segmentTabText(g) : null].filter(Boolean).join(' · ');
+            const head = [passengers > 1 ? t('{number}. yolcu', { number: who + 1 }) : null, segments.length > 1 && g ? segmentTabText(g, t) : null].filter(Boolean).join(' · ');
             return (
               <View key={`${c.segmentIndex}-${who}`} style={s.summaryItem}>
                 {head ? <Text style={s.hint}>{head}</Text> : null}
-                <Text style={s.single}>{chosenSeatText(c.designator, c.price)}</Text>
+                <Text style={s.single}>{chosenSeatText(c.designator, c.price, t, locale)}</Text>
                 {disclosures.length > 0 ? (
                   <View>
-                    <Text style={s.noteHead}>Havayolunun notu</Text>
+                    <Text style={s.noteHead}>{t('Havayolunun notu')}</Text>
                     {disclosures.map((d, k) => <Text key={k} style={s.hint}>{d}</Text>)}
                   </View>
                 ) : null}
-                <Button kind="secondary" title="Koltuğu kaldırın" onPress={() => onChange(chosen.filter((x) => x !== c))} />
+                <Button kind="secondary" title={t('Koltuğu kaldırın')} onPress={() => onChange(chosen.filter((x) => x !== c))} />
               </View>
             );
           })}
         </View>
       ) : null}
       <Legend items={['free', 'freeOfCharge', 'paid', 'mine', ...(passengers > 1 ? ['other' as const] : []), 'occupied']} />
-      {edges.overflow ? <Text style={s.hint}>{SCROLL_HINT_TEXT}</Text> : null}
+      {edges.overflow ? <Text style={s.hint}>{t(SCROLL_HINT_TEXT)}</Text> : null}
       <View style={s.frame}>
         <View>
           <ScrollView horizontal contentContainerStyle={[s.scroll, edges.overflow && s.scrollPad]} showsHorizontalScrollIndicator={edges.overflow}

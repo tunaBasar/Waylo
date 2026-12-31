@@ -3,6 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable } from '@/components/Tap';
+import { useT } from '@/i18n/LanguageContext';
 import { FieldError } from '@/components/ui';
 import type { Suggestion } from '@/features/places/fold';
 import { MAX_SUGGESTIONS } from '@/features/places/api';
@@ -40,13 +41,14 @@ type Props = {
 export function PlaceField({ label, placeholder, value, onChangeText, fetchSuggestions, onSelect, selected, error, required, inFrame, recentKind, variant = 'field' }: Props) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const empty = !value.trim();
   const hero = variant === 'hero';
   return (
     <View style={s.wrap}>
       <Pressable accessibilityRole="button" accessibilityLabel={empty ? label : `${label}: ${value}`}
-        accessibilityHint={required ? 'Zorunlu alan. Arama sayfasını açar.' : 'Arama sayfasını açar.'}
+        accessibilityHint={required ? t('Zorunlu alan. Arama sayfasını açar.') : t('Arama sayfasını açar.')}
         onPress={() => setOpen(true)} style={[s.field, hero && s.fieldHero, inFrame && s.fieldInFrame, error && !inFrame ? { borderColor: color.error } : null]}>
         <MaterialCommunityIcons name={hero ? 'magnify' : 'map-marker-outline'} size={hero ? 24 : 20} color={hero ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
         <View style={{ flex: 1 }}>
@@ -70,6 +72,7 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
 }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const [rows, setRows] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -114,7 +117,7 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent>
       <SafeAreaView style={s.sheet} edges={['top', 'bottom']}>
         <View style={s.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={onClose} hitSlop={8} style={s.close}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Kapat')} onPress={onClose} hitSlop={8} style={s.close}>
             <MaterialCommunityIcons name="arrow-left" size={22} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
           </Pressable>
           <Text accessibilityRole="header" numberOfLines={1} style={s.headerTitle}>{label}</Text>
@@ -128,16 +131,16 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
             selectTextOnFocus={value.trim().length > 0}
             onSubmitEditing={() => { if (shown[0]) pick(shown[0]); }} />
           {value ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={clear} hitSlop={8} style={s.clear}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Aramayı temizle')} onPress={clear} hitSlop={8} style={s.clear}>
               <MaterialCommunityIcons name="close-circle" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
             </Pressable>
           ) : null}
         </View>
-        {active && loading ? <ActivityIndicator accessibilityLabel="Öneriler yükleniyor" color={color.primary} style={s.spinner} /> : null}
-        {active && failed ? <Text accessibilityRole="alert" style={s.muted}>Öneriler alınamadı. Bağlantınızı kontrol edip yeniden yazın.</Text> : null}
-        {active && !loading && !failed && done && rows.length === 0 ? <Text style={s.muted}>Sonuç yok. Farklı bir yazım deneyin.</Text> : null}
-        {!active && !q && !showRecent ? <Text style={s.muted}>Aramak için en az bir harf yazın.</Text> : null}
-        {showRecent ? <Text accessibilityRole="header" style={s.recentHead}>Son aramalar</Text> : null}
+        {active && loading ? <ActivityIndicator accessibilityLabel={t('Öneriler yükleniyor')} color={color.primary} style={s.spinner} /> : null}
+        {active && failed ? <Text accessibilityRole="alert" style={s.muted}>{t('Öneriler alınamadı. Bağlantınızı kontrol edip yeniden yazın.')}</Text> : null}
+        {active && !loading && !failed && done && rows.length === 0 ? <Text style={s.muted}>{t('Sonuç yok. Farklı bir yazım deneyin.')}</Text> : null}
+        {!active && !q && !showRecent ? <Text style={s.muted}>{t('Aramak için en az bir harf yazın.')}</Text> : null}
+        {showRecent ? <Text accessibilityRole="header" style={s.recentHead}>{t('Son aramalar')}</Text> : null}
         <FlatList data={shown} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" keyboardDismissMode="none"
           renderItem={({ item: r }) => (
             <Pressable accessibilityRole="button" accessibilityLabel={r.subtitle ? `${r.title}, ${r.subtitle}` : r.title}
@@ -201,13 +204,14 @@ const makeStyles = ({ color, type, radius, shadow }: Theme) => StyleSheet.create
 export function PlacePair({ first, second, onSwap, error }: { first: React.ReactNode; second: React.ReactNode; onSwap: () => void; error?: boolean }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   return (
     <View style={[s.frame, error && s.frameErrorBorder]}>
       {first}
       <View style={s.frameLine} />
       {second}
       <View style={s.frameSwap}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Yerleri değiştir" onPress={onSwap} style={[s.swap, s.swapOn]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Yerleri değiştir')} onPress={onSwap} style={[s.swap, s.swapOn]}>
           <MaterialCommunityIcons name="swap-vertical" size={22} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
       </View>
@@ -219,9 +223,10 @@ export function PlacePair({ first, second, onSwap, error }: { first: React.React
 export function SwapButton({ onPress }: { onPress: () => void }) {
   const { color } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   return (
     <View style={s.swapRow}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Yerleri değiştir" onPress={onPress} style={s.swap}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Yerleri değiştir')} onPress={onPress} style={s.swap}>
         <MaterialCommunityIcons name="swap-vertical" size={22} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
       </Pressable>
     </View>

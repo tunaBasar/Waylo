@@ -1,21 +1,25 @@
 /** D118 app-side pure helpers around the shared lib (curatedPackages.ts). No I/O, unit tested. */
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import type { CalendarDay } from '@/api';
 import { addDaysIso, inBounds, maxAdultsFor, PACKAGE_UNAVAILABLE_TEXT, type CuratedPackage, type PackagePreset } from './curatedPackages';
 
 /** Max cards of the Keşfet shelf. */
 export const PACKAGE_SHELF_SIZE = 6;
-export const PACKAGE_LIST_TITLE = 'Hazır paketler';
-export const PACKAGE_NOT_FOUND_TEXT = 'Paket bulunamadı veya artık yayında değil.';
-export const PACKAGE_EMPTY_TEXT = 'Şu anda yayında hazır paket yok.';
-export const PACKAGE_NO_DATE_TEXT = 'Bu paket için uygun giriş tarihi kalmadı.';
-export const PACKAGE_DATE_UNAVAILABLE_TEXT = 'Otel bu tarihlerde dolu. Başka bir giriş tarihi seçin.';
+export const PACKAGE_LIST_TITLE = t('Hazır paketler');
+export const PACKAGE_NOT_FOUND_TEXT = t('Paket bulunamadı veya artık yayında değil.');
+export const PACKAGE_EMPTY_TEXT = t('Şu anda yayında hazır paket yok.');
+export const PACKAGE_NO_DATE_TEXT = t('Bu paket için uygun giriş tarihi kalmadı.');
+export const PACKAGE_DATE_UNAVAILABLE_TEXT = t('Otel bu tarihlerde dolu. Başka bir giriş tarihi seçin.');
 
 /** "Konaklama 4.500 TL'den başlıyor". */
-export const stayFromText = (total: number): string =>
-  `Konaklama ${String(Math.round(total)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} TL'den başlıyor`;
+export const stayFromText = (total: number, t: TFn = trT, locale = 'tr-TR'): string =>
+  t("Konaklama {price} TL'den başlıyor", { price: String(Math.round(total)).replace(/\B(?=(\d{3})+(?!\d))/g, locale.startsWith('tr') ? '.' : ',') });
 
 /** "İstanbul · 3 gece" line of the card. */
-export const cityNightsText = (p: Pick<CuratedPackage, 'city' | 'nights'>): string => `${p.city} · ${p.nights} gece`;
+export const cityNightsText = (p: Pick<CuratedPackage, 'city' | 'nights'>, t: TFn = trT): string => t('{city} · {count} gece', { city: p.city, count: p.nights });
 
 /** Adults clamped to 1..maxAdultsFor(mode). */
 export function clampAdults(n: number, mode: CuratedPackage['transport']['mode']): number {

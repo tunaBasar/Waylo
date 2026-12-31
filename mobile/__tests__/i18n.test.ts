@@ -19,6 +19,13 @@ describe('i18n twins (DECISIONS-3112-CONTRACT 9.1)', () => {
     expect(dictionaryProblems(en as Record<string, unknown>)).toEqual([]);
   });
 
+  it('no English text has a Turkish letter or an em dash', () => {
+    const texts = Object.values(en as Record<string, unknown>).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v as Record<string, string>)));
+    const names = /Diyarbakır|Muğla|Nevşehir|Türkiye|Türkçe/g;
+    expect(texts.filter((t) => /[çğıöşüÇĞİÖŞÜ]/.test(t.replace(names, '')))).toEqual([]);
+    expect(texts.filter((t) => t.includes('—'))).toEqual([]);
+  });
+
   it('a key whose placeholders differ is caught', () => {
     expect(dictionaryProblems({ '{count} yolcu': '{n} passengers' })).toHaveLength(1);
     expect(dictionaryProblems({ '{count} gece': { one: '{count} night', other: 'nights' } })).toHaveLength(1);

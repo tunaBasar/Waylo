@@ -2,6 +2,10 @@
  * Trip context (TRIP-CONTEXT-CONTRACT): the last search or stay, used to prefill the other search forms.
  * Pure, no I/O. Places, dates and counts only: never names, e-mails, identity data or prices.
  */
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import { addDays, isoDate, parseIsoDate } from '@/features/dates';
 import { fold } from '@/features/places/fold';
 
@@ -211,14 +215,14 @@ export function carPrefill(t: Trip | null, now: Date, todayIso: string, branchCi
 export const hasPrefill = (p: object): boolean => Object.values(p).some((v) => v !== undefined);
 
 /** Contract section 4 copy. */
-export const TRIP_HINT_TEXT = 'Son aramanızdaki bilgilerle dolduruldu.';
-export const TRIP_CLEAR_TEXT = 'Temizle';
-export const TRIP_CLEAR_LABEL = 'Doldurulan bilgileri temizle';
+export const TRIP_HINT_TEXT = t('Son aramanızdaki bilgilerle dolduruldu.');
+export const TRIP_CLEAR_TEXT = t('Temizle');
+export const TRIP_CLEAR_LABEL = t('Doldurulan bilgileri temizle');
 
 /* ---------- Bus empty result (contract section 5, D108) ---------- */
 
-export const BUS_NO_ROUTE_TEXT = 'Bu güzergahta otobüs seferi bulunmuyor. Uçak ya da araç kiralama seçeneklerine bakın.';
-export const BUS_NO_DATE_TEXT = 'Bu tarihte otobüs yok.';
+export const BUS_NO_ROUTE_TEXT = t('Bu güzergahta otobüs seferi bulunmuyor. Uçak ya da araç kiralama seçeneklerine bakın.');
+export const BUS_NO_DATE_TEXT = t('Bu tarihte otobüs yok.');
 
 export type BusEmpty = { kind: 'ROUTE' } | { kind: 'DATE'; nearest: string | null } | { kind: 'UNKNOWN' };
 
@@ -233,11 +237,12 @@ export function busEmptyDecision(days: { date: string; minPrice: number | null }
   return { kind: 'DATE', nearest: nearest.date };
 }
 
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+// Turkish source keys, translated where shown.
+const MONTHS = [t('Ocak'), t('Şubat'), t('Mart'), t('Nisan'), t('Mayıs'), t('Haziran'), t('Temmuz'), t('Ağustos'), t('Eylül'), t('Ekim'), t('Kasım'), t('Aralık')];
+const WEEKDAYS = [t('Pazar'), t('Pazartesi'), t('Salı'), t('Çarşamba'), t('Perşembe'), t('Cuma'), t('Cumartesi')];
 
 /** "En yakın sefer: 19 Aralık Cuma". */
-export function nearestBusText(iso: string): string {
+export function nearestBusText(iso: string, t: TFn = trT): string {
   const d = parseIsoDate(iso);
-  return d ? `En yakın sefer: ${d.getDate()} ${MONTHS[d.getMonth()]} ${WEEKDAYS[d.getDay()]}` : `En yakın sefer: ${iso}`;
+  return t('En yakın sefer: {date}', { date: d ? `${d.getDate()} ${t(MONTHS[d.getMonth()])} ${t(WEEKDAYS[d.getDay()])}` : iso });
 }

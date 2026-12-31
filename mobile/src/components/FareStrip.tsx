@@ -5,13 +5,15 @@ import { fareChips, type FareChip, type FareDay } from '@/features/flights/fareS
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 type ScrollViewRef = ComponentRef<typeof ScrollView>;
 
 /** 7-day low-fare strip. Hidden by the caller on error; skeleton chips while `days` is null. */
 export function FareStrip({ days, selected, onSelect, emptyText, feePerPax = 0 }: { days: FareDay[] | null; selected: string; onSelect: (date: string) => void; emptyText?: string; /** 7.7: service fee per passenger */ feePerPax?: number }) {
   const s = useStyles(makeStyles);
-  const chips: FareChip[] | null = days ? fareChips(days, selected, emptyText, feePerPax) : null;
+  const { t, locale } = useT();
+  const chips: FareChip[] | null = days ? fareChips(days, selected, emptyText, feePerPax, t, locale) : null;
   const scrollRef = useRef<ScrollViewRef>(null);
   const viewWidth = useRef(0);
   const layouts = useRef<Record<string, { x: number; width: number }>>({});
@@ -26,7 +28,7 @@ export function FareStrip({ days, selected, onSelect, emptyText, feePerPax = 0 }
   }, []);
   useEffect(() => { if (hasChips) centre(selected); }, [selected, hasChips, centre]);
   return (
-    <ScrollView ref={scrollRef} onLayout={(e) => { viewWidth.current = e.nativeEvent.layout.width; centre(selected); }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} accessibilityLabel="Tarihe göre en düşük fiyatlar">
+    <ScrollView ref={scrollRef} onLayout={(e) => { viewWidth.current = e.nativeEvent.layout.width; centre(selected); }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} accessibilityLabel={t('Tarihe göre en düşük fiyatlar')}>
       {chips
         ? chips.map((c) => (
           <Pressable key={c.date} accessibilityRole="button" accessibilityLabel={c.label} accessibilityState={{ selected: c.selected }}
@@ -34,7 +36,7 @@ export function FareStrip({ days, selected, onSelect, emptyText, feePerPax = 0 }
             onPress={() => onSelect(c.date)} style={[s.chip, c.selected && s.chipSelected]}>
             <Text style={[s.day, c.selected && s.textSelected]}>{c.title}</Text>
             <Text style={[s.price, !c.hasPrice && s.none, c.selected && s.textSelected]}>{c.priceText}</Text>
-            {c.cheapest ? <Text style={[s.badge, c.selected && s.textSelected]}>En ucuz</Text> : null}
+            {c.cheapest ? <Text style={[s.badge, c.selected && s.textSelected]}>{t('En ucuz')}</Text> : null}
           </Pressable>
         ))
         : Array.from({ length: 7 }, (_, i) => <View key={i} style={[s.chip, s.skeleton]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />)}

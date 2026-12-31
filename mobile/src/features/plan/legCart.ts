@@ -1,5 +1,6 @@
 /** Which offers of a planner flight leg are already in the cart (display only, CUSTOMER-EXTRAS-CONTRACT.md section 5). */
 import type { CartItem, CartTrip } from '@/api';
+import { trT, type TFn } from '@/i18n/i18n';
 import { fmtLocal } from '@/features/format';
 import { passengerCountText, tripPassengers } from '@/features/flights/passengers';
 import { cabinLabel } from '@/features/results/filters';
@@ -47,7 +48,7 @@ export function legCartTotal(items: CartItem[], offers: LegOffer[]): { total: nu
 }
 
 /** "Sepette: WD5335 11:45 Ekonomi" (", 2 yolcu" for a group, old trips without a count mean 1), one entry per matching cart item. Null when none. */
-export function legInCart(items: CartItem[], offers: LegOffer[]): { text: string } | null {
+export function legInCart(items: CartItem[], offers: LegOffer[], t: TFn = trT): { text: string } | null {
   const parts: string[] = [];
   for (const i of items) {
     const offer = offers.find((o) => sameTrip(i, o));
@@ -55,7 +56,7 @@ export function legInCart(items: CartItem[], offers: LegOffer[]): { text: string
     const d = localDayTime(offer.departureTime);
     const cabin = i.trip?.cabin ?? offer.cabin;
     const count = tripPassengers(i.trip);
-    parts.push(`${offer.flightNumber}${d ? ` ${d.time}` : ''}${cabin ? ` ${cabinLabel(cabin)}` : ''}${count > 1 ? `, ${passengerCountText(count)}` : ''}`);
+    parts.push(`${offer.flightNumber}${d ? ` ${d.time}` : ''}${cabin ? ` ${t(cabinLabel(cabin))}` : ''}${count > 1 ? `, ${passengerCountText(count, t)}` : ''}`);
   }
-  return parts.length ? { text: `Sepette: ${parts.join(', ')}` } : null;
+  return parts.length ? { text: t('Sepette: {items}', { items: parts.join(', ') }) } : null;
 }

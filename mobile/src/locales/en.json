@@ -12,8 +12,6 @@
   "· Aktarmasız": "· Direct",
   "\"Beni hatırla\" ne işe yarar?": "What does \"Remember me\" do?",
   "(ertesi gün)": "(next day)",
-  "{a11y}, adedi artırın": "{a11y}, increase the quantity",
-  "{a11y}, adedi azaltın": "{a11y}, decrease the quantity",
   "{adults} yetişkin": {
     "one": "{adults} adult",
     "other": "{adults} adults"
@@ -23,19 +21,9 @@
     "other": "{adults} adults{ocuk}"
   },
   "{age} · {age2} yaş": "{age} · {age2} years old",
-  "{age} yaş": {
-    "one": "{age} year old",
-    "other": "{age} years old"
-  },
   "{amount} iade edildi.": "{amount} refunded.",
   "{amount} iade edilecek": "{amount} will be refunded",
   "{area} bölgesinde aramanıza uygun otel bulunamadı, {city} içindeki otelleri gösteriyoruz.": "We found no hotels for your search in {area}, so we are showing the hotels in {city}.",
-  "{arrivalTime} · Aktarmasız": "{arrivalTime} · Direct",
-  "{c} çocuk": {
-    "one": "{c} child",
-    "other": "{c} children"
-  },
-  "{CARD_ADULTS} yetişkin · {nights} gece konaklama {amount} {unit}'den": "{CARD_ADULTS} adults · {nights}-night stay from {amount} {unit}",
   "{childAges} çocuk": {
     "one": "{childAges} child",
     "other": "{childAges} children"
@@ -108,10 +96,6 @@
   "{d} gün {h} saat": "{d} d {h} h",
   "{d} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {d} days",
   "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
-  "{dayCount} gün": {
-    "one": "{dayCount} day",
-    "other": "{dayCount} days"
-  },
   "{days} gün sonra": {
     "one": "in {days} day",
     "other": "in {days} days"
@@ -140,10 +124,6 @@
     "one": "The location of {n} hotel has not been added yet; it is in the list.",
     "other": "The location of {n} hotels has not been added yet; they are in the list."
   },
-  "{n} satış": {
-    "one": "{n} sale",
-    "other": "{n} sales"
-  },
   "{n} yetişkin": {
     "one": "{n} adult",
     "other": "{n} adults"
@@ -154,10 +134,6 @@
   "{name} isteğini kabul et": "Accept the request from {name}",
   "{name} isteğini reddet": "Decline the request from {name}",
   "{name}, {city}": "{name}, {city}",
-  "{partySize} kişi": {
-    "one": "{partySize} person",
-    "other": "{partySize} people"
-  },
   "{prefix} {label}": "{prefix} {label}",
   "{score} / 5 ({count} değerlendirme)": {
     "one": "{score} / 5 ({count} review)",
@@ -297,7 +273,6 @@
   "Bebek": "Infant",
   "Bebek (0-2 yaş, kucakta)": "Infant (0-2 years, on lap)",
   "Bebek beşiği": "Baby cot",
-  "Bebek kucakta yolculuk eder.": "The infant travels on an adult's lap.",
   "Bebek yatağı": "Baby cot",
   "Bekleyen davet yok.": "No pending invitations.",
   "Belçika": "Belgium",
@@ -516,7 +491,6 @@
   "Dönüş uçuşu seçilmedi": "No return flight chosen",
   "Dönüşü seç": "Choose the return",
   "Dönüşü sonra seçerim": "I will choose the return later",
-  "Dönüşünüz {day}, otel çıkışınız {checkOut}: son gece otelde kalmazsınız.": "You return on {day} and check out of the hotel on {checkOut}: you do not stay at the hotel the last night.",
   "Durum": "Status",
   "Durum alınamadı.": "The status could not be loaded.",
   "Düzeltme": "Correction",
@@ -701,7 +675,6 @@
   "Hazır paket: {title}": "Ready-made package: {title}",
   "Hazır paketler": "Ready-made packages",
   "Hazırlanıyor...": "Preparing...",
-  "Hazırlayan: {creatorName}": "Prepared by: {creatorName}",
   "Hazırlayan: Waylo": "Prepared by: Waylo",
   "Haziran": "June",
   "Henüz favori oteliniz yok.": "You have no favourite hotels yet.",
@@ -873,7 +846,6 @@
   "Kodu tekrar gönder": "Send the code again",
   "Koltuğu kaldırın": "Remove the seat",
   "Koltuğu otomatik ata": "Assign a seat automatically",
-  "Koltuk": "Seat",
   "Koltuk {seat}": "Seat {seat}",
   "Koltuk {seat} cinsiyet {gender}": "Seat {seat} gender {gender}",
   "Koltuk {seat} doğum tarihi": "Seat {seat} date of birth",
@@ -886,13 +858,11 @@
   "Koltuk {seat}, dolu, {gender} yolcu": "Seat {seat}, taken, {gender} passenger",
   "Koltuk {seat}, seçili": "Seat {seat}, selected",
   "Koltuk {seatNo}": "Seat {seatNo}",
-  "Koltuk {seatNumber}, acil çıkış sırası. {EXIT_ROW_TEXT}": "Seat {seatNumber}, emergency exit row. {EXIT_ROW_TEXT}",
   "Koltuk haritası alınamadı.": "The seat map could not be loaded.",
   "Koltuk seç": "Choose a seat",
   "Koltuk seçimi (isteğe bağlı)": "Seat choice (optional)",
   "Koltuk seçmeden önce cinsiyet:": "Gender before choosing a seat:",
   "Koltuk seçmeden önce yolcunun cinsiyetini seçin.": "Choose the passenger's gender before choosing a seat.",
-  "Koltuklar": "Seats",
   "Kompakt": "Compact",
   "Konu": "Topic",
   "Konu boş olamaz.": "The topic cannot be empty.",
@@ -987,7 +957,6 @@
   "Otel rezervasyonunu ne zamana kadar ücretsiz iptal edebilirim?": "Until when can I cancel a hotel booking for free?",
   "Otel sepetinize eklenir": "The hotel is added to your cart",
   "Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.": "The hotel may have been unpublished or not published yet.",
-  "Otele {day} saat {arriveAt} sonra varırsınız, {checkIn} gecesi yolda geçer.": "You reach the hotel on {day} after {arriveAt}, the night of {checkIn} is spent travelling.",
   "Oteli görün": "See the hotel",
   "Otelin konumu: {where}. Haritada açın": "Hotel location: {where}. Open in the map",
   "Otelin konumu. Haritada açın": "Hotel location. Open in the map",
@@ -999,7 +968,6 @@
   "Otobüs": "Bus",
   "OTOBÜS": "BUS",
   "Otobüs {route}": "Bus {route}",
-  "Otobüs {title}": "Bus {title}",
   "Otobüs bileti satın alırken girdiğiniz yolcu bilgileri 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aşağıdaki amaçlarla işlenir.": "The passenger details you enter when buying a bus ticket are processed under the Personal Data Protection Law No. 6698 (KVKK) for the purposes below.",
   "Otobüs bileti satışı henüz açık değil.": "Bus ticket sales are not open yet.",
   "Otobüs biletimi iptal edersem ne olur?": "What happens if I cancel my bus ticket?",
@@ -1080,8 +1048,6 @@
   "Per": "Thu",
   "Perşembe": "Thursday",
   "Plan": "Plan",
-  "Planınızda {join} var: {p} koltuk seçin.{eder}": "Your plan has {join}: choose {p} seats.{eder}",
-  "Planınızda {needed} kişi için koltuk gerekiyor, bu seferde {chosen} koltuk seçtiniz.": "Your plan needs seats for {needed} people, you chose {chosen} seats on this trip.",
   "Platform yöneticisi hesabı ile satın alma yapılamaz, müşteri hesabı kullanın.": "Purchases cannot be made with a platform administrator account, use a customer account.",
   "Platform yöneticisi hesabı ile satın alma yapılamaz.": "Purchases cannot be made with a platform administrator account.",
   "Polonya": "Poland",
@@ -1140,7 +1106,6 @@
   "Seçilen koltuk başka bir yolcu tarafından alındı, başka koltuk seçin.": "The chosen seat was taken by another passenger, choose another seat.",
   "Seçilen koltuk bu teklifin kabininde değil.": "The chosen seat is not in this offer's cabin.",
   "Seçili": "Selected",
-  "seçilmedi": "not chosen",
   "Seçilmedi": "Not chosen",
   "seçiminiz": "your choice",
   "Seçin": "Choose",
@@ -1295,10 +1260,6 @@
   "Test havayolu": "Test airline",
   "Test modu: gerçek bilet kesilmez": "Test mode: no real ticket is issued",
   "Toplam": "Total",
-  "Toplam · {partySize} kişi": {
-    "one": "Total · {partySize} person",
-    "other": "Total · {partySize} people"
-  },
   "Toplam ({count} koltuk)": {
     "one": "Total ({count} seat)",
     "other": "Total ({count} seats)"
@@ -1324,7 +1285,6 @@
   "Uçuş": "Flight",
   "UÇUŞ": "FLIGHT",
   "Uçuş {route}": "Flight {route}",
-  "Uçuş {title}": "Flight {title}",
   "Uçuş için online check-in ne zaman açılır?": "When does online check-in open for a flight?",
   "Uçuş rezervasyonunuz havayolunun ücret kurallarına ve Taşıma Koşullarına tabidir. Verdiğiniz bilgiler, rezervasyonunuzun işlenebilmesi için havayoluna iletilir.": "Your flight booking is subject to the airline's fare rules and Conditions of Carriage. The details you give are passed to the airline so that your booking can be processed.",
   "Uçuş saatleri değişti, lütfen yeniden arama yapın.": "The flight times have changed, please search again.",
@@ -1513,5 +1473,146 @@
   "{party} için": "for {party}",
   "{weight} kg kabin bagajı": "{weight} kg cabin bag",
   "İade edilebilir (ceza {amount})": "Refundable (fee {amount})",
-  "İade tutarı: {amount}. Hizmet bedeli iade edilmez.": "Refund amount: {amount}. The service fee is not refunded."
+  "İade tutarı: {amount}. Hizmet bedeli iade edilmez.": "Refund amount: {amount}. The service fee is not refunded.",
+  "1-2 ay sonra": "1 to 2 months later",
+  "1.500 TL'ye kadar": "Up to 1,500 TL",
+  "2-3 ay sonra": "2 to 3 months later",
+  "3.000 TL'ye kadar": "Up to 3,000 TL",
+  "5.000 TL'ye kadar": "Up to 5,000 TL",
+  "Adım {number} / {total}: {label}.": "Step {number} of {total}: {label}.",
+  "Adım {number} / {total}: {label}. Tamamlanan: {done}.": "Step {number} of {total}: {label}. Completed: {done}.",
+  "Araç: {branch} · konaklama boyunca": "Car: {branch} · for your whole stay",
+  "Araç: {branch} · {category} · konaklama boyunca": "Car: {branch} · {category} · for your whole stay",
+  "Açıklama: {items}": "Legend: {items}",
+  "Bebek, kucakta": "Infant, on lap",
+  "Ct": "Sa",
+  "Cu": "Fr",
+  "Dönüşünüz {date}, otel çıkışınız {checkout}: son gece otelde kalmazsınız.": "Your return is on {date} and your hotel check-out is on {checkout}: you will not spend the last night at the hotel.",
+  "E-posta (yolcunun kendi adresi)": "Email (the passenger's own address)",
+  "En yakın sefer: {date}": "Next trip: {date}",
+  "Fiyatlar {count} oda için toplamdır.": {
+    "one": "Prices are the total for {count} room.",
+    "other": "Prices are the total for {count} rooms."
+  },
+  "Gidiş: {summary}": "Outbound: {summary}",
+  "Hazırlayan: {name}": "Prepared by: {name}",
+  "Koltuk {number}, acil çıkış sırası. {note}": "Seat {number}, exit row. {note}",
+  "Koltuk: {seats}": "Seat: {seats}",
+  "Koltuklar: {seats}": "Seats: {seats}",
+  "Koltuğunuz: {seat}": "Your seat: {seat}",
+  "Konaklama {price} TL'den başlıyor": "Stays from {price} TL",
+  "Nereden: {place}": "From: {place}",
+  "Nereye: {place}": "To: {place}",
+  "Otel sepete eklenemedi: sepetiniz dolu.": "The hotel could not be added: your cart is full.",
+  "Otel: {hotel} · {room} · {nights}": "Hotel: {hotel} · {room} · {nights}",
+  "Otele {date} saat {time} sonra varırsınız, {night} gecesi yolda geçer.": "You arrive at the hotel on {date} after {time}, so the night of {night} is spent on the road.",
+  "Otobüs seferlerinize göre ayarlandı: alış {pickup}, teslim {return}": "Adjusted to your bus trips: pick-up {pickup}, return {return}",
+  "Pe": "Th",
+  "Planınızda {needed} kişi için koltuk gerekiyor, bu seferde {count} koltuk seçtiniz.": {
+    "one": "Your plan needs seats for {needed} people. You chose {count} seat on this trip.",
+    "other": "Your plan needs seats for {needed} people. You chose {count} seats on this trip."
+  },
+  "Planınızda {party} var: {count} koltuk seçin.": {
+    "one": "Your plan has {party}: choose {count} seat.",
+    "other": "Your plan has {party}: choose {count} seats."
+  },
+  "Planınızda {party} var: {count} koltuk seçin. Bebek kucakta yolculuk eder.": {
+    "one": "Your plan has {party}: choose {count} seat. The infant travels on a lap.",
+    "other": "Your plan has {party}: choose {count} seats. The infant travels on a lap."
+  },
+  "Pt": "Mo",
+  "Pz": "Su",
+  "Sa": "Tu",
+  "Sepette: {items}": "In the cart: {items}",
+  "Son giriş tarihi: {date}": "Latest check-in date: {date}",
+  "Toplam · {count} kişi": {
+    "one": "Total · {count} person",
+    "other": "Total · {count} people"
+  },
+  "Uçuşlarınıza göre ayarlandı: alış {pickup}, teslim {return}": "Adjusted to your flights: pick-up {pickup}, return {return}",
+  "Yolcular: {names}": "Passengers: {names}",
+  "dolu": "taken",
+  "en fazla {amount} TL/gece": "up to {amount} TL per night",
+  "hizmet bedeli dahil": "service fee included",
+  "orta": "middle",
+  "otel": "hotel",
+  "saat {time}": "at {time}",
+  "saat {time}, varsayılan": "at {time}, default",
+  "sepette": "in the cart",
+  "{adults} yetişkin · {count} gece konaklama {price}'den": {
+    "one": "{adults} adults · {count} night stay from {price}",
+    "other": "{adults} adults · {count} nights stay from {price}"
+  },
+  "{area} ({city}) otelleri": "Hotels in {area} ({city})",
+  "{cabin} kabini": "{cabin} cabin",
+  "{cabin} kabini, {price}": "{cabin} cabin, {price}",
+  "{cabin} · {count} boş koltuk": {
+    "one": "{cabin} · {count} seat available",
+    "other": "{cabin} · {count} seats available"
+  },
+  "{cabin} · {count} boş koltuk · kişi başı fiyat": {
+    "one": "{cabin} · {count} seat available · price per person",
+    "other": "{cabin} · {count} seats available · price per person"
+  },
+  "{city} otelleri": "Hotels in {city}",
+  "{city} tatili": "{city} holiday",
+  "{city} · {count} gece": {
+    "one": "{city} · {count} night",
+    "other": "{city} · {count} nights"
+  },
+  "{count} aktarma": {
+    "one": "{count} stop",
+    "other": "{count} stops"
+  },
+  "{count} aktarma ({stops})": {
+    "one": "{count} stop ({stops})",
+    "other": "{count} stops ({stops})"
+  },
+  "{count} gece · {from} - {to}": {
+    "one": "{count} night · {from} - {to}",
+    "other": "{count} nights · {from} - {to}"
+  },
+  "{count} gün": {
+    "one": "{count} day",
+    "other": "{count} days"
+  },
+  "{count} kişi": {
+    "one": "{count} person",
+    "other": "{count} people"
+  },
+  "{count} satış": {
+    "one": "{count} sale",
+    "other": "{count} sales"
+  },
+  "{count} x valiz": "{count} x suitcase",
+  "{count} x {weight} kg valiz": "{count} x {weight} kg suitcase",
+  "{date}, dolu": "{date}, booked",
+  "{day}, {status}": "{day}, {status}",
+  "{label}, adedi artırın": "{label}, increase quantity",
+  "{label}, adedi azaltın": "{label}, decrease quantity",
+  "{label}: {count} adet": {
+    "one": "{label}: {count} piece",
+    "other": "{label}: {count} pieces"
+  },
+  "{name}, gecelik {price}'den": "{name}, from {price} per night",
+  "{number}. bebeğin yaşı": "Infant {number} age",
+  "{number}. yolcu": "Passenger {number}",
+  "{number}. yolcu adı": "Passenger {number} first name",
+  "{number}. yolcu doğum tarihi": "Passenger {number} date of birth",
+  "{number}. yolcu koltuk {seat}, {price}": "Passenger {number} seat {seat}, {price}",
+  "{number}. yolcu soyadı": "Passenger {number} last name",
+  "{number}. yolcu · {seat}": "Passenger {number} · {seat}",
+  "{number}. yolcu · {type}": "Passenger {number} · {type}",
+  "{number}. yolcu · {type} ({age})": "Passenger {number} · {type} ({age})",
+  "{number}. yolcu, koltuk otomatik": "Passenger {number}, seat automatic",
+  "{number}. yolcu, koltuk seçilmedi": "Passenger {number}, no seat chosen",
+  "{number}. yolcu, koltuk {seat}": "Passenger {number}, seat {seat}",
+  "{number}. yolcu: {name}": "Passenger {number}: {name}",
+  "{number}. yolcu: {note}": "Passenger {number}: {note}",
+  "{number}. çocuğun yaşı": "Child {number} age",
+  "{price}'den": "from {price}",
+  "{price}'den başlayan toplam": "Total from {price}",
+  "{product} sepete eklendi": "{product} added to cart",
+  "{weight} kg valiz": "{weight} kg suitcase",
+  "İçerik: {items}": "Includes: {items}"
 }

@@ -22,6 +22,10 @@ import { flightsApi } from '@/features/flights/api';
 import { effectiveFee } from '@/features/flights/serviceFee';
 import { MIN_TOUCH, PAGE_MARGIN, space, type Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const ICON: Record<RowKind, IconName> = {
@@ -29,11 +33,12 @@ const ICON: Record<RowKind, IconName> = {
 };
 const TABS = ['Plan', 'Otel', 'Ulaşım', 'Bütçe'] as const;
 type TabKey = (typeof TABS)[number];
-const FEE_INCLUDED = 'Hizmet bedeli dahil';
+const FEE_INCLUDED = t('Hizmet bedeli dahil');
 
 export default function TripPlanScreen() {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const cart = useCart();
@@ -51,25 +56,25 @@ export default function TripPlanScreen() {
 
   const feeState = useAsync(() => flightsApi.serviceFee(), []);
   const feePerPassenger = effectiveFee(feeState.data);
-  const t = useMemo(() => buildTimeline(cart.items, { adults: info.data?.adults ?? plan?.adults ?? null, feePerPassenger }), [cart.items, info.data?.adults, plan?.adults, feePerPassenger]);
+  const tl = useMemo(() => buildTimeline(cart.items, { adults: info.data?.adults ?? plan?.adults ?? null, feePerPassenger, t }), [cart.items, info.data?.adults, plan?.adults, feePerPassenger, t]);
   const hotel = info.data?.hotel ?? null;
   const city = hotel?.city ?? plan?.hotel?.city ?? plan?.city ?? null;
   const cover = hotel ? hotelCoverUrl(API_URL, hotel) : null;
   const credit = hotel ? creditLine(hotel.coverCredit) : null;
-  const title = city ? `${city} tatili` : 'Seyahatiniz';
-  const summary = summaryLine(t);
-  const totalLabel = (t.partySize ? `Toplam · ${t.partySize} kişi` : 'Toplam') + (t.serviceFee > 0 ? ` · ${FEE_INCLUDED}` : '');
+  const title = city ? t('{city} tatili', { city }) : t('Seyahatiniz');
+  const summary = summaryLine(tl, t);
+  const totalLabel = (tl.partySize ? t('Toplam · {count} kişi', { count: tl.partySize }) : t('Toplam')) + (tl.serviceFee > 0 ? ` · ${t(FEE_INCLUDED)}` : '');
   const goCart = () => router.navigate('/cart' as Href);
   const back = () => (router.canGoBack() ? router.back() : goCart());
 
   const filter = (rows: TimelineRow[]) => (tab === 'Otel' ? rows.filter((r) => r.group === 'HOTEL') : tab === 'Ulaşım' ? rows.filter((r) => r.group === 'TRANSPORT') : rows);
-  const days = t.days.map((d) => ({ ...d, shown: filter(d.rows) })).filter((d) => tab === 'Plan' || d.shown.length > 0);
-  const undated = filter(t.undated);
+  const days = tl.days.map((d) => ({ ...d, shown: filter(d.rows) })).filter((d) => tab === 'Plan' || d.shown.length > 0);
+  const undated = filter(tl.undated);
 
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Seyahat planı" onBack={back} />
+      <AppHeader title={t('Seyahat planı')} onBack={back} />
       <ScrollView contentContainerStyle={[s.content, { paddingBottom: STICKY_ACTION_BAR_HEIGHT + insets.bottom + space.xl }]}>
         <View style={[s.hero, !cover && s.heroPlain]} accessible accessibilityLabel={`${title}. ${summary}`}>
           {cover ? <Image source={{ uri: cover }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no" /> : null}
@@ -87,7 +92,7 @@ export default function TripPlanScreen() {
             return (
               <Tap key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(k)} tone={on ? 'onColor' : 'surface'}
                 style={[s.tab, on && { backgroundColor: color.primary }]}>
-                <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurfaceVariant }]}>{k}</Text>
+                <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurfaceVariant }]}>{t(k)}</Text>
               </Tap>
             );
           })}
@@ -95,31 +100,31 @@ export default function TripPlanScreen() {
 
         {tab === 'Bütçe' ? (
           <View style={s.card}>
-            {t.budget.map((b) => (
+            {tl.budget.map((b) => (
               <View key={b.itemId} style={s.budgetRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{verticalText(b.vertical)}</Text>
+                  <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t(verticalText(b.vertical))}</Text>
                   <Text style={[type.bodyMd, { color: color.onSurface }]}>{b.title}</Text>
                 </View>
-                {b.amount != null && b.currency ? <Price amount={b.amount} currency={b.currency} size="sm" /> : <Muted>Fiyat sepette</Muted>}
+                {b.amount != null && b.currency ? <Price amount={b.amount} currency={b.currency} size="sm" /> : <Muted>{t('Fiyat sepette')}</Muted>}
               </View>
             ))}
-            {t.serviceFee > 0 && t.total ? (
+            {tl.serviceFee > 0 && tl.total ? (
               <View style={s.budgetRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Uçuş</Text>
-                  <Text style={[type.bodyMd, { color: color.onSurface }]}>Hizmet bedeli</Text>
+                  <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Uçuş')}</Text>
+                  <Text style={[type.bodyMd, { color: color.onSurface }]}>{t('Hizmet bedeli')}</Text>
                 </View>
-                <Price amount={t.serviceFee} currency={t.total.currency} size="sm" />
+                <Price amount={tl.serviceFee} currency={tl.total.currency} size="sm" />
               </View>
             ) : null}
-            {t.total ? (
+            {tl.total ? (
               <View style={[s.budgetRow, s.budgetTotal]}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[type.titleMd, { color: color.onSurface }]}>{t.partySize ? `Toplam · ${t.partySize} kişi` : 'Toplam'}</Text>
-                  {t.serviceFee > 0 ? <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{FEE_INCLUDED}</Text> : null}
+                  <Text style={[type.titleMd, { color: color.onSurface }]}>{tl.partySize ? t('Toplam · {count} kişi', { count: tl.partySize }) : t('Toplam')}</Text>
+                  {tl.serviceFee > 0 ? <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t(FEE_INCLUDED)}</Text> : null}
                 </View>
-                <Price amount={t.total.amount} currency={t.total.currency} />
+                <Price amount={tl.total.amount} currency={tl.total.currency} />
               </View>
             ) : null}
           </View>
@@ -128,28 +133,28 @@ export default function TripPlanScreen() {
             {days.map((d) => (
               <View key={d.date} style={s.day}>
                 <Text style={[type.titleMd, { color: color.onSurface }]} {...subHeading}>
-                  {`Gün ${d.index}  `}
+                  {`${t('Gün {index}', { index: d.index })}  `}
                   <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{d.label}</Text>
                 </Text>
-                {d.shown.length === 0 ? <Text style={[type.bodyMd, s.free, { color: color.onSurfaceVariant }]}>{FREE_DAY_TEXT}</Text> : null}
+                {d.shown.length === 0 ? <Text style={[type.bodyMd, s.free, { color: color.onSurfaceVariant }]}>{t(FREE_DAY_TEXT)}</Text> : null}
                 {d.shown.map((r, idx) => <Row key={r.key} row={r} last={idx === d.shown.length - 1} />)}
               </View>
             ))}
             {undated.length ? (
               <View style={s.day}>
-                <Text style={[type.titleMd, { color: color.onSurface }]} {...subHeading}>Tarihi belirtilmemiş</Text>
+                <Text style={[type.titleMd, { color: color.onSurface }]} {...subHeading}>{t('Tarihi belirtilmemiş')}</Text>
                 {undated.map((r, idx) => <Row key={r.key} row={r} last={idx === undated.length - 1} />)}
               </View>
             ) : null}
-            {days.length === 0 && undated.length === 0 ? <Muted>{cart.items.length ? 'Bu bölümde ürün yok.' : 'Sepetiniz boş.'}</Muted> : null}
-            {tab !== 'Ulaşım' && t.days.some((d) => d.rows.some((r) => r.defaultTime)) ? <Muted>Otel giriş ve çıkış saatleri varsayılan değerlerdir.</Muted> : null}
+            {days.length === 0 && undated.length === 0 ? <Muted>{cart.items.length ? t('Bu bölümde ürün yok.') : t('Sepetiniz boş.')}</Muted> : null}
+            {tab !== 'Ulaşım' && tl.days.some((d) => d.rows.some((r) => r.defaultTime)) ? <Muted>{t('Otel giriş ve çıkış saatleri varsayılan değerlerdir.')}</Muted> : null}
           </>
         )}
       </ScrollView>
-      {t.total ? (
-        <StickyActionBar totalLabel={totalLabel} amount={t.total.amount} currency={t.total.currency} actionLabel="Sepete git" onAction={goCart} />
+      {tl.total ? (
+        <StickyActionBar totalLabel={totalLabel} amount={tl.total.amount} currency={tl.total.currency} actionLabel={t('Sepete git')} onAction={goCart} />
       ) : (
-        <View style={[s.bar, { paddingBottom: space.sm + insets.bottom }]}><Button title="Sepete git" onPress={goCart} /></View>
+        <View style={[s.bar, { paddingBottom: space.sm + insets.bottom }]}><Button title={t('Sepete git')} onPress={goCart} /></View>
       )}
     </View>
   );
@@ -158,7 +163,8 @@ export default function TripPlanScreen() {
 function Row({ row, last }: { row: TimelineRow; last: boolean }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
-  const label = [row.title, row.subtitle, row.time ? `saat ${row.time}${row.defaultTime ? ', varsayılan' : ''}` : null].filter(Boolean).join(', ');
+  const { t } = useT();
+  const label = [row.title, row.subtitle, row.time ? (row.defaultTime ? t('saat {time}, varsayılan', { time: row.time }) : t('saat {time}', { time: row.time })) : null].filter(Boolean).join(', ');
   return (
     <View style={s.rowWrap} accessible accessibilityLabel={label}>
       <View style={s.rail}>
@@ -175,7 +181,7 @@ function Row({ row, last }: { row: TimelineRow; last: boolean }) {
         {row.time ? (
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={[type.titleMd, { color: color.primary }]}>{row.time}</Text>
-            {row.defaultTime ? <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>varsayılan</Text> : null}
+            {row.defaultTime ? <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('varsayılan')}</Text> : null}
           </View>
         ) : null}
       </View>

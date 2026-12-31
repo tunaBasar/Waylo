@@ -39,8 +39,12 @@ import { AsyncView, Button, ErrorBanner, Muted, Title } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import { trT, type TFn } from '@/i18n/i18n';
 
-const WEEKDAYS = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
+const t: TFn = trT;
+// Turkish source keys of the weekday heads (Monday first), translated where shown.
+const WEEKDAYS = [t('Pt'), t('Sa'), t('Ça'), t('Pe'), t('Cu'), t('Ct'), t('Pz')];
 const day = (iso: string) => { const d = parseIsoDate(iso); return d ? fmtDate(d) : iso; };
 const validIso = (v: string | undefined) => (v && parseIsoDate(v) ? v : null);
 
@@ -49,6 +53,7 @@ export default function PlanHotel() {
   const router = useRouter();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t, locale } = useT();
   const { user } = useAuth();
   const { plan, setStay } = usePlan();
   const p = useLocalSearchParams<{ id: string; adults?: string; checkIn?: string; checkOut?: string; childAges?: string; infantAges?: string; rooms?: string; amenities?: string }>();
@@ -90,12 +95,12 @@ export default function PlanHotel() {
   const offersY = useRef(0);
   const [atOffers, setAtOffers] = useState(false);
   const insets = useSafeAreaInsets();
-  const hotelName = hotel.data?.kind === 'ok' ? hotel.data.hotel.name : 'Otel';
+  const hotelName = hotel.data?.kind === 'ok' ? hotel.data.hotel.name : t('Otel');
   const okHotel = hotel.data?.kind === 'ok' ? hotel.data.hotel : null;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plan' as Href));
 
   const onDay = (d: CalendarDay, days: CalendarDay[]) => {
-    const r = tapDay(range, d, days);
+    const r = tapDay(range, d, days, t);
     setRange(r.range); setRangeErr(r.error); setError(null);
   };
 
@@ -113,14 +118,14 @@ export default function PlanHotel() {
       const q = await hotelsApi.createQuote({ hotelId: p.id, roomTypeId, ratePlanId, ...stay });
       router.push(`/quote/${q.quoteId}`);
     } catch (e) {
-      setError(e instanceof ApiError ? checkoutErrorMessage(e) : 'Teklif oluşturulamadı');
+      setError(e instanceof ApiError ? checkoutErrorMessage(e) : t('Teklif oluşturulamadı'));
     } finally { setBusy(null); }
   }
 
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      {okHotel ? null : <AppHeader title={hotelName} subtitle={`${planPartyText(adults, ages)}${roomsSubtitle(rooms)}`} onBack={goBack} />}
+      {okHotel ? null : <AppHeader title={hotelName} subtitle={`${planPartyText(adults, ages, t)}${roomsSubtitle(rooms)}`} onBack={goBack} />}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={okHotel ? undefined : s.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={100}
         onScroll={(e) => { const past = offersY.current > 0 && e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height > offersY.current + 160; if (past !== atOffers) setAtOffers(past); }}>
         {okHotel ? (
@@ -136,16 +141,16 @@ export default function PlanHotel() {
         <View style={okHotel ? s.sheet : s.plainBody}>
         <PlanSteps current="HOTEL" />
         <PackagePlanBanner />
-        <AsyncView<HotelResult> state={hotel} emptyText="Otel bulunamadı.">
+        <AsyncView<HotelResult> state={hotel} emptyText={t('Otel bulunamadı.')}>
           {(r) => r.kind === 'notPublic' ? (
             <>
-              <Title>Bu otel şu anda yayında değil</Title>
-              <Muted>Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.</Muted>
+              <Title>{t('Bu otel şu anda yayında değil')}</Title>
+              <Muted>{t('Otel yayından kaldırılmış veya henüz yayına alınmamış olabilir.')}</Muted>
             </>
           ) : (
             <>
               <FavouriteError />
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${planPartyText(adults, ages)}${roomsSubtitle(rooms)}`}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${planPartyText(adults, ages, t)}${roomsSubtitle(rooms)}`}</Text>
               <FactTiles tiles={factTiles(avail.data?.offers ?? [], checkIn)} />
               <PhotoStrip hotelId={p.id} photos={photos.data ?? []} />
             </>
@@ -153,13 +158,13 @@ export default function PlanHotel() {
         </AsyncView>
         {isOk ? (
           <>
-            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Tarihleri seçin</Text>
+            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Tarihleri seçin')}</Text>
             <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>
-              {checkIn && !checkOut ? 'Çıkış gününe dokunun.' : 'Giriş gününe dokunun. Fiyatlar 1 gecelik en uygun fiyattır.'}{rooms >= 2 ? ` Fiyatlar ${rooms} oda için toplamdır.` : ''}
+              {checkIn && !checkOut ? t('Çıkış gününe dokunun.') : t('Giriş gününe dokunun. Fiyatlar 1 gecelik en uygun fiyattır.')}{rooms >= 2 ? ` ${t('Fiyatlar {count} oda için toplamdır.', { count: rooms })}` : ''}
             </Text>
-            <AsyncView<CalendarDay[]> state={calendar} isEmpty={(d) => d.length === 0} emptyText="Takvim bilgisi yok.">
+            <AsyncView<CalendarDay[]> state={calendar} isEmpty={(d) => d.length === 0} emptyText={t('Takvim bilgisi yok.')}>
               {(days) => {
-                const months = monthGrid(days);
+                const months = monthGrid(days, t);
                 const idx = Math.min(Math.max(monthPick ?? monthIndexFor(months, checkIn), 0), Math.max(months.length - 1, 0));
                 const m = months[idx];
                 if (!m) return null;
@@ -167,18 +172,18 @@ export default function PlanHotel() {
                 return (
                   <View style={{ gap: space.sm }}>
                     <View style={s.monthBar}>
-                      <Pressable accessibilityRole="button" accessibilityLabel="Önceki ay" disabled={idx === 0} onPress={() => setMonthPick(idx - 1)}
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('Önceki ay')} disabled={idx === 0} onPress={() => setMonthPick(idx - 1)}
                         style={[s.navBtn, idx === 0 && { opacity: 0.4 }]}>
                         <MaterialCommunityIcons name="chevron-left" size={24} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
                       </Pressable>
                       <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{m.title}</Text>
-                      <Pressable accessibilityRole="button" accessibilityLabel="Sonraki ay" disabled={idx >= months.length - 1} onPress={() => setMonthPick(idx + 1)}
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('Sonraki ay')} disabled={idx >= months.length - 1} onPress={() => setMonthPick(idx + 1)}
                         style={[s.navBtn, idx >= months.length - 1 && { opacity: 0.4 }]}>
                         <MaterialCommunityIcons name="chevron-right" size={24} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
                       </Pressable>
                     </View>
                     <View style={s.grid}>
-                      {WEEKDAYS.map((w) => <Text key={w} style={[s.cell, type.labelSm, { color: color.onSurfaceVariant, minHeight: 0 }]}>{w}</Text>)}
+                      {WEEKDAYS.map((w) => <Text key={w} style={[s.cell, type.labelSm, { color: color.onSurfaceVariant, minHeight: 0 }]}>{t(w)}</Text>)}
                       {m.cells.map((c, i) => c ? (
                         <DayCell key={c.date} d={c} range={range} cheap={cheap.has(c.date)} disabled={!isDayTappable(c, range)} onPress={() => onDay(c, days)} />
                       ) : <View key={`b-${i}`} style={s.cell} />)}
@@ -186,7 +191,7 @@ export default function PlanHotel() {
                     {cheap.size > 0 ? (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
                         <View style={[s.dot, { backgroundColor: color.tertiary }]} />
-                        <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Bu ayın en uygun geceleri</Text>
+                        <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Bu ayın en uygun geceleri')}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -195,17 +200,17 @@ export default function PlanHotel() {
             </AsyncView>
             {rangeErr ? <Text accessibilityRole="alert" style={[type.bodyMd, { color: color.error }]}>{rangeErr}</Text> : null}
             {checkIn && checkOut ? (
-              <Text style={[type.monoMd, { color: color.onSurface }]}>{`${day(checkIn)} - ${day(checkOut)} · ${nightsBetween(checkIn, checkOut)} gece`}</Text>
+              <Text style={[type.monoMd, { color: color.onSurface }]}>{`${day(checkIn)} - ${day(checkOut)} · ${t('{count} gece', { count: nightsBetween(checkIn, checkOut) })}`}</Text>
             ) : null}
             <AmenityHint amenities={amenities} onClear={() => router.setParams({ amenities: undefined })} />
             {stay ? (
               <View onLayout={(e) => { offersY.current = e.nativeEvent.layout.y; }} style={{ gap: space.md }}>
                 <ErrorBanner message={error} />
-                <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Oda teklifleri</Text>
-                <AsyncView<Availability | null> state={avail} isEmpty={(a) => !a} emptyText="Bu tarihlerde uygun oda yok.">
+                <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Oda teklifleri')}</Text>
+                <AsyncView<Availability | null> state={avail} isEmpty={(a) => !a} emptyText={t('Bu tarihlerde uygun oda yok.')}>
                   {(a) => !a ? null : a.offers.length === 0 ? (
                     <View style={[s.card, { alignItems: 'center' }]}>
-                      <Text style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde uygun oda yok</Text>
+                      <Text style={[type.titleMd, { color: color.onSurface }]}>{t('Bu tarihlerde uygun oda yok')}</Text>
                       <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{emptyReasonText(a.emptyReason)}</Text>
                       {a.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && a.emptyReason.roomsNeeded && a.emptyReason.roomsNeeded > rooms ? (
                         <Button title={showWithRoomsText(a.emptyReason.roomsNeeded)} onPress={() => setRoomsOverride(a.emptyReason?.roomsNeeded ?? null)} />
@@ -225,7 +230,7 @@ export default function PlanHotel() {
             ) : null}
             <HotelAmenities data={amenityData} />
           </>
-        ) : hotel.data?.kind === 'notPublic' ? <Button title="Geri dön" kind="secondary" onPress={() => router.back()} /> : null}
+        ) : hotel.data?.kind === 'notPublic' ? <Button title={t('Geri dön')} kind="secondary" onPress={() => router.back()} /> : null}
         </View>
       </ScrollView>
       {checkIn && checkOut && calendar.data && !atOffers ? (() => {
@@ -233,10 +238,10 @@ export default function PlanHotel() {
         return (
           <View style={[s.bar, { paddingBottom: space.sm + insets.bottom }]} testID="range-summary-bar">
             <View style={{ flex: 1 }}>
-              <Text style={[type.titleMd, { color: color.onSurface }]}>{rangeSummaryText(checkIn, checkOut)}</Text>
-              {sum.complete ? <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{totalFromText(sum.total, sum.currency)}</Text> : null}
+              <Text style={[type.titleMd, { color: color.onSurface }]}>{rangeSummaryText(checkIn, checkOut, t)}</Text>
+              {sum.complete ? <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{totalFromText(sum.total, sum.currency, t, locale)}</Text> : null}
             </View>
-            <Button title={stayBarAction(!!avail.data)} onPress={() => scrollRef.current?.scrollTo({ y: Math.max(offersY.current - space.md, 0), animated: true })} />
+            <Button title={stayBarAction(!!avail.data, t)} onPress={() => scrollRef.current?.scrollTo({ y: Math.max(offersY.current - space.md, 0), animated: true })} />
           </View>
         );
       })() : null}
@@ -247,15 +252,16 @@ export default function PlanHotel() {
 function DayCell({ d, range, cheap, disabled, onPress }: { d: CalendarDay; range: StayRange; cheap: boolean; disabled: boolean; onPress: () => void }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t, locale } = useT();
   const edge = d.date === range.checkIn || d.date === range.checkOut;
   const inside = !!range.checkIn && !!range.checkOut && d.date > range.checkIn && d.date < range.checkOut;
   const fg = edge ? color.onPrimary : disabled ? color.outline : color.onSurface;
   const num = parseIsoDate(d.date)?.getDate() ?? '';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={dayCellLabel(d)} accessibilityState={{ disabled, selected: edge || inside }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={dayCellLabel(d, t, locale)} accessibilityState={{ disabled, selected: edge || inside }} disabled={disabled} onPress={onPress}
       style={[s.cell, s.day, inside && { backgroundColor: color.surfaceContainer }, edge && { backgroundColor: color.primary }]}>
       <Text style={[type.labelLg, { color: fg, textDecorationLine: disabled && !d.available ? 'line-through' : 'none' }]}>{num}</Text>
-      {d.available && d.price ? <Text numberOfLines={1} style={[type.monoSm, { fontSize: 9, lineHeight: 11, color: edge ? color.onPrimary : color.onSurfaceVariant }]}>{priceChip(d.price.amount, d.price.currency)}</Text> : null}
+      {d.available && d.price ? <Text numberOfLines={1} style={[type.monoSm, { fontSize: 9, lineHeight: 11, color: edge ? color.onPrimary : color.onSurfaceVariant }]}>{priceChip(d.price.amount, d.price.currency, locale)}</Text> : null}
       {cheap && !edge ? <View style={[s.dot, s.cheapDot, { backgroundColor: color.tertiary }]} /> : null}
     </Pressable>
   );

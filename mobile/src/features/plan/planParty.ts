@@ -1,14 +1,18 @@
 /** D115 leftovers in the planner (FLIGHT-CHILDREN-CONTRACT 1 and 5): the plan's children and infants. Pure, unit tested. */
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import { money } from '@/features/format';
 import { offerGroupTotal, totalsText } from '@/features/flights/passengers';
 import { partyText } from '@/features/flights/party';
 import { tripFlightAges } from '@/features/trip/trip';
 import { effectiveRooms, parseRoomsParam, roomsForParty } from '@/features/hotels/roomsParty';
 
-export const PLAN_CHILD_LABEL = 'Çocuk (2-17 yaş)';
-export const PLAN_INFANT_LABEL = 'Bebek (0-2 yaş, kucakta)';
-export const childAgeLabel = (i: number): string => `${i + 1}. çocuğun yaşı`;
-export const infantAgeLabel = (i: number): string => `${i + 1}. bebeğin yaşı`;
+export const PLAN_CHILD_LABEL = t('Çocuk (2-17 yaş)');
+export const PLAN_INFANT_LABEL = t('Bebek (0-2 yaş, kucakta)');
+export const childAgeLabel = (i: number, t: TFn = trT): string => t('{number}. çocuğun yaşı', { number: i + 1 });
+export const infantAgeLabel = (i: number, t: TFn = trT): string => t('{number}. bebeğin yaşı', { number: i + 1 });
 /** New children start at 2 and infants at 0; the traveller sets the real age with the stepper. */
 export const NEW_CHILD_AGE = 2;
 export const NEW_INFANT_AGE = 0;
@@ -43,11 +47,11 @@ export const legSeated = (q: { adults: number; childAges?: number[] }): number =
  * infants shows the group total for everyone, "2 yetişkin, 1 çocuk, 1 bebek: X".
  */
 export function legTotalsText(o: { totalAmount: number; currency: string; adults?: number; groupTotal?: number },
-  q: { adults: number; childAges?: number[]; infantAges?: number[] }): string | null {
+  q: { adults: number; childAges?: number[]; infantAges?: number[] }, t: TFn = trT): string | null {
   const children = q.childAges?.length ?? 0;
   const infants = q.infantAges?.length ?? 0;
-  if (children + infants === 0) return totalsText(o, q.adults);
-  return `${partyText({ adults: q.adults, children, infants })}: ${money(offerGroupTotal(o, legSeated(q)), o.currency)}`;
+  if (children + infants === 0) return totalsText(o, q.adults, 0, t);
+  return `${partyText({ adults: q.adults, children, infants }, t)}: ${money(offerGroupTotal(o, legSeated(q)), o.currency)}`;
 }
 
 /** Children and infants together: everybody who is not an adult (rooms are counted by people). */
@@ -63,8 +67,8 @@ export function planRooms(plan: (PlanAges & { adults: number; rooms?: number }) 
 export const hotelRoomsParam = (v: string | string[] | undefined): number | null => parseRoomsParam(v);
 
 /** Subtitle part of the plan party: "2 yetişkin, 1 çocuk". */
-export const planPartyText = (adults: number, ages: PlanAges): string =>
-  partyText({ adults, children: ages.childAges?.length ?? 0, infants: ages.infantAges?.length ?? 0 });
+export const planPartyText = (adults: number, ages: PlanAges, t: TFn = trT): string =>
+  partyText({ adults, children: ages.childAges?.length ?? 0, infants: ages.infantAges?.length ?? 0 }, t);
 
 /**
  * Children of the hotel step (availability, calendar and quote take `childrenAges`): the plan's children and infants

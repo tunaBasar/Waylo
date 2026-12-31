@@ -1,4 +1,8 @@
 /** Trip-first flow helpers (TRIP-FLOW-CONTRACT.md sections 1-3). Pure, unit tested, no I/O. */
+
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 import type { CartItem, Quote } from '@/api';
 import type { PlanHotel } from '@/features/plan/PlanContext';
 import { hotelInCart } from '@/features/plan/plan';
@@ -6,10 +10,10 @@ import { stayDetail } from '@/features/cart/display';
 
 export type PlanStepKey = 'HOTEL' | 'TRANSPORT' | 'CAR' | 'CART';
 export const PLAN_STEPS: { key: PlanStepKey; label: string }[] = [
-  { key: 'HOTEL', label: 'Otel' },
-  { key: 'TRANSPORT', label: 'Ulaşım' },
-  { key: 'CAR', label: 'Araç' },
-  { key: 'CART', label: 'Sepet' },
+  { key: 'HOTEL', label: t('Otel') },
+  { key: 'TRANSPORT', label: t('Ulaşım') },
+  { key: 'CAR', label: t('Araç') },
+  { key: 'CART', label: t('Sepet') },
 ];
 export type StepState = 'done' | 'current' | 'todo';
 
@@ -20,11 +24,12 @@ export function stepStates(current: PlanStepKey): { key: PlanStepKey; label: str
 }
 
 /** Screen reader text: "Adım 2 / 4: Ulaşım. Tamamlanan: Otel." */
-export function stepsA11yText(current: PlanStepKey): string {
+export function stepsA11yText(current: PlanStepKey, t: TFn = trT): string {
   const all = stepStates(current);
   const i = all.findIndex((s) => s.state === 'current');
-  const done = all.filter((s) => s.state === 'done').map((s) => s.label);
-  return `Adım ${i + 1} / ${all.length}: ${all[i].label}.${done.length ? ` Tamamlanan: ${done.join(', ')}.` : ''}`;
+  const done = all.filter((s) => s.state === 'done').map((s) => t(s.label));
+  const base = { number: i + 1, total: all.length, label: t(all[i].label) };
+  return done.length ? t('Adım {number} / {total}: {label}. Tamamlanan: {done}.', { ...base, done: done.join(', ') }) : t('Adım {number} / {total}: {label}.', base);
 }
 
 /** Cart item of a hotel offer: "Otel adı · Oda", Turkish stay line, the stay for planner matching. */
@@ -62,16 +67,16 @@ export function addHotelOnce(
   return { ok, added: ok };
 }
 
-export const updatedToast = (product: string): string => `${product} sepette güncellendi`;
-export const swappedToast = (added: string, removed: string): string => `${added} sepete eklendi, ${removed} çıkarıldı`;
+export const updatedToast = (product: string, t: TFn = trT): string => t('{product} sepette güncellendi', { product });
+export const swappedToast = (added: string, removed: string, t: TFn = trT): string => t('{added} sepete eklendi, {removed} çıkarıldı', { added, removed });
 
 /** Plan state written from an offer (section 1): hotel, stay and adults. */
 export const stayFromQuote = (q: Pick<Quote, 'checkIn' | 'checkOut' | 'adults'> & { rooms?: number }, hotel: PlanHotel) =>
   ({ hotel, checkIn: q.checkIn, checkOut: q.checkOut, adults: q.adults >= 1 ? q.adults : undefined, ...(q.rooms && q.rooms > 1 ? { rooms: q.rooms } : {}) });
 
-export const addedToast = (product: string): string => `${product} sepete eklendi`;
-export const ADD_FAILED_TEXT = 'Bu ürün zaten sepetinizde veya sepetiniz dolu.';
-export const HOTEL_CART_FULL_TEXT = 'Otel sepete eklenemedi: sepetiniz dolu.';
+export const addedToast = (product: string, t: TFn = trT): string => t('{product} sepete eklendi', { product });
+export const ADD_FAILED_TEXT = t('Bu ürün zaten sepetinizde veya sepetiniz dolu.');
+export const HOTEL_CART_FULL_TEXT = t('Otel sepete eklenemedi: sepetiniz dolu.');
 
 /**
  * After a flight or bus was added (two-leg flow): outside a plan the cart opens; in a plan the outbound leg goes
@@ -81,11 +86,11 @@ export function afterTransportAdd(inPlan: boolean, leg: 'OUT' | 'RETURN' | undef
   if (!inPlan) return { route: '/cart', nextLeg: null };
   return leg === 'RETURN' ? { route: '/plan/car', nextLeg: null } : { route: '/plan/transport', nextLeg: 'RETURN' };
 }
-export const RETURN_TITLE = 'Dönüş seferinizi seçin';
-export const RETURN_LATER_TEXT = 'Dönüşü sonra seçerim';
+export const RETURN_TITLE = t('Dönüş seferinizi seçin');
+export const RETURN_LATER_TEXT = t('Dönüşü sonra seçerim');
 
 /** Sticky bar action of the planner hotel page: before offers load it picks the dates, after it jumps to the rooms. */
-export const stayBarAction = (offersShown: boolean): string => (offersShown ? 'Odaları göster' : 'Bu tarihleri seçin');
+export const stayBarAction = (offersShown: boolean, t: TFn = trT): string => (offersShown ? t('Odaları göster') : t('Bu tarihleri seçin'));
 
 /** "Ankara - İzmir · 16.12.2026 09:00 - 15:30 · koltuk 3" of the latest bus item on this route, null when none. */
 export function busLegInCart(items: CartItem[], from: string, to: string): string | null {
@@ -98,7 +103,7 @@ export function busLegInCart(items: CartItem[], from: string, to: string): strin
 }
 
 /** Collapsed outbound row once the outbound is in the cart and the return is being chosen: "Gidiş: WD123 06:30 Ekonomi". */
-export function outboundSummary(inCartText: string | null | undefined, returning: boolean): string | null {
+export function outboundSummary(inCartText: string | null | undefined, returning: boolean, t: TFn = trT): string | null {
   if (!returning || !inCartText) return null;
-  return `Gidiş: ${inCartText.replace(/^Sepette:\s*/, '')}`;
+  return t('Gidiş: {summary}', { summary: inCartText.replace(/^(Sepette|In the cart):\s*/, '') });
 }

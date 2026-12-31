@@ -31,7 +31,7 @@ import { legTotalsText, planLegAges, planPartyText } from '@/features/plan/planP
 import { planFlightLimitNote } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { fmtLocal } from '@/features/format';
-import { durationText, travelMinutes } from '@/features/travelTime';
+import { travelMinutes } from '@/features/travelTime';
 import { PlaceField } from '@/components/PlaceField';
 import { PlanSteps } from '@/components/PlanSteps';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
@@ -41,13 +41,18 @@ import { AsyncView, Button, Muted } from '@/components/ui';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import { minutesText } from '@/features/flights/duffel';
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const OPTIONS: { key: PlanTransport; label: string; icon: IconName }[] = [
-  { key: 'FLIGHT', label: 'Uçak', icon: 'airplane' },
-  { key: 'BUS', label: 'Otobüs', icon: 'bus' },
-  { key: 'CAR', label: 'Araç kirala', icon: 'car' },
-  { key: 'SELF', label: 'Kendim gideceğim', icon: 'map-marker-path' },
+  { key: 'FLIGHT', label: t('Uçak'), icon: 'airplane' },
+  { key: 'BUS', label: t('Otobüs'), icon: 'bus' },
+  { key: 'CAR', label: t('Araç kirala'), icon: 'car' },
+  { key: 'SELF', label: t('Kendim gideceğim'), icon: 'map-marker-path' },
 ];
 
 /** Planner step 4: how the traveller gets to the hotel city and back. */
@@ -55,6 +60,7 @@ export default function PlanTransportScreen() {
   const router = useRouter();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const { plan, setTransport } = usePlan();
   const stay = activeStay(plan);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/plan' as Href));
@@ -70,10 +76,10 @@ export default function PlanTransportScreen() {
     return (
       <View style={s.root}>
         <Stack.Screen options={{ headerShown: false }} />
-        <AppHeader title="Ulaşım" onBack={back} />
+        <AppHeader title={t('Ulaşım')} onBack={back} />
         <View style={s.content}>
-          <Muted>Önce bir otel ve tarih seçin.</Muted>
-          <Button title="Tatil planına başla" onPress={() => router.replace('/plan' as Href)} />
+          <Muted>{t('Önce bir otel ve tarih seçin.')}</Muted>
+          <Button title={t('Tatil planına başla')} onPress={() => router.replace('/plan' as Href)} />
         </View>
       </View>
     );
@@ -86,25 +92,25 @@ export default function PlanTransportScreen() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Ulaşım" subtitle={`${stay.hotel.name} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}`} onBack={back} />
+      <AppHeader title={t('Ulaşım')} subtitle={`${stay.hotel.name} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}`} onBack={back} />
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <PlanSteps current="TRANSPORT" />
         <PackagePlanBanner />
         <View style={s.card}>
           <Text style={[type.titleMd, { color: color.onSurface }]}>{stay.hotel.name}</Text>
           <Text style={[type.monoMd, { color: color.onSurfaceVariant }]}>
-            {`${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)} · ${nightsBetween(stay.checkIn, stay.checkOut)} gece · ${planPartyText(stay.adults, stay)}`}
+            {`${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)} · ${t('{count} gece', { count: nightsBetween(stay.checkIn, stay.checkOut) })} · ${planPartyText(stay.adults, stay, t)}`}
           </Text>
         </View>
-        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Ne ile yolculuk yapmak istersiniz?</Text>
+        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Ne ile yolculuk yapmak istersiniz?')}</Text>
         <View style={s.options}>
           {OPTIONS.map((o) => {
             const on = plan?.transport === o.key;
             return (
-              <Pressable key={o.key} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: on }} onPress={() => choose(o.key)}
+              <Pressable key={o.key} accessibilityRole="button" accessibilityLabel={t(o.label)} accessibilityState={{ selected: on }} onPress={() => choose(o.key)}
                 style={[s.option, on && s.optionOn]}>
                 <MaterialCommunityIcons name={o.icon} size={28} color={on ? color.onPrimary : color.primary} accessibilityElementsHidden importantForAccessibility="no" />
-                <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface, textAlign: 'center' }]}>{o.label}</Text>
+                <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface, textAlign: 'center' }]}>{t(o.label)}</Text>
                 {preset && preset.transportMode === o.key ? <PackageBadge /> : null}
               </Pressable>
             );
@@ -118,7 +124,7 @@ export default function PlanTransportScreen() {
         ) : null}
         {plan?.transport === 'BUS' ? <BusPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} adults={stay.adults}
           onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} /> : null}
-        <Button kind="secondary" title="Ulaşımı atla, araç adımına geç" onPress={() => router.push('/plan/car' as Href)} />
+        <Button kind="secondary" title={t('Ulaşımı atla, araç adımına geç')} onPress={() => router.push('/plan/car' as Href)} />
       </ScrollView>
     </View>
   );
@@ -128,9 +134,10 @@ export default function PlanTransportScreen() {
 function ReturnLaterLink() {
   const router = useRouter();
   const { color, type } = useTheme();
+  const { t } = useT();
   return (
     <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/plan/car' as Href)} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
-      <Text style={[type.labelLg, { color: color.primary, textAlign: 'center', textDecorationLine: 'underline' }]}>{RETURN_LATER_TEXT}</Text>
+      <Text style={[type.labelLg, { color: color.primary, textAlign: 'center', textDecorationLine: 'underline' }]}>{t(RETURN_LATER_TEXT)}</Text>
     </Pressable>
   );
 }
@@ -141,6 +148,7 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
   onReturnShown: (y: number) => void;
 }) {
   const { color, type } = useTheme();
+  const { t } = useT();
   const { plan, setRoute } = usePlan();
   const returning = plan?.leg === 'RETURN';
   const s = useStyles(makeStyles);
@@ -158,7 +166,7 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
   useEffect(() => {
     if (originSel) setRoute({ mode: 'FLIGHT', origin: { key: originSel.key, title: originSel.title, value: originSel.value }, dest: destCode ?? destSel?.value ?? null });
   }, [originSel, destCode, destSel, setRoute]);
-  const airports = useAsync(() => resolveCityAirports(city), [city]);
+  const airports = useAsync(() => resolveCityAirports(city, t), [city, t]);
   // D118: the package's departure city resolves to its airports; exactly one is preselected, several become quick choices.
   const originAirports = useAsync(
     () => (presetOrigin ? resolveCityAirports(presetOrigin) : Promise.resolve({ list: [] as AirportSuggestion[], note: null as string | null })),
@@ -175,34 +183,34 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
   const airportNote = airports.data?.note ?? null;
   const dest = list.length === 1 ? list[0].iataCode : list.length > 1 ? destCode : destSel?.value ?? null;
   const from = originSel?.value ?? null;
-  const limitNote = planFlightLimitNote(adults);
+  const limitNote = planFlightLimitNote(adults, t);
   return (
     <View style={s.card}>
       {limitNote ? <Muted>{limitNote}</Muted> : null}
-      <PlaceField recentKind="airport" label="Nereden?" placeholder="Şehir veya havalimanı" required value={origin} selected={originSel}
+      <PlaceField recentKind="airport" label={t('Nereden?')} placeholder={t('Şehir veya havalimanı')} required value={origin} selected={originSel}
         fetchSuggestions={airportSuggestions}
         onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
         onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
       {originChoices.length > 1 ? (
         <View style={s.chips}>
           {originChoices.map((a) => (
-            <Pressable key={a.iataCode} accessibilityRole="button" accessibilityLabel={`Nereden: ${airportTitle(a)}`}
+            <Pressable key={a.iataCode} accessibilityRole="button" accessibilityLabel={t('Nereden: {place}', { place: airportTitle(a) })}
               onPress={() => { setOrigin(airportTitle(a)); setOriginSel(airportToSuggestion(a)); }} style={s.chip}>
               <Text style={[type.labelLg, { color: color.onSurface }]}>{airportTitle(a)}</Text>
             </Pressable>
           ))}
         </View>
       ) : null}
-      <AsyncView<{ list: AirportSuggestion[]; note: string | null }> state={airports} emptyText="Havalimanı bilgisi alınamadı.">
+      <AsyncView<{ list: AirportSuggestion[]; note: string | null }> state={airports} emptyText={t('Havalimanı bilgisi alınamadı.')}>
         {({ list: found }) => found.length === 1 ? (
           <>
-            <Text style={[type.bodyMd, { color: color.onSurface }]}>{`Nereye: ${airportTitle(found[0])}`}</Text>
+            <Text style={[type.bodyMd, { color: color.onSurface }]}>{t('Nereye: {place}', { place: airportTitle(found[0]) })}</Text>
             {airportNote ? <Muted>{airportNote}</Muted> : null}
           </>
         ) : found.length > 1 ? (
           <>
             {airportNote ? <Muted>{airportNote}</Muted> : null}
-            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Nereye?</Text>
+            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Nereye?')}</Text>
             <View style={s.chips}>
               {found.map((a) => {
                 const on = destCode === a.iataCode;
@@ -216,7 +224,7 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
             </View>
           </>
         ) : (
-          <PlaceField recentKind="airport" label="Nereye?" placeholder="Şehir veya havalimanı" required value={destText} selected={destSel}
+          <PlaceField recentKind="airport" label={t('Nereye?')} placeholder={t('Şehir veya havalimanı')} required value={destText} selected={destSel}
             fetchSuggestions={airportSuggestions}
             onChangeText={(t) => { setDestText(t); setDestSel(null); }}
             onSelect={(sg) => { setDestText(sg.title); setDestSel(sg); }} />
@@ -224,17 +232,17 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
       </AsyncView>
       {from && dest ? (
         <>
-          <FlightSection title="Gidiş" leg="OUT" from={from} to={dest} initialDate={checkIn} adults={adults} onCollapsed={() => { scrollPending.current = true; }} />
+          <FlightSection title={t('Gidiş')} leg="OUT" from={from} to={dest} initialDate={checkIn} adults={adults} onCollapsed={() => { scrollPending.current = true; }} />
           {returning ? (
             <>
               <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}
-                onLayout={(e) => { if (scrollPending.current) { scrollPending.current = false; onReturnShown(e.nativeEvent.layout.y); } }}>{RETURN_TITLE}</Text>
-              <FlightSection title="Dönüş" leg="RETURN" from={dest} to={from} initialDate={checkOut} adults={adults} />
+                onLayout={(e) => { if (scrollPending.current) { scrollPending.current = false; onReturnShown(e.nativeEvent.layout.y); } }}>{t(RETURN_TITLE)}</Text>
+              <FlightSection title={t('Dönüş')} leg="RETURN" from={dest} to={from} initialDate={checkOut} adults={adults} />
               <ReturnLaterLink />
             </>
           ) : null}
         </>
-      ) : <Muted>Uçuşları görmek için kalkış ve varış havalimanını seçin.</Muted>}
+      ) : <Muted>{t('Uçuşları görmek için kalkış ve varış havalimanını seçin.')}</Muted>}
     </View>
   );
 }
@@ -246,6 +254,7 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
   const { plan, setLeg } = usePlan();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const { items } = useCart();
   const [date, setDate] = useState(initialDate);
   // FLIGHT-CHILDREN-CONTRACT 5: the plan's (else the trip's) children and infants fly along with the plan's adults.
@@ -262,8 +271,8 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
     const start = stripStart(date, istanbulTodayIso());
     return start ? flightsApi.calendar({ from, to, start, days: FARE_STRIP_DAYS, adults: query.adults, childAges: query.childAges, infantAges: query.infantAges }) : Promise.resolve(null);
   }, [from, to, date, query.adults, agesKey]);
-  const inCart = legInCart(items, flights.data ?? []);
-  const summary = leg === 'OUT' ? outboundSummary(inCart?.text, plan?.leg === 'RETURN') : null;
+  const inCart = legInCart(items, flights.data ?? [], t);
+  const summary = leg === 'OUT' ? outboundSummary(inCart?.text, plan?.leg === 'RETURN', t) : null;
   const collapsed = !!summary;
   const onCollapsedRef = useRef(onCollapsed);
   useEffect(() => { onCollapsedRef.current = onCollapsed; });
@@ -278,24 +287,24 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
       <LegNotesFor vertical="FLIGHT" leg={leg} />
       {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} feePerPax={stripFee} /> : null}
       <View style={s.rowBetween}>
-        <View style={{ flex: 1 }}><Button kind="secondary" title="Önceki gün" disabled={!prev} onPress={() => { if (prev) setDate(prev); }} /></View>
-        <View style={{ flex: 1 }}><Button kind="secondary" title="Sonraki gün" onPress={() => { const n = shiftDate(date, 1); if (n) setDate(n); }} /></View>
+        <View style={{ flex: 1 }}><Button kind="secondary" title={t('Önceki gün')} disabled={!prev} onPress={() => { if (prev) setDate(prev); }} /></View>
+        <View style={{ flex: 1 }}><Button kind="secondary" title={t('Sonraki gün')} onPress={() => { const n = shiftDate(date, 1); if (n) setDate(n); }} /></View>
       </View>
-      <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText="Bu tarihte uçuş bulunamadı.">
+      <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText={t('Bu tarihte uçuş bulunamadı.')}>
         {(list) => groupOffers(list).map((group) => (
           <FlightGroupCard key={group[0].offerId} group={group} feePerPax={stripFee} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
             {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: multi ? open : undefined }}
-              accessibilityLabel={`${o.airline} ${o.flightNumber}${multi ? `, ${groupA11yText(group)}` : o.cabin ? `, ${cabinLabel(o.cabin)}` : ''}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}${here ? ', sepette' : ''}`}
+              accessibilityLabel={`${o.airline} ${o.flightNumber}${multi ? `, ${groupA11yText(group, t)}` : o.cabin ? `, ${t(cabinLabel(o.cabin))}` : ''}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}, ${minutesText(travelMinutes(o.departureTime, o.arrivalTime), t)}${here ? `, ${t('sepette')}` : ''}`}
               onPress={press} style={s.flight}>
               <View style={{ flex: 1 }}>
-                <FlightCardBody o={o} multi={multi} feePerPax={stripFee} options={{ count: group.length, open }} footer={[seatsLeftText(o), here, legTotalsText(o, query) && !multi].some(Boolean) ? (
+                <FlightCardBody o={o} multi={multi} feePerPax={stripFee} options={{ count: group.length, open }} footer={[seatsLeftText(o, t), here, legTotalsText(o, query, t) && !multi].some(Boolean) ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-                    {seatsLeftText(o) ? <Text style={[type.labelSm, { color: color.warning }]}>{seatsLeftText(o)}</Text> : null}
-                    {here ? <Text style={[type.labelSm, { color: color.success }]}>Sepette</Text> : null}
-                    {!multi && legTotalsText(o, query) ? <Text style={[type.labelSm, { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] }]}>{legTotalsText(o, query)}</Text> : null}
+                    {seatsLeftText(o, t) ? <Text style={[type.labelSm, { color: color.warning }]}>{seatsLeftText(o, t)}</Text> : null}
+                    {here ? <Text style={[type.labelSm, { color: color.success }]}>{t('Sepette')}</Text> : null}
+                    {!multi && legTotalsText(o, query, t) ? <Text style={[type.labelSm, { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] }]}>{legTotalsText(o, query, t)}</Text> : null}
                   </View>
                 ) : null} />
               </View>
@@ -313,11 +322,12 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
 function LegSummary({ text, onChange }: { text: string; onChange: () => void }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   return (
     <View style={s.rowBetween}>
       <Text style={[type.labelLg, { color: color.success, flex: 1 }]}>{`✓ ${text}`}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Gidişi değiştir" hitSlop={8} onPress={onChange} style={{ minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.sm }}>
-        <Text style={[type.labelLg, { color: color.primary, textDecorationLine: 'underline' }]}>Değiştir</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Gidişi değiştir')} hitSlop={8} onPress={onChange} style={{ minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.sm }}>
+        <Text style={[type.labelLg, { color: color.primary, textDecorationLine: 'underline' }]}>{t('Değiştir')}</Text>
       </Pressable>
     </View>
   );
@@ -326,6 +336,7 @@ function LegSummary({ text, onChange }: { text: string; onChange: () => void }) 
 function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city: string; checkIn: string; checkOut: string; adults: number; onFlights: () => void; onCars: () => void }) {
   const s = useStyles(makeStyles);
   const { color, type } = useTheme();
+  const { t } = useT();
   const { plan, setRoute } = usePlan();
   const returning = plan?.leg === 'RETURN';
   const saved = plan?.route?.mode === 'BUS' ? plan.route : null;
@@ -352,23 +363,23 @@ function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city:
   const from = originSel?.value ?? null;
   return (
     <View style={s.card}>
-      <AsyncView<{ list: Terminal[]; province: string | null }> state={terminals} emptyText={NO_BUS_CITY_TEXT}>
+      <AsyncView<{ list: Terminal[]; province: string | null }> state={terminals} emptyText={t(NO_BUS_CITY_TEXT)}>
         {({ list, province }) => {
           const to = busCityFor(list, province ?? city);
-          if (!to) return <NoBusAlternatives text={NO_BUS_CITY_TEXT} onFlights={onFlights} onCars={onCars} />;
+          if (!to) return <NoBusAlternatives text={t(NO_BUS_CITY_TEXT)} onFlights={onFlights} onCars={onCars} />;
           return (
             <>
-              <PlaceField recentKind="busCity" label="Nereden?" placeholder="Şehir yazın, örn. Ankara" required value={origin} selected={originSel}
+              <PlaceField recentKind="busCity" label={t('Nereden?')} placeholder={t('Şehir yazın, örn. Ankara')} required value={origin} selected={originSel}
                 fetchSuggestions={busCitySuggestions}
                 onChangeText={(t) => { setOrigin(t); setOriginSel(null); }}
                 onSelect={(sg) => { setOrigin(sg.title); setOriginSel(sg); }} />
-              <Muted>{`Nereye: ${to}`}</Muted>
-              {province ? <Muted>{busFallbackNote(city, province)}</Muted> : null}
-              <BusLeg title="Gidiş" leg="OUT" from={from} to={to} initialDate={checkIn} adults={adults} primary={!returning} onFlights={onFlights} onCars={onCars} />
+              <Muted>{t('Nereye: {place}', { place: to })}</Muted>
+              {province ? <Muted>{busFallbackNote(city, province, t)}</Muted> : null}
+              <BusLeg title={t('Gidiş')} leg="OUT" from={from} to={to} initialDate={checkIn} adults={adults} primary={!returning} onFlights={onFlights} onCars={onCars} />
               {returning ? (
                 <>
-                  <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{RETURN_TITLE}</Text>
-                  <BusLeg title="Dönüş" leg="RETURN" from={to} to={from} initialDate={checkOut} adults={adults} primary onFlights={onFlights} onCars={onCars} />
+                  <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t(RETURN_TITLE)}</Text>
+                  <BusLeg title={t('Dönüş')} leg="RETURN" from={to} to={from} initialDate={checkOut} adults={adults} primary onFlights={onFlights} onCars={onCars} />
                   <ReturnLaterLink />
                 </>
               ) : null}
@@ -384,20 +395,21 @@ function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city:
 function BusLeg({ title, leg, from, to, initialDate, adults, primary, onFlights, onCars }: { title: string; leg: PlanLeg; from: string | null; to: string | null; initialDate: string; adults: number; primary?: boolean; onFlights: () => void; onCars: () => void }) {
   const router = useRouter();
   const { plan, setLeg } = usePlan();
+  const { t } = useT();
   const { items } = useCart();
   const [date, setDate] = useState(initialDate);
   const strip = useAsync(() => {
     const start = stripStart(date, istanbulTodayIso());
     return from && to && start ? busApi.calendar(from, to, start, FARE_STRIP_DAYS) : Promise.resolve(null);
   }, [from, to, date]);
-  const summary = leg === 'OUT' && from && to ? outboundSummary(busLegInCart(items, from, to), plan?.leg === 'RETURN') : null;
+  const summary = leg === 'OUT' && from && to ? outboundSummary(busLegInCart(items, from, to), plan?.leg === 'RETURN', t) : null;
   if (summary) return <View style={{ gap: space.sm }}><LegSummary text={summary} onChange={() => setLeg('OUT')} /><LegNotesFor vertical="BUS" leg={leg} /></View>;
   return (
     <View style={{ gap: space.sm }}>
       <LegNotesFor vertical="BUS" leg={leg} />
-      {from && to && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} emptyText="Sefer yok" /> : null}
+      {from && to && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} emptyText={t('Sefer yok')} /> : null}
       <Button kind={primary ? undefined : 'secondary'} title={`${title} · ${ddMM(date)}`} disabled={!from || !to} onPress={() => { if (from && to) { setLeg(leg); router.navigate(buildBusReturn({ from, to, date, adults, children: plan?.childAges?.length, infants: plan?.infantAges?.length }) as Href); } }} />
-      {from && to && noBusOnDate(strip.data, date) ? <NoBusAlternatives text={NO_BUS_TEXT} onFlights={onFlights} onCars={onCars} /> : null}
+      {from && to && noBusOnDate(strip.data, date) ? <NoBusAlternatives text={t(NO_BUS_TEXT)} onFlights={onFlights} onCars={onCars} /> : null}
     </View>
   );
 }

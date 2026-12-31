@@ -4,16 +4,18 @@ import { TRIP_CLEAR_LABEL, TRIP_CLEAR_TEXT, TRIP_HINT_TEXT } from '@/features/tr
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /** Contract 4: one muted line above the search button while the untouched form holds trip context values. */
 export function TripHint({ visible, onClear }: { visible: boolean; onClear: () => void }) {
   const s = useStyles(makeStyles);
+  const { t } = useT();
   if (!visible) return null;
   return (
     <View style={s.row}>
-      <Text style={s.text}>{TRIP_HINT_TEXT}</Text>
-      <Tap accessibilityRole="button" accessibilityLabel={TRIP_CLEAR_LABEL} onPress={onClear} style={s.clear}>
-        <Text style={s.clearText}>{TRIP_CLEAR_TEXT}</Text>
+      <Text style={s.text}>{t(TRIP_HINT_TEXT)}</Text>
+      <Tap accessibilityRole="button" accessibilityLabel={t(TRIP_CLEAR_LABEL)} onPress={onClear} style={s.clear}>
+        <Text style={s.clearText}>{t(TRIP_CLEAR_TEXT)}</Text>
       </Tap>
     </View>
   );

@@ -13,10 +13,14 @@ import { money } from '@/features/format';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import { trT, type TFn } from '@/i18n/i18n';
+
+const t: TFn = trT;
 
 export const POPULAR_CITIES = [
-  { value: 'Antalya', title: 'Antalya' }, { value: 'Muğla', title: 'Muğla / Bodrum' },
-  { value: 'İzmir', title: 'İzmir' }, { value: 'Nevşehir', title: 'Nevşehir / Kapadokya' },
+  { value: 'Antalya', title: t('Antalya') }, { value: 'Muğla', title: t('Muğla / Bodrum') },
+  { value: 'İzmir', title: t('İzmir') }, { value: 'Nevşehir', title: t('Nevşehir / Kapadokya') },
 ];
 // loaded once per app session
 let cache: Promise<CityCard[]> | null = null;
@@ -47,20 +51,21 @@ export function usePopularCities(): CityCard[] {
 export function PopularCities({ cards, onPick }: { cards: CityCard[]; onPick: (city: { value: string; title: string }) => void }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   if (cards.length === 0) return null;
   return (
     <View style={{ gap: space.md }}>
-      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Popüler tatil şehirleri</Text>
+      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Popüler tatil şehirleri')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.strip} contentContainerStyle={s.stripContent}>
         {cards.map((c) => (
-          <Pressable key={c.value} accessibilityRole="button" accessibilityLabel={`${c.title}, gecelik ${c.price}'den`} onPress={() => onPick(c)} style={s.card}>
+          <Pressable key={c.value} accessibilityRole="button" accessibilityLabel={t("{name}, gecelik {price}'den", { name: t(c.title), price: c.price })} onPress={() => onPick(c)} style={s.card}>
             <View>
               {c.cover ? <Image source={{ uri: c.cover }} contentFit="cover" style={s.photo} accessibilityIgnoresInvertColors /> : <PhotoFallback style={s.photo} />}
               {c.cover ? <PhotoCredit credit={c.credit} /> : null}
             </View>
             <View style={s.body}>
-              <Text numberOfLines={1} style={[type.titleMd, { color: color.onSurface }]}>{c.title}</Text>
-              <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{`Gecelik ${c.price}'den`}</Text>
+              <Text numberOfLines={1} style={[type.titleMd, { color: color.onSurface }]}>{t(c.title)}</Text>
+              <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t("Gecelik {price}'den", { price: c.price })}</Text>
             </View>
           </Pressable>
         ))}

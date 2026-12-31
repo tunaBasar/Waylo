@@ -36,6 +36,9 @@ import { bagsLineText, bagsRequest, bagsTotal, duffelPassengersPayload, passenge
 import { BagsSection } from '@/components/flights/BagsSection';
 import { Price } from '@/components/Price';
 import { fmtLocal, money, platformPolicyText } from '@/features/format';
+import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign } from '@/i18n/ForeignPrice';
+import { minutesText } from '@/features/flights/duffel';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { durationText, travelMinutes } from '@/features/travelTime';
 import { AppHeader } from '@/components/AppHeader';
@@ -59,15 +62,16 @@ import {
 /** "Kucağında seyahat edeceği yetişkin": one radio chip per adult without an infant (plus this infant's own adult). */
 function LapAdultPicker({ choices, value, onPick }: { choices: number[]; value: number; onPick: (adult: number) => void }) {
   const s = useStyles(makeStyles);
+  const { t } = useT();
   return (
     <>
-      <Text style={s.muted}>{LAP_ADULT_LABEL}</Text>
-      <View style={[s.seatRow, s.wrapRow]} accessibilityRole="radiogroup" accessibilityLabel={LAP_ADULT_LABEL}>
+      <Text style={s.muted}>{t(LAP_ADULT_LABEL)}</Text>
+      <View style={[s.seatRow, s.wrapRow]} accessibilityRole="radiogroup" accessibilityLabel={t(LAP_ADULT_LABEL)}>
         {choices.map((a) => {
           const on = a === value;
           return (
-            <Pressable key={a} accessibilityRole="radio" accessibilityLabel={`${LAP_ADULT_LABEL}: ${passengerTitle(a)}`} accessibilityState={{ selected: on, checked: on }} onPress={() => onPick(a)} style={[s.chip, on && s.chipOn]}>
-              <Text style={[s.chipText, on && s.chipTextOn]}>{passengerTitle(a)}</Text>
+            <Pressable key={a} accessibilityRole="radio" accessibilityLabel={`${t(LAP_ADULT_LABEL)}: ${passengerTitle(a, t)}`} accessibilityState={{ selected: on, checked: on }} onPress={() => onPick(a)} style={[s.chip, on && s.chipOn]}>
+              <Text style={[s.chipText, on && s.chipTextOn]}>{passengerTitle(a, t)}</Text>
             </Pressable>
           );
         })}
@@ -89,41 +93,42 @@ function DuffelPassengerCard({ index, count, first, last, dp, fields, onNames, o
   age?: number | null;
 }) {
   const s = useStyles(makeStyles);
-  const nameLine = ticketNameText(first, last);
+  const { t, locale } = useT();
+  const nameLine = ticketNameText(first, last, t);
   const lead = index === 0;
-  const who = type ? typedPassengerTitle(index, type, age) : count > 1 ? passengerTitle(index) : 'Yolcu';
-  const a11y = (label: string) => (count > 1 ? `${who}, ${label.toLocaleLowerCase('tr-TR')}` : label);
+  const who = type ? typedPassengerTitle(index, type, age, t) : count > 1 ? passengerTitle(index, t) : t('Yolcu');
+  const a11y = (label: string) => (count > 1 ? `${who}, ${label.toLocaleLowerCase(locale)}` : label);
   return (
     <Card>
       <Text accessibilityRole="header" style={s.title}>{who}</Text>
-      <Field label="Yolcu adı" accessibilityLabel={a11y('Yolcu adı')} value={first} onChangeText={(t) => onNames({ first: t })} autoCapitalize="words" />
-      <Field label="Yolcu soyadı" accessibilityLabel={a11y('Yolcu soyadı')} value={last} onChangeText={(t) => onNames({ last: t })} autoCapitalize="words" />
+      <Field label={t('Yolcu adı')} accessibilityLabel={a11y(t('Yolcu adı'))} value={first} onChangeText={(v) => onNames({ first: v })} autoCapitalize="words" />
+      <Field label={t('Yolcu soyadı')} accessibilityLabel={a11y(t('Yolcu soyadı'))} value={last} onChangeText={(v) => onNames({ last: v })} autoCapitalize="words" />
       {nameLine ? <Text style={s.muted}>{nameLine}</Text> : null}
-      <Text style={s.muted}>Unvan</Text>
+      <Text style={s.muted}>{t('Unvan')}</Text>
       <View style={s.seatRow} accessibilityRole="radiogroup">
         {(['MALE', 'FEMALE'] as PassengerGender[]).map((g) => {
           const on = dp.gender === g;
           return (
-            <Pressable key={g} accessibilityRole="radio" accessibilityLabel={a11y(GENDER_LABEL[g])} accessibilityState={{ selected: on }} onPress={() => onChange({ gender: g })} style={[s.chip, on && s.chipOn]}>
-              <Text style={[s.chipText, on && s.chipTextOn]}>{GENDER_LABEL[g]}</Text>
+            <Pressable key={g} accessibilityRole="radio" accessibilityLabel={a11y(t(GENDER_LABEL[g]))} accessibilityState={{ selected: on }} onPress={() => onChange({ gender: g })} style={[s.chip, on && s.chipOn]}>
+              <Text style={[s.chipText, on && s.chipTextOn]}>{t(GENDER_LABEL[g])}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Field label="Doğum tarihi (YYYY-AA-GG)" accessibilityLabel={a11y('Doğum tarihi')} value={dp.birthDate} onChangeText={(t) => onChange({ birthDate: t.trim() })} keyboardType="numbers-and-punctuation" placeholder="1990-05-21" maxLength={10} />
+      <Field label={t('Doğum tarihi (YYYY-AA-GG)')} accessibilityLabel={a11y(t('Doğum tarihi'))} value={dp.birthDate} onChangeText={(v) => onChange({ birthDate: v.trim() })} keyboardType="numbers-and-punctuation" placeholder="1990-05-21" maxLength={10} />
       {lap}
       {lead ? (
         <>
-          <Field label={count > 1 ? 'E-posta (tüm yolcular için)' : 'E-posta (yolcunun kendi adresi)'} value={dp.email} onChangeText={(t) => onChange({ email: t })} keyboardType="email-address" autoComplete="email" />
-          <Field label={count > 1 ? 'Telefon (tüm yolcular için)' : 'Telefon'} value={dp.phone} onChangeText={(t) => onChange({ phone: t })} keyboardType="phone-pad" autoComplete="tel" />
+          <Field label={count > 1 ? t('E-posta (tüm yolcular için)') : t('E-posta (yolcunun kendi adresi)')} value={dp.email} onChangeText={(v) => onChange({ email: v })} keyboardType="email-address" autoComplete="email" />
+          <Field label={count > 1 ? t('Telefon (tüm yolcular için)') : t('Telefon')} value={dp.phone} onChangeText={(v) => onChange({ phone: v })} keyboardType="phone-pad" autoComplete="tel" />
         </>
       ) : null}
       {needsField(fields, 'PASSPORT') ? (
         <>
-          <Field label="Pasaport numarası" accessibilityLabel={a11y('Pasaport numarası')} value={dp.passportNumber} onChangeText={(t) => onChange({ passportNumber: t })} autoComplete="off" maxLength={20} />
-          <Field label="Pasaportu veren ülke (iki harfli kod)" accessibilityLabel={a11y('Pasaportu veren ülke')} value={dp.passportCountry} onChangeText={(t) => onChange({ passportCountry: t.toUpperCase() })} autoCapitalize="characters" maxLength={2} placeholder="TR" />
-          <Field label="Pasaport son geçerlilik tarihi (YYYY-AA-GG)" accessibilityLabel={a11y('Pasaport son geçerlilik tarihi')} value={dp.passportExpiry} onChangeText={(t) => onChange({ passportExpiry: t.trim() })} keyboardType="numbers-and-punctuation" placeholder="2031-05-21" maxLength={10} />
-          <Text style={s.muted}>{PASSPORT_VALIDITY_NOTE}</Text>
+          <Field label={t('Pasaport numarası')} accessibilityLabel={a11y(t('Pasaport numarası'))} value={dp.passportNumber} onChangeText={(v) => onChange({ passportNumber: v })} autoComplete="off" maxLength={20} />
+          <Field label={t('Pasaportu veren ülke (iki harfli kod)')} accessibilityLabel={a11y(t('Pasaportu veren ülke'))} value={dp.passportCountry} onChangeText={(v) => onChange({ passportCountry: v.toUpperCase() })} autoCapitalize="characters" maxLength={2} placeholder="TR" />
+          <Field label={t('Pasaport son geçerlilik tarihi (YYYY-AA-GG)')} accessibilityLabel={a11y(t('Pasaport son geçerlilik tarihi'))} value={dp.passportExpiry} onChangeText={(v) => onChange({ passportExpiry: v.trim() })} keyboardType="numbers-and-punctuation" placeholder="2031-05-21" maxLength={10} />
+          <Text style={s.muted}>{t(PASSPORT_VALIDITY_NOTE)}</Text>
         </>
       ) : null}
     </Card>
@@ -156,6 +161,7 @@ interface FlightFormDraft {
 
 export default function FlightOfferScreen() {
   const rules = usePlatformPolicies();
+  const { t, locale } = useT();
   const { id, adults: adultsParam, childAges: childParam, infantAges: infantParam, returnDate: returnDateRaw } = useLocalSearchParams<{ id: string; adults?: string; childAges?: string; infantAges?: string; returnDate?: string }>();
   const adults = clampAdults(adultsParam);
   // FLIGHT-CHILDREN-CONTRACT 5: the party of the search; passengers are adults, then children, then lap infants.
@@ -203,14 +209,14 @@ export default function FlightOfferScreen() {
   const [lapPick, setLapPick] = useState<(number | null)[]>([]);
   const infantOf = defaultInfantOf(types, lapPick);
   const pickLap = (k: number, adult: number) => setLapPick(() => infantOf.map((a, j) => (j === k ? adult : a)));
-  const infantNo = (idx: number) => types.slice(0, idx).filter((t) => t === 'INFANT').length;
+  const infantNo = (idx: number) => types.slice(0, idx).filter((ty) => ty === 'INFANT').length;
   const dupIdx = duplicatePassengerIndex(forms);
   const day = state.data ? state.data.departureTime.slice(0, 10) : '';
   const internalBirthProblem = (): string | null => {
     for (let i = 0; i < total; i++) {
       if (types[i] === 'ADULT') continue;
-      const err = typedBirthDateError(types[i], births[i] ?? '', day, { index: i, age: ages[i] });
-      if (err) return withPassenger(`${passengerTitle(i)}: `, i, err);
+      const err = typedBirthDateError(types[i], births[i] ?? '', day, { index: i, age: ages[i] }, t);
+      if (err) return withPassenger(`${passengerTitle(i, t)}: `, i, err, t);
     }
     return null;
   };
@@ -260,11 +266,11 @@ export default function FlightOfferScreen() {
   const chipRow = (idx: number) => (
     <TravellerChips travellers={travellersForCard(saved, types[idx], day, ageToType)} selectedId={chipOf(idx)?.id ?? null}
       disabledIds={usedElsewhere(forms.map((_, i) => chipOf(i)?.id ?? null), idx)} onPick={(t) => pickTraveller(idx, isDuffelOffer(state.data as FlightOffer), t)}
-      a11yPrefix={`${idx + 1}. yolcu`} />
+      a11yPrefix={t('{number}. yolcu', { number: idx + 1 })} />
   );
   const saveRow = (idx: number, duffel: boolean) => {
     const mode = checkMode(idx, duffel);
-    return mode ? <SaveTravellerCheck mode={mode} checked={ticks[idx] ?? false} a11yPrefix={`${idx + 1}. yolcu`} onChange={(on) => setTicks((c) => setAt(c, idx, on, false))} /> : null;
+    return mode ? <SaveTravellerCheck mode={mode} checked={ticks[idx] ?? false} a11yPrefix={t('{number}. yolcu', { number: idx + 1 })} onChange={(on) => setTicks((c) => setAt(c, idx, on, false))} /> : null;
   };
   const rememberTravellers = (o: FlightOffer) => {
     const duffel = isDuffelOffer(o);
@@ -273,11 +279,11 @@ export default function FlightOfferScreen() {
   /** First problem of a Duffel offer's passenger forms, or null; "2. yolcu: ..." for a group. Passport data only goes into the request. */
   const duffelProblem = (o: FlightOffer): string | null => {
     for (let i = 0; i < total; i++) {
-      const prefix = total > 1 ? `${passengerTitle(i)}: ` : '';
-      if (!forms[i].firstName.trim() || !forms[i].lastName.trim()) return `${prefix}Ad ve soyadı kimlikteki gibi girin.`;
+      const prefix = total > 1 ? `${passengerTitle(i, t)}: ` : '';
+      if (!forms[i].firstName.trim() || !forms[i].lastName.trim()) return t('{prefix}Ad ve soyadı kimlikteki gibi girin.', { prefix });
       const dayOf = o.departureTime.slice(0, 10);
-      const err = duffelPassengerError(dps[i], dayOf, o.passengerFields, mixed ? (b) => typedBirthDateError(types[i], b, dayOf, { index: i, age: ages[i] }) : undefined);
-      if (err) return withPassenger(prefix, i, err);
+      const err = duffelPassengerError(dps[i], dayOf, o.passengerFields, mixed ? (b) => typedBirthDateError(types[i], b, dayOf, { index: i, age: ages[i] }, t) : undefined, t);
+      if (err) return withPassenger(prefix, i, err, t);
     }
     return null;
   };
@@ -299,7 +305,7 @@ export default function FlightOfferScreen() {
   const extrasTotal = seatsTotal(seatsPicked) + bagsTotal(bagPick);
   /** Order request passengers with type and infantOf (contract 2); one-type parties keep today's payload. */
   const typed2 = <T extends Record<string, unknown>>(list: T[]): T[] => (mixed ? typedPassengersPayload(list, types, infantOf) : list);
-  const cartLabel = (o: FlightOffer) => (mixed ? `${o.flightNumber} ${o.departureAirport} → ${o.arrivalAirport}, ${partyText(party)}` : flightCartLabel(o, adults));
+  const cartLabel = (o: FlightOffer) => (mixed ? `${o.flightNumber} ${o.departureAirport} → ${o.arrivalAirport}, ${partyText(party, t)}` : flightCartLabel(o, adults));
   const [msg, setMsg] = useState<string | null>(null);
   const toast = useToast();
   const { plan, setLeg } = usePlan();
@@ -331,11 +337,11 @@ export default function FlightOfferScreen() {
       ...(o.testMode ? { testMode: true } : {}),
       ...(withRound && pendingReturn ? { round: { returnDate: pendingReturn } } : {}),
     });
-    if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+    if (!ok) { toast.show(t(ADD_FAILED_TEXT)); return; }
     dropFormDraft(draftKey);
     rememberTravellers(o);
     setMsg(null);
-    toast.show(addedToast(`${o.airline} ${o.flightNumber}`));
+    toast.show(addedToast(`${o.airline} ${o.flightNumber}`, t));
     // 7.9: back to the round trip results, which scroll to the return list once the outbound is in the cart
     if (withRound && pendingReturn && router.canGoBack()) { router.back(); return; }
     const next = afterTransportAdd(inPlan, plan?.leg);
@@ -347,9 +353,9 @@ export default function FlightOfferScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       {state.data ? (
         <AppHeader title={state.data.flightNumber} subtitle={`${state.data.departureAirport} → ${state.data.arrivalAirport} · ${fmtLocal(state.data.departureTime)}`} onBack={back} />
-      ) : <AppHeader title="Uçuş" onBack={back} />}
+      ) : <AppHeader title={t('Uçuş')} onBack={back} />}
       <Screen>
-      <AsyncView<FlightOffer> state={state} emptyText="Teklif bulunamadı veya süresi doldu.">
+      <AsyncView<FlightOffer> state={state} emptyText={t('Teklif bulunamadı veya süresi doldu.')}>
         {(o) => (
           <>
             <Card>
@@ -358,24 +364,25 @@ export default function FlightOfferScreen() {
                 <Price amount={withServiceFee(mixed ? offerGroupTotal(o, adults) : o.totalAmount, feePerPax, mixed ? seated : 1, o.currency)} currency={o.currency} />
               </View>
               {/* 7.7 (live 31.12): the offer header carries the fee like the list card */}
-              <Text style={s.muted}>{priceNoteText(mixed ? partyForText(party) : 'kişi başı', feePerPax, o.currency)}</Text>
+              {o.currency === 'TRY' ? <ApproxForeign amount={withServiceFee(mixed ? offerGroupTotal(o, adults) : o.totalAmount, feePerPax, mixed ? seated : 1, o.currency)} /> : null}
+              <Text style={s.muted}>{priceNoteText(mixed ? partyForText(party, t) : t('kişi başı'), feePerPax, o.currency, t)}</Text>
               <View style={s.route}>
                 <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
                 <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                 <Text style={s.mono}>{`${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}`}</Text>
               </View>
-              <Text style={s.muted}>{isDuffelOffer(o) ? offerMiddleText(o) : `${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`}</Text>
+              <Text style={s.muted}>{isDuffelOffer(o) ? offerMiddleText(o, t) : `${minutesText(travelMinutes(o.departureTime, o.arrivalTime), t)} · ${t('Aktarmasız')}`}</Text>
               <DuffelOfferHead o={o} />
               {isDuffelOffer(o) ? <DuffelSegments segments={o.segments} /> : null}
               {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : null}
-              {isDuffelOffer(o) && fxNote(o) ? <Text style={s.muted}>{fxNote(o)}</Text> : null}
-              {isDuffelOffer(o) ? null : <Text style={s.muted}>{`${cabinLabel(o.cabin)} · ${o.availableSeats} boş koltuk${mixed ? '' : ' · kişi başı fiyat'}`}</Text>}
-              {isDuffelOffer(o) ? null : carrierAgentLines(o.airline).map((l) => <Text key={l} style={s.muted}>{l}</Text>)}
-              {isDuffelOffer(o) ? (feePerPax > 0 ? <Text style={s.muted}>{SERVICE_FEE_NOT_REFUNDED}</Text> : null)
-                : platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{`${platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}${feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text> : null}
-              {!mixed && totalsText(o, adults, feePerPax) ? <Text style={s.title}>{totalsText(o, adults, feePerPax)}</Text> : null}
+              {isDuffelOffer(o) && fxNote(o, t, locale) ? <Text style={s.muted}>{fxNote(o, t, locale)}</Text> : null}
+              {isDuffelOffer(o) ? null : <Text style={s.muted}>{mixed ? t('{cabin} · {count} boş koltuk', { cabin: t(cabinLabel(o.cabin)), count: o.availableSeats ?? 0 }) : t('{cabin} · {count} boş koltuk · kişi başı fiyat', { cabin: t(cabinLabel(o.cabin)), count: o.availableSeats ?? 0 })}</Text>}
+              {isDuffelOffer(o) ? null : carrierAgentLines(o.airline, t).map((l) => <Text key={l} style={s.muted}>{l}</Text>)}
+              {isDuffelOffer(o) ? (feePerPax > 0 ? <Text style={s.muted}>{t(SERVICE_FEE_NOT_REFUNDED)}</Text> : null)
+                : platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{`${platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}${feePerPax > 0 ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}`}</Text> : null}
+              {!mixed && totalsText(o, adults, feePerPax, t) ? <Text style={s.title}>{totalsText(o, adults, feePerPax, t)}</Text> : null}
             </Card>
-            {isDuffelOffer(o) ? <CountdownBanner until={o.expiresAt} label="Teklif için kalan süre" /> : null}
+            {isDuffelOffer(o) ? <CountdownBanner until={o.expiresAt} label={t('Teklif için kalan süre')} /> : null}
             {isDuffelOffer(o) ? forms.map((p, idx) => (
               <View key={idx} style={s.paxSlot}>
                 {chipRow(idx)}
@@ -386,21 +393,21 @@ export default function FlightOfferScreen() {
                 {saveRow(idx, true)}
               </View>
             )) : forms.map((p, idx) => {
-              const who = mixed ? typedPassengerTitle(idx, types[idx], ages[idx]) : `${idx + 1}. yolcu`;
+              const who = mixed ? typedPassengerTitle(idx, types[idx], ages[idx], t) : t('{number}. yolcu', { number: idx + 1 });
               return (
               <View key={idx} style={s.paxSlot}>
               {chipRow(idx)}
               <Card>
                 <Text accessibilityRole="header" style={s.title}>{who}</Text>
-                <Field label="Yolcu adı" accessibilityLabel={forms.length > 1 ? `${idx + 1}. yolcu adı` : 'Yolcu adı'} value={p.firstName} onChangeText={(t) => update(idx, { first: t })} autoCapitalize="words" />
-                <Field label="Yolcu soyadı" accessibilityLabel={forms.length > 1 ? `${idx + 1}. yolcu soyadı` : 'Yolcu soyadı'} value={p.lastName} onChangeText={(t) => update(idx, { last: t })} autoCapitalize="words" />
-                <IdentityFields a11yPrefix={forms.length > 1 ? `${idx + 1}. yolcu` : undefined} value={drafts[idx].identity} duplicate={dupIdx === idx}
+                <Field label={t('Yolcu adı')} accessibilityLabel={forms.length > 1 ? t('{number}. yolcu adı', { number: idx + 1 }) : t('Yolcu adı')} value={p.firstName} onChangeText={(v) => update(idx, { first: v })} autoCapitalize="words" />
+                <Field label={t('Yolcu soyadı')} accessibilityLabel={forms.length > 1 ? t('{number}. yolcu soyadı', { number: idx + 1 }) : t('Yolcu soyadı')} value={p.lastName} onChangeText={(v) => update(idx, { last: v })} autoCapitalize="words" />
+                <IdentityFields a11yPrefix={forms.length > 1 ? t('{number}. yolcu', { number: idx + 1 }) : undefined} value={drafts[idx].identity} duplicate={dupIdx === idx}
                   onChange={(patch) => update(idx, { identity: { ...drafts[idx].identity, ...patch } })} />
                 {types[idx] !== 'ADULT' ? (
                   <>
-                    <Field label="Doğum tarihi (YYYY-AA-GG)" accessibilityLabel={`${idx + 1}. yolcu doğum tarihi`} value={births[idx] ?? ''} onChangeText={(t) => setBirth(idx, t.trim())}
+                    <Field label={t('Doğum tarihi (YYYY-AA-GG)')} accessibilityLabel={t('{number}. yolcu doğum tarihi', { number: idx + 1 })} value={births[idx] ?? ''} onChangeText={(v) => setBirth(idx, v.trim())}
                       keyboardType="numbers-and-punctuation" placeholder="2018-05-21" maxLength={10} />
-                    {(births[idx] ?? '') !== '' ? <FieldError message={typedBirthDateError(types[idx], births[idx] ?? '', day, { index: idx, age: ages[idx] })} /> : null}
+                    {(births[idx] ?? '') !== '' ? <FieldError message={typedBirthDateError(types[idx], births[idx] ?? '', day, { index: idx, age: ages[idx] }, t)} /> : null}
                   </>
                 ) : null}
                 {types[idx] === 'INFANT' ? <LapAdultPicker choices={lapAdultChoices(types, infantOf, infantNo(idx))} value={infantOf[infantNo(idx)]} onPick={(a) => pickLap(infantNo(idx), a)} /> : null}
@@ -426,29 +433,29 @@ export default function FlightOfferScreen() {
             ) : null}
             {isDuffelOffer(o) ? (
               <Card>
-                <Text style={s.muted}>{AIRLINE_RULES_NOTICE_PLAIN}</Text>
+                <Text style={s.muted}>{t(AIRLINE_RULES_NOTICE_PLAIN)}</Text>
                 {o.conditionsOfCarriageUrl ? (
-                  <Pressable accessibilityRole="link" accessibilityLabel="Taşıma Koşulları" onPress={() => { void Linking.openURL(o.conditionsOfCarriageUrl as string); }} style={s.link}>
-                    <Text style={s.linkText}>Taşıma Koşulları</Text>
+                  <Pressable accessibilityRole="link" accessibilityLabel={t('Taşıma Koşulları')} onPress={() => { void Linking.openURL(o.conditionsOfCarriageUrl as string); }} style={s.link}>
+                    <Text style={s.linkText}>{t('Taşıma Koşulları')}</Text>
                   </Pressable>
                 ) : null}
-                <Text style={s.muted}>{KVKK_TRANSFER_TEXT}</Text>
-                <Pressable accessibilityRole="link" accessibilityLabel={KVKK_LINK_TEXT} onPress={() => router.push(PRIVACY_ROUTE as Href)} style={s.link}>
-                  <Text style={s.linkText}>{KVKK_LINK_TEXT}</Text>
+                <Text style={s.muted}>{t(KVKK_TRANSFER_TEXT)}</Text>
+                <Pressable accessibilityRole="link" accessibilityLabel={t(KVKK_LINK_TEXT)} onPress={() => router.push(PRIVACY_ROUTE as Href)} style={s.link}>
+                  <Text style={s.linkText}>{t(KVKK_LINK_TEXT)}</Text>
                 </Pressable>
               </Card>
             ) : null}
             <Card>
-              {dupIdx >= 0 ? <FieldError message={DUPLICATE_IDENTITY_TEXT} /> : null}
-              {feePerPax > 0 ? <Text style={s.muted}>{`${serviceFeeLabel(feePerPax)}: ${money(serviceFeeTotal(feePerPax, seated), o.currency)}`}</Text> : null}
-              {isDuffelOffer(o) && seatsLineText(seatsPicked, (v) => money(v, o.currency)) ? <Text style={s.muted}>{seatsLineText(seatsPicked, (v) => money(v, o.currency))}</Text> : null}
-              {isDuffelOffer(o) && bagsLineText(bagPick, (v) => money(v, o.currency)) ? <Text style={s.muted}>{bagsLineText(bagPick, (v) => money(v, o.currency))}</Text> : null}
+              {dupIdx >= 0 ? <FieldError message={t(DUPLICATE_IDENTITY_TEXT)} /> : null}
+              {feePerPax > 0 ? <Text style={s.muted}>{`${serviceFeeLabel(feePerPax, t, locale)}: ${money(serviceFeeTotal(feePerPax, seated), o.currency)}`}</Text> : null}
+              {isDuffelOffer(o) && seatsLineText(seatsPicked, (v) => money(v, o.currency), t) ? <Text style={s.muted}>{seatsLineText(seatsPicked, (v) => money(v, o.currency), t)}</Text> : null}
+              {isDuffelOffer(o) && bagsLineText(bagPick, (v) => money(v, o.currency), t) ? <Text style={s.muted}>{bagsLineText(bagPick, (v) => money(v, o.currency), t)}</Text> : null}
               {total > 1 || feePerPax > 0 || (isDuffelOffer(o) && extrasTotal > 0) ? (
-                <Text style={s.title}>{`${feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: ${money(offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0) + serviceFeeTotal(feePerPax, seated), o.currency)}`}</Text>
+                <Text style={s.title}>{`${feePerPax > 0 ? t(SERVICE_FEE_TOTAL_LABEL) : t('Toplam')}: ${money(offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0) + serviceFeeTotal(feePerPax, seated), o.currency)}`}</Text>
               ) : null}
-              {pendingReturn ? <Muted>{onlyOutboundText(pendingReturn)}</Muted> : null}
-              <Button title={pendingReturn ? ADD_AND_PICK_RETURN_TEXT : 'Sepete ekle'} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, pendingReturn !== null)} />
-              {pendingReturn ? <Button kind="secondary" title={ONLY_OUTBOUND_BUY_TEXT} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, false)} /> : null}
+              {pendingReturn ? <Muted>{onlyOutboundText(pendingReturn, t)}</Muted> : null}
+              <Button title={pendingReturn ? t(ADD_AND_PICK_RETURN_TEXT) : t('Sepete ekle')} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, pendingReturn !== null)} />
+              {pendingReturn ? <Button kind="secondary" title={t(ONLY_OUTBOUND_BUY_TEXT)} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, false)} /> : null}
               {isDuffelOffer(o) && duffelProblem(o) ? <Muted>{duffelProblem(o)}</Muted> : null}
               {!isDuffelOffer(o) && internalBirthProblem() ? <Muted>{internalBirthProblem()}</Muted> : null}
               {msg ? <Muted>{msg}</Muted> : null}
