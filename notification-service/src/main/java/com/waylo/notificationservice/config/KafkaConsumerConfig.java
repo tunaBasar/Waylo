@@ -63,7 +63,8 @@ public class KafkaConsumerConfig {
           + "curatedPackageReviewed:com.waylo.notificationservice.event.CuratedPackageReviewedEvent,"
           // PERSONA-FIXES 6.2: partner-events of auth, hotel, car-rental, bus and payment (one consumer class)
           + "partnerDecision:com.waylo.notificationservice.event.PartnerEvent,"
-          + "licenceDecided:com.waylo.notificationservice.event.PartnerEvent";
+          + "licenceDecided:com.waylo.notificationservice.event.PartnerEvent,"
+          + "carReturnRecorded:com.waylo.notificationservice.event.PartnerEvent";
 
     @Bean
     public ConsumerFactory<String, Object> consumerFactory() {

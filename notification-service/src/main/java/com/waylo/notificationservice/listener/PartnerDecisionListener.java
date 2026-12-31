@@ -62,13 +62,16 @@ public class PartnerDecisionListener {
     public void handle(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
             if (record.value() instanceof PartnerEvent e && e.getEventId() != null
-                    && ("PARTNER_DECISION".equals(e.getEventType()) || "LICENCE_DECIDED".equals(e.getEventType()))
+                    && ("PARTNER_DECISION".equals(e.getEventType()) || "LICENCE_DECIDED".equals(e.getEventType())
+                        || CarReturnMailText.EVENT_TYPE.equals(e.getEventType()))
                     && !processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) {
                 if (tooOld(record)) {
                     log.info("Skipping old partner decision (replay safety): eventId={}, recordTimestamp={}",
                             e.getEventId(), record.timestamp());
                 } else if ("LICENCE_DECIDED".equals(e.getEventType())) {
                     sendLicence(e);
+                } else if (CarReturnMailText.EVENT_TYPE.equals(e.getEventType())) {
+                    sendToCustomer(e.getUserId(), CarReturnMailText.customer(e, appBaseUrl));
                 } else {
                     String[] text = decisionText(e, appBaseUrl);
                     if (text != null) sendToOwners(e.getOrganizationId(), text[0], text[1]);
@@ -106,6 +109,23 @@ public class PartnerDecisionListener {
             // notifications.customer_id is NOT NULL: the organization id stands in for the recipient owner
             notificationService.send(new NotificationRequest(organizationId, null, NotificationType.EMAIL, to, subject, body));
         }
+    }
+
+    /** DECISIONS-3112 1.5: mail and app notification to a customer (same channels as the licence decision). */
+    private void sendToCustomer(UUID userId, String[] text) {
+        if (userId == null) return;
+        String email = null;
+        try {
+            CrmServiceClient.CustomerLookupResponse r = crmServiceClient.getById(userId);
+            if (r != null && r.success() && r.data() != null) email = r.data().email();
+        } catch (Exception ex) {
+            log.warn("Customer lookup failed for userId={}: {}, mail skipped", userId, ex.getMessage());
+        }
+        if (email != null && !email.isBlank()) {
+            notificationService.send(new NotificationRequest(userId, null, NotificationType.EMAIL, email, text[0], text[1]));
+        }
+        notificationService.send(new NotificationRequest(userId, null, NotificationType.PUSH, userId.toString(),
+                text[0], text[1].split("\n", 2)[0]));
     }
 
     private void sendLicence(PartnerEvent e) {
@@ -189,6 +209,13 @@ public class PartnerDecisionListener {
                 subject = "Kiralama Waylo tarafından iptal edildi";
                 line = "Bir kiralamanız Waylo tarafından ücretsiz iptal edildi" + (name.isEmpty() ? "." : " (" + name + ").")
                         + " Araç yeniden satışa açıldı, müşteriye tutarın tamamı iade edilir.";
+            }
+            case "RENTAL_RETURN" -> {
+                String[] t = CarReturnMailText.companyReminder(e);
+                if (t == null) return null;
+                path = "/partner/car/rentals";
+                subject = t[0];
+                line = t[1];
             }
             default -> { return null; }
         }
