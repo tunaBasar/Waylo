@@ -6,7 +6,7 @@ import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
 import { parseAmenityParam } from '@/features/hotels/amenities';
 import { ApiError, type Availability, type CalendarDay } from '@/api';
@@ -223,6 +223,7 @@ export default function PlanHotel() {
                 </AsyncView>
               </View>
             ) : null}
+            <HotelAmenities data={amenityData} />
           </>
         ) : hotel.data?.kind === 'notPublic' ? <Button title="Geri dön" kind="secondary" onPress={() => router.back()} /> : null}
         </View>

@@ -4,7 +4,7 @@ import { cityCountryLine } from '@/lib/country';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
 import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
 import { parseAmenityParam } from '@/lib/hotel-amenities';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE, connectionErrorText } from '@/lib/api';
@@ -295,6 +295,7 @@ export default function PlanHotelPage() {
           )}
         </aside>
       </div>
+      <HotelAmenities data={amenityData} />
     </div>
   );
 }
