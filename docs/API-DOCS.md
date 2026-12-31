@@ -362,7 +362,7 @@ Order: one FLIGHT item for all adults, amount = Duffel total + services, service
 #### D115: children and infants on flights (FLIGHT-CHILDREN-CONTRACT.md 1-4)
 
 Search: `GET /api/flight-offers`, `/calendar` and `GET /api/flight-offers/{offerId}` take `childAges=8,4` (0-8 values,
-each 2..11) and `infantAges=1` (each 0..1, at most one infant per adult); adults + children at most 9. Ages are on the
+each 2..17, D119) and `infantAges=1` (each 0..1, at most one infant per adult); adults + children at most 9. Ages are on the
 travel date. Out of range: 422 `INVALID_PASSENGERS` "Yolcu sayısı veya yaşları geçersiz." (the adults range itself
 stays 422 `PASSENGER_COUNT_UNSUPPORTED`). The search cache key includes the ages. Duffel is asked for N x
 `{type: adult}`, then one `{age: a}` per child and per infant in that order (never type and age together; an infant
@@ -378,9 +378,10 @@ hold's `passengers[]`) gains `type` ADULT|CHILD|INFANT (null = ADULT) and, for a
 the adult it sits with (default: the first adult without an infant); order adults, children, infants; lists hold up to
 18 entries. Bad order, an infantOf that is not a free adult or a party out of range: 422 `INVALID_PASSENGERS`. Counts
 per type other than the offer's: 422 `PASSENGER_COUNT_MISMATCH`. The birth date must fit the type on the travel date
-(child 2-11, infant under 2, adult 12+; Duffel: on the last flight's departure and equal to the searched age): else 422
+(child 2-17, infant under 2, adult 12+; Duffel: on the last flight's departure and equal to the searched age): else 422
 `PASSENGER_AGE_MISMATCH` "Yolcunun yaşı seçtiğiniz yolcu türüne uymuyor."; Duffel adults keep the 18+ rule
-(`PASSENGER_AGE_UNSUPPORTED`). A seat (`seats[].passengerIndex` or an INTERNAL `seatNumber`) for an infant: 422
+(`PASSENGER_AGE_UNSUPPORTED` "Bu uçuşta 18 yaşından küçük yolcuları çocuk olarak ekleyin."; Duffel offer passengers are typed by
+the ages sent, never Duffel's returned type). A seat (`seats[].passengerIndex` or an INTERNAL `seatNumber`) for an infant: 422
 `SEAT_NOT_FOR_INFANT` "Kucaktaki bebek için koltuk seçilmez." Duffel order: the adult carries
 `infant_passenger_id` = the infant's Duffel passenger id. INTERNAL: identity (SHGM) for everyone, one hold per adult and
 child, none for infants; the infant is written into its adult's item. Service fee per seated passenger (adults +

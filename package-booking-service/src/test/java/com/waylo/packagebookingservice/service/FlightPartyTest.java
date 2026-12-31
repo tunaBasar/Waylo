@@ -86,6 +86,27 @@ class FlightPartyTest {
     }
 
     @Test
+    void teensFitChildAndAdultEighteenIsNoChild() {
+        // FLIGHT-CHILDREN-CONTRACT.md 7 (D119): CHILD 2-17, INFANT under 2, ADULT 12+ on the travel date
+        LocalDate born15 = TRAVEL.minusYears(15);
+        FlightParty.checkAges(List.of(adult(), p("Deniz", "CHILD", born15, null, "10000000214", null)), TRAVEL);
+        FlightParty.checkAges(List.of(adult(), p("Deniz", "CHILD", TRAVEL.minusYears(17), null, "10000000214", null),
+                p("Ece", "CHILD", TRAVEL.minusYears(2), null, "10000000146", null)), TRAVEL);
+        FlightParty.checkAges(List.of(p("Can", "ADULT", TRAVEL.minusYears(12), null, "10000000146", null)), TRAVEL);
+        assertThat(code(() -> FlightParty.checkAges(List.of(adult(),
+                p("Deniz", "CHILD", TRAVEL.minusYears(18), null, "10000000214", null)), TRAVEL)))
+                .isEqualTo("PASSENGER_AGE_MISMATCH");
+        assertThat(code(() -> FlightParty.checkAges(List.of(
+                p("Can", "ADULT", TRAVEL.minusYears(12).plusDays(1), null, "10000000146", null)), TRAVEL)))
+                .isEqualTo("PASSENGER_AGE_MISMATCH"); // 11 on the travel date
+        assertThat(FlightParty.fits(born15, FlightParty.CHILD, TRAVEL)).isTrue();
+        assertThat(FlightParty.fits(born15, FlightParty.ADULT, TRAVEL)).isTrue();
+        assertThat(FlightParty.fits(born15, FlightParty.INFANT, TRAVEL)).isFalse();
+        assertThat(FlightParty.fits(TRAVEL.minusYears(2).plusDays(1), FlightParty.INFANT, TRAVEL)).isTrue();
+        assertThat(FlightParty.fits(TRAVEL.minusYears(2).plusDays(1), FlightParty.CHILD, TRAVEL)).isFalse();
+    }
+
+    @Test
     void internalAdultItemListsItsInfantWithoutAHold() throws Exception {
         List<FlightPassenger> list = List.of(adult(), child(), p("Ela", "INFANT", LocalDate.of(2025, 10, 1), null,
                 "10000000214", null));

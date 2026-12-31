@@ -42,7 +42,7 @@ public final class SupplierDtos {
         public static final String INVALID_PASSENGERS_TEXT = "Yolcu sayısı veya yaşları geçersiz.";
 
         /**
-         * FLIGHT-CHILDREN-CONTRACT.md 1: childAges 0-8 values of 2..11, infantAges 0..1 each, at most one infant per
+         * FLIGHT-CHILDREN-CONTRACT.md 1: childAges 0-8 values of 2..17 (section 7, D119), infantAges 0..1 each, at most one infant per
          * adult, adults + children at most 9; else 422 INVALID_PASSENGERS. The adults range itself stays the D112 rule
          * (PASSENGER_COUNT_UNSUPPORTED) so one-type parties answer exactly as before.
          */
@@ -50,7 +50,7 @@ public final class SupplierDtos {
             List<Integer> c = childAges == null ? List.of() : childAges;
             List<Integer> i = infantAges == null ? List.of() : infantAges;
             if (c.isEmpty() && i.isEmpty()) return;
-            boolean ok = c.size() <= 8 && c.stream().allMatch(a -> a != null && a >= 2 && a <= 11)
+            boolean ok = c.size() <= 8 && c.stream().allMatch(a -> a != null && a >= 2 && a <= 17)
                     && i.stream().allMatch(a -> a != null && a >= 0 && a <= 1);
             if (adults >= 1 && adults <= 9) ok = ok && i.size() <= adults && adults + c.size() <= 9;
             if (!ok) {
@@ -274,10 +274,15 @@ public final class SupplierDtos {
 
         private PassengerTypes() {}
 
-        /** The type a birth date fits on the travel date: under 2 INFANT, 2-11 CHILD, else ADULT. */
-        public static String forAge(LocalDate birthDate, LocalDate travelDate) {
+        /**
+         * Whether a birth date fits the type on the travel date (FLIGHT-CHILDREN-CONTRACT.md 7): INFANT under 2,
+         * CHILD 2-17, ADULT 12+ (12-17 fit both CHILD and ADULT; Duffel's 18+ adult rule is PassengerRules').
+         */
+        public static boolean fits(LocalDate birthDate, String type, LocalDate travelDate) {
             int age = java.time.Period.between(birthDate, travelDate).getYears();
-            return age < 2 ? INFANT : age < 12 ? CHILD : ADULT;
+            if (INFANT.equals(type)) return age >= 0 && age < 2;
+            if (CHILD.equals(type)) return age >= 2 && age <= 17;
+            return ADULT.equals(type) && age >= 12;
         }
     }
 

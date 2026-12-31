@@ -41,7 +41,7 @@ public final class PassengerRules {
 
     /**
      * FLIGHT-CHILDREN-CONTRACT.md 2: the birth date must fit the type on {@code ageDate} (the last flight's departure,
-     * Duffel's rule): child 2-11, infant under 2, adult 12+, else 422 PASSENGER_AGE_MISMATCH. Adults keep the 18+ rule
+     * Duffel's rule): child 2-17 (section 7), infant under 2, adult 12+, else 422 PASSENGER_AGE_MISMATCH. Adults keep the 18+ rule
      * of Duffel's type adult (PASSENGER_AGE_UNSUPPORTED); children and infants are booked by age.
      */
     public static Validated validate(com.waylo.flightseatinventoryservice.supplier.SupplierDtos.PassengerInput p,
@@ -57,9 +57,12 @@ public final class PassengerRules {
                 "passengers[" + index + "].", PassengerTypes.ADULT.equals(type));
     }
 
+    /** 422 PASSENGER_AGE_UNSUPPORTED text: a Duffel adult must be 18+ (FLIGHT-CHILDREN-CONTRACT.md 7). */
+    public static final String AGE_UNSUPPORTED_TEXT = "Bu uçuşta 18 yaşından küçük yolcuları çocuk olarak ekleyin.";
+
     /** 422 PASSENGER_AGE_MISMATCH when the birth date does not fit the type on the travel date. */
     public static void requireAgeFits(LocalDate birthDate, String type, LocalDate travelDate) {
-        if (!PassengerTypes.forAge(birthDate, travelDate).equals(type)) {
+        if (!PassengerTypes.fits(birthDate, type, travelDate)) {
             throw new BusinessRuleException("PASSENGER_AGE_MISMATCH", PassengerTypes.AGE_MISMATCH_TEXT);
         }
     }
@@ -88,7 +91,7 @@ public final class PassengerRules {
         }
         if (adult && birthDate.plusYears(18).isAfter(departureDate)) {
             throw new BusinessRuleException("PASSENGER_AGE_UNSUPPORTED",
-                    "Şimdilik yalnız 18 yaş ve üstü yetişkin yolcu için bilet alınabilir.");
+                    AGE_UNSUPPORTED_TEXT);
         }
         String gender = genderIn.trim().toUpperCase(Locale.ROOT);
         if (!gender.equals("MALE") && !gender.equals("FEMALE")) {

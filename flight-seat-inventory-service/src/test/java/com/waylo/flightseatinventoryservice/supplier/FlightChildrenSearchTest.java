@@ -56,7 +56,7 @@ class FlightChildrenSearchTest {
     @Test
     void partyOutOfRangeIsInvalidPassengers() {
         assertEquals("INVALID_PASSENGERS", invalid(() -> new OfferSearch("IST", "ESB", DAY, 1, null, List.of(1), null)));
-        assertEquals("INVALID_PASSENGERS", invalid(() -> new OfferSearch("IST", "ESB", DAY, 1, null, List.of(12), null)));
+        assertEquals("INVALID_PASSENGERS", invalid(() -> new OfferSearch("IST", "ESB", DAY, 1, null, List.of(18), null)));
         assertEquals("INVALID_PASSENGERS", invalid(() -> new OfferSearch("IST", "ESB", DAY, 1, null, null, List.of(2))));
         assertEquals("INVALID_PASSENGERS", invalid(() -> new OfferSearch("IST", "ESB", DAY, 1, null, null, List.of(0, 1))));
         assertEquals("INVALID_PASSENGERS", invalid(() -> new OfferSearch("IST", "ESB", DAY, 2, null,
@@ -88,6 +88,28 @@ class FlightChildrenSearchTest {
         assertEquals(new BigDecimal("175.00"), o.totalAmount());
         assertEquals(new BigDecimal("525.00"), o.groupTotal());
         assertTrue(supplier.searchOffers(new OfferSearch("IST", "ESB", DAY, 2, null, List.of(5, 6), null)).isEmpty());
+    }
+
+    @Test
+    void teensAreChildrenUpTo17() {
+        // FLIGHT-CHILDREN-CONTRACT.md 7 (D119): childAges 2..17, 18 is no child
+        for (int age = 12; age <= 17; age++) {
+            assertEquals(1, new OfferSearch("IST", "ESB", DAY, 1, null, List.of(age), null).children());
+        }
+        assertEquals(1, new OfferSearch("IST", "ESB", DAY, 1, null, List.of(2), null).children());
+        assertEquals("INVALID_PASSENGERS", invalid(() -> new OfferSearch("IST", "ESB", DAY, 1, null, List.of(18), null)));
+        assertEquals("INVALID_PASSENGERS", invalid(() -> new OfferSearch("IST", "ESB", DAY, 1, null, List.of(14, 18), null)));
+    }
+
+    @Test
+    void teenChildPaysTheAdultFareAndTakesASeat() {
+        FlightOffer o = supplier.searchOffers(new OfferSearch("IST", "ESB", DAY, 1, null, List.of(15), null)).get(0);
+        assertEquals(1, o.adults());
+        assertEquals(1, o.children());
+        assertEquals(new BigDecimal("150.00"), o.totalAmount());
+        assertEquals(new BigDecimal("300.00"), o.groupTotal());
+        // 3 free seats: 1 adult + 3 teens do not fit
+        assertTrue(supplier.searchOffers(new OfferSearch("IST", "ESB", DAY, 1, null, List.of(13, 15, 17), null)).isEmpty());
     }
 
     @Test

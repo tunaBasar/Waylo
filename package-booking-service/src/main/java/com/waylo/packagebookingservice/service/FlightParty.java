@@ -88,7 +88,8 @@ public final class FlightParty {
     }
 
     /**
-     * The birth date must fit the type on the travel date (child 2-11, infant under 2, adult 12+), else 422
+     * The birth date must fit the type on the travel date (child 2-17, infant under 2, adult 12+; FLIGHT-CHILDREN-CONTRACT.md
+     * 7), else 422
      * PASSENGER_AGE_MISMATCH. Children and infants need a birth date; an adult without one passes (as before D115).
      */
     public static void checkAges(List<FlightPassenger> passengers, LocalDate travelDate) {
@@ -99,16 +100,18 @@ public final class FlightParty {
                 if (ADULT.equals(type)) continue;
                 throw new BusinessRuleException("PASSENGER_AGE_MISMATCH", AGE_MISMATCH_TEXT);
             }
-            if (!typeForAge(born, travelDate).equals(type)) {
+            if (!fits(born, type, travelDate)) {
                 throw new BusinessRuleException("PASSENGER_AGE_MISMATCH", AGE_MISMATCH_TEXT);
             }
         }
     }
 
-    /** Under 2 INFANT, 2-11 CHILD, else ADULT, on the travel date. */
-    public static String typeForAge(LocalDate birthDate, LocalDate travelDate) {
+    /** INFANT under 2, CHILD 2-17, ADULT 12+ on the travel date (12-17 fit CHILD and ADULT). */
+    public static boolean fits(LocalDate birthDate, String type, LocalDate travelDate) {
         int age = Period.between(birthDate, travelDate).getYears();
-        return age < 2 ? INFANT : age < 12 ? CHILD : ADULT;
+        if (INFANT.equals(type)) return age >= 0 && age < 2;
+        if (CHILD.equals(type)) return age >= 2 && age <= 17;
+        return ADULT.equals(type) && age >= 12;
     }
 
     private static BusinessRuleException invalid() {

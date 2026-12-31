@@ -73,8 +73,9 @@ public final class DuffelOfferMapper {
     }
 
     /**
-     * The type of every offer passenger in order (FLIGHT-CHILDREN-CONTRACT.md 1): Duffel's type adult, child or
-     * infant_without_seat; without a type the age decides (under 2 INFANT, under 12 CHILD); else ADULT.
+     * The type of every offer passenger in order, by the ages we sent (FLIGHT-CHILDREN-CONTRACT.md 7): a passenger
+     * with an age is INFANT under 2, else CHILD; one without an age is ADULT. Duffel's returned type is ignored (a
+     * 12-17 year old may come back as adult).
      */
     public static List<String> passengerTypes(JsonNode offer) {
         List<String> out = new ArrayList<>();
@@ -84,18 +85,8 @@ public final class DuffelOfferMapper {
     }
 
     static String passengerType(JsonNode p) {
-        String type = text(p, "type");
-        if (type != null) {
-            switch (type) {
-                case "adult": return PassengerTypes.ADULT;
-                case "child": return PassengerTypes.CHILD;
-                case "infant_without_seat": return PassengerTypes.INFANT;
-                default: break;
-            }
-        }
         if (p.path("age").isNumber()) {
-            int age = p.path("age").asInt();
-            return age < 2 ? PassengerTypes.INFANT : age < 12 ? PassengerTypes.CHILD : PassengerTypes.ADULT;
+            return p.path("age").asInt() < 2 ? PassengerTypes.INFANT : PassengerTypes.CHILD;
         }
         return PassengerTypes.ADULT;
     }
