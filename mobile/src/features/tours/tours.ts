@@ -28,6 +28,8 @@ export interface PublicTour {
   languages: string | null; minAge: number | null; maxAge: number | null; accessibilityNote: string | null;
   freeCancelDays: number | null; priceAdult: number; priceChild: number | null; childMaxAge: number | null;
   singleSupplement: number | null; currency: string; photoUrls: string[]; departures: TourDeparture[];
+  /** Credit per photoUrls entry, same order, null = nothing to show. */
+  photoCredits?: (string | null)[] | null;
   agencyName: string; tursabNumber: string | null;
 }
 

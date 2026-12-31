@@ -1,5 +1,6 @@
 'use client';
 
+import { usePageTitle } from '@/lib/use-page-title';
 import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
@@ -234,6 +235,7 @@ function HotelsDetailContent() {
   const { favouriteIds, busyIds, toggle: toggleFavourite, error: favouriteError, clearError: clearFavouriteError } = useFavourites();
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
+  usePageTitle(hotel?.name);
   const [hotelLoading, setHotelLoading] = useState(true);
   const [hotelError, setHotelError] = useState<string | null>(null);
   const [offers, setOffers] = useState<AvailableOffer[]>([]);

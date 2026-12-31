@@ -257,8 +257,15 @@ function Body({ tour }: { tour: PublicTour }) {
   return (
     <View style={s.stack}>
       {photo ? <Image source={{ uri: photo }} style={s.cover} contentFit="cover" accessibilityLabel={tour.title} /> : null}
+      {photo && tour.photoCredits?.[0]?.trim() ? <Muted>{t('Fotoğraf: {credit}', { credit: tour.photoCredits[0].trim().replace(/^Foto[gğ]raf:\s*/i, '') })}</Muted> : null}
       <Muted>{`${where}${tour.places.length ? `, ${tour.places.join(', ')}` : ''}`}</Muted>
       <Muted>{`${t('Düzenleyen:')} ${tour.agencyName}${tour.tursabNumber ? `, ${t('TÜRSAB belge no')} ${tour.tursabNumber}` : ''}`}</Muted>
+      {tour.departures.length > 0 ? (
+        <>
+          <Text style={s.p}>{t('Kişi başı en az {price}', { price: formatTry(Math.min(...tour.departures.map((d) => d.priceAdult ?? tour.priceAdult)), locale) })}</Text>
+          <Muted>{`${t('En yakın kalkış: {date}', { date: departureText(tour.departures[0], locale) })}, ${tour.departures[0].free > 0 ? t('{count} boş yer', { count: tour.departures[0].free }) : t('Dolu')}`}</Muted>
+        </>
+      ) : null}
       <Text style={s.p}>{tour.summary}</Text>
       {tour.description ? <Muted>{tour.description}</Muted> : null}
       {tour.plan.length > 0 ? <Text style={s.h2} accessibilityRole="header">{t('Program')}</Text> : null}

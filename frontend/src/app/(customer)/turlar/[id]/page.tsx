@@ -23,6 +23,8 @@ import { NATIONALITIES, filterNationalities } from '@/lib/identity';
 import { ApiError, connectionErrorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n-context';
+import { usePageTitle } from '@/lib/use-page-title';
+import { creditText } from '@/lib/hotel-media';
 import { currentLoginUrl } from '@/lib/surface';
 import {
   AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, departurePrice, departureText, durationLabel,
@@ -176,6 +178,8 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const [saveState, setSaveState] = useState<SaveState[]>([]);
   const saved = useSavedTravellers();
   const toast = useToast();
+  const [brokenPhotos, setBrokenPhotos] = useState<Record<string, true>>({});
+  usePageTitle(tour?.title);
   const stateAt = (k: number) => saveState[k] ?? NO_SAVE;
   const chipIds = travellers.map((_, k) => stateAt(k).chip?.id ?? null);
 
@@ -214,7 +218,13 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   if (loadError) return <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{loadError}</p>;
   if (!tour) return <p className="py-12 text-center text-sm text-on-surface-variant">{t('Tur yükleniyor...')}</p>;
 
-  const photos = tour.photoUrls.map(tourPhotoSrc).filter((s): s is string => !!s);
+  const shots = tour.photoUrls.map((u, k) => ({ src: tourPhotoSrc(u), credit: tour.photoCredits?.[k] ?? null }))
+    .filter((x): x is { src: string; credit: string | null } => !!x.src);
+  const photos = shots.map(x => x.src);
+  const shown = photos[photo];
+  // the price from which the tour starts and the next departure, shown under the title (live run 31.12)
+  const fromPrice = tour.departures.length ? Math.min(...tour.departures.map(d => d.priceAdult ?? tour.priceAdult)) : null;
+  const next = tour.departures[0] ?? null;
   const today = istanbulToday();
 
   /** Checks the form; true when it can be ordered or put into the cart. */
@@ -260,37 +270,60 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
 
   return (
     <article className="space-y-space-lg">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-on-surface lg:text-3xl">{tour.title}</h1>
-        <p className="text-sm text-on-surface-variant">
-          {t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) })}{tour.places.length ? `, ${tour.places.join(', ')}` : ''}
-        </p>
-        <p className="text-sm text-on-surface-variant">
-          {t('Düzenleyen:')} <span className="font-medium text-on-surface">{tour.agencyName}</span>
-          {tour.tursabNumber && <>, {t('TÜRSAB belge no')} <span className="font-medium text-on-surface">{tour.tursabNumber}</span></>}
-        </p>
-      </header>
-
-      {photos.length > 0 && (
-        <figure className="space-y-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- photos come from the API host */}
-          <img src={photos[photo]} alt={t('{title}, fotoğraf {n}', { title: tour.title, n: photo + 1 })} className="aspect-[16/9] w-full rounded-xl object-cover" />
-          {photos.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto" role="group" aria-label={t('Fotoğraflar')}>
-              {photos.map((s, i) => (
-                <button key={s} type="button" onClick={() => setPhoto(i)} aria-label={t('Fotoğraf {n}', { n: i + 1 })} aria-pressed={photo === i}
-                  className={`h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${photo === i ? 'border-primary' : 'border-transparent'}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- thumbnail */}
-                  <img src={s} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
-        </figure>
-      )}
-
       <div className="grid gap-space-lg lg:grid-cols-[1fr_380px]">
         <div className="space-y-space-md">
+          <header className="space-y-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-on-surface lg:text-3xl">{tour.title}</h1>
+            <p className="text-sm text-on-surface-variant">
+              {t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) })}{tour.places.length ? `, ${tour.places.join(', ')}` : ''}
+            </p>
+            <p className="text-sm text-on-surface-variant">
+              {t('Düzenleyen:')} <span className="font-medium text-on-surface">{tour.agencyName}</span>
+              {tour.tursabNumber && <>, {t('TÜRSAB belge no')} <span className="font-medium text-on-surface">{tour.tursabNumber}</span></>}
+            </p>
+            {fromPrice != null && (
+              <p className="text-base text-on-surface" data-testid="tour-from-price">
+                {t('Kişi başı en az {price}', { price: formatTry(fromPrice) })}
+              </p>
+            )}
+            {next && (
+              <p className="text-sm text-on-surface-variant">
+                {t('En yakın kalkış: {date}', { date: departureText(next) })}, {next.free > 0 ? t('{count} boş yer', { count: next.free }) : t('Dolu')}
+              </p>
+            )}
+            {tour.departures.length > 0 && (
+              <a href="#tour-booking" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary lg:hidden">
+                {t('Tarih ve katılımcı seçin')}
+              </a>
+            )}
+          </header>
+          {shown && (
+            <figure className="space-y-2">
+              {brokenPhotos[shown]
+                ? <div className="flex h-56 w-full items-center justify-center rounded-xl bg-surface-container lg:h-[420px]" aria-hidden="true">
+                    <span aria-hidden="true" className="material-symbols-outlined text-[40px] text-on-surface-variant">tour</span>
+                  </div>
+                /* eslint-disable-next-line @next/next/no-img-element -- photos come from the API host */
+                : <img src={shown} alt={t('{title}, fotoğraf {n}', { title: tour.title, n: photo + 1 })} onError={() => setBrokenPhotos(b => ({ ...b, [shown]: true }))}
+                    className="max-h-[420px] w-full rounded-xl object-cover" />}
+              {!brokenPhotos[shown] && creditText(shots[photo]?.credit, t) && (
+                <figcaption className="text-xs text-on-surface-variant" data-testid="tour-photo-credit">{creditText(shots[photo]?.credit, t)}</figcaption>
+              )}
+              {photos.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto" role="group" aria-label={t('Fotoğraflar')}>
+                  {photos.map((s, i) => (
+                    <button key={s} type="button" onClick={() => setPhoto(i)} aria-label={t('Fotoğraf {n}', { n: i + 1 })} aria-pressed={photo === i}
+                      className={`flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 bg-surface-container ${photo === i ? 'border-primary' : 'border-transparent'}`}>
+                      {brokenPhotos[s]
+                        ? <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-on-surface-variant">tour</span>
+                        /* eslint-disable-next-line @next/next/no-img-element -- thumbnail */
+                        : <img src={s} alt="" onError={() => setBrokenPhotos(b => ({ ...b, [s]: true }))} className="h-full w-full object-cover" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </figure>
+          )}
           <section>
             <p className="text-base text-on-surface">{tour.summary}</p>
             {tour.description && <p className="mt-2 whitespace-pre-line text-sm text-on-surface-variant">{tour.description}</p>}
@@ -329,7 +362,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
           </section>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-labelledby="book-h">
+        <aside id="tour-booking" className="scroll-mt-24 space-y-4 lg:sticky lg:top-24 lg:self-start" aria-labelledby="book-h">
           <h2 id="book-h" className="text-lg font-semibold text-on-surface">{t('Rezervasyon')}</h2>
           {tour.departures.length === 0 ? (
             <p className="text-sm text-on-surface-variant">{t('Şu anda satışta kalkış tarihi yok.')}</p>
@@ -393,7 +426,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   )}
                   <p className="text-xs text-on-surface-variant" data-testid="tour-kvkk-note">
                     {t(TOUR_KVKK_NOTE)}{' '}
-                    <Link href={legalPath('gizlilik')} target="_blank" className="inline-flex min-h-11 items-center font-semibold text-primary underline">{t(PRIVACY_LINK_TEXT)}</Link>
+                    <Link href={legalPath('gizlilik')} target="_blank" className="flex min-h-11 w-fit items-center font-semibold text-primary underline">{t(PRIVACY_LINK_TEXT)}</Link>
                   </p>
                   {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
                   <div className="grid gap-2">

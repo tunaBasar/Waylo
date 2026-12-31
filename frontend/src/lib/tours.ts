@@ -82,6 +82,8 @@ export interface TourCard {
 
 export interface PublicTour extends Omit<TourRequest, 'description'> {
   id: string; description: string | null; currency: string; photoUrls: string[]; departures: TourDeparture[];
+  /** Credit per photoUrls entry, same order ("Fotoğraf: …"), null = nothing to show. */
+  photoCredits?: (string | null)[] | null;
   agencyName: string; tursabNumber: string | null;
 }
 

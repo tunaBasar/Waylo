@@ -3068,5 +3068,8 @@
   "{count} koltuk": {
     "one": "{count} seat",
     "other": "{count} seats"
-  }
+  },
+  "En yakın kalkış: {date}": "Next departure: {date}",
+  "Kişi başı en az {price}": "From {price} per person",
+  "Tarih ve katılımcı seçin": "Choose date and travellers"
 }
