@@ -25,6 +25,8 @@ import { bothInCartText, clampReturn, flightsQuery, legTitle, offerHref, returnD
 import { useCartItems } from '../plan/usePlan';
 import type { CartItem } from '@/lib/cart';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
+import { FilterFold, SEARCH_BUTTON, SearchSummaryButton, useSearchFold } from '@/components/search/SearchFold';
+import { formatDmy } from '@/components/calendar/calendar-utils';
 import { FlightGroupCard } from '@/components/FlightGroupCard';
 import { groupFlights, oneOfEach } from '@/lib/offer-groups';
 import { serviceFeeApi } from '@/lib/pricing';
@@ -270,6 +272,7 @@ function FlightsContent() {
       .flatMap(k => (nextQuery.get(k) !== null ? [[k, nextQuery.get(k) ?? '']] : []))).toString();
     if (nextKey === searchKey) setSearchNonce(n => n + 1);
     router.push(`/flights?${nextQuery}`);
+    searchFold.fold();
   }
 
   function pickRecent(e: FlightRecent) {
@@ -300,13 +303,23 @@ function FlightsContent() {
   const shownOffers = applyFilters(dayOffers, filters, flightRow);
   const visibleOneWay = roundView ? [] : groupedRows(offers ?? [], filters);
   const filterBar = dayOffers.length > 0 && (
-    <ResultFilterBar kind="flight" value={filters} onChange={setFilters} companies={companyCounts(oneOfEach(dayOffers), flightRow)}
-      cabins={cabinOptions(dayOffers, flightRow)} total={groupFlights(dayOffers).length} shown={groupFlights(shownOffers).length} />
+    <FilterFold activeCount={(filters.sort !== 'price' ? 1 : 0) + filters.companies.length + filters.slots.length + (filters.cabin ? 1 : 0)}>
+      <ResultFilterBar kind="flight" value={filters} onChange={setFilters} companies={companyCounts(oneOfEach(dayOffers), flightRow)}
+        cabins={cabinOptions(dayOffers, flightRow)} total={groupFlights(dayOffers).length} shown={groupFlights(shownOffers).length} />
+    </FilterFold>
   );
+  // Phones (hog 31.12): the search in the address as one line, read from the address so nothing jumps while loading
+  const people = urlParty.adults + urlParty.childAges.length + urlParty.infantAges.length;
+  const urlSummary = sameFrom && sameTo && urlDate
+    ? `${sameFrom} - ${sameTo} · ${formatDmy(urlDate)}${urlReturn ? ` - ${formatDmy(urlReturn)}` : ''} · ${t('{count} yolcu', { count: people })}`
+    : null;
+  const searchFold = useSearchFold(urlSummary, `${dateId}-results`, `${dateId}-form`);
 
   return (
     <div className="min-w-0 space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Uçuş Ara')}</h2>
+      <h2 id={`${dateId}-results`} className="text-xl font-semibold text-on-surface tracking-tight outline-none">{t('Uçuş Ara')}</h2>
+      <SearchSummaryButton summary={urlSummary} folded={searchFold.folded} onExpand={searchFold.expand} controls={`${dateId}-form`} />
+      <div id={`${dateId}-form`} className={`space-y-space-md ${searchFold.folded ? 'hidden lg:block' : ''}`}>
       <div role="radiogroup" aria-label={t('Yolculuk türü')} className="inline-flex rounded-lg border border-outline-variant p-0.5">
         {([['oneway', 'Tek yön'], ['round', 'Gidiş-dönüş']] as const).map(([key, label]) => {
           const on = (key === 'round') === round;
@@ -350,10 +363,11 @@ function FlightsContent() {
         </div>
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
         <div className="flex items-end">
-          <button className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">{t('Uçuş Ara')}</button>
+          <button className={SEARCH_BUTTON}>{t('Uçuş Ara')}</button>
         </div>
       </form>
       <RecentSearches kind="flight" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
+      </div>
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
       {!roundView && !loading && partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{t(PARTIAL_TEXT)}</p>}
       {roundView && urlReturn && (
