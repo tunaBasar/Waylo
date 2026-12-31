@@ -1,6 +1,7 @@
 import { api } from './api';
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
-const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+// Strips a context note ("Açık||talep durumu"), as interpolate in i18n.ts does.
+const trT: TFn = (raw, v) => { const s = raw.split('||')[0]; return v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s; };
 
 export type SupportStatus = 'OPEN' | 'ANSWERED' | 'CLOSED';
 export type SupportRole = 'CUSTOMER' | 'PARTNER' | 'ADMIN';
@@ -60,7 +61,7 @@ export const SUBJECT_MAX = 150;
 export const BODY_MAX = 4000;
 
 const statusLabels = (t: TFn): Record<SupportStatus, string> => ({
-  OPEN: t('Açık'),
+  OPEN: t('Açık||talep durumu'),
   ANSWERED: t('Yanıtlandı'),
   CLOSED: t('Kapalı'),
 });

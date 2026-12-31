@@ -410,13 +410,13 @@ function OfferContent() {
   }
   const chipRow = (i: number, isDuffel: boolean, day: string) => (
     <TravellerChips travellers={travellersForCard(saved, types[i], day, ageToType)} selectedId={chipOf(i)?.id ?? null}
-      disabledIds={usedElsewhere(list.map((_, k) => chipOf(k)?.id ?? null), i)} onPick={t => pickTraveller(i, isDuffel, t)} label={`${i + 1}. yolcu`} />
+      disabledIds={usedElsewhere(list.map((_, k) => chipOf(k)?.id ?? null), i)} onPick={tr => pickTraveller(i, isDuffel, tr)} label={passengerTitle(i, t)} />
   );
   const saveRow = (i: number, isDuffel: boolean) => {
     if (!saved) return null;
     const chip = chipOf(i);
     const mode = !chip ? 'save' : cardChanged(cardOf(i, isDuffel), chip) ? 'update' : null;
-    return mode ? <SaveTravellerCheck mode={mode} checked={ticks[i] ?? false} label={`${i + 1}. yolcu`} onChange={on => setTicks(c => setAt(c, i, on, false))} /> : null;
+    return mode ? <SaveTravellerCheck mode={mode} checked={ticks[i] ?? false} label={passengerTitle(i, t)} onChange={on => setTicks(c => setAt(c, i, on, false))} /> : null;
   };
   const travellerActions = (isDuffel: boolean) => list.map((_, i) => afterOrderAction(cardOf(i, isDuffel), chipOf(i), ticks[i] ?? false));
   /** After the order (201): save / update / mark the saved travellers; a failure never blocks the order. */

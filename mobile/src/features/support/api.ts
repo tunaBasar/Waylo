@@ -56,7 +56,7 @@ export interface SupportCapabilities {
 export const SUBJECT_MAX = 150;
 export const BODY_MAX = 4000;
 
-const statusLabels = (t: TFn): Record<SupportStatus, string> => ({ OPEN: t('Açık'), ANSWERED: t('Yanıtlandı'), CLOSED: t('Kapalı') });
+const statusLabels = (t: TFn): Record<SupportStatus, string> => ({ OPEN: t('Açık||talep durumu'), ANSWERED: t('Yanıtlandı'), CLOSED: t('Kapalı') });
 const roleLabels = (t: TFn): Record<SupportRole, string> => ({ CUSTOMER: t('Müşteri'), PARTNER: t('İşletme'), ADMIN: 'Waylo' });
 export const STATUS_LABEL: Record<SupportStatus, string> = statusLabels(trT);
 export const ROLE_LABEL: Record<SupportRole, string> = roleLabels(trT);

@@ -19,10 +19,9 @@ export function DocumentTitle() {
       if (next !== document.title) document.title = next;
     };
     apply();
-    const el = document.querySelector('title');
-    if (!el) return;
+    // Next may swap the <title> element itself after a navigation or a sign-in redirect: watch the whole <head>.
     const observer = new MutationObserver(apply);
-    observer.observe(el, { childList: true, characterData: true, subtree: true });
+    observer.observe(document.head, { childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();
   }, [lang, t, pathname]);
   return null;

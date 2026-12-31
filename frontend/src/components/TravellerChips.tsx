@@ -42,7 +42,7 @@ export function TravellerChips({ travellers, selectedId, disabledIds, onPick, la
   const { t } = useT();
   if (!travellers || travellers.length === 0) return null;
   return (
-    <div role="group" aria-label={label ? `${label} ${t(CHIPS_TITLE)}` : t(CHIPS_TITLE)} className="w-full space-y-1">
+    <div role="group" aria-label={label ? `${label}: ${t(CHIPS_TITLE)}` : t(CHIPS_TITLE)} className="w-full space-y-1">
       <p className="text-xs font-medium text-on-surface-variant">{t(CHIPS_TITLE)}</p>
       <div className="flex flex-wrap gap-2">
         {travellers.map(tv => {
@@ -80,7 +80,7 @@ export function SaveTravellerCheck({ mode, checked, onChange, label }: {
   return (
     <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg pr-2 text-sm text-on-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
       <input type="checkbox" className="h-5 w-5 accent-primary" checked={checked} onChange={e => onChange(e.target.checked)}
-        aria-label={label ? `${label} ${text}` : text} />
+        aria-label={label ? `${label}: ${text}` : text} />
       <span>{text}</span>
     </label>
   );

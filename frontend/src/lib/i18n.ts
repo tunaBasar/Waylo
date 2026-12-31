@@ -77,8 +77,13 @@ export function placeholdersOf(text: string): string[] {
   return [...new Set([...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort();
 }
 
+/** Separator of a context note in a key ("Açık||talep durumu"): the same Turkish word with two meanings gets two keys. */
+export const CONTEXT_MARK = '||';
+
 /** Fills {name} placeholders; an unknown placeholder stays as written so a missing value is visible, never invented. */
 export function interpolate(text: string, values?: Values): string {
+  const mark = text.indexOf(CONTEXT_MARK);
+  if (mark >= 0) text = text.slice(0, mark);
   if (!values) return text;
   return text.replace(/\{(\w+)\}/g, (all, name: string) => (name in values ? String(values[name]) : all));
 }
@@ -109,6 +114,7 @@ export const AVOIDED_WORDS: readonly (readonly [RegExp, string])[] = [
   [/\bdriver'?s licen[cs]e/i, 'driving licence'],
   [/\bcancel(ed|ing)\b/i, 'cancelled, cancelling'],
   [/\be-mail/i, 'email'],
+  [/\bpre-information\b/i, 'pre-contract information form'],
   [/\b(the|a|at|before|after|of|for|your|online) check in\b|\bcheck in (date|time|day|desk)\b/i, 'check-in'],
 ];
 

@@ -16,6 +16,7 @@ import {
 } from '@/lib/hotel-stay';
 import type { Quote } from '@/lib/hotel-stay';
 import { formatCurrency } from '@/lib/utils';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { MEAL_PLAN_LABEL } from '@/lib/partner';
 import { offerPolicyText } from '@/lib/cancellation';
 import { useAuth } from '@/lib/auth';
@@ -126,7 +127,7 @@ function QuoteExpired({ quote }: { quote: Quote }) {
 
 
 function QuoteContent() {
-  const { t, lang } = useT();
+  const { t, lang, locale } = useT();
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
@@ -344,7 +345,7 @@ function QuoteContent() {
                 {quote.nightly.map((night, i) => (
                   <div key={i} className="flex justify-between text-xs text-on-surface-variant">
                     <span className="num">{ddMMyyyy(night.stayDate)}</span>
-                    <span className="num">{formatCurrency(night.amount, night.currency)}</span>
+                    <span className="num">{formatCurrency(night.amount, night.currency, locale)}</span>
                   </div>
                 ))}
               </div>
@@ -354,10 +355,10 @@ function QuoteContent() {
           <div className="border-t border-outline-variant pt-3">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-sm font-bold text-on-surface">{t('Toplam')}</span>
-              <span className="num-strong text-2xl text-on-surface">{formatCurrency(quote.totalAmount, quote.currency)}</span>
+              <span className="num-strong text-2xl text-on-surface">{formatCurrency(quote.totalAmount, quote.currency, locale)}{quote.currency === 'TRY' && <> <ApproxForeign amount={quote.totalAmount} /></>}</span>
             </div>
             {quote.nights > 1 && (
-              <p className="num text-right text-xs text-on-surface-variant">{quote.nights} × {formatCurrency(perNight, quote.currency)}</p>
+              <p className="num text-right text-xs text-on-surface-variant">{quote.nights} × {formatCurrency(perNight, quote.currency, locale)}</p>
             )}
           </div>
 
