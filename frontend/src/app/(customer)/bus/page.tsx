@@ -460,7 +460,8 @@ function BusContent() {
                           : isPicked ? 'bg-primary text-on-primary' : 'bg-surface-container hover:bg-surface-container-high text-on-surface';
                         return (
                           <button key={s.seatNo} disabled={!s.available} onClick={() => toggleSeat(s.seatNo)}
-                            aria-label={t('Koltuk {seat}', { seat: s.seatNo })} aria-pressed={isPicked}
+                            aria-label={!s.available ? t(s.occupantGender === 'FEMALE' ? 'Koltuk {seat}, dolu, kadın' : s.occupantGender === 'MALE' ? 'Koltuk {seat}, dolu, erkek' : 'Koltuk {seat}, dolu', { seat: s.seatNo })
+                              : t('Koltuk {seat}, boş', { seat: s.seatNo })} aria-pressed={isPicked}
                             className={`w-9 h-9 rounded-md text-xs font-medium ${color} ${conflicts.has(s.seatNo) ? 'ring-2 ring-error' : ''}`}>
                             {s.seatNo}
                           </button>
@@ -520,12 +521,12 @@ function BusContent() {
                     </>
                   )}
                   <label className="flex items-center gap-1 text-xs text-on-surface-variant">
-                    <input type="checkbox" checked={p.identityType === 'PASSPORT'}
+                    <input type="checkbox" checked={p.identityType === 'PASSPORT'} aria-label={t('Koltuk {seat}: T.C. vatandaşı değilim', { seat: p.seatNo })}
                       onChange={e => setPassenger(p.seatNo, { identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' })} />
                     {t('T.C. vatandaşı değilim')}
                   </label>
                   <label className="flex items-center gap-1 text-xs text-on-surface-variant">
-                    <input type="checkbox" checked={p.disabled} onChange={e => setPassenger(p.seatNo, { disabled: e.target.checked })} />
+                    <input type="checkbox" checked={p.disabled} aria-label={t('Koltuk {seat}: Engelli yolcu', { seat: p.seatNo })} onChange={e => setPassenger(p.seatNo, { disabled: e.target.checked })} />
                     {t('Engelli yolcu')}
                   </label>
                 </div>
