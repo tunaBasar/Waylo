@@ -23,7 +23,7 @@ export function LoyaltySection() {
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Puanlarım')}</Text>
-        <Text style={[type.labelLg, { color: color.primary }]}>{balanceText(d.points, t)}</Text>
+        <Text style={[type.labelLg, { color: color.primary }]}>{balanceText(d.points, t, locale)}</Text>
       </View>
       {d.heldPoints > 0 ? <Muted>{t('{count} puan ödemesi bekleyen siparişte ayrıldı.', { count: d.heldPoints.toLocaleString(locale) })}</Muted> : null}
       <Pressable accessibilityRole="button" onPress={() => setOpen((o) => !o)}>
