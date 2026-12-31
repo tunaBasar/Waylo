@@ -146,7 +146,7 @@ export default function AdminBusDocumentsPage() {
             : undefined}
           confirmLabel={rejectFor.revoke ? 'Onayı geri al' : 'Reddi gönder'}
           busy={busy === rejectFor.doc.id}
-          min={1}
+          min={5}
           onClose={() => setRejectFor(null)}
           onConfirm={reason => void reject(rejectFor.doc.id, reason)}
         />

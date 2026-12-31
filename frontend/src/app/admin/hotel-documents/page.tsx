@@ -180,7 +180,7 @@ export default function AdminHotelDocumentsPage() {
             : undefined}
           confirmLabel={rejectFor.revoke ? 'Onayı geri al' : 'Reddi gönder'}
           busy={busy === rejectFor.doc.id}
-          min={1}
+          min={5}
           onClose={() => setRejectFor(null)}
           onConfirm={reason => void act(rejectFor.doc.id, () => adminHotelDocumentsApi.reject(rejectFor.doc.id, reason),
             rejectFor.revoke ? 'Onay geri alındı.' : 'Belge reddedildi.')}
