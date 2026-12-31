@@ -280,3 +280,33 @@ to the next field before that.
 12.8 Web page titles are Turkish and say where one is (WCAG 2.4.2): "Oteller | Waylo", "Sepet | Waylo", "Rezervasyonlar | Waylo
 İşletme". Today every page is "Waylo - Travel Package Platform". Home page: "Waylo: otel, uçak, otobüs ve araç tek sepette".
 12.9 The return bus search opened from the planner says "Dönüş tarihi", and the phone typed for the outbound is filled in.
+12.10 A split order is refunded in the proportions people paid. SPLIT-BILL-CONTRACT 2 and 3 promise "pro rata to their paid
+shares", the tiling of its 7.1 gives the whole money of one item to whoever's range covers it. Live 31.12: 15.250 TL in two
+equal shares, the return bus (2.000 TL) cancelled, the owner got 2.000 and the friend nothing. New allocation for share
+intents created from now on (pure function `ShareAllocation.allocate`, nothing else changes): with X = cumulative share
+amounts, Y = cumulative item amounts in canonical order and T = order total, part(k, j) = F(X_k, Y_j) - F(X_(k-1), Y_j) -
+F(X_k, Y_(j-1)) + F(X_(k-1), Y_(j-1)), F(x, y) = floor_to_kurus(x * y / T). Every row still adds up to the share, every column
+to the item. Supplier part and platform cost of item j by the same cumulative rule over the shares: S_j(X_k) - S_j(X_(k-1)),
+S_j(x) = floor_to_kurus(supplier_j * x / T), exact at x = T. If any part of the share would be negative (amounts under a few
+kuruş), the share keeps today's tiling, and so do all shares of that order (decide from total, items and offsets only, so
+every share decides alike). Rows already stored stay as they are, release and refund keep using the stored rows.
+12.11 Everybody who paid hears about a refund, with his own amount. The cancel preview, the cancel answer and the cancel events
+of a split order carry `payerRefunds` [{userId, displayName, amount}] from the stored rows (internal payment-service read).
+Screens (web and app): "İade: ₺2.000,00. Gamze Ö. (siz) ₺1.000,00, Ahmet D. ₺1.000,00" instead of "İade: ₺2.000,00,
+kartınıza". Each payer with an amount gets his own mail and notification ("Payınızdan ₺1.000,00 iade edildi. ..." plus the
+9.4 bank sentence), the owner's mail lists the shares. Single payer orders do not change.
+12.12 `GET /api/admin/orders?code=` answers 500 on PostgreSQL ("operator does not exist: uuid ~~ text"). Search the 8
+characters as a UUID range (first and last id with that prefix, uses the primary key), with a test on a real PostgreSQL.
+12.13 The money breakdown of an order (10.2) calls a payment that was voided before funding (status REFUNDED, no escrow and
+ledger rows) collected, so 12 old orders look unbalanced. Such a payment counts as collected and fully refunded.
+12.14 A payment is "Kısmen iade edildi" only when money of that payment went back.
+12.15 Web orders page: a split order shows "Ödeme modu doğrulanamadı." because the single payment lookup is 404 for it (take
+the mode from the split or say nothing). After an item is cancelled its voucher row says "Geçerli" until a reload. The booking
+document gets the row "İade edilen" when something was refunded (web and app twin).
+12.16 Admin money screens speak Turkish: "Vertical", "capture into escrow", "hosted payment mismatch", "cancel", "8.00%" (say
+%8), "Ödemeler (payout)", "Komisyon oran".
+12.17 DateField opens on a month that can be chosen: without a value and with a minimum (or maximum) outside the shown month it
+starts at that limit. Today "Bitiş" opens on December 2026 after a start in March 2027 and the first month choice jumps back.
+12.18 Hotel calendar of the panel: the range title is a Turkish date range, the result says "3 oda tipinde 90 gün kapatıldı."
+(today "270 gün"), and the form closes after a success.
+12.19 `/isletme` and the application pages say that the result also comes by e-mail (section 6 made it true).
