@@ -32,6 +32,6 @@ describe('PERSONA-FIXES section 9, app twins', () => {
     expect(split?.inside.map((h) => h.id)).toEqual(['2']);
     expect(split?.others.map((h) => h.id)).toEqual(['1']);
     expect(areaHeading('Kaş', 1)).toBe('Kaş (1 otel)');
-    expect(areaEmptyText('Side', 'Antalya')).toBe('Side bölgesinde otel bulunamadı, Antalya içindeki otelleri gösteriyoruz.');
+    expect(areaEmptyText('Side', 'Antalya')).toBe('Side bölgesinde aramanıza uygun otel bulunamadı, Antalya içindeki otelleri gösteriyoruz.');
   });
 });

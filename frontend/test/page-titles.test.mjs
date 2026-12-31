@@ -46,7 +46,7 @@ test('every page segment has a Turkish title', () => {
     const seg = relative(APP, dir);
     const title = ownTitle(dir);
     if (title) {
-      assert.doesNotMatch(title, /\|\s*Waylo/, `${seg}: the template adds the site name`);
+      assert.doesNotMatch(title, /\|/, `${seg}: the template adds the suffix, a title with its own "|" would carry it twice`);
       assert.doesNotMatch(title, /Travel|Package Platform/i, `${seg}: Turkish title`);
       continue;
     }
@@ -62,7 +62,9 @@ test('root, admin, partner and isletme layouts carry the title templates', () =>
   for (const [dir, suffix] of [['admin', 'Waylo Yönetim'], ['partner', 'Waylo İşletme'], ['isletme', 'Waylo İşletme']]) {
     const src = read(join(APP, dir, 'layout.tsx'));
     assert.ok(src.includes(`template: '%s | ${suffix}'`), `${dir} template`);
-    assert.ok(src.includes(`| ${suffix}', template`), `${dir} default is a full title`);
+    // absolute: the parent template ("%s | Waylo") must not wrap the full title again; a plain default would
+    assert.ok(src.includes(`absolute: '`) && src.includes(`| ${suffix}', template`), `${dir} home title is absolute and full`);
+    assert.doesNotMatch(src, /default:/, `${dir}: default would get "| Waylo" from the root template`);
     assert.doesNotMatch(src, /^'use client'/m, `${dir} layout is a server file so metadata works`);
   }
 });

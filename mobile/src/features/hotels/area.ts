@@ -32,4 +32,4 @@ export function splitByArea<T extends { name?: string | null; address?: string |
 export const areaHeading = (area: string, count: number): string => `${area} (${count} otel)`;
 /** Neutral wording: no Turkish suffix on a place name. */
 export const othersHeading = (city: string): string => `${city} içindeki diğer oteller`;
-export const areaEmptyText = (area: string, city: string): string => `${area} bölgesinde otel bulunamadı, ${city} içindeki otelleri gösteriyoruz.`;
+export const areaEmptyText = (area: string, city: string): string => `${area} bölgesinde aramanıza uygun otel bulunamadı, ${city} içindeki otelleri gösteriyoruz.`;

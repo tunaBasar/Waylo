@@ -109,7 +109,7 @@ test('9.6 the district picked comes first, an empty district says so honestly', 
   assert.deepEqual(s.others.map(h => h.id), ['1', '4']);
   assert.equal(a.areaHeading('Kaş', 2), 'Kaş (2 otel)');
   assert.equal(a.splitByArea(hotels, 'Side').inside.length, 0);
-  assert.equal(a.areaEmptyText('Side', 'Antalya'), 'Side bölgesinde otel bulunamadı, Antalya içindeki otelleri gösteriyoruz.');
+  assert.equal(a.areaEmptyText('Side', 'Antalya'), 'Side bölgesinde aramanıza uygun otel bulunamadı, Antalya içindeki otelleri gösteriyoruz.');
   assert.equal(a.splitByArea(hotels, null), null);
 });
 

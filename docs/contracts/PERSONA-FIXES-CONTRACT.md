@@ -254,7 +254,7 @@ form, not in one row.
 app show the district's hotels first with the headings of 9.6 ("Kaş (1 otel)", "Antalya içindeki diğer oteller"), the list
 heading names both ("Kaş (Antalya) otelleri"), and a hotel page, a changed sort or party and the way back keep the district.
 `GET /api/hotels/cities` returns the district's own hotel count on a row with a `label` (today "Kaş (Antalya) · 10 otel" is
-the count of the whole province). A district without a hotel keeps the 9.6 text.
+the count of the whole province). A district without a hotel (or none that fits the party) keeps the 9.6 text: "Kaş bölgesinde aramanıza uygun otel bulunamadı, Antalya içindeki otelleri gösteriyoruz."
 12.2 The planner sends the whole party to the bus search. Seats needed = adults + children (2-17), a baby (0-1) sits on a lap
 (the label of the party picker). Hint on the bus page: "Planınızda 2 yetişkin, 1 çocuk, 1 bebek var: 3 koltuk seçin. Bebek
 kucakta yolculuk eder." (parts that are 0 are left out, the last sentence only with a baby). When the cart holds a planned
