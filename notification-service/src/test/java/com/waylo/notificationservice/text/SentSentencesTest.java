@@ -105,6 +105,18 @@ class SentSentencesTest {
     }
 
     @Test
+    void carDescriptionFrame() throws IOException {
+        assertThat(source("car-rental-service/src/main/java/com/waylo/carrentalservice/domain/Vehicle.java")).contains("\" veya benzeri\"");
+        String body = method(source(PB + "service/OrderServiceImpl.java"), "static String carCategoryLabel(");
+        Matcher m = Pattern.compile("->\\s*\"([^\"]*)\"").matcher(body);
+        while (m.find()) {
+            String tr = "Fiat Egea veya benzeri (" + m.group(1) + ", Manuel), 2 gün";
+            assertThat(CountWords.of(tr, MailText.EN)).as(tr).startsWith("Fiat Egea or similar (").endsWith(", Manual), 2 days");
+        }
+        assertThat(source(PB + "service/OrderServiceImpl.java")).contains("? \"Otomatik\" : \"Manuel\"");
+    }
+
+    @Test
     void tourDescriptionFrame() throws IOException {
         String body = method(source(PB + "tour/TourHoldService.java"), "static String description(");
         assertThat(body).contains("\" yetişkin\"", "\" çocuk\"", "\"%02d.%02d.%d %02d:%02d\"");

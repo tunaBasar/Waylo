@@ -113,7 +113,7 @@ public class SupportEventListener {
         sb.append(t.t(HINT));
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-        if (!base.isEmpty()) sb.append("\n").append(base).append("/support");
+        if (!base.isEmpty()) sb.append("\n").append(t.t("Destek taleplerim: {url}", "url", base + "/support"));
         return sb.toString();
     }
 

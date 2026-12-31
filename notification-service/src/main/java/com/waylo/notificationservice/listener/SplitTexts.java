@@ -16,7 +16,7 @@ final class SplitTexts {
     }
 
     static String[] build(OrderEvent e, String appBaseUrl, MailText t) {
-        String link = link(appBaseUrl, "/orders");
+        String link = link(appBaseUrl, "/orders", t);
         String currency = e.getCurrency() == null ? "TRY" : e.getCurrency();
         switch (e.getEventType()) {
             case "SPLIT_INVITED":
@@ -51,9 +51,9 @@ final class SplitTexts {
 
     private static String name(String s, MailText t) { return s == null || s.isBlank() ? t.t("Bir arkadaşınız") : s.strip(); }
 
-    private static String link(String appBaseUrl, String path) {
+    private static String link(String appBaseUrl, String path, MailText t) {
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-        return base.isEmpty() ? "" : "\n" + base + path;
+        return base.isEmpty() ? "" : "\n" + t.t("Siparişleriniz: {url}", "url", base + path);
     }
 }

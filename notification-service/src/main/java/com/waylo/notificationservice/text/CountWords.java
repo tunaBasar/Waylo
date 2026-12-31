@@ -29,6 +29,13 @@ public final class CountWords {
     private static final Pattern PER_PERSON = Pattern.compile("(?<!\\p{L})kişi başı(?!\\p{L})");
     /** dd.MM.yyyy in a description (hotel stay, tour departure) becomes dd/MM/yyyy as everywhere in English mails. */
     private static final Pattern DATE = Pattern.compile("(?<!\\d)(\\d{2})\\.(\\d{2})\\.(\\d{4})(?!\\d)");
+    /** A car item: "Fiat Egea veya benzeri (Ekonomi, Manuel)" (Vehicle.exampleModel, OrderServiceImpl.carCategoryLabel). */
+    private static final Pattern CAR = Pattern.compile(" veya benzeri \\((Ekonomi|Kompakt|Orta|Büyük|Buyuk|SUV|Minivan|Van|Lüks|Luks), (Otomatik|Manuel)\\)");
+    /** Same English as web en.json. */
+    static final Map<String, String> CAR_WORDS = Map.ofEntries(Map.entry("Ekonomi", "Economy"), Map.entry("Kompakt", "Compact"),
+            Map.entry("Orta", "Middle"), Map.entry("Büyük", "Large"), Map.entry("Buyuk", "Large"), Map.entry("SUV", "SUV"),
+            Map.entry("Minivan", "Minivan"), Map.entry("Van", "Van"), Map.entry("Lüks", "Luxury"), Map.entry("Luks", "Luxury"),
+            Map.entry("Otomatik", "Automatic"), Map.entry("Manuel", "Manual"));
 
     private CountWords() {
     }
@@ -37,6 +44,11 @@ public final class CountWords {
         if (description == null || !t.english()) return description;
         String s = PER_PERSON.matcher(description).replaceAll("per person");
         s = DATE.matcher(s).replaceAll("$1/$2/$3");
+        Matcher car = CAR.matcher(s);
+        if (car.find()) {
+            s = s.substring(0, car.start()) + " or similar (" + CAR_WORDS.get(car.group(1)) + ", " + CAR_WORDS.get(car.group(2)) + ")"
+                    + s.substring(car.end());
+        }
         Matcher m = COUNTED.matcher(s);
         StringBuilder sb = new StringBuilder();
         while (m.find()) {

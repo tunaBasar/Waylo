@@ -108,7 +108,9 @@ public class GroupRequestEventListener {
         });
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-        if (!base.isEmpty() && e.getRequestId() != null) sb.append("\n").append(base).append("/kurumsal/talepler/").append(e.getRequestId());
+        if (!base.isEmpty() && e.getRequestId() != null) {
+            sb.append("\n").append(t.t("Talebiniz: {url}", "url", base + "/kurumsal/talepler/" + e.getRequestId()));
+        }
         return sb.toString();
     }
 }

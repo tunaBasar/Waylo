@@ -167,5 +167,9 @@
   "veli {name}": "guardian {name}",
   "Hareket: {when}": "Departure: {when}",
   "Dönüş: {when}": "Return: {when}",
-  "Buluşma noktası: {place}": "Meeting point: {place}"
+  "Buluşma noktası: {place}": "Meeting point: {place}",
+  "Arkadaşlar: {url}": "Friends: {url}",
+  "Talebiniz: {url}": "Your request: {url}",
+  "Destek taleplerim: {url}": "My support requests: {url}",
+  "Siparişleriniz: {url}": "Your orders: {url}"
 }

@@ -74,7 +74,7 @@ public class FriendEventListener {
         String actor = e.getActorDisplayName() == null || e.getActorDisplayName().isBlank() ? t.t("Bir kullanıcı") : e.getActorDisplayName().strip();
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-        String link = base.isEmpty() ? "" : "\n" + base + "/friends";
+        String link = base.isEmpty() ? "" : "\n" + t.t("Arkadaşlar: {url}", "url", base + "/friends");
         if ("FRIEND_REQUESTED".equals(e.getEventType())) {
             return new String[]{t.t("Yeni arkadaşlık isteği"),
                     t.t("{name} size arkadaşlık isteği gönderdi. Kabul etmek için Waylo'da Arkadaşlar sayfasını açın.", "name", actor) + link};

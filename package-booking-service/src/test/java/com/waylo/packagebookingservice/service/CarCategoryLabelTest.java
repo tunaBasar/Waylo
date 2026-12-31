@@ -11,11 +11,11 @@ class CarCategoryLabelTest {
         assertThat(OrderServiceImpl.carCategoryLabel("ECONOMY")).isEqualTo("Ekonomi");
         assertThat(OrderServiceImpl.carCategoryLabel("COMPACT")).isEqualTo("Kompakt");
         assertThat(OrderServiceImpl.carCategoryLabel("MIDSIZE")).isEqualTo("Orta");
-        assertThat(OrderServiceImpl.carCategoryLabel("FULLSIZE")).isEqualTo("Buyuk");
+        assertThat(OrderServiceImpl.carCategoryLabel("FULLSIZE")).isEqualTo("Büyük");
         assertThat(OrderServiceImpl.carCategoryLabel("SUV")).isEqualTo("SUV");
         assertThat(OrderServiceImpl.carCategoryLabel("MINIVAN")).isEqualTo("Minivan");
         assertThat(OrderServiceImpl.carCategoryLabel("VAN")).isEqualTo("Van");
-        assertThat(OrderServiceImpl.carCategoryLabel("LUXURY")).isEqualTo("Luks");
+        assertThat(OrderServiceImpl.carCategoryLabel("LUXURY")).isEqualTo("Lüks");
     }
 
     @Test

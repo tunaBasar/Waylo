@@ -2019,11 +2019,11 @@ public class OrderServiceImpl implements OrderService {
             case "ECONOMY" -> "Ekonomi";
             case "COMPACT" -> "Kompakt";
             case "MIDSIZE" -> "Orta";
-            case "FULLSIZE" -> "Buyuk";
+            case "FULLSIZE" -> "Büyük";
             case "SUV" -> "SUV";
             case "MINIVAN" -> "Minivan";
             case "VAN" -> "Van";
-            case "LUXURY" -> "Luks";
+            case "LUXURY" -> "Lüks";
             default -> category;
         };
     }

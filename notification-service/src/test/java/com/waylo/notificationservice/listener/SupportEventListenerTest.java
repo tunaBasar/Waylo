@@ -57,8 +57,9 @@ class SupportEventListenerTest {
         assertThat(r.customerId()).isEqualTo(customerId);
         assertThat(r.subject()).isEqualTo("Destek talebiniz yanıtlandı");
         assertThat(r.body()).contains("Bag question").contains("Yanıtı görmek için Waylo hesabınızda Destek sayfasını açın.");
-        // walkthrough F40: a direct link to the customer's support page (trailing slash of the base URL trimmed)
-        assertThat(r.body()).endsWith("\nhttps://waylo.example/support");
+        // walkthrough F40: a direct link to the customer's support page (trailing slash trimmed), as "Label: URL" so the
+        // HTML mail shows the label as link text
+        assertThat(r.body()).endsWith("\nDestek taleplerim: https://waylo.example/support");
         verify(processed).save(any());
         verify(ack).acknowledge();
     }
