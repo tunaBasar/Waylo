@@ -28,15 +28,18 @@ public class FlightEventListener {
     private final PackageBookingServiceClient packageBookingServiceClient;
     private final CrmServiceClient crmServiceClient;
     private final NotificationService notificationService;
+    private final com.waylo.notificationservice.service.RecipientLanguage languages;
 
     public FlightEventListener(ProcessedEventRepository processedEventRepository,
                                PackageBookingServiceClient packageBookingServiceClient,
                                CrmServiceClient crmServiceClient,
-                               NotificationService notificationService) {
+                               NotificationService notificationService,
+                               com.waylo.notificationservice.service.RecipientLanguage languages) {
         this.processedEventRepository = processedEventRepository;
         this.packageBookingServiceClient = packageBookingServiceClient;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
+        this.languages = languages;
     }
 
     @KafkaListener(topics = "flight-events", groupId = GROUP,
@@ -108,11 +111,12 @@ public class FlightEventListener {
             return;
         }
 
+        com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, customerId);
         notificationService.send(new NotificationRequest(
                 customerId, bookingId, NotificationType.EMAIL, recipient,
-                "Uçuşunuz iptal edildi",
-                "Merhaba, " + flightNumber + " numaralı uçuşunuz iptal edildi. "
-                        + bookingId + " numaralı sipariş kaleminiz bu iptalden etkilendi."));
+                t.t("Uçuşunuz iptal edildi"),
+                t.t("Merhaba, {flight} numaralı uçuşunuz iptal edildi. {item} numaralı sipariş kaleminiz bu iptalden etkilendi.",
+                        "flight", flightNumber, "item", bookingId), t.stored()));
     }
 
     private boolean isDuplicate(String eventId) {

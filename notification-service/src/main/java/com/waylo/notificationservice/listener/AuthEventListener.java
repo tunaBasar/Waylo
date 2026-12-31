@@ -61,21 +61,22 @@ public class AuthEventListener {
                 return;
             }
 
+            String lang = event.getLanguage(); // DECISIONS-3112 9.3: the account's language travels with the event
             switch (event.getEventType()) {
                 case "VERIFICATION" -> emailService.sendVerificationEmail(
-                        event.getEmail(), event.getName(), event.getToken());
+                        event.getEmail(), event.getName(), event.getToken(), lang);
                 case "PASSWORD_RESET" -> emailService.sendPasswordResetEmail(
-                        event.getEmail(), event.getName(), event.getToken());
+                        event.getEmail(), event.getName(), event.getToken(), lang);
                 case "WELCOME" -> emailService.sendWelcomeEmail(
-                        event.getEmail(), event.getName());
+                        event.getEmail(), event.getName(), lang);
                 case "EMAIL_CHANGE_REQUESTED" -> emailService.sendEmailChangeNotice(
-                        event.getEmail(), event.getName());
+                        event.getEmail(), event.getName(), lang);
                 case "VERIFICATION_CODE" -> emailService.sendEmailCode(
-                        event.getEmail(), event.getName(), "VERIFY_EMAIL", event.getToken());
+                        event.getEmail(), event.getName(), "VERIFY_EMAIL", event.getToken(), lang);
                 case "PASSWORD_RESET_CODE" -> emailService.sendEmailCode(
-                        event.getEmail(), event.getName(), "RESET_PASSWORD", event.getToken());
+                        event.getEmail(), event.getName(), "RESET_PASSWORD", event.getToken(), lang);
                 case "EMAIL_CHANGE_CODE" -> emailService.sendEmailCode(
-                        event.getEmail(), event.getName(), "CHANGE_EMAIL", event.getToken());
+                        event.getEmail(), event.getName(), "CHANGE_EMAIL", event.getToken(), lang);
                 case "USER_DELETED", "PROFILE_UPDATED", "USER_UPDATED" -> log.debug("Ignoring non-email auth event: {}", event.getEventType());
                 default -> log.warn("Unknown auth event type: {}", event.getEventType());
             }

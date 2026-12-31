@@ -1,44 +1,55 @@
 package com.waylo.notificationservice.listener;
 
 import com.waylo.notificationservice.event.OrderEvent;
+import com.waylo.notificationservice.text.MailText;
 
-/** Turkish texts of the split-bill events (SPLIT-BILL-CONTRACT.md section 5). Returns {subject, body} or null for unknown types. */
+/**
+ * Texts of the split-bill events (SPLIT-BILL-CONTRACT.md section 5), in the recipient's language (DECISIONS-3112 9.3).
+ * Returns {subject, body} or null for unknown types.
+ */
 final class SplitTexts {
 
     private SplitTexts() {}
 
     static String[] build(OrderEvent e, String appBaseUrl) {
+        return build(e, appBaseUrl, MailText.TR);
+    }
+
+    static String[] build(OrderEvent e, String appBaseUrl, MailText t) {
         String link = link(appBaseUrl, "/orders");
         String currency = e.getCurrency() == null ? "TRY" : e.getCurrency();
         switch (e.getEventType()) {
             case "SPLIT_INVITED":
-                return new String[]{"Hesap bölüşme daveti",
-                        name(e.getOwnerDisplayName()) + " hesabı sizinle bölüşmek istiyor: payınız "
-                                + OrderEventListener.money(e.getShareAmount(), currency) + ", son gün " + OrderEventListener.until(e.getDeadlineAt())
-                                + "." + link};
+                return new String[]{t.t("Hesap bölüşme daveti"),
+                        t.t("{name} hesabı sizinle bölüşmek istiyor: payınız {amount}, son gün {deadline}.",
+                                "name", name(e.getOwnerDisplayName(), t), "amount", t.money(e.getShareAmount(), currency),
+                                "deadline", OrderEventListener.until(e.getDeadlineAt(), t)) + link};
             case "SPLIT_SHARE_DECLINED":
-                return new String[]{"Bölüşme payı reddedildi",
-                        name(e.getParticipantDisplayName()) + " hesap payını reddetti. Payı başka bir arkadaşınıza verebilir ya da bölüşmeyi iptal edebilirsiniz." + link};
+                return new String[]{t.t("Bölüşme payı reddedildi"),
+                        t.t("{name} hesap payını reddetti. Payı başka bir arkadaşınıza verebilir ya da bölüşmeyi iptal edebilirsiniz.",
+                                "name", name(e.getParticipantDisplayName(), t)) + link};
             case "SPLIT_CONSENT_CODE":
                 // The code is only in this user's notification and e-mail. The first line is also the push text.
-                return new String[]{"Pay ödeme onay kodu",
-                        name(e.getPayerDisplayName()) + " sizin payınızı ödemek istiyor. Onaylıyorsanız bu kodu ona söyleyin: "
-                                + e.getConsentCode() + ". Kod 10 dakika geçerli."};
+                return new String[]{t.t("Pay ödeme onay kodu"),
+                        t.t("{name} sizin payınızı ödemek istiyor. Onaylıyorsanız bu kodu ona söyleyin: {code}. Kod 10 dakika geçerli.",
+                                "name", name(e.getPayerDisplayName(), t), "code", e.getConsentCode())};
             case "SPLIT_COMPLETED":
-                return new String[]{"Hesap bölüşme tamamlandı",
-                        "Herkes payını ödedi, siparişiniz onaylandı. QR kodlarınız Seyahatlerim sayfasında." + link};
+                return new String[]{t.t("Hesap bölüşme tamamlandı"),
+                        t.t("Herkes payını ödedi, siparişiniz onaylandı. QR kodlarınız Seyahatlerim sayfasında.") + link};
             case "SPLIT_EXPIRED":
                 boolean amount = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
-                return new String[]{"Hesap bölüşme süresi doldu",
-                        "Süre doldu ve herkes ödemediği için sipariş iptal edildi. Ödediğiniz pay varsa tamamı iade edilir"
-                                + (amount ? " (" + OrderEventListener.money(e.getRefundAmount(), currency) + ")" : "")
-                                + ". Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir."};
+                return new String[]{t.t("Hesap bölüşme süresi doldu"),
+                        (amount
+                                ? t.t("Süre doldu ve herkes ödemediği için sipariş iptal edildi. Ödediğiniz pay varsa tamamı iade edilir ({amount}).",
+                                        "amount", t.money(e.getRefundAmount(), currency))
+                                : t.t("Süre doldu ve herkes ödemediği için sipariş iptal edildi. Ödediğiniz pay varsa tamamı iade edilir."))
+                                + " " + t.t(SplitRefundTexts.BANK_NOTE)};
             default:
                 return null;
         }
     }
 
-    private static String name(String s) { return s == null || s.isBlank() ? "Bir arkadaşınız" : s.strip(); }
+    private static String name(String s, MailText t) { return s == null || s.isBlank() ? t.t("Bir arkadaşınız") : s.strip(); }
 
     private static String link(String appBaseUrl, String path) {
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();

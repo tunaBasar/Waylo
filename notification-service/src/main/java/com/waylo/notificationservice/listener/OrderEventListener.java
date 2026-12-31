@@ -7,6 +7,8 @@ import com.waylo.notificationservice.dto.NotificationRequest;
 import com.waylo.notificationservice.event.OrderEvent;
 import com.waylo.notificationservice.repository.ProcessedEventRepository;
 import com.waylo.notificationservice.service.NotificationService;
+import com.waylo.notificationservice.service.RecipientLanguage;
+import com.waylo.notificationservice.text.MailText;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,21 +18,17 @@ import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.UUID;
 
 /**
  * order-events (package-booking-service) -> customer e-mails, see NOTIFICATION-CONTRACT.md.
  * ORDER_PAID -> confirmation, ORDER_CANCELLED of a paid order -> refund info. Other types are ignored.
  * Texts never contain voucher codes or QR payloads (bearer credentials).
+ * DECISIONS-3112 9.3: every text is in the recipient's language ({@link MailText}); the builders without a MailText
+ * parameter give the Turkish text, unchanged.
  */
 @Component
 public class OrderEventListener {
@@ -43,31 +41,42 @@ public class OrderEventListener {
     private final NotificationService notificationService;
     private final String appBaseUrl;
     private final com.waylo.notificationservice.client.AuthOrganizationClient organizationClient;
+    private final RecipientLanguage languages;
 
     public OrderEventListener(ProcessedEventRepository processedEventRepository,
                               CrmServiceClient crmServiceClient,
                               NotificationService notificationService,
                               com.waylo.notificationservice.client.AuthOrganizationClient organizationClient,
-                              @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl) {
+                              @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
+                              RecipientLanguage languages) {
         this.organizationClient = organizationClient;
         this.appBaseUrl = appBaseUrl;
         this.processedEventRepository = processedEventRepository;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
+        this.languages = languages;
+    }
+
+    static String cancelSubject(OrderEvent e) {
+        return cancelSubject(e, MailText.TR);
     }
 
     /**
      * Subject of a paid order's cancellation mail. Cancelled by the carrier or company (a cancel reason is set): named by
      * the cancelled items' vertical, FLIGHT "Uçuşunuz", BUS "Seferiniz"; anything else "Siparişiniz".
      */
-    static String cancelSubject(OrderEvent e) {
-        String item = itemCancelSubject(e);
+    static String cancelSubject(OrderEvent e, MailText t) {
+        String item = itemCancelSubject(e, t);
         if (item != null) return item;
         if (e.getCancelReason() != null && e.getItems() != null && !e.getItems().isEmpty()) {
-            if (e.getItems().stream().allMatch(i -> "FLIGHT".equals(i.vertical()))) return "Uçuşunuz iptal edildi";
-            if (e.getItems().stream().allMatch(i -> "BUS".equals(i.vertical()))) return "Seferiniz iptal edildi";
+            if (e.getItems().stream().allMatch(i -> "FLIGHT".equals(i.vertical()))) return t.t("Uçuşunuz iptal edildi");
+            if (e.getItems().stream().allMatch(i -> "BUS".equals(i.vertical()))) return t.t("Seferiniz iptal edildi");
         }
-        return "Siparişiniz iptal edildi";
+        return t.t("Siparişiniz iptal edildi");
+    }
+
+    static String itemCancelSubject(OrderEvent e) {
+        return itemCancelSubject(e, MailText.TR);
     }
 
     /**
@@ -75,13 +84,13 @@ public class OrderEventListener {
      * Null for a whole-order cancel (keeps "Siparişiniz iptal edildi"), carrier cancels (itemCancel is false there) and when the
      * event does not hold exactly one item.
      */
-    static String itemCancelSubject(OrderEvent e) {
+    static String itemCancelSubject(OrderEvent e, MailText t) {
         if (!e.isItemCancel() || e.getItems() == null || e.getItems().size() != 1) return null;
         return switch (String.valueOf(e.getItems().get(0).vertical())) {
-            case "HOTEL" -> "Otel rezervasyonunuz iptal edildi";
-            case "CAR" -> "Araç rezervasyonunuz iptal edildi";
-            case "BUS" -> "Biletiniz iptal edildi";
-            case "FLIGHT" -> "Uçuş biletiniz iptal edildi";
+            case "HOTEL" -> t.t("Otel rezervasyonunuz iptal edildi");
+            case "CAR" -> t.t("Araç rezervasyonunuz iptal edildi");
+            case "BUS" -> t.t("Biletiniz iptal edildi");
+            case "FLIGHT" -> t.t("Uçuş biletiniz iptal edildi");
             default -> null;
         };
     }
@@ -102,13 +111,13 @@ public class OrderEventListener {
         try {
             if (record.value() instanceof OrderEvent e) {
                 if ("ORDER_PAID".equals(e.getEventType())) {
-                    handle(e, "Siparişiniz onaylandı", confirmationBody(e, appBaseUrl, sellerNames(e)) + invoiceText(e));
+                    handle(e, t -> new String[]{t.t("Siparişiniz onaylandı"), confirmationBody(e, appBaseUrl, sellerNames(e), t) + invoiceText(e)});
                 } else if ("ORDER_CANCELLED".equals(e.getEventType()) && e.isPaid()) {
-                    handle(e, cancelSubject(e), refundBody(e));
+                    handle(e, t -> new String[]{cancelSubject(e, t), refundBody(e, t)});
                 } else if ("FLIGHT_TICKETED".equals(e.getEventType())) {
-                    handle(e, "Biletiniz kesildi", ticketedBody(e));
+                    handle(e, t -> new String[]{t.t("Biletiniz kesildi"), ticketedBody(e, t)});
                 } else if ("FLIGHT_TICKETING_FAILED".equals(e.getEventType())) {
-                    handle(e, "Biletiniz kesilemedi", ticketFailedBody(e));
+                    handle(e, t -> new String[]{t.t("Biletiniz kesilemedi"), ticketFailedBody(e, t)});
                 } else if (e.getEventType() != null && e.getEventType().startsWith("SPLIT_")) {
                     handleSplit(e);
                 }
@@ -143,23 +152,27 @@ public class OrderEventListener {
         return out;
     }
 
-    private void handle(OrderEvent e, String subject, String body) {
+    /** text: the language of the customer to {subject, body}. */
+    private void handle(OrderEvent e, java.util.function.Function<MailText, String[]> text) {
         if (processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) return;
+        MailText t = RecipientLanguage.of(languages, e.getCustomerId());
+        String[] st = text.apply(t);
+        String subject = st[0];
+        String body = st[1];
         String recipient = lookupEmail(e.getCustomerId());
         if (recipient != null) {
             notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(),
-                    NotificationType.EMAIL, recipient, subject, body));
+                    NotificationType.EMAIL, recipient, subject, body, t.stored()));
         }
         // PUSH row is always recorded (SUPPRESSED when push is disabled or the user has no device), short text only
         notificationService.send(new NotificationRequest(e.getCustomerId(), e.getOrderId(),
-                NotificationType.PUSH, e.getCustomerId().toString(), subject, body.split("\n", 2)[0]));
+                NotificationType.PUSH, e.getCustomerId().toString(), subject, body.split("\n", 2)[0], t.stored()));
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
     }
 
-    /** One notification set (e-mail + push/in-app) per recipient; dedupe per event and recipient. */
+    /** One notification set (e-mail + push/in-app) per recipient; dedupe per event and recipient, each in his language. */
     private void handleSplit(OrderEvent e) {
-        String[] text = SplitTexts.build(e, appBaseUrl);
-        if (text == null) return;
+        if (SplitTexts.build(e, appBaseUrl) == null) return;
         java.util.List<UUID> recipients = e.getRecipientIds() != null && !e.getRecipientIds().isEmpty()
                 ? e.getRecipientIds()
                 : java.util.List.of(e.getRecipientId() != null ? e.getRecipientId() : e.getCustomerId());
@@ -168,47 +181,49 @@ public class OrderEventListener {
             if (rid == null) continue;
             String key = single ? e.getEventId() : UUID.nameUUIDFromBytes((e.getEventId() + ":" + rid).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
             if (processedEventRepository.existsByEventIdAndConsumerGroup(key, GROUP)) continue;
+            MailText t = RecipientLanguage.of(languages, rid);
+            String[] text = SplitTexts.build(e, appBaseUrl, t);
             String email = lookupEmail(rid);
             if (email != null) {
-                notificationService.send(new NotificationRequest(rid, e.getOrderId(), NotificationType.EMAIL, email, text[0], text[1]));
+                notificationService.send(new NotificationRequest(rid, e.getOrderId(), NotificationType.EMAIL, email, text[0], text[1], t.stored()));
             }
-            notificationService.send(new NotificationRequest(rid, e.getOrderId(), NotificationType.PUSH, rid.toString(), text[0], text[1].split("\n", 2)[0]));
+            notificationService.send(new NotificationRequest(rid, e.getOrderId(), NotificationType.PUSH, rid.toString(), text[0], text[1].split("\n", 2)[0], t.stored()));
             processedEventRepository.save(new ProcessedEvent(key, GROUP));
         }
     }
 
     private static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     /** Turkish money format "5.280,00 TL". */
     static String money(BigDecimal v, String currency) {
-        BigDecimal x = (v == null ? BigDecimal.ZERO : v).setScale(2, RoundingMode.HALF_EVEN);
-        DecimalFormat f = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("tr-TR")));
-        return f.format(x) + " " + ("TRY".equals(currency) ? "TL" : currency);
+        return MailText.TR.money(v, currency);
+    }
+
+    static String refundDoneText(BigDecimal v, String currency) {
+        return refundDoneText(v, currency, MailText.TR);
     }
 
     /**
      * PERSONA-FIXES 9.4: the one refund sentence of screen, mail and help, "₺5.800,00 iade edildi. Tutarın kartınıza
-     * yansıması bankanıza göre birkaç iş günü sürebilir."
+     * yansıması bankanıza göre birkaç iş günü sürebilir." (English as in the web's en.json).
      */
-    static String refundDoneText(BigDecimal v, String currency) {
-        BigDecimal x = (v == null ? BigDecimal.ZERO : v).setScale(2, RoundingMode.HALF_EVEN);
-        DecimalFormat f = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("tr-TR")));
-        String amount = currency == null || "TRY".equals(currency) ? "₺" + f.format(x) : f.format(x) + " " + currency;
-        return amount + " iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.";
+    static String refundDoneText(BigDecimal v, String currency, MailText t) {
+        return t.t("{amount} iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.",
+                "amount", t.lira(v, currency));
+    }
+
+    static String seatRefusedText(BigDecimal seatRefund) {
+        return seatRefusedText(seatRefund, MailText.TR);
     }
 
     /**
      * DUFFEL-PASSENGERS-BAGS-CONTRACT.md 3 (was SEAT-MAP-CONTRACT.md 6.3): the line of a ticket whose extra services
      * (seats or bags) the airline refused; null when none was refused. Amount as "₺450,00".
      */
-    static String seatRefusedText(BigDecimal seatRefund) {
+    static String seatRefusedText(BigDecimal seatRefund, MailText t) {
         if (seatRefund == null || seatRefund.signum() <= 0) return null;
-        DecimalFormat f = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("tr-TR")));
-        return "Seçtiğiniz ek hizmetler (koltuk veya bagaj) havayolu tarafından onaylanmadı. Ücreti (₺"
-                + f.format(seatRefund.setScale(2, RoundingMode.HALF_EVEN))
-                + ") kartınıza iade edildi.";
+        return t.t("Seçtiğiniz ek hizmetler (koltuk veya bagaj) havayolu tarafından onaylanmadı. Ücreti ({amount}) kartınıza iade edildi.",
+                "amount", t.lira(seatRefund, "TRY"));
     }
 
     /** Instants (trailing Z/offset) are shown in Europe/Istanbul, local date-times as is, dates as dd.MM.yyyy. Unknown text is returned unchanged. */
@@ -231,110 +246,131 @@ public class OrderEventListener {
         return java.time.Instant.ofEpochSecond(seconds, nanos);
     }
 
-    /** "01.01.2027 06:59 saatine kadar" (Istanbul time) for a deadline; the plain text when it cannot be read. */
     static String until(String s) {
-        String w = when(s);
+        return until(s, MailText.TR);
+    }
+
+    /** "01.01.2027 06:59 saatine kadar" (Istanbul time) for a deadline; the plain text when it cannot be read. */
+    static String until(String s, MailText t) {
+        String w = when(s, t);
         if (w == null) return null;
-        return w.matches("\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}") ? w + " saatine kadar" : w;
+        return w.matches("\\d{2}[./]\\d{2}[./]\\d{4} \\d{2}:\\d{2}") ? t.t("{time} saatine kadar", "time", w) : w;
     }
 
     static String when(String s) {
+        return when(s, MailText.TR);
+    }
+
+    static String when(String s, MailText t) {
         if (s == null) return null;
         try {
             java.time.Instant numeric = numericInstant(s);
-            if (numeric != null) return numeric.atZone(ISTANBUL).format(DATE_TIME);
-            if (s.length() == 10) return LocalDate.parse(s).format(DATE);
+            if (numeric != null) return numeric.atZone(ISTANBUL).format(t.dateTime());
+            if (s.length() == 10) return LocalDate.parse(s).format(t.date());
             if (s.endsWith("Z") || s.matches(".*[+-]\\d{2}:\\d{2}$")) {
-                return java.time.OffsetDateTime.parse(s).atZoneSameInstant(ISTANBUL).format(DATE_TIME);
+                return java.time.OffsetDateTime.parse(s).atZoneSameInstant(ISTANBUL).format(t.dateTime());
             }
-            return LocalDateTime.parse(s).format(DATE_TIME);
+            return LocalDateTime.parse(s).format(t.dateTime());
         } catch (RuntimeException ex) {
             return s;
         }
     }
 
-    /** "KDV 1.000,00 TL, Konaklama vergisi 100,00 TL"; empty without lines (TAX-ADMIN-CONTRACT.md section 4). */
     static String taxText(java.util.List<OrderEvent.TaxLine> lines, String currency) {
+        return taxText(lines, currency, MailText.TR);
+    }
+
+    /** "KDV 1.000,00 TL, Konaklama vergisi 100,00 TL"; empty without lines (TAX-ADMIN-CONTRACT.md section 4). */
+    static String taxText(java.util.List<OrderEvent.TaxLine> lines, String currency, MailText t) {
         if (lines == null || lines.isEmpty()) return "";
         StringBuilder sb = new StringBuilder();
         for (OrderEvent.TaxLine l : lines) {
             if (l == null || l.amount() == null) continue;
             if (sb.length() > 0) sb.append(", ");
-            sb.append("KONAKLAMA_VERGISI".equals(l.type()) ? "Konaklama vergisi" : l.type()).append(" ").append(money(l.amount(), currency));
+            String label = "KONAKLAMA_VERGISI".equals(l.type()) ? t.t("Konaklama vergisi") : "KDV".equals(l.type()) ? t.t("KDV") : l.type();
+            sb.append(label).append(" ").append(t.money(l.amount(), currency));
         }
         return sb.toString();
     }
 
     static String confirmationBody(OrderEvent e, String appBaseUrl) {
-        return confirmationBody(e, appBaseUrl, java.util.Map.of());
+        return confirmationBody(e, appBaseUrl, java.util.Map.of(), MailText.TR);
+    }
+
+    static String passengerLine(OrderEvent.Item i) {
+        return passengerLine(i, MailText.TR);
     }
 
     /** PERSONA-FIXES 6.4: one passenger line (name and seat), "Yolcu" or "Misafir" for a hotel; null without passengers. */
-    static String passengerLine(OrderEvent.Item i) {
+    static String passengerLine(OrderEvent.Item i, MailText t) {
         if (i.passengers() == null || i.passengers().isEmpty()) return null;
         StringBuilder sb = new StringBuilder();
         for (OrderEvent.Passenger p : i.passengers()) {
             if (p == null || p.name() == null || p.name().isBlank()) continue;
             if (sb.length() > 0) sb.append(", ");
             sb.append(p.name().trim());
-            if (p.seat() != null && !p.seat().isBlank()) sb.append(" (koltuk ").append(p.seat().trim()).append(")");
+            if (p.seat() != null && !p.seat().isBlank()) sb.append(" (").append(t.t("koltuk {seat}", "seat", p.seat().trim())).append(")");
         }
         if (sb.length() == 0) return null;
-        return ("HOTEL".equals(i.vertical()) ? "Misafir: " : "Yolcu: ") + sb;
+        return "HOTEL".equals(i.vertical()) ? t.t("Misafir: {names}", "names", sb) : t.t("Yolcu: {names}", "names", sb);
+    }
+
+    static String confirmationBody(OrderEvent e, String appBaseUrl, java.util.Map<UUID, String> sellers) {
+        return confirmationBody(e, appBaseUrl, sellers, MailText.TR);
     }
 
     /**
      * sellers: supplier organization id to its name (looked up by the listener, may miss ids). Lines per item as on the order
      * page (PERSONA-FIXES 6.4): passengers or guest, booking code, cancellation condition and the seller or provider.
+     * Item descriptions and cancellation rules come from the order as written there (Turkish free text).
      */
-    static String confirmationBody(OrderEvent e, String appBaseUrl, java.util.Map<UUID, String> sellers) {
-        StringBuilder sb = new StringBuilder("Siparişiniz onaylandı. Sipariş no: ").append(e.getOrderId()).append("\n");
+    static String confirmationBody(OrderEvent e, String appBaseUrl, java.util.Map<UUID, String> sellers, MailText t) {
+        StringBuilder sb = new StringBuilder(t.t("Siparişiniz onaylandı. Sipariş no: {orderId}", "orderId", e.getOrderId())).append("\n");
         if (e.getItems() != null) {
             for (OrderEvent.Item i : e.getItems()) {
                 sb.append("- ").append(i.description());
                 if (i.startsAt() != null && !descriptionHasDate(i.description(), i.startsAt())) { // skip when the description already has the date
-                    sb.append(" (").append(when(i.startsAt()));
-                    if (i.endsAt() != null) sb.append(" - ").append(when(i.endsAt()));
+                    sb.append(" (").append(when(i.startsAt(), t));
+                    if (i.endsAt() != null) sb.append(" - ").append(when(i.endsAt(), t));
                     sb.append(")");
                 }
-                sb.append(": ").append(money(i.amount(), e.getCurrency())).append("\n");
-                String taxes = taxText(i.taxLines(), e.getCurrency());
-                if (!taxes.isEmpty()) sb.append("  Vergiler dahil: ").append(taxes).append("\n");
-                String people = passengerLine(i);
+                sb.append(": ").append(t.money(i.amount(), e.getCurrency())).append("\n");
+                String taxes = taxText(i.taxLines(), e.getCurrency(), t);
+                if (!taxes.isEmpty()) sb.append("  ").append(t.t("Vergiler dahil: {taxes}", "taxes", taxes)).append("\n");
+                String people = passengerLine(i, t);
                 if (people != null) sb.append("  ").append(people).append("\n");
                 if ("BUS".equals(i.vertical()) && i.pnr() != null && !i.pnr().isBlank()) {
-                    sb.append("  Bilet kodu (PNR): ").append(i.pnr().trim()).append("\n");
+                    sb.append("  ").append(t.t("Bilet kodu (PNR): {pnr}", "pnr", i.pnr().trim())).append("\n");
                 }
                 if (i.cancelRuleText() != null && !i.cancelRuleText().isBlank()) {
-                    sb.append("  İptal koşulu: ").append(i.cancelRuleText().trim()).append("\n");
+                    sb.append("  ").append(t.t("İptal koşulu: {rule}", "rule", t.t(i.cancelRuleText().trim()))).append("\n");
                 }
                 String seller = sellers == null || i.supplierOrganizationId() == null ? null : sellers.get(i.supplierOrganizationId());
                 if (!"FLIGHT".equals(i.vertical()) && seller != null && !seller.isBlank()) {
                     // a bus company is the carrier on the e-ticket (Waylo sells as agent), hotels and car rentals sell themselves
-                    sb.append("BUS".equals(i.vertical()) ? "  Taşıyıcı: " : "  Satıcı: ").append(seller.trim()).append("\n");
+                    sb.append("  ").append("BUS".equals(i.vertical()) ? t.t("Taşıyıcı: {name}", "name", seller.trim())
+                            : t.t("Satıcı: {name}", "name", seller.trim())).append("\n");
                 }
                 if ("FLIGHT".equals(i.vertical())) {
                     // FLIGHT-AGENT-CONTRACT.md 2: Waylo sells as the airline's agent, the airline carries
-                    sb.append("  Taşıyıcı: ").append(i.airline() == null || i.airline().isBlank() ? "Havayolu" : i.airline().trim()).append("\n");
-                    sb.append("  Satıcı acente: Waylo Uçuş Satış\n");
+                    sb.append("  ").append(t.t("Taşıyıcı: {name}", "name", i.airline() == null || i.airline().isBlank() ? t.t("Havayolu") : i.airline().trim())).append("\n");
+                    sb.append("  ").append(t.t("Satıcı acente: Waylo Uçuş Satış")).append("\n");
                     if (i.serviceFee() != null && i.serviceFee().signum() > 0) {
-                        sb.append("  Hizmet bedeli: ").append(money(i.serviceFee(), e.getCurrency()))
-                                .append(" (müşteri iptalinde iade edilmez)\n");
+                        sb.append("  ").append(t.t("Hizmet bedeli: {amount} (müşteri iptalinde iade edilmez)", "amount", t.money(i.serviceFee(), e.getCurrency()))).append("\n");
                     }
                     if (Boolean.TRUE.equals(i.ticketingPending())) {
-                        sb.append("  Biletiniz kesiliyor, kesilince ayrıca e-posta göndereceğiz.\n");
+                        sb.append("  ").append(t.t("Biletiniz kesiliyor, kesilince ayrıca e-posta göndereceğiz.")).append("\n");
                     }
-                    if (i.pnr() != null && !i.pnr().isBlank()) sb.append("  Rezervasyon kodu (PNR): ").append(i.pnr().trim()).append("\n");
-                    if (i.ticketNumbers() != null && !i.ticketNumbers().isEmpty()) {
-                        sb.append("  E-bilet no: ").append(String.join(", ", i.ticketNumbers())).append("\n");
-                    }
-                    if (Boolean.TRUE.equals(i.testMode())) sb.append("  Test modu: gerçek bilet kesilmez\n");
-                    String seatLine = seatRefusedText(i.seatRefundAmount());
+                    if (i.pnr() != null && !i.pnr().isBlank()) sb.append("  ").append(t.t("Rezervasyon kodu (PNR): {pnr}", "pnr", i.pnr().trim())).append("\n");
+                    String eTicket = eTicketLine(i.ticketNumbers(), Boolean.TRUE.equals(i.testMode()), t);
+                    if (eTicket != null) sb.append("  ").append(eTicket).append("\n");
+                    if (Boolean.TRUE.equals(i.testMode())) sb.append("  ").append(t.t("Test modu: gerçek bilet kesilmez")).append("\n");
+                    String seatLine = seatRefusedText(i.seatRefundAmount(), t);
                     if (seatLine != null) sb.append("  ").append(seatLine).append("\n");
                 }
             }
         }
-        sb.append("Toplam: ").append(money(e.getTotalAmount(), e.getCurrency())).append("\n");
+        sb.append(t.t("Toplam: {amount}", "amount", t.money(e.getTotalAmount(), e.getCurrency()))).append("\n");
         boolean qr = false, eTicket = false;
         if (e.getItems() != null) {
             for (OrderEvent.Item i : e.getItems()) {
@@ -345,75 +381,97 @@ public class OrderEventListener {
             }
         }
         if (e.getItems() == null || e.getItems().isEmpty()) qr = true;
-        if (qr) sb.append("QR kodunuz Seyahatlerim sayfasında.");
+        if (qr) sb.append(t.t("QR kodunuz Seyahatlerim sayfasında."));
         if (qr && eTicket) sb.append("\n");
-        if (eTicket) sb.append("E-biletiniz ve rezervasyon kodunuz Seyahatlerim sayfasında.");
+        if (eTicket) sb.append(t.t("E-biletiniz ve rezervasyon kodunuz Seyahatlerim sayfasında."));
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (!base.isEmpty() && e.getOrderId() != null) {
             // DECISIONS-3112 6.3: the order's own pre-information form and distance sales contract (durable copy)
-            sb.append("\nÖn bilgilendirme formu ve mesafeli satış sözleşmesi: ").append(base).append("/orders/").append(e.getOrderId()).append("/sozlesme");
+            sb.append("\n").append(t.t("Ön bilgilendirme formu ve mesafeli satış sözleşmesi: {link}", "link",
+                    base + "/orders/" + e.getOrderId() + "/sozlesme"));
         }
-        if (!base.isEmpty()) sb.append("\nSiparişinizi görmek için: ").append(base).append("/orders");
+        if (!base.isEmpty()) sb.append("\n").append(t.t("Siparişinizi görmek için: {link}", "link", base + "/orders"));
         return sb.toString();
     }
 
-    /** FLIGHT_TICKETED: the late "Biletiniz kesildi" mail of a DUFFEL ticket (fox 08.12). */
+    /** "E-bilet no: ..." line; null when there is nothing to show. */
+    static String eTicketLine(java.util.List<String> numbers, boolean testMode, MailText t) {
+        if (numbers == null || numbers.isEmpty()) return null;
+        return t.t("E-bilet no: {numbers}", "numbers", String.join(", ", numbers));
+    }
+
     static String ticketedBody(OrderEvent e) {
-        StringBuilder sb = new StringBuilder("Biletiniz kesildi. Sipariş no: ").append(e.getOrderId()).append("\n");
-        if (e.getPnr() != null && !e.getPnr().isBlank()) sb.append("PNR: ").append(e.getPnr().trim()).append("\n");
-        if (e.getTicketNumbers() != null && !e.getTicketNumbers().isEmpty()) {
-            sb.append("E-bilet no: ").append(String.join(", ", e.getTicketNumbers())).append("\n");
-        }
+        return ticketedBody(e, MailText.TR);
+    }
+
+    /** FLIGHT_TICKETED: the late "Biletiniz kesildi" mail of a DUFFEL ticket (fox 08.12). */
+    static String ticketedBody(OrderEvent e, MailText t) {
+        StringBuilder sb = new StringBuilder(t.t("Biletiniz kesildi. Sipariş no: {orderId}", "orderId", e.getOrderId())).append("\n");
+        if (e.getPnr() != null && !e.getPnr().isBlank()) sb.append(t.t("PNR: {pnr}", "pnr", e.getPnr().trim())).append("\n");
+        String eTicket = eTicketLine(e.getTicketNumbers(), e.isTestMode(), t);
+        if (eTicket != null) sb.append(eTicket).append("\n");
         if (e.getFlightSegments() != null) {
             for (OrderEvent.Segment s : e.getFlightSegments()) {
-                sb.append("- ").append(s.flightNumber() == null ? "Uçuş" : s.flightNumber());
+                sb.append("- ").append(s.flightNumber() == null ? t.t("Uçuş") : s.flightNumber());
                 if (s.departureAirport() != null && s.arrivalAirport() != null) {
                     sb.append(" ").append(s.departureAirport()).append(" - ").append(s.arrivalAirport());
                 }
                 if (s.departureTime() != null) {
-                    sb.append(", ").append(when(s.departureTime()));
-                    if (s.arrivalTime() != null) sb.append(" - ").append(when(s.arrivalTime()));
+                    sb.append(", ").append(when(s.departureTime(), t));
+                    if (s.arrivalTime() != null) sb.append(" - ").append(when(s.arrivalTime(), t));
                 }
                 sb.append("\n");
             }
         }
-        sb.append("Taşıyıcı: ").append(e.getAirline() == null || e.getAirline().isBlank() ? "Havayolu" : e.getAirline().trim()).append("\n");
-        sb.append("Satıcı acente: Waylo Uçuş Satış");
-        String seatLine = seatRefusedText(e.getSeatRefundAmount());
+        sb.append(t.t("Taşıyıcı: {name}", "name", e.getAirline() == null || e.getAirline().isBlank() ? t.t("Havayolu") : e.getAirline().trim())).append("\n");
+        sb.append(t.t("Satıcı acente: Waylo Uçuş Satış"));
+        String seatLine = seatRefusedText(e.getSeatRefundAmount(), t);
         if (seatLine != null) sb.append("\n").append(seatLine);
-        if (e.isTestMode()) sb.append("\nTest modu: gerçek bilet kesilmez");
+        if (e.isTestMode()) sb.append("\n").append(t.t("Test modu: gerçek bilet kesilmez"));
         return sb.toString();
     }
 
-    /** FLIGHT_TICKETING_FAILED: reason, refund incl. service fee, card timing (fox 08.12). */
     static String ticketFailedBody(OrderEvent e) {
-        StringBuilder sb = new StringBuilder("Biletiniz kesilemedi. Sipariş no: ").append(e.getOrderId()).append("\n");
-        if (e.getCancelReason() != null && !e.getCancelReason().isBlank()) sb.append(e.getCancelReason().trim()).append("\n");
-        sb.append("İade tutarı (hizmet bedeli dahil): ").append(money(e.getRefundAmount(), e.getCurrency())).append("\n");
-        sb.append("İade 1-7 iş günü içinde kartınıza yansır.");
-        if (e.isTestMode()) sb.append("\nTest modu: gerçek bilet kesilmez");
+        return ticketFailedBody(e, MailText.TR);
+    }
+
+    /** FLIGHT_TICKETING_FAILED: reason, refund incl. service fee, card timing (fox 08.12). */
+    static String ticketFailedBody(OrderEvent e, MailText t) {
+        StringBuilder sb = new StringBuilder(t.t("Biletiniz kesilemedi. Sipariş no: {orderId}", "orderId", e.getOrderId())).append("\n");
+        if (e.getCancelReason() != null && !e.getCancelReason().isBlank()) sb.append(t.t(e.getCancelReason().trim())).append("\n");
+        sb.append(t.t("İade tutarı (hizmet bedeli dahil): {amount}", "amount", t.money(e.getRefundAmount(), e.getCurrency()))).append("\n");
+        sb.append(t.t("İade 1-7 iş günü içinde kartınıza yansır."));
+        if (e.isTestMode()) sb.append("\n").append(t.t("Test modu: gerçek bilet kesilmez"));
         return sb.toString();
     }
 
     static String refundBody(OrderEvent e) {
+        return refundBody(e, MailText.TR);
+    }
+
+    static String refundBody(OrderEvent e, MailText t) {
         boolean refunded = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
         // BUS-COMPLIANCE section 5.4: the bus company cancelled the trip, the first line names it (push text too)
-        String itemSubject = itemCancelSubject(e);
+        String itemSubject = itemCancelSubject(e, t);
+        String reason = e.getCancelReason() != null && !e.getCancelReason().isBlank() ? t.t(e.getCancelReason().trim()) : null;
         String head = itemSubject != null
-                ? itemSubject + ". Sipariş no: " + e.getOrderId() + "\n" + e.getItems().get(0).description() + "\nSiparişinizin diğer kalemleri geçerli.\n"
-                + (e.getCancelReason() != null && !e.getCancelReason().isBlank() ? e.getCancelReason().trim() + "\n" : "")
+                ? itemSubject + ". " + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n" + e.getItems().get(0).description() + "\n"
+                + t.t("Siparişinizin diğer kalemleri geçerli.") + "\n"
+                + (reason != null ? reason + "\n" : "")
                 : e.getCancelReason() != null && !e.getCancelReason().isBlank()
-                ? e.getCancelReason() + "\nSipariş no: " + e.getOrderId() + "\n"
-                : "Siparişiniz iptal edildi. Sipariş no: " + e.getOrderId() + "\n";
+                ? (t.english() ? reason : e.getCancelReason()) + "\n" + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n"
+                : t.t("Siparişiniz iptal edildi. Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n";
         // section 5.2: a late bus cancellation gives an open ticket instead of money
         String openTicket = e.getOpenTicketCode() == null ? ""
-                : "\nAçık bilet kodunuz: " + e.getOpenTicketCode()
-                        + (e.getOpenTicketAmount() != null ? " (" + money(e.getOpenTicketAmount(), e.getCurrency()) + ")" : "")
-                        + ". 6 ay içinde Waylo'da tüm otobüs firmalarının biletlerinde kullanabilirsiniz.";
+                : "\n" + (e.getOpenTicketAmount() != null
+                        ? t.t("Açık bilet kodunuz: {code} ({amount}). 6 ay içinde Waylo'da tüm otobüs firmalarının biletlerinde kullanabilirsiniz.",
+                                "code", e.getOpenTicketCode(), "amount", t.money(e.getOpenTicketAmount(), e.getCurrency()))
+                        : t.t("Açık bilet kodunuz: {code}. 6 ay içinde Waylo'da tüm otobüs firmalarının biletlerinde kullanabilirsiniz.",
+                                "code", e.getOpenTicketCode()));
         return head
-                + (refunded ? java.util.Objects.requireNonNullElse(SplitRefundTexts.ownerLine(e), refundDoneText(e.getRefundAmount(), e.getCurrency()))
-                        : e.getOpenTicketCode() != null ? "Para iadesi yapılmaz." : "İptal koşulları gereği iade yapılmayacaktır.")
+                + (refunded ? java.util.Objects.requireNonNullElse(SplitRefundTexts.ownerLine(e, t), refundDoneText(e.getRefundAmount(), e.getCurrency(), t))
+                        : e.getOpenTicketCode() != null ? t.t("Para iadesi yapılmaz.") : t.t("İptal koşulları gereği iade yapılmayacaktır."))
                 + openTicket;
     }
 

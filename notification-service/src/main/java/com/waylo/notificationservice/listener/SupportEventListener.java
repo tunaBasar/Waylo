@@ -30,15 +30,18 @@ public class SupportEventListener {
     private final CrmServiceClient crmServiceClient;
     private final NotificationService notificationService;
     private final String appBaseUrl;
+    private final com.waylo.notificationservice.service.RecipientLanguage languages;
 
     public SupportEventListener(ProcessedEventRepository processedEventRepository,
                                 CrmServiceClient crmServiceClient,
                                 NotificationService notificationService,
-                                @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl) {
+                                @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
+                                com.waylo.notificationservice.service.RecipientLanguage languages) {
         this.processedEventRepository = processedEventRepository;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
         this.appBaseUrl = appBaseUrl;
+        this.languages = languages;
     }
 
     @KafkaListener(topics = "support-events", groupId = GROUP,
@@ -66,9 +69,11 @@ public class SupportEventListener {
             log.debug("Tekrar eden event atlanıyor: {}", e.getEventId());
             return;
         }
-        String subject = "CLOSED".equals(e.getKind()) ? CLOSED_SUBJECT : ANSWERED_SUBJECT;
-        String body = body(e.getSubject(), e.getOrderId() == null ? topicLabel(e.getTopic()) : null, appBaseUrl);
-        sendCustomerEmail(e, subject, body);
+        com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, e.getCustomerId());
+        String subjectKey = "CLOSED".equals(e.getKind()) ? CLOSED_SUBJECT : ANSWERED_SUBJECT;
+        String subject = t.t(subjectKey);
+        String body = body(e.getSubject(), e.getOrderId() == null ? topicLabel(e.getTopic(), t) : null, appBaseUrl, t);
+        sendCustomerEmail(e, subject, body, t.stored());
         processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
     }
 
@@ -82,22 +87,30 @@ public class SupportEventListener {
 
     /** Turkish label of a case topic (crm SupportCaseUpdatedEvent.topic), null for none or an unknown one. */
     static String topicLabel(String topic) {
+        return topicLabel(topic, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    static String topicLabel(String topic, com.waylo.notificationservice.text.MailText t) {
         if (topic == null) return null;
         return switch (topic) {
-            case "GENERAL" -> "Genel soru";
-            case "BEFORE_ORDER" -> "Satın almadan önce bir soru";
-            case "ACCESSIBILITY" -> "Erişilebilirlik ve özel ihtiyaç";
-            case "BUSINESS" -> "İşletme başvurusu ve panel";
+            case "GENERAL" -> t.t("Genel soru");
+            case "BEFORE_ORDER" -> t.t("Satın almadan önce bir soru");
+            case "ACCESSIBILITY" -> t.t("Erişilebilirlik ve özel ihtiyaç");
+            case "BUSINESS" -> t.t("İşletme başvurusu ve panel");
             default -> null;
         };
     }
 
-    /** topic: the label of a case without an order, printed as "Talep türü: ..."; null leaves the line out. */
     static String body(String caseSubject, String topic, String appBaseUrl) {
+        return body(caseSubject, topic, appBaseUrl, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    /** topic: the label of a case without an order, printed as "Talep türü: ..."; null leaves the line out. */
+    static String body(String caseSubject, String topic, String appBaseUrl, com.waylo.notificationservice.text.MailText t) {
         StringBuilder sb = new StringBuilder();
         if (caseSubject != null && !caseSubject.isBlank()) sb.append(caseSubject).append("\n\n");
-        if (topic != null) sb.append("Talep türü: ").append(topic).append("\n\n");
-        sb.append(HINT);
+        if (topic != null) sb.append(t.t("Talep türü: {topic}", "topic", topic)).append("\n\n");
+        sb.append(t.t(HINT));
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (!base.isEmpty()) sb.append("\n").append(base).append("/support");
@@ -105,7 +118,7 @@ public class SupportEventListener {
     }
 
     /** Fails soft like BookingEventListener: no e-mail found means log and skip, never fail the event. */
-    private void sendCustomerEmail(SupportCaseUpdatedEvent e, String subject, String body) {
+    private void sendCustomerEmail(SupportCaseUpdatedEvent e, String subject, String body, String language) {
         String recipient;
         try {
             CrmServiceClient.CustomerLookupResponse response = crmServiceClient.getById(e.getCustomerId());
@@ -119,6 +132,6 @@ public class SupportEventListener {
             return;
         }
         notificationService.send(new NotificationRequest(
-                e.getCustomerId(), null, NotificationType.EMAIL, recipient, subject, body));
+                e.getCustomerId(), null, NotificationType.EMAIL, recipient, subject, body, language));
     }
 }

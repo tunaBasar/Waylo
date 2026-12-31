@@ -26,29 +26,33 @@ public class FriendEventListener {
     private final CrmServiceClient crmServiceClient;
     private final NotificationService notificationService;
     private final String appBaseUrl;
+    private final com.waylo.notificationservice.service.RecipientLanguage languages;
 
     public FriendEventListener(ProcessedEventRepository processedEventRepository,
                                CrmServiceClient crmServiceClient,
                                NotificationService notificationService,
-                               @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl) {
+                               @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
+                               com.waylo.notificationservice.service.RecipientLanguage languages) {
         this.processedEventRepository = processedEventRepository;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
         this.appBaseUrl = appBaseUrl;
+        this.languages = languages;
     }
 
     @KafkaListener(topics = "friend-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
     public void handleFriendEvent(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
             if (record.value() instanceof FriendEvent e && e.getRecipientId() != null) {
-                String[] text = text(e, appBaseUrl);
+                com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, e.getRecipientId());
+                String[] text = text(e, appBaseUrl, t);
                 if (text != null && !processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) {
                     String email = lookupEmail(e.getRecipientId());
                     if (email != null) {
-                        notificationService.send(new NotificationRequest(e.getRecipientId(), null, NotificationType.EMAIL, email, text[0], text[1]));
+                        notificationService.send(new NotificationRequest(e.getRecipientId(), null, NotificationType.EMAIL, email, text[0], text[1], t.stored()));
                     }
                     notificationService.send(new NotificationRequest(e.getRecipientId(), null, NotificationType.PUSH,
-                            e.getRecipientId().toString(), text[0], text[1].split("\n", 2)[0]));
+                            e.getRecipientId().toString(), text[0], text[1].split("\n", 2)[0], t.stored()));
                     processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
                 }
             }
@@ -62,17 +66,22 @@ public class FriendEventListener {
 
     /** {subject, body} or null for unknown types. */
     static String[] text(FriendEvent e, String appBaseUrl) {
-        String actor = e.getActorDisplayName() == null || e.getActorDisplayName().isBlank() ? "Bir kullanıcı" : e.getActorDisplayName().strip();
+        return text(e, appBaseUrl, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    /** {subject, body} in the recipient's language, or null for unknown types. */
+    static String[] text(FriendEvent e, String appBaseUrl, com.waylo.notificationservice.text.MailText t) {
+        String actor = e.getActorDisplayName() == null || e.getActorDisplayName().isBlank() ? t.t("Bir kullanıcı") : e.getActorDisplayName().strip();
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         String link = base.isEmpty() ? "" : "\n" + base + "/friends";
         if ("FRIEND_REQUESTED".equals(e.getEventType())) {
-            return new String[]{"Yeni arkadaşlık isteği",
-                    actor + " size arkadaşlık isteği gönderdi. Kabul etmek için Waylo'da Arkadaşlar sayfasını açın." + link};
+            return new String[]{t.t("Yeni arkadaşlık isteği"),
+                    t.t("{name} size arkadaşlık isteği gönderdi. Kabul etmek için Waylo'da Arkadaşlar sayfasını açın.", "name", actor) + link};
         }
         if ("FRIEND_ACCEPTED".equals(e.getEventType())) {
-            return new String[]{"Arkadaşlık isteğiniz kabul edildi",
-                    actor + " arkadaşlık isteğinizi kabul etti. Artık hesabı birlikte bölüşebilirsiniz." + link};
+            return new String[]{t.t("Arkadaşlık isteğiniz kabul edildi"),
+                    t.t("{name} arkadaşlık isteğinizi kabul etti. Artık hesabı birlikte bölüşebilirsiniz.", "name", actor) + link};
         }
         return null;
     }

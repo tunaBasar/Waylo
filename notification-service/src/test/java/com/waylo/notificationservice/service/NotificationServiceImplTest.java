@@ -82,7 +82,7 @@ class NotificationServiceImplTest {
         NotificationResponse response = mock(NotificationResponse.class);
         when(mapper.toResponse(any(Notification.class))).thenReturn(response);
 
-        when(emailService.deliver(eq("test@waylo.com"), eq("Subject"), anyString())).thenReturn(EmailService.Delivery.SENT);
+        when(emailService.deliver(eq("test@waylo.com"), eq("Subject"), anyString(), any())).thenReturn(EmailService.Delivery.SENT);
 
         NotificationResponse result = service.send(request);
 
@@ -260,7 +260,7 @@ class NotificationServiceImplTest {
         when(repository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
         when(mapper.toResponse(any(Notification.class))).thenReturn(response);
 
-        when(emailService.deliver(eq("test@waylo.com"), eq("Subject"), anyString())).thenReturn(EmailService.Delivery.SENT);
+        when(emailService.deliver(eq("test@waylo.com"), eq("Subject"), anyString(), any())).thenReturn(EmailService.Delivery.SENT);
 
         NotificationResponse result = service.retry(notificationId);
 
@@ -308,7 +308,7 @@ class NotificationServiceImplTest {
 
     @Test
     void send_suppressedDomain_isRecordedAsSuppressedNotSent() {
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenReturn(EmailService.Delivery.SUPPRESSED);
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenReturn(EmailService.Delivery.SUPPRESSED);
         Notification saved = sendAndCapture(NotificationType.EMAIL, "user@example.test");
         assertThat(saved.getStatus()).isEqualTo(NotificationStatus.SUPPRESSED);
         assertThat(saved.getSentAt()).isNull();
@@ -316,7 +316,7 @@ class NotificationServiceImplTest {
 
     @Test
     void send_smtpFailure_isRecordedAsFailed() {
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenThrow(new RuntimeException("smtp down"));
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenThrow(new RuntimeException("smtp down"));
         Notification saved = sendAndCapture(NotificationType.EMAIL, "user@waylo.com");
         assertThat(saved.getStatus()).isEqualTo(NotificationStatus.FAILED);
         assertThat(saved.getSentAt()).isNull();
@@ -331,10 +331,10 @@ class NotificationServiceImplTest {
 
     @Test
     void send_htmlEscapesBody() {
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenReturn(EmailService.Delivery.SENT);
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenReturn(EmailService.Delivery.SENT);
         sendAndCapture(NotificationType.EMAIL, "user@waylo.com");
         ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
-        verify(emailService).deliver(eq("user@waylo.com"), eq("Subject"), html.capture());
+        verify(emailService).deliver(eq("user@waylo.com"), eq("Subject"), html.capture(), any());
         assertThat(html.getValue()).contains("Line &lt;1&gt;<br>Line 2").doesNotContain("<1>");
     }
 

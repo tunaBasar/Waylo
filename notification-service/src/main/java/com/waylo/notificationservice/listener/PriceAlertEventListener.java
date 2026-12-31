@@ -34,23 +34,27 @@ public class PriceAlertEventListener {
     private final ProcessedEventRepository processedEventRepository;
     private final NotificationService notificationService;
     private final String appBaseUrl;
+    private final com.waylo.notificationservice.service.RecipientLanguage languages;
 
     public PriceAlertEventListener(ProcessedEventRepository processedEventRepository,
                                    NotificationService notificationService,
-                                   @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl) {
+                                   @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
+                                   com.waylo.notificationservice.service.RecipientLanguage languages) {
         this.processedEventRepository = processedEventRepository;
         this.notificationService = notificationService;
         this.appBaseUrl = appBaseUrl;
+        this.languages = languages;
     }
 
     @KafkaListener(topics = "price-alert-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
     public void handlePriceAlertEvent(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
             if (record.value() instanceof PriceAlertEvent e && e.getCustomerId() != null) {
-                String[] text = text(e, appBaseUrl);
+                com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, e.getCustomerId());
+                String[] text = text(e, appBaseUrl, t);
                 if (text != null && !processedEventRepository.existsByEventIdAndConsumerGroup(e.getEventId(), GROUP)) {
                     notificationService.send(new NotificationRequest(e.getCustomerId(), null, NotificationType.PUSH,
-                            e.getCustomerId().toString(), text[0], text[1]));
+                            e.getCustomerId().toString(), text[0], text[1], t.stored()));
                     processedEventRepository.save(new ProcessedEvent(e.getEventId(), GROUP));
                 }
             }
@@ -64,14 +68,20 @@ public class PriceAlertEventListener {
 
     /** {subject, body} for PRICE_DROPPED, null for anything else. */
     static String[] text(PriceAlertEvent e, String appBaseUrl) {
+        return text(e, appBaseUrl, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    /** {subject, body} for PRICE_DROPPED in the customer's language, null for anything else. */
+    static String[] text(PriceAlertEvent e, String appBaseUrl, com.waylo.notificationservice.text.MailText t) {
         if (!"PRICE_DROPPED".equals(e.getEventType()) || e.getTravelDate() == null
                 || e.getOldPrice() == null || e.getNewPrice() == null) {
             return null;
         }
         boolean bus = "BUS".equals(e.getVertical());
-        String subject = "Fiyat düştü: " + e.getOrigin() + " → " + e.getDestination() + ", " + DAY_MONTH.format(e.getTravelDate());
-        String body = "En düşük fiyat kişi başı " + money(e.getOldPrice(), e.getCurrency()) + "'den "
-                + money(e.getNewPrice(), e.getCurrency()) + "'ye indi.";
+        String subject = t.t("Fiyat düştü: {from} → {to}, {date}", "from", e.getOrigin(), "to", e.getDestination(),
+                "date", t.dayMonth().format(e.getTravelDate()));
+        String body = t.t("En düşük fiyat kişi başı {old}'den {new}'ye indi.",
+                "old", t.money(e.getOldPrice(), e.getCurrency()), "new", t.money(e.getNewPrice(), e.getCurrency()));
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (!base.isEmpty()) {

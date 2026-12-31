@@ -31,7 +31,7 @@ class PartnerDecisionListenerTest {
     private final NotificationService notifications = mock(NotificationService.class);
     private final Acknowledgment ack = mock(Acknowledgment.class);
     private final PartnerDecisionListener listener =
-            new PartnerDecisionListener(processed, auth, crm, notifications, "https://waylo.test/", Duration.ofHours(24));
+            new PartnerDecisionListener(processed, auth, crm, notifications, "https://waylo.test/", Duration.ofHours(24), null);
     private final UUID orgId = UUID.randomUUID();
 
     private PartnerEvent decision(String subjectType, String subjectName, String decision, String reason) {

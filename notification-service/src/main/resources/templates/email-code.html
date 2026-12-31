@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: shell('Seyahatinizi paketleyin', ~{::content})}">
 <body>
-<th:block th:fragment="content">
-          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="|Merhaba ${#strings.trim(name)},|">Merhaba Deniz,</span></h2>
-          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 24px;" th:text="${intro}">Hesabınızı etkinleştirmek için bu kodu girin:</p>
+<th:block th:fragment="content" th:with="t=${t ?: T(com.waylo.notificationservice.text.MailText).TR}">
+          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="${t.t('Merhaba {name},', 'name', #strings.trim(name))}">Merhaba Deniz,</span></h2>
+          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 24px;" th:text="${t.t(intro)}">Hesabınızı etkinleştirmek için bu kodu girin:</p>
           <p style="text-align:center;margin:0 0 24px;">
             <span class="wl-box wl-strong" th:text="${code}" style="display:inline-block;background-color:#f4f5f7;border:1px solid #e3e6ea;border-radius:8px;padding:16px 28px;color:#1b1f24;font-family:'Courier New',monospace;font-size:36px;font-weight:700;letter-spacing:10px;">123 456</span>
           </p>
-          <p class="wl-muted" style="color:#4b5563;font-size:13px;line-height:1.5;margin:0;">Bu kod 15 dakika geçerli. Kodu kimseyle paylaşmayın. İsteği siz yapmadıysanız bu e-postayı dikkate almayın.</p>
+          <p class="wl-muted" style="color:#4b5563;font-size:13px;line-height:1.5;margin:0;" th:text="${t.t('Bu kod 15 dakika geçerli. Kodu kimseyle paylaşmayın. İsteği siz yapmadıysanız bu e-postayı dikkate almayın.')}">Bu kod 15 dakika geçerli. Kodu kimseyle paylaşmayın. İsteği siz yapmadıysanız bu e-postayı dikkate almayın.</p>
 </th:block>
 </body>
 </html>

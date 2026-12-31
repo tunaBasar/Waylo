@@ -44,7 +44,7 @@ class FlightEventListenerTest {
 
     private FlightEventListener newListener() {
         return new FlightEventListener(processedEventRepository, packageBookingServiceClient,
-                crmServiceClient, notificationService);
+                crmServiceClient, notificationService, null);
     }
 
     private static ConsumerRecord<String, Object> rec(Object value) {

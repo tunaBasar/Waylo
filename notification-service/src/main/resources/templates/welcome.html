@@ -1,30 +1,30 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: shell('Seyahatinizi paketleyin', ~{::content})}">
 <body>
-<th:block th:fragment="content">
-          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="|Hoş geldiniz ${#strings.trim(name)}!|">Hoş geldiniz Deniz!</span> &#127881;</h2>
-          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 24px;">E-posta adresiniz doğrulandı, hesabınız hazır. Artık Waylo'nun her özelliğini kullanabilirsiniz:</p>
+<th:block th:fragment="content" th:with="t=${t ?: T(com.waylo.notificationservice.text.MailText).TR}">
+          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="${t.t('Hoş geldiniz {name}!', 'name', #strings.trim(name))}">Hoş geldiniz Deniz!</span> &#127881;</h2>
+          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 24px;" th:text="${t.t('E-posta adresiniz doğrulandı, hesabınız hazır. Artık Waylo''nun her özelliğini kullanabilirsiniz:')}">E-posta adresiniz doğrulandı, hesabınız hazır. Artık Waylo'nun her özelliğini kullanabilirsiniz:</p>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
             <tr>
               <td class="wl-box" style="padding:12px 16px;background-color:#f4f5f7;border-radius:12px;margin-bottom:8px;">
-                <p class="wl-strong" style="color:#1b1f24;font-size:14px;margin:0;">&#9992;&#65039; <strong>Uçuşlar</strong> - En uygun fiyatlı uçuşları bulun</p>
+                <p class="wl-strong" style="color:#1b1f24;font-size:14px;margin:0;">&#9992;&#65039; <strong th:text="${t.t('Uçuşlar')}">Uçuşlar</strong> - <span th:text="${t.t('En uygun fiyatlı uçuşları bulun')}">En uygun fiyatlı uçuşları bulun</span></p>
               </td>
             </tr>
             <tr><td style="height:8px;"></td></tr>
             <tr>
               <td class="wl-box" style="padding:12px 16px;background-color:#f4f5f7;border-radius:12px;">
-                <p class="wl-strong" style="color:#1b1f24;font-size:14px;margin:0;">&#127976; <strong>Oteller</strong> - Konforlu konaklama seçenekleri</p>
+                <p class="wl-strong" style="color:#1b1f24;font-size:14px;margin:0;">&#127976; <strong th:text="${t.t('Oteller')}">Oteller</strong> - <span th:text="${t.t('Konforlu konaklama seçenekleri')}">Konforlu konaklama seçenekleri</span></p>
               </td>
             </tr>
             <tr><td style="height:8px;"></td></tr>
             <tr>
               <td class="wl-box" style="padding:12px 16px;background-color:#f4f5f7;border-radius:12px;">
-                <p class="wl-strong" style="color:#1b1f24;font-size:14px;margin:0;">&#128663; <strong>Araç kiralama</strong> - Seyahatinizi tamamlayın</p>
+                <p class="wl-strong" style="color:#1b1f24;font-size:14px;margin:0;">&#128663; <strong th:text="${t.t('Araç kiralama')}">Araç kiralama</strong> - <span th:text="${t.t('Seyahatinizi tamamlayın')}">Seyahatinizi tamamlayın</span></p>
               </td>
             </tr>
           </table>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-            <a href="http://localhost:3000" th:href="${appUrl}" style="display:inline-block;background-color:#0f766e;color:#ffffff;text-decoration:none;padding:14px 40px;border-radius:8px;font-size:15px;font-weight:600;">Waylo'ya git</a>
+            <a href="http://localhost:3000" th:href="${appUrl}" style="display:inline-block;background-color:#0f766e;color:#ffffff;text-decoration:none;padding:14px 40px;border-radius:8px;font-size:15px;font-weight:600;" th:text="${t.t('Waylo''ya git')}">Waylo'ya git</a>
           </td></tr></table>
 </th:block>
 </body>

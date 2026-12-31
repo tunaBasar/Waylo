@@ -88,7 +88,7 @@ public class NotificationServiceImpl implements NotificationService {
         }
         try {
             String html = "<p>" + escape(notification.getBody()).replace("\n", "<br>") + "</p>";
-            EmailService.Delivery d = emailService.deliver(notification.getRecipient(), notification.getSubject(), html);
+            EmailService.Delivery d = emailService.deliver(notification.getRecipient(), notification.getSubject(), html, notification.getLanguage());
             notification.setStatus(d == EmailService.Delivery.SENT ? NotificationStatus.SENT : NotificationStatus.SUPPRESSED);
             if (d == EmailService.Delivery.SENT) notification.setSentAt(Instant.now());
         } catch (RuntimeException ex) {

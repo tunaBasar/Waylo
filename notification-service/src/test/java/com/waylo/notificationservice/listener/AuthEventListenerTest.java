@@ -61,7 +61,7 @@ class AuthEventListenerTest {
     @Test
     void newEvent_sendsEmailAndMarksProcessed() {
         listener.handleAuthEvent(json("VERIFICATION", "e1", Instant.now()));
-        verify(emailService).sendVerificationEmail("a@b.com", "A B", "tok");
+        verify(emailService).sendVerificationEmail("a@b.com", "A B", "tok", null);
         verify(processed).save(any(ProcessedEvent.class));
     }
 
@@ -90,7 +90,7 @@ class AuthEventListenerTest {
     @Test
     void freshPasswordReset_isSent() {
         listener.handleAuthEvent(json("PASSWORD_RESET", "e5", Instant.now()));
-        verify(emailService).sendPasswordResetEmail("a@b.com", "A B", "tok");
+        verify(emailService).sendPasswordResetEmail("a@b.com", "A B", "tok", null);
         verify(processed).save(any(ProcessedEvent.class));
     }
 

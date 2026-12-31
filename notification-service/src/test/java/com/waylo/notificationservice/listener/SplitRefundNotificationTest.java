@@ -32,7 +32,7 @@ class SplitRefundNotificationTest {
     private final UUID friend = UUID.randomUUID();
     private final UUID orderId = UUID.randomUUID();
 
-    private SplitRefundListener listener() { return new SplitRefundListener(processed, crm, notifications); }
+    private SplitRefundListener listener() { return new SplitRefundListener(processed, crm, notifications, null); }
 
     private static ConsumerRecord<String, Object> rec(Object v) { return new ConsumerRecord<>("order-events", 0, 0L, "k", v); }
 

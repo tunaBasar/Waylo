@@ -41,9 +41,9 @@ class EmailCodeMailTest {
                 + "\",\"eventId\":\"" + UUID.randomUUID() + "\",\"occurredAt\":\"" + Instant.now()
                 + "\",\"email\":\"a@b.com\",\"name\":\"A B\",\"token\":\"123456\"}");
 
-        verify(email).sendEmailCode("a@b.com", "A B", purpose, "123456");
-        verify(email, never()).sendVerificationEmail(anyString(), anyString(), anyString());
-        verify(email, never()).sendPasswordResetEmail(anyString(), anyString(), anyString());
+        verify(email).sendEmailCode("a@b.com", "A B", purpose, "123456", null);
+        verify(email, never()).sendVerificationEmail(anyString(), anyString(), anyString(), any());
+        verify(email, never()).sendPasswordResetEmail(anyString(), anyString(), anyString(), any());
     }
 
     @Test

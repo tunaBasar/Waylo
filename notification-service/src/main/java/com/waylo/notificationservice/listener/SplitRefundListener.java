@@ -31,12 +31,14 @@ public class SplitRefundListener {
     private final ProcessedEventRepository processedEventRepository;
     private final CrmServiceClient crmServiceClient;
     private final NotificationService notificationService;
+    private final com.waylo.notificationservice.service.RecipientLanguage languages;
 
     public SplitRefundListener(ProcessedEventRepository processedEventRepository, CrmServiceClient crmServiceClient,
-                               NotificationService notificationService) {
+                               NotificationService notificationService, com.waylo.notificationservice.service.RecipientLanguage languages) {
         this.processedEventRepository = processedEventRepository;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
+        this.languages = languages;
     }
 
     @KafkaListener(topics = "order-events", groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
@@ -49,13 +51,14 @@ public class SplitRefundListener {
         for (OrderEvent.PayerRefund p : SplitRefundTexts.payers(e)) {
             String key = UUID.nameUUIDFromBytes((e.getEventId() + ":refund:" + p.userId()).getBytes(StandardCharsets.UTF_8)).toString();
             if (processedEventRepository.existsByEventIdAndConsumerGroup(key, GROUP)) continue;
-            String[] text = SplitRefundTexts.payerText(e, p);
+            com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, p.userId());
+            String[] text = SplitRefundTexts.payerText(e, p, t);
             String email = lookupEmail(p.userId());
             if (email != null) {
-                notificationService.send(new NotificationRequest(p.userId(), e.getOrderId(), NotificationType.EMAIL, email, text[0], text[1]));
+                notificationService.send(new NotificationRequest(p.userId(), e.getOrderId(), NotificationType.EMAIL, email, text[0], text[1], t.stored()));
             }
             notificationService.send(new NotificationRequest(p.userId(), e.getOrderId(), NotificationType.PUSH, p.userId().toString(),
-                    text[0], text[1].split("\n", 2)[0]));
+                    text[0], text[1].split("\n", 2)[0], t.stored()));
             processedEventRepository.save(new ProcessedEvent(key, GROUP));
         }
     }

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: shell(null, ~{::content})}">
 <body>
-<th:block th:fragment="content">
-          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="|Merhaba ${#strings.trim(name)},|">Merhaba Deniz,</span></h2>
-          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 16px;">Hesabınız için e-posta adresi değişikliği istendi. Değişiklik, yeni adrese gönderilen bağlantı açılana kadar uygulanmaz.</p>
-          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0;">Bu isteği siz yapmadıysanız şifrenizi hemen değiştirin ve bizimle iletişime geçin.</p>
+<th:block th:fragment="content" th:with="t=${t ?: T(com.waylo.notificationservice.text.MailText).TR}">
+          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="${t.t('Merhaba {name},', 'name', #strings.trim(name))}">Merhaba Deniz,</span></h2>
+          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 16px;" th:text="${t.t('Hesabınız için e-posta adresi değişikliği istendi. Değişiklik, yeni adrese gönderilen bağlantı açılana kadar uygulanmaz.')}">Hesabınız için e-posta adresi değişikliği istendi. Değişiklik, yeni adrese gönderilen bağlantı açılana kadar uygulanmaz.</p>
+          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0;" th:text="${t.t('Bu isteği siz yapmadıysanız şifrenizi hemen değiştirin ve bizimle iletişime geçin.')}">Bu isteği siz yapmadıysanız şifrenizi hemen değiştirin ve bizimle iletişime geçin.</p>
 </th:block>
 </body>
 </html>

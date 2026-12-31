@@ -91,7 +91,7 @@ class DeliveryRetryTest {
     void failedAttempt_setsNextAttemptWithBackoffAndCountsRetry() {
         Notification f = n(NotificationStatus.FAILED, 1);
         when(repository.claimDueForRetry(any(), anyInt(), anyInt())).thenReturn(List.of(f));
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenThrow(new RuntimeException("smtp down user@waylo.com"));
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenThrow(new RuntimeException("smtp down user@waylo.com"));
 
         Instant before = Instant.now();
         assertThat(service().retryDue(10)).isEqualTo(1);
@@ -110,7 +110,7 @@ class DeliveryRetryTest {
     void maxAttemptsReached_givesUp() {
         Notification f = n(NotificationStatus.FAILED, 4);
         when(repository.claimDueForRetry(any(), anyInt(), anyInt())).thenReturn(List.of(f));
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenThrow(new RuntimeException("x"));
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenThrow(new RuntimeException("x"));
         double before = counter("gave_up");
 
         service().retryDue(10);
@@ -167,7 +167,7 @@ class DeliveryRetryTest {
             }
         });
         List<String> sends = new CopyOnWriteArrayList<>();
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenAnswer(inv -> {
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenAnswer(inv -> {
             sends.add("x");
             return EmailService.Delivery.SENT;
         });
@@ -191,7 +191,7 @@ class DeliveryRetryTest {
     void manualRetry_gaveUpIsRetriedAndCanBecomeSent() {
         Notification g = n(NotificationStatus.GAVE_UP, 5);
         when(repository.findById(g.getId())).thenReturn(Optional.of(g));
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenReturn(EmailService.Delivery.SENT);
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenReturn(EmailService.Delivery.SENT);
         when(mapper.toResponse(any(Notification.class))).thenReturn(mock(NotificationResponse.class));
 
         service().retry(g.getId());
@@ -206,7 +206,7 @@ class DeliveryRetryTest {
     void manualRetry_gaveUpFailingAgainStaysGaveUp() {
         Notification g = n(NotificationStatus.GAVE_UP, 5);
         when(repository.findById(g.getId())).thenReturn(Optional.of(g));
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenThrow(new RuntimeException("x"));
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenThrow(new RuntimeException("x"));
         when(mapper.toResponse(any(Notification.class))).thenReturn(mock(NotificationResponse.class));
 
         service().retry(g.getId());
@@ -223,7 +223,7 @@ class DeliveryRetryTest {
         Notification ok = n(NotificationStatus.FAILED, 0);
         Notification bad = n(NotificationStatus.FAILED, 0);
         when(repository.claimDueForRetry(any(), anyInt(), anyInt())).thenReturn(List.of(ok, bad));
-        when(emailService.deliver(anyString(), anyString(), anyString()))
+        when(emailService.deliver(anyString(), anyString(), anyString(), any()))
                 .thenReturn(EmailService.Delivery.SENT)
                 .thenThrow(new RuntimeException("x"));
 
@@ -238,7 +238,7 @@ class DeliveryRetryTest {
         double before = counter("sent") + counter("failed") + counter("gave_up");
         Notification s = n(NotificationStatus.FAILED, 0);
         when(repository.claimDueForRetry(any(), anyInt(), anyInt())).thenReturn(List.of(s));
-        when(emailService.deliver(anyString(), anyString(), anyString())).thenReturn(EmailService.Delivery.SUPPRESSED);
+        when(emailService.deliver(anyString(), anyString(), anyString(), any())).thenReturn(EmailService.Delivery.SUPPRESSED);
 
         service().retryDue(10);
 

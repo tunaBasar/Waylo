@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: shell('Seyahatinizi paketleyin', ~{::content})}">
 <body>
-<th:block th:fragment="content">
-          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="|Merhaba ${#strings.trim(name)},|">Merhaba Deniz,</span></h2>
-          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 24px;">Waylo'ya kayıt olduğunuz için teşekkürler! Hesabınızı etkinleştirmek için aşağıdaki düğmeye dokunun:</p>
+<th:block th:fragment="content" th:with="t=${t ?: T(com.waylo.notificationservice.text.MailText).TR}">
+          <h2 class="wl-title" style="color:#1b1f24;font-weight:700;font-size:22px;margin:0 0 16px;"><span th:text="${t.t('Merhaba {name},', 'name', #strings.trim(name))}">Merhaba Deniz,</span></h2>
+          <p class="wl-text" style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 24px;" th:text="${t.t('Waylo''ya kayıt olduğunuz için teşekkürler! Hesabınızı etkinleştirmek için aşağıdaki düğmeye dokunun:')}">Waylo'ya kayıt olduğunuz için teşekkürler! Hesabınızı etkinleştirmek için aşağıdaki düğmeye dokunun:</p>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-            <a th:href="${verificationLink}" style="display:inline-block;background-color:#0f766e;color:#ffffff;text-decoration:none;padding:14px 40px;border-radius:8px;font-size:15px;font-weight:600;">E-posta adresinizi doğrulayın</a>
+            <a th:href="${verificationLink}" style="display:inline-block;background-color:#0f766e;color:#ffffff;text-decoration:none;padding:14px 40px;border-radius:8px;font-size:15px;font-weight:600;" th:text="${t.t('E-posta adresinizi doğrulayın')}">E-posta adresinizi doğrulayın</a>
           </td></tr></table>
-          <p class="wl-muted" style="color:#4b5563;font-size:13px;line-height:1.5;margin:24px 0 0;">Bu bağlantı 24 saat geçerli. İsteği siz yapmadıysanız bu e-postayı dikkate almayın.</p>
+          <p class="wl-muted" style="color:#4b5563;font-size:13px;line-height:1.5;margin:24px 0 0;" th:text="${t.t('Bu bağlantı 24 saat geçerli. İsteği siz yapmadıysanız bu e-postayı dikkate almayın.')}">Bu bağlantı 24 saat geçerli. İsteği siz yapmadıysanız bu e-postayı dikkate almayın.</p>
           <hr class="wl-rule" style="border:none;border-top:1px solid #e3e6ea;margin:24px 0;">
-          <p class="wl-muted" style="color:#4b5563;font-size:12px;margin:0;">Bağlantı açılmıyor mu? Bu adresi tarayıcınıza yapıştırın:</p>
+          <p class="wl-muted" style="color:#4b5563;font-size:12px;margin:0;" th:text="${t.t('Bağlantı açılmıyor mu? Bu adresi tarayıcınıza yapıştırın:')}">Bağlantı açılmıyor mu? Bu adresi tarayıcınıza yapıştırın:</p>
           <p class="wl-link" style="color:#0f766e;font-size:12px;word-break:break-all;margin:4px 0 0;" th:text="${verificationLink}"></p>
 </th:block>
 </body>

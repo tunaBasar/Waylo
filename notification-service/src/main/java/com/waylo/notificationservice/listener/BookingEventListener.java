@@ -31,13 +31,16 @@ public class BookingEventListener {
     private final ProcessedEventRepository processedEventRepository;
     private final CrmServiceClient crmServiceClient;
     private final NotificationService notificationService;
+    private final com.waylo.notificationservice.service.RecipientLanguage languages;
 
     public BookingEventListener(ProcessedEventRepository processedEventRepository,
                                 CrmServiceClient crmServiceClient,
-                                NotificationService notificationService) {
+                                NotificationService notificationService,
+                                com.waylo.notificationservice.service.RecipientLanguage languages) {
         this.processedEventRepository = processedEventRepository;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
+        this.languages = languages;
     }
 
     @KafkaListener(topics = "booking-events", groupId = GROUP,
@@ -65,7 +68,7 @@ public class BookingEventListener {
         log.info("[NOTIFICATION] Booking olusturuldu - bookingId={}, customerId={}",
                 event.getBookingId(), event.getCustomerId());
         sendCustomerEmail(event.getCustomerId(), event.getBookingId(), "Rezervasyonunuz alındı",
-                "Merhaba, " + event.getBookingId() + " numaralı rezervasyonunuz oluşturuldu.");
+                "Merhaba, {id} numaralı rezervasyonunuz oluşturuldu.");
         markProcessed(event.getEventId());
     }
 
@@ -74,7 +77,7 @@ public class BookingEventListener {
         log.info("[NOTIFICATION] Booking iptal edildi - bookingId={}, customerId={}",
                 event.getBookingId(), event.getCustomerId());
         sendCustomerEmail(event.getCustomerId(), event.getBookingId(), "Rezervasyonunuz iptal edildi",
-                "Merhaba, " + event.getBookingId() + " numaralı rezervasyonunuz iptal edildi.");
+                "Merhaba, {id} numaralı rezervasyonunuz iptal edildi.");
         markProcessed(event.getEventId());
     }
 
@@ -84,7 +87,8 @@ public class BookingEventListener {
      * logs a warning and does not send rather than failing the whole event (matches the
      * fail-soft pattern used elsewhere for cross-service lookups, e.g. RoleGrantService).
      */
-    private void sendCustomerEmail(java.util.UUID customerId, java.util.UUID bookingId, String subject, String body) {
+    /** subject and body are Turkish keys ({id} = the booking id), sent in the customer's language. */
+    private void sendCustomerEmail(java.util.UUID customerId, java.util.UUID bookingId, String subjectKey, String bodyKey) {
         String recipient;
         try {
             CrmServiceClient.CustomerLookupResponse response = crmServiceClient.getById(customerId);
@@ -99,8 +103,9 @@ public class BookingEventListener {
             return;
         }
 
+        com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, customerId);
         notificationService.send(new NotificationRequest(
-                customerId, bookingId, NotificationType.EMAIL, recipient, subject, body));
+                customerId, bookingId, NotificationType.EMAIL, recipient, t.t(subjectKey), t.t(bodyKey, "id", bookingId), t.stored()));
     }
 
     private boolean isDuplicate(String eventId) {

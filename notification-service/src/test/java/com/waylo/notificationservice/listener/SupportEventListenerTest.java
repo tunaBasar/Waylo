@@ -25,7 +25,7 @@ class SupportEventListenerTest {
     private final CrmServiceClient crm = mock(CrmServiceClient.class);
     private final NotificationService notifications = mock(NotificationService.class);
     private final Acknowledgment ack = mock(Acknowledgment.class);
-    private final SupportEventListener listener = new SupportEventListener(processed, crm, notifications, "https://waylo.example/");
+    private final SupportEventListener listener = new SupportEventListener(processed, crm, notifications, "https://waylo.example/", null);
     private final UUID customerId = UUID.randomUUID();
 
     private SupportCaseUpdatedEvent event(String kind) {

@@ -10,6 +10,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
+import com.waylo.notificationservice.text.MailText;
 
 import java.util.Arrays;
 import java.util.Locale;
@@ -43,58 +44,59 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public void sendVerificationEmail(String to, String name, String verificationToken) {
-        Context ctx = new Context();
+    public void sendVerificationEmail(String to, String name, String verificationToken, String language) {
+        MailText t = MailText.of(language);
+        Context ctx = context(t);
         ctx.setVariable("name", name);
         ctx.setVariable("verificationLink", appUrl("/verify?token=") + verificationToken);
-        ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("email-verification", ctx);
-        if (sendHtmlMail(to, "Waylo - E-posta adresinizi doğrulayın", html)) {
+        if (sendHtmlMail(to, t.t("Waylo - E-posta adresinizi doğrulayın"), html)) {
             log.info("Verification email sent to {}", to);
         }
     }
 
     @Override
-    public void sendPasswordResetEmail(String to, String name, String resetToken) {
-        Context ctx = new Context();
+    public void sendPasswordResetEmail(String to, String name, String resetToken, String language) {
+        MailText t = MailText.of(language);
+        Context ctx = context(t);
         ctx.setVariable("name", name);
         ctx.setVariable("resetLink", appUrl("/reset-password?token=") + resetToken);
-        ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("password-reset", ctx);
-        if (sendHtmlMail(to, "Waylo - Şifre sıfırlama", html)) {
+        if (sendHtmlMail(to, t.t("Waylo - Şifre sıfırlama"), html)) {
             log.info("Password reset email sent to {}", to);
         }
     }
 
     @Override
-    public void sendWelcomeEmail(String to, String name) {
-        Context ctx = new Context();
+    public void sendWelcomeEmail(String to, String name, String language) {
+        MailText t = MailText.of(language);
+        Context ctx = context(t);
         ctx.setVariable("name", name);
         ctx.setVariable("appUrl", appUrl("/"));
-        ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("welcome", ctx);
-        if (sendHtmlMail(to, "Waylo'ya hoş geldiniz", html)) {
+        if (sendHtmlMail(to, t.t("Waylo'ya hoş geldiniz"), html)) {
             log.info("Welcome email sent to {}", to);
         }
     }
 
     @Override
-    public void sendEmailChangeNotice(String to, String name) {
-        Context ctx = new Context();
+    public void sendEmailChangeNotice(String to, String name, String language) {
+        MailText t = MailText.of(language);
+        Context ctx = context(t);
         ctx.setVariable("name", name);
-        ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("email-change-notice", ctx);
-        if (sendHtmlMail(to, "Waylo: e-posta değişikliği istendi", html)) {
+        if (sendHtmlMail(to, t.t("Waylo: e-posta değişikliği istendi"), html)) {
             log.info("Email change notice sent to {}", to);
         }
     }
 
     @Override
-    public void sendEmailCode(String to, String name, String purpose, String code) {
+    public void sendEmailCode(String to, String name, String purpose, String code, String language) {
+        MailText t = MailText.of(language);
         String subject;
         String intro;
         switch (purpose) {
@@ -111,16 +113,23 @@ public class EmailServiceImpl implements EmailService {
                 intro = "Hesabınızı etkinleştirmek için bu kodu girin:";
             }
         }
-        Context ctx = new Context();
+        Context ctx = context(t);
         ctx.setVariable("name", name);
         ctx.setVariable("intro", intro);
         ctx.setVariable("code", spaced(code));
-        ctx.setVariable("year", java.time.Year.now().getValue());
 
         String html = templateEngine.process("email-code", ctx);
-        if (sendHtmlMail(to, subject, html)) {
+        if (sendHtmlMail(to, t.t(subject), html)) {
             log.info("Email code ({}) sent to {}", purpose, to);
         }
+    }
+
+    /** Variables of every template: the texts of the language (t, also its lang attribute) and the year. */
+    private static Context context(MailText t) {
+        Context ctx = new Context();
+        ctx.setVariable("t", t);
+        ctx.setVariable("year", java.time.Year.now().getValue());
+        return ctx;
     }
 
     /** "123456" -> "123 456" for readability. */
@@ -135,8 +144,8 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public Delivery deliver(String to, String subject, String htmlContent) {
-        return sendHtmlMail(to, subject, wrapFragment(htmlContent)) ? Delivery.SENT : Delivery.SUPPRESSED;
+    public Delivery deliver(String to, String subject, String htmlContent, String language) {
+        return sendHtmlMail(to, subject, wrapFragment(htmlContent, MailText.of(language))) ? Delivery.SENT : Delivery.SUPPRESSED;
     }
 
     /**
@@ -144,12 +153,16 @@ public class EmailServiceImpl implements EmailService {
      * layout. Whole documents and a missing template pass through unchanged. Callers keep their signatures.
      */
     String wrapFragment(String html) {
+        return wrapFragment(html, MailText.TR);
+    }
+
+    /** t: the language of the layout's fixed texts and of its lang attribute. */
+    String wrapFragment(String html, MailText t) {
         if (html == null) return null;
         String head = html.stripLeading().toLowerCase(Locale.ROOT);
         if (head.startsWith("<!doctype") || head.startsWith("<html")) return html;
-        Context ctx = new Context();
+        Context ctx = context(t);
         ctx.setVariable("mailHtml", html);
-        ctx.setVariable("year", java.time.Year.now().getValue());
         String wrapped = templateEngine.process("generic-mail", ctx);
         return wrapped == null ? html : wrapped;
     }

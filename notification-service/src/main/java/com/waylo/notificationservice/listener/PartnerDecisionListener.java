@@ -43,19 +43,22 @@ public class PartnerDecisionListener {
     private final NotificationService notificationService;
     private final String appBaseUrl;
     private final Duration maxAge;
+    private final com.waylo.notificationservice.service.RecipientLanguage languages;
 
     public PartnerDecisionListener(ProcessedEventRepository processedEventRepository,
                                    AuthOrganizationClient authOrganizationClient,
                                    CrmServiceClient crmServiceClient,
                                    NotificationService notificationService,
                                    @Value("${waylo.mail.app-base-url:http://localhost:3000}") String appBaseUrl,
-                                   @Value("${waylo.mail.partner-event-max-age:PT24H}") Duration maxAge) {
+                                   @Value("${waylo.mail.partner-event-max-age:PT24H}") Duration maxAge,
+                                   com.waylo.notificationservice.service.RecipientLanguage languages) {
         this.processedEventRepository = processedEventRepository;
         this.authOrganizationClient = authOrganizationClient;
         this.crmServiceClient = crmServiceClient;
         this.notificationService = notificationService;
         this.appBaseUrl = appBaseUrl;
         this.maxAge = maxAge;
+        this.languages = languages;
     }
 
     @KafkaListener(topics = TOPIC, groupId = GROUP, containerFactory = "kafkaListenerContainerFactory")
@@ -130,7 +133,8 @@ public class PartnerDecisionListener {
 
     private void sendLicence(PartnerEvent e) {
         if (e.getUserId() == null) return;
-        String[] text = licenceText(e, appBaseUrl);
+        com.waylo.notificationservice.text.MailText t = com.waylo.notificationservice.service.RecipientLanguage.of(languages, e.getUserId());
+        String[] text = licenceText(e, appBaseUrl, t);
         String email = null;
         try {
             CrmServiceClient.CustomerLookupResponse r = crmServiceClient.getById(e.getUserId());
@@ -139,11 +143,11 @@ public class PartnerDecisionListener {
             log.warn("Customer lookup failed for userId={}: {}, licence mail skipped", e.getUserId(), ex.getMessage());
         }
         if (email != null && !email.isBlank()) {
-            notificationService.send(new NotificationRequest(e.getUserId(), null, NotificationType.EMAIL, email, text[0], text[1]));
+            notificationService.send(new NotificationRequest(e.getUserId(), null, NotificationType.EMAIL, email, text[0], text[1], t.stored()));
         }
         // the app's notification list (PUSH row, SUPPRESSED without a device) carries the short text
         notificationService.send(new NotificationRequest(e.getUserId(), null, NotificationType.PUSH, e.getUserId().toString(),
-                text[0], text[1].split("\n", 2)[0]));
+                text[0], text[1].split("\n", 2)[0], t.stored()));
     }
 
     private static String base(String appBaseUrl) {
@@ -232,19 +236,24 @@ public class PartnerDecisionListener {
     static final java.time.format.DateTimeFormatter DEADLINE_FORMAT = java.time.format.DateTimeFormatter
             .ofPattern("dd.MM.yyyy HH:mm").withZone(java.time.ZoneId.of("Europe/Istanbul"));
     static String[] licenceText(PartnerEvent e, String appBaseUrl) {
+        return licenceText(e, appBaseUrl, com.waylo.notificationservice.text.MailText.TR);
+    }
+
+    /** The customer's licence decision in his language (the other decisions go to companies and stay Turkish). */
+    static String[] licenceText(PartnerEvent e, String appBaseUrl, com.waylo.notificationservice.text.MailText t) {
         boolean approved = "APPROVED".equals(e.getDecision());
-        String subject = approved ? "Ehliyetiniz onaylandı" : "Ehliyetiniz onaylanmadı";
+        String subject = approved ? t.t("Ehliyetiniz onaylandı") : t.t("Ehliyetiniz onaylanmadı");
         StringBuilder body = new StringBuilder(approved
-                ? "Ehliyetiniz onaylandı, araç kiralayabilirsiniz."
-                : "Ehliyetiniz onaylanmadı. Bilgilerinizi düzeltip yeniden gönderebilirsiniz.").append("\n");
+                ? t.t("Ehliyetiniz onaylandı, araç kiralayabilirsiniz.")
+                : t.t("Ehliyetiniz onaylanmadı. Bilgilerinizi düzeltip yeniden gönderebilirsiniz.")).append("\n");
         String reason = clean(e.getReason());
-        if (!reason.isEmpty()) body.append("Açıklama: ").append(reason).append("\n");
+        if (!reason.isEmpty()) body.append(t.t("Açıklama: {reason}", "reason", t.t(reason))).append("\n");
         if (!approved && e.getDeadline() != null) {
             // DECISIONS-3112 2.2: a rental waits for this licence
-            body.append(DEADLINE_FORMAT.format(e.getDeadline()))
-                    .append(" tarihine kadar yeniden yükleyin, yoksa araç ücretsiz iptal edilir.\n");
+            body.append(t.t("{date} tarihine kadar yeniden yükleyin, yoksa araç ücretsiz iptal edilir.",
+                    "date", t.dateTime().withZone(java.time.ZoneId.of("Europe/Istanbul")).format(e.getDeadline()))).append("\n");
         }
-        body.append("Ayrıntılar için: ").append(base(appBaseUrl)).append("/profile");
+        body.append(t.t("Ayrıntılar için: {link}", "link", base(appBaseUrl) + "/profile"));
         return new String[] {subject, body.toString()};
     }
 }

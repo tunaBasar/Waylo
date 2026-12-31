@@ -37,7 +37,7 @@ class BookingEventListenerTest {
     private final UUID bookingId = UUID.randomUUID();
 
     private BookingEventListener newListener() {
-        return new BookingEventListener(processedEventRepository, crmServiceClient, notificationService);
+        return new BookingEventListener(processedEventRepository, crmServiceClient, notificationService, null);
     }
 
     private static ConsumerRecord<String, Object> rec(Object value) {

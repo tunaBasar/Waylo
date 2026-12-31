@@ -50,7 +50,7 @@ class ListenerFailurePropagationTest {
         e.setCustomerId(UUID.randomUUID());
         when(crm.getById(any())).thenReturn(lookup());
         doThrow(new IllegalStateException("smtp down")).when(notifications).send(any());
-        var l = new BookingEventListener(processed, crm, notifications);
+        var l = new BookingEventListener(processed, crm, notifications, null);
 
         assertThrows(IllegalStateException.class, () -> l.handleBookingEvent(rec("booking-events", e), ack));
 
@@ -61,7 +61,7 @@ class ListenerFailurePropagationTest {
     @Test
     void booking_duplicate_ackedWithoutProcessing() {
         when(processed.existsByEventIdAndConsumerGroup(any(), any())).thenReturn(true);
-        new BookingEventListener(processed, crm, notifications)
+        new BookingEventListener(processed, crm, notifications, null)
                 .handleBookingEvent(rec("booking-events", new BookingCreatedEvent()), ack);
         verifyNoInteractions(crm, notifications);
         verify(ack).acknowledge();
@@ -72,7 +72,7 @@ class ListenerFailurePropagationTest {
         BookingCreatedEvent e = new BookingCreatedEvent();
         e.setCustomerId(UUID.randomUUID());
         when(crm.getById(any())).thenThrow(new RuntimeException("crm down"));
-        new BookingEventListener(processed, crm, notifications).handleBookingEvent(rec("booking-events", e), ack);
+        new BookingEventListener(processed, crm, notifications, null).handleBookingEvent(rec("booking-events", e), ack);
         verify(notifications, never()).send(any());
         verify(ack).acknowledge();
     }
@@ -87,7 +87,7 @@ class ListenerFailurePropagationTest {
                 new PackageBookingServiceClient.FlightItemListResponse(true, java.util.List.of(item)));
         when(crm.getById(any())).thenReturn(lookup());
         doThrow(new IllegalStateException("smtp down")).when(notifications).send(any());
-        var l = new FlightEventListener(processed, pkg, crm, notifications);
+        var l = new FlightEventListener(processed, pkg, crm, notifications, null);
 
         assertThrows(IllegalStateException.class, () -> l.handleFlightEvent(rec("flight-events", e), ack));
 
@@ -98,7 +98,7 @@ class ListenerFailurePropagationTest {
     @Test
     void flight_duplicate_ackedWithoutProcessing() {
         when(processed.existsByEventIdAndConsumerGroup(any(), any())).thenReturn(true);
-        new FlightEventListener(processed, pkg, crm, notifications)
+        new FlightEventListener(processed, pkg, crm, notifications, null)
                 .handleFlightEvent(rec("flight-events", new FlightCancelledEvent()), ack);
         verifyNoInteractions(pkg, crm, notifications);
         verify(ack).acknowledge();
@@ -108,7 +108,7 @@ class ListenerFailurePropagationTest {
     void flight_bookingLookupFailure_isBestEffort_stillAcks() {
         FlightCancelledEvent e = new FlightCancelledEvent();
         when(pkg.getFlightItems(any(), any())).thenThrow(new RuntimeException("down"));
-        new FlightEventListener(processed, pkg, crm, notifications).handleFlightEvent(rec("flight-events", e), ack);
+        new FlightEventListener(processed, pkg, crm, notifications, null).handleFlightEvent(rec("flight-events", e), ack);
         verify(ack).acknowledge();
     }
 
@@ -127,7 +127,7 @@ class ListenerFailurePropagationTest {
     void order_sendFailure_propagates_notAcked_notMarked() {
         when(crm.getById(any())).thenReturn(lookup());
         doThrow(new IllegalStateException("smtp down")).when(notifications).send(any());
-        var l = new OrderEventListener(processed, crm, notifications, null, "http://localhost:3000");
+        var l = new OrderEventListener(processed, crm, notifications, null, "http://localhost:3000", null);
 
         assertThrows(IllegalStateException.class, () -> l.handleOrderEvent(rec("order-events", paidOrder()), ack));
 
@@ -138,7 +138,7 @@ class ListenerFailurePropagationTest {
     @Test
     void order_duplicate_ackedWithoutProcessing() {
         when(processed.existsByEventIdAndConsumerGroup(any(), any())).thenReturn(true);
-        new OrderEventListener(processed, crm, notifications, null, "http://localhost:3000").handleOrderEvent(rec("order-events", paidOrder()), ack);
+        new OrderEventListener(processed, crm, notifications, null, "http://localhost:3000", null).handleOrderEvent(rec("order-events", paidOrder()), ack);
         verifyNoInteractions(crm, notifications);
         verify(ack).acknowledge();
     }
@@ -146,7 +146,7 @@ class ListenerFailurePropagationTest {
     @Test
     void order_crmLookupFailure_isBestEffort_stillSendsPushMarksAndAcks() {
         when(crm.getById(any())).thenThrow(new RuntimeException("crm down"));
-        new OrderEventListener(processed, crm, notifications, null, "http://localhost:3000").handleOrderEvent(rec("order-events", paidOrder()), ack);
+        new OrderEventListener(processed, crm, notifications, null, "http://localhost:3000", null).handleOrderEvent(rec("order-events", paidOrder()), ack);
         verify(processed).save(any());
         verify(ack).acknowledge();
     }
@@ -179,7 +179,7 @@ class ListenerFailurePropagationTest {
     @Test
     void auth_emailFailure_propagates() {
         EmailService email = mock(EmailService.class);
-        doThrow(new IllegalStateException("smtp down")).when(email).sendWelcomeEmail(any(), any());
+        doThrow(new IllegalStateException("smtp down")).when(email).sendWelcomeEmail(any(), any(), any());
         var l = new AuthEventListener(email, new ObjectMapper().findAndRegisterModules(), mock(ProcessedEventRepository.class), java.time.Duration.ofHours(24));
         assertThrows(IllegalStateException.class, () -> l.handleAuthEvent(
                 "{\"eventType\":\"WELCOME\",\"userId\":\"" + UUID.randomUUID() + "\",\"occurredAt\":\"" + java.time.Instant.now() + "\",\"email\":\"a@b.com\",\"name\":\"A\"}"));
