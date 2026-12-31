@@ -1,6 +1,7 @@
 /** Verified hotel review API client (RM-29). */
 import { api } from '@/lib/api';
-import { trT, type TFn } from './i18n';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 export interface HotelReview {
   id: string;

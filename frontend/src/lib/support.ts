@@ -1,5 +1,6 @@
 import { api } from './api';
-import { trT, type TFn } from './i18n';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 export type SupportStatus = 'OPEN' | 'ANSWERED' | 'CLOSED';
 export type SupportRole = 'CUSTOMER' | 'PARTNER' | 'ADMIN';

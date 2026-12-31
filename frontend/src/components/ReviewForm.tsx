@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { reviewApi, reviewErrorMessage, type ReviewableItem } from '@/lib/reviews';
 import { useT } from '@/lib/i18n-context';
+import { errorText } from '@/lib/error-text';
 
 /** "Degerlendir" button and 1-5 + text form for one eligible hotel order item. */
 export function ReviewForm({ item, onDone }: { item: ReviewableItem; onDone: (score: number) => void }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [open, setOpen] = useState(false);
   const [score, setScore] = useState(0);
   const [text, setText] = useState('');

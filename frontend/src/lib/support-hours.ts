@@ -1,12 +1,10 @@
-import { trT, type TFn } from './i18n';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 /**
  * Support hours and reply target (SUPPORT-HOURS-CONTRACT.md section 1). Pure helpers, no imports, so node tests can
  * load this file. Working hours: Monday to Friday 09.00-18.00 Europe/Istanbul (fixed UTC+3, no DST). Public holidays
  * are not modelled: every Monday to Friday counts as a working day (documented assumption of the contract).
  */
-type TFn = (text: string, values?: Record<string, string | number>) => string;
-const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
-
 export const SUPPORT_OPEN_HOUR = 9;
 export const SUPPORT_CLOSE_HOUR = 18;
 export const REPLY_TARGET_WORKING_HOURS = 24;

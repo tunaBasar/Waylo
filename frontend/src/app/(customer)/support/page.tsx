@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button, Card } from '@/components/partner/ui';
 import { SupportStatusPill, SupportThread } from '@/components/SupportThread';
-import { ApiError } from '@/lib/api';
 import { capabilitiesText, caseOrigin, supportApi, topicFromParam, type SupportCapabilities, type SupportCase } from '@/lib/support';
 import { SupportNewCase } from '@/components/SupportNewCase';
 import { SUPPORT_HOURS_TEXT } from '@/lib/support-hours';
@@ -34,7 +33,7 @@ function CustomerSupport() {
   const loadList = useCallback(() => {
     supportApi.myList().then(r => { setCases(r.data); setError(null); })
       .catch((e: unknown) => setError(errorText(e, t, lang, 'Talepler yüklenemedi')));
-  }, []);
+  }, [t, lang]);
 
   useEffect(() => {
     supportApi.capabilities().then(r => setCap(r.data)).catch(() => setCapFailed(true));
@@ -47,7 +46,7 @@ function CustomerSupport() {
     supportApi.myGet(selected).then(r => { if (alive) setDetail(r.data); })
       .catch((e: unknown) => { if (alive) setError(errorText(e, t, lang, 'Talep yüklenemedi')); });
     return () => { alive = false; };
-  }, [selected]);
+  }, [selected, t, lang]);
 
   const shown = detail && detail.id === selected ? detail : null;
 

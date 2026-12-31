@@ -2,7 +2,6 @@
 
 import { useId, useRef, useState } from 'react';
 import { Button, Card, Field, inputClass } from '@/components/partner/ui';
-import { ApiError } from '@/lib/api';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import {
   BODY_MAX, SUBJECT_MAX, TOPIC_ORDER, topicLabel, supportApi, validateNewTopicCase,
