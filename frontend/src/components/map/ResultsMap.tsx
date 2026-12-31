@@ -10,6 +10,8 @@ import { ratingChip } from '@/lib/hotel-detail';
 import { creditText } from '@/lib/hotel-media';
 import { RatingChipView } from '@/components/hotel/RatingChip';
 import { useMapScheme } from './useMapScheme';
+import { useT } from '@/lib/i18n-context';
+import type { TFn } from '@/lib/i18n';
 
 export interface WebMapHotel {
   id: string;
@@ -51,15 +53,15 @@ function pinClasses(on: boolean, lit: boolean): string {
 }
 
 /** Price pin as a real button (hit area 44 px), label "<otel adı>, gecelik ₺X". */
-function pinButton(h: WebMapHotel, onClick: () => void): { el: HTMLButtonElement; inner: HTMLSpanElement } {
+function pinButton(h: WebMapHotel, onClick: () => void, locale: string, t: TFn): { el: HTMLButtonElement; inner: HTMLSpanElement } {
   const el = document.createElement('button');
   el.type = 'button';
-  el.setAttribute('aria-label', pinLabel(h.name, h.nightly));
+  el.setAttribute('aria-label', pinLabel(h.name, h.nightly, locale, t));
   el.dataset.testid = `map-pin-${h.id}`;
   el.className = 'group flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
   const inner = document.createElement('span');
   inner.setAttribute('aria-hidden', 'true');
-  const text = pinText(h.nightly) ?? fromPinText(h.fromPrice);
+  const text = pinText(h.nightly, locale) ?? fromPinText(h.fromPrice, locale, t);
   if (text) {
     inner.textContent = text;
   } else {
@@ -74,9 +76,10 @@ function pinButton(h: WebMapHotel, onClick: () => void): { el: HTMLButtonElement
 }
 
 function HotelMapCard({ h, compact, onClose }: { h: WebMapHotel; compact: boolean; onClose: () => void }) {
+  const { t, locale } = useT();
   const [failed, setFailed] = useState(false);
-  const credit = h.coverUrl && !failed ? creditText(h.coverCredit) : null;
-  const rating = ratingChip(h.averageScore, h.reviewCount);
+  const credit = h.coverUrl && !failed ? creditText(h.coverCredit, t) : null;
+  const rating = ratingChip(h.averageScore, h.reviewCount, locale, t);
   return (
     <div className={`overflow-hidden rounded-photo bg-surface-container-lowest text-on-surface shadow-card ${compact ? 'w-64' : 'w-full'}`} data-testid="map-card">
       <div className={`relative w-full bg-surface-container ${compact ? 'aspect-[16/9]' : 'aspect-[21/9]'}`}>
@@ -89,7 +92,7 @@ function HotelMapCard({ h, compact, onClose }: { h: WebMapHotel; compact: boolea
           </div>
         )}
         {credit && <p className="absolute inset-x-0 bottom-0 truncate bg-photo-scrim px-3 py-1 text-[11px] text-on-photo">{credit}</p>}
-        <button type="button" onClick={onClose} aria-label="Kapat"
+        <button type="button" onClick={onClose} aria-label={t('Kapat')}
           className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-surface-container-lowest text-on-surface shadow-card hover:bg-surface-container-high active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           <span aria-hidden="true" className="material-symbols-outlined text-[20px]">close</span>
         </button>
@@ -98,10 +101,10 @@ function HotelMapCard({ h, compact, onClose }: { h: WebMapHotel; compact: boolea
         <p className="line-clamp-2 text-base font-bold leading-snug">{h.name}</p>
         {!compact && <RatingChipView rating={rating} className="shadow-none ring-1 ring-outline-variant" />}
         {!compact && <p className="truncate text-sm text-on-surface-variant">{h.town}</p>}
-        {h.nightly && <p className="num text-sm font-semibold">{nightlyLine(h.nightly, h.rooms)}</p>}
+        {h.nightly && <p className="num text-sm font-semibold">{nightlyLine(h.nightly, h.rooms, locale, t)}</p>}
         <Link href={h.href}
           className="mt-1 flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
-          Oteli görün
+          {t('Oteli görün')}
         </Link>
       </div>
     </div>
@@ -120,6 +123,7 @@ export default function ResultsMap({ hotels, selectedId, highlightId = null, onS
   const popupBox = useMemo(() => document.createElement('div'), []);
   const select = useRef(onSelect);
   const scheme = useMapScheme();
+  const { t, locale } = useT();
   const shownScheme = useRef(scheme);
   const sel = hotels.find((h) => h.id === selectedId) ?? null;
 
@@ -146,7 +150,7 @@ export default function ResultsMap({ hotels, selectedId, highlightId = null, onS
     pins.current.forEach((p) => p.marker.remove());
     pins.current.clear();
     for (const h of hotels) {
-      const { el, inner } = pinButton(h, () => select.current(h.id));
+      const { el, inner } = pinButton(h, () => select.current(h.id), locale, t);
       const marker = new Marker({ element: el }).setLngLat([h.point.longitude, h.point.latitude]).addTo(m);
       pins.current.set(h.id, { marker, inner });
     }
@@ -157,7 +161,7 @@ export default function ResultsMap({ hotels, selectedId, highlightId = null, onS
       hotels.forEach((h) => b.extend([h.point.longitude, h.point.latitude]));
       m.fitBounds(b, { padding: FIT_PADDING, duration: 0, maxZoom: STREET_ZOOM });
     }
-  }, [hotels]);
+  }, [hotels, locale, t]);
 
   // Pin looks: selected teal filled, highlighted from the list, idle surface with a teal border.
   useEffect(() => {
@@ -188,7 +192,7 @@ export default function ResultsMap({ hotels, selectedId, highlightId = null, onS
         <button type="button" onClick={onList}
           className="absolute left-1/2 top-3 z-10 flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface-container-lowest px-4 text-sm font-semibold text-on-surface shadow-card transition hover:bg-surface-container-high active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
           <span aria-hidden="true" className="material-symbols-outlined text-[18px]">view_list</span>
-          Liste
+          {t('Liste')}
         </button>
       )}
       {!desktop && sel && (

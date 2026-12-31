@@ -168,7 +168,7 @@ export default function PlanCarPage() {
       <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4">
         <h2 className="text-xl text-on-surface">{tr('Araç kirala · {city}', { city: hotel.city })}</h2>
         <p className="mt-1 text-sm font-semibold text-on-surface">{hotel.name}</p>
-        <p className="num text-xs text-on-surface-variant">{stayText(checkIn, checkOut)}</p>
+        <p className="num text-xs text-on-surface-variant">{stayText(checkIn, checkOut, tr)}</p>
         {carInCart(cart, checkIn, checkOut) && <p className="mt-1 text-xs font-bold text-primary">{tr('Bu konaklama için araç sepette')}</p>}
       </div>
 

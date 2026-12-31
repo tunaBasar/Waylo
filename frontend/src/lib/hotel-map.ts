@@ -71,34 +71,38 @@ export function nightlyOf(offer: { totalAmount: number; nights: number; currency
 }
 
 /** "₺3.150": whole liras, Turkish grouping. */
-export function wholeMoney(n: Nightly): string {
+export function wholeMoney(n: Nightly, locale = 'tr-TR'): string {
   try {
-    return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: n.currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(n.amount);
+    return new Intl.NumberFormat(locale, {
+      style: 'currency', currency: n.currency, maximumFractionDigits: 0, minimumFractionDigits: 0,
+      ...(locale === 'tr-TR' ? {} : { currencyDisplay: 'narrowSymbol' as const }),
+    }).format(n.amount);
   } catch {
     return `${Math.round(n.amount)} ${n.currency}`;
   }
 }
 
 /** Text inside a price pin, null for a plain pin (undated search). */
-export function pinText(n: Nightly | null | undefined): string | null {
-  return n ? wholeMoney(n) : null;
+export function pinText(n: Nightly | null | undefined, locale = 'tr-TR'): string | null {
+  return n ? wholeMoney(n, locale) : null;
 }
 
 /** Pin text of an undated item with a from-price: "3.150 TL'den", null without a price. */
-export function fromPinText(n: Nightly | null | undefined): string | null {
+export function fromPinText(n: Nightly | null | undefined, locale = 'tr-TR', t: MapT = trT): string | null {
   if (!n || !finite(n.amount)) return null;
-  return `${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(Math.round(n.amount))} TL'den`;
+  return t("{price} TL'den", { price: new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(n.amount)) });
 }
 
 /** Accessible label of a pin: "<otel adı>, gecelik ₺X" or the name alone. */
-export function pinLabel(name: string, n: Nightly | null | undefined): string {
-  return n ? `${name}, gecelik ${wholeMoney(n)}` : name;
+export function pinLabel(name: string, n: Nightly | null | undefined, locale = 'tr-TR', t: MapT = trT): string {
+  return n ? t('{name}, gecelik {price}', { name, price: wholeMoney(n, locale) }) : name;
 }
 
 /** "Gecelik ₺X'den" of the bottom card. */
-export function nightlyLine(n: Nightly, rooms = 1): string {
+export function nightlyLine(n: Nightly, rooms = 1, locale = 'tr-TR', t: MapT = trT): string {
   // PERSONA-FIXES 13.6: the price is for the whole group, named from two rooms on
-  return `${rooms >= 2 ? `${rooms} oda, gecelik` : 'Gecelik'} ${wholeMoney(n)}'den`;
+  const price = wholeMoney(n, locale);
+  return rooms >= 2 ? t("{count} oda, gecelik {price}'den", { count: rooms, price }) : t("Gecelik {price}'den", { price });
 }
 
 /** Link that opens the place in the phone's maps app or Google Maps (contract 2). */

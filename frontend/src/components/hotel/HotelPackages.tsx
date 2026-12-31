@@ -48,7 +48,7 @@ export function HotelPackages({ hotelId, city }: { hotelId: string; city: string
                 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface',
               )}>
               <span className="block font-semibold text-on-surface">{p.title}</span>
-              <span className="mt-1 block text-sm text-on-surface-variant">{nightsText(p.nights)} · {creatorText(p)}</span>
+              <span className="mt-1 block text-sm text-on-surface-variant">{nightsText(p.nights, t)} · {creatorText(p, t)}</span>
               <span className="mt-2 flex flex-wrap items-center gap-3 text-xs text-on-surface-variant">
                 {packageParts(p).map(part => (
                   <span key={part} className="inline-flex items-center gap-1">

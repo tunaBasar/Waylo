@@ -3013,5 +3013,21 @@
   "{item}: yolcuların kimlik bilgilerini ürünün altındaki alanlara girin. {note}": "{item}: enter the passengers' ID details in the fields below the item. {note}",
   "{item}: yolcuların pasaport numarasını ürünün altındaki alanlara girin. {note}": "{item}: enter the passengers' passport numbers in the fields below the item. {note}",
   "{number}. kalem ({label})": "Item {number} ({label})",
-  "Ürünler ({count})": "Items ({count})"
+  "Ürünler ({count})": "Items ({count})",
+  "Otel şu bilgileri girmedi: {facts}.": "The hotel has not entered: {facts}.",
+  "engelli odası sayısı": "number of accessible rooms",
+  "girişteki basamak sayısı": "steps at the entrance",
+  "kapı genişliği": "door width",
+  "{count} oda, gecelik {price}": {
+    "one": "{count} room, {price} per night",
+    "other": "{count} rooms, {price} per night"
+  },
+  "{count} oda, gecelik {price}'den": {
+    "one": "{count} room, from {price} per night",
+    "other": "{count} rooms, from {price} per night"
+  },
+  "{name}, gecelik {price}": "{name}, {price} per night",
+  "{price} / gece": "{price} / night",
+  "{price} TL'den": "from {price} TL",
+  "{price} toplam": "{price} total"
 }

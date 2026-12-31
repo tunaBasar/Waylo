@@ -36,7 +36,7 @@ export type MapHotel = {
  */
 export function ResultsMap({ hotels, onOpen, onList }: { hotels: MapHotel[]; onOpen: (id: string) => void; onList: () => void }) {
   const theme = useTheme();
-  const { t } = useT();
+  const { t, locale } = useT();
   const { color, type } = theme;
   const s = useStyles(makeStyles);
   const ref = useRef<MapView>(null);
@@ -92,7 +92,7 @@ export function ResultsMap({ hotels, onOpen, onList }: { hotels: MapHotel[]; onO
                 </View>
               ) : null}
               <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{sel.place}</Text>
-              {sel.nightly ? <Text style={[type.titleMd, { color: color.onSurface }]}>{nightlyLine(sel.nightly)}</Text> : null}
+              {sel.nightly ? <Text style={[type.titleMd, { color: color.onSurface }]}>{nightlyLine(sel.nightly, 1, locale, t)}</Text> : null}
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={t('Kapat')} onPress={() => setSelected(null)} style={s.close} testID="map-card-close">
               <MaterialCommunityIcons name="close" size={22} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
@@ -115,11 +115,12 @@ function PricePin({ hotel, on, onPress }: { hotel: MapHotel; on: boolean; onPres
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const [tracks, setTracks] = useState(true);
-  const text = pinText(hotel.nightly) ?? fromPinText(hotel.fromPrice);
+  const { t, locale } = useT();
+  const text = pinText(hotel.nightly, locale) ?? fromPinText(hotel.fromPrice, locale, t);
   const settle = () => { setTimeout(() => setTracks(false), 600); };
   return (
     <Marker identifier={hotel.id} coordinate={hotel.point} tracksViewChanges={tracks} zIndex={on ? 2 : 1}
-      accessibilityLabel={pinLabel(hotel.name, hotel.nightly)} onPress={onPress} testID={`map-pin-${hotel.id}`}>
+      accessibilityLabel={pinLabel(hotel.name, hotel.nightly, locale, t)} onPress={onPress} testID={`map-pin-${hotel.id}`}>
       <View style={s.hit} onLayout={tracks ? settle : undefined}>
         {text ? (
           <View style={[s.pill, on && s.pillOn]}>

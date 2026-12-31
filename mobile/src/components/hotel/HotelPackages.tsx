@@ -8,7 +8,7 @@ import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { Tap } from '@/components/Tap';
-import { packageParts, TRANSPORT_MODE_TEXT, type CuratedPackage } from '@/features/packages/curatedPackages';
+import { creatorText, nightsText, packageParts, TRANSPORT_MODE_TEXT, type CuratedPackage } from '@/features/packages/curatedPackages';
 import { fetchHotelPackages, HOTEL_PACKAGES_TITLE } from '@/features/hotel/hotelPackages';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -45,8 +45,8 @@ export function HotelPackages({ hotelId, city }: { hotelId: string; city: string
     <View style={s.wrap}>
       <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t(HOTEL_PACKAGES_TITLE)}</Text>
       {items.map((p) => {
-        const nights = t('{count} gece', { count: p.nights });
-        const creator = t('Hazırlayan: {name}', { name: p.ownerType === 'WAYLO' ? 'Waylo' : p.creatorName ?? '' });
+        const nights = nightsText(p.nights, t);
+        const creator = creatorText(p, t);
         return (
         <Tap key={p.id} accessibilityRole="link" accessibilityLabel={`${p.title}, ${nights}`}
           onPress={() => router.push(`/package/${encodeURIComponent(p.id)}` as Href)} style={s.card}>

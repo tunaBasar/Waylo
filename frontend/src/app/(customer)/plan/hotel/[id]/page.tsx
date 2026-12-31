@@ -258,7 +258,7 @@ export default function PlanHotelPage() {
           <AmenityHint amenities={amenities} onClear={clearAmenities} />
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
             <h3 className="text-sm font-semibold text-on-surface">{t('Konaklama')}</h3>
-            {stay ? <p className="mt-1 num text-sm text-on-surface">{stayText(stay.checkIn, stay.checkOut)}</p>
+            {stay ? <p className="mt-1 num text-sm text-on-surface">{stayText(stay.checkIn, stay.checkOut, t)}</p>
               : <p className="mt-1 text-sm text-on-surface-variant">{shownRange.checkIn ? t('Şimdi çıkış gününü seçin.') : t('Takvimden giriş gününü seçin.')}</p>}
             {inCart && (
               <div className="mt-3 space-y-2">
