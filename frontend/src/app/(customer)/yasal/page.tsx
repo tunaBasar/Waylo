@@ -1,9 +1,6 @@
 import Link from 'next/link';
-import type { Metadata } from 'next';
 import { DraftNote } from '@/components/legal/LegalSections';
 import { LEGAL_INDEX_TITLE, LEGAL_PAGES, legalPath } from '@/lib/legal-texts';
-
-export const metadata: Metadata = { title: LEGAL_INDEX_TITLE };
 
 /** DECISIONS-3112 6.1: list of the eight draft legal pages. */
 export default function LegalIndexPage() {

@@ -18,7 +18,7 @@ export function LegalNotice({ kind }: { kind: keyof typeof NOTICE }) {
   return (
     <View testID={`legal-notice-${kind}`}>
       <Text style={s.notice}>{NOTICE[kind]}</Text>
-      <Pressable accessibilityRole="link" onPress={() => router.push('/yasal/gizlilik' as Href)} style={s.link}>
+      <Pressable accessibilityRole="link" accessibilityLabel={PRIVACY_LINK_TEXT} onPress={() => router.push('/yasal/gizlilik' as Href)} style={s.link}>
         <Text style={s.linkText}>{PRIVACY_LINK_TEXT}</Text>
       </Pressable>
     </View>

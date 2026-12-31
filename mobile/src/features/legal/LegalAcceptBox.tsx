@@ -47,7 +47,7 @@ export function LegalAcceptBox({ orderId, shareId, onChange }: { orderId: string
           color={checked ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
         <Text style={s.text}>{LEGAL_ACCEPT_TEXT}</Text>
       </Pressable>
-      <Pressable accessibilityRole="link" onPress={() => router.push(`/sozlesme/${encodeURIComponent(orderId)}` as Href)} style={s.link}
+      <Pressable accessibilityRole="link" accessibilityLabel={LEGAL_ACCEPT_LINK} onPress={() => router.push(`/sozlesme/${encodeURIComponent(orderId)}` as Href)} style={s.link}
         testID="legal-accept-link">
         <Text style={s.linkText}>{LEGAL_ACCEPT_LINK}</Text>
       </Pressable>
@@ -64,7 +64,7 @@ export function SellerBox({ vertical, provider, licence }: { vertical: string; p
   const [open, setOpen] = useState(false);
   return (
     <View style={s.seller} testID="seller-box">
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.link}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Satıcı ve hizmet sağlayıcı" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.link}>
         <Text style={s.sellerTitle}>Satıcı ve hizmet sağlayıcı</Text>
       </Pressable>
       {open ? (
