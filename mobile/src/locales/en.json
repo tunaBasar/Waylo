@@ -841,6 +841,8 @@
   "Bu uçuş satışa kapalı.": "This flight is closed for sale.",
   "Bu uçuşta 18 yaşından küçük yolcuları çocuk olarak ekleyin.": "On this flight add passengers under 18 as children.",
   "Bu uçuşta koltuğunuzu havayolu check-in sırasında atar.": "On this flight the airline assigns your seat at check-in.",
+  "Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.": "This flight is operated by {name}. Waylo acts as the intermediary for the sale.",
+  "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale.",
   "Bu uçuşun check-in işlemi havayolunda yapılır": "Check-in for this flight is done with the airline",
   "Bu ürün için satış henüz açık değil.": "Sales are not open for this product yet.",
   "Bu ürün şu anda satışa kapalı. Lütfen daha sonra tekrar deneyin veya destek ile iletişime geçin.": "This product is closed for sale right now. Please try again later or contact support.",
@@ -2584,7 +2586,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.": "This flight is operated by {name}. Waylo acts as the intermediary for the sale.",
-  "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
