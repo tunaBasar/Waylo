@@ -1,4 +1,5 @@
-import { trT, type TFn } from './i18n';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 /**
  * LOYALTY-CONTRACT.md 3.1 and 5: point rules and texts shared by checkout, profile and order detail.
@@ -82,7 +83,7 @@ export interface HistoryRow { id: string; createdAt: string; text: string; delta
  * "Siparişte kullanıldı" (the HOLD's points, the COMMIT's date). A HOLD alone stays "ayrıldı", HOLD + RELEASE stay two rows
  * (-N, +N), every other type is unchanged. Nothing is parsed out of the note.
  */
-export function historyRows(entries: LoyaltyEntry[]): HistoryRow[] {
+export function historyRows(entries: LoyaltyEntry[], t: TFn = trT): HistoryRow[] {
   const holds = new Map<string, LoyaltyEntry[]>();
   const commits = new Map<string, LoyaltyEntry[]>();
   for (const e of [...entries].reverse()) {  // oldest first, so the n-th HOLD of an order pairs with its n-th COMMIT
@@ -103,8 +104,8 @@ export function historyRows(entries: LoyaltyEntry[]): HistoryRow[] {
     if (hold) {
       rows.push({ id: e.id, createdAt: e.createdAt, text: t('Siparişte kullanıldı'), delta: e.points !== 0 ? entryText(e, t).delta : entryText(hold, t).delta });
     } else {
-      const t = entryText(e);
-      rows.push({ id: e.id, createdAt: e.createdAt, text: t.text, delta: t.delta });
+      const row = entryText(e, t);
+      rows.push({ id: e.id, createdAt: e.createdAt, text: row.text, delta: row.delta });
     }
   }
   return rows;
