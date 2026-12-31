@@ -27,6 +27,7 @@ import { areaOf } from '@/lib/hotel-area';
 import { PackagesShelf } from '@/components/packages/PackagesShelf';
 import { PartyAgesField } from '@/components/plan/PartyAgesField';
 import { PLAN_ADULT_LABEL, planPartyLimits } from '@/lib/plan-party';
+import { useT } from '@/lib/i18n-context';
 
 type Tab = 'plan' | 'flights' | 'hotels' | 'bus' | 'vehicles';
 
@@ -48,6 +49,7 @@ const stepper = cn('flex h-11 w-11 items-center justify-center rounded-xl border
 
 export default function CustomerHome() {
   const { user } = useAuth();
+  const { t, locale } = useT();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('plan');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -146,7 +148,7 @@ export default function CustomerHome() {
   async function startPlan(event: FormEvent) {
     event.preventDefault();
     const pick = await resolvePlace(planCity, planCitySel, fetchCityOptions);
-    if (!pick) { setPlanError('Listeden bir şehir seçin.'); return; }
+    if (!pick) { setPlanError(t('Listeden bir şehir seçin.')); return; }
     setPlanError(null);
     // PERSONA-FIXES 12.1: "Kaş (Antalya)" plans Antalya with the Kaş hotels first
     goPlan(pick.value, areaOf(pick));
@@ -235,7 +237,7 @@ export default function CustomerHome() {
     <div className="flex items-end lg:col-span-1">
       <button className={primaryButton}>
         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">search</span>
-        Ara
+        {t('Ara')}
       </button>
     </div>
   );
@@ -245,14 +247,14 @@ export default function CustomerHome() {
     <div className="col-span-full space-y-3">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
       <div>
-        <span className={label} id="planner-adults">{PLAN_ADULT_LABEL}</span>
+        <span className={label} id="planner-adults">{t(PLAN_ADULT_LABEL)}</span>
         <div className="flex items-center gap-1" role="group" aria-labelledby="planner-adults">
-          <button type="button" aria-label="Yetişkin azalt" disabled={planAdults <= Math.max(PLAN_MIN_ADULTS, planInfantAges.length)}
+          <button type="button" aria-label={t('Yetişkin azalt')} disabled={planAdults <= Math.max(PLAN_MIN_ADULTS, planInfantAges.length)}
             onClick={() => { touch(); const n = Math.max(PLAN_MIN_ADULTS, planInfantAges.length, planAdults - 1); const lim = planPartyLimits(n); setPlanAdults(n); setPlanChildAges(a => a.slice(0, lim.children)); setPlanInfantAges(a => a.slice(0, lim.infants)); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
           </button>
           <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
-          <button type="button" aria-label="Yetişkin artır" disabled={planAdults >= PLAN_MAX_ADULTS}
+          <button type="button" aria-label={t('Yetişkin artır')} disabled={planAdults >= PLAN_MAX_ADULTS}
             onClick={() => { touch(); const n = Math.min(PLAN_MAX_ADULTS, planAdults + 1); setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
           </button>
@@ -261,15 +263,15 @@ export default function CustomerHome() {
       <PartyAgesField part="stepper" kind="child" ages={planChildAges} max={planLimits.children} onChange={a => { touch(); setPlanChildAges(a); }} />
       <PartyAgesField part="stepper" kind="infant" ages={planInfantAges} max={planLimits.infants} onChange={a => { touch(); setPlanInfantAges(a); }} />
       <div>
-        <span className={label} id="planner-rooms">Oda</span>
+        <span className={label} id="planner-rooms">{t('Oda')}</span>
         <div className="flex items-center gap-1" role="group" aria-labelledby="planner-rooms">
-          <button type="button" aria-label="Oda azalt" disabled={planRooms <= 1}
+          <button type="button" aria-label={t('Oda azalt')} disabled={planRooms <= 1}
             onClick={() => { touch(); setPlanRoomsPick(Math.max(1, planRooms - 1)); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
           </button>
           <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite" data-testid="planner-rooms">{planRooms}</span>
           {/* 13.7: more rooms than adults is not allowed, so raising the rooms raises the adults */}
-          <button type="button" aria-label="Oda artır" disabled={planRooms >= PLAN_MAX_ADULTS}
+          <button type="button" aria-label={t('Oda artır')} disabled={planRooms >= PLAN_MAX_ADULTS}
             onClick={() => { touch(); const n = planRooms + 1; if (n > planAdults) { setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); } setPlanRoomsPick(n); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
           </button>
@@ -283,46 +285,46 @@ export default function CustomerHome() {
 
   return (
     <div className="space-y-10">
-      <HomeHero greeting={homeGreeting(user)} city={hero} />
+      <HomeHero greeting={homeGreeting(user, t)} city={hero} />
 
       {next && <NextTripCard trip={next} now={now} className="relative z-10 -mt-20 lg:-mt-24" />}
 
-      <section aria-label="Arama" className={cn('relative z-10 rounded-photo border border-outline-variant bg-surface-container-lowest p-4 shadow-card sm:p-6', next ? '!mt-4' : '-mt-20 lg:-mt-24')}>
-        <div role="tablist" aria-label="Ürün" className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-          {tabs.map((t, i) => (
-            <button key={t.key} ref={el => { tabRefs.current[i] = el; }} type="button" role="tab" id={`home-tab-${t.key}`}
-              aria-selected={tab === t.key} aria-controls={`home-panel-${t.key}`} tabIndex={tab === t.key ? 0 : -1}
-              onClick={() => setTab(t.key)} onKeyDown={e => onTabKey(e, i)}
+      <section aria-label={t('Arama')} className={cn('relative z-10 rounded-photo border border-outline-variant bg-surface-container-lowest p-4 shadow-card sm:p-6', next ? '!mt-4' : '-mt-20 lg:-mt-24')}>
+        <div role="tablist" aria-label={t('Ürün')} className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+          {tabs.map((tb, i) => (
+            <button key={tb.key} ref={el => { tabRefs.current[i] = el; }} type="button" role="tab" id={`home-tab-${tb.key}`}
+              aria-selected={tab === tb.key} aria-controls={`home-panel-${tb.key}`} tabIndex={tab === tb.key ? 0 : -1}
+              onClick={() => setTab(tb.key)} onKeyDown={e => onTabKey(e, i)}
               className={cn('flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors active:scale-[0.98]', ring,
-                tab === t.key ? 'bg-primary-container font-semibold text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface')}>
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{t.icon}</span>
-              {t.label}
+                tab === tb.key ? 'bg-primary-container font-semibold text-on-primary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface')}>
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{tb.icon}</span>
+              {t(tb.label)}
             </button>
           ))}
         </div>
 
         {tab === 'plan' && (
           <form id="home-panel-plan" role="tabpanel" aria-labelledby="home-tab-plan" onSubmit={startPlan} onChangeCapture={onEdit} className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto]">
-            <p className="text-sm text-on-surface-variant sm:col-span-2">Boş odası olan oteller, sonra ulaşım ve araç: hepsi tek sepette.</p>
-            <PlaceTypeahead label="Tatil şehri" text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
-              placeholder="Şehir yazın ve listeden seçin" labelClassName={label} inputClassName={field} error={planError} />
+            <p className="text-sm text-on-surface-variant sm:col-span-2">{t('Boş odası olan oteller, sonra ulaşım ve araç: hepsi tek sepette.')}</p>
+            <PlaceTypeahead label={t('Tatil şehri')} text={planCity} onTextChange={setPlanCity} onSelect={setPlanCitySel} fetchOptions={fetchCityOptions}
+              placeholder={t('Şehir yazın ve listeden seçin')} labelClassName={label} inputClassName={field} error={planError} />
             {partyFields}
             <div className="sm:col-span-2">
-              <span className={label} id="planner-when">Ne zaman?</span>
+              <span className={label} id="planner-when">{t('Ne zaman?')}</span>
               <div className="flex flex-wrap gap-2" role="group" aria-labelledby="planner-when">
                 {PLAN_WINDOWS.map(w => (
                   <button key={w.offset} type="button" aria-pressed={planOffset === w.offset} onClick={() => setPlanOffset(w.offset)} className={chip(planOffset === w.offset)}>
-                    {w.label}
+                    {t(w.label)}
                   </button>
                 ))}
               </div>
             </div>
             <div className="sm:col-span-2">
-              <span className={label} id="planner-budget">Bütçe (gecelik)</span>
+              <span className={label} id="planner-budget">{t('Bütçe (gecelik)')}</span>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="planner-budget">
                 {PLAN_BUDGETS.map(b => (
                   <button key={b.label} type="button" role="radio" aria-checked={planBudget === b.value} onClick={() => setPlanBudget(b.value)} className={chip(planBudget === b.value)}>
-                    {b.label}
+                    {t(b.label)}
                   </button>
                 ))}
               </div>
@@ -331,7 +333,7 @@ export default function CustomerHome() {
             <div className="flex items-end sm:col-span-2 sm:justify-end">
               <button className={primaryButton}>
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">travel_explore</span>
-                Otelleri göster
+                {t('Otelleri göster')}
               </button>
             </div>
           </form>
@@ -342,35 +344,35 @@ export default function CustomerHome() {
             className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {tab === 'hotels' && (
               <div className="sm:col-span-2 lg:col-span-3">
-                <PlaceTypeahead label="Şehir" text={city} onTextChange={setCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
-                  placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
+                <PlaceTypeahead label={t('Şehir')} text={city} onTextChange={setCity} onSelect={setCitySel} fetchOptions={fetchCityOptions}
+                  placeholder={t('Şehir girin')} labelClassName={label} inputClassName={field} />
               </div>
             )}
             {tab === 'hotels' && partyFields}
             {tab === 'flights' && (
               <>
-                <PlaceTypeahead label="Kalkış" text={from} onTextChange={setFrom} onSelect={setFromSel} fetchOptions={fetchAirportOptions}
-                  placeholder="Havalimanı veya şehir" labelClassName={label} inputClassName={field} />
-                <PlaceTypeahead label="Varış" text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={fetchAirportOptions}
-                  placeholder="Havalimanı veya şehir" labelClassName={label} inputClassName={field} />
-                <DateField kind="travel" label="Tarih" value={date} onChange={v => { touch(); setDate(v); }} />
+                <PlaceTypeahead label={t('Kalkış')} text={from} onTextChange={setFrom} onSelect={setFromSel} fetchOptions={fetchAirportOptions}
+                  placeholder={t('Havalimanı veya şehir')} labelClassName={label} inputClassName={field} />
+                <PlaceTypeahead label={t('Varış')} text={to} onTextChange={setTo} onSelect={setToSel} fetchOptions={fetchAirportOptions}
+                  placeholder={t('Havalimanı veya şehir')} labelClassName={label} inputClassName={field} />
+                <DateField kind="travel" label={t('Tarih')} value={date} onChange={v => { touch(); setDate(v); }} />
               </>
             )}
             {tab === 'bus' && (
               <>
-                <PlaceTypeahead label="Nereden" text={busFrom} onTextChange={setBusFrom} onSelect={setBusFromSel} fetchOptions={fetchBusCityOptions}
-                  placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
-                <PlaceTypeahead label="Nereye" text={busTo} onTextChange={setBusTo} onSelect={setBusToSel} fetchOptions={fetchBusCityOptions}
-                  placeholder="Şehir girin" labelClassName={label} inputClassName={field} />
-                <DateField kind="travel" label="Tarih" value={busDate} onChange={v => { touch(); setBusDate(v); }} />
+                <PlaceTypeahead label={t('Nereden')} text={busFrom} onTextChange={setBusFrom} onSelect={setBusFromSel} fetchOptions={fetchBusCityOptions}
+                  placeholder={t('Şehir girin')} labelClassName={label} inputClassName={field} />
+                <PlaceTypeahead label={t('Nereye')} text={busTo} onTextChange={setBusTo} onSelect={setBusToSel} fetchOptions={fetchBusCityOptions}
+                  placeholder={t('Şehir girin')} labelClassName={label} inputClassName={field} />
+                <DateField kind="travel" label={t('Tarih')} value={busDate} onChange={v => { touch(); setBusDate(v); }} />
               </>
             )}
             {tab === 'vehicles' && (
               <>
-                <DateField kind="travel" label="Alış tarihi" value={pickup} onChange={v => { touch(); setPickup(v); }} />
-                <DateField kind="travel" label="Teslim tarihi" value={dropoff} onChange={v => { touch(); setDropoff(v); }} min={pickup || undefined} />
-                <label><span className={label}>Lokasyon</span>
-                  <input value={location} onChange={e => setLocation(e.target.value)} placeholder="İsteğe bağlı" className={field} />
+                <DateField kind="travel" label={t('Alış tarihi')} value={pickup} onChange={v => { touch(); setPickup(v); }} />
+                <DateField kind="travel" label={t('Teslim tarihi')} value={dropoff} onChange={v => { touch(); setDropoff(v); }} min={pickup || undefined} />
+                <label><span className={label}>{t('Lokasyon')}</span>
+                  <input value={location} onChange={e => setLocation(e.target.value)} placeholder={t('İsteğe bağlı')} className={field} />
                 </label>
               </>
             )}
@@ -391,23 +393,23 @@ export default function CustomerHome() {
           <div className="mb-3 flex items-center justify-between">
             <h2 id="trips-title" className="flex items-center gap-2 text-xl font-bold text-on-surface">
               <span aria-hidden="true" className="material-symbols-outlined text-xl text-primary">luggage</span>
-              Yaklaşan yolculuklarınız
+              {t('Yaklaşan yolculuklarınız')}
             </h2>
-            <Link href="/orders" className={cn('flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary hover:underline', ring)}>Tüm siparişler</Link>
+            <Link href="/orders" className={cn('flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary hover:underline', ring)}>{t('Tüm siparişler')}</Link>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
-            {trips.map(t => (
-              <Link key={t.id} href="/orders" className={cn('block rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition-colors hover:border-primary active:bg-surface-container-low', ring)}>
+            {trips.map(tr => (
+              <Link key={tr.id} href="/orders" className={cn('block rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition-colors hover:border-primary active:bg-surface-container-low', ring)}>
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="num-strong text-sm text-on-surface">{t.dateText}</span>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${t.status === 'CONFIRMED' ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'}`}>
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{t.status === 'CONFIRMED' ? 'check_circle' : 'schedule'}</span>
-                    {t.statusLabel}
+                  <span className="num-strong text-sm text-on-surface">{tr.dateText}</span>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${tr.status === 'CONFIRMED' ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'}`}>
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{tr.status === 'CONFIRMED' ? 'check_circle' : 'schedule'}</span>
+                    {t(tr.statusLabel)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-on-surface-variant">{t.summary}</span>
-                  <span className="num-strong shrink-0 text-sm text-on-surface">{formatCurrency(t.totalAmount, t.currency)}</span>
+                  <span className="truncate text-xs text-on-surface-variant">{tr.summary}</span>
+                  <span className="num-strong shrink-0 text-sm text-on-surface">{formatCurrency(tr.totalAmount, tr.currency, locale)}</span>
                 </div>
               </Link>
             ))}

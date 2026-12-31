@@ -1,5 +1,6 @@
 import type { CityCard } from '@/lib/home';
 import { creditText } from '@/lib/hotel-media';
+import { useT } from '@/lib/i18n-context';
 
 /**
  * Full-width hero photo band (PHOTO-LED-DESIGN-CONTRACT 6.2): a real city cover (the app's pickHero) with its credit,
@@ -7,6 +8,7 @@ import { creditText } from '@/lib/hotel-media';
  * The search card below overlaps its lower edge (negative margin there), so the text block sits high enough.
  */
 export function HomeHero({ greeting, city }: { greeting: string; city: CityCard | null }) {
+  const { t } = useT();
   const credit = city?.cover ? creditText(city.credit) : null;
   return (
     <section aria-labelledby="home-title"
@@ -18,13 +20,13 @@ export function HomeHero({ greeting, city }: { greeting: string; city: CityCard 
       <div className="relative mx-auto flex h-full max-w-[1200px] flex-col justify-start px-4 pt-8 lg:px-6 lg:pt-12">
         <div className="max-w-xl self-start rounded-photo bg-photo-scrim px-5 py-4 text-on-photo">
           <p className="text-base font-semibold">{greeting}</p>
-          <h1 id="home-title" className="mt-1 text-3xl font-extrabold tracking-tight lg:text-4xl">Nereye gitmek istersiniz?</h1>
+          <h1 id="home-title" className="mt-1 text-3xl font-extrabold tracking-tight lg:text-4xl">{t('Nereye gitmek istersiniz?')}</h1>
         </div>
       </div>
       {credit && (
         <p className="absolute right-2 top-2 max-w-[70%] truncate rounded-full bg-photo-scrim px-3 py-1 text-xs text-on-photo"
           title={city?.credit ?? undefined} data-testid="cover-credit">
-          {`${credit} · ${city?.title}`}
+          {`${credit} · ${t(city?.title ?? '')}`}
         </p>
       )}
     </section>

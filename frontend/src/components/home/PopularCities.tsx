@@ -6,6 +6,8 @@ import { POPULAR_CITIES, type CityCard } from '@/lib/home';
 import { PLAN_DISCOVER_DAYS, planApi } from '@/lib/plan';
 import { todayIso } from '@/lib/hotel-stay';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n-context';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -21,7 +23,7 @@ function load(): Promise<CityCard[]> {
       const r = await planApi.discover({ city: c.value, adults: 2, page: 0, size: 1, sort: 'price', from, days: PLAN_DISCOVER_DAYS });
       const h = r.body?.data?.[0];
       return h && h.fromPrice
-        ? { ...c, cover: hotelCoverUrl(API_BASE, h), credit: h.coverCredit ?? null, price: money(h.fromPrice.amount, h.fromPrice.currency), total: r.total }
+        ? { ...c, cover: hotelCoverUrl(API_BASE, h), credit: h.coverCredit ?? null, price: money(h.fromPrice.amount, h.fromPrice.currency), amount: h.fromPrice.currency === 'TRY' ? h.fromPrice.amount : null, total: r.total }
         : null;
     } catch { return null; }
   })).then(a => a.filter((x): x is CityCard => x !== null));
@@ -50,18 +52,20 @@ function Credit({ credit, onPhoto = false }: { credit: string | null; onPhoto?: 
 
 /** "Öne çıkan": one wide photo card (PHOTO-LED-DESIGN-CONTRACT 6.2). */
 export function FeaturedCity({ city, onPick }: { city: CityCard; onPick: (c: CityCard) => void }) {
+  const { t } = useT();
   return (
     <section aria-labelledby="featured-title" className="space-y-3">
-      <h2 id="featured-title" className="text-xl font-bold text-on-surface">Öne çıkan</h2>
-      <button type="button" onClick={() => onPick(city)} aria-label={`${city.title}, gecelik ${city.price}'den, tatil planlayın`}
+      <h2 id="featured-title" className="text-xl font-bold text-on-surface">{t('Öne çıkan')}</h2>
+      <button type="button" onClick={() => onPick(city)} aria-label={t('{title}, gecelik {price}\'den, tatil planlayın', { title: t(city.title), price: city.price })}
         className={cn(pressable, 'relative block h-56 w-full overflow-hidden rounded-photo bg-surface-container shadow-card sm:h-72')}>
         {city.cover && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={city.cover} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
         )}
         <span className="absolute inset-x-0 bottom-0 block bg-photo-scrim px-5 py-4 text-on-photo">
-          <span className="block text-2xl font-extrabold">{city.title}</span>
-          <span className="block text-sm font-semibold">{`Gecelik ${city.price}'den`}</span>
+          <span className="block text-2xl font-extrabold">{t(city.title)}</span>
+          <span className="block text-sm font-semibold">{t('Gecelik {price}\'den', { price: city.price })}</span>
+          <ApproxForeign amount={city.amount} className="block text-on-photo" />
           <Credit credit={city.credit} onPhoto />
         </span>
       </button>
@@ -71,14 +75,15 @@ export function FeaturedCity({ city, onPick }: { city: CityCard; onPick: (c: Cit
 
 /** "Popüler tatil şehirleri": 4 columns on desktop, a horizontal scroller on phones. Hidden when nothing loads. */
 export function PopularCities({ cards, onPick }: { cards: CityCard[]; onPick: (c: CityCard) => void }) {
+  const { t } = useT();
   if (cards.length === 0) return null;
   return (
     <section aria-labelledby="popular-title" className="space-y-3">
-      <h2 id="popular-title" className="text-xl font-bold text-on-surface">Popüler tatil şehirleri</h2>
+      <h2 id="popular-title" className="text-xl font-bold text-on-surface">{t('Popüler tatil şehirleri')}</h2>
       <ul className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
         {cards.map(c => (
           <li key={c.value} className="w-56 shrink-0 snap-start lg:w-auto">
-            <button type="button" onClick={() => onPick(c)} aria-label={`${c.title}, gecelik ${c.price}'den`}
+            <button type="button" onClick={() => onPick(c)} aria-label={t('{title}, gecelik {price}\'den', { title: t(c.title), price: c.price })}
               className={cn(pressable, 'block w-full overflow-hidden rounded-photo border border-outline-variant bg-surface-container-lowest shadow-card hover:border-primary')}>
               <span className="relative block aspect-[4/3] w-full overflow-hidden bg-surface-container">
                 {c.cover ? (
@@ -89,8 +94,9 @@ export function PopularCities({ cards, onPick }: { cards: CityCard[]; onPick: (c
                 )}
               </span>
               <span className="block space-y-0.5 p-4">
-                <span className="block truncate text-base font-bold text-on-surface">{c.title}</span>
-                <span className="block text-sm text-on-surface-variant">{`Gecelik ${c.price}'den`}</span>
+                <span className="block truncate text-base font-bold text-on-surface">{t(c.title)}</span>
+                <span className="block text-sm text-on-surface-variant">{t('Gecelik {price}\'den', { price: c.price })}</span>
+                <ApproxForeign amount={c.amount} className="block" />
                 {c.cover && <Credit credit={c.credit} />}
               </span>
             </button>

@@ -1,5 +1,5 @@
 /** Pure picks for the D103 home (PHOTO-LED-DESIGN-CONTRACT 2.1, 6.2), ported from mobile/src/features/plan/home.ts. */
-export type CityCard = { value: string; title: string; cover: string | null; credit: string | null; price: string; total: number | null };
+export type CityCard = { value: string; title: string; cover: string | null; credit: string | null; price: string; total: number | null; /** lira amount for the foreign estimate, null when not in TRY */ amount?: number | null };
 
 /** "Popüler tatil şehirleri": the same cities as the app (mobile/src/features/plan/PopularCities.tsx). */
 export const POPULAR_CITIES: ReadonlyArray<{ value: string; title: string }> = [
@@ -20,10 +20,11 @@ export function pickHero<T extends Pick<CityCard, 'value' | 'cover'>>(cards: T[]
 }
 
 /** Hero greeting: the first name of a signed-in user, guests get the planning line. */
-export function homeGreeting(user: { firstName?: string | null; name?: string | null; fullName?: string | null } | null): string {
-  if (!user) return 'Seyahatinizi planlayın';
+export function homeGreeting(user: { firstName?: string | null; name?: string | null; fullName?: string | null } | null,
+  t: (text: string, values?: Readonly<Record<string, string | number>>) => string = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (a, k: string) => (k in v ? String(v[k]) : a)) : s)): string {
+  if (!user) return t('Seyahatinizi planlayın');
   const name = (user.firstName ?? user.name ?? user.fullName ?? '').trim().split(/\s+/)[0];
-  return name ? `Merhaba, ${name}` : 'Merhaba';
+  return name ? t('Merhaba, {name}', { name }) : t('Merhaba');
 }
 
 /** Cart badge text: nothing for an empty cart, 99+ above 99. */

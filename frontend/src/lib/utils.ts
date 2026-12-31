@@ -12,9 +12,9 @@ export function formatDate(iso: string | null): string {
   });
 }
 
-export function formatCurrency(amount: number | null, currency = 'TRY'): string {
+export function formatCurrency(amount: number | null, currency = 'TRY', locale = 'tr-TR'): string {
   if (amount == null) return '-';
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
 }
 
 export const statusColors: Record<string, string> = {

@@ -4,7 +4,10 @@
  *
  * Times are compared as Istanbul wall clock: Turkey keeps UTC+3 all year, so an instant is shifted by 3 h and
  * the LocalDateTime / LocalDate values of the API (already Istanbul local) are read as they are.
+ * DECISIONS-3112-CONTRACT 9.3: text functions take `t` last; the inline default keeps the Turkish output.
  */
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 export interface NextTripItem {
   id?: string;
@@ -110,13 +113,13 @@ export function nextTrip<O extends NextTripOrder>(orders: readonly O[] | null | 
 }
 
 /** "Bugün", "Yarın", "3 gün sonra" by Istanbul calendar days; "Devam ediyor" once started. */
-export function tripCountdown(trip: Pick<NextTrip, 'start' | 'end'>, now: Date): string {
+export function tripCountdown(trip: Pick<NextTrip, 'start' | 'end'>, now: Date, t: TFn = trT): string {
   const nowWall = now.getTime() + ISTANBUL_OFFSET;
-  if (trip.start <= nowWall) return 'Devam ediyor';
+  if (trip.start <= nowWall) return t('Devam ediyor');
   const days = Math.floor(trip.start / DAY) - Math.floor(nowWall / DAY);
-  if (days <= 0) return 'Bugün';
-  if (days === 1) return 'Yarın';
-  return `${days} gün sonra`;
+  if (days <= 0) return t('Bugün');
+  if (days === 1) return t('Yarın');
+  return t('{count} gün sonra', { count: days });
 }
 
 /** Title from the fields the item has: flight route and number, hotel name, bus and car description. */
@@ -141,9 +144,9 @@ export function tripTitle(item: NextTripItem): string {
   return description;
 }
 
-function dayMonth(wall: number): string {
+function dayMonth(wall: number, t: TFn): string {
   const d = new Date(wall);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return t('{day} {month}', { day: d.getUTCDate(), month: t(MONTHS[d.getUTCMonth()]) });
 }
 
 function pad(n: number): string {
@@ -151,20 +154,20 @@ function pad(n: number): string {
 }
 
 /** "9 Ocak Cuma, 06:30"; hotels "9-11 Ocak, 2 gece" (or "30 Ocak-2 Şubat, 3 gece"). */
-export function tripDateLine(trip: Pick<NextTrip, 'item' | 'vertical' | 'start'>): string {
+export function tripDateLine(trip: Pick<NextTrip, 'item' | 'vertical' | 'start'>, t: TFn = trT): string {
   if (trip.vertical === 'HOTEL') {
     const inDay = localWall(trip.item.checkIn);
     const outDay = localWall(trip.item.checkOut);
     if (inDay === null) return '';
     const a = new Date(inDay);
-    if (outDay === null || outDay <= inDay) return `${dayMonth(inDay)} ${WEEKDAYS[a.getUTCDay()]}`;
+    if (outDay === null || outDay <= inDay) return t('{date} {weekday}', { date: dayMonth(inDay, t), weekday: t(WEEKDAYS[a.getUTCDay()]) });
     const b = new Date(outDay);
     const nights = Math.round((outDay - inDay) / DAY);
     const range = a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear()
-      ? `${a.getUTCDate()}-${dayMonth(outDay)}`
-      : `${dayMonth(inDay)}-${dayMonth(outDay)}`;
-    return `${range}, ${nights} gece`;
+      ? `${a.getUTCDate()}-${dayMonth(outDay, t)}`
+      : `${dayMonth(inDay, t)}-${dayMonth(outDay, t)}`;
+    return t('{range}, {count} gece', { range, count: nights });
   }
   const d = new Date(trip.start);
-  return `${dayMonth(trip.start)} ${WEEKDAYS[d.getUTCDay()]}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return t('{date} {weekday}, {time}', { date: dayMonth(trip.start, t), weekday: t(WEEKDAYS[d.getUTCDay()]), time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` });
 }
