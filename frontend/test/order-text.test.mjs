@@ -22,3 +22,17 @@ test('new descriptions and other text stay unchanged', () => {
 test('payUntilText: "saatine kadar", not "saate kadar"', () => {
   assert.equal(payUntilText('31.12.2026 09:28'), '(31.12.2026 09:28 saatine kadar ödeme yapın)');
 });
+
+test('bus and flight lines of package-booking (busDescription, flightDescription) in English, Turkish unchanged', async () => {
+  const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  const i18nSrc = await readFile(new URL('../src/lib/i18n.ts', import.meta.url), 'utf8');
+  const i18n = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(i18nSrc, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText).toString('base64')}`);
+  const t = (s, v) => i18n.translate(en, 'en', s, v);
+  const bus = 'İstanbul - Ankara, 20.01.2027 09:00, biniş Esenler Otogarı, koltuk 1, 2';
+  const flight = 'PC2036 IST-AYT, 20.01.2027 11:45, koltuk 12A';
+  assert.equal(displayItemText(bus, t), 'İstanbul - Ankara, 20.01.2027 09:00, boarding at Esenler Otogarı, seats 1, 2');
+  assert.equal(displayItemText('İstanbul - Ankara, 20.01.2027 09:00, koltuk 7', t), 'İstanbul - Ankara, 20.01.2027 09:00, seat 7');
+  assert.equal(displayItemText(flight, t), 'PC2036 IST-AYT, 20.01.2027 11:45, seat 12A');
+  assert.equal(displayItemText(bus), bus);
+  assert.equal(displayItemText(bus, i18n.trT), bus);
+});

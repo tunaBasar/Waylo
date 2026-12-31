@@ -3077,5 +3077,10 @@
   "Koltuk {seat}, dolu, erkek": "Seat {seat}, taken, man",
   "Koltuk {seat}, dolu, kadın": "Seat {seat}, taken, woman",
   "Koltuk {seat}: Engelli yolcu": "Seat {seat}: passenger with a disability",
-  "Koltuk {seat}: T.C. vatandaşı değilim": "Seat {seat}: not a Turkish citizen"
+  "Koltuk {seat}: T.C. vatandaşı değilim": "Seat {seat}: not a Turkish citizen",
+  "biniş {stop}": "boarding at {stop}",
+  "koltuk {seats}": {
+    "one": "seat {seats}",
+    "other": "seats {seats}"
+  }
 }
