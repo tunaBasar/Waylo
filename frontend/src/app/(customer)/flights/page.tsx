@@ -311,7 +311,7 @@ function FlightsContent() {
   // Phones (hog 31.12): the search in the address as one line, read from the address so nothing jumps while loading
   const people = urlParty.adults + urlParty.childAges.length + urlParty.infantAges.length;
   const urlSummary = sameFrom && sameTo && urlDate
-    ? `${sameFrom} - ${sameTo} · ${formatDmy(urlDate)}${urlReturn ? ` - ${formatDmy(urlReturn)}` : ''} · ${t('{count} yolcu', { count: people })}`
+    ? `${sameFrom} - ${sameTo} · ${formatDmy(urlDate, t)}${urlReturn ? ` - ${formatDmy(urlReturn, t)}` : ''} · ${t('{count} yolcu', { count: people })}`
     : null;
   const searchFold = useSearchFold(urlSummary, `${dateId}-results`, `${dateId}-form`);
 

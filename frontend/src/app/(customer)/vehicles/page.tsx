@@ -83,7 +83,7 @@ function VehiclesContent() {
   const urlSearch = useMemo(() => decodeCarSearch(new URLSearchParams(paramsText), istanbulToday()), [paramsText]);
   const urlPlace = urlSearch.city ?? (urlSearch.pickupBranchId ? branches.find(b => b.id === urlSearch.pickupBranchId)?.name ?? t('Şube') : null);
   const urlSummary = urlPlace && urlSearch.pickupDate && urlSearch.returnDate
-    ? `${urlPlace} · ${formatDmy(urlSearch.pickupDate)} ${urlSearch.pickupTime ?? ''} - ${formatDmy(urlSearch.returnDate)} ${urlSearch.returnTime ?? ''}`.replace(/ +/g, ' ').trim()
+    ? `${urlPlace} · ${formatDmy(urlSearch.pickupDate, t)} ${urlSearch.pickupTime ?? ''} - ${formatDmy(urlSearch.returnDate, t)} ${urlSearch.returnTime ?? ''}`.replace(/ +/g, ' ').trim()
     : null;
   const searchFold = useSearchFold(urlSummary, 'car-results', 'car-search-form');
   const activeCarFilters = (filters.sort !== 'price' ? 1 : 0) + filters.companies.length + filters.transmissions.length + filters.fuels.length + filters.categories.length;

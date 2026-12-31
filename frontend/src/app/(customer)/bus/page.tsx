@@ -240,7 +240,7 @@ function BusContent() {
   const urlFrom = params.get('from'), urlTo = params.get('to'), urlDay = params.get('date');
   const urlAdults = Number(params.get('adults') ?? '1');
   const urlSummary = urlFrom && urlTo && urlDay && /^\d{4}-\d{2}-\d{2}$/.test(urlDay)
-    ? `${urlFrom} - ${urlTo} · ${formatDmy(urlDay)} · ${t('{count} yolcu', { count: urlAdults >= 1 ? urlAdults : 1 })}`
+    ? `${urlFrom} - ${urlTo} · ${formatDmy(urlDay, t)} · ${t('{count} yolcu', { count: urlAdults >= 1 ? urlAdults : 1 })}`
     : null;
   const searchFold = useSearchFold(urlSummary, 'bus-results', 'bus-search-form');
   const filters = useMemo(() => decodeFilters('bus', new URLSearchParams(paramsText)), [paramsText]);
