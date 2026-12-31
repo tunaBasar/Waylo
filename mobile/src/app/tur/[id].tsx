@@ -4,6 +4,18 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ApiError } from '@/api';
 import { AppHeader } from '@/components/AppHeader';
+import { OptionalDateField } from '@/components/OptionalDateField';
+import { useToast } from '@/components/Toast';
+import { setReturnTo } from '@/features/auth/gate';
+import { useCart } from '@/features/cart/CartContext';
+import { dropFormDraft, formDraftKey, saveFormDraft } from '@/features/formDraft';
+import { useFormDraftRestore } from '@/features/useFormDraftRestore';
+import { PRIVACY_LINK_TEXT } from '@/features/legal/legalTexts';
+import { addedToast, ADD_FAILED_TEXT } from '@/features/plan/flow';
+import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/features/travellers/TravellerChips';
+import { afterOrderAction, cardChanged, fillCard, usedElsewhere, SAVE_FAILED_TEXT, type Traveller as SavedTraveller } from '@/features/travellers/helpers';
+import { runAfterOrder } from '@/features/travellers/api';
+import { setPending, tourTravellerKey } from '@/features/travellers/pending';
 import { AsyncView, Button, ErrorBanner, Field, FieldError, Muted } from '@/components/ui';
 import { Tap } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -11,13 +23,25 @@ import { useAsync } from '@/features/useAsync';
 import { useT } from '@/i18n/LanguageContext';
 import { tourApi, tourPhotoSrc } from '@/features/tours/api';
 import {
-  AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, cancelTermsLabel, departurePrice, departureText, durationLabel,
-  formatTry, isoFromTr, needsGuardian, partyTotal, tourErrorText, tourOrderRequest, validateTravellers,
+  AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, freeCancelLabel, tourCartItem, departurePrice, departureText, durationLabel,
+  formatTry, needsGuardian, partyTotal, tourErrorText, tourOrderRequest, validateTravellers,
   type PublicTour, type Translate, type Traveller, type TravellerErrors,
 } from '@/features/tours/tours';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+
+/** Chip and "Yolcularıma kaydet" state of one traveller card (features/travellers, D114). */
+interface SaveState { chip: SavedTraveller | null; ticked: boolean }
+const NO_SAVE: SaveState = { chip: null, ticked: false };
+/** The card as features/travellers sees it (nationality '' instead of null). */
+const card = (x: Traveller) => ({ ...x, nationality: x.nationality ?? '' });
+/** A guest's typed tour form kept through the sign-in (features/formDraft: memory only, identities included). */
+interface TourFormDraft {
+  departureId: string | null; travellers: Traveller[]; saveState: SaveState[]; singleRooms: number; phone: string; email: string;
+}
+const dayOf = (iso: string) => (iso ? new Date(`${iso}T12:00:00`) : null);
+const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** A tour error text, also "N. katılımcı: ..." from tourErrorText, through the translation keys (same as the web page). */
 function tText(t: Translate, text: string): string {
@@ -49,9 +73,9 @@ export default function TourDetail() {
   );
 }
 
-function TravellerFields({ i, tr, birthText, all, departureDate, errors, onChange, onBirth }: {
-  i: number; tr: Traveller; birthText: string; all: Traveller[]; departureDate: string; errors: TravellerErrors;
-  onChange: (t: Traveller) => void; onBirth: (text: string) => void;
+function TravellerFields({ i, tr, all, departureDate, errors, onChange, saved, save, onSave, usedIds }: {
+  i: number; tr: Traveller; all: Traveller[]; departureDate: string; errors: TravellerErrors; onChange: (t: Traveller) => void;
+  saved: SavedTraveller[] | null; save: SaveState; onSave: (s: SaveState) => void; usedIds: Set<string>;
 }) {
   const s = useStyles(makeStyles);
   const { t } = useT();
@@ -61,6 +85,13 @@ function TravellerFields({ i, tr, birthText, all, departureDate, errors, onChang
   return (
     <View style={s.box}>
       <Text style={s.h3} accessibilityRole="header">{t('{n}. katılımcı', { n: i + 1 })}</Text>
+      <TravellerChips travellers={saved} selectedId={save.chip?.id ?? null} disabledIds={usedIds} a11yPrefix={t('{n}. katılımcı', { n: i + 1 })}
+        onPick={(p) => {
+          if (save.chip?.id === p.id) { onSave(NO_SAVE); return; }
+          const patch = fillCard(card(tr), p);
+          onChange({ ...tr, ...patch, nationality: patch.nationality ? patch.nationality : (patch.identityType === 'TCKN' ? null : tr.nationality) } as Traveller);
+          onSave({ chip: p, ticked: false });
+        }} />
       <Field label={t('Ad')} value={tr.firstName} onChangeText={(v) => onChange({ ...tr, firstName: v })} autoComplete="given-name" />
       <FieldError message={err(errors.firstName)} />
       <Field label={t('Soyad')} value={tr.lastName} onChangeText={(v) => onChange({ ...tr, lastName: v })} autoComplete="family-name" />
@@ -83,7 +114,7 @@ function TravellerFields({ i, tr, birthText, all, departureDate, errors, onChang
           <FieldError message={err(errors.nationality)} />
         </>
       ) : null}
-      <Field label={t('Doğum tarihi (GG.AA.YYYY)')} value={birthText} keyboardType="numbers-and-punctuation" onChangeText={onBirth} />
+      <OptionalDateField label={t('Doğum tarihi')} value={dayOf(tr.birthDate)} start={new Date(2000, 0, 1)} onChange={(d) => onChange({ ...tr, birthDate: isoOf(d) })} />
       <FieldError message={err(errors.birthDate)} />
       {minor ? (
         <View style={s.guardian}>
@@ -109,6 +140,10 @@ function TravellerFields({ i, tr, birthText, all, departureDate, errors, onChang
           <FieldError message={err(errors.guardianPhone)} />
         </View>
       ) : null}
+      {saved && (!save.chip || cardChanged(card(tr), save.chip)) ? (
+        <SaveTravellerCheck mode={save.chip ? 'update' : 'save'} checked={save.ticked} a11yPrefix={t('{n}. katılımcı', { n: i + 1 })}
+          onChange={(on) => onSave({ ...save, ticked: on })} />
+      ) : null}
     </View>
   );
 }
@@ -120,7 +155,6 @@ function Body({ tour }: { tour: PublicTour }) {
   const { user } = useAuth();
   const [departureId, setDepartureId] = useState<string | null>(tour.departures[0]?.id ?? null);
   const [travellers, setTravellers] = useState<Traveller[]>([{ ...EMPTY_TRAVELLER }]);
-  const [birthTexts, setBirthTexts] = useState<string[]>(['']);
   const [singleRooms, setSingleRooms] = useState(0);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -128,31 +162,67 @@ function Body({ tour }: { tour: PublicTour }) {
   const [contactError, setContactError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [buying, setBuying] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState[]>([]);
+  const saved = useSavedTravellers();
+  const cart = useCart();
+  const toast = useToast();
+  const stateAt = (k: number) => saveState[k] ?? NO_SAVE;
+  const chipIds = travellers.map((_, k) => stateAt(k).chip?.id ?? null);
+  // A guest's typed form survives the sign-in of both buttons (features/formDraft, memory only; twin of the web page).
+  const draftKey = formDraftKey('tour', tour.id, '');
+  const keepDraft = () => saveFormDraft(draftKey, { departureId, travellers, saveState, singleRooms, phone, email } satisfies TourFormDraft);
+  useFormDraftRestore<TourFormDraft>(draftKey, user?.id != null ? String(user.id) : null, (d) => {
+    if (d.departureId && tour.departures.some((x) => x.id === d.departureId)) setDepartureId(d.departureId);
+    setTravellers(d.travellers); setSaveState(d.saveState); setSingleRooms(d.singleRooms); setPhone(d.phone); setEmail(d.email);
+  });
+  const afterOrder = () => travellers.map((x, k) => afterOrderAction(card(x), stateAt(k).chip, stateAt(k).ticked));
   const departure = tour.departures.find((d) => d.id === departureId) ?? null;
   const total = useMemo(() => (departure
     ? partyTotal(departurePrice(tour, departure), travellers.map((x) => x.birthDate), departure.date, singleRooms) : null),
   [tour, departure, travellers, singleRooms]);
   const photo = tourPhotoSrc(tour.photoUrls[0]);
 
-  async function buy() {
-    if (!departure) return;
+  /** Checks the form; true when it can be ordered or put into the cart. */
+  function formOk(): boolean {
+    if (!departure) return false;
     const today = new Date().toISOString().slice(0, 10);
     const e = validateTravellers(travellers, departure.date, today, { minAge: tour.minAge, maxAge: tour.maxAge });
     setErrors(e);
     const ok = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
     setContactError(ok ? null : t('Geçerli bir telefon numarası ve e-posta adresi yazın.'));
-    if (e.some((x) => Object.keys(x).length > 0) || !ok) return;
-    if (!user) { router.push('/login' as Href); return; }
+    if (e.some((x) => Object.keys(x).length > 0) || !ok) return false;
+    if (travellers.length > departure.free) { setError(t('Bu kalkışta {n} boş yer var.', { n: departure.free })); return false; }
+    return true;
+  }
+  function toLogin() { keepDraft(); setReturnTo(`/tur/${tour.id}`); router.navigate('/(auth)/login' as Href); }
+
+  async function buy() {
+    if (!departure || !formOk()) return;
+    if (!user) { toLogin(); return; }
     setBuying(true);
     setError(null);
     try {
       const res = await tourApi.order(tourOrderRequest(departure.id, travellers, singleRooms, { phone, email }));
+      dropFormDraft(draftKey);
+      const actions = afterOrder();
+      if (actions.some((a) => a.kind !== 'none')) void runAfterOrder(actions).then((done) => { if (!done) toast.show(SAVE_FAILED_TEXT); });
       router.replace(`/order/${res.id}` as Href);
     } catch (err) {
       setError(err instanceof ApiError && err.code === 'COMMISSION_RATE_MISSING' ? t(err.message) : tText(t, tourErrorText(err, 'Rezervasyon yapılamadı.')));
     } finally {
       setBuying(false);
     }
+  }
+
+  function addToCart() {
+    if (!departure || !formOk()) return;
+    if (!user) { toLogin(); return; }
+    const item = tourCartItem(tour, departure, travellers, singleRooms, { phone, email }, total);
+    if (!cart.add({ ...item, detail: [departureText(departure), `${travellers.length} kişi`, tour.agencyName].join(', ') })) { toast.show(ADD_FAILED_TEXT); return; }
+    afterOrder().forEach((a, k) => setPending(tourTravellerKey(departure.id, k), a));
+    dropFormDraft(draftKey);
+    toast.show(addedToast(tour.title));
+    router.push('/cart' as Href);
   }
 
   const where = t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) });
@@ -176,7 +246,7 @@ function Body({ tour }: { tour: PublicTour }) {
       {tour.meetingPoint ? <Muted>{t('Buluşma noktası: {place}', { place: tour.meetingPoint })}</Muted> : null}
       {tour.languages ? <Muted>{t('Rehberlik dili: {languages}', { languages: tour.languages })}</Muted> : null}
       {tour.accessibilityNote ? <Muted>{t('Erişilebilirlik: {note}', { note: tour.accessibilityNote })}</Muted> : null}
-      <Muted>{cancelTermsLabel(t, tour.freeCancelDays)}</Muted>
+      <Muted>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays)}</Muted>
       <Muted>{t(AGENCY_CANCEL_NOTE)}</Muted>
 
       <Text style={s.h2} accessibilityRole="header">{t('Rezervasyon')}</Text>
@@ -191,19 +261,17 @@ function Body({ tour }: { tour: PublicTour }) {
       {departure ? (
         <>
           {travellers.map((x, i) => (
-            <TravellerFields key={i} i={i} tr={x} birthText={birthTexts[i] ?? ''} all={travellers} departureDate={departure.date} errors={errors[i] ?? {}}
+            <TravellerFields key={i} i={i} tr={x} all={travellers} departureDate={departure.date} errors={errors[i] ?? {}}
               onChange={(nt) => setTravellers((l) => l.map((y, k) => (k === i ? nt : y)))}
-              onBirth={(text) => {
-                setBirthTexts((l) => l.map((y, k) => (k === i ? text : y)));
-                setTravellers((l) => l.map((y, k) => (k === i ? { ...y, birthDate: isoFromTr(text) } : y)));
-              }} />
+              saved={saved} save={stateAt(i)} usedIds={usedElsewhere(chipIds, i)}
+              onSave={(st) => setSaveState((l) => { const next = [...l]; next[i] = st; return next; })} />
           ))}
           <View style={s.row}>
             <Button title={t('Katılımcı ekle')} kind="secondary" disabled={travellers.length >= Math.min(20, departure.free)}
-              onPress={() => { setTravellers((l) => [...l, { ...EMPTY_TRAVELLER }]); setBirthTexts((l) => [...l, '']); }} />
+              onPress={() => setTravellers((l) => [...l, { ...EMPTY_TRAVELLER }])} />
             {travellers.length > 1 ? (
               <Button title={t('Son katılımcıyı çıkar')} kind="secondary"
-                onPress={() => { setTravellers((l) => l.slice(0, -1)); setBirthTexts((l) => l.slice(0, -1)); }} />
+                onPress={() => { setTravellers((l) => l.slice(0, -1)); setSaveState((l) => l.slice(0, travellers.length - 1)); }} />
             ) : null}
           </View>
           {tour.singleSupplement != null ? (
@@ -214,8 +282,13 @@ function Body({ tour }: { tour: PublicTour }) {
           <Field label={t('E-posta')} value={email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" onChangeText={setEmail} />
           <FieldError message={contactError} />
           {total != null ? <Text style={s.p}>{t('Toplam {price}, vergiler dahil', { price: formatTry(total) })}</Text> : null}
+          <Muted>{t(TOUR_KVKK_NOTE)}</Muted>
+          <Tap accessibilityRole="link" onPress={() => router.push('/yasal/gizlilik' as Href)} style={s.link}>
+            <Text style={s.linkText}>{t(PRIVACY_LINK_TEXT)}</Text>
+          </Tap>
           <ErrorBanner message={error} />
-          <Button title={t('Rezervasyon yap')} onPress={() => void buy()} loading={buying} disabled={buying || departure.free === 0} />
+          <Button title={t('Sepete ekle')} onPress={addToCart} disabled={buying || departure.free === 0} />
+          <Button title={t('Rezervasyon yap')} kind="secondary" onPress={() => void buy()} loading={buying} disabled={buying || departure.free === 0} />
         </>
       ) : null}
     </View>
@@ -236,5 +309,7 @@ const makeStyles = ({ color, type }: Theme) => StyleSheet.create({
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: 22, borderWidth: 1, borderColor: color.outlineVariant },
   chipOn: { borderColor: color.primary, borderWidth: 2 },
   chipText: { ...type.bodyMd, color: color.onSurface },
+  link: { minHeight: 44, justifyContent: 'center' },
+  linkText: { ...type.bodyMd, color: color.primary, fontWeight: '600', textDecorationLine: 'underline' },
   dep: { minHeight: 44, padding: space.md, borderRadius: 8, borderWidth: 1, borderColor: color.outlineVariant, gap: 2 },
 });

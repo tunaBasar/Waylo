@@ -98,13 +98,22 @@ export function useCart(): CartState {
   return v;
 }
 
+/**
+ * DECISIONS-3112 8.3: the cart keeps a TOUR item flat (travellers at the top, so identities are stripped like bus
+ * passengers); the package order wants them under `tour`.
+ */
+export function tourPackageItem(r: Record<string, unknown>) {
+  const { contactPhone, contactEmail, departureId, singleRooms, travellers } = r;
+  return { vertical: 'TOUR' as const, contactPhone, contactEmail, tour: { departureId, singleRooms, travellers } };
+}
+
 /** Wire shape of POST /api/orders/package. */
 export function toPackageRequest(items: CartItem[], promoCode?: string, guest?: { firstName?: string | null; lastName?: string | null }, tag?: PackageTag | null) {
   // Hotel lead guest: only a name the backend would accept, never blocks the purchase.
   const first = isValidGuestName(guest?.firstName) ? guest!.firstName!.trim() : undefined;
   const last = isValidGuestName(guest?.lastName) ? guest!.lastName!.trim() : undefined;
   return {
-    items: items.map((i) => ({
+    items: items.map((i) => (i.vertical === 'TOUR' ? tourPackageItem(i.request) : {
       vertical: i.vertical,
       ...i.request,
       ...(i.vertical === 'HOTEL' && first ? { guestFirstName: first } : {}),

@@ -11,6 +11,8 @@ export interface PlanDay { day: number; title: string; text: string | null }
 export interface TourDeparture {
   id: string; date: string; time: string; capacity: number; free: number; sold: number;
   priceAdult: number | null; priceChild: number | null; minPeople: number | null; state: DepartureState; cancelReason: string | null;
+  /** Public departures: the last free cancellation day (departure date minus freeCancelDays), Istanbul. */
+  freeCancelUntil?: string | null;
 }
 
 export interface TourCard {
@@ -50,6 +52,8 @@ export const TOUR_ERROR_TEXT: Record<string, string> = {
   DEPARTURE_NOT_ON_SALE: 'Bu kalkış tarihi satışta değil.',
   TOUR_SOLD_OUT: 'Bu kalkışta yeterli boş yer kalmadı.',
   TOUR_HOLD_GONE: 'Ayırmanızın süresi doldu. Turu yeniden sepete ekleyin.',
+  CART_ITEM_EXPIRED: 'Ayırmanızın süresi doldu. Turu yeniden sepete ekleyin.',
+  INVALID_IDENTITY: 'Kimlik numarasını kontrol edin.',
   GUARDIAN_REQUIRED: '18 yaşından küçük katılımcı için veli adı ve telefonu gerekir.',
   INVALID_BIRTH_DATE: 'Doğum tarihi eksik veya geçersiz.',
   AGE_NOT_ALLOWED: 'Katılımcının yaşı bu turun yaş sınırının dışında.',
@@ -108,6 +112,18 @@ export function durationLabel(t: Translate, days: number, nights: number): strin
 export function cancelTermsLabel(t: Translate, freeCancelDays: number | null): string {
   return t('Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { days: freeCancelDays ?? 30 });
 }
+
+/**
+ * The cancellation line of one departure (crocodile 31.12): free until the end of the Istanbul day `freeCancelUntil`;
+ * without the date, the day count.
+ */
+export function freeCancelLabel(t: Translate, freeCancelUntil: string | null | undefined, freeCancelDays: number | null): string {
+  if (freeCancelUntil) return t('{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { date: formatDate(freeCancelUntil) });
+  return t('Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { days: freeCancelDays ?? 30 });
+}
+
+/** KVKK line of the traveller form (DECISIONS-3112 6.2, 8.3): what is collected and who receives it. */
+export const TOUR_KVKK_NOTE = 'Katılımcıların adı, kimlik veya pasaport numarası, doğum tarihi ve 18 yaşından küçükler için veli bilgisi tur için toplanır ve turu düzenleyen acenteye iletilir.';
 
 export const ADULT_AGE = 18;
 
@@ -182,6 +198,17 @@ export function passengerNumber(message: string | null | undefined): number | nu
   return m ? Number(m[1]) : null;
 }
 
+/** One traveller as the server takes it. */
+export function travellerRequest(t: Traveller) {
+  return {
+    firstName: t.firstName.trim(), lastName: t.lastName.trim(), identityType: t.identityType,
+    identityNumber: t.identityNumber.replace(/\s/g, ''), nationality: t.identityType === 'PASSPORT' ? (t.nationality ?? '').trim().toUpperCase() : null,
+    birthDate: t.birthDate, guardianName: t.guardianOf != null ? null : (t.guardianName?.trim() || null),
+    guardianPhone: t.guardianPhone?.trim() || null, guardianOf: t.guardianOf,
+  };
+}
+
+/** One TOUR item of POST /api/orders/package (single tour order; the server takes price and dates from the hold). */
 export function tourOrderRequest(departureId: string, travellers: Traveller[], singleRooms: number,
                                  contact: { phone: string; email: string }, promoCode?: string | null) {
   return {
@@ -189,20 +216,43 @@ export function tourOrderRequest(departureId: string, travellers: Traveller[], s
       vertical: 'TOUR',
       contactPhone: contact.phone.trim(),
       contactEmail: contact.email.trim(),
-      tour: {
-        departureId,
-        singleRooms,
-        travellers: travellers.map(t => ({
-          firstName: t.firstName.trim(), lastName: t.lastName.trim(), identityType: t.identityType,
-          identityNumber: t.identityNumber.replace(/\s/g, ''), nationality: t.identityType === 'PASSPORT' ? (t.nationality ?? '').trim().toUpperCase() : null,
-          birthDate: t.birthDate, guardianName: t.guardianOf != null ? null : (t.guardianName?.trim() || null),
-          guardianPhone: t.guardianPhone?.trim() || null, guardianOf: t.guardianOf,
-        })),
-      },
+      tour: { departureId, singleRooms, travellers: travellers.map(travellerRequest) },
     }],
     ...(promoCode && promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
   };
 }
+
+/**
+ * The cart item of a tour (lib/cart CartItem without id): the request is flat (travellers at the top, so the cart strips
+ * the identity numbers before it stores anything, like bus passengers); `tour` is display only.
+ */
+export function tourCartItem(tour: Pick<PublicTour, 'id' | 'title' | 'agencyName' | 'tursabNumber' | 'freeCancelDays' | 'currency'>,
+                             departure: Pick<TourDeparture, 'id' | 'date' | 'time' | 'freeCancelUntil'>, travellers: Traveller[],
+                             singleRooms: number, contact: { phone: string; email: string }, total: number | null) {
+  return {
+    vertical: 'TOUR' as const,
+    label: tour.title,
+    amount: total,
+    currency: tour.currency || 'TRY',
+    place: tour.agencyName,
+    tour: {
+      tourId: tour.id, departureAt: `${departure.date}T${departure.time.slice(0, 5)}`, travellers: travellers.length,
+      freeCancelUntil: departure.freeCancelUntil ?? null, freeCancelDays: tour.freeCancelDays ?? 30, tursabNumber: tour.tursabNumber,
+    },
+    request: {
+      contactPhone: contact.phone.trim(), contactEmail: contact.email.trim(), departureId: departure.id, singleRooms,
+      travellers: travellers.map(travellerRequest),
+    } as Record<string, unknown>,
+  };
+}
+
+/** "Ayşe Yılmaz, Can Yılmaz" from the stored travellers of a cart item (names only). */
+export function travellerNamesText(rows: unknown): string {
+  if (!Array.isArray(rows)) return '';
+  return rows.map(r => (r && typeof r === 'object' ? `${String((r as Traveller).firstName ?? '')} ${String((r as Traveller).lastName ?? '')}`.trim() : ''))
+    .filter(Boolean).join(', ');
+}
+
 
 /** App only (the web uses a date input): "GG.AA.YYYY" typed by the customer to ISO "YYYY-MM-DD" ('' while incomplete). */
 export function isoFromTr(text: string): string {

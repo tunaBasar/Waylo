@@ -8,8 +8,9 @@ import { duplicateIdentityIndex, identityError, type IdentityInput, type Identit
 type Row = Record<string, unknown>;
 
 /** Key of the passenger list on the request: bus `passengers`, flight groups `flightPassengers` (legacy flight items are flat). */
-export function groupKey(item: CartItem): 'passengers' | 'flightPassengers' | null {
+export function groupKey(item: CartItem): 'passengers' | 'flightPassengers' | 'travellers' | null {
   if (item.vertical === 'BUS') return 'passengers';
+  if (item.vertical === 'TOUR') return 'travellers';
   if (item.vertical === 'FLIGHT' && Array.isArray(item.request.flightPassengers)) return 'flightPassengers';
   return null;
 }
@@ -57,7 +58,7 @@ export function isDuffelCartItem(item: CartItem): boolean {
 export type CartIdentityNeed = 'NONE' | 'IDENTITY' | 'PASSPORT';
 
 export function identityNeed(item: CartItem): CartIdentityNeed {
-  if (item.vertical === 'BUS') return 'IDENTITY';
+  if (item.vertical === 'BUS' || item.vertical === 'TOUR') return 'IDENTITY';
   if (item.vertical !== 'FLIGHT') return 'NONE';
   if (!isDuffelCartItem(item)) return 'IDENTITY';
   return duffelPassportRows(item).length > 0 ? 'PASSPORT' : 'NONE';

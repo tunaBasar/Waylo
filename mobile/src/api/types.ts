@@ -349,7 +349,7 @@ export interface PaymentIntent {
   checkoutMode?: 'TEST_BUTTONS' | 'HOSTED_PAGE';
 }
 
-export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS';
+export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS' | 'TOUR';
 
 /** Display-only trip tag of a flight cart item (never sent to the server). departureDate is the departure's local day, YYYY-MM-DD. */
 export interface CartTrip { flightNumber: string; departureDate: string; cabin?: string; /** Passengers of the booking; old items lack it (= 1). */ passengers?: number }
@@ -380,6 +380,10 @@ export interface CartItem {
   stay?: { checkIn: string; checkOut: string };
   /** Flight/bus items: local departure/arrival ("yyyy-MM-ddTHH:mm") and places, so the car step can follow the trip. */
   when?: { departAt: string; arriveAt: string | null; from: string; to: string };
+  /** Car items: pickup branch, tour items: agency (display only, never sent). */
+  place?: string;
+  /** Tour items (DECISIONS-3112 8.3): display only, never sent. */
+  tour?: { tourId: string; departureAt: string; travellers: number; freeCancelUntil?: string | null; freeCancelDays: number; tursabNumber?: string | null };
 }
 
 export interface MoneyAmount { amount: number; currency: string }
