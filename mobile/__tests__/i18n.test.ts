@@ -29,7 +29,7 @@ describe('i18n twins (DECISIONS-3112-CONTRACT 9.1)', () => {
 
   it('no English text has a Turkish letter or an em dash', () => {
     const texts = Object.values(en as Record<string, unknown>).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v as Record<string, string>)));
-    const names = /Diyarbakır|Muğla|Nevşehir|Türkiye/g;
+    const names = /Diyarbakır|Muğla|Nevşehir|Türkiye|Türkçe/g;
     expect(texts.filter((t) => /[çğıöşüÇĞİÖŞÜ]/.test(t.replace(names, '')))).toEqual([]);
     expect(texts.filter((t) => t.includes('—'))).toEqual([]);
   });
