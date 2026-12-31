@@ -57,6 +57,9 @@ class MailLayoutTest {
         for (String t : TEMPLATES) out.put(t, engine.process(t, context("Deniz")));
         out.put("generic-bildirim", new EmailServiceImpl(null, engine).wrapFragment(
                 "<p>Siparişiniz onaylandı.<br>İyi yolculuklar.</p>"));
+        out.put("generic-siparis", new EmailServiceImpl(null, engine).wrapFragment(
+                "<p>Siparişiniz hazır.</p><ul><li>Otel: 2 gece, Antalya</li><li>Otobüs: İstanbul - Ankara</li></ul>"
+                        + "<p>Ayrıntılar için <a href=\"https://waylo.test/orders/1\">siparişinizi açın</a>.</p>"));
         return out;
     }
 
@@ -77,6 +80,7 @@ class MailLayoutTest {
                     StandardCharsets.UTF_8).trim();
             assertThat(plainText(all.get(t))).as(t).isEqualTo(expected);
         }
+        assertThat(all.get("generic-siparis").toLowerCase()).contains(".wl-text a").contains("#5eead4");
         String generic = plainText(all.get("generic-bildirim"));
         assertThat(generic).contains("Siparişiniz onaylandı. İyi yolculuklar.");
     }

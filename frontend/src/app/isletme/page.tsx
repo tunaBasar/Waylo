@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { APPROVAL_SEQUENCE, BUSINESS_TYPE_INFO, documentGroups } from '@/lib/org-application';
 import { IndividualListingsNotice } from '@/components/partner/IndividualListingsNotice';
-import { PAYOUT_HOW, fetchPublicPricing, moneyRows, openingRows, payoutPromise } from '@/lib/business-money';
+import { EXAMPLE_NOTE, PAYOUT_HOW, fetchPublicPricing, moneyRows, openingRows, payoutPromise } from '@/lib/business-money';
 
 // The commission rates are read at request time from the payment service (DECISIONS-3112-CONTRACT.md 10.2).
 export const dynamic = 'force-dynamic';
@@ -75,6 +75,7 @@ export default async function BusinessLandingPage() {
                   </li>
                 ))}
               </ul>
+              <p className="mt-3 text-sm text-on-surface-variant" data-testid="business-money-note">{EXAMPLE_NOTE}</p>
             </>
           ) : (
             <p className="mt-4 max-w-[56ch] text-on-surface-variant" data-testid="business-money-no-rates">

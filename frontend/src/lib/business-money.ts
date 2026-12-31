@@ -14,11 +14,13 @@ interface RowInfo { key: PublicRateKey; label: string; opens: string }
 
 /** Display order, name, and when the money opens for that business type. */
 export const MONEY_ROWS: RowInfo[] = [
-  { key: 'HOTEL', label: 'Otel', opens: 'Misafirin girişi QR ile okutulduğunda' },
-  { key: 'BUS', label: 'Otobüs firması', opens: 'Yolcu otobüse bindiğinde' },
+  { key: 'HOTEL', label: 'Otel', opens: 'Girişte misafirin QR kodu okutulduğunda' },
+  { key: 'BUS', label: 'Otobüs firması', opens: 'Binişte yolcunun QR kodu okutulduğunda' },
   { key: 'CAR', label: 'Araç kiralama', opens: 'İşletme aracın iadesini onayladığında' },
-  { key: 'TOUR', label: 'Tur', opens: 'Turun hareketinde QR okutulduğunda' },
+  { key: 'TOUR', label: 'Tur', opens: 'Kalkışta katılımcının QR kodu okutulduğunda' },
 ];
+
+export const EXAMPLE_NOTE = 'Örnekler yalnızca komisyonu gösterir. Muafiyetiniz yoksa yasal stopaj ayrıca kesilir.';
 
 export const PAYOUT_HOW = 'Talep ettiğinizde banka hesabınıza';
 
@@ -80,7 +82,7 @@ const TL = (n: number) => `${n.toLocaleString('tr-TR', { minimumFractionDigits: 
 export function exampleText(rate: number): string {
   const cents = Math.round(rate * 100000);
   const commission = roundHalfEven(cents) / 100;
-  return `1.000 TL'lik bir satışta komisyon ${TL(commission)}, işletmenize kalan ${TL(1000 - commission)} olur.`;
+  return `1.000 TL'lik bir satışta komisyon ${TL(commission)}, komisyondan sonra kalan ${TL(1000 - commission)} olur.`;
 }
 
 function roundHalfEven(x: number): number {

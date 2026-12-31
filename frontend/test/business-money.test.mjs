@@ -26,6 +26,12 @@ test('no answer from the payment service: no numbers, the explanation stays', ()
   assert.equal(m.parsePublicPricing({ nope: 1 }), null);
 });
 
+test('opening sentences follow one pattern and the note names the stopaj', () => {
+  const t = m.openingRows(pricing([{ vertical: 'TOUR', rate: 0.1 }])).map(r => r.opens);
+  assert.deepEqual(t, ['Girişte misafirin QR kodu okutulduğunda', 'Binişte yolcunun QR kodu okutulduğunda', 'İşletme aracın iadesini onayladığında', 'Kalkışta katılımcının QR kodu okutulduğunda']);
+  assert.equal(m.EXAMPLE_NOTE, 'Örnekler yalnızca komisyonu gösterir. Muafiyetiniz yoksa yasal stopaj ayrıca kesilir.');
+});
+
 test('car sentence names the return confirmation', () => {
   assert.match(m.openingRows(null).find(r => r.key === 'CAR').opens, /iadesini onayladığında/);
   assert.equal(m.PAYOUT_HOW, 'Talep ettiğinizde banka hesabınıza');
@@ -44,8 +50,8 @@ test('payout day: empty gives no promise, valid is 1 to 60', () => {
 });
 
 test('example math rounds half even to the kurus and adds up', () => {
-  assert.match(m.exampleText(0.1), /komisyon 100 TL.*900 TL/);
-  assert.match(m.exampleText(0.125), /komisyon 125 TL.*875 TL/);
+  assert.match(m.exampleText(0.1), /komisyon 100 TL, komisyondan sonra kalan 900 TL/);
+  assert.match(m.exampleText(0.125), /komisyon 125 TL, komisyondan sonra kalan 875 TL/);
 });
 
 test('rates outside 0..1 and unknown verticals are dropped', () => {
