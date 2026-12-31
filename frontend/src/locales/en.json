@@ -2245,5 +2245,56 @@
   "Ön bilgilendirme formu": "Pre-information form",
   "Ön bilgilendirme formu ve mesafeli satış sözleşmesi": "Pre-information form and distance sales contract",
   "Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum, onaylıyorum.": "I have read and accept the pre-information form and the distance sales contract.",
-  "İletişim": "Contact"
+  "İletişim": "Contact",
+  "Alış {pickup}, teslim {time} olarak değiştir": "Change pickup to {pickup} and return to {time}",
+  "Alış: {date}": "Pickup: {date}",
+  "Araç kirala · {city}": "Rent a car · {city}",
+  "Açık: {open}–{close}": "Open: {open} to {close}",
+  "Bu araç sınıfı için ehliyetiniz en az {count} yıllık olmalı.": {
+    "one": "You must have held your licence for at least {count} year for this car class.",
+    "other": "You must have held your licence for at least {count} years for this car class."
+  },
+  "Bu tarihlerde dolu. {from} - {to} arası müsait.": "Booked on these dates. Available from {from} to {to}.",
+  "Ehliyet onayı bekleniyor.": "Driving licence approval pending.",
+  "Ehliyet onayı bekleniyor. {date} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "Driving licence approval pending. If it is not approved by {date}, the car is cancelled free of charge and the amount is refunded.",
+  "Ehliyet onayı bekleyen {count} araç kiralamanız var. Ehliyetinizi silerseniz ve {date} tarihine kadar yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": {
+    "one": "You have {count} car rental waiting for licence approval. If you delete your licence and a new one is not approved by {date}, the car is cancelled free of charge and the amount is refunded.",
+    "other": "You have {count} car rentals waiting for licence approval. If you delete your licence and a new one is not approved by {date}, the cars are cancelled free of charge and the amounts are refunded."
+  },
+  "Ehliyet onayı bekleyen {count} araç kiralamanız var. Ehliyetinizi silerseniz yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": {
+    "one": "You have {count} car rental waiting for licence approval. If you delete your licence and a new one is not approved, the car is cancelled free of charge and the amount is refunded.",
+    "other": "You have {count} car rentals waiting for licence approval. If you delete your licence and a new one is not approved, the cars are cancelled free of charge and the amounts are refunded."
+  },
+  "Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. {date} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "Your driving licence is being reviewed. You can place the order now. If it is not approved by {date}, the car is cancelled free of charge and the amount is refunded.",
+  "Ehliyetiniz onaylanmadı: {reason}": "Your driving licence was not approved: {reason}",
+  "Ehliyetiniz onaylanmadı: {reason}. Yeniden yükleyin.": "Your driving licence was not approved: {reason}. Please upload it again.",
+  "Geçerlilik: {date}": "Valid until: {date}",
+  "Min ehliyet:": "Min licence:",
+  "Sürücü en az {count} yaşında olmalı.": "The driver must be at least {count} years old.",
+  "Sürücü yaşı en az {count} olmalı.": "The driver must be at least {count}.",
+  "Teslim: {date}": "Return: {date}",
+  "Yetki belgesi no: {number}": "Licence no: {number}",
+  "{category} · {transmission} · {fuel} · {count} koltuk": {
+    "one": "{category} · {transmission} · {fuel} · {count} seat",
+    "other": "{category} · {transmission} · {fuel} · {count} seats"
+  },
+  "{count} gün": {
+    "one": "{count} day",
+    "other": "{count} days"
+  },
+  "{count} gün · Depozito {amount} · En az {age} yaş, {years} yıl ehliyet": "{count} days · Deposit {amount} · Age {age}+, licence held {years} years",
+  "{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.": {
+    "one": "{count} day is charged. If you return by {time} on {date}, you pay for {days} days.",
+    "other": "{count} days are charged. If you return by {time} on {date}, you pay for {days} days."
+  },
+  "{count} km/gün": "{count} km/day",
+  "{count} yıl": {
+    "one": "{count} year",
+    "other": "{count} years"
+  },
+  "{days} gün {hours} saat": "{days} d {hours} h",
+  "{hours} saat {minutes} dk": "{hours} h {minutes} min",
+  "{name} · {class} sınıfı · {country}": "{name} · Class {class} · {country}",
+  "{price} / gün": "{price} / day",
+  "Şube {open}–{close} arası açık, saat {time} olarak ayarlandı.": "The branch is open from {open} to {close}, so the time was set to {time}."
 }

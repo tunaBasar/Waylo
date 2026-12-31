@@ -4,7 +4,8 @@ import test from 'node:test';
 import ts from 'typescript';
 
 // licence.ts imports the api client for its endpoints: strip that import, only the pure helpers are tested.
-const source = (await readFile(new URL('../src/lib/licence.ts', import.meta.url), 'utf8')).replace(/^import .*$/m, 'const api = {};');
+const source = (await readFile(new URL('../src/lib/licence.ts', import.meta.url), 'utf8')).replace(/^import .*$/m, 'const api = {};')
+  .replace(/^import \{ trT, type TFn \} from '@\/lib\/i18n';$/m, 'const trT = (s, v) => s.replace(/\\{(\\w+)\\}/g, (a, k) => (v && k in v ? String(v[k]) : a));');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
 const L = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 

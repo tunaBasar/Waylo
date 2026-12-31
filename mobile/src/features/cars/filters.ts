@@ -1,5 +1,6 @@
 // Sort and filter car offers (SEARCH-DISCOVERY-CONTRACT.md section 26, in the style of section 25). Pure, no I/O.
 import { fold } from '@/features/places/fold';
+import { trT, type TFn } from '@/i18n/i18n';
 
 export type CarSortKey = 'price' | 'deposit';
 
@@ -25,13 +26,13 @@ export const TRANSMISSION_LABEL: Record<string, string> = { AUTOMATIC: 'Otomatik
 export const FUEL_LABEL: Record<string, string> = { PETROL: 'Benzin', DIESEL: 'Dizel', LPG: 'LPG', HYBRID: 'Hibrit', ELECTRIC: 'Elektrik' };
 
 const label = (map: Record<string, string>, v: string) => map[v] ?? v;
-export const categoryLabel = (v: string) => label(CATEGORY_LABEL, v);
-export const transmissionLabel = (v: string) => label(TRANSMISSION_LABEL, v);
-export const fuelLabel = (v: string) => label(FUEL_LABEL, v);
+export const categoryLabel = (v: string, t: TFn = trT) => t(label(CATEGORY_LABEL, v));
+export const transmissionLabel = (v: string, t: TFn = trT) => t(label(TRANSMISSION_LABEL, v));
+export const fuelLabel = (v: string, t: TFn = trT) => t(label(FUEL_LABEL, v));
 
 /** "Ekonomi · Otomatik · Benzin · 5 koltuk" */
-export const carSpecLine = (o: { category: string; transmission: string; fuelType: string; seatCount: number }): string =>
-  `${categoryLabel(o.category)} · ${transmissionLabel(o.transmission)} · ${fuelLabel(o.fuelType)} · ${o.seatCount} koltuk`;
+export const carSpecLine = (o: { category: string; transmission: string; fuelType: string; seatCount: number }, t: TFn = trT): string =>
+  t('{category} · {transmission} · {fuel} · {count} koltuk', { category: categoryLabel(o.category, t), transmission: transmissionLabel(o.transmission, t), fuel: fuelLabel(o.fuelType, t), count: o.seatCount });
 
 /** "Pusula Araç Kiralama · İstanbul Havalimanı (IST)"; null when the offer has neither. */
 export function companyBranchLine(o: { companyName?: string | null; branchName?: string | null }): string | null {
@@ -98,11 +99,11 @@ export function applyCarFilters<T extends CarRow>(items: T[], f: CarFilters): T[
 export const activeCarFilterCount = (f: CarFilters): number =>
   f.companies.length + f.transmissions.length + f.fuels.length + f.categories.length;
 
-export const carSortLabel = (k: CarSortKey): string => CAR_SORT_OPTIONS.find((o) => o.key === k)?.label ?? 'En ucuz';
+export const carSortLabel = (k: CarSortKey, t: TFn = trT): string => t(CAR_SORT_OPTIONS.find((o) => o.key === k)?.label ?? 'En ucuz');
 
 /** City mode without offers. */
-export const cityEmptyText = (city: string): string =>
-  `Bu tarihlerde ${city} için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.`;
+export const cityEmptyText = (city: string, t: TFn = trT): string =>
+  t('Bu tarihlerde {city} için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.', { city });
 
 export const CITY_MODE_NOTE = 'Aracı aldığınız şubeye teslim edersiniz.';
 export const ALL_BRANCHES = 'Tüm şubeler';

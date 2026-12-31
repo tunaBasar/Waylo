@@ -5,14 +5,17 @@ import ts from 'typescript';
 
 // DECISIONS-3112 section 2: pure helpers of lib/licence-wait.ts (twin of mobile/src/features/licence/wait.ts).
 const source = await readFile(new URL('../src/lib/licence-wait.ts', import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+const i18nJs = ts.transpileModule(await readFile(new URL('../src/lib/i18n.ts', import.meta.url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+const i18nUrl = `data:text/javascript;base64,${Buffer.from(i18nJs).toString('base64')}`;
+const I = await import(i18nUrl);
+const { outputText } = ts.transpileModule(source.replace("from './i18n'", `from '${i18nUrl}'`), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
 const W = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 const mobile = await readFile(new URL('../../mobile/src/features/licence/wait.ts', import.meta.url), 'utf8');
 const NOW = Date.UTC(2027, 1, 1, 9, 0); // 01.02.2027 12:00 Istanbul
 
 test('the twin in the app is the same code', () => {
-  const body = s => s.split('\n').slice(2).join('\n');
+  const body = s => s.split('\n').slice(3).join('\n');
   assert.equal(body(mobile), body(source));
 });
 
@@ -35,7 +38,19 @@ test('no licence, rejected, approved, unknown', () => {
 test('delete warning only while a rental waits', () => {
   assert.equal(W.deleteLicenceWarning({ status: 'PENDING', waitingRentals: 0 }), null);
   assert.match(W.deleteLicenceWarning({ status: 'PENDING', waitingRentals: 1, nearestDeadline: '2027-02-09T07:00:00Z' }),
-    /bir araç kiralamanız var\. Ehliyetinizi silerseniz ve 09\.02\.2027 10:00 tarihine kadar/);
+    /bekleyen 1 araç kiralamanız var\. Ehliyetinizi silerseniz ve 09\.02\.2027 10:00 tarihine kadar/);
+});
+
+test('English through the dictionary, Turkish unchanged without it', async () => {
+  const dict = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  const en = (text, values) => I.translate(dict, 'en', text, values);
+  assert.match(W.licenceOrderNote({ status: 'PENDING' }, '2027-02-10T10:00', NOW, en).text, /^Your driving licence is being reviewed/);
+  assert.match(W.deleteLicenceWarning({ status: 'PENDING', waitingRentals: 1, nearestDeadline: '2027-02-09T07:00:00Z' }, en), /^You have 1 car rental/);
+  assert.match(W.deleteLicenceWarning({ status: 'PENDING', waitingRentals: 2, nearestDeadline: '2027-02-09T07:00:00Z' }, en), /^You have 2 car rentals/);
+  assert.equal(W.countryName('DE', en), 'Germany');
+  assert.equal(W.licenceClassLabel('OTHER', en), 'Other');
+  assert.equal(W.timeLeftText('2027-02-01T14:10:00Z', NOW, en), '5 h 10 min');
+  assert.equal(W.rentalLicenceText({ licencePending: true }, en), 'Driving licence approval pending.');
 });
 
 test('rental line: waiting, cancelled by Waylo, nothing', () => {

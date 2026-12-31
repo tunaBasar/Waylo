@@ -1,4 +1,6 @@
 /** Branch opening hours for the car search. Backend rule (RentalRules.within): open <= time <= close. */
+import { trT, type TFn } from '@/i18n/i18n';
+
 export interface BranchHours { openTime?: string; closeTime?: string }
 export interface HoursWindow { open: string; close: string }
 
@@ -29,19 +31,19 @@ export function clampDate(d: Date, w: HoursWindow | null): { date: Date; changed
   return { date: next, changed: true };
 }
 
-export function hoursNote(w: HoursWindow, adjustedTo: string): string {
-  return `Şube ${w.open}–${w.close} arası açık, saat ${adjustedTo} olarak ayarlandı.`;
+export function hoursNote(w: HoursWindow, adjustedTo: string, t: TFn = trT): string {
+  return t('Şube {open}–{close} arası açık, saat {time} olarak ayarlandı.', { open: w.open, close: w.close, time: adjustedTo });
 }
 
-export function closedReasonText(w: HoursWindow | null): string {
-  return w ? `Seçtiğiniz saat şube çalışma saatleri (${w.open}–${w.close}) dışında.` : 'Seçtiğiniz saat şube çalışma saatleri dışında.';
+export function closedReasonText(w: HoursWindow | null, t: TFn = trT): string {
+  return w ? t('Seçtiğiniz saat şube çalışma saatleri ({open}–{close}) dışında.', { open: w.open, close: w.close }) : t('Seçtiğiniz saat şube çalışma saatleri dışında.');
 }
 
 export const timeText = (d: Date): string => hhmm(d.getHours() * 60 + d.getMinutes());
 
 /** "Şube çalışma saatleri: 09:00–18:00" (empty without a window). */
-export function hoursLine(w: HoursWindow | null): string {
-  return w ? `Şube çalışma saatleri: ${w.open}–${w.close}` : '';
+export function hoursLine(w: HoursWindow | null, t: TFn = trT): string {
+  return w ? t('Şube çalışma saatleri: {open}–{close}', { open: w.open, close: w.close }) : '';
 }
 
 /** Stay default times squeezed into the pickup and return branch windows (user-chosen times are never passed here). */
@@ -56,6 +58,6 @@ export function timeFix(d: Date, w: HoursWindow | null): Date | null {
 }
 
 /** "Saati 09:00 olarak değiştir" */
-export function fixButtonText(time: string): string {
-  return `Saati ${time} olarak değiştir`;
+export function fixButtonText(time: string, t: TFn = trT): string {
+  return t('Saati {time} olarak değiştir', { time });
 }

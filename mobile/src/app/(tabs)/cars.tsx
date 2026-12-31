@@ -24,6 +24,8 @@ import { freeWindow, unavailableNote } from '@/features/cars/unavailable';
 import { useAsync } from '@/features/useAsync';
 import { useLicence } from '@/features/licence/useLicence';
 import { licenceOrderNote } from '@/features/licence/wait';
+import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { useCart } from '@/features/cart/CartContext';
 import { AsyncView, Button, Card, Field, FieldError, FieldHint, Muted, Screen } from '@/components/ui';
 import { SearchCard, SearchHeader } from '@/components/SearchHeader';
@@ -62,6 +64,7 @@ function queryOf(r: CarsReturn | null): Q | null {
 const returnUrl = (q: Q | null): string => (q ? buildCarsReturn({ pickupBranchId: q.pickupBranchId, returnBranchId: q.returnBranchId, city: q.city, pickupAt: new Date(q.pickupAt), returnAt: new Date(q.returnAt), driverAge: q.driverAge }) : '/cars');
 
 export default function Cars() {
+  const { t } = useT();
   const rules = usePlatformPolicies();
   const cart = useCart();
   const s = useStyles(makeStyles);
@@ -71,7 +74,7 @@ export default function Cars() {
   const licence = useLicence(!!user);
   // DECISIONS-3112 2.1 and 2.4: a pending licence may order more than 24 h before pickup; the note names the deadline
   const licenceNote = (pickupAt: string | null | undefined) =>
-    (user && !licence.loading && !licence.error ? licenceOrderNote(licence.data, pickupAt) : null);
+    (user && !licence.loading && !licence.error ? licenceOrderNote(licence.data, pickupAt, Date.now(), t) : null);
   const params = useLocalSearchParams<{ pickup?: string; ret?: string; city?: string; pickupAt?: string; returnAt?: string; age?: string }>();
   // State restored after the login detour (see features/returnState.ts): on mount, and again below for a later push.
   const [restored] = useState(() => parseCarsReturn(params));
@@ -166,14 +169,14 @@ export default function Cars() {
     const rc = clampDate(rAt, rw);
     if (pc.changed) setPAt(pc.date);
     if (rc.changed) setRAt(rc.date);
-    setHoursMsg(pc.changed && pw ? hoursNote(pw, timeText(pc.date)) : rc.changed && rw ? hoursNote(rw, timeText(rc.date)) : null);
+    setHoursMsg(pc.changed && pw ? hoursNote(pw, timeText(pc.date), t) : rc.changed && rw ? hoursNote(rw, timeText(rc.date), t) : null);
     const pAt2 = pc.date;
     const rAt2 = rc.date;
-    const err = pickupLeadError(pAt2, Date.now()) ?? validateRentalTimes(pAt2, rAt2);
+    const err = pickupLeadError(pAt2, Date.now(), t) ?? validateRentalTimes(pAt2, rAt2);
     const ageN = parseInt(age, 10) || 0;
-    setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
+    setFormError(err ? t(err) : ageN < 18 ? t('Sürücü yaşı en az 18 olmalı.') : null);
     const city = resolvedCity;
-    setCityError(city ? undefined : 'Şubesi olan bir şehir seçin.');
+    setCityError(city ? undefined : t('Şubesi olan bir şehir seçin.'));
     if (err || ageN < 18 || !city) return;
     const times = { pickupAt: isoLocalDateTime(pAt2), returnAt: isoLocalDateTime(rAt2) };
     writeTrip({ source: 'CAR', city, start: isoDate(pAt2), end: isoDate(rAt2) });
@@ -199,9 +202,9 @@ export default function Cars() {
     edit();
     setCityText(city); setCitySel(city ? { key: city, title: city, value: city } : null); setCityError(undefined);
     setPickup(pickupId); setRet(e.returnBranchId || null); setPAt(pd); setRAt(rd);
-    const err = pickupLeadError(pd, Date.now()) ?? validateRentalTimes(pd, rd);
+    const err = pickupLeadError(pd, Date.now(), t) ?? validateRentalTimes(pd, rd);
     const ageN = parseInt(age, 10) || 0;
-    setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
+    setFormError(err ? t(err) : ageN < 18 ? t('Sürücü yaşı en az 18 olmalı.') : null);
     if (err || ageN < 18) return;
     if (city) writeTrip({ source: 'CAR', city, start: isoDate(pd), end: isoDate(rd) });
     run({ city: city || null, pickupBranchId: pickupId, returnBranchId: pickupId ? (e.returnBranchId || pickupId) : null, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: ageN });
@@ -214,22 +217,22 @@ export default function Cars() {
       <SearchHeader active="cars" onLogin={() => { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); }} />
       <Screen>
         <SearchCard>
-          <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText="Şu an kiralama şubesi yok.">
+          <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText={t('Şu an kiralama şubesi yok.')}>
             {(list) => (
               <>
-                <PlaceField recentKind="carCity" label="Şehir" placeholder="Şehir yazın, örn. Antalya" required value={cityText} selected={citySel} error={cityError}
-                  fetchSuggestions={(t) => Promise.resolve(branchCitySuggestions(list, t))}
+                <PlaceField recentKind="carCity" label={t('Şehir')} placeholder={t('Şehir yazın, örn. Antalya')} required value={cityText} selected={citySel} error={cityError}
+                  fetchSuggestions={(text) => Promise.resolve(branchCitySuggestions(list, text, t))}
                   onChangeText={(v) => changeCity(v, null)}
                   onSelect={(sg) => changeCity(sg.title, sg)} />
                 {resolvedCity ? (
                   <>
-                    <Text style={s.label}>Alış şubesi</Text>
-                    <BranchRow text={`${ALL_BRANCHES} · ${resolvedCity}`} on={pickup === null} onPress={() => { edit(); setPickup(null); setRet(null); }} />
+                    <Text style={s.label}>{t('Alış şubesi')}</Text>
+                    <BranchRow text={`${t(ALL_BRANCHES)} · ${resolvedCity}`} on={pickup === null} onPress={() => { edit(); setPickup(null); setRet(null); }} />
                     {cityBranches.map((b) => <BranchRow key={b.id} text={`${b.name} · ${b.city}`} on={pickup === b.id} onPress={() => { edit(); setPickup(b.id); setRet(b.id); }} />)}
-                    {pickup === null ? <Muted>{CITY_MODE_NOTE}</Muted> : (
+                    {pickup === null ? <Muted>{t(CITY_MODE_NOTE)}</Muted> : (
                       <>
-                        <Text style={s.label}>Teslim şubesi</Text>
-                        <Muted>Farklı şube seçerseniz tek yön kiralama olur, ek ücret olabilir.</Muted>
+                        <Text style={s.label}>{t('Teslim şubesi')}</Text>
+                        <Muted>{t('Farklı şube seçerseniz tek yön kiralama olur, ek ücret olabilir.')}</Muted>
                         {list.map((b) => <BranchRow key={`r-${b.id}`} text={`${b.name} · ${b.city}`} on={returnId === b.id} onPress={() => { edit(); setRet(b.id); }} />)}
                       </>
                     )}
@@ -238,24 +241,24 @@ export default function Cars() {
               </>
             )}
           </AsyncView>
-          <DateField label="Alış tarihi" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { edit(); setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
-          <DateField label="Teslim tarihi" mode="datetime" value={rAt} minimumDate={pAt} onChange={(d) => { edit(); setRAt(d); }} />
-          {extraDayNote(pAt, rAt) ? <Text style={s.muted}>{extraDayNote(pAt, rAt)}</Text> : null}
-          {formError ? <FieldError message={formError} /> : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
-          <Field label="Sürücü yaşı" value={age} onChangeText={(v) => { edit(); setAge(v); }} keyboardType="number-pad" />
+          <DateField label={t('Alış tarihi')} mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { edit(); setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
+          <DateField label={t('Teslim tarihi')} mode="datetime" value={rAt} minimumDate={pAt} onChange={(d) => { edit(); setRAt(d); }} />
+          {extraDayNote(pAt, rAt, t) ? <Text style={s.muted}>{extraDayNote(pAt, rAt, t)}</Text> : null}
+          {formError ? <FieldError message={formError} /> : <FieldHint>{t(PICKUP_LEAD_HINT)}</FieldHint>}
+          <Field label={t('Sürücü yaşı')} value={age} onChangeText={(v) => { edit(); setAge(v); }} keyboardType="number-pad" />
           <LegalNotice kind="guest" />
           {hoursMsg ? <FieldHint>{hoursMsg}</FieldHint> : null}
           <TripHint visible={prefill.filled} onClear={clearPrefill} />
-          <Button title="Ara" disabled={!cityText.trim()} onPress={search} />
+          <Button title={t('Ara')} disabled={!cityText.trim()} onPress={search} />
         </SearchCard>
         <RecentSearches items={recent.items} text={(e) => chipText('car', e)} label={(e) => chipLabel('car', e)} onPick={pickRecent} onClear={recent.clear} />
         {q && (
           <AsyncView<Shown[]> state={offers} isEmpty={(d) => d.length === 0 && unavailableList.length === 0}
-            emptyText={q.pickupBranchId ? 'Bu tarihlerde araç bulunamadı.' : cityEmptyText(q.city ?? '')}>
+            emptyText={q.pickupBranchId ? t('Bu tarihlerde araç bulunamadı.') : cityEmptyText(q.city ?? '', t)}>
             {(list) => {
               const shown = applyCarFilters(list, filters);
               return (<>
-              {list.length === 0 ? <Muted>Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.</Muted> : null}
+              {list.length === 0 ? <Muted>{t('Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.')}</Muted> : null}
               {list.length > 0 ? (
                 <>
                   <CarFilterBar value={filters} onChange={setFilters} companies={carCompanyCounts(list)}
@@ -269,27 +272,28 @@ export default function Cars() {
               <Card key={`${o.pickupBranchId}-${o.category}-${o.transmission}-${i}`}>
                 {where ? <Text style={s.where}>{where}</Text> : null}
                 <Text style={s.title}>{carModelText(o.exampleModel)}</Text>
-                <Text style={s.muted}>{carSpecLine(o)}</Text>
+                <Text style={s.muted}>{carSpecLine(o, t)}</Text>
                 <View style={s.rowBetween}>
-                  <Text style={s.muted}>{`${o.chargeableDays} gün × `}</Text>
+                  <Text style={s.muted}>{t('{count} gün × ', { count: o.chargeableDays })}</Text>
                   <Price amount={o.dailyRate} currency={o.currency} size="sm" />
                 </View>
                 <View style={s.rowBetween}>
-                  <Text style={s.muted}>Toplam</Text>
+                  <Text style={s.muted}>{t('Toplam')}</Text>
                   <Price amount={o.totalAmount} currency={o.currency} />
                 </View>
+                {o.currency === 'TRY' ? <ApproxForeign amount={o.totalAmount} /> : null}
                 <View style={s.rowBetween}>
-                  <Text style={s.muted}>Depozito</Text>
+                  <Text style={s.muted}>{t('Depozito')}</Text>
                   <Price amount={o.depositAmount} currency={o.currency} size="sm" />
                 </View>
                 {platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null) ? <Text style={s.muted}>{platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null)}</Text> : null}
                 {licenceNote(q?.pickupAt) ? (
                   <>
                     <Text style={s.muted}>{licenceNote(q?.pickupAt)?.text}</Text>
-                    {licence.data?.status !== 'PENDING' ? <Button kind="secondary" title="Ehliyetimi yükle" onPress={() => router.push('/licence' as Href)} /> : null}
+                    {licence.data?.status !== 'PENDING' ? <Button kind="secondary" title={t('Ehliyetimi yükle')} onPress={() => router.push('/licence' as Href)} /> : null}
                   </>
                 ) : null}
-                <Button title="Sepete ekle" onPress={() => {
+                <Button title={t('Sepete ekle')} onPress={() => {
                   if (!user) { setReturnTo(returnUrl(q)); router.navigate('/(auth)/login'); return; }
                   const ok = cart.add({
                     vertical: 'CAR', label: carModelText(o.exampleModel), detail: rentalDetail(q.pickupAt, q.returnAt, o.branchName), amount: o.totalAmount, currency: o.currency,
@@ -306,19 +310,19 @@ export default function Cars() {
               })}
               {unavailableList.length > 0 ? (
                 <>
-                  {list.length > 0 ? <Text {...subHeading} style={s.title}>Bu tarihlerde dolu olanlar</Text> : null}
+                  {list.length > 0 ? <Text {...subHeading} style={s.title}>{t('Bu tarihlerde dolu olanlar')}</Text> : null}
                   {unavailableList.map((u) => {
                     const w = freeWindow(u);
                     return (
                       <Card key={`na-${u.category}-${u.transmission}`}>
                         <Text style={s.title}>{carModelText(u.exampleModel)}</Text>
-                        <Text style={s.muted}>{carSpecLine(u)}</Text>
+                        <Text style={s.muted}>{carSpecLine(u, t)}</Text>
                         <View style={s.rowBetween}>
-                          <Text style={s.muted}>Günlük</Text>
+                          <Text style={s.muted}>{t('Günlük')}</Text>
                           <Price amount={u.dailyRate} currency={u.currency} size="sm" />
                         </View>
-                        <Text style={s.muted}>{unavailableNote(u)}</Text>
-                        {w ? <Button kind="secondary" title="Bu tarihleri ara" onPress={() => pickRecent({
+                        <Text style={s.muted}>{unavailableNote(u, t)}</Text>
+                        {w ? <Button kind="secondary" title={t('Bu tarihleri ara')} onPress={() => pickRecent({
                           ...(q.city ? { city: q.city } : {}),
                           pickupBranchId: q.pickupBranchId ?? '', returnBranchId: q.returnBranchId ?? '',
                           pickupLabel: branchName(q.pickupBranchId ?? ''), returnLabel: branchName(q.returnBranchId ?? ''),

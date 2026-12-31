@@ -1,5 +1,6 @@
 // DECISIONS-3112 section 2 (lane ehliyet): ordering while the licence is under review, the 24 hour deadline and foreign
-// licences. Twin of frontend/src/lib/licence-wait.ts: same names, same behaviour, no imports.
+// licences. Twin of frontend/src/lib/licence-wait.ts: same names, same behaviour, only the i18n import differs.
+import { trT, type TFn } from '@/i18n/i18n';
 
 export interface LicenceLike {
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -46,9 +47,10 @@ export const LICENCE_COUNTRIES: readonly { code: string; name: string }[] = [
   { code: 'RU', name: 'Rusya' }, { code: 'SA', name: 'Suudi Arabistan' }, { code: 'UA', name: 'Ukrayna' }, { code: 'GR', name: 'Yunanistan' },
 ];
 
-export function countryName(code: string | null | undefined): string {
+export function countryName(code: string | null | undefined, t: TFn = trT): string {
   const c = (code ?? 'TR').toUpperCase();
-  return LICENCE_COUNTRIES.find(x => x.code === c)?.name ?? c;
+  const name = LICENCE_COUNTRIES.find(x => x.code === c)?.name;
+  return name ? t(name) : c;
 }
 
 export const isForeignCountry = (code: string | null | undefined): boolean => !!code && code.toUpperCase() !== 'TR';
@@ -58,7 +60,7 @@ export function licenceClassesFor(country: string | null | undefined): string[] 
   return isForeignCountry(country) ? ['B', 'BE', 'OTHER'] : ['B', 'BE'];
 }
 
-export const licenceClassLabel = (cls: string): string => (cls === 'OTHER' ? LICENCE_CLASS_OTHER_LABEL : cls);
+export const licenceClassLabel = (cls: string, t: TFn = trT): string => (cls === 'OTHER' ? t(LICENCE_CLASS_OTHER_LABEL) : cls);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -88,13 +90,13 @@ export function pendingTooLate(pickupLocal: string | null | undefined, nowMs: nu
 }
 
 /** 2.4: the note before the purchase while the licence is under review. */
-export function pendingOrderText(deadline: string): string {
-  return `Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. ${deadline} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.`;
+export function pendingOrderText(deadline: string, t: TFn = trT): string {
+  return t('Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. {date} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.', { date: deadline });
 }
 
-function rejectedLine(reason: string | null | undefined): string {
+function rejectedLine(reason: string | null | undefined, t: TFn): string {
   const r = (reason ?? '').trim().replace(/[.\s]+$/, '');
-  return r ? `Ehliyetiniz onaylanmadı: ${r}. Yeniden yükleyin.` : 'Ehliyetiniz onaylanmadı. Yeniden yükleyin.';
+  return r ? t('Ehliyetiniz onaylanmadı: {reason}. Yeniden yükleyin.', { reason: r }) : t('Ehliyetiniz onaylanmadı. Yeniden yükleyin.');
 }
 
 /**
@@ -103,49 +105,50 @@ function rejectedLine(reason: string | null | undefined): string {
  * not known (`undefined` licence never blocks, the server decides).
  */
 export function licenceOrderNote(licence: LicenceLike | null | undefined, pickupLocal: string | null | undefined,
-                                 nowMs: number = Date.now()): { text: string; blocked: boolean } | null {
+                                 nowMs: number = Date.now(), t: TFn = trT): { text: string; blocked: boolean } | null {
   if (licence === undefined) return null;
-  if (licence === null) return { text: LICENCE_REQUIRED_TEXT, blocked: true };
-  if (licence.status === 'REJECTED') return { text: rejectedLine(licence.rejectReason), blocked: true };
+  if (licence === null) return { text: t(LICENCE_REQUIRED_TEXT), blocked: true };
+  if (licence.status === 'REJECTED') return { text: rejectedLine(licence.rejectReason, t), blocked: true };
   if (licence.status === 'PENDING') {
-    if (pendingTooLate(pickupLocal, nowMs)) return { text: LICENCE_PENDING_LATE_TEXT, blocked: true };
-    return { text: pendingOrderText(licenceDeadlineText(pickupLocal)), blocked: false };
+    if (pendingTooLate(pickupLocal, nowMs)) return { text: t(LICENCE_PENDING_LATE_TEXT), blocked: true };
+    return { text: pendingOrderText(licenceDeadlineText(pickupLocal), t), blocked: false };
   }
   return null;
 }
 
 /** 2.2: said before deleting the licence while a rental waits for it; null when none waits. */
-export function deleteLicenceWarning(licence: LicenceLike | null | undefined): string | null {
-  const n = licence?.waitingRentals ?? 0;
-  if (n <= 0) return null;
-  const when = licence?.nearestDeadline ? formatIstanbul(Date.parse(licence.nearestDeadline)) : '';
-  const which = n === 1 ? 'Ehliyet onayı bekleyen bir araç kiralamanız var.' : `Ehliyet onayı bekleyen ${n} araç kiralamanız var.`;
-  return `${which} Ehliyetinizi silerseniz${when ? ` ve ${when} tarihine kadar` : ''} yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.`;
+export function deleteLicenceWarning(licence: LicenceLike | null | undefined, t: TFn = trT): string | null {
+  const count = licence?.waitingRentals ?? 0;
+  if (count <= 0) return null;
+  const date = licence?.nearestDeadline ? formatIstanbul(Date.parse(licence.nearestDeadline)) : '';
+  return date
+    ? t('Ehliyet onayı bekleyen {count} araç kiralamanız var. Ehliyetinizi silerseniz ve {date} tarihine kadar yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.', { count, date })
+    : t('Ehliyet onayı bekleyen {count} araç kiralamanız var. Ehliyetinizi silerseniz yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.', { count });
 }
 
 /** 2.4: line of a car order item or a partner rental. Null when the licence is not (or no longer) the matter. */
-export function rentalLicenceText(rental: RentalLicenceLike | null | undefined): string | null {
+export function rentalLicenceText(rental: RentalLicenceLike | null | undefined, t: TFn = trT): string | null {
   if (!rental) return null;
   if (rental.cancelReason === 'LICENCE_DEADLINE') {
-    return 'Ehliyet teslimden 24 saat öncesine kadar onaylanmadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.';
+    return t('Ehliyet teslimden 24 saat öncesine kadar onaylanmadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.');
   }
   if (rental.cancelReason === 'LICENCE_CHECK_FAILED') {
-    return 'Onaylanan ehliyet bu aracın koşullarını karşılamadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.';
+    return t('Onaylanan ehliyet bu aracın koşullarını karşılamadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.');
   }
   if (!rental.licencePending) return null;
-  const when = rental.licenceDeadlineAt ? formatIstanbul(Date.parse(rental.licenceDeadlineAt)) : '';
-  return when
-    ? `${LICENCE_WAITING_LABEL}. ${when} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.`
-    : `${LICENCE_WAITING_LABEL}.`;
+  const date = rental.licenceDeadlineAt ? formatIstanbul(Date.parse(rental.licenceDeadlineAt)) : '';
+  return date
+    ? t('Ehliyet onayı bekleniyor. {date} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.', { date })
+    : t('Ehliyet onayı bekleniyor.');
 }
 
 /** Hours (rounded down) and minutes left until a deadline, "2 gün 4 saat" / "5 saat 10 dk" / "Süre doldu". */
-export function timeLeftText(deadlineIso: string | null | undefined, nowMs: number = Date.now()): string {
-  const t = Date.parse(deadlineIso ?? '');
-  if (!Number.isFinite(t)) return '';
-  const min = Math.floor((t - nowMs) / 60000);
-  if (min <= 0) return 'Süre doldu';
-  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
-  if (d > 0) return `${d} gün ${h} saat`;
-  return h > 0 ? `${h} saat ${m} dk` : `${m} dk`;
+export function timeLeftText(deadlineIso: string | null | undefined, nowMs: number = Date.now(), t: TFn = trT): string {
+  const at = Date.parse(deadlineIso ?? '');
+  if (!Number.isFinite(at)) return '';
+  const min = Math.floor((at - nowMs) / 60000);
+  if (min <= 0) return t('Süre doldu');
+  const days = Math.floor(min / 1440), hours = Math.floor((min % 1440) / 60), minutes = min % 60;
+  if (days > 0) return t('{days} gün {hours} saat', { days, hours });
+  return hours > 0 ? t('{hours} saat {minutes} dk', { hours, minutes }) : t('{minutes} dk', { minutes });
 }

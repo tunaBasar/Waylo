@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { trT, type TFn } from '@/lib/i18n';
 
 export type LicenceStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -53,13 +54,13 @@ export function isLicenceCode(code: string | null | undefined): boolean {
   return !!code && LICENCE_CODES.includes(code);
 }
 
-export function statusLabel(status: LicenceStatus): string {
-  return status === 'APPROVED' ? 'Onaylandı' : status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor';
+export function statusLabel(status: LicenceStatus, t: TFn = trT): string {
+  return t(status === 'APPROVED' ? 'Onaylandı' : status === 'REJECTED' ? 'Reddedildi' : 'Onay bekliyor');
 }
 
-function rejectedText(reason: string | null | undefined): string {
+function rejectedText(reason: string | null | undefined, t: TFn = trT): string {
   const r = (reason ?? '').trim().replace(/[.\s]+$/, '');
-  return r ? `Ehliyetiniz onaylanmadı: ${r}. Yeniden yükleyin.` : 'Ehliyetiniz onaylanmadı. Yeniden yükleyin.';
+  return r ? t('Ehliyetiniz onaylanmadı: {reason}. Yeniden yükleyin.', { reason: r }) : t('Ehliyetiniz onaylanmadı. Yeniden yükleyin.');
 }
 
 /** PERSONA-FIXES 9.5: card line for a signed-in person without an approved licence. */
@@ -72,10 +73,10 @@ export function needsLicence(licence: { status: LicenceStatus } | null | undefin
 }
 
 /** PERSONA-FIXES 9.5: the explanation "Kirala" opens before anything is sent. */
-export function licenceGateText(licence: { status: LicenceStatus; rejectReason?: string | null } | null | undefined): string {
-  if (licence?.status === 'PENDING') return LICENCE_PENDING_TEXT;
-  if (licence?.status === 'REJECTED') return rejectedText(licence.rejectReason);
-  return 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
+export function licenceGateText(licence: { status: LicenceStatus; rejectReason?: string | null } | null | undefined, t: TFn = trT): string {
+  if (licence?.status === 'PENDING') return t(LICENCE_PENDING_TEXT);
+  if (licence?.status === 'REJECTED') return rejectedText(licence.rejectReason, t);
+  return t('Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.');
 }
 
 /** Text of DRIVER_LICENCE_PENDING: since DECISIONS-3112 2.1 only when the pickup is within 24 hours (also the cart's
@@ -83,22 +84,27 @@ export function licenceGateText(licence: { status: LicenceStatus; rejectReason?:
 export const LICENCE_PENDING_TEXT = 'Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.';
 
 /** Order error code -> contract text, or null when it is not a licence error. TOO_YOUNG keeps the server text. */
-export function licenceErrorMessage(code: string | null | undefined, serverMessage?: string | null): string | null {
+export function licenceErrorMessage(code: string | null | undefined, serverMessage?: string | null, t: TFn = trT): string | null {
   const msg = serverMessage ?? '';
   switch (code) {
-    case 'DRIVER_LICENCE_REQUIRED': return 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
-    case 'DRIVER_LICENCE_PENDING': return LICENCE_PENDING_TEXT;
+    case 'DRIVER_LICENCE_REQUIRED': return t('Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.');
+    case 'DRIVER_LICENCE_PENDING': return t(LICENCE_PENDING_TEXT);
     case 'DRIVER_LICENCE_REJECTED': {
       const m = msg.match(/onaylanmad[ıi]:\s*(.+?)\.?\s*(Yeniden y[üu]kleyin\.?)?$/i);
-      return rejectedText(m ? m[1] : null);
+      return rejectedText(m ? m[1] : null, t);
     }
-    case 'DRIVER_LICENCE_EXPIRED': return 'Ehliyetinizin geçerlilik tarihi dönüş tarihinden önce bitiyor.';
-    case 'DRIVER_LICENCE_CLASS': return 'Bu araç için B sınıfı ehliyet gerekir.';
+    case 'DRIVER_LICENCE_EXPIRED': return t('Ehliyetinizin geçerlilik tarihi dönüş tarihinden önce bitiyor.');
+    case 'DRIVER_LICENCE_CLASS': return t('Bu araç için B sınıfı ehliyet gerekir.');
     case 'DRIVER_LICENCE_TOO_NEW': {
       const n = msg.match(/(\d+)\s*y[ıi]ll[ıi]k/i)?.[1] ?? msg.match(/\d+/)?.[0];
-      return n ? `Bu araç sınıfı için ehliyetiniz en az ${n} yıllık olmalı.` : (msg || 'Ehliyetiniz bu araç sınıfı için yeterince eski değil.');
+      return n ? t('Bu araç sınıfı için ehliyetiniz en az {count} yıllık olmalı.', { count: Number(n) }) : (msg && t === trT ? msg : t('Ehliyetiniz bu araç sınıfı için yeterince eski değil.'));
     }
-    case 'DRIVER_TOO_YOUNG': return msg || 'Şoför yaş min gerekliliği karşılanmıyor.';
+    // Turkish keeps the server text (contract); other languages never show it raw, the age is taken from it
+    case 'DRIVER_TOO_YOUNG': {
+      if (msg && t === trT) return msg;
+      const age = msg.match(/\d+/)?.[0];
+      return age ? t('Sürücü en az {count} yaşında olmalı.', { count: Number(age) }) : t('Şoför yaş min gerekliliği karşılanmıyor.');
+    }
     default: return null;
   }
 }

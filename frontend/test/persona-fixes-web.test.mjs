@@ -74,7 +74,7 @@ test('9.3 no e-ticket or QR after a cancellation', async () => {
 });
 
 test('8.5 and 9.5 licence: no dates means no sending, gate texts', async () => {
-  const l = await load('licence.ts', noApi);
+  const l = await load('licence.ts', s => noApi(s).replace(/^/, 'const trT = (s, v) => s.replace(/\\{(\\w+)\\}/g, (a, k) => (v && k in v ? String(v[k]) : a));\n'));
   const f = { fullName: 'Ayşe Yılmaz', licenceClass: 'B', birthDate: '', issueDate: '', expiryDate: '' };
   assert.equal(l.licenceDatesChosen(f), false);
   assert.equal(l.validateLicenceForm(f, new Date(2026, 11, 31)), 'Doğum, veriliş ve geçerlilik tarihini seçin.');

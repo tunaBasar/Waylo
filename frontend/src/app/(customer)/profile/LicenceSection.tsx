@@ -17,6 +17,7 @@ import {
   countryName, deleteLicenceWarning, formatIstanbul, isForeignCountry, licenceClassesFor, licenceClassLabel, pendingOrderText,
   FOREIGN_LICENCE_NOTE, FOREIGN_LICENCE_SOURCE_LABEL, FOREIGN_LICENCE_SOURCE_URL, LICENCE_COUNTRIES, LICENCE_EXTRA_FILE_LABEL,
 } from '@/lib/licence-wait';
+import { useT } from '@/lib/i18n-context';
 
 const INPUT = 'w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
 /** The oldest birth day that is still 18 or older today. */
@@ -40,6 +41,8 @@ export function LicenceSection() {
   const [busy, setBusy] = useState(false);
   const { error, attempt, setError } = useFormError();
   const [msg, setMsg] = useState('');
+  // error and msg hold the Turkish text (the field checks below read it), the screen shows it translated
+  const { t } = useT();
   const dateBad = (re: RegExp) => re.test(error);
 
   const load = useCallback(async () => {
@@ -106,92 +109,92 @@ export function LicenceSection() {
 
   return (
     <div id="ehliyet" className="bg-surface-container-lowest rounded-2xl shadow-sm p-5 space-y-3">
-      <h4 className="text-sm font-semibold text-on-surface">Ehliyet</h4>
-      {carSearch && <Link href={carSearch} data-testid="licence-back-to-search" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Araç aramanıza dönün</Link>}
-      {!loaded && <p className="text-xs text-on-surface-variant">Yükleniyor...</p>}
-      {loadError && <p className="text-xs text-error">{loadError}</p>}
+      <h4 className="text-sm font-semibold text-on-surface">{t('Ehliyet')}</h4>
+      {carSearch && <Link href={carSearch} data-testid="licence-back-to-search" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline">{t('Araç aramanıza dönün')}</Link>}
+      {!loaded && <p className="text-xs text-on-surface-variant">{t('Yükleniyor...')}</p>}
+      {loadError && <p className="text-xs text-error">{t(loadError)}</p>}
       {licence && (
         <div className="space-y-1">
-          <span className={`inline-block text-[10px] font-bold uppercase px-3 py-1 rounded-full ${tone}`}>{statusLabel(licence.status)}</span>
-          <p className="text-sm text-on-surface">{licence.fullName} · {licenceClassLabel(licence.licenceClass)} sınıfı · {countryName(licence.country)}</p>
-          <p className="text-xs text-on-surface-variant">Geçerlilik: {fmt(licence.expiryDate)}</p>
-          {licence.status === 'REJECTED' && licence.rejectReason && <p className="text-xs text-error">Ehliyetiniz onaylanmadı: {licence.rejectReason}</p>}
+          <span className={`inline-block text-[10px] font-bold uppercase px-3 py-1 rounded-full ${tone}`}>{statusLabel(licence.status, t)}</span>
+          <p className="text-sm text-on-surface">{t('{name} · {class} sınıfı · {country}', { name: licence.fullName, class: licenceClassLabel(licence.licenceClass, t), country: countryName(licence.country, t) })}</p>
+          <p className="text-xs text-on-surface-variant">{t('Geçerlilik: {date}', { date: fmt(licence.expiryDate) })}</p>
+          {licence.status === 'REJECTED' && licence.rejectReason && <p className="text-xs text-error">{t('Ehliyetiniz onaylanmadı: {reason}', { reason: licence.rejectReason })}</p>}
           {licence.status === 'PENDING' && <p className="text-xs text-on-surface-variant">{licence.nearestDeadline
-            ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline)))
-            : 'Ehliyetiniz inceleniyor. Teslime 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.'}</p>}
+            ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline)), t)
+            : t('Ehliyetiniz inceleniyor. Teslime 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.')}</p>}
         </div>
       )}
-      {loaded && !licence && !loadError && <p className="text-xs text-on-surface-variant">Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.</p>}
+      {loaded && !licence && !loadError && <p className="text-xs text-on-surface-variant">{t('Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.')}</p>}
 
       <div className="space-y-3">
-        <p className="text-xs font-medium text-on-surface">{licence ? 'Yeniden yükle' : 'Ehliyet bilgileri'}</p>
+        <p className="text-xs font-medium text-on-surface">{licence ? t('Yeniden yükle') : t('Ehliyet bilgileri')}</p>
         <div className="space-y-1">
-          <label htmlFor="lic-name" className="text-xs text-on-surface-variant">Ad soyad (ehliyetteki gibi)</label>
+          <label htmlFor="lic-name" className="text-xs text-on-surface-variant">{t('Ad soyad (ehliyetteki gibi)')}</label>
           <input id="lic-name" value={form.fullName} onChange={set('fullName')} maxLength={200} className={INPUT}
-            {...fieldErrorProps('lic-error', /^Ad soyad/.test(error) ? error : null)} />
+            {...fieldErrorProps('lic-error', /^Ad soyad/.test(error) ? t(error) : null)} />
         </div>
         <div className="space-y-1">
-          <label htmlFor="lic-country" className="text-xs text-on-surface-variant">Ehliyeti veren ülke</label>
+          <label htmlFor="lic-country" className="text-xs text-on-surface-variant">{t('Ehliyeti veren ülke')}</label>
           <select id="lic-country" value={form.country} className={INPUT}
             onChange={e => { const country = e.target.value; setForm(f => ({ ...f, country, licenceClass: licenceClassesFor(country).includes(f.licenceClass) ? f.licenceClass : 'B' })); }}>
-            {LICENCE_COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+            {LICENCE_COUNTRIES.map(c => <option key={c.code} value={c.code}>{t(c.name)}</option>)}
           </select>
         </div>
         {isForeignCountry(form.country) && (
           <p className="text-xs text-on-surface-variant" data-testid="licence-foreign-note">
-            {FOREIGN_LICENCE_NOTE}{' '}
-            <a href={FOREIGN_LICENCE_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">{FOREIGN_LICENCE_SOURCE_LABEL}</a>
+            {t(FOREIGN_LICENCE_NOTE)}{' '}
+            <a href={FOREIGN_LICENCE_SOURCE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">{t(FOREIGN_LICENCE_SOURCE_LABEL)}</a>
           </p>
         )}
         <div className="space-y-1">
-          <label htmlFor="lic-class" className="text-xs text-on-surface-variant">Sınıf</label>
+          <label htmlFor="lic-class" className="text-xs text-on-surface-variant">{t('Sınıf')}</label>
           <select id="lic-class" value={form.licenceClass} onChange={set('licenceClass')} className={INPUT}>
-            {licenceClassesFor(form.country).map(c => <option key={c} value={c}>{licenceClassLabel(c)}</option>)}
+            {licenceClassesFor(form.country).map(c => <option key={c} value={c}>{licenceClassLabel(c, t)}</option>)}
           </select>
         </div>
         <div className="space-y-1">
-          <DateField kind="birth" max={adultMax()} label="Doğum tarihi" id="lic-birth" placeholder={LICENCE_DATE_PLACEHOLDER} invalid={dateBad(/18|tarihler/) || (error === LICENCE_DATES_MISSING && !form.birthDate)} errorId="lic-error" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
+          <DateField kind="birth" max={adultMax()} label={t('Doğum tarihi')} id="lic-birth" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={dateBad(/18|tarihler/) || (error === LICENCE_DATES_MISSING && !form.birthDate)} errorId="lic-error" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <DateField kind="past" label="Veriliş tarihi" id="lic-issue" placeholder={LICENCE_DATE_PLACEHOLDER} invalid={dateBad(/^Veriliş|tarihler/) || (error === LICENCE_DATES_MISSING && !form.issueDate)} errorId="lic-error" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
+          <DateField kind="past" label={t('Veriliş tarihi')} id="lic-issue" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={dateBad(/^Veriliş|tarihler/) || (error === LICENCE_DATES_MISSING && !form.issueDate)} errorId="lic-error" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <DateField kind="expiry" label="Geçerlilik tarihi" id="lic-expiry" placeholder={LICENCE_DATE_PLACEHOLDER} invalid={dateBad(/^Geçerlilik|tarihler/) || (error === LICENCE_DATES_MISSING && !form.expiryDate)} errorId="lic-error" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
+          <DateField kind="expiry" label={t('Geçerlilik tarihi')} id="lic-expiry" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={dateBad(/^Geçerlilik|tarihler/) || (error === LICENCE_DATES_MISSING && !form.expiryDate)} errorId="lic-error" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <span className="text-xs text-on-surface-variant">Ön yüz</span>
-          <FileDrop label="Ön yüz" value={front} onChange={setFront} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
+          <span className="text-xs text-on-surface-variant">{t('Ön yüz')}</span>
+          <FileDrop label={t('Ön yüz')} value={front} onChange={setFront} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
         </div>
         <div className="space-y-1">
-          <span className="text-xs text-on-surface-variant">Arka yüz</span>
-          <FileDrop label="Arka yüz" value={back} onChange={setBack} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
+          <span className="text-xs text-on-surface-variant">{t('Arka yüz')}</span>
+          <FileDrop label={t('Arka yüz')} value={back} onChange={setBack} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
         </div>
         {isForeignCountry(form.country) && (
           <div className="space-y-1">
-            <span className="text-xs text-on-surface-variant">{LICENCE_EXTRA_FILE_LABEL}</span>
-            <FileDrop label={LICENCE_EXTRA_FILE_LABEL} value={extra} onChange={setExtra} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
+            <span className="text-xs text-on-surface-variant">{t(LICENCE_EXTRA_FILE_LABEL)}</span>
+            <FileDrop label={t(LICENCE_EXTRA_FILE_LABEL)} value={extra} onChange={setExtra} disabled={busy} accept={IMAGE_JPG_PNG_ACCEPT} />
           </div>
         )}
-        <p className="text-sm text-on-surface-variant">{LICENCE_KVKK_NOTE} <Link href="/yasal/gizlilik" target="_blank" className="font-semibold text-primary underline">Aydınlatma metni</Link></p>
-        <FormError id="lic-error" message={error} attempt={attempt} className="text-xs text-error" />
-        {msg && <p className="text-xs text-success">{msg}</p>}
+        <p className="text-sm text-on-surface-variant">{t(LICENCE_KVKK_NOTE)} <Link href="/yasal/gizlilik" target="_blank" className="font-semibold text-primary underline">{t('Aydınlatma metni')}</Link></p>
+        <FormError id="lic-error" message={error ? t(error) : error} attempt={attempt} className="text-xs text-error" />
+        {msg && <p className="text-xs text-success">{t(msg)}</p>}
         <button onClick={submit} disabled={busy || !licenceDatesChosen(form)}
           className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
-          {busy ? 'Yükleniyor...' : licence ? 'Yeniden yükle' : 'Ehliyeti yükle'}
+          {busy ? t('Yükleniyor...') : licence ? t('Yeniden yükle') : t('Ehliyeti yükle')}
         </button>
         {licence && confirmDelete && (
           <p role="alert" className="rounded-lg bg-warning-container px-3 py-2 text-xs text-on-warning-container" data-testid="licence-delete-warning">
-            {deleteLicenceWarning(licence)}
+            {deleteLicenceWarning(licence, t)}
           </p>
         )}
         {licence && (
           <button onClick={remove} disabled={busy}
             className="w-full min-h-11 py-2 rounded-xl bg-error-container text-on-error-container text-sm font-medium active:scale-[0.98] disabled:opacity-50">
-            {confirmDelete ? 'Yine de sil' : 'Ehliyet bilgilerimi sil'}
+            {confirmDelete ? t('Yine de sil') : t('Ehliyet bilgilerimi sil')}
           </button>
         )}
         {licence && confirmDelete && (
-          <button type="button" onClick={() => setConfirmDelete(false)} className="w-full min-h-11 text-sm font-medium underline">Vazgeç</button>
+          <button type="button" onClick={() => setConfirmDelete(false)} className="w-full min-h-11 text-sm font-medium underline">{t('Vazgeç')}</button>
         )}
       </div>
     </div>

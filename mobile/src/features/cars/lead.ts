@@ -1,12 +1,14 @@
+import { trT, type TFn } from '@/i18n/i18n';
+
 export const MIN_PICKUP_LEAD_MS = 2 * 3600 * 1000;
 export const PICKUP_LEAD_HINT = 'Alış zamanı en az 2 saat sonrası olmalı.';
 export const PICKUP_LEAD_TEXT = 'Alış zamanı en az 2 saat sonrası olmalı. Daha ileri bir saat veya tarih seçin.';
 
 /** Null when pickup is at least now + 2 h. */
-export function pickupLeadError(pickupAt: Date, nowMs: number): string | null {
-  const t = pickupAt.getTime();
-  if (Number.isNaN(t)) return 'Geçersiz tarih veya saat formatı.';
-  return t < nowMs + MIN_PICKUP_LEAD_MS ? PICKUP_LEAD_TEXT : null;
+export function pickupLeadError(pickupAt: Date, nowMs: number, t: TFn = trT): string | null {
+  const at = pickupAt.getTime();
+  if (Number.isNaN(at)) return t('Geçersiz tarih veya saat formatı.');
+  return at < nowMs + MIN_PICKUP_LEAD_MS ? t(PICKUP_LEAD_TEXT) : null;
 }
 
 /** Default pickup: the usual 7 days ahead at 10:00, never earlier than now + 2 h. */
@@ -16,8 +18,8 @@ export function defaultPickup(now: Date): Date {
   return d < min ? min : d;
 }
 
-export function carErrorMessage(err: unknown): string {
+export function carErrorMessage(err: unknown, t: TFn = trT): string {
   const e = err as { code?: string | null; message?: string } | null;
-  if (e?.code === 'INVALID_TIME') return PICKUP_LEAD_TEXT;
-  return e?.message || 'Teklifler alınamadı';
+  if (e?.code === 'INVALID_TIME') return t(PICKUP_LEAD_TEXT);
+  return e?.message || t('Teklifler alınamadı');
 }

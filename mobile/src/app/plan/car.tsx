@@ -39,6 +39,8 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
+import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign } from '@/i18n/ForeignPrice';
 
 /** pickupBranchId null = city mode (section 26.1): every branch of the hotel city, return at the pickup branch. */
 type Q = { pickupBranchId: string | null; pickupAt: string; returnAt: string; driverAge: number };
@@ -46,6 +48,7 @@ type Shown = CarOffer & Partial<Pick<CityCarOffer, 'companyName' | 'branchName'>
 
 /** Planner step 5: an optional rental car in the hotel city for the stay, then the cart. */
 export default function PlanCar() {
+  const { t } = useT();
   const router = useRouter();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
@@ -65,24 +68,24 @@ export default function PlanCar() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Araç kiralama" subtitle={stay ? `${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}` : undefined} onBack={back} />
+      <AppHeader title={t('Araç kiralama')} subtitle={stay ? `${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)}` : undefined} onBack={back} />
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <PlanSteps current="CAR" />
         <PackagePlanBanner />
         {!stay ? (
           <>
-            <Muted>Önce bir otel ve tarih seçin.</Muted>
-            <Button title="Tatil planına başla" onPress={() => router.replace('/plan' as Href)} />
+            <Muted>{t('Önce bir otel ve tarih seçin.')}</Muted>
+            <Button title={t('Tatil planına başla')} onPress={() => router.replace('/plan' as Href)} />
           </>
         ) : (
           <>
-            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Araç kiralamak ister misiniz?</Text>
+            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Araç kiralamak ister misiniz?')}</Text>
             <View style={s.row}>
-              <View style={{ flex: 1 }}><Button title="Evet" kind={wants ? 'primary' : 'secondary'} onPress={() => setWants(true)} /></View>
-              <View style={{ flex: 1 }}><Button title="Araç istemiyorum" kind="secondary" onPress={goCart} /></View>
+              <View style={{ flex: 1 }}><Button title={t('Evet')} kind={wants ? 'primary' : 'secondary'} onPress={() => setWants(true)} /></View>
+              <View style={{ flex: 1 }}><Button title={t('Araç istemiyorum')} kind="secondary" onPress={goCart} /></View>
             </View>
             {wants ? <CarPart city={stay.hotel.city} checkIn={stay.checkIn} checkOut={stay.checkOut} onAdded={goCart} /> : null}
-            {wants ? <Button kind="secondary" title="Araç istemiyorum, sepete git" onPress={goCart} /> : null}
+            {wants ? <Button kind="secondary" title={t('Araç istemiyorum, sepete git')} onPress={goCart} /> : null}
           </>
         )}
       </ScrollView>
@@ -93,6 +96,7 @@ export default function PlanCar() {
 const nowMs = (): number => Date.now();
 
 function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: string; checkOut: string; onAdded: () => void }) {
+  const { t } = useT();
   const toast = useToast();
   const router = useRouter();
   const { color, type } = useTheme();
@@ -175,16 +179,16 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
     if (Number.isNaN(pd.getTime()) || Number.isNaN(rd.getTime())) return;
     const ageN = parseInt(age, 10) || 0;
     setPAt(pd); setRAt(rd); setMsg(null);
-    const err = pickupLeadError(pd, nowMs()) ?? validateRentalTimes(pd, rd);
-    setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
+    const err = pickupLeadError(pd, nowMs(), t) ?? validateRentalTimes(pd, rd);
+    setFormError(err ? t(err) : ageN < 18 ? t('Sürücü yaşı en az 18 olmalı.') : null);
     if (err || ageN < 18) return;
     run({ pickupBranchId: q?.pickupBranchId ?? branchId, pickupAt: isoLocalDateTime(pd), returnAt: isoLocalDateTime(rd), driverAge: ageN });
   }
 
   function search() {
-    const err = pickupLeadError(pAt, nowMs()) ?? validateRentalTimes(pAt, rAt);
+    const err = pickupLeadError(pAt, nowMs(), t) ?? validateRentalTimes(pAt, rAt);
     const ageN = parseInt(age, 10) || 0;
-    setFormError(err ?? (ageN < 18 ? 'Sürücü yaşı en az 18 olmalı.' : null));
+    setFormError(err ? t(err) : ageN < 18 ? t('Sürücü yaşı en az 18 olmalı.') : null);
     if (err || ageN < 18) return;
     setMsg(null);
     run({ pickupBranchId: branchId, pickupAt: isoLocalDateTime(pAt), returnAt: isoLocalDateTime(rAt), driverAge: ageN });
@@ -192,14 +196,14 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
 
   return (
     <View style={s.card}>
-      {done ? <Text style={[type.labelLg, { color: color.success }]}>Bu konaklama için araç sepette</Text> : null}
+      {done ? <Text style={[type.labelLg, { color: color.success }]}>{t('Bu konaklama için araç sepette')}</Text> : null}
       {trip && !timesEdited ? <FieldHint>{tripTimesNote({ pickupAt: pAt, returnAt: rAt, mode: trip.mode })}</FieldHint> : null}
       {!trip && !timesEdited && hasUntimedLeg(cart.items) ? <Muted>{DEFAULT_TIMES_NOTE}</Muted> : null}
-      <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText="Bu şehirde kiralama şubesi yok.">
+      <AsyncView<Branch[]> state={branches} isEmpty={(d) => d.length === 0} emptyText={t('Bu şehirde kiralama şubesi yok.')}>
         {(found) => (
           <>
-            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Alış ve teslim şubesi</Text>
-            {[{ id: null, text: `${ALL_BRANCHES} · ${city}` }, ...arrivalFirst(found, arrival).map((b) => ({ id: b.id as string | null, text: `${b.name} · ${b.city}` }))].map((row) => {
+            <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Alış ve teslim şubesi')}</Text>
+            {[{ id: null, text: `${t(ALL_BRANCHES)} · ${city}` }, ...arrivalFirst(found, arrival).map((b) => ({ id: b.id as string | null, text: `${b.name} · ${b.city}` }))].map((row) => {
               const on = branchId === row.id;
               return (
                 <Pressable key={row.id ?? 'all'} accessibilityRole="radio" accessibilityLabel={row.text.replace(/ · /g, ', ')} accessibilityState={{ selected: on, checked: on }} onPress={() => setPicked(row.id)}
@@ -210,38 +214,38 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
                 </Pressable>
               );
             })}
-            {branchId === null ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{CITY_MODE_NOTE}</Text> : null}
+            {branchId === null ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(CITY_MODE_NOTE)}</Text> : null}
           </>
         )}
       </AsyncView>
       {list.length > 0 ? (
         <>
-          <DateField label="Alış" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { touched.current = true; setTimesEdited(true); setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
-          <DateField label="Teslim" mode="datetime" value={rAt} minimumDate={pAt} onChange={(d) => { touched.current = true; setTimesEdited(true); setRAt(d); }} />
-          {extraDayNote(pAt, rAt) ? <FieldHint>{extraDayNote(pAt, rAt)}</FieldHint> : null}
-          {formError ? null : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
-          <Field label="Sürücü yaşı" value={age} onChangeText={setAge} keyboardType="number-pad" />
+          <DateField label={t('Alış')} mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { touched.current = true; setTimesEdited(true); setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
+          <DateField label={t('Teslim')} mode="datetime" value={rAt} minimumDate={pAt} onChange={(d) => { touched.current = true; setTimesEdited(true); setRAt(d); }} />
+          {extraDayNote(pAt, rAt, t) ? <FieldHint>{extraDayNote(pAt, rAt, t)}</FieldHint> : null}
+          {formError ? null : <FieldHint>{t(PICKUP_LEAD_HINT)}</FieldHint>}
+          <Field label={t('Sürücü yaşı')} value={age} onChangeText={setAge} keyboardType="number-pad" />
           <FieldError message={formError} />
-          <Button title="Araçları göster" onPress={search} />
+          <Button title={t('Araçları göster')} onPress={search} />
         </>
       ) : null}
       {showHours ? (
         <View style={s.offer} accessibilityRole="alert">
-          <Text style={[type.titleMd, { color: color.onSurface }]}>Seçtiğiniz saatte şube kapalı</Text>
-          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{hoursLine(win)}</Text>
+          <Text style={[type.titleMd, { color: color.onSurface }]}>{t('Seçtiğiniz saatte şube kapalı')}</Text>
+          <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{hoursLine(win, t)}</Text>
           <Button kind="secondary" title={pickupFix && returnFix && timeText(pickupFix) !== timeText(returnFix)
-            ? `Alış ${timeText(pickupFix)}, teslim ${timeText(returnFix)} olarak değiştir`
-            : fixButtonText(timeText((pickupFix ?? returnFix) as Date))} onPress={applyFix} />
+            ? t('Alış {pickup}, teslim {time} olarak değiştir', { pickup: timeText(pickupFix), time: timeText(returnFix) })
+            : fixButtonText(timeText((pickupFix ?? returnFix) as Date), t)} onPress={applyFix} />
         </View>
       ) : null}
       {q ? <CarLicenceOrderNote pickups={[q.pickupAt]} /> : null}
       {q ? (
         <AsyncView<Shown[]> state={offers} isEmpty={(d) => d.length === 0 && unavailableList.length === 0}
-          emptyText={q.pickupBranchId ? 'Bu tarihlerde araç bulunamadı.' : cityEmptyText(city)}>
+          emptyText={q.pickupBranchId ? t('Bu tarihlerde araç bulunamadı.') : cityEmptyText(city, t)}>
           {(found) => {
             const shown = applyCarFilters(found, filters);
             return (<>
-            {found.length === 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.</Text> : null}
+            {found.length === 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.')}</Text> : null}
             {found.length > 0 ? (
               <>
                 <CarFilterBar value={filters} onChange={setFilters} companies={carCompanyCounts(found)}
@@ -255,20 +259,21 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
             <View key={`${o.pickupBranchId}-${o.category}-${o.transmission}-${i}`} style={s.offer}>
               {where ? <Text style={[type.labelLg, { color: color.primary }]}>{where}</Text> : null}
               <Text style={[type.titleMd, { color: color.onSurface }]}>{carModelText(o.exampleModel)}</Text>
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(o)}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(o, t)}</Text>
               <View style={s.rowBetween}>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${o.chargeableDays} gün × `}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('{count} gün × ', { count: o.chargeableDays })}</Text>
                 <Price amount={o.dailyRate} currency={o.currency} size="sm" />
               </View>
               <View style={s.rowBetween}>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Toplam</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Toplam')}</Text>
                 <Price amount={o.totalAmount} currency={o.currency} />
               </View>
+              {o.currency === 'TRY' ? <ApproxForeign amount={o.totalAmount} /> : null}
               <View style={s.rowBetween}>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Depozito</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Depozito')}</Text>
                 <Price amount={o.depositAmount} currency={o.currency} size="sm" />
               </View>
-              <Button title="Aracı ekle" onPress={() => {
+              <Button title={t('Aracı ekle')} onPress={() => {
                 if (!user) { setReturnTo('/plan/car'); router.navigate('/(auth)/login'); return; }
                 const ok = cart.add({
                   vertical: 'CAR', label: carModelText(o.exampleModel), detail: rentalDetail(q.pickupAt, q.returnAt, o.branchName ?? null), amount: o.totalAmount, currency: o.currency,
@@ -283,19 +288,19 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
             })}
             {unavailableList.length > 0 ? (
               <>
-                {found.length > 0 ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde dolu olanlar</Text> : null}
+                {found.length > 0 ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Bu tarihlerde dolu olanlar')}</Text> : null}
                 {unavailableList.map((u) => {
                   const w = freeWindow(u);
                   return (
                     <View key={`na-${u.category}-${u.transmission}`} style={s.offer}>
                       <Text style={[type.titleMd, { color: color.onSurface }]}>{carModelText(u.exampleModel)}</Text>
-                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(u)}</Text>
+                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{carSpecLine(u, t)}</Text>
                       <View style={s.rowBetween}>
-                        <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Günlük</Text>
+                        <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Günlük')}</Text>
                         <Price amount={u.dailyRate} currency={u.currency} size="sm" />
                       </View>
-                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{unavailableNote(u)}</Text>
-                      {w ? <Button kind="secondary" title="Bu tarihleri ara" onPress={() => searchFree(w.pickupAt, w.returnAt)} /> : null}
+                      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{unavailableNote(u, t)}</Text>
+                      {w ? <Button kind="secondary" title={t('Bu tarihleri ara')} onPress={() => searchFree(w.pickupAt, w.returnAt)} /> : null}
                     </View>
                   );
                 })}

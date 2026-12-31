@@ -20,9 +20,11 @@ import { fitCarTimes, fixButtonText, hoursLine, hoursWindow, timeFix, type Hours
 import { carModelText } from '@/lib/cart-display';
 import { useCartItems, usePlan } from '../usePlan';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
+import { useT } from '@/lib/i18n-context';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
 const TIME_SLOTS = generateTimeSlots();
-const money = (v: number, c: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: c }).format(v);
+const money = (v: number, c: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency: c }).format(v);
 const field = 'w-full rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface min-h-11';
 const lbl = 'mb-1 block text-xs font-medium text-on-surface-variant';
 /** Branch select value of the city mode (SEARCH-DISCOVERY-CONTRACT.md section 26.1); never sent as a branch id. */
@@ -34,6 +36,8 @@ interface Times { pickupDate: string; pickupTime: string; returnDate: string; re
 
 /** Opens directly on the car search: every branch of the destination (city mode), stay dates prefilled, searched once on load. */
 export default function PlanCarPage() {
+  // `t` is the times of the form here; the error texts stay Turkish in the state and are translated where they show
+  const { t: tr, locale } = useT();
   const { plan, loaded } = usePlan();
   const cart = useCartItems();
   const [branches, setBranches] = useState<{ city: string; list: PlanBranch[]; error: string | null } | null>(null);
@@ -129,8 +133,8 @@ export default function PlanCarPage() {
   if (!plan?.hotel || !checkIn || !checkOut || !t) {
     return (
       <div className="py-16 text-center">
-        <p className="text-sm text-on-surface-variant">Önce bir otel ve tarih seçin.</p>
-        <Link href="/" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">Tatil planına başla</Link>
+        <p className="text-sm text-on-surface-variant">{tr('Önce bir otel ve tarih seçin.')}</p>
+        <Link href="/" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">{tr('Tatil planına başla')}</Link>
       </div>
     );
   }
@@ -156,73 +160,73 @@ export default function PlanCarPage() {
       <PackagePlanBanner preset={preset} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/plan/transport" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Ulaşıma dön
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> {tr('Ulaşıma dön')}
         </Link>
-        <Link href="/plan/transport" className="inline-flex min-h-11 items-center text-sm text-on-surface-variant underline underline-offset-4 hover:text-on-surface">Araç istemiyorum</Link>
+        <Link href="/plan/transport" className="inline-flex min-h-11 items-center text-sm text-on-surface-variant underline underline-offset-4 hover:text-on-surface">{tr('Araç istemiyorum')}</Link>
       </div>
 
       <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4">
-        <h2 className="text-xl text-on-surface">Araç kirala · {hotel.city}</h2>
+        <h2 className="text-xl text-on-surface">{tr('Araç kirala · {city}', { city: hotel.city })}</h2>
         <p className="mt-1 text-sm font-semibold text-on-surface">{hotel.name}</p>
         <p className="num text-xs text-on-surface-variant">{stayText(checkIn, checkOut)}</p>
-        {carInCart(cart, checkIn, checkOut) && <p className="mt-1 text-xs font-bold text-primary">Bu konaklama için araç sepette</p>}
+        {carInCart(cart, checkIn, checkOut) && <p className="mt-1 text-xs font-bold text-primary">{tr('Bu konaklama için araç sepette')}</p>}
       </div>
 
       <form onSubmit={search} className="grid gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="sm:col-span-2 lg:col-span-3">
-          {!list && <p className="text-sm text-on-surface-variant">Şubeler yükleniyor...</p>}
-          {list?.error && <p className="text-sm text-error">{list.error}</p>}
-          {list && !list.error && list.list.length === 0 && <p className="text-sm text-on-surface-variant">Bu şehirde araç kiralama şubesi yok.</p>}
+          {!list && <p className="text-sm text-on-surface-variant">{tr('Şubeler yükleniyor...')}</p>}
+          {list?.error && <p className="text-sm text-error">{tr(list.error)}</p>}
+          {list && !list.error && list.list.length === 0 && <p className="text-sm text-on-surface-variant">{tr('Bu şehirde araç kiralama şubesi yok.')}</p>}
           {list && list.list.length > 0 && (
-            <label><span className={lbl}>Şube</span>
+            <label><span className={lbl}>{tr('Şube')}</span>
               <select value={branch} onChange={e => setBranchId(e.target.value)} className={field}
                 aria-describedby={branch === ALL_BRANCHES ? 'plan-car-city-note' : undefined}>
-                <option value={ALL_BRANCHES}>Tüm şubeler</option>
-                {list.list.map(b => <option key={b.id} value={b.id}>{b.id === preset?.carBranchId ? `${b.name} (Pakette)` : b.name}</option>)}
+                <option value={ALL_BRANCHES}>{tr('Tüm şubeler')}</option>
+                {list.list.map(b => <option key={b.id} value={b.id}>{b.id === preset?.carBranchId ? tr('{name} (Pakette)', { name: b.name }) : b.name}</option>)}
               </select>
             </label>
           )}
           {list && list.list.length > 0 && branch === ALL_BRANCHES && (
-            <p id="plan-car-city-note" className="mt-1 text-xs text-on-surface-variant">Aracı aldığınız şubeye teslim edersiniz.</p>
+            <p id="plan-car-city-note" className="mt-1 text-xs text-on-surface-variant">{tr('Aracı aldığınız şubeye teslim edersiniz.')}</p>
           )}
         </div>
-        <DateField kind="travel" label="Alış tarihi" value={t.pickupDate} onChange={v => setT({ pickupDate: v })} />
-        <label><span className={lbl}>Alış saati</span>
+        <DateField kind="travel" label={tr('Alış tarihi')} value={t.pickupDate} onChange={v => setT({ pickupDate: v })} />
+        <label><span className={lbl}>{tr('Alış saati')}</span>
           <select value={t.pickupTime} onChange={e => setT({ pickupTime: e.target.value })} className={`${field} num`}>
             {TIME_SLOTS.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
-        <label><span className={lbl}>Sürücü yaşı</span>
+        <label><span className={lbl}>{tr('Sürücü yaşı')}</span>
           <input type="number" min={18} max={99} value={driverAge} onChange={e => setDriverAge(e.target.value)} className={field}
-            {...fieldErrorProps('car-form-error', /^Sürücü yaşı/.test(error) ? error : null)} /></label>
-        <DateField kind="travel" label="Teslim tarihi" value={t.returnDate} onChange={v => setT({ returnDate: v })} min={t.pickupDate} />
-        <label><span className={lbl}>Teslim saati</span>
+            {...fieldErrorProps('car-form-error', /^Sürücü yaşı/.test(error) ? tr(error) : null)} /></label>
+        <DateField kind="travel" label={tr('Teslim tarihi')} value={t.returnDate} onChange={v => setT({ returnDate: v })} min={t.pickupDate} />
+        <label><span className={lbl}>{tr('Teslim saati')}</span>
           <select value={t.returnTime} onChange={e => setT({ returnTime: e.target.value })} className={`${field} num`}>
             {TIME_SLOTS.map(s => <option key={s} value={s}>{s}</option>)}</select></label>
         <div className="flex items-end">
           <button disabled={loading || !hasBranches} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary disabled:opacity-50">
-            {loading ? 'Aranıyor...' : 'Araçları göster'}</button>
+            {loading ? tr('Aranıyor...') : tr('Araçları göster')}</button>
         </div>
-        <FormError id="car-form-error" message={error} attempt={attempt} className="text-sm text-error sm:col-span-2 lg:col-span-3" />
+        <FormError id="car-form-error" message={error ? tr(error) : error} attempt={attempt} className="text-sm text-error sm:col-span-2 lg:col-span-3" />
       </form>
 
       {showHours && (
         <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4" data-testid="car-hours-card" role="status">
-          <p className="text-sm font-semibold text-on-surface">Seçtiğiniz saatte şube kapalı</p>
-          <p className="num mt-1 text-sm text-on-surface-variant">{hoursLine(win)}</p>
+          <p className="text-sm font-semibold text-on-surface">{tr('Seçtiğiniz saatte şube kapalı')}</p>
+          <p className="num mt-1 text-sm text-on-surface-variant">{hoursLine(win, tr)}</p>
           <button type="button" onClick={applyFix} data-testid="car-hours-fix"
             className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg bg-secondary-container px-4 py-2 text-sm font-medium text-on-secondary-container">
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
             <span className="num">{pickupFix && returnFix && pickupFix !== returnFix
-              ? `Alış ${pickupFix}, teslim ${returnFix} olarak değiştir`
-              : fixButtonText((pickupFix ?? returnFix) as string)}</span>
+              ? tr('Alış {pickup}, teslim {time} olarak değiştir', { pickup: pickupFix, time: returnFix })
+              : fixButtonText((pickupFix ?? returnFix) as string, tr)}</span>
           </button>
         </div>
       )}
       {offers && searched && cityResult && offers.length === 0 && (
-        <p className="py-8 text-center text-sm text-on-surface-variant" data-testid="car-city-empty">{cityEmptyText(city)}</p>
+        <p className="py-8 text-center text-sm text-on-surface-variant" data-testid="car-city-empty">{cityEmptyText(city, tr)}</p>
       )}
-      {offers && searched && !cityResult && offers.length === 0 && unavailable.length === 0 && <p className="py-8 text-center text-sm text-on-surface-variant">Bu tarihlerde uygun araç bulunamadı.</p>}
+      {offers && searched && !cityResult && offers.length === 0 && unavailable.length === 0 && <p className="py-8 text-center text-sm text-on-surface-variant">{tr('Bu tarihlerde uygun araç bulunamadı.')}</p>}
       {offers && searched && offers.length === 0 && unavailable.length > 0 && (
-        <p className="text-sm text-on-surface-variant" data-testid="car-no-offers">Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.</p>
+        <p className="text-sm text-on-surface-variant" data-testid="car-no-offers">{tr('Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.')}</p>
       )}
       {offers && searched && cityResult && offers.length > 0 && (
         <CarFilterBar value={filters} onChange={setFilters} offers={offers as CityCarOffer[]} shown={shown.length} />
@@ -240,11 +244,11 @@ export default function PlanCarPage() {
               <div>
                 <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-on-surface">{carModelText(o.exampleModel)}
                   {preset?.carBranchId === o.pickupBranchId && (!preset.carCategory || preset.carCategory === o.category) && <PackageBadge />}</h4>
-                <p className="text-xs text-on-surface-variant">{CATEGORY_LABEL[o.category]} · {TRANSMISSION_LABEL[o.transmission]} · {FUEL_LABEL[o.fuelType]} · {o.seatCount} koltuk</p>
+                <p className="text-xs text-on-surface-variant">{tr('{category} · {transmission} · {fuel} · {count} koltuk', { category: tr(CATEGORY_LABEL[o.category]), transmission: tr(TRANSMISSION_LABEL[o.transmission]), fuel: tr(FUEL_LABEL[o.fuelType]), count: o.seatCount })}</p>
               </div>
-              <span className="num-strong text-base text-primary">{money(o.totalAmount, o.currency)}</span>
+              <span className="num-strong text-base text-primary">{money(o.totalAmount, o.currency, locale)}{o.currency === 'TRY' && <> <ApproxForeign amount={o.totalAmount} /></>}</span>
             </div>
-            <p className="mt-1 text-xs text-on-surface-variant">{o.chargeableDays} gün · Depozito <span className="num">{money(o.depositAmount, o.currency)}</span> · En az {o.minDriverAge} yaş, {o.minLicenseYears} yıl ehliyet</p>
+            <p className="mt-1 text-xs text-on-surface-variant">{tr('{count} gün · Depozito {amount} · En az {age} yaş, {years} yıl ehliyet', { count: o.chargeableDays, amount: money(o.depositAmount, o.currency, locale), age: o.minDriverAge, years: o.minLicenseYears })}</p>
             <div className="mt-3 flex justify-end">
               <AddToCartButton build={() => ({
                 vertical: 'CAR', label: `${carModelText(o.exampleModel)}, ${formatLocalDateTime(pickupAt)} - ${formatLocalDateTime(returnAt)}`, amount: o.totalAmount,
@@ -260,12 +264,12 @@ export default function PlanCarPage() {
       })}
 
       {offers && searched && unavailable.length > 0 && (
-        <CarUnavailableCards items={unavailable} title={offers.length > 0 ? 'Bu tarihlerde dolu olanlar' : undefined}
+        <CarUnavailableCards items={unavailable} title={offers.length > 0 ? tr('Bu tarihlerde dolu olanlar') : undefined}
           onSearchDates={w => { const next: Times = { ...searched, ...w }; setTimes(next); void runSearch(branch, next, driverAge); }} />
       )}
 
       <div className="flex justify-end">
-        <Link href="/cart" className="flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-on-primary">Sepete git</Link>
+        <Link href="/cart" className="flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-on-primary">{tr('Sepete git')}</Link>
       </div>
     </div>
   );

@@ -4,6 +4,10 @@
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Same shape as TFn of the i18n module (kept local so this file stays import-free and identical on both surfaces). */
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (all, k: string) => (values && k in values ? String(values[k]) : all));
+
 /** Charged days between pickup and return: every started 24 hours counts. */
 export function rentalDays(pickupAt: Date, returnAt: Date): number {
   const ms = returnAt.getTime() - pickupAt.getTime();
@@ -18,11 +22,12 @@ const p2 = (n: number): string => String(n).padStart(2, '0');
  * "6 gün ücretlenir. 30.01 saat 09:30 veya öncesinde bırakırsanız 5 gün ödersiniz."
  * (no Turkish suffix after the hour, it would have to fit the number).
  */
-export function extraDayNote(pickupAt: Date, returnAt: Date): string | null {
+export function extraDayNote(pickupAt: Date, returnAt: Date, t: TFn = trT): string | null {
   const days = rentalDays(pickupAt, returnAt);
   const minutes = Math.round((returnAt.getTime() - pickupAt.getTime()) / 60000);
   if (days < 2 || minutes % 1440 === 0) return null;
   const latest = new Date(pickupAt.getTime() + (days - 1) * DAY_MS);
-  const when = `${p2(latest.getDate())}.${p2(latest.getMonth() + 1)} saat ${p2(latest.getHours())}:${p2(latest.getMinutes())}`;
-  return `${days} gün ücretlenir. ${when} veya öncesinde bırakırsanız ${days - 1} gün ödersiniz.`;
+  const date = `${p2(latest.getDate())}.${p2(latest.getMonth() + 1)}`;
+  const time = `${p2(latest.getHours())}:${p2(latest.getMinutes())}`;
+  return t('{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.', { count: days, date, time, days: days - 1 });
 }

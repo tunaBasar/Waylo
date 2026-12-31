@@ -8,6 +8,10 @@
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE, connectionErrorText } from './api';
 import type { Category, Transmission, FuelType, DocumentStatus, RentalStatus } from './partner-car';
 import type { Rental as PartnerRental } from './partner-car';
+import type { TFn } from './i18n';
+
+/** Turkish default of the texts below (no runtime import, the node tests load this file alone). */
+const trT: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (all, k: string) => (values && k in values ? String(values[k]) : all));
 
 // ── API response types ──────────────────────────────────────────────────────
 
@@ -197,10 +201,10 @@ export function dayMonthYear(iso: string): string {
 }
 
 /** Note under an unavailable car card. */
-export function unavailableNote(u: Pick<CarUnavailable, 'reason' | 'minDriverAge' | 'freeFrom' | 'freeUntil'>): string {
-  if (u.reason === 'DRIVER_TOO_YOUNG') return `Sürücü yaşı en az ${u.minDriverAge ?? 18} olmalı.`;
-  if (u.freeFrom && u.freeUntil) return `Bu tarihlerde dolu. ${dayMonth(u.freeFrom)} - ${dayMonth(u.freeUntil)} arası müsait.`;
-  return 'Bu tarihlerde dolu.';
+export function unavailableNote(u: Pick<CarUnavailable, 'reason' | 'minDriverAge' | 'freeFrom' | 'freeUntil'>, t: TFn = trT): string {
+  if (u.reason === 'DRIVER_TOO_YOUNG') return t('Sürücü yaşı en az {count} olmalı.', { count: u.minDriverAge ?? 18 });
+  if (u.freeFrom && u.freeUntil) return t('Bu tarihlerde dolu. {from} - {to} arası müsait.', { from: dayMonth(u.freeFrom), to: dayMonth(u.freeUntil) });
+  return t('Bu tarihlerde dolu.');
 }
 
 /** The free stretch as form values, or null when there is none. */
@@ -346,11 +350,11 @@ export const MIN_PICKUP_LEAD_MS = 2 * 3600 * 1000;
  * Client-side check of the 2 hour lead time, so the customer sees why instead of the generic INVALID_TIME text.
  * `pickupAt` is the offsetless local datetime of the form (browser local time); returns null when it is fine.
  */
-export function pickupLeadError(pickupAt: string, nowMs: number): string | null {
-  const t = new Date(pickupAt).getTime();
-  if (Number.isNaN(t)) return 'Geçersiz tarih veya saat formatı.';
-  if (t < nowMs + MIN_PICKUP_LEAD_MS) {
-    return 'Gidiş zamanı en az 2 saat sonrası olmalı. Daha ileri bir saat veya tarih seçin.';
+export function pickupLeadError(pickupAt: string, nowMs: number, t: TFn = trT): string | null {
+  const at = new Date(pickupAt).getTime();
+  if (Number.isNaN(at)) return t('Geçersiz tarih veya saat formatı.');
+  if (at < nowMs + MIN_PICKUP_LEAD_MS) {
+    return t('Gidiş zamanı en az 2 saat sonrası olmalı. Daha ileri bir saat veya tarih seçin.');
   }
   return null;
 }
@@ -372,25 +376,25 @@ export function formatLocalDateTime(iso: string | null | undefined): string {
 }
 
 /** Map a backend error (the error itself or just its code) to a Turkish user-facing message; a connection problem says so first. */
-export function errorToMessage(err: unknown, fallback: string): string {
+export function errorToMessage(err: unknown, fallback: string, t: TFn = trT): string {
   const conn = connectionErrorText(err);
-  if (conn) return conn;
+  if (conn) return t(conn);
   const code = typeof err === 'string' ? err : (err as { code?: string | null } | null)?.code;
   switch (code) {
     case 'NO_VEHICLE_AVAILABLE':
-      return 'Seçilen tarihlerde müsait araç bulunamadı.';
+      return t('Seçilen tarihlerde müsait araç bulunamadı.');
     case 'DRIVER_TOO_YOUNG':
-      return 'Şoför yaş min gerekliliği karşılanmıyor.';
+      return t('Şoför yaş min gerekliliği karşılanmıyor.');
     case 'OUTSIDE_BRANCH_HOURS':
-      return 'Seçilen saat şube çalışma saatleri dışında.';
+      return t('Seçilen saat şube çalışma saatleri dışında.');
     case 'INVALID_TIME':
-      return 'Geçersiz tarih veya saat formatı.';
+      return t('Geçersiz tarih veya saat formatı.');
     case 'ROUTE_NOT_OFFERED':
-      return 'Giden-dönüş rotası için araç kiralama teklifi bulunmuyor.';
+      return t('Giden-dönüş rotası için araç kiralama teklifi bulunmuyor.');
     case 'COMMISSION_RATE_MISSING':
-      return SALES_CLOSED_MESSAGE;
+      return t(SALES_CLOSED_MESSAGE);
     case 'ADMIN_CANNOT_PURCHASE':
-      return ADMIN_CANNOT_PURCHASE_MESSAGE;
+      return t(ADMIN_CANNOT_PURCHASE_MESSAGE);
     default:
       return fallback;
   }

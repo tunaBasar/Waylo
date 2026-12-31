@@ -1,5 +1,9 @@
 // Sort and filter the city car results (SEARCH-DISCOVERY-CONTRACT.md section 26): pure helpers, no I/O.
 // URL: sort=price|deposit, company=, transmission=, fuel=, category= (all repeated except sort).
+import type { TFn } from './i18n';
+
+/** Turkish default of the texts below (import-free at runtime, node tests load this file alone). */
+const trT: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (all, k: string) => (values && k in values ? String(values[k]) : all));
 
 export type CarSortKey = 'price' | 'deposit';
 
@@ -74,14 +78,14 @@ export function carOptions(items: CarRow[], field: 'transmission' | 'fuelType' |
 export const optionLabel = (o: { label?: string; name?: string; count: number }) => `${o.label ?? o.name} (${o.count})`;
 
 /** "16 araçtan 5 tanesi gösteriliyor"; "Bu filtrelerle sonuç yok." when filters hide everything. */
-export function carSummaryText(total: number, shown: number): string {
-  if (total > 0 && shown === 0) return 'Bu filtrelerle sonuç yok.';
-  return `${total} araçtan ${shown} tanesi gösteriliyor`;
+export function carSummaryText(total: number, shown: number, t: TFn = trT): string {
+  if (total > 0 && shown === 0) return t('Bu filtrelerle sonuç yok.');
+  return t('{total} araçtan {shown} tanesi gösteriliyor', { total, shown });
 }
 
 /** City mode without offers. */
-export const cityEmptyText = (city: string) =>
-  `Bu tarihlerde ${city} için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.`;
+export const cityEmptyText = (city: string, t: TFn = trT) =>
+  t('Bu tarihlerde {city} için müsait araç yok. Bir şube seçerseniz nedenlerini görürsünüz.', { city });
 
 export const isDefaultCar = (f: CarFilters) => f.sort === 'price' && f.companies.length === 0
   && f.transmissions.length === 0 && f.fuels.length === 0 && f.categories.length === 0;

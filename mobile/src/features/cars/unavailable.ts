@@ -1,4 +1,5 @@
 import type { CarUnavailable } from '@/api';
+import { trT, type TFn } from '@/i18n/i18n';
 
 /** "2026-12-05T10:00:00" -> "05.12". */
 export function dayMonth(iso: string): string {
@@ -7,10 +8,10 @@ export function dayMonth(iso: string): string {
 }
 
 /** Note under an unavailable car card (UX-FIXES-CONTRACT 8). */
-export function unavailableNote(u: Pick<CarUnavailable, 'reason' | 'minDriverAge' | 'freeFrom' | 'freeUntil'>): string {
-  if (u.reason === 'DRIVER_TOO_YOUNG') return `Sürücü yaşı en az ${u.minDriverAge ?? 18} olmalı.`;
-  if (u.freeFrom && u.freeUntil) return `Bu tarihlerde dolu. ${dayMonth(u.freeFrom)} - ${dayMonth(u.freeUntil)} arası müsait.`;
-  return 'Bu tarihlerde dolu.';
+export function unavailableNote(u: Pick<CarUnavailable, 'reason' | 'minDriverAge' | 'freeFrom' | 'freeUntil'>, t: TFn = trT): string {
+  if (u.reason === 'DRIVER_TOO_YOUNG') return t('Sürücü yaşı en az {count} olmalı.', { count: u.minDriverAge ?? 18 });
+  if (u.freeFrom && u.freeUntil) return t('Bu tarihlerde dolu. {from} - {to} arası müsait.', { from: dayMonth(u.freeFrom), to: dayMonth(u.freeUntil) });
+  return t('Bu tarihlerde dolu.');
 }
 
 /** The free stretch the "Bu tarihleri ara" button searches, or null when there is none. */

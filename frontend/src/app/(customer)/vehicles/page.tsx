@@ -34,6 +34,8 @@ import { branchesOf, saveTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { decodeCarSearch, encodeCarSearch, isCompleteCarSearch, licenceHrefFrom } from '@/lib/car-search';
 import { LegalNotice } from '@/components/legal/LegalNotice';
+import { useT } from '@/lib/i18n-context';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
 const TIME_SLOTS = generateTimeSlots();
 
@@ -43,6 +45,7 @@ const clockNow = (): number => Date.now();
 const ALL_BRANCHES = 'all';
 
 function VehiclesContent() {
+  const { t, locale } = useT();
   const rules = usePlatformPolicies();
   const router = useRouter();
   const params = useSearchParams();
@@ -96,7 +99,7 @@ function VehiclesContent() {
   }, [user]);
   const blocked = !!user && needsLicence(licence);
   // DECISIONS-3112 2.1 and 2.4: a pending licence may order more than 24 h before pickup, with the deadline said first
-  const licenceNote = user ? licenceOrderNote(licence, toLocalDateTime(pickupDate, pickupTime)) : null;
+  const licenceNote = user ? licenceOrderNote(licence, toLocalDateTime(pickupDate, pickupTime), Date.now(), t) : null;
   const licenceBlocked = blocked || !!licenceNote?.blocked;
   const [promoCode, setPromoCode] = useState('');
   const [renting, setRenting] = useState<string | null>(null);
@@ -108,7 +111,7 @@ function VehiclesContent() {
     let alive = true;
     getCarBranches(city || undefined)
       .then(res => { if (alive) setBranches(res.data); })
-      .catch((err: unknown) => { if (alive) setError(connectionErrorText(err) ?? 'Şubeler yüklenemedi.'); })
+      .catch((err: unknown) => { if (alive) setError(t(connectionErrorText(err) ?? 'Şubeler yüklenemedi.')); })
       .finally(() => { if (alive) setLoadingBranches(false); });
     return () => { alive = false; };
   }, [city]);
@@ -147,10 +150,10 @@ function VehiclesContent() {
     const r = clampToWindow(returnTime, rw);
     if (p.changed) setPickupTime(p.time);
     if (r.changed) setReturnTime(r.time);
-    setHoursMessage(p.changed && pw ? hoursNote(pw, p.time) : r.changed && rw ? hoursNote(rw, r.time) : '');
+    setHoursMessage(p.changed && pw ? hoursNote(pw, p.time, t) : r.changed && rw ? hoursNote(rw, r.time, t) : '');
   }
   const searchErrorText = (err: ApiError) =>
-    err.code === 'OUTSIDE_BRANCH_HOURS' ? closedReasonText(pickupWindow ?? returnWindow) : errorToMessage(err, 'Teklifler yüklenemedi.');
+    err.code === 'OUTSIDE_BRANCH_HOURS' ? closedReasonText(pickupWindow ?? returnWindow, t) : errorToMessage(err, t('Teklifler yüklenemedi.'), t);
 
   // Trip context (TRIP-CONTEXT-CONTRACT 3): pick-up city with all its branches, stay days at the planner times.
   const trip = useTripPrefill(!params.get('city') && !fromAddress.pickupDate, async ctx => {
@@ -218,27 +221,27 @@ function VehiclesContent() {
     const q_returnTime = fromRecent ? fromRecent.returnAt.slice(11, 16) : returnTime;
     const q_city = !fromRecent && q_pickupBranchId === ALL_BRANCHES ? city : '';
     if (!q_city && (!q_pickupBranchId || q_pickupBranchId === ALL_BRANCHES || !q_returnBranchId)) {
-      setError('Alış ve teslim şubelerini seçin.');
+      setError(t('Alış ve teslim şubelerini seçin.'));
       return;
     }
     if (!q_pickupDate || !q_returnDate) {
-      setError('Tarihleri seçin.');
+      setError(t('Tarihleri seçin.'));
       return;
     }
     const pickupAt = toLocalDateTime(q_pickupDate, q_pickupTime);
     const returnAt = toLocalDateTime(q_returnDate, q_returnTime);
     if (new Date(returnAt) <= new Date(pickupAt)) {
-      setError('Teslim zamanı alış zamanından sonra olmalı.');
+      setError(t('Teslim zamanı alış zamanından sonra olmalı.'));
       return;
     }
-    const leadError = pickupLeadError(pickupAt, clockNow());
+    const leadError = pickupLeadError(pickupAt, clockNow(), t);
     if (leadError) {
       setError(leadError);
       return;
     }
     const age = Number(driverAge);
     if (age < 18) {
-      setError('Sürücü yaşı en az 18 olmalıdır.');
+      setError(t('Sürücü yaşı en az 18 olmalıdır.'));
       return;
     }
 
@@ -347,7 +350,7 @@ function VehiclesContent() {
       const apiError = cause as ApiError;
       setCardError({
         key: offerKey(offer), licence: isLicenceCode(apiError.code),
-        text: licenceErrorMessage(apiError.code, apiError.message) ?? promoErrorMessage(apiError.code) ?? errorToMessage(apiError.code, 'Araç kiralanamadı.'),
+        text: licenceErrorMessage(apiError.code, apiError.message, t) ?? promoErrorMessage(apiError.code) ?? errorToMessage(apiError.code, t('Araç kiralanamadı.'), t),
       });
     } finally {
       setRenting(null);
@@ -361,82 +364,82 @@ function VehiclesContent() {
 
   const money = (val: number | null | undefined, currency: string) => {
     if (val == null) return '-';
-    return new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(val);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(val);
   };
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Kiralama</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Araç Kiralama')}</h2>
 
       {/* Search form */}
       <form noValidate onSubmit={searchOffers} onChangeCapture={e => { if (!(e.target as HTMLElement).closest('[role="dialog"]')) touch(); }} className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-3 lg:grid-cols-4">
         {/* City select */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-city`}>Şehir</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-city`}>{t('Şehir')}</label>
           <select id={`${fid}-city`} value={city} onChange={e => { setCity(e.target.value); resetForm(); setPickupBranchId(e.target.value ? ALL_BRANCHES : ''); fitTimes(e.target.value ? ALL_BRANCHES : '', '', e.target.value); }}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            <option value="">Tüm şehirler</option>
+            <option value="">{t('Tüm şehirler')}</option>
             {cities.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
 
         {/* Pickup branch */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-pickup`}>Alış şubesi</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-pickup`}>{t('Alış şubesi')}</label>
           <select id={`${fid}-pickup`} value={pickupBranchId} aria-describedby={cityMode ? 'car-city-note' : undefined}
             onChange={e => { setPickupBranchId(e.target.value); setReturnBranchId(e.target.value === ALL_BRANCHES ? '' : e.target.value); fitTimes(e.target.value, e.target.value === ALL_BRANCHES ? '' : e.target.value, city); }}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            {city ? <option value={ALL_BRANCHES}>Tüm şubeler</option> : <option value="">Şube seçin</option>}
+            {city ? <option value={ALL_BRANCHES}>{t('Tüm şubeler')}</option> : <option value="">{t('Şube seçin')}</option>}
             {pickupBranches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.city})</option>)}
           </select>
         </div>
 
         {/* Return branch: hidden in city mode (kept in the DOM so the field order stays stable) */}
         {cityMode && (
-          <p id="car-city-note" className="self-end pb-2 text-sm text-on-surface-variant">Aracı aldığınız şubeye teslim edersiniz.</p>
+          <p id="car-city-note" className="self-end pb-2 text-sm text-on-surface-variant">{t('Aracı aldığınız şubeye teslim edersiniz.')}</p>
         )}
         <div hidden={cityMode}>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-return`}>Teslim şubesi</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-return`}>{t('Teslim şubesi')}</label>
           <select id={`${fid}-return`} value={returnBranchId} onChange={e => { setReturnBranchId(e.target.value); fitTimes(pickupBranchId, e.target.value, city); }}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            <option value="">Şube seçin</option>
+            <option value="">{t('Şube seçin')}</option>
             {returnBranches.map(b => <option key={b.id} value={b.id}>{b.name} ({b.city})</option>)}
           </select>
         </div>
 
         {/* Pickup date */}
         <div>
-          <DateField kind="travel" label="Alış tarihi" value={pickupDate} onChange={d => { touch(); setPickupDate(d); }} min={minPickupDate} />
+          <DateField kind="travel" label={t('Alış tarihi')} value={pickupDate} onChange={d => { touch(); setPickupDate(d); }} min={minPickupDate} />
         </div>
 
         {/* Pickup time */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-ptime`}>Alış saati</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-ptime`}>{t('Alış saati')}</label>
           <select id={`${fid}-ptime`} value={pickupTime} onChange={e => setPickupTime(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            {slotsWithin(TIME_SLOTS, pickupWindow).map(t => <option key={t} value={t}>{t}</option>)}
+            {slotsWithin(TIME_SLOTS, pickupWindow).map(s => <option key={s} value={s}>{s}</option>)}
           </select>
-          {pickupWindow && <p className="mt-1 text-xs text-on-surface-variant">Açık: {pickupWindow.open}–{pickupWindow.close}</p>}
+          {pickupWindow && <p className="mt-1 text-xs text-on-surface-variant">{t('Açık: {open}–{close}', { open: pickupWindow.open, close: pickupWindow.close })}</p>}
         </div>
 
         {/* Return date */}
         <div>
-          <DateField kind="travel" label="Teslim tarihi" value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={pickupDate || minPickupDate} />
+          <DateField kind="travel" label={t('Teslim tarihi')} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={pickupDate || minPickupDate} />
         </div>
 
         {/* Return time */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-rtime`}>Teslim saati</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-rtime`}>{t('Teslim saati')}</label>
           <select id={`${fid}-rtime`} value={returnTime} onChange={e => setReturnTime(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm">
-            {slotsWithin(TIME_SLOTS, returnWindow).map(t => <option key={t} value={t}>{t}</option>)}
+            {slotsWithin(TIME_SLOTS, returnWindow).map(s => <option key={s} value={s}>{s}</option>)}
           </select>
-          {returnWindow && <p className="mt-1 text-xs text-on-surface-variant">Açık: {returnWindow.open}–{returnWindow.close}</p>}
+          {returnWindow && <p className="mt-1 text-xs text-on-surface-variant">{t('Açık: {open}–{close}', { open: returnWindow.open, close: returnWindow.close })}</p>}
         </div>
 
         {/* Driver age */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-age`}>Sürücü yaşı</label>
+          <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-age`}>{t('Sürücü yaşı')}</label>
           <input id={`${fid}-age`} type="number" min={18} max={99} value={driverAge} onChange={e => setDriverAge(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
           <LegalNotice kind="guest" />
@@ -445,15 +448,15 @@ function VehiclesContent() {
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
         <div className="flex items-end">
           <button className="w-full rounded-lg bg-tertiary px-4 py-2 text-sm font-medium text-on-tertiary">
-            Ara
+            {t('Ara')}
           </button>
         </div>
       </form>
 
       {hoursMessage && <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant" data-testid="car-hours-note">{hoursMessage}</p>}
-      {pickupDate && returnDate && extraDayNote(new Date(`${pickupDate}T${pickupTime}`), new Date(`${returnDate}T${returnTime}`)) && (
+      {pickupDate && returnDate && extraDayNote(new Date(`${pickupDate}T${pickupTime}`), new Date(`${returnDate}T${returnTime}`), t) && (
         <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant" data-testid="car-extra-day">
-          {extraDayNote(new Date(`${pickupDate}T${pickupTime}`), new Date(`${returnDate}T${returnTime}`))}
+          {extraDayNote(new Date(`${pickupDate}T${pickupTime}`), new Date(`${returnDate}T${returnTime}`), t)}
         </p>
       )}
 
@@ -463,24 +466,24 @@ function VehiclesContent() {
       {(error || message) && (
         <p className={`rounded-lg px-3 py-2 text-sm ${error ? 'bg-error-container text-on-error-container' : 'bg-success-container text-on-success-container'}`}>
           {error || message}
-          {error && licenceErr && <> <Link href={licenceHref} className="font-medium underline">Ehliyetime git</Link></>}
+          {error && licenceErr && <> <Link href={licenceHref} className="font-medium underline">{t('Ehliyetime git')}</Link></>}
         </p>
       )}
 
       {/* Loading */}
       {loadingBranches ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Şubeler yükleniyor...</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">{t('Şubeler yükleniyor...')}</p>
       ) : loadingOffers ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Teklifler aranıyor...</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">{t('Teklifler aranıyor...')}</p>
       ) : resultCity !== null && cityOffers.length === 0 ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant" data-testid="car-city-empty">{cityEmptyText(resultCity)}</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant" data-testid="car-city-empty">{cityEmptyText(resultCity, t)}</p>
       ) : resultCity === null && offers.length === 0 && searched && unavailable.length > 0 ? (
         <div className="space-y-space-sm">
-          <p className="text-sm text-on-surface-variant" data-testid="car-no-offers">Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.</p>
+          <p className="text-sm text-on-surface-variant" data-testid="car-no-offers">{t('Bu tarihlerde müsait araç yok. Aşağıda nedenleri ve en yakın müsait tarihler var.')}</p>
           <CarUnavailableCards items={unavailable} onSearchDates={searchFreeDates} />
         </div>
       ) : resultCity === null && offers.length === 0 && searched ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Seçilen kriterlerde teklif bulunamadı. Sürücü yaşı, şube veya tarihleri değiştirmeyi deneyin.</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">{t('Seçilen kriterlerde teklif bulunamadı. Sürücü yaşı, şube veya tarihleri değiştirmeyi deneyin.')}</p>
       ) : (
         /* Offer cards */
         <div className="space-y-space-sm">
@@ -495,13 +498,13 @@ function VehiclesContent() {
                 <div>
                   <p className="text-base font-bold text-on-surface">{carModelText(offer.exampleModel)}</p>
                   <p className="text-xs text-on-surface-variant mt-1">
-                    {CATEGORY_LABEL[offer.category]} · {TRANSMISSION_LABEL[offer.transmission]} · {FUEL_LABEL[offer.fuelType]} · {offer.seatCount} koltuk
+                    {t('{category} · {transmission} · {fuel} · {count} koltuk', { category: t(CATEGORY_LABEL[offer.category]), transmission: t(TRANSMISSION_LABEL[offer.transmission]), fuel: t(FUEL_LABEL[offer.fuelType]), count: offer.seatCount })}
                   </p>
                 </div>
-                <p className="num-strong text-lg text-primary">{money(offer.totalAmount, offer.currency)}</p>
+                <p className="num-strong text-lg text-primary">{money(offer.totalAmount, offer.currency)}{offer.currency === 'TRY' && <> <ApproxForeign amount={offer.totalAmount} /></>}</p>
               </div>
-              {platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null) && (
-                <p className="mt-2 text-xs text-on-surface-variant" data-testid="car-cancel-rule">{platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null)}</p>
+              {platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null, new Date(), t) && (
+                <p className="mt-2 text-xs text-on-surface-variant" data-testid="car-cancel-rule">{platformPolicyText('CAR', rules.CAR, pickupDate ? `${toLocalDateTime(pickupDate, pickupTime)}+03:00` : null, new Date(), t)}</p>
               )}
               <div className="mt-3">
                 {promoOpenKey === offerKey(offer) ? (
@@ -509,38 +512,38 @@ function VehiclesContent() {
                     currency={offer.currency} code={promoCode} onCodeChange={setPromoCode} />
                 ) : (
                   <button type="button" onClick={() => setPromoOpenKey(offerKey(offer))} data-testid="car-promo-open"
-                    className="min-h-11 text-xs font-medium text-primary underline">Promosyon kodunuz var mı?</button>
+                    className="min-h-11 text-xs font-medium text-primary underline">{t('Promosyon kodunuz var mı?')}</button>
                 )}
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-on-surface-variant">
-                <p>Günlük: <span className="font-medium text-on-surface">{money(offer.dailyRate, offer.currency)}</span></p>
-                <p>Süre: <span className="font-medium text-on-surface">{offer.chargeableDays} gün</span></p>
+                <p>{t('Günlük:')} <span className="font-medium text-on-surface">{money(offer.dailyRate, offer.currency)}</span>{offer.currency === 'TRY' && <> <ApproxForeign amount={offer.dailyRate} /></>}</p>
+                <p>{t('Süre:')} <span className="font-medium text-on-surface">{t('{count} gün', { count: offer.chargeableDays })}</span></p>
                 {offer.oneWayFee > 0 && (
-                  <p>Tek yön ücreti: <span className="font-medium text-on-surface">{money(offer.oneWayFee, offer.currency)}</span></p>
+                  <p>{t('Tek yön ücreti:')} <span className="font-medium text-on-surface">{money(offer.oneWayFee, offer.currency)}</span></p>
                 )}
-                <p>Depozito: <span className="font-medium text-on-surface">{money(offer.depositAmount, offer.currency)}</span></p>
-                <p>Kilometre: <span className="font-medium text-on-surface">{offer.kmLimitPerDay == null ? 'Sınırsız km' : `${offer.kmLimitPerDay} km/gün`}</span></p>
+                <p>{t('Depozito:')} <span className="font-medium text-on-surface">{money(offer.depositAmount, offer.currency)}</span></p>
+                <p>{t('Kilometre:')} <span className="font-medium text-on-surface">{offer.kmLimitPerDay == null ? t('Sınırsız km') : t('{count} km/gün', { count: offer.kmLimitPerDay })}</span></p>
                 {offer.extraKmFee != null && (
-                  <p>Ek km ücreti: <span className="font-medium text-on-surface">{money(offer.extraKmFee, offer.currency)}</span></p>
+                  <p>{t('Ek km ücreti:')} <span className="font-medium text-on-surface">{money(offer.extraKmFee, offer.currency)}</span></p>
                 )}
-                <p>Min yaş: <span className="font-medium text-on-surface">{offer.minDriverAge}</span></p>
-                <p>Min ehliyet: <span className="font-medium text-on-surface">{offer.minLicenseYears} yıl</span></p>
+                <p>{t('Min yaş:')} <span className="font-medium text-on-surface">{offer.minDriverAge}</span></p>
+                <p>{t('Min ehliyet:')} <span className="font-medium text-on-surface">{t('{count} yıl', { count: offer.minLicenseYears })}</span></p>
               </div>
-              {blocked && <p className="mt-2 text-xs font-medium text-on-surface" data-testid="car-licence-needed">{LICENCE_NEEDED_LINE}</p>}
+              {blocked && <p className="mt-2 text-xs font-medium text-on-surface" data-testid="car-licence-needed">{t(LICENCE_NEEDED_LINE)}</p>}
               {!blocked && licenceNote && <p className="mt-2 text-xs font-medium text-on-surface" data-testid="car-licence-pending">{licenceNote.text}</p>}
 
               {/* Yetki belgesi */}
               {offer.authorizationDocumentNumber && (
                 <p className="mt-2 text-xs text-on-surface-variant">
-                  Yetki belgesi no: {offer.authorizationDocumentNumber}
+                  {t('Yetki belgesi no: {number}', { number: offer.authorizationDocumentNumber })}
                 </p>
               )}
 
               {/* Pickup/return info */}
               <div className="mt-2 flex items-center gap-4 text-xs text-on-surface-variant">
-                <span>Alış: {formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime))}</span>
-                <span>Teslim: {formatLocalDateTime(toLocalDateTime(returnDate, returnTime))}</span>
+                <span>{t('Alış: {date}', { date: formatLocalDateTime(toLocalDateTime(pickupDate, pickupTime)) })}</span>
+                <span>{t('Teslim: {date}', { date: formatLocalDateTime(toLocalDateTime(returnDate, returnTime)) })}</span>
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
@@ -554,28 +557,28 @@ function VehiclesContent() {
                   },
                 })} />
                 <button disabled={renting !== null} onClick={() => bookOffer(offer)} className={OUTLINE_BUTTON}>
-                  {renting === offerKey(offer) ? 'Kiralanıyor...' : 'Kirala'}
+                  {renting === offerKey(offer) ? t('Kiralanıyor...') : t('Kirala')}
                 </button>
               </div>
               {licenceAsk === offerKey(offer) && (
                 <div role="alert" className="mt-3 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="car-licence-gate">
-                  <p>{licenceNote?.blocked ? licenceNote.text : licenceGateText(licence)}</p>
+                  <p>{licenceNote?.blocked ? licenceNote.text : licenceGateText(licence, t)}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {licence?.status !== 'PENDING' && <Link href={licenceHref} className={OUTLINE_BUTTON}>Ehliyet formuna git</Link>}
-                    <button type="button" onClick={() => setLicenceAsk(null)} className="min-h-11 px-3 text-sm font-medium underline">Vazgeç</button>
+                    {licence?.status !== 'PENDING' && <Link href={licenceHref} className={OUTLINE_BUTTON}>{t('Ehliyet formuna git')}</Link>}
+                    <button type="button" onClick={() => setLicenceAsk(null)} className="min-h-11 px-3 text-sm font-medium underline">{t('Vazgeç')}</button>
                   </div>
                 </div>
               )}
               {cardError?.key === offerKey(offer) && (
                 <p role="alert" className="mt-3 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" data-testid="car-card-error">
                   {cardError.text}
-                  {cardError.licence && <> <Link href={licenceHref} className="font-medium underline">Ehliyetime git</Link></>}
+                  {cardError.licence && <> <Link href={licenceHref} className="font-medium underline">{t('Ehliyetime git')}</Link></>}
                 </p>
               )}
             </div>
           ))}
           {searched && unavailable.length > 0 && (
-            <CarUnavailableCards items={unavailable} title="Bu tarihlerde dolu olanlar" onSearchDates={searchFreeDates} />
+            <CarUnavailableCards items={unavailable} title={t('Bu tarihlerde dolu olanlar')} onSearchDates={searchFreeDates} />
           )}
         </div>
       )}
@@ -584,5 +587,10 @@ function VehiclesContent() {
 }
 
 export default function VehiclesPage() {
-  return <Suspense fallback={<p className="text-sm text-on-surface-variant">Yükleniyor...</p>}><VehiclesContent /></Suspense>;
+  return <Suspense fallback={<LoadingText />}><VehiclesContent /></Suspense>;
+}
+
+function LoadingText() {
+  const { t } = useT();
+  return <p className="text-sm text-on-surface-variant">{t('Yükleniyor...')}</p>;
 }

@@ -2,6 +2,11 @@
  * Car search form helpers: branch opening hours for the time pickers and the single promo code field.
  * Pure and import-free so node tests can load it. Backend rule (RentalRules.within): open <= time <= close.
  */
+import type { TFn } from './i18n';
+
+/** Turkish default of the texts below (import-free at runtime). */
+const trT: TFn = (text, values) => text.replace(/\{(\w+)\}/g, (all, k: string) => (values && k in values ? String(values[k]) : all));
+
 export interface BranchHours { openTime?: string; closeTime?: string }
 export interface HoursWindow { open: string; close: string }
 
@@ -45,13 +50,13 @@ export function clampToWindow(time: string, w: HoursWindow | null): { time: stri
 }
 
 /** "Şube 09:00–18:00 arası açık, saat 09:00 olarak ayarlandı." */
-export function hoursNote(w: HoursWindow, adjustedTo: string): string {
-  return `Şube ${w.open}–${w.close} arası açık, saat ${adjustedTo} olarak ayarlandı.`;
+export function hoursNote(w: HoursWindow, adjustedTo: string, t: TFn = trT): string {
+  return t('Şube {open}–{close} arası açık, saat {time} olarak ayarlandı.', { open: w.open, close: w.close, time: adjustedTo });
 }
 
 /** Why a search came back empty or was refused for the chosen time (OUTSIDE_BRANCH_HOURS). */
-export function closedReasonText(w: HoursWindow | null): string {
-  return w ? `Seçtiğiniz saat şube çalışma saatleri (${w.open}–${w.close}) dışında.` : 'Seçtiğiniz saat şube çalışma saatleri dışında.';
+export function closedReasonText(w: HoursWindow | null, t: TFn = trT): string {
+  return w ? t('Seçtiğiniz saat şube çalışma saatleri ({open}–{close}) dışında.', { open: w.open, close: w.close }) : t('Seçtiğiniz saat şube çalışma saatleri dışında.');
 }
 
 /** The promo code is asked once, on the opened offer only: any other card never sends it. */
@@ -63,8 +68,8 @@ export function promoForOffer(code: string, openKey: string | null, offerKey: st
 export interface CarTimes { pickupDate: string; pickupTime: string; returnDate: string; returnTime: string }
 
 /** "Şube çalışma saatleri: 09:00–18:00" (empty without a window). */
-export function hoursLine(w: HoursWindow | null): string {
-  return w ? `Şube çalışma saatleri: ${w.open}–${w.close}` : '';
+export function hoursLine(w: HoursWindow | null, t: TFn = trT): string {
+  return w ? t('Şube çalışma saatleri: {open}–{close}', { open: w.open, close: w.close }) : '';
 }
 
 /** Stay defaults (12:00 / 10:00) squeezed into the pickup and return branch windows. Dates and unknown windows stay as they are. */
@@ -83,6 +88,6 @@ export function timeFix(time: string, w: HoursWindow | null): string | null {
 }
 
 /** "Saati 09:00 olarak değiştir" */
-export function fixButtonText(time: string): string {
-  return `Saati ${time} olarak değiştir`;
+export function fixButtonText(time: string, t: TFn = trT): string {
+  return t('Saati {time} olarak değiştir', { time });
 }
