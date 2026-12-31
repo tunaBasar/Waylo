@@ -32,10 +32,16 @@ export async function paySandbox(orderId: string, token: 'TEST_OK' | 'TEST_DECLI
   return ordersApi.get(orderId);
 }
 
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+
 export const CART_LOCK_EXPIRED_TEXT = 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.';
 
 /** Turkish checkout error; `where` = 'cart' for the cart checkout (422 = an item's price lock ran out). */
-export function checkoutErrorMessage(err: { status?: number; code?: string | null; message?: string }, where: 'cart' | 'offer' = 'offer'): string {
+export function checkoutErrorMessage(err: { status?: number; code?: string | null; message?: string }, where: 'cart' | 'offer' = 'offer', t: TFn = (x) => x): string {
+  return t(checkoutErrorTr(err, where));
+}
+
+function checkoutErrorTr(err: { status?: number; code?: string | null; message?: string }, where: 'cart' | 'offer'): string {
   const flightText = flightErrorText(err.code);
   if (flightText) return flightText;
   if (err.code?.startsWith('LOYALTY_')) return loyaltyErrorMessage(err.code, err.message);

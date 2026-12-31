@@ -154,20 +154,21 @@ export function duffelPassengersPayload(
 export const passengerTitle = (index: number, t: TFn = trT): string => t('{number}. yolcu', { number: index + 1 });
 
 /** Cart line of a group flight item: "Yolcular: Ayşe Yılmaz, Mehmet Yılmaz"; null for one passenger or no list. */
-export function passengerNamesText(request: Record<string, unknown>): string | null {
+export function passengerNamesText(request: Record<string, unknown>, t: TFn = trT): string | null {
   const list = request.flightPassengers;
   if (!Array.isArray(list) || list.length < 2) return null;
   const names = list.map((p) => {
     const r = (p ?? {}) as Record<string, unknown>;
     return [r.firstName, r.lastName].filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()).join(' ');
   }).filter(Boolean);
-  return names.length > 0 ? `Yolcular: ${names.join(', ')}` : null;
+  return names.length > 0 ? t('Yolcular: {names}', { names: names.join(', ') }) : null;
 }
 
 /** Cart line of the chosen seats: "Koltuklar: 14C, 14D" (segment then passenger order); null without seats. */
-export function seatNumbersText(seats: { designator: string }[] | null | undefined): string | null {
+export function seatNumbersText(seats: { designator: string }[] | null | undefined, t: TFn = trT): string | null {
   if (!seats || seats.length === 0) return null;
-  return `${seats.length > 1 ? 'Koltuklar' : 'Koltuk'}: ${seats.map((s) => s.designator).join(', ')}`;
+  const list = seats.map((s) => s.designator).join(', ');
+  return seats.length > 1 ? t('Koltuklar: {list}', { list }) : t('Koltuk: {list}', { list });
 }
 
 

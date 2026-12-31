@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cartItemDisplay } from '@/lib/cart-display';
-import { isLicenceCode, licenceErrorMessage, LICENCE_PATH, LICENCE_PENDING_TEXT } from '@/lib/licence';
+import { isLicenceCode, licenceErrorMessage, LICENCE_PATH } from '@/lib/licence';
 import { CarLicenceOrderNote } from '@/components/CarLicenceOrderNote';
 import {
   hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, withIdentities, cartPassengerRows, type CartItem,
@@ -38,6 +38,9 @@ import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { SellerBox } from '@/components/legal/SellerBox';
 import { TourCartLines } from '@/components/tours/TourCartLines';
 import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
+import { useT } from '@/lib/i18n-context';
+
+type TFn = ReturnType<typeof useT>['t'];
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
 
@@ -61,31 +64,34 @@ function itemIdentitiesOk(item: CartItem): boolean {
 }
 
 /** Why "Sepeti satın al" is disabled for identities: the first item that misses one, and what to enter below it. */
-function identityReason(items: CartItem[]): string | null {
+function identityReason(items: CartItem[], t: TFn): string | null {
   const k = items.findIndex(i => !itemIdentitiesOk(i));
   if (k < 0) return null;
-  const what = identityNeed(items[k]) === 'PASSPORT' ? 'pasaport numarasını' : 'kimlik bilgilerini';
-  return `${itemIndexMessage(k, items)}: yolcuların ${what} ürünün altındaki alanlara girin. ${IDENTITY_NOTE}`;
+  const text = identityNeed(items[k]) === 'PASSPORT'
+    ? '{item}: yolcuların pasaport numarasını ürünün altındaki alanlara girin. {note}'
+    : '{item}: yolcuların kimlik bilgilerini ürünün altındaki alanlara girin. {note}';
+  return t(text, { item: itemIndexMessage(k, items, t) ?? '', note: t(IDENTITY_NOTE) });
 }
 
 /** Passport number per passenger of a DUFFEL item whose offer asked for the passport (the number is never stored). */
 function CartPassport({ item, onChange }: { item: CartItem; onChange: (numbers: string[]) => void }) {
+  const { t } = useT();
   const numbers = duffelPassportNumbers(item);
   const rows = cartPassengerRows(item);
   return (
     <div className="mt-3 w-full space-y-2">
-      <p className="text-xs text-on-surface-variant">{IDENTITY_NOTE}</p>
+      <p className="text-xs text-on-surface-variant">{t(IDENTITY_NOTE)}</p>
       {numbers.map((n, idx) => {
         const name = `${String(rows[idx]?.firstName ?? '')} ${String(rows[idx]?.lastName ?? '')}`.trim();
-        const label = name || `${idx + 1}. yolcu`;
+        const label = name || t('{number}. yolcu', { number: idx + 1 });
         const bad = n.trim() !== '' && !/^[A-Za-z0-9]{5,20}$/.test(n.trim());
         return (
           <div key={idx} className="flex flex-wrap items-center gap-2">
             <span className="w-full text-xs text-on-surface">{label}</span>
-            <input value={n} autoComplete="off" maxLength={20} placeholder="Pasaport No" aria-label={`${label} Pasaport No`}
+            <input value={n} autoComplete="off" maxLength={20} placeholder={t('Pasaport No')} aria-label={`${label} ${t('Pasaport No')}`}
               onChange={e => onChange(numbers.map((x, j) => (j === idx ? e.target.value : x)))}
               className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-            {bad && <p className="w-full text-xs text-error">Geçerli bir pasaport numarası girin (5-20 harf veya rakam).</p>}
+            {bad && <p className="w-full text-xs text-error">{t('Geçerli bir pasaport numarası girin (5-20 harf veya rakam).')}</p>}
           </div>
         );
       })}
@@ -95,6 +101,7 @@ function CartPassport({ item, onChange }: { item: CartItem; onChange: (numbers: 
 
 /** Per-passenger identity inputs of a restored bus item. Values stay in memory (see lib/cart.ts). */
 function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: IdentityInput[]) => void }) {
+  const { t } = useT();
   const inputs = identityInputs(item);
   const flight = item.vertical === 'FLIGHT' || item.vertical === 'TOUR'; // tour travellers are named like flight passengers
   const raw = cartPassengerRows(item);
@@ -102,30 +109,30 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
   const patch = (idx: number, p: Partial<IdentityInput>) => onChange(inputs.map((x, j) => (j === idx ? { ...x, ...p } : x)));
   return (
     <div className="mt-3 w-full space-y-2">
-      <p className="text-sm text-on-surface-variant">{IDENTITY_NOTE}</p>
+      <p className="text-sm text-on-surface-variant">{t(IDENTITY_NOTE)}</p>
       {inputs.map((p, idx) => {
-        const err = p.identityNumber.trim() ? identityError(p) : null;
+        const err = p.identityNumber.trim() ? identityError(p, t) : null;
         const flightName = (r: Record<string, unknown> | undefined) => `${String(r?.firstName ?? r?.passengerFirstName ?? '')} ${String(r?.lastName ?? r?.passengerLastName ?? '')}`.trim();
-        const label = flight ? flightName(raw[idx]) || `${idx + 1}. yolcu`
-          : `${typeof raw[idx]?.name === 'string' ? raw[idx].name as string : 'Yolcu'} (koltuk ${String(raw[idx]?.seatNo ?? idx + 1)})`;
+        const label = flight ? flightName(raw[idx]) || t('{number}. yolcu', { number: idx + 1 })
+          : t('{name} (koltuk {seat})', { name: typeof raw[idx]?.name === 'string' ? raw[idx].name as string : t('Yolcu'), seat: String(raw[idx]?.seatNo ?? idx + 1) });
         return (
           <div key={idx} className="flex flex-wrap items-center gap-2">
             <span className="w-full text-xs text-on-surface">{label}</span>
             {p.identityType === 'TCKN' ? (
-              <input value={p.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
-                aria-label={`${label} T.C. Kimlik No`} {...fieldErrorProps(`cart-id-err-${item.id}-${idx}`, err ?? (dup === idx ? 'dup' : null))}
+              <input value={p.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder={t('T.C. Kimlik No')}
+                aria-label={`${label} ${t('T.C. Kimlik No')}`} {...fieldErrorProps(`cart-id-err-${item.id}-${idx}`, err ?? (dup === idx ? 'dup' : null))}
                 onChange={e => patch(idx, { identityNumber: e.target.value.replace(/\D/g, '') })}
                 className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
             ) : (
               <>
-                <input value={p.identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No"
-                  aria-label={`${label} Pasaport No`} {...fieldErrorProps(`cart-id-err-${item.id}-${idx}`, err ?? (dup === idx ? 'dup' : null))}
+                <input value={p.identityNumber} autoComplete="off" maxLength={20} placeholder={t('Pasaport No')}
+                  aria-label={`${label} ${t('Pasaport No')}`} {...fieldErrorProps(`cart-id-err-${item.id}-${idx}`, err ?? (dup === idx ? 'dup' : null))}
                   onChange={e => patch(idx, { identityNumber: e.target.value })}
                   className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                <select value={p.nationality ?? ''} aria-label={`${label} Uyruk`}
+                <select value={p.nationality ?? ''} aria-label={`${label} ${t('Uyruk')}`}
                   onChange={e => patch(idx, { nationality: e.target.value })}
                   className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm">
-                  <option value="">Uyruk seçin</option>
+                  <option value="">{t('Uyruk seçin')}</option>
                   {NATIONALITIES.map(n => <option key={n.code} value={n.code}>{n.name}</option>)}
                 </select>
               </>
@@ -133,10 +140,10 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
             <label className="flex items-center gap-1 text-xs text-on-surface-variant">
               <input type="checkbox" checked={p.identityType === 'PASSPORT'}
                 onChange={e => patch(idx, { identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '' })} />
-              T.C. vatandaşı değilim
+              {t('T.C. vatandaşı değilim')}
             </label>
             {err && <p id={`cart-id-err-${item.id}-${idx}`} role="alert" className="w-full text-xs text-error">{err}</p>}
-            {dup === idx && <p id={err ? undefined : `cart-id-err-${item.id}-${idx}`} role="alert" className="w-full text-xs text-error">Aynı kimlik bilgisi başka bir yolcuda var.</p>}
+            {dup === idx && <p id={err ? undefined : `cart-id-err-${item.id}-${idx}`} role="alert" className="w-full text-xs text-error">{t('Aynı kimlik bilgisi başka bir yolcuda var.')}</p>}
           </div>
         );
       })}
@@ -144,13 +151,14 @@ function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: I
   );
 }
 
-const money = (amount: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
+const moneyIn = (locale: string) => (amount: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
 
 /**
  * PERSONA-FIXES 9.5 (lane web-musteri): while the licence is under review the cart offers to buy the rest without
  * the car. The car items leave the cart first, the purchase runs once the cart no longer holds a car.
  */
-function BuyWithoutCar({ items, error, busy, onBuy }: { items: CartItem[]; error: string; busy: boolean; onBuy: () => void }) {
+function BuyWithoutCar({ items, licencePending, busy, onBuy }: { items: CartItem[]; licencePending: boolean; busy: boolean; onBuy: () => void }) {
+  const { t } = useT();
   const [pending, setPending] = useState(false);
   const hasCar = items.some(i => i.vertical === 'CAR');
   useEffect(() => {
@@ -158,16 +166,18 @@ function BuyWithoutCar({ items, error, busy, onBuy }: { items: CartItem[]; error
     setPending(false); // eslint-disable-line react-hooks/set-state-in-effect
     onBuy();
   }, [pending, hasCar, onBuy]);
-  if (!error.includes(LICENCE_PENDING_TEXT) || !hasCar || !items.some(i => i.vertical !== 'CAR')) return null;
+  if (!licencePending || !hasCar || !items.some(i => i.vertical !== 'CAR')) return null;
   return (
     <button type="button" disabled={busy || pending} onClick={() => { setPending(true); saveCart(items.filter(i => i.vertical !== 'CAR')); }}
       className="w-full min-h-11 rounded-lg border border-outline px-4 py-2 text-sm font-medium text-on-surface disabled:opacity-50">
-      Aracı çıkarıp kalanını satın al
+      {t('Aracı çıkarıp kalanını satın al')}
     </button>
   );
 }
 
 export default function CartPage() {
+  const { t, locale } = useT();
+  const money = moneyIn(locale);
   const rules = usePlatformPolicies();
   const router = useRouter();
   const toast = useToast();
@@ -179,6 +189,8 @@ export default function CartPage() {
   const buyInFlight = useRef(false);
   const { error, attempt, setError } = useFormError();
   const [licenceErr, setLicenceErr] = useState(false);
+  // "Aracı çıkarıp kalanını satın al" follows the error code, never the (translated) error sentence
+  const [licencePending, setLicencePending] = useState(false);
   const [feePerPax, setFeePerPax] = useState(0);
   // LOYALTY-CONTRACT.md 3.2: "Puanlarımı kullan", off by default
   const [usePoints, setUsePoints] = useState(false);
@@ -281,6 +293,7 @@ export default function CartPage() {
     setBusy(true);
     setError('');
     setLicenceErr(false);
+    setLicencePending(false);
     try {
       const res = await api.post<{ id: string }>('/api/orders/package', {
         ...toPackageRequest(items, promo.trim() ? normalizePromoCode(promo) : undefined, { firstName: user.firstName, lastName: user.lastName }),
@@ -297,18 +310,20 @@ export default function CartPage() {
       if (err instanceof ApiError) {
         let which: string | null = null;
         const m = /^Item (\d+):/.exec(err.message);
-        if (m) which = itemIndexMessage(Number(m[1]), items);
+        if (m) which = itemIndexMessage(Number(m[1]), items, t);
         setLicenceErr(isLicenceCode(err.code));
-        const base = err.code?.startsWith('LOYALTY_') ? loyaltyErrorMessage(err.code, err.message) : licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
-          : promoErrorMessage(err.code) ?? (err.code && TOUR_ERROR_TEXT[err.code] ? tourErrorText(err, '') : null) ?? (err.code ? flightErrorMessage(err.code, '') || null : null) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
+        setLicencePending(err.code === 'DRIVER_LICENCE_PENDING');
+        const promoText = promoErrorMessage(err.code);
+        const base = err.code?.startsWith('LOYALTY_') ? loyaltyErrorMessage(err.code, err.message, t) : licenceErrorMessage(err.code, err.message, t) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? t(ADMIN_CANNOT_PURCHASE_MESSAGE)
+          : (promoText ? t(promoText) : null) ?? (err.code && TOUR_ERROR_TEXT[err.code] ? t(tourErrorText(err, '')) : null) ?? (err.code ? flightErrorMessage(err.code, '', t) || null : null) ?? t(err.status === 409 ? 'Müsaitlik kalmadı'
             : err.status === 422 ? 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
         if (isPackageUnavailable(err.status, err.code)) {
           // D118: the package is no longer sold; drop the tag, the next try goes through without it.
           dropPackage();
-          setPackageNote(PACKAGE_UNAVAILABLE_TEXT);
-        } else setError(which ? `${which}: ${base}. Hiçbir ayırma yapılmadı.` : base);
+          setPackageNote(t(PACKAGE_UNAVAILABLE_TEXT));
+        } else setError(which ? t('{which}: {base}. Hiçbir ayırma yapılmadı.', { which, base }) : base);
       } else {
-        setError('Sepet satın alınamadı');
+        setError(t('Sepet satın alınamadı'));
       }
     } finally {
       setBusy(false);
@@ -316,7 +331,7 @@ export default function CartPage() {
     }
   }
 
-  if (!ready) return <p className="text-sm text-on-surface-variant">Yükleniyor...</p>;
+  if (!ready) return <p className="text-sm text-on-surface-variant">{t('Yükleniyor...')}</p>;
   const totals = Object.entries(totalsByCurrency(items));
   const mixed = hasMixedCurrency(items);
   const identitiesOk = items.every(itemIdentitiesOk);
@@ -325,11 +340,11 @@ export default function CartPage() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Sepet</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Sepet')}</h2>
       <TripPlanLink />
       {missingReturns(items).map(r => (
         <p key={r.returnDate} role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-return-missing">
-          {RETURN_MISSING_TEXT}. <Link href={r.returnList} className="font-medium underline">{PICK_RETURN_LINK_TEXT}</Link>
+          {t(RETURN_MISSING_TEXT)}. <Link href={r.returnList} className="font-medium underline">{t(PICK_RETURN_LINK_TEXT)}</Link>
         </p>
       ))}
       {packageNote && <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-package-unavailable">{packageNote}</p>}
@@ -337,15 +352,16 @@ export default function CartPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2" data-testid="cart-package-tag">
           <p className="flex items-center gap-2 text-sm font-medium text-on-surface">
             <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">luggage</span>
-            {tagText(tag.title)}
+            {tagText(tag.title, t)}
           </p>
-          <button type="button" onClick={dropPackage} className="min-h-11 px-2 text-sm font-medium text-primary underline underline-offset-4">{PACKAGE_TAG_REMOVE_TEXT}</button>
+          <button type="button" onClick={dropPackage} className="min-h-11 px-2 text-sm font-medium text-primary underline underline-offset-4">{t(PACKAGE_TAG_REMOVE_TEXT)}</button>
         </div>
       )}
       {items.length === 0 ? (
         <p className="py-12 text-center text-sm text-on-surface-variant">
-          Sepetiniz boş. <Link href="/hotels" className="text-primary underline">Otel</Link>, <Link href="/vehicles" className="text-primary underline">araç</Link>,{' '}
-          <Link href="/flights" className="text-primary underline">uçuş</Link> veya <Link href="/bus" className="text-primary underline">otobüs</Link> ekleyin.
+          {t('Sepetiniz boş.')}{' '}
+          <Link href="/hotels" className="text-primary underline">{t('Otel ara')}</Link> · <Link href="/vehicles" className="text-primary underline">{t('Araç ara')}</Link>
+          {' · '}<Link href="/flights" className="text-primary underline">{t('Uçuş ara')}</Link> · <Link href="/bus" className="text-primary underline">{t('Otobüs ara')}</Link>
         </p>
       ) : (
         <>
@@ -353,21 +369,21 @@ export default function CartPage() {
             {items.map(i => (
               <li key={i.id} className="flex flex-wrap items-center justify-between rounded-xl bg-surface-container-lowest p-4 shadow-sm">
                 <div>
-                  <p className="text-xs font-semibold uppercase text-on-surface-variant">{VERTICAL_LABEL[i.vertical] ?? i.vertical}</p>
-                  <p className="text-sm font-semibold text-on-surface">{cartItemDisplay(i).title}</p>
-                  {cartItemDisplay(i).subtitle && <p className="num text-xs text-on-surface-variant" data-testid="cart-item-subtitle">{cartItemDisplay(i).subtitle}</p>}
-                  {i.vertical === 'FLIGHT' && i.testMode && <p className="text-xs font-semibold text-on-tertiary-container" data-testid="cart-test-mode">{TEST_MODE_BADGE}</p>}
-                  {i.vertical === 'FLIGHT' && passengerNamesText(i.request) && <p className="text-xs text-on-surface-variant" data-testid="cart-passengers">{passengerNamesText(i.request)}</p>}
-                  {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="cart-seats">{seatNumbersText(i.seats)} · {seatsLineText(i.seats, v => money(v, i.currency ?? 'TRY'))}</p>}
-                  {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY')) && <p className="text-xs text-on-surface-variant" data-testid="cart-bags">{bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'))}</p>}
-                  {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(cartItemShownAmount(i, feePerPax) ?? i.amount, i.currency)}{i.vertical === 'FLIGHT' && i.currency === 'TRY' && feePerPax > 0 ? <>{' '}<span className="text-xs font-normal text-on-surface-variant">(hizmet bedeli dahil)</span></> : null}</p>}
+                  <p className="text-xs font-semibold uppercase text-on-surface-variant">{VERTICAL_LABEL[i.vertical] ? t(VERTICAL_LABEL[i.vertical]) : i.vertical}</p>
+                  <p className="text-sm font-semibold text-on-surface">{cartItemDisplay(i, t).title}</p>
+                  {cartItemDisplay(i, t).subtitle && <p className="num text-xs text-on-surface-variant" data-testid="cart-item-subtitle">{cartItemDisplay(i, t).subtitle}</p>}
+                  {i.vertical === 'FLIGHT' && i.testMode && <p className="text-xs font-semibold text-on-tertiary-container" data-testid="cart-test-mode">{t(TEST_MODE_BADGE)}</p>}
+                  {i.vertical === 'FLIGHT' && passengerNamesText(i.request, t) && <p className="text-xs text-on-surface-variant" data-testid="cart-passengers">{passengerNamesText(i.request, t)}</p>}
+                  {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="cart-seats">{seatNumbersText(i.seats, t)} · {seatsLineText(i.seats, v => money(v, i.currency ?? 'TRY'), t)}</p>}
+                  {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'), t) && <p className="text-xs text-on-surface-variant" data-testid="cart-bags">{bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'), t)}</p>}
+                  {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(cartItemShownAmount(i, feePerPax) ?? i.amount, i.currency)}{i.vertical === 'FLIGHT' && i.currency === 'TRY' && feePerPax > 0 ? <>{' '}<span className="text-xs font-normal text-on-surface-variant">{t('(hizmet bedeli dahil)')}</span></> : null}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
-                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
+                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}</p>
                   )}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'BUS') && <CartPlanLegNotes item={i} />}
                   {i.vertical === 'TOUR' ? <TourCartLines item={i} /> : <SellerBox vertical={i.vertical} provider={i.vertical === 'BUS' ? i.place : null} />}
                 </div>
-                <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">Kaldır</button>
+                <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">{t('Kaldır')}</button>
                 {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' && (
                   <CartPassport item={i} onChange={numbers => saveCart(items.map(x => (x.id === i.id ? withPassportNumbers(x, numbers) : x)))} />
                 )}
@@ -379,40 +395,40 @@ export default function CartPage() {
           </ul>
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm space-y-3">
             <div>
-              <label className="text-xs text-on-surface-variant" htmlFor="cart-promo">Promosyon kodu</label>
+              <label className="text-xs text-on-surface-variant" htmlFor="cart-promo">{t('Promosyon kodu')}</label>
               <input id="cart-promo" value={promo} onChange={e => setPromo(e.target.value)} maxLength={50}
-                className="mt-1 w-full rounded-lg bg-surface-container px-3 py-2 text-sm" placeholder="Kod (isteğe bağlı)" />
-              <p className="mt-1 text-xs text-on-surface-variant">Kod sepette bir kalemde uygulanır.</p>
+                className="mt-1 w-full rounded-lg bg-surface-container px-3 py-2 text-sm" placeholder={t('Kod (isteğe bağlı)')} />
+              <p className="mt-1 text-xs text-on-surface-variant">{t('Kod sepette bir kalemde uygulanır.')}</p>
             </div>
-            {mixed && <p className="text-sm text-error">Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.</p>}
+            {mixed && <p className="text-sm text-error">{t('Sepetteki kalemler farklı para birimlerinde, birlikte satın alınamaz.')}</p>}
             {fee > 0 && (
-              <p className="text-sm text-on-surface-variant" data-testid="cart-service-fee">{serviceFeeLabel(feePerPax)} × {feeLegs}: <span className="num-strong">{money(fee, 'TRY')}</span></p>
+              <p className="text-sm text-on-surface-variant" data-testid="cart-service-fee">{serviceFeeLabel(feePerPax, t, locale)} × {feeLegs}: <span className="num-strong">{money(fee, 'TRY')}</span></p>
             )}
             {pointsBalance >= 100 && tryFare > 0 && !mixed && (
               <div className="rounded-lg bg-surface-container px-3 py-2 text-sm" data-testid="cart-loyalty">
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={usePoints} onChange={e => setUsePoints(e.target.checked)} data-testid="cart-use-points" />
-                  <span>Puanlarımı kullan <span className="text-on-surface-variant">({balanceText(pointsBalance)})</span></span>
+                  <span>{t('Puanlarımı kullan')} <span className="text-on-surface-variant">({balanceText(pointsBalance, t, locale)})</span></span>
                 </label>
                 {usePoints && pointsUse.points > 0 && (
                   <p className="mt-1 text-on-surface-variant" data-testid="cart-points-summary">
-                    Kullanılacak: {pointsUse.points.toLocaleString('tr-TR')} puan (-{money(pointsUse.discount, 'TRY')}) · Yeni toplam: <span className="num-strong">{money(pointsUse.newTotal + fee, 'TRY')}</span>
+                    {t('Kullanılacak: {count} puan (-{amount})', { count: pointsUse.points.toLocaleString(locale), amount: money(pointsUse.discount, 'TRY') })} · {t('Yeni toplam')}: <span className="num-strong">{money(pointsUse.newTotal + fee, 'TRY')}</span>
                   </p>
                 )}
-                <p className="mt-1 text-xs text-on-surface-variant">Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.{promoCode ? ' Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.' : ''}</p>
+                <p className="mt-1 text-xs text-on-surface-variant">{t('Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.')}{promoCode ? ` ${t('Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.')}` : ''}</p>
               </div>
             )}
             {totals.map(([cur, amt]) => (
-              <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${SERVICE_FEE_TOTAL_LABEL} (indirim öncesi)` : 'Toplam (indirim öncesi)'}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span></p>
+              <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${t(SERVICE_FEE_TOTAL_LABEL)} ${t('(indirim öncesi)')}` : t('Toplam (indirim öncesi)')}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span></p>
             ))}
-            <p className="text-sm text-on-surface-variant">Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.</p>
+            <p className="text-sm text-on-surface-variant">{t('Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.')}</p>
             <CarLicenceOrderNote pickups={items.filter(i => i.vertical === 'CAR').map(i => String(i.request.pickupAt ?? ''))} />
-            <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</FormError>
-            <BuyWithoutCar items={items} error={error} busy={busy} onBuy={() => void buy()} />
-            {!identitiesOk && <p role="status" className="text-sm text-error" data-testid="cart-identity-reason">{identityReason(items)}</p>}
+            <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">{t('Ehliyetime git')}</Link></>}</FormError>
+            <BuyWithoutCar items={items} licencePending={licencePending} busy={busy} onBuy={() => void buy()} />
+            {!identitiesOk && <p role="status" className="text-sm text-error" data-testid="cart-identity-reason">{identityReason(items, t)}</p>}
             <button onClick={buy} disabled={busy || mixed || !identitiesOk}
               className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
-              {busy ? 'İşleniyor...' : 'Sepeti satın al'}
+              {busy ? t('İşleniyor...') : t('Sepeti satın al')}
             </button>
           </div>
         </>

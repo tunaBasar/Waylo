@@ -2973,5 +2973,45 @@
   "Vergi numarası 10, T.C. kimlik numarası 11 haneli olmalıdır.": "A tax number must have 10 digits and a Turkish ID number 11 digits.",
   "{name} (yetişkin)": "{name} (adult)",
   "{name} (çocuk)": "{name} (child)",
-  "Önce en az bir kapak fotoğrafını onaylayın.": "Approve at least one cover photo first."
+  "Önce en az bir kapak fotoğrafını onaylayın.": "Approve at least one cover photo first.",
+  "(indirim öncesi)": "(before discounts)",
+  "Araç ara": "Search cars",
+  "Bir servis şu an yanıt vermiyor, tekrar deneyin.": "A service is not responding right now, please try again.",
+  "Bu ürün için satış henüz açık değil.": "Sales for this item are not open yet.",
+  "Dönüş: {date}": "Return: {date}",
+  "Ehliyetimi aç": "Open my driving licence",
+  "Hizmet bedeli (uçuş, {legs} yolcu-bacak × {amount} TL)": "Service fee (flight, {legs} passenger legs × {amount} TL)",
+  "Kaldır: {title}": "Remove: {title}",
+  "Koltuk: {list}": "Seat: {list}",
+  "Koltuklar: {list}": "Seats: {list}",
+  "Kullanılacak: {count} puan (-{amount})": {
+    "one": "To use: {count} point (-{amount})",
+    "other": "To use: {count} points (-{amount})"
+  },
+  "Müsaitlik kalmadı.": "No availability left.",
+  "Nihai fiyat sipariş oluşturulduğunda kesinleşir.": "The final price is set when the order is placed.",
+  "Otel, uçuş, araç veya otobüs ekleyin.": "Add a hotel, flight, car or bus.",
+  "Otobüs ara": "Search buses",
+  "Promosyon kodu (isteğe bağlı)": "Promo code (optional)",
+  "Sepetim": "My cart",
+  "Sepetim ({count} ürün)": {
+    "one": "My cart ({count} item)",
+    "other": "My cart ({count} items)"
+  },
+  "Sipariş oluşturmak için internet bağlantısı gerekir.": "You need an internet connection to place the order.",
+  "Sipariş oluşturulurken uygulanır": "Applied when the order is placed",
+  "Siparişi oluştur": "Place the order",
+  "Sunucuya bağlanılamıyor. Fiyat ve stok için internet gerekir.": "Cannot reach the server. Prices and availability need an internet connection.",
+  "Teklifin süresi dolmuş olabilir.": "The offer may have expired.",
+  "Toplam tutar": "Total amount",
+  "Yeni toplam": "New total",
+  "Yolcular: {names}": "Passengers: {names}",
+  "{count} kişi": {
+    "one": "{count} person",
+    "other": "{count} people"
+  },
+  "{item}: yolcuların kimlik bilgilerini ürünün altındaki alanlara girin. {note}": "{item}: enter the passengers' ID details in the fields below the item. {note}",
+  "{item}: yolcuların pasaport numarasını ürünün altındaki alanlara girin. {note}": "{item}: enter the passengers' passport numbers in the fields below the item. {note}",
+  "{number}. kalem ({label})": "Item {number} ({label})",
+  "Ürünler ({count})": "Items ({count})"
 }

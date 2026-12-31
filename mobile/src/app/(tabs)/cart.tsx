@@ -8,7 +8,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
 import { CartIdentity } from '@/features/cart/CartIdentity';
 import { CartPassport } from '@/features/cart/CartPassport';
-import { missingReturns, onlyOutboundText, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/features/flights/roundTrip';
+import { missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/features/flights/roundTrip';
 import { IDENTITY_NOTE, identitiesReady, identityNeed, identityReason, itemIdentitiesOk } from '@/features/cart/identity';
 import { licenceErrorText } from '@/features/licence/rules';
 import { checkoutErrorMessage, ordersApi } from '@/features/orders/api';
@@ -42,11 +42,14 @@ import { takePending } from '@/features/travellers/pending';
 import { PACKAGE_TAG_REMOVE_TEXT, tagText } from '@/features/packages/curatedPackages';
 import { isPackageUnavailable, PACKAGE_UNAVAILABLE_TEXT } from '@/features/packages/packagePlan';
 import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
+import { useT } from '@/i18n/LanguageContext';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
 
 export default function CartScreen() {
+  const { t, locale } = useT();
+  const fmt = (v: number, cur: string) => money(v, cur, locale);
   const rules = usePlatformPolicies();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
@@ -101,7 +104,7 @@ export default function CartScreen() {
       const o = await ordersApi.createPackage(cart.items, promo.trim() || undefined, user, pointsUse.points, cart.packageTag);
       // D114: save / update / mark the saved travellers of the bought passengers; never blocks the order.
       const after = takePending(cart.items);
-      if (after.length > 0) void runAfterOrder(after).then((ok) => { if (!ok) toast.show(SAVE_FAILED_TEXT); });
+      if (after.length > 0) void runAfterOrder(after).then((ok) => { if (!ok) toast.show(t(SAVE_FAILED_TEXT)); });
       cart.clear();
       if (router.canDismiss()) router.dismissAll();
       router.navigate(`/orders/${o.id}?yeni=1` as Href);
@@ -109,12 +112,12 @@ export default function CartScreen() {
       // D118: a package that left the shelf drops only the tag; the next try buys the items one by one.
       if (e instanceof ApiError && isPackageUnavailable(e)) {
         cart.setPackageTag(null);
-        setError(PACKAGE_UNAVAILABLE_TEXT);
+        setError(t(PACKAGE_UNAVAILABLE_TEXT));
         return;
       }
-      const lt = e instanceof ApiError ? licenceErrorText(e) : null;
+      const lt = e instanceof ApiError ? licenceErrorText(e, t) : null;
       setLicenceError(lt !== null);
-      setError(lt ?? (e instanceof ApiError ? itemFailPrefix(e, cart.items) + checkoutErrorMessage(e, 'cart') : 'Sepet satın alınamadı'));
+      setError(lt ?? (e instanceof ApiError ? itemFailPrefix(e, cart.items, t) + checkoutErrorMessage(e, 'cart', t) : t('Sepet satın alınamadı')));
     } finally { setBusy(false); }
   }
 
@@ -124,15 +127,15 @@ export default function CartScreen() {
     return (
       <View style={s.root}>
         <Stack.Screen options={{ headerShown: false }} />
-        <AppHeader title="Sepetim" onBack={goBack} />
+        <AppHeader title={t('Sepetim')} onBack={goBack} />
         <Screen>
           <View style={s.empty}>
             <MaterialCommunityIcons name="cart-outline" size={32} color={color.outline} accessibilityElementsHidden importantForAccessibility="no" />
-            <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>Sepetiniz boş.</Text>
+            <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Sepetiniz boş.')}</Text>
           </View>
-          <Muted>Otel, uçuş, araç veya otobüs ekleyin.</Muted>
-          <Button title="Tatil planla" onPress={() => router.navigate('/plan')} />
-          <Button title="Otel ara" kind="secondary" onPress={() => router.navigate('/hotels')} />
+          <Muted>{t('Otel, uçuş, araç veya otobüs ekleyin.')}</Muted>
+          <Button title={t('Tatil planla')} onPress={() => router.navigate('/plan')} />
+          <Button title={t('Otel ara')} kind="secondary" onPress={() => router.navigate('/hotels')} />
         </Screen>
       </View>
     );
@@ -147,33 +150,33 @@ export default function CartScreen() {
   const sum = fareSum == null ? null : fareSum + fee - pointsUse.discount;
   const identitiesOk = identitiesReady(cart.items);
   const disabled = busy || !online || !identitiesOk;
-  const actionLabel = busy ? 'İşleniyor...' : 'Siparişi oluştur';
+  const actionLabel = busy ? t('İşleniyor...') : t('Siparişi oluştur');
 
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title={`Sepetim (${cart.items.length} ürün)`} onBack={goBack} />
+      <AppHeader title={t('Sepetim ({count} ürün)', { count: cart.items.length })} onBack={goBack} />
       <Screen>
         {hasTripPlan(cart.items) ? (
-          <Tap accessibilityRole="button" accessibilityLabel="Seyahat planını görün" onPress={() => router.push('/plan/trip' as Href)} style={s.tripLink}>
+          <Tap accessibilityRole="button" accessibilityLabel={t('Seyahat planını görün')} onPress={() => router.push('/plan/trip' as Href)} style={s.tripLink}>
             <MaterialCommunityIcons name="calendar-clock-outline" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
-            <Text style={[type.labelLg, { color: color.onPrimaryContainer, flex: 1 }]}>Seyahat planını görün</Text>
+            <Text style={[type.labelLg, { color: color.onPrimaryContainer, flex: 1 }]}>{t('Seyahat planını görün')}</Text>
             <MaterialCommunityIcons name="chevron-right" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
           </Tap>
         ) : null}
         {cart.packageTag ? (
           <View style={s.packageRow}>
             <MaterialCommunityIcons name="package-variant-closed" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
-            <Text style={[type.labelLg, { color: color.onPrimaryContainer, flex: 1 }]}>{tagText(cart.packageTag.title)}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${PACKAGE_TAG_REMOVE_TEXT}: ${cart.packageTag.title}`} onPress={() => cart.setPackageTag(null)} style={s.remove}>
-              <Text style={[type.labelLg, { color: color.onPrimaryContainer, textDecorationLine: 'underline' }]}>{PACKAGE_TAG_REMOVE_TEXT}</Text>
+            <Text style={[type.labelLg, { color: color.onPrimaryContainer, flex: 1 }]}>{tagText(cart.packageTag.title, t)}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${t(PACKAGE_TAG_REMOVE_TEXT)}: ${cart.packageTag.title}`} onPress={() => cart.setPackageTag(null)} style={s.remove}>
+              <Text style={[type.labelLg, { color: color.onPrimaryContainer, textDecorationLine: 'underline' }]}>{t(PACKAGE_TAG_REMOVE_TEXT)}</Text>
             </Pressable>
           </View>
         ) : null}
         {missingReturns(cart.items).map((d) => (
           <View key={d} style={{ gap: space.xs }} accessibilityLiveRegion="polite">
-            <Muted>{`${RETURN_MISSING_TEXT}. ${onlyOutboundText(d).replace('Bu yalnız gidiş uçuşu. ', '')}`}</Muted>
-            <Button kind="secondary" title={PICK_RETURN_LINK_TEXT} onPress={() => router.navigate('/flights' as Href)} />
+            <Muted>{`${t(RETURN_MISSING_TEXT)}. ${t('Dönüş: {date}', { date: d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1') })}`}</Muted>
+            <Button kind="secondary" title={t(PICK_RETURN_LINK_TEXT)} onPress={() => router.navigate('/flights' as Href)} />
           </View>
         ))}
         {cart.items.map((i) => (
@@ -181,67 +184,67 @@ export default function CartScreen() {
             <View style={s.row}>
               <MaterialCommunityIcons name={VERTICAL_ICON[i.vertical] ?? 'tag-outline'} size={24} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
               <View style={s.rowText}>
-                <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical)} · ${cartItemView(i).title}`}</Text>
-                {cartItemView(i).detail ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{cartItemView(i).detail}</Text> : null}
-                {i.vertical === 'FLIGHT' && i.testMode ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{TEST_MODE_BADGE}</Text> : null}
-                {i.vertical === 'FLIGHT' && passengerNamesText(i.request) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{passengerNamesText(i.request)}</Text> : null}
-                {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${seatNumbersText(i.seats)} · ${seatsLineText(i.seats, (v) => money(v, i.currency ?? 'TRY'))}`}</Text> : null}
-                {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, (v) => money(v, i.currency ?? 'TRY')) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{bagsLineText(i.bags, (v) => money(v, i.currency ?? 'TRY'))}</Text> : null}
+                <Text style={[type.titleMd, { color: color.onSurface }]}>{`${verticalText(i.vertical, t)} · ${cartItemView(i, t).title}`}</Text>
+                {cartItemView(i, t).detail ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{cartItemView(i, t).detail}</Text> : null}
+                {i.vertical === 'FLIGHT' && i.testMode ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(TEST_MODE_BADGE)}</Text> : null}
+                {i.vertical === 'FLIGHT' && passengerNamesText(i.request, t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{passengerNamesText(i.request, t)}</Text> : null}
+                {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${seatNumbersText(i.seats, t)} · ${seatsLineText(i.seats, (v) => fmt(v, i.currency ?? 'TRY'), t)}`}</Text> : null}
+                {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, (v) => fmt(v, i.currency ?? 'TRY'), t) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{bagsLineText(i.bags, (v) => fmt(v, i.currency ?? 'TRY'), t)}</Text> : null}
                 {i.amount != null && i.currency ? <Price amount={cartItemShownAmount(i, feePerPax) ?? i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
-                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null), i.vertical === 'FLIGHT' && feePerPax > 0 ? SERVICE_FEE_NOT_REFUNDED : null)}</Text>
+                  <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</Text>
                 ) : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'BUS' ? <CartPlanLegNotes item={i} /> : null}
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Kaldır: ${cartItemView(i).title}`} onPress={() => cart.remove(i.id)} style={s.remove}>
-                <Text style={[type.labelLg, { color: color.error }]}>Kaldır</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Kaldır: {title}', { title: cartItemView(i, t).title })} onPress={() => cart.remove(i.id)} style={s.remove}>
+                <Text style={[type.labelLg, { color: color.error }]}>{t('Kaldır')}</Text>
               </Pressable>
             </View>
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' ? <CartIdentity item={i} onChange={(inputs) => cart.setIdentities(i.id, inputs)} /> : null}
             {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' ? <CartPassport item={i} onChange={(numbers) => cart.setPassports(i.id, numbers)} /> : null}
           </Card>
         ))}
-        <Field label="Promosyon kodu (isteğe bağlı)" value={promo} onChangeText={setPromo} autoCapitalize="characters" />
-        <Muted>Sipariş oluşturulurken uygulanır</Muted>
+        <Field label={t('Promosyon kodu (isteğe bağlı)')} value={promo} onChangeText={setPromo} autoCapitalize="characters" />
+        <Muted>{t('Sipariş oluşturulurken uygulanır')}</Muted>
         {pointsBalance >= 100 && tryFare > 0 ? (
           <View style={s.info}>
-            <Switch value={usePoints} onValueChange={setUsePoints} accessibilityLabel="Puanlarımı kullan" />
+            <Switch value={usePoints} onValueChange={setUsePoints} accessibilityLabel={t('Puanlarımı kullan')} />
             <View style={{ flex: 1 }}>
-              <Text style={[type.bodyMd, { color: color.onSurface }]}>{`Puanlarımı kullan (${balanceText(pointsBalance)})`}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurface }]}>{`${t('Puanlarımı kullan')} (${balanceText(pointsBalance, t, locale)})`}</Text>
               {usePoints && pointsUse.points > 0 ? (
-                <Muted>{`Kullanılacak: ${pointsUse.points.toLocaleString('tr-TR')} puan (-${money(pointsUse.discount, 'TRY')})`}</Muted>
+                <Muted>{t('Kullanılacak: {count} puan (-{amount})', { count: pointsUse.points.toLocaleString(locale), amount: fmt(pointsUse.discount, 'TRY') })}</Muted>
               ) : null}
-              <Muted>{`Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.${promoCode ? ' Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.' : ''}`}</Muted>
+              <Muted>{`${t('Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.')}${promoCode ? ` ${t('Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.')}` : ''}`}</Muted>
             </View>
           </View>
         ) : null}
         {fareSum != null && currency ? (
           <View style={{ gap: space.xs }}>
             <View style={s.sumRow}>
-              <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{`Ürünler (${cart.items.length})`}</Text>
-              <Text style={[type.bodyMd, { color: color.onSurface }]}>{money(fareSum, currency)}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{t('Ürünler ({count})', { count: cart.items.length })}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurface }]}>{fmt(fareSum, currency)}</Text>
             </View>
             {fee > 0 ? (
               <View style={s.sumRow}>
-                <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{feeLineLabel(feePerPax, feeLegs)}</Text>
-                <Text style={[type.bodyMd, { color: color.onSurface }]}>{money(fee, 'TRY')}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{feeLineLabel(feePerPax, feeLegs, t, locale)}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurface }]}>{fmt(fee, 'TRY')}</Text>
               </View>
             ) : null}
           </View>
-        ) : fee > 0 ? <Muted>{`${feeLineLabel(feePerPax, feeLegs)}: ${money(fee, 'TRY')}`}</Muted> : null}
+        ) : fee > 0 ? <Muted>{`${feeLineLabel(feePerPax, feeLegs, t, locale)}: ${fmt(fee, 'TRY')}`}</Muted> : null}
         <View style={s.info}>
           <MaterialCommunityIcons name="information-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-          <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>Nihai fiyat sipariş oluşturulduğunda kesinleşir.</Text>
+          <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{t('Nihai fiyat sipariş oluşturulduğunda kesinleşir.')}</Text>
         </View>
         <CarLicenceOrderNote pickups={cart.items.filter(i => i.vertical === 'CAR').map(i => String((i.request as Record<string, unknown>).pickupAt ?? ''))} />
         <ErrorBanner message={error} />
-        {licenceError ? <Button kind="secondary" title="Ehliyetimi aç" onPress={() => router.push('/licence' as Href)} /> : null}
-        {!identitiesOk ? <Muted>{identityReason(cart.items) ?? IDENTITY_NOTE}</Muted> : null}
-        {!online ? <Muted>Sipariş oluşturmak için internet bağlantısı gerekir.</Muted> : null}
+        {licenceError ? <Button kind="secondary" title={t('Ehliyetimi aç')} onPress={() => router.push('/licence' as Href)} /> : null}
+        {!identitiesOk ? <Muted>{identityReason(cart.items, t) ?? t(IDENTITY_NOTE)}</Muted> : null}
+        {!online ? <Muted>{t('Sipariş oluşturmak için internet bağlantısı gerekir.')}</Muted> : null}
         {sum == null ? <Button title={actionLabel} onPress={buy} disabled={disabled} /> : null}
         {sum != null ? <View style={{ height: STICKY_ACTION_BAR_HEIGHT + insets.bottom }} /> : null}
       </Screen>
-      {sum != null && currency ? <StickyActionBar totalLabel={fee > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam tutar'} amount={sum} currency={currency} actionLabel={actionLabel} onAction={buy} disabled={disabled} /> : null}
+      {sum != null && currency ? <StickyActionBar totalLabel={fee > 0 ? t(SERVICE_FEE_TOTAL_LABEL) : t('Toplam tutar')} amount={sum} currency={currency} actionLabel={actionLabel} onAction={buy} disabled={disabled} /> : null}
     </View>
   );
 }

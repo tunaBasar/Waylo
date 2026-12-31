@@ -1,6 +1,8 @@
 /** Cart line display (TRIP-FLOW): a real title and a Turkish date line, also for items stored before. Pure, unit tested. */
 import type { CartItem } from '@/api';
 import { nightsBetween } from '@/features/plan/plan';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 const ISO_DT = /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g;
 const ISO_D = /(\d{4})-(\d{2})-(\d{2})/g;
@@ -9,11 +11,11 @@ const ISO_D = /(\d{4})-(\d{2})-(\d{2})/g;
  * PERSONA-FIXES-CONTRACT 7.3: the item a failed cart order names ("2. kalem (TK100 IST - AYT): "), from the server's
  * "Item <index>: ..." message or its itemIndex; '' when the error names no item.
  */
-export function itemFailPrefix(err: { message?: string; details?: Record<string, unknown> | null }, items: CartItem[]): string {
+export function itemFailPrefix(err: { message?: string; details?: Record<string, unknown> | null }, items: CartItem[], t: TFn = trT): string {
   const m = /^Item (\d+):/.exec(err.message ?? '');
   const raw = m ? Number(m[1]) : err.details?.itemIndex;
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= items.length) return '';
-  return `${raw + 1}. kalem (${items[raw].label}): `;
+  return `${t('{number}. kalem ({label})', { number: raw + 1, label: items[raw].label })}: `;
 }
 
 /** "2026-12-30" → "30.12.2026" (anything else unchanged). */
@@ -34,9 +36,9 @@ export const carModelText = (model: string): string => {
 };
 
 /** "30.12.2026 - 01.01.2027 · 2 gece". */
-export const stayDetail = (checkIn: string, checkOut: string): string => {
+export const stayDetail = (checkIn: string, checkOut: string, t: TFn = trT): string => {
   const n = nightsBetween(checkIn, checkOut);
-  return `${trDate(checkIn)} - ${trDate(checkOut)}${n > 0 ? ` · ${n} gece` : ''}`;
+  return `${trDate(checkIn)} - ${trDate(checkOut)}${n > 0 ? ` · ${t('{count} gece', { count: n })}` : ''}`;
 };
 /** "30.12.2026 12:00 - 01.01.2027 10:00, Antalya Havalimanı". */
 export const rentalDetail = (pickupAt: string, returnAt: string, branch?: string | null): string =>
@@ -54,17 +56,17 @@ export const joinSentences = (...parts: (string | null | undefined)[]): string =
   parts.map((p) => (p ?? '').trim()).filter(Boolean).map((p) => (/[.!?]$/.test(p) ? p : `${p}.`)).join(' ');
 
 /** "Hizmet bedeli (uçuş, 4 yolcu-bacak × 49 TL)" for the cart summary. */
-export const feeLineLabel = (perPassenger: number, legs: number): string =>
-  `Hizmet bedeli (uçuş, ${legs} yolcu-bacak × ${perPassenger.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} TL)`;
+export const feeLineLabel = (perPassenger: number, legs: number, t: TFn = trT, locale = 'tr-TR'): string =>
+  t('Hizmet bedeli (uçuş, {legs} yolcu-bacak × {amount} TL)', { legs, amount: perPassenger.toLocaleString(locale, { maximumFractionDigits: 2 }) });
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
 /** Title and second line of a cart item. New items carry `detail`; old ones are rebuilt from label and request. */
-export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detail?: string; stay?: { checkIn: string; checkOut: string } }): { title: string; detail: string | null } {
+export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detail?: string; stay?: { checkIn: string; checkOut: string } }, t: TFn = trT): { title: string; detail: string | null } {
   if (i.detail) return { title: i.label, detail: i.detail };
   if (i.vertical === 'HOTEL') {
     const m = /^(.*?)\s*·\s*(\d{4}-\d{2}-\d{2}) - (\d{4}-\d{2}-\d{2})$/.exec(i.label);
-    if (m) return { title: m[1].split(' · ')[0], detail: stayDetail(m[2], m[3]) };
+    if (m) return { title: m[1].split(' · ')[0], detail: stayDetail(m[2], m[3], t) };
   }
   if (i.vertical === 'CAR') {
     const p = str(i.request.pickupAt);

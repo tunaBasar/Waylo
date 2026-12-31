@@ -123,9 +123,9 @@ export function parseCart(raw: string | null): CartItem[] {
   }
 }
 
-export function itemIndexMessage(index: unknown, items: CartItem[]): string | null {
+export function itemIndexMessage(index: unknown, items: CartItem[], t: (text: string, values?: Record<string, string | number>) => string = (x, v) => x.replace(/\{(\w+)\}/g, (m, k: string) => (v && k in v ? String(v[k]) : m))): string | null {
   if (typeof index !== 'number' || index < 0 || index >= items.length) return null;
-  return `${index + 1}. kalem (${items[index].label})`;
+  return t('{number}. kalem ({label})', { number: index + 1, label: items[index].label });
 }
 
 /** Id of the signed-in user, read from the session the auth layer stores. */

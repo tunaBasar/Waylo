@@ -18,6 +18,10 @@ export interface DisplayItem {
   tour?: { departureAt: string; travellers: number };
 }
 
+/** Translator of the page (useT().t); the default fills the Turkish text, so the helper stays import-free. */
+export type DisplayT = (text: string, values?: Record<string, string | number>) => string;
+const fill: DisplayT = (text, values) => text.replace(/\{(\w+)\}/g, (m, k: string) => (values && k in values ? String(values[k]) : m));
+
 const ISO_DATE = /(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?/g;
 
 /** "2026-12-30" -> "30.12.2026", "2026-12-30T12:00:00" -> "30.12.2026 12:00"; text without ISO dates is unchanged. */
@@ -32,10 +36,10 @@ function dayNumber(iso: string | undefined): number {
 }
 
 /** "30.12.2026 - 01.01.2027 · 2 gece" (no night count when the dates do not make sense). */
-export function stayLine(checkIn: string, checkOut: string): string {
+export function stayLine(checkIn: string, checkOut: string, t: DisplayT = fill): string {
   const nights = dayNumber(checkOut) - dayNumber(checkIn);
   const range = `${turkishDates(checkIn)} - ${turkishDates(checkOut)}`;
-  return nights >= 1 ? `${range} · ${nights} gece` : range;
+  return nights >= 1 ? `${range} · ${t('{count} gece', { count: nights })}` : range;
 }
 
 /**
@@ -59,20 +63,20 @@ function cut(text: string): string {
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const join = (parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' · ');
 
-export function cartItemDisplay(item: DisplayItem): { title: string; subtitle: string } {
+export function cartItemDisplay(item: DisplayItem, t: DisplayT = fill): { title: string; subtitle: string } {
   const label = (item.label ?? '').trim();
   const place = (item.place ?? '').trim();
   switch (item.vertical) {
     case 'HOTEL': {
       const dated = /^\d{4}-\d{2}-\d{2}/.test(label);
       const at = dated ? -1 : label.indexOf(' - ');
-      const name = dated ? 'Otel' : (at > 0 ? label.slice(0, at) : label) || 'Otel';
+      const name = dated ? t('Otel') : (at > 0 ? label.slice(0, at) : label) || t('Otel');
       const rest = dated ? label : (at > 0 ? label.slice(at + 3) : '');
       let range = '';
-      if (item.stay) range = stayLine(item.stay.checkIn, item.stay.checkOut);
+      if (item.stay) range = stayLine(item.stay.checkIn, item.stay.checkOut, t);
       else {
         const m = /(\d{4}-\d{2}-\d{2})\s*[-–]\s*(\d{4}-\d{2}-\d{2})/.exec(rest);
-        range = m ? stayLine(m[1], m[2]) : '';
+        range = m ? stayLine(m[1], m[2], t) : '';
       }
       const room = turkishDates(rest.replace(/\d{4}-\d{2}-\d{2}\s*[-–]\s*\d{4}-\d{2}-\d{2}/, '')).replace(/^[\s\-–]+|[\s\-–]+$/g, '');
       return { title: cut(name), subtitle: join([room, range]) };
@@ -91,19 +95,19 @@ export function cartItemDisplay(item: DisplayItem): { title: string; subtitle: s
       const comma = label.lastIndexOf(', ');
       const route = (comma > 0 ? label.slice(0, comma) : label).replace(/\s*->\s*/g, ' → ');
       const people = comma > 0 ? label.slice(comma + 2) : '';
-      const pax = item.trip?.passengers ? `${item.trip.passengers} yolcu` : people;
+      const pax = item.trip?.passengers ? t('{count} yolcu', { count: item.trip.passengers }) : people;
       return { title: cut(route), subtitle: join([item.trip?.departureDate && turkishDates(item.trip.departureDate), pax]) };
     }
     case 'BUS': {
       const m = /^(.+?) - (.+?) koltuk(?:\s+(.*))?$/.exec(label);
       if (!m) return { title: cut(label), subtitle: place };
       const route = `${m[1]} → ${m[2]}`;
-      return { title: cut(place ? `${place} · ${route}` : route), subtitle: m[3] ? `Koltuk ${m[3]}` : '' };
+      return { title: cut(place ? `${place} · ${route}` : route), subtitle: m[3] ? t('Koltuk {m}', { m: m[3] }) : '' };
     }
     case 'TOUR': {
       const at = item.tour?.departureAt ? turkishDates(item.tour.departureAt) : '';
-      const people = item.tour?.travellers ? `${item.tour.travellers} kişi` : '';
-      return { title: cut(label || 'Tur'), subtitle: join([at, people, place]) };
+      const people = item.tour?.travellers ? t('{count} kişi', { count: item.tour.travellers }) : '';
+      return { title: cut(label || t('Tur')), subtitle: join([at, people, place]) };
     }
     default:
       return { title: cut(turkishDates(label)), subtitle: place };

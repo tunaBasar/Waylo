@@ -1,5 +1,7 @@
 import type { CartItem } from '@/api';
 import { duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType } from '@/features/bus/identity';
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 /**
  * Identity numbers are personal data (PASSENGER-IDENTITY-CONTRACT): they live in memory only. These pure helpers
@@ -156,11 +158,13 @@ export function identitiesReady(items: CartItem[]): boolean {
 export const IDENTITY_NOTE = 'Güvenliğiniz için kimlik numaraları cihazda saklanmaz. Lütfen yeniden girin.';
 
 /** Why the order button is disabled for identities: the first item that misses one and where to enter it; null when ready. */
-export function identityReason(items: CartItem[]): string | null {
+export function identityReason(items: CartItem[], t: TFn = trT): string | null {
   const k = items.findIndex((i) => !itemIdentitiesOk(i));
   if (k < 0) return null;
-  const what = identityNeed(items[k]) === 'PASSPORT' ? 'pasaport numarasını' : 'kimlik bilgilerini';
-  return `${k + 1}. kalem (${items[k].label}): yolcuların ${what} ürünün altındaki alanlara girin. ${IDENTITY_NOTE}`;
+  const text = identityNeed(items[k]) === 'PASSPORT'
+    ? '{item}: yolcuların pasaport numarasını ürünün altındaki alanlara girin. {note}'
+    : '{item}: yolcuların kimlik bilgilerini ürünün altındaki alanlara girin. {note}';
+  return t(text, { item: t('{number}. kalem ({label})', { number: k + 1, label: items[k].label }), note: t(IDENTITY_NOTE) });
 }
 
 /** Marks bus items that lack identity numbers (call after loading from storage). */
