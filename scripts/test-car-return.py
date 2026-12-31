@@ -338,6 +338,8 @@ def main():
     part_damage(f)
     part_split(f)
     part_overdue(f)
+    if keep_helper.KEEP:  # a kept run also leaves one car on rent, for the return form in the browser
+        picked_up_order(f, 5, 'kept: car on rent')
     ok, line = money_check.orders(f.tok['admin'], co.order_ids)
     check('money rule over every order of this run', ok, line)
 
