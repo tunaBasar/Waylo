@@ -27,6 +27,19 @@ test('translate: Turkish source, English entry, fallback, placeholders, plural',
   assert.equal(i18n.interpolate('{a} ve {b}', { a: 1 }), '1 ve {b}');
 });
 
+test('one order: stored choice, account, browser, Turkish; sign-in takes the account only without a stored choice (9.1, 9.3)', () => {
+  assert.equal(i18n.chooseLanguage({ stored: 'tr', account: 'en', preferred: 'en-GB' }), 'tr');
+  assert.equal(i18n.chooseLanguage({ stored: null, account: 'en', preferred: 'tr-TR' }), 'en');
+  assert.equal(i18n.chooseLanguage({ stored: null, account: null, preferred: 'en-GB,tr;q=0.5' }), 'en');
+  assert.equal(i18n.chooseLanguage({ stored: null, account: null, preferred: 'en-GB', detect: false }), 'tr');
+  assert.equal(i18n.chooseLanguage({}), 'tr');
+  assert.deepEqual(i18n.accountLanguageSync('en', null), { apply: 'en', send: null });
+  assert.deepEqual(i18n.accountLanguageSync('en', 'tr'), { apply: null, send: 'tr' });
+  assert.deepEqual(i18n.accountLanguageSync('tr', 'tr'), { apply: null, send: null });
+  assert.deepEqual(i18n.accountLanguageSync(null, 'en'), { apply: null, send: 'en' });
+  assert.deepEqual(i18n.accountLanguageSync(null, null), { apply: null, send: null });
+});
+
 test('language choice: cookie first, then the browser list (when detection is on), Turkish otherwise', () => {
   assert.equal(i18n.DETECT_FIRST_VISIT, true, 'phase 2: the first visit follows the browser (9.1)');
   assert.equal(i18n.resolveLang(null, 'en-GB,en;q=0.9,tr;q=0.8'), 'en');

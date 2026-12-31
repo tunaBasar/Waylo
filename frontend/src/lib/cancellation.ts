@@ -24,8 +24,11 @@ function fmtIstanbul(instant: string): string {
 }
 
 /** "2026-12-05" -> day before as "04.12.2026". */
-function prevDayDmy(iso: string): string {
-  return isoToDmy(shiftIso(iso, 1));
+function prevDayDmy(iso: string, t: TFn = trT): string {
+  const dmy = isoToDmy(shiftIso(iso, 1));
+  const [day, month, year] = dmy.split('.');
+  // The date pattern comes from the dictionary: "17.01.2027" in Turkish, "17/01/2027" in English.
+  return year ? t('{day}.{month}.{year}', { day, month, year }) : dmy;
 }
 
 /**
@@ -43,7 +46,7 @@ export function offerPolicyText(
   if (daysBefore == null || !checkIn) return t('Ücretsiz iptal koşulu için giriş tarihi seçin');
   const deadline = shiftIso(checkIn, daysBefore);
   if (deadline <= localTodayIso(now)) return t('İade edilmez (ücretsiz iptal süresi geçti)');
-  return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(deadline) });
+  return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(deadline, t) });
 }
 
 /** Order card (after booking), from the stored snapshot. No Turkish suffix is ever appended to a time. */
@@ -60,7 +63,7 @@ export function orderPolicyText(
     const stamp = fmtIstanbul(freeCancellationUntil); // "dd.MM.yyyy HH:mm"
     if (stamp.endsWith(' 00:00')) {
       const [d, m, y] = stamp.slice(0, 10).split('.');
-      return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(`${y}-${m}-${d}`) });
+      return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(`${y}-${m}-${d}`, t) });
     }
     return t('{time} saatine kadar ücretsiz iptal', { time: stamp });
   }

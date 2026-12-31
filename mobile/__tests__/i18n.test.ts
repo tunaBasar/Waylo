@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { dictionaryProblems, KEPT_TURKISH_NAMES, resolveLang, translate } from '@/i18n/i18n';
+import { accountLanguageSync, chooseLanguage, dictionaryProblems, KEPT_TURKISH_NAMES, resolveLang, translate } from '@/i18n/i18n';
 import { foreignAmount } from '@/i18n/fx';
 import en from '@/locales/en.json';
 
@@ -50,6 +50,13 @@ describe('i18n twins (DECISIONS-3112-CONTRACT 9.1)', () => {
     expect(resolveLang(null, ['tr-TR', 'en-US'])).toBe('tr');
     expect(resolveLang(null, ['de-DE'])).toBe('tr');
     expect(resolveLang('en', ['tr-TR'])).toBe('en');
+  });
+
+  it('one order: stored choice, account, phone, Turkish (9.1, 9.3)', () => {
+    expect(chooseLanguage({ stored: 'tr', account: 'en', preferred: ['en-GB'] })).toBe('tr');
+    expect(chooseLanguage({ account: 'en', preferred: ['tr-TR'] })).toBe('en');
+    expect(accountLanguageSync('en', null)).toEqual({ apply: 'en', send: null });
+    expect(accountLanguageSync('en', 'tr')).toEqual({ apply: null, send: 'tr' });
   });
 
   it('a missing or old rate shows no foreign amount', () => {

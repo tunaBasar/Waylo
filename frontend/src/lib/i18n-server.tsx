@@ -1,7 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { LanguageProvider } from '@/lib/i18n-context';
-import { DETECT_FIRST_VISIT, LANG_COOKIE, parseLang, resolveLang, type Dictionary } from '@/lib/i18n';
+import { DETECT_FIRST_VISIT, LANG_AUTO_COOKIE, LANG_COOKIE, parseLang, resolveLang, type Dictionary } from '@/lib/i18n';
 import { CURRENCY_COOKIE, parseCurrency } from '@/lib/fx';
 
 /**
@@ -16,7 +16,7 @@ export async function LanguageRoot({ children }: { children: ReactNode }) {
   const dict: Dictionary | null = lang === 'en' ? (await import('@/locales/en.json')).default as Dictionary : null;
   return (
     <LanguageProvider lang={lang} dict={dict} currency={parseCurrency(jar.get(CURRENCY_COOKIE)?.value)}
-      persistLang={DETECT_FIRST_VISIT && parseLang(stored) == null}>
+      persistLang={DETECT_FIRST_VISIT && parseLang(stored) == null && !jar.get(LANG_AUTO_COOKIE)}>
       {children}
     </LanguageProvider>
   );

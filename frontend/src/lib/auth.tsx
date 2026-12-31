@@ -11,7 +11,7 @@ import { clearPendingNext, readPendingNext, savePendingNext } from './pending-ne
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
 import { clearSession, getSessionItem, saveSession, sessionArea, setSessionItem } from './api';
 import { formDraftUserChanged } from './form-draft';
-import { storedLang, syncAccountLanguage } from './account-language';
+import { pageLang, storedLang, syncAccountLanguage } from './account-language';
 import { clearRedirectDraft, restoreDraftAfterRedirect } from './form-draft-redirect';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -160,7 +160,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = useCallback(async (data: RegisterData, next?: string | null) => {
     const res = await authFetch<{ email: string; emailVerified: boolean }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ ...data, ...(storedLang() ? { language: storedLang() } : {}) }),
+      // DECISIONS-3112 9.3: a new account keeps the language of the page it was registered on (choice or browser default).
+      body: JSON.stringify({ ...data, language: storedLang() ?? pageLang() }),
     });
 
     if (!res.success || !res.data) {

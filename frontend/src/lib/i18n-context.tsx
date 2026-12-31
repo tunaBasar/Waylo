@@ -6,7 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, setApiText } from '@/lib/api';
 import { usePathname } from 'next/navigation';
-import { LANG_COOKIE, isTurkishOnlyPath, localeOf, translate, type Dictionary, type Lang, type Values } from '@/lib/i18n';
+import { LANG_AUTO_COOKIE, LANG_COOKIE, isTurkishOnlyPath, localeOf, translate, type Dictionary, type Lang, type Values } from '@/lib/i18n';
 import { CURRENCY_COOKIE, foreignAmount, istanbulToday, type DisplayCurrency, type FxRate } from '@/lib/fx';
 import { saveAccountLanguage } from '@/lib/account-language';
 
@@ -50,7 +50,9 @@ export function LanguageProvider({ lang: chosen, dict, currency, persistLang, ch
   setApiText(text => translate(dict, lang, text));
   useEffect(() => {
     document.documentElement.lang = lang;
-    if (persistLang) writeCookie(LANG_COOKIE, chosen);
+    // First detected view: remember that the way-back bar was shown. Not the language cookie: a browser default is no
+    // choice, so a later sign-in still takes the account's language (DECISIONS-3112 9.3).
+    if (persistLang) writeCookie(LANG_AUTO_COOKIE, chosen);
   }, [lang, chosen, persistLang]);
   useEffect(() => {
     if (currency === 'TRY') return;

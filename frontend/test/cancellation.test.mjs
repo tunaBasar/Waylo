@@ -83,7 +83,7 @@ test('English: whole sentences with a date, a time and singular or plural hours 
   const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
   const t = (s, v) => translate(en, 'en', s, v);
   const NOW = new Date('2026-11-25T12:00:00');
-  assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-12-05', NOW, t), 'Free cancellation until the end of 02.12.2026');
+  assert.equal(offerPolicyText('FREE_CANCELLATION', 2, '2026-12-05', NOW, t), 'Free cancellation until the end of 02/12/2026');
   assert.equal(orderPolicyText('FREE_UNTIL', 1, null, NOW, t), 'Free cancellation up to 1 hour before the start');
   assert.equal(orderPolicyText('FREE_UNTIL', 24, null, NOW, t), 'Free cancellation up to 24 hours before the start');
   assert.equal(platformPolicyText('FLIGHT', { policy: 'FREE_UNTIL', freeHoursBefore: 24 }, null, NOW, t), 'Free cancellation up to 24 hours before departure');

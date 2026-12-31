@@ -9,6 +9,8 @@ import { loginBody, resetPasswordBody, verifyEmailBody } from '@/features/auth/c
 import { googleLoginBody } from '@/features/auth/google';
 import { formDraftUserChanged } from '@/features/formDraft';
 import { storedLang, syncAccountLanguage } from '@/i18n/accountLanguage';
+import { resolveLang } from '@/i18n/i18n';
+import { phoneLanguages } from '@/i18n/LanguageContext';
 
 interface AuthState {
   user: Profile | null;
@@ -110,8 +112,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (body: { firstName: string; lastName: string; email: string; password: string }) => {
-    const language = await storedLang();
-    return api.publicPost<{ email: string }>('/api/auth/register', language ? { ...body, language } : body);
+    // DECISIONS-3112 9.3: a new account keeps the language the app is shown in (stored choice or phone default).
+    const language = (await storedLang()) ?? resolveLang(null, phoneLanguages());
+    return api.publicPost<{ email: string }>('/api/auth/register', { ...body, language });
   }, []);
 
   const logout = useCallback(async (leaveProtectedScreens?: () => void) => {

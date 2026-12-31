@@ -6,6 +6,8 @@ export const LANGS: readonly Lang[] = ['tr', 'en'];
 /** Cookie on the web, AsyncStorage key in the app. */
 export const LANG_COOKIE = 'waylo_lang';
 export const LANG_STORAGE_KEY = LANG_COOKIE;
+/** Web: the browser-detected language was shown once (way-back bar seen); not a choice, so the account still wins. */
+export const LANG_AUTO_COOKIE = 'waylo_lang_auto';
 
 /** One English entry: a plain text, or a singular and plural form chosen by the `count` value. */
 export type Entry = string | { one: string; other: string };
@@ -51,10 +53,31 @@ export function langFromPreferred(list: string | readonly string[] | null | unde
  */
 export const DETECT_FIRST_VISIT = true;
 
-/** The choice wins; without one the browser or phone decides when DETECT_FIRST_VISIT is on, otherwise Turkish. */
+/**
+ * DECISIONS-3112 9.1/9.3, one order for web and app: the stored choice of this browser or phone, then the language of
+ * the signed-in account, then the browser or phone list (when DETECT_FIRST_VISIT is on), then Turkish.
+ */
+export function chooseLanguage(p: { stored?: string | null; account?: string | null; preferred?: string | readonly string[] | null;
+  detect?: boolean }): Lang {
+  return parseLang(p.stored) ?? parseLang(p.account) ?? ((p.detect ?? DETECT_FIRST_VISIT) ? langFromPreferred(p.preferred) : 'tr');
+}
+
+/** Without an account (server render, before sign-in): the stored choice, then the browser, then Turkish. */
 export function resolveLang(stored: string | null | undefined, preferred: string | readonly string[] | null | undefined,
   detect: boolean = DETECT_FIRST_VISIT): Lang {
-  return parseLang(stored) ?? (detect ? langFromPreferred(preferred) : 'tr');
+  return chooseLanguage({ stored, preferred, detect });
+}
+
+/**
+ * Right after sign-in: `apply` is the account's language when this device has no stored choice (the page switches and
+ * stores it), `send` is the device's stored choice when the account differs (the account follows the device).
+ */
+export function accountLanguageSync(account: string | null | undefined, stored: string | null | undefined):
+  { apply: Lang | null; send: Lang | null } {
+  const device = parseLang(stored);
+  const own = parseLang(account);
+  if (device) return { apply: null, send: device !== own ? device : null };
+  return { apply: own, send: null };
 }
 
 /** Partner, admin and business (/isletme) pages stay Turkish whatever the choice (DECISIONS-3112-CONTRACT 9.3). */

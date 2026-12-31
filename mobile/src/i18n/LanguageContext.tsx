@@ -5,11 +5,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/api';
-import { DETECT_FIRST_VISIT, LANG_STORAGE_KEY, localeOf, resolveLang, translate, type Dictionary, type Lang, type Values } from './i18n';
+import { LANG_STORAGE_KEY, localeOf, resolveLang, translate, type Dictionary, type Lang, type Values } from './i18n';
 import { CURRENCY_STORAGE_KEY, foreignAmount, istanbulToday, parseCurrency, type DisplayCurrency, type FxRate } from './fx';
 import en from '@/locales/en.json';
 import { setActiveLocale } from './activeLocale';
-import { saveAccountLanguage } from './accountLanguage';
+import { registerLanguageApplier, saveAccountLanguage } from './accountLanguage';
 
 const DICT = en as Dictionary;
 
@@ -48,10 +48,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         if (!alive) return;
         const lang = resolveLang(m[LANG_STORAGE_KEY], phoneLanguages());
         setState({ lang, currency: parseCurrency(m[CURRENCY_STORAGE_KEY]) });
-        if (!m[LANG_STORAGE_KEY] && DETECT_FIRST_VISIT) AsyncStorage.setItem(LANG_STORAGE_KEY, lang).catch(() => {});
+        // A phone default is no choice: nothing is stored, so a later sign-in still takes the account's language.
       })
       .catch(() => { if (alive) setState({ lang: resolveLang(null, phoneLanguages()), currency: 'TRY' }); });
     return () => { alive = false; };
+  }, []);
+  useEffect(() => {
+    registerLanguageApplier((lang) => setState((s) => ({ currency: s?.currency ?? 'TRY', lang })));
+    return () => registerLanguageApplier(null);
   }, []);
   const currency = state?.currency ?? 'TRY';
   useEffect(() => {

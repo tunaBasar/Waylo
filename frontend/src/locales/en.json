@@ -3059,5 +3059,6 @@
   "Bağlantı koptu, yanıt gelmedi. Güncel durumu yeniden yükledik, aşağıda görüyorsunuz.": "The connection dropped before an answer came. We loaded the current state again, you see it below.",
   "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers",
   "Misafir adı||ad ve soyad": "Guest name",
-  "Misafirler": "Guests"
+  "Misafirler": "Guests",
+  "{day}.{month}.{year}": "{day}/{month}/{year}"
 }

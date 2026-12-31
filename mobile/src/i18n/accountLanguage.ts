@@ -3,7 +3,7 @@
 // choice and the account has none. Never overwrites an account choice.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/api';
-import { LANG_STORAGE_KEY, languageToSend, parseLang, type Lang } from './i18n';
+import { LANG_STORAGE_KEY, accountLanguageSync, parseLang, type Lang } from './i18n';
 
 export async function storedLang(): Promise<Lang | null> {
   try {
@@ -23,8 +23,19 @@ export async function saveAccountLanguage(lang: Lang): Promise<void> {
   }
 }
 
-/** After sign-in, with the freshly loaded profile: copy the phone's stored choice to an account that has none. */
+/** LanguageProvider registers how the app switches language without saving to the account (used after sign-in). */
+let applyLanguage: ((lang: Lang) => void) | null = null;
+export function registerLanguageApplier(fn: ((lang: Lang) => void) | null): void { applyLanguage = fn; }
+
+/**
+ * After sign-in, with the freshly loaded profile (DECISIONS-3112 9.3, same rule as the web): a phone without a stored
+ * choice takes the account's language and stores it; a stored choice of this phone wins and goes to the account.
+ */
 export async function syncAccountLanguage(accountLanguage: string | null | undefined): Promise<void> {
-  const lang = languageToSend(accountLanguage, await storedLang());
-  if (lang) await saveAccountLanguage(lang);
+  const { apply, send } = accountLanguageSync(accountLanguage, await storedLang());
+  if (send) await saveAccountLanguage(send);
+  if (apply) {
+    await AsyncStorage.setItem(LANG_STORAGE_KEY, apply).catch(() => {});
+    applyLanguage?.(apply);
+  }
 }
