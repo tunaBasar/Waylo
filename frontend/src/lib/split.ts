@@ -91,14 +91,14 @@ export function equalShares(total: number, participantCount: number): number[] {
 }
 
 /** "3 sa 12 dk kaldi" / "12 dk kaldi" / "Süre doldu". */
-export function deadlineCountdown(deadlineIso: string, nowMs: number): string {
+export function deadlineCountdown(deadlineIso: string, nowMs: number, t: (text: string, values?: Readonly<Record<string, string | number>>) => string = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s)): string {
   const ms = new Date(deadlineIso).getTime() - nowMs;
   if (!Number.isFinite(ms)) return '';
-  if (ms <= 0) return 'Süre doldu';
+  if (ms <= 0) return t('Süre doldu');
   const totalMin = Math.max(1, Math.ceil(ms / 60000));
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return h > 0 ? `${h} sa ${m} dk kaldı` : `${m} dk kaldı`;
+  return h > 0 ? t('{h} sa {m} dk kaldı', { h, m }) : t('{m} dk kaldı', { m });
 }
 
 const SPLIT_ERRORS_TR: Record<string, string> = {
@@ -132,14 +132,18 @@ export function splitReasonText(reason: unknown): string | null {
   return typeof reason === 'string' ? SPLIT_REASON_TR[reason] ?? null : null;
 }
 
+
+type FillT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const fillT: FillT = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 /** "Ödeme için 12 dk" while the order can still be paid, null once the time is up or the order is not payable. */
-export function payTimeLeft(status: string, holdExpiresAt: string | null | undefined, nowMs: number): string | null {
+export function payTimeLeft(status: string, holdExpiresAt: string | null | undefined, nowMs: number, t: FillT = fillT): string | null {
   if (status !== 'PENDING' || !holdExpiresAt) return null;
-  const t = Date.parse(holdExpiresAt);
-  if (Number.isNaN(t) || t <= nowMs) return null;
-  const min = Math.max(1, Math.ceil((t - nowMs) / 60000));
+  const at = Date.parse(holdExpiresAt);
+  if (Number.isNaN(at) || at <= nowMs) return null;
+  const min = Math.max(1, Math.ceil((at - nowMs) / 60000));
   const h = Math.floor(min / 60);
-  return h > 0 ? `Ödeme için ${h} sa ${min % 60} dk` : `Ödeme için ${min} dk`;
+  return h > 0 ? t('Ödeme için {h} sa {min} dk', { h, min: min % 60 }) : t('Ödeme için {min} dk', { min });
 }
 
 /** Reason text when an unpaid order's time ran out (splitting is then hidden), else null. */

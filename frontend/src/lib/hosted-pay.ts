@@ -99,9 +99,9 @@ export const RESULT_TEXT = {
   pending: 'Ödeme sonucu bekleniyor…',
 } as const;
 
-export function failedText(reason?: string | null): string {
+export function failedText(reason?: string | null, t: (text: string, values?: Record<string, string>) => string = (x, v) => (v ? x.replace('{r}', v.r) : x)): string {
   const r = (reason ?? '').trim().replace(/[.\s]+$/, '');
-  return r ? `Ödeme tamamlanamadı: ${r}. Tekrar deneyebilirsiniz.` : 'Ödeme tamamlanamadı. Tekrar deneyebilirsiniz.';
+  return r ? t('Ödeme tamamlanamadı: {r}. Tekrar deneyebilirsiniz.', { r }) : t('Ödeme tamamlanamadı. Tekrar deneyebilirsiniz.');
 }
 
 export interface PaymentSnapshot {

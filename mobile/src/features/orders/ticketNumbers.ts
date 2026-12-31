@@ -17,9 +17,13 @@ export function realTicketNumbers(f: TicketSource | null | undefined): string[] 
   return out;
 }
 
+
+type FillT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const fillT: FillT = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 /** "E-bilet: ..." with real numbers, "E-bilet: TEST" for a test order without one, else null (the PNR is shown). */
-export function eTicketText(f: TicketSource | null | undefined, testMode: boolean | null | undefined): string | null {
+export function eTicketText(f: TicketSource | null | undefined, testMode: boolean | null | undefined, t: FillT = fillT): string | null {
   const real = realTicketNumbers(f);
-  if (real.length > 0) return `E-bilet: ${real.join(', ')}`;
-  return testMode === true ? 'E-bilet: TEST' : null;
+  if (real.length > 0) return `${t('E-bilet')}: ${real.join(', ')}`;
+  return testMode === true ? `${t('E-bilet')}: TEST` : null;
 }

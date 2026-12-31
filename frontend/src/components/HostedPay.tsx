@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useT } from '@/lib/i18n-context';
 import { ApiError } from '@/lib/api';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
 import { InvoicePayLabel } from '@/components/InvoicePayLabel';
@@ -24,6 +25,7 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
   /** DECISIONS-3112 7.1: the order whose unsaved Kurumsal invoice is saved before the payment starts. */
   invoiceOrderId?: string;
 }) {
+  const { t } = useT();
   const [busy, setBusyState] = useState(false);
   const inFlight = useRef(false);
   const intentId = useRef<string | null>(null);
@@ -49,9 +51,9 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
     } catch (err) {
       if (err instanceof ApiError && isBillingRequired(err)) {
         setAsked(missingBillingFields(err));
-        setMsg(hostedErrorText(err));
+        setMsg(t(hostedErrorText(err)));
       } else {
-        setMsg(err instanceof ApiError ? hostedErrorText(err) : 'Ödeme başlatılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+        setMsg(err instanceof ApiError ? t(hostedErrorText(err)) : t('Ödeme başlatılamadı. Bağlantınızı kontrol edip tekrar deneyin.'));
       }
     }
     inFlight.current = false;
@@ -73,33 +75,33 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
     <div className={className} data-testid="hosted-pay">
       {asked ? (
         <form onSubmit={e => { e.preventDefault(); submitBilling(); }} className="space-y-2 rounded-xl bg-surface-container p-3" data-testid="billing-form">
-          <p className="text-sm font-semibold text-on-surface">{BILLING_TITLE}</p>
+          <p className="text-sm font-semibold text-on-surface">{t(BILLING_TITLE)}</p>
           {asked.includes('phone') && (
-            <Field label="Cep telefonu" error={errors.phone} hint="Örnek: 5xx xxx xx xx">
+            <Field label={t('Cep telefonu')} error={errors.phone ? t(errors.phone) : undefined} hint={t('Örnek: 5xx xxx xx xx')}>
               <input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} inputMode="tel" autoComplete="tel"
                 data-testid="billing-phone" className={inputClass} />
             </Field>
           )}
           {asked.includes('address') && (
-            <Field label="Adres" error={errors.address}>
+            <Field label={t('Adres')} error={errors.address ? t(errors.address) : undefined}>
               <input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} autoComplete="street-address"
                 data-testid="billing-address" className={inputClass} />
             </Field>
           )}
           {asked.includes('city') && (
-            <Field label="İl" error={errors.city}>
+            <Field label={t('İl')} error={errors.city ? t(errors.city) : undefined}>
               <input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} autoComplete="address-level1"
                 data-testid="billing-city" className={inputClass} />
             </Field>
           )}
           <button type="submit" disabled={busy || disabled} data-testid="billing-save"
-            className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Kaydet ve ödemeye geç</button>
+            className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{t('Kaydet ve ödemeye geç')}</button>
         </form>
       ) : (
         <button type="button" disabled={busy || disabled} onClick={() => void checkout()} data-testid="hosted-pay-button"
-          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{invoiceOrderId ? <InvoicePayLabel orderId={invoiceOrderId}>{HOSTED_PAY_BUTTON}</InvoicePayLabel> : HOSTED_PAY_BUTTON}</button>
+          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{invoiceOrderId ? <InvoicePayLabel orderId={invoiceOrderId}>{t(HOSTED_PAY_BUTTON)}</InvoicePayLabel> : t(HOSTED_PAY_BUTTON)}</button>
       )}
-      <p className="text-xs text-on-surface-variant">{HOSTED_PAY_NOTE}</p>
+      <p className="text-xs text-on-surface-variant">{t(HOSTED_PAY_NOTE)}</p>
       <LiraPaymentNote className="mt-1" />
       {msg && <p className="text-xs text-error" role="alert" data-testid="hosted-pay-error">{msg}</p>}
     </div>

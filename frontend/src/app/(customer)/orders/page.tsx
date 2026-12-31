@@ -33,6 +33,7 @@ import {
   payerRefundLine, type PayerRefund,
 } from '@/lib/item-cancel';
 import { useToast } from '@/components/Toast';
+import { useT } from '@/lib/i18n-context';
 import {
   AIRLINE_RULES_NOTICE_AFTER, AIRLINE_RULES_NOTICE_BEFORE, AIRLINE_RULES_NOTICE_LINK, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_PATH,
   refundQuoteText, type CancelQuote, type DuffelSegment,
@@ -184,7 +185,7 @@ const VOUCHER_STATUS_TR: Record<Voucher['status'], string> = {
   NO_SHOW: 'Gelinmedi',
 };
 
-const money = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
 
 // the shared formatter: day and month always two digits ("01.01.2027 07:48")
 const fmt = (iso: string) => formatDateTime(iso);
@@ -192,6 +193,7 @@ const fmt = (iso: string) => formatDateTime(iso);
 // ── Components ────────────────────────────────────────────────────────────────
 
 function QrImage({ payload }: { payload: string }) {
+  const { t } = useT();
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -201,10 +203,11 @@ function QrImage({ payload }: { payload: string }) {
     return () => { alive = false; };
   }, [payload]);
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img src={src} alt={`Karekod: ${payload}`} width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
+  return src ? <img src={src} alt={t('Karekod: {payload}', { payload })} width={220} height={220} className="rounded-lg p-2" style={{ background: 'white' }} /> : null;
 }
 
 function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: { id: string; cancelOutcome?: string | null }[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
+  const { t } = useT();
   const [vouchers, setVouchers] = useState<Voucher[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // 12.15: an item cancelled on its own voids its voucher, so the list is read again when the cancelled items change
@@ -213,35 +216,35 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
   useEffect(() => {
     api.get<Voucher[]>(`/api/orders/${encodeURIComponent(orderId)}/vouchers`)
       .then(r => { setVouchers(r.data); onLoaded?.(r.data); })
-      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Kuponlar yüklenemedi'));
+      .catch((err: unknown) => setError(err instanceof ApiError ? t(err.message) : t('Kuponlar yüklenemedi')));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId, cancelledKey]);
 
   if (error) return <p className="text-xs text-error">{error}</p>;
-  if (!vouchers) return <p className="text-xs text-on-surface-variant">Kuponlar yükleniyor...</p>;
+  if (!vouchers) return <p className="text-xs text-on-surface-variant">{t('Kuponlar yükleniyor...')}</p>;
   return (
     <div className="mt-3 space-y-3">
-      {testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">TEST ÖDEME: gerçek para çekilmedi.</p>}
+      {testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">{t('TEST ÖDEME: gerçek para çekilmedi.')}</p>}
       {vouchers.map(v => (
         <div key={v.voucherId} className="rounded-xl bg-surface-container p-3 space-y-2">
           <p className="text-sm font-medium text-on-surface">{displayItemText(v.description)}</p>
           <p className="text-xs text-on-surface-variant">
-            {VOUCHER_STATUS_TR[v.status]} · Geçerlilik: {fmt(v.validFrom)} - {fmt(v.validUntil)}
-            {v.redeemedAt && ` · Kullanım: ${fmt(v.redeemedAt)}`}
+            {t(VOUCHER_STATUS_TR[v.status])} · {t('Geçerlilik')}: {fmt(v.validFrom)} - {fmt(v.validUntil)}
+            {v.redeemedAt && ` · ${t('Kullanım: {redeemedAt}', { redeemedAt: fmt(v.redeemedAt) })}`}
           </p>
           {v.pickupAt && v.returnAt && (
             <p className="text-xs text-on-surface-variant">
-              Gidiş: {formatOffsetDateTime(v.pickupAt)} · Dönüş: {formatOffsetDateTime(v.returnAt)}
+              {t('Gidiş')}: {formatOffsetDateTime(v.pickupAt)} · {t('Dönüş')}: {formatOffsetDateTime(v.returnAt)}
             </p>
           )}
           {voucherShowsCode(v, order) && v.payload && <QrImage payload={v.payload} />}
-          {voucherShowsCode(v, order) && <p className="text-sm text-on-surface-variant">Görevliye bu karekodu gösterin ya da kodu okuyun.</p>}
+          {voucherShowsCode(v, order) && <p className="text-sm text-on-surface-variant">{t('Görevliye bu karekodu gösterin ya da kodu okuyun.')}</p>}
           {voucherShowsCode(v, order) && (
             <div className="flex flex-wrap items-center gap-2">
               <code className="num break-all rounded-lg bg-surface-container-lowest px-2 py-1 text-xs text-on-surface">{v.payload}</code>
               <button type="button" onClick={() => void navigator.clipboard?.writeText(v.payload ?? '')}
                 className="rounded-lg bg-secondary-container px-2 py-1 text-xs font-semibold text-on-secondary-container">
-                Kodu kopyala
+                {t('Kodu kopyala')}
               </button>
             </div>
           )}
@@ -252,6 +255,7 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
 }
 
 function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
+  const { t } = useT();
   const [busy, setBusy] = useState(false);
   const payInFlight = useRef(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -273,30 +277,30 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
       const intent = (await api.post<Intent>(`/api/payments/orders/${encodeURIComponent(order.id)}/intent`, {})).data;
       const confirmed = (await api.post<Intent>(`/api/payments/intents/${encodeURIComponent(intent.id)}/confirm`, { paymentToken: token })).data;
       if (token === 'TEST_DECLINE' || confirmed.status === 'FAILED') {
-        setMsg('TEST ÖDEME reddedildi. Tekrar deneyebilirsiniz.');
+        setMsg(t('TEST ÖDEME reddedildi. Tekrar deneyebilirsiniz.'));
       }
       onPaid();
     } catch (err) {
-      setMsg(err instanceof ApiError ? splitErrorText(err) : 'Ödeme başarısız');
+      setMsg(err instanceof ApiError ? t(splitErrorText(err)) : t('Ödeme başarısız'));
     } finally {
       setBusy(false);
       payInFlight.current = false;
     }
   };
 
-  if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">Ödeme seçenekleri hazırlanıyor…</p>;
+  if (mode === null) return <p className="mt-3 text-xs text-on-surface-variant">{t('Ödeme seçenekleri hazırlanıyor…')}</p>;
   const legalBox = <LegalAcceptBox orderId={order.id} onChange={setAccepted} />;
   if (mode === 'HOSTED_PAGE') return <div className="mt-3 space-y-2">{legalBox}<HostedPay disabled={!accepted} invoiceOrderId={order.id} createIntent={async () => (await intentCreate()).id} /></div>;
 
   return (
     <div className="mt-3 space-y-2">
       {legalBox}
-      <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.</p>
+      <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">{t('TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.')}</p>
       <div className="flex flex-wrap gap-2">
         <button disabled={busy || !accepted} onClick={() => void pay('TEST_OK')}
-          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50"><InvoicePayLabel orderId={order.id} suffix=" (TEST ÖDEME)">Ödeme yap (TEST ÖDEME)</InvoicePayLabel></button>
+          className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50"><InvoicePayLabel orderId={order.id} suffix={` ${t('(TEST ÖDEME)')}`}>{t('Ödeme yap (TEST ÖDEME)')}</InvoicePayLabel></button>
         <button disabled={busy || !accepted} onClick={() => void pay('TEST_DECLINE')}
-          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">Reddedilen test ödemesi</button>
+          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">{t('Reddedilen test ödemesi')}</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>
@@ -304,6 +308,8 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
 }
 
 function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void }) {
+  const { t, locale } = useT();
+  const money = moneyIn(locale);
   const [preview, setPreview] = useState<CancellationPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -314,7 +320,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     try {
       setPreview((await api.get<CancellationPreview>(`/api/orders/${encodeURIComponent(order.id)}/cancellation-preview`)).data);
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'İptal bilgisi alınamadı');
+      setMsg(err instanceof ApiError ? t(err.message) : t('İptal bilgisi alınamadı'));
     } finally {
       setBusy(false);
     }
@@ -328,7 +334,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
       setPreview(null);
       onChanged();
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'İptal edilemedi');
+      setMsg(err instanceof ApiError ? t(err.message) : t('İptal edilemedi'));
     } finally {
       setBusy(false);
     }
@@ -338,7 +344,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     return (
       <div className="mt-3 space-y-1">
         <button type="button" disabled={busy} onClick={() => void loadPreview()} data-testid="cancel-button"
-          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">Siparişi iptal et</button>
+          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">{t('Siparişi iptal et')}</button>
         {msg && <p className="text-xs text-error">{msg}</p>}
       </div>
     );
@@ -347,21 +353,21 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="cancel-confirm">
       {preview.cancellable ? (
         <p className="text-sm font-semibold text-on-surface" data-testid="refund-preview">
-          {order.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.'
-            : payerRefundLine(preview.totalRefund, preview.payerRefunds, order.customerId, (v) => money(v, preview.currency))
-              ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items)}
-          {order.status !== 'PENDING' && order.items?.some(i => (i.serviceFeeAmount ?? 0) > 0) && ` ${SERVICE_FEE_NOT_REFUNDED}`}
+          {order.status === 'PENDING' ? t('Ödeme yapılmadı, tutar çekilmeyecek.')
+            : payerRefundLine(preview.totalRefund, preview.payerRefunds, order.customerId, (v) => money(v, preview.currency), t)
+              ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t)}
+          {order.status !== 'PENDING' && order.items?.some(i => (i.serviceFeeAmount ?? 0) > 0) && ` ${t(SERVICE_FEE_NOT_REFUNDED)}`}
         </p>
       ) : (
-        <p className="text-sm font-semibold text-error">{cancelBlockedText(preview.blockedReason)}</p>
+        <p className="text-sm font-semibold text-error">{cancelBlockedText(preview.blockedReason, t)}</p>
       )}
       <div className="flex gap-2">
         {preview.cancellable && (
           <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="cancel-confirm-button"
-            className="rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">İptali onayla</button>
+            className="rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">{t('İptali onayla')}</button>
         )}
         <button type="button" disabled={busy} onClick={() => setPreview(null)}
-          className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">Vazgeç</button>
+          className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">{t('Vazgeç')}</button>
       </div>
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>
@@ -374,12 +380,14 @@ const isDuffelItem = (item: OrderItem) => item.vertical === 'FLIGHT' && item.fli
 
 /** HOTEL, CAR or BUS item of a multi-item order: quote (refund line), then "İptali onayla" (ITEM-CANCEL-CONTRACT 2.1). */
 function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: OrderItem; onChanged: () => void }) {
+  const { t, locale } = useT();
+  const money = moneyIn(locale);
   const toast = useToast();
   const [refund, setRefund] = useState<number | null>(null);
   const [payers, setPayers] = useState<PayerRefund[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback) : fallback);
+  const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback, t) : fallback);
   const loadQuote = async () => {
     setBusy(true);
     setMsg(null);
@@ -389,7 +397,7 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
       setRefund(q.refundTry ?? 0);
     } catch (err) {
       setRefund(null);
-      setMsg(fail(err, 'İade tutarı alınamadı.'));
+      setMsg(fail(err, t('İade tutarı alınamadı.')));
     } finally {
       setBusy(false);
     }
@@ -400,10 +408,10 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
     try {
       await cancelItemNow(order.id, item.id);
       setRefund(null);
-      toast.success(itemCancelToast(item.vertical));
+      toast.success(t(itemCancelToast(item.vertical)));
       onChanged();
     } catch (err) {
-      setMsg(fail(err, 'İptal edilemedi.'));
+      setMsg(fail(err, t('İptal edilemedi.')));
     } finally {
       setBusy(false);
     }
@@ -413,18 +421,18 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
       {refund === null && (
         <button type="button" disabled={busy} onClick={() => void loadQuote()} data-testid="item-cancel-quote"
           className="min-h-11 rounded-xl border border-error px-4 py-2 text-sm font-semibold text-error active:bg-error-container disabled:opacity-50">
-          {busy ? 'İade tutarı hesaplanıyor...' : itemCancelLabel(item.vertical)}
+          {busy ? t('İade tutarı hesaplanıyor...') : t(itemCancelLabel(item.vertical))}
         </button>
       )}
       {refund !== null && (
         <div className="space-y-1 rounded-lg bg-surface-container p-3" data-testid="item-cancel-quote-block">
-          <p className="font-semibold text-on-surface">{payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency))
-            ?? itemRefundLine(refund, money(refund, order.currency))}</p>
+          <p className="font-semibold text-on-surface">{payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency), t)
+            ?? itemRefundLine(refund, money(refund, order.currency), t)}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="item-cancel-confirm"
-              className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error active:opacity-80 disabled:opacity-50">{busy ? 'İşleniyor...' : ITEM_CANCEL_CONFIRM}</button>
+              className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error active:opacity-80 disabled:opacity-50">{busy ? t('İşleniyor...') : t(ITEM_CANCEL_CONFIRM)}</button>
             <button type="button" disabled={busy} onClick={() => { setRefund(null); setMsg(null); }}
-              className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface active:bg-surface-container-high">{ITEM_CANCEL_BACK}</button>
+              className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface active:bg-surface-container-high">{t(ITEM_CANCEL_BACK)}</button>
           </div>
         </div>
       )}
@@ -435,6 +443,7 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
 
 /** Ticketed DUFFEL item: PNR, e-tickets, segments, airline notices and the two step cancel (quote, then confirm that quote). No QR, no Waylo check-in. */
 function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; item: OrderItem; canCancel: boolean; onChanged: () => void }) {
+  const { t } = useT();
   const f = item.flight;
   const [quote, setQuote] = useState<CancelQuote | null>(null);
   const [busy, setBusy] = useState(false);
@@ -442,13 +451,13 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!quote) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
   }, [quote]);
   if (!f) return null;
-  const ticketLine = eTicketText(f, item.testMode);
+  const ticketLine = eTicketText(f, item.testMode, t);
   const left = quote ? secondsLeft(quote.expiresAt, now) : 0;
-  const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback) : fallback);
+  const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback, t) : fallback);
   const loadQuote = async (note?: string) => {
     setBusy(true);
     setMsg(note ?? null);
@@ -458,7 +467,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
       setNow(Date.now());
     } catch (err) {
       setQuote(null);
-      setMsg(fail(err, 'İade tutarı alınamadı.'));
+      setMsg(fail(err, t('İade tutarı alınamadı.')));
     } finally {
       setBusy(false);
     }
@@ -477,7 +486,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
         await loadQuote(fail(err, ''));
         return;
       }
-      setMsg(fail(err, 'Bilet iptal edilemedi.'));
+      setMsg(fail(err, t('Bilet iptal edilemedi.')));
     } finally {
       setBusy(false);
     }
@@ -486,7 +495,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
     <div className="mt-1 space-y-1" data-testid="duffel-item">
       {f.pnr && <p>PNR: {f.pnr}</p>}
       {ticketLine && <p data-testid="eticket-numbers">{ticketLine}</p>}
-      {orderPassengerLines(f.passengers).map(l => <p key={l} data-testid="order-passenger">{l}</p>)}
+      {orderPassengerLines(f.passengers, t).map(l => <p key={l} data-testid="order-passenger">{l}</p>)}
       {f.segments && f.segments.length > 0 && (
         <ul className="space-y-0.5" data-testid="duffel-segments">
           {f.segments.map(s => (
@@ -496,7 +505,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
           ))}
         </ul>
       )}
-      {order.status === 'CONFIRMED' && <p data-testid="airline-checkin">{CHECKIN_AIRLINE_TEXT}</p>}
+      {order.status === 'CONFIRMED' && <p data-testid="airline-checkin">{t(CHECKIN_AIRLINE_TEXT)}</p>}
       <p data-testid="duffel-rules-notice">
         {AIRLINE_RULES_NOTICE_BEFORE}
         {f.conditionsOfCarriageUrl
@@ -507,18 +516,18 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
       {canCancel && !quote && (
         <button type="button" disabled={busy} onClick={() => void loadQuote()} data-testid="duffel-cancel-quote"
           className="min-h-11 rounded-xl border border-error px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">
-          {busy ? 'İade tutarı hesaplanıyor...' : 'Bileti iptal et'}
+          {busy ? t('İade tutarı hesaplanıyor...') : t('Bileti iptal et')}
         </button>
       )}
       {quote && (
         <div className="space-y-1 rounded-lg bg-surface-container p-3" data-testid="duffel-quote">
-          <p className="font-semibold text-on-surface">{refundQuoteText(quote)}</p>
-          <p className={left === 0 ? 'text-error' : ''}>{left === 0 ? 'İade teklifinin süresi doldu.' : `Teklif ${formatCountdown(left)} daha geçerli.`}</p>
+          <p className="font-semibold text-on-surface">{refundQuoteText(quote, t)}</p>
+          <p className={left === 0 ? 'text-error' : ''}>{left === 0 ? t('İade teklifinin süresi doldu.') : t('Teklif {left} daha geçerli.', { left: formatCountdown(left) })}</p>
           <div className="flex flex-wrap gap-2">
             {left === 0
-              ? <button type="button" disabled={busy} onClick={() => void loadQuote()} className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Tutarı yeniden hesapla</button>
-              : <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="duffel-cancel-confirm" className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">{busy ? 'İşleniyor...' : 'İptali onayla'}</button>}
-            <button type="button" disabled={busy} onClick={() => { setQuote(null); setMsg(null); }} className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">Vazgeç</button>
+              ? <button type="button" disabled={busy} onClick={() => void loadQuote()} className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{t('Tutarı yeniden hesapla')}</button>
+              : <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="duffel-cancel-confirm" className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:opacity-50">{busy ? t('İşleniyor...') : t('İptali onayla')}</button>}
+            <button type="button" disabled={busy} onClick={() => { setQuote(null); setMsg(null); }} className="min-h-11 rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">{t('Vazgeç')}</button>
           </div>
         </div>
       )}
@@ -528,23 +537,24 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
 }
 
 function FlightCheckinPanel({ item, checkin, unknown, onDone }: { item: OrderItem; checkin: FlightCheckin | undefined; unknown?: boolean; onDone: () => void }) {
+  const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   if (!item.flight) return null;
   if (checkin) {
-    return <p className="font-semibold text-success" data-testid="checkin-done">{checkinDoneText(checkin.seatNumber ?? item.flight.seatNumber)}</p>;
+    return <p className="font-semibold text-success" data-testid="checkin-done">{checkinDoneText(checkin.seatNumber ?? item.flight.seatNumber, t)}</p>;
   }
   // The check-in list could not be loaded: never offer a fresh check-in as if none existed (it may already be done).
   if (unknown) {
     return (
       <div className="mt-1 space-y-1" data-testid="checkin-unknown">
-        <p className="text-xs text-on-surface-variant">Check-in durumu yüklenemedi.</p>
-        <button type="button" onClick={onDone} className="text-xs font-medium text-primary underline">Tekrar dene</button>
+        <p className="text-xs text-on-surface-variant">{t('Check-in durumu yüklenemedi.')}</p>
+        <button type="button" onClick={onDone} className="text-xs font-medium text-primary underline">{t('Tekrar dene')}</button>
       </div>
     );
   }
-  const win = checkinWindow(item.flight.departureAt ?? '', now, item.flight.supplier, !!item.cancelOutcome);
+  const win = checkinWindow(item.flight.departureAt ?? '', now, item.flight.supplier, !!item.cancelOutcome, false, t);
   const run = async () => {
     setBusy(true);
     setMsg(null);
@@ -552,7 +562,7 @@ function FlightCheckinPanel({ item, checkin, unknown, onDone }: { item: OrderIte
       await api.post(`/api/checkins/order-items/${encodeURIComponent(item.id)}`, {});
       onDone();
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'Check-in yapılamadı');
+      setMsg(err instanceof ApiError ? t(err.message) : t('Check-in yapılamadı'));
     } finally {
       setBusy(false);
     }
@@ -568,6 +578,7 @@ function FlightCheckinPanel({ item, checkin, unknown, onDone }: { item: OrderIte
 }
 
 function SupportCasePanel({ order }: { order: Order }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -588,12 +599,12 @@ function SupportCasePanel({ order }: { order: Order }) {
       const res = await supportApi.open({ orderId: order.id, ...(itemId ? { orderItemId: itemId } : {}), subject: subject.trim(), message: message.trim() });
       const created = unwrapBody<{ id?: string; createdAt?: string } | undefined>(res);
       setDone(true);
-      setReceipt(created?.id ? expectedReplyText(created.createdAt ? new Date(created.createdAt) : new Date(), created.id.slice(0, 8)) : null);
+      setReceipt(created?.id ? expectedReplyText(created.createdAt ? new Date(created.createdAt) : new Date(), created.id.slice(0, 8), t) : null);
       setOpen(false);
       setSubject('');
       setMessage('');
     } catch (err) {
-      setMsg(err instanceof ApiError ? err.message : 'Talep oluşturulamadı');
+      setMsg(err instanceof ApiError ? t(err.message) : t('Talep oluşturulamadı'));
     } finally {
       setBusy(false);
     }
@@ -601,32 +612,32 @@ function SupportCasePanel({ order }: { order: Order }) {
 
   return (
     <div className="mt-3 space-y-2">
-      {done && <p className="text-xs font-semibold text-success" data-testid="support-case-success">Destek talebiniz oluşturuldu. Yanıtları Destek sayfasından takip edebilirsiniz.</p>}
+      {done && <p className="text-xs font-semibold text-success" data-testid="support-case-success">{t('Destek talebiniz oluşturuldu. Yanıtları Destek sayfasından takip edebilirsiniz.')}</p>}
       {done && receipt && <p className="text-xs text-on-surface-variant" data-testid="support-case-expected">{receipt}</p>}
       {!open ? (
         <button type="button" onClick={() => { setOpen(true); setDone(false); }} data-testid="support-case-open"
-          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">Destek talebi aç</button>
+          className="rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">{t('Destek talebi aç')}</button>
       ) : (
         <div className="space-y-2 rounded-xl bg-surface-container p-3" data-testid="support-case-form">
           {(order.items?.length ?? 0) > 0 && (
-            <Field label="Kalem (isteğe bağlı)">
+            <Field label={t('Kalem (isteğe bağlı)')}>
               <select className={inputClass} value={itemId} onChange={e => setItemId(e.target.value)} data-testid="support-case-item">
-                <option value="">Tüm sipariş</option>
+                <option value="">{t('Tüm sipariş')}</option>
                 {order.items?.map(i => <option key={i.id} value={i.id}>{displayItemText(i.description)}</option>)}
               </select>
             </Field>
           )}
-          <Field label="Konu" error={errors.subject}>
+          <Field label={t('Konu')} error={errors.subject ? t(errors.subject) : null}>
             <input className={inputClass} maxLength={SUBJECT_MAX} value={subject} onChange={e => setSubject(e.target.value)} data-testid="support-case-subject" />
           </Field>
-          <Field label="Mesaj" error={errors.message}>
+          <Field label={t('Mesaj')} error={errors.message ? t(errors.message) : null}>
             <textarea className={inputClass} rows={3} maxLength={BODY_MAX} value={message} onChange={e => setMessage(e.target.value)} data-testid="support-case-message" />
           </Field>
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => void submit()} data-testid="support-case-submit"
-              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">Gönder</button>
+              className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">{t('Gönder')}</button>
             <button type="button" disabled={busy} onClick={() => setOpen(false)}
-              className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">Vazgeç</button>
+              className="rounded-xl bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface">{t('Vazgeç')}</button>
           </div>
           {msg && <p className="text-xs text-error">{msg}</p>}
         </div>
@@ -636,6 +647,8 @@ function SupportCasePanel({ order }: { order: Order }) {
 }
 
 function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order; onChanged: () => void; reviewable: ReviewableItem[]; onReviewed: () => void }) {
+  const { t, locale } = useT();
+  const money = moneyIn(locale);
   const [testMode, setTestMode] = useState(false);
   const busRule = usePlatformPolicies().BUS;
   const [testModeUnknown, setTestModeUnknown] = useState(false);
@@ -662,7 +675,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
     const id = setInterval(() => setNowMs(Date.now()), 15000);
     return () => clearInterval(id);
   }, [order.status, order.holdExpiresAt]);
-  const payLeft = payTimeLeft(order.status, order.holdExpiresAt, nowMs);
+  const payLeft = payTimeLeft(order.status, order.holdExpiresAt, nowMs, t);
   const splitExpiredReason = expiredSplitReason(order.status, order.holdExpiresAt, nowMs);
   useEffect(() => {
     if (order.status !== 'CONFIRMED' || !order.items?.some(i => i.vertical === 'FLIGHT')) return;
@@ -686,12 +699,12 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-on-surface">#{order.id}
           {order.shared && order.ownerDisplayName && (
-            <span className="ml-2 rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold text-on-secondary-container" data-testid="shared-badge">Paylaşılan · {order.ownerDisplayName}</span>
+            <span className="ml-2 rounded-full bg-secondary-container px-2 py-0.5 text-[10px] font-bold text-on-secondary-container" data-testid="shared-badge">{t('Paylaşılan')} · {order.ownerDisplayName}</span>
           )}
         </span>
-        <span className="text-xs text-on-surface-variant">{orderStatusText(order.status)}</span>
+        <span className="text-xs text-on-surface-variant">{t(orderStatusText(order.status))}</span>
       </div>
-      <p className="mt-2 text-lg font-bold text-primary">{new Intl.NumberFormat('tr-TR', { style: 'currency', currency: order.currency }).format(order.totalAmount)}</p>
+      <p className="mt-2 text-lg font-bold text-primary">{money(order.totalAmount, order.currency)}</p>
       {(order.status === 'CONFIRMED' || order.status === 'CANCELLED' || order.items?.some(i => (i.loyaltyPoints ?? 0) > 0)) && order.currency === 'TRY' && (
         <OrderLoyaltyLines orderId={order.id} />
       )}
@@ -700,17 +713,17 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           <p>{displayItemText(item.description)}</p>
           {item.discountAmount != null && item.discountAmount > 0 && item.grossAmount != null && item.netAmount != null && (
             <p data-testid="item-breakdown" className="num">
-              Fiyat: {money(item.grossAmount, item.currency)} · İndirim{item.promoCode ? ` (${item.promoCode})` : ''}: -{money(item.discountAmount, item.currency)} · Ödenen: {money(item.netAmount, item.currency)}
-              {item.taxAmount != null && ` · Vergi dahil: ${money(item.taxAmount, item.currency)}`}
+              {t('Fiyat')}: {money(item.grossAmount, item.currency)} · {t('İndirim')}{item.promoCode ? ` (${item.promoCode})` : ''}: -{money(item.discountAmount, item.currency)} · {t('Ödenen')}: {money(item.netAmount, item.currency)}
+              {item.taxAmount != null && ` · ${t('Vergi dahil')}: ${money(item.taxAmount, item.currency)}`}
             </p>
           )}
-          <p data-testid="item-policy">İptal koşulu: {orderItemPolicyText(item)}</p>
-          {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">Vergiler dahil: {taxLinesText(item.taxLines, item.currency)}</p>}
+          <p data-testid="item-policy">{t('İptal koşulu')}: {orderItemPolicyText(item, new Date(), t)}</p>
+          {taxLinesText(item.taxLines, item.currency) && <p data-testid="item-tax-lines" className="num">{t('Vergiler dahil')}: {taxLinesText(item.taxLines, item.currency, t, locale)}</p>}
           {item.taxNote && <p data-testid="item-tax-note">{item.taxNote}</p>}
           <OrderItemSeller item={item} />
           {item.cancelOutcome && (
             <p data-testid="item-cancel-outcome">
-              {cancelledItemPrefix(order.status, item.cancelOutcome)}{itemOutcomeText(item.cancelOutcome, money(item.refundAmount ?? 0, item.currency), item.openTicketCode)}
+              {cancelledItemPrefix(order.status, item.cancelOutcome, t)}{itemOutcomeText(item.cancelOutcome, money(item.refundAmount ?? 0, item.currency), item.openTicketCode, t)}
             </p>
           )}
           {canCancelSingleItem(order.status, order.items, item, isOwner, split?.status === 'OPEN') && (
@@ -718,21 +731,21 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
           )}
           {item.vertical === 'BUS' && item.fulfillmentRef && canShowTicket(order.status, item) && <BusETicketView bookingId={item.fulfillmentRef} rule={busRule} />}
           {item.vertical === 'CAR' && item.fulfillmentRef && <CarLicenceWaitNote rentalId={item.fulfillmentRef} />}
-          {item.vertical === 'TOUR' && tourOrderLines(item).map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
+          {item.vertical === 'TOUR' && tourOrderLines(item, t, locale).map(l => <p key={l} data-testid="item-tour-line">{l}</p>)}
           {item.vertical === 'FLIGHT' && item.flight && (
             <>
-              <p>Yolcu: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>
-              {carrierAgentLines(item.flight.airline || airlineFromFlightNumber(item.flight.flightNumber), undefined, item.flight.supplier).map(l => <p key={l} data-testid="item-carrier-agent">{l}</p>)}
+              <p>{t('Yolcu')}: {item.flight.passengerFirstName} {item.flight.passengerLastName}</p>
+              {carrierAgentLines(item.flight.airline || airlineFromFlightNumber(item.flight.flightNumber), t, item.flight.supplier).map(l => <p key={l} data-testid="item-carrier-agent">{l}</p>)}
               {item.serviceFeeAmount != null && item.serviceFeeAmount > 0 && (
-                <p data-testid="item-service-fee" className="num">Hizmet bedeli: {money(item.serviceFeeAmount, item.currency)} ({FEE_ITEM_NOTE})</p>
+                <p data-testid="item-service-fee" className="num">{t('Hizmet bedeli')}: {money(item.serviceFeeAmount, item.currency)} ({t(FEE_ITEM_NOTE)})</p>
               )}
               {orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight') && (
-                <p data-testid="item-travel-time">{orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight')}</p>
+                <p data-testid="item-travel-time">{orderTravelText(item.flight.departureAt, item.flight.arrivalAt, 'flight', t)}</p>
               )}
-              {item.flight.pnr && item.flight.ticketNumber && !isDuffelItem(item) && <p>PNR: {item.flight.pnr} · E-bilet: {item.flight.ticketNumber}</p>}
-              {isDuffelItem(item) && item.testMode === true && <p data-testid="item-test-mode" className="font-semibold text-on-tertiary-container">{TEST_MODE_BADGE}</p>}
-              {isDuffelItem(item) && ticketingFailedText(item) && <p data-testid="item-ticketing-failed" className="font-medium text-error">{ticketingFailedText(item)}</p>}
-              {isDuffelItem(item) && isTicketingPending(item) && <p data-testid="item-ticketing-pending" className="font-medium text-on-surface">{TICKETING_PENDING_TEXT}</p>}
+              {item.flight.pnr && item.flight.ticketNumber && !isDuffelItem(item) && <p>PNR: {item.flight.pnr} · {t('E-bilet')}: {item.flight.ticketNumber}</p>}
+              {isDuffelItem(item) && item.testMode === true && <p data-testid="item-test-mode" className="font-semibold text-on-tertiary-container">{t(TEST_MODE_BADGE)}</p>}
+              {isDuffelItem(item) && ticketingFailedText(item) && <p data-testid="item-ticketing-failed" className="font-medium text-error">{ticketingFailedText(item, t)}</p>}
+              {isDuffelItem(item) && isTicketingPending(item) && <p data-testid="item-ticketing-pending" className="font-medium text-on-surface">{t(TICKETING_PENDING_TEXT)}</p>}
               {isDuffelItem(item) && (
                 <DuffelItemPanel order={order} item={item} onChanged={onChanged}
                   canCancel={isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && !item.cancelOutcome && !isTicketingPending(item) && item.ticketingStatus !== 'FAILED'} />
@@ -743,36 +756,36 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
             </>
           )}
           {item.vertical === 'HOTEL' && reviewedScores[item.id] != null && (
-            <p className="font-semibold text-on-surface" data-testid="review-done">Değerlendirmeniz alındı: {reviewedScores[item.id]}/5</p>
+            <p className="font-semibold text-on-surface" data-testid="review-done">{t('Değerlendirmeniz alındı')}: {reviewedScores[item.id]}/5</p>
           )}
           {item.vertical === 'HOTEL' && reviewable.filter(r => r.orderItemId === item.id).map(r => (
             <ReviewForm key={r.orderItemId} item={r} onDone={score => { setReviewedScores(m => ({ ...m, [r.orderItemId]: score })); onReviewed(); }} />
           ))}
           {item.vertical === 'CAR' && item.pickupAt && item.returnAt && (
-            <p>Alış: {formatOffsetDateTime(item.pickupAt)} - Teslim: {formatOffsetDateTime(item.returnAt)}</p>
+            <p>{t('Alış')}: {formatOffsetDateTime(item.pickupAt)} - {t('Teslim')}: {formatOffsetDateTime(item.returnAt)}</p>
           )}
           {item.vertical === 'CAR' && order.status === 'CONFIRMED' && <CarReturnPanel orderId={order.id} itemId={item.id} />}
           {item.vertical === 'BUS' && orderTravelText(item.pickupAt, item.returnAt, 'bus') && (
-            <p data-testid="item-travel-time">{orderTravelText(item.pickupAt, item.returnAt, 'bus')}</p>
+            <p data-testid="item-travel-time">{orderTravelText(item.pickupAt, item.returnAt, 'bus', t)}</p>
           )}
         </div>
       ))}
       {order.status === 'PENDING' && order.holdExpiresAt && (
         <p className="text-xs font-medium text-error" data-testid="order-pay-left">
-          {payLeft ?? 'Ödeme süresi doldu'} {payUntilText(fmt(order.holdExpiresAt))}
+          {payLeft ?? t('Ödeme süresi doldu')} {payUntilText(fmt(order.holdExpiresAt), t)}
         </p>
       )}
       {order.status === 'PENDING' && isOwner && split === null && splitExpiredReason && (
-        <p className="text-xs text-on-surface-variant" data-testid="split-expired-reason">{splitExpiredReason}</p>
+        <p className="text-xs text-on-surface-variant" data-testid="split-expired-reason">{t(splitExpiredReason)}</p>
       )}
       {order.status === 'EXPIRED' && (
         <p className="text-xs text-on-surface-variant" data-testid="order-expired-note">
-          Ödeme süresi içinde tamamlanmadığı için rezervasyon tutmaları sona erdi. Ödeme yapılamaz, lütfen yeniden arama yapın.
+          {t('Ödeme süresi içinde tamamlanmadığı için rezervasyon tutmaları sona erdi. Ödeme yapılamaz, lütfen yeniden arama yapın.')}
         </p>
       )}
       <OrderPackageChip packageId={order.curatedPackageId} />
-      <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString('tr-TR')}</p>
-      {split?.status === 'OPEN' && testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container" data-testid="split-test-banner">TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.</p>}
+      <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString(locale)}</p>
+      {split?.status === 'OPEN' && testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container" data-testid="split-test-banner">{t('TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.')}</p>}
       {split && <SplitPanel orderId={order.id} split={split} isOwner={isOwner} onChanged={refreshAll} />}
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
@@ -780,23 +793,24 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && <OrderInvoiceBlock orderId={order.id} owner={isOwner} status={order.status} />}
       {order.status === 'PENDING' && isOwner && split === null && <PayPanel order={order} onPaid={onChanged} />}
       {isOwner && split?.status !== 'OPEN' && order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins) && (
-        <p className="mt-3 text-sm text-on-surface-variant" data-testid="checked-in-no-cancel">{CHECKED_IN_NO_CANCEL_TEXT}</p>
+        <p className="mt-3 text-sm text-on-surface-variant" data-testid="checked-in-no-cancel">{t(CHECKED_IN_NO_CANCEL_TEXT)}</p>
       )}
       {isOwner && split?.status !== 'OPEN' && (order.status === 'PENDING' || order.status === 'CONFIRMED') && canOfferCancel(order, vouchers) && !(order.status === 'CONFIRMED' && hasCheckedInFlight(order.items ?? [], checkins)) && !(order.status === 'CONFIRMED' && order.items?.some(isDuffelItem)) && !(order.status === 'CONFIRMED' && order.items?.some(i => !!i.cancelOutcome)) && <CancelPanel order={order} onChanged={onChanged} />}
       <SupportCasePanel order={order} />
       {canShowBookingDocument(order) && (
         <Link href={`/orders/${encodeURIComponent(order.id)}/belge`} data-testid="booking-doc-link"
           className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-outline px-4 py-2 text-sm font-semibold text-on-surface hover:bg-surface-container active:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-          Rezervasyon belgesi
+          {t('Rezervasyon belgesi')}
         </Link>
       )}
-      {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Ödeme modu doğrulanamadı.</p>}
+      {testModeUnknown && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">{t('Ödeme modu doğrulanamadı.')}</p>}
       {order.status === 'CONFIRMED' && <VoucherList orderId={order.id} order={order} testMode={testMode} onLoaded={setVouchers} />}
     </div>
   );
 }
 
 function OrdersContent() {
+  const { t } = useT();
   const searchParams = useSearchParams();
   const createdId = searchParams.get('created');
   const [orders, setOrders] = useState<Order[]>([]);
@@ -811,9 +825,9 @@ function OrdersContent() {
 
   const load = useCallback(() => {
     api.get<Order[]>('/api/orders').then(response => setOrders(sortOrdersForDisplay(response.data ?? []))).catch((err: unknown) => {
-      setError(err instanceof ApiError ? err.message : 'Siparişler yüklenemedi');
+      setError(err instanceof ApiError ? t(err.message) : t('Siparişler yüklenemedi'));
     }).finally(() => setLoaded(true));
-  }, []);
+  }, [t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -825,24 +839,24 @@ function OrdersContent() {
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Seyahatlerim</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Seyahatlerim')}</h2>
       <TripPlanCard />
-      {showCreatedBanner(createdId, orders) && <p className="rounded-xl bg-warning-container p-3 text-sm text-on-warning-container">Siparişiniz oluşturuldu. 15 dakika içinde ödeme yapın.</p>}
+      {showCreatedBanner(createdId, orders) && <p className="rounded-xl bg-warning-container p-3 text-sm text-on-warning-container">{t('Siparişiniz oluşturuldu. 15 dakika içinde ödeme yapın.')}</p>}
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
-      {reviewableFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">Değerlendirme seçenekleri şu an yüklenemedi.</p>}
+      {reviewableFailed && <p className="text-xs text-on-surface-variant" data-testid="side-data-note">{t('Değerlendirme seçenekleri şu an yüklenemedi.')}</p>}
       {orders.some(o => o.status === 'CONFIRMED' && (o.items ?? []).some(i => i.vertical === 'HOTEL')) && (
-        <p className="text-xs text-on-surface-variant" data-testid="review-when-hint">{REVIEW_WHEN_HINT}</p>
+        <p className="text-xs text-on-surface-variant" data-testid="review-when-hint">{t(REVIEW_WHEN_HINT)}</p>
       )}
       {!loaded ? (
-        <p role="status" className="text-sm text-on-surface-variant">Siparişler yükleniyor...</p>
+        <p role="status" className="text-sm text-on-surface-variant">{t('Siparişler yükleniyor...')}</p>
       ) : orders.length === 0 && !error ? (
         <div data-testid="orders-empty" className="rounded-xl bg-surface-container p-6 text-center space-y-3">
           <span className="material-symbols-outlined text-outline text-5xl block" aria-hidden="true">receipt_long</span>
-          <p className="text-base font-semibold text-on-surface">Henüz siparişiniz yok.</p>
-          <p className="text-sm text-on-surface-variant">Otel, uçuş, araç ya da otobüs seçtiğinizde siparişleriniz burada görünür.</p>
+          <p className="text-base font-semibold text-on-surface">{t('Henüz siparişiniz yok.')}</p>
+          <p className="text-sm text-on-surface-variant">{t('Otel, uçuş, araç ya da otobüs seçtiğinizde siparişleriniz burada görünür.')}</p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <Link href="/" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Tatil planla</Link>
-            <Link href="/hotels" className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-semibold text-on-surface">Otel ara</Link>
+            <Link href="/" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">{t('Tatil planla')}</Link>
+            <Link href="/hotels" className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-semibold text-on-surface">{t('Otel ara')}</Link>
           </div>
         </div>
       ) : (
@@ -855,5 +869,5 @@ function OrdersContent() {
 }
 
 export default function OrdersPage() {
-  return <Suspense fallback={<p className="text-sm text-on-surface-variant">Yükleniyor...</p>}><OrdersContent /></Suspense>;
+  return <Suspense fallback={<p className="text-sm text-on-surface-variant" aria-busy="true" />}><OrdersContent /></Suspense>;
 }

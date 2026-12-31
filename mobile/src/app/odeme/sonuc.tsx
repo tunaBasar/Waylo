@@ -32,7 +32,7 @@ export default function PaymentResultScreen() {
         <Card>
           <Text {...subHeading} accessibilityLiveRegion="polite"
             style={[type.titleMd, { color: result.kind === 'failed' || result.kind === 'expired' ? color.error : color.onSurface }]}>
-            {orderId || intentId ? resultText(result.kind, result.failureMessage) : t('Sipariş bilgisi bulunamadı.')}
+            {orderId || intentId ? resultText(result.kind, result.failureMessage, t) : t('Sipariş bilgisi bulunamadı.')}
           </Text>
         </Card>
         <Button title={t('Siparişi görüntüle')} onPress={() => router.replace((orderId ? `/orders/${orderId}${result.kind === 'success' ? '?yeni=1' : ''}` : '/orders') as Href)} />

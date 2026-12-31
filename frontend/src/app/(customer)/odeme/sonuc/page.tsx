@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n-context';
 import {
   failedText, isFinalResult, MAX_RESULT_POLLS, RESULT_POLL_MS, RESULT_TEXT, resultKind, snapshotOf, statusPath,
   type PaymentSnapshot, type ResultKind,
@@ -12,6 +13,7 @@ import {
 
 /** Return page of the hosted payment (IYZICO-CONTRACT 3.6). The query is a hint, the state comes from the API. */
 function ResultInner() {
+  const { t } = useT();
   const params = useSearchParams();
   const orderId = params.get('order');
   const path = statusPath(params.get('intent'), orderId);
@@ -46,26 +48,26 @@ function ResultInner() {
   }, [path]);
 
   const shown: ResultKind = kind === 'pending' && gaveUp ? 'processing' : kind;
-  const text = shown === 'success' ? RESULT_TEXT.success
-    : shown === 'processing' ? RESULT_TEXT.processing
-    : shown === 'expired' ? RESULT_TEXT.expired
-    : shown === 'failed' ? failedText(snap.failureMessage)
-    : RESULT_TEXT.pending;
+  const text = shown === 'success' ? t(RESULT_TEXT.success)
+    : shown === 'processing' ? t(RESULT_TEXT.processing)
+    : shown === 'expired' ? t(RESULT_TEXT.expired)
+    : shown === 'failed' ? failedText(snap.failureMessage, t)
+    : t(RESULT_TEXT.pending);
   const tone = shown === 'success' ? 'text-success' : shown === 'failed' || shown === 'expired' ? 'text-error' : 'text-on-surface';
 
   return (
     <div className="mx-auto max-w-lg space-y-4 py-12" data-testid="payment-result" data-state={shown}>
       <h1 className={`text-2xl font-semibold tracking-tight ${tone}`} role="status" aria-live="polite">{text}</h1>
-      {!path && <p className="text-sm text-on-surface-variant">Sipariş bilgisi bulunamadı. Siparişlerinizden ödeme durumunu görebilirsiniz.</p>}
+      {!path && <p className="text-sm text-on-surface-variant">{t('Sipariş bilgisi bulunamadı. Siparişlerinizden ödeme durumunu görebilirsiniz.')}</p>}
       <div className="flex flex-wrap gap-2">
         {path ? (
           <Link href="/orders" data-testid="result-order-link"
-            className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Siparişi görüntüle</Link>
+            className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">{t('Siparişi görüntüle')}</Link>
         ) : (
-          <Link href="/orders" className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Seyahatlerim</Link>
+          <Link href="/orders" className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">{t('Seyahatlerim')}</Link>
         )}
         {shown === 'failed' && (
-          <Link href="/orders" className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">Tekrar dene</Link>
+          <Link href="/orders" className="min-h-11 rounded-xl bg-surface-container px-4 py-2 text-sm font-semibold text-on-surface">{t('Tekrar dene')}</Link>
         )}
       </div>
     </div>

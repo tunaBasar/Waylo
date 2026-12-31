@@ -117,9 +117,13 @@ export function splitInclusive(gross: number, rates: Array<{ type: string; rate:
   return { base: (g - taxSum) / 100, lines };
 }
 
+
+type FillT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const fillT: FillT = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 /** Order screens: "KDV 1.000,00 TL · Konaklama vergisi 100,00 TL". Empty string without lines. */
-export function taxLinesText(lines: Array<{ type: string; amount: number }> | null | undefined, currency = 'TRY'): string {
+export function taxLinesText(lines: Array<{ type: string; amount: number }> | null | undefined, currency = 'TRY', t: FillT = fillT, locale = 'tr-TR'): string {
   if (!lines || lines.length === 0) return '';
   const unit = currency === 'TRY' ? 'TL' : currency;
-  return lines.map(l => `${TAX_TYPE_LABEL[l.type] ?? l.type} ${l.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unit}`).join(' · ');
+  return lines.map(l => `${TAX_TYPE_LABEL[l.type] ? t(TAX_TYPE_LABEL[l.type]) : l.type} ${l.amount.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unit}`).join(' · ');
 }

@@ -100,9 +100,12 @@ export const RESULT_TEXT = {
   pending: 'Ödeme sonucu bekleniyor…',
 } as const;
 
-export function failedText(reason?: string | null): string {
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const fillT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
+export function failedText(reason?: string | null, t: TFn = fillT): string {
   const r = (reason ?? '').trim().replace(/[.\s]+$/, '');
-  return r ? `Ödeme tamamlanamadı: ${r}. Tekrar deneyebilirsiniz.` : 'Ödeme tamamlanamadı. Tekrar deneyebilirsiniz.';
+  return r ? t('Ödeme tamamlanamadı: {r}. Tekrar deneyebilirsiniz.', { r }) : t('Ödeme tamamlanamadı. Tekrar deneyebilirsiniz.');
 }
 
 export interface PaymentSnapshot {
@@ -120,8 +123,8 @@ export function resultKind(p: PaymentSnapshot): ResultKind {
   return 'pending';
 }
 
-export function resultText(kind: ResultKind, failureMessage?: string | null): string {
-  return kind === 'failed' ? failedText(failureMessage) : RESULT_TEXT[kind];
+export function resultText(kind: ResultKind, failureMessage?: string | null, t: TFn = fillT): string {
+  return kind === 'failed' ? failedText(failureMessage, t) : t(RESULT_TEXT[kind]);
 }
 
 export const MAX_RESULT_POLLS = 10;

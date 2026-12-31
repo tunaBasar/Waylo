@@ -8,6 +8,7 @@ import { Button, ErrorBanner, Field, Muted } from '@/components/ui';
 import { LiraPaymentNote } from '@/i18n/ForeignPrice';
 import { space } from '@/theme/tokens';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import type { Theme } from '@/theme/theme';
 import { ordersApi } from './api';
 import { useInvoicePayTitle } from './OrderInvoiceBlock';
@@ -57,6 +58,7 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
 }) {
   const s = useStyles(makeStyles);
   const { color, type } = useTheme();
+  const { t } = useT();
   const [busy, setBusy] = useState(false);
   const intentId = useRef<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
   const [returned, setReturned] = useState(false);
   const [paidIntent, setPaidIntent] = useState<string | null>(null);
   const result = usePaymentResult(orderId, returned, onDone, paidIntent);
-  const payTitle = useInvoicePayTitle(orderId, HOSTED_PAY_BUTTON); // DECISIONS-3112 7.1
+  const payTitle = useInvoicePayTitle(orderId, t(HOSTED_PAY_BUTTON)); // DECISIONS-3112 7.1
 
   async function checkout(before?: () => Promise<void>) {
     if (busy) return;
@@ -81,8 +83,8 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
       setReturned(true);
       if (leftEarly(res.type)) onDone();
     } catch (e) {
-      if (e instanceof ApiError && isBillingRequired(e)) { setAsked(missingBillingFields(e)); setMsg(hostedErrorText(e)); }
-      else setMsg(e instanceof ApiError ? hostedErrorText(e) : 'Ödeme başlatılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
+      if (e instanceof ApiError && isBillingRequired(e)) { setAsked(missingBillingFields(e)); setMsg(t(hostedErrorText(e))); }
+      else setMsg(e instanceof ApiError ? t(hostedErrorText(e)) : t('Ödeme başlatılamadı. Bağlantınızı kontrol edip tekrar deneyin.'));
     } finally { setBusy(false); }
   }
 
@@ -101,21 +103,21 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
       {returned ? (
         <Text {...subHeading} accessibilityLiveRegion="polite"
           style={[type.titleMd, { color: result.kind === 'failed' || result.kind === 'expired' ? color.error : color.onSurface }]}>
-          {resultText(result.kind, result.failureMessage)}
+          {resultText(result.kind, result.failureMessage, t)}
         </Text>
       ) : null}
       {asked ? (
         <View style={s.root}>
-          <Text style={[type.titleMd, { color: color.onSurface }]}>{BILLING_TITLE}</Text>
-          {asked.includes('phone') ? <><Field label="Cep telefonu" value={form.phone} keyboardType="phone-pad" onChangeText={(t) => setForm({ ...form, phone: t })} />{errors.phone ? <Muted>{errors.phone}</Muted> : null}</> : null}
-          {asked.includes('address') ? <><Field label="Adres" value={form.address} autoCapitalize="sentences" onChangeText={(t) => setForm({ ...form, address: t })} />{errors.address ? <Muted>{errors.address}</Muted> : null}</> : null}
-          {asked.includes('city') ? <><Field label="İl" value={form.city} autoCapitalize="words" onChangeText={(t) => setForm({ ...form, city: t })} />{errors.city ? <Muted>{errors.city}</Muted> : null}</> : null}
-          <Button title={busy ? 'İşleniyor...' : 'Kaydet ve ödemeye geç'} disabled={busy || disabled} onPress={submitBilling} />
+          <Text style={[type.titleMd, { color: color.onSurface }]}>{t(BILLING_TITLE)}</Text>
+          {asked.includes('phone') ? <><Field label={t('Cep telefonu')} value={form.phone} keyboardType="phone-pad" onChangeText={(v) => setForm({ ...form, phone: v })} />{errors.phone ? <Muted>{t(errors.phone)}</Muted> : null}</> : null}
+          {asked.includes('address') ? <><Field label={t('Adres')} value={form.address} autoCapitalize="sentences" onChangeText={(v) => setForm({ ...form, address: v })} />{errors.address ? <Muted>{t(errors.address)}</Muted> : null}</> : null}
+          {asked.includes('city') ? <><Field label={t('İl')} value={form.city} autoCapitalize="words" onChangeText={(v) => setForm({ ...form, city: v })} />{errors.city ? <Muted>{t(errors.city)}</Muted> : null}</> : null}
+          <Button title={busy ? t('İşleniyor...') : t('Kaydet ve ödemeye geç')} disabled={busy || disabled} onPress={submitBilling} />
         </View>
       ) : (
-        <Button title={busy ? 'İşleniyor...' : payTitle} disabled={busy || disabled} onPress={() => void checkout()} />
+        <Button title={busy ? t('İşleniyor...') : payTitle} disabled={busy || disabled} onPress={() => void checkout()} />
       )}
-      <Muted>{HOSTED_PAY_NOTE}</Muted>
+      <Muted>{t(HOSTED_PAY_NOTE)}</Muted>
       <LiraPaymentNote />
       <ErrorBanner message={msg} />
     </View>
@@ -127,6 +129,7 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
  * error: the TEST buttons then show the same error on press) renders `children`, the existing TEST buttons.
  */
 export function OrderPayMode({ orderId, onDone, disabled, children }: { orderId: string; onDone: () => void; disabled?: boolean; children: ReactNode }) {
+  const { t } = useT();
   const [mode, setMode] = useState<'loading' | 'hosted' | 'test'>('loading');
   useEffect(() => {
     let alive = true;
@@ -135,7 +138,7 @@ export function OrderPayMode({ orderId, onDone, disabled, children }: { orderId:
       .catch(() => { if (alive) setMode('test'); });
     return () => { alive = false; };
   }, [orderId]);
-  if (mode === 'loading') return <Muted>Ödeme seçenekleri hazırlanıyor…</Muted>;
+  if (mode === 'loading') return <Muted>{t('Ödeme seçenekleri hazırlanıyor…')}</Muted>;
   if (mode === 'hosted') return <HostedPay orderId={orderId} onDone={onDone} disabled={disabled} createIntent={async () => (await ordersApi.createIntent(orderId)).id} />;
   return <>{children}</>;
 }

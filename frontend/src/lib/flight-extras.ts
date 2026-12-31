@@ -181,17 +181,17 @@ export interface OrderPassenger {
 }
 
 /** Order detail lines: "1. yolcu: Ayşe Yılmaz · Koltuk 2A · 1 x 23 kg valiz", "3. yolcu: Can Yılmaz · Bebek, kucakta"; [] without a list. */
-export function orderPassengerLines(passengers: OrderPassenger[] | null | undefined): string[] {
+export function orderPassengerLines(passengers: OrderPassenger[] | null | undefined, t: TFn = trT): string[] {
   if (!passengers || passengers.length === 0) return [];
   return [...passengers].sort((a, b) => a.index - b.index).map((p) => {
-    const parts = [`${p.index + 1}. yolcu: ${[p.firstName, p.lastName].filter(Boolean).join(' ')}`];
-    if (p.type === 'CHILD') parts.push('Çocuk');
-    else if (p.type === 'INFANT') parts.push('Bebek, kucakta');
+    const parts = [`${t('{number}. yolcu', { number: p.index + 1 })}: ${[p.firstName, p.lastName].filter(Boolean).join(' ')}`];
+    if (p.type === 'CHILD') parts.push(t('Çocuk'));
+    else if (p.type === 'INFANT') parts.push(t('Bebek, kucakta'));
     const seats = (p.seats ?? []).filter(Boolean);
-    if (seats.length > 0) parts.push(`Koltuk ${seats.join(', ')}`);
+    if (seats.length > 0) parts.push(t('Koltuk {m}', { m: seats.join(', ') }));
     for (const b of p.bags ?? []) {
       if (b.quantity <= 0) continue;
-      const noun = b.kind === 'CARRY_ON' ? 'kabin bagajı' : 'valiz';
+      const noun = b.kind === 'CARRY_ON' ? t('kabin bagajı') : t('valiz');
       parts.push(`${b.quantity} x ${b.maxWeightKg != null && b.maxWeightKg > 0 ? `${b.maxWeightKg} kg ` : ''}${noun}`);
     }
     return parts.join(' · ');
