@@ -608,6 +608,26 @@ class PackageOrderTest {
     }
 
     @Test
+    void duffelOneAdultFromTheCart_flatFieldsWithoutFlatName_reachTheHold() {
+        // live 31.12: web and app carts send flightPassengers [{firstName, lastName}] + passengerBirthDate etc. and no
+        // passengerFirstName; the seat service answered PASSENGER_DATA_REQUIRED (BirthDate) because the flat data was dropped
+        when(flightHoldClient.hold(any())).thenReturn(duffelHold(UUID.randomUUID(), Instant.now().plusSeconds(14 * 60)));
+        duffelExtendAnswers409();
+        stubSaves();
+        var item = new PackageOrderCreateRequest.Item(OrderItemVertical.FLIGHT, null, null, null, null, null, null, null, null,
+                "DFL.off_cart1", null, null, null, null, null, null, null, null, null, null, null, null,
+                List.of(new com.waylo.packagebookingservice.dto.FlightPassenger("Deniz", "Yolcu", null, null, null, null)),
+                null, null, null, "m", LocalDate.of(1990, 5, 10), "d@example.test", "+905321112233", null, null, null, null);
+
+        service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(item), null, null));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(FlightHoldClient.HoldRequest.class);
+        verify(flightHoldClient).hold(captor.capture());
+        assertThat(captor.getValue().passengerBirthDate()).isEqualTo(LocalDate.of(1990, 5, 10));
+        assertThat(captor.getValue().passengerFirstName()).isEqualTo("Deniz");
+    }
+
+    @Test
     void duffelHold_isNotExtended_orderKeepsTheAirlineExpiry_withAHotel() {
         UUID f = UUID.randomUUID(), h = UUID.randomUUID();
         Instant airline = Instant.now().plusSeconds(14 * 60); // created with min(now + 15 min, offer expiry), so always short

@@ -25,7 +25,7 @@ import { afterOrderAction, cardChanged, fillCard, travellersForCard, usedElsewhe
 import { flightPassengerKey, setPending } from '@/features/travellers/pending';
 import {
   DUPLICATE_IDENTITY_TEXT, draftsFor, duplicatePassengerIndex, flightCartLabel, flightPassengersRequest, clampAdults, offerGroupTotal,
-  passengerForms, passengersValid, totalsText, type PassengerDraft,
+  passengerForms, passengersValid, priceNoteText, totalsText, withServiceFee, type PassengerDraft,
 } from '@/features/flights/passengers';
 import { allowedSeats, seatsFor } from '@/features/flights/seats';
 import { OfferSeatMapSection, SeatMap } from '@/components/flights/SeatMap';
@@ -338,9 +338,10 @@ export default function FlightOfferScreen() {
             <Card>
               <View style={s.rowBetween}>
                 <Text style={s.title}>{`${o.airline} ${o.flightNumber}`}</Text>
-                <Price amount={mixed ? offerGroupTotal(o, adults) : o.totalAmount} currency={o.currency} />
+                <Price amount={withServiceFee(mixed ? offerGroupTotal(o, adults) : o.totalAmount, feePerPax, mixed ? seated : 1, o.currency)} currency={o.currency} />
               </View>
-              {mixed ? <Text style={s.muted}>{partyForText(party)}</Text> : null}
+              {/* 7.7 (live 31.12): the offer header carries the fee like the list card */}
+              <Text style={s.muted}>{priceNoteText(mixed ? partyForText(party) : 'kişi başı', feePerPax, o.currency)}</Text>
               <View style={s.route}>
                 <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
                 <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />

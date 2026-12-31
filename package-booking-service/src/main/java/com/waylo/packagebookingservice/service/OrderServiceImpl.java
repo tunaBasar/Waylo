@@ -896,7 +896,9 @@ public class OrderServiceImpl implements OrderService {
                                   com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item r) {
         var list = r.flightPassengers();
         var lead = list.get(0);
-        boolean flatOne = list.size() == 1 && !blank(r.passengerFirstName()) && r.passengerBirthDate() != null;
+        // live 31.12: the web and app carts send one adult as flightPassengers [{firstName, lastName}] plus the flat
+        // passenger fields without passengerFirstName; the flat fields still carry that adult's data
+        boolean flatOne = list.size() == 1 && r.passengerBirthDate() != null;
         String first = blank(r.passengerFirstName()) ? lead.firstName().trim() : r.passengerFirstName().trim();
         String last = blank(r.passengerLastName()) ? lead.lastName().trim() : r.passengerLastName().trim();
         PassengerIdentity.Identity identity = identityFor("Item " + (index + 1) + " (flight passenger): ",
