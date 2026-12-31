@@ -264,6 +264,11 @@ the number of matching rows is in the `X-Total-Count` response header (exposed t
 
 Gateway route: `/api/seat-inventory/**`, `/api/flight-offers`, `/api/flight-offers/**`. `SeatAccessFilter`: reads are open, reserve/cancel need a user, every other write needs ADMIN.
 
+#### `GET /api/fx-rates` - Display exchange rates (public, DECISIONS-3112-CONTRACT 9.2)
+
+The stored TCMB ForexSelling rates for EUR, USD and GBP, for the "yaklaşık € 65" display only; payments stay in TRY.
+A rate older than 4 calendar days (Istanbul) or missing is left out. Answer: `{ success, data: { rates: [{ currency, tryPerUnit, date }], maxAgeDays: 4 } }`.
+
 #### `POST /api/seat-inventory/seats/bulk` - Create seats in bulk (ADMIN)
 
 | Field | Type | Validation |
