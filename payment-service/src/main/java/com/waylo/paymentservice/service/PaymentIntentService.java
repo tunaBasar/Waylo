@@ -345,8 +345,7 @@ public class PaymentIntentService {
         }
         if (intent.getShareId() != null) {
             List<PaymentIntent> funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(intent.getOrderId()));
-            SplitShares.applyStatus(funders, EscrowService.deriveStatus(escrowRepository.findByOrderId(intent.getOrderId()).stream()
-                    .map(EscrowItem::getStatus).toList()));
+            SplitShares.applyStatus(funders, escrowRepository.findByOrderId(intent.getOrderId()), allocationRepository);
             funders.forEach(intentRepository::saveAndFlush);
             return;
         }

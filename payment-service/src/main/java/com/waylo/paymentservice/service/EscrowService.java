@@ -158,9 +158,9 @@ public class EscrowService {
             if (b == BusOutcome.OPEN_TICKET) return openTicketResult(item);
         }
         if (item.getStatus() == EscrowStatus.HELD) {
-            return result(item, CancellationEvaluator.decide(policy.policy(), policy.freeHoursBefore(), policy.serviceStartAt(), Instant.now()), true, null);
+            return withPayers(item, result(item, CancellationEvaluator.decide(policy.policy(), policy.freeHoursBefore(), policy.serviceStartAt(), Instant.now()), true, null));
         }
-        return settledResult(item);
+        return withPayers(item, settledResult(item));
     }
 
     /**
@@ -176,7 +176,7 @@ public class EscrowService {
             if (!r.cancellable()) {
                 throw new BusinessRuleException("ESCROW_ALREADY_RELEASED", "Escrow item was already released to the supplier, it cannot be cancelled");
             }
-            return r;
+            return withPayers(item, r);
         }
         CancellationEvaluator.Decision d = CancellationEvaluator.decide(policy.policy(), policy.freeHoursBefore(), policy.serviceStartAt(), Instant.now());
         if (item.getVertical() == Vertical.BUS) {
@@ -188,7 +188,7 @@ public class EscrowService {
                 if (lockIntent(item).getShareId() != null) {
                     // split bill: no single payer to own the coupon, the customers get their money back instead
                     doRefund(item, "refund to customer (late bus cancellation, split bill)");
-                    return result(item, CancellationEvaluator.Decision.FULL_REFUND, true, null);
+                    return withPayers(item, result(item, CancellationEvaluator.Decision.FULL_REFUND, true, null));
                 }
                 doOpenTicket(item);
                 return openTicketResult(item);
@@ -199,7 +199,14 @@ public class EscrowService {
         } else {
             doRelease(item, "CANCEL_NO_REFUND", "release to supplier (non-refundable cancellation)");
         }
-        return result(item, d, true, null);
+        return withPayers(item, result(item, d, true, null));
+    }
+
+    /** PERSONA-FIXES-CONTRACT.md 12.11: a refund of a split order item carries every payer's part. */
+    private CancellationResult withPayers(EscrowItem item, CancellationResult r) {
+        if (!"REFUND".equals(r.outcome()) || r.refundAmount() == null || r.refundAmount().signum() <= 0) return r;
+        List<PaymentIntent> funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(item.getOrderId()));
+        return funders.isEmpty() ? r : r.withPayerRefunds(SplitShares.payerRefunds(item, funders, allocationRepository));
     }
 
     /** Voucher window ended without a scan: HELD -> RELEASED to the partner. Already settled items are returned unchanged. */
@@ -293,8 +300,7 @@ public class EscrowService {
         if (intent.getShareId() != null) {
             // split bill: the order's items are funded by all captured share intents together
             List<PaymentIntent> funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(intent.getOrderId()));
-            SplitShares.applyStatus(funders, deriveStatus(escrowRepository.findByOrderId(intent.getOrderId()).stream()
-                    .map(EscrowItem::getStatus).toList()));
+            SplitShares.applyStatus(funders, escrowRepository.findByOrderId(intent.getOrderId()), allocationRepository);
             funders.forEach(intentRepository::saveAndFlush);
             return;
         }

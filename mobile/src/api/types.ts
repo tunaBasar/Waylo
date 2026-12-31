@@ -297,6 +297,8 @@ export interface OrderItem {
 
 export interface Order {
   id: string;
+  /** The owner's user id (12.11: marks "(siz)" in the payer refund line). */
+  customerId?: string | null;
   status: string;
   currency: string;
   totalAmount: number;
@@ -329,6 +331,8 @@ export interface CancellationPreview {
   totalRefund: number;
   /** per item outcome: REFUND | NO_REFUND | OPEN_TICKET (late bus cancel, chargedAmount = coupon value) */
   items?: { outcome?: string | null; chargedAmount?: number | null }[];
+  /** PERSONA-FIXES-CONTRACT 12.11: every payer's part of totalRefund of a split order, empty for a single payer. */
+  payerRefunds?: { userId: string; displayName?: string | null; amount: number }[] | null;
 }
 
 export interface PaymentIntent {

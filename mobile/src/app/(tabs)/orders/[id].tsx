@@ -37,6 +37,7 @@ import { orderPassengerLines } from '@/features/flights/extras';
 import { useToast } from '@/components/Toast';
 import {
   ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine,
+  payerRefundLine, type PayerRefund,
 } from '@/features/orders/itemCancel';
 import {
   AIRLINE_RULES_NOTICE_PLAIN, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_ROUTE, TICKETING_PENDING_TEXT, isTicketingPending, ticketingFailedText, TEST_MODE_BADGE, refundQuoteText, type CancelQuote,
@@ -80,12 +81,13 @@ function ItemCancel({ order, item, onChanged }: { order: Order; item: OrderItem;
   const { color, type } = useTheme();
   const toast = useToast();
   const [refund, setRefund] = useState<number | null>(null);
+  const [payers, setPayers] = useState<PayerRefund[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const fail = (e: unknown, fallback: string) => (e instanceof ApiError ? flightErrorText(e.code) ?? (e.message || fallback) : fallback);
   async function loadQuote() {
     setBusy(true); setMsg(null);
-    try { setRefund((await ordersApi.itemCancelQuote(order.id, item.id)).refundTry ?? 0); }
+    try { const q = await ordersApi.itemCancelQuote(order.id, item.id); setPayers(q.payerRefunds ?? null); setRefund(q.refundTry ?? 0); }
     catch (e) { setRefund(null); setMsg(fail(e, 'İade tutarı alınamadı.')); }
     finally { setBusy(false); }
   }
@@ -100,7 +102,7 @@ function ItemCancel({ order, item, onChanged }: { order: Order; item: OrderItem;
       {refund === null ? <ActionButton kind="tonalError" title={busy ? 'İade tutarı hesaplanıyor...' : itemCancelLabel(item.vertical)} disabled={busy} onPress={() => { void loadQuote(); }} /> : null}
       {refund !== null ? (
         <Card>
-          <Text style={{ ...type.titleMd, color: color.onSurface }}>{itemRefundLine(refund, money(refund, order.currency))}</Text>
+          <Text style={{ ...type.titleMd, color: color.onSurface }}>{payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency)) ?? itemRefundLine(refund, money(refund, order.currency))}</Text>
           <Button kind="danger" title={busy ? 'İşleniyor...' : ITEM_CANCEL_CONFIRM} disabled={busy} onPress={() => { void confirm(); }} />
           <Button kind="secondary" title={ITEM_CANCEL_BACK} disabled={busy} onPress={() => { setRefund(null); setMsg(null); }} />
         </Card>
@@ -357,7 +359,7 @@ export default function OrderDetail() {
                 {preview.cancellable ? (
                   <>
                     <View style={s.top}>
-                      <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{o.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.' : `${cancelPreviewText(preview.totalRefund, preview.currency, preview.items)}${(o.items ?? []).some((x) => (x.serviceFeeAmount ?? 0) > 0) ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text>
+                      <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{o.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.' : `${payerRefundLine(preview.totalRefund, preview.payerRefunds, o.customerId, (v) => money(v, preview.currency)) ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items)}${(o.items ?? []).some((x) => (x.serviceFeeAmount ?? 0) > 0) ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text>
                     </View>
                     <Button kind="danger" title="İptali onayla" disabled={busy || !online} onPress={confirmCancel} />
                   </>

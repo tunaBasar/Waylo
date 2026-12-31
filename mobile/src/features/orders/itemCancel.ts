@@ -30,6 +30,21 @@ export function itemRefundLine(refundTry: number | null | undefined, amount: str
   return refundTry != null && refundTry > 0 ? `İade: ${amount}, kartınıza` : ITEM_CANCEL_NO_REFUND;
 }
 
+/** PERSONA-FIXES-CONTRACT 12.11: one payer's part of a split order's refund (from the cancel preview or quote). */
+export interface PayerRefund { userId: string; displayName?: string | null; amount: number }
+
+/**
+ * Refund line of a split order: "İade: ₺2.000,00. Gamze Ö. (siz) ₺1.000,00, Ahmet D. ₺1.000,00". `fmt` formats an amount,
+ * `me` is the viewer's user id. Null without a payer list (single payer order: the caller keeps its own line).
+ */
+export function payerRefundLine(total: number | null | undefined, payers: PayerRefund[] | null | undefined,
+  me: string | null | undefined, fmt: (v: number) => string): string | null {
+  const list = (payers ?? []).filter((p) => p.amount > 0);
+  if (list.length === 0 || total == null || !(total > 0)) return null;
+  const parts = list.map((p) => `${p.displayName?.trim() || 'Katılımcı'}${me && p.userId === me ? ' (siz)' : ''} ${fmt(p.amount)}`);
+  return `İade: ${fmt(total)}. ${parts.join(', ')}`;
+}
+
 export function activeItemCount(items: CancelableItem[] | null | undefined): number {
   return (items ?? []).filter((i) => !i.cancelOutcome).length;
 }

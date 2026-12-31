@@ -1,5 +1,5 @@
 import {
-  ITEM_CANCEL_NO_REFUND, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine,
+  ITEM_CANCEL_NO_REFUND, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine, payerRefundLine,
 } from '@/features/orders/itemCancel';
 
 const hotel = { id: 'h', vertical: 'HOTEL' };
@@ -37,5 +37,20 @@ describe('item cancel helpers', () => {
     expect(cancelledItemPrefix('CONFIRMED', 'REFUND')).toBe('İptal edildi. ');
     expect(cancelledItemPrefix('CANCELLED', 'REFUND')).toBe('');
     expect(cancelledItemPrefix('CONFIRMED', null)).toBe('');
+  });
+
+  const tl = (v: number) => `₺${v.toFixed(2).replace('.', ',')}`;
+
+  it('12.11: a split order names every payer with his part, the viewer marked (siz)', () => {
+    const payers = [{ userId: 'u1', displayName: 'Gamze Ö.', amount: 1000 }, { userId: 'u2', displayName: 'Ahmet D.', amount: 1000 }];
+    expect(payerRefundLine(2000, payers, 'u1', tl)).toBe('İade: ₺2000,00. Gamze Ö. (siz) ₺1000,00, Ahmet D. ₺1000,00');
+    expect(payerRefundLine(500, [{ userId: 'u2', displayName: null, amount: 500 }, { userId: 'u1', amount: 0 }], 'u1', tl))
+      .toBe('İade: ₺500,00. Katılımcı ₺500,00');
+  });
+
+  it('12.11: single payer order or no refund keeps the old line', () => {
+    expect(payerRefundLine(2000, [], 'u1', tl)).toBeNull();
+    expect(payerRefundLine(2000, null, 'u1', tl)).toBeNull();
+    expect(payerRefundLine(0, [{ userId: 'u1', amount: 10 }], 'u1', tl)).toBeNull();
   });
 });

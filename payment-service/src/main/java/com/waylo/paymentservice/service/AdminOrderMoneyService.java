@@ -84,11 +84,15 @@ public class AdminOrderMoneyService {
     }
 
     static AdminOrderMoneyResponse build(UUID orderId, List<PaymentIntent> intents, List<EscrowItem> items, List<LedgerEntry> ledger) {
-        List<AdminOrderMoneyResponse.Payment> payments = intents.stream().map(p -> new AdminOrderMoneyResponse.Payment(
-                p.getId(), p.getCustomerId(), p.getShareId() != null, p.getProvider(), p.getStatus(), p.getAmount(),
+        List<AdminOrderMoneyResponse.Payment> payments = intents.stream().map(p -> {
+            BigDecimal paymentRefunded = voidedBeforeFunding(p, items, ledger) ? p.getAmount()
+                    : sum(ledger, p.getId(), LedgerAccount.CUSTOMER_REFUND, true).subtract(sum(ledger, p.getId(), LedgerAccount.CUSTOMER_REFUND, false));
+            return new AdminOrderMoneyResponse.Payment(
+                p.getId(), p.getCustomerId(), p.getShareId() != null, p.getProvider(), shownStatus(p, paymentRefunded, ledger), p.getAmount(),
                 sum(ledger, p.getId(), LedgerAccount.PLATFORM_SERVICE_FEE, true),
-                sum(ledger, p.getId(), LedgerAccount.CUSTOMER_REFUND, true).subtract(sum(ledger, p.getId(), LedgerAccount.CUSTOMER_REFUND, false)),
-                p.getCurrency() == null ? null : p.getCurrency().trim(), p.getCreatedAt(), p.getUpdatedAt())).toList();
+                paymentRefunded,
+                p.getCurrency() == null ? null : p.getCurrency().trim(), p.getCreatedAt(), p.getUpdatedAt());
+        }).toList();
 
         BigDecimal collected = intents.stream().filter(p -> CAPTURED.contains(p.getStatus()))
                 .map(PaymentIntent::getAmount).reduce(ZERO, BigDecimal::add);
@@ -118,7 +122,10 @@ public class AdminOrderMoneyService {
         BigDecimal feeBooked = sum(ledger, null, LedgerAccount.PLATFORM_SERVICE_FEE, true);
         BigDecimal feeRefunded = sum(ledger, null, LedgerAccount.PLATFORM_SERVICE_FEE, false);
         BigDecimal settlementRefunded = sum(ledger, null, LedgerAccount.SUPPLIER_SETTLEMENT, false);
-        refunded = refunded.add(feeRefunded).add(settlementRefunded);
+        // 12.13: a payment voided before funding (REFUNDED, no escrow, no ledger) was collected and went back in full
+        BigDecimal voided = intents.stream().filter(p -> voidedBeforeFunding(p, items, ledger))
+                .map(PaymentIntent::getAmount).reduce(ZERO, BigDecimal::add);
+        refunded = refunded.add(feeRefunded).add(settlementRefunded).add(voided);
         settlement = settlement.subtract(settlementRefunded);
         BigDecimal serviceFee = feeBooked.subtract(feeRefunded);
 
@@ -132,6 +139,25 @@ public class AdminOrderMoneyService {
         return new AdminOrderMoneyResponse(orderId, currency == null ? null : currency.trim(), payments,
                 items.stream().map(AdminOrderMoneyService::item).toList(), totals, difference.signum() == 0, difference,
                 ledger.stream().map(LedgerResponse.Entry::from).toList());
+    }
+
+    /** 12.13: REFUNDED with no escrow item and no ledger entry of its own: the provider payment was voided before funding. */
+    static boolean voidedBeforeFunding(PaymentIntent p, List<EscrowItem> items, List<LedgerEntry> ledger) {
+        return p.getStatus() == PaymentIntentStatus.REFUNDED
+                && items.stream().noneMatch(e -> p.getId().equals(e.getPaymentIntentId()))
+                && ledger.stream().noneMatch(e -> p.getId().equals(e.getCorrelationId()));
+    }
+
+    /**
+     * 12.14: "partly refunded" only when money of this payment went back. A split payment that got the order's status
+     * from items it did not pay shows what its own ledger says: still held, partly released or released.
+     */
+    static PaymentIntentStatus shownStatus(PaymentIntent p, BigDecimal refunded, List<LedgerEntry> ledger) {
+        if (p.getStatus() != PaymentIntentStatus.PARTIALLY_REFUNDED || refunded.signum() != 0) return p.getStatus();
+        BigDecimal in = sum(ledger, p.getId(), LedgerAccount.CUSTOMER_FUNDS_HELD, true);
+        BigDecimal out = sum(ledger, p.getId(), LedgerAccount.CUSTOMER_FUNDS_HELD, false);
+        if (in.compareTo(out) <= 0) return out.signum() > 0 ? PaymentIntentStatus.RELEASED : p.getStatus();
+        return out.signum() > 0 ? PaymentIntentStatus.PARTIALLY_RELEASED : PaymentIntentStatus.AUTHORIZED;
     }
 
     private static AdminOrderMoneyResponse.Item item(EscrowItem e) {

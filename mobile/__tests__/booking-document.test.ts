@@ -152,4 +152,10 @@ describe('bookingDocumentHtml (D116)', () => {
     expect(svg).toContain('viewBox="0 0 10 10"');
     expect(svg).toContain('M4 4h1v1h-1zM5 5h1v1h-1z');
   });
+
+  it('12.15: a refunded item adds the row "İade edilen", nothing refunded adds none', () => {
+    const refunded = { ...order, items: order.items.map((i) => (i.id === 'b1' ? { ...i, refundAmount: 900 } : i)) };
+    expect(bookingDocumentHtml(refunded, [], NOW, qr)).toContain('<tr><th scope="row">İade edilen</th><td>₺900,00</td></tr>');
+    expect(bookingDocumentHtml(order, [], NOW, qr)).not.toContain('İade edilen');
+  });
 });

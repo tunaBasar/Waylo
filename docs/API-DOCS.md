@@ -1289,7 +1289,8 @@ grossAmount, discountAmount, discountFundedBy, netAmount, taxAmount, promoCode, 
 #### `GET /api/orders/{id}/cancellation-preview` - Preview cancellation (customer)
 
 Owner only. Response `data`: `{orderId, cancellable, blockedReason, currency, totalRefund, items: [{orderItemId, description, policy, freeHoursBefore,
-outcome, chargedAmount, refundAmount}]}`.
+outcome, chargedAmount, refundAmount}], payerRefunds: [{userId, displayName, amount}]}`. `payerRefunds` (PERSONA-FIXES 12.11): every payer's
+part of `totalRefund` of a split order from payment-service's stored allocation rows, the owner first; empty for a single payer order.
 
 #### `GET /api/orders/{orderId}/items/{itemId}/cancel-quote` - Quote of one item cancel (customer)
 
@@ -1297,14 +1298,16 @@ Owner only. Serves DUFFEL flight items (DUFFEL-ADAPTER-CONTRACT 3.5: airline quo
 D105 (ITEM-CANCEL-CONTRACT.md), HOTEL, CAR and BUS items of a CONFIRMED order: `data` `{quoteId: null, refundTry, refundTo: "card", expiresAt: null,
 supplierRefund: null, supplierCurrency: null, message}`; `refundTry` is the escrow preview under the item's cancellation policy now (0 after the free
 window or for NON_REFUNDABLE), `message` is set only for a bus open ticket. Errors: 409 `CANCEL_NOT_AVAILABLE` (other items, order not CONFIRMED),
-409 `ALREADY_CANCELLED`, 422 `SPLIT_OPEN`, `BUS_DEPARTED`, `ESCROW_ALREADY_RELEASED`, 403/404.
+409 `ALREADY_CANCELLED`, 422 `SPLIT_OPEN`, `BUS_DEPARTED`, `ESCROW_ALREADY_RELEASED`, 403/404. Since 12.11 also `payerRefunds: [{userId, displayName,
+amount}]` (split order: every payer's part of `refundTry`, else empty).
 
 #### `POST /api/orders/{orderId}/items/{itemId}/cancel` - Cancel one item (customer)
 
 Owner only. Body optional `{quoteId}`; `quoteId` is required only for DUFFEL items (400 `VALIDATION_ERROR` when missing there). HOTEL, CAR and BUS
 items cancel at once: escrow cancel of that item (refund inside the free window, release to the partner otherwise), inventory given back, item
 vouchers voided, `cancelOutcome` set. The order stays CONFIRMED while another item is active and ends CANCELLED when none is left; the
-`ORDER_CANCELLED` event is published either way. Response `data`: `CancelQuoteResponse` with `refundTry` = refunded amount. A second call answers
+`ORDER_CANCELLED` event is published either way (with `payerRefunds` of a split order, 12.11). Response `data`: `CancelQuoteResponse` with
+`refundTry` = refunded amount and `payerRefunds`. A second call answers
 409 `ALREADY_CANCELLED`. The whole-order cancel and its preview are unchanged.
 
 #### `GET /api/orders/{id}/vouchers` - Order vouchers (customer)
@@ -1329,7 +1332,8 @@ ready-made package (`orders.curated_package_id`), both null otherwise. The panel
 Response `data`: `{items: [{id, customerId, status, paymentState, currency, totalAmount, createdAt, items: [{id, vertical, description, netAmount,
 promoCode, cancelOutcome, refundAmount, flightNumber, seatNumber, passengerFirstName, passengerLastName, identityType, identityNumber,
 nationality}]}], page, size, total}` (flight fields null for other verticals; the admin flight manifest sees the full `identityNumber`).
-403 `Administrator role required` otherwise.
+403 `Administrator role required` otherwise. `code` (8 hex characters, `#` and case ignored) searches the id range with that prefix on the primary
+key (12.12).
 
 #### `GET /api/bookings/flight/{flightId}` - Legacy bookings by flight
 
@@ -1550,7 +1554,9 @@ correlationId, description}]}`.
 items: [{orderItemId, paymentIntentId, vertical, supplierOrganizationId, gross, charged, commissionRate, commissionAmount, withholdingTaxAmount,
 supplierAmount, escrowStatus, settlementReason, heldAt, releasedAt, refundedAt}], totals: {collected, refunded, commission, withholding,
 supplierShare, serviceFee, stillHeld, openTicket, supplierSettlement, platformDiscount}, balanced, difference, ledger: [Entry]}`. `balanced`:
-collected = sum of the parts (platformDiscount subtracted), `difference` = collected minus that sum.
+collected = sum of the parts (platformDiscount subtracted), `difference` = collected minus that sum. A payment voided before funding (REFUNDED, no
+escrow item, no ledger entry) counts as collected and fully refunded (12.13); a payment shows `PARTIALLY_REFUNDED` only when money of that
+payment went back, else the state of its own ledger (12.14).
 
 #### `GET /api/admin/supplier-accounts` - Supplier prepaid accounts (ADMIN)
 

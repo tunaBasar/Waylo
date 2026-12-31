@@ -51,6 +51,7 @@ class ItemCancelTest {
     private Order order;
     private OrderItem hotel;
     private OrderItem flight;
+    private final com.waylo.packagebookingservice.client.CrmClient crm = mock(com.waylo.packagebookingservice.client.CrmClient.class);
 
     @BeforeEach
     void setUp() {
@@ -69,7 +70,7 @@ class ItemCancelTest {
                 new CancellationPolicyResolver("", "", "", "", "FREE_UNTIL", "24"),
                 mock(com.waylo.packagebookingservice.repository.OrderSplitRepository.class),
                 mock(com.waylo.packagebookingservice.repository.OrderSplitShareRepository.class),
-                mock(com.waylo.packagebookingservice.client.CrmClient.class), mock(CheckinClient.class));
+                crm, mock(CheckinClient.class));
         order = new Order();
         order.setId(orderId);
         order.setCustomerId(customerId);
@@ -111,6 +112,42 @@ class ItemCancelTest {
     private void escrowAnswers(OrderItem i, PaymentEscrowClient.CancellationDto d) {
         when(escrow.preview(eq(i.getId()), any())).thenReturn(new PaymentEscrowClient.Envelope<>(true, d, null));
         when(escrow.cancel(eq(i.getId()), any())).thenReturn(new PaymentEscrowClient.Envelope<>(true, d, null));
+    }
+
+    @Test
+    void splitOrder_quoteAnswerAndEvent_carryEveryPayersPart_12_11() {
+        UUID friend = UUID.randomUUID();
+        // payment-service answers with the stored rows: the owner second on purpose, the answer lists the owner first
+        var d = new PaymentEscrowClient.CancellationDto(hotel.getId(), "REFUND", true, null, new BigDecimal("1500.00"),
+                new BigDecimal("1500.00"), BigDecimal.ZERO, BigDecimal.ZERO, "TRY", "HELD", List.of(
+                new PaymentEscrowClient.PayerRefundDto(friend, new BigDecimal("750.00")),
+                new PaymentEscrowClient.PayerRefundDto(customerId, new BigDecimal("750.00"))));
+        escrowAnswers(hotel, d);
+        when(crm.displayNames(any())).thenReturn(new com.waylo.packagebookingservice.client.CrmClient.Envelope<>(true,
+                java.util.Map.of(customerId.toString(), "Gamze Ö.", friend.toString(), "Ahmet D."), null));
+
+        CancelQuoteResponse quote = service.itemCancelQuote(customerId, orderId, hotel.getId());
+        CancelQuoteResponse done = service.itemCancel(customerId, orderId, hotel.getId());
+
+        for (CancelQuoteResponse r : List.of(quote, done)) {
+            assertThat(r.payerRefunds()).extracting(com.waylo.packagebookingservice.dto.PayerRefund::userId)
+                    .containsExactly(customerId, friend);
+            assertThat(r.payerRefunds()).extracting(com.waylo.packagebookingservice.dto.PayerRefund::displayName)
+                    .containsExactly("Gamze Ö.", "Ahmet D.");
+            assertThat(r.payerRefunds().stream().map(com.waylo.packagebookingservice.dto.PayerRefund::amount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo(r.refundTry());
+        }
+        ArgumentCaptor<OrderCancelledEvent> ev = ArgumentCaptor.forClass(OrderCancelledEvent.class);
+        verify(events).publishOrderCancelled(ev.capture());
+        assertThat(ev.getValue().getPayerRefunds()).isEqualTo(done.payerRefunds());
+    }
+
+    @Test
+    void singlePayerOrder_hasNoPayerList() {
+        escrowAnswers(hotel, dto(hotel, "REFUND", true, null, "1500.00"));
+        assertThat(service.itemCancelQuote(customerId, orderId, hotel.getId()).payerRefunds()).isEmpty();
+        assertThat(service.itemCancel(customerId, orderId, hotel.getId()).payerRefunds()).isEmpty();
+        verifyNoInteractions(crm);
     }
 
     @Test

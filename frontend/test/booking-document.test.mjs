@@ -168,6 +168,14 @@ test('D120 car rows: branches with address and times; a failed branch only drops
   assert.ok(h.includes('<th scope="row">Teslim</th><td>23.12.2026 10:00</td>'));
 });
 
+test('12.15: a refunded item adds the row "İade edilen", nothing refunded adds none', () => {
+  const refunded = { ...order, items: order.items.map((i) => (i.id === 'b1' ? { ...i, refundAmount: 900 } : i)) };
+  assert.ok(m.bookingDocumentBody(refunded, vouchers, NOW, qr).includes('<tr><th scope="row">İade edilen</th><td>₺900,00</td></tr>'));
+  const kept = { ...order, items: order.items.map((i) => (i.id === 'b1' ? { ...i, cancelOutcome: 'NO_REFUND', refundAmount: 0 } : i)) };
+  assert.ok(!m.bookingDocumentBody(kept, vouchers, NOW, qr).includes('İade edilen'));
+  assert.ok(!m.bookingDocumentBody(order, vouchers, NOW, qr).includes('İade edilen'));
+});
+
 test('both client copies of the builder are identical', async () => {
   const app = await readFile(new URL('../../mobile/src/features/orders/bookingDocument.ts', import.meta.url), 'utf8');
   assert.equal(app, source);

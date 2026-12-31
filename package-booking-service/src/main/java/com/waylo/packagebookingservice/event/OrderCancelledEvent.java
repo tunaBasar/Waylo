@@ -69,4 +69,9 @@ public class OrderCancelledEvent extends BaseEvent {
     private boolean itemCancel;
     public boolean isItemCancel() { return itemCancel; }
     public void setItemCancel(boolean v) { this.itemCancel = v; }
+
+    /** PERSONA-FIXES-CONTRACT.md 12.11: every payer's part of refundAmount of a split order; empty for a single payer order. */
+    private List<com.waylo.packagebookingservice.dto.PayerRefund> payerRefunds = List.of();
+    public List<com.waylo.packagebookingservice.dto.PayerRefund> getPayerRefunds() { return payerRefunds; }
+    public void setPayerRefunds(List<com.waylo.packagebookingservice.dto.PayerRefund> v) { this.payerRefunds = v == null ? List.of() : v; }
 }

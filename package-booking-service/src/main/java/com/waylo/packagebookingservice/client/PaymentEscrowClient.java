@@ -54,9 +54,20 @@ public interface PaymentEscrowClient {
 
     record PolicyDto(String policy, Integer freeHoursBefore, java.time.Instant serviceStartAt) {}
 
+    /** payerRefunds (PERSONA-FIXES-CONTRACT.md 12.11): every payer's part of refundAmount of a split order item, else empty. */
     record CancellationDto(UUID orderItemId, String outcome, boolean cancellable, String blockedReason,
                            java.math.BigDecimal chargedAmount, java.math.BigDecimal refundAmount, java.math.BigDecimal supplierAmount,
-                           java.math.BigDecimal commissionAmount, String currency, String status) {}
+                           java.math.BigDecimal commissionAmount, String currency, String status,
+                           java.util.List<PayerRefundDto> payerRefunds) {
+        public CancellationDto(UUID orderItemId, String outcome, boolean cancellable, String blockedReason,
+                               java.math.BigDecimal chargedAmount, java.math.BigDecimal refundAmount, java.math.BigDecimal supplierAmount,
+                               java.math.BigDecimal commissionAmount, String currency, String status) {
+            this(orderItemId, outcome, cancellable, blockedReason, chargedAmount, refundAmount, supplierAmount, commissionAmount,
+                    currency, status, java.util.List.of());
+        }
+    }
+
+    record PayerRefundDto(UUID userId, java.math.BigDecimal amount) {}
 
     record EscrowDto(UUID orderItemId, java.math.BigDecimal supplierAmount, String currency, String status) {}
 

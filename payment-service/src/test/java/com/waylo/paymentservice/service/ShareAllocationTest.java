@@ -3,21 +3,24 @@ package com.waylo.paymentservice.service;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** SPLIT-BILL-CONTRACT.md 7.1: the exact share allocation (pure math). */
+/** SPLIT-BILL-CONTRACT.md 7.1 / PERSONA-FIXES-CONTRACT.md 12.10: the exact share allocation (pure math). */
 class ShareAllocationTest {
 
     static final UUID A = UUID.fromString("00000000-0000-0000-0000-00000000000a");
     static final UUID B = UUID.fromString("00000000-0000-0000-0000-00000000000b");
     static final UUID C = UUID.fromString("00000000-0000-0000-0000-00000000000c");
+    static final BigDecimal KURUS = new BigDecimal("0.01");
 
     static BigDecimal d(String v) { return new BigDecimal(v); }
 
@@ -29,12 +32,34 @@ class ShareAllocationTest {
         return new ShareAllocation.Part(id, d(amount), d(supplier), d(platformCost));
     }
 
-    /** Allocates every share (amounts in canonical share order) and checks row sums, column sums and non-negative parts. */
-    static List<List<ShareAllocation.Part>> tile(List<ShareAllocation.Item> items, String... shares) {
+    static BigDecimal total(List<ShareAllocation.Item> items) {
+        return items.stream().map(ShareAllocation.Item::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Equal shares as package-booking makes them: each rounded down to kuruş, the remainder on the owner (first). */
+    static List<BigDecimal> equalShares(BigDecimal total, int people) {
+        BigDecimal each = total.divide(BigDecimal.valueOf(people), 2, RoundingMode.DOWN);
+        List<BigDecimal> out = new ArrayList<>();
+        out.add(total.subtract(each.multiply(BigDecimal.valueOf(people - 1))));
+        for (int i = 1; i < people; i++) out.add(each);
+        return out;
+    }
+
+    static BigDecimal partOf(List<ShareAllocation.Part> row, UUID itemId) {
+        return row.stream().filter(p -> p.orderItemId().equals(itemId)).map(ShareAllocation.Part::amount).findFirst()
+                .orElse(BigDecimal.ZERO);
+    }
+
+    /**
+     * Allocates every share (amounts in canonical share order) and checks row sums, column sums, positive parts, scale 2 and
+     * the supplier bound of 12.10 (supplier part <= part + platform cost part + 0.02 while the item's supplier amount is at
+     * most its amount plus platform cost).
+     */
+    static List<List<ShareAllocation.Part>> tile(List<ShareAllocation.Item> items, List<BigDecimal> shares) {
         List<List<ShareAllocation.Part>> rows = new ArrayList<>();
         BigDecimal offset = d("0.00");
-        for (String s : shares) {
-            List<ShareAllocation.Part> parts = ShareAllocation.allocate(offset, d(s), items);
+        for (BigDecimal s : shares) {
+            List<ShareAllocation.Part> parts = ShareAllocation.allocate(offset, s, items);
             assertThat(parts.stream().map(ShareAllocation.Part::amount).reduce(BigDecimal.ZERO, BigDecimal::add))
                     .as("row sum of share %s", s).isEqualByComparingTo(s);
             assertThat(parts).allSatisfy(p -> {
@@ -44,9 +69,14 @@ class ShareAllocationTest {
                 assertThat(p.supplier().scale()).isEqualTo(2);
                 assertThat(p.platformCost().signum()).isGreaterThanOrEqualTo(0);
                 assertThat(p.commission()).isEqualByComparingTo(p.amount().add(p.platformCost()).subtract(p.supplier()));
+                ShareAllocation.Item i = items.stream().filter(x -> x.orderItemId().equals(p.orderItemId())).findFirst().orElseThrow();
+                if (i.supplier().compareTo(i.amount().add(i.platformCost())) <= 0) {
+                    assertThat(p.supplier().subtract(p.amount()).subtract(p.platformCost()))
+                            .as("supplier excess of %s", p).isLessThanOrEqualTo(ShareAllocation.MAX_SUPPLIER_EXCESS);
+                }
             });
             rows.add(parts);
-            offset = offset.add(d(s));
+            offset = offset.add(s);
         }
         Map<UUID, BigDecimal[]> columns = new HashMap<>();
         rows.stream().flatMap(List::stream).forEach(p -> {
@@ -56,6 +86,7 @@ class ShareAllocationTest {
             c[2] = c[2].add(p.platformCost());
         });
         for (ShareAllocation.Item i : items) {
+            if (i.amount().signum() == 0) continue;
             BigDecimal[] c = columns.get(i.orderItemId());
             assertThat(c[0]).as("charged column of %s", i.orderItemId()).isEqualByComparingTo(i.amount());
             assertThat(c[1]).as("supplier column of %s", i.orderItemId()).isEqualByComparingTo(i.supplier());
@@ -64,29 +95,89 @@ class ShareAllocationTest {
         return rows;
     }
 
+    static List<List<ShareAllocation.Part>> tile(List<ShareAllocation.Item> items, String... shares) {
+        return tile(items, java.util.Arrays.stream(shares).map(BigDecimal::new).toList());
+    }
+
+    static BigDecimal money(Random r, int minKurus, int maxKurus) {
+        return BigDecimal.valueOf(minKurus + r.nextInt(maxKurus - minKurus + 1), 2);
+    }
+
+    @Test
+    void randomOrders_rowsColumnsAndSupplierBoundExact_everyPayerHisProportion() {
+        Random r = new Random(20261231L);
+        int proportionalCases = 0;
+        for (int round = 0; round < 3000; round++) {
+            int people = 2 + r.nextInt(4);
+            int count = 1 + r.nextInt(8);
+            List<ShareAllocation.Item> items = new ArrayList<>();
+            for (int j = 0; j < count; j++) {
+                BigDecimal amount = money(r, 100, 2_000_000);
+                BigDecimal platformCost = r.nextBoolean() ? BigDecimal.ZERO.setScale(2) : money(r, 0, amount.unscaledValue().intValue());
+                BigDecimal supplier = money(r, 0, amount.add(platformCost).unscaledValue().intValue());
+                items.add(new ShareAllocation.Item(UUID.randomUUID(), amount, supplier, platformCost));
+            }
+            BigDecimal t = total(items);
+            List<BigDecimal> shares = equalShares(t, people);
+            List<List<ShareAllocation.Part>> rows = tile(items, shares);
+            assertThat(ShareAllocation.proportional(t, items)).isTrue(); // items of at least 1.00 never fall back
+            proportionalCases++;
+            for (ShareAllocation.Item i : items) {
+                for (int k = 0; k < people; k++) {
+                    // cancelling item i gives payer k his proportion item x share / total, within 2 kuruş
+                    BigDecimal exact = i.amount().multiply(shares.get(k)).divide(t, 10, RoundingMode.HALF_EVEN);
+                    assertThat(partOf(rows.get(k), i.orderItemId()).subtract(exact).abs()).isLessThan(new BigDecimal("0.02"));
+                }
+            }
+        }
+        assertThat(proportionalCases).isEqualTo(3000);
+    }
+
+    @Test
+    void equalShares_getEqualRefundsOfEveryItem() {
+        Random r = new Random(7L);
+        for (int round = 0; round < 2000; round++) {
+            int people = 2 + r.nextInt(4);
+            List<ShareAllocation.Item> items = new ArrayList<>();
+            for (int j = 0, n = 1 + r.nextInt(8); j < n; j++) {
+                BigDecimal amount = money(r, 100, 2_000_000);
+                items.add(new ShareAllocation.Item(UUID.randomUUID(), amount, amount, BigDecimal.ZERO.setScale(2)));
+            }
+            List<ShareAllocation.Item> canonical = ShareAllocation.canonical(items);
+            List<List<ShareAllocation.Part>> rows = tile(items, equalShares(total(items), people));
+            for (int j = 0; j < canonical.size(); j++) {
+                UUID id = canonical.get(j).orderItemId();
+                List<BigDecimal> refunds = rows.subList(1, people).stream().map(row -> partOf(row, id)).toList(); // equal ones
+                BigDecimal spread = refunds.stream().max(BigDecimal::compareTo).orElseThrow()
+                        .subtract(refunds.stream().min(BigDecimal::compareTo).orElseThrow());
+                // first and last canonical item: one kuruş; an item in the middle: two (one per rounded bound)
+                boolean edge = j == 0 || j == canonical.size() - 1;
+                assertThat(spread).as("item %s of %s", j, canonical.size()).isLessThanOrEqualTo(edge ? KURUS : new BigDecimal("0.02"));
+            }
+        }
+    }
+
+    @Test
+    void liveCase_twoEqualShares_hotelAndTwoBuses_eachPayerOnEveryItem() {
+        // 31.12: 152.50 in two shares of 76.25; the tiling put the friend's share wholly on the hotel
+        List<ShareAllocation.Item> items = List.of(item(A, "112.50", "101.25", "0"), item(B, "20.00", "18.00", "0"),
+                item(C, "20.00", "18.00", "0"));
+        List<List<ShareAllocation.Part>> rows = tile(items, "76.25", "76.25");
+        assertThat(rows.get(0)).containsExactly(part(A, "56.25", "50.62", "0.00"), part(B, "10.00", "9.00", "0.00"),
+                part(C, "10.00", "9.00", "0.00"));
+        assertThat(rows.get(1)).containsExactly(part(A, "56.25", "50.63", "0.00"), part(B, "10.00", "9.00", "0.00"),
+                part(C, "10.00", "9.00", "0.00"));
+    }
+
     @Test
     void equalSharesWithRemainder_overTwoItems_exactParts() {
         List<List<ShareAllocation.Part>> rows = tile(List.of(item(B, "40.00", "36.00", "0"), item(A, "60.00", "54.00", "0")),
                 "33.34", "33.33", "33.33");
-        // canonical item order is A then B, whatever the input order
-        assertThat(rows.get(0)).containsExactly(part(A, "33.34", "30.00", "0.00"));
-        assertThat(rows.get(1)).containsExactly(part(A, "26.66", "24.00", "0.00"), part(B, "6.67", "6.00", "0.00"));
-        assertThat(rows.get(2)).containsExactly(part(B, "33.33", "30.00", "0.00"));
-        assertThat(rows.get(1).get(0).commission()).isEqualByComparingTo("2.66");
-    }
-
-    @Test
-    void equalSharesWithRemainder_overThreeItems_notAlignedWithItems() {
-        tile(List.of(item(A, "33.33", "29.99", "0"), item(B, "33.33", "30.00", "0"), item(C, "33.34", "29.73", "0")),
-                "33.34", "33.33", "33.33");
-        tile(List.of(item(A, "17.03", "15.32", "0"), item(B, "51.11", "45.99", "0"), item(C, "31.87", "28.69", "0")),
-                "25.01", "25.00", "25.00", "25.00");
-    }
-
-    @Test
-    void sharesNotAlignedWithItems_manyItems_manyShares() {
-        tile(List.of(item(A, "0.07", "0.06", "0"), item(B, "999.99", "899.99", "0"), item(C, "12.35", "11.11", "0")),
-                "101.21", "0.01", "300.00", "300.00", "311.19");
+        // canonical item order is A then B, whatever the input order; F(x, y) = floor(x y / 100)
+        assertThat(rows.get(0)).containsExactly(part(A, "20.00", "18.00", "0.00"), part(B, "13.34", "12.00", "0.00"));
+        assertThat(rows.get(1)).containsExactly(part(A, "20.00", "18.00", "0.00"), part(B, "13.33", "12.00", "0.00"));
+        assertThat(rows.get(2)).containsExactly(part(A, "20.00", "18.00", "0.00"), part(B, "13.33", "12.00", "0.00"));
+        assertThat(rows.get(0).get(1).commission()).isEqualByComparingTo("1.34");
     }
 
     @Test
@@ -94,15 +185,6 @@ class ShareAllocationTest {
         List<List<ShareAllocation.Part>> rows = tile(List.of(item(A, "100.00", "88.50", "0")), "50.00", "50.00");
         assertThat(rows.get(0)).containsExactly(part(A, "50.00", "44.25", "0.00"));
         assertThat(rows.get(1)).containsExactly(part(A, "50.00", "44.25", "0.00"));
-    }
-
-    @Test
-    void aOneKurusShare_getsNonNegativeParts() {
-        List<List<ShareAllocation.Part>> rows = tile(List.of(item(A, "10.00", "9.00", "0")), "5.00", "0.01", "4.99");
-        assertThat(rows.get(1)).containsExactly(part(A, "0.01", "0.00", "0.00"));
-        assertThat(rows.get(1).get(0).commission()).isEqualByComparingTo("0.01");
-        List<List<ShareAllocation.Part>> last = tile(List.of(item(A, "10.00", "9.00", "0")), "9.99", "0.01");
-        assertThat(last.get(1)).containsExactly(part(A, "0.01", "0.01", "0.00")); // S(end) = supplier exactly
     }
 
     @Test
@@ -118,7 +200,52 @@ class ShareAllocationTest {
     }
 
     @Test
-    void cumulative_isFloorInsideAndExactAtTheEnd() {
+    void tinyItems_fallBackToTheTiling_forEveryShareOfTheOrderAlike() {
+        // 0.07 x floor(1012.41 / 10) < 2 kuruş x 1012.41: no share may use the proportional rule
+        List<ShareAllocation.Item> items = List.of(item(A, "0.07", "0.06", "0"), item(B, "999.99", "899.99", "0"),
+                item(C, "12.35", "11.11", "0"));
+        assertThat(ShareAllocation.proportional(total(items), items)).isFalse();
+        List<String> shares = List.of("202.49", "202.48", "202.48", "202.48", "202.48");
+        List<List<ShareAllocation.Part>> rows = tile(items, shares.stream().map(BigDecimal::new).toList());
+        // tiling: every share takes the exact intersection of its range with the item ranges
+        assertThat(rows.get(0)).containsExactly(part(A, "0.07", "0.06", "0.00"), part(B, "202.42", "182.17", "0.00"));
+        assertThat(rows.get(1)).containsExactly(part(B, "202.48", "182.23", "0.00"));
+        assertThat(rows.get(2)).containsExactly(part(B, "202.48", "182.24", "0.00"));
+        assertThat(rows.get(3)).containsExactly(part(B, "202.48", "182.23", "0.00"));
+        assertThat(rows.get(4).stream().map(ShareAllocation.Part::orderItemId).toList()).containsExactly(B, C);
+        assertThat(partOf(rows.get(4), C)).isEqualByComparingTo("12.35");
+        // a tiny total falls back too
+        List<ShareAllocation.Item> small = List.of(item(A, "0.03", "0.02", "0"), item(B, "0.02", "0.02", "0"));
+        assertThat(ShareAllocation.proportional(total(small), small)).isFalse();
+        tile(small, "0.03", "0.02");
+    }
+
+    @Test
+    void decision_readsTheItemsOnly_soEveryShareDecidesAlike() {
+        List<ShareAllocation.Item> items = List.of(item(A, "60.00", "54.00", "0"), item(B, "40.00", "36.00", "0"));
+        assertThat(ShareAllocation.proportional(total(items), items)).isTrue();
+        // every share of 100.00 in three crosses both items, the tiling would give the first share item A only
+        for (List<ShareAllocation.Part> row : tile(items, "33.34", "33.33", "33.33")) {
+            assertThat(row.stream().map(ShareAllocation.Part::orderItemId).toList()).containsExactly(A, B);
+        }
+    }
+
+    @Test
+    void aShareUnderATenthOfTheOrder_isRejectedInsteadOfAWrongPart() {
+        List<ShareAllocation.Item> items = List.of(item(A, "60.00", "54.00", "0"), item(B, "40.00", "36.00", "0"));
+        assertThatThrownBy(() -> ShareAllocation.allocate(d("50.00"), d("0.01"), items)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void f_isFloorAndExactAtTheTotal() {
+        assertThat(ShareAllocation.f(d("33.34"), d("60.00"), d("100.00"))).isEqualTo(d("20.00"));
+        assertThat(ShareAllocation.f(d("66.67"), d("60.00"), d("100.00"))).isEqualTo(d("40.00"));
+        assertThat(ShareAllocation.f(d("12.34"), d("100.00"), d("100.00"))).isEqualByComparingTo("12.34");
+        assertThat(ShareAllocation.f(d("1.00"), d("1.00"), d("3.00"))).isEqualTo(d("0.33"));
+    }
+
+    @Test
+    void cumulative_ofTheTiling_isFloorInsideAndExactAtTheEnd() {
         assertThat(ShareAllocation.cumulative(d("54.00"), d("60.00"), d("0.00"), d("60.00"), d("33.34"))).isEqualTo(d("30.00"));
         assertThat(ShareAllocation.cumulative(d("0.10"), d("0.03"), d("5.00"), d("5.03"), d("5.03"))).isEqualTo(d("0.10"));
         assertThat(ShareAllocation.cumulative(d("9.00"), d("10.00"), d("0.00"), d("10.00"), d("0.00"))).isEqualTo(d("0.00"));

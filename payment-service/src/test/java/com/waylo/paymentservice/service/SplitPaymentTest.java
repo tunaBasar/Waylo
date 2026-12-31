@@ -478,7 +478,7 @@ class SplitPaymentTest {
         pay(s);
 
         List<ShareAllocation.Part> expected = ShareAllocation.allocate(new BigDecimal("33.34"), new BigDecimal("33.33"), items6040());
-        assertThat(expected).hasSize(2); // [33.34, 66.67) crosses the boundary of the first canonical item
+        assertThat(expected).hasSize(2); // 12.10: every share pays its proportion of every item
         ArgumentCaptor<PaymentProvider.AuthorizeRequest> auth = ArgumentCaptor.forClass(PaymentProvider.AuthorizeRequest.class);
         verify(provider).authorize(auth.capture());
         assertThat(auth.getValue().amount()).isEqualByComparingTo("33.33");
@@ -499,6 +499,110 @@ class SplitPaymentTest {
         });
     }
 
+    /** collected = refunded + held + released, to the kuruş, per payer (ledger of the stored rows). */
+    void assertMoneyRule() {
+        for (PaymentIntent p : intentStore.stream().filter(SplitShares::captured).toList()) {
+            BigDecimal rows = allocationStore.stream().filter(r -> r.getPaymentIntentId().equals(p.getId()))
+                    .map(ShareItemAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            assertThat(rows).as("collected of %s", p.getCustomerId()).isEqualByComparingTo(p.getAmount());
+        }
+        BigDecimal collected = intentStore.stream().filter(SplitShares::captured).map(PaymentIntent::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal parts = BigDecimal.ZERO;
+        for (EscrowStatus s : List.of(EscrowStatus.HELD, EscrowStatus.RELEASED, EscrowStatus.REFUNDED)) {
+            parts = parts.add(allocationStore.stream().filter(r -> r.getStatus() == s)
+                    .map(ShareItemAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
+        }
+        assertThat(parts).isEqualByComparingTo(collected);
+    }
+
+    @Test
+    void itemCancelled_givesEveryPayerHisProportion_12_10() {
+        // the live case of 31.12: 152.50 in two equal shares, hotel 112.50, bus 20.00, bus 20.00; one bus cancelled
+        givenOrder(new OrderClient.OrderDto(orderId, owner, "PENDING", "TRY", new BigDecimal("152.50"), List.of(
+                new OrderClient.OrderItemDto(itemId, "HOTEL", supplier, new BigDecimal("112.50"), "TRY"),
+                new OrderClient.OrderItemDto(item2Id, "HOTEL", supplier, new BigDecimal("20.00"), "TRY"),
+                new OrderClient.OrderItemDto(UUID.randomUUID(), "HOTEL", supplier, new BigDecimal("20.00"), "TRY"))));
+        pay(shareIntentAt(shareOwner, owner, "76.25", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "76.25", "76.25"));
+        assertThat(allocationStore).hasSize(6);
+        escrowService.refund(item2Id);
+        Map<UUID, BigDecimal> refunds = refundsByIntent();
+        assertThat(refunds.get(intentOf(owner))).isEqualByComparingTo("10.00");
+        assertThat(refunds.get(intentOf(friend))).isEqualByComparingTo("10.00");
+        verify(provider, times(2)).refundItem(any());
+        assertLedgerBalanced();
+        assertMoneyRule();
+    }
+
+    @Test
+    void statusPerPayer_onlyThePayerWhoseMoneyWentBackIsPartlyRefunded_12_14() {
+        // a tiny item keeps the tiling: the 0.05 item lies in one share only
+        givenOrder(order("PENDING", "0.05", "99.95"));
+        pay(shareIntentAt(shareOwner, owner, "50.00", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "50.00", "50.00"));
+        escrowService.refund(itemId);
+        UUID refundedIntent = rowsOf(itemId).get(0).getPaymentIntentId();
+        assertThat(rowsOf(itemId)).hasSize(1);
+        assertThat(refundsByIntent()).containsOnlyKeys(refundedIntent);
+        for (UUID payer : List.of(owner, friend)) {
+            PaymentIntent p = intentById(intentOf(payer));
+            assertThat(p.getStatus()).as("status of %s", payer).isEqualTo(p.getId().equals(refundedIntent)
+                    ? PaymentIntentStatus.PARTIALLY_REFUNDED : PaymentIntentStatus.AUTHORIZED);
+        }
+        assertLedgerBalanced();
+        assertMoneyRule();
+    }
+
+    @Test
+    void cancelPreviewAndAnswer_carryEveryPayersPart_fromTheStoredRows_12_11() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        pay(shareIntentAt(shareOwner, owner, "33.34", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "33.33", "33.34"));
+        pay(shareIntentAt(shareFriend2, friend2, "33.33", "66.67"));
+        PolicyRequest free = new PolicyRequest(com.waylo.paymentservice.domain.CancellationPolicy.FREE_CANCELLATION, null, null);
+
+        var preview = escrowService.previewCancel(item2Id, free);
+        var done = escrowService.cancel(item2Id, free);
+
+        Map<UUID, BigDecimal> refunds = refundsByIntent();
+        for (var r : List.of(preview, done)) {
+            assertThat(r.payerRefunds()).hasSize(3);
+            assertThat(r.payerRefunds().stream().map(com.waylo.paymentservice.dto.CancellationDtos.PayerRefund::amount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("40.00");
+            for (UUID payer : List.of(owner, friend, friend2)) {
+                assertThat(r.payerRefunds()).filteredOn(p -> p.userId().equals(payer)).singleElement()
+                        .satisfies(p -> assertThat(p.amount()).isEqualByComparingTo(refunds.get(intentOf(payer))));
+            }
+        }
+        assertLedgerBalanced();
+        assertMoneyRule();
+    }
+
+    @Test
+    void singlePayerCancel_hasNoPayerList() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        when(orderClient.markPaid(orderId)).thenReturn(new OrderClient.Envelope<>(true, null, null));
+        IntentResponse whole = intentService.createIntent(owner, "CUSTOMER", orderId);
+        intentService.confirm(owner, "CUSTOMER", whole.id(), "TEST_OK");
+        var done = escrowService.cancel(item2Id, new PolicyRequest(com.waylo.paymentservice.domain.CancellationPolicy.FREE_CANCELLATION, null, null));
+        assertThat(done.outcome()).isEqualTo("REFUND");
+        assertThat(done.payerRefunds()).isEmpty();
+    }
+
+    @Test
+    void hostedShare_basketLinesAreTheStoredAllocation() {
+        givenOrder(order("PENDING", "60.00", "40.00"));
+        ShareIntentResponse s = shareIntentAt(shareFriend, friend, "33.33", "33.34");
+        List<ShareAllocation.Part> expected = ShareAllocation.allocate(new BigDecimal("33.34"), new BigDecimal("33.33"), items6040());
+        PaymentIntentService.HostedPlan plan = intentService.prepareHosted(friend, "CUSTOMER", s.intentId());
+        assertThat(plan.lines()).hasSize(2);
+        assertThat(plan.lines().stream().map(l -> List.<Object>of(l.orderItemId(), l.part(), l.supplierPart())).toList())
+                .containsExactlyElementsOf(expected.stream().map(p -> List.<Object>of(p.orderItemId(), p.amount(), p.supplier())).toList());
+        assertThat(plan.lines().stream().map(HostedBasket.Line::part).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo("33.33");
+    }
+
     @Test
     void offsetOutsideTheTotal_is422_andNothingIsAuthorized() {
         givenOrder(order("PENDING", "60.00", "40.00"));
@@ -512,7 +616,7 @@ class SplitPaymentTest {
     @Test
     void funding_withRows_booksTheCaptureOfEveryItemPerRow() {
         fullyPaidThreeWayWithOffsets("60.00", "40.00");
-        assertThat(allocationStore).hasSize(4);
+        assertThat(allocationStore).hasSize(6); // 3 shares x 2 items
         assertThat(escrowStore).hasSize(2).allSatisfy(e -> {
             assertThat(e.getPaymentIntentId()).isEqualTo(intentOf(owner)); // anchor kept, as today
             assertThat(e.getProviderItemRef()).isNull();
@@ -581,6 +685,9 @@ class SplitPaymentTest {
         assertThat(refunds).hasSize(rows.size());
         rows.forEach(r -> assertThat(refunds.get(r.getPaymentIntentId())).isEqualByComparingTo(r.getAmount()));
         assertThat(refunds.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("40.00");
+        assertThat(refunds).hasSize(3); // 12.10: every payer gets his proportion of the item back
+        assertThat(refunds.get(intentOf(owner))).isBetween(new BigDecimal("13.32"), new BigDecimal("13.36"));
+        assertMoneyRule();
         assertThat(rows).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.REFUNDED));
         assertThat(rowsOf(itemId)).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.HELD));
         assertLedgerBalanced();
@@ -613,7 +720,7 @@ class SplitPaymentTest {
         pay(shareIntentAt(shareOwner, owner, "33.34", "0.00"));
         pay(shareIntentAt(shareFriend, friend, "33.33", "33.34"));
         shareIntentAt(shareFriend2, friend2, "33.33", "66.67"); // never paid
-        assertThat(allocationStore).hasSize(3);
+        assertThat(allocationStore).hasSize(4); // 2 paid shares x 2 items
         intentService.refundShareIntents(orderId);
         verify(provider, times(2)).cancel(any());
         verify(provider, never()).refundItem(any());

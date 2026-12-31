@@ -158,4 +158,10 @@ public class OrderEvent extends BaseEvent {
     public String toString() {
         return "OrderEvent{eventId=" + getEventId() + ", eventType=" + getEventType() + ", orderId=" + orderId + "}";
     }
+
+    /** ORDER_CANCELLED of a split order (PERSONA-FIXES-CONTRACT.md 12.11): every payer's part of refundAmount, else empty. */
+    public record PayerRefund(UUID userId, String displayName, BigDecimal amount) {}
+    private List<PayerRefund> payerRefunds;
+    public List<PayerRefund> getPayerRefunds() { return payerRefunds; }
+    public void setPayerRefunds(List<PayerRefund> v) { this.payerRefunds = v; }
 }

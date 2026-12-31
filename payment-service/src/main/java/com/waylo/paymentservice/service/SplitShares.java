@@ -94,12 +94,55 @@ final class SplitShares {
         }
     }
 
-    /** Sets every funder's status from the escrow items of the order (they share the items). */
-    static void applyStatus(List<PaymentIntent> funders, PaymentIntentStatus derived) {
-        for (PaymentIntent p : funders) p.setStatus(derived);
+    /**
+     * PERSONA-FIXES-CONTRACT.md 12.14: when every escrow item of the order is covered by allocation rows of the funders,
+     * each funder's status is derived from its own rows (a payer whose money did not go back is never "partly refunded").
+     * Otherwise (legacy pro rata path, every payer takes part in every refund) the order's status, as before.
+     */
+    static void applyStatus(List<PaymentIntent> funders, List<EscrowItem> items, ShareItemAllocationRepository repository) {
+        PaymentIntentStatus derived = EscrowService.deriveStatus(items.stream().map(EscrowItem::getStatus).toList());
+        boolean rowsComplete = !items.isEmpty() && items.stream().allMatch(e -> {
+            List<ShareItemAllocation> rows = repository.findByOrderIdAndOrderItemId(e.getOrderId(), e.getOrderItemId());
+            boolean ofFunders = rows.stream().allMatch(r -> funders.stream().anyMatch(f -> f.getId().equals(r.getPaymentIntentId())));
+            boolean sameState = rows.stream().allMatch(r -> (r.getStatus() == EscrowStatus.HELD) == (e.getStatus() == EscrowStatus.HELD));
+            BigDecimal sum = rows.stream().map(ShareItemAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            return !rows.isEmpty() && ofFunders && sameState && sum.compareTo(e.getChargedAmount()) == 0;
+        });
+        for (PaymentIntent p : funders) {
+            List<EscrowStatus> own = rowsComplete
+                    ? repository.findByPaymentIntentId(p.getId()).stream().map(ShareItemAllocation::getStatus).toList() : List.of();
+            p.setStatus(own.isEmpty() ? derived : EscrowService.deriveStatus(own));
+        }
     }
 
     // ---- SPLIT-BILL-CONTRACT.md section 7: per share allocation rows ----
+
+    /**
+     * PERSONA-FIXES-CONTRACT.md 12.11: who gets the charged amount of {@code item} back, per payer (user id, in funder order,
+     * two shares of one payer added up, zero parts left out). From the item's allocation rows when they belong to the funders
+     * and cover the item (whatever their status, so preview and answer agree), else pro rata like {@link #refundItem}.
+     */
+    static List<com.waylo.paymentservice.dto.CancellationDtos.PayerRefund> payerRefunds(EscrowItem item, List<PaymentIntent> funders,
+                                                                                         ShareItemAllocationRepository repository) {
+        if (funders.isEmpty()) return List.of();
+        BigDecimal charged = item.getChargedAmount();
+        List<ShareItemAllocation> rows = repository.findByOrderIdAndOrderItemId(item.getOrderId(), item.getOrderItemId());
+        boolean ofFunders = rows.stream().allMatch(r -> funders.stream().anyMatch(f -> f.getId().equals(r.getPaymentIntentId())));
+        BigDecimal sum = rows.stream().map(ShareItemAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        java.util.LinkedHashMap<java.util.UUID, BigDecimal> byPayer = new java.util.LinkedHashMap<>();
+        if (!rows.isEmpty() && ofFunders && sum.compareTo(charged) == 0) {
+            for (PaymentIntent f : funders) {
+                BigDecimal part = rows.stream().filter(r -> r.getPaymentIntentId().equals(f.getId()))
+                        .map(ShareItemAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                byPayer.merge(f.getCustomerId(), part, BigDecimal::add);
+            }
+        } else {
+            List<BigDecimal> parts = partsOf(charged, funders);
+            for (int i = 0; i < funders.size(); i++) byPayer.merge(funders.get(i).getCustomerId(), parts.get(i), BigDecimal::add);
+        }
+        return byPayer.entrySet().stream().filter(e -> e.getValue().signum() > 0)
+                .map(e -> new com.waylo.paymentservice.dto.CancellationDtos.PayerRefund(e.getKey(), e.getValue().setScale(2))).toList();
+    }
 
     /**
      * The HELD allocation rows of one order item when they are complete: every row belongs to a funder and together they

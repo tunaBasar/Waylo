@@ -61,7 +61,7 @@ public class AdminOrderService {
             List<Predicate> ps = new ArrayList<>();
             if (status != null) ps.add(cb.equal(root.get("status"), status));
             if (customers != null) ps.add(root.get("customerId").in(customers));
-            if (prefix != null) ps.add(cb.like(root.get("id").as(String.class), prefix + "%"));
+            if (prefix != null) ps.add(codeRange(root, cb, prefix));
             if (from != null) ps.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay(ZONE).toInstant()));
             if (to != null) ps.add(cb.lessThan(root.get("createdAt"), to.plusDays(1).atStartOfDay(ZONE).toInstant()));
             if (vertical != null) {
@@ -79,6 +79,17 @@ public class AdminOrderService {
         List<AdminOrderResponse> rows = result.getContent().stream()
                 .map(o -> toRow(o, items.getOrDefault(o.getId(), List.of()))).toList();
         return new AdminOrderResponse.Page(rows, p, s, result.getTotalElements());
+    }
+
+    /**
+     * 12.12: the orders whose id starts with the 8 hex characters, as a range on the primary key (uuid has no LIKE on
+     * PostgreSQL). uuid order is byte order, so the ids with that prefix are exactly [prefix-0000..., prefix-ffff...].
+     */
+    static Predicate codeRange(jakarta.persistence.criteria.Root<Order> root, jakarta.persistence.criteria.CriteriaBuilder cb,
+                               String prefix) {
+        UUID first = UUID.fromString(prefix + "-0000-0000-0000-000000000000");
+        UUID last = UUID.fromString(prefix + "-ffff-ffff-ffff-ffffffffffff");
+        return cb.between(root.<UUID>get("id"), first, last);
     }
 
     /** null when absent; 400 (IllegalArgumentException) for more than 100 or a malformed id. */

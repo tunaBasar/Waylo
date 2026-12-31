@@ -28,6 +28,7 @@ import { orderPassengerLines, type OrderPassenger } from '@/lib/flight-extras';
 import { cancelItemNow, confirmItemCancel, flightErrorMessage, formatCountdown, getCancelQuote, secondsLeft } from '@/lib/flight';
 import {
   ITEM_CANCEL_BACK, ITEM_CANCEL_CONFIRM, cancelledItemPrefix, canCancelSingleItem, itemCancelLabel, itemCancelToast, itemRefundLine,
+  payerRefundLine, type PayerRefund,
 } from '@/lib/item-cancel';
 import { useToast } from '@/components/Toast';
 import {
@@ -101,6 +102,7 @@ interface OrderItem {
 
 interface Order {
   id: string;
+  customerId?: string | null;
   status: string;
   currency: string;
   quoteId: string | null;
@@ -121,6 +123,7 @@ interface CancellationPreview {
   currency: string;
   totalRefund: number;
   items?: { outcome?: string | null; chargedAmount?: number | null }[];
+  payerRefunds?: PayerRefund[] | null;
 }
 
 interface Voucher {
@@ -187,13 +190,15 @@ function QrImage({ payload }: { payload: string }) {
 function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; order: { status: string; items?: { id: string; cancelOutcome?: string | null }[] }; testMode: boolean; onLoaded?: (v: Voucher[]) => void }) {
   const [vouchers, setVouchers] = useState<Voucher[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 12.15: an item cancelled on its own voids its voucher, so the list is read again when the cancelled items change
+  const cancelledKey = (order.items ?? []).filter(i => !!i.cancelOutcome).map(i => i.id).join(',');
 
   useEffect(() => {
     api.get<Voucher[]>(`/api/orders/${encodeURIComponent(orderId)}/vouchers`)
       .then(r => { setVouchers(r.data); onLoaded?.(r.data); })
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Kuponlar yüklenemedi'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderId]);
+  }, [orderId, cancelledKey]);
 
   if (error) return <p className="text-xs text-error">{error}</p>;
   if (!vouchers) return <p className="text-xs text-on-surface-variant">Kuponlar yükleniyor...</p>;
@@ -321,7 +326,9 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
     <div className="mt-3 space-y-2 rounded-xl bg-surface-container p-3" data-testid="cancel-confirm">
       {preview.cancellable ? (
         <p className="text-sm font-semibold text-on-surface" data-testid="refund-preview">
-          {order.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.' : cancelPreviewText(preview.totalRefund, preview.currency, preview.items)}
+          {order.status === 'PENDING' ? 'Ödeme yapılmadı, tutar çekilmeyecek.'
+            : payerRefundLine(preview.totalRefund, preview.payerRefunds, order.customerId, (v) => money(v, preview.currency))
+              ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items)}
           {order.status !== 'PENDING' && order.items?.some(i => (i.serviceFeeAmount ?? 0) > 0) && ` ${SERVICE_FEE_NOT_REFUNDED}`}
         </p>
       ) : (
@@ -348,6 +355,7 @@ const isDuffelItem = (item: OrderItem) => item.vertical === 'FLIGHT' && item.fli
 function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: OrderItem; onChanged: () => void }) {
   const toast = useToast();
   const [refund, setRefund] = useState<number | null>(null);
+  const [payers, setPayers] = useState<PayerRefund[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback) : fallback);
@@ -355,7 +363,9 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
     setBusy(true);
     setMsg(null);
     try {
-      setRefund((await getCancelQuote(order.id, item.id)).data.refundTry ?? 0);
+      const q = (await getCancelQuote(order.id, item.id)).data as CancelQuote & { payerRefunds?: PayerRefund[] | null };
+      setPayers(q.payerRefunds ?? null);
+      setRefund(q.refundTry ?? 0);
     } catch (err) {
       setRefund(null);
       setMsg(fail(err, 'İade tutarı alınamadı.'));
@@ -387,7 +397,8 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
       )}
       {refund !== null && (
         <div className="space-y-1 rounded-lg bg-surface-container p-3" data-testid="item-cancel-quote-block">
-          <p className="font-semibold text-on-surface">{itemRefundLine(refund, money(refund, order.currency))}</p>
+          <p className="font-semibold text-on-surface">{payerRefundLine(refund, payers, order.customerId, (v) => money(v, order.currency))
+            ?? itemRefundLine(refund, money(refund, order.currency))}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void confirm()} data-testid="item-cancel-confirm"
               className="min-h-11 rounded-xl bg-error px-4 py-2 text-sm font-semibold text-on-error active:opacity-80 disabled:opacity-50">{busy ? 'İşleniyor...' : ITEM_CANCEL_CONFIRM}</button>
@@ -638,11 +649,12 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
   }, [order.status, order.items, loadCheckins]);
 
   useEffect(() => {
-    if (order.status !== 'CONFIRMED') return;
+    // 12.15: a split order has no single payment to ask (404); its mode is not known here, so nothing is said
+    if (order.status !== 'CONFIRMED' || wantsSplit) return;
     api.get<OrderPayment>(`/api/payments/orders/${encodeURIComponent(order.id)}`)
       .then(r => { setTestMode(!!r.data.intent?.testMode); setTestModeUnknown(false); })
       .catch(() => setTestModeUnknown(true));
-  }, [order.id, order.status]);
+  }, [order.id, order.status, wantsSplit]);
 
   return (
     <div className="scroll-mt-24 rounded-xl bg-surface-container-lowest p-4 shadow-sm" id={`order-${order.id}`} data-testid="order-card" data-order-id={order.id}>

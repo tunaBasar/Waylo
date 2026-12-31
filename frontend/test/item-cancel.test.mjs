@@ -43,3 +43,19 @@ test('cancelled item prefix only inside a confirmed order', () => {
   assert.equal(m.cancelledItemPrefix('CANCELLED', 'REFUND'), '');
   assert.equal(m.cancelledItemPrefix('CONFIRMED', null), '');
 });
+
+const tl = (v) => `₺${v.toFixed(2).replace('.', ',')}`;
+
+test('12.11: a split order names every payer with his part, the viewer marked (siz)', () => {
+  const payers = [{ userId: 'u1', displayName: 'Gamze Ö.', amount: 1000 }, { userId: 'u2', displayName: 'Ahmet D.', amount: 1000 }];
+  assert.equal(m.payerRefundLine(2000, payers, 'u1', tl), 'İade: ₺2000,00. Gamze Ö. (siz) ₺1000,00, Ahmet D. ₺1000,00');
+  assert.equal(m.payerRefundLine(2000, payers, 'u3', tl), 'İade: ₺2000,00. Gamze Ö. ₺1000,00, Ahmet D. ₺1000,00');
+  assert.equal(m.payerRefundLine(500, [{ userId: 'u2', displayName: null, amount: 500 }, { userId: 'u1', amount: 0 }], 'u1', tl),
+    'İade: ₺500,00. Katılımcı ₺500,00');
+});
+
+test('12.11: single payer order or no refund keeps the old line', () => {
+  assert.equal(m.payerRefundLine(2000, [], 'u1', tl), null);
+  assert.equal(m.payerRefundLine(2000, null, 'u1', tl), null);
+  assert.equal(m.payerRefundLine(0, [{ userId: 'u1', amount: 10 }], 'u1', tl), null);
+});

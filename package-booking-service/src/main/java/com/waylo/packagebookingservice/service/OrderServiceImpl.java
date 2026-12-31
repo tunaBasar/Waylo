@@ -1161,6 +1161,7 @@ public class OrderServiceImpl implements OrderService {
         String blocked = null;
         List<com.waylo.packagebookingservice.dto.CancellationPreviewResponse.Item> out = new java.util.ArrayList<>();
         BigDecimal total = BigDecimal.ZERO.setScale(2);
+        List<PaymentEscrowClient.CancellationDto> refunds = new java.util.ArrayList<>();
         if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.FAILED || order.getStatus() == OrderStatus.EXPIRED) {
             blocked = order.getStatus() == OrderStatus.CANCELLED ? "ALREADY_CANCELLED" : "TERMINAL_STATE";
         }
@@ -1179,6 +1180,7 @@ public class OrderServiceImpl implements OrderService {
                 } else {
                     outcome = p.outcome();
                     refund = p.refundAmount();
+                    refunds.add(p);
                 }
             }
             total = total.add(refund);
@@ -1187,9 +1189,32 @@ public class OrderServiceImpl implements OrderService {
         }
         if (blocked != null && order.getStatus() == OrderStatus.CONFIRMED) {
             total = BigDecimal.ZERO.setScale(2);
+            refunds.clear();
         }
         return new com.waylo.packagebookingservice.dto.CancellationPreviewResponse(orderId, blocked == null, blocked,
-                order.getCurrency(), total, out);
+                order.getCurrency(), total, out, payerRefunds(order, refunds));
+    }
+
+    /**
+     * PERSONA-FIXES-CONTRACT.md 12.11: the payers' parts of these escrow answers (payment-service, stored allocation rows) added
+     * up per payer, the owner first, with crm display names. Empty for a single payer order.
+     */
+    private List<com.waylo.packagebookingservice.dto.PayerRefund> payerRefunds(Order order,
+                                                                              List<PaymentEscrowClient.CancellationDto> results) {
+        java.util.LinkedHashMap<UUID, BigDecimal> sum = new java.util.LinkedHashMap<>();
+        for (var r : results) {
+            if (r == null || r.payerRefunds() == null || !"REFUND".equals(r.outcome())) continue;
+            for (var p : r.payerRefunds()) {
+                if (p != null && p.userId() != null && p.amount() != null && p.amount().signum() > 0) sum.merge(p.userId(), p.amount(), BigDecimal::add);
+            }
+        }
+        if (sum.isEmpty()) return List.of();
+        java.util.Map<UUID, String> names = ownerNames(sum.keySet());
+        return sum.entrySet().stream()
+                .sorted(java.util.Comparator.comparing(e -> !e.getKey().equals(order.getCustomerId())))
+                .map(e -> new com.waylo.packagebookingservice.dto.PayerRefund(e.getKey(), names.get(e.getKey()),
+                        e.getValue().setScale(2, java.math.RoundingMode.HALF_EVEN)))
+                .toList();
     }
 
     @Override
@@ -1221,6 +1246,7 @@ public class OrderServiceImpl implements OrderService {
         // this throws 503 and the order stays unchanged.
         boolean allRefunded = true;
         BigDecimal openTicketAmount = BigDecimal.ZERO;
+        List<PaymentEscrowClient.CancellationDto> refunds = new java.util.ArrayList<>();
         boolean wasPaid = order.getStatus() == OrderStatus.CONFIRMED;
         java.util.Set<UUID> alreadySettled = new java.util.HashSet<>(); // refunded at confirm, hold already released
         if (order.getStatus() == OrderStatus.CONFIRMED) {
@@ -1239,6 +1265,7 @@ public class OrderServiceImpl implements OrderService {
             }
             for (OrderItem item : items) {
                 var r = cancelEscrowItem(order, item);
+                refunds.add(r);
                 allRefunded &= "REFUND".equals(r.outcome());
                 if ("OPEN_TICKET".equals(r.outcome())) openTicketAmount = openTicketAmount.add(r.chargedAmount());
             }
@@ -1271,6 +1298,7 @@ public class OrderServiceImpl implements OrderService {
             cancelledItems.stream().map(OrderItem::getOpenTicketCode).filter(java.util.Objects::nonNull).findFirst()
                     .ifPresent(cancelled::setOpenTicketCode);
         }
+        cancelled.setPayerRefunds(payerRefunds(order, refunds));
         eventPublisher.publishOrderCancelled(cancelled);
 
         return toResponse(order, orderItemRepository.findByOrderId(order.getId()));
@@ -1328,7 +1356,14 @@ public class OrderServiceImpl implements OrderService {
         ItemCtx c = cancellableItemOf(actorUserId, orderId, itemId);
         var preview = paymentEscrowClient.preview(c.item().getId(), policyOf(c.item())).data();
         requireEscrowCancellable(preview);
-        return itemQuote(preview == null ? null : preview.outcome(), preview == null ? null : preview.refundAmount());
+        var quote = itemQuote(preview == null ? null : preview.outcome(), preview == null ? null : preview.refundAmount());
+        return withPayers(quote, payerRefunds(c.order(), preview == null ? List.of() : List.of(preview)));
+    }
+
+    private static com.waylo.packagebookingservice.dto.CancelQuoteResponse withPayers(
+            com.waylo.packagebookingservice.dto.CancelQuoteResponse q, List<com.waylo.packagebookingservice.dto.PayerRefund> payers) {
+        return new com.waylo.packagebookingservice.dto.CancelQuoteResponse(q.quoteId(), q.refundTry(), q.refundTo(), q.expiresAt(),
+                q.supplierRefund(), q.supplierCurrency(), q.message(), payers);
     }
 
     /**
@@ -1363,8 +1398,10 @@ public class OrderServiceImpl implements OrderService {
             if (item.getOpenTicketCode() != null) event.setOpenTicketCode(item.getOpenTicketCode());
         }
         event.setItemCancel(!noneLeft); // the order stays active: the customer mail names the item, not the order
+        List<com.waylo.packagebookingservice.dto.PayerRefund> payers = payerRefunds(order, List.of(r));
+        event.setPayerRefunds(payers);
         eventPublisher.publishOrderCancelled(event);
-        return itemQuote(r.outcome(), refund);
+        return withPayers(itemQuote(r.outcome(), refund), payers);
     }
 
     /** Escrow cancel of one item per its policy snapshot; records the outcome on the item (shared by order and item cancel). */
@@ -1416,6 +1453,7 @@ public class OrderServiceImpl implements OrderService {
         List<OrderItem> items = orderItemRepository.findByOrderId(orderId);
         BigDecimal refunded = BigDecimal.ZERO;
         boolean changed = false;
+        List<PaymentEscrowClient.CancellationDto> refunds = new java.util.ArrayList<>();
         for (OrderItem item : items) {
             if (item.getVertical() != OrderItemVertical.BUS || !busHoldIds.contains(item.getFulfillmentRef())
                     || item.getCancelOutcome() != null) continue;
@@ -1423,6 +1461,7 @@ public class OrderServiceImpl implements OrderService {
             var preview = paymentEscrowClient.preview(item.getId(), policy).data();
             if (preview != null && !preview.cancellable()) continue; // boarded (scanned) or already settled: nothing to refund
             var r = paymentEscrowClient.cancel(item.getId(), policy).data();
+            refunds.add(r);
             item.setCancelOutcome(r.outcome());
             item.setRefundAmount(r.refundAmount());
             orderItemRepository.save(item);
@@ -1441,6 +1480,7 @@ public class OrderServiceImpl implements OrderService {
                 after.stream().filter(i -> i.getVertical() == OrderItemVertical.BUS && busHoldIds.contains(i.getFulfillmentRef()))
                         .map(OrderServiceImpl::eventItem).toList());
         e.setCancelReason(message);
+        e.setPayerRefunds(payerRefunds(order, refunds));
         eventPublisher.publishOrderCancelled(e);
     }
 

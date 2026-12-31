@@ -397,7 +397,7 @@ public class OrderEventListener {
                         + (e.getOpenTicketAmount() != null ? " (" + money(e.getOpenTicketAmount(), e.getCurrency()) + ")" : "")
                         + ". 6 ay içinde Waylo'da tüm otobüs firmalarının biletlerinde kullanabilirsiniz.";
         return head
-                + (refunded ? refundDoneText(e.getRefundAmount(), e.getCurrency())
+                + (refunded ? java.util.Objects.requireNonNullElse(SplitRefundTexts.ownerLine(e), refundDoneText(e.getRefundAmount(), e.getCurrency()))
                         : e.getOpenTicketCode() != null ? "Para iadesi yapılmaz." : "İptal koşulları gereği iade yapılmayacaktır.")
                 + openTicket;
     }

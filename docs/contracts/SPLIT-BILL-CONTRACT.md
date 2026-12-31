@@ -101,14 +101,23 @@ over the shares, rounded per item) can differ by a kuruş.
 ### 7.1 One exact allocation, used everywhere
 - Canonical order of the shares: `createdAt`, then `id`. Share k covers the range [offset_k, offset_k + amount_k) of the
   order total, where offset_k is the sum of the amounts of the shares before it. The shares tile the total exactly.
-- Canonical order of the order items: ascending `orderItemId` (string order). Item j covers [I_(j-1), I_j) with I_0 = 0.
-- allocation(k, j) = length of the intersection of the two ranges. These are exact 2-decimal amounts, no rounding: every
-  share's allocations add up to its amount and every item's allocations add up to its charged amount.
-- Supplier part of an allocation by the cumulative floor rule: for a point x inside item j,
-  S_j(x) = floor_to_kurus(supplier_j x (x - I_(j-1)) / amount_j), with S_j(I_j) = supplier_j exactly; the supplier part of
-  [a, b) is S_j(b) - S_j(a). The same rule splits a platform-funded discount (platform cost). Commission part = allocation
-  + platform cost part - supplier part. Every share computes its own parts from its own range only, and the parts of each
-  item add up exactly to the item's values.
+- Canonical order of the order items: ascending `orderItemId` (string order). Y_j = sum of the first j item amounts
+  (Y_0 = 0), T = Y_n = the items' total, X_k = offset_k + amount_k (X_(k-1) = offset_k).
+- Proportional rule (PERSONA-FIXES-CONTRACT.md 12.10, share intents created from 31.12.2026 on): with
+  F(x, y) = floor_to_kurus(x y / T), allocation(k, j) = F(X_k, Y_j) - F(X_(k-1), Y_j) - F(X_k, Y_(j-1)) + F(X_(k-1), Y_(j-1)).
+  Every share's allocations add up exactly to its amount and every item's to its charged amount; each share pays its
+  proportion of every item (within 2 kuruş; two equal shares differ by at most 1 kuruş on the first and the last item and
+  2 kuruş on an item in between).
+- Supplier part of item j by the cumulative floor rule over the shares: S_j(x) = floor_to_kurus(supplier_j x / T), exact at
+  x = T; the supplier part of share k is S_j(X_k) - S_j(X_(k-1)). The same rule splits a platform-funded discount (platform
+  cost). Commission part = allocation + platform cost part - supplier part. Every share computes its own parts from its own
+  range only, and the parts of each item add up exactly to the item's values.
+- Fallback (tiny amounts): when some non-zero item has amount_j x floor_to_kurus(T / 10) < 0.02 x T, a share of a tenth of
+  the order (the smallest one 2 can make) could get a part under 1 kuruş, so every share of that order keeps the tiling:
+  allocation(k, j) = length of [X_(k-1), X_k) intersected with [Y_(j-1), Y_j), supplier part S_j(b) - S_j(a) with
+  S_j(x) = floor_to_kurus(supplier_j x (x - Y_(j-1)) / amount_j) inside the item. The decision reads only the items, so
+  every share of an order decides alike. A smaller share under the proportional rule is rejected (it cannot occur).
+- Rows already stored stay as they are; release and refund keep using the stored rows.
 - This single allocation is what the provider receives at authorize time (one `ItemAllocation` per non-zero part, gross =
   allocation, sub-merchant price = supplier part), what the ledger captures per intent, and what release and refund use.
 
@@ -141,8 +150,9 @@ over the shares, rounded per item) can differ by a kuruş.
 - Live (architect): live_split.py plus allocation rows checked in payment_db after pay, release and refund.
 
 ### 7.4 Edge cases as implemented (10:31, D44)
-- Platform-funded discounts: the supplier part of a row can exceed its amount plus platform cost part by one kuruş, so a
-  row's commission part can be -0.01 (the item's parts still add up exactly). The ledger books a negative commission part
+- Platform-funded discounts or a zero commission: the supplier part of a row can exceed its amount plus platform cost part
+  by up to two kuruş under the proportional rule (one under the tiling), so a row's commission part can be -0.02 (the
+  item's parts still add up exactly). The ledger books a negative commission part
   as a debit on PLATFORM_COMMISSION, so every group stays balanced.
 - Rows are used for an item only when its HELD rows are complete: every row belongs to a captured share payment of the
   order and together they cover the item amount. Otherwise, for example a split whose first share intents were created

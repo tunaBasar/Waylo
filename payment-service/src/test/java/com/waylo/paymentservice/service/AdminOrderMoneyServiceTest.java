@@ -150,6 +150,51 @@ class AdminOrderMoneyServiceTest {
     }
 
     @Test
+    void voidedBeforeFunding_countsAsCollectedAndFullyRefunded_12_13() {
+        // a split that expired: both share payments were voided at the provider, nothing reached escrow or the ledger
+        PaymentIntent a = intent("76.25", PaymentIntentStatus.REFUNDED, UUID.randomUUID());
+        PaymentIntent b = intent("76.25", PaymentIntentStatus.REFUNDED, UUID.randomUUID());
+        PaymentIntent unpaid = intent("76.25", PaymentIntentStatus.CANCELLED, UUID.randomUUID());
+        stub(List.of(a, b, unpaid), List.of(), List.of());
+
+        var r = service.money("8d6fb3f9");
+
+        assertThat(r.totals().collected()).isEqualByComparingTo("152.50");
+        assertThat(r.totals().refunded()).isEqualByComparingTo("152.50");
+        assertThat(r.payments().get(0).refundedAmount()).isEqualByComparingTo("76.25");
+        assertThat(r.payments().get(1).refundedAmount()).isEqualByComparingTo("76.25");
+        assertThat(r.payments().get(2).refundedAmount()).isEqualByComparingTo("0");
+        assertThat(r.balanced()).isTrue();
+    }
+
+    @Test
+    void partlyRefunded_onlyForThePayerWhoseMoneyWentBack_12_14() {
+        // live 31.12: one bus cancelled, the tiling had put it on the owner only; both intents carry PARTIALLY_REFUNDED
+        UUID share = UUID.randomUUID();
+        PaymentIntent owner = intent("76.25", PaymentIntentStatus.PARTIALLY_REFUNDED, share);
+        PaymentIntent friend = intent("76.25", PaymentIntentStatus.PARTIALLY_REFUNDED, UUID.randomUUID());
+        EscrowItem hotel = item(Vertical.HOTEL, EscrowStatus.HELD, "112.50", "11.25", "101.25", owner.getId());
+        EscrowItem bus = item(Vertical.BUS, EscrowStatus.REFUNDED, "20.00", "1.60", "18.40", owner.getId());
+        EscrowItem bus2 = item(Vertical.BUS, EscrowStatus.HELD, "20.00", "1.60", "18.40", owner.getId());
+        stub(List.of(owner, friend), List.of(hotel, bus, bus2), List.of(
+                leg(LedgerAccount.CUSTOMER_FUNDS_HELD, "0.00", "76.25", owner.getId()),
+                leg(LedgerAccount.CUSTOMER_FUNDS_HELD, "0.00", "76.25", friend.getId()),
+                leg(LedgerAccount.CUSTOMER_FUNDS_HELD, "20.00", "0.00", owner.getId()),
+                leg(LedgerAccount.CUSTOMER_REFUND, "0.00", "20.00", owner.getId())));
+
+        var r = service.money("8d6fb3f9");
+
+        assertThat(r.payments().get(0).status()).isEqualTo(PaymentIntentStatus.PARTIALLY_REFUNDED);
+        assertThat(r.payments().get(0).refundedAmount()).isEqualByComparingTo("20.00");
+        assertThat(r.payments().get(1).status()).isEqualTo(PaymentIntentStatus.AUTHORIZED);
+        assertThat(r.payments().get(1).refundedAmount()).isEqualByComparingTo("0");
+        // collected = refunded + held, to the kuruş
+        assertThat(r.totals().collected()).isEqualByComparingTo("152.50");
+        assertThat(r.totals().refunded().add(r.totals().stillHeld())).isEqualByComparingTo("152.50");
+        assertThat(r.balanced()).isTrue();
+    }
+
+    @Test
     void unknownCode_is404_andAmbiguousCode_is409WithTheIds() {
         when(intents.findOrderIdsByPrefix("aaaaaaaa%")).thenReturn(List.of());
         assertThatThrownBy(() -> service.money("aaaaaaaa")).isInstanceOf(OrderNotFoundException.class)

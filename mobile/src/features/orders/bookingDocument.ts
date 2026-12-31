@@ -14,6 +14,8 @@ export interface DocItem {
   id: string; vertical: string; description: string; subtotal: number; currency: string;
   grossAmount?: number | null; discountAmount?: number | null; serviceFeeAmount?: number | null;
   cancelOutcome?: string | null; pickupAt?: string | null; returnAt?: string | null;
+  /** PERSONA-FIXES 12.15: what went back for a cancelled item (order API refundAmount, with cancelOutcome REFUND). */
+  refundAmount?: number | null;
   /** D120: structured hotel and car facts from the order API (null on old orders). */
   checkIn?: string | null; checkOut?: string | null; adults?: number | null; childrenCount?: number | null;
   guestFirstName?: string | null; guestLastName?: string | null;
@@ -236,6 +238,7 @@ export function bookingDocumentBody(order: DocOrder, vouchers: DocVoucher[], now
   const itemsTotal = items.reduce((s, i) => s + (i.discountAmount != null && i.discountAmount > 0 && i.grossAmount != null ? i.grossAmount : i.subtotal), 0);
   const discounts = items.reduce((s, i) => s + (i.discountAmount != null && i.discountAmount > 0 && i.grossAmount != null ? i.discountAmount : 0), 0);
   const fees = items.reduce((s, i) => s + (i.serviceFeeAmount != null && i.serviceFeeAmount > 0 ? i.serviceFeeAmount : 0), 0);
+  const refunded = items.reduce((s, i) => s + (i.cancelOutcome === 'REFUND' && i.refundAmount != null && i.refundAmount > 0 ? i.refundAmount : 0), 0);
   const head = [
     row('Sipariş numarası', `#${order.id}`),
     row('Sipariş tarihi', docDateTime(order.createdAt)),
@@ -251,7 +254,7 @@ export function bookingDocumentBody(order: DocOrder, vouchers: DocVoucher[], now
   const paid = `<tr class="paid"><th scope="row">Ödenen toplam</th><td>${escapeHtml(docMoney(order.totalAmount, cur))}</td></tr>`;
   return `<article class="wd" lang="tr"><header><p class="brand">Waylo</p><h1>${BOOKING_DOC_TITLE}</h1><table>${head}</table></header>`
     + items.map((i) => itemSection(i, vouchers, qr)).join('')
-    + `<section class="totals"><h2>Ödeme</h2><table>${totals}${paid}${row('Ödeme tarihi', docDateTime(order.paidAt))}</table></section>`
+    + `<section class="totals"><h2>Ödeme</h2><table>${totals}${paid}${refunded > 0 ? row('İade edilen', docMoney(refunded, cur)) : ''}${row('Ödeme tarihi', docDateTime(order.paidAt))}</table></section>`
     + `<footer><p>${BOOKING_DOC_NOTE}</p><p>Oluşturulma: ${istanbulText(now.getTime())}</p></footer></article>`;
 }
 
