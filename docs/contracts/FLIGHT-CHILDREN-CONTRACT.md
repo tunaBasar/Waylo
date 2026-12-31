@@ -80,3 +80,23 @@ means 2-17 on both suppliers; infants and adults keep their rules.
   mapping with a teen typed `adult`, CHILD age 15 accepted and Duffel ADULT age 15 rejected with the new text,
   INTERNAL child 15 at the adult fare, package FlightParty ranges), jest and node:test for the helpers and labels;
   live in Duffel test mode (1 adult + 1 child of 14) when the user runs the stack.
+
+## 8. Child fare on Waylo's own flights (D124, 01.01.2027)
+The user decided: on INTERNAL flights a child pays 75 % of the adult fare, an infant on a lap flies free. This replaces "a child pays
+the adult fare" in sections 1 and 7. DUFFEL prices stay what the airline says.
+- Child = passenger type CHILD, ages 2-17 on the travel date (section 7, D119). A 12-17 year old entered as an adult pays the adult fare.
+- Child fare = adult fare x 75 / 100, rounded HALF_UP to the kuruş per child, never on the sum. The percentage is
+  `waylo.flight.child-fare-percent` (env `WAYLO_FLIGHT_CHILD_FARE_PERCENT`, default 75, allowed 1..100).
+- The seat service is the only place that computes it. `FlightOffer` gets `childFare` (INTERNAL: always filled, also for a party without
+  children; DUFFEL: null). `groupTotal` = adults x totalAmount + children x childFare. `totalAmount` stays the adult fare per seat, so the
+  calendar, sorting, price alerts and the signed offer id do not change.
+- The hold request gets `passengerType` (null = ADULT). A CHILD hold is charged the child fare of the signed adult fare, the seat rule
+  (a seat may be cheaper than the signed fare, never dearer) compares with the adult fare as before. INFANT never takes a hold.
+- package-booking sends the type of the passenger, and nobody gets a child fare with a birth date that is not 2-17 on the travel date:
+  422 `PASSENGER_AGE_MISMATCH`, every hold of the order released. One order item per seated passenger as before, so commission, taxes,
+  promo, points, split shares and refunds follow the item amount. The service fee per seated passenger does not change.
+- Web and app never compute 75 % themselves, they use `groupTotal` and `childFare`. Offer page and planner show how the total is made:
+  "2 yetişkin x 1.699,00 TL, 1 çocuk x 1.274,25 TL, 1 bebek ücretsiz".
+- Done when: Gradle tests (rounding, party totals, hold per type, percentage from the setting, adult posing as a child refused and holds
+  released), node:test and jest for the texts, scripts/test-flight-child-fare.py live: search, order with 2 adults, child 8, teen 15 and
+  an infant, amounts per item, payment, money rule, cancel with full refund, a split order, an adult typed as a child refused.
