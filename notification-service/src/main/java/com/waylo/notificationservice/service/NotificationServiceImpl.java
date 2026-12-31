@@ -87,7 +87,7 @@ public class NotificationServiceImpl implements NotificationService {
             return;
         }
         try {
-            String html = "<p>" + escape(notification.getBody()).replace("\n", "<br>") + "</p>";
+            String html = com.waylo.notificationservice.text.MailBody.toHtml(notification.getBody());
             EmailService.Delivery d = emailService.deliver(notification.getRecipient(), notification.getSubject(), html, notification.getLanguage());
             notification.setStatus(d == EmailService.Delivery.SENT ? NotificationStatus.SENT : NotificationStatus.SUPPRESSED);
             if (d == EmailService.Delivery.SENT) notification.setSentAt(Instant.now());
