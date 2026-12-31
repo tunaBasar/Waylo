@@ -648,6 +648,7 @@
   "Ayrıntılar": "Details",
   "Azerbaycan": "Azerbaijan",
   "Bagaj dahil değil": "Baggage not included",
+  "Bağlantı koptu, yanıt gelmedi. Güncel durumu yeniden yükledik, aşağıda görüyorsunuz.": "The connection dropped before an answer came. We loaded the current state again, you see it below.",
   "Bağlantı yok. Favori değiştirilemedi.": "No connection. Could not change the favourite.",
   "Balkon": "Balcony",
   "Bar": "Bar",
@@ -1634,6 +1635,7 @@
   "Katılımcılar: {people}": "Participants: {people}",
   "Katılımcıların adı, kimlik veya pasaport numarası, doğum tarihi ve 18 yaşından küçükler için veli bilgisi tur için toplanır ve turu düzenleyen acenteye iletilir.": "The travellers' names, identity or passport numbers, dates of birth and, for anyone under 18, the details of a parent or guardian are collected for the tour and passed to the agency that organises it.",
   "Katılımcının yaşı bu turun yaş sınırının dışında.": "The traveller's age is outside this tour's age limit.",
+  "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers",
   "Kaydediliyor...": "Saving...",
   "Kaydet": "Save",
   "Kaydet ve ödemeye geç": "Save and go to payment",
@@ -1814,6 +1816,7 @@
   "Minibar": "Minibar",
   "Minivan": "Minivan",
   "Misafir adı": "Guest's first name",
+  "Misafir adı||ad ve soyad": "Guest name",
   "Misafirler": "Guests",
   "Misafirler: {guests}": "Guests: {guests}",
   "Misafirler: {guestsText}": "Guests: {guestsText}",
@@ -2733,8 +2736,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Bağlantı koptu, yanıt gelmedi. Güncel durumu yeniden yükledik, aşağıda görüyorsunuz.": "The connection dropped before an answer came. We loaded the current state again, you see it below.",
-  "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers",
-  "Misafir adı||ad ve soyad": "Guest name"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
