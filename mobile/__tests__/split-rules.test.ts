@@ -1,4 +1,4 @@
-import { sharePreview, splitBlockedText, deadlineText, isConsentCode, isEmail, shareStatusText, splitStatusText, declinedShares, splitErrorMessage, payTimeLeft, expiredSplitReason } from '@/features/split/rules';
+import { sharePreview, splitBlockedText, deadlineText, isConsentCode, isEmail, shareStatusText, splitStatusText, declinedShares, splitErrorMessage, payTimeLeft, expiredSplitReason, splitRefundRows } from '@/features/split/rules';
 
 test('split reasons come from details and fall back to the code text', () => {
   const mk = (reason?: string) => ({ status: 422, code: 'ORDER_NOT_SPLITTABLE', message: 'x', details: reason ? { reason } : null });
@@ -82,4 +82,11 @@ test('a DUFFEL flight in the order shows the reason instead of the split button'
   expect(splitBlockedText([{ vertical: 'HOTEL' }, { vertical: 'FLIGHT', flight: { supplier: 'DUFFEL' } }])).toBe(text);
   expect(splitBlockedText([{ vertical: 'FLIGHT', flight: { supplier: 'WAYLO' } }, { vertical: 'BUS' }])).toBeNull();
   expect(splitBlockedText(undefined)).toBeNull();
+});
+
+test('B4: paid shares go back in full to whoever paid them', () => {
+  expect(splitRefundRows([
+    { status: 'PAID', amount: 400, currency: 'TRY', displayName: 'Can D.', paidByDisplayName: 'Ece K.' },
+    { status: 'INVITED', amount: 400, currency: 'TRY', displayName: 'Ali V.', paidByDisplayName: null },
+  ])).toEqual([{ name: 'Ece K.', amount: 400, currency: 'TRY' }]);
 });

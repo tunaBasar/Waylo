@@ -7,6 +7,7 @@ import { friendsApi, type Friend } from '@/lib/friends';
 import {
   MAX_SPLIT_PARTICIPANTS, SPLIT_DEADLINE_NOTE, splitBlockedText, splitErrorText, deadlineCountdown, equalShares, isValidConsentCode,
   shareStatusLabel, splitApi, splitStatusLabel, type SplitShare, type SplitView,
+  splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD,
 } from '@/lib/split';
 import { HostedPay } from '@/components/HostedPay';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
@@ -104,6 +105,8 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
   const open = split.status === 'OPEN';
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const refunds = splitRefundRows(split.shares);
 
   const run = async (fn: () => Promise<unknown>, fail: string, after?: () => void) => {
     if (inFlight.current) return;
@@ -199,9 +202,22 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
           </div>
         );
       })}
-      {open && isOwner && (
+      {open && isOwner && !confirmCancel && (
         <button type="button" disabled={busy} data-testid="split-cancel" className={`${btn2} text-error`}
-          onClick={() => void run(() => splitApi.cancel(orderId), 'İptal edilemedi')}>Bölüşmeyi ve siparişi iptal et</button>
+          onClick={() => setConfirmCancel(true)}>Bölüşmeyi ve siparişi iptal et</button>
+      )}
+      {((open && isOwner && confirmCancel) || (split.status === 'CANCELLED' && refunds.length > 0)) && (
+        <div className="space-y-1 text-sm text-on-surface" data-testid="split-cancel-refunds">
+          <p className="font-semibold">{refunds.length > 0 ? SPLIT_CANCEL_REFUND_HEAD : SPLIT_CANCEL_NONE_PAID}</p>
+          {refunds.map((r, i) => <p key={i}>{`${r.name}: ${money(r.amount, r.currency)}`}</p>)}
+        </div>
+      )}
+      {open && isOwner && confirmCancel && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy} data-testid="split-cancel-confirm" className={`${btn2} text-error`}
+            onClick={() => void run(() => splitApi.cancel(orderId), 'İptal edilemedi', () => setConfirmCancel(false))}>İptali onayla</button>
+          <button type="button" disabled={busy} className={btn2} onClick={() => setConfirmCancel(false)}>Vazgeç</button>
+        </div>
       )}
       {msg && <p className="text-xs text-error">{msg}</p>}
     </div>

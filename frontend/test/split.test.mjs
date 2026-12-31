@@ -71,3 +71,10 @@ test('a DUFFEL flight in the order shows the reason instead of the split button'
   assert.equal(split.splitBlockedText([{ vertical: 'FLIGHT', flight: { supplier: 'WAYLO' } }, { vertical: 'BUS' }]), null);
   assert.equal(split.splitBlockedText(undefined), null);
 });
+test('B4: cancelling an open split lists each payer with the full share that goes back', () => {
+  const sh = (status, amount, displayName, paidByDisplayName = null) => ({ status, amount, currency: 'TRY', displayName, paidByDisplayName });
+  assert.deepEqual(split.splitRefundRows([sh('PAID', 600, 'Ece K.'), sh('ACCEPTED', 600, 'Ali V.'), sh('PAID', 400, 'Can D.', 'Ece K.')]),
+    [{ name: 'Ece K.', amount: 600, currency: 'TRY' }, { name: 'Ece K.', amount: 400, currency: 'TRY' }]);
+  assert.deepEqual(split.splitRefundRows([sh('REFUNDED', 500, 'Ali V.')]), [{ name: 'Ali V.', amount: 500, currency: 'TRY' }]);
+  assert.deepEqual(split.splitRefundRows([sh('INVITED', 500, 'Ali V.')]), []);
+});

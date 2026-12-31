@@ -118,3 +118,14 @@ export function splitErrorMessage(e: { status?: number; code?: string | null; me
 
 /** Shares the owner may reassign. */
 export const declinedShares = (v: SplitView) => v.shares.filter((s) => s.status === 'DECLINED');
+
+/**
+ * Cancelling an open split refunds every paid share in full (SplitService.cancel), to whoever paid it. One row per paid
+ * (before) or refunded (after) share, the payer's name first; twin of web lib/split.ts splitRefundRows.
+ */
+export function splitRefundRows(shares: { displayName: string; paidByDisplayName: string | null; amount: number; currency: string; status: string }[]) {
+  return shares.filter(s => s.status === 'PAID' || s.status === 'REFUNDED')
+    .map(s => ({ name: s.paidByDisplayName ?? s.displayName, amount: s.amount, currency: s.currency }));
+}
+export const SPLIT_CANCEL_REFUND_HEAD = 'Ödenen paylar tam iade edilir:';
+export const SPLIT_CANCEL_NONE_PAID = 'Henüz ödenen pay yok, kimseden para çekilmedi.';

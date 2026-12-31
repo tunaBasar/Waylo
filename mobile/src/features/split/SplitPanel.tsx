@@ -17,7 +17,7 @@ import { HostedPay } from '@/features/orders/HostedPay';
 import { useInvoicePayTitle } from '@/features/orders/OrderInvoiceBlock';
 import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { LegalAcceptBox } from '@/features/legal/LegalAcceptBox';
-import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText } from './rules';
+import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText, splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD } from './rules';
 
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? splitErrorMessage(e) : fallback);
 
@@ -160,7 +160,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
 }
 
 /** Split panel on an order that is being split (or was). */
-export function SplitPanel({ order, split, isOwner, onChanged }: { order: Order; split: SplitView; isOwner: boolean; onChanged: () => void }) {
+export function SplitPanel({ order, split, isOwner, onChanged, testMode = false }: { order: Order; split: SplitView; isOwner: boolean; onChanged: () => void; testMode?: boolean }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const online = useOnline();
@@ -169,6 +169,7 @@ export function SplitPanel({ order, split, isOwner, onChanged }: { order: Order;
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const open = split.status === 'OPEN';
+  const refunds = splitRefundRows(split.shares);
   useEffect(() => {
     if (!open) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -191,12 +192,18 @@ export function SplitPanel({ order, split, isOwner, onChanged }: { order: Order;
       {open && order.ownerDisplayName && !isOwner ? <Muted>{`Sipariş sahibi: ${order.ownerDisplayName}`}</Muted> : null}
       {open ? <Text accessibilityLiveRegion="polite" style={[type.labelLg, { color: left ? color.onSurface : color.error }]}>{left ? `Kalan süre: ${left}` : 'Süre doldu, sipariş kısa süre içinde iptal edilir.'}</Text> : null}
       {open ? <Muted>{SPLIT_OUTCOME_TEXT}</Muted> : null}
-      {open && hasMine ? <TestBanner /> : null}
+      {open && hasMine && testMode ? <TestBanner /> : null}
       <ErrorBanner message={msg} />
       {split.shares.map((sh) => (
         <ShareRow key={sh.shareId} order={order} share={sh} split={split} mine={sh.shareId === split.myShareId} isOwner={isOwner}
           onChanged={onChanged} busy={busy} setBusy={setBusy} setMsg={setMsg} />
       ))}
+      {(isOwner && open && confirmCancel) || (split.status === 'CANCELLED' && refunds.length > 0) ? (
+        <View accessibilityRole="summary">
+          <Text style={[type.labelLg, { color: color.onSurface }]}>{refunds.length > 0 ? SPLIT_CANCEL_REFUND_HEAD : SPLIT_CANCEL_NONE_PAID}</Text>
+          {refunds.map((r, i) => <Text key={i} style={[type.bodyMd, { color: color.onSurface }]}>{`${r.name}: ${money(r.amount, r.currency)}`}</Text>)}
+        </View>
+      ) : null}
       {isOwner && open ? (
         confirmCancel ? (
           <View style={s.wrap}>

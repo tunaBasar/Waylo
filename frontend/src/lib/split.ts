@@ -191,3 +191,13 @@ export const splitApi = {
 
 /** The split view is fetched only for orders the backend flags as split (a missing flag means not split). */
 export const orderIsSplit = (order: { split?: boolean | null }): boolean => order.split === true;
+/**
+ * Cancelling an open split refunds every paid share in full (SplitService.cancel), to whoever paid it. One row per paid
+ * (before) or refunded (after) share, the payer's name first; the same rows on web and app (mobile features/split/rules.ts).
+ */
+export function splitRefundRows(shares: { displayName: string; paidByDisplayName: string | null; amount: number; currency: string; status: ShareStatus }[]) {
+  return shares.filter(s => s.status === 'PAID' || s.status === 'REFUNDED')
+    .map(s => ({ name: s.paidByDisplayName ?? s.displayName, amount: s.amount, currency: s.currency }));
+}
+export const SPLIT_CANCEL_REFUND_HEAD = 'Ödenen paylar tam iade edilir:';
+export const SPLIT_CANCEL_NONE_PAID = 'Henüz ödenen pay yok, kimseden para çekilmedi.';
