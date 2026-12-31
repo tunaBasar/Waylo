@@ -22,8 +22,9 @@ spec.loader.exec_module(car)
 call, check, data, err, psql = car.call, car.check, car.data, car.err, car.psql
 
 
-def compose(*args):
-    return subprocess.run(['docker', 'compose', *args], cwd=ROOT, capture_output=True, text=True)
+def compose(action, service):
+    """stop/start one stack container by its name (waylo-<service>), independent of the compose project and worktree."""
+    return subprocess.run(['docker', action, f'waylo-{service}'], capture_output=True, text=True)
 
 
 def wait_for(fn, seconds, step=2):
