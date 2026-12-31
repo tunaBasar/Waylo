@@ -27,8 +27,16 @@ must, psql, register, env_value = tp.must, tp.psql, tp.register, tp.env_value
 BASE = tp.BASE
 P = F = 0
 RAW = []          # (tag, raw body text) of every response, to prove the plain IBAN never leaks
-IBAN_PLAIN = 'TR330006100519786457841326'
-IBAN_GROUPED = 'TR33 0006 1005 1978 6457 8413 26'
+_dt_spec = importlib.util.spec_from_file_location('demo_tax', ROOT / 'scripts' / 'demo_tax.py')
+demo_tax = importlib.util.module_from_spec(_dt_spec)
+_dt_spec.loader.exec_module(demo_tax)
+IBAN_PLAIN = demo_tax.demo_iban()  # new per run: an IBAN belongs to one company only (409 on a rerun before)
+IBAN_GROUPED = demo_tax.grouped(IBAN_PLAIN)
+IBAN_LAST2 = IBAN_PLAIN[-2:]
+# fragments that only this run's IBAN contains (the bank code 00061 is in every demo IBAN)
+IBAN_MID = IBAN_PLAIN[10:18]
+IBAN_MID_GROUPED = IBAN_GROUPED[10:19]
+IBAN_BAD_CHECKSUM = IBAN_GROUPED[:-1] + str((int(IBAN_GROUPED[-1]) + 1) % 10)
 STATE = {'orders': [], 'intents': [], 'emails': []}
 
 
@@ -188,16 +196,16 @@ def main():
                               f"WHERE e.supplier_organization_id='{org_a}' AND l.account='SUPPLIER_PAYABLE'") == str(net_a), '1 ledger SUPPLIER_PAYABLE credits equal released')
 
         # ---- 3. bank account
-        s, d, _ = call('PUT', f'{base}/bank-account', {'accountHolderName': 'Acme Otel AS', 'iban': 'TR33 0006 1005 1978 6457 8413 27'}, owner)
+        s, d, _ = call('PUT', f'{base}/bank-account', {'accountHolderName': 'Acme Otel AS', 'iban': IBAN_BAD_CHECKSUM}, owner)
         ok(s == 400 and code(d) == 'INVALID_IBAN', f'3 invalid IBAN checksum -> 400 INVALID_IBAN ({s})')
         s, d, _ = call('PUT', f'{base}/bank-account', {'accountHolderName': 'Acme Otel AS', 'iban': 'DE89 3704 0044 0532 0130 00'}, owner)
         ok(s == 400 and code(d) == 'INVALID_IBAN', f'3 non TR IBAN -> 400 ({s})')
         s, d, raw = call('PUT', f'{base}/bank-account', {'accountHolderName': 'Acme Otel AS', 'iban': IBAN_GROUPED}, owner)
         acct = data(d) or {}
-        ok(s == 200 and acct.get('status') == 'PENDING_VERIFICATION' and acct.get('maskedIban', '').endswith('26'), f'3 PUT bank account 200 pending, masked ({s})')
-        ok(IBAN_PLAIN not in raw and '0006 1005' not in raw and '00061005' not in raw, '3 PUT response never contains the IBAN')
+        ok(s == 200 and acct.get('status') == 'PENDING_VERIFICATION' and acct.get('maskedIban', '').endswith(IBAN_LAST2), f'3 PUT bank account 200 pending, masked ({s})')
+        ok(IBAN_PLAIN not in raw and IBAN_MID_GROUPED not in raw and IBAN_MID not in raw, '3 PUT response never contains the IBAN')
         s, d, raw = call('GET', f'{base}/bank-account', token=owner)
-        ok(s == 200 and '00061005' not in raw and data(d)['maskedIban'] == 'TR** **** **** **** **** **26', '3 GET bank account masked')
+        ok(s == 200 and IBAN_MID not in raw and data(d)['maskedIban'] == f'TR** **** **** **** **** **{IBAN_LAST2}', '3 GET bank account masked')
         s, d, _ = call('POST', f'{base}/payouts', {'currency': 'TRY', 'amount': 500.00}, owner, idem())
         ok(s == 422 and code(d) == 'BANK_ACCOUNT_NOT_VERIFIED', f'3 request before verification -> 422 BANK_ACCOUNT_NOT_VERIFIED ({s})')
         s, _, _ = call('POST', f"{adm}/bank-accounts/{acct['id']}/verify", {}, owner)
@@ -400,13 +408,13 @@ def main():
         ok(s == 403, f'9 partner owner on the admin queue -> 403 ({s})')
 
         # ---- 4. masking sweep over every recorded response
-        leaks = [t for t, raw in RAW if not t.startswith('REVEAL') and (IBAN_PLAIN in raw or '0006 1005' in raw or '00061005' in raw)]
+        leaks = [t for t, raw in RAW if not t.startswith('REVEAL') and (IBAN_PLAIN in raw or IBAN_MID_GROUPED in raw or IBAN_MID in raw)]
         ok(not leaks, f'4 no response except the audited reveal contains the plain IBAN ({leaks[:3]})')
         ok(any(t.startswith('REVEAL') and IBAN_PLAIN in raw for t, raw in RAW), '4 the audited reveal is the only response with the IBAN')
         ok(psql('payment_db', f"SELECT count(*) FROM partner_bank_account_changes WHERE organization_id='{org_a}' AND change_type='REVEALED'") == '1', '4 the reveal was audited (REVEALED row)')
         ok(psql('payment_db', f"SELECT count(*) FROM partner_bank_account_changes WHERE organization_id='{org_a}' AND (new_last4 ILIKE '%0006%' OR reason LIKE '%{IBAN_PLAIN}%')") == '0',
            '4 partner_bank_account_changes holds no full IBAN')
-        ok(psql('payment_db', f"SELECT count(*) FROM outbox_event WHERE payload LIKE '%{IBAN_PLAIN}%' OR payload LIKE '%0006 1005%'") == '0', '4 outbox payloads hold no full IBAN')
+        ok(psql('payment_db', f"SELECT count(*) FROM outbox_event WHERE payload LIKE '%{IBAN_PLAIN}%' OR payload LIKE '%{IBAN_MID_GROUPED}%'") == '0', '4 outbox payloads hold no full IBAN')
         ok(psql('payment_db', f"SELECT count(*) FROM partner_bank_accounts WHERE organization_id='{org_a}' AND iban_ciphertext LIKE '%{IBAN_PLAIN}%'") == '0', '4 iban_ciphertext is not the plain IBAN')
 
         # ---- 11. notification (PAYOUT_PAID mail row), through the outbox relay and Kafka
@@ -420,7 +428,7 @@ def main():
         if not row:
             print('SKIP: 11 no notification row appeared within 90s (kafka or notification-service not running?)')
         else:
-            ok(ref2 in row and 'TR** **** **** **** **** **26' in row and IBAN_PLAIN not in row and '00061005' not in row,
+            ok(ref2 in row and f'TR** **** **** **** **** **{IBAN_LAST2}' in row and IBAN_PLAIN not in row and IBAN_MID not in row,
                '11 PAYOUT_PAID email row has the reference and the masked IBAN, never the full IBAN')
             ok(psql('notification_db', f"SELECT count(*) FROM notifications WHERE booking_id='{win['id']}' AND body LIKE '%{ref2}%'") == '1', '11 exactly one PAYOUT_PAID notification for the payout')
     except AssertionError as exc:
