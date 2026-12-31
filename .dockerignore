@@ -21,3 +21,12 @@ frontend
 
 # Documentation is not needed to compile backend services
 *.md
+
+# Not read by any Gradle module or service image: keeps the shared Gradle stage cache stable
+mobile
+notes
+docs
+scripts
+.local-test
+.github
+logs
