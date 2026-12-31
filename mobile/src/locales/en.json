@@ -316,6 +316,7 @@
   "{day}, {status}": "{day}, {status}",
   "{day}, en düşük {price}": "{day}, lowest {price}",
   "{day}, en düşük {price}, hizmet bedeli dahil": "{day}, lowest {price}, service fee included",
+  "{day}.{month}.{year}": "{day}/{month}/{year}",
   "{days} gün": "{days} days",
   "{days} gün {hours} saat": "{days} d {hours} h",
   "{days} gün sonra": {
@@ -597,6 +598,7 @@
   "Araç kirala": "Rent a car",
   "Araç kiralama": "Car rental",
   "Araç kiralama seçeneklerine bakın": "See the car rental options",
+  "Araç kiralamada firma teslimde depozito alır. Ek kilometre, yakıt, geç teslim, hasar veya temizlik bedellerini firma depozitodan düşebilir. Bu tutarları Waylo tahsil etmez.": "For car rentals the company takes a deposit at pick-up. The company may deduct extra kilometres, fuel, late return, damage or cleaning charges from the deposit. Waylo does not collect these amounts.",
   "Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.": "You need an approved driving licence to rent a car. Upload your licence.",
   "Araç kiralamak ister misiniz?": "Would you like to rent a car?",
   "Araç kiralamayı ne zaman iptal edebilirim?": "When can I cancel a car rental?",
@@ -1646,6 +1648,7 @@
   "Kayıtlı yolcular": "Saved passengers",
   "Kayıtlı yolcunuz yok. Sık seyahat ettiğiniz kişileri ekleyin, yolcu bilgilerini tek dokunuşla doldurun.": "You have no saved passengers. Add the people you travel with often and fill in passenger details with one tap.",
   "Kayıtlı yolcuyu güncelle": "Update the saved passenger",
+  "Kaynak: nvi.gov.tr": "Source: nvi.gov.tr",
   "Kayseri": "Kayseri",
   "Kazakistan": "Kazakhstan",
   "KDV": "VAT",
@@ -2619,6 +2622,7 @@
   "Veriliş tarihi gelecekte olamaz.": "The issue date cannot be in the future.",
   "Vites": "Gearbox",
   "Waylo": "Waylo",
+  "Waylo bu hizmetin satışına aracılık eder. Ödemeyi Waylo alır ve hizmeti sağlayan firmaya aktarır: hizmet kullanıldığında (QR kod okutulduğunda), araç kiralamada firma aracın dönüşünü onayladığında, gelinmeyen hizmette hizmet zamanı geçtiğinde.": "Waylo acts as an intermediary in the sale of this service. Waylo receives the payment and passes it on to the company providing the service: when the service is used (when the QR code is scanned), for car rental when the company confirms the return of the car, and for a no-show when the service time has passed.",
   "Waylo üzerinden uçak bileti satın alırken girdiğiniz yolcu bilgileri, veri sorumlusu Waylo tarafından 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında aşağıdaki amaçlarla işlenir.": "The passenger details you enter when buying a flight ticket on Waylo are processed by Waylo, the data controller, under the Personal Data Protection Law No. 6698 (KVKK) for the purposes below.",
   "Waylo'nun kendi uçuşlarında check-in uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz. Havayolundan alınan biletlerde check-in işlemini havayolunun sitesinden yaparsınız.": "For Waylo's own flights, check-in opens 24 hours before the flight and closes 1 hour before. You can no longer cancel a flight you have checked in for. For tickets bought from an airline you check in on the airline's website.",
   "Waylo'ya giriş": "Sign in to Waylo",
@@ -2736,9 +2740,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Araç kiralamada firma teslimde depozito alır. Ek kilometre, yakıt, geç teslim, hasar veya temizlik bedellerini firma depozitodan düşebilir. Bu tutarları Waylo tahsil etmez.": "For car rentals the company takes a deposit at pick-up. The company may deduct extra kilometres, fuel, late return, damage or cleaning charges from the deposit. Waylo does not collect these amounts.",
-  "Kaynak: nvi.gov.tr": "Source: nvi.gov.tr",
-  "Waylo bu hizmetin satışına aracılık eder. Ödemeyi Waylo alır ve hizmeti sağlayan firmaya aktarır: hizmet kullanıldığında (QR kod okutulduğunda), araç kiralamada firma aracın dönüşünü onayladığında, gelinmeyen hizmette hizmet zamanı geçtiğinde.": "Waylo acts as an intermediary in the sale of this service. Waylo receives the payment and passes it on to the company providing the service: when the service is used (when the QR code is scanned), for car rental when the company confirms the return of the car, and for a no-show when the service time has passed.",
-  "{day}.{month}.{year}": "{day}/{month}/{year}"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
