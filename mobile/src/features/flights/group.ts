@@ -5,6 +5,7 @@ const t: TFn = trT;
 import type { FlightOffer } from '@/api';
 import { baggageText, refundText, totalDurationText } from '@/features/flights/duffel';
 import { fmtLocal, money } from '@/features/format';
+import { priceNoteText, withServiceFee } from '@/features/flights/passengers';
 
 /** "06:30" from an offer time (local wall clock, no date: the list header carries the date). */
 export const clockText = (iso: string): string => { const t = fmtLocal(iso); const m = t.match(/(\d{2}:\d{2})$/); return m ? m[1] : t; };
@@ -22,11 +23,14 @@ export const cardDurationText = (o: FlightOffer, t: TFn = trT): string => totalD
  * Screen reader part of a multi-option card: "2 seçenek, en düşük ₺1.800,00 kişi başı" (group is cheapest first). A mixed
  * party (D124) hears the group total of the cheapest option with its party line: "2 seçenek, en düşük ₺4.672,25, 2 yetişkin, 1 çocuk için".
  */
-export const groupA11yText = (group: FlightOffer[], t: TFn = trT, partyLine?: string | null): string => {
+export const groupA11yText = (group: FlightOffer[], t: TFn = trT, partyLine?: string | null, feePerPax = 0): string => {
   const o = group[0];
-  return partyLine
-    ? t('{count} seçenek, en düşük {price}, {party}', { count: group.length, price: money(typeof o.groupTotal === 'number' ? o.groupTotal : o.totalAmount, o.currency), party: partyLine })
-    : t('{count} seçenek, en düşük {price} kişi başı', { count: group.length, price: money(o.totalAmount, o.currency) });
+  // 7.7: the same amount and note as the card face, so the spoken price carries the service fee too
+  const group1 = typeof o.groupTotal === 'number' ? withServiceFee(o.groupTotal, feePerPax, (o.adults ?? 1) + (o.children ?? 0), o.currency) : withServiceFee(o.totalAmount, feePerPax, 1, o.currency);
+  const text = partyLine
+    ? t('{count} seçenek, en düşük {price}, {party}', { count: group.length, price: money(group1, o.currency), party: partyLine })
+    : t('{count} seçenek, en düşük {price} kişi başı', { count: group.length, price: money(withServiceFee(o.totalAmount, feePerPax, 1, o.currency), o.currency) });
+  return priceNoteText(text, feePerPax, o.currency, t);
 };
 
 /** APP-HOME-CONTRACT 2.1: one card per flight. Offers of the same flight (other cabin or fare brand) share a group. */

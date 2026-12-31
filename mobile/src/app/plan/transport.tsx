@@ -297,7 +297,7 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
           const here = group.some((g) => offerInCart(items, g));
           return (
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: multi ? open : undefined }}
-              accessibilityLabel={`${o.airline} ${o.flightNumber}${multi ? `, ${groupA11yText(group, t)}` : o.cabin ? `, ${t(cabinLabel(o.cabin))}` : ''}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}, ${minutesText(travelMinutes(o.departureTime, o.arrivalTime), t)}${here ? `, ${t('sepette')}` : ''}`}
+              accessibilityLabel={`${o.airline} ${o.flightNumber}${multi ? `, ${groupA11yText(group, t, null, stripFee)}` : o.cabin ? `, ${t(cabinLabel(o.cabin))}` : ''}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}, ${minutesText(travelMinutes(o.departureTime, o.arrivalTime), t)}${here ? `, ${t('sepette')}` : ''}`}
               onPress={press} style={s.flight}>
               <View style={{ flex: 1 }}>
                 <FlightCardBody o={o} multi={multi} feePerPax={stripFee} options={{ count: group.length, open }} footer={[seatsLeftText(o, t), here, legTotalsText(o, query, t) && !multi].some(Boolean) ? (

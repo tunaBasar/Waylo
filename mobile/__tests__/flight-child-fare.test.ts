@@ -70,6 +70,9 @@ describe('results with children (D124)', () => {
   it('the spoken option line names the family total for a mixed party', () => {
     expect(nbsp(groupA11yText([own, own], undefined, '1 yetişkin, 1 çocuk için'))).toBe('2 seçenek, en düşük ₺1.750,00, 1 yetişkin, 1 çocuk için');
     expect(nbsp(groupA11yText([own, own]))).toBe('2 seçenek, en düşük ₺1.000,00 kişi başı');
+    // 7.7: the spoken price is the card's, with the service fee and its note
+    expect(nbsp(groupA11yText([own, own], undefined, null, 49.9))).toBe('2 seçenek, en düşük ₺1.049,90 kişi başı (hizmet bedeli dahil)');
+    expect(nbsp(groupA11yText([own, own], undefined, '1 yetişkin, 1 çocuk için', 49.9))).toBe('2 seçenek, en düşük ₺1.849,80, 1 yetişkin, 1 çocuk için (hizmet bedeli dahil)');
     expect(nbsp(groupA11yText([own, own], t, 'for 1 adult, 1 child'))).toMatch(/^2 options, from ₺1.750,00, for 1 adult, 1 child$/);
   });
 });
