@@ -3,10 +3,12 @@
 Hazırlayan: geliştirme ekibi, 31.12.2026. Metinlerin hepsi taslaktır. Bu belge hiçbir uygulamanın hukuka uygun olduğunu söylemez, yalnız yazılımın bugün ne yaptığını ve açık soruları anlatır.
 
 ## 1. Waylo nedir
+Önemli: site henüz gerçek satış yapmıyor. Ödemeler test modunda çalışır, iyzico başvurusu açıktır, otobüs satışı kapalıdır ve sisteme hiçbir şirket bilgisi girilmemiştir. Aşağıdaki akışlar yazılımın tasarımını anlatır, işleyen bir ticareti değil.
+
 1. Waylo otel, uçuş, otobüs, araç kiralama ve paket turu tek sepette satan bir web sitesi ve mobil uygulamadır. Metinlerde Waylo "aracı hizmet sağlayıcı" (6563) olarak geçer.
 2. Hizmeti, siparişte kalem kalem adı yazan işletme sunar: otel, otobüs firması, araç kiralama firması, seyahat acentesi (paket tur). Havayolu biletleri ya Waylo'nun kendi uçuş envanterinden ya da Duffel Technology Ltd. (Birleşik Krallık) üzerinden havayolundan alınır.
 3. Müşteri tüm sepeti tek seferde, ödeme kuruluşunun (iyzico) sayfasında kartla öder. Kart bilgisini Waylo görmez.
-4. Para Waylo'da bekler. İşletmeye şu anlarda aktarılır: hizmet kullanıldığında (QR kod okutulduğunda), araç kiralamada firma aracın dönüşünü onayladığında, gelinmeyen hizmette hizmet zamanı geçtiğinde. İptalde iade aynı karta yapılır.
+4. Para Waylo'da bekler. İşletmenin alacağı şu anlarda doğar: hizmet kullanıldığında (QR kod okutulduğunda), araç kiralamada firma aracın dönüşünü onayladığında, gelinmeyen hizmette hizmet zamanı geçtiğinde. Para, işletme talep ettikten sonra elle havale edilir. İptalde iade aynı karta yapılır.
 5. Yazılım bugün vergi faturası düzenlemez. Hizmet bedelinin ve Waylo'nun kendi gelirinin (uçuş hizmet bedeli, komisyon) faturasını kimin keseceği açıktır (soru 8).
 
 ## 2. Metinler
@@ -36,7 +38,8 @@ Yazılımda bugün yalnız şu kurallar vardır: süresi dolmuş oturum anahtarl
 | Veri | Öneri (karar sizin) | Dayanak adayı |
 |---|---|---|
 | Mesafeli sözleşme işlemleri, ön bilgilendirme ve onay kayıtları | en az 3 yıl | Mesafeli Sözleşmeler Yönetmeliği m.20/2 (aracı hizmet sağlayıcı kayıtları 3 yıl tutar) |
-| Sipariş, ödeme ve muhasebe kayıtları | 10 yıl | 6102 sayılı TTK m.82, 213 sayılı VUK m.253 |
+| Ticari defterler ve belgeler (sipariş, ödeme) | 10 yıl | 6102 sayılı TTK m.82 |
+| Vergi kayıtları ve belgeleri | 5 yıl (ilgili yılı izleyen takvim yılından başlar) | 213 sayılı VUK m.253 |
 | Otobüs yolcu bilgileri | firmanın U-ETDS yükümlülüğüne bağlı | Karayolu Taşıma Yönetmeliği, firmaya sorulmalı |
 | Ehliyet fotoğrafları | kiralamadan sonra kısa süre | amaçla sınırlılık (KVKK m.4) |
 | Destek yazışmaları, değerlendirmeler | belirlenecek | KVKK m.4, m.7 |
