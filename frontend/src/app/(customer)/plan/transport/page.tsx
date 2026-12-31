@@ -22,6 +22,8 @@ import {
 import { PlanLegNotes } from '@/components/trip/PlanLegNotes';
 import { useCartItems, usePlan } from '../usePlan';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
+import { useT } from '@/lib/i18n-context';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { NO_BUS_CITY_TEXT, NO_BUS_TEXT } from '@/lib/no-bus';
 import type { CartItem } from '@/lib/cart';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
@@ -145,6 +147,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
 
 function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlights, onCars }: { title: string; from: string; to: string; initialDate: string; today: string; plan: PlanState; ret?: boolean; cart: CartItem[]; onFlights: () => void; onCars: () => void }) {
   const adults = plan.adults;
+  const { t: tx, lang } = useT();
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; trips: TripOffer[]; error: string | null } | null>(null);
   const key = `${from}|${to}|${date}`;
@@ -163,23 +166,23 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
       <LegStrip kind="bus" from={from} to={to} date={date} today={today} adults={adults} onSelect={setDate} />
-      {cur && busLegInCart(cart, from, to, cur.trips.map(t => t.tripId)) && <p className="text-xs font-semibold text-primary">Sepette</p>}
+      {cur && busLegInCart(cart, from, to, cur.trips.map(t => t.tripId)) && <p className="text-xs font-semibold text-primary">{tx('Sepette')}</p>}
       {cur && busLegItems(cart, from, to, cur.trips.map(t => t.tripId)).map(i => <PlanLegNotes key={i.id} item={i} plan={plan} />)}
-      {!cur && <p className="text-sm text-on-surface-variant">Seferler aranıyor...</p>}
-      {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
+      {!cur && <p className="text-sm text-on-surface-variant">{tx('Seferler aranıyor...')}</p>}
+      {cur?.error && <p className="text-sm text-error">{tx(cur.error)}</p>}
       {cur && !cur.error && cur.trips.length === 0 && <NoBusAlternatives text={NO_BUS_TEXT} flights={{ onClick: onFlights }} cars={{ href: '/plan/car', onClick: onCars }} />}
       {cur?.trips.map(t => (
         <div key={`${t.tripId}-${t.fromSeq}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
           <div>
-            <p className="num text-sm text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)}{arrivalDayOffset(t.departureAt, t.arrivalAt) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(t.departureAt, t.arrivalAt)}</sup>} · {durationText(travelMinutes(t.departureAt, t.arrivalAt))} · {t.companyName ?? t.code}</p>
-            <p className="text-xs text-on-surface-variant">{t.availableSeats} boş koltuk</p>
+            <p className="num text-sm text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)}{arrivalDayOffset(t.departureAt, t.arrivalAt) > 0 && <sup title={tx('ertesi gün')} aria-label={tx('ertesi gün')} className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(t.departureAt, t.arrivalAt)}</sup>} · {durationText(travelMinutes(t.departureAt, t.arrivalAt))} · {t.companyName ?? t.code}</p>
+            <p className="text-xs text-on-surface-variant">{tx('{count} boş koltuk', { count: t.availableSeats })}</p>
             {!ret && arrivesAfterCheckIn(plan.checkIn, t.departureAt, t.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="plan-bus-next-day">{BUS_NEXT_DAY_TEXT}</p>}
           </div>
-          <span className="num-strong text-sm text-primary">{formatMoney(t.price, t.currency)}</span>
+          <span className="num-strong text-sm text-primary">{formatMoney(t.price, t.currency, lang)} <ApproxForeign amount={t.currency === 'TRY' ? t.price : null} /></span>
         </div>
       ))}
       <Link href={`/bus?${legQuery(from, to, date, adults, { children: plan.childAges?.length, infants: plan.infantAges?.length, ret })}`} className="inline-flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary">
-        Koltuk seçimi (otobüs araması)
+        {tx('Koltuk seçimi (otobüs araması)')}
       </Link>
     </section>
   );

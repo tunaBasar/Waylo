@@ -32,10 +32,11 @@ export const NATIONALITIES: { code: string; name: string }[] = [
 ].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
 
 /** Filters nationalities by name or code, ignoring case. */
-export function filterNationalities(query: string): { code: string; name: string }[] {
+export function filterNationalities(query: string, shown: (name: string) => string = (x) => x): { code: string; name: string }[] {
   const q = query.trim().toLocaleLowerCase('tr');
   if (!q) return NATIONALITIES;
-  return NATIONALITIES.filter(n => n.name.toLocaleLowerCase('tr').includes(q) || n.code.toLowerCase() === q);
+  return NATIONALITIES.filter(n => n.name.toLocaleLowerCase('tr').includes(q) || shown(n.name).toLocaleLowerCase('tr').includes(q)
+    || n.code.toLowerCase() === q);
 }
 
 /** 11 digits, first digit not 0, both check digits correct. */

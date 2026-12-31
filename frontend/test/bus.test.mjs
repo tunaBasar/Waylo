@@ -147,7 +147,7 @@ test('section 3: contact errors mirror the backend, KVKK texts and names', () =>
   assert.equal(m.contactErrors('12ab345', 'a@b.co').phone, 'Geçerli bir telefon numarası girin.');
   assert.equal(m.contactErrors('123456', 'a@b.co').phone, 'Geçerli bir telefon numarası girin.');
   assert.equal(m.contactErrors('05320000000', 'yok').email, 'Geçerli bir e-posta adresi girin.');
-  assert.match(m.KVKK_CONSENT_TEXT, /U-ETDS/);
+  assert.equal(m.KVKK_CONSENT_TEXT, undefined); // the box text moved to lib/legal-texts BUS_PASSENGER_NOTICE_TEXT
   assert.equal(m.BUS_PRIVACY_PATH, '/bus/yolcu-aydinlatma');
   assert.equal(m.passengerFullName(' Ayşe ', ' Yılmaz '), 'Ayşe Yılmaz');
   assert.equal(m.nameComplete('Ayşe', ''), false);

@@ -112,9 +112,11 @@ export function fitsType(t: Pick<Traveller, 'birthDate'>, type: PassengerType, t
 }
 
 /** List line: "Yetişkin · 34 yaş" from the birth date today; null without a birth date. */
-export function ageLine(t: Pick<Traveller, 'birthDate'>, today: string): string | null {
+/** tr: the screen's t() (DECISIONS-3112 9); without it the Turkish line. */
+export function ageLine(t: Pick<Traveller, 'birthDate'>, today: string,
+  tr: (text: string, values?: Record<string, string | number>) => string = (x, v) => x.replace(/\{(\w+)\}/g, (a, k: string) => (v && k in v ? String(v[k]) : a))): string | null {
   const age = ageOn(t.birthDate, today);
-  return age === null ? null : `${TYPE_LABEL[typeOfAge(age)]} · ${age} yaş`;
+  return age === null ? null : tr('{type} · {count} yaş', { type: tr(TYPE_LABEL[typeOfAge(age)]), count: age });
 }
 
 /** Customer-facing mask, same as the backends: TCKN "*******1234", passport "****5678". */

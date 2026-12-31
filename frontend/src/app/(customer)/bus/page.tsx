@@ -39,7 +39,7 @@ import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { normalizePromoCode, promoErrorMessage } from '@/lib/pricing';
 import {
   customerBusApi, busErrorMessage, seatRows, seatBlockedByGender, formatClock, formatMoney,
-  GENDER_LABEL, LAYOUT_LABEL, BUS_PRIVACY_PATH, KVKK_CONSENT_TEXT, SEAT_GENDER_CONFLICT_TEXT, contactErrors, nameComplete,
+  GENDER_LABEL, LAYOUT_LABEL, BUS_PRIVACY_PATH, SEAT_GENDER_CONFLICT_TEXT, contactErrors, nameComplete,
   passengerFullName, seatRuleText, saleInfoLines, NO_WITHDRAWAL_NOTE,
   type Gender, type SeatMap, type TripOffer,
 } from '@/lib/bus';
@@ -56,6 +56,9 @@ import {
 } from '@/lib/travellers';
 import { runAfterOrder } from '@/lib/travellers-api';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
+import { useT } from '@/lib/i18n-context';
+import { BUS_PASSENGER_NOTICE_TEXT } from '@/lib/legal-texts';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { departureDay, guardianErrors, guardianPayload, GENDER_FIRST_TEXT } from '@/lib/bus-guardian';
 import { BusGuardianFields } from '@/components/bus/BusGuardianFields';
 
@@ -84,6 +87,7 @@ interface BusFormDraft {
 
 function BusContent() {
   const router = useRouter();
+  const { t, lang } = useT();
   const { plan } = usePlan();
   const params = useSearchParams();
   const recent = useRecentSearches('bus');
@@ -121,12 +125,13 @@ function BusContent() {
   const [saveState, setSaveState] = useState<Record<number, SaveState>>({});
   const stateOf = (seatNo: number): SaveState => saveState[seatNo] ?? { chip: null, ticked: false };
   const chipIds = picked.map(p => stateOf(p.seatNo).chip?.id ?? null);
-  function pickTraveller(p: Picked, t: Traveller) {
-    if (stateOf(p.seatNo).chip?.id === t.id) { setSaveState(s => ({ ...s, [p.seatNo]: { chip: null, ticked: false } })); return; }
-    const patch = fillCard(p, t, BUS_SKIP);
-    const nat = patch.identityType === 'PASSPORT' ? NATIONALITIES.find(n => n.code === patch.nationality)?.name ?? '' : '';
+  function pickTraveller(p: Picked, tr: Traveller) {
+    if (stateOf(p.seatNo).chip?.id === tr.id) { setSaveState(s => ({ ...s, [p.seatNo]: { chip: null, ticked: false } })); return; }
+    const patch = fillCard(p, tr, BUS_SKIP);
+    const natName = patch.identityType === 'PASSPORT' ? NATIONALITIES.find(n => n.code === patch.nationality)?.name : undefined;
+    const nat = natName ? t(natName) : '';
     setPassenger(p.seatNo, { ...patch, nationalityQuery: nat });
-    setSaveState(s => ({ ...s, [p.seatNo]: { chip: t, ticked: false } }));
+    setSaveState(s => ({ ...s, [p.seatNo]: { chip: tr, ticked: false } }));
   }
   /** Checkbox under a card: save when not chip-filled, update when the chip's fields were changed, else none. */
   function checkMode(p: Picked): 'save' | 'update' | null {
@@ -339,7 +344,7 @@ function BusContent() {
       });
       // D114: save / update / mark the saved travellers after the order (201); a failure never blocks the order.
       const actions = afterOrderActions();
-      void runAfterOrder(actions).then(ok => { if (!ok) toast.info(SAVE_FAILED_TEXT); });
+      void runAfterOrder(actions).then(ok => { if (!ok) toast.info(t(SAVE_FAILED_TEXT)); });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (err) {
       setError(promoErrorMessage(err instanceof ApiError ? err.code : null) ?? busErrorMessage(err, 'Bilet alınamadı.'));
@@ -349,14 +354,14 @@ function BusContent() {
     }
   }
 
-  if (enabled === null) return <p className="text-sm text-on-surface-variant">Yükleniyor</p>;
+  if (enabled === null) return <p className="text-sm text-on-surface-variant">{t('Yükleniyor')}</p>;
   if (!enabled) {
     return (
       <div className="text-center py-16 space-y-2">
         <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl block">directions_bus</span>
-        <h1 className="text-lg font-semibold text-on-surface">Otobüs bileti yakında</h1>
-        <p className="text-sm text-on-surface-variant">Otobüs bileti satışı henüz açık değil.</p>
-        {error && <p className="text-sm text-error">{error}</p>}
+        <h1 className="text-lg font-semibold text-on-surface">{t('Otobüs bileti yakında')}</h1>
+        <p className="text-sm text-on-surface-variant">{t('Otobüs bileti satışı henüz açık değil.')}</p>
+        {error && <p className="text-sm text-error">{t(error)}</p>}
       </div>
     );
   }
@@ -370,24 +375,24 @@ function BusContent() {
   const nearestDay = busEmpty.kind === 'date' ? busEmpty.nearest : null;
   return (
     <div className="space-y-space-lg">
-      <h1 className="text-xl font-semibold text-on-surface tracking-tight">Otobüs bileti</h1>
+      <h1 className="text-xl font-semibold text-on-surface tracking-tight">{t('Otobüs bileti')}</h1>
       {planHint && <p className="text-sm text-on-surface-variant">{planHint}</p>}
       <form onSubmit={search} className="flex flex-wrap items-end gap-3">
-        <PlaceTypeahead label="Nereden" text={fromText} onTextChange={t => { touch(); setFromText(t); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder="Şehir"
+        <PlaceTypeahead label={t('Nereden')} text={fromText} onTextChange={v => { touch(); setFromText(v); }} onSelect={setFromSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')}
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <SwapPlacesButton onClick={swap} />
-        <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder="Şehir"
+        <PlaceTypeahead label={t('Nereye')} text={toText} onTextChange={v => { touch(); setToText(v); }} onSelect={setToSel} fetchOptions={fetchBusCityOptions} placeholder={t('Şehir')}
           labelClassName="text-[11px] text-on-surface-variant block mb-1" inputClassName="block rounded-lg bg-surface-container px-3 py-2 text-sm" />
         <DateField kind="travel" label={busDateLabel(k => params.get(k))} min={minDate} value={date} onChange={d => { touch(); setDate(d); }} />
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="w-full" />}
         <button type="submit" disabled={searching} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
-          {searching ? 'Aranıyor' : 'Sefer ara'}</button>
+          {searching ? t('Aranıyor') : t('Sefer ara')}</button>
       </form>
       <RecentSearches kind="bus" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
-      <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
+      <FormError message={error ? t(error) : error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
 
       {searched && (faresLoading || fares) && (
-        <FareStrip days={faresLoading ? null : fares} selected={searched.date} emptyText="Sefer yok"
+        <FareStrip days={faresLoading ? null : fares} selected={searched.date} emptyText={t('Sefer yok')}
           onSelect={d => { setDate(d); void runSearch(searched.from, searched.to, d, null, null, false, true); }} />
       )}
       {offers && offers.length > 0 && !searching && (
@@ -411,17 +416,17 @@ function BusContent() {
           <div key={`${o.tripId}-${o.fromSeq}-${o.toSeq}`}
             className={`bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-wrap items-center gap-4 ${selected?.tripId === o.tripId ? 'ring-2 ring-primary' : ''}`}>
             <div className="flex-1 min-w-[180px]">
-              <p className="font-semibold text-on-surface">{o.companyName ?? 'Otobüs firması'}</p>
+              <p className="font-semibold text-on-surface">{o.companyName ?? t('Otobüs firması')}</p>
               <p className="text-xs text-on-surface-variant">{o.busBrand} {o.busModel}, {LAYOUT_LABEL[o.layout]}</p>
             </div>
             <div>
-              <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title="ertesi gün" aria-label="ertesi gün" className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt))}</p>
+              <p className="num text-sm text-on-surface">{formatClock(o.departureAt)} - {formatClock(o.arrivalAt)}{arrivalDayOffset(o.departureAt, o.arrivalAt) > 0 && <sup title={t('ertesi gün')} aria-label={t('ertesi gün')} className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(o.departureAt, o.arrivalAt)}</sup>} · {durationText(travelMinutes(o.departureAt, o.arrivalAt))}</p>
               {terminalsLine(o) && <p className="text-xs text-on-surface-variant" data-testid="bus-terminals">{terminalsLine(o)}</p>}
             </div>
-            <p className="text-xs text-on-surface-variant">{o.availableSeats} boş koltuk</p>
+            <p className="text-xs text-on-surface-variant">{t('{count} boş koltuk', { count: o.availableSeats })}</p>
             {fromPlanner && arrivesAfterCheckIn(plan?.checkIn, o.departureAt, o.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="bus-next-day-night">{BUS_NEXT_DAY_TEXT}</p>}
-            <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency)}</p>
-            <button onClick={() => choose(o)} className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">Koltuk seç</button>
+            <p className="num-strong text-on-surface">{formatMoney(o.price, o.currency, lang)} <ApproxForeign amount={o.currency === 'TRY' ? o.price : null} /></p>
+            <button onClick={() => choose(o)} className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-on-secondary">{t('Koltuk seç')}</button>
             <BusRoute stops={o.stops} fromSeq={o.fromSeq} toSeq={o.toSeq} />
           </div>
         ))}
@@ -434,10 +439,10 @@ function BusContent() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
             <div className="flex items-center gap-3 text-xs text-on-surface-variant">
-              <span>Koltuk seçmeden önce cinsiyet:</span>
+              <span>{t('Koltuk seçmeden önce cinsiyet:')}</span>
               {(['MALE', 'FEMALE'] as Gender[]).map(g => (
                 <label key={g} className="flex items-center gap-1">
-                  <input type="radio" name="g" checked={defaultGender === g} onChange={() => setDefaultGender(g)} />{GENDER_LABEL[g]}
+                  <input type="radio" name="g" checked={defaultGender === g} onChange={() => setDefaultGender(g)} />{t(GENDER_LABEL[g])}
                 </label>
               ))}
             </div>
@@ -453,7 +458,7 @@ function BusContent() {
                           : isPicked ? 'bg-primary text-on-primary' : 'bg-surface-container hover:bg-surface-container-high text-on-surface';
                         return (
                           <button key={s.seatNo} disabled={!s.available} onClick={() => toggleSeat(s.seatNo)}
-                            aria-label={`Koltuk ${s.seatNo}`} aria-pressed={isPicked}
+                            aria-label={t('Koltuk {seat}', { seat: s.seatNo })} aria-pressed={isPicked}
                             className={`w-9 h-9 rounded-md text-xs font-medium ${color} ${conflicts.has(s.seatNo) ? 'ring-2 ring-error' : ''}`}>
                             {s.seatNo}
                           </button>
@@ -464,68 +469,70 @@ function BusContent() {
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-on-surface-variant">Dolu koltuklar: pembe kadın, mavi erkek.</p>
-            <p className="text-[11px] text-on-surface-variant" data-testid="bus-seat-rule">{seatRuleText(seatMap.allowMixedGenderNeighbours)}</p>
+            <p className="text-[11px] text-on-surface-variant">{t('Dolu koltuklar: pembe kadın, mavi erkek.')}</p>
+            <p className="text-[11px] text-on-surface-variant" data-testid="bus-seat-rule">{t(seatRuleText(seatMap.allowMixedGenderNeighbours))}</p>
           </div>
 
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-4 space-y-3">
-            <h2 className="font-semibold text-on-surface">Yolcular</h2>
-            {picked.length === 0 && <p className="text-sm text-on-surface-variant">Haritadan koltuk seçin.</p>}
+            <h2 className="font-semibold text-on-surface">{t('Yolcular')}</h2>
+            {picked.length === 0 && <p className="text-sm text-on-surface-variant">{t('Haritadan koltuk seçin.')}</p>}
             {picked.map((p, idx) => {
               const idErr = p.identityNumber.trim() ? identityError(p) : null;
               return (
               <div key={p.seatNo} className="flex flex-wrap items-center gap-2">
                 <TravellerChips travellers={saved} selectedId={stateOf(p.seatNo).chip?.id ?? null} disabledIds={usedElsewhere(chipIds, idx)}
-                  onPick={t => pickTraveller(p, t)} label={`Koltuk ${p.seatNo}`} />
-                <span className="num w-20 text-sm text-on-surface">Koltuk {p.seatNo}</span>
-                <input value={p.firstName} onChange={e => setPassenger(p.seatNo, { firstName: e.target.value })} placeholder="Ad" aria-label={`Koltuk ${p.seatNo} ad`} maxLength={74}
+                  onPick={tr => pickTraveller(p, tr)} label={t('Koltuk {seat}', { seat: p.seatNo })} />
+                <span className="num w-20 text-sm text-on-surface">{t('Koltuk {seat}', { seat: p.seatNo })}</span>
+                <input value={p.firstName} onChange={e => setPassenger(p.seatNo, { firstName: e.target.value })} placeholder={t('Ad')} aria-label={t('Koltuk {seat} ad', { seat: p.seatNo })} maxLength={74}
                   className="flex-1 min-w-[110px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                <input value={p.lastName} onChange={e => setPassenger(p.seatNo, { lastName: e.target.value })} placeholder="Soyad" aria-label={`Koltuk ${p.seatNo} soyad`} maxLength={74}
+                <input value={p.lastName} onChange={e => setPassenger(p.seatNo, { lastName: e.target.value })} placeholder={t('Soyad')} aria-label={t('Koltuk {seat} soyad', { seat: p.seatNo })} maxLength={74}
                   className="flex-1 min-w-[110px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                 {/* gender comes from the seat choice and stays locked; to change it, drop the seat and pick it again */}
-                <span className="text-sm text-on-surface-variant" aria-label={`Koltuk ${p.seatNo} cinsiyet`}>{GENDER_LABEL[p.gender]}</span>
-                {conflicts.has(p.seatNo) && <span className="w-full pl-16 text-xs text-error">{SEAT_GENDER_CONFLICT_TEXT}</span>}
+                <span className="text-sm text-on-surface-variant" aria-label={t('Koltuk {seat} cinsiyet', { seat: p.seatNo })}>{t(GENDER_LABEL[p.gender])}</span>
+                {conflicts.has(p.seatNo) && <span className="w-full pl-16 text-xs text-error">{t(SEAT_GENDER_CONFLICT_TEXT)}</span>}
                 <div className="w-full flex flex-wrap items-center gap-2 pl-16">
                   {p.identityType === 'TCKN' ? (
-                    <input value={p.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="T.C. Kimlik No"
-                      aria-label={`Koltuk ${p.seatNo} T.C. Kimlik No`} {...fieldErrorProps(`bus-id-err-${p.seatNo}`, idErr)}
+                    <input value={p.identityNumber} inputMode="numeric" autoComplete="off" maxLength={11} placeholder={t('T.C. Kimlik No')}
+                      aria-label={t('Koltuk {seat} T.C. Kimlik No', { seat: p.seatNo })} {...fieldErrorProps(`bus-id-err-${p.seatNo}`, idErr)}
                       onChange={e => setPassenger(p.seatNo, { identityNumber: e.target.value.replace(/\D/g, '') })}
                       className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                   ) : (
                     <>
-                      <input value={p.identityNumber} autoComplete="off" maxLength={20} placeholder="Pasaport No"
-                        aria-label={`Koltuk ${p.seatNo} Pasaport No`} {...fieldErrorProps(`bus-id-err-${p.seatNo}`, idErr)}
+                      <input value={p.identityNumber} autoComplete="off" maxLength={20} placeholder={t('Pasaport No')}
+                        aria-label={t('Koltuk {seat} Pasaport No', { seat: p.seatNo })} {...fieldErrorProps(`bus-id-err-${p.seatNo}`, idErr)}
                         onChange={e => setPassenger(p.seatNo, { identityNumber: e.target.value })}
                         className="min-w-[140px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
-                      <input value={p.nationalityQuery} list={`nat-${p.seatNo}`} placeholder="Uyruk ara" autoComplete="off"
-                        aria-label={`Koltuk ${p.seatNo} Uyruk`}
+                      <input value={p.nationalityQuery} list={`nat-${p.seatNo}`} placeholder={t('Uyruk ara')} autoComplete="off"
+                        aria-label={t('Koltuk {seat} Uyruk', { seat: p.seatNo })}
                         onChange={e => {
                           const q = e.target.value;
-                          const hit = filterNationalities(q).find(n => n.name.toLocaleLowerCase('tr') === q.trim().toLocaleLowerCase('tr'));
+                          // the list shows t(name): match the shown name (English) or the Turkish one
+                          const want = q.trim().toLocaleLowerCase(lang);
+                          const hit = NATIONALITIES.find(n => t(n.name).toLocaleLowerCase(lang) === want || n.name.toLocaleLowerCase('tr') === want);
                           setPassenger(p.seatNo, { nationalityQuery: q, nationality: hit ? hit.code : '' });
                         }}
                         className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                       <datalist id={`nat-${p.seatNo}`}>
-                        {(p.nationalityQuery ? filterNationalities(p.nationalityQuery) : NATIONALITIES).map(n => <option key={n.code} value={n.name} />)}
+                        {(p.nationalityQuery ? filterNationalities(p.nationalityQuery, t) : NATIONALITIES).map(n => <option key={n.code} value={t(n.name)} />)}
                       </datalist>
                     </>
                   )}
                   <label className="flex items-center gap-1 text-xs text-on-surface-variant">
                     <input type="checkbox" checked={p.identityType === 'PASSPORT'}
                       onChange={e => setPassenger(p.seatNo, { identityType: e.target.checked ? 'PASSPORT' : 'TCKN', identityNumber: '', nationality: '', nationalityQuery: '' })} />
-                    T.C. vatandaşı değilim
+                    {t('T.C. vatandaşı değilim')}
                   </label>
                   <label className="flex items-center gap-1 text-xs text-on-surface-variant">
                     <input type="checkbox" checked={p.disabled} onChange={e => setPassenger(p.seatNo, { disabled: e.target.checked })} />
-                    Engelli yolcu
+                    {t('Engelli yolcu')}
                   </label>
                 </div>
-                {idErr && <p id={`bus-id-err-${p.seatNo}`} role="alert" className="w-full pl-16 text-xs text-error">{idErr}</p>}
+                {idErr && <p id={`bus-id-err-${p.seatNo}`} role="alert" className="w-full pl-16 text-xs text-error">{t(idErr)}</p>}
                 <BusGuardianFields p={p} all={picked} day={tripDay} showErrors={false} onChange={patch => setPassenger(p.seatNo, patch)} />
-                {duplicateAt === idx && <p className="w-full pl-16 text-xs text-error">Aynı kimlik bilgisi başka bir yolcuda var.</p>}
+                {duplicateAt === idx && <p className="w-full pl-16 text-xs text-error">{t('Aynı kimlik bilgisi başka bir yolcuda var.')}</p>}
                 {checkMode(p) && (
                   <div className="w-full pl-16">
-                    <SaveTravellerCheck mode={checkMode(p) ?? 'save'} checked={stateOf(p.seatNo).ticked} label={`Koltuk ${p.seatNo}`}
+                    <SaveTravellerCheck mode={checkMode(p) ?? 'save'} checked={stateOf(p.seatNo).ticked} label={t('Koltuk {seat}', { seat: p.seatNo })}
                       onChange={on => setSaveState(s => ({ ...s, [p.seatNo]: { ...(s[p.seatNo] ?? { chip: null, ticked: false }), ticked: on } }))} />
                   </div>
                 )}
@@ -534,21 +541,21 @@ function BusContent() {
             })}
             {picked.length > 0 && (
               <div className="space-y-2 border-t border-outline-variant pt-3">
-                <h3 className="text-sm font-semibold text-on-surface">İletişim bilgileri</h3>
+                <h3 className="text-sm font-semibold text-on-surface">{t('İletişim bilgileri')}</h3>
                 <div className="flex flex-wrap gap-2">
                   <input value={contactPhone} onChange={e => setContactPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel"
-                    placeholder="Telefon" aria-label="İletişim telefonu" maxLength={30}
+                    placeholder={t('Telefon')} aria-label={t('İletişim telefonu')} maxLength={30}
                     className="flex-1 min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                   <input value={email} onChange={e => setContactEmail(e.target.value)} type="email" autoComplete="email"
-                    placeholder="E-posta" aria-label="İletişim e-postası" maxLength={200}
+                    placeholder={t('E-posta')} aria-label={t('İletişim e-postası')} maxLength={200}
                     className="flex-1 min-w-[180px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
                 </div>
-                {contactPhone.trim() && contactErr.phone && <p role="alert" className="text-xs text-error">{contactErr.phone}</p>}
-                {email.trim() && contactErr.email && <p role="alert" className="text-xs text-error">{contactErr.email}</p>}
+                {contactPhone.trim() && contactErr.phone && <p role="alert" className="text-xs text-error">{t(contactErr.phone)}</p>}
+                {email.trim() && contactErr.email && <p role="alert" className="text-xs text-error">{t(contactErr.email)}</p>}
                 <label className="flex items-start gap-2 text-sm text-on-surface-variant">
                   <input type="checkbox" className="mt-0.5" checked={kvkkConsent} onChange={e => setKvkkConsent(e.target.checked)} />
-                  <span>{KVKK_CONSENT_TEXT}{' '}
-                    <Link href={BUS_PRIVACY_PATH} target="_blank" className="text-primary underline">Yolcu aydınlatma metni</Link>
+                  <span>{t(BUS_PASSENGER_NOTICE_TEXT)}{' '}
+                    <Link href={BUS_PRIVACY_PATH} target="_blank" className="text-primary underline">{t('Yolcu aydınlatma metni')}</Link>
                   </span>
                 </label>
               </div>
@@ -557,14 +564,14 @@ function BusContent() {
               currency={selected.currency} code={promoCode} onCodeChange={setPromoCode} />
             {picked.length > 0 && (
               <div className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant space-y-1" data-testid="bus-pre-contract">
-                {saleInfoLines(seatMap.saleInfo).map(l => <p key={l}>{l}</p>)}
-                <p>Bilet fiyatlarına vergiler dahildir.</p>
+                {saleInfoLines(seatMap.saleInfo, t).map(l => <p key={l}>{l}</p>)}
+                <p>{t('Bilet fiyatlarına vergiler dahildir.')}</p>
                 {platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`) && <p>{platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`)}</p>}
-                <p>{NO_WITHDRAWAL_NOTE}</p>
+                <p>{t(NO_WITHDRAWAL_NOTE)}</p>
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <span className="num-strong text-on-surface">{formatMoney(total, selected.currency)}</span>
+              <span className="num-strong text-on-surface">{formatMoney(total, selected.currency, lang)} <ApproxForeign amount={selected.currency === 'TRY' ? total : null} /></span>
               <div className="flex flex-wrap items-center gap-2">
               <AddToCartButton disabled={!ready || buying} onGuest={keepDraft} onAdded={() => {
                 dropFormDraft(busDraftKey(selected));
@@ -583,7 +590,7 @@ function BusContent() {
                 },
               })} />
               <button onClick={buy} disabled={!ready || buying} className={OUTLINE_BUTTON}>
-                {buying ? 'İşleniyor' : 'Satın al'}</button>
+                {buying ? t('İşleniyor') : t('Satın al')}</button>
               </div>
             </div>
           </div>

@@ -288,15 +288,16 @@ export interface BusETicket {
 }
 
 /** Seller and carrier lines of the e-ticket (md. 36/3): agent name/title, address, F1, tax; carrier and its authorization. */
-export function eTicketPartyLines(t: BusETicket): string[] {
+export function eTicketPartyLines(t: BusETicket,
+  tr: (text: string, values?: Record<string, string | number>) => string = fillIn): string[] {
   const s = t.sale;
-  const out = [...saleInfoLines(s)];
+  const out = [...saleInfoLines(s, tr)];
   if (s?.carrierAddress) {
-    const at = out.findIndex(l => l.startsWith('Taşıyıcı:'));
-    out.splice(at + 1, 0, `Taşıyıcı adresi: ${s.carrierAddress}`);
+    const at = out.findIndex(l => l.startsWith(tr('Taşıyıcı: {name}', { name: '' })));
+    out.splice(at + 1, 0, tr('Taşıyıcı adresi: {address}', { address: s.carrierAddress }));
   }
-  if (s?.agentAddress) out.push(`Acente adresi: ${s.agentAddress}`);
-  if (t.agentTaxNumber) out.push(`Acente vergi: ${t.agentTaxOffice ? `${t.agentTaxOffice} ` : ''}${t.agentTaxNumber}`);
+  if (s?.agentAddress) out.push(tr('Acente adresi: {address}', { address: s.agentAddress }));
+  if (t.agentTaxNumber) out.push(tr('Acente vergi: {number}', { number: `${t.agentTaxOffice ? `${t.agentTaxOffice} ` : ''}${t.agentTaxNumber}` }));
   return out;
 }
 
@@ -349,10 +350,8 @@ export function seatRuleText(allowMixedGenderNeighbours: boolean | undefined): s
 }
 export const SEAT_GENDER_CONFLICT_TEXT = 'Firma kuralı: yan koltukta farklı cinsiyetten yolcu var. Başka koltuk seçin.';
 
-/** Section 3.2: KVKK consent next to the passenger form; the link opens the bus passenger privacy notice. */
+/** Section 3.2: the passenger notice box (BUS_PASSENGER_NOTICE_TEXT, lib/legal-texts); the link opens the privacy notice. */
 export const BUS_PRIVACY_PATH = '/bus/yolcu-aydinlatma';
-export const KVKK_CONSENT_TEXT =
-  'Yolcu bilgilerinin bilet düzenlenmesi ve otobüs firmasının U-ETDS bildirimi için firmaya aktarılmasını kabul ediyorum.';
 export const KVKK_CONSENT_ERROR = 'Devam etmek için yolcu bilgileri aydınlatma metnini onaylayın.';
 
 /** Mirrors bus-service PassengerContact: Turkish error per field, empty object when valid. */
@@ -377,26 +376,42 @@ export function nameComplete(firstName: string, lastName: string): boolean {
 /** Section 6.1: the missing withdrawal right; the cancellation rule comes from GET /api/cancellation-policies (lib/cancellation). */
 export const NO_WITHDRAWAL_NOTE = 'Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.';
 
-/** Section 6.1 lines: carrier with authorization, seller (agent) with MERSİS. Lines with unknown data are left out. */
-export function saleInfoLines(i: BusSaleInfo | null | undefined): string[] {
+/**
+ * Section 6.1 lines: carrier with authorization, seller (agent) with MERSİS. Lines with unknown data are left out.
+ * tr: the screen's t() (DECISIONS-3112 9); without it the Turkish whole sentences are filled in.
+ */
+export function saleInfoLines(i: BusSaleInfo | null | undefined,
+  tr: (text: string, values?: Record<string, string | number>) => string = fillIn): string[] {
   if (!i) return [];
   const out: string[] = [];
   if (i.carrierName) {
-    const auth = i.carrierAuthorizationNumber
-      ? `, yetki belgesi ${i.carrierAuthorizationType ? `${i.carrierAuthorizationType} ` : ''}${i.carrierAuthorizationNumber}` : '';
-    out.push(`Taşıyıcı: ${i.carrierName}${auth}`);
+    const name = i.carrierName;
+    if (!i.carrierAuthorizationNumber) out.push(tr('Taşıyıcı: {name}', { name }));
+    else out.push(tr('Taşıyıcı: {name}, yetki belgesi {number}', {
+      name, number: `${i.carrierAuthorizationType ? `${i.carrierAuthorizationType} ` : ''}${i.carrierAuthorizationNumber}` }));
   }
   if (i.agentTradeName) {
-    out.push(`Satıcı: ${i.agentTradeName}${i.agentMersisNumber ? `, MERSİS ${i.agentMersisNumber}` : ''}`
-      + `${i.agentAuthorizationNumber ? `, acente yetki belgesi ${i.agentAuthorizationNumber}` : ''}`);
+    const name = i.agentTradeName;
+    const mersis = i.agentMersisNumber ?? '';
+    const auth = i.agentAuthorizationNumber ?? '';
+    if (mersis && auth) out.push(tr('Satıcı: {name}, MERSİS {mersis}, acente yetki belgesi {number}', { name, mersis, number: auth }));
+    else if (mersis) out.push(tr('Satıcı: {name}, MERSİS {mersis}', { name, mersis }));
+    else if (auth) out.push(tr('Satıcı: {name}, acente yetki belgesi {number}', { name, number: auth }));
+    else out.push(tr('Satıcı: {name}', { name }));
   }
   return out;
 }
 
-export function formatTripTime(iso: string | null | undefined): string {
+function fillIn(text: string, values?: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (all, k: string) => (values && k in values ? String(values[k]) : all));
+}
+
+/** lang 'en' (DECISIONS-3112 9): en-GB "31/12/2026 14:30"; Turkish "31.12.2026 14:30". */
+export function formatTripTime(iso: string | null | undefined, lang: 'tr' | 'en' = 'tr'): string {
   if (!iso) return '';
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-  return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}` : iso;
+  const sep = lang === 'en' ? '/' : '.';
+  return m ? `${m[3]}${sep}${m[2]}${sep}${m[1]} ${m[4]}:${m[5]}` : iso;
 }
 
 export function formatClock(iso: string | null | undefined): string {
@@ -405,8 +420,13 @@ export function formatClock(iso: string | null | undefined): string {
 }
 
 /** Turkish lira style amount, no Intl dependency so tests are locale independent. "850,00 TL", not "850.00 TRY" (F72). */
-export function formatMoney(amount: number, currency = 'TRY'): string {
+export function formatMoney(amount: number, currency = 'TRY', lang: 'tr' | 'en' = 'tr'): string {
   const [int, dec] = (Math.round(amount * 100) / 100).toFixed(2).split('.');
+  if (lang === 'en') {
+    // glossary: en-GB numbers, the lira sign first ("₺2,400.50")
+    const g = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return currency === 'TRY' ? `₺${g}.${dec}` : `${g}.${dec} ${currency}`;
+  }
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${grouped},${dec} ${currency === 'TRY' ? 'TL' : currency}`;
 }

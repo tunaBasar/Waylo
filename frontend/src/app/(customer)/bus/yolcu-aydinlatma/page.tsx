@@ -1,8 +1,10 @@
-/** Bus passenger privacy notice (BUS-COMPLIANCE-CONTRACT.md section 3.2), linked from the KVKK consent checkbox. */
+/** Bus passenger privacy notice (BUS-COMPLIANCE-CONTRACT.md section 3.2), linked from the KVKK consent checkbox. Turkish only (9.4). */
+import { TurkishBindingNote } from '@/components/bus/TurkishBindingNote';
 
 export default function BusPassengerPrivacyPage() {
   return (
-    <article className="max-w-2xl space-y-4 text-sm text-on-surface">
+    <article lang="tr" className="max-w-2xl space-y-4 text-sm text-on-surface">
+      <TurkishBindingNote />
       <h1 className="text-xl font-semibold tracking-tight">Otobüs yolcu aydınlatma metni</h1>
       <p>
         Otobüs bileti satın alırken girdiğiniz yolcu bilgileri 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)
