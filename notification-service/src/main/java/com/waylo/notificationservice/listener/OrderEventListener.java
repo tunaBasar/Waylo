@@ -476,7 +476,7 @@ public class OrderEventListener {
         String reason = e.getCancelReason() != null && !e.getCancelReason().isBlank() ? ReadyText.of(e.getCancelReason(), t) : null;
         String head = itemSubject != null
                 ? itemSubject + ". " + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n" + CountWords.of(e.getItems().get(0).description(), t) + "\n"
-                + t.t("Siparişinizin diğer kalemleri geçerli.") + "\n"
+                + t.t("Siparişinizdeki diğer hizmetler geçerli.") + "\n"
                 + (reason != null ? reason + "\n" : "")
                 : e.getCancelReason() != null && !e.getCancelReason().isBlank()
                 ? (t.english() ? reason : e.getCancelReason()) + "\n" + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n"
@@ -490,7 +490,7 @@ public class OrderEventListener {
                                 "code", e.getOpenTicketCode()));
         return head
                 + (refunded ? java.util.Objects.requireNonNullElse(SplitRefundTexts.ownerLine(e, t), refundDoneText(e.getRefundAmount(), e.getCurrency(), t))
-                        : e.getOpenTicketCode() != null ? t.t("Para iadesi yapılmaz.") : t.t("İptal koşulları gereği iade yapılmayacaktır."))
+                        : e.getOpenTicketCode() != null ? t.t("Para iadesi yapılmaz.") : t.t("İptal koşulu gereği iade yapılmaz."))
                 + openTicket;
     }
 

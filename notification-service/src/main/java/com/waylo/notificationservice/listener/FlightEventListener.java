@@ -115,7 +115,7 @@ public class FlightEventListener {
         notificationService.send(new NotificationRequest(
                 customerId, bookingId, NotificationType.EMAIL, recipient,
                 t.t("Uçuşunuz iptal edildi"),
-                t.t("Merhaba, {flight} numaralı uçuşunuz iptal edildi. {item} numaralı sipariş kaleminiz bu iptalden etkilendi.",
+                t.t("Merhaba, {flight} numaralı uçuşunuz iptal edildi. Siparişinizdeki {item} numaralı hizmet bu iptalden etkilendi.",
                         "flight", flightNumber, "item", bookingId), t.stored()));
     }
 

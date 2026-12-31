@@ -52,7 +52,7 @@ public class VoucherRedemptionService {
     private final com.waylo.packagebookingservice.client.CarRentalPickupClient carPickupClient;
 
     /** DECISIONS-3112 1.1: the scan answer of a CAR item, whose money opens with the return record. */
-    public static final String CAR_PICKUP_NOTICE = "Araç teslim edildi. Ödemeniz araç dönünce açılır.";
+    public static final String CAR_PICKUP_NOTICE = "Araç teslim edildi. Ödemeniz, aracın dönüşü kaydedilince size aktarılır.";
 
     public VoucherRedemptionService(VoucherRepository voucherRepository, OrderItemRepository orderItemRepository,
                                     PaymentEscrowClient paymentEscrowClient, AuthAccessClient authAccessClient,

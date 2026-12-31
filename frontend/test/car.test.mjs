@@ -78,7 +78,7 @@ test('errorToMessage NO_VEHICLE_AVAILABLE', () => {
 test('errorToMessage DRIVER_TOO_YOUNG', () => {
   assert.strictEqual(
     m.errorToMessage('DRIVER_TOO_YOUNG', 'fallback'),
-    'Şoför yaş min gerekliliği karşılanmıyor.',
+    'Sürücü bu araç için gereken en düşük yaşta değil.',
   );
 });
 

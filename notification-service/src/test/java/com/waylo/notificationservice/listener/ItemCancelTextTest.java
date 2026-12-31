@@ -41,7 +41,7 @@ class ItemCancelTextTest {
     @Test
     void nonRefundableItemCancel_saysNoRefund() {
         String body = OrderEventListener.refundBody(cancelled(true, "HOTEL", "0.00"));
-        assertThat(body).startsWith("Otel rezervasyonunuz iptal edildi.").contains("iade yapılmayacaktır");
+        assertThat(body).startsWith("Otel rezervasyonunuz iptal edildi.").contains("iade yapılmaz");
     }
 
     @Test

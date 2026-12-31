@@ -16,15 +16,15 @@ export function validateReview(score: number, text: string, t: TFn = trT): strin
   return null;
 }
 
-export const reviewWhenHint = (t: TFn = trT) => t('Konaklamanız tamamlanıp çıkışınız (check-out) kaydedildikten sonra yorum yapabilirsiniz.');
+export const reviewWhenHint = (t: TFn = trT) => t('Konaklamanız tamamlanıp çıkışınız (check-out) kaydedildikten sonra değerlendirme yapabilirsiniz.');
 export const REVIEW_WHEN_HINT = reviewWhenHint(trT);
 
 const reviewReasons = (t: TFn): Record<string, string> => ({
   REVIEW_NOT_CHECKED_OUT: `${t('Bu konaklama için çıkışınız (check-out) henüz kaydedilmedi.')} ${reviewWhenHint(t)}`,
-  REVIEW_NOT_CHECKED_IN: t('Bu konaklama için giriş (check-in) kaydedilmediği için yorum yapılamıyor.'),
-  REVIEW_CANCELLED_OR_NO_SHOW: t('İptal edilen veya gelinmeyen konaklamalar için yorum yapılamaz.'),
-  REVIEW_ORDER_NOT_CONFIRMED: t('Siparişiniz onaylanmadığı için yorum yapılamıyor.'),
-  ORG_MEMBER_CANNOT_REVIEW: t('Bu otelin işletmesinde çalışan hesaplar otele yorum yapamaz.'),
+  REVIEW_NOT_CHECKED_IN: t('Bu konaklama için giriş (check-in) kaydedilmediği için değerlendirme yapılamıyor.'),
+  REVIEW_CANCELLED_OR_NO_SHOW: t('İptal edilen veya gelinmeyen konaklamalar değerlendirilemez.'),
+  REVIEW_ORDER_NOT_CONFIRMED: t('Siparişiniz onaylanmadığı için değerlendirme yapılamıyor.'),
+  ORG_MEMBER_CANNOT_REVIEW: t('Bu otelin işletmesinde çalışan hesaplar otele değerlendirme yapamaz.'),
 });
 
 /** Turkish message for a review submission error. Unknown codes fall back to the given text. */

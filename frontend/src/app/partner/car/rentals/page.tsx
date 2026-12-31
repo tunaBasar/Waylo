@@ -68,7 +68,7 @@ export default function RentalsPage() {
 
       {overdue > 0 && (
         <p role="status" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">
-          <span className="num">{overdue}</span> kiralamanın dönüş onayı bekliyor. Dönüşü kaydettiğinizde ödemeniz açılır.
+          <span className="num">{overdue}</span> kiralamanın dönüş onayı bekliyor. Dönüşü kaydettiğinizde ödemeniz size aktarılır.
         </p>
       )}
 

@@ -128,7 +128,7 @@ class OrderEventListenerTest {
 
         ArgumentCaptor<NotificationRequest> c = ArgumentCaptor.forClass(NotificationRequest.class);
         verify(notifications, times(2)).send(c.capture());
-        assertThat(c.getAllValues().get(0).body()).contains("iade yapılmayacaktır");
+        assertThat(c.getAllValues().get(0).body()).contains("iade yapılmaz");
     }
 
     @Test

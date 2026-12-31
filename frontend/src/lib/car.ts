@@ -384,7 +384,7 @@ export function errorToMessage(err: unknown, fallback: string, t: TFn = trT): st
     case 'NO_VEHICLE_AVAILABLE':
       return t('Seçilen tarihlerde müsait araç bulunamadı.');
     case 'DRIVER_TOO_YOUNG':
-      return t('Şoför yaş min gerekliliği karşılanmıyor.');
+      return t('Sürücü bu araç için gereken en düşük yaşta değil.');
     case 'OUTSIDE_BRANCH_HOURS':
       return t('Seçilen saat şube çalışma saatleri dışında.');
     case 'INVALID_TIME':

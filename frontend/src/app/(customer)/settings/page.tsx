@@ -105,7 +105,7 @@ export default function SettingsPage() {
       } else if (error instanceof ApiError) {
         setEmailError(t(error.message));
       } else {
-        setEmailError(t('E-posta değiştirilirken bir hata oluştu'));
+        setEmailError(t('E-posta adresiniz değiştirilemedi. Lütfen tekrar deneyin.'));
       }
     } finally {
       setChangingEmail(false);

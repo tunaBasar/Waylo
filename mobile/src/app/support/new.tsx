@@ -106,7 +106,7 @@ function NewOrderCase({ orderId }: { orderId: string }) {
           <>
             <Text style={accountStyles.meta}>{t('Sipariş #{orderNo}', { orderNo: o.id.slice(0, 8) })}</Text>
             {(o.items ?? []).length > 0 ? (
-              <Section title={t('Kalem (isteğe bağlı)')}>
+              <Section title={t('Hizmet (isteğe bağlı)')}>
                 {(o.items ?? []).map((i) => {
                   const selected = itemId === i.id;
                   return (

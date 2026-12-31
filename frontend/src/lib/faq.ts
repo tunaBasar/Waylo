@@ -17,7 +17,7 @@ export const faqGroups = (t: TFn = trT): FaqGroup[] => [
       { q: t('Biletim ve QR kodum nerede?'), a: t('Ödeme tamamlanınca siparişiniz onaylanır. QR kodunuz Seyahatlerim sayfasında, onay e-postasında da sipariş bilgileriniz yer alır.') },
       { q: t('Aynı sepette otel, uçuş, araç ve otobüs alabilir miyim?'), a: t('Evet. Sepete farklı türden ürünler ekleyip tek siparişte satın alabilirsiniz. Sepetteki ürünlerin para birimi aynı olmalıdır.') },
       { q: t('Uçuş için online check-in ne zaman açılır?'), a: t('Waylo\'nun kendi uçuşlarında check-in uçuştan 24 saat önce açılır ve 1 saat önce kapanır. Check-in yaptığınız uçuşu artık iptal edemezsiniz. Havayolundan alınan biletlerde check-in işlemini havayolunun sitesinden yaparsınız.') },
-      { q: t('Seçtiğim fiyat ne kadar süre geçerli?'), a: t('Teklif ve rezervasyon tutmaları kısa süre geçerlidir. Teklif sayfasındaki geri sayım bitince aramayı yenilemeniz gerekir.') },
+      { q: t('Seçtiğim fiyat ne kadar süre geçerli?'), a: t('Teklifler ve sizin için ayrılan yerler kısa süre geçerlidir. Teklif sayfasındaki geri sayım bitince aramayı yenilemeniz gerekir.') },
     ],
   },
   {
@@ -34,8 +34,8 @@ export const faqGroups = (t: TFn = trT): FaqGroup[] => [
   {
     id: 'odeme', title: t('Ödeme'),
     items: [
-      { q: t('Nasıl ödeme yaparım?'), a: t('Siparişinizi oluşturduktan sonra ödeme adımında kartınızla ödersiniz. Ödemeniz, hizmet kullanılana kadar güvence altında tutulur.') },
-      { q: t('Arkadaşlarımla ödemeyi nasıl bölüşürüm?'), a: t('Ödeme bekleyen bir siparişi arkadaşlarınızla bölebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.') },
+      { q: t('Nasıl ödeme yaparım?'), a: t('Siparişinizi oluşturduktan sonra ödeme adımında kartınızla ödersiniz. Ödemeniz hizmet kullanılana kadar Waylo\'da bekler, sonra hizmeti sağlayan firmaya aktarılır.') },
+      { q: t('Arkadaşlarımla ödemeyi nasıl bölüşürüm?'), a: t('Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.') },
       { q: t('Herkes süre içinde ödemezse ne olur?'), a: t('Süre dolduğunda ödeme tamamlanmamışsa sipariş iptal edilir ve yapılan her ödeme iade edilir.') },
       { q: t('Promosyon kodunu nereye yazarım?'), a: t('Kodu sepette ya da ürün kartındaki promosyon alanına yazarsınız. Kod geçerliyse indirim ödenecek tutara yansır.') },
     ],

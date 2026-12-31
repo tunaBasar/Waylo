@@ -129,7 +129,7 @@ class VoucherRedemptionServiceTest {
         verify(payment, never()).release(any());
         verify(publisher, never()).publishOrderItemRedeemed(any());
         assertThat(r.amountReleased()).isNull();
-        assertThat(r.notice()).isEqualTo("Araç teslim edildi. Ödemeniz araç dönünce açılır.");
+        assertThat(r.notice()).isEqualTo("Araç teslim edildi. Ödemeniz, aracın dönüşü kaydedilince size aktarılır.");
         assertThat(r.rentalId()).isEqualTo(item.getFulfillmentRef());
         assertThat(item.getPickedUpAt()).isNotNull();
         assertThat(voucher.getStatus()).isEqualTo(VoucherStatus.REDEEMED);

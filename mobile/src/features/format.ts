@@ -40,7 +40,7 @@ const orderStatuses = (t: TFn): Record<string, string> => ({
 });
 export const ORDER_STATUS_TR: Record<string, string> = orderStatuses(trT);
 
-const orderExpiredNote = (t: TFn) => t('Ödeme süresi içinde tamamlanmadığı için rezervasyon tutmaları sona erdi. Ödeme yapılamaz, lütfen yeniden arama yapın.');
+const orderExpiredNote = (t: TFn) => t('Ödeme süresi içinde tamamlanmadığı için sizin için ayrılan yerler bırakıldı. Bu sipariş artık ödenemez, lütfen yeniden arama yapın.');
 export const ORDER_EXPIRED_NOTE = orderExpiredNote(trT);
 
 /** Known statuses get a Turkish label, unknown future ones show raw in a neutral badge. */

@@ -29,7 +29,7 @@ export interface PriceAlertRequest {
 
 export const priceAlertButtonLabel = (t: TFn = trT) => t('Fiyat alarmı kur');
 export const PRICE_ALERT_BUTTON_LABEL = priceAlertButtonLabel();
-export const priceAlertsEmptyText = (t: TFn = trT) => t('Henüz fiyat alarminiz yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.');
+export const priceAlertsEmptyText = (t: TFn = trT) => t('Henüz fiyat alarmınız yok. Uçuş veya otobüs aramasının altından kurabilirsiniz.');
 export const PRICE_ALERTS_EMPTY_TEXT = priceAlertsEmptyText();
 export const priceAlertFailedText = (t: TFn = trT) => t('Fiyat alarmı kurulamadı. Tekrar deneyin.');
 export const PRICE_ALERT_FAILED_TEXT = priceAlertFailedText();
@@ -55,8 +55,8 @@ export function alertRequestFromBusSearch(s: { fromCity: string; toCity: string;
 /** Text under the button after a create call: 201 / 200 or the backend error code. */
 export function createResultText(result: number | string | null | undefined, t: TFn = trT): string {
   if (result === 201) return t('Fiyat alarmı kuruldu. Fiyat düşerse bildirim gelir.');
-  if (result === 200) return t('Bu arama için alarminiz zaten var.');
-  if (result === 'PRICE_ALERT_LIMIT') return t('En fazla 10 aktif fiyat alarminiz olabilir.');
+  if (result === 200) return t('Bu arama için alarmınız zaten var.');
+  if (result === 'PRICE_ALERT_LIMIT') return t('En fazla 10 aktif fiyat alarmınız olabilir.');
   if (result === 'PRICE_ALERT_INVALID') return t('Bu arama için alarm kurulamaz. Tarih ve yolcu sayısını kontrol edin.');
   return priceAlertFailedText(t);
 }

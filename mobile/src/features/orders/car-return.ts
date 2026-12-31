@@ -62,7 +62,7 @@ export interface CarMoney {
 }
 
 export const CHARGES_NOTICE = 'Bu tutarları Waylo tahsil etmez, depozitonuzdan firma düşer.';
-export const PICKUP_NOTICE = 'Araç teslim edildi. Ödemeniz araç dönünce açılır.';
+export const PICKUP_NOTICE = 'Araç teslim edildi. Ödemeniz, aracın dönüşü kaydedilince size aktarılır.';
 export const OBJECTION_TOPIC = 'Araç iadesi ve hasar';
 export const MAX_RETURN_PHOTOS = 8;
 
@@ -89,9 +89,9 @@ export const CONDITION_LABEL: Record<ReturnCondition, string> = {
 };
 
 export const MONEY_LABEL: Record<CarMoneyState, string> = {
-  HELD_UNTIL_RETURN: 'Araç dönünce açılır',
-  RELEASING: 'Para açılıyor',
-  RELEASED: 'Ödeme açıldı',
+  HELD_UNTIL_RETURN: 'Ödeme araç dönüşüne kadar bekler',
+  RELEASING: 'Ödeme firmaya aktarılıyor',
+  RELEASED: 'Ödeme firmaya aktarıldı',
   REFUNDED: 'İade edildi',
   CANCELLED: 'İptal edildi',
 };

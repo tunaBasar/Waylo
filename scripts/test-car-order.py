@@ -582,7 +582,7 @@ def main():
         check('car redeem keeps the money held (no amountReleased)',
               redeem2_data.get('amountReleased') is None, redeem2_data)
         check('car redeem says the money opens at the return',
-              redeem2_data.get('notice') == 'Araç teslim edildi. Ödemeniz araç dönünce açılır.', redeem2_data)
+              redeem2_data.get('notice') == 'Araç teslim edildi. Ödemeniz, aracın dönüşü kaydedilince size aktarılır.', redeem2_data)
         item_id = redeem2_data.get('orderItemId')
         check('escrow still HELD after the car scan',
               psql('payment_db', f"SELECT status FROM escrow_items WHERE order_item_id='{item_id}'") == 'HELD')

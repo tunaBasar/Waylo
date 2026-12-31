@@ -149,7 +149,7 @@ def part_pickup_and_cancel(f):
     s, ans = f.scan(oid, item)
     check('1.1 scan 200 without amountReleased', s == 200 and ans.get('amountReleased') is None, ans)
     check('1.1 scan answer says the money opens at the return',
-          ans.get('notice') == 'Araç teslim edildi. Ödemeniz araç dönünce açılır.', ans.get('notice'))
+          ans.get('notice') == 'Araç teslim edildi. Ödemeniz, aracın dönüşü kaydedilince size aktarılır.', ans.get('notice'))
     check('1.1 escrow still HELD after the scan', escrow(item) == 'HELD', escrow(item))
     rental = f.rental(item)
     check('1.1 rental is marked picked up', psql('car_rental_db', f"SELECT picked_up_at IS NOT NULL FROM rentals WHERE id='{rental}'") == 't')
