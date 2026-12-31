@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -6,6 +6,7 @@ import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { passengerPrefill } from '@/features/auth/prefill';
 import { setReturnTo } from '@/features/auth/gate';
+import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/features/formDraft';
 import { activeStay, usePlan } from '@/features/plan/PlanContext';
 import { addedToast, ADD_FAILED_TEXT, afterTransportAdd } from '@/features/plan/flow';
 import { useToast } from '@/components/Toast';
@@ -146,6 +147,12 @@ function DuffelSegments({ segments }: { segments: DuffelSegment[] | null | undef
 /** Local "yyyy-MM-ddTHH:mm" of an offer time as the customer sees it (fmtLocal), the raw value when unknown. */
 const localIso = (iso: string): string => { const d = localDayTime(iso); return d ? `${d.day}T${d.time}` : iso; };
 
+/** A guest's offer form kept through the sign-in (features/formDraft, memory only). */
+interface FlightFormDraft {
+  typed: PassengerDraft[]; births: string[]; lapPick: (number | null)[]; dpEdits: Partial<DuffelPassengerInput>[]; bagPick: ChosenBag[];
+  seatPick: string[]; offerSeatPick: ChosenOfferSeat[]; chips: (Traveller | null)[]; ticks: boolean[];
+}
+
 export default function FlightOfferScreen() {
   const rules = usePlatformPolicies();
   const { id, adults: adultsParam, childAges: childParam, infantAges: infantParam, returnDate: returnDateRaw } = useLocalSearchParams<{ id: string; adults?: string; childAges?: string; infantAges?: string; returnDate?: string }>();
@@ -277,6 +284,18 @@ export default function FlightOfferScreen() {
   const extras = useAsync(() => flightsApi.offerExtras(duffelOfferId), [duffelOfferId], duffelOfferId !== '');
   const offerBags = extras.error ? [] : extras.data?.bags ?? [];
   const [bagPick, setBagPick] = useState<ChosenBag[]>([]);
+  // Live 31.12: a guest's typed form survives the sign-in (memory only, features/formDraft; twin of the web offer page).
+  const draftKey = formDraftKey('flight', id, `${adults}|${agesKey}`);
+  const keepDraft = () => saveFormDraft(draftKey, { typed, births, lapPick, dpEdits, bagPick, seatPick, offerSeatPick, chips, ticks } satisfies FlightFormDraft, null);
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    formDraftUserChanged(userId);
+    const d = takeFormDraft<FlightFormDraft>(draftKey, userId);
+    if (!d) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one restore after the sign-in, not a render loop
+    setTyped(d.typed); setBirths(d.births); setLapPick(d.lapPick); setDpEdits(d.dpEdits); setBagPick(d.bagPick);
+    setSeatPick(d.seatPick); setOfferSeatPick(d.offerSeatPick); setChips(d.chips); setTicks(d.ticks);
+  }, [draftKey, userId]);
   // PERSONA-FIXES-CONTRACT 7.4: exit rows only for adults of 18 and older without a lap infant (twin of the web offer page)
   const exitBarred = exitRowBarred(types.slice(0, seated), infantOf, dps.map((p) => p.birthDate), state.data ? state.data.departureTime.slice(0, 10) : '');
   const seatsPicked = dropBarredExitSeats(seatsForPassengers(offerSeatPick, seated), exitSeatKeys(offerSeats.data), exitBarred);
@@ -294,7 +313,7 @@ export default function FlightOfferScreen() {
   const pendingReturn = linkReturn && !returnLegInCart(cart.items, linkReturn) ? linkReturn : null;
   /** Adds this offer to the cart; `withRound` marks the outbound leg and goes back to the return list. */
   const addFlight = (o: FlightOffer, withRound: boolean) => {
-    if (!user) { setReturnTo(`/flight/${id}?${partyQs}`); router.navigate('/(auth)/login'); return; }
+    if (!user) { keepDraft(); setReturnTo(`/flight/${id}?${partyQs}`); router.navigate('/(auth)/login'); return; }
     const trip = tripOf(o, total);
     const ok = cart.add({
       vertical: 'FLIGHT', label: cartLabel(o), detail: tripDetail(localIso(o.departureTime), localIso(o.arrivalTime)),
@@ -316,6 +335,7 @@ export default function FlightOfferScreen() {
       ...(withRound && pendingReturn ? { round: { returnDate: pendingReturn } } : {}),
     });
     if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+    dropFormDraft(draftKey);
     rememberTravellers(o);
     setMsg(null);
     toast.show(addedToast(`${o.airline} ${o.flightNumber}`));

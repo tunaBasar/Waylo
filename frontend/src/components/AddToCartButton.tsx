@@ -26,8 +26,10 @@ export const OUTLINE_BUTTON =
  * While the add runs it shows a spinner and ignores further presses. Success opens the cart with a toast,
  * a refusal (duplicate, full cart) shows the reason in a toast and stays on the page.
  */
-export function AddToCartButton({ build, disabled, onAdded, className, next = '/cart', label = 'Sepete ekle' }: {
+export function AddToCartButton({ build, disabled, onAdded, onGuest, className, next = '/cart', label = 'Sepete ekle' }: {
   build: () => Omit<CartItem, 'id'> | null;
+  /** Called right before a guest is sent to sign in, so the page can keep its typed form (lib/form-draft). */
+  onGuest?: () => void;
   disabled?: boolean;
   onAdded?: () => void;
   className?: string;
@@ -45,7 +47,7 @@ export function AddToCartButton({ build, disabled, onAdded, className, next = '/
   function add() {
     if (loading) return; // F78: session not read yet
     if (!canStartAdd(inFlight.current, disabled)) return;
-    if (!user) { router.push(currentLoginUrl()); return; }
+    if (!user) { onGuest?.(); router.push(currentLoginUrl()); return; }
     inFlight.current = true;
     setRunning(true);
     try {

@@ -10,6 +10,7 @@ import { AuthError, verifyPath } from './email-verification';
 import { clearPendingNext, readPendingNext, savePendingNext } from './pending-next';
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
 import { clearSession, getSessionItem, saveSession, sessionArea, setSessionItem } from './api';
+import { formDraftUserChanged } from './form-draft';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -167,6 +168,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const logout = useCallback((redirectTo = '/login') => {
+    formDraftUserChanged(null); // a typed booking form never outlives the session (lib/form-draft)
     const refreshToken = getSessionItem('waylo_refresh');
     if (refreshToken) {
       fetch(`${API_BASE}/api/auth/logout`, {

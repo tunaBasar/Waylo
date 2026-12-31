@@ -15,7 +15,7 @@ import { arrivalDayOffset, durationText, travelMinutes } from '@/features/travel
 import { routeRowLabel, routeRows, showRoute, terminalLine } from '@/features/bus/route';
 import { IdentityFields } from '@/features/bus/IdentityFields';
 import { duplicateIdentityIndex } from '@/features/bus/identity';
-import { saveBusDraft, takeBusDraft } from '@/features/bus/draft';
+import { dropBusDraft, saveBusDraft, takeBusDraft } from '@/features/bus/draft';
 import { buildBusReturn, busReturnSignature, busTripKey, parseBusReturn } from '@/features/returnState';
 import { useAuth } from '@/features/auth/AuthContext';
 import { passengerPrefill } from '@/features/auth/prefill';
@@ -127,7 +127,7 @@ function SeatPicker({ offer, search, onBar, register }: {
   const cart = useCart();
   const rules = usePlatformPolicies();
   const map = useAsync<SeatMap>(() => busApi.seats(offer.tripId, offer.fromSeq, offer.toSeq), [offer.tripId, offer.fromSeq, offer.toSeq]);
-  const [picked, setPicked] = useState<Picked[]>(() => takeBusDraft(busTripKey(offer)) ?? []);
+  const [picked, setPicked] = useState<Picked[]>(() => takeBusDraft(busTripKey(offer), user?.id ?? null) ?? []);
   const [defaultGender, setDefaultGender] = useState<Gender>('MALE');
   const toast = useToast();
   const { plan, setLeg } = usePlan();
@@ -190,6 +190,7 @@ function SeatPicker({ offer, search, onBar, register }: {
       amount: total, currency: offer.currency, request: busCartRequest(offer, picked, contact),
     });
     if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+    dropBusDraft(busTripKey(offer));
     // After the order is created (cart checkout) these save / update / mark the saved travellers (memory only).
     const req = busCartRequest(offer, picked, contact);
     for (const p of picked) {

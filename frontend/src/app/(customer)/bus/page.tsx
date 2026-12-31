@@ -3,6 +3,7 @@
 import { DateField } from '@/components/calendar/DateField';
 
 import { currentLoginUrl } from '@/lib/surface';
+import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/lib/form-draft';
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -69,6 +70,12 @@ const busRow = (o: TripOffer): ResultRow => ({
 interface Picked {
   seatNo: number; firstName: string; lastName: string; gender: Gender; disabled: boolean;
   identityType: IdentityType; identityNumber: string; nationality: string; nationalityQuery: string;
+}
+
+/** A guest's bus form kept through the sign-in (lib/form-draft, memory only). */
+interface BusFormDraft {
+  picked: Picked[]; saveState: Record<number, SaveState>; contactPhone: string | null; contactEmail: string | null;
+  kvkkConsent: boolean; defaultGender: Gender;
 }
 
 function BusContent() {
@@ -239,15 +246,36 @@ function BusContent() {
     void runSearch(e.fromCity, e.toCity, e.date, null, null);
   }
 
-  async function choose(o: TripOffer) {
+  async function choose(o: TripOffer, restore?: BusFormDraft) {
     setSelected(o); setPicked([]); setSaveState({}); setError('');
     try {
       const res = await customerBusApi.seats(o.tripId, o.fromSeq, o.toSeq);
       setSeatMap(res.data);
+      if (restore) {
+        setPicked(restore.picked); setSaveState(restore.saveState); setContactPhone(restore.contactPhone);
+        setContactEmail(restore.contactEmail); setKvkkConsent(restore.kvkkConsent); setDefaultGender(restore.defaultGender);
+      }
     } catch (err) {
       setError(busErrorMessage(err, 'Koltuk haritası yüklenemedi.'));
     }
   }
+
+  // Live 31.12: a guest's picked seats and passenger cards survive the sign-in (memory only, lib/form-draft).
+  const busDraftKey = (o: TripOffer) => formDraftKey('bus', `${o.tripId}:${o.fromSeq}:${o.toSeq}`, params.get('adults') ?? '');
+  function keepDraft() {
+    if (!selected || !picked.length) return;
+    saveFormDraft(busDraftKey(selected), { picked, saveState, contactPhone: contactPhoneTyped, contactEmail, kvkkConsent, defaultGender } satisfies BusFormDraft, null);
+  }
+  const userId = user ? String(user.id) : null;
+  useEffect(() => { formDraftUserChanged(userId); }, [userId]);
+  useEffect(() => {
+    if (!offers || !userId) return;
+    for (const o of offers) {
+      const d = takeFormDraft<BusFormDraft>(busDraftKey(o), userId);
+      if (d) { void choose(o, d); return; }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per result list and user; choose/busDraftKey are per render
+  }, [offers, userId]);
 
   function toggleSeat(seatNo: number) {
     setError('');
@@ -292,7 +320,7 @@ function BusContent() {
   async function buy() {
     if (!selected || !ready) return;
     if (authLoading) return; // F78: session not read yet, never bounce a member through /login
-    if (!user) { router.push(currentLoginUrl()); return; }
+    if (!user) { keepDraft(); router.push(currentLoginUrl()); return; }
     setBuying(true); setError('');
     try {
       const res = await customerBusApi.order({
@@ -528,7 +556,8 @@ function BusContent() {
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <span className="num-strong text-on-surface">{formatMoney(total, selected.currency)}</span>
               <div className="flex flex-wrap items-center gap-2">
-              <AddToCartButton disabled={!ready || buying} onAdded={() => {
+              <AddToCartButton disabled={!ready || buying} onGuest={keepDraft} onAdded={() => {
+                dropFormDraft(busDraftKey(selected));
                 // D114: the cart order (201) saves / updates / marks these travellers later (memory only).
                 const req = { tripId: selected.tripId, fromSeq: selected.fromSeq, toSeq: selected.toSeq };
                 const actions = afterOrderActions();

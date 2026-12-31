@@ -105,6 +105,7 @@ export default function Flights() {
     });
     setFilters(DEFAULT_FILTERS);
     setQ({ from: f.value, to: t.value, date: dep, adults, ...(returnDate ? { returnDate } : {}), cabin, ...(childAges.length > 0 ? { childAges } : {}), ...(infantAges.length > 0 ? { infantAges } : {}) });
+    setRun((n) => n + 1);
     recent.add({ from: f.value, to: t.value, fromLabel: f.title, toLabel: t.title, date: dep, ...(adults > 1 ? { adults } : {}), ...(returnDate ? { returnDate } : {}), ...flightRecentAgesField({ childAges, infantAges }) });
   };
   const pickRecent = (e: FlightRecent) => {
@@ -122,6 +123,7 @@ export default function Flights() {
     if (r) { setRetDate(r); setMode('round'); } else setMode('oneway');
     setFilters(DEFAULT_FILTERS);
     setQ({ from: e.from, to: e.to, date: e.date, adults: n, ...(r && e.returnDate ? { returnDate: e.returnDate } : {}), cabin, ...flightRecentAgesField(p) });
+    setRun((n) => n + 1);
     recent.add(e);
   };
   const [date, setDate] = useState(() => addDays(istanbulToday(), 7));
@@ -135,6 +137,9 @@ export default function Flights() {
   const setAdults = (n: number) => setParty(adultParty(n));
   const [cabin, setCabin] = useState<SearchCabin>('ECONOMY');
   const [q, setQ] = useState<Q | null>(null);
+  // Live 31.12: "Ara" (and a recent chip) always searches again, also with the same query after an error;
+  // the deps below are the query's fields, so an unchanged query alone would not run the search.
+  const [run, setRun] = useState(0);
   // Trip context prefill (TRIP-CONTEXT-CONTRACT 3): untouched form only, the city goes through the planner's airport
   // resolution (exactly one airport is used, several or none leave the field empty). Never searches by itself.
   const prefill = useTripPrefill(async (t, alive) => {
@@ -173,14 +178,14 @@ export default function Flights() {
   const qAdults = q ? q.adults : 1;
   const round = !!q?.returnDate;
   const agesKey = q ? `${(q.childAges ?? []).join(',')}|${(q.infantAges ?? []).join(',')}` : '';
-  const state = useAsync(() => (q ? flightsApi.searchMeta({ from: q.from, to: q.to, date: q.date, adults: q.adults, cabin: q.cabin, childAges: q.childAges, infantAges: q.infantAges }) : Promise.resolve(noOffers())), [q?.from, q?.to, q?.date, q?.adults, q?.cabin, agesKey], q !== null);
+  const state = useAsync(() => (q ? flightsApi.searchMeta({ from: q.from, to: q.to, date: q.date, adults: q.adults, cabin: q.cabin, childAges: q.childAges, infantAges: q.infantAges }) : Promise.resolve(noOffers())), [q?.from, q?.to, q?.date, q?.adults, q?.cabin, agesKey, run], q !== null);
   const backState = useAsync(
     () => (q?.returnDate ? flightsApi.searchMeta({ from: q.to, to: q.from, date: q.returnDate, adults: q.adults, cabin: q.cabin, childAges: q.childAges, infantAges: q.infantAges }) : Promise.resolve(noOffers())),
-    [q?.from, q?.to, q?.returnDate, q?.adults, q?.cabin, agesKey], !!q?.returnDate);
+    [q?.from, q?.to, q?.returnDate, q?.adults, q?.cabin, agesKey, run], !!q?.returnDate);
   const strip = useAsync(() => {
     const start = q ? stripStart(q.date, istanbulTodayIso()) : null;
     return q && start ? flightsApi.calendar({ from: q.from, to: q.to, start, days: FARE_STRIP_DAYS, adults: q.adults, cabin: q.cabin, childAges: q.childAges, infantAges: q.infantAges }) : Promise.resolve(null);
-  }, [q?.from, q?.to, q?.date, q?.adults, q?.cabin, agesKey], q !== null);
+  }, [q?.from, q?.to, q?.date, q?.adults, q?.cabin, agesKey, run], q !== null);
   const pickDay = (iso: string) => {
     const d = parseIsoDate(iso);
     if (!q || !d) return;

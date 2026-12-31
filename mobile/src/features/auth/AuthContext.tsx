@@ -7,6 +7,7 @@ import { clearOrdersSnapshot } from '@/features/orders/cache';
 import { defaultPushDeps, registerForPush, unregisterFromPush } from '@/features/push/registration';
 import { loginBody, resetPasswordBody, verifyEmailBody } from '@/features/auth/code';
 import { googleLoginBody } from '@/features/auth/google';
+import { formDraftUserChanged } from '@/features/formDraft';
 
 interface AuthState {
   user: Profile | null;
@@ -110,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api.publicPost<{ email: string }>('/api/auth/register', body), []);
 
   const logout = useCallback(async (leaveProtectedScreens?: () => void) => {
+    formDraftUserChanged(null); // a typed booking form never outlives the session (features/formDraft)
     await unregisterFromPush(defaultPushDeps); // needs the session, so before tokens are cleared
     const t = await api.tokens.get();
     if (t) api.publicPost('/api/auth/logout', { refreshToken: t.refreshToken }).catch(() => {});
