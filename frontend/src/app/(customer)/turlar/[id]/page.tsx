@@ -6,19 +6,42 @@
  * single rooms, contact. The order is a package order with one TOUR item; price and dates come from the server hold.
  */
 import { use, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { DateField } from '@/components/calendar/DateField';
+import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
+import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/components/TravellerChips';
+import { LiraPrice } from '@/components/i18n/ForeignPrice';
+import { useToast } from '@/components/Toast';
+import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/lib/form-draft';
+import { legalPath, PRIVACY_LINK_TEXT } from '@/lib/legal-texts';
+import {
+  afterOrderAction, cardChanged, fillCard, setPending, tourTravellerKey, usedElsewhere, SAVE_FAILED_TEXT, type Traveller as SavedTraveller,
+} from '@/lib/travellers';
+import { runAfterOrder } from '@/lib/travellers-api';
 import { ApiError, connectionErrorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n-context';
 import { currentLoginUrl } from '@/lib/surface';
 import {
-  AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, cancelTermsLabel, departurePrice, departureText, durationLabel,
-  formatTry, needsGuardian, partyTotal, tourApi, tourErrorText, tourOrderRequest, tourPhotoSrc, validateTravellers,
-  type PublicTour, type Translate, type Traveller, type TravellerErrors,
+  AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, departurePrice, departureText, durationLabel,
+  formatTry, freeCancelLabel, needsGuardian, partyTotal, tourApi, tourCartItem, tourErrorText, tourOrderRequest, tourPhotoSrc,
+  validateTravellers, type PublicTour, type Translate, type Traveller, type TravellerErrors,
 } from '@/lib/tours';
 
 const input = 'mt-1 min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm text-on-surface';
 const label = 'block text-xs text-on-surface-variant';
+
+/** Chip and "Yolcularıma kaydet" state of one traveller card (lib/travellers, D114). */
+interface SaveState { chip: SavedTraveller | null; ticked: boolean }
+const NO_SAVE: SaveState = { chip: null, ticked: false };
+/** The card as lib/travellers sees it (nationality '' instead of null). */
+const card = (x: Traveller) => ({ ...x, nationality: x.nationality ?? '' });
+
+/** A guest's typed tour form kept through the sign-in (lib/form-draft: memory only, never storage, identities included). */
+interface TourFormDraft {
+  departureId: string | null; travellers: Traveller[]; saveState: SaveState[]; singleRooms: number; phone: string; email: string | null;
+}
 
 /** A tour error text, also "N. katılımcı: ..." from tourErrorText, through the translation keys. */
 function tText(t: Translate, text: string): string {
@@ -31,8 +54,9 @@ function FieldError({ text }: { text?: string }) {
   return text ? <p role="alert" className="mt-1 text-xs text-error">{t(text)}</p> : null;
 }
 
-function TravellerForm({ i, tr, all, departureDate, errors, onChange }: {
+function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, save, onSave, usedIds }: {
   i: number; tr: Traveller; all: Traveller[]; departureDate: string; errors: TravellerErrors; onChange: (t: Traveller) => void;
+  saved: SavedTraveller[] | null; save: SaveState; onSave: (s: SaveState) => void; usedIds: Set<string>;
 }) {
   const { t } = useT();
   const minor = !!tr.birthDate && needsGuardian(tr.birthDate, departureDate);
@@ -41,6 +65,13 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange }: {
   return (
     <fieldset className="space-y-3 rounded-xl border border-outline-variant p-4">
       <legend className="px-1 text-sm font-semibold text-on-surface">{t('{n}. katılımcı', { n: i + 1 })}</legend>
+      <TravellerChips travellers={saved} selectedId={save.chip?.id ?? null} disabledIds={usedIds} label={t('{n}. katılımcı', { n: i + 1 })}
+        onPick={p => {
+          if (save.chip?.id === p.id) { onSave(NO_SAVE); return; }
+          const patch = fillCard(card(tr), p);
+          onChange({ ...tr, ...patch, nationality: patch.nationality ? patch.nationality : (patch.identityType === 'TCKN' ? null : tr.nationality) } as Traveller);
+          onSave({ chip: p, ticked: false });
+        }} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor={`${id}-fn`} className={label}>{t('Ad')}</label>
           <input id={`${id}-fn`} className={input} autoComplete="given-name" value={tr.firstName} onChange={e => onChange({ ...tr, firstName: e.target.value })} />
@@ -62,9 +93,9 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange }: {
             <input id={`${id}-na`} className={input} maxLength={2} value={tr.nationality ?? ''} onChange={e => onChange({ ...tr, nationality: e.target.value })} />
             <FieldError text={errors.nationality} /></div>
         )}
-        <div><label htmlFor={`${id}-bd`} className={label}>{t('Doğum tarihi')}</label>
-          <input id={`${id}-bd`} type="date" className={input} value={tr.birthDate} onChange={e => onChange({ ...tr, birthDate: e.target.value })} />
-          <FieldError text={errors.birthDate} /></div>
+        <div><DateField kind="birth" id={`${id}-bd`} label={t('Doğum tarihi')} value={tr.birthDate} onChange={d => onChange({ ...tr, birthDate: d })}
+            invalid={!!errors.birthDate} errorId={`${id}-bd-err`} />
+          {errors.birthDate && <p id={`${id}-bd-err`} role="alert" className="mt-1 text-xs text-error">{t(errors.birthDate)}</p>}</div>
       </div>
       {minor && (
         <div className="space-y-3 rounded-lg bg-surface-container-low p-3">
@@ -89,6 +120,10 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange }: {
             <FieldError text={errors.guardianPhone} /></div>
         </div>
       )}
+      {saved && (!save.chip || cardChanged(card(tr), save.chip)) && (
+        <SaveTravellerCheck mode={save.chip ? 'update' : 'save'} checked={save.ticked} label={t('{n}. katılımcı', { n: i + 1 })}
+          onChange={on => onSave({ ...save, ticked: on })} />
+      )}
     </fieldset>
   );
 }
@@ -110,6 +145,11 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const [error, setError] = useState<string | null>(null);
   const [buying, setBuying] = useState(false);
   const [photo, setPhoto] = useState(0);
+  const [saveState, setSaveState] = useState<SaveState[]>([]);
+  const saved = useSavedTravellers();
+  const toast = useToast();
+  const stateAt = (k: number) => saveState[k] ?? NO_SAVE;
+  const chipIds = travellers.map((_, k) => stateAt(k).chip?.id ?? null);
 
   useEffect(() => {
     tourApi.get(id)
@@ -118,6 +158,25 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   }, [id, t]);
 
   const contactEmail = email ?? user?.email ?? '';
+
+  // A guest's typed form survives the sign-in of both buttons (lib/form-draft, memory only).
+  const draftKey = formDraftKey('tour', id, '');
+  const userId = user ? String(user.id) : null;
+  useEffect(() => { formDraftUserChanged(userId); }, [userId]);
+  useEffect(() => {
+    if (!tour || !userId) return;
+    const d = takeFormDraft<TourFormDraft>(draftKey, userId);
+    if (d) applyDraft(d);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per loaded tour and user
+  }, [tour, userId]);
+  function applyDraft(d: TourFormDraft) {
+    if (d.departureId && tour?.departures.some(x => x.id === d.departureId)) setDepartureId(d.departureId);
+    setTravellers(d.travellers); setSaveState(d.saveState); setSingleRooms(d.singleRooms); setPhone(d.phone); setEmail(d.email);
+  }
+  function keepDraft() {
+    saveFormDraft(draftKey, { departureId, travellers, saveState, singleRooms, phone, email } satisfies TourFormDraft);
+  }
+  const afterOrder = () => travellers.map((x, k) => afterOrderAction(card(x), stateAt(k).chip, stateAt(k).ticked));
 
   const departure = tour?.departures.find(d => d.id === departureId) ?? null;
   const total = useMemo(() => (tour && departure
@@ -130,20 +189,29 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const photos = tour.photoUrls.map(tourPhotoSrc).filter((s): s is string => !!s);
   const today = new Date().toISOString().slice(0, 10);
 
-  async function buy() {
-    if (!tour || !departure) return;
+  /** Checks the form; true when it can be ordered or put into the cart. */
+  function formOk(): boolean {
+    if (!tour || !departure) return false;
     const e = validateTravellers(travellers, departure.date, today, { minAge: tour.minAge, maxAge: tour.maxAge });
     setErrors(e);
     const contactOk = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail.trim());
     setContactError(contactOk ? null : 'Geçerli bir telefon numarası ve e-posta adresi yazın.');
-    if (e.some(x => Object.keys(x).length > 0) || !contactOk) return;
-    if (travellers.length > departure.free) { setError(t('Bu kalkışta {n} boş yer var.', { n: departure.free })); return; }
+    if (e.some(x => Object.keys(x).length > 0) || !contactOk) return false;
+    if (travellers.length > departure.free) { setError(t('Bu kalkışta {n} boş yer var.', { n: departure.free })); return false; }
+    return true;
+  }
+
+  async function buy() {
+    if (!tour || !departure || !formOk()) return;
     if (authLoading) return;
-    if (!user) { router.push(currentLoginUrl()); return; }
+    if (!user) { keepDraft(); router.push(currentLoginUrl()); return; }
     setBuying(true);
     setError(null);
     try {
       const res = await tourApi.order(tourOrderRequest(departure.id, travellers, singleRooms, { phone, email: contactEmail }));
+      dropFormDraft(draftKey);
+      const actions = afterOrder();
+      if (actions.some(a => a.kind !== 'none')) void runAfterOrder(actions).then(ok => { if (!ok) toast.info(SAVE_FAILED_TEXT); });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (err) {
       setError(err instanceof ApiError && err.code === 'COMMISSION_RATE_MISSING' ? t(err.message) : tText(t, tourErrorText(err, 'Rezervasyon yapılamadı.')));
@@ -221,7 +289,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
             {tour.languages && <p>{t('Rehberlik dili: {languages}', { languages: tour.languages })}</p>}
             {(minAge || maxAge) && <p>{t('Yaş sınırı: {limits}', { limits: [minAge, maxAge].filter(Boolean).join(', ') })}</p>}
             {tour.accessibilityNote && <p>{t('Erişilebilirlik: {note}', { note: tour.accessibilityNote })}</p>}
-            <p>{cancelTermsLabel(t, tour.freeCancelDays)}</p>
+            <p>{freeCancelLabel(t, departure?.freeCancelUntil, tour.freeCancelDays)}</p>
             <p>{t(AGENCY_CANCEL_NOTE)}</p>
           </section>
         </div>
@@ -253,7 +321,9 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   </p>
                   {travellers.map((x, i) => (
                     <TravellerForm key={i} i={i} tr={x} all={travellers} departureDate={departure.date} errors={errors[i] ?? {}}
-                      onChange={nt => setTravellers(list => list.map((y, k) => (k === i ? nt : y)))} />
+                      onChange={nt => setTravellers(list => list.map((y, k) => (k === i ? nt : y)))}
+                      saved={saved} save={stateAt(i)} usedIds={usedElsewhere(chipIds, i)}
+                      onSave={st => setSaveState(list => { const next = [...list]; next[i] = st; return next; })} />
                   ))}
                   <div className="flex flex-wrap gap-2">
                     <button type="button" disabled={travellers.length >= Math.min(20, departure.free)}
@@ -262,7 +332,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                       {t('Katılımcı ekle')}
                     </button>
                     {travellers.length > 1 && (
-                      <button type="button" onClick={() => setTravellers(l => l.slice(0, -1))}
+                      <button type="button" onClick={() => { setTravellers(l => l.slice(0, -1)); setSaveState(l => l.slice(0, travellers.length - 1)); }}
                         className="min-h-11 rounded-lg px-4 text-sm font-medium text-primary hover:bg-surface-container-low active:bg-surface-container">
                         {t('Son katılımcıyı çıkar')}
                       </button>
@@ -281,14 +351,25 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                     <FieldError text={contactError ?? undefined} />
                   </div>
                   {total != null && (
-                    <p className="text-base text-on-surface">{t('Toplam')} <span className="font-semibold">{formatTry(total)}</span>
+                    <p className="text-base text-on-surface">{t('Toplam')} <LiraPrice amount={total}><span className="font-semibold">{formatTry(total)}</span></LiraPrice>
                       <span className="block text-xs text-on-surface-variant">{t('Vergiler dahil. Kesin tutar ödeme adımında gösterilir.')}</span></p>
                   )}
+                  <p className="text-xs text-on-surface-variant" data-testid="tour-kvkk-note">
+                    {t(TOUR_KVKK_NOTE)}{' '}
+                    <Link href={legalPath('gizlilik')} target="_blank" className="inline-flex min-h-11 items-center font-semibold text-primary underline">{t(PRIVACY_LINK_TEXT)}</Link>
+                  </p>
                   {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
-                  <button type="button" onClick={() => void buy()} disabled={buying || departure.free === 0}
-                    className="min-h-11 w-full rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary hover:bg-primary-hover active:bg-primary-pressed disabled:opacity-50">
-                    {buying ? t('Ayrılıyor...') : t('Rezervasyon yap')}
-                  </button>
+                  <div className="grid gap-2">
+                    <AddToCartButton label={t('Sepete ekle')} disabled={buying || departure.free === 0} onGuest={keepDraft}
+                      build={() => (formOk() ? tourCartItem(tour, departure, travellers, singleRooms, { phone, email: contactEmail }, total) : null)}
+                      onAdded={() => {
+                        afterOrder().forEach((a, k) => setPending(tourTravellerKey(departure.id, k), a));
+                        dropFormDraft(draftKey);
+                      }} />
+                    <button type="button" onClick={() => void buy()} disabled={buying || departure.free === 0} className={`${OUTLINE_BUTTON} w-full`}>
+                      {buying ? t('Ayrılıyor...') : t('Rezervasyon yap')}
+                    </button>
+                  </div>
                 </>
               )}
             </>

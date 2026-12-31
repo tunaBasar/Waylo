@@ -12,8 +12,10 @@ export interface DisplayItem {
   trip?: { flightNumber?: string; departureDate?: string; passengers?: number };
   /** hotel items: the stay, display only */
   stay?: { checkIn: string; checkOut: string };
-  /** car items: pickup branch name, bus items: company name, display only */
+  /** car items: pickup branch name, bus items: company name, tour items: agency, display only */
   place?: string;
+  /** tour items: departure (Istanbul local 'YYYY-MM-DDTHH:mm') and traveller count, display only */
+  tour?: { departureAt: string; travellers: number };
 }
 
 const ISO_DATE = /(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?/g;
@@ -97,6 +99,11 @@ export function cartItemDisplay(item: DisplayItem): { title: string; subtitle: s
       if (!m) return { title: cut(label), subtitle: place };
       const route = `${m[1]} → ${m[2]}`;
       return { title: cut(place ? `${place} · ${route}` : route), subtitle: m[3] ? `Koltuk ${m[3]}` : '' };
+    }
+    case 'TOUR': {
+      const at = item.tour?.departureAt ? turkishDates(item.tour.departureAt) : '';
+      const people = item.tour?.travellers ? `${item.tour.travellers} kişi` : '';
+      return { title: cut(label || 'Tur'), subtitle: join([at, people, place]) };
     }
     default:
       return { title: cut(turkishDates(label)), subtitle: place };

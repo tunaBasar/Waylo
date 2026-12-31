@@ -2944,5 +2944,10 @@
   "{title}, fotoğraf {n}": "{title}, photo {n}",
   "Şu anda satışta kalkış tarihi yok.": "No departure date is on sale at the moment.",
   "Şu anda satışta kalkış yok": "No departure on sale at the moment",
-  "Şu anda yayında tur yok.": "No tour is on sale at the moment."
+  "Şu anda yayında tur yok.": "No tour is on sale at the moment.",
+  "Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of the day {days} days before departure. No refund after that.",
+  "Katılımcıların adı, kimlik veya pasaport numarası, doğum tarihi ve 18 yaşından küçükler için veli bilgisi tur için toplanır ve turu düzenleyen acenteye iletilir.": "The travellers' names, identity or passport numbers, dates of birth and, for anyone under 18, the guardian's details are collected for the tour and passed to the agency that organises it.",
+  "Kimlik numarasını kontrol edin.": "Check the identity number.",
+  "Tarihi veya katılımcıları değiştir": "Change the date or the travellers",
+  "{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of {date}. No refund after that."
 }

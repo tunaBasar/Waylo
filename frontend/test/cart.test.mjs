@@ -235,3 +235,18 @@ test('toPackageRequest of a group flight item sends flightPassengers without tri
   assert.equal(JSON.stringify(r).includes('trip'), false);
   assert.equal(JSON.stringify(r).includes('WD5335'), false);
 });
+test('TOUR item: identities never stored, asked again, and sent under tour (DECISIONS-3112 8.3)', async () => {
+  const { toPackageRequest, stripIdentities, identityNeed, needsIdentity, withIdentities } = await mod();
+  const tr = { firstName: 'Ayşe', lastName: 'Yılmaz', identityType: 'TCKN', identityNumber: '10000000146', nationality: null, birthDate: '1980-01-01', guardianName: null, guardianPhone: null, guardianOf: null };
+  const i = item('t', 'TOUR', { contactPhone: '+905320000000', contactEmail: 'a@b.test', departureId: 'd1', singleRooms: 0, travellers: [tr] });
+  const body = toPackageRequest([i]);
+  assert.deepEqual(body.items[0], { vertical: 'TOUR', contactPhone: '+905320000000', contactEmail: 'a@b.test', tour: { departureId: 'd1', singleRooms: 0, travellers: [tr] } });
+  const stored = stripIdentities([i])[0];
+  assert.equal(stored.request.travellers[0].identityNumber, undefined);
+  assert.equal(stored.request.travellers[0].birthDate, '1980-01-01');
+  assert.equal(identityNeed(stored), 'IDENTITY');
+  assert.equal(needsIdentity(stored), true);
+  const back = withIdentities(stored, [{ identityType: 'TCKN', identityNumber: '10000000146' }]);
+  assert.equal(needsIdentity(back), false);
+  assert.equal(back.request.travellers[0].firstName, 'Ayşe');
+});

@@ -3,7 +3,7 @@
  * Prices shown are the offer prices the customer saw, the server re-prices from the holds at checkout.
  * Pure helpers on top, storage wrappers at the bottom so tests can import the pure part.
  */
-export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS';
+export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS' | 'TOUR';
 
 export interface CartItem {
   /** local id, not sent to the server */
@@ -32,6 +32,8 @@ export interface CartItem {
   stay?: { checkIn: string; checkOut: string };
   /** car items: pickup branch name, bus items: company name (display only, never sent) */
   place?: string;
+  /** tour items (DECISIONS-3112 8.3): display only, never sent */
+  tour?: { tourId: string; departureAt: string; travellers: number; freeCancelUntil?: string | null; freeCancelDays: number; tursabNumber?: string | null };
   /** fields of the single-order endpoint of the vertical, flat */
   request: Record<string, unknown>;
 }
@@ -90,7 +92,7 @@ export function toPackageRequest(items: CartItem[], promoCode?: string, guest?: 
   const first = isValidGuestName(guest?.firstName) ? guest!.firstName!.trim() : undefined;
   const last = isValidGuestName(guest?.lastName) ? guest!.lastName!.trim() : undefined;
   return {
-    items: items.map(i => ({
+    items: items.map(i => (i.vertical === 'TOUR' ? tourPackageItem(i.request) : {
       vertical: i.vertical,
       ...i.request,
       ...(i.vertical === 'HOTEL' && first ? { guestFirstName: first } : {}),
@@ -98,6 +100,15 @@ export function toPackageRequest(items: CartItem[], promoCode?: string, guest?: 
     })),
     ...(promoCode && promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
   };
+}
+
+/**
+ * DECISIONS-3112 8.3: the cart keeps a TOUR item flat (travellers at the top, so identities are stripped like bus
+ * passengers); the package order wants them under `tour`.
+ */
+export function tourPackageItem(r: Record<string, unknown>) {
+  const { contactPhone, contactEmail, departureId, singleRooms, travellers } = r;
+  return { vertical: 'TOUR' as const, contactPhone, contactEmail, tour: { departureId, singleRooms, travellers } };
 }
 
 export function parseCart(raw: string | null): CartItem[] {
@@ -133,8 +144,9 @@ export function currentUserId(): string | null {
 type Row = Record<string, unknown>;
 
 /** Request key that holds the passenger rows: bus `passengers`, group flight `flightPassengers`. Old flat flight items: none. */
-function passengerKey(item: CartItem): 'passengers' | 'flightPassengers' | null {
+function passengerKey(item: CartItem): 'passengers' | 'flightPassengers' | 'travellers' | null {
   if (item.vertical === 'BUS') return 'passengers';
+  if (item.vertical === 'TOUR') return 'travellers';
   if (item.vertical === 'FLIGHT' && Array.isArray(item.request.flightPassengers)) return 'flightPassengers';
   return null;
 }
@@ -194,7 +206,7 @@ export function isDuffelCartItem(item: CartItem): boolean {
 export type CartIdentityNeed = 'NONE' | 'IDENTITY' | 'PASSPORT';
 
 export function identityNeed(item: CartItem): CartIdentityNeed {
-  if (item.vertical === 'BUS') return 'IDENTITY';
+  if (item.vertical === 'BUS' || item.vertical === 'TOUR') return 'IDENTITY';
   if (item.vertical !== 'FLIGHT') return 'NONE';
   if (!isDuffelCartItem(item)) return 'IDENTITY';
   return duffelPassportRows(item).length > 0 ? 'PASSPORT' : 'NONE';
@@ -282,7 +294,7 @@ export function resetCartMemory(): void {
 /** Stored items back to a usable cart: session identities restored by id, the others marked as pending. */
 export function restoreIdentities(stored: CartItem[]): CartItem[] {
   return stored.map(item => {
-    if (item.vertical !== 'BUS' && item.vertical !== 'FLIGHT') return item;
+    if (item.vertical !== 'BUS' && item.vertical !== 'FLIGHT' && item.vertical !== 'TOUR') return item;
     const mem = memoryItems.get(item.id);
     if (mem) return pendingIds.has(item.id) ? { ...mem, identityPending: true } : mem;
     const stripped = stripIdentities([item])[0];
@@ -302,7 +314,7 @@ export function saveCart(items: CartItem[], userId: string | null = currentUserI
   const key = cartKey(userId);
   if (!key) return;
   memoryItems.clear();
-  for (const i of items) if (i.vertical === 'BUS' || i.vertical === 'FLIGHT') memoryItems.set(i.id, i);
+  for (const i of items) if (i.vertical === 'BUS' || i.vertical === 'FLIGHT' || i.vertical === 'TOUR') memoryItems.set(i.id, i);
   window.localStorage.setItem(key, JSON.stringify(stripIdentities(items)));
   window.dispatchEvent(new Event('waylo-cart'));
 }

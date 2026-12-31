@@ -36,8 +36,10 @@ import { activeTag, isPackageUnavailable, loadTag, loadTagHotel, saveTag, tagFol
 import { loadPlan, savePlan } from '@/lib/plan';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { SellerBox } from '@/components/legal/SellerBox';
+import { TourCartLines } from '@/components/tours/TourCartLines';
+import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
 
-const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
+const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
 
 const IDENTITY_NOTE = 'Güvenliğiniz için kimlik numaraları cihazda saklanmaz. Lütfen yeniden girin.';
 
@@ -94,7 +96,7 @@ function CartPassport({ item, onChange }: { item: CartItem; onChange: (numbers: 
 /** Per-passenger identity inputs of a restored bus item. Values stay in memory (see lib/cart.ts). */
 function CartIdentity({ item, onChange }: { item: CartItem; onChange: (inputs: IdentityInput[]) => void }) {
   const inputs = identityInputs(item);
-  const flight = item.vertical === 'FLIGHT';
+  const flight = item.vertical === 'FLIGHT' || item.vertical === 'TOUR'; // tour travellers are named like flight passengers
   const raw = cartPassengerRows(item);
   const dup = duplicateIdentityIndex(inputs);
   const patch = (idx: number, p: Partial<IdentityInput>) => onChange(inputs.map((x, j) => (j === idx ? { ...x, ...p } : x)));
@@ -298,7 +300,7 @@ export default function CartPage() {
         if (m) which = itemIndexMessage(Number(m[1]), items);
         setLicenceErr(isLicenceCode(err.code));
         const base = err.code?.startsWith('LOYALTY_') ? loyaltyErrorMessage(err.code, err.message) : licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
-          : promoErrorMessage(err.code) ?? (err.code ? flightErrorMessage(err.code, '') || null : null) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
+          : promoErrorMessage(err.code) ?? (err.code && TOUR_ERROR_TEXT[err.code] ? tourErrorText(err, '') : null) ?? (err.code ? flightErrorMessage(err.code, '') || null : null) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
             : err.status === 422 ? 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
         if (isPackageUnavailable(err.status, err.code)) {
           // D118: the package is no longer sold; drop the tag, the next try goes through without it.
@@ -363,7 +365,7 @@ export default function CartPage() {
                     <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
                   )}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'BUS') && <CartPlanLegNotes item={i} />}
-                  <SellerBox vertical={i.vertical} provider={i.vertical === 'BUS' ? i.place : null} />
+                  {i.vertical === 'TOUR' ? <TourCartLines item={i} /> : <SellerBox vertical={i.vertical} provider={i.vertical === 'BUS' ? i.place : null} />}
                 </div>
                 <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">Kaldır</button>
                 {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' && (
