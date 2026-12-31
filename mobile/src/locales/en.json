@@ -488,6 +488,9 @@
   "{weight} kg valiz": "{weight} kg suitcase",
   "{which} Ehliyetinizi silerseniz{kadar} yeni bir ehliyet onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "{which} If you delete your driving licence and no new licence is approved{kadar}, the car is cancelled free of charge and the amount is refunded.",
   "{which}: {base}. Hiçbir ayırma yapılmadı.": "{which}: {base}. Nothing was reserved.",
+  "{who}: {amount}": "{who}: {amount}",
+  "{who}: kişi başı {amount}": "{who}: {amount} each",
+  "{who}: kucakta ücretsiz": "{who}: on a lap, free",
   "{word} {freeHoursBefore} saat öncesine kadar ücretsiz iptal": "{word} free cancellation up to {freeHoursBefore} hours before",
   "{za} göre ayarlandı: alış {pickupAt}, teslim {returnAt}": "Adjusted to {za}: pick-up {pickupAt}, return {returnAt}",
   "%{rate}": "{rate}%",
@@ -2760,8 +2763,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "{who}: kişi başı {amount}": "{who}: {amount} each",
-  "{who}: kucakta ücretsiz": "{who}: on a lap, free",
-  "{who}: {amount}": "{who}: {amount}"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
