@@ -180,3 +180,12 @@ test('both client copies of the builder are identical', async () => {
   const app = await readFile(new URL('../../mobile/src/features/orders/bookingDocument.ts', import.meta.url), 'utf8');
   assert.equal(app, source);
 });
+
+test('B5 / D121: the booking document says who sleeps in which room, from two rooms on', () => {
+  assert.equal(m.docRoomsText('Otel · Deluxe · 01.02.2027-03.02.2027, 2 gece, 2 oda', 4, 0), '1. oda: 2 yetişkin, 2. oda: 2 yetişkin');
+  assert.equal(m.docRoomsText('X, 2 gece, 2 oda', 3, 1), '1. oda: 2 yetişkin, 2. oda: 1 yetişkin, 1 çocuk');
+  assert.equal(m.docRoomsText('X, 2 gece, 3 oda', 5, 2), '1. oda: 2 yetişkin, 1 çocuk, 2. oda: 2 yetişkin, 3. oda: 1 yetişkin, 1 çocuk');
+  assert.equal(m.docRoomsText('X, 2 gece, 1 oda', 2, 1), null);
+  assert.equal(m.docRoomsText('X, 2 gece', 4, 0), null);
+  assert.equal(m.docRoomsText('X, 2 gece, 2 oda', null, 0), null);
+});

@@ -147,6 +147,25 @@ const dateOnly = (d: string | null | undefined) => {
 const guestCounts = (adults: number | null | undefined, children: number | null | undefined) =>
   joinNonEmpty([adults != null && adults > 0 ? `${adults} yetişkin` : '', children != null && children > 0 ? `${children} çocuk` : ''], ', ');
 
+/**
+ * PERSONA-FIXES 13.1 (D121): the group spread the way hotel-service RoomGroupSplit does it, adults evenly (the first rooms
+ * take one more), then each child to the room with the fewest people (the first on a tie). The room count is the "N oda" the
+ * server writes into the description; "1. oda: 2 yetişkin, 2. oda: 1 yetişkin, 1 çocuk". Null for one room or missing data.
+ */
+export function docRoomsText(description: string | null | undefined, adults: number | null | undefined, children: number | null | undefined): string | null {
+  const m = String(description ?? '').match(/(\d+) oda\b/);
+  const rooms = m ? Number(m[1]) : 0;
+  if (rooms < 2 || adults == null || adults < rooms) return null;
+  const g = Array.from({ length: rooms }, (_, k) => ({ adults: Math.floor(adults / rooms) + (k < adults % rooms ? 1 : 0), children: 0 }));
+  for (let c = 0; c < (children ?? 0); c++) {
+    let best = 0;
+    g.forEach((r, k) => { if (r.adults + r.children < g[best].adults + g[best].children) best = k; });
+    g[best].children++;
+  }
+  const text = (r: { adults: number; children: number }) => `${r.adults} yetişkin${r.children > 0 ? `, ${r.children} çocuk` : ''}`;
+  return g.map((r, k) => `${k + 1}. oda: ${text(r)}`).join(', ');
+}
+
 function itemRows(i: DocItem): string {
   const out: string[] = [];
   const text = docItemText(i.description);
@@ -198,6 +217,7 @@ function itemRows(i: DocItem): string {
     out.push(row('Giriş', dateOnly(i.checkIn)));
     out.push(row('Çıkış', dateOnly(i.checkOut)));
     out.push(row('Misafirler', guestCounts(i.adults, i.childrenCount)));
+    out.push(row('Odalar', docRoomsText(i.description, i.adults, i.childrenCount)));
     out.push(row('Misafir adı', joinNonEmpty([i.guestFirstName, i.guestLastName], ' ')));
   } else {
     out.push(row('Hizmet', text));

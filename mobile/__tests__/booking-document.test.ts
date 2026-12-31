@@ -1,5 +1,5 @@
 import {
-  bookingDocumentHtml, canShowBookingDocument, escapeHtml, qrSvgFromModules, BOOKING_DOC_NOTE,
+  bookingDocumentHtml, docRoomsText, canShowBookingDocument, escapeHtml, qrSvgFromModules, BOOKING_DOC_NOTE,
 } from '@/features/orders/bookingDocument';
 
 const NOW = new Date('2026-12-14T10:52:00Z');
@@ -158,4 +158,9 @@ describe('bookingDocumentHtml (D116)', () => {
     expect(bookingDocumentHtml(refunded, [], NOW, qr)).toContain('<tr><th scope="row">İade edilen</th><td>₺900,00</td></tr>');
     expect(bookingDocumentHtml(order, [], NOW, qr)).not.toContain('İade edilen');
   });
+});
+
+test('B5 / D121: who sleeps in which room, same as web', () => {
+  expect(docRoomsText('X, 2 gece, 2 oda', 3, 1)).toBe('1. oda: 2 yetişkin, 2. oda: 1 yetişkin, 1 çocuk');
+  expect(docRoomsText('X, 2 gece, 1 oda', 2, 0)).toBeNull();
 });
