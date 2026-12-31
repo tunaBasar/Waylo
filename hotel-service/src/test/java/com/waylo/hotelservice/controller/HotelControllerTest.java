@@ -41,6 +41,8 @@ class HotelControllerTest {
             mock(com.waylo.hotelservice.publication.HotelPublicationService.class);
     private final com.waylo.hotelservice.media.HotelMediaService mediaService =
             mock(com.waylo.hotelservice.media.HotelMediaService.class);
+    private final com.waylo.hotelservice.amenity.AmenityService amenityService =
+            mock(com.waylo.hotelservice.amenity.AmenityService.class);
     @InjectMocks
     private HotelController controller;
 
@@ -233,7 +235,7 @@ class HotelControllerTest {
         HotelResponse response = buildResponse(hotelId);
         when(hotelService.search("Istanbul", "Turkey", 4)).thenReturn(List.of(response));
 
-        ResponseEntity<?> result = controller.search("Istanbul", "Turkey", 4, null, null, 1, 1, null);
+        ResponseEntity<?> result = controller.search("Istanbul", "Turkey", 4, null, null, 1, 1, null, null);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(result.getBody()).isNotNull();
@@ -268,7 +270,7 @@ class HotelControllerTest {
 
         @SuppressWarnings("unchecked")
         List<HotelResponse> body = ((ApiResponse<List<HotelResponse>>) controller
-                .search("Istanbul", "Turkey", 4, null, null, 1, 1, null).getBody()).data();
+                .search("Istanbul", "Turkey", 4, null, null, 1, 1, null, null).getBody()).data();
 
         assertThat(body.get(0).coverMediaId()).isEqualTo(cover);
         assertThat(body.get(0).coverCredit()).isNull();

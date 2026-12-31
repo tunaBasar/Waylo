@@ -698,4 +698,24 @@ class HotelDiscoveryServiceTest {
                 mock(com.waylo.hotelservice.documents.ExpiredCertificateHotelIdsCache.class));
     }
 
+    @Test
+    void amenityFilter_onlyMatchingHotels_andOnlyMatchingRoomTypesArePriced() {
+        HotelResponse withSea = hotel("Deniz", 4, orgId);
+        HotelResponse without = hotel("Kara", 4, orgId);
+        sellable(withSea, TODAY, "100.00");
+        sellable(withSea, TODAY, "300.00");
+        HotelRoomType seaRoom = roomTypes.get(1);
+        sellable(without, TODAY, "50.00");
+        var match = new com.waylo.hotelservice.amenity.AmenityMatch(Set.of(withSea.id()),
+                Map.of(withSea.id(), Set.of(seaRoom.getId())));
+        when(hotelService.searchAmong(Set.of(withSea.id()), "istanbul", null, null)).thenReturn(List.of(withSea));
+
+        DiscoveryPage page = service.discover("istanbul", null, null, null, null, null, null, null, null, null, null, match);
+
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.items().get(0).id()).isEqualTo(withSea.id());
+        assertThat(page.items().get(0).fromPrice().amount()).isEqualByComparingTo("300.00");
+        verify(hotelService, never()).search(any(), any(), any());
+    }
+
 }

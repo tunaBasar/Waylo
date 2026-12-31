@@ -1,5 +1,6 @@
 package com.waylo.hotelservice.discovery;
 
+import com.waylo.hotelservice.amenity.AmenityMatch;
 import com.waylo.hotelservice.discovery.DiscoveryDtos.CalendarDay;
 import com.waylo.hotelservice.discovery.DiscoveryDtos.DiscoveryPage;
 import com.waylo.hotelservice.discovery.DiscoveryDtos.HotelDiscoveryItem;
@@ -81,6 +82,18 @@ public class HotelDiscoveryService {
     public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
                                   Integer pageParam, Integer sizeParam, String sortParam, Integer minStars,
                                   String maxPriceParam, List<Integer> childrenAges, Integer roomsParam) {
+        return discover(city, adultsParam, fromParam, daysParam, pageParam, sizeParam, sortParam, minStars,
+                maxPriceParam, childrenAges, roomsParam, null);
+    }
+
+    /**
+     * D123 5.4: amenities (null = no filter) keeps only hotels that have all chosen codes; with a room level code
+     * only room types that have them are priced, so the shown price belongs to a matching room.
+     */
+    public DiscoveryPage discover(String city, Integer adultsParam, LocalDate fromParam, Integer daysParam,
+                                  Integer pageParam, Integer sizeParam, String sortParam, Integer minStars,
+                                  String maxPriceParam, List<Integer> childrenAges, Integer roomsParam,
+                                  AmenityMatch amenities) {
         int rooms = roomsParam == null ? 1 : roomsParam;
         if (rooms < 1 || rooms > 10) {
             throw new DiscoveryValidationException("INVALID_GUESTS", "rooms must be between 1 and 10");
@@ -109,10 +122,16 @@ public class HotelDiscoveryService {
         BigDecimal maxPrice = parseMaxPrice(maxPriceParam);
         Comparator<HotelDiscoveryItem> order = sortOrder(sortParam == null ? "price" : sortParam);
 
-        List<HotelResponse> candidates = hotelService.search(city, null, minStars);
-        Map<UUID, OneNightPricer> pricers = OneNightPricer.perHotel(
-                repository.load(candidates.stream().map(HotelResponse::id).toList(), from, from.plusDays(days - 1L)),
-                resolver, rooms, adults, ages.size());
+        List<HotelResponse> candidates = amenities == null ? hotelService.search(city, null, minStars)
+                : hotelService.searchAmong(amenities.hotelIds(), city, null, minStars);
+        HotelDiscoveryRepository.Snapshot snapshot =
+                repository.load(candidates.stream().map(HotelResponse::id).toList(), from, from.plusDays(days - 1L));
+        if (amenities != null) {
+            snapshot = new HotelDiscoveryRepository.Snapshot(snapshot.roomTypes().stream()
+                    .filter(rt -> amenities.allowsRoomType(rt.getHotelId(), rt.getId())).toList(),
+                    snapshot.ratePlans(), snapshot.inventory(), snapshot.rates());
+        }
+        Map<UUID, OneNightPricer> pricers = OneNightPricer.perHotel(snapshot, resolver, rooms, adults, ages.size());
 
         List<HotelResponse> bookable = new ArrayList<>();
         List<Window> stats = new ArrayList<>();

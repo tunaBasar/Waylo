@@ -24,7 +24,8 @@ import static org.mockito.Mockito.when;
 class HotelDiscoveryControllerTest {
 
     private final HotelDiscoveryService service = mock(HotelDiscoveryService.class);
-    private final HotelDiscoveryController controller = new HotelDiscoveryController(service);
+    private final HotelDiscoveryController controller = new HotelDiscoveryController(service,
+            mock(com.waylo.hotelservice.amenity.AmenityService.class));
 
     @Test
     void discoverPassesParamsAndSetsTotalHeader() {
@@ -36,7 +37,7 @@ class HotelDiscoveryControllerTest {
                 .thenReturn(new DiscoveryPage(List.of(item), 17));
 
         ResponseEntity<ApiResponse<List<HotelDiscoveryItem>>> res =
-                controller.discover("izmir", 3, from, 10, 2, 5, "stars", 4, "250.50", List.of(8, 1), 2);
+                controller.discover("izmir", 3, from, 10, 2, 5, "stars", 4, "250.50", List.of(8, 1), 2, null);
 
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(res.getHeaders().getFirst("X-Total-Count")).isEqualTo("17");
@@ -49,7 +50,7 @@ class HotelDiscoveryControllerTest {
         when(service.discover("x", null, null, null, null, null, null, null, null, null, null))
                 .thenReturn(new DiscoveryPage(List.of(), 0));
         ResponseEntity<ApiResponse<List<HotelDiscoveryItem>>> res =
-                controller.discover("x", null, null, null, null, null, null, null, null, null, null);
+                controller.discover("x", null, null, null, null, null, null, null, null, null, null, null);
         assertThat(res.getHeaders().getFirst("X-Total-Count")).isEqualTo("0");
         assertThat(res.getBody().data()).isEmpty();
         verify(service).discover("x", null, null, null, null, null, null, null, null, null, null);

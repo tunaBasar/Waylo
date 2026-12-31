@@ -96,6 +96,20 @@ public class HotelServiceImpl implements HotelService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<HotelResponse> searchAmong(java.util.Collection<UUID> ids, String city, String country, Integer minStars) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        List<Hotel> visible = filterPublic(hotelRepository.findAllById(ids).stream()
+                .filter(h -> TouristTowns.matchesArea(h.getCity(), city))
+                .filter(h -> PlaceNames.matches(h.getCountry(), country))
+                .filter(h -> minStars == null || h.getStarRating() >= minStars)
+                .toList());
+        return visible.stream().map(hotelMapper::toResponse).toList();
+    }
+
+    @Override
     public HotelResponse update(UUID id, HotelRequest request) {
         Hotel hotel = findHotelOrThrow(id);
         hotelMapper.updateEntity(request, hotel);

@@ -1,5 +1,7 @@
 package com.waylo.hotelservice.controller;
 
+import com.waylo.hotelservice.amenity.AmenityMatch;
+import com.waylo.hotelservice.amenity.AmenityService;
 import com.waylo.hotelservice.dto.ApiResponse;
 import com.waylo.hotelservice.dto.HotelRequest;
 import com.waylo.hotelservice.dto.HotelResponse;
@@ -40,10 +42,12 @@ public class HotelController {
     private final ReviewService reviewService;
     private final HotelMediaService mediaService;
     private final HotelPublicationService publicationService;
+    private final AmenityService amenityService;
 
     public HotelController(HotelService hotelService, HotelAccessGuard accessGuard, HotelSearchService hotelSearchService,
                            ReviewService reviewService, HotelPublicationService publicationService,
-                           HotelMediaService mediaService) {
+                           HotelMediaService mediaService, AmenityService amenityService) {
+        this.amenityService = amenityService;
         this.mediaService = mediaService;
         this.publicationService = publicationService;
         this.reviewService = reviewService;
@@ -98,12 +102,16 @@ public class HotelController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
             @RequestParam(defaultValue = "1") int rooms,
             @RequestParam(required = false) Integer adults,
-            @RequestParam(required = false) List<Integer> childrenAges) {
+            @RequestParam(required = false) List<Integer> childrenAges,
+            @RequestParam(required = false) List<String> amenities) {
+        AmenityMatch match = amenityService.match(amenities);
         if (checkIn == null && checkOut == null) {
-            return ResponseEntity.ok(ApiResponse.of(withCovers(reviewService.enrich(hotelService.search(city, country, minStars)))));
+            List<HotelResponse> found = match == null ? hotelService.search(city, country, minStars)
+                    : hotelService.searchAmong(match.hotelIds(), city, country, minStars);
+            return ResponseEntity.ok(ApiResponse.of(withCovers(reviewService.enrich(found))));
         }
         List<HotelSearchService.Hit> hits = hotelSearchService.searchWithOffers(
-                city, country, minStars, checkIn, checkOut, rooms, adults == null ? rooms : adults, childrenAges);
+                city, country, minStars, checkIn, checkOut, rooms, adults == null ? rooms : adults, childrenAges, match);
         List<HotelResponse> enriched = withCovers(reviewService.enrich(
                 hits.stream().map(HotelSearchService.Hit::hotel).toList()));
         List<HotelSearchItem> items = new java.util.ArrayList<>();

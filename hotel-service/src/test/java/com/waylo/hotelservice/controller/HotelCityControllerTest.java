@@ -32,7 +32,8 @@ class HotelCityControllerTest {
         HotelController hotelController = new HotelController(hotelService, mock(HotelAccessGuard.class),
                 mock(HotelSearchService.class), mock(com.waylo.hotelservice.service.ReviewService.class),
                 mock(com.waylo.hotelservice.publication.HotelPublicationService.class),
-                mock(com.waylo.hotelservice.media.HotelMediaService.class));
+                mock(com.waylo.hotelservice.media.HotelMediaService.class),
+                mock(com.waylo.hotelservice.amenity.AmenityService.class));
         mvc = MockMvcBuilders.standaloneSetup(hotelController, new HotelCityController(cityService)).build();
     }
 

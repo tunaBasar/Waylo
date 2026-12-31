@@ -1,5 +1,6 @@
 package com.waylo.hotelservice.service;
 
+import com.waylo.hotelservice.amenity.AmenityMatch;
 import com.waylo.hotelservice.dto.AvailableOfferResponse;
 import com.waylo.hotelservice.dto.HotelResponse;
 import com.waylo.hotelservice.dto.HotelSearchItem;
@@ -39,6 +40,13 @@ public class HotelSearchService {
     public List<Hit> searchWithOffers(String city, String country, Integer minStars,
                                       LocalDate checkIn, LocalDate checkOut,
                                       int rooms, int adults, List<Integer> childrenAges) {
+        return searchWithOffers(city, country, minStars, checkIn, checkOut, rooms, adults, childrenAges, null);
+    }
+
+    /** D123 5.4: with amenities only matching hotels, and with a room level code only offers of matching room types. */
+    public List<Hit> searchWithOffers(String city, String country, Integer minStars,
+                                      LocalDate checkIn, LocalDate checkOut,
+                                      int rooms, int adults, List<Integer> childrenAges, AmenityMatch amenities) {
         // Validate before querying candidates, including when the public catalog is empty.
         if (checkIn == null || checkOut == null) {
             throw new IllegalArgumentException("checkIn and checkOut must both be supplied");
@@ -60,9 +68,14 @@ public class HotelSearchService {
             throw new com.waylo.hotelservice.exception.RoomsExceedAdultsException();
         }
         List<Hit> hits = new ArrayList<>();
-        for (HotelResponse hotel : hotels.search(city, country, minStars)) {
+        List<HotelResponse> candidates = amenities == null ? hotels.search(city, country, minStars)
+                : hotels.searchAmong(amenities.hotelIds(), city, country, minStars);
+        for (HotelResponse hotel : candidates) {
             List<AvailableOfferResponse> offers = availability
                     .getAvailability(hotel.id(), checkIn, checkOut, rooms, adults, ages).offers();
+            if (amenities != null) {
+                offers = offers.stream().filter(o -> amenities.allowsRoomType(hotel.id(), o.roomTypeId())).toList();
+            }
             if (offers.isEmpty()) {
                 continue;
             }

@@ -67,6 +67,32 @@ class HotelSearchServiceTest {
         verify(availability, times(1)).getAvailability(h.id(), checkIn, checkOut, 2, 3, List.of(5));
     }
 
+    @Test
+    void amenityFilter_onlyMatchingHotels_andThePriceBelongsToAMatchingRoomType() {
+        var h = hotel(UUID.randomUUID());
+        var noRoom = hotel(UUID.randomUUID());
+        UUID seaView = UUID.randomUUID();
+        var cheapPlain = offer("Plain", "RP1", "200.00");
+        when(cheapPlain.roomTypeId()).thenReturn(UUID.randomUUID());
+        var dearSea = offer("Sea", "RP1", "450.00");
+        when(dearSea.roomTypeId()).thenReturn(seaView);
+        var match = new com.waylo.hotelservice.amenity.AmenityMatch(java.util.Set.of(h.id(), noRoom.id()),
+                java.util.Map.of(h.id(), java.util.Set.of(seaView), noRoom.id(), java.util.Set.of(UUID.randomUUID())));
+        when(hotels.searchAmong(match.hotelIds(), "Izmir", null, null)).thenReturn(List.of(h, noRoom));
+        when(availability.getAvailability(h.id(), checkIn, checkOut, 1, 2, List.of()))
+                .thenReturn(new AvailabilityResponse(h.id(), checkIn, checkOut, 2, 1, 2, List.of(), 2,
+                        List.of(cheapPlain, dearSea)));
+        when(availability.getAvailability(noRoom.id(), checkIn, checkOut, 1, 2, List.of()))
+                .thenReturn(new AvailabilityResponse(noRoom.id(), checkIn, checkOut, 2, 1, 2, List.of(), 2,
+                        List.of(cheapPlain)));
+
+        var hits = service.searchWithOffers("Izmir", null, null, checkIn, checkOut, 1, 2, List.of(), match);
+
+        assertThat(hits).extracting(hit -> hit.hotel().id()).containsExactly(h.id());
+        assertThat(hits.get(0).cheapestOffer().totalAmount()).isEqualByComparingTo("450.00");
+        verify(hotels, never()).search(any(), any(), any());
+    }
+
     private AvailableOfferResponse offer(String roomType, String ratePlan, String amount) {
         var o = mock(AvailableOfferResponse.class);
         when(o.roomTypeName()).thenReturn(roomType);

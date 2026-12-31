@@ -19,6 +19,9 @@ public interface HotelService {
      */
     List<HotelResponse> search(String city, String country, Integer minStars);
 
+    /** Same as search, but only among the given hotel ids (D123 amenity filter, resolved in the database first). */
+    List<HotelResponse> searchAmong(java.util.Collection<UUID> ids, String city, String country, Integer minStars);
+
     HotelResponse update(UUID id, HotelRequest request);
 
     void delete(UUID id);

@@ -1,5 +1,7 @@
 package com.waylo.hotelservice.discovery;
 
+import com.waylo.hotelservice.amenity.AmenityMatch;
+import com.waylo.hotelservice.amenity.AmenityService;
 import com.waylo.hotelservice.discovery.DiscoveryDtos.CalendarDay;
 import com.waylo.hotelservice.discovery.DiscoveryDtos.DiscoveryPage;
 import com.waylo.hotelservice.discovery.DiscoveryDtos.HotelDiscoveryItem;
@@ -22,9 +24,11 @@ import java.util.UUID;
 public class HotelDiscoveryController {
 
     private final HotelDiscoveryService discoveryService;
+    private final AmenityService amenityService;
 
-    public HotelDiscoveryController(HotelDiscoveryService discoveryService) {
+    public HotelDiscoveryController(HotelDiscoveryService discoveryService, AmenityService amenityService) {
         this.discoveryService = discoveryService;
+        this.amenityService = amenityService;
     }
 
     /** Hotels of a city with at least one bookable night in [from, from + days); total in X-Total-Count. */
@@ -40,8 +44,12 @@ public class HotelDiscoveryController {
             @RequestParam(required = false) Integer minStars,
             @RequestParam(required = false) String maxPrice,
             @RequestParam(required = false) List<Integer> childrenAges,
-            @RequestParam(required = false) Integer rooms) {
-        DiscoveryPage result = discoveryService.discover(city, adults, from, days, page, size, sort, minStars, maxPrice, childrenAges, rooms);
+            @RequestParam(required = false) Integer rooms,
+            @RequestParam(required = false) List<String> amenities) {
+        AmenityMatch match = amenityService.match(amenities);
+        DiscoveryPage result = match == null
+                ? discoveryService.discover(city, adults, from, days, page, size, sort, minStars, maxPrice, childrenAges, rooms)
+                : discoveryService.discover(city, adults, from, days, page, size, sort, minStars, maxPrice, childrenAges, rooms, match);
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(result.total()))
                 .body(ApiResponse.of(result.items()));
