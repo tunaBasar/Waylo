@@ -244,7 +244,7 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
             <div className="flex flex-wrap items-center gap-2">
               <code className="num break-all rounded-lg bg-surface-container-lowest px-2 py-1 text-xs text-on-surface">{v.payload}</code>
               <button type="button" onClick={() => void navigator.clipboard?.writeText(v.payload ?? '')}
-                className="rounded-lg bg-secondary-container px-2 py-1 text-xs font-semibold text-on-secondary-container">
+                className="min-h-11 rounded-lg bg-secondary-container px-3 py-1 text-xs font-semibold text-on-secondary-container">
                 {t('Kodu kopyala')}
               </button>
             </div>

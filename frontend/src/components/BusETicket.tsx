@@ -27,7 +27,7 @@ export function BusETicketView({ bookingId, rule }: { bookingId: string; rule?: 
     return (
       <div className="space-y-1">
         <button type="button" disabled={busy} onClick={() => void load()} data-testid="bus-eticket-button"
-          className="rounded-lg border border-outline-variant px-3 py-1 text-xs font-medium text-primary disabled:opacity-50">{t('E-bileti göster')}</button>
+          className="min-h-11 rounded-lg border border-outline-variant px-3 py-1 text-xs font-medium text-primary disabled:opacity-50">{t('E-bileti göster')}</button>
         {error && <p className="text-xs text-error">{t(error)}</p>}
       </div>
     );
