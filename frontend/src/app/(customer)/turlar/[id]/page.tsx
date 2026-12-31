@@ -50,19 +50,20 @@ function tText(t: Translate, text: string): string {
   return m ? t('{n}. katılımcı: {text}', { n: m[1], text: t(m[2]) }) : t(text);
 }
 
-function FieldError({ text }: { text?: string }) {
+/** Message under a field, tied to it with aria-describedby (a11y sweep): not an alert, focus goes to the first wrong field. */
+function FieldError({ id, text }: { id?: string; text?: string }) {
   const { t } = useT();
-  return text ? <p role="alert" className="mt-1 text-xs text-error">{t(text)}</p> : null;
+  return text ? <p id={id} className="mt-1 text-xs text-error">{t(text)}</p> : null;
 }
 
 /** Nationality as a searchable name list like the bus and flight forms (lib/identity NATIONALITIES); keeps the code. */
-function NationalityInput({ id, code, onChange }: { id: string; code: string | null; onChange: (code: string) => void }) {
+function NationalityInput({ id, code, onChange, invalid }: { id: string; code: string | null; onChange: (code: string) => void; invalid?: ReturnType<typeof invalidProps> }) {
   const { t, lang } = useT();
   const nameOf = (c: string | null) => { const n = NATIONALITIES.find(x => x.code === c); return n ? t(n.name) : ''; };
   const [query, setQuery] = useState(() => nameOf(code));
   return (
     <>
-      <input id={id} className={input} list={`${id}-list`} placeholder={t('Uyruk ara')} autoComplete="off" value={query}
+      <input id={id} {...invalid} className={input} list={`${id}-list`} placeholder={t('Uyruk ara')} autoComplete="off" value={query}
         onChange={e => {
           const q = e.target.value;
           const want = q.trim().toLocaleLowerCase(lang);
@@ -76,6 +77,9 @@ function NationalityInput({ id, code, onChange }: { id: string; code: string | n
     </>
   );
 }
+
+/** aria props of a field with an optional error message id. */
+const invalidProps = (id: string, text?: string | null) => (text ? { 'aria-invalid': true as const, 'aria-describedby': id } : {});
 
 function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, save, onSave, usedIds }: {
   i: number; tr: Traveller; all: Traveller[]; departureDate: string; errors: TravellerErrors; onChange: (t: Traveller) => void;
@@ -97,50 +101,50 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, sav
         }} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label htmlFor={`${id}-fn`} className={label}>{t('Ad')}</label>
-          <input id={`${id}-fn`} className={input} autoComplete="given-name" value={tr.firstName} onChange={e => onChange({ ...tr, firstName: e.target.value })} />
-          <FieldError text={errors.firstName} /></div>
+          <input id={`${id}-fn`} {...invalidProps(`${id}-fn-err`, errors.firstName)} className={input} autoComplete="given-name" value={tr.firstName} onChange={e => onChange({ ...tr, firstName: e.target.value })} />
+          <FieldError id={`${id}-fn-err`} text={errors.firstName} /></div>
         <div><label htmlFor={`${id}-ln`} className={label}>{t('Soyad')}</label>
-          <input id={`${id}-ln`} className={input} autoComplete="family-name" value={tr.lastName} onChange={e => onChange({ ...tr, lastName: e.target.value })} />
-          <FieldError text={errors.lastName} /></div>
+          <input id={`${id}-ln`} {...invalidProps(`${id}-ln-err`, errors.lastName)} className={input} autoComplete="family-name" value={tr.lastName} onChange={e => onChange({ ...tr, lastName: e.target.value })} />
+          <FieldError id={`${id}-ln-err`} text={errors.lastName} /></div>
         <div><label htmlFor={`${id}-it`} className={label}>{t('Kimlik türü')}</label>
           <select id={`${id}-it`} className={input} value={tr.identityType} onChange={e => onChange({ ...tr, identityType: e.target.value as Traveller['identityType'] })}>
             <option value="TCKN">{t('T.C. kimlik numarası')}</option>
             <option value="PASSPORT">{t('Pasaport')}</option>
           </select></div>
         <div><label htmlFor={`${id}-in`} className={label}>{tr.identityType === 'TCKN' ? t('T.C. kimlik numarası') : t('Pasaport numarası')}</label>
-          <input id={`${id}-in`} className={input} inputMode={tr.identityType === 'TCKN' ? 'numeric' : 'text'} autoComplete="off"
+          <input id={`${id}-in`} {...invalidProps(`${id}-in-err`, errors.identityNumber)} className={input} inputMode={tr.identityType === 'TCKN' ? 'numeric' : 'text'} autoComplete="off"
             value={tr.identityNumber} onChange={e => onChange({ ...tr, identityNumber: e.target.value })} />
-          <FieldError text={errors.identityNumber} /></div>
+          <FieldError id={`${id}-in-err`} text={errors.identityNumber} /></div>
         {tr.identityType === 'PASSPORT' && (
           <div><label htmlFor={`${id}-na`} className={label}>{t('Uyruk')}</label>
-            <NationalityInput id={`${id}-na`} code={tr.nationality} onChange={code => onChange({ ...tr, nationality: code })} />
-            <FieldError text={errors.nationality} /></div>
+            <NationalityInput id={`${id}-na`} invalid={invalidProps(`${id}-na-err`, errors.nationality)} code={tr.nationality} onChange={code => onChange({ ...tr, nationality: code })} />
+            <FieldError id={`${id}-na-err`} text={errors.nationality} /></div>
         )}
         <div><DateField kind="birth" id={`${id}-bd`} label={t('Doğum tarihi')} value={tr.birthDate} onChange={d => onChange({ ...tr, birthDate: d })}
             invalid={!!errors.birthDate} errorId={`${id}-bd-err`} />
-          {errors.birthDate && <p id={`${id}-bd-err`} role="alert" className="mt-1 text-xs text-error">{t(errors.birthDate)}</p>}</div>
+          {errors.birthDate && <p id={`${id}-bd-err`} className="mt-1 text-xs text-error">{t(errors.birthDate)}</p>}</div>
       </div>
       {minor && (
         <div className="space-y-3 rounded-lg bg-surface-container-low p-3">
           <p className="text-sm text-on-surface">{t('Bu katılımcı kalkış günü 18 yaşından küçük. Veli bilgisi gerekir.')}</p>
           {adults.length > 0 && (
             <div><label htmlFor={`${id}-go`} className={label}>{t('Veli')}</label>
-              <select id={`${id}-go`} className={input} value={tr.guardianOf ?? ''}
+              <select id={`${id}-go`} {...invalidProps(`${id}-go-err`, errors.guardianOf)} className={input} value={tr.guardianOf ?? ''}
                 onChange={e => onChange({ ...tr, guardianOf: e.target.value === '' ? null : Number(e.target.value) })}>
                 <option value="">{t('Başka bir kişi')}</option>
                 {adults.map(({ x, k }) => <option key={k} value={k + 1}>{`${x.firstName} ${x.lastName}`.trim() || t('{n}. katılımcı', { n: k + 1 })}</option>)}
               </select>
-              <FieldError text={errors.guardianOf} /></div>
+              <FieldError id={`${id}-go-err`} text={errors.guardianOf} /></div>
           )}
           {tr.guardianOf == null && (
             <div><label htmlFor={`${id}-gn`} className={label}>{t('Veli adı soyadı')}</label>
-              <input id={`${id}-gn`} className={input} value={tr.guardianName ?? ''} onChange={e => onChange({ ...tr, guardianName: e.target.value })} />
-              <FieldError text={errors.guardianName} /></div>
+              <input id={`${id}-gn`} {...invalidProps(`${id}-gn-err`, errors.guardianName)} className={input} value={tr.guardianName ?? ''} onChange={e => onChange({ ...tr, guardianName: e.target.value })} />
+              <FieldError id={`${id}-gn-err`} text={errors.guardianName} /></div>
           )}
           <div><label htmlFor={`${id}-gp`} className={label}>{t('Veli telefonu')}</label>
-            <input id={`${id}-gp`} type="tel" className={input} placeholder="+90 532 000 00 00" value={tr.guardianPhone ?? ''}
+            <input id={`${id}-gp`} {...invalidProps(`${id}-gp-err`, errors.guardianPhone)} type="tel" className={input} placeholder="+90 532 000 00 00" value={tr.guardianPhone ?? ''}
               onChange={e => onChange({ ...tr, guardianPhone: e.target.value })} />
-            <FieldError text={errors.guardianPhone} /></div>
+            <FieldError id={`${id}-gp-err`} text={errors.guardianPhone} /></div>
         </div>
       )}
       {saved && (!save.chip || cardChanged(card(tr), save.chip)) && (
@@ -164,7 +168,8 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState<string | null>(null);
   const [errors, setErrors] = useState<TravellerErrors[]>([]);
-  const [contactError, setContactError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [buying, setBuying] = useState(false);
   const [photo, setPhoto] = useState(0);
@@ -217,9 +222,16 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
     if (!tour || !departure) return false;
     const e = validateTravellers(travellers, departure.date, today, { minAge: tour.minAge, maxAge: tour.maxAge });
     setErrors(e);
-    const contactOk = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim()) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail.trim());
-    setContactError(contactOk ? null : 'Geçerli bir telefon numarası ve e-posta adresi yazın.');
-    if (e.some(x => Object.keys(x).length > 0) || !contactOk) return false;
+    const phoneOk = /^\+?[0-9 ()-]{10,20}$/.test(phone.trim());
+    const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail.trim());
+    setPhoneError(phoneOk ? null : 'Geçerli bir telefon numarası girin.');
+    setEmailError(emailOk ? null : 'Geçerli bir e-posta adresi yazın.');
+    const contactOk = phoneOk && emailOk;
+    if (e.some(x => Object.keys(x).length > 0) || !contactOk) {
+      // a11y sweep: the first wrong field gets the focus once the messages are drawn
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return false;
+    }
     if (travellers.length > departure.free) { setError(t('Bu kalkışta {count} boş yer var.', { count: departure.free })); return false; }
     return true;
   }
@@ -368,10 +380,11 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   )}
                   <div className="grid gap-3">
                     <div><label htmlFor="phone" className={label}>{t('İletişim telefonu')}</label>
-                      <input id="phone" type="tel" autoComplete="tel" className={input} value={phone} onChange={e => setPhone(e.target.value)} /></div>
+                      <input id="phone" type="tel" autoComplete="tel" {...invalidProps('phone-err', phoneError)} className={input} value={phone} onChange={e => setPhone(e.target.value)} />
+                      <FieldError id="phone-err" text={phoneError ?? undefined} /></div>
                     <div><label htmlFor="email" className={label}>{t('E-posta')}</label>
-                      <input id="email" type="email" autoComplete="email" className={input} value={contactEmail} onChange={e => setEmail(e.target.value)} /></div>
-                    <FieldError text={contactError ?? undefined} />
+                      <input id="email" type="email" autoComplete="email" {...invalidProps('email-err', emailError)} className={input} value={contactEmail} onChange={e => setEmail(e.target.value)} />
+                      <FieldError id="email-err" text={emailError ?? undefined} /></div>
                   </div>
                   <p className="text-sm text-on-surface" data-testid="tour-cancel-rule">{freeCancelLabel(t, departure.freeCancelUntil, tour.freeCancelDays)}</p>
                   {total != null && (
