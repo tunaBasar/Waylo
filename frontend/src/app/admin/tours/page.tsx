@@ -8,9 +8,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, DataTable, EmptyState, PageHeader, Section, StatusChip, type Column } from '@/components/panel';
 import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
+import { TourReviewFacts } from '@/components/admin/TourReviewFacts';
 import { useAuth } from '@/lib/auth';
 import {
-  AGENCY_DOC_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, adminTourApi, durationText, formatDate, formatTry,
+  AGENCY_DOC_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, adminTourApi, durationText, formatDate, formatTry, istanbulToday,
   tourErrorText, type AgencyDocument, type ManagedTour, type TourPhoto,
 } from '@/lib/tours';
 
@@ -54,6 +55,7 @@ export default function AdminToursPage() {
   const [approved, setApproved] = useState<AgencyDocument[] | null>(null);
   const [rejectTour, setRejectTour] = useState(false);
   const [preview, setPreview] = useState<AgencyDocument | null>(null);
+  const [openDocs, setOpenDocs] = useState<AgencyDocument[] | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -72,7 +74,12 @@ export default function AdminToursPage() {
   useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
 
   async function openTour(id: string) {
-    try { setOpen((await adminTourApi.get(id)).data); } catch (e) { setError(tourErrorText(e, 'Tur açılamadı.')); }
+    try {
+      setOpen((await adminTourApi.get(id)).data);
+      // every document of every status: the review shows the TÜRSAB number and the state of the agency's documents
+      setOpenDocs(null);
+      void adminTourApi.documents().then(r => setOpenDocs(r.data ?? [])).catch(() => setOpenDocs([]));
+    } catch (e) { setError(tourErrorText(e, 'Tur açılamadı.')); }
   }
 
   async function run(fn: () => Promise<unknown>) {
@@ -133,6 +140,7 @@ export default function AdminToursPage() {
             <ol className="list-decimal space-y-1 pl-5 text-sm">
               {open.plan.map(p => <li key={p.day}><span className="font-semibold">{p.title}</span>{p.text ? `: ${p.text}` : ''}</li>)}
             </ol>
+            <TourReviewFacts tour={open} documents={openDocs} today={istanbulToday()} />
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {open.photos.map(p => <AdminPhoto key={p.id} photo={p} onDone={() => openTour(open.id)} />)}
             </ul>
