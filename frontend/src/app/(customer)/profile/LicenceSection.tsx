@@ -10,7 +10,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { carSearchReturnPath } from '@/lib/car-search';
 import {
-  driverLicenceApi, isLicenceImage, licenceDatesChosen, statusLabel, validateLicenceFiles, validateLicenceForm, LICENCE_DATE_PLACEHOLDER, LICENCE_DATES_MISSING, LICENCE_KVKK_NOTE,
+  driverLicenceApi, isLicenceImage, licenceDatesChosen, statusLabel, validateLicenceFiles, licenceFormProblem, LICENCE_PROBLEM_TEXT, LICENCE_DATE_PLACEHOLDER, LICENCE_KVKK_NOTE,
+  type LicenceField, type LicenceProblem,
   type DriverLicence,
 } from '@/lib/licence';
 import {
@@ -43,7 +44,9 @@ export function LicenceSection() {
   const [msg, setMsg] = useState('');
   // error and msg hold the Turkish text (the field checks below read it), the screen shows it translated
   const { t } = useT();
-  const dateBad = (re: RegExp) => re.test(error);
+  // the form problem (code and fields) decides which field is marked, never the sentence
+  const [problem, setProblem] = useState<LicenceProblem | null>(null);
+  const bad = (field: LicenceField) => !!problem && problem.fields.includes(field);
 
   const load = useCallback(async () => {
     try {
@@ -66,7 +69,9 @@ export function LicenceSection() {
 
   async function submit() {
     setMsg('');
-    const err = validateLicenceForm(form) ?? validateLicenceFiles(front, back)
+    const found = licenceFormProblem(form);
+    setProblem(found);
+    const err = (found ? LICENCE_PROBLEM_TEXT[found.code] : null) ?? validateLicenceFiles(front, back)
       ?? (extra && !isLicenceImage(extra) ? 'Yalnızca JPEG veya PNG yükleyebilirsiniz.' : null);
     if (err) { setError(err); return; }
     if (!front || !back) return;
@@ -91,6 +96,7 @@ export function LicenceSection() {
     if (deleteLicenceWarning(licence) && !confirmDelete) { setConfirmDelete(true); return; }
     setConfirmDelete(false);
     setBusy(true);
+    setProblem(null);
     setError('');
     setMsg('');
     try {
@@ -131,7 +137,7 @@ export function LicenceSection() {
         <div className="space-y-1">
           <label htmlFor="lic-name" className="text-xs text-on-surface-variant">{t('Ad soyad (ehliyetteki gibi)')}</label>
           <input id="lic-name" value={form.fullName} onChange={set('fullName')} maxLength={200} className={INPUT}
-            {...fieldErrorProps('lic-error', /^Ad soyad/.test(error) ? t(error) : null)} />
+            {...fieldErrorProps('lic-error', bad('fullName') && error ? t(error) : null)} />
         </div>
         <div className="space-y-1">
           <label htmlFor="lic-country" className="text-xs text-on-surface-variant">{t('Ehliyeti veren ülke')}</label>
@@ -153,13 +159,13 @@ export function LicenceSection() {
           </select>
         </div>
         <div className="space-y-1">
-          <DateField kind="birth" max={adultMax()} label={t('Doğum tarihi')} id="lic-birth" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={dateBad(/18|tarihler/) || (error === LICENCE_DATES_MISSING && !form.birthDate)} errorId="lic-error" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
+          <DateField kind="birth" max={adultMax()} label={t('Doğum tarihi')} id="lic-birth" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={bad('birthDate')} errorId="lic-error" value={form.birthDate} onChange={v => set('birthDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <DateField kind="past" label={t('Veriliş tarihi')} id="lic-issue" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={dateBad(/^Veriliş|tarihler/) || (error === LICENCE_DATES_MISSING && !form.issueDate)} errorId="lic-error" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
+          <DateField kind="past" label={t('Veriliş tarihi')} id="lic-issue" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={bad('issueDate')} errorId="lic-error" value={form.issueDate} onChange={v => set('issueDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
-          <DateField kind="expiry" label={t('Geçerlilik tarihi')} id="lic-expiry" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={dateBad(/^Geçerlilik|tarihler/) || (error === LICENCE_DATES_MISSING && !form.expiryDate)} errorId="lic-error" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
+          <DateField kind="expiry" label={t('Geçerlilik tarihi')} id="lic-expiry" placeholder={t(LICENCE_DATE_PLACEHOLDER)} invalid={bad('expiryDate')} errorId="lic-error" value={form.expiryDate} onChange={v => set('expiryDate')({ target: { value: v } })} />
         </div>
         <div className="space-y-1">
           <span className="text-xs text-on-surface-variant">{t('Ön yüz')}</span>

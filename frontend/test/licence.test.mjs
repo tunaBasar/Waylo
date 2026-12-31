@@ -57,3 +57,11 @@ test('sortLicencesForAdmin: pending first, newest first, input untouched', () =>
   assert.deepEqual(L.sortLicencesForAdmin(list).map(x => x.id), ['c', 'b', 'a']);
   assert.equal(JSON.stringify(list), copy);
 });
+test('licenceFormProblem gives a code and the fields to mark, never read from the sentence', () => {
+  assert.equal(L.licenceFormProblem(ok, TODAY), null);
+  assert.deepEqual(L.licenceFormProblem({ ...ok, fullName: 'A' }, TODAY), { code: 'NAME_SHORT', fields: ['fullName'] });
+  assert.deepEqual(L.licenceFormProblem({ ...ok, birthDate: '2015-01-01' }, TODAY), { code: 'UNDER_18', fields: ['birthDate'] });
+  assert.deepEqual(L.licenceFormProblem({ ...ok, expiryDate: '2020-01-01' }, TODAY).fields, ['expiryDate']);
+  assert.deepEqual(L.licenceFormProblem({ ...ok, issueDate: '' }, TODAY), { code: 'DATES_MISSING', fields: ['issueDate'] });
+  for (const c of Object.keys(L.LICENCE_PROBLEM_TEXT)) assert.ok(L.LICENCE_PROBLEM_TEXT[c].length > 5, c);
+});

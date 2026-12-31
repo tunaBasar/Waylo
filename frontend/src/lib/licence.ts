@@ -123,24 +123,51 @@ export const LICENCE_DATE_PLACEHOLDER = 'Seçin';
 export const licenceDatesChosen = (f: Pick<LicenceForm, 'birthDate' | 'issueDate' | 'expiryDate'>): boolean =>
   !!f.birthDate && !!f.issueDate && !!f.expiryDate;
 
+/** Which field a form problem belongs to (the screen marks these fields, it never reads the sentence). */
+export type LicenceField = 'fullName' | 'licenceClass' | 'birthDate' | 'issueDate' | 'expiryDate';
+export type LicenceProblemCode = 'NAME_SHORT' | 'NAME_LONG' | 'CLASS_INVALID' | 'DATES_MISSING' | 'DATES_INVALID' | 'UNDER_18'
+  | 'ISSUE_FUTURE' | 'ISSUE_BEFORE_18' | 'EXPIRY_PAST' | 'EXPIRY_BEFORE_ISSUE';
+export interface LicenceProblem { code: LicenceProblemCode; fields: LicenceField[] }
+
+const DATE_FIELDS: LicenceField[] = ['birthDate', 'issueDate', 'expiryDate'];
+/** Turkish sentence of a problem code, shown through t(). */
+export const LICENCE_PROBLEM_TEXT: Record<LicenceProblemCode, string> = {
+  NAME_SHORT: 'Ad soyadı ehliyetteki gibi girin.',
+  NAME_LONG: 'Ad soyad en fazla 200 karakter olabilir.',
+  CLASS_INVALID: 'Ehliyet sınıfı B veya BE olmalı.',
+  DATES_MISSING: LICENCE_DATES_MISSING,
+  DATES_INVALID: 'Geçerli tarihler girin.',
+  UNDER_18: 'Ehliyet yüklemek için en az 18 yaşında olmalısınız.',
+  ISSUE_FUTURE: 'Veriliş tarihi gelecekte olamaz.',
+  ISSUE_BEFORE_18: 'Veriliş tarihi 18. doğum gününden sonra olmalı.',
+  EXPIRY_PAST: 'Geçerlilik tarihi bugünden sonra olmalı.',
+  EXPIRY_BEFORE_ISSUE: 'Geçerlilik tarihi veriliş tarihinden sonra olmalı.',
+};
+
 /** Mirrors the backend rules: age >= 18 today, issue after the 18th birthday and not in the future, expiry after today and issue. */
-export function validateLicenceForm(f: LicenceForm, today: Date = new Date()): string | null {
+export function licenceFormProblem(f: LicenceForm, today: Date = new Date()): LicenceProblem | null {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   // DECISIONS-3112 2.5: a foreign licence may be "Diğer" and has no "issued after the 18th birthday" rule
   const foreign = !!f.country && f.country.toUpperCase() !== 'TR';
   const name = f.fullName.trim();
-  if (name.length < 3) return 'Ad soyadı ehliyetteki gibi girin.';
-  if (name.length > 200) return 'Ad soyad en fazla 200 karakter olabilir.';
-  if (f.licenceClass !== 'B' && f.licenceClass !== 'BE' && !(foreign && f.licenceClass === 'OTHER')) return 'Ehliyet sınıfı B veya BE olmalı.';
-  if (!f.birthDate || !f.issueDate || !f.expiryDate) return LICENCE_DATES_MISSING;
+  if (name.length < 3) return { code: 'NAME_SHORT', fields: ['fullName'] };
+  if (name.length > 200) return { code: 'NAME_LONG', fields: ['fullName'] };
+  if (f.licenceClass !== 'B' && f.licenceClass !== 'BE' && !(foreign && f.licenceClass === 'OTHER')) return { code: 'CLASS_INVALID', fields: ['licenceClass'] };
+  if (!f.birthDate || !f.issueDate || !f.expiryDate) return { code: 'DATES_MISSING', fields: DATE_FIELDS.filter(k => !f[k]) };
   const birth = parseIso(f.birthDate), issue = parseIso(f.issueDate), expiry = parseIso(f.expiryDate);
-  if (!birth || !issue || !expiry) return 'Geçerli tarihler girin.';
-  if (addYears(birth, 18) > day) return 'Ehliyet yüklemek için en az 18 yaşında olmalısınız.';
-  if (issue > day) return 'Veriliş tarihi gelecekte olamaz.';
-  if (!foreign && issue < addYears(birth, 18)) return 'Veriliş tarihi 18. doğum gününden sonra olmalı.';
-  if (expiry <= day) return 'Geçerlilik tarihi bugünden sonra olmalı.';
-  if (expiry <= issue) return 'Geçerlilik tarihi veriliş tarihinden sonra olmalı.';
+  if (!birth || !issue || !expiry) return { code: 'DATES_INVALID', fields: DATE_FIELDS };
+  if (addYears(birth, 18) > day) return { code: 'UNDER_18', fields: ['birthDate'] };
+  if (issue > day) return { code: 'ISSUE_FUTURE', fields: ['issueDate'] };
+  if (!foreign && issue < addYears(birth, 18)) return { code: 'ISSUE_BEFORE_18', fields: ['birthDate', 'issueDate'] };
+  if (expiry <= day) return { code: 'EXPIRY_PAST', fields: ['expiryDate'] };
+  if (expiry <= issue) return { code: 'EXPIRY_BEFORE_ISSUE', fields: ['expiryDate'] };
   return null;
+}
+
+/** The Turkish sentence of licenceFormProblem (callers pass it through t()). */
+export function validateLicenceForm(f: LicenceForm, today: Date = new Date()): string | null {
+  const p = licenceFormProblem(f, today);
+  return p ? LICENCE_PROBLEM_TEXT[p.code] : null;
 }
 
 /** JPEG or PNG, by declared type or file name. */

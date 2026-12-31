@@ -1,5 +1,5 @@
 import {
-  isLicenceCode, licenceErrorText, photoType, precheckText, profileRowText, statusLabel, statusTone, validateLicenceForm, validatePhotos,
+  isLicenceCode, licenceErrorText, photoType, precheckText, profileRowText, statusLabel, statusTone, licenceFormProblem, validateLicenceForm, validatePhotos,
   type DriverLicence,
 } from '@/features/licence/rules';
 
@@ -88,5 +88,14 @@ describe('photo type', () => {
     expect(photoType('image/jpeg', null)).toBe('image/jpeg');
     expect(photoType(null, 'a.PNG')).toBe('image/png');
     expect(photoType('image/heic', 'a.heic')).toBeNull();
+  });
+});
+
+describe('licenceFormProblem', () => {
+  it('gives a code and the fields to mark', () => {
+    expect(licenceFormProblem(ok, TODAY)).toBeNull();
+    expect(licenceFormProblem({ ...ok, fullName: 'A' }, TODAY)).toEqual({ code: 'NAME_SHORT', fields: ['fullName'] });
+    expect(licenceFormProblem({ ...ok, birthDate: '2015-01-01' }, TODAY)).toEqual({ code: 'UNDER_18', fields: ['birthDate'] });
+    expect(licenceFormProblem({ ...ok, expiryDate: '2020-01-01' }, TODAY)?.fields).toEqual(['expiryDate']);
   });
 });

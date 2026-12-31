@@ -96,25 +96,50 @@ function addYears(d: Date, n: number): Date {
 
 export interface LicenceForm { fullName: string; licenceClass: string; birthDate: string; issueDate: string; expiryDate: string; country?: string }
 
+/** Which field a form problem belongs to. Same codes and fields as the web twin (frontend/src/lib/licence.ts). */
+export type LicenceField = 'fullName' | 'licenceClass' | 'birthDate' | 'issueDate' | 'expiryDate';
+export type LicenceProblemCode = 'NAME_SHORT' | 'NAME_LONG' | 'CLASS_INVALID' | 'DATES_INVALID' | 'UNDER_18'
+  | 'ISSUE_FUTURE' | 'ISSUE_BEFORE_18' | 'EXPIRY_PAST' | 'EXPIRY_BEFORE_ISSUE';
+export interface LicenceProblem { code: LicenceProblemCode; fields: LicenceField[] }
+
+const DATE_FIELDS: LicenceField[] = ['birthDate', 'issueDate', 'expiryDate'];
+/** Turkish sentence of a problem code, shown through t(). */
+export const LICENCE_PROBLEM_TEXT: Record<LicenceProblemCode, string> = {
+  NAME_SHORT: 'Ad soyadı ehliyetteki gibi girin.',
+  NAME_LONG: 'Ad soyad en fazla 200 karakter olabilir.',
+  CLASS_INVALID: 'Ehliyet sınıfı B veya BE olmalı.',
+  DATES_INVALID: 'Tarihleri GG.AA.YYYY seçerek girin.',
+  UNDER_18: 'Ehliyet yüklemek için en az 18 yaşında olmalısınız.',
+  ISSUE_FUTURE: 'Veriliş tarihi gelecekte olamaz.',
+  ISSUE_BEFORE_18: 'Veriliş tarihi 18. doğum gününden sonra olmalı.',
+  EXPIRY_PAST: 'Geçerlilik tarihi bugünden sonra olmalı.',
+  EXPIRY_BEFORE_ISSUE: 'Geçerlilik tarihi veriliş tarihinden sonra olmalı.',
+};
+
 /** Mirrors the backend rules (age >= 18 today, issue after the 18th birthday and not in the future, expiry after today and after issue). */
-export function validateLicenceForm(f: LicenceForm, today: Date = new Date(), t: TFn = trT): string | null {
+export function licenceFormProblem(f: LicenceForm, today: Date = new Date()): LicenceProblem | null {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   // DECISIONS-3112 2.5: a foreign licence may be "Diğer" and has no "issued after the 18th birthday" rule
   const foreign = !!f.country && f.country.toUpperCase() !== 'TR';
   const name = f.fullName.trim();
-  if (name.length < 3) return t('Ad soyadı ehliyetteki gibi girin.');
-  if (name.length > 200) return t('Ad soyad en fazla 200 karakter olabilir.');
-  if (!(LICENCE_CLASSES as readonly string[]).includes(f.licenceClass) && !(foreign && f.licenceClass === 'OTHER')) return t('Ehliyet sınıfı B veya BE olmalı.');
+  if (name.length < 3) return { code: 'NAME_SHORT', fields: ['fullName'] };
+  if (name.length > 200) return { code: 'NAME_LONG', fields: ['fullName'] };
+  if (!(LICENCE_CLASSES as readonly string[]).includes(f.licenceClass) && !(foreign && f.licenceClass === 'OTHER')) return { code: 'CLASS_INVALID', fields: ['licenceClass'] };
   const birth = parseIsoDate(f.birthDate);
   const issue = parseIsoDate(f.issueDate);
   const expiry = parseIsoDate(f.expiryDate);
-  if (!birth || !issue || !expiry) return t('Tarihleri GG.AA.YYYY seçerek girin.');
-  if (addYears(birth, MIN_AGE) > day) return t('Ehliyet yüklemek için en az 18 yaşında olmalısınız.');
-  if (issue > day) return t('Veriliş tarihi gelecekte olamaz.');
-  if (!foreign && issue < addYears(birth, MIN_AGE)) return t('Veriliş tarihi 18. doğum gününden sonra olmalı.');
-  if (expiry <= day) return t('Geçerlilik tarihi bugünden sonra olmalı.');
-  if (expiry <= issue) return t('Geçerlilik tarihi veriliş tarihinden sonra olmalı.');
+  if (!birth || !issue || !expiry) return { code: 'DATES_INVALID', fields: DATE_FIELDS.filter((k) => !parseIsoDate(f[k])) };
+  if (addYears(birth, MIN_AGE) > day) return { code: 'UNDER_18', fields: ['birthDate'] };
+  if (issue > day) return { code: 'ISSUE_FUTURE', fields: ['issueDate'] };
+  if (!foreign && issue < addYears(birth, MIN_AGE)) return { code: 'ISSUE_BEFORE_18', fields: ['birthDate', 'issueDate'] };
+  if (expiry <= day) return { code: 'EXPIRY_PAST', fields: ['expiryDate'] };
+  if (expiry <= issue) return { code: 'EXPIRY_BEFORE_ISSUE', fields: ['expiryDate'] };
   return null;
+}
+
+export function validateLicenceForm(f: LicenceForm, today: Date = new Date(), t: TFn = trT): string | null {
+  const p = licenceFormProblem(f, today);
+  return p ? t(LICENCE_PROBLEM_TEXT[p.code]) : null;
 }
 
 export function validatePhotos(front: unknown, back: unknown, t: TFn = trT): string | null {
