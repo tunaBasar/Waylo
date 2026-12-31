@@ -71,7 +71,9 @@ date range filter (opens on the next 14 days). The bus orders table says "Varı�
 (known: `VEHICLE_REGISTRATION`, `RENTAL_INSURANCE`, `TRAFFIC_INSURANCE`, `APPROVED`, `ECONOMY / MANUAL`). An unknown
 code shows "Bilinmiyor", never the code.
 4.5 The banner "Eksik işletme belgeleri" lists only documents that are missing, rejected or expired. Uploaded ones are a
-second, neutral line: "İncelemede: Vergi levhası, Yetki belgesi". Same rule for hotel, car and bus.
+second, neutral line: "İncelemede: Vergi levhası, Yetki belgesi". Same rule for hotel, car and bus. Car and bus answer
+with a state per document (`MISSING`, `PENDING`, `REJECTED`, `EXPIRED`) as the hotel already does, selling still needs
+APPROVED.
 4.6 Team: `GET members` returns to a hotel-scoped role (HOTEL_OWNER, HOTEL_MANAGER) only the grants of his own hotels,
 an organization owner sees all. The page shows for each grant which hotel it is for, hides "Rol ver" and "Yetkiyi
 kaldır" from people who may not use them, and the hotel switcher lists only hotels the user has a role for. Menu entries
@@ -126,7 +128,8 @@ reddedildi: {belge}", "Oteliniz yayında: {otel}", "Yayın isteğiniz geri çevr
 "Ehliyetiniz onaylanmadı". The body has the reason and one link. Several approvals of one organization within 10
 minutes may be separate mails.
 6.4 Order mails: the confirmation mail of a customer lists the passenger or guest names, the PNR or booking code of each
-item, the cancellation condition and the seller or provider, as shown on the order page.
+item, the cancellation condition and the seller or provider, as shown on the order page. The `ORDER_PAID` items get
+the missing fields (passenger names without identity numbers, seat, `pnr` for every vertical, `cancelRuleText`).
 6.5 The reason a bus company writes when it cancels a trip is sent to the passengers: "Firmanın açıklaması: ...". The
 form says so before sending: "Bu açıklama yolculara gönderilir.".
 
@@ -190,3 +193,22 @@ Car cards say "Onaylı ehliyet gerekir" for people without one. While a licence 
 where they lead: "Kapadokya (Nevşehir)".
 9.7 A shared hotel link carries dates and party. One order gives one confirmation notification.
 9.8 Two cancellation sentences on one card must say the same day. The rule is computed once.
+
+## 10. Money shown to Waylo's staff (payment-service, admin payments, payouts and withholding pages)
+
+10.1 The red "Mutabakat tutmuyor" on `/admin/payouts` is a false alarm: the page reads `data.reconciles`, the flag is on each
+currency row (`balances[i].reconciles`). The page shows the warning only for a row whose flag is false, with its currency.
+The response type in `lib/admin.ts` describes the real answer, so the compiler catches this next time.
+10.2 One order's money in one answer: `GET /api/admin/ledger/orders/{idOrCode}` (ADMIN, payment-service, gateway route
+`/api/admin/ledger/**`). `idOrCode` is the full order id or the 8 character code every screen shows. Unknown: 404
+`ORDER_NOT_FOUND` "Bu numarayla sipariş bulunamadı.", more than one match: 409 `ORDER_CODE_AMBIGUOUS` with the full ids.
+Answer: payments (payer id, provider, status, amount, service fee part, refunded amount, times), items (vertical,
+supplierOrganizationId, gross, commissionRate, commissionAmount, withholdingTaxAmount, supplierAmount, escrow status,
+settlementReason, heldAt, releasedAt, refundedAt), totals (collected, refunded, commission, withholding, supplier share,
+service fee, still held) and the ledger entries of today. `balanced` is true when collected equals the sum of its parts.
+10.3 "Hesap hareketleri" searches by code or full id, opens with `/admin/payments?order=<id>` and shows the breakdown above
+the ledger rows: one line per payment and per item, company names instead of ids, the totals at the end, and "Tutarlar
+birbirini tutuyor" or the difference in kuruş. The ledger account names are Turkish.
+10.4 The commission list per company shows names (`lib/org-names.ts`).
+10.5 Withholding report: a month whose 26th has passed says "Beyan süresi 26.12.2026'da doldu.", a button "Bu ay" opens the
+running month with "Ay henüz kapanmadı, tutarlar değişebilir.".
