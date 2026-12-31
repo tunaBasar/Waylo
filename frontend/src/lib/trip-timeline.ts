@@ -7,6 +7,10 @@ import type { CartItem } from './cart';
 import { cartItemDisplay } from './cart-display';
 import { cartFlightLegs, serviceFeeTotal } from './service-fee';
 
+// Import-free t() default so node tests load the file as is (I18N-GLOSSARY: `t: TFn = trT` last).
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 /** A cart item; `when` is optional (old items without it still work). */
 export type TripItem = CartItem;
 
@@ -73,7 +77,7 @@ export const DEFAULT_CHECK_OUT = '12:00';
 export const FREE_DAY_TEXT = 'Serbest gün';
 export const FEE_INCLUDED_TEXT = 'Hizmet bedeli dahil';
 
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -90,14 +94,15 @@ const parseLocal = (v: string | null | undefined): Date | null => {
 };
 
 /** "Pazar, 20 Aralık" */
-export function dayLabel(iso: string): string {
+export function dayLabel(iso: string, t: TFn = trT): string {
   const d = toDate(iso);
-  return d ? `${WEEKDAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}` : iso;
+  return d ? `${t(WEEKDAYS[d.getDay()])}, ${d.getDate()} ${t(MONTHS_TR[d.getMonth()])}` : iso;
 }
 
 /** "20-22 Aralık", "29 Kasım - 2 Aralık", "30 Aralık 2026 - 2 Ocak 2027" across years, "20 Aralık" for one day. */
-export function dateRangeText(from: string, to: string): string {
+export function dateRangeText(from: string, to: string, t: TFn = trT): string {
   const a = toDate(from); const b = toDate(to);
+  const MONTHS = MONTHS_TR.map(m => t(m));
   if (!a || !b) return `${from} - ${to}`;
   if (from === to) return `${a.getDate()} ${MONTHS[a.getMonth()]}`;
   if (a.getFullYear() !== b.getFullYear()) return `${a.getDate()} ${MONTHS[a.getMonth()]} ${a.getFullYear()} - ${b.getDate()} ${MONTHS[b.getMonth()]} ${b.getFullYear()}`;
@@ -106,13 +111,13 @@ export function dateRangeText(from: string, to: string): string {
 }
 
 /** "1 sa 20 dk", "45 dk", "2 sa"; null when not computable. */
-export function durationText(departAt: string, arriveAt: string | null | undefined): string | null {
+export function durationText(departAt: string, arriveAt: string | null | undefined, t: TFn = trT): string | null {
   const a = parseLocal(departAt); const b = parseLocal(arriveAt);
   if (!a || !b) return null;
   const min = Math.round((b.getTime() - a.getTime()) / 60_000);
   if (min <= 0) return null;
   const h = Math.floor(min / 60); const m = min % 60;
-  return h && m ? `${h} sa ${m} dk` : h ? `${h} sa` : `${m} dk`;
+  return h && m ? t('{hours} sa {minutes} dk', { hours: h, minutes: m }) : h ? t('{hours} sa', { hours: h }) : t('{minutes} dk', { minutes: m });
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
@@ -129,7 +134,7 @@ const busRoute = (label: string): string | null => {
 
 interface Placed { date: string | null; sortTime: string; row: TimelineRow }
 
-function rowsOf(i: TripItem, opts: TimelineOptions): Placed[] {
+function rowsOf(i: TripItem, opts: TimelineOptions, t: TFn): Placed[] {
   const view = cartItemDisplay(i);
   const base = { itemId: i.id, defaultTime: false };
   if (i.vertical === 'HOTEL') {
@@ -140,7 +145,7 @@ function rowsOf(i: TripItem, opts: TimelineOptions): Placed[] {
       date, sortTime: own ?? def,
       row: { ...base, key: `${i.id}-${kind}`, kind, group: 'HOTEL', title, subtitle: name, time: own ?? def, defaultTime: !own },
     });
-    return [mk('CHECK_IN', stay?.checkIn ?? null, cin, DEFAULT_CHECK_IN, 'Otel girişi'), mk('CHECK_OUT', stay?.checkOut ?? null, cout, DEFAULT_CHECK_OUT, 'Otel çıkışı')];
+    return [mk('CHECK_IN', stay?.checkIn ?? null, cin, DEFAULT_CHECK_IN, t('Otel girişi')), mk('CHECK_OUT', stay?.checkOut ?? null, cout, DEFAULT_CHECK_OUT, t('Otel çıkışı'))];
   }
   if (i.vertical === 'CAR') {
     const sub = [view.title, i.place?.trim()].filter(Boolean).join(' · ');
@@ -148,22 +153,22 @@ function rowsOf(i: TripItem, opts: TimelineOptions): Placed[] {
       const ok = !!parseLocal(at);
       return { date: ok ? at!.slice(0, 10) : null, sortTime: ok ? at!.slice(11, 16) : '99:99', row: { ...base, key: `${i.id}-${kind}`, kind, group: 'TRANSPORT', title, subtitle: sub || null, time: ok ? at!.slice(11, 16) : null } };
     };
-    return [mk('CAR_PICKUP', str(i.request.pickupAt), 'Araç alış'), mk('CAR_RETURN', str(i.request.returnAt), 'Araç teslim')];
+    return [mk('CAR_PICKUP', str(i.request.pickupAt), t('Araç alış')), mk('CAR_RETURN', str(i.request.returnAt), t('Araç teslim'))];
   }
   if (i.vertical === 'FLIGHT' || i.vertical === 'BUS') {
     const w = i.when && parseLocal(i.when.departAt) ? i.when : null;
-    const dur = w ? durationText(w.departAt, w.arriveAt) : null;
+    const dur = w ? durationText(w.departAt, w.arriveAt, t) : null;
     let title: string; let subtitle: string | null;
     if (i.vertical === 'FLIGHT') {
       const f = flightLabel(i.label);
       const code = i.trip?.flightNumber ?? f.code;
       const route = w ? `${w.from} → ${w.to}` : f.route;
-      title = route ? `Uçuş ${route}` : `Uçuş ${view.title}`;
+      title = route ? t('Uçuş {route}', { route }) : t('Uçuş {title}', { title: view.title });
       subtitle = [route ? code : null, dur].filter(Boolean).join(' · ') || null;
     } else {
       const route = w ? `${w.from} → ${w.to}` : busRoute(i.label);
       const company = i.place?.trim() || (i.label.includes(' · ') ? i.label.split(' · ')[0] : null);
-      title = route ? `Otobüs ${route}` : `Otobüs ${view.title}`;
+      title = route ? t('Otobüs {route}', { route }) : t('Otobüs {title}', { title: view.title });
       subtitle = [company, dur].filter(Boolean).join(' · ') || null;
     }
     const date = w ? w.departAt.slice(0, 10) : (i.vertical === 'FLIGHT' && i.trip?.departureDate && ISO.test(i.trip.departureDate) ? i.trip.departureDate : null);
@@ -174,8 +179,8 @@ function rowsOf(i: TripItem, opts: TimelineOptions): Placed[] {
 }
 
 /** The whole plan: every day from the first to the last dated row, rows sorted by time. */
-export function buildTimeline(items: TripItem[], opts: TimelineOptions = {}): Timeline {
-  const placed = items.flatMap(i => rowsOf(i, opts));
+export function buildTimeline(items: TripItem[], opts: TimelineOptions = {}, t: TFn = trT): Timeline {
+  const placed = items.flatMap(i => rowsOf(i, opts, t));
   const dated = placed.filter(p => p.date && toDate(p.date));
   const undated = placed.filter(p => !p.date || !toDate(p.date)).map(p => p.row);
   const dates = dated.map(p => p.date!).sort();
@@ -184,7 +189,7 @@ export function buildTimeline(items: TripItem[], opts: TimelineOptions = {}): Ti
     const last = dates[dates.length - 1];
     for (let d = dates[0], n = 1; d <= last && n <= 366; d = addDays(d, 1), n++) {
       const rows = dated.filter(p => p.date === d).sort((a, b) => a.sortTime.localeCompare(b.sortTime)).map(p => p.row);
-      days.push({ date: d, index: n, label: dayLabel(d), rows, free: rows.length === 0 });
+      days.push({ date: d, index: n, label: dayLabel(d, t), rows, free: rows.length === 0 });
     }
   }
   const hotel = items.find(i => i.vertical === 'HOTEL' && i.stay);
@@ -195,18 +200,18 @@ export function buildTimeline(items: TripItem[], opts: TimelineOptions = {}): Ti
   // Same as the cart page: serviceFeeTotal(feePerPax, cartFlightLegs(items)), added to the TRY total.
   const serviceFee = currency === 'TRY' && opts.feePerPassenger ? serviceFeeTotal(opts.feePerPassenger, cartFlightLegs(items)) : 0;
   const total = items.length && currency && items.every(i => i.amount != null && i.currency === currency)
-    ? { amount: items.reduce((t, i) => t + (i.amount ?? 0), 0) + serviceFee, currency } : null;
+    ? { amount: items.reduce((sum, i) => sum + (i.amount ?? 0), 0) + serviceFee, currency } : null;
   return {
     days, undated, partySize, nights, dayCount: days.length,
-    dateRange: days.length ? dateRangeText(days[0].date, days[days.length - 1].date) : null,
+    dateRange: days.length ? dateRangeText(days[0].date, days[days.length - 1].date, t) : null,
     budget: items.map(i => ({ itemId: i.id, vertical: i.vertical, title: cartItemDisplay(i).title, amount: i.amount, currency: i.currency })),
     serviceFee, total,
   };
 }
 
 /** "20-22 Aralık · 2 kişi · 3 gün" (parts without data are left out). */
-export const summaryLine = (t: Pick<Timeline, 'dateRange' | 'partySize' | 'dayCount' | 'partyText'>): string =>
-  [t.dateRange, t.partyText || (t.partySize ? `${t.partySize} kişi` : null), t.dayCount ? `${t.dayCount} gün` : null].filter(Boolean).join(' · ');
+export const summaryLine = (p: Pick<Timeline, 'dateRange' | 'partySize' | 'dayCount' | 'partyText'>, t: TFn = trT): string =>
+  [p.dateRange, p.partyText || (p.partySize ? t('{partySize} kişi', { partySize: p.partySize }) : null), p.dayCount ? t('{dayCount} gün', { dayCount: p.dayCount }) : null].filter(Boolean).join(' · ');
 
 /** The cart has a hotel stay and at least one flight, bus or car item: the trip plan is worth showing. */
 export const hasTripPlan = (items: { vertical: string }[]): boolean =>

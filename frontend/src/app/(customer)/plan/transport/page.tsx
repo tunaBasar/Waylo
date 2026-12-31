@@ -38,21 +38,23 @@ const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
   { key: 'CAR', label: 'Araç kirala', icon: 'directions_car' },
   { key: 'SELF', label: 'Kendim gideceğim', icon: 'hiking' },
 ];
-const time = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const time = (iso: string, locale = 'tr-TR') => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
 function DayShift({ date, today, onChange }: { date: string; today: string; onChange: (d: string) => void }) {
+  const { t } = useT();
   const prev = shiftDate(date, -1, today);
   return (
     <span className="flex gap-2">
       <button type="button" disabled={!prev} onClick={() => prev && onChange(prev)}
-        className="min-h-11 rounded-lg border border-outline-variant px-3 text-xs font-medium text-primary disabled:opacity-40">Önceki gün</button>
+        className="min-h-11 rounded-lg border border-outline-variant px-3 text-xs font-medium text-primary disabled:opacity-40">{t('Önceki gün')}</button>
       <button type="button" onClick={() => onChange(shiftDate(date, 1, today) ?? date)}
-        className="min-h-11 rounded-lg border border-outline-variant px-3 text-xs font-medium text-primary">Sonraki gün</button>
+        className="min-h-11 rounded-lg border border-outline-variant px-3 text-xs font-medium text-primary">{t('Sonraki gün')}</button>
     </span>
   );
 }
 
 function LegStrip({ kind, from, to, date, today, adults, ages, onSelect }: { kind: 'flight' | 'bus'; from: string; to: string; date: string; today: string; adults: number; ages?: PartyAges; onSelect: (d: string) => void }) {
+  const { t } = useT();
   const start = stripStart(date, today);
   const agesKey = `${(ages?.childAges ?? []).join(',')}|${(ages?.infantAges ?? []).join(',')}`;
   const key = `${kind}|${from}|${to}|${start}|${adults}|${agesKey}`;
@@ -80,10 +82,11 @@ function LegStrip({ kind, from, to, date, today, adults, ages, onSelect }: { kin
   if (!start) return null;
   const cur = res && res.key === key ? res : null;
   if (cur && !cur.days) return null;
-  return <FareStrip days={cur ? cur.days : null} selected={date} onSelect={onSelect} emptyText={kind === 'bus' ? 'Sefer yok' : undefined} feePerPax={kind === 'flight' ? feePerPax : 0} />;
+  return <FareStrip days={cur ? cur.days : null} selected={date} onSelect={onSelect} emptyText={kind === 'bus' ? t('Sefer yok') : undefined} feePerPax={kind === 'flight' ? feePerPax : 0} />;
 }
 
 function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges, plan }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[]; planAges: PlanAges; plan: PlanState }) {
+  const { t: tx, locale } = useT();
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string | null } | null>(null);
   // PERSONA-FIXES-CONTRACT 7.7: the planner's flight cards show the price with the fee, like the flights page
@@ -111,7 +114,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
     let alive = true;
     searchFlightOffers({ from, to, date, adults, ...ages })
       .then(r => { if (alive) setRes({ key, offers: r.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage(err, 'Uçuş araması yapılamadı.') }); });
+      .catch((err: unknown) => { if (alive) setRes({ key, offers: [], error: flightErrorMessage(err, tx('Uçuş araması yapılamadı.'), tx) }); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `ages` is covered by `key`
   }, [from, to, date, adults, key]);
@@ -125,14 +128,14 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
         <DayShift date={date} today={today} onChange={setDate} />
       </div>
       {ages && <LegStrip kind="flight" from={from} to={to} date={date} today={today} adults={adults} ages={ages} onSelect={setDate} />}
-      {entries.length > 0 && <p className="text-xs font-semibold text-primary">Sepette: {entries.map(e => legEntryText(e, time(e.departureTime), e.cabin ? CABIN_LABEL[e.cabin] : undefined)).join(', ')}</p>}
+      {entries.length > 0 && <p className="text-xs font-semibold text-primary">{tx('Sepette:')} {entries.map(e => legEntryText(e, time(e.departureTime, locale), e.cabin ? tx(CABIN_LABEL[e.cabin]) : undefined, tx)).join(', ')}</p>}
       {cur && flightLegItems(cart, cur.offers).map(i => <PlanLegNotes key={i.id} item={i} plan={plan} />)}
-      {!cur && <p className="text-sm text-on-surface-variant">Uçuşlar aranıyor...</p>}
+      {!cur && <p className="text-sm text-on-surface-variant">{tx('Uçuşlar aranıyor...')}</p>}
       {cur?.error && <p className="text-sm text-error">{cur.error}</p>}
-      {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
+      {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">{tx('Bu tarihte uygun uçuş bulunamadı')}</p>}
       {cur && groupFlights(cur.offers).map(g => {
         const mixed = !!ages && (ages.childAges?.length ?? 0) + (ages.infantAges?.length ?? 0) > 0;
-        const legTotal = mixed && g.offers.length === 1 ? legTotalsText(g.offers[0], { adults, ...ages }) : null;
+        const legTotal = mixed && g.offers.length === 1 ? legTotalsText(g.offers[0], { adults, ...ages }, tx, locale) : null;
         return (
           <div key={g.key}>
             <FlightGroupCard group={g} feePerPax={cardFee} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
@@ -155,9 +158,9 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
     let alive = true;
     customerBusApi.search(from, to, date)
       .then(r => { if (alive) setRes({ key, trips: r.data ?? [], error: null }); })
-      .catch((err: unknown) => { if (alive) setRes({ key, trips: [], error: err instanceof Error ? err.message : 'Sefer araması yapılamadı.' }); });
+      .catch((err: unknown) => { if (alive) setRes({ key, trips: [], error: err instanceof Error ? err.message : tx('Sefer araması yapılamadı.') }); });
     return () => { alive = false; };
-  }, [from, to, date, key]);
+  }, [from, to, date, key, tx]);
   const cur = res && res.key === key ? res : null;
   return (
     <section className="space-y-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm">
@@ -170,13 +173,13 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
       {cur && busLegItems(cart, from, to, cur.trips.map(t => t.tripId)).map(i => <PlanLegNotes key={i.id} item={i} plan={plan} />)}
       {!cur && <p className="text-sm text-on-surface-variant">{tx('Seferler aranıyor...')}</p>}
       {cur?.error && <p className="text-sm text-error">{tx(cur.error)}</p>}
-      {cur && !cur.error && cur.trips.length === 0 && <NoBusAlternatives text={NO_BUS_TEXT} flights={{ onClick: onFlights }} cars={{ href: '/plan/car', onClick: onCars }} />}
+      {cur && !cur.error && cur.trips.length === 0 && <NoBusAlternatives text={tx(NO_BUS_TEXT)} flights={{ onClick: onFlights }} cars={{ href: '/plan/car', onClick: onCars }} />}
       {cur?.trips.map(t => (
         <div key={`${t.tripId}-${t.fromSeq}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
           <div>
-            <p className="num text-sm text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)}{arrivalDayOffset(t.departureAt, t.arrivalAt) > 0 && <sup title={tx('ertesi gün')} aria-label={tx('ertesi gün')} className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(t.departureAt, t.arrivalAt)}</sup>} · {durationText(travelMinutes(t.departureAt, t.arrivalAt))} · {t.companyName ?? t.code}</p>
+            <p className="num text-sm text-on-surface">{formatClock(t.departureAt)} - {formatClock(t.arrivalAt)}{arrivalDayOffset(t.departureAt, t.arrivalAt) > 0 && <sup title={tx('ertesi gün')} aria-label={tx('ertesi gün')} className="ml-0.5 text-xs font-semibold text-error">+{arrivalDayOffset(t.departureAt, t.arrivalAt)}</sup>} · {durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)} · {t.companyName ?? t.code}</p>
             <p className="text-xs text-on-surface-variant">{tx('{count} boş koltuk', { count: t.availableSeats })}</p>
-            {!ret && arrivesAfterCheckIn(plan.checkIn, t.departureAt, t.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="plan-bus-next-day">{BUS_NEXT_DAY_TEXT}</p>}
+            {!ret && arrivesAfterCheckIn(plan.checkIn, t.departureAt, t.arrivalAt) && <p className="text-xs font-semibold text-error" data-testid="plan-bus-next-day">{tx(BUS_NEXT_DAY_TEXT)}</p>}
           </div>
           <span className="num-strong text-sm text-primary">{formatMoney(t.price, t.currency, lang)} <ApproxForeign amount={t.currency === 'TRY' ? t.price : null} /></span>
         </div>
@@ -189,6 +192,7 @@ function BusLeg({ title, from, to, initialDate, today, plan, ret, cart, onFlight
 }
 
 export default function PlanTransportPage() {
+  const { t: tx } = useT();
   const { plan, loaded, setPlan } = usePlan();
   const cart = useCartItems();
   const [today] = useState(todayIso);
@@ -247,7 +251,7 @@ export default function PlanTransportPage() {
         }
         const province = fallbackPlace(city, area?.province);
         const provinceList = nearest.length === 0 && province ? airportsForCity((await planApi.airports(province)).data ?? [], province) : [];
-        const d = airportDecision(city, list, nearest, province, provinceList);
+        const d = airportDecision(city, list, nearest, province, provinceList, tx);
         return { list: d.list, note: d.note ?? undefined };
       } catch { /* silent */ }
       return { list };
@@ -256,7 +260,7 @@ export default function PlanTransportPage() {
       .then(x => { if (alive) setAirports({ city, ...x }); })
       .catch(() => { if (alive) setAirports({ city, list: [] }); });
     return () => { alive = false; };
-  }, [city, mode]);
+  }, [city, mode, tx]);
   useEffect(() => {
     if (!city || mode !== 'BUS') return;
     let alive = true;
@@ -283,8 +287,8 @@ export default function PlanTransportPage() {
   if (!plan?.hotel || !plan.checkIn || !plan.checkOut) {
     return (
       <div className="py-16 text-center">
-        <p className="text-sm text-on-surface-variant">Önce bir otel ve tarih seçin.</p>
-        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">Tatil planına başla</Link>
+        <p className="text-sm text-on-surface-variant">{tx('Önce bir otel ve tarih seçin.')}</p>
+        <Link href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">{tx('Tatil planına başla')}</Link>
       </div>
     );
   }
@@ -299,7 +303,7 @@ export default function PlanTransportPage() {
   async function confirmOrigin() {
     const fetcher = mode === 'FLIGHT' ? fetchAirportOptions : fetchBusCityOptions;
     const pick = await resolvePlace(originText, originSel, fetcher);
-    if (!pick) { setOriginError('Listeden bir yer seçin.'); return; }
+    if (!pick) { setOriginError(tx('Listeden bir yer seçin.')); return; }
     setOriginError(null);
     if (plan && (mode === 'FLIGHT' || mode === 'BUS')) {
       setPlan({ ...plan, origin: { mode, value: pick.value, text: pick.label, ...(mode === 'FLIGHT' && dest ? { dest } : {}) } });
@@ -310,26 +314,26 @@ export default function PlanTransportPage() {
   const dest = cityAirports?.length === 1 ? cityAirports[0].iataCode : (destSel ?? destTyped?.value ?? saved?.dest ?? null);
   const busDest = busCity && busCity.city === city ? busCity : null;
   const legs = cartLegs(cart, plan);
-  const legLine = legStatusText(legs);
+  const legLine = legStatusText(legs, tx);
   const returnNext = (mode === 'FLIGHT' || mode === 'BUS') && legs.outbound && !legs.ret;
 
   return (
     <div className="space-y-space-md">
       <PackagePlanBanner preset={preset} />
       <Link href={`/plan/hotel/${encodeURIComponent(hotel.id)}`} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> Otele dön
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> {tx('Otele dön')}
       </Link>
       <div className="rounded-xl bg-surface-container-low p-4 shadow-sm">
         <p className="text-sm font-semibold text-on-surface">{hotel.name} · {hotel.city}</p>
-        <p className="num text-xs text-on-surface-variant">{stayText(checkIn, checkOut)}</p>
+        <p className="num text-xs text-on-surface-variant">{stayText(checkIn, checkOut, tx)}</p>
       </div>
-      <h2 className="text-xl font-semibold tracking-tight text-on-surface">Ne ile yolculuk yapmak istersiniz?</h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="group" aria-label="Ulaşım seçimi">
+      <h2 className="text-xl font-semibold tracking-tight text-on-surface">{tx('Ne ile yolculuk yapmak istersiniz?')}</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="group" aria-label={tx('Ulaşım seçimi')}>
         {OPTIONS.map(o => (
           <button key={o.key} type="button" aria-pressed={mode === o.key} onClick={() => choose(o.key)}
             className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl p-3 text-sm font-medium shadow-sm ${mode === o.key ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface'}`}>
             <span className="material-symbols-outlined text-[28px]" aria-hidden="true">{o.icon}</span>
-            {o.label}
+            {tx(o.label)}
             {preset?.transportMode === o.key && <PackageBadge />}
           </button>
         ))}
@@ -343,13 +347,13 @@ export default function PlanTransportPage() {
           </p>
           {returnNext && (
             <>
-              <p className="mt-2 text-base font-semibold text-on-surface">{RETURN_PROMPT}</p>
+              <p className="mt-2 text-base font-semibold text-on-surface">{tx(RETURN_PROMPT)}</p>
               <p className="text-sm text-on-surface-variant">
-                {hotel.city} şehrinden {ddMM(checkOut)} tarihli dönüş seferlerini aşağıda bulabilirsiniz.
+                {tx('{city} şehrinden {date} tarihli dönüş seferlerini aşağıda bulabilirsiniz.', { city: hotel.city, date: ddMM(checkOut) })}
               </p>
               <Link href={stepAfterTransport(preset)} data-testid="plan-return-later"
                 className="mt-1 inline-flex min-h-11 items-center text-sm text-on-surface-variant underline underline-offset-4 hover:text-on-surface active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                {RETURN_LATER}
+                {tx(RETURN_LATER)}
               </Link>
             </>
           )}
@@ -357,15 +361,15 @@ export default function PlanTransportPage() {
       )}
       {(mode === 'FLIGHT' || mode === 'BUS') && (
         <div className="grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_auto]">
-          <PlaceTypeahead key={mode} label="Nereden?" text={originText} onTextChange={setOriginText} onSelect={setOriginSel}
+          <PlaceTypeahead key={mode} label={tx('Nereden?')} text={originText} onTextChange={setOriginText} onSelect={setOriginSel}
             fetchOptions={mode === 'FLIGHT' ? fetchAirportOptions : fetchBusCityOptions}
-            placeholder={mode === 'FLIGHT' ? 'Havalimanı veya şehir' : 'Şehir'} error={originError} />
+            placeholder={mode === 'FLIGHT' ? tx('Havalimanı veya şehir') : tx('Şehir')} error={originError} />
           <div className="flex items-end">
-            <button type="button" onClick={() => void confirmOrigin()} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">Seferleri göster</button>
+            <button type="button" onClick={() => void confirmOrigin()} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-on-primary">{tx('Seferleri göster')}</button>
           </div>
           {mode === 'FLIGHT' && !origin && originAirports && originAirports.city === presetOrigin && originAirports.choices.length > 1 && (
             <div className="md:col-span-2" data-testid="plan-origin-choices">
-              <span className="mb-1 block text-xs font-medium text-on-surface-variant">Paketin kalkış havalimanını seçin</span>
+              <span className="mb-1 block text-xs font-medium text-on-surface-variant">{tx('Paketin kalkış havalimanını seçin')}</span>
               <div className="flex flex-wrap gap-2">
                 {originAirports.choices.map(a => {
                   const opt = airportOption(a);
@@ -384,11 +388,11 @@ export default function PlanTransportPage() {
             <p className="text-xs text-on-surface-variant md:col-span-2">{airports.note}</p>
           )}
           {mode === 'BUS' && busDest?.value && busDest.province && (
-            <p className="text-xs text-on-surface-variant md:col-span-2">{terminalFallbackNote(city, busDest.province)}</p>
+            <p className="text-xs text-on-surface-variant md:col-span-2">{terminalFallbackNote(city, busDest.province, tx)}</p>
           )}
           {mode === 'FLIGHT' && cityAirports && cityAirports.length > 1 && (
             <div className="md:col-span-2">
-              <span className="mb-1 block text-xs font-medium text-on-surface-variant">Nereye?</span>
+              <span className="mb-1 block text-xs font-medium text-on-surface-variant">{tx('Nereye?')}</span>
               <div className="flex flex-wrap gap-2">
                 {cityAirports.map(a => (
                   <button key={a.iataCode} type="button" aria-pressed={destSel === a.iataCode} onClick={() => setDestSel(a.iataCode)}
@@ -400,37 +404,37 @@ export default function PlanTransportPage() {
             </div>
           )}
           {mode === 'FLIGHT' && cityAirports?.length === 1 && (
-            <p className="text-xs text-on-surface-variant md:col-span-2">Nereye: {airportOption(cityAirports[0]).label}</p>
+            <p className="text-xs text-on-surface-variant md:col-span-2">{tx('Nereye: {place}', { place: airportOption(cityAirports[0]).label })}</p>
           )}
           {mode === 'FLIGHT' && cityAirports?.length === 0 && (
             <div className="md:col-span-2">
-              <PlaceTypeahead label="Nereye?" text={destText} onTextChange={setDestText} onSelect={setDestTyped} fetchOptions={fetchAirportOptions} placeholder="Havalimanı veya şehir" />
+              <PlaceTypeahead label={tx('Nereye?')} text={destText} onTextChange={setDestText} onSelect={setDestTyped} fetchOptions={fetchAirportOptions} placeholder={tx('Havalimanı veya şehir')} />
             </div>
           )}
           {mode === 'BUS' && busDest && !busDest.value && (
-            <NoBusAlternatives text={NO_BUS_CITY_TEXT} flights={{ onClick: () => choose('FLIGHT') }} cars={{ href: '/plan/car', onClick: () => choose('CAR') }} />
+            <NoBusAlternatives text={tx(NO_BUS_CITY_TEXT)} flights={{ onClick: () => choose('FLIGHT') }} cars={{ href: '/plan/car', onClick: () => choose('CAR') }} />
           )}
         </div>
       )}
 
       {mode === 'FLIGHT' && origin && dest && origin !== dest && (
         <div className="grid gap-space-sm lg:grid-cols-2">
-          <FlightLeg key={`go-${origin}-${dest}`} title="Gidiş" from={origin} to={dest} initialDate={checkIn} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} plan={plan} />
-          <FlightLeg key={`back-${origin}-${dest}`} title="Dönüş" from={dest} to={origin} initialDate={checkOut} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} plan={plan} />
+          <FlightLeg key={`go-${origin}-${dest}`} title={tx('Gidiş')} from={origin} to={dest} initialDate={checkIn} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} plan={plan} />
+          <FlightLeg key={`back-${origin}-${dest}`} title={tx('Dönüş')} from={dest} to={origin} initialDate={checkOut} today={today} adults={flightLegAdults(plan.adults)} cart={cart} planAges={agesOf(plan)} plan={plan} />
         </div>
       )}
-      {mode === 'FLIGHT' && plan.adults > 9 && <p className="text-xs text-on-surface-variant">{FLIGHT_LEG_LIMIT_NOTE}</p>}
+      {mode === 'FLIGHT' && plan.adults > 9 && <p className="text-xs text-on-surface-variant">{tx(FLIGHT_LEG_LIMIT_NOTE)}</p>}
       {mode === 'BUS' && origin && busDest?.value && (
         <div className="grid gap-space-sm lg:grid-cols-2">
-          <BusLeg key={`go-${origin}`} title="Gidiş" from={origin} to={busDest.value} initialDate={checkIn} today={today} plan={plan} cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
-          <BusLeg key={`back-${origin}`} title="Dönüş" from={busDest.value} to={origin} initialDate={checkOut} today={today} plan={plan} ret cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
+          <BusLeg key={`go-${origin}`} title={tx('Gidiş')} from={origin} to={busDest.value} initialDate={checkIn} today={today} plan={plan} cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
+          <BusLeg key={`back-${origin}`} title={tx('Dönüş')} from={busDest.value} to={origin} initialDate={checkOut} today={today} plan={plan} ret cart={cart} onFlights={() => choose('FLIGHT')} onCars={() => choose('CAR')} />
         </div>
       )}
 
       {mode && (
         <div className="flex flex-wrap justify-end gap-2">
-          <Link href="/cart" className="flex min-h-11 items-center rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary">Sepete git</Link>
-          <Link href={stepAfterTransport(preset)} className="flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-on-primary">Devam</Link>
+          <Link href="/cart" className="flex min-h-11 items-center rounded-lg border border-outline-variant px-4 text-sm font-medium text-primary">{tx('Sepete git')}</Link>
+          <Link href={stepAfterTransport(preset)} className="flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-on-primary">{tx('Devam')}</Link>
         </div>
       )}
     </div>

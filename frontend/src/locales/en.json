@@ -2810,5 +2810,19 @@
   "{number}. çocuğun yaşı": "Age of child {number}",
   "{who}, unvan": "{who}, title",
   "Ehliyetin ön yüz fotoğrafını seçin.": "Choose the photo of the front of the licence.",
-  "Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.": "You can read how your personal data is processed in the privacy notice."
+  "Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.": "You can read how your personal data is processed in the privacy notice.",
+  "En dar kapı genişliği: {width} cm": "Narrowest door width: {width} cm",
+  "Engelli odası sayısı: {count}": "Accessible rooms: {count}",
+  "Gün {index}": "Day {index}",
+  "Henüz ödenen pay yok, kimseden para çekilmedi.": "No share has been paid yet, nobody has been charged.",
+  "Planınızda {join} var: {count} koltuk seçin.": {
+    "one": "Your plan has {join}: choose {count} seat.",
+    "other": "Your plan has {join}: choose {count} seats."
+  },
+  "en fazla {price} TL/gece": "up to {price} TL a night",
+  "{area} ({city}) otelleri": "Hotels in {area} ({city})",
+  "{city} otelleri": "Hotels in {city}",
+  "{city} şehrinden {date} tarihli dönüş seferlerini aşağıda bulabilirsiniz.": "You can find the return trips from {city} on {date} below.",
+  "{party}: {amount}": "{party}: {amount}",
+  "Ödenen paylar tam iade edilir:": "Paid shares are refunded in full:"
 }

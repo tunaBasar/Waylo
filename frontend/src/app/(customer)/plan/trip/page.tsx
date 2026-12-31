@@ -16,6 +16,7 @@ import { effectiveFee } from '@/lib/service-fee';
 import { buildTimeline, FEE_INCLUDED_TEXT, hasTripPlan, summaryLine } from '@/lib/trip-timeline';
 import type { Hotel } from '@/lib/types';
 import { useCartItems } from '@/components/trip/useCartItems';
+import { useT } from '@/lib/i18n-context';
 import { money, panelId, tabId, totalLabel, TripBudget, TripDays, TripTabs, type TripTab } from '@/components/trip/TripTimeline';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -24,6 +25,7 @@ const PRIMARY = `inline-flex min-h-11 items-center justify-center rounded-xl bg-
 const SECONDARY = `inline-flex min-h-11 items-center justify-center rounded-xl bg-surface-container-high px-5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-highest active:brightness-95 ${FOCUS}`;
 
 export default function TripPlanPage() {
+  const { t: tr, locale } = useT();
   const { items, ready } = useCartItems();
   const [tab, setTab] = useState<TripTab>('Plan');
   const [feePerPax, setFeePerPax] = useState(0);
@@ -67,25 +69,25 @@ export default function TripPlanPage() {
   const partyAdults = current?.adults ?? planInfo.adults;
   const partyAges = current?.ages ?? planInfo.ages;
   const t = useMemo(() => ({
-    ...buildTimeline(items, { adults: partyAdults, feePerPassenger: feePerPax }),
-    partyText: partyAdults ? planPartyText(partyAdults, partyAges) : null,
-  }), [items, partyAdults, partyAges, feePerPax]);
+    ...buildTimeline(items, { adults: partyAdults, feePerPassenger: feePerPax }, tr),
+    partyText: partyAdults ? planPartyText(partyAdults, partyAges, tr) : null,
+  }), [items, partyAdults, partyAges, feePerPax, tr]);
 
-  if (!ready) return <p role="status" className="text-sm text-on-surface-variant">Yükleniyor...</p>;
+  if (!ready) return <p role="status" className="text-sm text-on-surface-variant">{tr('Yükleniyor...')}</p>;
 
   if (!hasTripPlan(items)) {
     return (
       <div className="mx-auto max-w-xl space-y-4 py-8 text-center" data-testid="trip-plan-empty">
         <span className="material-symbols-outlined block text-5xl text-outline" aria-hidden="true">route</span>
-        <h2 className="text-xl font-bold text-on-surface">Seyahat planı</h2>
+        <h2 className="text-xl font-bold text-on-surface">{tr('Seyahat planı')}</h2>
         <p className="text-sm text-on-surface-variant">
           {items.length === 0
-            ? 'Sepetiniz boş. Seyahat planı, sepetinizde bir otel ile bir uçuş, otobüs veya araç olduğunda gün gün gösterilir.'
-            : 'Seyahat planı için sepetinizde bir otel ile bir uçuş, otobüs veya araç olmalıdır.'}
+            ? tr('Sepetiniz boş. Seyahat planı, sepetinizde bir otel ile bir uçuş, otobüs veya araç olduğunda gün gün gösterilir.')
+            : tr('Seyahat planı için sepetinizde bir otel ile bir uçuş, otobüs veya araç olmalıdır.')}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <Link href="/plan" className={PRIMARY}>Tatil planlayın</Link>
-          {items.length > 0 && <Link href="/cart" className={SECONDARY}>Sepete git</Link>}
+          <Link href="/plan" className={PRIMARY}>{tr('Tatil planlayın')}</Link>
+          {items.length > 0 && <Link href="/cart" className={SECONDARY}>{tr('Sepete git')}</Link>}
         </div>
       </div>
     );
@@ -95,12 +97,12 @@ export default function TripPlanPage() {
   const city = hotel?.city ?? planInfo.city;
   const cover = hotel ? hotelCoverUrl(API_BASE, hotel) : null;
   const credit = cover ? creditText(hotel?.coverCredit) : null;
-  const title = city ? `${city} tatili` : 'Seyahatiniz';
-  const summary = summaryLine(t);
+  const title = city ? tr('{city} tatili', { city }) : tr('Seyahatiniz');
+  const summary = summaryLine(t, tr);
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-6">
-      <h2 className="sr-only">Seyahat planı</h2>
+      <h2 className="sr-only">{tr('Seyahat planı')}</h2>
       <PackagePlanBanner preset={preset} />
       <section aria-label={summary ? `${title}. ${summary}` : title}
         className={`relative flex flex-col justify-end overflow-hidden rounded-photo shadow-card ${cover ? 'min-h-44 sm:min-h-56' : 'bg-surface-container-lowest'}`}>
@@ -128,29 +130,29 @@ export default function TripPlanPage() {
           </div>
         </div>
 
-        <aside aria-label="Özet" className="space-y-4 rounded-photo bg-surface-container-lowest p-6 shadow-card lg:sticky lg:top-24">
+        <aside aria-label={tr('Özet')} className="space-y-4 rounded-photo bg-surface-container-lowest p-6 shadow-card lg:sticky lg:top-24">
           <dl className="space-y-3 text-sm">
             {t.dateRange && (
               <div>
-                <dt className="sr-only">Tarihler</dt>
-                <dd className="flex items-center gap-3 text-on-surface"><span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">calendar_month</span>{t.dateRange}{t.dayCount ? ` · ${t.dayCount} gün` : ''}</dd>
+                <dt className="sr-only">{tr('Tarihler')}</dt>
+                <dd className="flex items-center gap-3 text-on-surface"><span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">calendar_month</span>{t.dateRange}{t.dayCount ? ` ${tr('· {dayCount} gün', { dayCount: t.dayCount })}` : ''}</dd>
               </div>
             )}
             {t.partySize && (
               <div>
-                <dt className="sr-only">Kişi sayısı</dt>
-                <dd className="flex items-center gap-3 text-on-surface"><span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">group</span>{t.partyText ?? `${t.partySize} kişi`}</dd>
+                <dt className="sr-only">{tr('Kişi sayısı')}</dt>
+                <dd className="flex items-center gap-3 text-on-surface"><span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">group</span>{t.partyText ?? tr('{partySize} kişi', { partySize: t.partySize })}</dd>
               </div>
             )}
           </dl>
           {t.total && (
             <div className="border-t border-outline-variant pt-4">
-              <p className="text-sm text-on-surface-variant">{totalLabel(t)}</p>
-              <p className="num-strong text-2xl text-on-surface" data-testid="trip-total">{money(t.total.amount, t.total.currency)}</p>
-              {t.serviceFee > 0 && <p className="text-xs text-on-surface-variant">{FEE_INCLUDED_TEXT}</p>}
+              <p className="text-sm text-on-surface-variant">{totalLabel(t, tr)}</p>
+              <p className="num-strong text-2xl text-on-surface" data-testid="trip-total">{money(t.total.amount, t.total.currency, locale)}</p>
+              {t.serviceFee > 0 && <p className="text-xs text-on-surface-variant">{tr(FEE_INCLUDED_TEXT)}</p>}
             </div>
           )}
-          <Link href="/cart" className={`${PRIMARY} w-full`}>Sepete git</Link>
+          <Link href="/cart" className={`${PRIMARY} w-full`}>{tr('Sepete git')}</Link>
         </aside>
       </div>
     </div>

@@ -64,7 +64,7 @@ function PlanResults() {
     planApi.discover({ city, adults, rooms, from, page: 0, sort, maxPrice, childrenAges, amenities })
       .then(res => { if (alive) setResults({ key, items: res.body?.data ?? [], total: res.total, page: 0, error: null }); })
       .catch((err: unknown) => {
-        if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : t('Oteller yüklenemedi.') });
+        if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message, t) : err instanceof Error ? err.message : t('Oteller yüklenemedi.') });
       });
     return () => { alive = false; };
     // childrenAges and partyNow are covered by `key`
@@ -77,7 +77,7 @@ function PlanResults() {
     setLoadingMore(true);
     planApi.discover({ city, adults, rooms, from, page: next, sort, maxPrice, childrenAges, amenities })
       .then(res => setResults(r => (r && r.key === key ? { ...r, items: [...r.items, ...(res.body?.data ?? [])], total: res.total ?? r.total, page: next } : r)))
-      .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : t('Oteller yüklenemedi.') } : r)))
+      .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message, t) : err instanceof Error ? err.message : t('Oteller yüklenemedi.') } : r)))
       .finally(() => setLoadingMore(false));
   }
 
@@ -107,8 +107,8 @@ function PlanResults() {
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span> {t('Şehri değiştir')}
       </Link>
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-on-surface">{planListHeading(city, area)}</h2>
-        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {planPartyText(adults, partyNow)}{roomsSubtitle(rooms, t)}{budgetText(maxPrice)}</p>
+        <h2 className="text-xl font-semibold tracking-tight text-on-surface">{planListHeading(city, area, t)}</h2>
+        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today, t)} · {planPartyText(adults, partyNow, t)}{roomsSubtitle(rooms, t)}{budgetText(maxPrice, t)}</p>
       </div>
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('Sıralama')}>
@@ -127,7 +127,7 @@ function PlanResults() {
       {current && !current.error && current.items.length === 0 && amenities.length === 0 && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">hotel</span>
-          <p className="text-sm text-on-surface-variant">{emptyText(maxPrice, rooms, adults, partyChildren(partyNow))}</p>
+          <p className="text-sm text-on-surface-variant">{emptyText(maxPrice, rooms, adults, partyChildren(partyNow), t)}</p>
           {moreRoomsOf(rooms, adults, partyChildren(partyNow)) !== null && (
             <Link href={planUrl(city, adults, from, maxPrice, area, customRooms(rooms + 1, adults, partyChildren(partyNow)))} data-testid="plan-more-rooms"
               className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-outline-variant px-5 text-sm font-medium text-primary hover:bg-surface-container-high">

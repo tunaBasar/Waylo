@@ -5,11 +5,15 @@
 import { partyText } from './flight-party';
 import { tripFlightAges } from './trip-context';
 
+// Import-free t() default so node tests load the file as is (I18N-GLOSSARY: `t: TFn = trT` last).
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 export const PLAN_ADULT_LABEL = 'Yetişkin';
 export const PLAN_CHILD_LABEL = 'Çocuk (2-17 yaş)';
 export const PLAN_INFANT_LABEL = 'Bebek (0-2 yaş, kucakta)';
-export const childAgeLabel = (i: number): string => `${i + 1}. çocuğun yaşı`;
-export const infantAgeLabel = (i: number): string => `${i + 1}. bebeğin yaşı`;
+export const childAgeLabel = (i: number, t: TFn = trT): string => t('{number}. çocuğun yaşı', { number: i + 1 });
+export const infantAgeLabel = (i: number, t: TFn = trT): string => t('{number}. bebeğin yaşı', { number: i + 1 });
 /** New children start at 2 and infants at 0; the traveller sets the real age. */
 export const NEW_CHILD_AGE = 2;
 export const NEW_INFANT_AGE = 0;
@@ -50,7 +54,7 @@ export function planLegAges(plan: PlanAges | null | undefined, trip: PlanAges | 
 /** Seated passengers of a leg: adults and children (an infant sits on a lap). */
 export const legSeated = (q: { adults: number; childAges?: number[] }): number => q.adults + (q.childAges?.length ?? 0);
 
-const moneyText = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+const moneyText = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
 
 /**
  * Leg total of an offer: one-type parties "N yolcu: X" (null for one passenger); a party with children or infants
@@ -58,19 +62,19 @@ const moneyText = (v: number, currency: string) => new Intl.NumberFormat('tr-TR'
  * priced for the whole party, else the per-seat price times the seated passengers.
  */
 export function legTotalsText(o: { totalAmount: number; currency: string; adults?: number; groupTotal?: number; children?: number; infants?: number },
-  q: { adults: number; childAges?: number[]; infantAges?: number[] }): string | null {
+  q: { adults: number; childAges?: number[]; infantAges?: number[] }, t: TFn = trT, locale = 'tr-TR'): string | null {
   const children = q.childAges?.length ?? 0;
   const infants = q.infantAges?.length ?? 0;
   const priced = typeof o.groupTotal === 'number' && (o.adults ?? 0) === q.adults && (o.children ?? 0) === children && (o.infants ?? 0) === infants;
   const seated = legSeated(q);
   const total = priced ? (o.groupTotal as number) : o.totalAmount * seated;
-  if (children + infants === 0) return q.adults > 1 ? `${q.adults} yolcu: ${moneyText(total, o.currency)}` : null;
-  return `${partyText({ adults: q.adults, children, infants })}: ${moneyText(total, o.currency)}`;
+  if (children + infants === 0) return q.adults > 1 ? t('{count} yolcu: {amount}', { count: q.adults, amount: moneyText(total, o.currency, locale) }) : null;
+  return t('{party}: {amount}', { party: partyText({ adults: q.adults, children, infants }, t), amount: moneyText(total, o.currency, locale) });
 }
 
 /** Subtitle part of the plan party: "2 yetişkin, 1 çocuk". */
-export const planPartyText = (adults: number, ages: PlanAges | null | undefined): string =>
-  partyText({ adults, children: ages?.childAges?.length ?? 0, infants: ages?.infantAges?.length ?? 0 });
+export const planPartyText = (adults: number, ages: PlanAges | null | undefined, t: TFn = trT): string =>
+  partyText({ adults, children: ages?.childAges?.length ?? 0, infants: ages?.infantAges?.length ?? 0 }, t);
 
 /** The ages of a plan, for copying into a new plan of the same trip. */
 export const agesOf = (p: PlanAges | null | undefined): PlanAges => ({

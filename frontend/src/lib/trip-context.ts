@@ -33,6 +33,10 @@ export interface TripPatch {
   infantAges?: number[] | null;
 }
 
+// Import-free t() default so node tests load the file as is (I18N-GLOSSARY: `t: TFn = trT` last).
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 export const TRIP_CONTEXT_KEY = 'waylo.tripContext.v1';
 export const TRIP_HINT_TEXT = 'Son aramanızdaki bilgilerle dolduruldu.';
 export const TRIP_CLEAR_TEXT = 'Temizle';
@@ -259,10 +263,10 @@ const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz'
 const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
 /** "En yakın sefer: 19 Aralık Cuma". */
-export function nearestBusText(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return `En yakın sefer: ${d} ${MONTHS[m - 1]} ${WEEKDAYS[wd]}`;
+export function nearestBusText(iso: string, t: TFn = trT): string {
+  const [y, mo, d] = iso.split('-').map(Number);
+  const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
+  return t('En yakın sefer: {d} {m} {wd}', { d, m: t(MONTHS[mo - 1]), wd: t(WEEKDAYS[wd]) });
 }
 
 // ── Storage (sessionStorage of the tab) ─────────────────────────────────────

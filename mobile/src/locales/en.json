@@ -2464,5 +2464,9 @@
   "Çocuk {index} yaşı": "Child {index} age",
   "Şu tarihleri göster: {date}": "Show these dates: {date}",
   "Konu: {topic}": "Topic: {topic}",
-  "Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.": "You can read how your personal data is processed in the privacy notice."
+  "Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.": "You can read how your personal data is processed in the privacy notice.",
+  "En dar kapı genişliği: {width} cm": "Narrowest door width: {width} cm",
+  "Engelli odası sayısı: {count}": "Accessible rooms: {count}",
+  "Henüz ödenen pay yok, kimseden para çekilmedi.": "No share has been paid yet, nobody has been charged.",
+  "Ödenen paylar tam iade edilir:": "Paid shares are refunded in full:"
 }
