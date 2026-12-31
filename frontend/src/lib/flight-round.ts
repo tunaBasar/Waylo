@@ -71,7 +71,7 @@ export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOff
   const out = legCartTotal(items, outOffers);
   const back = legCartTotal(items, backOffers);
   if (!out || !back || out.currency !== back.currency) return null;
-  const sum = new Intl.NumberFormat(locale, { style: 'currency', currency: out.currency }).format(out.total + back.total);
+  const sum = new Intl.NumberFormat(locale, { style: 'currency', currency: out.currency, currencyDisplay: 'narrowSymbol' }).format(out.total + back.total);
   return t('Gidiş ve dönüş sepette: {sum}', { sum });
 }
 

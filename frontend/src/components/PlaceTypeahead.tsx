@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from '@/lib/i18n-context';
+
 import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { MAX_PLACE_ROWS, PLACE_DEBOUNCE_MS, pickExact } from '@/lib/places';
 import type { PlaceFetcher, PlaceOption } from '@/lib/places';
@@ -125,8 +127,9 @@ export function PlaceTypeahead({ label, text, onTextChange, onSelect, fetchOptio
 
 /** Swap button placed between two place fields. */
 export function SwapPlacesButton({ onClick }: { onClick: () => void }) {
+  const { t } = useT();
   return (
-    <button type="button" onClick={onClick} aria-label="Yerleri değiştir" title="Yerleri değiştir"
+    <button type="button" onClick={onClick} aria-label={t('Yerleri değiştir')} title={t('Yerleri değiştir')}
       className="flex h-10 w-10 items-center justify-center self-end rounded-lg bg-surface-container text-primary">
       <span className="material-symbols-outlined text-[20px]" aria-hidden="true">swap_horiz</span>
     </button>

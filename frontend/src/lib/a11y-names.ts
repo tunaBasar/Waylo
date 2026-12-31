@@ -5,21 +5,21 @@ type TFn = (text: string, values?: Readonly<Record<string, string | number>>) =>
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 /** Whole amounts without kuruş ("₺2.900"), otherwise always two decimals ("₺2.470,80", never "₺2.470,8"). */
-const lira = (v: number, currency: string) => {
+const lira = (v: number, currency: string, locale = 'tr-TR') => {
   const whole = Math.round(v * 100) % 100 === 0;
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(v);
+  return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(v);
 };
 
 /** "Seç: Standart oda, Oda kahvaltı, ₺2.900". */
-export function selectRoomName(roomName: string, ratePlanName: string, amount: number, currency: string, t: TFn = trT): string {
-  return t('Seç: {room}, {plan}, {price}', { room: roomName, plan: ratePlanName, price: lira(amount, currency) });
+export function selectRoomName(roomName: string, ratePlanName: string, amount: number, currency: string, t: TFn = trT, locale = 'tr-TR'): string {
+  return t('Seç: {room}, {plan}, {price}', { room: roomName, plan: ratePlanName, price: lira(amount, currency, locale) });
 }
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
 /** "Seç: PC1886, 08:10 - 09:25, ₺1.705". */
-export function selectFlightName(flightNumber: string, departureIso: string, arrivalIso: string, amount: number, currency: string, t: TFn = trT): string {
-  return t('Seç: {flight}, {departure} - {arrival}, {price}', { flight: flightNumber, departure: hhmm(departureIso), arrival: hhmm(arrivalIso), price: lira(amount, currency) });
+export function selectFlightName(flightNumber: string, departureIso: string, arrivalIso: string, amount: number, currency: string, t: TFn = trT, locale = 'tr-TR'): string {
+  return t('Seç: {flight}, {departure} - {arrival}, {price}', { flight: flightNumber, departure: hhmm(departureIso), arrival: hhmm(arrivalIso), price: lira(amount, currency, locale) });
 }
 
 /** "Favorilere ekle: {otel}" (the visible text of the button is the verb, the hotel follows). */

@@ -1,5 +1,9 @@
 /** Pure rules of the FileDrop tile (UX-FIXES-CONTRACT 5): accepted types, size limit and display helpers. */
 
+// Import-free t() default (I18N-GLOSSARY: `t: TFn = trT` last).
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 export const FILE_DROP_MAX_BYTES = 10 * 1024 * 1024;
 export const FILE_DROP_ACCEPT = 'application/pdf,image/jpeg,image/png';
 export const FILE_DROP_HINT = 'PDF, JPG, PNG, en fazla 10 MB';
@@ -28,27 +32,27 @@ export function acceptLabels(accept: string = FILE_DROP_ACCEPT): string[] {
 }
 
 /** "PDF, JPG veya PNG". */
-export function acceptSentence(accept: string = FILE_DROP_ACCEPT): string {
+export function acceptSentence(accept: string = FILE_DROP_ACCEPT, t: TFn = trT): string {
   const labels = acceptLabels(accept);
-  return labels.length < 2 ? labels.join('') : `${labels.slice(0, -1).join(', ')} veya ${labels[labels.length - 1]}`;
+  return labels.length < 2 ? labels.join('') : t('{list} veya {last}', { list: labels.slice(0, -1).join(', '), last: labels[labels.length - 1] });
 }
 
 /** Hint under the tile when the caller gives none: "PDF, JPG, PNG, en fazla 10 MB". */
-export function dropHint(accept: string = FILE_DROP_ACCEPT, maxBytes: number = FILE_DROP_MAX_BYTES): string {
+export function dropHint(accept: string = FILE_DROP_ACCEPT, maxBytes: number = FILE_DROP_MAX_BYTES, t: TFn = trT): string {
   const mb = maxBytes / (1024 * 1024);
   const size = Number.isInteger(mb) ? `${mb} MB` : formatFileSize(maxBytes);
-  return `${acceptLabels(accept).join(', ')}, en fazla ${size}`;
+  return t('{types}, en fazla {size}', { types: acceptLabels(accept).join(', '), size });
 }
 
 /** Error text for a file the tile must refuse, or null when it is acceptable. The backend sniffs the bytes again. */
-export function validateDropFile(file: DropFileLike, maxBytes: number = FILE_DROP_MAX_BYTES, accept: string = FILE_DROP_ACCEPT): string | null {
-  if (file.size === 0) return 'Dosya boş.';
-  if (file.size > maxBytes) return `Dosya en fazla ${formatFileSize(maxBytes)} olabilir.`;
+export function validateDropFile(file: DropFileLike, maxBytes: number = FILE_DROP_MAX_BYTES, accept: string = FILE_DROP_ACCEPT, t: TFn = trT): string | null {
+  if (file.size === 0) return t('Dosya boş.');
+  if (file.size > maxBytes) return t('Dosya en fazla {maxBytes} olabilir.', { maxBytes: formatFileSize(maxBytes) });
   const types = acceptTypes(accept);
   const name = file.name.toLowerCase();
   const extensions = types.flatMap(t => KINDS[t]?.extensions ?? []);
   const typeOk = file.type ? types.includes(file.type) : extensions.some(e => name.endsWith(e));
-  if (!typeOk) return `Yalnızca ${acceptSentence(accept)} yükleyebilirsiniz.`;
+  if (!typeOk) return t('Yalnızca {types} yükleyebilirsiniz.', { types: acceptSentence(accept, t) });
   return null;
 }
 

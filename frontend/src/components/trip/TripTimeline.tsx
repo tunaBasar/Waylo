@@ -14,7 +14,7 @@ const ICON: Record<RowKind, string> = {
 };
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
 
-export const money = (amount: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
+export const money = (amount: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(amount);
 export const tabId = (t: TripTab) => `trip-tab-${TRIP_TABS.indexOf(t)}`;
 export const panelId = 'trip-panel';
 

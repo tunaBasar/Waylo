@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n-context';
 import { FILE_DROP_ACCEPT, FILE_DROP_MAX_BYTES, dropHint, formatFileSize, isImageFile, validateDropFile } from '@/lib/file-drop';
 
 /**
@@ -22,6 +23,7 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
   error?: string | null;
   className?: string;
 }) {
+  const { t } = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const [dragging, setDragging] = useState(false);
@@ -42,7 +44,7 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
 
   function take(file: File | undefined) {
     if (!file || disabled) return;
-    const problem = validateDropFile(file, maxBytes, accept);
+    const problem = validateDropFile(file, maxBytes, accept, t);
     setLocalError(problem);
     if (!problem) onChange(file);
   }
@@ -70,13 +72,13 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
             <p className="num text-xs text-on-surface-variant">{formatFileSize(value.size)}</p>
           </div>
           <button type="button" onClick={open} disabled={disabled}
-            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container disabled:opacity-50">Değiştir</button>
+            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container disabled:opacity-50">{t('Değiştir')}</button>
           <button type="button" onClick={() => { setLocalError(null); onChange(null); }} disabled={disabled}
-            aria-label={`${label} dosyasını kaldır`}
-            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:bg-surface-container disabled:opacity-50">Kaldır</button>
+            aria-label={t('{label} dosyasını kaldır', { label })}
+            className="min-h-11 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:bg-surface-container disabled:opacity-50">{t('Kaldır')}</button>
         </div>
       ) : (
-        <div role="button" tabIndex={disabled ? -1 : 0} aria-label={`${label}: dosya seçin`} aria-describedby={hintId} aria-disabled={disabled}
+        <div role="button" tabIndex={disabled ? -1 : 0} aria-label={t('{label}: dosya seçin', { label })} aria-describedby={hintId} aria-disabled={disabled}
           onClick={open}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
           onDragOver={e => { e.preventDefault(); if (!disabled) setDragging(true); }}
@@ -89,8 +91,8 @@ export function FileDrop({ label, value, onChange, disabled = false, maxBytes = 
           )}>
           <span className="material-symbols-outlined text-3xl text-secondary" aria-hidden="true">upload_file</span>
           <div>
-            <p className="text-sm font-semibold text-on-surface">Dosya seçin ya da buraya sürükleyin</p>
-            <p id={hintId} className="text-xs text-on-surface-variant">{hint ?? dropHint(accept, maxBytes)}</p>
+            <p className="text-sm font-semibold text-on-surface">{t('Dosya seçin ya da buraya sürükleyin')}</p>
+            <p id={hintId} className="text-xs text-on-surface-variant">{hint ?? dropHint(accept, maxBytes, t)}</p>
           </div>
         </div>
       )}

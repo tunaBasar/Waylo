@@ -54,7 +54,7 @@ export function planLegAges(plan: PlanAges | null | undefined, trip: PlanAges | 
 /** Seated passengers of a leg: adults and children (an infant sits on a lap). */
 export const legSeated = (q: { adults: number; childAges?: number[] }): number => q.adults + (q.childAges?.length ?? 0);
 
-const moneyText = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
+const moneyText = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 
 /**
  * Leg total of an offer: one-type parties "N yolcu: X" (null for one passenger); a party with children or infants

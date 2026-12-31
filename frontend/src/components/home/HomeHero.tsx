@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n-context';
  */
 export function HomeHero({ greeting, city }: { greeting: string; city: CityCard | null }) {
   const { t } = useT();
-  const credit = city?.cover ? creditText(city.credit) : null;
+  const credit = city?.cover ? creditText(city.credit, t) : null;
   return (
     <section aria-labelledby="home-title"
       className="relative -mt-4 mx-[calc(50%-50vw)] h-80 overflow-hidden bg-primary lg:-mt-6 lg:h-[22rem]">

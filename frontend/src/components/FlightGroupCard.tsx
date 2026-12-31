@@ -17,7 +17,7 @@ import { trT, type TFn } from '@/lib/i18n';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
 const time = (iso: string, locale = 'tr-TR') => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-const money = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
+const money = (v: number, currency: string, locale = 'tr-TR') => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 
 /** FLIGHT-CHILDREN-CONTRACT 5: a mixed party sees the group total with "2 yetişkin, 1 çocuk, 1 bebek için"; null for one-type parties. */
 const partyLineOf = (o: FlightOffer, t: TFn = trT): string | null =>
@@ -80,7 +80,7 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0 }: {
           ? <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} className="min-h-11 rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary transition hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary">{open ? t('Kapat') : t('{count} seçenek', { count: group.offers.length })}</button>
           : inCart(o)
             ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">{t('Sepette')}</span>
-            : <Link href={selectHref(o)} aria-label={selectFlightName(o.flightNumber, o.departureTime, o.arrivalTime, shownPrice(o, feePerPax), o.currency, t)} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary transition hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary">{t('Seç')}</Link>}
+            : <Link href={selectHref(o)} aria-label={selectFlightName(o.flightNumber, o.departureTime, o.arrivalTime, shownPrice(o, feePerPax), o.currency, t, locale)} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary transition hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary">{t('Seç')}</Link>}
       </div>
       {multi && open && (
         <div className="mt-3 space-y-2" data-testid="flight-options">
@@ -103,7 +103,7 @@ export function FlightGroupCard({ group, inCart, selectHref, feePerPax = 0 }: {
                   </div>
                   {inCart(x)
                     ? <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-semibold text-on-primary-container">{t('Sepette')}</span>
-                    : <Link href={selectHref(x)} aria-label={`${selectFlightName(x.flightNumber, x.departureTime, x.arrivalTime, shownPrice(x, feePerPax), x.currency, t)}, ${label}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary transition hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary">{t('Seç')}</Link>}
+                    : <Link href={selectHref(x)} aria-label={`${selectFlightName(x.flightNumber, x.departureTime, x.arrivalTime, shownPrice(x, feePerPax), x.currency, t, locale)}, ${label}`} className="flex min-h-11 items-center rounded-lg bg-tertiary px-4 text-sm font-medium text-on-tertiary transition hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary">{t('Seç')}</Link>}
                 </div>
               </div>
             );

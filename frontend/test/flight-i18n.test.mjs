@@ -35,7 +35,7 @@ test('party lines in singular and plural', () => {
 
 test('fare strip in English uses English day names', () => {
   const [chip] = fares.fareChips([{ date: '2026-12-07', minPrice: 1250, currency: 'TRY' }], '2026-12-07', undefined, 0, t, 'en-GB');
-  assert.equal(chip.label, 'Monday 7 December, lowest 1.250 TL');
+  assert.equal(chip.label, 'Monday 7 December, lowest 1,250 TL');
   const [tr] = fares.fareChips([{ date: '2026-12-07', minPrice: 1250, currency: 'TRY' }], '2026-12-07');
   assert.equal(tr.label, 'Pazartesi 7 Aralık, en düşük 1.250 TL');
 });

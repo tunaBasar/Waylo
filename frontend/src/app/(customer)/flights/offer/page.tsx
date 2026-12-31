@@ -58,7 +58,7 @@ import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
 
 const dateTime = (iso: string, locale = 'tr-TR') => new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
-const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(v);
+const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 const NAME_ERROR = 'Ad ve soyad yalnızca harf içermeli, kimlikteki gibi yazın.';
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 

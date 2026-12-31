@@ -35,9 +35,9 @@ function parseIso(s: string): Date | null {
 const toIso = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 
 /** "1.250" (rounded up so the strip never understates, dot thousands separator). */
-export function stripPrice(amount: number): string {
+export function stripPrice(amount: number, sep = '.'): string {
   const n = Math.ceil(amount);
-  const digits = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const digits = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
   return n < 0 ? `-${digits}` : digits;
 }
 
@@ -73,7 +73,7 @@ export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş
     if (!date) continue;
     const hasPrice = d.minPrice !== null;
     const fee = d.currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
-    const priceText = hasPrice ? `${stripPrice(Math.round(((d.minPrice as number) + fee) * 100) / 100)} ${currencyText(d.currency)}` : empty;
+    const priceText = hasPrice ? `${stripPrice(Math.round(((d.minPrice as number) + fee) * 100) / 100, tr ? '.' : ',')} ${currencyText(d.currency)}` : empty;
     // Turkish keeps its own day and month names; other languages take them from Intl.
     const dayText = tr ? `${DAYS_FULL[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}` : name(date, { weekday: 'long', day: 'numeric', month: 'long' });
     const shortDay = tr ? DAYS_SHORT[date.getDay()] : name(date, { weekday: 'short' });

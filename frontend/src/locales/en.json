@@ -891,7 +891,7 @@
   "gidiş, {true} dönüş": "outbound, {true} return",
   "Gidiş:": "Outbound:",
   "Girdiğiniz bilgileri kontrol edin.": "Check the details you entered.",
-  "Giriş": "Sign in",
+  "Giriş": "Check-in",
   "Giriş başarısız": "Sign-in failed",
   "Giriş sayfasına dön": "Back to sign in",
   "Giriş Sayfasına Dön": "Back to Sign In",
@@ -3031,5 +3031,18 @@
   "Ödeme bekleyen bir siparişi arkadaşlarınızla bölüşebilirsiniz. Her katılımcı eşit payını öder. Birinin payını başkası ancak o kişinin tek kullanımlık onay koduyla ödeyebilir. Herkesin ödemesi için 1 gün süre vardır. Havayolunun fiyatı 24 saat tutmadığı bir uçuş içeren sipariş bölüştürülemez.": "You can split an order awaiting payment with your friends. Each participant pays an equal share. Someone else can pay a person's share only with that person's one-time confirmation code. Everyone has 1 day to pay. An order with a flight whose price the airline does not hold for 24 hours cannot be split.",
   "Ödeme firmaya aktarıldı": "Payment released",
   "Ödeme firmaya aktarılıyor": "Money being released",
-  "Ödeme süresi içinde tamamlanmadığı için sizin için ayrılan yerler bırakıldı. Bu sipariş artık ödenemez, lütfen yeniden arama yapın.": "The booking holds ended because the payment was not completed in time. Payment is not possible, please search again."
+  "Ödeme süresi içinde tamamlanmadığı için sizin için ayrılan yerler bırakıldı. Bu sipariş artık ödenemez, lütfen yeniden arama yapın.": "The booking holds ended because the payment was not completed in time. Payment is not possible, please search again.",
+  "1-2 ay sonra": "1 to 2 months later",
+  "1.500 TL'ye kadar": "Up to 1,500 TL",
+  "2-3 ay sonra": "2 to 3 months later",
+  "3.000 TL'ye kadar": "Up to 3,000 TL",
+  "5.000 TL'ye kadar": "Up to 5,000 TL",
+  "Bebek artır": "Add an infant",
+  "Bebek azalt": "Remove an infant",
+  "Yalnızca {types} yükleyebilirsiniz.": "You can only upload {types}.",
+  "{list} veya {last}": "{list} or {last}",
+  "{types}, en fazla {size}": "{types}, at most {size}",
+  "Çocuk artır": "Add a child",
+  "Çocuk azalt": "Remove a child",
+  "Ödenecek:": "To pay:"
 }

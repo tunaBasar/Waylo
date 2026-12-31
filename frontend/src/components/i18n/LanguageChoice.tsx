@@ -26,6 +26,7 @@ export function LanguageToggle({ className }: { className?: string }) {
 /** Footer: both languages as links, the current one marked. */
 export function LanguageFooterLinks({ className }: { className?: string }) {
   const { lang, t } = useT();
+  const { currency } = useForeignPrice();
   const item = (l: Lang, label: string) => (
     <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => { if (lang !== l) chooseLang(l); }}
       className={cn('flex min-h-11 items-center rounded-lg px-1 font-semibold hover:text-on-surface active:opacity-70', lang === l && 'text-on-surface underline underline-offset-4', 'outline-none focus-visible:ring-2 focus-visible:ring-primary')}>
@@ -36,6 +37,15 @@ export function LanguageFooterLinks({ className }: { className?: string }) {
     <div role="group" aria-label={t('Dil')} className={cn('flex items-center gap-2', className)}>
       {item('tr', 'Türkçe')}
       {item('en', 'English')}
+      {/* 9.2: a guest without an account picks the display currency here too (settings need a sign-in). */}
+      <label className="ml-2 flex min-h-11 items-center gap-1">
+        <span className="sr-only">{t('Gösterilen para birimi')}</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">currency_exchange</span>
+        <select value={currency} onChange={e => chooseCurrency(e.target.value as DisplayCurrency)} data-testid="footer-currency"
+          className="min-h-11 rounded-lg bg-transparent px-1 font-semibold text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          {DISPLAY_CURRENCIES.map(value => <option key={value} value={value}>{CURRENCY_LABEL[value]}</option>)}
+        </select>
+      </label>
     </div>
   );
 }
