@@ -1124,6 +1124,32 @@ Errors: 404 unknown hold, 409 `HOLD_NOT_EXTENDABLE` (not HELD, already expired, 
 
 Cancels the hold and frees the reserved vehicle.
 
+### Car return (DECISIONS-3112 1, car-rental-service)
+
+- `POST /internal/rentals/{id}/pickup` (service token, caller package-booking-service). Body optional `{odometer, fuel}`. Idempotent: a second call
+  answers the recorded pickup (`alreadyPickedUp: true`) and only fills missing values. `data`: `{rentalId, pickedUpAt, pickupOdometer, pickupFuel,
+  alreadyPickedUp}`. 422 `RENTAL_NOT_CONFIRMED`, `DRIVER_LICENCE_NOT_APPROVED`, `INVALID_FUEL`, `INVALID_ODOMETER`; 404. `POST
+  /internal/car-holds/{id}/release` now answers 422 `RENTAL_PICKED_UP` for a picked up rental.
+- `GET /api/partner/organizations/{orgId}/rental-states` (fleet manager): `[{rentalId, phase, pickedUpAt, returnRecordedAt, overdue}]`, `phase`
+  `TO_PICK_UP`, `ON_RENT`, `RETURN_PENDING` (planned return + 3 h passed without a record), `COMPLETED`, `CANCELLED`.
+- `GET /api/partner/organizations/{orgId}/rentals/{id}/return`: `{current, versions, facts}`. A version: `{rentalId, version, returnedAt,
+  pickupOdometer, returnOdometer, pickupFuel, returnFuel, condition, note, charges: [{type, amount, note}], chargesTotal, currency, photoIds,
+  recordedAt, byOperations, operationsReason, firstRecordedAt, correctableUntil, chargesNotice}`. `facts`: `{rentalId, pickupAt, returnAt,
+  pickedUpAt, pickupOdometer, pickupFuel, allowedKm, extraKmFee, currency, phase, moneyNotice}`; `moneyNotice` is "Teslimde QR kodu okutulmamış. Bu
+  kiralamanın parası dönüş kaydıyla açılmaz." for a rental without a scan.
+- `POST /api/partner/organizations/{orgId}/rentals/{id}/return/photos` (multipart `file`, JPEG/PNG by magic bytes, 10 MB): `{id, fileName,
+  contentType, sizeBytes}`. `GET .../return/photos/{photoId}` returns the file.
+- `POST /api/partner/organizations/{orgId}/rentals/{id}/return` (201): body `{returnedAt, pickupOdometer?, returnOdometer?, pickupFuel?, returnFuel?,
+  condition: NO_DAMAGE|DAMAGE, note?, charges: [{type: LATE|KM|FUEL|DAMAGE|CLEANING|OTHER, amount, note?}], photoIds}`. Return time and condition
+  required, DAMAGE needs a note and at least one photo, at most 8 photos, OTHER needs a note. A second call within 24 hours of the first version adds
+  a version (all kept); later 422 `RETURN_CORRECTION_CLOSED`. Writes `carRentalReturned` (topic `car-rental-events`) and `carReturnRecorded`
+  (`partner-events`, the renter's mail) in the same transaction. Charges are information only: "Bu tutarları Waylo tahsil etmez, depozitonuzdan
+  firma düşer."
+- `GET /api/rentals/{id}/return` and `GET /api/rentals/{id}/return/photos/{photoId}` (renter only): the current version.
+- `GET /api/admin/car-rentals/return-overdue`, `GET|POST /api/admin/car-rentals/{id}/return`, `POST .../return/photos`, `GET
+  .../return/photos/{photoId}` (ADMIN): "Dönüşü onaylanmayan kiralamalar"; operations record once, `reason` required (422 `REASON_REQUIRED`, 409
+  `RETURN_ALREADY_RECORDED`). No automatic release; the company gets one reminder a day, at most 5.
+
 ### Customer Car Orders (via Package Booking Service)
 
 #### `POST /api/orders/car` - Create Car Order (Customer)
@@ -1368,6 +1394,23 @@ Owner only. Response: list of `{voucherId, orderItemId, description, payload, st
 
 Body `{payload}` (required, max 200, the QR payload). Permission is checked through auth-service (fails closed with 503 `AUTHORIZATION_UNAVAILABLE`).
 Response `data`: `{voucherId, orderItemId, description, amountReleased, currency, redeemedAt}`. Redeeming releases the escrow of that item.
+
+DECISIONS-3112 1.1 (CAR): body also takes optional `pickupOdometer` (0 to 9999999) and `pickupFuel` (eighths, 0 to 8). A CAR item is not
+released at the scan: package-booking calls `POST /internal/rentals/{rentalId}/pickup` (car-rental-service) inside the scan transaction, marks the
+item `picked_up_at`, sends no loyalty event and answers `amountReleased: null`, `notice: "Araç teslim edildi. Ödemeniz araç dönünce açılır."`. A
+refusal of car-rental (e.g. 422 `DRIVER_LICENCE_NOT_APPROVED`, `RENTAL_NOT_CONFIRMED`) rolls the voucher back. Every cancel path (order, item, quote,
+preview, split) refuses a picked up car with 422 `RENTAL_PICKED_UP` "Araç teslim alındı, kiralama iptal edilemez." (preview: `blockedReason`), under
+the voucher-then-item row locks the scan takes.
+
+#### `GET /api/partner/organizations/{organizationId}/car-money` - Money state of picked up car items (partner + RESERVATION_READ)
+
+DECISIONS-3112 1.7. `data`: list of `{orderItemId, orderId, rentalId, pickedUpAt, returnRecordedAt, returnReleasedAt, state}`, `state` one of
+`HELD_UNTIL_RETURN` ("Araç dönünce açılır"), `RELEASING` (return recorded, payment not reached yet: "Para açılıyor"), `RELEASED`, `REFUNDED`
+(payment answered 409/422 to the release, e.g. a staff refund), `CANCELLED`. Items scanned before the change are not listed.
+
+#### `GET /api/orders/{orderId}/car-returns` - Same list for the order owner (customer)
+
+Owner only (404 otherwise). Used by the order page to find the rental of a picked up car.
 
 #### `GET /api/partner/organizations/{organizationId}/order-items` - fields added
 

@@ -578,3 +578,10 @@ Frontend: `frontend/src/app/partner/earnings/page.tsx`, `frontend/src/app/admin/
 Scripts and docs: `scripts/test-payouts.py` (new), `API-DOCS.md` (payout and bank account sections next to `:1185-1230`), `NOTIFICATION-CONTRACT.md` (two rows), `STATUS.md` (entry). `.env.example` and `docker-compose.yml` only to add the two IBAN key variables, surgically, nothing else deleted.
 
 Not touched: `EscrowService`, `LedgerService`, `PaymentProvider` and its implementations, `SupplierBalanceController` and the flight prepaid tables, package-booking-service, existing migrations V1..V8.
+
+## 12. Car items (DECISIONS-3112 1.4, 31.12.2026)
+
+A CAR item is released when the company records the return, not at the QR scan. package-booking consumes `carRentalReturned` idempotently and
+calls the existing idempotent release once (`order_items.return_released_at`, V32), then publishes the loyalty event the scan sent before. A payment
+outage, 5xx, timeout or 400/401/403/404 is retried every minute ("Para açılıyor"); only 409 and 422 end the work for that item. Extra charges and
+damage never change the released amount. The partner earnings show a held car item as "Araç dönünce açılır". No change in payment-service.

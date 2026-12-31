@@ -43,3 +43,10 @@ Scheduled job in package-booking-service (`waylo.cancellation.no-show-interval-m
 2. RESOLVED 2026-11-26: hotel `freeCancellationDaysBefore` N is evaluated as `FREE_UNTIL` with N*24 hours before check-in 00:00 Europe/Istanbul. Old orders keep their stored snapshot.
 3. Partial refunds (e.g. keep first night or a cancellation fee) are out of scope.
 4. A refund of an already released flight ticket with the external supplier is not handled.
+
+## 6. Car after pickup (DECISIONS-3112 1.2, 31.12.2026)
+
+A picked up car keeps its escrow HELD until the return record, so the released escrow no longer stops a cancel. Every cancel path (order cancel,
+item cancel and its quote, cancellation preview, split cancel) refuses it itself with 422 `RENTAL_PICKED_UP` "Araç teslim alındı, kiralama iptal
+edilemez."; money moving paths take the voucher then item row locks the scan takes, so a scan and a cancel at the same moment never both win. The
+no-show job skips a picked up car. Waylo's own staff refund in payment-service stays possible. Items scanned before the change stay released.

@@ -86,3 +86,13 @@ Internal (X-Service-Token, path `/internal/car-holds`):
 - Partner layout: HOTEL orgs keep the current hotel nav. CAR_RENTAL orgs get: Subeler, Filo, Fiyatlar, Tek yon, Belgeler, Kiralamalar, QR Okut, plus a banner from `/status` listing what is missing before listings go live (and the legal gate message for INDIVIDUAL when closed).
 - Admin: "Belgeler" page (pending documents, open file, approve, reject with reason); vehicles page becomes read-only `/api/admin/car-vehicles`.
 - Customer `/vehicles`: search (city -> pickup branch, return branch, pickup and return date+time in 30 min steps, driver age), offer cards with "X veya benzeri", total, deposit, km limit, yetki belgesi no, "Kirala" -> `POST /api/orders/car` -> `/orders`. `/rentals` lists `GET /api/rentals/me` with branch names and times. No fake data anywhere.
+
+## 6. Pickup and return (DECISIONS-3112 1, 31.12.2026)
+
+- The QR scan of a CAR item calls `POST /internal/rentals/{id}/pickup`: the rental keeps status CONFIRMED and gets `picked_up_at` (V13), optional
+  pickup km and fuel. The escrow stays HELD. A picked up rental is never released, cancelled or a no-show (`HoldService.release` answers 422
+  `RENTAL_PICKED_UP`).
+- The company records the return (`rental_returns`, one row per version, 24 h correction window, up to 8 photos stored like documents, extra
+  charges as information only). Saving writes `carRentalReturned` to `car-rental-events`; package-booking releases the escrow once.
+- Overdue: planned return + 3 h without a record = "Dönüş onayı bekliyor"; one reminder mail a day, at most 5; operations record with a reason.
+  No automatic release. Partner tabs: "Teslim edilecek", "Kirada", "Dönüş onayı bekliyor", "Tamamlanan". Endpoints: API-DOCS "Car return".
