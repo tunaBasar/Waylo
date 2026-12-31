@@ -36,11 +36,22 @@ final class ShareAllocation {
 
     private ShareAllocation() {}
 
-    /** One order item: charged amount, supplier amount and platform cost (platform-funded discount, else 0), all scale 2. */
-    record Item(UUID orderItemId, BigDecimal amount, BigDecimal supplier, BigDecimal platformCost) {}
+    /**
+     * One order item: charged amount, supplier amount and platform cost (platform-funded discount, else 0) and its service
+     * fee (12.21: own column right after the item, Waylo revenue, no supplier part; 0 when none), all scale 2.
+     */
+    record Item(UUID orderItemId, BigDecimal amount, BigDecimal supplier, BigDecimal platformCost, BigDecimal serviceFee) {
+        Item(UUID orderItemId, BigDecimal amount, BigDecimal supplier, BigDecimal platformCost) {
+            this(orderItemId, amount, supplier, platformCost, BigDecimal.ZERO.setScale(2));
+        }
+        BigDecimal fee() { return serviceFee == null ? BigDecimal.ZERO.setScale(2) : serviceFee; }
+    }
 
-    /** The share's part of one item. */
-    record Part(UUID orderItemId, BigDecimal amount, BigDecimal supplier, BigDecimal platformCost) {
+    /** The share's part of one item and of its service fee. */
+    record Part(UUID orderItemId, BigDecimal amount, BigDecimal supplier, BigDecimal platformCost, BigDecimal serviceFee) {
+        Part(UUID orderItemId, BigDecimal amount, BigDecimal supplier, BigDecimal platformCost) {
+            this(orderItemId, amount, supplier, platformCost, BigDecimal.ZERO.setScale(2));
+        }
         BigDecimal commission() { return amount.add(platformCost).subtract(supplier); }
     }
 
@@ -51,12 +62,13 @@ final class ShareAllocation {
 
     /**
      * The non-zero parts of the share [offset, offset + amount) over {@code items} (sorted here into the canonical order),
-     * in canonical item order. Throws when the range is outside [0, total of the items].
+     * in canonical item order. The columns are every item followed by its service fee, T = items plus fees (the order total,
+     * 12.21). Throws when the range is outside [0, T].
      */
     static List<Part> allocate(BigDecimal offset, BigDecimal amount, List<Item> items) {
         BigDecimal start = offset.setScale(2, RoundingMode.UNNECESSARY);
         BigDecimal end = start.add(amount.setScale(2, RoundingMode.UNNECESSARY));
-        BigDecimal total = items.stream().map(Item::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal total = items.stream().map(i -> i.amount().add(i.fee())).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (start.signum() < 0 || amount.signum() <= 0 || end.compareTo(total) > 0) {
             throw new IllegalArgumentException("Share range [" + start + ", " + end + ") is outside the order total " + total);
         }
@@ -65,15 +77,20 @@ final class ShareAllocation {
     }
 
     /**
-     * True when every non-zero item j satisfies amount_j x floor_to_kurus(T / 10) >= 2 kuruş x T: then any share of at least
-     * a tenth of T has an exact part of at least 2 kuruş of every item, so its rounded part (exact minus less than 2 kuruş)
-     * is at least 1 kuruş. Depends on the items only.
+     * True when every non-zero column c (item or fee) satisfies c x floor_to_kurus(T / 10) >= 2 kuruş x T: then any share of
+     * at least a tenth of T has an exact part of at least 2 kuruş of every column, so its rounded part (exact minus less than
+     * 2 kuruş) is at least 1 kuruş. Depends on the items only.
      */
     static boolean proportional(BigDecimal total, List<Item> items) {
         BigDecimal smallestShare = total.divide(BigDecimal.valueOf(MAX_PEOPLE), 2, RoundingMode.FLOOR);
         BigDecimal needed = total.multiply(KURUS).multiply(BigDecimal.valueOf(2));
-        return smallestShare.signum() > 0 && items.stream()
-                .allMatch(i -> i.amount().signum() == 0 || i.amount().multiply(smallestShare).compareTo(needed) >= 0);
+        return smallestShare.signum() > 0 && items.stream().flatMap(i -> java.util.stream.Stream.of(i.amount(), i.fee()))
+                .allMatch(c -> c.signum() == 0 || c.multiply(smallestShare).compareTo(needed) >= 0);
+    }
+
+    /** part(k, j) of 12.10 for the column [c, d). */
+    private static BigDecimal cell(BigDecimal start, BigDecimal end, BigDecimal c, BigDecimal d, BigDecimal total) {
+        return f(end, d, total).subtract(f(start, d, total)).subtract(f(end, c, total)).add(f(start, c, total));
     }
 
     private static List<Part> proportionalParts(BigDecimal start, BigDecimal end, BigDecimal total, List<Item> items) {
@@ -81,18 +98,20 @@ final class ShareAllocation {
         BigDecimal itemStart = BigDecimal.ZERO.setScale(2);
         for (Item item : items) {
             BigDecimal itemEnd = itemStart.add(item.amount());
-            BigDecimal part = f(end, itemEnd, total).subtract(f(start, itemEnd, total))
-                    .subtract(f(end, itemStart, total)).add(f(start, itemStart, total));
-            if (part.signum() < 0 || (part.signum() == 0 && item.amount().signum() > 0)) {
+            BigDecimal feeEnd = itemEnd.add(item.fee());
+            BigDecimal part = cell(start, end, itemStart, itemEnd, total);
+            BigDecimal fee = cell(start, end, itemEnd, feeEnd, total);
+            if (part.signum() < 0 || fee.signum() < 0 || (part.signum() == 0 && item.amount().signum() > 0)
+                    || (fee.signum() == 0 && item.fee().signum() > 0)) {
                 // only a share under a tenth of the order can get here, the split rule never makes one
                 throw new IllegalArgumentException("Share [" + start + ", " + end + ") is too small for item " + item.orderItemId());
             }
-            if (part.signum() > 0) {
+            if (part.signum() > 0 || fee.signum() > 0) {
                 BigDecimal supplier = f(item.supplier(), end, total).subtract(f(item.supplier(), start, total));
                 BigDecimal platformCost = f(item.platformCost(), end, total).subtract(f(item.platformCost(), start, total));
-                parts.add(new Part(item.orderItemId(), part.setScale(2), supplier.setScale(2), platformCost.setScale(2)));
+                parts.add(new Part(item.orderItemId(), part.setScale(2), supplier.setScale(2), platformCost.setScale(2), fee.setScale(2)));
             }
-            itemStart = itemEnd;
+            itemStart = feeEnd;
         }
         return parts;
     }
@@ -102,22 +121,28 @@ final class ShareAllocation {
         return x.multiply(y).divide(total, 2, RoundingMode.FLOOR);
     }
 
-    /** The tiling of the former 7.1 (kept for orders with tiny items). */
+    /** The tiling of the former 7.1 (kept for orders with tiny items); a fee column is tiled like an item. */
     private static List<Part> tiledParts(BigDecimal start, BigDecimal end, List<Item> items) {
         List<Part> parts = new ArrayList<>();
         BigDecimal itemStart = BigDecimal.ZERO.setScale(2);
         for (Item item : items) {
             BigDecimal itemEnd = itemStart.add(item.amount());
+            BigDecimal feeEnd = itemEnd.add(item.fee());
             BigDecimal a = start.max(itemStart);
             BigDecimal b = end.min(itemEnd);
-            if (b.compareTo(a) > 0) {
-                BigDecimal supplier = cumulative(item.supplier(), item.amount(), itemStart, itemEnd, b)
-                        .subtract(cumulative(item.supplier(), item.amount(), itemStart, itemEnd, a));
-                BigDecimal platformCost = cumulative(item.platformCost(), item.amount(), itemStart, itemEnd, b)
-                        .subtract(cumulative(item.platformCost(), item.amount(), itemStart, itemEnd, a));
-                parts.add(new Part(item.orderItemId(), b.subtract(a).setScale(2), supplier.setScale(2), platformCost.setScale(2)));
+            BigDecimal fee = end.min(feeEnd).subtract(start.max(itemEnd)).max(BigDecimal.ZERO).setScale(2);
+            if (b.compareTo(a) > 0 || fee.signum() > 0) {
+                BigDecimal part = b.subtract(a).max(BigDecimal.ZERO).setScale(2);
+                BigDecimal supplier = BigDecimal.ZERO.setScale(2), platformCost = BigDecimal.ZERO.setScale(2);
+                if (part.signum() > 0) {
+                    supplier = cumulative(item.supplier(), item.amount(), itemStart, itemEnd, b)
+                            .subtract(cumulative(item.supplier(), item.amount(), itemStart, itemEnd, a));
+                    platformCost = cumulative(item.platformCost(), item.amount(), itemStart, itemEnd, b)
+                            .subtract(cumulative(item.platformCost(), item.amount(), itemStart, itemEnd, a));
+                }
+                parts.add(new Part(item.orderItemId(), part, supplier.setScale(2), platformCost.setScale(2), fee));
             }
-            itemStart = itemEnd;
+            itemStart = feeEnd;
         }
         return parts;
     }

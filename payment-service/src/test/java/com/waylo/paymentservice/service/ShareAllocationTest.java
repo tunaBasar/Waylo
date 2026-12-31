@@ -60,7 +60,7 @@ class ShareAllocationTest {
         BigDecimal offset = d("0.00");
         for (BigDecimal s : shares) {
             List<ShareAllocation.Part> parts = ShareAllocation.allocate(offset, s, items);
-            assertThat(parts.stream().map(ShareAllocation.Part::amount).reduce(BigDecimal.ZERO, BigDecimal::add))
+            assertThat(parts.stream().map(p -> p.amount().add(p.serviceFee())).reduce(BigDecimal.ZERO, BigDecimal::add))
                     .as("row sum of share %s", s).isEqualByComparingTo(s);
             assertThat(parts).allSatisfy(p -> {
                 assertThat(p.amount().signum()).isPositive();
@@ -80,17 +80,19 @@ class ShareAllocationTest {
         }
         Map<UUID, BigDecimal[]> columns = new HashMap<>();
         rows.stream().flatMap(List::stream).forEach(p -> {
-            BigDecimal[] c = columns.computeIfAbsent(p.orderItemId(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO});
+            BigDecimal[] c = columns.computeIfAbsent(p.orderItemId(), k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO});
             c[0] = c[0].add(p.amount());
             c[1] = c[1].add(p.supplier());
             c[2] = c[2].add(p.platformCost());
+            c[3] = c[3].add(p.serviceFee());
         });
         for (ShareAllocation.Item i : items) {
-            if (i.amount().signum() == 0) continue;
+            if (i.amount().signum() == 0 && i.fee().signum() == 0) continue;
             BigDecimal[] c = columns.get(i.orderItemId());
             assertThat(c[0]).as("charged column of %s", i.orderItemId()).isEqualByComparingTo(i.amount());
             assertThat(c[1]).as("supplier column of %s", i.orderItemId()).isEqualByComparingTo(i.supplier());
             assertThat(c[2]).as("platform cost column of %s", i.orderItemId()).isEqualByComparingTo(i.platformCost());
+            assertThat(c[3]).as("service fee column of %s", i.orderItemId()).isEqualByComparingTo(i.fee());
         }
         return rows;
     }
@@ -242,6 +244,52 @@ class ShareAllocationTest {
         assertThat(ShareAllocation.f(d("66.67"), d("60.00"), d("100.00"))).isEqualTo(d("40.00"));
         assertThat(ShareAllocation.f(d("12.34"), d("100.00"), d("100.00"))).isEqualByComparingTo("12.34");
         assertThat(ShareAllocation.f(d("1.00"), d("1.00"), d("3.00"))).isEqualTo(d("0.33"));
+    }
+
+    @Test
+    void serviceFeeColumns_randomOrders_rowsAndEveryColumnExact_12_21() {
+        Random r = new Random(20261231_21L);
+        for (int round = 0; round < 3000; round++) {
+            int people = 2 + r.nextInt(4);
+            List<ShareAllocation.Item> items = new ArrayList<>();
+            for (int j = 0, n = 1 + r.nextInt(8); j < n; j++) {
+                BigDecimal amount = money(r, 100, 2_000_000);
+                BigDecimal fee = r.nextInt(3) == 0 ? money(r, 100, 20_000) : BigDecimal.ZERO.setScale(2);
+                BigDecimal supplier = money(r, 0, amount.unscaledValue().intValue());
+                items.add(new ShareAllocation.Item(UUID.randomUUID(), amount, supplier, BigDecimal.ZERO.setScale(2), fee));
+            }
+            BigDecimal t = items.stream().map(i -> i.amount().add(i.fee())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            List<BigDecimal> shares = equalShares(t, people);
+            List<List<ShareAllocation.Part>> rows = tile(items, shares);
+            for (ShareAllocation.Item i : items) {
+                for (int k = 0; k < people; k++) {
+                    // every payer pays his proportion of every fee, within 2 kuruş
+                    BigDecimal exact = i.fee().multiply(shares.get(k)).divide(t, 10, RoundingMode.HALF_EVEN);
+                    BigDecimal fee = rows.get(k).stream().filter(p -> p.orderItemId().equals(i.orderItemId()))
+                            .map(ShareAllocation.Part::serviceFee).findFirst().orElse(BigDecimal.ZERO);
+                    assertThat(fee.subtract(exact).abs()).isLessThan(new BigDecimal("0.02"));
+                }
+            }
+        }
+    }
+
+    @Test
+    void liveCase_flightWithServiceFee_twoShares_12_21() {
+        // 31.12: flight 1.670,00 + fee 49,00 = 1.719,00 in two shares of 859,50; the second share was rejected before
+        List<ShareAllocation.Item> items = List.of(new ShareAllocation.Item(A, d("1670.00"), d("1670.00"), d("0.00"), d("49.00")));
+        List<List<ShareAllocation.Part>> rows = tile(items, "859.50", "859.50");
+        assertThat(rows.get(0)).containsExactly(new ShareAllocation.Part(A, d("835.00"), d("835.00"), d("0.00"), d("24.50")));
+        assertThat(rows.get(1)).containsExactly(new ShareAllocation.Part(A, d("835.00"), d("835.00"), d("0.00"), d("24.50")));
+        assertThatThrownBy(() -> ShareAllocation.allocate(d("859.50"), d("859.51"), items)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void tinyFee_fallsBackToTheTiling_feeColumnTiledLikeAnItem() {
+        List<ShareAllocation.Item> items = List.of(new ShareAllocation.Item(A, d("100.00"), d("90.00"), d("0.00"), d("0.03")));
+        assertThat(ShareAllocation.proportional(d("100.03"), items)).isFalse();
+        List<List<ShareAllocation.Part>> rows = tile(items, "50.02", "50.01");
+        assertThat(rows.get(0)).containsExactly(new ShareAllocation.Part(A, d("50.02"), d("45.01"), d("0.00"), d("0.00")));
+        assertThat(rows.get(1)).containsExactly(new ShareAllocation.Part(A, d("49.98"), d("44.99"), d("0.00"), d("0.03")));
     }
 
     @Test

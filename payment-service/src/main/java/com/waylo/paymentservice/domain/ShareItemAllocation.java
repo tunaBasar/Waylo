@@ -41,6 +41,15 @@ public class ShareItemAllocation {
     @Column(name = "platform_cost", nullable = false, updatable = false, precision = 12, scale = 2)
     private BigDecimal platformCost;
 
+    /** 12.21: this share's part of the item's service fee; null on rows stored before (no fee part). */
+    @Column(name = "service_fee_amount", updatable = false, precision = 12, scale = 2)
+    private BigDecimal serviceFeeAmount;
+
+    public BigDecimal getServiceFeeAmount() { return serviceFeeAmount; }
+    public void setServiceFeeAmount(BigDecimal v) { this.serviceFeeAmount = v; }
+    /** The fee part, 0 when none was stored. */
+    public BigDecimal feePart() { return serviceFeeAmount == null ? BigDecimal.ZERO.setScale(2) : serviceFeeAmount; }
+
     @Column(name = "provider_item_ref", updatable = false)
     private String providerItemRef;
 

@@ -118,6 +118,12 @@ over the shares, rounded per item) can differ by a kuruş.
   S_j(x) = floor_to_kurus(supplier_j x (x - Y_(j-1)) / amount_j) inside the item. The decision reads only the items, so
   every share of an order decides alike. A smaller share under the proportional rule is rejected (it cannot occur).
 - Rows already stored stay as they are; release and refund keep using the stored rows.
+- Service fees (PERSONA-FIXES-CONTRACT.md 12.21): every item with a fee has a fee column right after it, so the columns tile
+  the ORDER total T (items plus fees) and the same F applies; a fee column has no supplier part. The row keeps its fee part
+  in `share_item_allocations.service_fee_amount` (V23, null on older rows). The provider gets the item part as gross at
+  authorize (like a single payment) and the fee part as the fee of that item's hosted basket line, so each basket adds up to
+  its payment; the ledger books the fee per share payment. A fee that goes back (airline cancel, never confirmed) goes back
+  to every payer from his own payment and item ref; rows without a fee part keep the single refund on one intent.
 - This single allocation is what the provider receives at authorize time (one `ItemAllocation` per non-zero part, gross =
   allocation, sub-merchant price = supplier part), what the ledger captures per intent, and what release and refund use.
 

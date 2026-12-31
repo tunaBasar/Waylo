@@ -503,7 +503,7 @@ class SplitPaymentTest {
     void assertMoneyRule() {
         for (PaymentIntent p : intentStore.stream().filter(SplitShares::captured).toList()) {
             BigDecimal rows = allocationStore.stream().filter(r -> r.getPaymentIntentId().equals(p.getId()))
-                    .map(ShareItemAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                    .map(r -> r.getAmount().add(r.feePart())).reduce(BigDecimal.ZERO, BigDecimal::add);
             assertThat(rows).as("collected of %s", p.getCustomerId()).isEqualByComparingTo(p.getAmount());
         }
         BigDecimal collected = intentStore.stream().filter(SplitShares::captured).map(PaymentIntent::getAmount)
@@ -511,9 +511,166 @@ class SplitPaymentTest {
         BigDecimal parts = BigDecimal.ZERO;
         for (EscrowStatus s : List.of(EscrowStatus.HELD, EscrowStatus.RELEASED, EscrowStatus.REFUNDED)) {
             parts = parts.add(allocationStore.stream().filter(r -> r.getStatus() == s)
-                    .map(ShareItemAllocation::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add));
+                    .map(r -> r.getAmount().add(r.feePart())).reduce(BigDecimal.ZERO, BigDecimal::add));
         }
         assertThat(parts).isEqualByComparingTo(collected);
+    }
+
+    // ---- PERSONA-FIXES-CONTRACT.md 12.21: split orders with a service fee ----
+
+    final UUID flightSupplier = UUID.randomUUID();
+
+    OrderClient.OrderItemDto flight(UUID id, String amount, String fee, String supplierCode) {
+        return new OrderClient.OrderItemDto(id, "FLIGHT", flightSupplier, new BigDecimal(amount), "TRY", new BigDecimal(amount),
+                BigDecimal.ZERO, null, new BigDecimal(fee), null, null, supplierCode);
+    }
+
+    void givenItems(OrderClient.OrderItemDto... items) {
+        BigDecimal total = java.util.Arrays.stream(items).map(i -> i.amount().add(i.effectiveServiceFee())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        givenOrder(new OrderClient.OrderDto(orderId, owner, "PENDING", "TRY", total, List.of(items)));
+    }
+
+    /** PLATFORM_SERVICE_FEE credits minus debits per correlation (intent id). */
+    Map<UUID, BigDecimal> feeByIntent() {
+        return ledgerStore.stream().filter(e -> e.getAccount() == LedgerAccount.PLATFORM_SERVICE_FEE)
+                .collect(Collectors.groupingBy(LedgerEntry::getCorrelationId,
+                        Collectors.reducing(BigDecimal.ZERO, e -> e.getCreditAmount().subtract(e.getDebitAmount()), BigDecimal::add)));
+    }
+
+    /** 10.2: the order's money breakdown balances (collected = refunded + held + released parts + fee). */
+    void assertBreakdownBalanced() {
+        var r = AdminOrderMoneyService.build(orderId, intentStore, escrowStore, ledgerStore);
+        assertThat(r.difference()).as("breakdown difference").isEqualByComparingTo("0");
+        assertThat(r.balanced()).isTrue();
+    }
+
+    ServiceFeeRefundService feeRefunds() {
+        return new ServiceFeeRefundService(new LedgerService(ledgerRepo), intents, provider, escrows, allocations);
+    }
+
+    @Test
+    void flightWithFee_twoPeople_bothPay_feeBookedPerPayer_airlineCancelGivesEachHisFeePart_12_21() {
+        // live 31.12: flight 1.670,00 + fee 49,00, two shares of 859,50; the second payment answered 400 before
+        givenItems(flight(itemId, "1670.00", "49.00", "INTERNAL"));
+        pay(shareIntentAt(shareOwner, owner, "859.50", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "859.50", "859.50"));
+        assertThat(allocationStore).hasSize(2).allSatisfy(r -> {
+            assertThat(r.getAmount()).isEqualByComparingTo("835.00");
+            assertThat(r.getServiceFeeAmount()).isEqualByComparingTo("24.50");
+        });
+        assertThat(feeByIntent()).containsOnlyKeys(intentOf(owner), intentOf(friend));
+        feeByIntent().values().forEach(v -> assertThat(v).isEqualByComparingTo("24.50"));
+        assertMoneyRule();
+        assertBreakdownBalanced();
+
+        // the airline cancelled: the item and the fee go back, every payer from his own payment and item ref
+        escrowService.refund(itemId);
+        var fee = feeRefunds().refund(orderId, List.of(new ServiceFeeRefundService.ItemFee(itemId, new BigDecimal("49.00"))));
+        assertThat(fee.refunded()).isEqualByComparingTo("49.00");
+        Map<UUID, BigDecimal> refunds = refundsByIntent();
+        assertThat(refunds.get(intentOf(owner))).isEqualByComparingTo("859.50");
+        assertThat(refunds.get(intentOf(friend))).isEqualByComparingTo("859.50");
+        ArgumentCaptor<PaymentProvider.RefundRequest> ref = ArgumentCaptor.forClass(PaymentProvider.RefundRequest.class);
+        verify(provider, times(4)).refundItem(ref.capture());
+        for (ShareItemAllocation row : allocationStore) {
+            String payment = intentById(row.getPaymentIntentId()).getProviderPaymentId();
+            assertThat(ref.getAllValues()).anySatisfy(q -> {
+                assertThat(q.providerPaymentId()).isEqualTo(payment);
+                assertThat(q.providerItemRef()).isEqualTo(row.getProviderItemRef());
+                assertThat(q.amount()).isEqualByComparingTo("24.50");
+            });
+        }
+        assertLedgerBalanced();
+        assertBreakdownBalanced();
+        feeRefunds().refund(orderId, List.of(new ServiceFeeRefundService.ItemFee(itemId, new BigDecimal("49.00")))); // idempotent
+        verify(provider, times(4)).refundItem(any());
+    }
+
+    @Test
+    void hotelAndFlightWithFee_threePeople_customerCancelKeepsTheFee_releaseBalances_12_21() {
+        givenItems(new OrderClient.OrderItemDto(itemId, "HOTEL", supplier, new BigDecimal("1000.00"), "TRY"),
+                flight(item2Id, "1670.00", "49.00", "INTERNAL"));
+        pay(shareIntentAt(shareOwner, owner, "906.34", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "906.33", "906.34"));
+        pay(shareIntentAt(shareFriend2, friend2, "906.33", "1812.67"));
+        assertThat(rowsOf(item2Id)).hasSize(3);
+        assertThat(rowsOf(item2Id).stream().map(ShareItemAllocation::getServiceFeeAmount).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo("49.00");
+        assertThat(rowsOf(itemId)).allSatisfy(r -> assertThat(r.getServiceFeeAmount()).isEqualByComparingTo("0"));
+        assertThat(feeByIntent()).hasSize(3);
+        assertMoneyRule();
+
+        var cancelled = escrowService.cancel(itemId, new PolicyRequest(com.waylo.paymentservice.domain.CancellationPolicy.FREE_CANCELLATION, null, null));
+        assertThat(cancelled.payerRefunds().stream().map(com.waylo.paymentservice.dto.CancellationDtos.PayerRefund::amount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("1000.00"); // no fee promised
+        assertThat(new LedgerService(ledgerRepo).serviceFeeBalance(orderId)).isEqualByComparingTo("49.00"); // fee kept
+        escrowService.release(item2Id);
+        verify(provider, times(3)).releaseItem(any());
+        assertLedgerBalanced();
+        assertMoneyRule();
+        assertBreakdownBalanced();
+    }
+
+    @Test
+    void hostedShareOfAFlightWithFee_basketAddsUpToThePayment_feeInTheFlightLine_12_21() {
+        givenItems(new OrderClient.OrderItemDto(itemId, "HOTEL", supplier, new BigDecimal("1000.00"), "TRY"),
+                flight(item2Id, "1670.00", "49.00", "INTERNAL"));
+        for (String[] s : List.of(new String[]{"906.34", "0.00"}, new String[]{"906.33", "906.34"}, new String[]{"906.33", "1812.67"})) {
+            UUID share = UUID.randomUUID();
+            ShareIntentResponse r = shareIntentAt(share, friend, s[0], s[1]);
+            var plan = intentService.prepareHosted(friend, "CUSTOMER", r.intentId());
+            assertThat(plan.lines().stream().map(l -> l.part().add(l.feePart())).reduce(BigDecimal.ZERO, BigDecimal::add))
+                    .isEqualByComparingTo(s[0]);
+            assertThat(plan.lines()).filteredOn(l -> l.orderItemId().equals(itemId))
+                    .allSatisfy(l -> assertThat(l.feePart()).isEqualByComparingTo("0"));
+            assertThat(plan.lines()).filteredOn(l -> l.orderItemId().equals(item2Id)).singleElement()
+                    .satisfies(l -> assertThat(l.feePart().signum()).isPositive());
+        }
+    }
+
+    @Test
+    void rowsStoredWithoutFeePart_keepTodaysFeeRefund() {
+        givenItems(flight(itemId, "1670.00", "49.00", "INTERNAL"));
+        pay(shareIntentAt(shareOwner, owner, "859.50", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "859.50", "859.50"));
+        allocationStore.forEach(r -> r.setServiceFeeAmount(null)); // as stored before V23
+        feeRefunds().refund(orderId, List.of(new ServiceFeeRefundService.ItemFee(itemId, new BigDecimal("49.00"))));
+        verify(provider, times(1)).refundItem(any()); // one refund on one intent, as before
+        assertLedgerBalanced();
+    }
+
+    @Test
+    void duffelFlightInASplitOrder_isSettledPerPayer_12_21() {
+        givenItems(flight(itemId, "1670.00", "49.00", "DUFFEL"));
+        pay(shareIntentAt(shareOwner, owner, "859.50", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "859.50", "859.50"));
+        escrowService.settleTicketed(itemId);
+        ArgumentCaptor<PaymentProvider.ReleaseRequest> rel = ArgumentCaptor.forClass(PaymentProvider.ReleaseRequest.class);
+        verify(provider, times(2)).releaseItem(rel.capture());
+        assertThat(rel.getAllValues()).extracting(PaymentProvider.ReleaseRequest::providerPaymentId)
+                .containsExactlyInAnyOrder(intentById(intentOf(owner)).getProviderPaymentId(), intentById(intentOf(friend)).getProviderPaymentId());
+        assertThat(rowsOf(itemId)).allSatisfy(r -> assertThat(r.getStatus()).isEqualTo(EscrowStatus.RELEASED));
+        assertThat(escrowStore.get(0).getSettlementReason()).isEqualTo("TICKETING");
+        assertLedgerBalanced();
+        assertMoneyRule();
+        assertBreakdownBalanced();
+    }
+
+    @Test
+    void lateBusTicketOfASplitOrder_previewSaysMoneyBack_12_22() {
+        givenItems(new OrderClient.OrderItemDto(itemId, "BUS", supplier, new BigDecimal("400.00"), "TRY"),
+                new OrderClient.OrderItemDto(item2Id, "BUS", supplier, new BigDecimal("400.00"), "TRY"));
+        pay(shareIntentAt(shareOwner, owner, "400.00", "0.00"));
+        pay(shareIntentAt(shareFriend, friend, "400.00", "400.00"));
+        // 2 h before departure, the 12 h free window is over: a single payer would get an open ticket
+        PolicyRequest late = new PolicyRequest(com.waylo.paymentservice.domain.CancellationPolicy.FREE_UNTIL, 12,
+                java.time.Instant.now().plus(java.time.Duration.ofHours(2)));
+        var preview = escrowService.previewCancel(itemId, late);
+        var done = escrowService.cancel(itemId, late);
+        assertThat(preview.outcome()).isEqualTo("REFUND").isEqualTo(done.outcome());
+        assertThat(preview.refundAmount()).isEqualByComparingTo("400.00");
+        assertThat(preview.payerRefunds()).isEqualTo(done.payerRefunds());
+        assertLedgerBalanced();
     }
 
     @Test

@@ -65,6 +65,11 @@ public class ServiceFeeRefundService {
             if (ledger.serviceFeeRefunded(orderId, i.orderItemId())) continue;
             BigDecimal amount = i.amount().min(left).setScale(2, RoundingMode.HALF_EVEN);
             if (amount.signum() <= 0) break;
+            if (refundPerPayer(orderId, i.orderItemId(), amount, intent.getCurrency())) {
+                left = left.subtract(amount);
+                total = total.add(amount);
+                continue;
+            }
             ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(intent.getProviderPaymentId(),
                     itemRef(orderId, i.orderItemId()), amount, intent.getCurrency()));
             ledger.recordServiceFeeRefund(orderId, i.orderItemId(), amount, intent.getCurrency(), intent.getId());
@@ -72,5 +77,31 @@ public class ServiceFeeRefundService {
             total = total.add(amount);
         }
         return new Result(orderId, total, intent.getCurrency());
+    }
+
+    /**
+     * PERSONA-FIXES-CONTRACT.md 12.21: a split order whose rows of this item carry fee parts gives every payer his part back
+     * from his own payment and his own item ref (amount split pro rata over the fee parts, exact when it is the whole fee),
+     * one ledger group per payer. False (nothing done) for single payer orders and rows stored before (no fee part).
+     */
+    private boolean refundPerPayer(UUID orderId, UUID orderItemId, BigDecimal amount, String currency) {
+        List<PaymentIntent> funders = SplitShares.funders(intents.findByOrderIdAndShareIdIsNotNull(orderId));
+        if (funders.isEmpty()) return false;
+        List<com.waylo.paymentservice.domain.ShareItemAllocation> rows = allocations.findByOrderIdAndOrderItemId(orderId, orderItemId)
+                .stream().filter(r -> r.getServiceFeeAmount() != null && r.getServiceFeeAmount().signum() > 0)
+                .filter(r -> funders.stream().anyMatch(f -> f.getId().equals(r.getPaymentIntentId())))
+                .sorted(java.util.Comparator.comparing(r -> r.getPaymentIntentId().toString())).toList();
+        if (rows.isEmpty()) return false;
+        List<BigDecimal> parts = SplitShares.proRata(amount, rows.stream().map(com.waylo.paymentservice.domain.ShareItemAllocation::getServiceFeeAmount).toList());
+        for (int k = 0; k < rows.size(); k++) {
+            BigDecimal part = parts.get(k);
+            if (part.signum() <= 0) continue;
+            var row = rows.get(k);
+            PaymentIntent payer = SplitShares.funderOf(row, funders);
+            ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
+                    part, currency));
+            ledger.recordServiceFeeRefund(orderId, orderItemId, part, currency, payer.getId());
+        }
+        return true;
     }
 }

@@ -269,8 +269,27 @@ public class PaymentIntentService {
         // FLIGHT-AGENT-CONTRACT.md section 1.3: the service fee is platform revenue at capture, never escrowed
         BigDecimal fee = plans.stream().map(p -> p.item().effectiveServiceFee()).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (fee.signum() > 0 && !ledgerService.hasServiceFee(intent.getOrderId())) {
-            ledgerService.recordServiceFee(intent.getOrderId(), fee, intent.getCurrency(), intent.getId());
+            java.util.Map<UUID, BigDecimal> perPayer = intent.getShareId() == null ? java.util.Map.of() : feePartsByIntent(intent.getOrderId(), funders);
+            if (perPayer.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(fee) == 0) {
+                // 12.21: every share payment books its own part of the fee (correlation = that intent)
+                perPayer.forEach((payer, part) -> {
+                    if (part.signum() > 0) ledgerService.recordServiceFee(intent.getOrderId(), part, intent.getCurrency(), payer);
+                });
+            } else {
+                ledgerService.recordServiceFee(intent.getOrderId(), fee, intent.getCurrency(), intent.getId());
+            }
         }
+    }
+
+    /** 12.21: the fee parts of the funders' allocation rows of an order, per intent (insertion order of the funders). */
+    private java.util.Map<UUID, BigDecimal> feePartsByIntent(UUID orderId, List<PaymentIntent> funders) {
+        java.util.Map<UUID, BigDecimal> out = new java.util.LinkedHashMap<>();
+        for (PaymentIntent f : funders) {
+            out.put(f.getId(), allocationRepository.findByPaymentIntentId(f.getId()).stream()
+                    .filter(r -> orderId.equals(r.getOrderId())).map(ShareItemAllocation::feePart)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+        }
+        return out;
     }
 
     /**
@@ -507,7 +526,7 @@ public class PaymentIntentService {
                     + " is outside the order total " + order.totalAmount());
         }
         List<ShareAllocation.Item> items = plans.stream().map(p -> new ShareAllocation.Item(p.item().orderItemId(),
-                p.item().amount(), p.split().supplier(), p.split().platformCost())).toList();
+                p.item().amount(), p.split().supplier(), p.split().platformCost(), p.item().effectiveServiceFee())).toList();
         return ShareAllocation.allocate(offset, intent.getAmount(), items);
     }
 
@@ -523,6 +542,7 @@ public class PaymentIntentService {
             row.setAmount(part.amount());
             row.setSupplierAmount(part.supplier());
             row.setPlatformCost(part.platformCost());
+            row.setServiceFeeAmount(part.serviceFee());
             row.setProviderItemRef(itemRefs == null ? null : itemRefs.get(part.orderItemId()));
             row.setStatus(EscrowStatus.HELD);
             row.setCreatedAt(now);
@@ -581,7 +601,7 @@ public class PaymentIntentService {
                         paidRows.isEmpty() ? null : paidRows.get(0).getCreatedAt(),
                         paidRows.stream().filter(r -> r.getProviderItemRef() != null)
                                 .map(r -> new PaymentProvider.RefundRequest(p.getProviderPaymentId(), r.getProviderItemRef(),
-                                        r.getAmount(), p.getCurrency())).toList(),
+                                        r.getAmount().add(r.feePart()), p.getCurrency())).toList(),
                         java.time.Clock.systemUTC());
                 p.setStatus(PaymentIntentStatus.REFUNDED);
                 SplitShares.markRows(allocationRepository.findByPaymentIntentId(p.getId()), EscrowStatus.REFUNDED, Instant.now(),
@@ -646,7 +666,7 @@ public class PaymentIntentService {
         if (intent.getShareOffset() != null) {
             for (ShareAllocation.Part part : exactAllocation(intent, order, plans)) {
                 Plan p = plans.stream().filter(x -> x.item().orderItemId().equals(part.orderItemId())).findFirst().orElseThrow();
-                lines.add(new HostedBasket.Line(part.orderItemId(), p.vertical().name(), part.amount(), BigDecimal.ZERO,
+                lines.add(new HostedBasket.Line(part.orderItemId(), p.vertical().name(), part.amount(), part.serviceFee(),
                         subMerchantKey(p.item().supplierOrganizationId()), part.supplier()));
             }
         } else {
@@ -668,7 +688,7 @@ public class PaymentIntentService {
      * above its item parts goes into the line of the item that carries the fee (the flight item, 3.2), else the last line.
      */
     private static List<HostedBasket.Line> withFeeRemainder(List<HostedBasket.Line> lines, BigDecimal amount, List<Plan> plans) {
-        BigDecimal sum = lines.stream().map(HostedBasket.Line::part).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal sum = lines.stream().map(l -> l.part().add(l.feePart())).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal rest = amount.subtract(sum);
         if (rest.signum() == 0 || lines.isEmpty()) return lines;
         int target = lines.size() - 1;

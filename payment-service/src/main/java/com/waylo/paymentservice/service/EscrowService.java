@@ -155,7 +155,13 @@ public class EscrowService {
         if (item.getStatus() == EscrowStatus.HELD && item.getVertical() == Vertical.BUS) {
             BusOutcome b = busOutcome(policy, Instant.now());
             if (b == BusOutcome.DEPARTED) return result(item, CancellationEvaluator.Decision.NO_REFUND, false, "DEPARTED");
-            if (b == BusOutcome.OPEN_TICKET) return openTicketResult(item);
+            if (b == BusOutcome.OPEN_TICKET) {
+                // 12.22: a split order gets its money back instead of a coupon (same as cancel below)
+                if (!intentRepository.findByOrderIdAndShareIdIsNotNull(item.getOrderId()).isEmpty()) {
+                    return withPayers(item, result(item, CancellationEvaluator.Decision.FULL_REFUND, true, null));
+                }
+                return openTicketResult(item);
+            }
         }
         if (item.getStatus() == EscrowStatus.HELD) {
             return withPayers(item, result(item, CancellationEvaluator.decide(policy.policy(), policy.freeHoursBefore(), policy.serviceStartAt(), Instant.now()), true, null));
@@ -338,7 +344,10 @@ public class EscrowService {
         }
         PaymentIntent intent = lockIntent(item);
         if (intent.getShareId() != null) {
-            throw new BusinessRuleException("SPLIT_REFUND_UNSUPPORTED", "A split order item cannot be settled to a paid supplier");
+            settleSplitToPaidSupplier(item, seatAmount);
+            escrowRepository.saveAndFlush(item);
+            refreshIntentStatus(intent);
+            return EscrowItemResponse.from(item);
         }
         settleToPaidSupplier(provider, ledgerService, intent, item, seatAmount);
         escrowRepository.saveAndFlush(item);
@@ -355,6 +364,45 @@ public class EscrowService {
         BigDecimal gross = item.getGrossAmount() == null || item.getGrossAmount().signum() <= 0 ? charged : item.getGrossAmount();
         return seatAmount.multiply(charged).divide(gross, 2, java.math.RoundingMode.DOWN).min(charged)
                 .setScale(2, java.math.RoundingMode.DOWN);
+    }
+
+    /**
+     * PERSONA-FIXES-CONTRACT.md 12.21: a ticketed DUFFEL item of a split order is settled per allocation row (each share
+     * payment on its own item ref, ledger per intent); refused seats are refunded pro rata to the rows. Without complete rows
+     * 422 SPLIT_REFUND_UNSUPPORTED as before. The caller saves the item.
+     */
+    private void settleSplitToPaidSupplier(EscrowItem item, BigDecimal seatAmount) {
+        List<PaymentIntent> funders = SplitShares.funders(intentRepository.findByOrderIdAndShareIdIsNotNull(item.getOrderId()));
+        List<ShareItemAllocation> rows = SplitShares.rowsCovering(
+                allocationRepository.findByOrderIdAndOrderItemId(item.getOrderId(), item.getOrderItemId()), item.getChargedAmount(), funders);
+        if (rows.isEmpty()) {
+            throw new BusinessRuleException("SPLIT_REFUND_UNSUPPORTED", "A split order item cannot be settled to a paid supplier");
+        }
+        BigDecimal refund = seatRefund(item, seatAmount);
+        List<BigDecimal> refunds = refund.signum() > 0
+                ? SplitShares.proRata(refund, rows.stream().map(ShareItemAllocation::getAmount).toList())
+                : rows.stream().map(r -> BigDecimal.ZERO.setScale(2)).toList();
+        for (int k = 0; k < rows.size(); k++) {
+            ShareItemAllocation row = rows.get(k);
+            PaymentIntent payer = SplitShares.funderOf(row, funders);
+            BigDecimal part = refunds.get(k);
+            if (part.signum() > 0) {
+                ZeroPayment.refundItem(provider, new PaymentProvider.RefundRequest(payer.getProviderPaymentId(),
+                        row.getProviderItemRef(), part, item.getCurrency()));
+                ledgerService.recordSupplierSettlementWithRefund(item.getOrderId(), item.getOrderItemId(), row.getAmount(), part,
+                        item.getCurrency(), payer.getId());
+            } else {
+                ledgerService.recordSupplierSettlement(item.getOrderId(), item.getOrderItemId(), row.getAmount(), item.getCurrency(),
+                        payer.getId());
+            }
+            ZeroPayment.releaseItem(provider, new PaymentProvider.ReleaseRequest(payer.getProviderPaymentId(), row.getProviderItemRef(),
+                    "WAYLO-PLATFORM", BigDecimal.ZERO.setScale(2), row.getAmount().subtract(part), item.getCurrency()));
+        }
+        SplitShares.markRows(rows, EscrowStatus.RELEASED, Instant.now(), allocationRepository);
+        item.setSeatRefundAmount(refund);
+        item.setStatus(EscrowStatus.RELEASED);
+        item.setSettlementReason("TICKETING");
+        item.setReleasedAt(Instant.now());
     }
 
     /**
