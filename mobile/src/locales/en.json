@@ -2735,5 +2735,6 @@
   "Yüklenmedi": "Not uploaded",
   "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
   "Bağlantı koptu, yanıt gelmedi. Güncel durumu yeniden yükledik, aşağıda görüyorsunuz.": "The connection dropped before an answer came. We loaded the current state again, you see it below.",
-  "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers"
+  "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers",
+  "Misafir adı||ad ve soyad": "Guest name"
 }

@@ -61,8 +61,12 @@ export function LanguageProvider({ lang: chosen, dict, currency, persistLang, ch
 }
 
 /** Stores the language and reloads, so server and client render the new language together. */
-export function chooseLang(lang: Lang) {
+/** sessionStorage key: which language control had the focus before the reload, so it gets it back (keyboard users). */
+export const LANG_FOCUS_KEY = 'waylo.langFocus';
+
+export function chooseLang(lang: Lang, focusBack?: string) {
   writeCookie(LANG_COOKIE, lang);
+  if (focusBack) { try { window.sessionStorage.setItem(LANG_FOCUS_KEY, focusBack); } catch { /* private mode: no focus return */ } }
   // DECISIONS-3112 9.3: a signed-in user's choice goes to the account too (mails and pushes); at most 2 s before the reload
   void Promise.race([saveAccountLanguage(lang), new Promise(r => setTimeout(r, 2000))]).finally(() => window.location.reload());
 }

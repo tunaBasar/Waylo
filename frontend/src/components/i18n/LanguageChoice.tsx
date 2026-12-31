@@ -2,24 +2,49 @@
 
 // DECISIONS-3112-CONTRACT 9.1/9.2: the language and display currency choice (header, footer, settings).
 
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { chooseCurrency, chooseLang, useForeignPrice, useT } from '@/lib/i18n-context';
+import { chooseCurrency, chooseLang, LANG_FOCUS_KEY, useForeignPrice, useT } from '@/lib/i18n-context';
 import { DISPLAY_CURRENCIES, type DisplayCurrency } from '@/lib/fx';
 import type { Lang } from '@/lib/i18n';
+
+/**
+ * After a language switch (a reload) the control that was used gets the focus back and a polite live region says the
+ * new language, so a keyboard or screen reader user does not start again at "Skip to content".
+ */
+function useFocusBack(id: string) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [said, setSaid] = useState('');
+  const { lang } = useT();
+  useEffect(() => {
+    let mine = false;
+    try { mine = window.sessionStorage.getItem(LANG_FOCUS_KEY) === id; if (mine) window.sessionStorage.removeItem(LANG_FOCUS_KEY); } catch { /* none */ }
+    if (!mine) return;
+    ref.current?.focus();
+    const timer = window.setTimeout(() => setSaid(lang === 'en' ? 'Language: English' : 'Dil: Türkçe'), 300);
+    return () => window.clearTimeout(timer);
+  }, [id, lang]);
+  const live = <span role="status" aria-live="polite" className="sr-only">{said}</span>;
+  return { ref, live };
+}
 
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
 /** Header: one button that switches to the other language; the label is written in that language. */
 export function LanguageToggle({ className }: { className?: string }) {
   const { lang } = useT();
+  const { ref, live } = useFocusBack('header');
   const other: Lang = lang === 'tr' ? 'en' : 'tr';
   return (
-    <button type="button" onClick={() => chooseLang(other)} lang={other}
+    <>
+    {live}
+    <button ref={ref} type="button" onClick={() => chooseLang(other, 'header')} lang={other}
       aria-label={other === 'en' ? 'English' : 'Türkçe'}
       className={cn('flex h-11 min-w-11 items-center justify-center gap-1 rounded-full px-2 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface active:bg-surface-container', FOCUS, className)}>
       <span aria-hidden="true" className="material-symbols-outlined text-[20px]">language</span>
       <span aria-hidden="true">{other.toUpperCase()}</span>
     </button>
+    </>
   );
 }
 
@@ -27,21 +52,22 @@ export function LanguageToggle({ className }: { className?: string }) {
 export function LanguageFooterLinks({ className }: { className?: string }) {
   const { lang, t } = useT();
   const { currency } = useForeignPrice();
+  const { ref, live } = useFocusBack('footer');
   const item = (l: Lang, label: string) => (
-    <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => { if (lang !== l) chooseLang(l); }}
+    <button key={l} ref={lang === l ? ref : undefined} type="button" lang={l} aria-pressed={lang === l} onClick={() => { if (lang !== l) chooseLang(l, 'footer'); }}
       className={cn('flex min-h-11 items-center rounded-lg px-1 font-semibold hover:text-on-surface active:opacity-70', lang === l && 'text-on-surface underline underline-offset-4', 'outline-none focus-visible:ring-2 focus-visible:ring-primary')}>
       {label}
     </button>
   );
   return (
     <div role="group" aria-label={t('Dil')} className={cn('flex items-center gap-2', className)}>
+      {live}
       {item('tr', 'Türkçe')}
       {item('en', 'English')}
       {/* 9.2: a guest without an account picks the display currency here too (settings need a sign-in). */}
       <label className="ml-2 flex min-h-11 items-center gap-1">
-        <span className="sr-only">{t('Gösterilen para birimi')}</span>
         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">currency_exchange</span>
-        <select value={currency} onChange={e => chooseCurrency(e.target.value as DisplayCurrency)} data-testid="footer-currency"
+        <select aria-label={t('Gösterilen para birimi')} value={currency} onChange={e => chooseCurrency(e.target.value as DisplayCurrency)} data-testid="footer-currency"
           className="min-h-11 rounded-lg bg-transparent px-1 font-semibold text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary">
           {DISPLAY_CURRENCIES.map(value => <option key={value} value={value}>{CURRENCY_LABEL[value]}</option>)}
         </select>

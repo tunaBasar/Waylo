@@ -64,7 +64,8 @@ const KIND_TR: Record<string, string> = { HOTEL: 'Otel', FLIGHT: 'Uçuş', BUS: 
 /** Translator of the page language (useT); the default keeps the Turkish document. Set only while a document is built. */
 export type DocT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 export interface DocI18n { t: DocT; locale: string; lang: string }
-const fillDoc: DocT = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+// Strips a context note ("Misafir adı||ad ve soyad"), as interpolate in i18n.ts does.
+const fillDoc: DocT = (raw, v) => { const s = raw.split('||')[0]; return v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s; };
 let T: DocT = fillDoc;
 let LOC = 'tr-TR';
 let LANG = 'tr';
@@ -84,7 +85,7 @@ export function escapeHtml(v: unknown): string {
 }
 
 export function docMoney(v: number, currency: string): string {
-  try { return new Intl.NumberFormat(LOC, { style: 'currency', currency }).format(v); }
+  try { return new Intl.NumberFormat(LOC, { style: 'currency', currency, ...(LOC === 'tr-TR' ? {} : { currencyDisplay: 'narrowSymbol' as const }) }).format(v); }
   catch { return `${v.toFixed(2)} ${currency}`; }
 }
 
@@ -228,7 +229,7 @@ function itemRows(i: DocItem): string {
     out.push(row(T('Çıkış'), dateOnly(i.checkOut)));
     out.push(row(T('Misafirler'), guestCounts(i.adults, i.childrenCount)));
     out.push(row(T('Odalar'), docRoomsText(i.roomGuests)));
-    out.push(row(T('Misafir adı'), joinNonEmpty([i.guestFirstName, i.guestLastName], ' ')));
+    out.push(row(T('Misafir adı||ad ve soyad'), joinNonEmpty([i.guestFirstName, i.guestLastName], ' ')));
   } else {
     out.push(row(T('Hizmet'), text));
   }
