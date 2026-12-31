@@ -61,7 +61,7 @@ export default function ProfileScreen() {
           <AccountHeaderCard firstName={user.firstName} lastName={user.lastName} email={user.email} verified={!!user.emailVerified} />
         ) : null}
         <Section>
-          <NavRow icon="card-account-details-outline" label={licence.loading || licence.error ? t('Ehliyetim') : t('Ehliyetim: {data}', { data: profileRowText(licence.data) })} onPress={() => router.push('/licence' as Href)} />
+          <NavRow icon="card-account-details-outline" label={licence.loading || licence.error ? t('Ehliyetim') : t('Ehliyetim: {data}', { data: profileRowText(licence.data, t) })} onPress={() => router.push('/licence' as Href)} />
           <NavRow icon="account-group-outline" label={t('Yolcularım')} onPress={() => router.push('/travellers' as Href)} />
           <NavRow icon="heart-outline" label={t('Favorilerim')} onPress={() => router.push('/favourites' as Href)} />
           <NavRow icon="bell-ring-outline" label={t('Fiyat alarmlarım')} onPress={() => router.push('/price-alerts' as Href)} />

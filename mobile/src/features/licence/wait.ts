@@ -1,6 +1,7 @@
 // DECISIONS-3112 section 2 (lane ehliyet): ordering while the licence is under review, the 24 hour deadline and foreign
 // licences. Twin of frontend/src/lib/licence-wait.ts: same names, same behaviour, only the i18n import differs.
 import { trT, type TFn } from '@/i18n/i18n';
+import { isTurkishLocale } from '@/i18n/activeLocale';
 
 export interface LicenceLike {
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -75,7 +76,8 @@ export function istanbulLocalToMs(local: string | null | undefined): number {
 export function formatIstanbul(ms: number): string {
   if (!Number.isFinite(ms)) return '';
   const d = new Date(ms + 3 * 3600 * 1000);
-  return `${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  const sep = isTurkishLocale() ? '.' : '/';
+  return `${pad(d.getUTCDate())}${sep}${pad(d.getUTCMonth() + 1)}${sep}${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
 /** Deadline (pickup minus 24 h) of a pickup given as Istanbul local time, formatted. */

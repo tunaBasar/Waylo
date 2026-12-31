@@ -4,7 +4,7 @@ import { Pressable } from '@/components/Tap';
 import { Stack } from 'expo-router';
 import { useRouter, type Href } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
-import { capabilitiesText, caseOrigin, STATUS_LABEL, supportApi, type SupportCase } from '@/features/support/api';
+import { capabilitiesText, caseOrigin, statusLabel, supportApi, type SupportCase } from '@/features/support/api';
 import { SUPPORT_HOURS_TEXT } from '@/features/support/hours';
 import { AsyncView, Button } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
@@ -54,7 +54,7 @@ export default function SupportList() {
       <AsyncView<SupportCase[]> state={cases} isEmpty={(d) => d.length === 0} emptyText={t('Henüz destek talebiniz yok. Yeni talep açabilir ya da bir siparişinizin detayından talep oluşturabilirsiniz.')}>
         {(list) => list.map((c) => (
           <Pressable key={c.id} accessibilityRole="button"
-            accessibilityLabel={`${c.subject}, ${t(STATUS_LABEL[c.status])}`}
+            accessibilityLabel={`${c.subject}, ${statusLabel(c.status, t)}`}
             onPress={() => router.push(`/support/${c.id}` as Href)}>
             <Section>
               <View style={s.rowLine}>
@@ -64,7 +64,7 @@ export default function SupportList() {
                 </View>
                 <Icon name="chevron-right" tint={color.outline} />
               </View>
-              <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={t(STATUS_LABEL[c.status])} />
+              <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={statusLabel(c.status, t)} />
             </Section>
           </Pressable>
         ))}

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { subHeading } from '@/components/a11y';
 import { useLocalSearchParams } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
-import { canClose, canReply, ROLE_LABEL, STATUS_LABEL, supportApi, supportErrorMessage, validateMessage, type SupportCase } from '@/features/support/api';
+import { canClose, canReply, ROLE_LABEL, statusLabel, supportApi, supportErrorMessage, validateMessage, type SupportCase } from '@/features/support/api';
 import { AsyncView, Button, ErrorBanner, Field } from '@/components/ui';
 import { StatusPill } from '@/components/StatusPill';
 import { Hint, StackScreen, useAccountStyles } from '@/features/account/AccountUi';
@@ -50,7 +50,7 @@ export default function SupportThread() {
         {(c) => (
           <>
             <Text {...subHeading} style={[type.headlineLg, { color: color.onSurface }]}>{c.subject}</Text>
-            <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={t('Durum: {status}', { status: t(STATUS_LABEL[c.status]) })} />
+            <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={t('Durum: {status}', { status: statusLabel(c.status, t) })} />
             {created === '1' ? <Hint>{expectedReplyText(new Date(c.createdAt), c.id.slice(0, 8), t)}</Hint> : null}
             {(c.messages ?? []).map((m) => {
               const mine = m.authorRole === 'CUSTOMER';

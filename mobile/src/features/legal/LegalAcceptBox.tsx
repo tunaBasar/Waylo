@@ -77,7 +77,7 @@ export function SellerBox({ vertical, provider, licence, supplier }: { vertical:
           {sellerBoxLines({ vertical, provider, licence, supplier }).map((l) => (
             <Text key={l.label} style={s.muted}>{`${l.label}: ${fillCompany(l.value)}`}</Text>
           ))}
-          <Text style={s.muted}>{WAYLO_ROLE_TEXT}</Text>
+          <Text style={s.muted}>{t(WAYLO_ROLE_TEXT)}</Text>
         </View>
       ) : null}
     </View>
