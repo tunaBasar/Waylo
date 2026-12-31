@@ -35,13 +35,16 @@ export const COMPANY_LABELS: Record<CompanyKey, string> = {
   barindirma: 'Barındırma hizmeti sağlayıcısı',
 };
 
-/** The value, or "[Şirket unvanı eklenecek]" while it is empty. */
-export function companyValue(key: CompanyKey, company: Record<CompanyKey, string> = LEGAL_COMPANY): string {
+type CompanyT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trCompany: CompanyT = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
+/** The value, or "[Şirket unvanı eklenecek]" while it is empty (the binding legal texts keep the Turkish default). */
+export function companyValue(key: CompanyKey, company: Record<CompanyKey, string> = LEGAL_COMPANY, t: CompanyT = trCompany): string {
   const v = (company[key] ?? '').trim();
-  return v || `[${COMPANY_LABELS[key]} eklenecek]`;
+  return v || t('[{label} eklenecek]', { label: t(COMPANY_LABELS[key]) });
 }
 
 /** "{unvan}" style tokens in a text become the company values (or their placeholders). */
-export function fillCompany(text: string, company: Record<CompanyKey, string> = LEGAL_COMPANY): string {
-  return text.replace(/\{(\w+)\}/g, (all, k: string) => (k in COMPANY_LABELS ? companyValue(k as CompanyKey, company) : all));
+export function fillCompany(text: string, company: Record<CompanyKey, string> = LEGAL_COMPANY, t: CompanyT = trCompany): string {
+  return text.replace(/\{(\w+)\}/g, (all, k: string) => (k in COMPANY_LABELS ? companyValue(k as CompanyKey, company, t) : all));
 }

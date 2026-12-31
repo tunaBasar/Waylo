@@ -142,7 +142,10 @@ Checked by `dictionaryProblems` (list `AVOIDED_WORDS` in `frontend/src/lib/i18n.
 | driver's licence | driving licence |
 | canceled, canceling | cancelled, cancelling |
 | e-mail | email |
+| pre-information form | pre-contract information form |
 | check in (noun: "the check in", "check in date") | check-in |
+
+A key may carry a context note after `||` when one Turkish word has two meanings ("Açık" Light theme, "Açık||talep durumu" open request): Turkish shows the part before `||`. Use it only where `t` defaults to `trT` of i18n.ts or a local `trT` that strips it.
 
 The same check also flags: a Turkish letter or an em dash in an English text (except the names in `KEPT_TURKISH_NAMES`: Waylo İşletme, city names, kuruş, Türkiye), a key with `{count}` whose English is a single string although a counted word follows the number (words that do not change such as "{count} km" are fine), and a key that has different English in the web and the app file.
 

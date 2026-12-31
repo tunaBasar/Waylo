@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { fillCompany } from '@/lib/legal-company';
+import { useT } from '@/lib/i18n-context';
+import { fillCompany, LEGAL_COMPANY } from '@/lib/legal-company';
 import { LEGAL_PAGES, legalPath, type LegalSection } from '@/lib/legal-texts';
 import { LegalLangNote, LegalT } from '@/components/legal/LegalLangNote';
 
@@ -26,12 +27,13 @@ const footerLink = 'flex min-h-11 items-center rounded-lg font-semibold hover:te
 
 /** 6.2: legal links of the customer footer. */
 export function LegalFooterLinks() {
+  const { t } = useT();
   return (
     <>
       {LEGAL_PAGES.map((p) => (
         <Link key={p.slug} href={legalPath(p.slug)} className={footerLink}><LegalT text={p.title} /></Link>
       ))}
-      <p className="basis-full pb-2 text-xs" data-testid="footer-company">{fillCompany('{unvan} · MERSİS {mersis} · {adres}')}</p>
+      <p className="basis-full pb-2 text-xs" data-testid="footer-company">{fillCompany(t('{unvan} · MERSİS {mersis} · {adres}'), LEGAL_COMPANY, t)}</p>
     </>
   );
 }
