@@ -42,22 +42,24 @@ export function partyFareTotal(o: ChildPriced, adults: number, children = 0, inf
 }
 
 /**
- * "2 yetişkin için kişi başı ₺1.699,00, 1 çocuk için kişi başı ₺1.274,25, 1 bebek kucakta ücretsiz" under the total of a
- * mixed party, with "(hizmet bedeli dahil)" when the per-seat service fee is in both per-person prices. Null for an
- * offer without childFare, a party of adults only, or parts that would not add up to `shownTotal` to the kuruş.
+ * Lines under the total of a mixed party (the party line above already says "hizmet bedeli dahil"):
+ * "2 yetişkin: kişi başı ₺1.748,90", "1 çocuk: ₺1.324,15", "1 bebek: kucakta ücretsiz". The per-person prices carry the
+ * per-seat service fee, so the lines add up to `shownTotal`. Null for an offer without childFare, a party of adults
+ * only, or parts that would not add up to `shownTotal` to the kuruş.
  */
-export function fareBreakdownText(o: ChildPriced, party: { adults: number; children: number; infants: number }, feePerPax: number,
-  shownTotal: number, fmt: (v: number) => string, t: TFn = trT): string | null {
+export function fareBreakdownLines(o: ChildPriced, party: { adults: number; children: number; infants: number }, feePerPax: number,
+  shownTotal: number, fmt: (v: number) => string, t: TFn = trT): string[] | null {
   if (typeof o.childFare !== 'number' || party.children + party.infants === 0) return null;
   const fee = kurus(feeFor(o.currency, feePerPax));
   const adultK = kurus(o.totalAmount) + fee;
   const childK = kurus(o.childFare) + fee;
   if (party.adults * adultK + party.children * childK !== kurus(shownTotal)) return null;
-  const each = (who: string, k: number) => t('{who} için kişi başı {amount}', { who, amount: fmt(k / 100) });
-  const parts = [
-    each(t('{count} yetişkin', { count: party.adults }), adultK),
-    party.children > 0 ? each(t('{count} çocuk', { count: party.children }), childK) : null,
-    party.infants > 0 ? t('{count} bebek kucakta ücretsiz', { count: party.infants }) : null,
-  ].filter(Boolean).join(', ');
-  return fee > 0 ? t('{text} (hizmet bedeli dahil)', { text: parts }) : parts;
+  const line = (who: string, n: number, k: number) => (n > 1
+    ? t('{who}: kişi başı {amount}', { who, amount: fmt(k / 100) })
+    : t('{who}: {amount}', { who, amount: fmt(k / 100) }));
+  return [
+    line(t('{count} yetişkin', { count: party.adults }), party.adults, adultK),
+    party.children > 0 ? line(t('{count} çocuk', { count: party.children }), party.children, childK) : null,
+    party.infants > 0 ? t('{who}: kucakta ücretsiz', { who: t('{count} bebek', { count: party.infants }) }) : null,
+  ].filter((x): x is string => !!x);
 }

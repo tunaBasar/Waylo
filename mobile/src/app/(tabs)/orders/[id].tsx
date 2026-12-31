@@ -35,6 +35,7 @@ import { checkinApi, checkinWindow, CHECKED_IN_NO_CANCEL_TEXT, hasCheckedInFligh
 import { orderTravelText } from '@/features/travelTime';
 import { busETicketHref } from '@/features/bus/eticket';
 import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/features/flights/serviceFee';
+import { joinSentences } from '@/features/cart/display';
 import { OrderLoyaltyLines } from '@/features/loyalty/LoyaltySection';
 import { flightsApi } from '@/features/flights/api';
 import { flightErrorText } from '@/features/flights/passengers';
@@ -400,7 +401,7 @@ export default function OrderDetail() {
                 {preview.cancellable ? (
                   <>
                     <View style={s.top}>
-                      <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{o.status === 'PENDING' ? t('Ödeme yapılmadı, tutar çekilmeyecek.') : `${payerRefundLine(preview.totalRefund, preview.payerRefunds, o.customerId, (v) => money(v, preview.currency, locale), t) ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t, locale)}${(o.items ?? []).some((x) => (x.serviceFeeAmount ?? 0) > 0) ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}`}</Text>
+                      <Text style={[type.bodyMd, { color: color.onSurface, flex: 1 }]}>{o.status === 'PENDING' ? t('Ödeme yapılmadı, tutar çekilmeyecek.') : joinSentences(payerRefundLine(preview.totalRefund, preview.payerRefunds, o.customerId, (v) => money(v, preview.currency, locale), t) ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t, locale), (o.items ?? []).some((x) => (x.serviceFeeAmount ?? 0) > 0) ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</Text>
                     </View>
                     <Button kind="danger" title={t('İptali onayla')} disabled={busy || !online} onPress={confirmCancel} />
                   </>

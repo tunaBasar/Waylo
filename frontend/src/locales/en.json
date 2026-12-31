@@ -3089,11 +3089,9 @@
     "other": "{count} filters on"
   },
   "Waylo'nun kendi uçuşlarında 2-17 yaş çocuklar %25 indirimli, kucaktaki bebek ücretsizdir. Diğer havayollarında fiyatı havayolu belirler.": "On Waylo's own flights children aged 2-17 get 25% off and a lap infant flies free. On other airlines the airline sets the price.",
-  "{who} için kişi başı {amount}": "{who} at {amount} each",
-  "{count} bebek kucakta ücretsiz": {
-    "one": "{count} lap infant free",
-    "other": "{count} lap infants free"
-  },
   "Çocuk ve bebek bileti ne kadar?": "How much do child and infant tickets cost?",
-  "Waylo'nun kendi uçuşlarında 2-17 yaş çocuklar yetişkin fiyatından %25 indirimli öder, kucakta seyahat eden 2 yaşından küçük bebek ücretsizdir. Hizmet bedeli koltukta oturan her yolcu için alınır, kucaktaki bebek için alınmaz. Havayolundan alınan biletlerde çocuk ve bebek fiyatını havayolu belirler, toplam fiyatı teklifte görürsünüz.": "On Waylo's own flights children aged 2-17 pay 25% less than the adult fare, and an infant under 2 travelling on a lap flies free. The service fee is charged for every passenger with a seat, not for a lap infant. On tickets bought from an airline the airline sets the child and infant price, and you see the total price in the offer."
+  "Waylo'nun kendi uçuşlarında 2-17 yaş çocuklar yetişkin fiyatından %25 indirimli öder, kucakta seyahat eden 2 yaşından küçük bebek ücretsizdir. Hizmet bedeli koltukta oturan her yolcu için alınır, kucaktaki bebek için alınmaz. Havayolundan alınan biletlerde çocuk ve bebek fiyatını havayolu belirler, toplam fiyatı teklifte görürsünüz.": "On Waylo's own flights children aged 2-17 pay 25% less than the adult fare, and an infant under 2 travelling on a lap flies free. The service fee is charged for every passenger with a seat, not for a lap infant. On tickets bought from an airline the airline sets the child and infant price, and you see the total price in the offer.",
+  "{who}: kişi başı {amount}": "{who}: {amount} each",
+  "{who}: {amount}": "{who}: {amount}",
+  "{who}: kucakta ücretsiz": "{who}: on a lap, free"
 }

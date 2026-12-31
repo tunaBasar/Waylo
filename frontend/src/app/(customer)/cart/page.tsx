@@ -20,7 +20,7 @@ import {
 import { normalizePromoCode, pricingApi, promoErrorMessage, serviceFeeApi, type PricingVertical } from '@/lib/pricing';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, promoExcluded, pricingVertical, type OpenTicketCoupon, type PointsQuote } from '@/lib/cart-points';
 import { applyPoints, balanceText, loyaltyErrorMessage } from '@/lib/loyalty';
-import { cartFlightLegs, cartItemShownAmount, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
+import { cartFlightLegs, cartItemShownAmount, effectiveFee, joinSentences, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { cartItemPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { TEST_MODE_BADGE } from '@/lib/flight-duffel';
@@ -379,7 +379,7 @@ export default function CartPage() {
                   {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'), t) && <p className="text-xs text-on-surface-variant" data-testid="cart-bags">{bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'), t)}</p>}
                   {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(cartItemShownAmount(i, feePerPax) ?? i.amount, i.currency)}{i.vertical === 'FLIGHT' && i.currency === 'TRY' && feePerPax > 0 ? <>{' '}<span className="text-xs font-normal text-on-surface-variant">{t('(hizmet bedeli dahil)')}</span></> : null}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
-                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}</p>
+                    <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null, new Date(), t), i.vertical === 'FLIGHT' && feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</p>
                   )}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'BUS') && <CartPlanLegNotes item={i} />}
                   {i.vertical === 'TOUR' ? <TourCartLines item={i} /> : <SellerBox vertical={i.vertical} provider={i.vertical === 'BUS' ? i.place : null} />}

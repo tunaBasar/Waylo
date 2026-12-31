@@ -32,7 +32,7 @@ import {
 } from '@/lib/flight-extras';
 import { BagsSection } from '@/components/flights/BagsSection';
 import { normalizePromoCode, promoErrorMessage, serviceFeeApi } from '@/lib/pricing';
-import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
+import { carrierAgentLines, effectiveFee, joinSentences, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { durationText, travelMinutes } from '@/lib/travel-time';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
@@ -56,7 +56,7 @@ import {
 import { runAfterOrder } from '@/lib/travellers-api';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
-import { fareBreakdownText, partyCounts } from '@/lib/flight-child-fare';
+import { fareBreakdownLines, partyCounts } from '@/lib/flight-child-fare';
 
 const dateTime = (iso: string, locale = 'tr-TR') => new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
@@ -660,7 +660,11 @@ function OfferContent() {
               <div className="ml-auto text-right">
                 <p className="text-lg font-bold text-primary">{money(withServiceFee(mixed ? offer.groupTotal : offer.totalAmount, feePerPax, mixed ? seated : 1, offer.currency), offer.currency)}</p>
                 <p className="text-xs text-on-surface-variant" data-testid={mixed ? 'offer-party-line' : undefined}>{priceNoteText(mixed ? partyForText(party, t) : t('kişi başı'), feePerPax, offer.currency, t)}</p>
-                {mixed && fareBreakdownText(offer, partyCounts(party), feePerPax, withServiceFee(offer.groupTotal, feePerPax, seated, offer.currency), (v) => money(v, offer.currency), t) && <p className="text-xs text-on-surface-variant" data-testid="offer-fare-breakdown">{fareBreakdownText(offer, partyCounts(party), feePerPax, withServiceFee(offer.groupTotal, feePerPax, seated, offer.currency), (v) => money(v, offer.currency), t)}</p>}
+                {mixed && fareBreakdownLines(offer, partyCounts(party), feePerPax, withServiceFee(offer.groupTotal, feePerPax, seated, offer.currency), (v) => money(v, offer.currency), t) && (
+                  <ul className="mt-1 text-xs text-on-surface-variant" data-testid="offer-fare-breakdown">
+                    {fareBreakdownLines(offer, partyCounts(party), feePerPax, withServiceFee(offer.groupTotal, feePerPax, seated, offer.currency), (v) => money(v, offer.currency), t)?.map(l => <li key={l} className="whitespace-nowrap">{l}</li>)}
+                  </ul>
+                )}
               </div>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">{offer.airline} · {t(cabinText(offer.cabin))}</p>
@@ -671,7 +675,7 @@ function OfferContent() {
             {duffel && <DuffelCardRules o={offer} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, offer.departureTime, undefined, t)} />}
             {duffel && fxNote(offer, t) && <p className="mt-2 text-xs text-on-surface-variant" data-testid="fx-note">{fxNote(offer, t)}</p>}
             {!mixed && adults > 1 && <p className="mt-1 text-sm font-semibold text-on-surface">{groupTotalText(adults, offer.groupTotal, offer.currency, feePerPax, t)}</p>}
-            {!duffel && <p className="mt-1 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{platformPolicyText('FLIGHT', rules.FLIGHT, offer.departureTime, undefined, t)}{feePerPax > 0 ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}</p>}
+            {!duffel && <p className="mt-1 text-xs text-on-surface-variant" data-testid="flight-cancel-rule">{joinSentences(platformPolicyText('FLIGHT', rules.FLIGHT, offer.departureTime, undefined, t), feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</p>}
             {duffel && feePerPax > 0 && <p className="mt-1 text-xs text-on-surface-variant">{t(SERVICE_FEE_NOT_REFUNDED)}</p>}
             <p className={`mt-2 text-xs font-medium ${timedOut ? 'text-error' : 'text-on-surface-variant'}`}>
               {timedOut ? t('Teklifin süresi doldu') : t('Teklif {left} daha geçerli', { left: formatCountdown(left) })}

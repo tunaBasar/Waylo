@@ -2,6 +2,10 @@
 // Import-free t() default so node tests load the file as is (I18N-GLOSSARY: `t: TFn = trT` last).
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+/** Sentences joined with a full stop between them ("... ücretsiz iptal. Hizmet bedeli iade edilmez."); twin of the app's cart/display.ts. */
+export const joinSentences = (...parts: (string | null | undefined)[]): string =>
+  parts.map((p) => (p ?? '').trim()).filter(Boolean).map((p) => (/[.!?]$/.test(p) ? p : `${p}.`)).join(' ');
+
 export interface ServiceFee {
   vertical: string;
   amount: number;

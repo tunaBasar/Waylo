@@ -36,7 +36,8 @@ import { bagsLineText, bagsRequest, bagsTotal, duffelPassengersPayload, passenge
 import { BagsSection } from '@/components/flights/BagsSection';
 import { Price } from '@/components/Price';
 import { fmtLocal, money, platformPolicyText } from '@/features/format';
-import { fareBreakdownText, partyCounts } from '@/features/flights/childFare';
+import { fareBreakdownLines, partyCounts } from '@/features/flights/childFare';
+import { joinSentences } from '@/features/cart/display';
 import { useT } from '@/i18n/LanguageContext';
 import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { minutesText } from '@/features/flights/duffel';
@@ -367,7 +368,9 @@ export default function FlightOfferScreen() {
               {/* 7.7 (live 31.12): the offer header carries the fee like the list card */}
               {o.currency === 'TRY' ? <ApproxForeign amount={withServiceFee(mixed ? offerGroupTotal(o, adults, party.childAges.length) : o.totalAmount, feePerPax, mixed ? seated : 1, o.currency)} /> : null}
               <Text style={s.muted}>{priceNoteText(mixed ? partyForText(party, t) : t('kişi başı'), feePerPax, o.currency, t)}</Text>
-              {mixed && fareBreakdownText(o, partyCounts(party), feePerPax, withServiceFee(offerGroupTotal(o, adults, party.childAges.length), feePerPax, seated, o.currency), (v) => money(v, o.currency), t) ? <Text style={s.muted} testID="offer-fare-breakdown">{fareBreakdownText(o, partyCounts(party), feePerPax, withServiceFee(offerGroupTotal(o, adults, party.childAges.length), feePerPax, seated, o.currency), (v) => money(v, o.currency), t)}</Text> : null}
+              {mixed ? (fareBreakdownLines(o, partyCounts(party), feePerPax, withServiceFee(offerGroupTotal(o, adults, party.childAges.length), feePerPax, seated, o.currency), (v) => money(v, o.currency), t) ?? []).map((l) => (
+                <Text key={l} style={s.muted} testID="offer-fare-breakdown">{l}</Text>
+              )) : null}
               <View style={s.route}>
                 <Text style={s.mono}>{`${o.departureAirport} ${fmtLocal(o.departureTime)}`}</Text>
                 <MaterialCommunityIcons name="arrow-right" size={16} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
@@ -381,7 +384,7 @@ export default function FlightOfferScreen() {
               {isDuffelOffer(o) ? null : <Text style={s.muted}>{mixed ? t('{cabin} · {count} boş koltuk', { cabin: t(cabinLabel(o.cabin)), count: o.availableSeats ?? 0 }) : t('{cabin} · {count} boş koltuk · kişi başı fiyat', { cabin: t(cabinLabel(o.cabin)), count: o.availableSeats ?? 0 })}</Text>}
               {isDuffelOffer(o) ? null : carrierAgentLines(o.airline, t).map((l) => <Text key={l} style={s.muted}>{l}</Text>)}
               {isDuffelOffer(o) ? (feePerPax > 0 ? <Text style={s.muted}>{t(SERVICE_FEE_NOT_REFUNDED)}</Text> : null)
-                : platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t) ? <Text style={s.muted}>{`${platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t)}${feePerPax > 0 ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}`}</Text> : null}
+                : platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t) ? <Text style={s.muted}>{joinSentences(platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t), feePerPax > 0 ? t(SERVICE_FEE_NOT_REFUNDED) : null)}</Text> : null}
               {!mixed && totalsText(o, adults, feePerPax, t) ? <Text style={s.title}>{totalsText(o, adults, feePerPax, t)}</Text> : null}
             </Card>
             {isDuffelOffer(o) ? <CountdownBanner until={o.expiresAt} label={t('Teklif için kalan süre')} /> : null}

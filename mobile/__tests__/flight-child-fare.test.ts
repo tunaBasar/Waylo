@@ -1,6 +1,7 @@
 import en from '../src/locales/en.json';
 import { translate, type Dictionary } from '@/i18n/i18n';
-import { CHILD_FARE_HINT, fareBreakdownText, partyCounts, partyFareTotal, showChildFareHint } from '@/features/flights/childFare';
+import { joinSentences } from '@/features/cart/display';
+import { CHILD_FARE_HINT, fareBreakdownLines, partyCounts, partyFareTotal, showChildFareHint } from '@/features/flights/childFare';
 import { offerGroupTotal, withServiceFee } from '@/features/flights/passengers';
 import { groupA11yText } from '@/features/flights/group';
 import { applyFilters, DEFAULT_FILTERS, flightRow } from '@/features/results/filters';
@@ -14,28 +15,31 @@ const enMoney = (v: number) => new Intl.NumberFormat('en-GB', { style: 'currency
 const offer = { totalAmount: 1699, childFare: 1274.25, currency: 'TRY', adults: 2, children: 1, infants: 1, groupTotal: 4672.25 };
 const party = { adults: 2, children: 1, infants: 1 };
 
-describe('child fare breakdown', () => {
-  it('adds up to the group total without a fee', () => {
-    expect(fareBreakdownText(offer, party, 0, offer.groupTotal, trMoney)).toBe('2 yetişkin için kişi başı ₺1.699,00, 1 çocuk için kişi başı ₺1.274,25, 1 bebek kucakta ücretsiz');
+describe('child fare breakdown lines', () => {
+  it('one line per group without a fee', () => {
+    expect(fareBreakdownLines(offer, party, 0, offer.groupTotal, trMoney)).toEqual(['2 yetişkin: kişi başı ₺1.699,00', '1 çocuk: ₺1.274,25', '1 bebek: kucakta ücretsiz']);
   });
-  it('names the service fee and adds up to the shown total to the kuruş', () => {
+  it('carries the service fee and adds up to the shown total to the kuruş', () => {
     const shown = withServiceFee(offer.groupTotal, 49.9, 3);
     expect(shown).toBe(4821.95);
-    expect(fareBreakdownText(offer, party, 49.9, shown, trMoney)).toBe('2 yetişkin için kişi başı ₺1.748,90, 1 çocuk için kişi başı ₺1.324,15, 1 bebek kucakta ücretsiz (hizmet bedeli dahil)');
+    expect(fareBreakdownLines(offer, party, 49.9, shown, trMoney)).toEqual(['2 yetişkin: kişi başı ₺1.748,90', '1 çocuk: ₺1.324,15', '1 bebek: kucakta ücretsiz']);
   });
   it('is null without childFare, for adults only, or when the parts would not add up', () => {
-    expect(fareBreakdownText({ ...offer, childFare: null }, party, 0, offer.groupTotal, trMoney)).toBeNull();
-    expect(fareBreakdownText({ ...offer, childFare: undefined }, party, 0, offer.groupTotal, trMoney)).toBeNull();
-    expect(fareBreakdownText(offer, { adults: 2, children: 0, infants: 0 }, 0, 3398, trMoney)).toBeNull();
-    expect(fareBreakdownText(offer, party, 0, offer.groupTotal + 0.01, trMoney)).toBeNull();
+    expect(fareBreakdownLines({ ...offer, childFare: null }, party, 0, offer.groupTotal, trMoney)).toBeNull();
+    expect(fareBreakdownLines({ ...offer, childFare: undefined }, party, 0, offer.groupTotal, trMoney)).toBeNull();
+    expect(fareBreakdownLines(offer, { adults: 2, children: 0, infants: 0 }, 0, 3398, trMoney)).toBeNull();
+    expect(fareBreakdownLines(offer, party, 0, offer.groupTotal + 0.01, trMoney)).toBeNull();
   });
   it('infants only', () => {
-    expect(fareBreakdownText({ ...offer, children: 0, groupTotal: 3398 }, { adults: 2, children: 0, infants: 2 }, 0, 3398, trMoney)).toBe('2 yetişkin için kişi başı ₺1.699,00, 2 bebek kucakta ücretsiz');
+    expect(fareBreakdownLines({ ...offer, children: 0, groupTotal: 3398 }, { adults: 2, children: 0, infants: 2 }, 0, 3398, trMoney)).toEqual(['2 yetişkin: kişi başı ₺1.699,00', '2 bebek: kucakta ücretsiz']);
   });
   it('English', () => {
-    expect(fareBreakdownText(offer, party, 0, offer.groupTotal, enMoney, t)).toBe('2 adults at ₺1,699.00 each, 1 child at ₺1,274.25 each, 1 lap infant free');
-    expect(fareBreakdownText(offer, { adults: 1, children: 2, infants: 0 }, 10, withServiceFee(4247.5, 10, 3), enMoney, t)).toBe('1 adult at ₺1,709.00 each, 2 children at ₺1,284.25 each (service fee included)');
+    expect(fareBreakdownLines(offer, { adults: 2, children: 2, infants: 1 }, 0, 3398 + 2548.5, enMoney, t)).toEqual(['2 adults: ₺1,699.00 each', '2 children: ₺1,274.25 each', '1 infant: on a lap, free']);
+    expect(fareBreakdownLines(offer, { adults: 1, children: 1, infants: 0 }, 10, withServiceFee(2973.25, 10, 2), enMoney, t)).toEqual(['1 adult: ₺1,709.00', '1 child: ₺1,284.25']);
     expect(t(CHILD_FARE_HINT)).toMatch(/^On Waylo's own flights/);
+  });
+  it('joinSentences puts a full stop between a rule and the fee note', () => {
+    expect(joinSentences('19.01.2027 11:45 saatine kadar ücretsiz iptal', 'Hizmet bedeli iade edilmez.')).toBe('19.01.2027 11:45 saatine kadar ücretsiz iptal. Hizmet bedeli iade edilmez.');
   });
 });
 

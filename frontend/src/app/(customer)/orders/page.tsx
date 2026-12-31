@@ -13,7 +13,7 @@ import { canShowBookingDocument } from '@/lib/booking-document';
 import { OrderPackageChip } from '@/components/OrderPackageChip';
 import { showCreatedBanner, sortOrdersForDisplay } from '@/lib/order-banner';
 import { cancelBlockedText, cancelPreviewText, itemOutcomeText, orderItemPolicyText } from '@/lib/cancellation';
-import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, SERVICE_FEE_NOT_REFUNDED } from '@/lib/service-fee';
+import { airlineFromFlightNumber, carrierAgentLines, FEE_ITEM_NOTE, joinSentences, SERVICE_FEE_NOT_REFUNDED } from '@/lib/service-fee';
 import { BusETicketView } from '@/components/BusETicket';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { taxLinesText } from '@/lib/tax-rates';
@@ -359,9 +359,9 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
       {preview.cancellable ? (
         <p className="text-sm font-semibold text-on-surface" data-testid="refund-preview">
           {order.status === 'PENDING' ? t('Ödeme yapılmadı, tutar çekilmeyecek.')
-            : payerRefundLine(preview.totalRefund, preview.payerRefunds, order.customerId, (v) => money(v, preview.currency), t)
-              ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t)}
-          {order.status !== 'PENDING' && order.items?.some(i => (i.serviceFeeAmount ?? 0) > 0) && ` ${t(SERVICE_FEE_NOT_REFUNDED)}`}
+            : joinSentences(payerRefundLine(preview.totalRefund, preview.payerRefunds, order.customerId, (v) => money(v, preview.currency), t)
+              ?? cancelPreviewText(preview.totalRefund, preview.currency, preview.items, t),
+              order.items?.some(i => (i.serviceFeeAmount ?? 0) > 0) ? t(SERVICE_FEE_NOT_REFUNDED) : null)}
         </p>
       ) : (
         <p className="text-sm font-semibold text-error">{cancelBlockedText(preview.blockedReason, t)}</p>
