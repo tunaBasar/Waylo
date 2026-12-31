@@ -40,7 +40,8 @@
           <th:block th:replace="${content}">body</th:block>
         </td></tr>
         <tr><td class="wl-foot" style="background-color:#f4f5f7;padding:20px 40px;text-align:center;">
-          <p class="wl-muted" style="color:#4b5563;font-size:12px;margin:0;">&copy; <span th:text="${year}">2026</span> Waylo Travel. <span th:text="${t.t('Tüm hakları saklıdır.')}">Tüm hakları saklıdır.</span></p>
+          <p class="wl-muted" style="color:#4b5563;font-size:12px;margin:0;">&copy; <span th:text="${year}">2026</span> Waylo. <span th:text="${t.t('Tüm hakları saklıdır.')}">Tüm hakları saklıdır.</span></p>
+          <p th:if="${appUrl != null}" class="wl-muted" style="color:#4b5563;font-size:12px;margin:8px 0 0;"><a class="wl-link" th:href="${appUrl + '/yardim'}" th:text="${t.t('Yardım')}" style="color:#0f766e;">Yardım</a> &middot; <a class="wl-link" th:href="${appUrl + '/yasal/iptal-iade'}" th:text="${t.t('İptal ve iade')}" style="color:#0f766e;">İptal ve iade</a></p>
         </td></tr>
       </table>
     </td></tr>

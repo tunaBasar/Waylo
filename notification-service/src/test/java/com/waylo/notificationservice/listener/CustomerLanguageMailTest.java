@@ -64,7 +64,7 @@ class CustomerLanguageMailTest {
                 .contains("(01/03/2027 - 03/03/2027): ₺2,400.50")
                 .contains("Total: ₺2,400.50")
                 .contains("Your QR code is on the My trips page.")
-                .contains("To see your order: https://waylo.test/orders")
+                .contains("View your order: https://waylo.test/orders")
                 .doesNotContain("Siparişiniz");
         NotificationRequest push = r.stream().filter(n -> n.type() == NotificationType.PUSH).findFirst().orElseThrow();
         assertThat(push.body()).isEqualTo("Your order is confirmed. Order no: 00000000-0000-0000-0000-000000000042");

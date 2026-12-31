@@ -125,10 +125,13 @@ public class EmailServiceImpl implements EmailService {
     }
 
     /** Variables of every template: the texts of the language (t, also its lang attribute) and the year. */
-    private static Context context(MailText t) {
+    private Context context(MailText t) {
         Context ctx = new Context();
         ctx.setVariable("t", t);
         ctx.setVariable("year", java.time.Year.now().getValue());
+        String base = appBaseUrl == null ? "" : appBaseUrl.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (!base.isEmpty()) ctx.setVariable("appUrl", base);
         return ctx;
     }
 

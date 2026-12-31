@@ -70,7 +70,7 @@ class OrderEventListenerTest {
         assertThat(r.recipient()).isEqualTo("c@example.test");
         assertThat(r.subject()).isEqualTo("Siparişiniz onaylandı");
         assertThat(r.body()).contains("Otel Test", "01.12.2026", "03.12.2026", "1.500,00 TL", "QR kodunuz Seyahatlerim sayfasında",
-                "Siparişinizi görmek için: https://waylo.test/orders");
+                "Siparişinizi görün: https://waylo.test/orders");
         assertThat(r.body()).contains("Ön bilgilendirme formu ve mesafeli satış sözleşmesi: https://waylo.test/orders/" + orderId + "/sozlesme");
         verify(processed).save(any());
         verify(ack).acknowledge();
@@ -90,7 +90,7 @@ class OrderEventListenerTest {
                 .contains("(27.11.2026 11:45)", "2.640,00 TL");
         assertThat(java.util.Arrays.stream(lines).filter(l -> l.startsWith("- Fiat Egea")).findFirst().orElseThrow())
                 .contains("(27.11.2026 09:00 - 29.11.2026 09:00)");
-        assertThat(body).contains("Toplam: 5.280,00 TL").endsWith("Siparişinizi görmek için: https://waylo.test/orders");
+        assertThat(body).contains("Toplam: 5.280,00 TL").endsWith("Siparişinizi görün: https://waylo.test/orders");
         // HTML escaping happens at delivery (NotificationServiceImpl.escape), the text body stays raw
         assertThat(body).contains("<script>");
     }

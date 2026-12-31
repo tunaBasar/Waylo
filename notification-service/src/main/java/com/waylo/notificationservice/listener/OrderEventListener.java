@@ -421,7 +421,7 @@ public class OrderEventListener {
             sb.append("\n").append(t.t("Ön bilgilendirme formu ve mesafeli satış sözleşmesi: {link}", "link",
                     base + "/orders/" + e.getOrderId() + "/sozlesme"));
         }
-        if (!base.isEmpty()) sb.append("\n").append(t.t("Siparişinizi görmek için: {link}", "link", base + "/orders"));
+        if (!base.isEmpty()) sb.append("\n").append(t.t("Siparişinizi görün: {link}", "link", base + "/orders"));
         return sb.toString();
     }
 
@@ -494,6 +494,16 @@ public class OrderEventListener {
         return refundBody(e, MailText.TR);
     }
 
+    /** What was cancelled: one "- name, date" line per item of a whole-order cancel, before the refund sentence. */
+    static String cancelledItemLines(OrderEvent e, MailText t) {
+        if (e.getItems() == null || e.getItems().isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (OrderEvent.Item i : e.getItems()) {
+            if (i.description() != null && !i.description().isBlank()) sb.append("- ").append(CountWords.of(i.description(), t)).append("\n");
+        }
+        return sb.toString();
+    }
+
     static String refundBody(OrderEvent e, MailText t) {
         boolean refunded = e.getRefundAmount() != null && e.getRefundAmount().signum() > 0;
         // BUS-COMPLIANCE section 5.4: the bus company cancelled the trip, the first line names it (push text too)
@@ -505,7 +515,7 @@ public class OrderEventListener {
                 + (reason != null ? reason + "\n" : "")
                 : e.getCancelReason() != null && !e.getCancelReason().isBlank()
                 ? (t.english() ? reason : e.getCancelReason()) + "\n" + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n"
-                : t.t("Siparişiniz iptal edildi. Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n";
+                : t.t("Siparişiniz iptal edildi. Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n" + cancelledItemLines(e, t);
         // section 5.2: a late bus cancellation gives an open ticket instead of money
         String openTicket = e.getOpenTicketCode() == null ? ""
                 : "\n" + (e.getOpenTicketAmount() != null

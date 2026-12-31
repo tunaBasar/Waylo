@@ -7,25 +7,54 @@ import java.util.regex.Pattern;
 
 /**
  * The plain text body of a notification as readable mail HTML (layout owner: 10.1). Rules, the same in every language:
- * lines are a paragraph (joined with line breaks), a line starting with "- " is a list item and the indented lines under
- * it belong to that item, a line "Label: https://..." becomes one link line whose text is the label (a raw address is
- * never the visible text of a call to action), any other address becomes a link. Everything is escaped first.
+ * the subject is the headline (a first sentence that repeats it is dropped), lines are a paragraph (joined with line
+ * breaks), a line starting with "- " is a list item and the indented lines under it belong to that item, a line
+ * "Label: https://..." is a link whose text is the label, the LAST such line of the closing link group is the main
+ * action and becomes a button (a table cell, so it works in Outlook) above the other links, any other address becomes a
+ * link, an order number written as a long id is shown as the site shows it (#fbc145af) and the total line is bold.
+ * Everything is escaped first.
  */
 public final class MailBody {
     private static final Pattern LABEL_LINK = Pattern.compile("^(.*?):\\s*(https?://\\S+)$");
     private static final Pattern URL = Pattern.compile("https?://[^\\s<]+");
+    private static final Pattern UUID = Pattern.compile("\\b([0-9a-fA-F]{8})-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b");
+    private static final Pattern TOTAL = Pattern.compile("^(Toplam|Total):\\s.*");
     private static final String LINK_STYLE = "color:#0f766e;font-weight:600;";
 
     private MailBody() {}
 
     public static String toHtml(String body) {
-        if (body == null || body.isBlank()) return "<p></p>";
+        return toHtml(body, null);
+    }
+
+    public static String toHtml(String body, String subject) {
         StringBuilder out = new StringBuilder();
+        String headline = subject == null ? "" : subject.strip();
+        if (!headline.isEmpty()) {
+            out.append("<h2 class=\"wl-title\" style=\"margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;color:#111827;\">")
+                    .append(esc(headline)).append("</h2>");
+        }
+        if (body == null || body.isBlank()) return out.length() == 0 ? "<p></p>" : out.toString();
+        String[] lines = body.replace("\r", "").split("\n", -1);
+        lines[0] = dropHeadline(lines[0], headline);
+
+        // the main action: the last link line of the body, shown above the link lines next to it (blank lines between are fine)
+        int button = -1, groupStart = -1;
+        for (int i = lines.length - 1; i >= 0 && button < 0; i--) if (isLinkLine(lines[i])) button = i;
+        if (button >= 0) {
+            groupStart = button;
+            for (int i = button - 1; i >= 0; i--) {
+                if (lines[i].strip().isEmpty()) continue;
+                if (!isLinkLine(lines[i])) break;
+                groupStart = i;
+            }
+        }
+
         List<String> para = new ArrayList<>();
         List<String> items = new ArrayList<>();
         StringBuilder item = null;
-        for (String raw : body.replace("\r", "").split("\n", -1)) {
-            String line = raw.stripTrailing();
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].stripTrailing();
             boolean indented = !line.isEmpty() && Character.isWhitespace(line.charAt(0));
             String text = line.strip();
             if (item != null && indented && !text.isEmpty()) { item.append("<br>").append(inline(text)); continue; }
@@ -36,15 +65,41 @@ public final class MailBody {
             Matcher m = LABEL_LINK.matcher(text);
             if (m.matches()) {
                 flushPara(out, para);
+                if (i == groupStart && button >= 0) {
+                    Matcher b = LABEL_LINK.matcher(lines[button].strip());
+                    if (b.matches()) out.append(button(b.group(2), b.group(1).strip()));
+                }
+                if (i == button) continue;
                 out.append("<p style=\"margin:12px 0;\"><a href=\"").append(esc(m.group(2))).append("\" style=\"").append(LINK_STYLE).append("\">")
                         .append(esc(m.group(1).strip())).append("</a></p>");
                 continue;
             }
-            para.add(inline(text));
+            String html = inline(text);
+            para.add(TOTAL.matcher(text).matches() ? "<strong>" + html + "</strong>" : html);
         }
         if (item != null) { items.add(item.toString()); flushList(out, items); }
         flushPara(out, para);
         return out.length() == 0 ? "<p></p>" : out.toString();
+    }
+
+    private static boolean isLinkLine(String raw) {
+        return !raw.isEmpty() && !Character.isWhitespace(raw.charAt(0)) && LABEL_LINK.matcher(raw.strip()).matches();
+    }
+
+    /** "Subject. Rest" -> "Rest"; a line that is only the subject becomes empty. */
+    private static String dropHeadline(String first, String headline) {
+        if (headline.isEmpty() || !first.startsWith(headline)) return first;
+        String rest = first.substring(headline.length());
+        if (rest.isEmpty()) return "";
+        if (rest.startsWith(". ") || rest.startsWith(".")) return rest.substring(1).strip();
+        return first;
+    }
+
+    private static String button(String url, String label) {
+        return "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:16px 0;\"><tr>"
+                + "<td align=\"center\" bgcolor=\"#0f766e\" style=\"background-color:#0f766e;border-radius:8px;\">"
+                + "<a href=\"" + esc(url) + "\" style=\"display:inline-block;padding:12px 24px;font-size:15px;font-weight:700;color:#ffffff;"
+                + "text-decoration:none;border-radius:8px;\">" + esc(label) + "</a></td></tr></table>";
     }
 
     private static void flushPara(StringBuilder out, List<String> para) {
@@ -61,19 +116,26 @@ public final class MailBody {
         items.clear();
     }
 
-    /** Escaped text with every address turned into a link (trailing punctuation stays outside). */
+    /** Escaped text: addresses become links (trailing punctuation stays outside), long order ids become #12345678. */
     private static String inline(String text) {
         String e = esc(text);
         Matcher m = URL.matcher(e);
         StringBuilder sb = new StringBuilder();
+        int last = 0;
         while (m.find()) {
+            sb.append(shortIds(e.substring(last, m.start())));
             String url = m.group();
             String tail = "";
             while (!url.isEmpty() && ".,;)".indexOf(url.charAt(url.length() - 1)) >= 0) { tail = url.charAt(url.length() - 1) + tail; url = url.substring(0, url.length() - 1); }
-            m.appendReplacement(sb, Matcher.quoteReplacement("<a href=\"" + url + "\" style=\"" + LINK_STYLE + "\">" + url + "</a>" + tail));
+            sb.append("<a href=\"").append(url).append("\" style=\"").append(LINK_STYLE).append("\">").append(url).append("</a>").append(tail);
+            last = m.end();
         }
-        m.appendTail(sb);
+        sb.append(shortIds(e.substring(last)));
         return sb.toString();
+    }
+
+    private static String shortIds(String s) {
+        return UUID.matcher(s).replaceAll("#$1");
     }
 
     private static String esc(String s) {
