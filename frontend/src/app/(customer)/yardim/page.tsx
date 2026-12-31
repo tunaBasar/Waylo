@@ -2,31 +2,34 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { FAQ_GROUPS, filterFaq } from '@/lib/faq';
-import { SUPPORT_HOURS_TEXT } from '@/lib/support-hours';
+import { faqGroups, filterFaq } from '@/lib/faq';
+import { useT } from '@/lib/i18n-context';
+import { supportHoursText } from '@/lib/support-hours';
 import { inputClass } from '@/components/partner/ui';
 
 export default function HelpPage() {
+  const { t } = useT();
   const [query, setQuery] = useState('');
-  const groups = useMemo(() => filterFaq(FAQ_GROUPS, query), [query]);
+  const all = useMemo(() => faqGroups(t), [t]);
+  const groups = useMemo(() => filterFaq(all, query), [all, query]);
   const searching = query.trim().length > 0;
 
   return (
     <div className="mx-auto max-w-3xl space-y-space-md">
       <header className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">Yardım ve sık sorulan sorular</h2>
-        <p className="text-sm text-on-surface-variant">{SUPPORT_HOURS_TEXT}</p>
+        <h2 className="text-2xl font-semibold tracking-tight text-on-surface">{t('Yardım ve sık sorulan sorular')}</h2>
+        <p className="text-sm text-on-surface-variant">{supportHoursText(t)}</p>
       </header>
 
       <div role="search">
-        <label htmlFor="faq-search" className="sr-only">Sorularda ara</label>
+        <label htmlFor="faq-search" className="sr-only">{t('Sorularda ara')}</label>
         <input id="faq-search" type="search" value={query} onChange={e => setQuery(e.target.value)}
-          placeholder="Örneğin: iptal, otobüs, check-in" className={inputClass} data-testid="faq-search" autoComplete="off" />
+          placeholder={t('Örneğin: iptal, otobüs, check-in')} className={inputClass} data-testid="faq-search" autoComplete="off" />
       </div>
 
       {groups.length === 0 && (
         <p className="rounded-xl bg-surface-container p-4 text-sm text-on-surface-variant" data-testid="faq-empty">
-          Aramanızla eşleşen soru yok. Başka bir sözcük deneyin ya da <Link href="/support" className="font-medium text-primary underline">destek taleplerinize</Link> bakın.
+          {t('Aramanızla eşleşen soru yok. Başka bir sözcük deneyin ya da')} <Link href="/support" className="font-medium text-primary underline">{t('destek taleplerinize')}</Link> {t('bakın.')}
         </p>
       )}
 
@@ -45,7 +48,7 @@ export default function HelpPage() {
       ))}
 
       <p className="text-sm text-on-surface-variant">
-        Cevabı bulamadınız mı? <Link href="/support" className="font-medium text-primary underline">Destek taleplerim</Link> sayfasında Yeni talep ile, sipariş vermeden önce de talep açabilirsiniz. Yanıtlar da orada görünür.
+        {t('Cevabı bulamadınız mı?')} <Link href="/support" className="font-medium text-primary underline">{t('Destek taleplerim')}</Link> {t('sayfasında Yeni talep ile, sipariş vermeden önce de talep açabilirsiniz. Yanıtlar da orada görünür.')}
       </p>
     </div>
   );
