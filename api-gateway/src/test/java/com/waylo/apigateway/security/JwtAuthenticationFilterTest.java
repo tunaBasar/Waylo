@@ -1399,6 +1399,32 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void carBranchByIdGet_anon_passesWithoutIdentity() {
+        AtomicReference<ServerHttpRequest> capturedRequest = new AtomicReference<>();
+        GatewayFilterChain chain = exchange -> {
+            capturedRequest.set(exchange.getRequest());
+            return exchange.getResponse().setComplete();
+        };
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/car-branches/3f2b8c1e-0000-0000-0000-000000000001").build());
+        new JwtAuthenticationFilter(new JwtVerifier(SECRET), new ObjectMapper()).filter(exchange, chain).block();
+        assertThat(capturedRequest.get()).isNotNull();
+    }
+
+    @Test
+    void carBranchesDeeperPath_notPublic_returns401() {
+        AtomicReference<ServerHttpRequest> capturedRequest = new AtomicReference<>();
+        GatewayFilterChain chain = exchange -> {
+            capturedRequest.set(exchange.getRequest());
+            return exchange.getResponse().setComplete();
+        };
+        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/car-branches/a/b").build());
+        new JwtAuthenticationFilter(new JwtVerifier(SECRET), new ObjectMapper()).filter(exchange, chain).block();
+        assertThat(capturedRequest.get()).isNull();
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void carOffersX_notPublic_returns401() {
         AtomicReference<ServerHttpRequest> capturedRequest = new AtomicReference<>();
         GatewayFilterChain chain = exchange -> {

@@ -28,6 +28,11 @@ public class CarPublicController {
         return ApiResponse.of(offers.sellableBranches(city, q));
     }
 
+    @GetMapping("/api/car-branches/{id}")
+    public ApiResponse<PublicBranchResponse> branch(@PathVariable UUID id) {
+        return ApiResponse.of(offers.sellableBranch(id));
+    }
+
     @GetMapping("/api/car-offers")
     public ApiResponse<List<OfferResponse>> offers(@RequestParam UUID pickupBranchId, @RequestParam UUID returnBranchId,
                                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime pickupAt,

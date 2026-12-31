@@ -130,6 +130,10 @@ public class OrderItem {
     /** BUS-COMPLIANCE 10.2: the promo was an open-ticket coupon from this source order, worth openTicketAmount. */
     @Column(name = "open_ticket_source_order_id") private UUID openTicketSourceOrderId;
     @Column(name = "open_ticket_amount", precision = 12, scale = 2) private BigDecimal openTicketAmount;
+    /** D120: hotel of a HOTEL item, from its hold. */
+    @Column(name = "hotel_id") private UUID hotelId;
+    /** D120: return branch of a CAR item, from its hold (the pickup branch is productRef). */
+    @Column(name = "return_branch_id") private UUID returnBranchId;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -264,6 +268,10 @@ public class OrderItem {
     public UUID getOpenTicketSourceOrderId() { return openTicketSourceOrderId; }
     public void setOpenTicketSourceOrderId(UUID v) { this.openTicketSourceOrderId = v; }
     public BigDecimal getOpenTicketAmount() { return openTicketAmount; }
+    public UUID getHotelId() { return hotelId; }
+    public void setHotelId(UUID hotelId) { this.hotelId = hotelId; }
+    public UUID getReturnBranchId() { return returnBranchId; }
+    public void setReturnBranchId(UUID returnBranchId) { this.returnBranchId = returnBranchId; }
     public void setOpenTicketAmount(BigDecimal v) { this.openTicketAmount = v; }
 
     public Instant getCreatedAt() { return createdAt; }

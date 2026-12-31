@@ -674,6 +674,57 @@ class OrderServiceImplTest {
     }
 
     @Test
+    void createHotelOrder_setsHotelIdFromHold_inItemAndResponse() {
+        when(orderRepository.findByCustomerIdAndQuoteId(customerId, quoteId)).thenReturn(List.of());
+        var h = hold();
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, h, null));
+        stubSaves();
+
+        var item = service.createHotelOrder(customerId, new HotelOrderCreateRequest(quoteId, null, null, null, null)).items().get(0);
+
+        org.mockito.ArgumentCaptor<OrderItem> saved = org.mockito.ArgumentCaptor.forClass(OrderItem.class);
+        verify(orderItemRepository).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getHotelId()).isEqualTo(h.hotelId());
+        assertThat(saved.getValue().getReturnBranchId()).isNull();
+        assertThat(item.hotelId()).isEqualTo(h.hotelId());
+        assertThat(item.pickupBranchId()).isNull();
+        assertThat(item.returnBranchId()).isNull();
+    }
+
+    @Test
+    void createCarOrder_setsBranchesFromHold_inItemAndResponse() {
+        var pickup = UUID.randomUUID();
+        var ret = UUID.randomUUID();
+        var carHold = new com.waylo.packagebookingservice.client.CarHoldClient.HoldDto(UUID.randomUUID(), orgId, pickup, ret,
+                "ECONOMY", "AUTOMATIC", "Fiat Egea", java.time.LocalDateTime.of(2026, 12, 1, 10, 0),
+                java.time.LocalDateTime.of(2026, 12, 3, 10, 0), 2, "TRY", new BigDecimal("600.00"), BigDecimal.ZERO, 300,
+                "HELD", Instant.parse("2026-12-01T10:00:00Z"));
+        when(carHoldClient.hold(any())).thenReturn(new com.waylo.packagebookingservice.client.CarHoldClient.Envelope<>(true, carHold, null));
+        stubSaves();
+
+        var item = service.createCarOrder(customerId, new com.waylo.packagebookingservice.dto.CarOrderCreateRequest(pickup, ret,
+                "ECONOMY", "AUTOMATIC", java.time.LocalDateTime.of(2026, 12, 1, 10, 0), java.time.LocalDateTime.of(2026, 12, 3, 10, 0),
+                30, null)).items().get(0);
+
+        org.mockito.ArgumentCaptor<OrderItem> saved = org.mockito.ArgumentCaptor.forClass(OrderItem.class);
+        verify(orderItemRepository).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getReturnBranchId()).isEqualTo(ret);
+        assertThat(saved.getValue().getHotelId()).isNull();
+        assertThat(item.pickupBranchId()).isEqualTo(pickup);
+        assertThat(item.returnBranchId()).isEqualTo(ret);
+        assertThat(item.hotelId()).isNull();
+    }
+
+    @Test
+    void oldRowsWithoutRefs_showNullFields() {
+        OrderItem old = new OrderItem();
+        old.setVertical(OrderItemVertical.CAR);
+        old.setProductRef(UUID.randomUUID());
+        assertThat(old.getHotelId()).isNull();
+        assertThat(old.getReturnBranchId()).isNull();
+    }
+
+    @Test
     void createHotelOrder_withoutGuestNames_leavesNamesNullButStoresCounts() {
         when(orderRepository.findByCustomerIdAndQuoteId(customerId, quoteId)).thenReturn(List.of());
         when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hold(), null));

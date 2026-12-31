@@ -127,6 +127,24 @@ class PackageOrderTest {
     }
 
     @Test
+    void cartCheckout_setsHotelIdAndBranchesOnItems() {
+        UUID h = UUID.randomUUID(), c = UUID.randomUUID();
+        var hh = hotelHold(h);
+        var ch = carHold(c);
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hh, null));
+        when(carHoldClient.hold(any())).thenReturn(new CarHoldClient.Envelope<>(true, ch, null));
+        stubSaves();
+
+        var r = service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(hotelItem(), carItem()), null, null));
+
+        assertThat(r.items().get(0).hotelId()).isEqualTo(hh.hotelId());
+        assertThat(r.items().get(0).pickupBranchId()).isNull();
+        assertThat(r.items().get(1).hotelId()).isNull();
+        assertThat(r.items().get(1).pickupBranchId()).isEqualTo(ch.pickupBranchId());
+        assertThat(r.items().get(1).returnBranchId()).isEqualTo(ch.returnBranchId());
+    }
+
+    @Test
     void shortHotelHold_isExtendedToTheFullWindow_orderGetsTheNewExpiry() {
         UUID h = UUID.randomUUID();
         Instant shortExpiry = Instant.now().plusSeconds(180); // the 30.11 case: hotel hold capped at the old cart quote

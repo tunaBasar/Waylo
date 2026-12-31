@@ -75,6 +75,15 @@ public class OfferService {
                 .map(e -> PublicBranchResponse.of(e.getValue())).toList();
     }
 
+    /** D120: one branch of the public list (same visibility rule), else 404 BRANCH_NOT_FOUND. */
+    @Transactional(readOnly = true)
+    public PublicBranchResponse sellableBranch(UUID id) {
+        return sellableBranchesOf(null, new HashMap<>()).stream()
+                .filter(b -> b.id.equals(id)).findFirst().map(PublicBranchResponse::of)
+                .orElseThrow(() -> new com.waylo.carrentalservice.exception.ApiException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "BRANCH_NOT_FOUND", "Branch not found"));
+    }
+
     @Transactional(readOnly = true)
     public List<OfferResponse> offers(UUID pickupBranchId, UUID returnBranchId, LocalDateTime pickupLocal,
                                       LocalDateTime returnLocal, int driverAge) {

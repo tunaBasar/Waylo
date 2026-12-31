@@ -62,7 +62,13 @@ public record OrderItemResponse(
         boolean testMode,
         /** NEXT-TRIP-CONTRACT 1 (D117): hotel stay dates (yyyy-MM-dd); null for other verticals. */
         LocalDate checkIn,
-        LocalDate checkOut
+        LocalDate checkOut,
+        /** BOOKING-DOCUMENT-CONTRACT 4 (D120): the hold's hotel (HOTEL items); null elsewhere and on old rows. */
+        UUID hotelId,
+        /** D120: pickup branch of a CAR item (= productRef); null elsewhere. */
+        UUID pickupBranchId,
+        /** D120: return branch of a CAR item; null elsewhere and on old rows. */
+        UUID returnBranchId
 ) {
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
@@ -79,7 +85,7 @@ public record OrderItemResponse(
                 netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
                 freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
                 serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode,
-                null, null);
+                null, null, null, null, null);
     }
 
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,

@@ -161,6 +161,7 @@ public class OrderServiceImpl implements OrderService {
             item.setSupplierOrganizationId(hold.organizationId());
             item.setProductRef(hold.roomTypeId());
             item.setFulfillmentRef(hold.holdId());
+            item.setHotelId(hold.hotelId());
             item.setDescription(hotelDescription(hold));
             item.setCheckIn(hold.checkIn());
             item.setCheckOut(hold.checkOut());
@@ -195,7 +196,7 @@ public class OrderServiceImpl implements OrderService {
         try {
             Order order = new Order(); order.setId(orderId); order.setCustomerId(actorUserId); order.setCurrency(hold.currency()); PricingApplier.Priced priced = pricingApplier.price("ARAÇ", hold.organizationId(), hold.totalAmount(), hold.currency(), actorUserId, request.promoCode(), orderId, hold.pickupAt().toLocalDate()); order.setTotalAmount(priced.net()); order.setStatus(OrderStatus.PENDING); order.setHoldExpiresAt(hold.expiresAt());
             order = orderRepository.saveAndFlush(order);
-            OrderItem item = new OrderItem(); item.setOrderId(order.getId()); item.setVertical(OrderItemVertical.CAR); item.setSupplierOrganizationId(hold.organizationId()); item.setProductRef(hold.pickupBranchId()); item.setFulfillmentRef(hold.holdId());
+            OrderItem item = new OrderItem(); item.setOrderId(order.getId()); item.setVertical(OrderItemVertical.CAR); item.setSupplierOrganizationId(hold.organizationId()); item.setProductRef(hold.pickupBranchId()); item.setReturnBranchId(hold.returnBranchId()); item.setFulfillmentRef(hold.holdId());
             String transmission = "AUTOMATIC".equalsIgnoreCase(hold.transmission()) ? "Otomatik" : "Manuel";
             item.setDescription(hold.exampleModel() + " (" + carCategoryLabel(hold.category()) + ", " + transmission + "), " + hold.chargeableDays() + " gün"); priced.applyTo(item); item.setQuantity(1); item.setCurrency(hold.currency()); item.setPickupAt(hold.pickupAt()); item.setReturnAt(hold.returnAt()); policyResolver.applyConfigured(item);
             OrderItem saved = orderItemRepository.saveAndFlush(item);
@@ -893,6 +894,7 @@ public class OrderServiceImpl implements OrderService {
                 return new Held(index, OrderItemVertical.HOTEL, "OTEL", hold.organizationId(), hold.totalAmount(), hold.currency(),
                         hold.checkIn(), hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.roomTypeId());
+                            item.setHotelId(hold.hotelId());
                             item.setDescription(hotelDescription(hold));
                             item.setCheckIn(hold.checkIn());
                             item.setCheckOut(hold.checkOut());
@@ -906,6 +908,7 @@ public class OrderServiceImpl implements OrderService {
                 return new Held(index, OrderItemVertical.CAR, "ARAÇ", hold.organizationId(), hold.totalAmount(), hold.currency(),
                         hold.pickupAt().toLocalDate(), hold.expiresAt(), hold.holdId(), item -> {
                             item.setProductRef(hold.pickupBranchId());
+                            item.setReturnBranchId(hold.returnBranchId());
                             String transmission = "AUTOMATIC".equalsIgnoreCase(hold.transmission()) ? "Otomatik" : "Manuel";
                             item.setDescription(hold.exampleModel() + " (" + carCategoryLabel(hold.category()) + ", " + transmission
                                     + "), " + hold.chargeableDays() + " gün");
@@ -1889,7 +1892,10 @@ public class OrderServiceImpl implements OrderService {
                 TICKETING_PENDING.equals(item.getTicketingStatus()) ? TICKETING_PENDING_TEXT : null,
                 item.isTestMode(),
                 item.getVertical() == OrderItemVertical.HOTEL ? item.getCheckIn() : null,
-                item.getVertical() == OrderItemVertical.HOTEL ? item.getCheckOut() : null
+                item.getVertical() == OrderItemVertical.HOTEL ? item.getCheckOut() : null,
+                item.getVertical() == OrderItemVertical.HOTEL ? item.getHotelId() : null,
+                item.getVertical() == OrderItemVertical.CAR ? item.getProductRef() : null,
+                item.getVertical() == OrderItemVertical.CAR ? item.getReturnBranchId() : null
         );
     }
 

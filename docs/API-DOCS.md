@@ -676,6 +676,10 @@ Individual partners (LegalType=INDIVIDUAL) are **rejected by default** when crea
 
 ### Public: Branches and Offers
 
+#### `GET /api/car-branches/{id}` - One Sellable Branch (Public)
+
+No auth. Same `PublicBranchResponse` as one element of the list above, for a branch the list would show; any other id (unknown, inactive, organization not sellable) gives 404 `BRANCH_NOT_FOUND`. Gateway route `/api/car-branches/*` (D120).
+
 #### `GET /api/car-branches?city=&q=` - List Sellable Branches (Public)
 
 No auth. Returns only active branches (and only branches from partners whose organization has at least one
@@ -1192,6 +1196,8 @@ Response: same shape as hotel order with `vertical: "CAR"`, `productRef` = picku
 #### `GET /api/orders` - List caller's own orders
 
 Every order item also carries `checkIn` and `checkOut` (yyyy-MM-dd): the stay dates of a HOTEL item, null for other verticals (NEXT-TRIP-CONTRACT 1, D117).
+
+Every order item also carries `hotelId` (HOTEL, from the hold), `pickupBranchId` (CAR, = productRef) and `returnBranchId` (CAR, from the hold); null for other verticals and on orders created before V30 (BOOKING-DOCUMENT-CONTRACT 4, D120). Partner and internal responses are unchanged.
 
 #### `POST /api/orders/{id}/cancel?expectedVersion=0` - Cancel own order
 

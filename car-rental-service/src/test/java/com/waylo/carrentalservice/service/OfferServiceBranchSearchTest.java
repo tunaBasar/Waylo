@@ -109,4 +109,30 @@ class OfferServiceBranchSearchTest {
     void noMatchReturnsEmpty() {
         assertThat(service.sellableBranches(null, "zzz")).isEmpty();
     }
+
+    @Test
+    void branchByIdReturnsSameResponseAsList() {
+        PublicBranchResponse first = service.sellableBranches(null, null).get(1);
+        assertThat(service.sellableBranch(first.id())).isEqualTo(first);
+    }
+
+    @Test
+    void branchByIdUnknownOrNotInPublicListIs404() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.sellableBranch(UUID.randomUUID()))
+                .isInstanceOfSatisfying(com.waylo.carrentalservice.exception.ApiException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo("BRANCH_NOT_FOUND");
+                    assertThat(e.getStatus().value()).isEqualTo(404);
+                });
+    }
+
+    @Test
+    void branchByIdOfUnsellableOrgIs404() {
+        UUID otherOrg = UUID.randomUUID();
+        when(auth.lookupOrEmpty(otherOrg)).thenReturn(Optional.empty());
+        Branch hidden = b("Ankara", "Gizli");
+        hidden.organizationId = otherOrg;
+        when(branches.findActive()).thenReturn(List.of(hidden));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.sellableBranch(hidden.id))
+                .isInstanceOf(com.waylo.carrentalservice.exception.ApiException.class);
+    }
 }

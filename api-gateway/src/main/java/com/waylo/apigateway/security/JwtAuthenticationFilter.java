@@ -148,7 +148,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return true;
         }
         // Car rental catalog (sellable branches and offers)
-        if (path.equals("/api/car-branches") || path.equals("/api/car-offers") || path.equals("/api/car-offers/city") || path.equals("/api/car-offers/unavailable")) {
+        if (path.equals("/api/car-branches") || path.matches("/api/car-branches/[^/]+") || path.equals("/api/car-offers") || path.equals("/api/car-offers/city") || path.equals("/api/car-offers/unavailable")) {
             return true;
         }
         // Bus catalog (terminals, trip search, seat map). Bookings stay authenticated.

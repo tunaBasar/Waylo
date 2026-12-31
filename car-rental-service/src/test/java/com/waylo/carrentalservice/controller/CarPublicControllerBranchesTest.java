@@ -26,6 +26,12 @@ class CarPublicControllerBranchesTest {
     }
 
     @Test
+    void branchByIdReturnsEnvelope() {
+        when(offers.sellableBranch(branch.id())).thenReturn(branch);
+        assertThat(controller.branch(branch.id()).data()).isEqualTo(branch);
+    }
+
+    @Test
     void noParametersStillWorks() {
         when(offers.sellableBranches(null, null)).thenReturn(List.of(branch));
         assertThat(controller.branches(null, null).data()).containsExactly(branch);
