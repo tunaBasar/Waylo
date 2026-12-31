@@ -1184,6 +1184,7 @@
   },
   "En uygun gece: {fromDate} · {availableNights} müsait gece": "Best night: {fromDate} · {availableNights} nights available",
   "En yakın kalkış {date}": "Next departure {date}",
+  "En yakın kalkış: {date}": "Next departure: {date}",
   "En yakın sefer: {date}": "Next trip: {date}",
   "En yakın sefer: {getDate} {getMonth} {getDay}": "Next trip: {getDate} {getMonth} {getDay}",
   "En yakın sefer: {iso}": "Next trip: {iso}",
@@ -1675,6 +1676,7 @@
   "kişi başı": "per person",
   "Kişi başı {price}'den başlayan": "From {price} per person",
   "kişi başı başlayan fiyat": "from, per person",
+  "Kişi başı en az {price}": "From {price} per person",
   "Kişi başı pay": "Share per person",
   "Kişiler": "People",
   "Kişisel bilgiler": "Personal details",
@@ -2402,6 +2404,7 @@
   "Tarih esnekliği": "Date flexibility",
   "Tarih seçiciyi açar": "Opens the date picker",
   "Tarih seçin": "Choose a date",
+  "Tarih ve katılımcı seçin": "Choose date and travellers",
   "Tarih ve kişi": "Date and guests",
   "Tarihe göre en düşük fiyatlar": "Lowest prices by date",
   "Tarihi belirtilmemiş": "No date given",
@@ -2744,8 +2747,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "En yakın kalkış: {date}": "Next departure: {date}",
-  "Kişi başı en az {price}": "From {price} per person",
-  "Tarih ve katılımcı seçin": "Choose date and travellers"
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
