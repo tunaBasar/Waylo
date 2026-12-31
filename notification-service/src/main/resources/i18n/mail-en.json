@@ -78,7 +78,7 @@
   "{name} size arkadaşlık isteği gönderdi. Kabul etmek için Waylo'da Arkadaşlar sayfasını açın.": "{name} sent you a friend request. To accept it, open the Friends page on Waylo.",
   "Arkadaşlık isteğiniz kabul edildi": "Your friend request was accepted",
   "{name} arkadaşlık isteğinizi kabul etti. Artık hesabı birlikte bölüşebilirsiniz.": "{name} accepted your friend request. You can now split the bill together.",
-  "Merhaba, {flight} numaralı uçuşunuz iptal edildi. Siparişinizdeki {item} numaralı hizmet bu iptalden etkilendi.": "Hello, your flight {flight} was cancelled. Your order item {item} is affected by this cancellation.",
+  "Merhaba, {flight} numaralı uçuşunuz iptal edildi. Siparişinizdeki {item} numaralı hizmet bu iptalden etkilendi.": "Hello, your flight {flight} was cancelled. This affects service {item} in your order.",
   "Rezervasyonunuz alındı": "Your booking was received",
   "Merhaba, {id} numaralı rezervasyonunuz oluşturuldu.": "Hello, your booking {id} was created.",
   "Rezervasyonunuz iptal edildi": "Your booking was cancelled",

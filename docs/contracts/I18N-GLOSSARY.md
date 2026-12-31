@@ -59,7 +59,8 @@ Partner and admin screens stay Turkish. Legal drafts stay Turkish (9.4).
 | konaklama vergisi | accommodation tax | |
 | KDV | VAT | |
 | fatura | invoice | |
-| fatura bilgileri | billing details | |
+| fatura bilgileri | billing details | also "fatura bilgisi", "fatura adresi" -> billing address, "fatura e-postası" -> billing email |
+| kurumsal fatura / bireysel fatura | company invoice / personal invoice | never "corporate" |
 | ön bilgilendirme formu | pre-contract information form | |
 | mesafeli satış sözleşmesi | distance sales contract | |
 | aydınlatma metni | privacy notice | |
@@ -77,11 +78,16 @@ Partner and admin screens stay Turkish. Legal drafts stay Turkish (9.4).
 | bagaj, kabin bagajı | baggage, cabin bag | |
 | yolcu | passenger | |
 | yetişkin / çocuk / bebek | adult / child / infant | |
-| veli | parent or guardian | |
+| veli | parent or guardian | bus and tours alike, never "guardian" alone |
+| katılımcı (tur) | traveller | |
 | refakatçi | companion | |
 | misafir | guest | |
 | e-bilet | e-ticket | |
-| açık bilet | open ticket | |
+| açık bilet | open ticket | "para iadesi yapılmaz" -> no cash refund |
+| iade edilebilir (ceza) | refundable (cancellation fee) | |
+| emanet, para Waylo'da bekler | held by Waylo | never "escrow" or "held securely": no legal promise |
+| firmaya aktarılır | passed to the company | never "released" in customer texts |
+| hizmet (siparişteki) | service | "kalem" is never shown; "order item" not in customer texts |
 | check-in / check-out | check-in / check-out | hotel giriş/çıkış also |
 | giriş tarihi / çıkış tarihi | check-in date / check-out date | |
 | gece, gecelik | night, per night | |
@@ -89,7 +95,7 @@ Partner and admin screens stay Turkish. Legal drafts stay Turkish (9.4).
 | tesis | property | |
 | otel | hotel | |
 | araç kiralama | car rental | "araç" alone -> car |
-| alış / teslim | pick-up / return | car |
+| alış / teslim | pick-up / return | car; "araç teslim edildi" (handed over at the desk) -> the car has been handed over |
 | şube | branch | |
 | ehliyet | driving licence | |
 | tek yön kiralama | one-way rental | |
