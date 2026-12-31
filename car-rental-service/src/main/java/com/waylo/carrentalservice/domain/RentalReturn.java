@@ -1,5 +1,8 @@
 package com.waylo.carrentalservice.domain;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -16,8 +19,8 @@ public class RentalReturn extends Audited {
     @Column(name = "returned_at", nullable = false) public Instant returnedAt;
     @Column(name = "pickup_odometer") public Integer pickupOdometer;
     @Column(name = "return_odometer") public Integer returnOdometer;
-    @Column(name = "pickup_fuel") public Integer pickupFuel;
-    @Column(name = "return_fuel") public Integer returnFuel;
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "pickup_fuel") public Integer pickupFuel;
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "return_fuel") public Integer returnFuel;
     @Enumerated(EnumType.STRING) @Column(name = "vehicle_condition", nullable = false) public ReturnCondition condition;
     @Column public String note;
     @Column(name = "charges_json", nullable = false) public String chargesJson = "[]";

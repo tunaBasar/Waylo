@@ -1,5 +1,8 @@
 package com.waylo.carrentalservice.domain;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -44,7 +47,7 @@ public class Rental extends Audited {
     @Column(name = "cancel_reason") public String cancelReason;
     @Column(name = "picked_up_at") public Instant pickedUpAt;
     @Column(name = "pickup_odometer") public Integer pickupOdometer;
-    @Column(name = "pickup_fuel") public Integer pickupFuel;
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "pickup_fuel") public Integer pickupFuel;
     @Column(name = "return_reminders_sent", nullable = false) public int returnRemindersSent;
     @Column(name = "return_reminder_at") public Instant returnReminderAt;
     @Version public Long version;
