@@ -274,9 +274,14 @@ export interface TourOrderFacts {
   tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null; tourMeetingPoint?: string | null;
 }
 
-const istanbulTime = (iso: string): string => new Intl.DateTimeFormat('tr-TR', {
-  timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-}).format(new Date(iso)).replace(/\s+/, ' ');
+/** "01.05.2027 09:30": the order API sends tour times as Istanbul local ('yyyy-MM-ddTHH:mm[:ss]'), older rows with an offset. */
+const istanbulTime = (iso: string): string => {
+  const local = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(iso);
+  if (local) return `${local[3]}.${local[2]}.${local[1]} ${local[4]}:${local[5]}`;
+  return new Intl.DateTimeFormat('tr-TR', {
+    timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(new Date(iso)).replace(/\s+/, ' ');
+};
 
 /** Lines of the TOUR block on the order page (Turkish like the rest of the order page); only known facts, never a sample. */
 export function tourOrderLines(i: TourOrderFacts): string[] {

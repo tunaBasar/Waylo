@@ -59,7 +59,7 @@ import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { useT } from '@/lib/i18n-context';
 import { BUS_PASSENGER_NOTICE_TEXT } from '@/lib/legal-texts';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
-import { departureDay, guardianErrors, guardianPayload, GENDER_FIRST_TEXT } from '@/lib/bus-guardian';
+import { departureDay, guardianErrors, guardianMissing, guardianPayload, GENDER_FIRST_TEXT } from '@/lib/bus-guardian';
 import { BusGuardianFields } from '@/components/bus/BusGuardianFields';
 import { GroupLimitLink } from '@/components/group/GroupLimitLink';
 
@@ -571,6 +571,11 @@ function BusContent() {
                 {platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`) && <p>{platformPolicyText('BUS', policies.BUS, `${selected.departureAt}+03:00`)}</p>}
                 <p>{t(NO_WITHDRAWAL_NOTE)}</p>
               </div>
+            )}
+            {guardianMissing(picked, tripDay) && (
+              <p role="status" data-testid="bus-guardian-missing" className="text-sm font-medium text-error">
+                {t('Koltuk {seatNo}: {text}', { seatNo: guardianMissing(picked, tripDay)!.seatNo, text: t(guardianMissing(picked, tripDay)!.text) })}
+              </p>
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <span className="num-strong text-on-surface">{formatMoney(total, selected.currency, lang)} <ApproxForeign amount={selected.currency === 'TRY' ? total : null} /></span>

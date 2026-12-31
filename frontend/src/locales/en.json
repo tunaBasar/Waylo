@@ -2952,5 +2952,6 @@
   "Formu hesabınız olmadan doldurabilirsiniz. Göndermek için giriş yapmanızı isteyeceğiz, yazdıklarınız kaybolmaz.": "You can fill in the form without an account. To send it we will ask you to log in, and what you typed is kept.",
   "Giriş yapın ve teklif isteyin": "Log in and request an offer",
   "Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.": "This flight is operated by {name}. Waylo acts as the intermediary for the sale.",
-  "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale."
+  "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale.",
+  "Koltuk {seatNo}: {text}": "Seat {seatNo}: {text}"
 }

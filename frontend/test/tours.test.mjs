@@ -109,5 +109,6 @@ test('tour order lines: agency with TÜRSAB, Istanbul times, party, agency cance
   const n = m.tourOrderLines({ tourMeetingPoint: 'Taksim Meydanı', adults: 1, childrenCount: 1,
     tourTravellers: [{ name: 'Ayşe Yılmaz', type: 'ADULT' }, { name: 'Can Yılmaz', type: 'CHILD' }] });
   assert.equal(n[0], 'Buluşma noktası: Taksim Meydanı');
+  assert.equal(m.tourOrderLines({ pickupAt: '2027-05-01T09:30:00' })[0], 'Kalkış: 01.05.2027 09:30'); // Istanbul local, no offset
   assert.equal(n[1], 'Katılımcılar: Ayşe Yılmaz (yetişkin), Can Yılmaz (çocuk)');
 });

@@ -16,7 +16,7 @@ import { routeRowLabel, routeRows, showRoute, terminalLine } from '@/features/bu
 import { IdentityFields } from '@/features/bus/IdentityFields';
 import { useT } from '@/i18n/LanguageContext';
 import { GuardianFields } from '@/features/bus/GuardianFields';
-import { departureDay, GENDER_FIRST_TEXT } from '@/features/bus/guardian';
+import { departureDay, guardianMissing, GENDER_FIRST_TEXT } from '@/features/bus/guardian';
 import { duplicateIdentityIndex } from '@/features/bus/identity';
 import { dropBusDraft, saveBusDraft, takeBusDraft } from '@/features/bus/draft';
 import { buildBusReturn, busReturnSignature, busTripKey, parseBusReturn } from '@/features/returnState';
@@ -312,6 +312,11 @@ function SeatPicker({ offer, search, onBar, register }: {
               ) : null}
             </View>
           ))}
+          {guardianMissing(picked, tripDay) ? (
+            <Text accessibilityRole="alert" style={s.conflict}>
+              {tx('Koltuk {seatNo}: {text}', { seatNo: guardianMissing(picked, tripDay)!.seatNo, text: tx(guardianMissing(picked, tripDay)!.text) })}
+            </Text>
+          ) : null}
           {picked.length > 0 ? <View style={s.card}><ContactFields value={contact} onChange={(d) => setContact({ ...contact, ...d })} /></View> : null}
           {picked.length > 0 ? (
             <View style={s.infoBox}>

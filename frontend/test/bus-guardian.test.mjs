@@ -46,3 +46,12 @@ test('old tickets: no guardian line, unknown age', () => {
   assert.equal(G.manifestAgeText(17), '17');
   assert.equal(G.seatFromPassengerError('Passenger 2 (seat 5): a guardian name is required'), 5);
 });
+
+test('guardianMissing names the first minor without a guardian, nothing before the birth date (CANLI-KONTROL-51 3.1)', () => {
+  const day = '2027-01-05';
+  assert.equal(G.guardianMissing([card(7, '')], day), null);
+  assert.equal(G.guardianMissing([card(3, '1990-01-01')], day), null);
+  assert.deepEqual(G.guardianMissing([card(3, '1990-01-01'), card(7, '2010-06-01')], day), { seatNo: 7, text: G.GUARDIAN_NAME_TEXT });
+  assert.deepEqual(G.guardianMissing([card(7, '2010-06-01', { guardianName: 'Ayşe Kaya' })], day), { seatNo: 7, text: G.GUARDIAN_PHONE_TEXT });
+  assert.equal(G.guardianMissing([card(7, '2010-06-01', { guardianName: 'Ayşe Kaya', guardianPhone: '05321112233' })], day), null);
+});

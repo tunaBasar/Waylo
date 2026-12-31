@@ -121,3 +121,17 @@ export function manifestAgeText(age: number | null | undefined): string {
 
 /** Gender must be chosen before a seat: nobody is preselected (3.1). */
 export const GENDER_FIRST_TEXT = 'Koltuk seçmeden önce yolcunun cinsiyetini seçin.';
+
+/**
+ * CANLI-KONTROL-51 3.1: the first minor whose guardian is still missing, so the page can say why it cannot buy
+ * ("Koltuk 7: Velinin adını ve soyadını girin.") instead of only greying the buttons. Only after the birth date is set.
+ */
+export function guardianMissing<T extends GuardianFields>(all: T[], day: string): { seatNo: number; text: string } | null {
+  for (const p of all) {
+    if (!p.birthDate || !needsGuardian(p.birthDate, day)) continue;
+    const e = guardianErrors(p, all, day);
+    const text = e.guardianSeatNo ?? e.guardianName ?? e.guardianPhone;
+    if (text) return { seatNo: p.seatNo, text };
+  }
+  return null;
+}
