@@ -29,6 +29,11 @@ export class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
+  componentDidCatch(error: Error) {
+    // the raw JavaScript text is for the console only, the customer reads the friendly sentence
+    console.error(error);
+  }
+
   render() {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback;
@@ -40,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </div>
           <h2 className="text-xl font-semibold text-on-surface mb-2"><Txt text="Bir Hata Oluştu" /></h2>
           <p className="text-sm text-on-surface-variant mb-6 text-center max-w-md">
-            <Txt text={this.state.error?.message || 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.'} />
+            <Txt text="Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin." />
           </p>
           <button
             onClick={() => this.setState({ hasError: false, error: null })}
