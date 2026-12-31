@@ -235,9 +235,33 @@ def main():
         sys.exit(1)
 
 
+def cleanup_extra():
+    """Rows a paid and a split order write today that fo.cleanup does not know (run before it: FKs to orders and customers)."""
+    if fo.order_ids:
+        ids = ','.join("'" + o + "'" for o in fo.order_ids)
+        psql('package_booking_db', f'DELETE FROM order_legal_acceptances WHERE order_id IN ({ids})')
+        psql('package_booking_db', f'DELETE FROM order_invoices WHERE order_id IN ({ids})')
+        psql('payment_db', f'DELETE FROM payment_reconciliations WHERE order_id IN ({ids})')
+        psql('pricing_db', f'DELETE FROM promo_reservations WHERE order_id IN ({ids})')
+        psql('crm_db', f'DELETE FROM loyalty_transactions WHERE order_id IN ({ids})')
+    if fo.created_emails:
+        q = ','.join("'" + e + "'" for e in fo.created_emails)
+        users = f'SELECT id FROM customers WHERE email IN ({q})'
+        psql('crm_db', f'DELETE FROM friendships WHERE requester_id IN ({users}) OR addressee_id IN ({users})')
+        psql('crm_db', f'DELETE FROM loyalty_transactions WHERE customer_id IN ({users})')
+        uids = psql('auth_db', f'SELECT id FROM users WHERE email IN ({q})').split()
+        if uids:
+            u = ','.join("'" + x + "'" for x in uids)
+            psql('package_booking_db', f'DELETE FROM customer_invoice_profiles WHERE customer_id IN ({u})')
+            psql('payment_db', f'DELETE FROM payments WHERE customer_id IN ({u})')
+            psql('notification_db', f'DELETE FROM notifications WHERE customer_id IN ({u}) OR recipient IN ({q})')
+            psql('notification_db', f'DELETE FROM device_tokens WHERE user_id IN ({u})')
+
+
 if __name__ == '__main__':
     try:
         main()
     finally:
         psql('flight_seat_inventory_db', "DELETE FROM seat_holds WHERE order_correlation_id LIKE 'cf-%'")
+        cleanup_extra()
         fo.cleanup()

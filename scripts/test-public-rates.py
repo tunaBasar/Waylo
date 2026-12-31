@@ -5,8 +5,11 @@ CANLI-KONTROL-51 row 10.2.
   - GET /api/public/commission-rates works without a login and lists only general rates (no company rate, no FLIGHT)
   - every listed rate equals the newest general rate of that business type in the admin list
   - a rate of one company never shows up on the public page
-  - payoutBusinessDays is empty when no admin set it; setting 7 shows 7, a value outside 1 to 60 is PAYOUT_BUSINESS_DAYS_INVALID,
-    the earlier value is put back at the end
+  - payoutBusinessDays equals the admin setting; a value outside 1 to 60 is PAYOUT_BUSINESS_DAYS_INVALID, another valid value
+    shows on the public page, an empty setting shows null. The real setting of the user (7 days since 01.01.2027) is read first
+    and put back exactly, also when the run fails half way; no payout step runs when it cannot be read.
+  - no general rate is created, closed or deleted (the user's general TOUR 10 % stays); only a rate of a random fake company
+    is written and removed.
 No money moves in this script.
 
   python3 scripts/test-public-rates.py
@@ -56,29 +59,48 @@ def main():
     check('a company rate does not change the public page', {r['vertical']: Decimal(str(r['rate'])) for r in p2.get('rates') or []}
           == rates, p2.get('rates'))
 
-    before = (data(call('GET', '/api/admin/payout-settings', token=admin)) or {}).get('payoutBusinessDays')
+    s_days, b_days, _ = call('GET', '/api/admin/payout-settings', token=admin)
+    if s_days != 200 or not isinstance(data(b_days), dict):
+        check('admin payout setting readable (nothing changed without it)', False, (s_days, err(b_days)))
+        return
+    before = data(b_days).get('payoutBusinessDays')
     state['days'] = before
+    probe = 8 if before == 7 else 7  # a value other than the real one, so the change is visible
     check('public payout days equal the admin setting', p.get('payoutBusinessDays') == before, (p.get('payoutBusinessDays'), before))
     s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 0}, admin)
     check('0 days: PAYOUT_BUSINESS_DAYS_INVALID', s == 422 and err(b) == 'PAYOUT_BUSINESS_DAYS_INVALID', (s, err(b)))
     s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 61}, admin)
     check('61 days: PAYOUT_BUSINESS_DAYS_INVALID', s == 422 and err(b) == 'PAYOUT_BUSINESS_DAYS_INVALID', (s, err(b)))
-    s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 7}, admin)
-    check('admin sets 7 business days', s == 200 and (data(b) or {}).get('payoutBusinessDays') == 7, (s, err(b)))
+    s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': probe}, admin)
+    check(f'admin sets {probe} business days', s == 200 and (data(b) or {}).get('payoutBusinessDays') == probe, (s, err(b)))
     time.sleep(1)
-    check('public page shows 7', public()[1].get('payoutBusinessDays') == 7)
+    check(f'public page shows {probe}', public()[1].get('payoutBusinessDays') == probe)
     call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': None}, admin)
     check('empty setting: public page makes no promise (null)', public()[1].get('payoutBusinessDays') is None)
-    s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 7})
+    s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': probe})
     check('the setting needs an admin token (none sent: 401)', s in (401, 403), s)
+    restore_days()
+    time.sleep(1)
+    check(f'the real payout setting is back ({before})', public()[1].get('payoutBusinessDays') == before, before)
+    after = {r['vertical']: Decimal(str(r['rate'])) for r in public()[1].get('rates') or []}
+    check('general rates unchanged by the run', after == rates, (rates, after))
+
+
+def restore_days():
+    """Puts the payout setting read at the start back exactly (null stays null); runs at most once."""
+    if state['admin'] and state['days'] != 'unset':
+        s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': state['days']}, state['admin'])
+        if s == 200:
+            state['days'] = 'unset'
+        else:
+            print(f"  WARNING: payout setting not restored ({s}); put it back by hand: {state['days']}")
 
 
 if __name__ == '__main__':
     try:
         main()
     finally:
-        if state['admin'] and state['days'] != 'unset':
-            call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': state['days']}, state['admin'])
+        restore_days()
         if state['rate_id']:
             psql('payment_db', f"DELETE FROM commission_rates WHERE supplier_organization_id='{state['rate_id']}'")
     failed = [n for n, ok in co.results if not ok]

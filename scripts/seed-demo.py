@@ -293,7 +293,11 @@ def missing_default_commissions(rates):
 
 
 def ensure_default_commissions(admin):
-    rates = call('GET', '/api/admin/commission-rates', token=admin)[1].get('data') or []
+    s, body = call('GET', '/api/admin/commission-rates', token=admin)[:2]
+    if s != 200 or not isinstance((body or {}).get('data'), list):
+        # an unreadable list must not look like "no general rate": a new row would replace the user's own rate
+        sys.exit(f'commission rates not readable ({s}): no default rate written')
+    rates = body['data']
     for vertical, rate in missing_default_commissions(rates):
         print(f'  {vertical} varsayilan komisyon orani {rate} {"eklenecek" if DRY else "eklendi"}')
         if not DRY:
