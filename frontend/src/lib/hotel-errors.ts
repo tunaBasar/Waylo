@@ -14,6 +14,7 @@ export function hotelErrorText(err: unknown, fallback = 'Müsaitlik şu anda al�
       if (msg.includes('past')) return 'Giriş tarihi bugünden önce olamaz.';
       if (msg.includes('exceed')) return 'En fazla 30 gece seçilebilir.';
       return 'Çıkış tarihi giriş tarihinden sonra olmalıdır.';
+    case 'ROOMS_EXCEED_ADULTS': return 'Her odada en az bir yetişkin olmalı.';
     case 'HOTEL_NOT_BOOKABLE': return 'Bu otel şu anda rezervasyona açık değil.';
     case 'ROOM_TYPE_NOT_BOOKABLE':
     case 'RATE_PLAN_NOT_BOOKABLE': return 'Bu oda şu anda satışa kapalı. Başka bir oda seçin.';

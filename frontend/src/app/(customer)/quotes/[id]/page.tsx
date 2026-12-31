@@ -1,5 +1,6 @@
 'use client';
 
+import { roomSplitText } from '@/lib/rooms';
 import { PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { useToast } from '@/components/Toast';
 import { addedMessage, notAddedMessage, updatedMessage, upsertHotelQuote } from '@/lib/cart-add';
@@ -308,6 +309,9 @@ function QuoteContent() {
             <div className="flex justify-between"><dt className="text-on-surface-variant">Çıkış</dt><dd className="num-strong">{ddMMyyyy(quote.checkOut)}</dd></div>
             <div className="flex justify-between"><dt className="text-on-surface-variant">Süre</dt><dd className="num">{quote.nights} gece</dd></div>
             <div className="flex justify-between"><dt className="text-on-surface-variant">Misafir</dt><dd>{quote.rooms} oda, {quote.adults} yetişkin</dd></div>
+            {roomSplitText(quote.roomGuests) && (
+              <div className="flex justify-between gap-4"><dt className="text-on-surface-variant">Odalar</dt><dd className="text-right" data-testid="quote-room-split">{roomSplitText(quote.roomGuests)}</dd></div>
+            )}
             {quote.childrenAges.length > 0 && (
               <div className="flex justify-between"><dt className="text-on-surface-variant">Çocuk yaşları</dt><dd className="num">{quote.childrenAges.join(', ')}</dd></div>
             )}
@@ -328,7 +332,7 @@ function QuoteContent() {
 
           {quote.nightly.length > 0 && (
             <details className="text-sm">
-              <summary className="min-h-11 cursor-pointer py-2 text-xs font-bold text-on-surface">Gecelik fiyatlar</summary>
+              <summary className="min-h-11 cursor-pointer py-2 text-xs font-bold text-on-surface">{quote.rooms >= 2 ? `Gecelik fiyatlar (${quote.rooms} oda için)` : 'Gecelik fiyatlar'}</summary>
               <div className="space-y-1">
                 {quote.nightly.map((night, i) => (
                   <div key={i} className="flex justify-between text-xs text-on-surface-variant">

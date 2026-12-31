@@ -96,8 +96,9 @@ export function pinLabel(name: string, n: Nightly | null | undefined): string {
 }
 
 /** "Gecelik ₺X'den" of the bottom card. */
-export function nightlyLine(n: Nightly): string {
-  return `Gecelik ${wholeMoney(n)}'den`;
+export function nightlyLine(n: Nightly, rooms = 1): string {
+  // PERSONA-FIXES 13.6: the price is for the whole group, named from two rooms on
+  return `${rooms >= 2 ? `${rooms} oda, gecelik` : 'Gecelik'} ${wholeMoney(n)}'den`;
 }
 
 /** Link that opens the place in the phone's maps app or Google Maps (contract 2). */

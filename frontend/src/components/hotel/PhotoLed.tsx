@@ -1,5 +1,6 @@
 'use client';
 
+import { nightlyForText } from '@/lib/rooms';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { creditText } from '@/lib/hotel-media';
 import { FACT_ICON, nightlyText, photoStrip, type FactTile } from '@/lib/hotel-detail';
@@ -188,11 +189,11 @@ export function FactTiles({ tiles }: { tiles: FactTile[] }) {
 }
 
 /** "Gecelik ₺X'den" block of the booking card and the phone bar; nothing without a real price. */
-export function NightlyPrice({ nightly, size = 'lg' }: { nightly: { amount: number; currency: string } | null; size?: 'lg' | 'md' }) {
+export function NightlyPrice({ nightly, size = 'lg', rooms = 1 }: { nightly: { amount: number; currency: string } | null; size?: 'lg' | 'md'; rooms?: number }) {
   if (!nightly) return null;
   return (
     <p className="min-w-0" data-testid="hotel-nightly">
-      <span className="block text-sm text-on-surface-variant">Gecelik</span>
+      <span className="block text-sm text-on-surface-variant">{rooms >= 2 ? nightlyForText(rooms) : 'Gecelik'}</span>
       <span className={`num block truncate font-bold text-on-surface ${size === 'lg' ? 'text-2xl' : 'text-xl'}`}>{nightlyText(nightly)}</span>
     </p>
   );

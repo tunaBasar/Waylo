@@ -126,3 +126,8 @@ test('8.8 car days: a started day counts, the note names the day before', async 
   assert.equal(r.extraDayNote(new Date(2027, 0, 25, 9, 30), new Date(2027, 0, 30, 10, 0)), '6 gün ücretlenir. 30.01 saat 09:30 veya öncesinde bırakırsanız 5 gün ödersiniz.');
   assert.equal(r.extraDayNote(new Date(2027, 0, 25, 9, 0), new Date(2027, 0, 27, 9, 0)), null);
 });
+
+test('13.7 ROOMS_EXCEED_ADULTS gets its Turkish text', async () => {
+  const e = await load('hotel-errors.ts');
+  assert.equal(e.hotelErrorText({ code: 'ROOMS_EXCEED_ADULTS', message: 'rooms exceed adults' }), 'Her odada en az bir yetişkin olmalı.');
+});

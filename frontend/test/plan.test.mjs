@@ -11,7 +11,8 @@ const stripApi = src => apiStub + src.replace(/import \{[^}]+\} from '\.\/api';\
 const placesSrc = await readFile(new URL('../src/lib/places.ts', import.meta.url), 'utf8');
 const placesUrl = toUrl(transpile(stripApi(placesSrc)));
 const planSrc = await readFile(new URL('../src/lib/plan.ts', import.meta.url), 'utf8');
-const m = await import(toUrl(transpile(stripApi(planSrc).replace("from './places'", `from '${placesUrl}'`))));
+const roomsUrl = toUrl(transpile(await readFile(new URL('../src/lib/rooms.ts', import.meta.url), 'utf8')));
+const m = await import(toUrl(transpile(stripApi(planSrc).replace("from './places'", `from '${placesUrl}'`).replaceAll("from './rooms'", `from '${roomsUrl}'`))));
 
 const day = (date, amount) => ({ date, available: amount != null, price: amount == null ? null : { amount, currency: 'TRY' } });
 
@@ -334,4 +335,79 @@ test('cartLegs tells outbound from return by flight day and bus route; legStatus
   assert.equal(m.legStatusText({ outbound: true, ret: true }), 'Gidiş ve dönüş seferleriniz sepette.');
   assert.equal(m.RETURN_PROMPT, 'Dönüş seferinizi seçin');
   assert.equal(m.RETURN_LATER, 'Dönüşü sonra seçerim');
+});
+// ── PERSONA-FIXES 13: several rooms in one booking ─────────────────────────
+
+test('13 roomsForParty: four people a room, never more than the adults or 10', () => {
+  assert.equal(m.roomsForParty(2, 0), 1);
+  assert.equal(m.roomsForParty(2, 2), 1);
+  assert.equal(m.roomsForParty(3, 2), 2);
+  assert.equal(m.roomsForParty(5, 0), 2);
+  assert.equal(m.roomsForParty(1, 5), 1);
+  assert.equal(m.roomsForParty(2, 8), 2);
+  assert.equal(m.roomsForParty(10, 8), 5);
+  assert.equal(m.roomsForParty(10, 40), 10);
+  assert.equal(m.roomsForParty(0, 0), 1);
+});
+
+test('13 roomSplitText: from two rooms on, equal or numbered', () => {
+  assert.equal(m.roomSplitText(null), null);
+  assert.equal(m.roomSplitText([{ adults: 2, children: 0 }]), null);
+  assert.equal(m.roomSplitText([{ adults: 2, children: 0 }, { adults: 2, children: 0 }]), 'Her odada 2 yetişkin');
+  assert.equal(m.roomSplitText([{ adults: 2, children: 1 }, { adults: 2, children: 1 }]), 'Her odada 2 yetişkin, 1 çocuk');
+  assert.equal(m.roomSplitText([{ adults: 3, children: 0 }, { adults: 2, children: 0 }]), '1. oda: 3 yetişkin, 2. oda: 2 yetişkin');
+  assert.equal(m.roomSplitText([{ adults: 2, children: 1 }, { adults: 2, children: 0 }]), '1. oda: 2 yetişkin, 1 çocuk, 2. oda: 2 yetişkin');
+});
+
+test('13 rooms texts and nightly label', () => {
+  assert.equal(m.nightlyForText(1), 'gecelik');
+  assert.equal(m.nightlyForText(2), '2 oda, gecelik');
+  assert.equal(m.roomsSubtitle(1), '');
+  assert.equal(m.roomsSubtitle(2), ' · 2 oda');
+});
+
+test('13 planRooms follows the party until changed, kept between 1 and min(10, adults)', () => {
+  assert.equal(m.planRooms({ adults: 6 }), 2);
+  assert.equal(m.planRooms({ adults: 2, childAges: [5, 6, 7], infantAges: [1] }), 2);
+  assert.equal(m.planRooms({ adults: 6, rooms: 3 }), 3);
+  assert.equal(m.planRooms({ adults: 2, rooms: 5 }), 2);
+  assert.equal(m.planRooms({ adults: 4, rooms: 0 }), 1);
+  assert.equal(m.parsePlanRooms(null, 5, 0), 2);
+  assert.equal(m.parsePlanRooms('3', 5, 0), 3);
+  assert.equal(m.parsePlanRooms('abc', 5, 0), 2);
+  assert.equal(m.customRooms(2, 5, 0), undefined);
+  assert.equal(m.customRooms(3, 5, 0), 3);
+});
+
+test('13 URL round trip: rooms travels in plan, discover and calendar queries, left out when default', () => {
+  assert.equal(m.planUrl('Antalya', 6, '2027-01-05', null, null, 3), '/plan?city=Antalya&adults=6&from=2027-01-05&rooms=3');
+  assert.equal(m.planUrl('Antalya', 6, '2027-01-05', null, null, undefined), '/plan?city=Antalya&adults=6&from=2027-01-05');
+  const url = new URL(`http://x${m.planUrl('Antalya', 6, '2027-01-05', 3000, 'Kaş', 3)}`);
+  assert.equal(m.parsePlanRooms(url.searchParams.get('rooms'), 6, 0), 3);
+  const d = new URLSearchParams(m.discoverQuery({ city: 'Antalya', adults: 6, rooms: 3, from: '2027-01-05', page: 0, sort: 'price' }));
+  assert.equal(d.get('rooms'), '3');
+  assert.equal(new URLSearchParams(m.discoverQuery({ city: 'Antalya', adults: 2, from: '2027-01-05', page: 0, sort: 'price' })).get('rooms'), null);
+  assert.equal(new URLSearchParams(m.calendarQuery({ from: '2027-01-05', adults: 6, rooms: 3 })).get('rooms'), '3');
+  assert.equal(new URLSearchParams(m.calendarQuery({ from: '2027-01-05', adults: 2 })).get('rooms'), '1');
+});
+
+test('13 saved plan without rooms still loads, own rooms is kept and clamped by the adults', () => {
+  const old = m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 5 }));
+  assert.equal(old.rooms, undefined);
+  assert.equal(m.planRooms(old), 2);
+  assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 5, rooms: 3 })).rooms, 3);
+  assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 2, rooms: 5 })).rooms, undefined);
+  assert.equal(m.parsePlan(JSON.stringify({ city: 'Antalya', adults: 5, rooms: 'x' })).rooms, undefined);
+});
+
+test('13 empty text names the rooms and offers one more while more are possible', () => {
+  assert.equal(m.emptyText(null, 2, 6, 0), 'Bu dönemde bu kişi sayısı için 2 odada yer bulunamadı.');
+  
+  assert.equal(m.emptyText(null, 1, 1), m.EMPTY_TEXT);
+  assert.equal(m.emptyText(null, 6, 6), m.EMPTY_TEXT);
+  assert.equal(m.emptyText(null, 1, 2, 0), m.EMPTY_TEXT); // a couple in one room: today's text
+  assert.equal(m.emptyText(null, 1, 2, 1), 'Bu dönemde bu kişi sayısı için 1 odada yer bulunamadı.');
+  assert.equal(m.emptyText(null, 2, 4, 0), m.EMPTY_TEXT);
+  assert.equal(m.emptyText(null), m.EMPTY_TEXT);
+  assert.equal(m.emptyText(3000, 2, 6), m.EMPTY_BUDGET_TEXT);
 });

@@ -11,7 +11,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { PlaceTypeahead } from '@/components/PlaceTypeahead';
 import { fetchAirportOptions, fetchBusCityOptions, fetchCityOptions, resolvePlace } from '@/lib/places';
 import type { PlaceOption } from '@/lib/places';
-import { PLAN_MAX_ADULTS, PLAN_BUDGETS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, planUrl, savePlan } from '@/lib/plan';
+import { PLAN_MAX_ADULTS, PLAN_BUDGETS, PLAN_MIN_ADULTS, PLAN_WINDOWS, addDays, clampRooms, customRooms, planUrl, savePlan } from '@/lib/plan';
 import { todayIso } from '@/lib/hotel-stay';
 import { RecentHotels } from '@/components/RecentHotels';
 import { upcomingTrips, type TripOrder } from '@/lib/upcoming-trips';
@@ -76,6 +76,10 @@ export default function CustomerHome() {
   const [planAdults, setPlanAdults] = useState(2);
   const [planChildAges, setPlanChildAges] = useState<number[]>([]);
   const [planInfantAges, setPlanInfantAges] = useState<number[]>([]);
+  // PERSONA-FIXES 13.5: the Oda field follows the party until the customer changes it
+  const [planRoomsPick, setPlanRoomsPick] = useState<number | null>(null);
+  const planKids = planChildAges.length + planInfantAges.length;
+  const planRooms = clampRooms(planRoomsPick ?? undefined, planAdults, planKids);
   const planLimits = planPartyLimits(planAdults);
   const [planError, setPlanError] = useState<string | null>(null);
   const [planOffset, setPlanOffset] = useState<number>(0);
@@ -120,7 +124,7 @@ export default function CustomerHome() {
   const touch = trip.touch;
   function clearTrip() {
     touch();
-    setCity(''); setCitySel(null); setPlanCity(''); setPlanCitySel(null); setPlanAdults(2); setPlanChildAges([]); setPlanInfantAges([]);
+    setCity(''); setCitySel(null); setPlanCity(''); setPlanCitySel(null); setPlanAdults(2); setPlanRoomsPick(null); setPlanChildAges([]); setPlanInfantAges([]);
     setFrom(''); setFromSel(null); setTo(''); setToSel(null); setDate('');
     setBusFrom(''); setBusFromSel(null); setBusTo(''); setBusToSel(null); setBusDate('');
     setPickup(''); setDropoff(''); setLocation('');
@@ -131,11 +135,12 @@ export default function CustomerHome() {
 
   function goPlan(cityValue: string, area?: string | null) {
     const start = addDays(todayIso(), planOffset);
+    const rooms = customRooms(planRooms, planAdults, planKids);
     const ages = { ...(planChildAges.length ? { childAges: planChildAges } : {}), ...(planInfantAges.length ? { infantAges: planInfantAges } : {}) };
-    savePlan({ city: cityValue, ...(area ? { area } : {}), adults: planAdults, from: start, ...(planBudget ? { maxPrice: planBudget } : {}), ...ages });
+    savePlan({ city: cityValue, ...(area ? { area } : {}), adults: planAdults, ...(rooms ? { rooms } : {}), from: start, ...(planBudget ? { maxPrice: planBudget } : {}), ...ages });
     // FLIGHT-CHILDREN-CONTRACT 5: the party fills the flight forms too.
     saveTrip({ adults: planAdults, childAges: planChildAges, infantAges: planInfantAges }, 'HOTEL');
-    router.push(planUrl(cityValue, planAdults, start, planBudget, area));
+    router.push(planUrl(cityValue, planAdults, start, planBudget, area, rooms));
   }
 
   async function startPlan(event: FormEvent) {
@@ -177,6 +182,7 @@ export default function CustomerHome() {
       }
       // PERSONA-FIXES 9.1: the party field of the tab goes along, children and infants as childrenAges.
       params.set('adults', String(planAdults));
+      if (planRooms > 1) params.set('rooms', String(planRooms));
       for (const age of [...planChildAges, ...planInfantAges]) params.append('childrenAges', String(age));
       saveTrip({ adults: planAdults, childAges: planChildAges, infantAges: planInfantAges }, 'HOTEL');
     }
@@ -246,6 +252,21 @@ export default function CustomerHome() {
           <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite">{planAdults}</span>
           <button type="button" aria-label="Yetişkin artır" disabled={planAdults >= PLAN_MAX_ADULTS}
             onClick={() => { touch(); const n = Math.min(PLAN_MAX_ADULTS, planAdults + 1); setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); }} className={stepper}>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+          </button>
+        </div>
+      </div>
+      <div>
+        <span className={label} id="planner-rooms">Oda</span>
+        <div className="flex items-center gap-1" role="group" aria-labelledby="planner-rooms">
+          <button type="button" aria-label="Oda azalt" disabled={planRooms <= 1}
+            onClick={() => { touch(); setPlanRoomsPick(Math.max(1, planRooms - 1)); }} className={stepper}>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-on-surface" aria-live="polite" data-testid="planner-rooms">{planRooms}</span>
+          {/* 13.7: more rooms than adults is not allowed, so raising the rooms raises the adults */}
+          <button type="button" aria-label="Oda artır" disabled={planRooms >= PLAN_MAX_ADULTS}
+            onClick={() => { touch(); const n = planRooms + 1; if (n > planAdults) { setPlanAdults(n); setPlanChildAges(a => a.slice(0, planPartyLimits(n).children)); } setPlanRoomsPick(n); }} className={stepper}>
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
           </button>
         </div>

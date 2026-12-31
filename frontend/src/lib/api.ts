@@ -208,12 +208,39 @@ async function parseBody<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-/** fetch that turns a thrown network failure into a typed ApiError. */
+/** PERSONA-FIXES 14.2: a GET with no answer after this long ends like an unreachable server. */
+export const apiConfig = { getTimeoutMs: 45_000 };
+export const GET_TIMEOUT_MESSAGE = 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.';
+
+/**
+ * fetch that turns a thrown network failure into a typed ApiError. A GET also ends after `apiConfig.getTimeoutMs`
+ * (AbortController plus timer, cleared when the answer arrives); a caller's own signal keeps working. POST, PUT,
+ * PATCH and DELETE never time out here: a POST may have moved money and waits for the gateway.
+ */
 async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
+  const isGet = !init?.method || init.method.toUpperCase() === 'GET';
+  if (!isGet) {
+    try {
+      return await fetch(url, init);
+    } catch {
+      throw new ApiError('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.', 0, 'NETWORK');
+    }
+  }
+  const controller = new AbortController();
+  const outer = init?.signal;
+  const onOuterAbort = () => controller.abort();
+  if (outer) { if (outer.aborted) controller.abort(); else outer.addEventListener('abort', onOuterAbort, { once: true }); }
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, apiConfig.getTimeoutMs);
   try {
-    return await fetch(url, init);
-  } catch {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (timedOut) throw new ApiError(GET_TIMEOUT_MESSAGE, 0, 'NETWORK');
+    if (outer?.aborted) throw err;
     throw new ApiError('Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.', 0, 'NETWORK');
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener('abort', onOuterAbort);
   }
 }
 

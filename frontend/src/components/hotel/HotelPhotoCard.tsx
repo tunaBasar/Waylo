@@ -23,6 +23,8 @@ export interface HotelPhotoCardProps {
   starRating?: number | null;
   /** Lowest nightly price: "Gecelik ₺X'den". Left out without a real price. */
   nightly?: { amount: number; currency: string } | null;
+  /** Label above the price, "Gecelik" by default; "2 oda, gecelik" for a search of several rooms (PERSONA-FIXES 13.6). */
+  nightlyLabel?: string;
   /** Extra line under the price (occupancy, meal plan and cancellation of a dated search). */
   detail?: ReactNode;
   /** Button placed on the photo's top right, outside the link (FavouriteHeart). */
@@ -40,7 +42,7 @@ export interface HotelPhotoCardProps {
  * then the 5-point rating chip and "Gecelik ₺X'den". The whole card is one link; `action` sits on top of it.
  */
 export function HotelPhotoCard({
-  href, name, town, coverUrl, coverCredit, averageScore, reviewCount, starRating, nightly, detail, action, testId, className = '', priceDecimals = false, onClick,
+  href, name, town, coverUrl, coverCredit, averageScore, reviewCount, starRating, nightly, nightlyLabel = 'Gecelik', detail, action, testId, className = '', priceDecimals = false, onClick,
 }: HotelPhotoCardProps) {
   const [failed, setFailed] = useState(false);
   const credit = coverUrl && !failed ? creditText(coverCredit) : null;
@@ -83,7 +85,7 @@ export function HotelPhotoCard({
           </div>
           {nightly && (
             <p className="shrink-0 text-right" data-testid="card-nightly">
-              <span className="block text-xs text-on-surface-variant">Gecelik</span>
+              <span className="block text-xs text-on-surface-variant">{nightlyLabel}</span>
               <span className="num text-lg font-bold text-on-surface">{nightlyText(nightly, priceDecimals)}</span>
             </p>
           )}

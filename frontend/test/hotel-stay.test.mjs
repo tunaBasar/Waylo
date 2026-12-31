@@ -5,13 +5,15 @@ import ts from 'typescript';
 
 // Compile hotel-stay.ts, strip the api/types/partner imports, and import via data: URL.
 let sequence = 0;
+const roomsStub = (await import('node:fs/promises').then(f => f.readFile(new URL('../src/lib/rooms.ts', import.meta.url), 'utf8'))).replace(/export interface RoomGuests[^\n]*\n/, '');
 async function mod() {
   const source = await readFile(new URL('../src/lib/hotel-stay.ts', import.meta.url), 'utf8');
   // Strip the three imports that pull in api, types, partner - replace with a stub for api.
   const stripped = source
     .replace(/import \{ api \} from '@\/lib\/api';\n?/, 'const api = { get: async () => ({}), post: async () => ({}), put: async () => ({}), patch: async () => ({}), del: async () => ({}); };\n')
     .replace(/import type { Hotel } from '@\/lib\/types';\n?/, '')
-    .replace(/import type { MealPlan, CancellationPolicy } from '@\/lib\/partner';\n?/, '');
+    .replace(/import type { MealPlan, CancellationPolicy } from '@\/lib\/partner';\n?/, '')
+    .replace(/import \{ ROOMS_EXCEED_ADULTS_TEXT[^\n]*\n?/, roomsStub);
   const { outputText } = ts.transpileModule(stripped, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   });
@@ -274,4 +276,41 @@ test('shiftStay keeps the number of nights', async () => {
   const { shiftStay } = await mod();
   assert.deepEqual(shiftStay({ checkIn: '2026-12-01', checkOut: '2026-12-04' }, '2026-12-10'),
     { checkIn: '2026-12-10', checkOut: '2026-12-13' });
+});
+// ── PERSONA-FIXES 13 ─────────────────────────────────────────────────────
+
+test('13.3 roomsNeeded gives the rooms text, null keeps the 9.2 text', async () => {
+  const { emptyReasonText } = await mod();
+  assert.equal(emptyReasonText({ code: 'NO_ROOM_TYPE_FOR_GROUP', date: null, roomsNeeded: 3 }), 'Bu otelde bu kişi sayısı için en az 3 oda gerekir.');
+  assert.match(emptyReasonText({ code: 'NO_ROOM_TYPE_FOR_GROUP', date: null, roomsNeeded: null, largestRoomGuests: 4, freeRooms: 1 }), /En büyük oda 4 kişilik/);
+  assert.equal(emptyReasonText({ code: 'NO_ROOM_TYPE_FOR_GROUP', date: null }), 'Bu grup için uygun oda tipi yok');
+});
+
+test('13.3 the button text and helpers of rooms.ts', async () => {
+  const r = await mod();
+  assert.equal(r.roomsNeededButton(3), '3 odayla göster');
+  assert.equal(r.planRoomsEmptyButton(3), '3 odayla ara');
+  assert.equal(r.moreRoomsOf(2, 6), 3);
+  assert.equal(r.moreRoomsOf(2, 4), null); // four people in two rooms
+  assert.equal(r.moreRoomsOf(1, 2, 0), null); // a couple
+  assert.equal(r.moreRoomsOf(1, 2, 1), 2);
+  assert.equal(r.moreRoomsOf(1, 1, 3), null); // one adult: never more rooms than adults
+  assert.equal(r.moreRoomsOf(6, 6), null);
+  assert.equal(r.moreRoomsOf(10, 20), null);
+  assert.equal(r.listRoomsEmptyText(2), 'Bu tarihlerde bu kişi sayısı için 2 odada yer bulunamadı.');
+});
+
+test('13.7 validateStay never allows more rooms than adults', async () => {
+  const { validateStay } = await mod();
+  const q = { checkIn: '2027-01-10', checkOut: '2027-01-12', rooms: 3, adults: 2, childrenAges: [] };
+  assert.equal(validateStay(q, '2027-01-01'), 'Her odada en az bir yetişkin olmalı.');
+  assert.equal(validateStay({ ...q, adults: 3 }, '2027-01-01'), null);
+});
+
+test('13.5 a link without rooms uses the party default, with rooms it is kept', async () => {
+  const { parseStayQuery } = await mod();
+  const base = 'checkIn=2027-01-10&checkOut=2027-01-12&adults=5';
+  assert.equal(parseStayQuery(new URLSearchParams(base)).rooms, 2);
+  assert.equal(parseStayQuery(new URLSearchParams(`${base}&rooms=3`)).rooms, 3);
+  assert.equal(parseStayQuery(new URLSearchParams('checkIn=2027-01-10&checkOut=2027-01-12')).rooms, 1);
 });

@@ -16,6 +16,7 @@ import {
 } from '@/lib/hotel-stay';
 import { groupRooms } from '@/lib/offer-groups';
 import { RoomGroupCard } from '@/components/RoomGroupCard';
+import { roomsForParty, roomsNeededButton } from '@/lib/rooms';
 import { emptyReasonText, shiftStay, type StayQuery, type AvailableOffer, type EmptyReason } from '@/lib/hotel-stay';
 import { useAuth } from '@/lib/auth';
 import { HotelReviews } from '@/components/HotelReviews';
@@ -69,6 +70,17 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
   const [checkOut, setCheckOut] = useState(initial.checkOut);
   const [rooms, setRooms] = useState(String(initial.rooms));
   const [adults, setAdults] = useState(String(initial.adults));
+  // PERSONA-FIXES 13.7: never more rooms than adults. Raising the rooms raises the adults, lowering the adults lowers the rooms.
+  const changeRooms = (v: string) => {
+    setRooms(v);
+    const n = parseInt(v, 10);
+    if (Number.isInteger(n) && n > (parseInt(adults, 10) || 0)) setAdults(String(Math.min(20, n)));
+  };
+  const changeAdults = (v: string) => {
+    setAdults(v);
+    const n = parseInt(v, 10);
+    if (Number.isInteger(n) && n >= 1 && (parseInt(rooms, 10) || 0) > n) setRooms(String(n));
+  };
   const [childrenAges, setChildrenAges] = useState<number[]>(initial.childrenAges);
   const [error, setError] = useState<string | null>(initial.checkIn && !initial.checkOut ? 'Çıkış tarihini seçin.' : null);
   // PERSONA-FIXES 9.2: a check-in on or after the check-out empties the check-out and asks for it, never a silent change
@@ -132,7 +144,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
             min={1}
             max={10}
             value={rooms}
-            onChange={e => setRooms(e.target.value)}
+            onChange={e => changeRooms(e.target.value)}
             className="w-full bg-surface-container-lowest text-on-surface text-sm rounded-lg px-3 py-2 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
           />
         </div>
@@ -144,7 +156,7 @@ function StayForm({ initial, onValidSubmit }: StayFormProps) {
             min={1}
             max={20}
             value={adults}
-            onChange={e => setAdults(e.target.value)}
+            onChange={e => changeAdults(e.target.value)}
             className="w-full bg-surface-container-lowest text-on-surface text-sm rounded-lg px-3 py-2 outline-none shadow-sm border border-outline/30 focus:border-primary transition-colors"
           />
         </div>
@@ -446,7 +458,7 @@ function HotelsDetailContent() {
         {/* Booking card: sticky on the right on desktop, in the flow on phones */}
         <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Rezervasyon">
           <div className="space-y-4 rounded-photo bg-surface-container-lowest p-5 shadow-card lg:sticky lg:top-24" data-testid="booking-card">
-            {nightly ? <NightlyPrice nightly={nightly} /> : (
+            {nightly ? <NightlyPrice nightly={nightly} rooms={searchQuery?.rooms} /> : (
               <p className="text-sm text-on-surface-variant">Fiyatları görmek için tarih seçin.</p>
             )}
             <StayForm
@@ -459,6 +471,8 @@ function HotelsDetailContent() {
           adults: 1,
           childrenAges: [],
           ...urlParty(searchParams),
+          // PERSONA-FIXES 13.5: a link without rooms uses the party default
+          ...(urlParty(searchParams).rooms === undefined ? { rooms: roomsForParty(urlParty(searchParams).adults ?? 1, urlParty(searchParams).childrenAges?.length ?? 0) } : {}),
         }}
         onValidSubmit={handleFormSubmit}
       />
@@ -494,6 +508,16 @@ function HotelsDetailContent() {
         <div className="text-center py-12">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
           <p className="text-on-surface-variant text-sm">{emptyReasonText(emptyReason)}</p>
+          {emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && typeof emptyReason.roomsNeeded === 'number' && emptyReason.roomsNeeded >= 2 && emptyReason.roomsNeeded <= searchQuery.adults && (
+            <button
+              type="button"
+              data-testid="rooms-needed"
+              className="mt-3 min-h-11 px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-semibold"
+              onClick={() => setSearchQuery({ ...searchQuery, rooms: emptyReason.roomsNeeded as number })}
+            >
+              {roomsNeededButton(emptyReason.roomsNeeded)}
+            </button>
+          )}
           {nextCheckIn && (
             <button
               type="button"
@@ -530,7 +554,7 @@ function HotelsDetailContent() {
       {/* Phones: sticky price bar above the bottom navigation */}
       <div className="fixed inset-x-0 z-40 flex items-center gap-4 border-t border-outline-variant bg-surface-container-lowest px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden"
         style={{ bottom: 'var(--customer-bottom-bar, 0px)' }} data-testid="hotel-price-bar">
-        <div className="min-w-0 flex-1"><NightlyPrice nightly={nightly} size="md" /></div>
+        <div className="min-w-0 flex-1"><NightlyPrice nightly={nightly} size="md" rooms={searchQuery?.rooms} /></div>
         <button type="button" onClick={onBarAction}
           className="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary shadow-sm transition hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           {barAction}

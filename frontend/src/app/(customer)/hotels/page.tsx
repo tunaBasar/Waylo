@@ -1,5 +1,6 @@
 'use client';
 
+import { listRoomsEmptyText, moreRoomsOf, nightlyForText, planRoomsEmptyButton, roomsForParty } from '@/lib/rooms';
 import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
@@ -50,6 +51,12 @@ import { scrollBehavior, useIsDesktop } from '@/components/map/useMapScheme';
 type CardHotel = Hotel & { fromPrice?: { amount: number; currency: string } | null; cheapestOffer?: CheapestOffer | null };
 
 /** Search state in the URL (SEARCH-DISCOVERY-CONTRACT.md section 14): city + stay keys. */
+/** Rooms of a link without a `rooms` parameter: the party default (PERSONA-FIXES 13.5). */
+function linkRooms(p: URLSearchParams): { rooms?: number } {
+  const party = urlParty(p);
+  return party.rooms === undefined && party.adults ? { rooms: roomsForParty(party.adults, party.childrenAges?.length ?? 0) } : {};
+}
+
 function searchUrlQuery(city: string, query: StayQuery): string {
   const p = new URLSearchParams(stayQueryString(query));
   p.set('city', city);
@@ -157,14 +164,14 @@ function HotelsContent() {
         setFormCity(city); setCitySel(cityOption(city));
         setFormCheckIn(linkIn); setFormCheckOut('');
         const party = urlParty(p);
-        if (party.rooms) setFormRooms(party.rooms);
+        setFormRooms(party.rooms ?? roomsForParty(party.adults ?? 1, party.childrenAges?.length ?? 0));
         if (party.adults) setFormAdults(party.adults);
         if (party.childrenAges) { setFormChildren(party.childrenAges.length); setFormChildrenAges(party.childrenAges); }
         setFormError('Çıkış tarihini seçin.');
       });
       return;
     }
-    const target = urlSearchTarget(p.get('city'), parseStayQuery(p), { checkIn: today, checkOut: addDaysIso(today, 1), ...urlParty(p) });
+    const target = urlSearchTarget(p.get('city'), parseStayQuery(p), { checkIn: today, checkOut: addDaysIso(today, 1), ...urlParty(p), ...linkRooms(p) });
     if (!target) return;
     const { city, query } = target;
     const key = searchUrlQuery(city, query);
@@ -259,6 +266,8 @@ function HotelsContent() {
   const areaSplit = useMemo(() => (searchActive ? splitByArea(filtered, areaParam) : null), [searchActive, filtered, areaParam]);
   const shownList = areaSplit ? [...areaSplit.inside, ...areaSplit.others] : filtered;
   const areaCity = new URLSearchParams(paramsText).get('city') ?? '';
+  // PERSONA-FIXES 13.5: one room more can help while more than two people share a room
+  const moreRooms = searchActive && activeQuery ? moreRoomsOf(activeQuery.rooms, activeQuery.adults, activeQuery.childrenAges.length) : null;
 
   // Map pins of the shown results; prices only for a dated search (undated: plain pins).
   const mapHotels = useMemo<WebMapHotel[]>(() => filtered.flatMap(h => {
@@ -269,7 +278,7 @@ function HotelsContent() {
       id: h.id, name: h.name, town: cityCountryLine(h.city, h.country),
       href: dated ? `/hotels/${h.id}?${stayQueryString(dated)}` : `/hotels/${h.id}`,
       coverUrl: hotelCoverUrl(API_BASE, h), coverCredit: h.coverCredit, averageScore: h.averageScore, reviewCount: h.reviewCount,
-      nightly: dated ? nightlyOf(h.cheapestOffer) : null, fromPrice: dated ? null : h.fromPrice ?? null, point,
+      nightly: dated ? nightlyOf(h.cheapestOffer) : null, rooms: dated ? dated.rooms : undefined, fromPrice: dated ? null : h.fromPrice ?? null, point,
     }];
   }), [filtered, searchActive, activeQuery]);
   const resultsReady = !(searchActive ? searchLoading : loading) && !(!searchActive && loadError);
@@ -327,12 +336,12 @@ function HotelsContent() {
           </div>
           <div>
             <label htmlFor={`${uid}-rm`} className="text-xs text-on-surface-variant mb-1 block">Oda</label>
-            <input type="number" min={1} max={10} id={`${uid}-rm`} value={formRooms} onChange={e => setFormRooms(Number(e.target.value))}
+            <input type="number" min={1} max={10} id={`${uid}-rm`} value={formRooms} onChange={e => { const n = Number(e.target.value); setFormRooms(n); if (n > formAdults) setFormAdults(Math.min(20, n)); }}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
             <label htmlFor={`${uid}-ad`} className="text-xs text-on-surface-variant mb-1 block">Yetişkin</label>
-            <input type="number" min={1} max={20} id={`${uid}-ad`} value={formAdults} onChange={e => setFormAdults(Number(e.target.value))}
+            <input type="number" min={1} max={20} id={`${uid}-ad`} value={formAdults} onChange={e => { const n = Number(e.target.value); setFormAdults(n); if (n >= 1 && formRooms > n) setFormRooms(n); }}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
           </div>
           <div>
@@ -451,7 +460,13 @@ function HotelsContent() {
       ) : filtered.length === 0 ? (
         <div className="text-center py-12">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
-          <p className="text-on-surface-variant text-sm">{searchActive || search || hasHotelFilters(filters) ? 'Otel bulunamadı' : LANDING_EMPTY_TEXT}</p>
+          <p className="text-on-surface-variant text-sm">{moreRooms !== null && searchActive && !search && !hasHotelFilters(filters) ? listRoomsEmptyText(activeQuery!.rooms) : searchActive || search || hasHotelFilters(filters) ? 'Otel bulunamadı' : LANDING_EMPTY_TEXT}</p>
+          {moreRooms !== null && searchActive && activeQuery && (
+            <button type="button" data-testid="list-more-rooms" onClick={() => { const next = new URLSearchParams(paramsText); next.set('rooms', String(moreRooms)); router.push(`/hotels?${next.toString()}`); }}
+              className="mt-3 min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary">
+              {planRoomsEmptyButton(moreRooms)}
+            </button>
+          )}
         </div>
       ) : mapOn && desktop ? (
         <div className="grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] gap-6" data-testid="results-split">
@@ -516,6 +531,7 @@ function HotelsContent() {
               <HotelPhotoCard key={hotel.id} href={href} name={hotel.name} town={cityCountryLine(hotel.city, hotel.country)}
                 coverUrl={hotelCoverUrl(API_BASE, hotel)} coverCredit={hotel.coverCredit}
                 averageScore={hotel.averageScore} reviewCount={hotel.reviewCount} starRating={hotel.starRating} nightly={nightly}
+                nightlyLabel={offer && activeQuery && activeQuery.rooms >= 2 ? nightlyForText(activeQuery.rooms) : undefined}
                 detail={offer ? (
                   <>
                     <p className="text-on-surface">{offer.nights} gece, toplam <span className="num-strong">{landingMoney(offer.totalAmount, offer.currency)}</span></p>

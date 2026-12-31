@@ -13,7 +13,8 @@ const apiStub = 'const api = { get: async () => ({}), getWithTotal: async () => 
 const placesSrc = await readFile(new URL('../src/lib/places.ts', import.meta.url), 'utf8');
 const placesUrl = toUrl(transpile(apiStub + placesSrc.replace(/import \{[^}]+\} from '\.\/api';\n?/, '')));
 const planSrc = await readFile(new URL('../src/lib/plan.ts', import.meta.url), 'utf8');
-const plan = await import(toUrl(transpile(apiStub + planSrc.replace(/import \{[^}]+\} from '\.\/api';\n?/, '').replace("from './places'", `from '${placesUrl}'`))));
+const roomsUrl = toUrl(transpile(await readFile(new URL('../src/lib/rooms.ts', import.meta.url), 'utf8')));
+const plan = await import(toUrl(transpile(apiStub + planSrc.replace(/import \{[^}]+\} from '\.\/api';\n?/, '').replace("from './places'", `from '${placesUrl}'`).replaceAll("from './rooms'", `from '${roomsUrl}'`))));
 
 const pkg = (over = {}) => ({
   id: 'p1', ownerType: 'PARTNER', creatorName: 'Deniz Otel', title: 'Bodrum kaçamağı', summary: 'Kısa bir kaçamak.', description: null,

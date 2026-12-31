@@ -323,3 +323,46 @@ test('getWithTotal keeps the typed errors of get()', async () => {
     await assert.rejects(api.getWithTotal('/api/flights'), e => e instanceof ApiError && e.status === 0 && e.code === 'NETWORK');
   });
 });
+// ── PERSONA-FIXES 14.2: a GET without an answer ends like an unreachable server ──
+
+const hang = (_url, init) => new Promise((_res, rej) => {
+  init?.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')));
+});
+
+test('14.2 a GET with no answer ends with the unreachable error text after the timeout', async () => {
+  const { api, apiConfig, ApiError } = await transport();
+  const original = globalThis.fetch;
+  apiConfig.getTimeoutMs = 20;
+  globalThis.fetch = hang;
+  try {
+    await assert.rejects(() => api.get('/api/x'), err => err instanceof ApiError && err.code === 'NETWORK' && err.status === 0
+      && err.message === 'Servis şu an yanıt vermiyor. Biraz sonra yeniden deneyin.');
+  } finally { globalThis.fetch = original; }
+});
+
+test('14.2 a POST never times out and a fast GET clears its timer', async () => {
+  const { api, apiConfig } = await transport();
+  const original = globalThis.fetch;
+  apiConfig.getTimeoutMs = 20;
+  let postSignal = 'unset';
+  globalThis.fetch = async (_u, init) => {
+    if (init?.method === 'POST') { postSignal = init.signal; await new Promise(r => setTimeout(r, 60)); }
+    return json({ success: true, data: 1 });
+  };
+  try {
+    assert.equal((await api.post('/api/y', {})).data, 1);
+    assert.equal(postSignal, undefined);
+    assert.equal((await api.get('/api/x')).data, 1);
+    await new Promise(r => setTimeout(r, 50));
+  } finally { globalThis.fetch = original; }
+});
+
+test('14.2 a binary GET times out too', async () => {
+  const { api, apiConfig } = await transport();
+  const original = globalThis.fetch;
+  apiConfig.getTimeoutMs = 10;
+  globalThis.fetch = hang;
+  try {
+    await assert.rejects(() => api.getBlob('/api/z'), /yanıt vermiyor/);
+  } finally { globalThis.fetch = original; }
+});

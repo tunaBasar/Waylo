@@ -15,13 +15,14 @@ import { ShareButton } from '@/components/ShareButton';
 import { useAuth } from '@/lib/auth';
 import { currentLoginUrl } from '@/lib/surface';
 import {
-  clickDay, dayCellLabel, hotelInCart, isDayClickable, parseFrom, planApi, planChildrenAges, planErrorText,
+  clickDay, customRooms, dayCellLabel, hotelInCart, isDayClickable, parseFrom, partyChildren, planApi, planChildrenAges, planErrorText, planRooms,
   planUrl, stayText, type CalendarDay, type StayRange,
 } from '@/lib/plan';
 import { useCartItems, usePlan } from '../../usePlan';
 import { recordRecentHotel } from '@/lib/recent-hotels';
 import { packageRoomFirst, stepAfterHotel } from '@/lib/package-plan';
 import { agesOf, planPartyText } from '@/lib/plan-party';
+import { roomsNeededButton } from '@/lib/rooms';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 
 import { DateRangePicker } from '@/components/calendar/DateRangePicker';
@@ -41,6 +42,8 @@ export default function PlanHotelPage() {
   const [today] = useState(todayIso);
   const adults = plan?.adults ?? 2;
   const from = parseFrom(plan?.from, today);
+  // PERSONA-FIXES 13.5: the rooms of the plan (its own value or the party default)
+  const rooms = plan ? planRooms(plan) : 1;
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [hotelError, setHotelError] = useState<string | null>(null);
@@ -72,21 +75,21 @@ export default function PlanHotelPage() {
   // Plan children and lap infants (0-1) are hotel children; adult-only plans send none, as before.
   const childrenAges = useMemo(() => planChildrenAges(plan), [plan]);
   const kidsKey = childrenAges.join(',');
-  const calKey = `${id}|${from}|${adults}|${kidsKey}`;
+  const calKey = `${id}|${from}|${adults}|${rooms}|${kidsKey}`;
   useEffect(() => {
     if (!id || !loaded) return;
     let alive = true;
-    planApi.calendar(id, { from, adults, ...(childrenAges.length ? { childrenAges } : {}) })
+    planApi.calendar(id, { from, adults, rooms, ...(childrenAges.length ? { childrenAges } : {}) })
       .then(res => { if (alive) setDays({ key: calKey, list: res.data ?? [], error: null }); })
       .catch((err: unknown) => { if (alive) setDays({ key: calKey, list: [], error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Takvim yüklenemedi.' }); });
     return () => { alive = false; };
     // childrenAges is covered by calKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, from, adults, loaded, calKey]);
+  }, [id, from, adults, rooms, loaded, calKey]);
 
   const stay: StayQuery | null = shownRange.checkIn && shownRange.checkOut
-    ? { checkIn: shownRange.checkIn, checkOut: shownRange.checkOut, rooms: 1, adults, childrenAges } : null;
-  const stayKey = stay ? `${id}|${stay.checkIn}|${stay.checkOut}|${adults}|${kidsKey}` : null;
+    ? { checkIn: shownRange.checkIn, checkOut: shownRange.checkOut, rooms, adults, childrenAges } : null;
+  const stayKey = stay ? `${id}|${stay.checkIn}|${stay.checkOut}|${adults}|${rooms}|${kidsKey}` : null;
 
   useEffect(() => {
     if (!stay || !stayKey || !hotel) return;
@@ -133,7 +136,7 @@ export default function PlanHotelPage() {
     if (!hotel || !stay) return;
     setQuoting(true);
     setQuoteError(null);
-    setPlan({ city: plan?.city ?? hotel.city, adults, from, transport: plan?.transport, ...agesOf(plan),
+    setPlan({ city: plan?.city ?? hotel.city, adults, ...(plan?.rooms ? { rooms: plan.rooms } : {}), from, transport: plan?.transport, ...agesOf(plan),
       ...(plan?.curatedPackage && plan.hotel?.id === hotel.id ? { curatedPackage: plan.curatedPackage } : {}),
       hotel: { id: hotel.id, name: hotel.name, city: hotel.city }, checkIn: stay.checkIn, checkOut: stay.checkOut });
     hotelStayApi.createQuote({ hotelId: hotel.id, roomTypeId: offer.roomTypeId, ratePlanId: offer.ratePlanId, ...stay })
@@ -158,7 +161,7 @@ export default function PlanHotelPage() {
   if (!hotel) return <p className="py-16 text-center text-sm text-on-surface-variant">Yükleniyor...</p>;
 
   const cover = hotelCoverUrl(API_BASE, hotel);
-  const back = plan ? planUrl(plan.city, plan.adults, from, plan.maxPrice, plan.area) : '/';
+  const back = plan ? planUrl(plan.city, plan.adults, from, plan.maxPrice, plan.area, customRooms(rooms, plan.adults, partyChildren(plan))) : '/';
 
   return (
     <div className="space-y-space-md">
@@ -187,7 +190,7 @@ export default function PlanHotelPage() {
       <div className="grid gap-space-md lg:grid-cols-[2fr_1fr]">
         <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6" aria-label="Takvim">
           <h3 className="font-display text-2xl text-on-surface">Ne zaman kalacaksınız?</h3>
-          <p className="mb-4 mt-1 text-sm text-on-surface-variant">İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({planPartyText(adults, plan)}).</p>
+          <p className="mb-4 mt-1 text-sm text-on-surface-variant">İlk tıklama giriş, ikinci tıklama çıkış günü. Fiyatlar 1 gecelik konaklama içindir ({planPartyText(adults, plan)}{rooms >= 2 ? `, ${rooms} oda, tüm odalar için` : ''}).</p>
           <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-md">
             <div className="rounded-xl border border-outline-variant bg-surface px-4 py-2">
               <p className="text-xs text-on-surface-variant">Giriş</p>
@@ -257,7 +260,20 @@ export default function PlanHotelPage() {
           {currentOffers?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{currentOffers.error}</p>}
           {quoteError && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{quoteError}</p>}
           {currentOffers && !currentOffers.error && currentOffers.offers.length === 0 && (
-            <p className="text-center text-sm text-on-surface-variant">{emptyReasonText(currentOffers.emptyReason)}</p>
+            <div className="space-y-2 text-center">
+              <p className="text-sm text-on-surface-variant">{emptyReasonText(currentOffers.emptyReason)}</p>
+              {(() => {
+                const n = currentOffers.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' ? currentOffers.emptyReason.roomsNeeded : null;
+                if (!plan || typeof n !== 'number' || n < 2 || n > Math.min(10, adults)) return null;
+                return (
+                  <button type="button" data-testid="plan-rooms-needed"
+                    onClick={() => setPlan({ ...plan, rooms: n })}
+                    className="min-h-11 rounded-lg border border-outline-variant px-5 text-sm font-medium text-primary hover:bg-surface-container-high">
+                    {roomsNeededButton(n)}
+                  </button>
+                );
+              })()}
+            </div>
           )}
           {currentOffers && packageRoomFirst(groupRooms(currentOffers.offers), preset).map(g => (
             <div key={g.roomTypeId} className="relative">

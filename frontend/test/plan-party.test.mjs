@@ -16,7 +16,8 @@ const pkg = await import(toUrl(transpile(await read('../src/lib/package-plan.ts'
 const apiStub = 'const api = { get: async () => ({}), getWithTotal: async () => ({}) };\n';
 const stripApi = src => apiStub + src.replace(/import \{[^}]+\} from '\.\/api';\n?/, '');
 const placesUrl = toUrl(transpile(stripApi(await read('../src/lib/places.ts'))));
-const plan = await import(toUrl(transpile(stripApi(await read('../src/lib/plan.ts')).replace("from './places'", `from '${placesUrl}'`))));
+const roomsUrl = toUrl(transpile(await read('../src/lib/rooms.ts')));
+const plan = await import(toUrl(transpile(stripApi(await read('../src/lib/plan.ts')).replace("from './places'", `from '${placesUrl}'`).replaceAll("from './rooms'", `from '${roomsUrl}'`))));
 
 test('plan form labels and limits follow FLIGHT-CHILDREN-CONTRACT', () => {
   assert.equal(m.PLAN_ADULT_LABEL, 'Yetişkin');

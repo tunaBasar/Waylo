@@ -6,6 +6,9 @@ import { api } from './api';
 import { foldPlace } from './places';
 import type { CartItem } from './cart';
 import type { PackagePreset } from './curated-packages';
+import { clampRooms, moreRoomsOf, planRoomsEmptyText, roomsForParty } from './rooms';
+
+export { roomsForParty, roomSplitText, clampRooms, nightlyForText, roomsSubtitle } from './rooms';
 
 export interface Money { amount: number; currency: string }
 export interface CalendarDay { date: string; available: boolean; price: Money | null }
@@ -49,10 +52,11 @@ const enc = encodeURIComponent;
 
 // ── Query builders ──────────────────────────────────────────────────────────
 
-export function discoverQuery(p: { city?: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null; childrenAges?: number[] }): string {
+export function discoverQuery(p: { city?: string; adults: number; from: string; page: number; sort: PlanSort; size?: number; days?: number; maxPrice?: number | null; childrenAges?: number[]; rooms?: number | null }): string {
   const params = new URLSearchParams();
   if (p.city && p.city.trim()) params.set('city', p.city.trim());
   params.set('adults', String(p.adults));
+  if (p.rooms && p.rooms > 1) params.set('rooms', String(p.rooms));
   params.set('from', p.from);
   params.set('days', String(p.days ?? PLAN_DISCOVER_DAYS));
   params.set('page', String(p.page));
@@ -68,15 +72,16 @@ export function planChildrenAges(plan: { childAges?: number[]; infantAges?: numb
   return [...(plan?.childAges ?? []), ...(plan?.infantAges ?? [])];
 }
 
-export function calendarQuery(p: { from: string; adults: number; days?: number; childrenAges?: number[] }): string {
-  const params = new URLSearchParams({ from: p.from, days: String(p.days ?? PLAN_CALENDAR_DAYS), adults: String(p.adults), rooms: '1' });
+export function calendarQuery(p: { from: string; adults: number; days?: number; childrenAges?: number[]; rooms?: number | null }): string {
+  const params = new URLSearchParams({ from: p.from, days: String(p.days ?? PLAN_CALENDAR_DAYS), adults: String(p.adults), rooms: String(p.rooms && p.rooms >= 1 ? p.rooms : 1) });
   for (const a of p.childrenAges ?? []) params.append('childrenAges', String(a));
   return params.toString();
 }
 
 /** Results page of step 1: `/plan?city=..&adults=..&from=..`; `area` is the district picked in the city box (12.1). */
-export function planUrl(city: string, adults: number, from: string, maxPrice?: number | null, area?: string | null): string {
+export function planUrl(city: string, adults: number, from: string, maxPrice?: number | null, area?: string | null, rooms?: number | null): string {
   const params = new URLSearchParams({ city: city.trim(), adults: String(adults), from });
+  if (rooms && rooms >= 1) params.set('rooms', String(rooms));
   if (maxPrice) params.set('maxPrice', String(maxPrice));
   if (area?.trim()) params.set('area', area.trim());
   return `/plan?${params.toString()}`;
@@ -103,7 +108,26 @@ export function parseMaxPrice(v: string | number | null | undefined): number | n
 export const budgetText = (maxPrice: number | null | undefined): string => (maxPrice ? ` · en fazla ${compactPrice(maxPrice)} TL/gece` : '');
 export const EMPTY_TEXT = 'Bu dönemde bu şehirde boş oda bulunamadı.';
 export const EMPTY_BUDGET_TEXT = 'Bu bütçeyle seçtiğiniz dönemde boş oda bulunamadı.';
-export const emptyText = (maxPrice: number | null | undefined): string => (maxPrice ? EMPTY_BUDGET_TEXT : EMPTY_TEXT);
+export const emptyText = (maxPrice: number | null | undefined, rooms?: number | null, adults?: number | null, children = 0): string =>
+  (maxPrice ? EMPTY_BUDGET_TEXT : rooms && adults && moreRoomsOf(rooms, adults, children) !== null ? planRoomsEmptyText(rooms) : EMPTY_TEXT);
+
+// ── Rooms of the plan (PERSONA-FIXES 13.5) ──────────────────────────────────
+
+/** Hotel children of a party: its children and lap infants. */
+export const partyChildren = (ages: { childAges?: number[]; infantAges?: number[] } | null | undefined): number =>
+  (ages?.childAges?.length ?? 0) + (ages?.infantAges?.length ?? 0);
+
+/** Rooms of a plan: its own value (kept between 1 and min(10, adults)) or, until changed, the party default. */
+export const planRooms = (plan: { adults: number; rooms?: number; childAges?: number[]; infantAges?: number[] }): number =>
+  clampRooms(plan.rooms, plan.adults, partyChildren(plan));
+
+/** Rooms of the `rooms` address parameter; a missing or broken value gives the party default (old links). */
+export const parsePlanRooms = (v: string | number | null | undefined, adults: number, children: number): number =>
+  clampRooms(v === null || v === undefined || v === '' ? undefined : v, adults, children);
+
+/** The value for the address and the saved plan: undefined while it equals the party default. */
+export const customRooms = (rooms: number, adults: number, children: number): number | undefined =>
+  rooms === roomsForParty(adults, children) ? undefined : rooms;
 
 /** "Ne zaman?" chips of step 1: each a 30-day discover window starting `offset` days after today. */
 export const PLAN_WINDOWS = [
@@ -555,6 +579,8 @@ export interface PlanState {
   /** PERSONA-FIXES 12.1: the district picked in the city box ("Kaş" of "Kaş (Antalya)"), its hotels come first */
   area?: string;
   adults: number;
+  /** PERSONA-FIXES 13.5: rooms the customer changed; absent = follows the party (see planRooms) */
+  rooms?: number;
   /** discover window start (ISO), the hotel calendar starts here too */
   from?: string;
   /** nightly budget cap of the discover search (absent = no limit) */
@@ -613,6 +639,7 @@ export function parsePlan(raw: string | null): PlanState | null {
   }
   const preset = parsePreset(o.curatedPackage);
   if (preset) plan.curatedPackage = preset;
+  if (Number.isInteger(o.rooms) && (o.rooms as number) >= 1 && (o.rooms as number) <= Math.min(10, plan.adults)) plan.rooms = o.rooms as number;
   const ages = (v: unknown, lo: number, hi: number) => (Array.isArray(v) ? v.filter((a): a is number => Number.isInteger(a) && a >= lo && a <= hi) : []);
   const kids = ages(o.childAges, 2, 17).slice(0, Math.max(0, Math.min(8, 9 - plan.adults)));
   const babies = ages(o.infantAges, 0, 1).slice(0, plan.adults);

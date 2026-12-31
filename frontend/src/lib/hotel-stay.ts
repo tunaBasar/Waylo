@@ -6,6 +6,7 @@
 import { api } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import type { MealPlan, CancellationPolicy } from '@/lib/partner';
+import { ROOMS_EXCEED_ADULTS_TEXT, roomsForParty, roomsNeededText, type RoomGuests } from '@/lib/rooms';
 
 export interface StayQuery {
   checkIn: string;
@@ -37,6 +38,8 @@ export interface AvailableOffer {
   nights: number;
   rooms: number;
   occupancy: number;
+  /** PERSONA-FIXES 13.2: who sleeps in which room (room order); absent on an old server. `nightly[].amount` is for all rooms. */
+  roomGuests?: RoomGuests[] | null;
   currency: string;
   totalAmount: number;
   nightly: NightlyRate[];
@@ -62,6 +65,8 @@ export interface EmptyReason {
   /** NO_ROOM_TYPE_FOR_GROUP only: the most guests one room takes and the rooms free on every night (PERSONA-FIXES 9.2). */
   largestRoomGuests?: number | null;
   freeRooms?: number | null;
+  /** NO_ROOM_TYPE_FOR_GROUP only (13.3): fewest rooms (at most 10, at most the adults) that fit the group, null when none helps. */
+  roomsNeeded?: number | null;
 }
 
 /** Turkish, customer-facing sentence for an empty availability result. */
@@ -72,6 +77,7 @@ export function emptyReasonText(r: EmptyReason | null | undefined): string {
     case 'NO_STOCK': return `Bu tarihlerde oda kalmadı${d}`;
     case 'NO_PRICE_FOR_OCCUPANCY': return `Bu kişi sayısı için fiyat tanımlı değil${d}`;
     case 'NO_ROOM_TYPE_FOR_GROUP': {
+      if (typeof r.roomsNeeded === 'number' && r.roomsNeeded >= 2) return roomsNeededText(r.roomsNeeded);
       const why = [
         r.largestRoomGuests ? `En büyük oda ${r.largestRoomGuests} kişilik` : null,
         typeof r.freeRooms === 'number' ? `bu tarihlerde ${r.freeRooms} oda boş` : null,
@@ -107,6 +113,7 @@ export interface Quote {
   adults: number;
   childrenAges: number[];
   occupancy: number;
+  roomGuests?: RoomGuests[] | null;
   currency: string;
   totalAmount: number;
   nightly: NightlyRate[];
@@ -152,7 +159,7 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
  * - Both dates are valid ISO yyyy-mm-dd strings.
  * - checkIn >= today.
  * - 1..30 nights.
- * - rooms 1..10, adults 1..20, both integers.
+ * - rooms 1..10, adults 1..20, both integers, never more rooms than adults.
  * - childrenAges length <= 10, each integer 0..17.
  */
 export function validateStay(q: StayQuery, today: string = todayIso()): string | null {
@@ -178,6 +185,9 @@ export function validateStay(q: StayQuery, today: string = todayIso()): string |
   // Validate adults
   if (!Number.isInteger(q.adults) || q.adults < 1 || q.adults > 20) return 'Yetişkin sayısı 1 ile 20 arasında tam sayı olmalıdır.';
 
+  // PERSONA-FIXES 13.7: every room needs an adult
+  if (q.rooms > q.adults) return ROOMS_EXCEED_ADULTS_TEXT;
+
   // Validate childrenAges
   if (q.childrenAges.length > 10) return 'Çocuk sayısı en fazla 10 olabilir.';
   for (const age of q.childrenAges) {
@@ -202,14 +212,14 @@ export function stayQueryString(q: StayQuery): string {
 
 /**
  * Inverse of stayQueryString. Returns null when checkIn or checkOut is missing.
- * Defaults rooms=1, adults=1. Non-numeric child ages are ignored.
+ * Defaults adults=1, rooms from the party (roomsForParty). Non-numeric child ages are ignored.
  */
 export function parseStayQuery(params: URLSearchParams): StayQuery | null {
   const checkIn = params.get('checkIn');
   const checkOut = params.get('checkOut');
   if (!checkIn || !checkOut) return null;
 
-  const rooms = parseInt(params.get('rooms') ?? '1', 10);
+  const rooms = parseInt(params.get('rooms') ?? '', 10);
   const adults = parseInt(params.get('adults') ?? '1', 10);
   const childrenAges: number[] = [];
   for (const v of params.getAll('childrenAges')) {
@@ -219,7 +229,9 @@ export function parseStayQuery(params: URLSearchParams): StayQuery | null {
     }
   }
 
-  return { checkIn, checkOut, rooms: Number.isNaN(rooms) ? 1 : rooms, adults: Number.isNaN(adults) ? 1 : adults, childrenAges };
+  // PERSONA-FIXES 13.5: a link without rooms uses the party default (one room for up to four people)
+  const a = Number.isNaN(adults) ? 1 : adults;
+  return { checkIn, checkOut, rooms: Number.isNaN(rooms) ? roomsForParty(a, childrenAges.length) : rooms, adults: a, childrenAges };
 }
 
 const enc = encodeURIComponent;

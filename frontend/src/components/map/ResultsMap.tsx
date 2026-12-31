@@ -22,6 +22,8 @@ export interface WebMapHotel {
   reviewCount?: number | null;
   /** Nightly price of a dated search; null gives a plain pin. */
   nightly: Nightly | null;
+  /** rooms of the dated search; from two rooms on the price line says "2 oda, gecelik" */
+  rooms?: number;
   /** From-price of an undated item; the pin reads "X TL'den". */
   fromPrice?: Nightly | null;
   point: LatLon;
@@ -96,7 +98,7 @@ function HotelMapCard({ h, compact, onClose }: { h: WebMapHotel; compact: boolea
         <p className="line-clamp-2 text-base font-bold leading-snug">{h.name}</p>
         {!compact && <RatingChipView rating={rating} className="shadow-none ring-1 ring-outline-variant" />}
         {!compact && <p className="truncate text-sm text-on-surface-variant">{h.town}</p>}
-        {h.nightly && <p className="num text-sm font-semibold">{nightlyLine(h.nightly)}</p>}
+        {h.nightly && <p className="num text-sm font-semibold">{nightlyLine(h.nightly, h.rooms)}</p>}
         <Link href={h.href}
           className="mt-1 flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
           Oteli görün

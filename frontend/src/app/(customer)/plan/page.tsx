@@ -10,9 +10,10 @@ import { HotelPhotoCard } from '@/components/hotel/HotelPhotoCard';
 import { agesOf, planPartyText } from '@/lib/plan-party';
 import { FavouriteError, FavouriteHeart, useFavourites } from '@/components/FavouriteHeart';
 import {
-  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, ddMM, emptyText, loadPlan, parseFrom, parseMaxPrice, parseSort, planApi, planChildrenAges, planListHeading, savePlan, windowText,
+  PLAN_PAGE_SIZE, budgetText, planErrorText, clampAdults, customRooms, ddMM, emptyText, loadPlan, parseFrom, parseMaxPrice, parsePlanRooms, parseSort, partyChildren, planApi, planChildrenAges, planListHeading, planUrl, roomsSubtitle, savePlan, windowText,
   type DiscoverItem, type PlanSort,
 } from '@/lib/plan';
+import { moreRoomsOf, nightlyForText, planRoomsEmptyButton } from '@/lib/rooms';
 import { areaEmptyText, areaHeading, othersHeading, splitByArea } from '@/lib/hotel-area';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -39,14 +40,16 @@ function PlanResults() {
   // The plan's children and infants are read after mount; the search waits for them so it runs once.
   const partyNow = party && party.key === `${city}|${adults}` ? party.ages : null;
   const childrenAges = planChildrenAges(partyNow);
+  // PERSONA-FIXES 13.5: `rooms` of the address, else the party default (old links carry none)
+  const rooms = parsePlanRooms(params.get('rooms'), adults, partyChildren(partyNow));
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}|${partyNow ? childrenAges.join(',') : 'wait'}`;
+  const key = `${city}|${adults}|${from}|${sort}|${maxPrice ?? ''}|${rooms}|${partyNow ? childrenAges.join(',') : 'wait'}`;
 
   useEffect(() => {
     if (!city || !partyNow) return;
     let alive = true;
-    planApi.discover({ city, adults, from, page: 0, sort, maxPrice, childrenAges })
+    planApi.discover({ city, adults, rooms, from, page: 0, sort, maxPrice, childrenAges })
       .then(res => { if (alive) setResults({ key, items: res.body?.data ?? [], total: res.total, page: 0, error: null }); })
       .catch((err: unknown) => {
         if (alive) setResults({ key, items: [], total: null, page: 0, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yüklenemedi.' });
@@ -60,7 +63,7 @@ function PlanResults() {
     if (!results) return;
     const next = results.page + 1;
     setLoadingMore(true);
-    planApi.discover({ city, adults, from, page: next, sort, maxPrice, childrenAges })
+    planApi.discover({ city, adults, rooms, from, page: next, sort, maxPrice, childrenAges })
       .then(res => setResults(r => (r && r.key === key ? { ...r, items: [...r.items, ...(res.body?.data ?? [])], total: res.total ?? r.total, page: next } : r)))
       .catch((err: unknown) => setResults(r => (r ? { ...r, error: err instanceof ApiError ? planErrorText(err.code, err.message) : err instanceof Error ? err.message : 'Oteller yüklenemedi.' } : r)))
       .finally(() => setLoadingMore(false));
@@ -70,7 +73,8 @@ function PlanResults() {
     // The party's children and infants (home form) stay with the plan of the same city.
     const prev = loadPlan();
     const ages = prev && prev.city === city && prev.adults === adults ? agesOf(prev) : {};
-    savePlan({ city, ...(area ? { area } : {}), adults, from, ...(maxPrice ? { maxPrice } : {}), ...ages, hotel: { id: h.id, name: h.name, city: h.city } });
+    const own = customRooms(rooms, adults, partyChildren(ages));
+    savePlan({ city, ...(area ? { area } : {}), adults, ...(own ? { rooms: own } : {}), from, ...(maxPrice ? { maxPrice } : {}), ...ages, hotel: { id: h.id, name: h.name, city: h.city } });
   }
 
   if (!city) {
@@ -92,7 +96,7 @@ function PlanResults() {
       </Link>
       <div>
         <h2 className="text-xl font-semibold tracking-tight text-on-surface">{planListHeading(city, area)}</h2>
-        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {planPartyText(adults, partyNow)}{budgetText(maxPrice)}</p>
+        <p className="mt-0.5 num text-xs text-on-surface-variant">{windowText(from, today)} · {planPartyText(adults, partyNow)}{roomsSubtitle(rooms)}{budgetText(maxPrice)}</p>
       </div>
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Sıralama">
@@ -109,7 +113,13 @@ function PlanResults() {
       {current && !current.error && current.items.length === 0 && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">hotel</span>
-          <p className="text-sm text-on-surface-variant">{emptyText(maxPrice)}</p>
+          <p className="text-sm text-on-surface-variant">{emptyText(maxPrice, rooms, adults, partyChildren(partyNow))}</p>
+          {moreRoomsOf(rooms, adults, partyChildren(partyNow)) !== null && (
+            <Link href={planUrl(city, adults, from, maxPrice, area, customRooms(rooms + 1, adults, partyChildren(partyNow)))} data-testid="plan-more-rooms"
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-outline-variant px-5 text-sm font-medium text-primary hover:bg-surface-container-high">
+              {planRoomsEmptyButton(rooms + 1)}
+            </Link>
+          )}
         </div>
       )}
       {current && current.items.length > 0 && (() => {
@@ -118,7 +128,7 @@ function PlanResults() {
               <HotelPhotoCard href={`/plan/hotel/${encodeURIComponent(h.id)}`} onClick={() => pick(h)} testId="plan-hotel-card"
                 name={h.name} town={h.city} coverUrl={hotelCoverUrl(API_BASE, h)} coverCredit={h.coverCredit}
                 averageScore={h.averageScore} reviewCount={h.reviewCount} starRating={h.starRating}
-                nightly={h.fromPrice ?? null} priceDecimals
+                nightly={h.fromPrice ?? null} nightlyLabel={rooms >= 2 ? nightlyForText(rooms) : undefined} priceDecimals
                 detail={<>
                   {h.fromDate && <p>En uygun gece: <span className="num">{ddMM(h.fromDate)}</span></p>}
                   <p>{h.availableNights} müsait gece</p>
