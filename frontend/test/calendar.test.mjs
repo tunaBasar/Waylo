@@ -41,6 +41,10 @@ test('dd.MM.yyyy round trip, invalid dates are rejected', () => {
   assert.equal(m.parseDmy('01.12.2026'), '2026-12-01');
   assert.equal(m.parseDmy('1.2.2027'), '2027-02-01');
   assert.equal(m.parseDmy('31.02.2026'), null);
+  assert.equal(m.parseDmy('10/02/2027'), '2027-02-10');
+  assert.equal(m.parseDmy('10-2-2027'), '2027-02-10');
+  assert.equal(m.formatDmy('2027-02-10'), '10.02.2027');
+  assert.equal(m.formatDmy('2027-02-10', (s, v) => s.replace('{day}.{month}.{year}', '{day}/{month}/{year}').replace(/\{(\w+)\}/g, (a, k) => String(v[k]))), '10/02/2027');
   assert.equal(m.parseDmy('2026-12-01'), null);
   assert.equal(m.parseIso('2026-13-01'), null);
 });

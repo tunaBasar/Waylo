@@ -6,10 +6,11 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { connectionErrorText } from '@/lib/api';
 import { useT } from '@/lib/i18n-context';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { durationLabel, formatDate, formatTry, tourApi, tourPhotoSrc, type TourCard } from '@/lib/tours';
 
 function Card({ t: tour }: { t: TourCard }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const src = tourPhotoSrc(tour.coverUrl);
   // a photo that does not load shows the same placeholder as a tour without a photo
   const [broken, setBroken] = useState(false);
@@ -26,10 +27,10 @@ function Card({ t: tour }: { t: TourCard }) {
         <p className="text-sm text-on-surface-variant">{t('{city} kalkışlı, {duration}', { city: tour.departureCity, duration: durationLabel(t, tour.days, tour.nights) })}</p>
         {tour.places.length > 0 && <p className="line-clamp-1 text-sm text-on-surface-variant">{tour.places.join(', ')}</p>}
         <p className="pt-1 text-sm text-on-surface">
-          {t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom) })}
+          {t('Kişi başı {price}\'den başlayan', { price: formatTry(tour.priceFrom, locale) })} <ApproxForeign amount={tour.priceFrom} />
         </p>
         <p className="text-xs text-on-surface-variant">
-          {tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture) }) : t('Şu anda satışta kalkış yok')}, {tour.agencyName}
+          {tour.nextDeparture ? t('En yakın kalkış {date}', { date: formatDate(tour.nextDeparture, locale) }) : t('Şu anda satışta kalkış yok')}, {tour.agencyName}
         </p>
       </div>
     </Link>

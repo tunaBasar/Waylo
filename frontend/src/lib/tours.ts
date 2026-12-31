@@ -129,9 +129,10 @@ export const AGENCY_DOC_LABEL: Record<AgencyDocType, string> = {
 
 // ---- formatting ----
 
-export function formatTry(n: number | null | undefined): string {
+export function formatTry(n: number | null | undefined, locale = 'tr-TR'): string {
   if (n == null || !Number.isFinite(n)) return '';
-  return `${n.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} TL`;
+  const digits = n.toLocaleString(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return locale.startsWith('tr') ? `${digits} TL` : `₺${digits}`;
 }
 
 /** "3 gün, 2 gece" or "1 gün" for a day tour. */
@@ -140,14 +141,15 @@ export function durationText(days: number, nights: number): string {
 }
 
 /** dd.MM.yyyy from an ISO date (no time zone shift). */
-export function formatDate(iso: string | null | undefined): string {
+export function formatDate(iso: string | null | undefined, locale = 'tr-TR'): string {
   if (!iso) return '';
   const [y, m, d] = iso.slice(0, 10).split('-');
-  return y && m && d ? `${d}.${m}.${y}` : '';
+  if (!(y && m && d)) return '';
+  return locale.startsWith('tr') ? `${d}.${m}.${y}` : `${d}/${m}/${y}`;
 }
 
-export function departureText(d: Pick<TourDeparture, 'date' | 'time'>): string {
-  return `${formatDate(d.date)} ${d.time.slice(0, 5)}`;
+export function departureText(d: Pick<TourDeparture, 'date' | 'time'>, locale = 'tr-TR'): string {
+  return `${formatDate(d.date, locale)} ${d.time.slice(0, 5)}`;
 }
 
 /** The cancellation line of the tour page (Paket Tur Sözleşmeleri Yönetmeliği m.16: at least 30 days, empty = 30). */

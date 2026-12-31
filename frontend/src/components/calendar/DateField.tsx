@@ -124,7 +124,7 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
         aria-haspopup="dialog" aria-expanded={open}
         data-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? errorId : undefined}
         className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border bg-surface-container-lowest px-3 py-2 text-left text-sm disabled:opacity-50 ${open ? 'border-primary' : 'border-outline-variant'}`}>
-        <span className={value ? 'num text-on-surface' : 'text-on-surface-variant'}>{value ? formatDmy(value) : t(placeholder)}</span>
+        <span className={value ? 'num text-on-surface' : 'text-on-surface-variant'}>{value ? formatDmy(value, t) : t(placeholder)}</span>
         <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
       </button>
       {open && (

@@ -57,9 +57,10 @@ export function addDaysIso(iso: string, n: number): string {
 }
 
 /** dd.MM.yyyy. */
-export function formatDmy(iso: string | null | undefined): string {
+export function formatDmy(iso: string | null | undefined, t: TFn = trT): string {
   const p = parseIso(iso);
-  return p ? `${p2(p[2])}.${p2(p[1])}.${p[0]}` : '';
+  // The pattern comes from the dictionary: "10.02.2027" in Turkish, "10/02/2027" in English.
+  return p ? t('{day}.{month}.{year}', { day: p2(p[2]), month: p2(p[1]), year: p[0] }) : '';
 }
 
 /** dd.MM. */
@@ -68,9 +69,9 @@ export function formatDm(iso: string | null | undefined): string {
   return p ? `${p2(p[2])}.${p2(p[1])}` : '';
 }
 
-/** Parses dd.MM.yyyy (also d.M.yyyy) to yyyy-MM-dd, null when it is not a real date. */
+/** Parses dd.MM.yyyy, dd/MM/yyyy or dd-MM-yyyy (also single digits) to yyyy-MM-dd, null when it is not a real date. */
 export function parseDmy(text: string): string | null {
-  const m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/.exec(text);
+  const m = /^\s*(\d{1,2})[./-](\d{1,2})[./-](\d{4})\s*$/.exec(text);
   if (!m) return null;
   const iso = toIso(Number(m[3]), Number(m[2]), Number(m[1]));
   return parseIso(iso) ? iso : null;

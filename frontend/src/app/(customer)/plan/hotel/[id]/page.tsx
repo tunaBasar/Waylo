@@ -206,11 +206,11 @@ export default function PlanHotelPage() {
           <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-md">
             <div className="rounded-xl border border-outline-variant bg-surface px-4 py-2">
               <p className="text-xs text-on-surface-variant">{t('Giriş')}</p>
-              <p className="num-strong text-base text-on-surface">{shownRange.checkIn ? formatDmy(shownRange.checkIn) : t('gg.aa.yyyy')}</p>
+              <p className="num-strong text-base text-on-surface">{shownRange.checkIn ? formatDmy(shownRange.checkIn, t) : t('gg.aa.yyyy')}</p>
             </div>
             <div className={`rounded-xl border px-4 py-2 bg-surface ${shownRange.checkIn && !shownRange.checkOut ? 'border-primary' : 'border-outline-variant'}`}>
               <p className="text-xs text-on-surface-variant">{t('Çıkış')}</p>
-              <p className="num-strong text-base text-on-surface">{shownRange.checkOut ? formatDmy(shownRange.checkOut) : t('gg.aa.yyyy')}</p>
+              <p className="num-strong text-base text-on-surface">{shownRange.checkOut ? formatDmy(shownRange.checkOut, t) : t('gg.aa.yyyy')}</p>
             </div>
           </div>
           {!calendar && <p className="py-8 text-center text-sm text-on-surface-variant">{t('Takvim yükleniyor...')}</p>}

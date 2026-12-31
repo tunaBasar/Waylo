@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import { DateField } from '@/components/calendar/DateField';
 import { AddToCartButton, OUTLINE_BUTTON } from '@/components/AddToCartButton';
 import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/components/TravellerChips';
-import { LiraPrice } from '@/components/i18n/ForeignPrice';
+import { ApproxForeign, LiraPrice } from '@/components/i18n/ForeignPrice';
 import { useToast } from '@/components/Toast';
 import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/lib/form-draft';
 import { legalPath, PRIVACY_LINK_TEXT } from '@/lib/legal-texts';
@@ -160,7 +160,7 @@ function TravellerForm({ i, tr, all, departureDate, errors, onChange, saved, sav
 export default function TourDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const { t } = useT();
+  const { t, locale } = useT();
   const { user, loading: authLoading } = useAuth();
   const [tour, setTour] = useState<PublicTour | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -283,12 +283,12 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
             </p>
             {fromPrice != null && (
               <p className="text-base text-on-surface" data-testid="tour-from-price">
-                {t('Kişi başı en az {price}', { price: formatTry(fromPrice) })}
+                {t('Kişi başı en az {price}', { price: formatTry(fromPrice, locale) })} <ApproxForeign amount={fromPrice} />
               </p>
             )}
             {next && (
               <p className="text-sm text-on-surface-variant">
-                {t('En yakın kalkış: {date}', { date: departureText(next) })}, {next.free > 0 ? t('{count} boş yer', { count: next.free }) : t('Dolu')}
+                {t('En yakın kalkış: {date}', { date: departureText(next, locale) })}, {next.free > 0 ? t('{count} boş yer', { count: next.free }) : t('Dolu')}
               </p>
             )}
             {tour.departures.length > 0 && (
@@ -374,7 +374,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   <label key={d.id} className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${d.id === departureId ? 'border-primary bg-primary-container/20' : 'border-outline-variant'}`}>
                     <span className="flex items-center gap-2">
                       <input type="radio" name="departure" checked={d.id === departureId} onChange={() => setDepartureId(d.id)} />
-                      <span>{departureText(d)}{d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}</span>
+                      <span>{departureText(d, locale)}{d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}</span>
                     </span>
                       <span className="text-on-surface-variant"><span className="sr-only">, </span>{d.free > 0 ? t('{count} boş yer', { count: d.free }) : t('Dolu')}</span>
                   </label>
@@ -383,9 +383,9 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
               {departure && (
                 <>
                   <p className="text-sm text-on-surface-variant">
-                    {t('Yetişkin {price}', { price: formatTry(departure.priceAdult ?? tour.priceAdult) })}
+                    {t('Yetişkin {price}', { price: formatTry(departure.priceAdult ?? tour.priceAdult, locale) })}
                     {(departure.priceChild ?? tour.priceChild) != null && tour.childMaxAge != null
-                      ? `, ${t('{age} yaşa kadar çocuk {price}', { age: tour.childMaxAge, price: formatTry(departure.priceChild ?? tour.priceChild) })}` : ''}
+                      ? `, ${t('{age} yaşa kadar çocuk {price}', { age: tour.childMaxAge, price: formatTry(departure.priceChild ?? tour.priceChild, locale) })}` : ''}
                   </p>
                   {travellers.map((x, i) => (
                     <TravellerForm key={i} i={i} tr={x} all={travellers} departureDate={departure.date} errors={errors[i] ?? {}}
@@ -407,7 +407,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                     )}
                   </div>
                   {tour.singleSupplement != null && (
-                    <div><label htmlFor="single" className={label}>{t('Tek kişilik oda (oda başı {price} fark)', { price: formatTry(tour.singleSupplement) })}</label>
+                    <div><label htmlFor="single" className={label}>{t('Tek kişilik oda (oda başı {price} fark)', { price: formatTry(tour.singleSupplement, locale) })}</label>
                       <input id="single" type="number" min={0} max={travellers.length} className={input} value={singleRooms}
                         onChange={e => setSingleRooms(Math.max(0, Math.min(travellers.length, Number(e.target.value) || 0)))} /></div>
                   )}
@@ -421,7 +421,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                   </div>
                   <p className="text-sm text-on-surface" data-testid="tour-cancel-rule">{freeCancelLabel(t, departure.freeCancelUntil, tour.freeCancelDays)}</p>
                   {total != null && (
-                    <p className="text-base text-on-surface">{t('Toplam')} <LiraPrice amount={total}><span className="font-semibold">{formatTry(total)}</span></LiraPrice>
+                    <p className="text-base text-on-surface">{t('Toplam')} <LiraPrice amount={total}><span className="font-semibold">{formatTry(total, locale)}</span></LiraPrice>
                       <span className="block text-xs text-on-surface-variant">{t('Vergiler dahil. Kesin tutar ödeme adımında gösterilir.')}</span></p>
                   )}
                   <p className="text-xs text-on-surface-variant" data-testid="tour-kvkk-note">
