@@ -17,6 +17,7 @@ import { displayItemText } from '@/lib/order-text';
 import { packageSaleText } from '@/lib/partner-package-sales';
 import { PartnerOrderInvoice } from '@/components/partner/PartnerOrderInvoice';
 import { OwnSalesInOrders } from '@/components/partner/OwnSalesInOrders';
+import { voucherChipText } from '@/lib/partner-voucher-label';
 
 const PAGE_SIZE = 20;
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
@@ -151,7 +152,7 @@ export default function PartnerOrdersPage() {
                     <StatusChip tone={statusTone(i.orderStatus)}>{ORDER_STATUS_LABEL[i.orderStatus]}</StatusChip>
                     {i.voucherStatus && (
                       <StatusChip tone={i.voucherStatus === 'REDEEMED' ? 'success' : i.voucherStatus === 'ACTIVE' ? 'neutral' : 'warning'}>
-                        Voucher: {VOUCHER_STATUS_LABEL[i.voucherStatus]}
+                        {voucherChipText(i.voucherStatus, VOUCHER_STATUS_LABEL[i.voucherStatus], i.checkIn ?? i.pickupAt, today)}
                       </StatusChip>
                     )}
                     {i.cancelOutcome && <StatusChip tone="error">{CANCEL_LABEL[i.cancelOutcome] ?? i.cancelOutcome}</StatusChip>}
