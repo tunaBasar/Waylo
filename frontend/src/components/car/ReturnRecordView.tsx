@@ -41,9 +41,9 @@ export function ReturnRecordView({ record, loadPhoto, t = trT, locale = 'tr-TR' 
         <dt className="text-on-surface-variant">{t('Dönüş')}</dt><dd className="num">{new Date(record.returnedAt).toLocaleString(locale)}</dd>
         <dt className="text-on-surface-variant">{t('Durum')}</dt>
         <dd className={record.condition === 'DAMAGE' ? 'font-semibold text-error' : ''}>{conditionText(record.condition, t)}</dd>
-        {record.pickupOdometer != null && <><dt className="text-on-surface-variant">{t('Teslimde km')}</dt><dd className="num">{record.pickupOdometer}</dd></>}
+        {record.pickupOdometer != null && <><dt className="text-on-surface-variant">{t('Alışta km')}</dt><dd className="num">{record.pickupOdometer}</dd></>}
         {record.returnOdometer != null && <><dt className="text-on-surface-variant">{t('Dönüşte km')}</dt><dd className="num">{record.returnOdometer}</dd></>}
-        {record.pickupFuel != null && <><dt className="text-on-surface-variant">{t('Teslimde yakıt')}</dt><dd>{fuelLabel(record.pickupFuel, t)}</dd></>}
+        {record.pickupFuel != null && <><dt className="text-on-surface-variant">{t('Alışta yakıt')}</dt><dd>{fuelLabel(record.pickupFuel, t)}</dd></>}
         {record.returnFuel != null && <><dt className="text-on-surface-variant">{t('Dönüşte yakıt')}</dt><dd>{fuelLabel(record.returnFuel, t)}</dd></>}
       </dl>
       {record.note && <p className="whitespace-pre-line rounded-xl bg-surface-container-low p-3">{record.note}</p>}

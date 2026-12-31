@@ -193,7 +193,7 @@ export function platformPolicyText(
     if (deadline <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
     return t('{stamp} saatine kadar ücretsiz iptal', { stamp: fmtIstanbul(new Date(deadline).toISOString()) });
   }
-  return vertical === 'CAR' ? t('Teslimden {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore })
+  return vertical === 'CAR' ? t('Araç alışından {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore })
     : t('Kalkıştan {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore });
 }
 

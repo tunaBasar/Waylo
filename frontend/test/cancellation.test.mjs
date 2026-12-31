@@ -48,7 +48,7 @@ test('platform rule before booking: generic, dated, past, override', async () =>
   const f = { policy: 'FREE_UNTIL', freeHoursBefore: 24 };
   const now = new Date('2026-11-20T00:00:00Z');
   assert.equal(platformPolicyText('FLIGHT', f), 'Kalkıştan 24 saat öncesine kadar ücretsiz iptal');
-  assert.equal(platformPolicyText('CAR', f), 'Teslimden 24 saat öncesine kadar ücretsiz iptal');
+  assert.equal(platformPolicyText('CAR', f), 'Araç alışından 24 saat öncesine kadar ücretsiz iptal');
   assert.equal(platformPolicyText('BUS', { policy: 'FREE_UNTIL', freeHoursBefore: 12 }),
     'Kalkıştan 12 saat öncesine kadar tam iade. Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.');
   assert.equal(platformPolicyText('FLIGHT', f, '2026-11-28T08:45:00Z', now), '27.11.2026 11:45 saatine kadar ücretsiz iptal');
@@ -90,5 +90,5 @@ test('English: whole sentences with a date, a time and singular or plural hours 
   assert.equal(platformPolicyText('CAR', { policy: 'FREE_UNTIL', freeHoursBefore: 1 }, null, NOW, t), 'Free cancellation up to 1 hour before pick-up');
   assert.equal(platformPolicyText('CAR', { policy: 'NON_REFUNDABLE', freeHoursBefore: null }, null, NOW, t), 'Non-refundable');
   // Turkish stays exactly as before.
-  assert.equal(platformPolicyText('CAR', { policy: 'FREE_UNTIL', freeHoursBefore: 24 }, null, NOW), 'Teslimden 24 saat öncesine kadar ücretsiz iptal');
+  assert.equal(platformPolicyText('CAR', { policy: 'FREE_UNTIL', freeHoursBefore: 24 }, null, NOW), 'Araç alışından 24 saat öncesine kadar ücretsiz iptal');
 });

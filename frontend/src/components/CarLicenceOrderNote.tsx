@@ -22,7 +22,7 @@ export function CarLicenceOrderNote({ pickups }: { pickups: string[] }) {
     return () => { alive = false; };
   }, [user]);
   if (!user || pickups.length === 0) return null;
-  const notes = [...new Set(pickups)].map(p => licenceOrderNote(licence, p, Date.now(), t)).filter(n => n !== null);
+  const notes = [...new Set(pickups)].map(p => licenceOrderNote(licence, p, undefined, t)).filter(n => n !== null);
   const texts = [...new Set(notes.map(n => n.text))];
   if (texts.length === 0) return null;
   const blocked = notes.some(n => n.blocked);

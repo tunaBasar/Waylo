@@ -121,7 +121,7 @@ export function LicenceSection() {
           {licence.status === 'REJECTED' && licence.rejectReason && <p className="text-xs text-error">{t('Ehliyetiniz onaylanmadı: {reason}', { reason: licence.rejectReason })}</p>}
           {licence.status === 'PENDING' && <p className="text-xs text-on-surface-variant">{licence.nearestDeadline
             ? pendingOrderText(formatIstanbul(Date.parse(licence.nearestDeadline)), t)
-            : t('Ehliyetiniz inceleniyor. Teslime 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.')}</p>}
+            : t('Ehliyetiniz inceleniyor. Alışına 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.')}</p>}
         </div>
       )}
       {loaded && !licence && !loadError && <p className="text-xs text-on-surface-variant">{t('Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.')}</p>}

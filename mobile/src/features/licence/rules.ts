@@ -66,7 +66,7 @@ export function licenceErrorText(err: { code?: string | null; message?: string }
   const msg = err.message ?? '';
   switch (err.code) {
     case 'DRIVER_LICENCE_REQUIRED': return t('Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.');
-    case 'DRIVER_LICENCE_PENDING': return t('Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.');
+    case 'DRIVER_LICENCE_PENDING': return t('Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.');
     case 'DRIVER_LICENCE_REJECTED': {
       // The server message may already carry the full text; take the reason after the colon when present.
       const m = msg.match(/onaylanmad[ıi]:\s*(.+?)\.?\s*(Yeniden y[üu]kleyin\.?)?$/i);

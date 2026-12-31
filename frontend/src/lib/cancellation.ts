@@ -130,9 +130,9 @@ export function platformPolicyText(
     if (deadline <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
     return t('{time} saatine kadar ücretsiz iptal', { time: fmtIstanbul(new Date(deadline).toISOString()) });
   }
-  // Whole sentences per case: English cannot build "Teslimden" / "Kalkıştan" + hours from parts.
+  // Whole sentences per case: English cannot build "Araç alışından" / "Kalkıştan" + hours from parts.
   return vertical === 'CAR'
-    ? t('Teslimden {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore })
+    ? t('Araç alışından {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore })
     : t('Kalkıştan {count} saat öncesine kadar ücretsiz iptal', { count: rule.freeHoursBefore });
 }
 

@@ -21,7 +21,7 @@ export function CarLicenceOrderNote({ pickups }: { pickups: string[] }) {
   const router = useRouter();
   const { color, type } = useTheme();
   if (!user || pickups.length === 0 || licence.loading || licence.error) return null;
-  const notes = [...new Set(pickups)].map(p => licenceOrderNote(licence.data, p, Date.now(), t)).filter(n => n !== null);
+  const notes = [...new Set(pickups)].map(p => licenceOrderNote(licence.data, p, undefined, t)).filter(n => n !== null);
   const texts = [...new Set(notes.map(n => n.text))];
   if (texts.length === 0) return null;
   return (

@@ -99,7 +99,7 @@ function VehiclesContent() {
   }, [user]);
   const blocked = !!user && needsLicence(licence);
   // DECISIONS-3112 2.1 and 2.4: a pending licence may order more than 24 h before pickup, with the deadline said first
-  const licenceNote = user ? licenceOrderNote(licence, toLocalDateTime(pickupDate, pickupTime), Date.now(), t) : null;
+  const licenceNote = user ? licenceOrderNote(licence, toLocalDateTime(pickupDate, pickupTime), undefined, t) : null;
   const licenceBlocked = blocked || !!licenceNote?.blocked;
   const [promoCode, setPromoCode] = useState('');
   const [renting, setRenting] = useState<string | null>(null);

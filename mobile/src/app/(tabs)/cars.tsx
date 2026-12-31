@@ -74,7 +74,7 @@ export default function Cars() {
   const licence = useLicence(!!user);
   // DECISIONS-3112 2.1 and 2.4: a pending licence may order more than 24 h before pickup; the note names the deadline
   const licenceNote = (pickupAt: string | null | undefined) =>
-    (user && !licence.loading && !licence.error ? licenceOrderNote(licence.data, pickupAt, Date.now(), t) : null);
+    (user && !licence.loading && !licence.error ? licenceOrderNote(licence.data, pickupAt, undefined, t) : null);
   const params = useLocalSearchParams<{ pickup?: string; ret?: string; city?: string; pickupAt?: string; returnAt?: string; age?: string }>();
   // State restored after the login detour (see features/returnState.ts): on mount, and again below for a later push.
   const [restored] = useState(() => parseCarsReturn(params));

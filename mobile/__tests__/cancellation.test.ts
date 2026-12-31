@@ -25,7 +25,7 @@ describe('platform rule before booking', () => {
   const now = new Date('2026-11-20T00:00:00Z');
   it('generic text without a date', () => {
     expect(platformPolicyText('FLIGHT', f)).toBe('Kalkıştan 24 saat öncesine kadar ücretsiz iptal');
-    expect(platformPolicyText('CAR', f)).toBe('Teslimden 24 saat öncesine kadar ücretsiz iptal');
+    expect(platformPolicyText('CAR', f)).toBe('Araç alışından 24 saat öncesine kadar ücretsiz iptal');
     expect(platformPolicyText('BUS', { policy: 'FREE_UNTIL', freeHoursBefore: 12 })).toBe('Kalkıştan 12 saat öncesine kadar tam iade. Sonrasında kalkışa kadar iptalde 6 ay geçerli açık bilet verilir, kalkıştan sonra iptal yapılamaz.');
     expect(platformPolicyText('FLIGHT', null)).toBeNull();
   });

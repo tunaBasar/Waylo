@@ -32,7 +32,7 @@ import java.util.UUID;
 @Service
 public class CarLicenceRefundService {
 
-    static final String DEADLINE_TEXT = "Ehliyetiniz teslimden 24 saat öncesine kadar onaylanmadığı için araç kiralamanız "
+    static final String DEADLINE_TEXT = "Ehliyetiniz araç alışından 24 saat öncesine kadar onaylanmadığı için araç kiralamanız "
             + "Waylo tarafından ücretsiz iptal edildi. Ödediğiniz tutarın tamamı iade edilir.";
     static final String CHECK_FAILED_TEXT = "Onaylanan ehliyet bilgileriniz bu aracın koşullarını karşılamadığı için araç "
             + "kiralamanız Waylo tarafından ücretsiz iptal edildi. Ödediğiniz tutarın tamamı iade edilir.";

@@ -19,7 +19,7 @@ export interface RentalLicenceLike {
 export const LICENCE_LEAD_HOURS = 24;
 export const LICENCE_REQUIRED_TEXT = 'Araç kiralamak için onaylı ehliyet gerekir. Ehliyetinizi yükleyin.';
 /** DRIVER_LICENCE_PENDING of the hold gate: the pickup is within 24 hours. */
-export const LICENCE_PENDING_LATE_TEXT = 'Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.';
+export const LICENCE_PENDING_LATE_TEXT = 'Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.';
 /** Order and partner rental while the licence is under review. */
 export const LICENCE_WAITING_LABEL = 'Ehliyet onayı bekleniyor';
 
@@ -130,7 +130,7 @@ export function deleteLicenceWarning(licence: LicenceLike | null | undefined, t:
 export function rentalLicenceText(rental: RentalLicenceLike | null | undefined, t: TFn = trT): string | null {
   if (!rental) return null;
   if (rental.cancelReason === 'LICENCE_DEADLINE') {
-    return t('Ehliyet teslimden 24 saat öncesine kadar onaylanmadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.');
+    return t('Ehliyet araç alışından 24 saat öncesine kadar onaylanmadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.');
   }
   if (rental.cancelReason === 'LICENCE_CHECK_FAILED') {
     return t('Onaylanan ehliyet bu aracın koşullarını karşılamadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.');

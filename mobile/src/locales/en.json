@@ -692,7 +692,6 @@
   },
   "Ehliyet onayı bekleyen bir araç kiralamanız var.": "You have a car rental awaiting driving licence approval.",
   "Ehliyet sınıfı B veya BE olmalı.": "The licence class must be B or BE.",
-  "Ehliyet teslimden 24 saat öncesine kadar onaylanmadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.": "Waylo cancelled the car free of charge because the driving licence was not approved 24 hours before pick-up. The full amount is refunded.",
   "Ehliyet yüklemek için en az 18 yaşında olmalısınız.": "You must be at least 18 to upload a driving licence.",
   "Ehliyet yüklenemedi": "The driving licence could not be uploaded",
   "Ehliyeti veren ülke": "Issuing country of the licence",
@@ -707,7 +706,6 @@
   "Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.": "Your driving licence is being reviewed. You can rent a car after approval.",
   "Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. {date} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "Your driving licence is being reviewed. You can place the order now. If it is not approved by {date}, the car is cancelled free of charge and the amount is refunded.",
   "Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. {deadline} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "Your driving licence is being reviewed. You can place the order now. If it is not approved by {deadline}, the car is cancelled free of charge and the amount is refunded.",
-  "Ehliyetiniz inceleniyor. Teslime 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.": "Your driving licence is being reviewed. You can rent cars with more than 24 hours to pick-up now.",
   "Ehliyetiniz onaylanmadı: {r}. Yeniden yükleyin.": "Your driving licence was not approved: {r}. Upload it again.",
   "Ehliyetiniz onaylanmadı: {reason}": "Your driving licence was not approved: {reason}",
   "Ehliyetiniz onaylanmadı: {reason}. Yeniden yükleyin.": "Your driving licence was not approved: {reason}. Please upload it again.",
@@ -1553,15 +1551,6 @@
   "Teslim": "Return",
   "Teslim şubesi": "Return branch",
   "Teslim tarihi": "Return date",
-  "Teslimde km": "Kilometres at pick-up",
-  "Teslimde yakıt": "Fuel at pick-up",
-  "Teslimden": "From return",
-  "Teslimden {count} saat öncesine kadar ücretsiz iptal": {
-    "one": "Free cancellation up to {count} hour before pick-up",
-    "other": "Free cancellation up to {count} hours before pick-up"
-  },
-  "Teslimden 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Sonrasında iade yapılmaz.": "You can cancel for free up to 24 hours before pick-up. After that there is no refund.",
-  "Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.": "Less than 24 hours to pick-up. This car cannot be reserved until your driving licence is approved.",
   "Test havayolu": "Test airline",
   "Test modu: gerçek bilet kesilmez": "Test mode: no real ticket is issued",
   "Toplam": "Total",
@@ -1724,5 +1713,19 @@
   "Yunanistan": "Greece",
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
-  "Yüklenmedi": "Not uploaded"
+  "Yüklenmedi": "Not uploaded",
+  "Alışta km": "Kilometres at pick-up",
+  "Alışta yakıt": "Fuel at pick-up",
+  "Araç alış saatinden 24 saat öncesine kadar ücretsiz iptal edebilirsiniz. Sonrasında iade yapılmaz.": "You can cancel for free up to 24 hours before pick-up. After that there is no refund.",
+  "Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.": "Less than 24 hours to pick-up. This car cannot be reserved until your driving licence is approved.",
+  "Araç alışından {count} saat öncesine kadar ücretsiz iptal": {
+    "one": "Free cancellation up to {count} hour before pick-up",
+    "other": "Free cancellation up to {count} hours before pick-up"
+  },
+  "Ehliyet araç alışından 24 saat öncesine kadar onaylanmadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.": "Waylo cancelled the car free of charge because the driving licence was not approved 24 hours before pick-up. The full amount is refunded.",
+  "Ehliyetiniz inceleniyor. Alışına 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.": "Your driving licence is being reviewed. You can now rent cars with more than 24 hours to pick-up.",
+  "{count} gün × ": {
+    "one": "{count} day × ",
+    "other": "{count} days × "
+  }
 }

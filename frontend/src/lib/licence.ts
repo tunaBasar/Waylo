@@ -81,7 +81,7 @@ export function licenceGateText(licence: { status: LicenceStatus; rejectReason?:
 
 /** Text of DRIVER_LICENCE_PENDING: since DECISIONS-3112 2.1 only when the pickup is within 24 hours (also the cart's
  *  "buy the rest without the car" trigger, PERSONA-FIXES 9.5). */
-export const LICENCE_PENDING_TEXT = 'Teslime 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.';
+export const LICENCE_PENDING_TEXT = 'Araç alışına 24 saatten az kaldı. Ehliyetiniz onaylanmadan bu araç ayrılamaz.';
 
 /** Order error code -> contract text, or null when it is not a licence error. TOO_YOUNG keeps the server text. */
 export function licenceErrorMessage(code: string | null | undefined, serverMessage?: string | null, t: TFn = trT): string | null {
