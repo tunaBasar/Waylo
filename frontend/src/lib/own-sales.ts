@@ -92,3 +92,23 @@ export function ownSaleSummary(s: Pick<OwnSale, 'checkIn' | 'checkOut' | 'rooms'
   const tr = (iso: string) => iso.split('-').reverse().join('.');
   return `${tr(s.checkIn)} - ${tr(s.checkOut)}, ${ownSaleNights(s.checkIn, s.checkOut)} gece, ${s.rooms} oda`;
 }
+
+/** The button that opens the quick form, the same words in the calendar, the card and the orders page. */
+export const OWN_SALE_BUTTON = 'Telefonla gelen rezervasyonu ekle';
+/** Anchor of the own sales card in the calendar: /partner/calendar#telefon-rezervasyonu opens the form. */
+export const OWN_SALE_ANCHOR = 'telefon-rezervasyonu';
+export const OWN_SALE_LOWERED_HINT =
+  'Telefonla veya resepsiyonda sattığınız bir oda mı? Kontenjanı düşürmek yerine değişikliği geri alın ve "Telefonla gelen rezervasyonu ekle" ile misafir adıyla kaydedin, gelen misafirlerin listesinde görünür.';
+
+/** True when an edit sets a night's room count below what is saved (a hand-made sale, usually). */
+export function allotmentLowered(edited: Record<string, string>, saved: (date: string) => number | undefined): boolean {
+  return Object.entries(edited).some(([date, v]) => {
+    const before = saved(date);
+    return v !== '' && before !== undefined && Number(v) < before;
+  });
+}
+
+/** Own sales that are not taken back and do not end before the given day, by arrival. */
+export function upcomingOwnSales<T extends Pick<OwnSale, 'checkIn' | 'checkOut' | 'cancelledAt'>>(list: T[], today: string): T[] {
+  return list.filter(s => !s.cancelledAt && s.checkOut > today).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+}

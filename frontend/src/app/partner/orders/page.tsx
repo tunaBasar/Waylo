@@ -16,6 +16,7 @@ import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHead
 import { displayItemText } from '@/lib/order-text';
 import { packageSaleText } from '@/lib/partner-package-sales';
 import { PartnerOrderInvoice } from '@/components/partner/PartnerOrderInvoice';
+import { OwnSalesInOrders } from '@/components/partner/OwnSalesInOrders';
 
 const PAGE_SIZE = 20;
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
@@ -35,7 +36,8 @@ function dates(i: PartnerOrderItem): string | null {
 }
 
 export default function PartnerOrdersPage() {
-  const { organizationId, loading: workspaceLoading, isBusOrg, isTourOrg } = usePartner();
+  const { organizationId, loading: workspaceLoading, isBusOrg, isTourOrg, isCarRentalOrg, hotelId } = usePartner();
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const [status, setStatus] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -104,6 +106,8 @@ export default function PartnerOrdersPage() {
       </Toolbar>
 
       {actionError && <p role="alert" className="text-sm text-error">{actionError}</p>}
+
+      {hotelId && !isBusOrg && !isTourOrg && !isCarRentalOrg && <OwnSalesInOrders hotelId={hotelId} from={from} to={to} today={today} />}
 
       {loading ? <LoadingRows /> : error ? (
         <EmptyState icon="error" title="Yüklenemedi" description={error} />

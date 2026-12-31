@@ -39,7 +39,8 @@ public class OwnSaleController {
             @PathVariable UUID hotelId,
             @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        accessGuard.requireRoomManage(userId, hotelId);
+        // the reception (HOTEL_STAFF) reads them next to the Waylo orders; adding and taking back stay ROOM_MANAGE
+        accessGuard.requireReservationRead(userId, hotelId);
         return ResponseEntity.ok(ApiResponse.of(service.list(hotelId, from, to)));
     }
 

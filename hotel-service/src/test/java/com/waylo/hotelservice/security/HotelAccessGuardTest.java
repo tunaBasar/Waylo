@@ -232,4 +232,16 @@ class HotelAccessGuardTest {
         when(hotelRepository.findById(hotelId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> guard.requireReadable(null, null, hotelId)).isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void requireReservationRead_asksForReservationRead_soTheReceptionSeesOwnSales() {
+        Hotel hotel = new Hotel();
+        hotel.setOrganizationId(orgId);
+        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
+        when(authAccessClient.check(userId, orgId, hotelId, "RESERVATION_READ")).thenReturn(new AccessDecision(true, List.of("HOTEL_STAFF")));
+
+        guard.requireReservationRead(userId, hotelId);
+
+        verify(authAccessClient).check(userId, orgId, hotelId, "RESERVATION_READ");
+    }
 }

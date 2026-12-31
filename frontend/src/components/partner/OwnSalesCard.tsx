@@ -11,7 +11,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { ApiError } from '@/lib/api';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { partnerErrorMessage, type RoomType } from '@/lib/partner';
-import { ownSaleErrorText, ownSaleFormErrors, ownSaleSummary, type OwnSale, type OwnSaleField, type OwnSaleForm } from '@/lib/own-sales';
+import { OWN_SALE_ANCHOR, OWN_SALE_BUTTON, ownSaleErrorText, ownSaleFormErrors, ownSaleSummary, type OwnSale, type OwnSaleField, type OwnSaleForm } from '@/lib/own-sales';
 import { ownSalesApi } from '@/lib/own-sales-api';
 import { cn } from '@/lib/utils';
 
@@ -52,6 +52,20 @@ export function OwnSalesCard({ hotelId, roomTypes, roomTypeId, from, to, today, 
   }, [load]);
 
   const set = (k: OwnSaleField, v: string) => setForm(f => ({ ...f, [k]: v }));
+
+  // /partner/calendar#telefon-rezervasyonu (orders page, calendar header) opens the form
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const openFromHash = () => {
+      if (window.location.hash !== `#${OWN_SALE_ANCHOR}`) return;
+      setOpen(true);
+      setForm(f => ({ ...f, roomTypeId: f.roomTypeId || roomTypeId || '' }));
+      cardRef.current?.scrollIntoView({ block: 'start' });
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, [roomTypeId]);
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
@@ -103,15 +117,16 @@ export function OwnSalesCard({ hotelId, roomTypes, roomTypeId, from, to, today, 
   const active = sales.filter(s => !s.cancelledAt);
 
   return (
+    <div ref={cardRef} id={OWN_SALE_ANCHOR} className="scroll-mt-4">
     <Card className="p-3 space-y-3" data-testid="own-sales">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[200px]">
-          <h2 className="font-medium text-on-surface">Sizin satışlarınız</h2>
+          <h2 className="font-medium text-on-surface">Telefon ve resepsiyon rezervasyonları</h2>
           <p className="text-xs text-on-surface-variant">Telefonla veya resepsiyonda sattığınız odaları girin, Waylo bu odaları satmaz.</p>
         </div>
         <Button variant="secondary" icon="add" className="min-h-11" disabled={disabled || busy} aria-expanded={open}
           onClick={() => { setOpen(o => !o); setForm(f => ({ ...f, roomTypeId: f.roomTypeId || roomTypeId || '' })); }}>
-          Kendi satışımı ekle
+          {OWN_SALE_BUTTON}
         </Button>
       </div>
 
@@ -184,5 +199,6 @@ export function OwnSalesCard({ hotelId, roomTypes, roomTypeId, from, to, today, 
         </ul>
       )}
     </Card>
+    </div>
   );
 }

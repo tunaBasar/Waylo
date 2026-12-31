@@ -41,6 +41,14 @@ public class HotelAccessGuard {
         check(userId, hotel.getOrganizationId(), hotelId, "HOTEL_MANAGE");
     }
 
+    /** Reservations of the hotel (orders, own sales): owner, hotel owner, manager and staff (RESERVATION_READ). */
+    public void requireReservationRead(UUID userId, UUID hotelId) {
+        Hotel hotel = hotelRepository.findById(hotelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));
+
+        check(userId, hotel.getOrganizationId(), hotelId, "RESERVATION_READ");
+    }
+
     public void requireRoomManage(UUID userId, UUID hotelId) {
         Hotel hotel = hotelRepository.findById(hotelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel", "id", hotelId));

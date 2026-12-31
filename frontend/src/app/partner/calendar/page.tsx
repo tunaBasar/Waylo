@@ -33,6 +33,7 @@ import { DateField } from '@/components/calendar/DateField';
 import { bulkDoneText, bulkPreviewText, bulkRangeDays, bulkRangeError, dateRangeTitle, missingDaysText, planBulkStopSell } from '@/lib/calendar-bulk';
 import { committedRooms, ownSoldText } from '@/lib/own-sales';
 import { OwnSalesCard } from '@/components/partner/OwnSalesCard';
+import { OWN_SALE_ANCHOR, OWN_SALE_BUTTON, OWN_SALE_LOWERED_HINT, allotmentLowered } from '@/lib/own-sales';
 
 const WINDOW_DAYS = 14;
 const MAX_AHEAD_DAYS = 730;
@@ -463,6 +464,11 @@ export default function CalendarPage() {
         actions={
           <>
             {changeCount > 0 && <StatusPill tone="warning">{changeCount} kaydedilmemiş değişiklik</StatusPill>}
+            <Button variant="secondary" icon="call" disabled={changeCount > 0 || saving || gridBlocked}
+              onClick={() => {
+                if (window.location.hash === `#${OWN_SALE_ANCHOR}`) window.dispatchEvent(new HashChangeEvent('hashchange'));
+                else window.location.hash = OWN_SALE_ANCHOR;
+              }}>{OWN_SALE_BUTTON}</Button>
             <Button variant="ghost" icon="undo" disabled={changeCount === 0 || saving} onClick={() => setEdits(NO_EDITS)}>Geri al</Button>
             <Button icon="save" disabled={changeCount === 0 || hasErrors || saving || gridBlocked} onClick={save}>
               {saving ? 'Kaydediliyor' : 'Kaydet'}
@@ -508,6 +514,9 @@ export default function CalendarPage() {
         </div>
         {changeCount > 0 && (
           <p className="w-full text-xs text-on-surface-variant">Oda tipi veya tarih değiştirmeden önce değişiklikleri kaydedin ya da geri alın.</p>
+        )}
+        {allotmentLowered(edits.allotment, d => invByDate.get(d)?.allotment) && (
+          <p className="w-full text-xs text-on-surface" data-testid="own-sale-hint">{OWN_SALE_LOWERED_HINT}</p>
         )}
       </Card>
 

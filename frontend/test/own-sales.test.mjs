@@ -44,3 +44,23 @@ test('summary and nights', () => {
   assert.equal(ownSaleNights('2027-03-30', '2027-04-01'), 2);
   assert.equal(ownSaleSummary({ checkIn: '2027-01-10', checkOut: '2027-01-12', rooms: 1 }), '10.01.2027 - 12.01.2027, 2 gece, 1 oda');
 });
+
+test('a lowered room count is noticed, a raised or cleared one is not', async () => {
+  const { allotmentLowered } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  const saved = d => ({ '2027-01-20': 5, '2027-01-21': 5 })[d];
+  assert.equal(allotmentLowered({ '2027-01-20': '4' }, saved), true);
+  assert.equal(allotmentLowered({ '2027-01-20': '6', '2027-01-21': '' }, saved), false);
+  assert.equal(allotmentLowered({ '2027-01-22': '1' }, saved), false);
+});
+
+test('upcoming own sales drop taken back and past stays, sorted by arrival', async () => {
+  const { upcomingOwnSales, OWN_SALE_BUTTON } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  const list = [
+    { id: 'b', checkIn: '2027-01-05', checkOut: '2027-01-07', cancelledAt: null },
+    { id: 'a', checkIn: '2027-01-01', checkOut: '2027-01-02', cancelledAt: null },
+    { id: 'x', checkIn: '2027-01-03', checkOut: '2027-01-04', cancelledAt: '2027-01-01T10:00:00Z' },
+    { id: 'p', checkIn: '2026-12-30', checkOut: '2027-01-01', cancelledAt: null },
+  ];
+  assert.deepEqual(upcomingOwnSales(list, '2027-01-01').map(s => s.id), ['a', 'b']);
+  assert.equal(OWN_SALE_BUTTON, 'Telefonla gelen rezervasyonu ekle');
+});
