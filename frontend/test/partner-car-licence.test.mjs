@@ -9,7 +9,7 @@ const stripped = source.replace(/import \{[^}]+\} from '\.\/api';\n?/, '');
 const { outputText } = ts.transpileModule(stripped, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
 });
-const { formatDriverLicence } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const { formatDriverLicence, rentalStatusChip } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 const base = { status: 'APPROVED', licenceClass: 'B', expiryDate: '2045-01-15', fullName: 'Test User' };
 
@@ -22,4 +22,10 @@ test('formatDriverLicence: verifiedAt instant shows its Istanbul calendar day (2
 test('formatDriverLicence: expiryDate stays a plain local date and verifiedAt is optional', () => {
   assert.equal(formatDriverLicence({ ...base, verifiedAt: null }), 'Ehliyet: Onaylı, B sınıfı, geçerlilik 15.01.2045');
   assert.equal(formatDriverLicence(null), 'Ehliyet bilgisi yok');
+});
+
+test('live run 31.12: a rental on a pending licence shows "Ehliyet bekleniyor" in the waiting colour, not a green "Onaylı"', () => {
+  assert.deepEqual(rentalStatusChip({ status: 'CONFIRMED', driverLicence: { status: 'PENDING', licenceClass: '' } }), { label: 'Ehliyet bekleniyor', tone: 'warning' });
+  assert.deepEqual(rentalStatusChip({ status: 'CONFIRMED', driverLicence: { ...base } }), { label: 'Onaylı', tone: 'success' });
+  assert.deepEqual(rentalStatusChip({ status: 'CANCELLED', driverLicence: null }), { label: 'İptal edildi', tone: 'error' });
 });

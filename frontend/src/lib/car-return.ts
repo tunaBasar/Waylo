@@ -72,6 +72,8 @@ export const RETURN_TABS: { phase: ReturnPhase; label: string }[] = [
   { phase: 'ON_RENT', label: 'Kirada' },
   { phase: 'RETURN_PENDING', label: 'Dönüş onayı bekliyor' },
   { phase: 'COMPLETED', label: 'Tamamlanan' },
+  // live run 31.12: cancelled rentals have their own tab and never count as completed
+  { phase: 'CANCELLED', label: 'İptal edilenler' },
 ];
 
 export const CHARGE_LABEL: Record<ChargeType, string> = {

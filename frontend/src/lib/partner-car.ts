@@ -319,6 +319,19 @@ export interface DriverLicenceSummary {
 }
 
 /** Partner line: "Ehliyet: Onayli, B sinifi, gecerlilik 15.01.2045 (dogrulandi 29.11.2026)". */
+/**
+ * Live run 31.12: the status chip of a rental. While the renter's licence still waits for approval (ordered on a pending
+ * licence, DECISIONS-3112 2.4) the chip says so in the waiting colour instead of a green "Onaylı".
+ */
+export function rentalStatusChip(r: Pick<Rental, 'status' | 'driverLicence'>): { label: string; tone: 'success' | 'warning' | 'error' | 'neutral' } {
+  const waiting = (r.status === 'HELD' || r.status === 'CONFIRMED') && r.driverLicence?.status === 'PENDING';
+  if (waiting) return { label: 'Ehliyet bekleniyor', tone: 'warning' };
+  return {
+    label: RENTAL_STATUS_LABEL[r.status],
+    tone: r.status === 'CONFIRMED' ? 'success' : r.status === 'CANCELLED' ? 'error' : r.status === 'EXPIRED' ? 'neutral' : 'warning',
+  };
+}
+
 export function formatDriverLicence(l: DriverLicenceSummary | null | undefined): string {
   if (!l) return 'Ehliyet bilgisi yok';
   if (l.status === 'PENDING' && !l.licenceClass) return 'Ehliyet onayı bekleniyor'; // DECISIONS-3112 2.4: ordered on a pending licence

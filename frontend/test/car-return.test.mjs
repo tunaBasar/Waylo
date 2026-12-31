@@ -50,7 +50,7 @@ test('odometer and charges', () => {
 });
 
 test('tabs, labels and the 24 hour correction window', () => {
-  assert.deepEqual(r.RETURN_TABS.map(t => t.label), ['Teslim edilecek', 'Kirada', 'Dönüş onayı bekliyor', 'Tamamlanan']);
+  assert.deepEqual(r.RETURN_TABS.map(t => t.label), ['Teslim edilecek', 'Kirada', 'Dönüş onayı bekliyor', 'Tamamlanan', 'İptal edilenler']);
   assert.equal(r.MONEY_LABEL.HELD_UNTIL_RETURN, 'Ödeme araç dönüşüne kadar bekler');
   assert.equal(r.MONEY_LABEL.RELEASING, 'Ödeme firmaya aktarılıyor');
   assert.equal(r.CHARGES_NOTICE, 'Bu tutarları Waylo tahsil etmez, depozitonuzdan firma düşer.');

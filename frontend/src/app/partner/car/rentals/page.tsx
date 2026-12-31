@@ -8,9 +8,9 @@
  */
 import { useEffect, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
-import { partnerCarApi, type Rental, formatDriverLicence, RENTAL_STATUS_LABEL, CATEGORY_LABEL, TRANSMISSION_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
+import { partnerCarApi, type Rental, formatDriverLicence, rentalStatusChip, CATEGORY_LABEL, TRANSMISSION_LABEL, formatLocalDateTime, formatMoney } from '@/lib/partner-car';
 import { categoryGearboxLabel } from '@/lib/panel-labels';
-import { DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, type Tone } from '@/components/partner/ui';
+import { DataTable, EmptyState, LoadingRows, PageHeader, StatusChip } from '@/components/partner/ui';
 import Link from 'next/link';
 import { MONEY_LABEL, type CarMoney, type RentalState, type ReturnPhase } from '@/lib/car-return';
 import { carReturnApi } from '@/lib/car-return-api';
@@ -52,8 +52,7 @@ export default function RentalsPage() {
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   const phaseOf = (r: Rental): ReturnPhase => states[r.id]?.phase ?? (r.status === 'CANCELLED' ? 'CANCELLED' : 'TO_PICK_UP');
-  // a cancelled rental is shown under "Tamamlanan" with its status chip
-  const tabOf = (r: Rental): ReturnPhase => (phaseOf(r) === 'CANCELLED' ? 'COMPLETED' : phaseOf(r));
+  const tabOf = phaseOf;
   const counts: Partial<Record<ReturnPhase, number>> = {};
   rentals.forEach(r => { const p = tabOf(r); counts[p] = (counts[p] ?? 0) + 1; });
   const shown = rentals.filter(r => tabOf(r) === tab);
@@ -131,7 +130,7 @@ export default function RentalsPage() {
             },
             { key: 'status', header: 'Durum', cell: r => (
               <span className="block space-y-1">
-                <StatusChip tone={rentalTone(r)}>{RENTAL_STATUS_LABEL[r.status]}</StatusChip>
+                <StatusChip tone={rentalStatusChip(r).tone}>{rentalStatusChip(r).label}</StatusChip>
                 {money[r.id] && <span className="block text-xs text-on-surface-variant">{MONEY_LABEL[money[r.id].state]}</span>}
               </span>
             ) },
@@ -154,10 +153,4 @@ export default function RentalsPage() {
       )}
     </div>
   );
-}
-
-function rentalTone(rental: Rental): Tone {
-  return rental.status === 'CONFIRMED' ? 'success'
-    : rental.status === 'CANCELLED' ? 'error'
-    : rental.status === 'EXPIRED' ? 'neutral' : 'warning';
 }
