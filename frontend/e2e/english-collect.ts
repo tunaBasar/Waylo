@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 // Collector of the English sweep (31-english-sweep.spec.ts, DECISIONS-3112-CONTRACT 9.3): every visible text, aria-label,
 // placeholder, title and alt of a page, checked against locales/en.json. Data (hotel, city, tour, person names,
 // descriptions) comes from the API, so every string of every JSON response is recorded and taken out before the check.
+// Blocks marked lang="tr" (binding legal texts, 9.4) are skipped.
 
 type Entry = string | { one: string; other: string };
 export interface Finding { page: string; kind: 'untranslated' | 'turkish'; where: string; text: string }
@@ -53,7 +54,7 @@ export async function collect(page: Page): Promise<{ where: string; text: string
   return page.evaluate(() => {
     const out: { where: string; text: string }[] = [];
     const visible = (el: Element) => (el as HTMLElement).checkVisibility?.({ checkOpacity: false, checkVisibilityCSS: true }) ?? true;
-    const skip = (el: Element) => !!el.closest('script,style,noscript,[aria-hidden="true"].material-symbols-outlined,.material-symbols-outlined,[data-sweep-data]');
+    const skip = (el: Element) => !!el.closest('script,style,noscript,[aria-hidden="true"].material-symbols-outlined,.material-symbols-outlined,[data-sweep-data],[lang="tr"]');
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement;
@@ -69,7 +70,7 @@ export async function collect(page: Page): Promise<{ where: string; text: string
     }
     for (const attr of ['aria-label', 'placeholder', 'title', 'alt']) {
       for (const el of Array.from(document.querySelectorAll(`[${attr}]`))) {
-        if (el.closest('[data-sweep-data]')) continue;
+        if (el.closest('[data-sweep-data],[lang="tr"]')) continue;
         const text = (el.getAttribute(attr) ?? '').replace(/\s+/g, ' ').trim();
         if (text) out.push({ where: `@${attr}`, text });
       }
