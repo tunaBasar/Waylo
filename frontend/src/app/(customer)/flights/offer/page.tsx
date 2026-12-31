@@ -3,6 +3,7 @@
 import { AddToCartButton, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { nextAfterAdd } from '@/lib/cart-add';
 import { currentLoginUrl } from '@/lib/surface';
+import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/lib/form-draft';
 import { FormEvent, Suspense, useId, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -286,6 +287,11 @@ function DuffelPassengerCard({ index, count, first, last, dp, fields, departureD
   );
 }
 
+interface FlightFormDraft {
+  pax: Pax[]; lapPick: (number | null)[]; dpEdits: Partial<DuffelPassengerInput>[]; bagPick: ChosenBag[];
+  offerSeats: ChosenOfferSeat[]; chips: (Traveller | null)[]; ticks: boolean[];
+}
+
 function OfferContent() {
   const rules = usePlatformPolicies();
   const params = useSearchParams();
@@ -354,6 +360,19 @@ function OfferContent() {
   const toast = useToast();
   const [chips, setChips] = useState<(Traveller | null)[]>([]);
   const [ticks, setTicks] = useState<boolean[]>([]);
+  // Live 31.12: a guest's typed form survives the sign-in (memory, and through a Google redirect without identity
+  // numbers: lib/form-draft-redirect).
+  const draftKey = formDraftKey('flight', offerId, `${adults}|${childAgesKey}|${infantAgesKey}`);
+  const keepDraft = () => saveFormDraft(draftKey, { pax, lapPick, dpEdits, bagPick, offerSeats, chips, ticks } satisfies FlightFormDraft);
+  const userId = user ? String(user.id) : null;
+  useEffect(() => {
+    formDraftUserChanged(userId);
+    const d = takeFormDraft<FlightFormDraft>(draftKey, userId);
+    if (!d) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setPax(d.pax); setLapPick(d.lapPick); setDpEdits(d.dpEdits); setBagPick(d.bagPick); setOfferSeats(d.offerSeats); setChips(d.chips); setTicks(d.ticks);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [draftKey, userId]);
   const chipOf = (i: number) => chips[i] ?? null;
   const setAt = <T,>(arr: T[], i: number, v: T, empty: T) => Array.from({ length: Math.max(arr.length, i + 1) }, (_, k) => (k === i ? v : arr[k] ?? empty));
   /** The fields card i has (INTERNAL: name, identity and a child / infant birth date; Duffel: name, gender, birth date, passport). */
@@ -546,7 +565,7 @@ function OfferContent() {
     event.preventDefault();
     if (!offer) return;
     if (authLoading) return; // F78: session not read yet, never bounce a member through /login
-    if (!user) { router.push(currentLoginUrl()); return; }
+    if (!user) { keepDraft(); router.push(currentLoginUrl()); return; }
     if (duffel) {
       const d = collectDuffel();
       if ('error' in d) { setError(d.error); return; }
@@ -701,7 +720,8 @@ function OfferContent() {
                 </p>
                 <div>
                   {pendingReturn && <p className="mb-2 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="offer-only-outbound">{onlyOutboundText(pendingReturn.returnDate)}</p>}
-                  <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} label={pendingReturn ? ADD_AND_PICK_RETURN_TEXT : undefined} onAdded={() => {
+                  <AddToCartButton disabled={busy} className={`${PRIMARY_BUTTON} w-full`} label={pendingReturn ? ADD_AND_PICK_RETURN_TEXT : undefined} onGuest={keepDraft} onAdded={() => {
+                    dropFormDraft(draftKey);
                     // D114: the cart order (201) saves / updates / marks these travellers later (memory only).
                     travellerActions(duffel).forEach((a, i) => setPending(flightPassengerKey(offer.offerId, i), a));
                   }} next={pendingReturn ? pendingReturn.returnList : nextAfterAdd(plan, 'FLIGHT', { departureDay: istanbulDay(offer.departureTime), arrivalDay: istanbulDay(offer.arrivalTime) })} build={() => {

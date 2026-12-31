@@ -40,3 +40,8 @@ export function dropFormDraft(key?: string): void {
 export function peekFormDraftKey(): string | null {
   return draft?.key ?? null;
 }
+
+/** The kept draft without taking it (the web keeps a copy through a full page sign-in redirect). */
+export function peekFormDraft(): { key: string; data: unknown } | null {
+  return draft ? { key: draft.key, data: draft.data } : null;
+}

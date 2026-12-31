@@ -11,6 +11,7 @@ import { clearPendingNext, readPendingNext, savePendingNext } from './pending-ne
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
 import { clearSession, getSessionItem, saveSession, sessionArea, setSessionItem } from './api';
 import { formDraftUserChanged } from './form-draft';
+import { clearRedirectDraft, restoreDraftAfterRedirect } from './form-draft-redirect';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -99,6 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const stored = readStoredSession(storage);
     // A login/applyAuthResponse that already ran wins over the stored snapshot.
     setSession(prev => (prev.loading ? stored : prev));
+    restoreDraftAfterRedirect(); // a booking form kept through a Google sign-in redirect (lib/form-draft-redirect)
   }, []);
 
   useEffect(() => {
@@ -169,6 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback((redirectTo = '/login') => {
     formDraftUserChanged(null); // a typed booking form never outlives the session (lib/form-draft)
+    clearRedirectDraft();
     const refreshToken = getSessionItem('waylo_refresh');
     if (refreshToken) {
       fetch(`${API_BASE}/api/auth/logout`, {

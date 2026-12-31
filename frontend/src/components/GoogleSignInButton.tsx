@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { GOOGLE_FAILED_MESSAGE, googleButtonVisible, googleClientId } from '@/lib/google-signin';
+import { keepDraftForRedirect, restoreDraftAfterRedirect } from '@/lib/form-draft-redirect';
 
 interface GoogleId {
   initialize: (cfg: { client_id: string; callback: (r: { credential?: string }) => void }) => void;
@@ -27,6 +28,8 @@ export function GoogleSignInButton({ onCredential, onError }: {
   const cb = useRef(onCredential);
   const err = useRef(onError);
   useEffect(() => { cb.current = onCredential; err.current = onError; });
+  // Live run 31.12: Google may leave the page; a typed booking form is kept through it (no identity numbers).
+  useEffect(() => { if (googleButtonVisible(clientId)) { restoreDraftAfterRedirect(); keepDraftForRedirect(); } }, [clientId]);
 
   useEffect(() => {
     if (!googleButtonVisible(clientId)) return;
