@@ -12,7 +12,7 @@ import { useToast } from '@/components/Toast';
 import { usePartner } from '@/lib/partner-context';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { AMOUNT_ERROR, formatTrAmountInput, parseTrAmount } from '@/lib/amount';
-import { automationErrorMessage, deriveOccupancyPrices, summaryMessage, visibleFormErrors } from '@/lib/automation';
+import { automationErrorMessage, deriveOccupancyPrices, rateCountReason, summaryMessage, visibleFormErrors } from '@/lib/automation';
 import {
   partnerApi,
   sectionErrorMessage,
@@ -245,7 +245,7 @@ export default function AutomationPage() {
     await run('rule:save', async () => {
       try {
         const res = form.id ? await partnerApi.updateRateRule(hotelId, form.id, body) : await partnerApi.createRateRule(hotelId, body);
-        toast.success(`Fiyat kuralı kaydedildi. ${res.data ? summaryMessage(res.data.summary) : ''}`.trim());
+        toast.success(`Fiyat kuralı kaydedildi. ${res.data ? summaryMessage(res.data.summary) : ''} ${res.data ? rateCountReason(res.data.summary.ratesCreated, formRoomType?.maxOccupancy) ?? '' : ''}`.trim());
         setForm(null);
       } catch (e) {
         toast.error(automationErrorMessage(e, 'Fiyat kuralı kaydedilemedi'));

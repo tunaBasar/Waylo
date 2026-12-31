@@ -69,3 +69,10 @@ test('visibleFormErrors: nothing on a fresh form, touched fields only, everythin
   assert.deepEqual(visibleFormErrors(errors, new Set(), true), errors);
   assert.deepEqual(visibleFormErrors({}, new Set(['name']), true), {});
 });
+test('the price count is explained by nights times person counts (1.460 / 1.095 / 730)', async () => {
+  const { rateCountReason } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}#r`);
+  assert.equal(rateCountReason(1460, 4), '(365 gece × 4 kişi sayısı: oda en fazla 4 kişilik, her kişi sayısının kendi fiyatı var)');
+  assert.match(rateCountReason(730, 2), /^\(365 gece × 2 kişi sayısı/);
+  assert.equal(rateCountReason(0, 4), null);
+  assert.equal(rateCountReason(1461, 4), null);
+});

@@ -96,3 +96,12 @@ export function visibleFormErrors(
   }
   return out;
 }
+/**
+ * Why the price count differs per room (feedback s1: "1.460 / 1.095 / 730 fiyat"): the generator writes one price per
+ * night for every person count from 1 to the room's maximum. "(365 gece × 4 kişi sayısı: her kişi sayısının kendi fiyatı var)".
+ */
+export function rateCountReason(ratesCreated: number | undefined, maxOccupancy: number | null | undefined): string | null {
+  const n = ratesCreated ?? 0;
+  if (n <= 0 || !maxOccupancy || maxOccupancy < 1 || n % maxOccupancy !== 0) return null;
+  return `(${trInt(n / maxOccupancy)} gece × ${maxOccupancy} kişi sayısı: oda en fazla ${maxOccupancy} kişilik, her kişi sayısının kendi fiyatı var)`;
+}
