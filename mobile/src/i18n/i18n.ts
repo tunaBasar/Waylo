@@ -100,7 +100,25 @@ export function translate(dict: Dictionary | null | undefined, lang: Lang, text:
 }
 
 /** Problems of a dictionary against its Turkish keys: placeholders that differ, empty or malformed entries. */
-export function dictionaryProblems(dict: Record<string, unknown>): string[] {
+/** English words the glossary does not use (docs/contracts/I18N-GLOSSARY.md, "Words not used"). */
+export const AVOIDED_WORDS: readonly (readonly [RegExp, string])[] = [
+  [/\bbaskets?\b/i, 'cart'],
+  [/\bpickups?\b/i, 'pick-up'],
+  [/\bluggage\b/i, 'baggage'],
+  [/\blicen[cs]e'?s?\b(?<!licence|licences)|\blicensing\b/i, 'licence'],
+  [/\bdriver'?s licen[cs]e/i, 'driving licence'],
+  [/\bcancel(ed|ing)\b/i, 'cancelled, cancelling'],
+  [/\be-mail/i, 'email'],
+  [/\b(the|a|at|before|after|of|for|your|online) check in\b|\bcheck in (date|time|day|desk)\b/i, 'check-in'],
+];
+
+/** Turkish names that may stay in English texts. */
+export const KEPT_TURKISH_NAMES = /Waylo İşletme|İşletme|kuruş|Türkiye|Türkçe|İstanbul|İzmir|Diyarbakır|Muğla|Nevşehir|Eskişehir|Kuşadası|Çeşme|Fethiye|Göreme|Ürgüp|Şanlıurfa|Ağrı|Çanakkale|Uçhisar/g;
+
+/** Words that stay the same after a number, so "{count} km" needs no plural object. */
+const SAME_AFTER_COUNT = new Set(['km', 'kg', 'cm', 'm', 'min', 'h', 'x', 'tl', 'try', 'eur', 'usd', 'gbp', 'nm', 'kw', 'hp', 'cc', 'l']);
+
+export function dictionaryProblems(dict: Record<string, unknown>, other?: Record<string, unknown>): string[] {
   const out: string[] = [];
   for (const [key, entry] of Object.entries(dict)) {
     const want = placeholdersOf(key).join(',');
@@ -110,8 +128,19 @@ export function dictionaryProblems(dict: Record<string, unknown>): string[] {
         ? [(entry as { one: string }).one, (entry as { other: string }).other] : null;
     if (!forms) { out.push(`malformed: ${key}`); continue; }
     for (const f of forms) {
-      if (!f.trim()) out.push(`empty: ${key}`);
-      else if (placeholdersOf(f).join(',') !== want) out.push(`placeholders differ: ${key} -> ${f}`);
+      if (!f.trim()) { out.push(`empty: ${key}`); continue; }
+      if (placeholdersOf(f).join(',') !== want) out.push(`placeholders differ: ${key} -> ${f}`);
+      const words = f.replace(/\{[^}]*\}/g, ' ');
+      for (const [re, use] of AVOIDED_WORDS) if (re.test(words)) out.push(`avoided word (use ${use}): ${key} -> ${f}`);
+      if (/[çğıöşüÇĞİÖŞÜ]/.test(words.replace(KEPT_TURKISH_NAMES, ''))) out.push(`Turkish letter: ${key} -> ${f}`);
+      if (f.includes('\u2014')) out.push(`em dash: ${key} -> ${f}`);
+    }
+    if (typeof entry === 'string' && /\{count\}/.test(key)) {
+      const after = /\{count\}\s*([A-Za-z]+)/.exec(entry);
+      if (after && !SAME_AFTER_COUNT.has(after[1].toLowerCase())) out.push(`needs one/other: ${key} -> ${entry}`);
+    }
+    if (other && key in other && JSON.stringify(other[key]) !== JSON.stringify(entry)) {
+      out.push(`differs from the other app: ${key} -> ${JSON.stringify(entry)} / ${JSON.stringify(other[key])}`);
     }
   }
   return out;

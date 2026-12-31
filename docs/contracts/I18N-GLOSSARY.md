@@ -122,6 +122,24 @@ Partner and admin screens stay Turkish. Legal drafts stay Turkish (9.4).
 | yeniden dene | try again | |
 | vazgeç | cancel | button that closes without action |
 
+
+## Words not used
+
+Checked by `dictionaryProblems` (list `AVOIDED_WORDS` in `frontend/src/lib/i18n.ts`, twin of `mobile/src/i18n/i18n.ts`), so the twin tests and `scripts/i18n-check.mjs` fail on them. Text inside `{placeholders}` is ignored.
+
+| Not used | Use |
+|---|---|
+| basket | cart |
+| pickup | pick-up |
+| luggage | baggage |
+| license, licenses | licence ("years licensed" as a verb is fine) |
+| driver's licence | driving licence |
+| canceled, canceling | cancelled, cancelling |
+| e-mail | email |
+| check in (noun: "the check in", "check in date") | check-in |
+
+The same check also flags: a Turkish letter or an em dash in an English text (except the names in `KEPT_TURKISH_NAMES`: Waylo İşletme, city names, kuruş, Türkiye), a key with `{count}` whose English is a single string although a counted word follows the number (words that do not change such as "{count} km" are fine), and a key that has different English in the web and the app file.
+
 ## Sharing between web and app
 Texts that exist on both sides are translated once in the web file. `node scripts/i18n-check.mjs --sync-app` copies them into the
 app file; a test checks that a key has the same English in both. Only app texts are translated in the app file:

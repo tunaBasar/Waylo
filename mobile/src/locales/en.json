@@ -1488,7 +1488,10 @@
   "Süre doldu": "Time is up",
   "Süre dolduğunda ödeme tamamlanmamışsa sipariş iptal edilir ve yapılan her ödeme iade edilir.": "If the payment is not complete when the time is up, the order is cancelled and every payment made is refunded.",
   "Süresi doldu": "Expired",
-  "Sürücü en az {count} yaşında olmalı.": "The driver must be at least {count} years old.",
+  "Sürücü en az {count} yaşında olmalı.": {
+    "one": "The driver must be at least {count} year old.",
+    "other": "The driver must be at least {count} years old."
+  },
   "Sürücü yaşı": "Driver's age",
   "Sürücü yaşı bu araç için yetersiz.": "The driver is too young for this car.",
   "Sürücü yaşı en az {count} olmalı.": "The driver must be at least {count}.",

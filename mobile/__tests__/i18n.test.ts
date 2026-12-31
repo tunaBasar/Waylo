@@ -14,9 +14,10 @@ describe('i18n twins (DECISIONS-3112-CONTRACT 9.1)', () => {
     }
   });
 
-  it('app en.json keeps every placeholder and has no empty entry', () => {
+  it('app en.json keeps every placeholder, has no empty entry and uses glossary words only', () => {
     expect(Object.keys(en).length).toBeGreaterThan(0);
-    expect(dictionaryProblems(en as Record<string, unknown>)).toEqual([]);
+    const web = JSON.parse(readFileSync(join(root, 'frontend/src/locales/en.json'), 'utf8'));
+    expect(dictionaryProblems(en as Record<string, unknown>, web)).toEqual([]);
   });
 
   it('no English text has a Turkish letter or an em dash', () => {

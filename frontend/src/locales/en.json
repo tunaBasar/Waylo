@@ -1939,7 +1939,6 @@
   "Tümü": "All",
   "Türk Hava Yolları": "Turkish Airlines",
   "Türkçe": "Türkçe",
-  "türkiye": "türkiye",
   "Türkiye": "Türkiye",
   "Türkmenistan": "Turkmenistan",
   "Uçak": "Flight",
@@ -2260,7 +2259,10 @@
   "Ehliyetiniz onaylanmadı: {reason}. Yeniden yükleyin.": "Your driving licence was not approved: {reason}. Please upload it again.",
   "Geçerlilik: {date}": "Valid until: {date}",
   "Min ehliyet:": "Min licence:",
-  "Sürücü en az {count} yaşında olmalı.": "The driver must be at least {count} years old.",
+  "Sürücü en az {count} yaşında olmalı.": {
+    "one": "The driver must be at least {count} year old.",
+    "other": "The driver must be at least {count} years old."
+  },
   "Sürücü yaşı en az {count} olmalı.": "The driver must be at least {count}.",
   "Teslim: {date}": "Return: {date}",
   "Yetki belgesi no: {number}": "Licence no: {number}",

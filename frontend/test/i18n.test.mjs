@@ -65,9 +65,33 @@ test('dictionaryProblems catches differing placeholders, empty and malformed ent
   assert.ok(p.some(x => x.startsWith('malformed: Garip')));
 });
 
-test('locales/en.json: every key keeps its placeholders, nothing empty', () => {
+test('dictionaryProblems catches glossary words, Turkish letters, missing plurals and web/app differences', () => {
+  const p = i18n.dictionaryProblems({
+    'Sepete git': 'Go to basket',
+    'Alış': 'Pickup',
+    'Bagaj': 'Luggage',
+    'Ehliyet': "Driver's license",
+    'İptal edildi': 'Canceled',
+    'E-posta': 'E-mail',
+    'Giriş saati': 'Check in time',
+    'Şehir': 'Şehir — x',
+    '{count} gece': '{count} nights',
+    'Ortak': 'Shared',
+  }, { 'Ortak': 'Common' });
+  for (const want of ['use cart', 'use pick-up', 'use baggage', 'use licence', 'use driving licence', 'use cancelled', 'use email', 'use check-in',
+    'Turkish letter: Şehir', 'em dash: Şehir', 'needs one/other: {count} gece', 'differs from the other app: Ortak']) {
+    assert.ok(p.some(x => x.includes(want)), `${want}\n${p.join('\n')}`);
+  }
+  assert.deepEqual(i18n.dictionaryProblems({
+    '{count} km': '{count} km', '{years} yıl ehliyetli': '{years} years licensed', '{pickup} alış': 'Pick-up {pickup}',
+    'Waylo İşletme': 'Waylo İşletme', 'Sürüş belgesi': 'Driving licence', '{count} kalan': 'Left: {count}',
+  }), []);
+});
+
+test('locales/en.json: every key keeps its placeholders, nothing empty, glossary words only', async () => {
+  const app = JSON.parse(await readFile(new URL('../../mobile/src/locales/en.json', import.meta.url), 'utf8'));
   assert.ok(Object.keys(en).length > 0);
-  assert.deepEqual(i18n.dictionaryProblems(en), []);
+  assert.deepEqual(i18n.dictionaryProblems(en, app), []);
 });
 
 test('a key in both files has the same English (shared texts are translated once, in the web file)', async () => {

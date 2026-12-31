@@ -228,7 +228,8 @@ if (args.includes('--sync-app')) {
 
 for (const name of only ? [only] : ['web', 'app']) {
   const r = scan(name);
-  const problems = dictionaryProblems(r.dict);
+  const otherDict = JSON.parse(readFileSync(SIDES[name === "web" ? "app" : "web"].dict, "utf8"));
+  const problems = dictionaryProblems(r.dict, otherDict);
   const withTr = [...r.texts.keys()].filter(k => TR_LETTER.test(k)).length;
   console.log(`${name}: ${r.files} files, ${r.texts.size} texts (${withTr} with Turkish letters), ${Object.keys(r.dict).length} entries`);
   console.log(`  without translation ${r.missing.length} (wrapped ${r.missingWrapped.length}), not wrapped ${r.unwrapped.length} places,`
