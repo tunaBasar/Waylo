@@ -1772,5 +1772,9 @@
   "{count} gece konaklama {price}'den": {
     "one": "{count} night from {price}",
     "other": "{count} nights from {price}"
-  }
+  },
+  "Koltuk {seats}": "Seat {seats}",
+  "Ulaşım: {city} çıkışlı otobüs, gidiş-dönüş": "Transport: return bus from {city}",
+  "Ulaşım: {city} çıkışlı uçak, gidiş-dönüş": "Transport: return flight from {city}",
+  "{number}. yolcu:": "Passenger {number}:"
 }
