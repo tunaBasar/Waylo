@@ -38,6 +38,8 @@ export const REGISTER_NOTICE_TEXT = 'Kayıt olarak kullanım koşullarını kabu
 /** 6.2: one line on the flight, hotel and car guest forms and on the licence form. */
 export const GUEST_NOTICE_TEXT = 'Girdiğiniz bilgiler bu rezervasyon için işlenir ve hizmeti sağlayan firmaya aktarılır. Yolcularım listesine kaydettiğiniz kişiler sonraki rezervasyonlar için hesabınızda saklanır.';
 export const LICENCE_NOTICE_TEXT = 'Ehliyet bilgilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.';
+/** Search forms (only an age or dates are typed): one short line under the whole form. */
+export const SEARCH_NOTICE_TEXT = 'Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.';
 export const PRIVACY_LINK_TEXT = 'Gizlilik ve KVKK aydınlatma metni';
 export const TERMS_LINK_TEXT = 'Kullanım koşulları';
 

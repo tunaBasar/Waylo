@@ -733,7 +733,6 @@
   "Ehliyeti yükle": "Upload the driving licence",
   "Ehliyetime git": "Go to my driving licence",
   "Ehliyetin arka yüz fotoğrafını seçin.": "Choose the photo of the back of the licence.",
-  "Ehliyetin on yüz fotoğrafını seçin.": "Choose the photo of the front of the licence.",
   "Ehliyetiniz bu araç sınıfı için yeterince eski değil.": "Your driving licence is not old enough for this car class.",
   "Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. {deadline} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "Your driving licence is being reviewed. You can place the order now. If it is not approved by {deadline}, the car is cancelled free of charge and the amount is refunded.",
   "Ehliyetiniz onaylanmadı:": "Your driving licence was not approved:",
@@ -2809,5 +2808,7 @@
   "{number}. yolcu T.C. Kimlik No": "Passenger {number} Turkish ID number",
   "{number}. yolcu Uyruk": "Passenger {number} nationality",
   "{number}. çocuğun yaşı": "Age of child {number}",
-  "{who}, unvan": "{who}, title"
+  "{who}, unvan": "{who}, title",
+  "Ehliyetin ön yüz fotoğrafını seçin.": "Choose the photo of the front of the licence.",
+  "Kişisel verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.": "You can read how your personal data is processed in the privacy notice."
 }

@@ -8,9 +8,9 @@ import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
 import { fillCompany } from './legalCompany';
-import { GUEST_NOTICE_TEXT, LEGAL_DRAFT_NOTE, LEGAL_TURKISH_BINDING_NOTE, LICENCE_NOTICE_TEXT, PRIVACY_LINK_TEXT, REGISTER_NOTICE_TEXT, type LegalSection } from './legalTexts';
+import { GUEST_NOTICE_TEXT, LEGAL_DRAFT_NOTE, LEGAL_TURKISH_BINDING_NOTE, LICENCE_NOTICE_TEXT, PRIVACY_LINK_TEXT, REGISTER_NOTICE_TEXT, SEARCH_NOTICE_TEXT, type LegalSection } from './legalTexts';
 
-const NOTICE = { guest: GUEST_NOTICE_TEXT, register: REGISTER_NOTICE_TEXT, licence: LICENCE_NOTICE_TEXT } as const;
+const NOTICE = { guest: GUEST_NOTICE_TEXT, register: REGISTER_NOTICE_TEXT, licence: LICENCE_NOTICE_TEXT, search: SEARCH_NOTICE_TEXT } as const;
 
 /** DECISIONS-3112 6.2: information line with a link to the privacy notice (no box). */
 export function LegalNotice({ kind }: { kind: keyof typeof NOTICE }) {

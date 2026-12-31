@@ -27,7 +27,7 @@ test('validateLicenceForm accepts a valid form and mirrors the backend rules', (
 
 test('validateLicenceFiles needs both JPEG/PNG images', () => {
   const jpg = { name: 'a.jpg', type: 'image/jpeg' };
-  assert.match(L.validateLicenceFiles(null, jpg), /on yüz/);
+  assert.match(L.validateLicenceFiles(null, jpg), /ön yüz/);
   assert.match(L.validateLicenceFiles(jpg, null), /arka yüz/);
   assert.match(L.validateLicenceFiles(jpg, { name: 'b.pdf', type: 'application/pdf' }), /JPEG veya PNG/);
   assert.equal(L.validateLicenceFiles(jpg, { name: 'b.PNG', type: '' }), null);

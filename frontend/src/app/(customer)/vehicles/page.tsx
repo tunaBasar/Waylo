@@ -442,7 +442,6 @@ function VehiclesContent() {
           <label className="mb-1 block text-xs font-medium text-on-surface-variant" htmlFor={`${fid}-age`}>{t('Sürücü yaşı')}</label>
           <input id={`${fid}-age`} type="number" min={18} max={99} value={driverAge} onChange={e => setDriverAge(e.target.value)}
             className="w-full rounded-lg bg-surface-container px-3 py-2 text-sm" />
-          <LegalNotice kind="guest" />
         </div>
 
         {trip.filled && <TripPrefillHint onClear={clearTrip} className="md:col-span-full" />}
@@ -451,6 +450,7 @@ function VehiclesContent() {
             {t('Ara')}
           </button>
         </div>
+        <LegalNotice kind="search" className="md:col-span-full" />
       </form>
 
       {hoursMessage && <p role="status" className="rounded-lg bg-surface-container px-3 py-2 text-sm text-on-surface-variant" data-testid="car-hours-note">{hoursMessage}</p>}

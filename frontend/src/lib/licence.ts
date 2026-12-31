@@ -152,7 +152,7 @@ export function isLicenceImage(file: { type?: string; name?: string } | null | u
 }
 
 export function validateLicenceFiles(front: { type?: string; name?: string } | null, back: { type?: string; name?: string } | null): string | null {
-  if (!front) return 'Ehliyetin on yüz fotoğrafını seçin.';
+  if (!front) return 'Ehliyetin ön yüz fotoğrafını seçin.';
   if (!back) return 'Ehliyetin arka yüz fotoğrafını seçin.';
   if (!isLicenceImage(front) || !isLicenceImage(back)) return 'Yalnızca JPEG veya PNG yükleyebilirsiniz.';
   return null;

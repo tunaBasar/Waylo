@@ -246,10 +246,10 @@ export default function Cars() {
           {extraDayNote(pAt, rAt, t) ? <Text style={s.muted}>{extraDayNote(pAt, rAt, t)}</Text> : null}
           {formError ? <FieldError message={formError} /> : <FieldHint>{t(PICKUP_LEAD_HINT)}</FieldHint>}
           <Field label={t('Sürücü yaşı')} value={age} onChangeText={(v) => { edit(); setAge(v); }} keyboardType="number-pad" />
-          <LegalNotice kind="guest" />
           {hoursMsg ? <FieldHint>{hoursMsg}</FieldHint> : null}
           <TripHint visible={prefill.filled} onClear={clearPrefill} />
           <Button title={t('Ara')} disabled={!cityText.trim()} onPress={search} />
+          <LegalNotice kind="search" />
         </SearchCard>
         <RecentSearches items={recent.items} text={(e) => chipText('car', e)} label={(e) => chipLabel('car', e)} onPick={pickRecent} onClear={recent.clear} />
         {q && (
