@@ -231,8 +231,9 @@ running month with "Ay henüz kapanmadı, tutarlar değişebilir.".
 "Genel soru", `BEFORE_ORDER` "Satın almadan önce bir soru", `ACCESSIBILITY` "Erişilebilirlik ve özel ihtiyaç", `BUSINESS`
 "İşletme başvurusu ve panel". Both or neither: 400. New crm migration: `order_id` nullable, `topic` nullable, a check that
 exactly one is set. A case without an order belongs to Waylo alone (no supplier organization, never visible to partners).
-At most 5 open cases without an order per person: 422 `SUPPORT_LIMIT` "Açık 5 talebiniz var. Yenisini açmadan önce birini
-kapatın.". Messages, answers, mails and closing work as today, mails say the topic where they say the order today.
+At most 5 open cases without an order per person (every status but CLOSED counts): 422 `SUPPORT_LIMIT` "Kapanmamış 5
+talebiniz var. Yenisini açmadan önce birini kapatın.". Messages, answers, mails and closing work as today, mails say the
+topic where they say the order today.
 11.2 `/support` (web) and the support screen of the app get "Yeni talep": topic, subject, message. The empty state offers it
 instead of sending people to their orders.
 11.3 The partner support page has two parts: customer cases (as today) and "Waylo'ya yazın" with the person's own BUSINESS
