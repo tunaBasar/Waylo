@@ -5,8 +5,11 @@ import { api, ApiError } from '@/lib/api';
 import { getMyRentals, RENTAL_STATUS_LABEL, formatLocalDateTime, CATEGORY_LABEL, TRANSMISSION_LABEL } from '@/lib/car';
 import type { Category, RentalStatus, Transmission } from '@/lib/partner-car';
 import { formatCurrency } from '@/lib/utils';
+import { useT } from '@/lib/i18n-context';
+import { errorText } from '@/lib/error-text';
 
 export default function RentalsPage() {
+  const { t, lang } = useT();
   const [rentals, setRentals] = useState<Array<{ id: string; pickupBranchId: string; returnBranchId: string; chargeableDays: number; dailyRate: number; oneWayFee: number; totalAmount: number; currency: string; depositAmount: number; kmLimitPerDay: number | null; category: Category; transmission: Transmission; status: string; pickupAt: string; returnAt: string }>>([]);
   const [branchMap, setBranchMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -32,22 +35,23 @@ export default function RentalsPage() {
     }).catch(cause => {
       if (alive) {
         const apiError = cause as ApiError;
-        setError(apiError.message || 'Kiralama kayıtları yüklenemedi.');
+        setError(lang === 'tr' && apiError.message ? apiError.message : errorText(apiError, t, lang, t('Kiralama kayıtları yüklenemedi.')));
       }
     }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div className="space-y-space-md">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Araç Kiralamalarım</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Araç Kiralamalarım')}</h2>
 
       {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
       {loading ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Kiralama kayıtları yükleniyor...</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">{t('Kiralama kayıtları yükleniyor...')}</p>
       ) : rentals.length === 0 ? (
-        <p className="py-12 text-center text-sm text-on-surface-variant">Araç kiralama rezervasyonunuz bulunmuyor.</p>
+        <p className="py-12 text-center text-sm text-on-surface-variant">{t('Araç kiralama rezervasyonunuz bulunmuyor.')}</p>
       ) : (
         <div className="space-y-space-sm">
           {rentals.map(rental => (
@@ -61,8 +65,8 @@ export default function RentalsPage() {
                     {formatLocalDateTime(rental.pickupAt)} - {formatLocalDateTime(rental.returnAt)}
                   </p>
                   <p className="text-xs text-on-surface-variant">
-                    {rental.chargeableDays} gün · Günlük {formatCurrency(rental.dailyRate, rental.currency)}
-                    {rental.oneWayFee > 0 && ` · Tek yön ${formatCurrency(rental.oneWayFee, rental.currency)}`}
+                    {t('{count} gün · Günlük {price}', { count: rental.chargeableDays, price: formatCurrency(rental.dailyRate, rental.currency) })}
+                    {rental.oneWayFee > 0 && ` · ${t('Tek yön {price}', { price: formatCurrency(rental.oneWayFee, rental.currency) })}`}
                   </p>
                 </div>
                 <div className="text-right">
@@ -74,16 +78,16 @@ export default function RentalsPage() {
                         ? 'bg-surface-container text-on-surface-variant'
                         : 'bg-warning-container text-on-warning-container'
                   }`}>
-                    {RENTAL_STATUS_LABEL[rental.status as RentalStatus]}
+                    {t(RENTAL_STATUS_LABEL[rental.status as RentalStatus])}
                   </span>
                 </div>
               </div>
 
               {/* Info only: deposit, km limit */}
               <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-on-surface-variant">
-                <p>Depozito: <span className="text-on-surface">{formatCurrency(rental.depositAmount, rental.currency)}</span></p>
-                <p>Kilometre: <span className="text-on-surface">{rental.kmLimitPerDay == null ? 'Sınırsız' : `${rental.kmLimitPerDay} km/gün`}</span></p>
-                <p>Sınıf: <span className="text-on-surface">{CATEGORY_LABEL[rental.category] ?? rental.category}, {TRANSMISSION_LABEL[rental.transmission] ?? rental.transmission}</span></p>
+                <p>{t('Depozito')}: <span className="text-on-surface">{formatCurrency(rental.depositAmount, rental.currency)}</span></p>
+                <p>{t('Kilometre')}: <span className="text-on-surface">{rental.kmLimitPerDay == null ? t('Sınırsız') : t('{kmLimitPerDay} km/gün', { kmLimitPerDay: rental.kmLimitPerDay })}</span></p>
+                <p>{t('Sınıf')}: <span className="text-on-surface">{t(CATEGORY_LABEL[rental.category] ?? rental.category)}, {t(TRANSMISSION_LABEL[rental.transmission] ?? rental.transmission)}</span></p>
               </div>
             </div>
           ))}

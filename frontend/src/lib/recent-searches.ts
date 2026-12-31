@@ -1,6 +1,11 @@
 // Recent searches (SEARCH-DISCOVERY-CONTRACT.md section 12): client-only, newest first, max 5 per vertical.
 // Never stores passenger names, identity numbers, prices or tokens.
 
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+// Customer texts are Turkish source keys: constants are translated where shown, functions take `t` last.
+const t: TFn = trT;
+
 export const RECENT_KEY = 'waylo.recentSearches.v1';
 export const RECENT_MAX = 5;
 
@@ -18,8 +23,9 @@ export interface RecentMap { hotel: HotelRecent; flight: FlightRecent; car: CarR
 export type RecentKind = keyof RecentMap;
 export type RecentStore = { [K in RecentKind]: RecentMap[K][] };
 
-const MONTHS_SHORT = ['Oca', 'Sub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Agu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-const MONTHS_LONG = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+// Turkish source keys, translated where shown.
+const MONTHS_SHORT = [t('Oca'), t('Sub'), t('Mar'), t('Nis'), t('May'), t('Haz'), t('Tem'), t('Agu'), t('Eyl'), t('Eki'), t('Kas'), t('Ara')];
+const MONTHS_LONG = [t('Ocak'), t('Şubat'), t('Mart'), t('Nisan'), t('Mayıs'), t('Haziran'), t('Temmuz'), t('Ağustos'), t('Eylül'), t('Ekim'), t('Kasım'), t('Aralık')];
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -56,10 +62,10 @@ export function flightRecentAgesField(p: { childAges?: number[]; infantAges?: nu
 }
 
 /** Chip party: "2 yolcu" for adults only (unchanged), "1 yetişkin, 1 çocuk, 1 bebek" with children or infants, '' for one adult. */
-export function flightRecentPartyText(e: FlightRecent): string {
+export function flightRecentPartyText(e: FlightRecent, t: TFn = trT): string {
   const p = flightRecentParty(e);
-  if (p.childAges.length + p.infantAges.length === 0) return p.adults > 1 ? `${p.adults} yolcu` : '';
-  return [`${p.adults} yetişkin`, p.childAges.length ? `${p.childAges.length} çocuk` : null, p.infantAges.length ? `${p.infantAges.length} bebek` : null].filter(Boolean).join(', ');
+  if (p.childAges.length + p.infantAges.length === 0) return p.adults > 1 ? t('{count} yolcu', { count: p.adults }) : '';
+  return [t('{count} yetişkin', { count: p.adults }), p.childAges.length ? t('{count} çocuk', { count: p.childAges.length }) : null, p.infantAges.length ? t('{count} bebek', { count: p.infantAges.length }) : null].filter(Boolean).join(', ');
 }
 
 const validators: { [K in RecentKind]: (v: unknown) => v is RecentMap[K] } = {
@@ -130,58 +136,61 @@ export function addRecent<K extends RecentKind>(list: RecentMap[K][], entry: Rec
 
 const parts = (iso: string) => ({ y: Number(iso.slice(0, 4)), m: Number(iso.slice(5, 7)) - 1, d: Number(iso.slice(8, 10)) });
 
-function dayMonth(iso: string, long: boolean): string {
+function dayMonth(iso: string, long: boolean, t: TFn): string {
   const p = parts(iso);
-  return `${p.d} ${(long ? MONTHS_LONG : MONTHS_SHORT)[p.m] ?? ''}`;
+  const name = (long ? MONTHS_LONG : MONTHS_SHORT)[p.m];
+  return `${p.d} ${name ? t(name) : ''}`;
 }
 
-function range(from: string, to: string, long: boolean): string {
+function range(from: string, to: string, long: boolean, t: TFn): string {
   const a = parts(from), b = parts(to);
-  if (from.slice(0, 10) === to.slice(0, 10)) return dayMonth(from, long);
-  if (a.m === b.m && a.y === b.y) return `${a.d}-${dayMonth(to, long)}`;
-  return `${dayMonth(from, long)}-${dayMonth(to, long)}`;
+  if (from.slice(0, 10) === to.slice(0, 10)) return dayMonth(from, long, t);
+  if (a.m === b.m && a.y === b.y) return `${a.d}-${dayMonth(to, long, t)}`;
+  return `${dayMonth(from, long, t)}-${dayMonth(to, long, t)}`;
 }
 
 const timeOf = (iso: string) => iso.slice(11, 16);
-const withTime = (iso: string, long: boolean) => `${dayMonth(iso, long)}${timeOf(iso) ? ` ${timeOf(iso)}` : ''}`;
-const adultsText = (n: number) => `${n} yetişkin`;
+const withTime = (iso: string, long: boolean, t: TFn) => `${dayMonth(iso, long, t)}${timeOf(iso) ? ` ${timeOf(iso)}` : ''}`;
+const adultsText = (n: number, t: TFn) => t('{count} yetişkin', { count: n });
 
-export function chipText<K extends RecentKind>(kind: K, entry: RecentMap[K]): string {
+export function chipText<K extends RecentKind>(kind: K, entry: RecentMap[K], t: TFn = trT): string {
   if (kind === 'hotel') {
     const e = entry as HotelRecent;
-    return `${e.city} \u00b7 ${range(e.checkIn, e.checkOut, false)} \u00b7 ${adultsText(e.adults)}`;
+    return `${e.city} \u00b7 ${range(e.checkIn, e.checkOut, false, t)} \u00b7 ${adultsText(e.adults, t)}`;
   }
   if (kind === 'flight') {
     const e = entry as FlightRecent;
     const ret = flightRecentReturn(e);
-    const who = flightRecentPartyText(e);
-    return `${e.from} ${ret ? '\u21c4' : '\u2192'} ${e.to} \u00b7 ${dayMonth(e.date, false)}${ret ? `-${dayMonth(ret, false)}` : ''}${who ? ` \u00b7 ${who}` : ''}`;
+    const who = flightRecentPartyText(e, t);
+    return `${e.from} ${ret ? '\u21c4' : '\u2192'} ${e.to} \u00b7 ${dayMonth(e.date, false, t)}${ret ? `-${dayMonth(ret, false, t)}` : ''}${who ? ` \u00b7 ${who}` : ''}`;
   }
   if (kind === 'bus') {
     const e = entry as BusRecent;
-    return `${e.fromCity} -> ${e.toCity} \u00b7 ${dayMonth(e.date, false)}`;
+    return `${e.fromCity} -> ${e.toCity} \u00b7 ${dayMonth(e.date, false, t)}`;
   }
   const e = entry as CarRecent;
-  return `${e.pickupLabel} \u00b7 ${withTime(e.pickupAt, false)}`;
+  return `${e.pickupLabel} \u00b7 ${withTime(e.pickupAt, false, t)}`;
 }
 
-export function chipLabel<K extends RecentKind>(kind: K, entry: RecentMap[K]): string {
+export function chipLabel<K extends RecentKind>(kind: K, entry: RecentMap[K], t: TFn = trT): string {
   if (kind === 'hotel') {
     const e = entry as HotelRecent;
-    return `Son arama: ${e.city}, ${range(e.checkIn, e.checkOut, true)}, ${adultsText(e.adults)}`;
+    return t('Son arama: {city}, {dates}, {guests}', { city: e.city, dates: range(e.checkIn, e.checkOut, true, t), guests: adultsText(e.adults, t) });
   }
   if (kind === 'flight') {
     const e = entry as FlightRecent;
     const ret = flightRecentReturn(e);
-    const who = flightRecentPartyText(e);
-    return `Son arama: ${e.fromLabel} - ${e.toLabel}, ${dayMonth(e.date, true)}${ret ? ` gidiş, ${dayMonth(ret, true)} dönüş` : ''}${who ? `, ${who}` : ''}`;
+    const who = flightRecentPartyText(e, t);
+    const v = { from: e.fromLabel, to: e.toLabel, date: dayMonth(e.date, true, t), returnDate: ret ? dayMonth(ret, true, t) : '', party: who };
+    if (ret) return who ? t('Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş, {party}', v) : t('Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş', v);
+    return who ? t('Son arama: {from} - {to}, {date}, {party}', v) : t('Son arama: {from} - {to}, {date}', v);
   }
   if (kind === 'bus') {
     const e = entry as BusRecent;
-    return `Son arama: ${e.fromCity} - ${e.toCity}, ${dayMonth(e.date, true)}`;
+    return t('Son arama: {from} - {to}, {date}', { from: e.fromCity, to: e.toCity, date: dayMonth(e.date, true, t) });
   }
   const e = entry as CarRecent;
-  return `Son arama: ${e.pickupLabel}, ${withTime(e.pickupAt, true)}`;
+  return t('Son arama: {place}, {date} {time}', { place: e.pickupLabel, date: dayMonth(e.pickupAt, true, t), time: timeOf(e.pickupAt) }).trim();
 }
 
 // ---- localStorage access, guarded for SSR and blocked storage ----

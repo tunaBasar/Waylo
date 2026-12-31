@@ -28,6 +28,8 @@ import { usePlan } from '../../plan/usePlan';
 import { stepAfterHotel } from '@/lib/package-plan';
 import { currentLoginUrl } from '@/lib/surface';
 import { LegalNotice } from '@/components/legal/LegalNotice';
+import { useT } from '@/lib/i18n-context';
+import { errorText } from '@/lib/error-text';
 
 /** "Antalya" -> "Antalya'ya", "Kaş" -> "Kaş'a", "İzmir" -> "İzmir'e" (dative suffix with vowel harmony). */
 function dative(city: string): string {
@@ -41,22 +43,24 @@ function dative(city: string): string {
 }
 
 function ErrorState({ message }: { message: string }) {
+  const { t } = useT();
   return (
     <div className="text-center py-16">
       <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant text-5xl mb-4 block">error</span>
       <p className="text-on-surface-variant text-sm">{message}</p>
       <Link href="/hotels" className="inline-flex items-center gap-1 text-primary text-sm font-medium mt-4 hover:underline">
-        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> {t('Otellere dön')}
       </Link>
     </div>
   );
 }
 
 function LoadingState() {
+  const { t } = useT();
   return (
     <div className="text-center py-16">
       <div className="w-12 h-12 border-3 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-      <p className="text-on-surface-variant text-sm">Yükleniyor...</p>
+      <p className="text-on-surface-variant text-sm">{t('Yükleniyor...')}</p>
     </div>
   );
 }
@@ -95,12 +99,13 @@ function Countdown({ expiresAt, onExpire }: { expiresAt: string; onExpire: () =>
 }
 
 function QuoteExpired({ quote }: { quote: Quote }) {
+  const { t } = useT();
   return (
     <div className="text-center py-8">
       <span aria-hidden="true" className="material-symbols-outlined text-error text-5xl mb-4 block">hourglass_disabled</span>
-      <h3 className="text-lg font-semibold text-on-surface mb-2">Teklifin süresi doldu</h3>
+      <h3 className="text-lg font-semibold text-on-surface mb-2">{t('Teklifin süresi doldu')}</h3>
       <p className="text-sm text-on-surface-variant mb-4">
-        Bu teklif için yeni fiyatlar geçerli olmayabilir.
+        {t('Bu teklif için yeni fiyatlar geçerli olmayabilir.')}
       </p>
       <Link
         href={`/hotels/${quote.hotelId}?${stayQueryString({
@@ -113,7 +118,7 @@ function QuoteExpired({ quote }: { quote: Quote }) {
         className="inline-flex min-h-11 items-center gap-1 text-primary text-sm font-medium hover:underline"
       >
         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">search</span>
-        Tekrar ara
+        {t('Tekrar ara')}
       </Link>
     </div>
   );
@@ -121,6 +126,7 @@ function QuoteExpired({ quote }: { quote: Quote }) {
 
 
 function QuoteContent() {
+  const { t, lang } = useT();
   const params = useParams();
   const id = params?.id as string;
   const router = useRouter();
@@ -158,13 +164,13 @@ function QuoteContent() {
       setQuoteLoading(false);
     }).catch((err: unknown) => {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status === 404)) {
-        setQuoteError('Teklif bulunamadı');
+        setQuoteError(t('Teklif bulunamadı'));
       } else {
-        setQuoteError('Teklif yüklenirken bir hata oluştu');
+        setQuoteError(t('Teklif yüklenirken bir hata oluştu'));
       }
       setQuoteLoading(false);
     });
-  }, [id]);
+  }, [id, t]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Load hotel name for the quote
@@ -199,16 +205,16 @@ function QuoteContent() {
       router.push(`/orders?created=${response.data.id}`);
     } catch (error) {
       if (error instanceof ApiError) {
-        if (error.code === 'ADMIN_CANNOT_PURCHASE') setBookingError(ADMIN_CANNOT_PURCHASE_MESSAGE);
-        else if (error.code === 'GUEST_NAME_INVALID') setBookingError('Misafir adı veya soyadı geçersiz (sadece harf, boşluk, tire ve kesme işareti)');
-        else if (error.status === 404) setBookingError('Teklif bulunamadı');
-        else if (error.status === 409) setBookingError('Seçilen oda için müsaitlik kalmadı veya teklif başka bir işlemde kullanılıyor');
-        else if (promoErrorMessage(error.code)) setBookingError(promoErrorMessage(error.code));
-        else if (error.status === 422) setBookingError('Teklifin süresi dolmuş olabilir. Lütfen yeniden arayın');
-        else if (error.status === 503) setBookingError('Otel servisi şu an yanıt vermiyor, lütfen biraz sonra tekrar deneyin');
-        else setBookingError('Rezervasyon oluşturulamadı');
+        if (error.code === 'ADMIN_CANNOT_PURCHASE') setBookingError(t(ADMIN_CANNOT_PURCHASE_MESSAGE));
+        else if (error.code === 'GUEST_NAME_INVALID') setBookingError(t('Misafir adı veya soyadı geçersiz (sadece harf, boşluk, tire ve kesme işareti)'));
+        else if (error.status === 404) setBookingError(t('Teklif bulunamadı'));
+        else if (error.status === 409) setBookingError(t('Seçilen oda için müsaitlik kalmadı veya teklif başka bir işlemde kullanılıyor'));
+        else if (promoErrorMessage(error.code)) setBookingError(t(promoErrorMessage(error.code) as string));
+        else if (error.status === 422) setBookingError(t('Teklifin süresi dolmuş olabilir. Lütfen yeniden arayın'));
+        else if (error.status === 503) setBookingError(t('Otel servisi şu an yanıt vermiyor, lütfen biraz sonra tekrar deneyin'));
+        else setBookingError(t('Rezervasyon oluşturulamadı'));
       } else {
-        setBookingError('Rezervasyon oluşturulamadı');
+        setBookingError(errorText(error, t, lang, t('Rezervasyon oluşturulamadı')));
       }
     } finally {
       setBooking(false);
@@ -217,7 +223,7 @@ function QuoteContent() {
   };
 
   if (quoteLoading) return <LoadingState />;
-  if (quoteError || !quote) return <ErrorState message={quoteError ?? 'Teklif bulunamadı'} />;
+  if (quoteError || !quote) return <ErrorState message={quoteError ?? t('Teklif bulunamadı')} />;
 
   const expired = quote.expired || isExpired;
   const perNight = quote.nights > 0 ? quote.totalAmount / quote.nights : quote.totalAmount;
@@ -227,7 +233,7 @@ function QuoteContent() {
   const showHero = !expired && !!hotelName && !!city;
 
   const cartItem = () => ({
-    vertical: 'HOTEL' as const, label: `${hotelName || 'Otel'} - ${quote.roomTypeName}`, amount: quote.totalAmount,
+    vertical: 'HOTEL' as const, label: `${hotelName || t('Otel')} - ${quote.roomTypeName}`, amount: quote.totalAmount,
     stay: { checkIn: quote.checkIn, checkOut: quote.checkOut },
     currency: quote.currency, expiresAt: quote.expiresAt, request: {
       quoteId: quote.quoteId,
@@ -239,10 +245,10 @@ function QuoteContent() {
   function continueIn(next?: PlanTransport): boolean {
     if (!user) { router.push(currentLoginUrl()); return false; }
     const item = cartItem();
-    const up = upsertHotelQuote(loadCart(), { ...item, id: '' }, hotelName || 'Otel');
+    const up = upsertHotelQuote(loadCart(), { ...item, id: '' }, hotelName || t('Otel'));
     if (up.result === 'replaced') {
       saveCart(up.items);
-      toast.success(updatedMessage(hotelName || 'Otel'));
+      toast.success(updatedMessage(hotelName || t('Otel')));
     } else if (up.result === 'same') {
       // same quote already in the cart: nothing to change
     } else if (addToCart(item)) toast.success(addedMessage(cartItemDisplay(item).title));
@@ -268,15 +274,15 @@ function QuoteContent() {
   return (
     <div className="space-y-space-md">
       <Link href="/hotels" className="inline-flex min-h-11 items-center gap-1 text-primary text-sm font-medium hover:underline">
-        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> Otellere dön
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span> {t('Otellere dön')}
       </Link>
 
       <div className={`grid gap-6 items-start ${showHero ? 'lg:grid-cols-[minmax(0,1fr)_380px]' : 'max-w-xl'}`}>
         {showHero && (
           <section aria-labelledby="route-title" className="relative overflow-hidden rounded-3xl bg-primary text-on-primary p-6 sm:p-10">
-            <h2 id="route-title" className="font-display text-3xl sm:text-4xl leading-tight max-w-md">{dative(city)} nasıl gideceksiniz?</h2>
+            <h2 id="route-title" className="font-display text-3xl sm:text-4xl leading-tight max-w-md">{t('{city} nasıl gideceksiniz?', { city: lang === 'tr' ? dative(city) : city })}</h2>
             <p className="mt-3 text-base opacity-90">
-              Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan <span className="num">{ddMMyyyy(quote.checkIn)}</span> için listeleriz.
+              {t('Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.', { date: '{date}' }).split('{date}')[0]}<span className="num">{ddMMyyyy(quote.checkIn)}</span>{t('Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.', { date: '{date}' }).split('{date}')[1]}
             </p>
           </section>
         )}
@@ -285,13 +291,13 @@ function QuoteContent() {
           {expired ? (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-error-container text-on-error-container text-xs font-bold">
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">hourglass_disabled</span>
-              Süresi doldu
+              {t('Süresi doldu')}
             </span>
           ) : (
             <div className="flex items-center justify-between gap-2 rounded-lg bg-warning-container px-3 py-2 text-sm font-bold text-on-warning-container">
               <span className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">timer</span>
-                Fiyat kilitli
+                {t('Fiyat kilitli')}
               </span>
               <Countdown expiresAt={quote.expiresAt} onExpire={() => setIsExpired(true)} />
             </div>
@@ -299,22 +305,22 @@ function QuoteContent() {
 
           <div>
             <h2 className="text-2xl text-on-surface">
-              {hotelLoading ? 'Yükleniyor...' : (hotelName || `Otel #${quote.hotelId}`)}
+              {hotelLoading ? t('Yükleniyor...') : (hotelName || t('Otel #{id}', { id: quote.hotelId }))}
             </h2>
             {/* PERSONA-FIXES 9.8: the partner's rate plan name may carry its own cancellation words; the card shows only the computed rule below */}
             <p className="mt-1 text-sm text-on-surface-variant">{quote.roomTypeName}</p>
           </div>
 
           <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">
-            <div className="flex justify-between"><dt className="text-on-surface-variant">Giriş</dt><dd className="num-strong">{ddMMyyyy(quote.checkIn)}</dd></div>
-            <div className="flex justify-between"><dt className="text-on-surface-variant">Çıkış</dt><dd className="num-strong">{ddMMyyyy(quote.checkOut)}</dd></div>
-            <div className="flex justify-between"><dt className="text-on-surface-variant">Süre</dt><dd className="num">{quote.nights} gece</dd></div>
-            <div className="flex justify-between"><dt className="text-on-surface-variant">Misafir</dt><dd>{quote.rooms} oda, {quote.adults} yetişkin</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Giriş')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkIn)}</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Çıkış')}</dt><dd className="num-strong">{ddMMyyyy(quote.checkOut)}</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Süre')}</dt><dd className="num">{t('{count} gece', { count: quote.nights })}</dd></div>
+            <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Misafir')}</dt><dd>{t('{rooms} oda, {adults} yetişkin', { rooms: quote.rooms, adults: quote.adults })}</dd></div>
             {roomSplitText(quote.roomGuests) && (
-              <div className="flex justify-between gap-4"><dt className="text-on-surface-variant">Odalar</dt><dd className="text-right" data-testid="quote-room-split">{roomSplitText(quote.roomGuests)}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-on-surface-variant">{t('Odalar')}</dt><dd className="text-right" data-testid="quote-room-split">{roomSplitText(quote.roomGuests)}</dd></div>
             )}
             {quote.childrenAges.length > 0 && (
-              <div className="flex justify-between"><dt className="text-on-surface-variant">Çocuk yaşları</dt><dd className="num">{quote.childrenAges.join(', ')}</dd></div>
+              <div className="flex justify-between"><dt className="text-on-surface-variant">{t('Çocuk yaşları')}</dt><dd className="num">{quote.childrenAges.join(', ')}</dd></div>
             )}
           </dl>
 
@@ -322,18 +328,18 @@ function QuoteContent() {
             {MEAL_PLAN_LABEL[quote.mealPlan] && (
               <span className="inline-flex items-center gap-1 rounded-full bg-success-container px-3 py-1 text-on-success-container">
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">restaurant</span>
-                {MEAL_PLAN_LABEL[quote.mealPlan]}
+                {t(MEAL_PLAN_LABEL[quote.mealPlan])}
               </span>
             )}
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-3 py-1 text-on-surface-variant">
               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">event_busy</span>
-              {offerPolicyText(quote.cancellationPolicy, quote.freeCancellationDaysBefore, quote.checkIn)}
+              {offerPolicyText(quote.cancellationPolicy, quote.freeCancellationDaysBefore, quote.checkIn, undefined, t)}
             </span>
           </div>
 
           {quote.nightly.length > 0 && (
             <details className="text-sm">
-              <summary className="min-h-11 cursor-pointer py-2 text-xs font-bold text-on-surface">{quote.rooms >= 2 ? `Gecelik fiyatlar (${quote.rooms} oda için)` : 'Gecelik fiyatlar'}</summary>
+              <summary className="min-h-11 cursor-pointer py-2 text-xs font-bold text-on-surface">{quote.rooms >= 2 ? t('Gecelik fiyatlar ({rooms} oda için)', { rooms: quote.rooms }) : t('Gecelik fiyatlar')}</summary>
               <div className="space-y-1">
                 {quote.nightly.map((night, i) => (
                   <div key={i} className="flex justify-between text-xs text-on-surface-variant">
@@ -347,7 +353,7 @@ function QuoteContent() {
 
           <div className="border-t border-outline-variant pt-3">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-sm font-bold text-on-surface">Toplam</span>
+              <span className="text-sm font-bold text-on-surface">{t('Toplam')}</span>
               <span className="num-strong text-2xl text-on-surface">{formatCurrency(quote.totalAmount, quote.currency)}</span>
             </div>
             {quote.nights > 1 && (
@@ -361,26 +367,26 @@ function QuoteContent() {
                 <button type="button" onClick={chooseTransport} disabled={!showHero}
                   data-testid="quote-choose-transport" className={`${PRIMARY_BUTTON} w-full`}>
                   <span aria-hidden="true" className="material-symbols-outlined text-[18px]">alt_route</span>
-                  Ulaşımı seçin
+                  {t('Ulaşımı seçin')}
                 </button>
-                <p className="text-center text-xs text-on-surface-variant">Otel sepetinize eklenir</p>
+                <p className="text-center text-xs text-on-surface-variant">{t('Otel sepetinize eklenir')}</p>
               </div>
               <p className="text-center text-xs text-on-surface-variant">
                 <button type="button" onClick={() => setDirectOpen(o => !o)} aria-expanded={directOpen} aria-controls="direct-booking-panel"
                   data-testid="quote-direct-toggle"
                   className="min-h-11 rounded px-1 underline underline-offset-4 hover:text-on-surface active:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                  Yalnız oteli mi istiyorsunuz? Doğrudan rezervasyon yapın
+                  {t('Yalnız oteli mi istiyorsunuz? Doğrudan rezervasyon yapın')}
                 </button>
               </p>
               {directOpen && (
                 <div id="direct-booking-panel" className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low p-3">
                   <PromoCodeField vertical="OTEL" grossAmount={quote.totalAmount} currency={quote.currency} code={promoCode} onCodeChange={setPromoCode} />
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="text-xs font-medium text-on-surface-variant">Misafir adı
+                    <label className="text-xs font-medium text-on-surface-variant">{t('Misafir adı')}
                       <input value={guestFirst} onChange={e => setGuestFirstEdit(e.target.value)} maxLength={80} autoComplete="given-name"
                         className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
                     </label>
-                    <label className="text-xs font-medium text-on-surface-variant">Misafir soyadı
+                    <label className="text-xs font-medium text-on-surface-variant">{t('Misafir soyadı')}
                       <input value={guestLast} onChange={e => setGuestLastEdit(e.target.value)} maxLength={80} autoComplete="family-name"
                         className="mt-1 w-full min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface" />
                     </label>
@@ -389,7 +395,7 @@ function QuoteContent() {
                   <button type="button" onClick={bookQuote} disabled={booking || !user} aria-busy={booking}
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-outline bg-surface-container-lowest px-5 py-2 text-sm font-bold text-on-surface transition-colors hover:bg-surface-container active:scale-[0.98] active:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50">
                     {booking && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-on-surface/30 border-t-on-surface" />}
-                    {booking ? 'Rezervasyon oluşturuluyor...' : 'Rezervasyonu tamamla'}
+                    {booking ? t('Rezervasyon oluşturuluyor...') : t('Rezervasyonu tamamla')}
                   </button>
                 </div>
               )}

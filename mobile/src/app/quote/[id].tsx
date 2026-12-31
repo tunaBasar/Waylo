@@ -23,11 +23,13 @@ import { checkoutErrorMessage } from '@/features/orders/api';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 const day = (iso: string) => { const d = parseIsoDate(iso); return d ? fmtDate(d) : iso; };
 
 /** Hotel offer (TRIP-FLOW-CONTRACT.md section 1): one primary "Ulaşımı seçin", direct booking behind a small link. */
 export default function QuoteScreen() {
+  const { t } = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -56,16 +58,16 @@ export default function QuoteScreen() {
           const h = await hotelsApi.get(quote.hotelId);
           hotel = { id: h.id, name: h.name, city: h.city };
         } catch {
-          toast.show('Otel bilgisi alınamadı. Lütfen tekrar deneyin.');
+          toast.show(t('Otel bilgisi alınamadı. Lütfen tekrar deneyin.'));
           return;
         }
       }
       const r = addHotelOnce(cart.items, quote, hotel.name, cart.add, cart.replace);
-      if (!r.ok) { toast.show(HOTEL_CART_FULL_TEXT, { actionLabel: 'Sepete git', onAction: () => router.push('/cart') }); return; }
+      if (!r.ok) { toast.show(t(HOTEL_CART_FULL_TEXT), { actionLabel: t('Sepete git'), onAction: () => router.push('/cart') }); return; }
       setStay(stayFromQuote(quote, hotel));
-      if (r.added) toast.show(addedToast(hotel.name));
-      else if (r.removedHotel) toast.show(swappedToast(hotel.name, r.removedHotel));
-      else if (r.replaced) toast.show(updatedToast(hotel.name));
+      if (r.added) toast.show(addedToast(hotel.name, t));
+      else if (r.removedHotel) toast.show(swappedToast(hotel.name, r.removedHotel, t));
+      else if (r.replaced) toast.show(updatedToast(hotel.name, t));
       router.push('/plan/transport' as Href);
     } finally { setGoing(false); }
   }
@@ -78,7 +80,7 @@ export default function QuoteScreen() {
       if (router.canDismiss()) router.dismissAll();
       router.navigate(`/orders/${o.id}?yeni=1` as Href);
     } catch (e) {
-      setError(e instanceof ApiError ? checkoutErrorMessage(e) : 'Rezervasyon oluşturulamadı');
+      setError(e instanceof ApiError ? t(checkoutErrorMessage(e)) : t('Rezervasyon oluşturulamadı'));
     } finally { setBusy(false); }
   }
 
@@ -86,32 +88,32 @@ export default function QuoteScreen() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader
-        title={q?.roomTypeName ?? 'Teklif'}
-        subtitle={q ? `${day(q.checkIn)} - ${day(q.checkOut)} · ${q.nights} gece` : undefined}
+        title={q?.roomTypeName ?? t('Teklif')}
+        subtitle={q ? `${day(q.checkIn)} - ${day(q.checkOut)} · ${t('{count} gece', { count: q.nights })}` : undefined}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/hotels'))}
       />
       <ScrollView style={s.root} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <PlanSteps current="HOTEL" />
-        <AsyncView<Quote> state={state} emptyText="Teklif bulunamadı.">
+        <AsyncView<Quote> state={state} emptyText={t('Teklif bulunamadı.')}>
           {(qq) => (
             <>
-              {qq.expired ? null : <CountdownBanner until={qq.expiresAt} label="Fiyat kilitlendi" />}
+              {qq.expired ? null : <CountdownBanner until={qq.expiresAt} label={t('Fiyat kilitlendi')} />}
               <View style={s.card}>
                 <Text style={[type.titleMd, { color: color.onSurface }]}>{qq.roomTypeName}</Text>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{qq.ratePlanName}</Text>
-                <Text style={[type.monoMd, { color: color.onSurface }]}>{`${day(qq.checkIn)} - ${day(qq.checkOut)} · ${qq.nights} gece`}</Text>
-                {qq.rooms >= 2 ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{`${qq.rooms} oda`}</Text> : null}
+                <Text style={[type.monoMd, { color: color.onSurface }]}>{`${day(qq.checkIn)} - ${day(qq.checkOut)} · ${t('{count} gece', { count: qq.nights })}`}</Text>
+                {qq.rooms >= 2 ? <Text style={[type.bodyMd, { color: color.onSurface }]}>{t('{count} oda', { count: qq.rooms })}</Text> : null}
                 {roomSplitText(qq.roomGuests) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{roomSplitText(qq.roomGuests)}</Text> : null}
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerPolicyText(qq.cancellationPolicy, qq.freeCancellationDaysBefore, qq.checkIn)}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{offerPolicyText(qq.cancellationPolicy, qq.freeCancellationDaysBefore, qq.checkIn, undefined, t)}</Text>
                 <Price amount={qq.totalAmount} currency={qq.currency} />
               </View>
               {qq.expired ? (
                 <>
-                  <ErrorBanner message="Teklifin süresi doldu. Lütfen yeniden arayın." />
-                  <Button title="Yeniden ara" onPress={() => router.replace(`/hotel/${qq.hotelId}` as Href)} />
+                  <ErrorBanner message={t('Teklifin süresi doldu. Lütfen yeniden arayın.')} />
+                  <Button title={t('Yeniden ara')} onPress={() => router.replace(`/hotel/${qq.hotelId}` as Href)} />
                 </>
               ) : (
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Sonraki adımda ulaşımınızı, ardından isterseniz kiralık aracınızı seçersiniz. Hepsini tek sepette ödersiniz.</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Sonraki adımda ulaşımınızı, ardından isterseniz kiralık aracınızı seçersiniz. Hepsini tek sepette ödersiniz.')}</Text>
               )}
             </>
           )}
@@ -121,36 +123,36 @@ export default function QuoteScreen() {
         <View style={[s.bar, { paddingBottom: space.sm + insets.bottom }]}>
           <View style={s.barRow}>
             <View style={{ flex: 1 }}>
-              <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>Otel sepetinize eklenir</Text>
+              <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Otel sepetinize eklenir')}</Text>
               <Price amount={q.totalAmount} currency={q.currency} />
             </View>
             <View style={{ flex: 1.3 }}>
-              <Button title={going ? 'Hazırlanıyor...' : 'Ulaşımı seçin'} disabled={going} onPress={() => { void chooseTransport(q); }} />
+              <Button title={going ? t('Hazırlanıyor...') : t('Ulaşımı seçin')} disabled={going} onPress={() => { void chooseTransport(q); }} />
             </View>
           </View>
           <Pressable accessibilityRole="link" onPress={() => { setError(null); setSheet(true); }} style={({ pressed }) => [s.link, pressed && { opacity: 0.6 }]} hitSlop={8}>
             <Text style={[type.labelSm, { color: color.onSurfaceVariant, textAlign: 'center' }]}>
-              {'Yalnız oteli mi istiyorsunuz? '}
-              <Text style={{ color: color.primary, textDecorationLine: 'underline' }}>Doğrudan rezervasyon yapın</Text>
+              {`${t('Yalnız oteli mi istiyorsunuz?')} `}
+              <Text style={{ color: color.primary, textDecorationLine: 'underline' }}>{t('Doğrudan rezervasyon yapın')}</Text>
             </Text>
           </Pressable>
         </View>
       ) : null}
       <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.scrimWrap}>
-          <Pressable style={s.scrim} accessibilityRole="button" accessibilityLabel="Kapat" onPress={() => setSheet(false)} />
+          <Pressable style={s.scrim} accessibilityRole="button" accessibilityLabel={t('Kapat')} onPress={() => setSheet(false)} />
           <View style={[s.sheet, { paddingBottom: space.lg + insets.bottom }]} accessibilityViewIsModal>
-            <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Yalnız otel rezervasyonu</Text>
+            <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Yalnız otel rezervasyonu')}</Text>
             {q ? (
               <View style={s.barRow}>
-                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${q.roomTypeName} · ${q.nights} gece`}</Text>
+                <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${q.roomTypeName} · ${t('{count} gece', { count: q.nights })}`}</Text>
                 <Price amount={q.totalAmount} currency={q.currency} size="sm" />
               </View>
             ) : null}
-            <Field label="Promosyon kodu (isteğe bağlı)" value={promo} onChangeText={setPromo} autoCapitalize="characters" />
+            <Field label={t('Promosyon kodu (isteğe bağlı)')} value={promo} onChangeText={setPromo} autoCapitalize="characters" />
             <ErrorBanner message={error} />
-            <Button title={busy ? 'Oluşturuluyor...' : 'Rezervasyonu tamamla'} onPress={book} disabled={busy} />
-            <Button kind="secondary" title="Vazgeç" onPress={() => setSheet(false)} />
+            <Button title={busy ? t('Oluşturuluyor...') : t('Rezervasyonu tamamla')} onPress={book} disabled={busy} />
+            <Button kind="secondary" title={t('Vazgeç')} onPress={() => setSheet(false)} />
           </View>
         </KeyboardAvoidingView>
       </Modal>

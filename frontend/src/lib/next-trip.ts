@@ -8,6 +8,7 @@
  */
 type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
 const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+const t: TFn = trT;
 
 export interface NextTripItem {
   id?: string;
@@ -43,7 +44,7 @@ export interface NextTrip<O extends NextTripOrder = NextTripOrder> {
   end: number;
 }
 
-export const NEXT_TRIP_TITLE = 'Yaklaşan yolculuğunuz';
+export const NEXT_TRIP_TITLE = t('Yaklaşan yolculuğunuz');
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -51,8 +52,8 @@ const ISTANBUL_OFFSET = 3 * HOUR;
 /** Hotel check-in is ordered at 14:00 Istanbul (never shown as a time). */
 const HOTEL_CHECK_IN_HOUR = 14;
 
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+const MONTHS = [t('Ocak'), t('Şubat'), t('Mart'), t('Nisan'), t('Mayıs'), t('Haziran'), t('Temmuz'), t('Ağustos'), t('Eylül'), t('Ekim'), t('Kasım'), t('Aralık')];
+const WEEKDAYS = [t('Pazar'), t('Pazartesi'), t('Salı'), t('Çarşamba'), t('Perşembe'), t('Cuma'), t('Cumartesi')];
 
 /** Instant with a zone ("...Z" or "+03:00") to Istanbul wall clock ms; null when unreadable. */
 function instantWall(iso: string | null | undefined): number | null {

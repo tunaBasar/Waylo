@@ -40,14 +40,16 @@ import { hotelPrefill, tripFlightAges } from '@/features/trip/trip';
 import { planPeople, childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planHotelChildAges, planHotelQuery, planPartyLimits, planPartyText, resizeAges, type PlanAges } from '@/features/plan/planParty';
 import { usePlanRooms } from '@/features/plan/usePlanRooms';
 import { MAX_PLAN_ROOMS, nextRooms, plannerNoRoomsText, roomsSubtitle, searchWithRoomsText } from '@/features/hotels/roomsParty';
-import { useT } from '@/i18n/LanguageContext';
 import { TripHint } from '@/features/trip/TripHint';
+import { trT } from '@/i18n/i18n';
 import { istanbulTodayIso } from '@/features/dates';
+import { useT } from '@/i18n/LanguageContext';
+import { errorText } from '@/i18n/error-text';
 
 const SORTS: { key: DiscoverSort; label: string }[] = [
-  { key: 'price', label: 'Fiyat' },
-  { key: 'rating', label: 'Puan' },
-  { key: 'stars', label: 'Yıldız' },
+  { key: 'price', label: trT('Fiyat') },
+  { key: 'rating', label: trT('Puan') },
+  { key: 'stars', label: trT('Yıldız') },
 ];
 
 type Search = { city: string; area: string | null; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[]; party: PlanAges; rooms: number };
@@ -58,8 +60,8 @@ type Results = { items: HotelDiscoveryItem[]; total: number | null; lastPageSize
  * home) and step 2 (hotels with free rooms in the next 30 days).
  */
 export default function Plan() {
+  const { t, lang } = useT();
   const router = useRouter();
-  const { t } = useT();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const { startPlan } = usePlan();
@@ -99,11 +101,11 @@ export default function Plan() {
   };
   const { writeTrip } = useTrip();
   // Trip context prefill of the home form (TRIP-CONTEXT-CONTRACT 3): city and travellers only, never searches by itself.
-  const prefill = useTripPrefill((t) => {
-    const p = hotelPrefill(t, istanbulTodayIso(), PLAN_MAX_ADULTS);
+  const prefill = useTripPrefill((trip) => {
+    const p = hotelPrefill(trip, istanbulTodayIso(), PLAN_MAX_ADULTS);
     if (p.city) { setCity(p.city); setCitySel({ key: p.city, title: p.city, value: p.city }); setCityError(undefined); }
     if (p.adults) setAdults(Math.max(PLAN_MIN_ADULTS, p.adults));
-    const kids = tripFlightAges(t, p.adults ?? 2);
+    const kids = tripFlightAges(trip, p.adults ?? 2);
     if (kids.childAges) setChildAges(kids.childAges);
     if (kids.infantAges) setInfantAges(kids.infantAges);
     return !!(p.city || p.adults);
@@ -121,7 +123,7 @@ export default function Plan() {
       setResults((cur) => ({ items: page === 0 || !cur ? r.items : [...cur.items, ...r.items], total: r.total, lastPageSize: r.items.length }));
     } catch (e) {
       if (id !== seq.current) return;
-      setError(e instanceof ApiError && e.isOffline ? t('Çevrimdışısınız. Fiyat ve müsaitlik için internet bağlantısı gerekir.') : e instanceof Error ? e.message : t('Oteller yüklenemedi'));
+      setError(e instanceof ApiError && e.isOffline ? t('Çevrimdışısınız. Fiyat ve müsaitlik için internet bağlantısı gerekir.') : errorText(e, t, lang, t('Oteller yüklenemedi')));
     } finally { if (id === seq.current) setLoading(false); }
   }
 
@@ -158,26 +160,26 @@ export default function Plan() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showResults && search ? (
-        <AppHeader title={planListHeading(search.city, search.area)} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party)}${roomsSubtitle(search.rooms, t)}${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
+        <AppHeader title={planListHeading(search.city, search.area, t)} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party, t)}${roomsSubtitle(search.rooms, t)}${budgetSubtitle(search.maxPrice, t)}`} onBack={() => setShowResults(false)} />
       ) : null}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={!showResults || !search ? s.homeContent : s.content} keyboardShouldPersistTaps="handled">
         {!showResults || !search ? (
           <>
-            <HomeHero greeting={homeGreeting(user as { firstName?: string } | null)} cartCount={cartItems.length} onCart={openCart}
+            <HomeHero greeting={homeGreeting(user as { firstName?: string } | null, t)} cartCount={cartItems.length} onCart={openCart}
               onLogin={user ? undefined : login}
               photo={hero?.cover ? { uri: hero.cover, credit: hero.credit } : null} />
             <View style={s.homeBody} onLayout={(e) => { bodyY.current = e.nativeEvent.layout.y; }}>
               {/* Overlaps the photo band; picking a city starts the Tatil flow with the form's when/who/budget. */}
               <PlaceField variant="hero" recentKind="hotelCity" label={t('Nereye')} placeholder={t('Tatil şehri arayın, örn. Antalya')} required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
-                onChangeText={(v) => { edit(); setCity(v); setCitySel(null); setCityError(undefined); }}
+                onChangeText={(text) => { edit(); setCity(text); setCitySel(null); setCityError(undefined); }}
                 onSelect={(sg) => { edit(); setCity(sg.title); setCitySel(sg); setCityError(undefined); void show(sg); }} />
               <ProductButtons onPick={pickProduct} />
               {featured ? <FeaturedCity city={featured} onPress={() => pickCity(featured)} /> : null}
               {/* No promo card: there is no campaign API yet (D103 1.4, no fake promotions). */}
               <View style={s.card} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
               <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{t('Tatil planla')}</Text>
-              <FieldRow icon="calendar-blank-outline" label={t('Ne zaman')} value={PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? ''} onPress={() => setSheet('when')} />
+              <FieldRow icon="calendar-blank-outline" label={t('Ne zaman')} value={t(PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? '')} onPress={() => setSheet('when')} />
               <View style={s.fieldRow}>
                 <MaterialCommunityIcons name="account-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
                 <View style={{ flex: 1 }}><Stepper label={t('Yetişkin')} value={adults} min={Math.max(PLAN_MIN_ADULTS, infantAges.length)} max={PLAN_MAX_ADULTS} onChange={(n) => {
@@ -186,24 +188,24 @@ export default function Plan() {
                   setChildAges((a) => a.slice(0, lim.children)); setInfantAges((a) => a.slice(0, lim.infants));
                 }} /></View>
               </View>
-              <Stepper label={PLAN_CHILD_LABEL} value={childAges.length} min={0} max={limits.children} onChange={(n) => { edit(); setChildAges((a) => resizeAges(a, n, NEW_CHILD_AGE)); }} />
+              <Stepper label={t(PLAN_CHILD_LABEL)} value={childAges.length} min={0} max={limits.children} onChange={(n) => { edit(); setChildAges((a) => resizeAges(a, n, NEW_CHILD_AGE)); }} />
               {childAges.map((a, i) => (
-                <Stepper key={`c${i}`} label={childAgeLabel(i)} value={a} min={2} max={17} onChange={(n) => { edit(); setChildAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
+                <Stepper key={`c${i}`} label={childAgeLabel(i, t)} value={a} min={2} max={17} onChange={(n) => { edit(); setChildAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
               ))}
-              <Stepper label={PLAN_INFANT_LABEL} value={infantAges.length} min={0} max={limits.infants} onChange={(n) => { edit(); setInfantAges((a) => resizeAges(a, n, NEW_INFANT_AGE)); }} />
+              <Stepper label={t(PLAN_INFANT_LABEL)} value={infantAges.length} min={0} max={limits.infants} onChange={(n) => { edit(); setInfantAges((a) => resizeAges(a, n, NEW_INFANT_AGE)); }} />
               {infantAges.map((a, i) => (
-                <Stepper key={`i${i}`} label={infantAgeLabel(i)} value={a} min={0} max={1} onChange={(n) => { edit(); setInfantAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
+                <Stepper key={`i${i}`} label={infantAgeLabel(i, t)} value={a} min={0} max={1} onChange={(n) => { edit(); setInfantAges((cur) => cur.map((x, j) => (j === i ? n : x))); }} />
               ))}
               <Stepper label={t('Oda')} value={rooms} min={1} max={Math.min(MAX_PLAN_ROOMS, adults)} onChange={(n) => { edit(); setRooms(n); }} />
-              <FieldRow icon="cash" label={t('Gecelik bütçe')} value={PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? ''} onPress={() => setSheet('budget')} />
+              <FieldRow icon="cash" label={t('Gecelik bütçe')} value={t(PLAN_BUDGETS.find((o) => o.key === budgetChoice)?.label ?? '')} onPress={() => setSheet('budget')} />
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title={t('Tatil planla')} onPress={() => show()} />
               <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>{t('Otel, ulaşım ve araç tek sepette')}</Text>
               </View>
               <PopularCities cards={cities} onPick={pickCity} />
             </View>
-            {sheet === 'when' ? <OptionSheet title={t('Ne zaman')} options={PLAN_WINDOWS} value={windowChoice} onPick={setWindowChoice} onClose={() => setSheet(null)} /> : null}
-            {sheet === 'budget' ? <OptionSheet title={t('Gecelik bütçe')} options={PLAN_BUDGETS} value={budgetChoice} onPick={setBudgetChoice} onClose={() => setSheet(null)} /> : null}
+            {sheet === 'when' ? <OptionSheet title={t('Ne zaman')} options={PLAN_WINDOWS.map((o) => ({ ...o, label: t(o.label) }))} value={windowChoice} onPick={setWindowChoice} onClose={() => setSheet(null)} /> : null}
+            {sheet === 'budget' ? <OptionSheet title={t('Gecelik bütçe')} options={PLAN_BUDGETS.map((o) => ({ ...o, label: t(o.label) }))} value={budgetChoice} onPick={setBudgetChoice} onClose={() => setSheet(null)} /> : null}
           </>
         ) : (
           <>
@@ -248,7 +250,7 @@ export default function Plan() {
               const more = nextRooms(search.rooms, search.adults, planPeople(search.party));
               return (
                 <View style={{ gap: space.sm }}>
-                  <Muted>{more && !search.maxPrice ? plannerNoRoomsText(search.rooms, t) : emptyText(search.maxPrice)}</Muted>
+                  <Muted>{more && !search.maxPrice ? plannerNoRoomsText(search.rooms, t) : emptyText(search.maxPrice, t)}</Muted>
                   {more ? <Button title={searchWithRoomsText(more, t)} kind="secondary" onPress={() => { void show(undefined, more); }} /> : null}
                 </View>
               );

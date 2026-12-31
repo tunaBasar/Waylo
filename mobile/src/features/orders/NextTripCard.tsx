@@ -9,6 +9,7 @@ import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useT } from '@/i18n/LanguageContext';
 import { ordersApi } from '@/features/orders/api';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
 import { NEXT_TRIP_TITLE, nextTrip, tripCountdown, tripDateLine, tripTitle, type NextTrip, type TripVertical } from '@/features/orders/nextTrip';
@@ -26,6 +27,7 @@ export function NextTripCard() {
   const router = useRouter();
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const [trip, setTrip] = useState<NextTrip<Order> | null>(null);
   const customer = !!user && (!user.role || user.role === 'CUSTOMER');
 
@@ -40,13 +42,13 @@ export function NextTripCard() {
 
   if (!customer || !trip) return null;
   const title = tripTitle(trip.item);
-  const dateLine = tripDateLine(trip);
-  const countdown = tripCountdown(trip, new Date());
+  const dateLine = tripDateLine(trip, t);
+  const countdown = tripCountdown(trip, new Date(), t);
 
   return (
     <View style={s.card} accessibilityRole="summary">
       <View style={s.head}>
-        <Text {...subHeading} style={[type.labelLg, { color: color.onSurfaceVariant, flex: 1 }]}>{NEXT_TRIP_TITLE}</Text>
+        <Text {...subHeading} style={[type.labelLg, { color: color.onSurfaceVariant, flex: 1 }]}>{t(NEXT_TRIP_TITLE)}</Text>
         <View style={s.chip}>
           <Text style={[type.labelSm, { color: color.onPrimaryContainer }]}>{countdown}</Text>
         </View>
@@ -61,7 +63,7 @@ export function NextTripCard() {
         </View>
       </View>
       <View style={s.actions}>
-        <Button title="Ayrıntılar" onPress={() => router.push(`/orders/${encodeURIComponent(trip.order.id)}` as Href)} />
+        <Button title={t('Ayrıntılar')} onPress={() => router.push(`/orders/${encodeURIComponent(trip.order.id)}` as Href)} />
         <BookingDocumentButton order={trip.order} />
       </View>
     </View>
