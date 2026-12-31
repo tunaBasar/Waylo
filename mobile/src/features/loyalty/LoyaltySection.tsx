@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { Card, Muted } from '@/components/ui';
 import { useAsync } from '@/features/useAsync';
@@ -19,7 +20,7 @@ export function LoyaltySection() {
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Puanlarım</Text>
+        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Puanlarım</Text>
         <Text style={[type.labelLg, { color: color.primary }]}>{balanceText(d.points)}</Text>
       </View>
       {d.heldPoints > 0 ? <Muted>{`${d.heldPoints.toLocaleString('tr-TR')} puan ödemesi bekleyen siparişte ayrıldı.`}</Muted> : null}

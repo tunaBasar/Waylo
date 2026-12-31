@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { Tap } from '@/components/Tap';
@@ -40,7 +41,7 @@ export function HotelPackages({ hotelId, city }: { hotelId: string; city: string
 
   return (
     <View style={s.wrap}>
-      <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>{HOTEL_PACKAGES_TITLE}</Text>
+      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{HOTEL_PACKAGES_TITLE}</Text>
       {items.map((p) => (
         <Tap key={p.id} accessibilityRole="link" accessibilityLabel={`${p.title}, ${nightsText(p.nights)}`}
           onPress={() => router.push(`/package/${encodeURIComponent(p.id)}` as Href)} style={s.card}>

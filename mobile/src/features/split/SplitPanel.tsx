@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { ApiError, type Order, type SplitShare, type SplitView } from '@/api';
 import type { Theme } from '@/theme/theme';
 import { space } from '@/theme/theme';
@@ -13,7 +14,7 @@ import { money } from '@/features/format';
 import { friendsApi, payShareSandbox, splitApi } from './api';
 import { RowButton } from './SplitUi';
 import { HostedPay } from '@/features/orders/HostedPay';
-import { deadlineText, isConsentCode, sharePreview, shareStatusText, shareTone, splitErrorMessage, splitStatusText } from './rules';
+import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitErrorMessage, splitStatusText } from './rules';
 
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? splitErrorMessage(e) : fallback);
 
@@ -41,7 +42,7 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
   const list = friends.data ?? [];
   return (
     <Card>
-      <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Hesabı bölüştür</Text>
+      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Hesabı bölüştür</Text>
       <Muted>Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir.</Muted>
       <ErrorBanner message={friends.error} />
       {!friends.loading && !friends.error && list.length === 0 ? <Muted>Henüz arkadaşınız yok. Profilden “Arkadaşlarım” sayfasına gidin.</Muted> : null}
@@ -113,14 +114,17 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
           <RowButton title="Payımı öde" disabled={busy || !online} onPress={() => run(async () => { setHostedIntent(await payShareSandbox(order.id, share.shareId)); }, 'Ödeme başarısız')} />
         ) : null}
         {!mine && payable && !codeSent ? (
-          <RowButton tone="neutral" title="Başkasının payını öde" label={`${share.displayName} payını öde`} disabled={busy || !online}
-            onPress={() => run(async () => { await splitApi.requestConsent(order.id, share.shareId); setCodeSent(true); }, 'Kod istenemedi')} />
+          <View style={s.code}>
+            <RowButton tone="neutral" title="Başkasının payını öde" label={`${share.displayName} payını öde`} disabled={busy || !online}
+              onPress={() => run(async () => { await splitApi.requestConsent(order.id, share.shareId); setCodeSent(true); }, 'Kod istenemedi')} />
+            <Muted>{PAY_OTHER_SHARE_TEXT}</Muted>
+          </View>
         ) : null}
         {isOwner && open && share.status === 'DECLINED' && !reassign ? <RowButton tone="neutral" title="Yeniden ata" label={`${share.displayName} payını yeniden ata`} onPress={() => setReassign(true)} /> : null}
       </View>
       {!mine && payable && codeSent ? (
         <View style={s.code}>
-          <Muted>{`Kod ${share.displayName} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğren.`}</Muted>
+          <Muted>{`Kod ${share.displayName} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğrenin.`}</Muted>
           <Field label="6 haneli kod" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
           <View style={s.wrap}>
             <RowButton title="Öde" label="Kodla payı öde" disabled={busy || !online || !isConsentCode(code)}
@@ -174,10 +178,11 @@ export function SplitPanel({ order, split, isOwner, onChanged }: { order: Order;
   }
   return (
     <Card>
-      <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Hesap bölüşülüyor</Text>
+      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Hesap bölüşülüyor</Text>
       <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{splitStatusText(split.status)}</Text>
       {open && order.ownerDisplayName && !isOwner ? <Muted>{`Sipariş sahibi: ${order.ownerDisplayName}`}</Muted> : null}
       {open ? <Text accessibilityLiveRegion="polite" style={[type.labelLg, { color: left ? color.onSurface : color.error }]}>{left ? `Kalan süre: ${left}` : 'Süre doldu, sipariş kısa süre içinde iptal edilir.'}</Text> : null}
+      {open ? <Muted>{SPLIT_OUTCOME_TEXT}</Muted> : null}
       {open && hasMine ? <TestBanner /> : null}
       <ErrorBanner message={msg} />
       {split.shares.map((sh) => (
@@ -192,7 +197,7 @@ export function SplitPanel({ order, split, isOwner, onChanged }: { order: Order;
           </View>
         ) : <RowButton tone="danger" title="Bölüşmeyi iptal et" disabled={busy} onPress={() => setConfirmCancel(true)} />
       ) : null}
-      {isOwner && open ? <Muted>İptal edersen sipariş iptal olur ve ödenen paylar iade edilir.</Muted> : null}
+      {isOwner && open ? <Muted>İptal ederseniz sipariş iptal olur ve ödenen paylar iade edilir.</Muted> : null}
     </Card>
   );
 }

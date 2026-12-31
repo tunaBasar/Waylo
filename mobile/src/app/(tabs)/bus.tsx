@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -269,7 +270,7 @@ function SeatPicker({ offer, search, onBar, register }: {
               ))}
             </View>
           </View>
-          <Text accessibilityRole="header" style={s.section}>{`Yolcu bilgileri (${picked.length} / ${MAX_SEATS} koltuk)`}</Text>
+          <Text {...subHeading} style={s.section}>{`Yolcu bilgileri (${picked.length} / ${MAX_SEATS} koltuk)`}</Text>
           {picked.length === 0 ? <Muted>Haritadan koltuk seçin.</Muted> : null}
           {picked.map((p, idx) => (
             <View key={p.seatNo} style={s.card}>

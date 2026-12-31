@@ -265,7 +265,7 @@ export function carTimes(stay: PlanStay): { pickupAt: Date; returnAt: Date } | n
   const a = parseIsoDate(stay.checkIn);
   const b = parseIsoDate(stay.checkOut);
   if (!a || !b) return null;
-  return { pickupAt: new Date(a.getFullYear(), a.getMonth(), a.getDate(), 12, 0), returnAt: new Date(b.getFullYear(), b.getMonth(), b.getDate(), 10, 0) };
+  return { pickupAt: new Date(a.getFullYear(), a.getMonth(), a.getDate(), 12, 0), returnAt: new Date(b.getFullYear(), b.getMonth(), b.getDate(), 12, 0) };
 }
 
 /** Moves an ISO date by n days, never before the Istanbul day of `today` (returns null then). */

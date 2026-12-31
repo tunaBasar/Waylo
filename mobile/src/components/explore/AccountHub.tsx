@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable } from '@/components/Tap';
 import { initials } from '@/components/explore/initials';
@@ -20,7 +21,7 @@ export function AccountHeaderCard({ firstName, lastName, email, verified }: { fi
         <Text style={[type.headlineMd, { color: color.onPrimaryContainer }]}>{initials(firstName, lastName)}</Text>
       </View>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text accessibilityRole="header" numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{`${firstName} ${lastName}`}</Text>
+        <Text {...subHeading} numberOfLines={2} style={[type.headlineMd, { color: color.onSurface }]}>{`${firstName} ${lastName}`}</Text>
         <Text numberOfLines={1} style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{email}</Text>
         <View style={[s.chip, { backgroundColor: verified ? color.primaryContainer : color.surfaceContainer }]}>
           <MaterialCommunityIcons name={verified ? 'check-decagram' : 'alert-circle-outline'} size={16} color={verified ? color.onPrimaryContainer : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />

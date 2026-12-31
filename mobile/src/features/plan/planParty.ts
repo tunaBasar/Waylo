@@ -61,3 +61,26 @@ export function planHotelChildAges(plan: PlanAges | null | undefined): number[] 
   const all = [...(plan?.childAges ?? []), ...(plan?.infantAges ?? [])];
   return all.filter((a) => Number.isInteger(a) && a >= 0 && a <= 17).slice(0, 10);
 }
+
+const agesParam = (v: string | string[] | undefined, min: number, max: number): number[] =>
+  (Array.isArray(v) ? v.join(',') : v ?? '').split(',').filter((x) => x.trim() !== '').map(Number)
+    .filter((a) => Number.isInteger(a) && a >= min && a <= max).slice(0, PLAN_MAX_CHILDREN);
+
+/**
+ * PERSONA-FIXES 8.2: query of a planner hotel address (login return, favourite): the whole party, children and
+ * infants as comma lists next to adults and the dates.
+ */
+export function planHotelQuery(adults: number, ages: PlanAges, dates: { checkIn?: string | null; checkOut?: string | null } = {}): string {
+  const q: Record<string, string> = { adults: String(adults) };
+  if (ages.childAges?.length) q.childAges = ages.childAges.join(',');
+  if (ages.infantAges?.length) q.infantAges = ages.infantAges.join(',');
+  if (dates.checkIn) q.checkIn = dates.checkIn;
+  if (dates.checkOut) q.checkOut = dates.checkOut;
+  return new URLSearchParams(q).toString();
+}
+
+/** The party of the hotel screen: the plan's when it has one, else the address's own (8.2). */
+export function hotelPartyAges(plan: PlanAges | null | undefined, params: { childAges?: string | string[]; infantAges?: string | string[] }): PlanAges {
+  if (plan) return { childAges: plan.childAges ?? [], infantAges: plan.infantAges ?? [] };
+  return { childAges: agesParam(params.childAges, 2, 17), infantAges: agesParam(params.infantAges, 0, 1) };
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -33,6 +34,7 @@ import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { DateField } from '@/components/DateField';
 import { addDays, isoDate, isoLocalDateTime, istanbulTodayIso, validateRentalTimes } from '@/features/dates';
 import { carErrorMessage, defaultPickup, MIN_PICKUP_LEAD_MS, PICKUP_LEAD_HINT, pickupLeadError } from '@/features/cars/lead';
+import { extraDayNote } from '@/features/cars/rentalDays';
 import { RecentSearches } from '@/components/RecentSearches';
 import { chipLabel, chipText, type CarRecent } from '@/features/recent/helpers';
 import { useRecent } from '@/features/recent/useRecent';
@@ -43,8 +45,8 @@ import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { carPrefill } from '@/features/trip/trip';
 import { TripHint } from '@/features/trip/TripHint';
 
-/** The form's own default return: 10 days ahead at 10:00. */
-const defaultReturn = () => { const d = addDays(new Date(), 10); d.setHours(10, 0, 0, 0); return d; };
+/** The form's own default return: 10 days after the pickup, at the pickup hour (8.8: whole 24-hour days). */
+const defaultReturn = (pickupAt: Date) => addDays(pickupAt, 10);
 
 /** Branch mode: pickupBranchId set. City mode (section 26, "Tüm şubeler"): pickupBranchId null, city set. */
 type Q = { city: string | null; pickupBranchId: string | null; returnBranchId: string | null; pickupAt: string; returnAt: string; driverAge: number };
@@ -77,7 +79,7 @@ export default function Cars() {
   const [pickup, setPickup] = useState<string | null>(restored?.pickupBranchId ?? null);
   const [ret, setRet] = useState<string | null>(restored?.returnBranchId ?? null);
   const [pAt, setPAt] = useState(() => restored?.pickupAt ?? defaultPickup(new Date()));
-  const [rAt, setRAt] = useState(() => restored?.returnAt ?? (restored?.pickupAt ? addDays(restored.pickupAt, 1) : defaultReturn()));
+  const [rAt, setRAt] = useState(() => restored?.returnAt ?? (restored?.pickupAt ? addDays(restored.pickupAt, 1) : defaultReturn(pAt)));
   const [age, setAge] = useState(restored?.driverAge ? String(restored.driverAge) : '25');
   const [q, setQ] = useState<Q | null>(() => queryOf(restored));
   const { writeTrip } = useTrip();
@@ -97,7 +99,8 @@ export default function Cars() {
   const clearPrefill = () => {
     edit();
     setCityText(''); setCitySel(null); setCityError(undefined); setPickup(null); setRet(null);
-    setPAt(defaultPickup(new Date())); setRAt(defaultReturn()); setFormError(null); setHoursMsg(null);
+    const p0 = defaultPickup(new Date());
+    setPAt(p0); setRAt(defaultReturn(p0)); setFormError(null); setHoursMsg(null);
   };
   // The tab screen is re-created around login and the return target is pushed after mount: apply a NEW valid return
   // state once per push (adjust-state-during-render keyed by its signature, so no loop and no override of later edits).
@@ -234,6 +237,7 @@ export default function Cars() {
           </AsyncView>
           <DateField label="Alış tarihi" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { edit(); setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
           <DateField label="Teslim tarihi" mode="datetime" value={rAt} minimumDate={pAt} onChange={(d) => { edit(); setRAt(d); }} />
+          {extraDayNote(pAt, rAt) ? <Text style={s.muted}>{extraDayNote(pAt, rAt)}</Text> : null}
           {formError ? <FieldError message={formError} /> : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
           <Field label="Sürücü yaşı" value={age} onChangeText={(v) => { edit(); setAge(v); }} keyboardType="number-pad" />
           {hoursMsg ? <FieldHint>{hoursMsg}</FieldHint> : null}
@@ -298,7 +302,7 @@ export default function Cars() {
               })}
               {unavailableList.length > 0 ? (
                 <>
-                  {list.length > 0 ? <Text accessibilityRole="header" style={s.title}>Bu tarihlerde dolu olanlar</Text> : null}
+                  {list.length > 0 ? <Text {...subHeading} style={s.title}>Bu tarihlerde dolu olanlar</Text> : null}
                   {unavailableList.map((u) => {
                     const w = freeWindow(u);
                     return (

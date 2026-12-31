@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { Image } from 'expo-image';
 import { API_URL } from '@/config';
@@ -49,7 +50,7 @@ export function PopularCities({ cards, onPick }: { cards: CityCard[]; onPick: (c
   if (cards.length === 0) return null;
   return (
     <View style={{ gap: space.md }}>
-      <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Popüler tatil şehirleri</Text>
+      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Popüler tatil şehirleri</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.strip} contentContainerStyle={s.stripContent}>
         {cards.map((c) => (
           <Pressable key={c.value} accessibilityRole="button" accessibilityLabel={`${c.title}, gecelik ${c.price}'den`} onPress={() => onPick(c)} style={s.card}>

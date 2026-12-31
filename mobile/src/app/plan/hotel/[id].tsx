@@ -2,6 +2,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { RoomGroupCard } from '@/components/RoomGroupCard';
 import { groupRooms } from '@/features/hotels/rooms';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -18,7 +19,7 @@ import { usePlan } from '@/features/plan/PlanContext';
 import { PlanSteps } from '@/components/PlanSteps';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
 import { packageRoomsFirst } from '@/features/packages/packagePlan';
-import { planHotelChildAges, planPartyText } from '@/features/plan/planParty';
+import { hotelPartyAges, planHotelChildAges, planHotelQuery, planPartyText } from '@/features/plan/planParty';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { stayBarAction } from '@/features/plan/flow';
 import {
@@ -46,7 +47,7 @@ export default function PlanHotel() {
   const s = useStyles(makeStyles);
   const { user } = useAuth();
   const { plan, setStay } = usePlan();
-  const p = useLocalSearchParams<{ id: string; adults?: string; checkIn?: string; checkOut?: string }>();
+  const p = useLocalSearchParams<{ id: string; adults?: string; checkIn?: string; checkOut?: string; childAges?: string; infantAges?: string }>();
   const paramAdults = Number(p.adults);
   const adults = plan?.adults ?? (paramAdults >= 1 && paramAdults <= PLAN_MAX_ADULTS ? paramAdults : 2);
   const [today] = useState(() => istanbulTodayIso());
@@ -56,7 +57,9 @@ export default function PlanHotel() {
   useRecordHotelView(hotel.data?.kind === 'ok' ? hotel.data.hotel : null);
   const photos = useAsync(() => hotelsApi.photos(p.id), [p.id], isOk);
   // D115: the plan's children and infants count for the room (calendar, availability and quote take childrenAges).
-  const kids = planHotelChildAges(plan);
+  // 8.2: with no plan (an address opened directly) the address carries the party.
+  const ages = hotelPartyAges(plan, { childAges: p.childAges, infantAges: p.infantAges });
+  const kids = planHotelChildAges(ages);
   const kidsKey = kids.join(',');
   const calendar = useAsync(() => hotelsApi.calendar(p.id, { from: calendarFrom, days: PLAN_CALENDAR_DAYS, adults, childrenAges: kids }), [p.id, calendarFrom, adults, kidsKey], isOk);
   const [range, setRange] = useState<StayRange>(() => {
@@ -89,9 +92,9 @@ export default function PlanHotel() {
   async function pick(roomTypeId: string, ratePlanId: string, key: string) {
     if (!stay || hotel.data?.kind !== 'ok') return;
     const h = hotel.data.hotel;
-    setStay({ hotel: { id: h.id, name: h.name, city: h.city }, checkIn: stay.checkIn, checkOut: stay.checkOut, adults });
+    setStay({ hotel: { id: h.id, name: h.name, city: h.city }, checkIn: stay.checkIn, checkOut: stay.checkOut, adults, ...ages });
     if (!user) {
-      setReturnTo(`/plan/hotel/${p.id}?${new URLSearchParams({ adults: String(adults), checkIn: stay.checkIn, checkOut: stay.checkOut })}`);
+      setReturnTo(`/plan/hotel/${p.id}?${planHotelQuery(adults, ages, stay)}`);
       router.navigate('/(auth)/login');
       return;
     }
@@ -107,7 +110,7 @@ export default function PlanHotel() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      {okHotel ? null : <AppHeader title={hotelName} subtitle={planPartyText(adults, plan ?? {})} onBack={goBack} />}
+      {okHotel ? null : <AppHeader title={hotelName} subtitle={planPartyText(adults, ages)} onBack={goBack} />}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={okHotel ? undefined : s.content} keyboardShouldPersistTaps="handled" scrollEventThrottle={100}
         onScroll={(e) => { const past = offersY.current > 0 && e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height > offersY.current + 160; if (past !== atOffers) setAtOffers(past); }}>
         {okHotel ? (
@@ -116,7 +119,7 @@ export default function PlanHotel() {
             actions={(
               <>
                 <HeroCircle><ShareHotelButton hotel={okHotel} /></HeroCircle>
-                <HeroCircle><HeartButton hotelId={okHotel.id} returnTo={`/plan/hotel/${p.id}?${new URLSearchParams({ adults: String(adults), ...(checkIn ? { checkIn } : {}), ...(checkOut ? { checkOut } : {}) })}`} /></HeroCircle>
+                <HeroCircle><HeartButton hotelId={okHotel.id} returnTo={`/plan/hotel/${p.id}?${planHotelQuery(adults, ages, { checkIn, checkOut })}`} /></HeroCircle>
               </>
             )} />
         ) : null}
@@ -132,7 +135,7 @@ export default function PlanHotel() {
           ) : (
             <>
               <FavouriteError />
-              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${adults} yetişkin`}</Text>
+              <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{planPartyText(adults, ages)}</Text>
               <FactTiles tiles={factTiles(avail.data?.offers ?? [], checkIn)} />
               <PhotoStrip hotelId={p.id} photos={photos.data ?? []} />
             </>
@@ -140,7 +143,7 @@ export default function PlanHotel() {
         </AsyncView>
         {isOk ? (
           <>
-            <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Tarihleri seçin</Text>
+            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Tarihleri seçin</Text>
             <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>
               {checkIn && !checkOut ? 'Çıkış gününe dokunun.' : 'Giriş gününe dokunun. Fiyatlar 1 gecelik en uygun fiyattır.'}
             </Text>
@@ -158,7 +161,7 @@ export default function PlanHotel() {
                         style={[s.navBtn, idx === 0 && { opacity: 0.4 }]}>
                         <MaterialCommunityIcons name="chevron-left" size={24} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
                       </Pressable>
-                      <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>{m.title}</Text>
+                      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{m.title}</Text>
                       <Pressable accessibilityRole="button" accessibilityLabel="Sonraki ay" disabled={idx >= months.length - 1} onPress={() => setMonthPick(idx + 1)}
                         style={[s.navBtn, idx >= months.length - 1 && { opacity: 0.4 }]}>
                         <MaterialCommunityIcons name="chevron-right" size={24} color={color.onSurface} accessibilityElementsHidden importantForAccessibility="no" />
@@ -187,7 +190,7 @@ export default function PlanHotel() {
             {stay ? (
               <View onLayout={(e) => { offersY.current = e.nativeEvent.layout.y; }} style={{ gap: space.md }}>
                 <ErrorBanner message={error} />
-                <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Oda teklifleri</Text>
+                <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Oda teklifleri</Text>
                 <AsyncView<Availability | null> state={avail} isEmpty={(a) => !a} emptyText="Bu tarihlerde uygun oda yok.">
                   {(a) => !a ? null : a.offers.length === 0 ? (
                     <View style={[s.card, { alignItems: 'center' }]}>

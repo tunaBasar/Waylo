@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { FlightCardBody, FlightGroupCard } from '@/components/FlightGroupCard';
 import { groupA11yText, groupOffers, seatsLeftText } from '@/features/flights/group';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter, type Href } from 'expo-router';
@@ -24,7 +25,7 @@ import { resolveCityAirports } from '@/features/plan/airports';
 import { busCityFor, busFallbackNote, ddMM, fallbackPlace, flightLegOfferHref, flightQuery, nightsBetween, noBusOnDate, NO_BUS_CITY_TEXT, NO_BUS_TEXT, shiftDate } from '@/features/plan/plan';
 import { useTrip } from '@/features/trip/TripContext';
 import { NoBusAlternatives } from '@/components/NoBusAlternatives';
-import { legTotalsText, planLegAges } from '@/features/plan/planParty';
+import { legTotalsText, planLegAges, planPartyText } from '@/features/plan/planParty';
 import { planFlightLimitNote } from '@/features/flights/passengers';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { fmtLocal } from '@/features/format';
@@ -90,10 +91,10 @@ export default function PlanTransportScreen() {
         <View style={s.card}>
           <Text style={[type.titleMd, { color: color.onSurface }]}>{stay.hotel.name}</Text>
           <Text style={[type.monoMd, { color: color.onSurfaceVariant }]}>
-            {`${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)} · ${nightsBetween(stay.checkIn, stay.checkOut)} gece · ${stay.adults} yetişkin`}
+            {`${stay.hotel.city} · ${ddMM(stay.checkIn)} - ${ddMM(stay.checkOut)} · ${nightsBetween(stay.checkIn, stay.checkOut)} gece · ${planPartyText(stay.adults, stay)}`}
           </Text>
         </View>
-        <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Ne ile yolculuk yapmak istersiniz?</Text>
+        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Ne ile yolculuk yapmak istersiniz?</Text>
         <View style={s.options}>
           {OPTIONS.map((o) => {
             const on = plan?.transport === o.key;
@@ -223,7 +224,7 @@ function FlightPart({ city, checkIn, checkOut, adults, onReturnShown }: {
           <FlightSection title="Gidiş" leg="OUT" from={from} to={dest} initialDate={checkIn} adults={adults} onCollapsed={() => { scrollPending.current = true; }} />
           {returning ? (
             <>
-              <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}
+              <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}
                 onLayout={(e) => { if (scrollPending.current) { scrollPending.current = false; onReturnShown(e.nativeEvent.layout.y); } }}>{RETURN_TITLE}</Text>
               <FlightSection title="Dönüş" leg="RETURN" from={dest} to={from} initialDate={checkOut} adults={adults} />
               <ReturnLaterLink />
@@ -266,7 +267,7 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>{`${title} · ${ddMM(date)}`}</Text>
+        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{`${title} · ${ddMM(date)}`}</Text>
         {inCart ? <Text accessibilityLabel={inCart.text} style={[type.labelLg, { color: color.success }]}>{`✓ ${inCart.text}`}</Text> : null}
       </View>
       {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} /> : null}
@@ -360,7 +361,7 @@ function BusPart({ city, checkIn, checkOut, adults, onFlights, onCars }: { city:
               <BusLeg title="Gidiş" leg="OUT" from={from} to={to} initialDate={checkIn} adults={adults} primary={!returning} onFlights={onFlights} onCars={onCars} />
               {returning ? (
                 <>
-                  <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>{RETURN_TITLE}</Text>
+                  <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{RETURN_TITLE}</Text>
                   <BusLeg title="Dönüş" leg="RETURN" from={to} to={from} initialDate={checkOut} adults={adults} primary onFlights={onFlights} onCars={onCars} />
                   <ReturnLaterLink />
                 </>

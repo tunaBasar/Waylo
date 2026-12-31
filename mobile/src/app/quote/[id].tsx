@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -135,8 +136,8 @@ export default function QuoteScreen() {
       <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.scrimWrap}>
           <Pressable style={s.scrim} accessibilityRole="button" accessibilityLabel="Kapat" onPress={() => setSheet(false)} />
-          <View style={[s.sheet, { paddingBottom: space.lg + insets.bottom }]}>
-            <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Yalnız otel rezervasyonu</Text>
+          <View style={[s.sheet, { paddingBottom: space.lg + insets.bottom }]} accessibilityViewIsModal>
+            <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Yalnız otel rezervasyonu</Text>
             {q ? (
               <View style={s.barRow}>
                 <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{`${q.roomTypeName} · ${q.nights} gece`}</Text>

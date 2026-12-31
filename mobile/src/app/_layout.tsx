@@ -10,6 +10,7 @@ import * as Linking from 'expo-linking';
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import { CartProvider } from '@/features/cart/CartContext';
 import { FavouritesProvider } from '@/features/favourites/FavouritesContext';
+import { SessionNotice, SessionScope } from '@/features/auth/SessionScope';
 import { PlanProvider } from '@/features/plan/PlanContext';
 import { TripProvider } from '@/features/trip/TripContext';
 import { ToastProvider } from '@/components/Toast';
@@ -98,11 +99,13 @@ function Shell() {
       <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
       <NetworkProvider>
         <AuthProvider>
+          <SessionScope>
           <CartProvider>
             <FavouritesProvider>
             <View style={{ flex: 1, backgroundColor: color.surface }}>
               <OfflineBanner />
               <ToastProvider>
+              <SessionNotice />
               <TripProvider>
               <PlanProvider>
                 <Routes />
@@ -112,6 +115,7 @@ function Shell() {
             </View>
             </FavouritesProvider>
           </CartProvider>
+          </SessionScope>
         </AuthProvider>
       </NetworkProvider>
     </WebFrame>

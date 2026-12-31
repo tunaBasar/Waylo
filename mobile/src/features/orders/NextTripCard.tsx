@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import type { Order } from '@/api';
@@ -45,7 +46,7 @@ export function NextTripCard() {
   return (
     <View style={s.card} accessibilityRole="summary">
       <View style={s.head}>
-        <Text accessibilityRole="header" style={[type.labelLg, { color: color.onSurfaceVariant, flex: 1 }]}>{NEXT_TRIP_TITLE}</Text>
+        <Text {...subHeading} style={[type.labelLg, { color: color.onSurfaceVariant, flex: 1 }]}>{NEXT_TRIP_TITLE}</Text>
         <View style={s.chip}>
           <Text style={[type.labelSm, { color: color.onPrimaryContainer }]}>{countdown}</Text>
         </View>

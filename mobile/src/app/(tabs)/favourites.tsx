@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter, type Href } from 'expo-router';
 import type { Hotel } from '@/api';
@@ -72,7 +73,7 @@ function FavouritesEmpty({ onExplore }: { onExplore: () => void }) {
       <View style={s.emptyIcon}>
         <MaterialCommunityIcons name="heart-outline" size={32} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
       </View>
-      <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface, textAlign: 'center' }]}>Henüz favori oteliniz yok.</Text>
+      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface, textAlign: 'center' }]}>Henüz favori oteliniz yok.</Text>
       <Text style={[type.bodyMd, { color: color.onSurfaceVariant, textAlign: 'center' }]}>Beğendiğiniz otellerin fotoğrafındaki kalbe dokunun, burada listelensin.</Text>
       <Button title="Otelleri keşfedin" onPress={onExplore} />
     </View>

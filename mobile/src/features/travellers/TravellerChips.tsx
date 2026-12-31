@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable } from '@/components/Tap';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -43,7 +44,7 @@ export function TravellerChips({ travellers, selectedId, disabledIds, onPick, a1
   if (!travellers || travellers.length === 0) return null;
   return (
     <View style={s.wrap}>
-      <Text style={s.title} accessibilityRole="header">{CHIPS_TITLE}</Text>
+      <Text style={s.title} {...subHeading}>{CHIPS_TITLE}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} keyboardShouldPersistTaps="handled">
         {travellers.map((t) => {
           const selected = t.id === selectedId;

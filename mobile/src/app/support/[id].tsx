@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { useLocalSearchParams } from 'expo-router';
 import { useAsync } from '@/features/useAsync';
 import { canClose, canReply, ROLE_LABEL, STATUS_LABEL, supportApi, supportErrorMessage, validateMessage, type SupportCase } from '@/features/support/api';
@@ -46,7 +47,7 @@ export default function SupportThread() {
       <AsyncView<SupportCase> state={state} emptyText="Talep bulunamadı.">
         {(c) => (
           <>
-            <Text accessibilityRole="header" style={[type.headlineLg, { color: color.onSurface }]}>{c.subject}</Text>
+            <Text {...subHeading} style={[type.headlineLg, { color: color.onSurface }]}>{c.subject}</Text>
             <StatusPill tone={c.status === 'CLOSED' ? 'neutral' : c.status === 'ANSWERED' ? 'success' : 'warning'} text={`Durum: ${STATUS_LABEL[c.status]}`} />
             {created === '1' ? <Hint>{expectedReplyText(new Date(c.createdAt), c.id.slice(0, 8))}</Hint> : null}
             {(c.messages ?? []).map((m) => {

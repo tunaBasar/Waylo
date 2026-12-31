@@ -7,7 +7,7 @@ import { ApiError } from '@/api';
 import { AppHeader } from '@/components/AppHeader';
 import { StatusPill } from '@/components/StatusPill';
 import { Button, ErrorBanner, Field, Screen } from '@/components/ui';
-import { DateField } from '@/components/DateField';
+import { OptionalDateField } from '@/components/OptionalDateField';
 import { Hint, Section, SuccessNote } from '@/features/account/AccountUi';
 import { addDays, isoDate } from '@/features/dates';
 import { licenceApi, type PickedPhoto } from '@/features/licence/api';
@@ -102,15 +102,16 @@ export default function LicenceScreen() {
               </Pressable>
             ))}
           </View>
-          <OptionalDate label="Doğum tarihi" value={birth} start={addDays(today, -365 * 30)} onChange={setBirth} />
-          <OptionalDate label="Veriliş tarihi" value={issue} start={today} onChange={setIssue} />
-          <OptionalDate label="Geçerlilik tarihi" value={expiry} start={addDays(today, 365 * 5)} onChange={setExpiry} />
+          <OptionalDateField label="Doğum tarihi" value={birth} start={addDays(today, -365 * 30)} onChange={setBirth} />
+          <OptionalDateField label="Veriliş tarihi" value={issue} start={today} onChange={setIssue} />
+          <OptionalDateField label="Geçerlilik tarihi" value={expiry} start={addDays(today, 365 * 5)} onChange={setExpiry} />
           <PhotoPick label="Ön yüz" photo={front} onPick={(src) => pick('front', src)} />
           <PhotoPick label="Arka yüz" photo={back} onPick={(src) => pick('back', src)} />
           <Hint>{LICENCE_KVKK_NOTE}</Hint>
           <ErrorBanner message={error} />
           {ok ? <SuccessNote text={ok} /> : null}
-          <Button title={licence ? 'Yeniden yükle' : 'Ehliyeti yükle'} disabled={busy} onPress={submit} />
+          {!birth || !issue || !expiry ? <Hint>{LICENCE_DATES_HINT}</Hint> : null}
+          <Button title={licence ? 'Yeniden yükle' : 'Ehliyeti yükle'} disabled={busy || !birth || !issue || !expiry} onPress={submit} />
         </Section>
         {licence ? (
           <Section title="Verilerim">
@@ -123,19 +124,8 @@ export default function LicenceScreen() {
   );
 }
 
-/** A date that starts empty: the first press shows the picker at a sensible start value. */
-function OptionalDate({ label, value, start, onChange }: { label: string; value: Date | null; start: Date; onChange: (d: Date) => void }) {
-  const s = useStyles(makeStyles);
-  if (value) return <DateField label={label} value={value} onChange={onChange} />;
-  return (
-    <View style={{ gap: space.xs }}>
-      <Text style={s.label}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} seç`} onPress={() => onChange(start)} style={s.pick}>
-        <Text style={s.pickText}>Tarih seçin</Text>
-      </Pressable>
-    </View>
-  );
-}
+/** 8.5: sending waits until the person chose all three dates. */
+export const LICENCE_DATES_HINT = 'Doğum, veriliş ve geçerlilik tarihlerini seçin.';
 
 function PhotoPick({ label, photo, onPick }: { label: string; photo: PickedPhoto | null; onPick: (src: 'camera' | 'library') => void }) {
   const s = useStyles(makeStyles);
@@ -161,7 +151,5 @@ const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
   chipOn: { borderWidth: 2, borderColor: color.primary, backgroundColor: color.surfaceLow },
   chipText: { ...type.labelLg, color: color.onSurface },
   chipTextOn: { color: color.primary },
-  pick: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLowest },
-  pickText: { ...type.bodyLg, color: color.onSurfaceVariant },
   preview: { width: '100%', aspectRatio: 1.6, borderRadius: radius.md, borderWidth: 1 },
 });

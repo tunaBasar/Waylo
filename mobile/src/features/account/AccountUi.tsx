@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
@@ -20,7 +21,7 @@ export function Section({ title, children }: { title?: string; children: ReactNo
   const s = useStyles(makeStyles);
   return (
     <View style={s.section}>
-      {title ? <Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text> : null}
+      {title ? <Text {...subHeading} style={s.sectionTitle}>{title}</Text> : null}
       {children}
     </View>
   );

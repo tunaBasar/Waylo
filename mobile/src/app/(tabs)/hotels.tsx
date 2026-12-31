@@ -1,6 +1,7 @@
 import { countryLabel } from '@/features/places/country';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -177,7 +178,7 @@ export default function Hotels() {
             <NextTripCard />
             <PackageShelf />
             <View style={s.card}>
-              <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Otel arayın</Text>
+              <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Otel arayın</Text>
               <PlaceField recentKind="hotelCity" label="Şehir" placeholder="Şehir yazın, örn. Ankara" required value={city} selected={citySel} error={cityError}
                 fetchSuggestions={hotelCitySuggestions}
                 onChangeText={(t) => { edit(); setCity(t); setCitySel(null); setCityError(undefined); }}
@@ -219,7 +220,7 @@ export default function Hotels() {
             <RecentSearches items={recent.items} text={(e) => chipText('hotel', e)} label={(e) => chipLabel('hotel', e)} onPick={pickRecent} onClear={recent.clear} />
             {recentHotels.length > 0 ? (
               <View style={s.recentHotels}>
-                <Text accessibilityRole="header" style={[type.labelSm, { color: color.onSurfaceVariant }]}>Son baktığınız oteller</Text>
+                <Text {...subHeading} style={[type.labelSm, { color: color.onSurfaceVariant }]}>Son baktığınız oteller</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.recentHotelsRow}>
                   {recentHotels.map((e) => (
                     <Pressable key={e.hotelId} accessibilityRole="button" accessibilityLabel={recentHotelLabel(e)} onPress={() => router.push(`/hotel/${e.hotelId}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} style={s.recentHotelCard}>
@@ -243,7 +244,7 @@ export default function Hotels() {
               </View>
             ) : !landing.error && landingItems.length > 0 ? (
               <View style={s.landing}>
-                <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Satıştaki oteller</Text>
+                <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Satıştaki oteller</Text>
                 {landingItems.map((h) => (
                   <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
                     rating={ratingChip(h.averageScore, h.reviewCount)} price={landingPriceText(h.fromPrice)} detail={LANDING_STAY_TEXT}

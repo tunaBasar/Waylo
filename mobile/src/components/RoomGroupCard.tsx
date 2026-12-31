@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { AvailableOffer } from '@/api';
 import { Button } from '@/components/ui';
@@ -14,7 +15,7 @@ export function RoomGroupCard({ group, checkIn, busy, onPick }: { group: Availab
   const { color, type } = useTheme();
   return (
     <View style={s.card}>
-      <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>{group[0].roomTypeName}</Text>
+      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{group[0].roomTypeName}</Text>
       {capacityText(group[0]) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{capacityText(group[0])}</Text> : null}
       {group.map((o) => {
         const key = `${o.roomTypeId}:${o.ratePlanId}`;

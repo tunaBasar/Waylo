@@ -124,6 +124,8 @@ function PlaceSearchModal({ label, placeholder, value, onChangeText, selected, f
           <TextInput ref={inputRef} accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={color.outline} defaultValue={value}
             onChangeText={onChangeText} autoFocus autoCorrect={false} spellCheck={false} autoComplete="off" autoCapitalize="words"
             importantForAutofill="no" returnKeyType="search" selectionColor={color.primary} style={s.input}
+            // i1 sorun 12: the earlier text is selected on open, so typing replaces it (no "AntalyaAntalya")
+            selectTextOnFocus={value.trim().length > 0}
             onSubmitEditing={() => { if (shown[0]) pick(shown[0]); }} />
           {value ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={clear} hitSlop={8} style={s.clear}>

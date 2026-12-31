@@ -1,5 +1,6 @@
 /** Booking contact and KVKK consent of a bus booking (BUS-COMPLIANCE-CONTRACT.md section 3). */
 import { StyleSheet, Switch, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { useRouter, type Href } from 'expo-router';
 import { Field, FieldError } from '@/components/ui';
@@ -15,7 +16,7 @@ export function ContactFields({ value, onChange }: { value: BusContact; onChange
   const err = contactErrors(value.phone, value.email);
   return (
     <View style={s.wrap}>
-      <Text accessibilityRole="header" style={s.title}>İletişim bilgileri</Text>
+      <Text {...subHeading} style={s.title}>İletişim bilgileri</Text>
       <Field label="Telefon" value={value.phone} keyboardType="phone-pad" autoComplete="tel" maxLength={30}
         onChangeText={(t) => onChange({ phone: t })} />
       <FieldError message={value.phone.trim() ? err.phone : null} />

@@ -1,4 +1,5 @@
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import MapView, { Marker } from 'react-native-maps';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable } from '@/components/Tap';
@@ -32,7 +33,7 @@ export function HotelLocation({ point, name, address, city }: { point: LatLon; n
   const town = [address, city].filter(Boolean).join(' · ');
   return (
     <View style={s.section} testID="hotel-location">
-      <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Konum</Text>
+      <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Konum</Text>
       {inAppMapsAvailable() ? (
       <Pressable accessibilityRole="button" accessibilityLabel={previewLabel(address, city)} onPress={open} style={s.preview}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

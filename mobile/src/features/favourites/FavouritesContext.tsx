@@ -16,18 +16,29 @@ interface FavouritesState {
 
 const Ctx = createContext<FavouritesState | null>(null);
 
-/** Loaded after login, dropped on logout or account switch (a fresh scope per user id). */
+/** Loaded after login, dropped on logout or account switch (own state reset per user id, children stay mounted). */
 export function FavouritesProvider({ children }: { children: ReactNode }) {
   const userId = useAuth().user?.id ?? null;
-  return <FavouritesScope key={userId ?? 'guest'} userId={userId}>{children}</FavouritesScope>;
-}
-
-function FavouritesScope({ userId, children }: { userId: string | null; children: ReactNode }) {
   const [ids, setIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(!!userId);
   const [error, setError] = useState<string | null>(null);
   const idsRef = useRef<string[]>([]);
   const busy = useRef(new Set<string>());
+  const userRef = useRef(userId);
+  // PERSONA-FIXES 8.1: only this provider's own state is reset on an account change, the children stay mounted.
+  const [owner, setOwner] = useState(userId);
+  if (owner !== userId) {
+    setOwner(userId);
+    setIds([]);
+    setLoading(!!userId);
+    setError(null);
+  }
+  // Refs follow outside render: the old account's list and pending toggles are dropped.
+  useEffect(() => {
+    idsRef.current = [];
+    busy.current = new Set<string>();
+    userRef.current = userId;
+  }, [userId]);
   const set = useCallback((next: string[]) => { idsRef.current = next; setIds(next); }, []);
 
   const toggle = useCallback(async (hotelId: string) => {
@@ -40,6 +51,7 @@ function FavouritesScope({ userId, children }: { userId: string | null; children
     try {
       if (adding) await favouritesApi.add(hotelId); else await favouritesApi.remove(hotelId);
     } catch (e) {
+      if (userRef.current !== userId) return; // the account changed meanwhile, its list is gone
       // roll back only this hotel, other toggles may have happened meanwhile
       set(applyFavourite(idsRef.current, hotelId, !adding));
       setError(favouriteErrorText(e as { status?: number; code?: string | null }, adding));

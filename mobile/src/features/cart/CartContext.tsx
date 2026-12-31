@@ -28,21 +28,27 @@ const Ctx = createContext<CartState | null>(null);
 
 /** Cart persisted in AsyncStorage (never tokens). Prices shown are the offers the user saw, the server re-prices at checkout. */
 export function CartProvider({ children }: { children: ReactNode }) {
-  // key: a different account gets a fresh in-memory cart, so items never carry over between accounts
   const userId = useAuth().user?.id ?? null;
-  return <CartScope key={userId ?? 'guest'} userId={userId}>{children}</CartScope>;
-}
-
-function CartScope({ userId, children }: { userId: string | null; children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [packageTag, setTag] = useState<PackageTag | null>(null);
   const [packageHotel, setPackageHotel] = useState<string | null>(null);
+  const hydrated = useRef(false);
+  // PERSONA-FIXES 8.1: a different account resets only the cart's own state, the children stay mounted
+  // (SessionScope decides whether the rest of the tree is personal and must go).
+  const [owner, setOwner] = useState(userId);
+  if (owner !== userId) {
+    setOwner(userId);
+    setItems([]);
+    setTag(null);
+    setPackageHotel(null);
+  }
   const setPackageTag = useCallback((tag: PackageTag | null, hotelName?: string | null) => {
     setTag(tag);
     setPackageHotel(tag ? hotelName ?? null : null);
   }, []);
-  const hydrated = useRef(false);
   // The cart belongs to one account: switching or leaving the account drops the in-memory items first.
+  // Declared before the load and save effects, so nothing of the old account is written under the new one.
+  useEffect(() => { hydrated.current = false; }, [userId]);
   useEffect(() => {
     let alive = true;
     loadCart(userId).then((saved) => {

@@ -1,0 +1,61 @@
+import { createElement, useState } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { Pressable } from '@/components/Tap';
+import { DateField } from '@/components/DateField';
+import { isoDate } from '@/features/dates';
+import { MIN_TOUCH, space } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
+import { useStyles } from '@/theme/ThemeContext';
+
+export const OPTIONAL_DATE_EMPTY = 'Seçin';
+
+/**
+ * PERSONA-FIXES 8.5: a date that starts empty ("Seçin"). The first tap only opens the picker at `start`; a value
+ * exists only after the person confirmed a day in it (cancel leaves it empty). Nothing is ever filled in for them.
+ */
+export function OptionalDateField({ label, value, start, onChange }: { label: string; value: Date | null; start: Date; onChange: (d: Date) => void }) {
+  const s = useStyles(makeStyles);
+  const [open, setOpen] = useState(false);
+  if (value) return <DateField label={label} value={value} onChange={onChange} />;
+  const empty = (
+    <View style={{ gap: space.xs }}>
+      <Text style={s.label}>{label}</Text>
+      <View style={s.pick}><Text style={s.pickText}>{OPTIONAL_DATE_EMPTY}</Text></View>
+    </View>
+  );
+  if (Platform.OS === 'web') {
+    return (
+      <View>
+        {empty}
+        {createElement('input', {
+          type: 'date', value: '', 'aria-label': `${label}: ${OPTIONAL_DATE_EMPTY}`,
+          style: { position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 0, padding: 0, margin: 0 },
+          onClick: (e: { currentTarget: { showPicker?: () => void } }) => { try { e.currentTarget.showPicker?.(); } catch { /* not allowed */ } },
+          onChange: (e: { target: { value: string } }) => {
+            const [y, m, d] = (e.target.value || '').split('-').map(Number);
+            if (y && m && d) onChange(new Date(y, m - 1, d));
+          },
+        })}
+      </View>
+    );
+  }
+  const handle = (e: DateTimePickerEvent, picked?: Date) => {
+    setOpen(false);
+    if (e.type === 'set' && picked) onChange(new Date(picked.getFullYear(), picked.getMonth(), picked.getDate()));
+  };
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${OPTIONAL_DATE_EMPTY}`} accessibilityHint="Tarih seçiciyi açar" onPress={() => setOpen(true)}>
+        {empty}
+      </Pressable>
+      {open ? <DateTimePicker testID={`picker-${isoDate(start)}`} value={start} mode="date" onChange={handle} /> : null}
+    </View>
+  );
+}
+
+const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
+  label: { ...type.labelSm, color: color.onSurfaceVariant },
+  pick: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.outlineVariant, backgroundColor: color.surfaceLowest },
+  pickText: { ...type.bodyLg, color: color.onSurfaceVariant },
+});

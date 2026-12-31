@@ -5,6 +5,7 @@ import { setReturnTo } from '@/features/auth/gate';
 import { FavouriteError, HeartButton } from '@/features/favourites/HeartButton';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Availability } from '@/api';
@@ -139,7 +140,7 @@ export default function HotelDetail() {
           {h.description ? <Text style={[type.bodyLg, { color: color.onSurface }]}>{h.description}</Text> : null}
 
           <View onLayout={(e) => { datesY.current = e.nativeEvent.layout.y; }} style={{ gap: space.sm }} testID="stay-dates">
-            <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Tarihler</Text>
+            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Tarihler</Text>
             {inDate && outDate ? (
               <View style={s.row}>
                 <View style={s.half}>
@@ -163,7 +164,7 @@ export default function HotelDetail() {
           </View>
 
           <ErrorBanner message={error} />
-          <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Oda teklifleri</Text>
+          <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Oda teklifleri</Text>
           <AsyncView<Availability> state={avail} isEmpty={() => false} emptyText="Bu tarihlerde uygun oda yok.">
             {(a) => a.offers.length === 0 ? (
               <View style={[s.card, { alignItems: 'center' }]}>
@@ -182,7 +183,7 @@ export default function HotelDetail() {
             </View>
           ) : null}
           <View style={s.offerFoot}>
-            <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Değerlendirmeler</Text>
+            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Değerlendirmeler</Text>
             {reviews.data && reviews.data.items.length > 0 && scoreText(h.averageScore, h.reviewCount) ? (
               <Text style={[type.monoSm, { color: color.onSurfaceVariant }]}>{`${(h.averageScore ?? 0).toFixed(1).replace('.', ',')} / 5`}</Text>
             ) : null}

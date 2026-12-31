@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { useRouter, type Href } from 'expo-router';
 import { Pressable } from '@/components/Tap';
 import { PackageCard } from '@/components/packages/PackageCard';
@@ -20,7 +21,7 @@ export function PackageShelf() {
   return (
     <View style={s.root}>
       <View style={s.head}>
-        <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface, flex: 1 }]}>{PACKAGE_SHELF_TITLE}</Text>
+        <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface, flex: 1 }]}>{PACKAGE_SHELF_TITLE}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={PACKAGE_ALL_TEXT} onPress={() => router.push('/packages' as Href)} style={s.all}>
           <Text style={[type.labelLg, { color: color.primary }]}>{PACKAGE_ALL_TEXT}</Text>
         </Pressable>

@@ -46,11 +46,12 @@ export function BottomBar({ state, emitter, navigateToTab }: BottomTabBarProps) 
   };
 
   return (
-    <View style={[s.bar, floatingBottomBar ? { marginBottom: 12 + insets.bottom, paddingBottom: space.xs } : { paddingBottom: space.xs + insets.bottom }]}>
+    <View accessibilityRole="tablist" style={[s.bar, floatingBottomBar ? { marginBottom: 12 + insets.bottom, paddingBottom: space.xs } : { paddingBottom: space.xs + insets.bottom }]}>
       {ITEMS.map((it) => {
         const on = active === it.key;
         return (
-          <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={it.label} accessibilityState={{ selected: on }} onPress={() => press(it.key)} style={s.item}>
+          // i5 sorun 8: a tab with its selected state, so the reader says which one is open
+          <Pressable key={it.key} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: on }} onPress={() => press(it.key)} style={s.item}>
             <View style={[s.iconWrap, on && s.iconWrapOn]}>
               <MaterialCommunityIcons name={on ? it.iconOn : it.icon} size={22} color={on ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
             </View>

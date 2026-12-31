@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -13,7 +14,7 @@ export function RecentSearches<T>({ items, text, label, onPick, onClear }: Props
   return (
     <View style={s.wrap}>
       <View style={s.head}>
-        <Text accessibilityRole="header" style={s.title}>Son aramalar</Text>
+        <Text {...subHeading} style={s.title}>Son aramalar</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Son aramaları temizle" onPress={onClear} style={s.clear}>
           <Text style={s.clearText}>Temizle</Text>
         </Pressable>

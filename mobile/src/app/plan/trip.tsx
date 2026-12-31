@@ -1,6 +1,7 @@
 /** Seyahat planı (PHOTO-LED-DESIGN-CONTRACT 2.3): the cart's plan items as a day-by-day timeline. No backend change. */
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Image } from 'expo-image';
 import { Stack, useRouter, type Href } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -126,7 +127,7 @@ export default function TripPlanScreen() {
           <>
             {days.map((d) => (
               <View key={d.date} style={s.day}>
-                <Text style={[type.titleMd, { color: color.onSurface }]} accessibilityRole="header">
+                <Text style={[type.titleMd, { color: color.onSurface }]} {...subHeading}>
                   {`Gün ${d.index}  `}
                   <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{d.label}</Text>
                 </Text>
@@ -136,7 +137,7 @@ export default function TripPlanScreen() {
             ))}
             {undated.length ? (
               <View style={s.day}>
-                <Text style={[type.titleMd, { color: color.onSurface }]} accessibilityRole="header">Tarihi belirtilmemiş</Text>
+                <Text style={[type.titleMd, { color: color.onSurface }]} {...subHeading}>Tarihi belirtilmemiş</Text>
                 {undated.map((r, idx) => <Row key={r.key} row={r} last={idx === undated.length - 1} />)}
               </View>
             ) : null}

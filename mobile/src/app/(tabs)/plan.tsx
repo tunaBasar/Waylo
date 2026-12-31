@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter, type Href } from 'expo-router';
@@ -33,7 +34,7 @@ import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { hotelPrefill, tripFlightAges } from '@/features/trip/trip';
-import { childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planHotelChildAges, planPartyLimits, resizeAges } from '@/features/plan/planParty';
+import { childAgeLabel, infantAgeLabel, NEW_CHILD_AGE, NEW_INFANT_AGE, PLAN_CHILD_LABEL, PLAN_INFANT_LABEL, planHotelChildAges, planHotelQuery, planPartyLimits, planPartyText, resizeAges, type PlanAges } from '@/features/plan/planParty';
 import { TripHint } from '@/features/trip/TripHint';
 import { istanbulTodayIso } from '@/features/dates';
 
@@ -43,7 +44,7 @@ const SORTS: { key: DiscoverSort; label: string }[] = [
   { key: 'stars', label: 'Yıldız' },
 ];
 
-type Search = { city: string; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[] };
+type Search = { city: string; adults: number; window: PlanWindow; maxPrice: number | null; kids: number[]; party: PlanAges };
 type Results = { items: HotelDiscoveryItem[]; total: number | null; lastPageSize: number };
 
 /**
@@ -114,7 +115,7 @@ export default function Plan() {
     // The city field sits on top of the home, scroll back so the error is seen.
     if (!picked) { setCityError('Tatil şehri seçin'); scrollRef.current?.scrollTo({ y: 0, animated: true }); return; }
     setCitySel(picked); setCity(picked.title); setCityError(undefined);
-    const q: Search = { city: picked.value, adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }) };
+    const q: Search = { city: picked.value, adults, window: planWindow(windowChoice), maxPrice: budgetMaxPrice(budgetChoice), kids: planHotelChildAges({ childAges, infantAges }), party: { childAges, infantAges } };
     startPlan(q.city, q.adults, q.window.from, q.maxPrice, { childAges, infantAges });
     writeTrip({ source: 'HOTEL', city: q.city, adults: q.adults, childAges, infantAges });
     setShowResults(true);
@@ -140,7 +141,7 @@ export default function Plan() {
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
       {showResults && search ? (
-        <AppHeader title={`${search.city} otelleri`} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${search.adults} yetişkin${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
+        <AppHeader title={`${search.city} otelleri`} subtitle={`${ddMM(search.window.from)} - ${ddMM(windowEnd(search.window))} · ${planPartyText(search.adults, search.party)}${budgetSubtitle(search.maxPrice)}`} onBack={() => setShowResults(false)} />
       ) : null}
       <ScrollView ref={scrollRef} style={s.root} contentContainerStyle={!showResults || !search ? s.homeContent : s.content} keyboardShouldPersistTaps="handled">
         {!showResults || !search ? (
@@ -158,7 +159,7 @@ export default function Plan() {
               {featured ? <FeaturedCity city={featured} onPress={() => pickCity(featured)} /> : null}
               {/* No promo card: there is no campaign API yet (D103 1.4, no fake promotions). */}
               <View style={s.card} onLayout={(e) => { formY.current = e.nativeEvent.layout.y; }}>
-              <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Tatil planla</Text>
+              <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Tatil planla</Text>
               <FieldRow icon="calendar-blank-outline" label="Ne zaman" value={PLAN_WINDOWS.find((o) => o.key === windowChoice)?.label ?? ''} onPress={() => setSheet('when')} />
               <View style={s.fieldRow}>
                 <MaterialCommunityIcons name="account-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
@@ -199,7 +200,7 @@ export default function Plan() {
                 );
               })}
             </View>
-            {items.map((h) => <DiscoverCard key={h.id} h={h} onPress={() => router.push(`/plan/hotel/${h.id}?adults=${search.adults}` as Href)} />)}
+            {items.map((h) => <DiscoverCard key={h.id} h={h} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party)}` as Href)} />)}
             <FavouriteError />
             {loading ? <ActivityIndicator accessibilityLabel="Yükleniyor" color={color.primary} style={{ padding: space.lg }} /> : null}
             {error ? (

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter, type Href } from 'expo-router';
@@ -16,6 +17,7 @@ import { CarFilterBar, ResultSummary } from '@/components/ResultFilterBar';
 import { freeWindow, unavailableNote } from '@/features/cars/unavailable';
 import { fitCarTimes, fixButtonText, hoursLine, hoursWindow, timeFix, timeText } from '@/features/cars/hours';
 import { carErrorMessage, PICKUP_LEAD_HINT, pickupLeadError } from '@/features/cars/lead';
+import { extraDayNote } from '@/features/cars/rentalDays';
 import { addDays, isoLocalDateTime, validateRentalTimes } from '@/features/dates';
 import { fold } from '@/features/places/fold';
 import { useAsync } from '@/features/useAsync';
@@ -73,7 +75,7 @@ export default function PlanCar() {
           </>
         ) : (
           <>
-            <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Araç kiralamak ister misiniz?</Text>
+            <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Araç kiralamak ister misiniz?</Text>
             <View style={s.row}>
               <View style={{ flex: 1 }}><Button title="Evet" kind={wants ? 'primary' : 'secondary'} onPress={() => setWants(true)} /></View>
               <View style={{ flex: 1 }}><Button title="Araç istemiyorum" kind="secondary" onPress={goCart} /></View>
@@ -215,6 +217,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
         <>
           <DateField label="Alış" mode="datetime" value={pAt} minimumDate={new Date()} onChange={(d) => { touched.current = true; setTimesEdited(true); setPAt(d); if (rAt <= d) setRAt(addDays(d, 1)); }} />
           <DateField label="Teslim" mode="datetime" value={rAt} minimumDate={pAt} onChange={(d) => { touched.current = true; setTimesEdited(true); setRAt(d); }} />
+          {extraDayNote(pAt, rAt) ? <FieldHint>{extraDayNote(pAt, rAt)}</FieldHint> : null}
           {formError ? null : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
           <Field label="Sürücü yaşı" value={age} onChangeText={setAge} keyboardType="number-pad" />
           <FieldError message={formError} />
@@ -278,7 +281,7 @@ function CarPart({ city, checkIn, checkOut, onAdded }: { city: string; checkIn: 
             })}
             {unavailableList.length > 0 ? (
               <>
-                {found.length > 0 ? <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde dolu olanlar</Text> : null}
+                {found.length > 0 ? <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Bu tarihlerde dolu olanlar</Text> : null}
                 {unavailableList.map((u) => {
                   const w = freeWindow(u);
                   return (

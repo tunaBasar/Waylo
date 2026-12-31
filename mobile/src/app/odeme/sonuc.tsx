@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Button, Card, Screen } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { usePaymentResult } from '@/features/orders/HostedPay';
@@ -27,7 +28,7 @@ export default function PaymentResultScreen() {
       <AppHeader title="Ödeme sonucu" onBack={() => router.replace('/orders' as Href)} />
       <Screen>
         <Card>
-          <Text accessibilityRole="header" accessibilityLiveRegion="polite"
+          <Text {...subHeading} accessibilityLiveRegion="polite"
             style={[type.titleMd, { color: result.kind === 'failed' || result.kind === 'expired' ? color.error : color.onSurface }]}>
             {orderId || intentId ? resultText(result.kind, result.failureMessage) : 'Sipariş bilgisi bulunamadı.'}
           </Text>

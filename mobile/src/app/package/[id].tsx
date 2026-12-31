@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -101,7 +102,7 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
         {cover ? <Image source={{ uri: cover }} accessibilityLabel={pkg.hotel.name} contentFit="cover" style={s.cover} /> : <PhotoFallback style={s.cover} />}
         {cover ? <CoverCredit credit={pkg.hotel.coverCredit} /> : null}
         <View style={s.cardBody}>
-          <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>{pkg.title}</Text>
+          <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>{pkg.title}</Text>
           <Text style={[type.labelSm, { color: color.onSurfaceVariant }]}>{creatorText(pkg)}</Text>
           <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${pkg.city} · ${nightsText(pkg.nights)}`}</Text>
           <Text style={[type.bodyMd, { color: color.onSurface }]}>{pkg.summary}</Text>
@@ -110,7 +111,7 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
       </View>
 
       <View style={s.card}>
-        <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>{PACKAGE_INCLUDED_TITLE}</Text>
+        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{PACKAGE_INCLUDED_TITLE}</Text>
         {includedLines(pkg).map((line) => (
           <View key={line} style={s.line}>
             <MaterialCommunityIcons name="check" size={18} color={color.primary} accessibilityElementsHidden importantForAccessibility="no" />
@@ -120,7 +121,7 @@ function Body({ pkg }: { pkg: CuratedPackage }) {
       </View>
 
       <View style={s.card}>
-        <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Tarih ve kişi</Text>
+        <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Tarih ve kişi</Text>
         {!bounds || !minDate ? <Muted>{PACKAGE_NO_DATE_TEXT}</Muted> : (
           <>
             <DateField label="Giriş tarihi" value={parseIsoDate(start ?? bounds.min) ?? minDate} minimumDate={minDate} onChange={onDate} />

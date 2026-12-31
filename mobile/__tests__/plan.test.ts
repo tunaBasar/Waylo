@@ -93,10 +93,10 @@ describe('city picks', () => {
 });
 
 describe('query builders', () => {
-  it('car times: check-in day 12:00, check-out day 10:00', () => {
+  it('car times: check-in and check-out day 12:00, whole 24-hour days (PERSONA-FIXES 8.8)', () => {
     const t = carTimes({ checkIn: '2026-12-10', checkOut: '2026-12-13' });
     expect(t?.pickupAt).toEqual(new Date(2026, 11, 10, 12, 0));
-    expect(t?.returnAt).toEqual(new Date(2026, 11, 13, 10, 0));
+    expect(t?.returnAt).toEqual(new Date(2026, 11, 13, 12, 0));
     expect(carTimes({ checkIn: 'x', checkOut: '2026-12-13' })).toBeNull();
   });
   it('shiftDate never goes before today', () => {

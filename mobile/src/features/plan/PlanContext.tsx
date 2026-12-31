@@ -34,7 +34,7 @@ interface PlanState {
   plan: Plan | null;
   startPlan(city: string, adults: number, from?: string, maxPrice?: number | null, ages?: { childAges?: number[]; infantAges?: number[] }): void;
   /** Also starts a plan in the hotel city when none is active (a hotel screen opened directly). */
-  setStay(stay: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number }): void;
+  setStay(stay: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number; childAges?: number[]; infantAges?: number[] }): void;
   setTransport(t: PlanTransport): void;
   setLeg(l: PlanLeg): void;
   setRoute(r: PlanRoute): void;
@@ -49,7 +49,7 @@ const noop = () => {};
 /** Without a provider (unit tests of single screens) there is simply no active plan. */
 const Ctx = createContext<PlanState>({ plan: null, startPlan: noop, setStay: noop, setTransport: noop, setLeg: noop, setRoute: noop, clearPlan: noop, startPackagePlan: noop, clearPackage: noop });
 
-/** In-memory only (never persisted, holds no personal data): survives the login detour, not an app restart. */
+/** In-memory only (never persisted): survives the login detour (SessionScope keeps it for guest to user), not a logout or an app restart. */
 export function PlanProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const startPlan = useCallback((city: string, adults: number, from?: string, maxPrice?: number | null, ages?: { childAges?: number[]; infantAges?: number[] }) => {
@@ -61,11 +61,15 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       ? cur : { city, adults, from, maxPrice: maxPrice ?? null, ...(childAges.length ? { childAges } : {}), ...(infantAges.length ? { infantAges } : {}) }));
   }, []);
   const { writeTrip } = useTrip();
-  const setStay = useCallback((s: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number }) => {
+  const setStay = useCallback((s: { hotel: PlanHotel; checkIn: string; checkOut: string; adults?: number; childAges?: number[]; infantAges?: number[] }) => {
     // A stay chosen in the planner also fills the search tabs afterwards (TRIP-CONTEXT-CONTRACT 3).
     writeTrip({ source: 'HOTEL', city: s.hotel.city, start: s.checkIn, end: s.checkOut, ...(s.adults ? { adults: s.adults } : {}) });
     setPlan((cur) => ({
-      ...(cur ?? { city: s.hotel.city, adults: s.adults ?? 2 }),
+      ...(cur ?? {
+        city: s.hotel.city, adults: s.adults ?? 2,
+        // 8.2: a plan started on the hotel screen keeps the party of its address
+        ...(s.childAges?.length ? { childAges: s.childAges } : {}), ...(s.infantAges?.length ? { infantAges: s.infantAges } : {}),
+      }),
       ...(s.adults ? { adults: s.adults } : {}),
       hotel: s.hotel, checkIn: s.checkIn, checkOut: s.checkOut, leg: 'OUT', route: undefined,
       // A different hotel leaves the package.

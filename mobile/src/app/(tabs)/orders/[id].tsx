@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, Linking, StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { orderSummary } from '@/features/orders/summary';
 import { Pressable } from '@/components/Tap';
@@ -214,7 +215,7 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
             </View>
             {v.payload || (v.orderItemId && freeCancel[v.orderItemId]) ? (
               <View style={s.inset}>
-                {v.payload ? <View style={s.qrBox} accessible accessibilityRole="image" accessibilityLabel="QR kod"><QRCode value={v.payload} size={180} color="black" backgroundColor="white" /></View> : null}
+                {v.payload ? <View style={s.qrBox} accessible accessibilityRole="image" accessibilityLabel={`${text} için QR kod. Girişte görevliye bu ekranı gösterin.`}><QRCode value={v.payload} size={180} color="black" backgroundColor="white" /></View> : null}
                 {v.orderItemId && freeCancel[v.orderItemId] ? <Muted>{freeCancel[v.orderItemId]}</Muted> : null}
               </View>
             ) : null}
@@ -292,7 +293,7 @@ export default function OrderDetail() {
               <Card>
                 <View style={{ alignItems: 'center', gap: space.sm }}>
                   <MaterialCommunityIcons name="check-circle" size={48} color={color.success} accessibilityElementsHidden importantForAccessibility="no" />
-                  <Text accessibilityRole="header" style={[type.titleMd, { color: color.onSurface }]}>Siparişiniz onaylandı</Text>
+                  <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Siparişiniz onaylandı</Text>
                   <Muted>{[orderSummary(o).title, orderSummary(o).count].filter(Boolean).join(' · ') || `Sipariş #${o.id.slice(0, 8)}`}</Muted>
                 </View>
                 <Button title="Ana sayfaya dön" onPress={() => router.navigate('/plan' as Href)} />

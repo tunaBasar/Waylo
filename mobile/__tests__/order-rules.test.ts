@@ -46,6 +46,11 @@ describe('hotel lead guest', () => {
 describe('canOfferCancel', () => {
   const items = [{ id: 'i1' }, { id: 'i2', cancelOutcome: 'REFUNDED' }];
   it('hidden when cancelled', () => expect(canOfferCancel({ status: 'CANCELLED', items }, [])).toBe(false));
+  it('hidden for a participant of a shared order, only the owner cancels (PERSONA-FIXES 8.7)', () => {
+    expect(canOfferCancel({ status: 'CONFIRMED', shared: true, items }, [])).toBe(false);
+    expect(canOfferCancel({ status: 'PENDING', shared: true }, null)).toBe(false);
+    expect(canOfferCancel({ status: 'CONFIRMED', shared: false, items }, [])).toBe(true);
+  });
   it('shown when no items', () => expect(canOfferCancel({ status: 'CONFIRMED' }, null)).toBe(true));
   it('shown when one item still open', () => expect(canOfferCancel({ status: 'CONFIRMED', items }, [])).toBe(true));
   it('hidden when all cancelled or used', () => {

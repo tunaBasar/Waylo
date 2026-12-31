@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, setSessionExpiredListener, type AuthData, type Profile } from '@/api';
 import { clearCart } from '@/features/cart/storage';
 import { clearRecentSearches } from '@/features/recent/storage';
@@ -32,6 +32,9 @@ interface AuthState {
   applyAuth(d: { token: string; refreshToken: string }): Promise<void>;
   /** Local sign-out without calling the server (account deleted). */
   clearSession(): Promise<void>;
+  /** PERSONA-FIXES 8.4: the signed-in session ended by itself (refresh failed); the app says so once. */
+  sessionEnded: boolean;
+  dismissSessionEnded(): void;
 }
 
 const Ctx = createContext<AuthState | null>(null);
@@ -39,13 +42,20 @@ const Ctx = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const userRef = useRef<Profile | null>(null);
+  useEffect(() => { userRef.current = user; }, [user]);
+  const dismissSessionEnded = useCallback(() => setSessionEnded(false), []);
 
   const refreshProfile = useCallback(async () => {
     setUser(await api.get<Profile>('/api/me'));
   }, []);
 
   useEffect(() => {
-    setSessionExpiredListener(() => setUser(null));
+    setSessionExpiredListener(() => {
+      if (userRef.current) setSessionEnded(true);
+      setUser(null);
+    });
     let alive = true;
     (async () => {
       try {
@@ -70,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // let the navigator commit the pop before the guard flips
       await new Promise((r) => setTimeout(r, 0));
     }
+    setSessionEnded(false);
     setUser(profile);
     void registerForPush(defaultPushDeps);
   }, []);
@@ -125,8 +136,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, loginWithGoogle, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession }),
-    [user, loading, login, loginWithGoogle, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession],
+    () => ({ user, loading, login, loginWithGoogle, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession, sessionEnded, dismissSessionEnded }),
+    [sessionEnded, dismissSessionEnded, user, loading, login, loginWithGoogle, register, logout, forgotPassword, verifyEmailCode, resendVerification, resetPassword, refreshProfile, applyAuth, clearSession],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

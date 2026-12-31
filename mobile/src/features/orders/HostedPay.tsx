@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { ApiError } from '@/api';
@@ -93,7 +94,7 @@ export function HostedPay({ orderId, createIntent, onDone, disabled }: {
   return (
     <View style={s.root}>
       {returned ? (
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite"
+        <Text {...subHeading} accessibilityLiveRegion="polite"
           style={[type.titleMd, { color: result.kind === 'failed' || result.kind === 'expired' ? color.error : color.onSurface }]}>
           {resultText(result.kind, result.failureMessage)}
         </Text>

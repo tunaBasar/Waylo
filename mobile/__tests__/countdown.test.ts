@@ -16,7 +16,11 @@ test('expired and invalid give null', () => {
   expect(formatCountdown('nope', now)).toBeNull();
   expect(secondsLeft('2026-11-27T09:00:00Z', now)).toBe(0);
 });
-test('minutes beyond 59', () => expect(formatCountdown('2026-11-27T11:05:00Z', now)).toBe('65:00'));
+test('an hour or more reads hours and minutes (PERSONA-FIXES 8.7)', () => {
+  expect(formatCountdown('2026-11-27T11:05:00Z', now)).toBe('1 sa 5 dk');
+  expect(formatCountdown('2026-11-28T09:58:35Z', now)).toBe('23 sa 58 dk');
+  expect(formatCountdown('2026-11-27T10:59:59Z', now)).toBe('59:59');
+});
 test('bottom bar mapping', () => {
   for (const r of ['flights', 'cars', 'bus']) expect(barItemForRoute(r)).toBe('home');
   expect(barItemForRoute('hotels')).toBe('explore');

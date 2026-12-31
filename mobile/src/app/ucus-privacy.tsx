@@ -1,5 +1,6 @@
 /** Flight passenger privacy notice (DUFFEL-ADAPTER-CONTRACT.md section 5), same text as the web page /ucus/yolcu-aydinlatma. */
 import { StyleSheet, Text } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { Stack } from 'expo-router';
 import { Screen } from '@/components/ui';
 import { space } from '@/theme/theme';
@@ -36,7 +37,7 @@ export default function FlightPrivacy() {
       </Text>
       {SECTIONS.map((x) => (
         <Text key={x.title} style={s.body}>
-          <Text accessibilityRole="header" style={s.title}>{`${x.title}\n`}</Text>
+          <Text {...subHeading} style={s.title}>{`${x.title}\n`}</Text>
           {x.body}
         </Text>
       ))}

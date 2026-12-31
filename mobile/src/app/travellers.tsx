@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { subHeading } from '@/components/a11y';
 import { ApiError } from '@/api';
 import { Pressable } from '@/components/Tap';
 import { AsyncView, Button } from '@/components/ui';
@@ -107,7 +108,7 @@ export default function TravellersScreen() {
     <StackScreen title={TRAVELLERS_TITLE}>
       {editing ? (
         <View style={s.card}>
-          <Text accessibilityRole="header" style={s.name}>{editing === 'new' ? ADD_TRAVELLER_TEXT : 'Yolcuyu düzenle'}</Text>
+          <Text {...subHeading} style={s.name}>{editing === 'new' ? ADD_TRAVELLER_TEXT : 'Yolcuyu düzenle'}</Text>
           <TravellerForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} busy={busy} error={formError}
             onSubmit={(i) => { void save(i); }} onCancel={() => { setEditing(null); setFormError(null); }} />
         </View>

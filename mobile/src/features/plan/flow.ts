@@ -90,7 +90,10 @@ export const stayBarAction = (offersShown: boolean): string => (offersShown ? 'O
 /** "Ankara - İzmir · 16.12.2026 09:00 - 15:30 · koltuk 3" of the latest bus item on this route, null when none. */
 export function busLegInCart(items: CartItem[], from: string, to: string): string | null {
   const route = `${from} - ${to}`;
-  const hit = [...items].reverse().find((i) => i.vertical === 'BUS' && i.label.endsWith(route));
+  // 8.6: the planner's place and the ticket's city may differ in case ("ANKARA" / "Ankara"); the outbound still counts.
+  const same = (a: string | undefined, b: string) => !!a && a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
+  const hit = [...items].reverse().find((i) => i.vertical === 'BUS'
+    && (i.label.endsWith(route) || (same(i.when?.from, from) && same(i.when?.to, to))));
   return hit ? (hit.detail ? `${route} · ${hit.detail}` : route) : null;
 }
 

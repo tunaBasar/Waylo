@@ -11,6 +11,11 @@ export function sharePreview(totalAmount: number, participantCount: number): { o
   return { owner: ownerCents / 100, each: eachCents / 100, people };
 }
 
+/** PERSONA-FIXES 8.7: what happens to an open split, shown to everyone in it. */
+export const SPLIT_OUTCOME_TEXT = '24 saat içinde herkes ödemezse sipariş iptal olur, ödenen paylar tam iade edilir.';
+/** Line under "Başkasının payını öde" (8.7). */
+export const PAY_OTHER_SHARE_TEXT = 'Arkadaşınıza giden onay koduyla onun payını siz ödersiniz.';
+
 /** Remaining time as "23 sa 59 dk" / "12 dk" / "45 sn". Null when expired or invalid. */
 export function deadlineText(until: string | null | undefined, now: number): string | null {
   if (!until) return null;
