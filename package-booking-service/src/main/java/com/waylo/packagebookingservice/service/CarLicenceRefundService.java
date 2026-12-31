@@ -25,8 +25,8 @@ import java.util.UUID;
  *   <li>{@link #enqueue} is all the listener does, so a failing refund never blocks the events behind it;</li>
  *   <li>{@link #process} takes the voucher and item locks (same order as the customer's item cancel and the pickup scan)
  *   before it reads the item, so a customer cancel at the same moment ends in one refund and one mail;</li>
- *   <li>an outage (payment-service down, 5xx, timeout) is retried with a growing pause until it works; a final business
- *   answer (4xx: already settled or refunded by staff) or nothing left to refund ends the row.</li>
+ *   <li>an outage or a fault on our side (5xx, timeout, 400/401/403/404) is retried with a growing pause until it
+ *   works; a decision (409, 422, BusinessRuleException) ends the row and is logged as an error.</li>
  * </ul>
  */
 @Service
@@ -79,12 +79,15 @@ public class CarLicenceRefundService {
             return outcome != null;
         } catch (RuntimeException e) {
             if (isFinal(e)) {
-                log.info("Licence refund of rental {} ended with a business answer: {}", rentalId, e.getMessage());
+                // the car is cancelled and this refund ended without money going back: operations must see it
+                log.error("Licence refund of rental {} (orders {}) ended with a business answer, no refund was made: {}",
+                        rentalId, orderIds(rentalId), e.getMessage());
                 tx.executeWithoutResult(s -> finish(rentalId, "FINAL_ANSWER", e.getMessage()));
                 return true;
             }
-            log.warn("Licence refund of rental {} failed, will retry: {}", rentalId, e.getMessage());
-            tx.executeWithoutResult(s -> retryLater(rentalId, e.getMessage()));
+            int attempts = tx.execute(s -> retryLater(rentalId, e.getMessage()));
+            if (attempts >= 3) log.error("Licence refund of rental {} failed {} times, will retry: {}", rentalId, attempts, e.getMessage());
+            else log.warn("Licence refund of rental {} failed, will retry: {}", rentalId, e.getMessage());
             return false;
         }
     }
@@ -114,11 +117,22 @@ public class CarLicenceRefundService {
                 + "WHERE rental_id = ?", Timestamp.from(clock.instant()), outcome, cut(error), rentalId);
     }
 
-    private void retryLater(UUID rentalId, String error) {
+    /** Returns the attempts made so far. */
+    private int retryLater(UUID rentalId, String error) {
         Integer attempts = jdbc.queryForObject("SELECT attempts FROM car_licence_refunds WHERE rental_id = ?", Integer.class, rentalId);
-        Duration pause = pause(attempts == null ? 0 : attempts);
+        int done = attempts == null ? 0 : attempts;
+        Duration pause = pause(done);
         jdbc.update("UPDATE car_licence_refunds SET attempts = attempts + 1, last_error = ?, next_attempt_at = ? WHERE rental_id = ?",
                 cut(error), Timestamp.from(clock.instant().plus(pause)), rentalId);
+        return done + 1;
+    }
+
+    private List<UUID> orderIds(UUID rentalId) {
+        try {
+            return items.findByFulfillmentRef(rentalId).stream().map(OrderItem::getOrderId).distinct().toList();
+        } catch (RuntimeException ex) {
+            return List.of();
+        }
     }
 
     /** 30 s, 1 min, 2 min, ... at most 30 min: retried until it works. */
@@ -127,12 +141,13 @@ public class CarLicenceRefundService {
         return Duration.ofSeconds(Math.min(s, MAX_PAUSE.toSeconds()));
     }
 
-    /** A 4xx answer of payment-service (or another service) is a decision, not an outage. */
+    /**
+     * Only a decision ends the work: 409 or 422 of another service, or our own BusinessRuleException. Every other answer
+     * (400, 401, 403, 404 during a deploy or a key change, 5xx, timeouts) is a fault on our side and is retried.
+     */
     static boolean isFinal(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof feign.FeignException f && f.status() >= 400 && f.status() < 500 && f.status() != 408 && f.status() != 429) {
-                return true;
-            }
+            if (t instanceof feign.FeignException f && (f.status() == 409 || f.status() == 422)) return true;
             if (t instanceof com.waylo.packagebookingservice.exception.BusinessRuleException) return true;
         }
         return false;

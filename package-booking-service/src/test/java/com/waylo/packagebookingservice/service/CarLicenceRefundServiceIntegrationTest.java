@@ -114,14 +114,37 @@ class CarLicenceRefundServiceIntegrationTest {
     }
 
     @Test
-    void businessAnswer_endsTheWork() {
+    void businessAnswer422_endsTheWork() {
         UUID rental = UUID.randomUUID(), order = UUID.randomUUID();
         car(rental, order);
         service.enqueue(rental, "LICENCE_DEADLINE");
-        doThrow(status(409)).when(orders).carrierCancelBus(eq(order), any(), any());
+        doThrow(status(422)).when(orders).carrierCancelBus(eq(order), any(), any());
         assertThat(service.process(rental)).isTrue();
         assertThat(row(rental).get("outcome")).isEqualTo("FINAL_ANSWER");
         assertThat(row(rental).get("done_at")).isNotNull();
+    }
+
+    @Test
+    void faultsOnOurSide_401_403_404_400_areRetried_andTheRefundGoesThroughLater() {
+        UUID rental = UUID.randomUUID(), order = UUID.randomUUID();
+        car(rental, order);
+        service.enqueue(rental, "LICENCE_DEADLINE");
+        doThrow(status(401)).doThrow(status(403)).doThrow(status(404)).doThrow(status(400)).doNothing()
+                .when(orders).carrierCancelBus(eq(order), any(), any());
+        for (int i = 0; i < 4; i++) {
+            assertThat(service.process(rental)).isFalse();
+            assertThat(row(rental).get("done_at")).isNull();
+        }
+        assertThat(((Number) row(rental).get("attempts")).intValue()).isEqualTo(4);
+        assertThat(service.process(rental)).isTrue();
+        assertThat(row(rental).get("outcome")).isEqualTo("DONE");
+    }
+
+    @Test
+    void conflict409_endsTheWork() {
+        assertThat(CarLicenceRefundService.isFinal(status(409))).isTrue();
+        assertThat(CarLicenceRefundService.isFinal(status(429))).isFalse();
+        assertThat(CarLicenceRefundService.isFinal(status(500))).isFalse();
     }
 
     @Test
