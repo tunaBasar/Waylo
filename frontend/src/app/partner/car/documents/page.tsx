@@ -34,13 +34,13 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
   vehicles: { id: string; name: string; plateNumber: string }[];
   onDone: (saved: boolean) => void;
 }) {
-  const toast = useToast();
   const [type, setType] = useState<DocumentType>('RENTAL_AUTHORIZATION');
   const [documentNumber, setDocumentNumber] = useState('');
   const [validUntil, setValidUntil] = useState('');
   const [vehicleId, setVehicleId] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const inFlight = useRef(false);
 
   const isOrgLevel = legalType === 'COMPANY'
@@ -58,6 +58,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
     if (!file || !documentNumber.trim() || inFlight.current) return;
     inFlight.current = true;
     setSaving(true);
+    setError('');
     try {
       await partnerCarApi.uploadDocument(organizationId, {
         file,
@@ -68,7 +69,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
       });
       onDone(true);
     } catch (err) {
-      toast.error(partnerErrorMessage(err, 'Belge yüklenemedi'));
+      setError(partnerErrorMessage(err, 'Belge yüklenemedi'));
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -109,6 +110,7 @@ function UploadForm({ organizationId, legalType, vehicles, onDone }: {
           <FileDrop label="Dosya" value={file} onChange={setFile} disabled={saving} error={!file ? 'Dosya gerekli' : null} />
         </div>
 
+        {error && <p role="alert" className="sm:col-span-2 text-sm text-error">{error}</p>}
         <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-4">
           <Button type="button" variant="ghost" onClick={() => onDone(false)}>Vazgeç</Button>
           <Button type="submit" icon="upload_file" disabled={saving || !file || !documentNumber.trim() || (needsDate && !validUntil)}>
