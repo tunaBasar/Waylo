@@ -33,6 +33,8 @@ public class AccountEventPublisher {
         if (event.email() != null) payload.put("email", event.email());
         if (event.name() != null) payload.put("name", event.name());
         if (event.token() != null) payload.put("token", event.token());
+        // DECISIONS-3112 9.3: the account's language travels with the event so the mail goes out in it
+        if (event.language() != null) payload.put("language", event.language());
         String json;
         try {
             json = objectMapper.writeValueAsString(payload);
