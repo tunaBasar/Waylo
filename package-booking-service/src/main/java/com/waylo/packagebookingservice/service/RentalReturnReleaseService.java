@@ -87,8 +87,7 @@ public class RentalReturnReleaseService {
             } catch (com.waylo.packagebookingservice.exception.PaymentUnavailableException e) {
                 int http = httpStatusOf(e);
                 if (http != 409) {
-                    // 400/401/403/404 are a fault on our side (token, deploy): retried like an outage, but loudly
-                    if (http >= 400 && http < 500) log.error("Car item {} release refused with HTTP {}, retried", item.getId(), http);
+                    // 400/401/403/404 are a fault on our side (token, deploy): retried with a pause, logged as error by releaseDue
                     throw e;
                 }
                 block(item, "PAYMENT_CONFLICT");
@@ -139,17 +138,44 @@ public class RentalReturnReleaseService {
         if (n > 0) log.info("Car return release job released {} item(s)", n);
     }
 
-    /** Returns how many items were released in this run; stops at the first outage (payment unreachable, 5xx, timeout). */
+    /**
+     * Returns how many items were released in this run. A 4xx of one item (a fault on our side, e.g. its escrow item is
+     * missing) pauses only that item, growing from 30 s to 30 min, and the run goes on; payment unreachable or a 5xx stops
+     * the run. The pause is kept in memory (a restart retries at once): no migration number was free for this lane.
+     */
     public int releaseDue() {
         int n = 0;
+        Instant now = clock.instant();
         for (UUID id : items.findReleaseDue()) {
+            Pause p = paused.get(id);
+            if (p != null && p.until().isAfter(now)) continue;
             try {
                 if (release(id)) n++;
+                paused.remove(id);
             } catch (RuntimeException e) {
+                int http = httpStatusOf(e);
+                if (http >= 400 && http < 500) {
+                    int attempts = p == null ? 1 : p.attempts() + 1;
+                    paused.put(id, new Pause(attempts, now.plus(pause(attempts - 1))));
+                    log.error("Car return release of item {} refused with HTTP {} ({} times), next try later", id, http, attempts);
+                    continue;
+                }
                 log.warn("Car return release of item {} failed, will retry: {}", id, e.getMessage());
                 break;
             }
         }
         return n;
+    }
+
+    private record Pause(int attempts, Instant until) { }
+
+    private final java.util.Map<UUID, Pause> paused = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static final java.time.Duration MAX_PAUSE = java.time.Duration.ofMinutes(30);
+
+    /** Same growth as CarLicenceRefundService: 30 s, 1 min, 2 min ... at most 30 min. */
+    static java.time.Duration pause(int attempts) {
+        long s = 30L << Math.min(attempts, 10);
+        return java.time.Duration.ofSeconds(Math.min(s, MAX_PAUSE.toSeconds()));
     }
 }

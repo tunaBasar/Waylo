@@ -144,12 +144,52 @@ class RentalReturnReleaseServiceTest {
         when(payment.release(item.getId()))
                 .thenThrow(new com.waylo.packagebookingservice.exception.PaymentUnavailableException("Payment service returned HTTP 404"));
         assertThat(service.releaseDue()).isZero();
-        assertThat(item.getReturnReleaseBlocked()).isNull(); // our fault (deploy, key): tried again next run
+        assertThat(item.getReturnReleaseBlocked()).isNull(); // our fault (deploy, key): tried again after a pause
+        service = new RentalReturnReleaseService(items, orders, payment, events, txm, clock); // pause over
         doThrow(new com.waylo.packagebookingservice.exception.PaymentUnavailableException("Payment service returned HTTP 409"))
                 .when(payment).release(item.getId());
         assertThat(service.releaseDue()).isZero();
         assertThat(item.getReturnReleaseBlocked()).isEqualTo("PAYMENT_CONFLICT");
         verifyNoInteractions(events);
+    }
+
+    @Test
+    void a404ItemFirstDoesNotBlockTheNextOneAndPausesGrowing() {
+        OrderItem healthy = new OrderItem();
+        healthy.setId(UUID.randomUUID());
+        healthy.setOrderId(item.getOrderId());
+        healthy.setVertical(OrderItemVertical.CAR);
+        healthy.setUnitAmount(new BigDecimal("1000.00"));
+        healthy.setQuantity(1);
+        healthy.setCurrency("TRY");
+        healthy.setPickedUpAt(item.getPickedUpAt());
+        healthy.setReturnRecordedAt(clock.instant());
+        item.setReturnRecordedAt(clock.instant());
+        when(items.findByIdForUpdate(healthy.getId())).thenReturn(Optional.of(healthy));
+        when(items.findReleaseDue()).thenReturn(List.of(item.getId(), healthy.getId()));
+        when(payment.release(item.getId()))
+                .thenThrow(new com.waylo.packagebookingservice.exception.PaymentUnavailableException("Payment service returned HTTP 404"));
+
+        assertThat(service.releaseDue()).isEqualTo(1);
+        assertThat(healthy.getReturnReleasedAt()).isNotNull();
+        assertThat(item.getReturnReleaseBlocked()).isNull();
+        service.releaseDue(); // still paused: no second call this minute
+        verify(payment, times(1)).release(item.getId());
+        assertThat(RentalReturnReleaseService.pause(0)).hasSeconds(30);
+        assertThat(RentalReturnReleaseService.pause(3)).hasSeconds(240);
+        assertThat(RentalReturnReleaseService.pause(20)).hasMinutes(30);
+    }
+
+    @Test
+    void a5xxStopsTheRun() {
+        OrderItem second = new OrderItem();
+        second.setId(UUID.randomUUID());
+        item.setReturnRecordedAt(clock.instant());
+        when(items.findReleaseDue()).thenReturn(List.of(item.getId(), second.getId()));
+        when(payment.release(item.getId()))
+                .thenThrow(new com.waylo.packagebookingservice.exception.PaymentUnavailableException("Payment service returned HTTP 503"));
+        assertThat(service.releaseDue()).isZero();
+        verify(items, never()).findByIdForUpdate(second.getId());
     }
 
     @Test
