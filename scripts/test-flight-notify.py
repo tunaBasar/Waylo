@@ -84,7 +84,7 @@ def main():
     row = ''
     for _ in range(30):
         row = psql('notification_db', f"SELECT status||'|'||booking_id||'|'||recipient FROM notifications "
-                                      f"WHERE customer_id = '{customer_id}' AND subject LIKE 'Ucusunuz%'")
+                                      f"WHERE customer_id = '{customer_id}' AND subject LIKE 'U_u_unuz%'")
         if row:
             break
         time.sleep(1)
