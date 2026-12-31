@@ -85,7 +85,7 @@ export default function Hotels() {
   const setAmenities = (codes: string[]) => router.setParams({ amenities: amenityParam(codes) || undefined });
   const state = useAsync(() => (query ? hotelsApi.search(query, searchCity, parseAmenityParam(amenityKey)) : Promise.resolve([] as Hotel[])), [query, searchCity, amenityKey], query !== null);
 
-  const landing = useAsync(() => discoverHotels(LANDING_QUERY), []);
+  const landing = useAsync(() => discoverHotels({ ...LANDING_QUERY, amenities: parseAmenityParam(amenityKey) }), [amenityKey]);
   const landingItems = landing.data?.items ?? [];
   const recent = useRecent('hotel');
   const recentHotels = useRecentHotels();
@@ -250,6 +250,12 @@ export default function Hotels() {
                 </ScrollView>
               </View>
             ) : null}
+            {!landing.loading && !landing.error && (landingItems.length > 0 || amenities.length > 0) ? (
+              <AmenityFilterButton value={amenities} onChange={setAmenities} />
+            ) : null}
+            {!landing.loading && !landing.error && landingItems.length === 0 && amenities.length > 0 ? (
+              <AmenityEmpty onClear={() => setAmenities([])} />
+            ) : null}
             {landing.loading ? (
               <View accessible accessibilityLabel="Satıştaki oteller yükleniyor" style={s.landing}>
                 <HotelPhotoCardSkeleton />
@@ -262,7 +268,7 @@ export default function Hotels() {
                   <HotelPhotoCard key={h.id} hotelId={h.id} cover={hotelCoverUrl(API_URL, h)} coverCredit={h.coverCredit} name={h.name} place={h.city} starRating={h.starRating}
                     rating={ratingChip(h.averageScore, h.reviewCount)} price={landingPriceText(h.fromPrice)} detail={LANDING_STAY_TEXT}
                     accessibilityLabel={landingCardLabel(h)} returnTo="/hotels"
-                    onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}`)} />
+                    onPress={() => router.push(`/hotel/${h.id}?${stayQueryString({ checkIn: isoDate(checkIn), checkOut: isoDate(checkOut), rooms, adults, childrenAges: ages })}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)} />
                 ))}
                 <FavouriteError />
               </View>
