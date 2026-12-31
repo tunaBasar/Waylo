@@ -1,5 +1,6 @@
 'use client';
 
+import { sortRoomTypes } from '@/lib/room-type-order';
 import { DateField } from '@/components/calendar/DateField';
 
 /**
@@ -130,7 +131,7 @@ export default function AutomationPage() {
       const [rt, rp, ov, cur] = await Promise.all([
         partnerApi.roomTypes(hid), partnerApi.ratePlans(hid), partnerApi.automation(hid), partnerApi.rateCurrency(hid),
       ]);
-      const types = (rt.data ?? []).filter(r => r.status === 'ACTIVE');
+      const types = sortRoomTypes((rt.data ?? []).filter(r => r.status === 'ACTIVE'));
       setRoomTypes(types);
       setRatePlans((rp.data ?? []).filter(p => p.status === 'ACTIVE'));
       setOverview(ov.data ?? { inventoryRules: [], rateRules: [], coverage: [] });

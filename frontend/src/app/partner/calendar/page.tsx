@@ -8,6 +8,7 @@
  * locally and sent as two batch requests (inventory, then rates) when the user presses Kaydet.
  * The backend returns no row for days that were never set, so those cells start empty.
  */
+import { sortRoomTypes } from '@/lib/room-type-order';
 import { AMOUNT_ERROR, parseTrAmount } from '@/lib/amount';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
@@ -222,7 +223,7 @@ export default function CalendarPage() {
         partnerApi.ratePlans(hid),
         partnerApi.rateCurrency(hid),
       ]);
-      const types = (rt.data ?? []).filter(r => r.status === 'ACTIVE');
+      const types = sortRoomTypes((rt.data ?? []).filter(r => r.status === 'ACTIVE'));
       setRoomTypes(types);
       setRatePlans(rp.data ?? []);
       setRoomTypeId(prev => (types.some(t => t.id === prev) ? prev : types[0]?.id ?? null));
