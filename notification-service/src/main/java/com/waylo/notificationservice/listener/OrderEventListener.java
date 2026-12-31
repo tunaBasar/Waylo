@@ -313,7 +313,16 @@ public class OrderEventListener {
             if (p == null || p.name() == null || p.name().isBlank()) continue;
             if (sb.length() > 0) sb.append(", ");
             sb.append(p.name().trim());
-            if (p.seat() != null && !p.seat().isBlank()) sb.append(" (").append(t.t("koltuk {seat}", "seat", p.seat().trim())).append(")");
+            boolean seat = p.seat() != null && !p.seat().isBlank();
+            boolean guardian = p.guardian() != null && !p.guardian().isBlank();
+            if (seat || guardian) {
+                sb.append(" (");
+                if (seat) sb.append(t.t("koltuk {seat}", "seat", p.seat().trim()));
+                if (seat && guardian) sb.append(", ");
+                // DECISIONS-3112 3.1: a minor travels with a guardian, the ticket mail names them
+                if (guardian) sb.append(t.t("veli {name}", "name", p.guardian().trim()));
+                sb.append(")");
+            }
         }
         if (sb.length() == 0) return null;
         return "HOTEL".equals(i.vertical()) ? t.t("Misafir: {names}", "names", sb)

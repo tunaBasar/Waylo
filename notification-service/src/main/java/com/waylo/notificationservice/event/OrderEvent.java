@@ -74,7 +74,10 @@ public class OrderEvent extends BaseEvent {
 
     /** ORDER_PAID passenger or lead guest: name and seat only (PERSONA-FIXES 6.4). */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Passenger(String name, String seat) {
+    public record Passenger(String name, String seat, String guardian) {
+        public Passenger(String name, String seat) {
+            this(name, seat, null);
+        }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

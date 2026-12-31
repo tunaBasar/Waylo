@@ -163,5 +163,6 @@
   "Tur rezervasyonunuz iptal edildi": "Your tour booking was cancelled",
   "Katılımcı: {names}": "Travellers: {names}",
   "Bu uçuşu {name} gerçekleştirir, Waylo satışa aracılık eder.": "This flight is operated by {name}. Waylo acts as the intermediary for the sale.",
-  "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale."
+  "Bu uçuşu {name} gerçekleştirir. Bileti havayolu düzenler, Waylo satışa aracılık eder.": "This flight is operated by {name}. The airline issues the ticket, Waylo acts as the intermediary for the sale.",
+  "veli {name}": "guardian {name}"
 }

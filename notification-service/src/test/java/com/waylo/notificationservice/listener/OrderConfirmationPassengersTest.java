@@ -31,6 +31,13 @@ class OrderConfirmationPassengersTest {
     }
 
     @Test
+    void minorBusPassengerNamesTheGuardianWithoutPhone() {
+        String body = OrderEventListener.confirmationBody(paid(bus(
+                List.of(new OrderEvent.Passenger("Zeynep Kaya", "7", "Ayşe Kaya")), "AB12CD34", null)), "https://waylo.test", Map.of());
+        assertThat(body).contains("  Yolcu: Zeynep Kaya (koltuk 7, veli Ayşe Kaya)");
+    }
+
+    @Test
     void busItemShowsPassengersSeatsPnrCancellationAndSeller() {
         String body = OrderEventListener.confirmationBody(paid(bus(
                 List.of(new OrderEvent.Passenger("Ada Yılmaz", "12"), new OrderEvent.Passenger("Can Demir", "14")),

@@ -247,7 +247,13 @@ public class OrderServiceImpl implements OrderService {
         tools.jackson.databind.node.ArrayNode out = PASSENGERS_MAPPER.createArrayNode();
         for (BusHoldClient.Passenger p : passengers) {
             if (p == null || p.name() == null || p.name().isBlank()) continue;
-            out.addObject().put("name", p.name().trim()).put("seat", String.valueOf(p.seatNo()));
+            tools.jackson.databind.node.ObjectNode o = out.addObject().put("name", p.name().trim()).put("seat", String.valueOf(p.seatNo()));
+            // DECISIONS-3112 3.1: the guardian's name (never the phone) for the ticket mail; a seat guardian by its passenger name
+            String guardian = p.guardianName() != null && !p.guardianName().isBlank() ? p.guardianName().trim()
+                    : p.guardianSeatNo() == null ? null : passengers.stream()
+                        .filter(g -> g != null && p.guardianSeatNo().equals(g.seatNo()) && g.name() != null)
+                        .map(g -> g.name().trim()).findFirst().orElse(null);
+            if (guardian != null) o.put("guardian", guardian);
         }
         return out.isEmpty() ? null : PASSENGERS_MAPPER.writeValueAsString(out);
     }
@@ -1804,7 +1810,8 @@ public class OrderServiceImpl implements OrderService {
                         p.path("seats").forEach(s -> seats.add(s.asString()));
                         seat = String.join(", ", seats);
                     }
-                    if (!name.isBlank()) out.add(new OrderPaidEvent.Passenger(name.trim(), seat));
+                    String guardian = p.path("guardian").isString() ? p.path("guardian").asString() : null;
+                    if (!name.isBlank()) out.add(new OrderPaidEvent.Passenger(name.trim(), seat, guardian));
                 }
             } catch (RuntimeException e) {
                 out.clear();

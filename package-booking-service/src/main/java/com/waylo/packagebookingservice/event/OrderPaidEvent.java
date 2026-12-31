@@ -66,8 +66,14 @@ public class OrderPaidEvent extends BaseEvent {
         }
     }
 
-    /** A passenger or the lead guest of an item: name and seat only (KVKK, PERSONA-FIXES 6.4). seat null when none. */
-    public record Passenger(String name, String seat) {
+    /**
+     * A passenger or the lead guest of an item: name and seat (KVKK, PERSONA-FIXES 6.4), seat null when none; guardian:
+     * the guardian's name of a minor bus passenger (DECISIONS-3112 3.1), never the phone, null otherwise.
+     */
+    public record Passenger(String name, String seat, String guardian) {
+        public Passenger(String name, String seat) {
+            this(name, seat, null);
+        }
     }
 
     /** Tax inside the paid price of an item (type KDV or KONAKLAMA_VERGISI), for the confirmation e-mail. */

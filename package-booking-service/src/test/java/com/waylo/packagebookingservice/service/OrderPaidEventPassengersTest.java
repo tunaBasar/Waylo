@@ -41,6 +41,22 @@ class OrderPaidEventPassengersTest {
     }
 
     @Test
+    void minorBusPassengerCarriesTheGuardianNameNeverThePhone() {
+        java.time.LocalDate adult = java.time.LocalDate.of(1990, 1, 1), minor = java.time.LocalDate.of(2010, 6, 1);
+        String json = OrderServiceImpl.busPassengersJson(List.of(
+                new BusHoldClient.Passenger(7, "Zeynep Kaya", "F", "TCKN", "10000000146", "TR", false, minor, "Ayşe Kaya", "05321112233", null),
+                new BusHoldClient.Passenger(3, "Mert Kaya", "M", "TCKN", "10000000078", "TR", false, adult, null, null, null),
+                new BusHoldClient.Passenger(4, "Can Kaya", "M", "TCKN", "10000000210", "TR", false, minor, null, "05321112233", 3)));
+        assertThat(json).doesNotContain("05321112233");
+        OrderItem i = busItem(UUID.randomUUID());
+        i.setBusPassengersJson(json);
+        assertThat(OrderServiceImpl.eventItem(i).passengers()).containsExactly(
+                new OrderPaidEvent.Passenger("Zeynep Kaya", "7", "Ayşe Kaya"),
+                new OrderPaidEvent.Passenger("Mert Kaya", "3"),
+                new OrderPaidEvent.Passenger("Can Kaya", "4", "Mert Kaya"));
+    }
+
+    @Test
     void busEventItemCarriesPassengersPnrAndCancellationLine() {
         UUID hold = UUID.fromString("ab12cd34-0000-4000-8000-000000000001");
         OrderItem i = busItem(hold);
