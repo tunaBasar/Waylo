@@ -2,6 +2,7 @@
  * DECISIONS-3112 section 1: car return (company records it, the money opens then). Pure helpers, no React, no transport,
  * so node --test can load it. Twin of mobile/src/features/orders/car-return.ts (same names and behaviour).
  */
+import { trT, type TFn } from './i18n';
 
 export type ReturnPhase = 'TO_PICK_UP' | 'ON_RENT' | 'RETURN_PENDING' | 'COMPLETED' | 'CANCELLED';
 export type ReturnCondition = 'NO_DAMAGE' | 'DAMAGE';
@@ -102,10 +103,25 @@ export function carEarningLabel(vertical: string | null | undefined, escrowState
 
 const FUEL_STEPS = ['Boş', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'Dolu'];
 
-/** Fuel in eighths: "Boş", "1/8", "1/4" ... "7/8", "Dolu". */
-export function fuelLabel(eighths: number | null | undefined): string {
+/** Fuel in eighths: "Boş", "1/8", "1/4" ... "7/8", "Dolu" (Boş and Dolu through t for the customer). */
+export function fuelLabel(eighths: number | null | undefined, t: TFn = trT): string {
   if (eighths == null || !Number.isInteger(eighths) || eighths < 0 || eighths > 8) return '';
+  if (eighths === 0) return t('Boş');
+  if (eighths === 8) {
+    // "Dolu" is "Booked" elsewhere in the dictionary; the tank has its own key, the Turkish button stays "Dolu"
+    const full = t('Depo dolu');
+    return full === 'Depo dolu' ? 'Dolu' : full;
+  }
   return FUEL_STEPS[eighths];
+}
+
+/** Customer texts of the record (DECISIONS-3112 9): condition and charge type through t, Turkish unchanged. */
+export function conditionText(c: ReturnCondition, t: TFn = trT): string {
+  return t(CONDITION_LABEL[c]);
+}
+
+export function chargeText(type: ChargeType, t: TFn = trT): string {
+  return t(CHARGE_LABEL[type]);
 }
 
 /** Driven km and the km over the allowance; null when an odometer value is missing. */

@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ApiError } from '@/lib/api';
 import { OBJECTION_TOPIC, type ReturnDetail } from '@/lib/car-return';
 import { carReturnApi } from '@/lib/car-return-api';
 import { supportApi } from '@/lib/support';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
 import { ReturnRecordView } from '@/components/car/ReturnRecordView';
+import { useT } from '@/lib/i18n-context';
 
 /**
  * DECISIONS-3112 1.5: on the customer's order, a picked up car shows its return record with the photos and an "İtiraz et"
@@ -22,6 +22,7 @@ export function CarReturnPanel({ orderId, itemId }: { orderId: string; itemId: s
   const [busy, setBusy] = useState(false);
   const [caseId, setCaseId] = useState<string | null>(null);
   const { error, attempt, setError } = useFormError();
+  const { t, locale } = useT();
 
   useEffect(() => {
     let alive = true;
@@ -37,20 +38,20 @@ export function CarReturnPanel({ orderId, itemId }: { orderId: string; itemId: s
 
   if (!rentalId) return null;
   if (!detail?.current) {
-    return <p className="text-sm text-on-surface-variant" data-testid="car-picked-up">Araç teslim alındı. Dönüşte firma iade kaydını girer.</p>;
+    return <p className="text-sm text-on-surface-variant" data-testid="car-picked-up">{t('Araç teslim alındı. Dönüşte firma iade kaydını girer.')}</p>;
   }
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) { setError('İtirazınızı kısaca yazın.'); return; }
+    if (!message.trim()) { setError(t('İtirazınızı kısaca yazın.')); return; }
     setBusy(true);
     setError(null);
     try {
       const c = await supportApi.open({ orderId, orderItemId: itemId, subject: OBJECTION_TOPIC, message: message.trim() });
       setCaseId(c.data.id);
       setOpen(false);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Gönderilemedi. Yeniden deneyin.');
+    } catch {
+      setError(t('Gönderilemedi. Yeniden deneyin.'));
     } finally {
       setBusy(false);
     }
@@ -58,37 +59,37 @@ export function CarReturnPanel({ orderId, itemId }: { orderId: string; itemId: s
 
   return (
     <div className="space-y-2 rounded-xl border border-outline-variant p-3" data-testid="car-return-record">
-      <p className="font-semibold text-on-surface">Araç iade kaydı</p>
-      <ReturnRecordView record={detail.current} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} />
+      <p className="font-semibold text-on-surface">{t('Araç iade kaydı')}</p>
+      <ReturnRecordView record={detail.current} loadPhoto={p => carReturnApi.customerPhoto(rentalId, p)} t={t} locale={locale} />
       {caseId ? (
         <p role="status" className="text-sm">
-          İtirazınız alındı. <Link href={`/support/${encodeURIComponent(caseId)}`} className="font-semibold text-primary underline">Talebi görüntüle</Link>
+          {t('İtirazınız alındı.')} <Link href={`/support/${encodeURIComponent(caseId)}`} className="font-semibold text-primary underline">{t('Talebi görüntüle')}</Link>
         </p>
       ) : open ? (
         <form onSubmit={send} noValidate className="space-y-2">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-on-surface-variant">İtirazınız</span>
+            <span className="text-xs font-medium text-on-surface-variant">{t('İtirazınız')}</span>
             <textarea value={message} onChange={e => setMessage(e.target.value)} rows={3} maxLength={2000}
               className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-2 text-sm"
               {...fieldErrorProps('car-objection-error', error)} />
           </label>
           <FormError id="car-objection-error" message={error} attempt={attempt} />
-          <p className="text-xs text-on-surface-variant">İtirazınız firmaya ve Waylo operasyon ekibine iletilir.</p>
+          <p className="text-xs text-on-surface-variant">{t('İtirazınız firmaya ve Waylo operasyon ekibine iletilir.')}</p>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={busy}
               className="min-h-11 rounded-2xl bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover active:bg-primary-pressed disabled:opacity-60">
-              {busy ? 'Gönderiliyor...' : 'İtirazı gönder'}
+              {busy ? t('Gönderiliyor...') : t('İtirazı gönder')}
             </button>
             <button type="button" onClick={() => setOpen(false)}
               className="min-h-11 rounded-2xl border border-outline-variant px-4 text-sm font-semibold text-primary hover:bg-surface-container-low active:bg-surface-container">
-              Vazgeç
+              {t('Vazgeç')}
             </button>
           </div>
         </form>
       ) : (
         <button type="button" onClick={() => setOpen(true)}
           className="min-h-11 rounded-2xl border border-outline-variant px-4 text-sm font-semibold text-primary hover:bg-surface-container-low active:bg-surface-container">
-          İtiraz et
+          {t('İtiraz et')}
         </button>
       )}
     </div>

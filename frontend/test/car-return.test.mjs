@@ -2,16 +2,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { loadLib } from './_i18n.mjs';
 
-const source = await readFile(new URL('../src/lib/car-return.ts', import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-const r = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const r = await loadLib('car-return.ts');
 
 const now = new Date('2027-03-10T12:00:00Z');
 const base = { returnedAt: '2027-03-10T11:30:00Z', condition: 'NO_DAMAGE', note: '', photoCount: 0, pickupOdometer: '', returnOdometer: '', charges: [] };
 
 test('fuel steps in eighths', () => {
-  assert.deepEqual([0, 1, 2, 4, 6, 8].map(r.fuelLabel), ['Boş', '1/8', '1/4', '1/2', '3/4', 'Dolu']);
+  assert.deepEqual([0, 1, 2, 4, 6, 8].map(n => r.fuelLabel(n)), ['Boş', '1/8', '1/4', '1/2', '3/4', 'Dolu']);
   assert.equal(r.fuelLabel(9), '');
   assert.equal(r.fuelLabel(null), '');
 });
@@ -59,4 +58,23 @@ test('tabs, labels and the 24 hour correction window', () => {
   assert.equal(r.correctable({ current: { correctableUntil: '2027-03-10T11:00:00Z' } }, now), false);
   assert.equal(r.correctable(null, now), false);
   assert.equal(r.returnErrorText('RENTAL_PICKED_UP'), 'Araç teslim alındı, kiralama iptal edilemez.');
+});
+
+test('English: the customer texts of the return record (DECISIONS-3112-CONTRACT 9)', async () => {
+  const { translate } = await loadLib('i18n.ts');
+  const en = JSON.parse(await readFile(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  const t = (s, v) => translate(en, 'en', s, v);
+  assert.equal(r.conditionText('DAMAGE', t), 'Damaged');
+  assert.equal(r.conditionText('NO_DAMAGE', t), 'No damage');
+  assert.equal(r.chargeText('KM', t), 'Extra kilometres');
+  assert.equal(r.fuelLabel(8, t), 'Full tank');
+  assert.equal(r.fuelLabel(8), 'Dolu');
+  assert.equal(r.fuelLabel(3, t), '3/8');
+  assert.equal(t(r.CHARGES_NOTICE), 'Waylo does not collect these amounts. The company deducts them from your deposit.');
+  for (const k of ['Araç iade kaydı', 'İtiraz et', 'İtirazı gönder', 'İtirazınız alındı.', 'Araç teslim alındı. Dönüşte firma iade kaydını girer.']) {
+    assert.ok(en[k], k);
+  }
+  // Turkish unchanged
+  assert.equal(r.conditionText('DAMAGE'), 'Hasarlı');
+  assert.equal(r.fuelLabel(0), 'Boş');
 });
