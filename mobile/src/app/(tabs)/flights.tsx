@@ -24,7 +24,8 @@ import { fmtLocal, platformPolicyText } from '@/features/format';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { FareStrip } from '@/components/FareStrip';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
-import { clampAdults, MAX_FLIGHT_PASSENGERS, totalsText } from '@/features/flights/passengers';
+import { clampAdults, MAX_FLIGHT_PASSENGERS, priceNoteText, totalsText } from '@/features/flights/passengers';
+import { effectiveFee } from '@/features/flights/serviceFee';
 import { bothInCartText, clampReturn, legTitle, returnDateError, type TripMode } from '@/features/flights/roundTrip';
 import { legInCart, offerInCart } from '@/features/plan/legCart';
 import { PassengerPartyField } from '@/components/flights/PassengerPartyField';
@@ -128,6 +129,8 @@ export default function Flights() {
   const [formError, setFormError] = useState<string | null>(null);
   // FLIGHT-CHILDREN-CONTRACT 5: the "Yolcular" party; one-type parties are adults only.
   const [party, setParty] = useState<Party>(() => adultParty(1));
+  // PERSONA-FIXES-CONTRACT 7.7: the fare strip prices carry the service fee like the list
+  const stripFee = effectiveFee(useAsync(() => flightsApi.serviceFee(), []).data);
   const adults = party.adults;
   const setAdults = (n: number) => setParty(adultParty(n));
   const [cabin, setCabin] = useState<SearchCabin>('ECONOMY');
@@ -251,7 +254,7 @@ export default function Flights() {
         <RecentSearches items={recent.items} text={(e) => chipText('flight', e)} label={(e) => chipLabel('flight', e)} onPick={pickRecent} onClear={recent.clear} />
         {q && !round ? (
           <>
-            {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
+            {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} feePerPax={stripFee} /> : null}
             {filterBar}
             <OfferList state={state} party={qParty(q)} filters={filters} onClear={clearFilters} />
             <PriceAlertButton request={flightAlertRequest(q)} returnPath="/flights" />
@@ -261,8 +264,8 @@ export default function Flights() {
           <>
             {filterBar}
             <Text accessibilityRole="header" style={s.heading}>{legTitle('out', q.from, q.to, q.date)}</Text>
-            {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} /> : null}
-            <OfferList state={state} party={qParty(q)} filters={filters} onClear={clearFilters} />
+            {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} feePerPax={stripFee} /> : null}
+            <OfferList state={state} party={qParty(q)} filters={filters} onClear={clearFilters} returnDate={q.returnDate} />
             <PriceAlertButton request={flightAlertRequest({ from: q.from, to: q.to, date: q.date, adults: q.adults })} returnPath="/flights" />
             <ReturnSection q={q} state={backState} onPick={pickReturnDay} filters={filters} onClear={clearFilters} onHeadingY={(y) => { returnY.current = y; }} />
             {summary ? (
@@ -283,6 +286,7 @@ function ReturnSection({ q, state, onPick, filters, onClear, onHeadingY }: {
   q: Q; state: AsyncState<FlightOffer[]>; onPick: (iso: string) => void; filters: ResultFilters; onClear: () => void; onHeadingY: (y: number) => void;
 }) {
   const s = useStyles(makeStyles);
+  const stripFee = effectiveFee(useAsync(() => flightsApi.serviceFee(), []).data);
   const ret = q.returnDate ?? q.date;
   const strip = useAsync(() => {
     const start = stripStart(ret, istanbulTodayIso());
@@ -291,19 +295,22 @@ function ReturnSection({ q, state, onPick, filters, onClear, onHeadingY }: {
   return (
     <>
       <Text accessibilityRole="header" onLayout={(e) => onHeadingY(e.nativeEvent.layout.y)} style={s.heading}>{legTitle('back', q.to, q.from, ret)}</Text>
-      {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={ret} onSelect={onPick} /> : null}
+      {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={ret} onSelect={onPick} feePerPax={stripFee} /> : null}
       <OfferList state={state} party={qParty(q)} filters={filters} onClear={onClear} />
       <PriceAlertButton request={flightAlertRequest({ from: q.to, to: q.from, date: ret, adults: q.adults })} returnPath="/flights" />
     </>
   );
 }
 
-function OfferList({ state, party, filters, onClear }: { state: AsyncState<FlightOffer[]>; party: Party; filters: ResultFilters; onClear: () => void }) {
+function OfferList({ state, party, filters, onClear, returnDate }: { state: AsyncState<FlightOffer[]>; party: Party; filters: ResultFilters; onClear: () => void; /** 7.9: outbound list of a round trip */ returnDate?: string }) {
+  // PERSONA-FIXES-CONTRACT 7.7: list prices carry the service fee per passenger (0 when off or not loaded)
+  const feeState = useAsync(() => flightsApi.serviceFee(), []);
+  const feePerPax = effectiveFee(feeState.data);
   const adults = party.adults;
   // Mixed parties show the group total with "2 yetişkin, 1 çocuk, 1 bebek için"; one-type parties keep the per-person line.
   const partyLine = isMixedParty(party) ? partyForText(party) : null;
-  const offerQs = new URLSearchParams(partyQuery(party)).toString();
-  const totals = (o: FlightOffer) => (partyLine ? null : totalsText(o, adults));
+  const offerQs = new URLSearchParams({ ...partyQuery(party), ...(returnDate ? { returnDate } : {}) }).toString();
+  const totals = (o: FlightOffer) => (partyLine ? null : totalsText(o, adults, feePerPax));
   const rules = usePlatformPolicies();
   const router = useRouter();
   const { color } = useTheme();
@@ -321,14 +328,14 @@ function OfferList({ state, party, filters, onClear }: { state: AsyncState<Fligh
           <>
           <ResultSummary kind="flight" total={groupOffers(all).length} shown={groupOffers(offers).length} onClear={onClear} />
           {groupOffers(offers).map((group) => (
-            <FlightGroupCard key={group[0].offerId} group={group} onSelect={(o) => router.push(`/flight/${o.offerId}?${offerQs}`)}>
+            <FlightGroupCard key={group[0].offerId} group={group} feePerPax={feePerPax} onSelect={(o) => router.push(`/flight/${o.offerId}?${offerQs}`)}>
               {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (
-            <CardPress accessibilityRole="button" accessibilityState={{ expanded: multi ? open : undefined }} accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${isDuffelOffer(o) ? offerMiddleText(o) : `${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`}, ${partyLine ? `${groupFromPrice(o, multi)} ${partyLine}` : multi ? groupA11yText(group) : fromPrice(o, multi)}${here ? ', sepette' : ''}`} onPress={press} style={{ padding: FLIGHT_FACE_PADDING, gap: space.sm }}>
+            <CardPress accessibilityRole="button" accessibilityState={{ expanded: multi ? open : undefined }} accessibilityLabel={`${o.airline} ${o.flightNumber}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}${arrivalDayOffset(o.departureTime, o.arrivalTime) > 0 ? ' (ertesi gün varış)' : ''}, ${isDuffelOffer(o) ? offerMiddleText(o) : `${durationText(travelMinutes(o.departureTime, o.arrivalTime))}, Aktarmasız`}, ${partyLine ? `${groupFromPrice(o, multi, feePerPax)} ${priceNoteText(partyLine, feePerPax, o.currency)}` : multi ? groupA11yText(group) : `${fromPrice(o, multi, feePerPax)} ${priceNoteText('kişi başı', feePerPax, o.currency)}`}${here ? ', sepette' : ''}`} onPress={press} style={{ padding: FLIGHT_FACE_PADDING, gap: space.sm }}>
               <View style={{ gap: space.sm }}>
                 <DuffelOfferHead o={o} />
-                <FlightCardBody o={o} multi={multi} partyLine={partyLine} options={{ count: group.length, open }} footer={(
+                <FlightCardBody o={o} multi={multi} partyLine={partyLine} feePerPax={feePerPax} options={{ count: group.length, open }} footer={(
                   <>
                     {[seatsLeftText(o), here ? 'Sepette' : null, totals(o) && !multi ? totals(o) : null].some(Boolean) ? (
                       <View style={s.route}>

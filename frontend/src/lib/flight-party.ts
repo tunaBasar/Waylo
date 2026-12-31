@@ -9,6 +9,13 @@ export type PassengerType = 'ADULT' | 'CHILD' | 'INFANT';
 export interface Party { adults: number; childAges: (number | null)[]; infantAges: (number | null)[] }
 
 export const MAX_SEATED = 9;
+/** PERSONA-FIXES-CONTRACT 7.6: shown when the party reaches 9 seats or a link asks for more; no value is lowered silently. */
+export const MAX_PASSENGERS_TEXT = 'Tek seferde en fazla 9 yolcu için bilet alınabilir.';
+/** True when a count from a link or a field is more than 9 seated passengers (the search keeps 9 and says so). */
+export function overPassengerLimit(raw: unknown): boolean {
+  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && /^\s*\d+\s*$/.test(raw) ? Number(raw) : NaN;
+  return Number.isFinite(n) && n > MAX_SEATED;
+}
 export const MAX_CHILDREN = 8;
 export const ADULT_MIN_AGE = 12;
 export const CHILD_MIN_AGE = 2;
@@ -141,12 +148,30 @@ export function ageFitsType(age: number, type: PassengerType): boolean {
   return age >= ADULT_MIN_AGE;
 }
 
-/** Error of a typed passenger's birth date on the travel day, or null. */
-export function typedBirthDateError(type: PassengerType, birth: string, day: string): string | null {
+/** PERSONA-FIXES-CONTRACT 7.5: "3. yolcu: doğum tarihi aramada yazdığınız yaşla (9) uyuşmuyor." */
+export const searchAgeMismatchText = (index: number, age: number): string =>
+  `${index + 1}. yolcu: doğum tarihi aramada yazdığınız yaşla (${age}) uyuşmuyor.`;
+
+/**
+ * Error of a typed passenger's birth date on the travel day, or null. With `search` (the passenger's index and the age
+ * typed in the search, 7.5) a birth date that gives another age on the travel day names the passenger and the age.
+ */
+export function typedBirthDateError(type: PassengerType, birth: string, day: string, search?: { index: number; age: number | null } | null): string | null {
   if (!birth) return 'Doğum tarihini girin.';
   const t = ageToType(birth, day);
   if (t === null) return 'Doğum tarihi geçersiz.';
+  if (search && search.age != null && type !== 'ADULT' && yearsOn(birth, day) !== search.age) return searchAgeMismatchText(search.index, search.age);
   return ageFitsType(yearsOn(birth, day), type) ? null : PASSENGER_AGE_MISMATCH_TEXT;
+}
+
+/** Age typed in the search per passenger in passengerTypes order: null for adults, the child and infant ages. */
+export function partyAges(p: Party): (number | null)[] {
+  return [...Array<number | null>(Math.max(0, p.adults)).fill(null), ...p.childAges, ...p.infantAges];
+}
+
+/** Prefixes an error with the passenger ("3. yolcu: ") unless it already names them. */
+export function withPassenger(who: string, index: number, err: string): string {
+  return err.startsWith(`${index + 1}. yolcu:`) ? err : `${who}${err}`;
 }
 
 /**
@@ -178,8 +203,12 @@ export function lapAdultChoices(types: PassengerType[], infantOf: number[], k: n
 
 export const TYPE_LABEL: Record<PassengerType, string> = { ADULT: 'Yetişkin', CHILD: 'Çocuk', INFANT: 'Bebek' };
 
-/** Card title: "1. yolcu · Yetişkin", "4. yolcu · Bebek". */
-export const typedPassengerTitle = (index: number, type: PassengerType): string => `${index + 1}. yolcu · ${TYPE_LABEL[type]}`;
+/** Age note of a card title (7.5): "9 yaş", an infant under one "1 yaşından küçük". */
+const ageNote = (age: number): string => (age < 1 ? '1 yaşından küçük' : `${age} yaş`);
+
+/** Card title: "1. yolcu · Yetişkin", "3. yolcu · Çocuk (9 yaş)" with the age of the search (PERSONA-FIXES-CONTRACT 7.5). */
+export const typedPassengerTitle = (index: number, type: PassengerType, age?: number | null): string =>
+  `${index + 1}. yolcu · ${TYPE_LABEL[type]}${type !== 'ADULT' && age != null ? ` (${ageNote(age)})` : ''}`;
 
 /** Order detail type note: "Çocuk", "Bebek, kucakta"; null for adults and old items without a type. */
 export function orderTypeText(type: string | null | undefined): string | null {

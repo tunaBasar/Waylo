@@ -27,6 +27,8 @@ import type { CartItem } from '@/lib/cart';
 import { arrivalDayOffset, durationText, travelMinutes } from '@/lib/travel-time';
 import { stepAfterTransport, originAirportChoice } from '@/lib/package-plan';
 import { PackageBadge, PackagePlanBanner } from '@/components/packages/PackagePlanBanner';
+import { serviceFeeApi } from '@/lib/pricing';
+import { effectiveFee } from '@/lib/service-fee';
 
 const OPTIONS: Array<{ key: PlanTransport; label: string; icon: string }> = [
   { key: 'FLIGHT', label: 'Uçak', icon: 'flight' },
@@ -53,6 +55,14 @@ function LegStrip({ kind, from, to, date, today, adults, ages, onSelect }: { kin
   const agesKey = `${(ages?.childAges ?? []).join(',')}|${(ages?.infantAges ?? []).join(',')}`;
   const key = `${kind}|${from}|${to}|${start}|${adults}|${agesKey}`;
   const [res, setRes] = useState<{ key: string; days: FareDay[] | null } | null>(null);
+  // PERSONA-FIXES-CONTRACT 7.7: flight strip prices carry the service fee per passenger, like the list and the cart
+  const [feePerPax, setFeePerPax] = useState(0);
+  useEffect(() => {
+    if (kind !== 'flight') return;
+    let alive = true;
+    serviceFeeApi.publicFlight().then(f => { if (alive) setFeePerPax(effectiveFee(f)); }).catch(() => { /* fare without the fee */ });
+    return () => { alive = false; };
+  }, [kind]);
   useEffect(() => {
     if (!start) return;
     let alive = true;
@@ -68,12 +78,19 @@ function LegStrip({ kind, from, to, date, today, adults, ages, onSelect }: { kin
   if (!start) return null;
   const cur = res && res.key === key ? res : null;
   if (cur && !cur.days) return null;
-  return <FareStrip days={cur ? cur.days : null} selected={date} onSelect={onSelect} emptyText={kind === 'bus' ? 'Sefer yok' : undefined} />;
+  return <FareStrip days={cur ? cur.days : null} selected={date} onSelect={onSelect} emptyText={kind === 'bus' ? 'Sefer yok' : undefined} feePerPax={kind === 'flight' ? feePerPax : 0} />;
 }
 
 function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges }: { title: string; from: string; to: string; initialDate: string; today: string; adults: number; cart: CartItem[]; planAges: PlanAges }) {
   const [date, setDate] = useState(initialDate);
   const [res, setRes] = useState<{ key: string; offers: FlightOffer[]; error: string | null } | null>(null);
+  // PERSONA-FIXES-CONTRACT 7.7: the planner's flight cards show the price with the fee, like the flights page
+  const [cardFee, setCardFee] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    serviceFeeApi.publicFlight().then(f => { if (alive) setCardFee(effectiveFee(f)); }).catch(() => { /* fare without the fee */ });
+    return () => { alive = false; };
+  }, []);
   // FLIGHT-CHILDREN-CONTRACT 5: the trip's children and infants fly along with the plan's adults (read after mount,
   // the trip context lives in sessionStorage); null until read so the leg searches once.
   const [ages, setAges] = useState<PartyAges | null>(null);
@@ -115,7 +132,7 @@ function FlightLeg({ title, from, to, initialDate, today, adults, cart, planAges
         const legTotal = mixed && g.offers.length === 1 ? legTotalsText(g.offers[0], { adults, ...ages }) : null;
         return (
           <div key={g.key}>
-            <FlightGroupCard group={g} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
+            <FlightGroupCard group={g} feePerPax={cardFee} inCart={o => flightInCart(cart, o.offerId) || inCart.includes(o)}
               selectHref={o => offerHref(o.offerId, adults, undefined, ages ?? undefined)} />
             {legTotal && <p className="num mt-1 px-1 text-right text-xs text-on-surface-variant" data-testid="plan-leg-total">{legTotal}</p>}
           </div>

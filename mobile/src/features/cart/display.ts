@@ -5,6 +5,17 @@ import { nightsBetween } from '@/features/plan/plan';
 const ISO_DT = /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g;
 const ISO_D = /(\d{4})-(\d{2})-(\d{2})/g;
 
+/**
+ * PERSONA-FIXES-CONTRACT 7.3: the item a failed cart order names ("2. kalem (TK100 IST - AYT): "), from the server's
+ * "Item <index>: ..." message or its itemIndex; '' when the error names no item.
+ */
+export function itemFailPrefix(err: { message?: string; details?: Record<string, unknown> | null }, items: CartItem[]): string {
+  const m = /^Item (\d+):/.exec(err.message ?? '');
+  const raw = m ? Number(m[1]) : err.details?.itemIndex;
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= items.length) return '';
+  return `${raw + 1}. kalem (${items[raw].label}): `;
+}
+
 /** "2026-12-30" → "30.12.2026" (anything else unchanged). */
 export const trDate = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1');
 /** "2026-12-30T12:00[:00]" → "30.12.2026 12:00". */

@@ -323,11 +323,21 @@ public final class SupplierDtos {
 
     public record SeatRow(Integer number, boolean exitRow, List<List<SeatElement>> sections) {}
 
+    /** PERSONA-FIXES-CONTRACT 7.4: a DUFFEL seat sold to passenger `passengerIndex` (offer order) at `price` TRY. */
+    public record SeatPassengerPrice(int passengerIndex, BigDecimal price) {}
+
     /**
      * One cell. A SEAT has every field (price null when not available); other types are written as {"type": ...} only.
+     * available / price are the first passenger's (old clients); passengers (DUFFEL, 7.4) lists every passenger the seat
+     * is sold to with that passenger's price, null when not known (INTERNAL).
      */
     public record SeatElement(String type, String designator, Boolean available, BigDecimal price, String name,
-                              List<String> disclosures) {
+                              List<String> disclosures, List<SeatPassengerPrice> passengers) {
+        public SeatElement(String type, String designator, Boolean available, BigDecimal price, String name,
+                           List<String> disclosures) {
+            this(type, designator, available, price, name, disclosures, null);
+        }
+
         public static SeatElement of(String type) { return new SeatElement(type, null, null, null, null, null); }
 
         @com.fasterxml.jackson.annotation.JsonValue
@@ -340,6 +350,7 @@ public final class SupplierDtos {
                 m.put("price", price);
                 m.put("name", name);
                 m.put("disclosures", disclosures == null ? List.of() : disclosures);
+                if (passengers != null) m.put("passengers", passengers);
             }
             return m;
         }

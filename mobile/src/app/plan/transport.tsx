@@ -8,6 +8,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter, type Href } from 'expo-router';
 import type { AirportSuggestion, FlightOffer, Terminal } from '@/api';
 import { flightsApi } from '@/features/flights/api';
+import { effectiveFee } from '@/features/flights/serviceFee';
 import { busApi } from '@/features/bus/api';
 import { istanbulTodayIso } from '@/features/dates';
 import { stripStart, FARE_STRIP_DAYS } from '@/features/flights/fareStrip';
@@ -252,6 +253,8 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
   const agesKey = `${(query.childAges ?? []).join(',')}|${(query.infantAges ?? []).join(',')}`;
   const flights = useAsync(() => flightsApi.search(query), [from, to, date, query.adults, agesKey]);
   const prev = shiftDate(date, -1);
+  // PERSONA-FIXES-CONTRACT 7.7: the strip prices carry the service fee per passenger, like the list and the cart
+  const stripFee = effectiveFee(useAsync(() => flightsApi.serviceFee(), []).data);
   // Low-fare strip (SEARCH-DISCOVERY-CONTRACT.md section 10), centred on this leg's date, hidden on error.
   const strip = useAsync(() => {
     const start = stripStart(date, istanbulTodayIso());
@@ -270,14 +273,14 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
         <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{`${title} · ${ddMM(date)}`}</Text>
         {inCart ? <Text accessibilityLabel={inCart.text} style={[type.labelLg, { color: color.success }]}>{`✓ ${inCart.text}`}</Text> : null}
       </View>
-      {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} /> : null}
+      {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={date} onSelect={setDate} feePerPax={stripFee} /> : null}
       <View style={s.rowBetween}>
         <View style={{ flex: 1 }}><Button kind="secondary" title="Önceki gün" disabled={!prev} onPress={() => { if (prev) setDate(prev); }} /></View>
         <View style={{ flex: 1 }}><Button kind="secondary" title="Sonraki gün" onPress={() => { const n = shiftDate(date, 1); if (n) setDate(n); }} /></View>
       </View>
       <AsyncView<FlightOffer[]> state={flights} isEmpty={(d) => d.length === 0} emptyText="Bu tarihte uçuş bulunamadı.">
         {(list) => groupOffers(list).map((group) => (
-          <FlightGroupCard key={group[0].offerId} group={group} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
+          <FlightGroupCard key={group[0].offerId} group={group} feePerPax={stripFee} onSelect={(o) => { setLeg(leg); router.push(flightLegOfferHref(o.offerId, query) as Href); }}>
             {({ head: o, multi, open, press }) => {
           const here = group.some((g) => offerInCart(items, g));
           return (
@@ -285,7 +288,7 @@ function FlightSection({ title, leg, from, to, initialDate, adults, onCollapsed 
               accessibilityLabel={`${o.airline} ${o.flightNumber}${multi ? `, ${groupA11yText(group)}` : o.cabin ? `, ${cabinLabel(o.cabin)}` : ''}, ${o.departureAirport} ${fmtLocal(o.departureTime)} ${o.arrivalAirport} ${fmtLocal(o.arrivalTime)}, ${durationText(travelMinutes(o.departureTime, o.arrivalTime))}${here ? ', sepette' : ''}`}
               onPress={press} style={s.flight}>
               <View style={{ flex: 1 }}>
-                <FlightCardBody o={o} multi={multi} options={{ count: group.length, open }} footer={[seatsLeftText(o), here, legTotalsText(o, query) && !multi].some(Boolean) ? (
+                <FlightCardBody o={o} multi={multi} feePerPax={stripFee} options={{ count: group.length, open }} footer={[seatsLeftText(o), here, legTotalsText(o, query) && !multi].some(Boolean) ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
                     {seatsLeftText(o) ? <Text style={[type.labelSm, { color: color.warning }]}>{seatsLeftText(o)}</Text> : null}
                     {here ? <Text style={[type.labelSm, { color: color.success }]}>Sepette</Text> : null}

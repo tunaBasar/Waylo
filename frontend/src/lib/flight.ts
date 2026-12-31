@@ -275,9 +275,27 @@ const ERROR_MESSAGES: Record<string, string> = {
   SUPPLIER_BALANCE_INSUFFICIENT: 'Tedarikçi bakiyesi yetersiz.',
   SUPPLIER_CURRENCY_MISMATCH: 'Para birimi tedarikçi hesabıyla uyuşmuyor.',
   VALIDATION_ERROR: 'Girdiğiniz bilgileri kontrol edin.',
+  // PERSONA-FIXES-CONTRACT 7.3: the checkout codes of the package path
+  CART_ITEM_EXPIRED: 'Bu ürünün ayırma süresi doldu. Ürünü kaldırıp yeniden seçin.',
+  HOLD_NOT_EXTENDABLE: 'Havayolunun ayırma süresi doldu. Uçuşu yeniden seçin.',
+  HOLD_EXPIRED: 'Ayırma süresi doldu. Uçuşu yeniden seçin.',
   ...DUFFEL_ERROR_MESSAGES,
   ...PARTY_ERROR_MESSAGES,
 };
+
+/**
+ * PERSONA-FIXES-CONTRACT 7.3: why a flight order could not be created, never only "Sipariş oluşturulamadı.": the code's
+ * text, else the reason the status stands for, prefixed with the flight ("ZZ1421 IST → AYT: ...") when given.
+ */
+export function orderFailText(code: string | null | undefined, status: number | null | undefined, flight?: string | null): string {
+  const byStatus = status === 409 ? 'Bu uçuşta yer kalmadı ya da fiyat değişti, lütfen yeniden arama yapın.'
+    : status === 410 || status === 422 ? 'Teklifin süresi doldu, lütfen yeniden arama yapın.'
+      : status === 502 || status === 503 || status === 504 ? 'Havayolu sistemine şu an ulaşılamıyor, biraz sonra yeniden deneyin.'
+        : status === 400 ? 'Girdiğiniz bilgileri kontrol edin.'
+          : 'Sipariş oluşturulamadı: beklenmeyen bir hata oluştu, biraz sonra yeniden deneyin.';
+  const text = flightErrorMessage(code, byStatus);
+  return flight ? `${flight}: ${text}` : text;
+}
 
 /** Customer-facing message for a flight API error code, falling back to `fallback`. */
 export function flightErrorMessage(code: string | null | undefined, fallback: string): string {
@@ -300,9 +318,30 @@ export function parseAdults(raw: unknown): number {
 
 const moneyText = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
 
-/** "2 yolcu: 3.300,00 TRY" for the group total; empty for a single passenger. */
-export function groupTotalText(adults: number, groupTotal: number, currency: string): string {
-  return adults > 1 ? `${adults} yolcu: ${moneyText(groupTotal, currency)}` : '';
+/** "2 yolcu: 3.300,00 TRY" for the group total; empty for a single passenger. With the service fee per passenger (7.7)
+ * the fee of every passenger is in: "2 yolcu: ₺3.398,00 (hizmet bedeli dahil)". */
+export function groupTotalText(adults: number, groupTotal: number, currency: string, feePerPax = 0): string {
+  if (adults <= 1) return '';
+  const fee = feeFor(currency, feePerPax);
+  return fee > 0
+    ? `${adults} yolcu: ${moneyText(withServiceFee(groupTotal, fee, adults, currency), currency)} (${FEE_INCLUDED_TEXT})`
+    : `${adults} yolcu: ${moneyText(groupTotal, currency)}`;
+}
+
+/** PERSONA-FIXES-CONTRACT 7.7: the note next to a price that carries the service fee. */
+export const FEE_INCLUDED_TEXT = 'hizmet bedeli dahil';
+
+/** The fee that is added to a price: the platform fee is in TRY, other currencies show the fare alone (as the cart). */
+const feeFor = (currency: string, feePerPax: number): number => (currency === 'TRY' && feePerPax > 0 ? feePerPax : 0);
+
+/** A flight price with the service fee of `seated` passengers (adults and children; a lap infant pays none). */
+export function withServiceFee(amount: number, feePerPax: number, seated: number, currency = 'TRY'): number {
+  return Math.round((amount + feeFor(currency, feePerPax) * Math.max(0, seated)) * 100) / 100;
+}
+
+/** "kişi başı" or "kişi başı (hizmet bedeli dahil)" (and the same after a party line) under a list or offer price. */
+export function priceNoteText(base: string, feePerPax: number, currency: string): string {
+  return feeFor(currency, feePerPax) > 0 ? `${base} (${FEE_INCLUDED_TEXT})` : base;
 }
 
 /** Cart label of a flight booking: "WD5335 IST -> AYT, 2 yolcu". */

@@ -476,7 +476,13 @@ public class OrderServiceImpl implements OrderService {
     /** One taken hold plus what is needed to price it and to write its order item. */
     private record Held(int itemIndex, OrderItemVertical vertical, String pricingName, UUID supplierOrganizationId, BigDecimal gross,
                         String currency, java.time.LocalDate serviceDate, java.time.Instant expiresAt, UUID holdId, java.util.function.Consumer<OrderItem> fill,
-                        boolean international) {
+                        boolean international, boolean airlineDeadline) {
+        Held(int itemIndex, OrderItemVertical vertical, String pricingName, UUID supplierOrganizationId, BigDecimal gross,
+             String currency, java.time.LocalDate serviceDate, java.time.Instant expiresAt, UUID holdId,
+             java.util.function.Consumer<OrderItem> fill, boolean international) {
+            this(itemIndex, vertical, pricingName, supplierOrganizationId, gross, currency, serviceDate, expiresAt, holdId,
+                    fill, international, false);
+        }
         Held(int itemIndex, OrderItemVertical vertical, String pricingName, UUID supplierOrganizationId, BigDecimal gross,
              String currency, java.time.LocalDate serviceDate, java.time.Instant expiresAt, UUID holdId, java.util.function.Consumer<OrderItem> fill) {
             this(itemIndex, vertical, pricingName, supplierOrganizationId, gross, currency, serviceDate, expiresAt, holdId, fill, false);
@@ -605,7 +611,7 @@ public class OrderServiceImpl implements OrderService {
                             holds.set(e.getValue(), new Held(h.itemIndex(), h.vertical(), h.pricingName(),
                                     h.supplierOrganizationId(), h.gross(), h.currency(), h.serviceDate(), h.expiresAt(),
                                     h.holdId(), h.fill().andThen(item -> item.setDuffelPassengersJson(json)),
-                                    h.international()));
+                                    h.international(), h.airlineDeadline()));
                         }
                     }
                     continue;
@@ -689,11 +695,24 @@ public class OrderServiceImpl implements OrderService {
      */
     static final java.time.Duration PAYMENT_WINDOW = java.time.Duration.ofMinutes(15);
 
+    /** PERSONA-FIXES-CONTRACT 7.1: the least time a hold that cannot be extended must still have at checkout. */
+    static final java.time.Duration MIN_LEFT_AT_CHECKOUT = java.time.Duration.ofMinutes(3);
+
     private void extendToPaymentWindow(List<Held> holds) {
-        java.time.Instant until = java.time.Instant.now().plus(PAYMENT_WINDOW);
+        java.time.Instant now = java.time.Instant.now();
+        java.time.Instant until = now.plus(PAYMENT_WINDOW);
         for (int i = 0; i < holds.size(); i++) {
             Held h = holds.get(i);
             if (!h.expiresAt().isBefore(until)) continue;
+            if (h.airlineDeadline()) {
+                // PERSONA-FIXES-CONTRACT 7.1: a DUFFEL hold follows the airline's deadline and is never extended
+                if (h.expiresAt().isBefore(now.plus(MIN_LEFT_AT_CHECKOUT))) {
+                    throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(h.itemIndex(),
+                            new com.waylo.packagebookingservice.exception.SplitException(409, "CART_ITEM_EXPIRED",
+                                    "The FLIGHT item expired before checkout, add it to the cart again"));
+                }
+                continue;
+            }
             try {
                 switch (h.vertical()) {
                     case HOTEL -> hotelHoldClient.extend(h.holdId(), new HotelHoldClient.ExtendRequest(until));
@@ -701,17 +720,40 @@ public class OrderServiceImpl implements OrderService {
                     case BUS -> busHoldClient.extend(h.holdId(), new BusHoldClient.ExtendRequest(until));
                     case FLIGHT -> flightHoldClient.extend(h.holdId(), new FlightHoldClient.ExtendRequest(until));
                 }
-            } catch (feign.FeignException e) {
-                if (e.status() == 409 || e.status() == 404) {
+            } catch (RuntimeException e) {
+                // the hold clients' own decoders (client/*HoldFeignConfig) turn 404/409/422 into *RejectedException;
+                // a gone or expired hold is CART_ITEM_EXPIRED, everything else (outages) keeps its own answer
+                if (holdGone(e)) {
                     throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(h.itemIndex(),
                             new com.waylo.packagebookingservice.exception.SplitException(409, "CART_ITEM_EXPIRED",
                                     "The " + h.vertical() + " item expired before checkout, add it to the cart again"));
                 }
-                throw e;
+                throw new com.waylo.packagebookingservice.exception.PackageItemFailedException(h.itemIndex(), outage(h.vertical(), e));
             }
             holds.set(i, new Held(h.itemIndex(), h.vertical(), h.pricingName(), h.supplierOrganizationId(), h.gross(),
                     h.currency(), h.serviceDate(), until, h.holdId(), h.fill(), h.international()));
         }
+    }
+
+    /** A failed extend that is not a business answer is an outage: 503 for every vertical (the hotel's exception type). */
+    private static RuntimeException outage(OrderItemVertical v, RuntimeException e) {
+        boolean business = e instanceof com.waylo.packagebookingservice.exception.HotelRejectedException
+                || e instanceof com.waylo.packagebookingservice.exception.CarRejectedException
+                || e instanceof com.waylo.packagebookingservice.exception.BusRejectedException
+                || e instanceof com.waylo.packagebookingservice.exception.FlightRejectedException
+                || e instanceof com.waylo.packagebookingservice.exception.HotelUnavailableException;
+        return business ? e : new com.waylo.packagebookingservice.exception.HotelUnavailableException(
+                "The " + v + " service could not extend the hold", e);
+    }
+
+    /** PERSONA-FIXES-CONTRACT 7.1: a hold extend answered 404, 409 or 422 (hold gone, expired or not extendable). */
+    static boolean holdGone(RuntimeException e) {
+        int s = e instanceof com.waylo.packagebookingservice.exception.HotelRejectedException x ? x.getHotelStatus()
+                : e instanceof com.waylo.packagebookingservice.exception.CarRejectedException x ? x.getCarStatus()
+                : e instanceof com.waylo.packagebookingservice.exception.BusRejectedException x ? x.getBusStatus()
+                : e instanceof com.waylo.packagebookingservice.exception.FlightRejectedException x ? x.getFlightStatus()
+                : e instanceof feign.FeignException x ? x.status() : -1;
+        return s == 404 || s == 409 || s == 422;
     }
 
     /** Promo applies once, on the first item that accepts it (PACKAGE-ORDER-CONTRACT.md section 3). */
@@ -830,7 +872,7 @@ public class OrderServiceImpl implements OrderService {
                     applyIdentity(item, identity);
                     policyResolver.applyConfigured(item);
                     airlineRulesPolicy(item);
-                }, hold.isInternational());
+                }, hold.isInternational(), DUFFEL.equals(hold.supplier()));
     }
 
     /**
@@ -881,7 +923,7 @@ public class OrderServiceImpl implements OrderService {
                     applyIdentity(item, identity);
                     policyResolver.applyConfigured(item);
                     airlineRulesPolicy(item);
-                }, hold.isInternational());
+                }, hold.isInternational(), DUFFEL.equals(hold.supplier()));
     }
 
     private Held takeHold(UUID user, UUID orderId, int index, com.waylo.packagebookingservice.dto.PackageOrderCreateRequest.Item r) {

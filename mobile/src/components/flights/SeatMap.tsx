@@ -9,7 +9,7 @@ import type { AvailableSeat } from '@/features/flights/seats';
 import {
   assignSeat, cabinPriceText, chosenSeatText, DECK_LABEL, FACILITY_LABEL, layoutColumns, layoutFromOffer, layoutFromSeats, layoutSeatA11yLabel,
   layoutSeats, nextPassengerWithoutSeat, passengerSeatText, scrollEdges, seatCellSize, seatOwner, seatPriceText, seatState, seatTypeLabel, segmentTabText,
-  offerPassengerTabText, segmentSeatsByPassenger, shortTry, toggleOfferSeat, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap,
+  offerPassengerTabText, segmentSeatsByPassenger, shortTry, toggleOfferSeat, EXIT_ROW_TEXT, seatForPassenger, type ChosenOfferSeat, type FacilityKind, type LayoutCabin, type LayoutCell, type LayoutSeat, type OfferSeatMap,
   type SeatState,
 } from '@/features/flights/seatMap';
 import { MIN_TOUCH, space } from '@/theme/theme';
@@ -256,10 +256,12 @@ export interface OfferSeatMapProps {
   notice?: string | null;
   /** Adults of the booking (D112): passenger tabs from 2, each passenger one seat per segment. */
   passengers?: number;
+  /** PERSONA-FIXES-CONTRACT 7.4: per passenger, true when exit row seats are not for them (seatMap exitRowBarred). */
+  exitBarred?: boolean[];
 }
 
 /** Duffel seat map (SEAT-MAP-CONTRACT 6.4, D112): one optional seat per segment and passenger; passenger, segment and deck tabs. */
-export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, notice, passengers: paxCount = 1 }: OfferSeatMapProps) {
+export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, notice, passengers: paxCount = 1, exitBarred }: OfferSeatMapProps) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
   const passengers = Math.max(1, paxCount);
@@ -273,7 +275,8 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
   const deck = deckTab != null && layout.decks.includes(deckTab) ? deckTab : (layout.decks[0] ?? 0);
   const cabins = layout.cabins.filter((c) => c.deck === deck);
   const bySeat = seg ? segmentSeatsByPassenger(chosen, seg.segmentIndex, passengers) : [''];
-  const available = useMemo(() => new Set(layoutSeats(layout).filter((x) => x.available && x.price != null).map((x) => x.seatNumber)), [layout]);
+  // 7.4: a DUFFEL seat is available only to the passengers it is sold to (seatForPassenger)
+  const available = useMemo(() => new Set(layoutSeats(layout).map((x) => seatForPassenger(x, pax)).filter((x) => x.available && x.price != null).map((x) => x.seatNumber)), [layout, pax]);
   const [frameW, setFrameW] = useState(0);
   const [contentW, setContentW] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -299,18 +302,22 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
     );
   }
 
-  const renderSeat: SeatRender = (seat, key) => {
-    const state = seatState(seat, pax, bySeat, available);
+  const renderSeat: SeatRender = (mapSeat, key) => {
+    const seat = seatForPassenger(mapSeat, pax);
+    const raw = seatState(seat, pax, bySeat, available);
+    // 7.4: an exit row seat is not selectable for this passenger (a seat they already hold stays removable)
+    const exitBlocked = seat.exitRow && !!exitBarred?.[pax] && raw === 'free';
+    const state = exitBlocked ? 'notAllowed' : raw;
     const owner = seatOwner(bySeat, seat.seatNumber);
     const fg = state === 'mine' ? color.seatSelectedFg : state === 'other' ? color.onPrimaryContainer : color.onSurfaceVariant;
     const disabled = state !== 'free' && state !== 'mine';
     const priceText = seat.price != null ? seatPriceText(seat.price) : null;
     return (
-      <Pressable key={key} accessibilityRole="button" accessibilityLabel={layoutSeatA11yLabel(seat, priceText, state, owner, passengers)}
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={exitBlocked ? `Koltuk ${seat.seatNumber}, acil çıkış sırası. ${EXIT_ROW_TEXT}` : layoutSeatA11yLabel(seat, priceText, state, owner, passengers)}
         accessibilityState={{ selected: state === 'mine', disabled }} disabled={disabled}
         onPress={() => onChange(toggleOfferSeat(chosen, seg.segmentIndex, seat, pax))}
         style={[s.seat, state === 'mine' ? s.mine : state === 'other' ? s.other : state === 'occupied' ? s.occupied : s.free,
-          { width: MIN_TOUCH, height: MIN_TOUCH, borderTopLeftRadius: MIN_TOUCH * 0.36, borderTopRightRadius: MIN_TOUCH * 0.36 }]}>
+          { width: MIN_TOUCH, height: MIN_TOUCH, borderTopLeftRadius: MIN_TOUCH * 0.36, borderTopRightRadius: MIN_TOUCH * 0.36 }, exitBlocked && s.muted]}>
         <SeatMark state={state} color={fg} passengers={passengers} owner={owner} price={seat.price != null && seat.price > 0 ? shortTry(seat.price) : null} />
       </Pressable>
     );
@@ -320,6 +327,7 @@ export function OfferSeatMapSection({ map, loading, failed, chosen, onChange, no
     <View style={s.root}>
       {header}
       {notice ? <Text style={s.notice} accessibilityLiveRegion="polite">{notice}</Text> : null}
+      {exitBarred?.[pax] && layoutSeats(layout).some((x) => x.exitRow) ? <Text style={s.hint}>{`${passengers > 1 ? `${pax + 1}. yolcu: ` : ''}${EXIT_ROW_TEXT}`}</Text> : null}
       {passengers > 1 ? (
         <View style={s.tabs} accessibilityRole="tablist">
           {Array.from({ length: passengers }, (_, i) => {

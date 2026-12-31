@@ -312,11 +312,17 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
             throw new ConflictException("SEAT_UNAVAILABLE", SEAT_UNAVAILABLE_TEXT);
         }
         List<StoredSeat> out = new ArrayList<>();
+        java.time.LocalDate travelDay = DuffelOfferMapper.departureDate(offer);
         for (SeatChoice s : choices) {
             int pax = s.passengerIndexOrZero();
             String passengerId = passengerIds.isEmpty() ? null : passengerIds.get(pax);
+            String designator = s.designator().trim().toUpperCase(java.util.Locale.ROOT);
+            if (DuffelSeatMapMapper.exitRow(maps, offer, s.segmentIndex(), designator)
+                    && exitRowBarred(passengers, pax, travelDay)) {
+                throw new BusinessRuleException("SEAT_EXIT_ROW", SEAT_EXIT_ROW_TEXT);
+            }
             DuffelSeatMapMapper.SeatService service = DuffelSeatMapMapper
-                    .find(maps, offer, s.segmentIndex(), s.designator().trim().toUpperCase(java.util.Locale.ROOT),
+                    .find(maps, offer, s.segmentIndex(), designator,
                             passengerId)
                     .filter(x -> x.currency() == null || x.currency().equalsIgnoreCase(rate.currency()))
                     .orElseThrow(() -> new ConflictException("SEAT_UNAVAILABLE", SEAT_UNAVAILABLE_TEXT));
@@ -415,6 +421,23 @@ public class DuffelFlightSupplier implements PaidSupplierAdapter {
     }
 
     static final String SEAT_NOT_FOR_INFANT_TEXT = "Kucaktaki bebek için koltuk seçilmez.";
+
+    /** PERSONA-FIXES-CONTRACT 7.4 (same text as the web and the app). */
+    static final String SEAT_EXIT_ROW_TEXT =
+            "Acil çıkış sırası 18 yaşından küçükler ve kucağında bebek olan yolcular için seçilemez.";
+
+    /**
+     * PERSONA-FIXES-CONTRACT 7.4: an exit row is not for a child or infant, an adult younger than 18 on the travel day
+     * or an adult who carries a lap infant. A passenger the hold does not know (no list) is not checked.
+     */
+    static boolean exitRowBarred(List<StoredPassenger> passengers, int pax, java.time.LocalDate travelDay) {
+        if (pax < 0 || pax >= passengers.size()) return false;
+        StoredPassenger p = passengers.get(pax);
+        if (!PassengerTypes.ADULT.equals(p.typeOrAdult())) return true;
+        if (passengers.stream().anyMatch(o -> o.infantOf() != null && o.infantOf() == pax)) return true;
+        return p.bornOn() != null && travelDay != null
+                && java.time.Period.between(p.bornOn(), travelDay).getYears() < 18;
+    }
 
     /**
      * The validated passengers in the offer's order. With a passengers list it must have one entry per passenger of

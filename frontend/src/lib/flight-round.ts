@@ -70,3 +70,48 @@ export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOff
   const sum = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: out.currency }).format(out.total + back.total);
   return `Gidiş ve dönüş sepette: ${sum}`;
 }
+
+// ── PERSONA-FIXES-CONTRACT 7.9: nobody buys one way by mistake ──
+
+/** The return leg a cart item or an offer page still waits for: its day and the results list to pick it from. */
+export interface PendingReturn { returnDate: string; returnList: string }
+
+export const ONLY_OUTBOUND_BUY_TEXT = 'Yalnız gidişi al';
+export const ADD_AND_PICK_RETURN_TEXT = 'Sepete ekle ve dönüşü seç';
+export const RETURN_MISSING_TEXT = 'Dönüş uçuşu seçilmedi';
+export const PICK_RETURN_LINK_TEXT = 'Dönüşü seç';
+
+/** "20.02.2027" for yyyy-MM-dd. */
+const trDay = (iso: string): string => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1');
+
+/** "Bu yalnız gidiş uçuşu. Dönüş: 20.02.2027" */
+export const onlyOutboundText = (returnDate: string): string => `Bu yalnız gidiş uçuşu. Dönüş: ${trDay(returnDate)}`;
+
+/**
+ * The offer page of the outbound leg of a round trip search: `back` (the results link) has trip=round and a return day,
+ * and the offer leaves on the search's departure day. The return list is the same results page at its return section.
+ * Null for one-way searches and for the return leg itself.
+ */
+export function pendingReturnOf(back: string | null | undefined, offerDepartureDay: string): PendingReturn | null {
+  const safe = safeBack(back);
+  if (!safe) return null;
+  const q = new URLSearchParams(safe.slice(safe.indexOf('?') + 1));
+  const returnDate = returnDateOf(q.get('trip'), q.get('returnDate'));
+  if (!returnDate || q.get('date') !== offerDepartureDay) return null;
+  return { returnDate, returnList: `${safe}#leg-back` };
+}
+
+/** True when a FLIGHT item of the cart leaves on the return day (the return leg is chosen). */
+export function returnLegInCart(items: Pick<CartItem, 'vertical' | 'trip'>[], returnDate: string): boolean {
+  return items.some(i => i.vertical === 'FLIGHT' && i.trip?.departureDate === returnDate);
+}
+
+/** Cart items of a round trip whose return leg is not in the cart yet (one notice per missing return). */
+export function missingReturns(items: Pick<CartItem, 'vertical' | 'trip' | 'round'>[]): PendingReturn[] {
+  const out: PendingReturn[] = [];
+  for (const i of items) {
+    if (i.vertical !== 'FLIGHT' || !i.round || returnLegInCart(items, i.round.returnDate)) continue;
+    if (!out.some(r => r.returnDate === i.round?.returnDate)) out.push(i.round);
+  }
+  return out;
+}

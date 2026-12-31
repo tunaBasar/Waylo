@@ -26,13 +26,15 @@ export const OUTLINE_BUTTON =
  * While the add runs it shows a spinner and ignores further presses. Success opens the cart with a toast,
  * a refusal (duplicate, full cart) shows the reason in a toast and stays on the page.
  */
-export function AddToCartButton({ build, disabled, onAdded, className, next = '/cart' }: {
+export function AddToCartButton({ build, disabled, onAdded, className, next = '/cart', label = 'Sepete ekle' }: {
   build: () => Omit<CartItem, 'id'> | null;
   disabled?: boolean;
   onAdded?: () => void;
   className?: string;
   /** Page opened after a successful add (default: the cart). */
   next?: string;
+  /** Button text (default "Sepete ekle"; round trip outbound: "Sepete ekle ve dönüşü seç"). */
+  label?: string;
 }) {
   const [running, setRunning] = useState(false);
   const inFlight = useRef(false);
@@ -67,7 +69,7 @@ export function AddToCartButton({ build, disabled, onAdded, className, next = '/
     <button type="button" onClick={add} disabled={disabled || running} aria-busy={running}
       className={className ?? PRIMARY_BUTTON}>
       {running && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-on-primary/30 border-t-on-primary" />}
-      {running ? 'Ekleniyor...' : 'Sepete ekle'}
+      {running ? 'Ekleniyor...' : label}
     </button>
   );
 }

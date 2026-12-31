@@ -7,7 +7,9 @@ import { ApiError, api } from '@/api';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
 import { CartIdentity } from '@/features/cart/CartIdentity';
-import { IDENTITY_NOTE, identitiesReady } from '@/features/cart/identity';
+import { CartPassport } from '@/features/cart/CartPassport';
+import { missingReturns, onlyOutboundText, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/features/flights/roundTrip';
+import { IDENTITY_NOTE, identitiesReady, identityNeed, identityReason, itemIdentitiesOk } from '@/features/cart/identity';
 import { licenceErrorText } from '@/features/licence/rules';
 import { checkoutErrorMessage, ordersApi } from '@/features/orders/api';
 import { Button, Card, ErrorBanner, Field, Muted, Screen } from '@/components/ui';
@@ -19,7 +21,7 @@ import { verticalText, platformPolicyText, money } from '@/features/format';
 import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
 import { policyKey, TEST_MODE_BADGE } from '@/features/flights/duffel';
-import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
+import { cartFlightLegs, cartItemShownAmount, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeTotal } from '@/features/flights/serviceFee';
 import { usePlatformPolicies } from '@/features/platformPolicies';
 import { loyaltyApi } from '@/features/loyalty/api';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, pricingVertical, promoExcluded } from '@/features/loyalty/cartPoints';
@@ -27,7 +29,7 @@ import { applyPoints, balanceText } from '@/features/loyalty/rules';
 import { space, MIN_TOUCH } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
-import { cartItemView, feeLineLabel, joinSentences } from '@/features/cart/display';
+import { cartItemView, feeLineLabel, itemFailPrefix, joinSentences } from '@/features/cart/display';
 import { seatsLineText } from '@/features/flights/seatMap';
 import { bagsLineText, passengerNamesText, seatNumbersText } from '@/features/flights/extras';
 import { hasTripPlan } from '@/features/plan/timeline';
@@ -110,7 +112,7 @@ export default function CartScreen() {
       }
       const lt = e instanceof ApiError ? licenceErrorText(e) : null;
       setLicenceError(lt !== null);
-      setError(lt ?? (e instanceof ApiError ? checkoutErrorMessage(e, 'cart') : 'Sepet satın alınamadı'));
+      setError(lt ?? (e instanceof ApiError ? itemFailPrefix(e, cart.items) + checkoutErrorMessage(e, 'cart') : 'Sepet satın alınamadı'));
     } finally { setBusy(false); }
   }
 
@@ -166,6 +168,12 @@ export default function CartScreen() {
             </Pressable>
           </View>
         ) : null}
+        {missingReturns(cart.items).map((d) => (
+          <View key={d} style={{ gap: space.xs }} accessibilityLiveRegion="polite">
+            <Muted>{`${RETURN_MISSING_TEXT}. ${onlyOutboundText(d).replace('Bu yalnız gidiş uçuşu. ', '')}`}</Muted>
+            <Button kind="secondary" title={PICK_RETURN_LINK_TEXT} onPress={() => router.navigate('/flights' as Href)} />
+          </View>
+        ))}
         {cart.items.map((i) => (
           <Card key={i.id}>
             <View style={s.row}>
@@ -177,7 +185,7 @@ export default function CartScreen() {
                 {i.vertical === 'FLIGHT' && passengerNamesText(i.request) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{passengerNamesText(i.request)}</Text> : null}
                 {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{`${seatNumbersText(i.seats)} · ${seatsLineText(i.seats, (v) => money(v, i.currency ?? 'TRY'))}`}</Text> : null}
                 {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, (v) => money(v, i.currency ?? 'TRY')) ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{bagsLineText(i.bags, (v) => money(v, i.currency ?? 'TRY'))}</Text> : null}
-                {i.amount != null && i.currency ? <Price amount={i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
+                {i.amount != null && i.currency ? <Price amount={cartItemShownAmount(i, feePerPax) ?? i.amount} currency={i.currency} style={{ color: color.primary }} /> : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS' ? (
                   <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null), i.vertical === 'FLIGHT' && feePerPax > 0 ? SERVICE_FEE_NOT_REFUNDED : null)}</Text>
                 ) : null}
@@ -186,7 +194,8 @@ export default function CartScreen() {
                 <Text style={[type.labelLg, { color: color.error }]}>Kaldır</Text>
               </Pressable>
             </View>
-            {i.identityPending ? <CartIdentity item={i} onChange={(inputs) => cart.setIdentities(i.id, inputs)} /> : null}
+            {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' ? <CartIdentity item={i} onChange={(inputs) => cart.setIdentities(i.id, inputs)} /> : null}
+            {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' ? <CartPassport item={i} onChange={(numbers) => cart.setPassports(i.id, numbers)} /> : null}
           </Card>
         ))}
         <Field label="Promosyon kodu (isteğe bağlı)" value={promo} onChangeText={setPromo} autoCapitalize="characters" />
@@ -223,7 +232,7 @@ export default function CartScreen() {
         </View>
         <ErrorBanner message={error} />
         {licenceError ? <Button kind="secondary" title="Ehliyetimi aç" onPress={() => router.push('/licence' as Href)} /> : null}
-        {!identitiesOk ? <Muted>{IDENTITY_NOTE}</Muted> : null}
+        {!identitiesOk ? <Muted>{identityReason(cart.items) ?? IDENTITY_NOTE}</Muted> : null}
         {!online ? <Muted>Sipariş oluşturmak için internet bağlantısı gerekir.</Muted> : null}
         {sum == null ? <Button title={actionLabel} onPress={buy} disabled={disabled} /> : null}
         {sum != null ? <View style={{ height: STICKY_ACTION_BAR_HEIGHT + insets.bottom }} /> : null}

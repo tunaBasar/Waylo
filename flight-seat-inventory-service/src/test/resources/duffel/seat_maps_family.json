@@ -1,0 +1,46 @@
+{
+  "data": [
+    {
+      "id": "sea_0000FAMILY00000000001",
+      "segment_id": "seg_0000FAMILY00000000001",
+      "slice_id": "sli_0000FAMILY0000000S1",
+      "cabins": [
+        {
+          "cabin_class": "economy",
+          "deck": 0,
+          "aisles": 1,
+          "wings": null,
+          "rows": [
+            {"sections": [
+              {"elements": [
+                {"type": "exit_row"},
+                {"type": "seat", "designator": "37A", "name": "Exit row window", "disclosures": [],
+                 "available_services": [
+                   {"id": "ase_0000SEAT37AAD0000001", "passenger_id": "pas_0000FAMILY00000000AD",
+                    "total_amount": "20.00", "total_currency": "USD"}]},
+                {"type": "seat", "designator": "37C", "name": "Exit row aisle", "disclosures": [],
+                 "available_services": [
+                   {"id": "ase_0000SEAT37CAD0000001", "passenger_id": "pas_0000FAMILY00000000AD",
+                    "total_amount": "20.00", "total_currency": "USD"}]}
+              ]}
+            ]},
+            {"sections": [
+              {"elements": [
+                {"type": "seat", "designator": "38A", "name": "Window seat", "disclosures": [],
+                 "available_services": [
+                   {"id": "ase_0000SEAT38AAD0000001", "passenger_id": "pas_0000FAMILY00000000AD",
+                    "total_amount": "10.00", "total_currency": "USD"},
+                   {"id": "ase_0000SEAT38ACH0000001", "passenger_id": "pas_0000FAMILY00000000CH",
+                    "total_amount": "8.00", "total_currency": "USD"}]},
+                {"type": "seat", "designator": "38C", "name": "Aisle seat", "disclosures": [],
+                 "available_services": [
+                   {"id": "ase_0000SEAT38CCH0000001", "passenger_id": "pas_0000FAMILY00000000CH",
+                    "total_amount": "0.00", "total_currency": "USD"}]}
+              ]}
+            ]}
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -122,4 +122,23 @@ class DuffelSeatMapMapperTest {
         assertEquals("ase_0000SEATS3C00000000001",
                 DuffelSeatMapMapper.find(data("seat_maps.json"), data("offer_seats.json"), 1, "3C").orElseThrow().serviceId());
     }
+
+    /** PERSONA-FIXES-CONTRACT 7.4: each seat says for which passengers it is sold and at which price. */
+    @Test
+    void familyMap_eachSeatListsItsPassengers_theChildHasNoExitRowService() {
+        SeatMap m = DuffelSeatMapMapper.toSeatMap("DFL.x", data("seat_maps_family.json"), data("offer_family.json"), USD, BigDecimal.ZERO);
+        SeatCabin c = m.segments().get(0).cabins().get(0);
+        assertTrue(c.rows().get(0).exitRow());
+        SeatElement exit = seat(c, "37A");
+        assertEquals(List.of(0), exit.passengers().stream().map(p -> p.passengerIndex()).toList(), "adult only");
+        assertTrue(exit.available(), "old fields stay the first passenger's");
+        SeatElement both = seat(c, "38A");
+        assertEquals(List.of(0, 1), both.passengers().stream().map(p -> p.passengerIndex()).toList());
+        assertEquals(0, TcmbFxService.toTry(new BigDecimal("10.00"), USD.rate(), BigDecimal.ZERO).compareTo(both.passengers().get(0).price()));
+        assertEquals(0, TcmbFxService.toTry(new BigDecimal("8.00"), USD.rate(), BigDecimal.ZERO).compareTo(both.passengers().get(1).price()), "the child's own price");
+        SeatElement childOnly = seat(c, "38C");
+        assertFalse(childOnly.available(), "the adult has no service here");
+        assertEquals(List.of(1), childOnly.passengers().stream().map(p -> p.passengerIndex()).toList());
+        assertTrue(childOnly.json().containsKey("passengers"));
+    }
 }

@@ -9,14 +9,17 @@ import { cartItemDisplay } from '@/lib/cart-display';
 import { isLicenceCode, licenceErrorMessage, LICENCE_PATH, LICENCE_PENDING_TEXT } from '@/lib/licence';
 import {
   hasMixedCurrency, itemIndexMessage, loadCart, removeItem, saveCart, toPackageRequest, totalsByCurrency, withIdentities, cartPassengerRows, type CartItem,
+  duffelPassportNumbers, duffelPassportsOk, identityNeed, withPassportNumbers,
 } from '@/lib/cart';
+import { flightErrorMessage } from '@/lib/flight';
+import { missingReturns, PICK_RETURN_LINK_TEXT, RETURN_MISSING_TEXT } from '@/lib/flight-round';
 import {
   NATIONALITIES, duplicateIdentityIndex, identityError, type IdentityInput, type IdentityType,
 } from '@/lib/identity';
 import { normalizePromoCode, pricingApi, promoErrorMessage, serviceFeeApi, type PricingVertical } from '@/lib/pricing';
 import { eligibleTotal, findOpenTicket, pointsFromQuote, promoExcluded, pricingVertical, type OpenTicketCoupon, type PointsQuote } from '@/lib/cart-points';
 import { applyPoints, balanceText, loyaltyErrorMessage } from '@/lib/loyalty';
-import { cartFlightLegs, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
+import { cartFlightLegs, cartItemShownAmount, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/lib/service-fee';
 import { platformPolicyText } from '@/lib/cancellation';
 import { usePlatformPolicies } from '@/lib/use-platform-policies';
 import { policyKey, TEST_MODE_BADGE } from '@/lib/flight-duffel';
@@ -44,9 +47,45 @@ function identityInputs(item: CartItem): (IdentityInput & { nationality: string 
 }
 
 function itemIdentitiesOk(item: CartItem): boolean {
-  if (item.vertical !== 'BUS' && item.vertical !== 'FLIGHT') return true;
+  // PERSONA-FIXES-CONTRACT 7.2: the same rule as the fields (lib/cart identityNeed)
+  const need = identityNeed(item);
+  if (need === 'NONE') return true;
+  if (need === 'PASSPORT') return duffelPassportsOk(item);
   const inputs = identityInputs(item);
   return inputs.length > 0 && inputs.every(i => identityError(i) === null) && duplicateIdentityIndex(inputs) < 0;
+}
+
+/** Why "Sepeti satın al" is disabled for identities: the first item that misses one, and what to enter below it. */
+function identityReason(items: CartItem[]): string | null {
+  const k = items.findIndex(i => !itemIdentitiesOk(i));
+  if (k < 0) return null;
+  const what = identityNeed(items[k]) === 'PASSPORT' ? 'pasaport numarasını' : 'kimlik bilgilerini';
+  return `${itemIndexMessage(k, items)}: yolcuların ${what} ürünün altındaki alanlara girin. ${IDENTITY_NOTE}`;
+}
+
+/** Passport number per passenger of a DUFFEL item whose offer asked for the passport (the number is never stored). */
+function CartPassport({ item, onChange }: { item: CartItem; onChange: (numbers: string[]) => void }) {
+  const numbers = duffelPassportNumbers(item);
+  const rows = cartPassengerRows(item);
+  return (
+    <div className="mt-3 w-full space-y-2">
+      <p className="text-xs text-on-surface-variant">{IDENTITY_NOTE}</p>
+      {numbers.map((n, idx) => {
+        const name = `${String(rows[idx]?.firstName ?? '')} ${String(rows[idx]?.lastName ?? '')}`.trim();
+        const label = name || `${idx + 1}. yolcu`;
+        const bad = n.trim() !== '' && !/^[A-Za-z0-9]{5,20}$/.test(n.trim());
+        return (
+          <div key={idx} className="flex flex-wrap items-center gap-2">
+            <span className="w-full text-xs text-on-surface">{label}</span>
+            <input value={n} autoComplete="off" maxLength={20} placeholder="Pasaport No" aria-label={`${label} Pasaport No`}
+              onChange={e => onChange(numbers.map((x, j) => (j === idx ? e.target.value : x)))}
+              className="min-w-[160px] rounded-lg bg-surface-container px-3 py-2 text-sm" />
+            {bad && <p className="w-full text-xs text-error">Geçerli bir pasaport numarası girin (5-20 harf veya rakam).</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /** Per-passenger identity inputs of a restored bus item. Values stay in memory (see lib/cart.ts). */
@@ -256,7 +295,7 @@ export default function CartPage() {
         if (m) which = itemIndexMessage(Number(m[1]), items);
         setLicenceErr(isLicenceCode(err.code));
         const base = err.code?.startsWith('LOYALTY_') ? loyaltyErrorMessage(err.code, err.message) : licenceErrorMessage(err.code, err.message) ?? (err.code === 'ADMIN_CANNOT_PURCHASE' ? ADMIN_CANNOT_PURCHASE_MESSAGE
-          : promoErrorMessage(err.code) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
+          : promoErrorMessage(err.code) ?? (err.code ? flightErrorMessage(err.code, '') || null : null) ?? (err.status === 409 ? 'Müsaitlik kalmadı'
             : err.status === 422 ? 'Sepetteki bir fiyat kilidinin süresi doldu. Ürünü kaldırıp yeniden seçin.' : err.status === 503 ? 'Bir servis şu an yanıt vermiyor, tekrar deneyin' : 'Sepet satın alınamadı'));
         if (isPackageUnavailable(err.status, err.code)) {
           // D118: the package is no longer sold; drop the tag, the next try goes through without it.
@@ -283,6 +322,11 @@ export default function CartPage() {
     <div className="space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Sepet</h2>
       <TripPlanLink />
+      {missingReturns(items).map(r => (
+        <p key={r.returnDate} role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-return-missing">
+          {RETURN_MISSING_TEXT}. <Link href={r.returnList} className="font-medium underline">{PICK_RETURN_LINK_TEXT}</Link>
+        </p>
+      ))}
       {packageNote && <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="cart-package-unavailable">{packageNote}</p>}
       {tag && items.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2" data-testid="cart-package-tag">
@@ -311,13 +355,16 @@ export default function CartPage() {
                   {i.vertical === 'FLIGHT' && passengerNamesText(i.request) && <p className="text-xs text-on-surface-variant" data-testid="cart-passengers">{passengerNamesText(i.request)}</p>}
                   {i.vertical === 'FLIGHT' && i.seats && i.seats.length > 0 && <p className="text-xs text-on-surface-variant" data-testid="cart-seats">{seatNumbersText(i.seats)} · {seatsLineText(i.seats, v => money(v, i.currency ?? 'TRY'))}</p>}
                   {i.vertical === 'FLIGHT' && i.bags && bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY')) && <p className="text-xs text-on-surface-variant" data-testid="cart-bags">{bagsLineText(i.bags, v => money(v, i.currency ?? 'TRY'))}</p>}
-                  {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(i.amount, i.currency)}</p>}
+                  {i.amount != null && i.currency && <p className="num-strong text-sm text-primary">{money(cartItemShownAmount(i, feePerPax) ?? i.amount, i.currency)}{i.vertical === 'FLIGHT' && i.currency === 'TRY' && feePerPax > 0 ? <span className="ml-1 text-xs font-normal text-on-surface-variant">(hizmet bedeli dahil)</span> : null}</p>}
                   {(i.vertical === 'FLIGHT' || i.vertical === 'CAR' || i.vertical === 'BUS') && (
                     <p className="text-xs text-on-surface-variant" data-testid="cart-cancel-rule">{platformPolicyText(i.vertical, rules[policyKey(i.vertical, i.request)], i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null)}{i.vertical === 'FLIGHT' && feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}</p>
                   )}
                 </div>
                 <button onClick={() => { const rest = removeItem(items, i.id); if (rest.length === 0) dropPackage(); saveCart(rest); }} className="text-sm text-error underline">Kaldır</button>
-                {i.identityPending && (
+                {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'PASSPORT' && (
+                  <CartPassport item={i} onChange={numbers => saveCart(items.map(x => (x.id === i.id ? withPassportNumbers(x, numbers) : x)))} />
+                )}
+                {(i.identityPending || !itemIdentitiesOk(i)) && identityNeed(i) === 'IDENTITY' && (
                   <CartIdentity item={i} onChange={inputs => saveCart(items.map(x => (x.id === i.id ? withIdentities(x, inputs) : x)))} />
                 )}
               </li>
@@ -354,7 +401,7 @@ export default function CartPage() {
             <p className="text-sm text-on-surface-variant">Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.</p>
             <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{licenceErr && <> <Link href={LICENCE_PATH} className="font-medium underline">Ehliyetime git</Link></>}</FormError>
             <BuyWithoutCar items={items} error={error} busy={busy} onBuy={() => void buy()} />
-            {!identitiesOk && <p className="text-sm text-error">{IDENTITY_NOTE}</p>}
+            {!identitiesOk && <p role="status" className="text-sm text-error" data-testid="cart-identity-reason">{identityReason(items)}</p>}
             <button onClick={buy} disabled={busy || mixed || !identitiesOk}
               className="w-full min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50">
               {busy ? 'İşleniyor...' : 'Sepeti satın al'}

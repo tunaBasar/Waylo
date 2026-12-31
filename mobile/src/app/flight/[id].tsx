@@ -12,6 +12,7 @@ import { useToast } from '@/components/Toast';
 import { tripDetail } from '@/features/cart/display';
 import { outboundTravellers } from '@/features/plan/travellers';
 import type { FlightOffer } from '@/api';
+import { ADD_AND_PICK_RETURN_TEXT, ONLY_OUTBOUND_BUY_TEXT, onlyOutboundText, returnDateParam, returnLegInCart } from '@/features/flights/roundTrip';
 import { flightsApi } from '@/features/flights/api';
 import { useAsync } from '@/features/useAsync';
 import { useCart } from '@/features/cart/CartContext';
@@ -28,7 +29,7 @@ import {
 } from '@/features/flights/passengers';
 import { allowedSeats, seatsFor } from '@/features/flights/seats';
 import { OfferSeatMapSection, SeatMap } from '@/components/flights/SeatMap';
-import { seatsForPassengers, seatsLineText, seatsRequest, seatsTotal, type ChosenOfferSeat } from '@/features/flights/seatMap';
+import { dropBarredExitSeats, exitRowBarred, exitSeatKeys, seatsForPassengers, seatsLineText, seatsRequest, seatsTotal, type ChosenOfferSeat } from '@/features/flights/seatMap';
 import { bagsLineText, bagsRequest, bagsTotal, duffelPassengersPayload, passengerTitle, type ChosenBag } from '@/features/flights/extras';
 import { BagsSection } from '@/components/flights/BagsSection';
 import { Price } from '@/components/Price';
@@ -50,7 +51,7 @@ import {
 import { carrierAgentLines, effectiveFee, SERVICE_FEE_NOT_REFUNDED, SERVICE_FEE_TOTAL_LABEL, serviceFeeLabel, serviceFeeTotal } from '@/features/flights/serviceFee';
 import {
   defaultInfantOf, isMixedParty, LAP_ADULT_LABEL, lapAdultChoices, partyForText, partyFromParams, partyQuery, partyText, passengerTypes,
-  seatedCount, typedBirthDateError, typedPassengerTitle, typedPassengersPayload, ageToType, type PassengerType,
+  seatedCount, typedBirthDateError, typedPassengerTitle, typedPassengersPayload, ageToType, partyAges, withPassenger, type PassengerType,
 } from '@/features/flights/party';
 
 /** "Kucağında seyahat edeceği yetişkin": one radio chip per adult without an infant (plus this infant's own adult). */
@@ -77,16 +78,18 @@ function LapAdultPicker({ choices, value, onPick }: { choices: number[]; value: 
  * Passenger form of a Duffel offer: name as on the ID, title, birth date and, when asked, the passport. The lead
  * passenger (index 0) also gives the e-mail and phone once for everyone (DUFFEL-PASSENGERS-BAGS-CONTRACT 3, 4).
  */
-function DuffelPassengerCard({ index, count, first, last, dp, fields, onNames, onChange, type, lap }: {
+function DuffelPassengerCard({ index, count, first, last, dp, fields, onNames, onChange, type, lap, age }: {
   index: number; count: number; first: string; last: string; dp: DuffelPassengerInput; fields: string[] | null | undefined;
   onNames: (patch: { first?: string; last?: string }) => void; onChange: (patch: Partial<DuffelPassengerInput>) => void;
   /** D115: set for mixed parties ("3. yolcu · Çocuk"); the infant card gets its lap adult choice. */
   type?: PassengerType; lap?: ReactNode;
+  /** PERSONA-FIXES-CONTRACT 7.5: the age typed in the search (children and infants). */
+  age?: number | null;
 }) {
   const s = useStyles(makeStyles);
   const nameLine = ticketNameText(first, last);
   const lead = index === 0;
-  const who = type ? typedPassengerTitle(index, type) : count > 1 ? passengerTitle(index) : 'Yolcu';
+  const who = type ? typedPassengerTitle(index, type, age) : count > 1 ? passengerTitle(index) : 'Yolcu';
   const a11y = (label: string) => (count > 1 ? `${who}, ${label.toLocaleLowerCase('tr-TR')}` : label);
   return (
     <Card>
@@ -145,12 +148,13 @@ const localIso = (iso: string): string => { const d = localDayTime(iso); return 
 
 export default function FlightOfferScreen() {
   const rules = usePlatformPolicies();
-  const { id, adults: adultsParam, childAges: childParam, infantAges: infantParam } = useLocalSearchParams<{ id: string; adults?: string; childAges?: string; infantAges?: string }>();
+  const { id, adults: adultsParam, childAges: childParam, infantAges: infantParam, returnDate: returnDateRaw } = useLocalSearchParams<{ id: string; adults?: string; childAges?: string; infantAges?: string; returnDate?: string }>();
   const adults = clampAdults(adultsParam);
   // FLIGHT-CHILDREN-CONTRACT 5: the party of the search; passengers are adults, then children, then lap infants.
   const party = partyFromParams(adults, childParam, infantParam);
   const mixed = isMixedParty(party);
   const types = passengerTypes(party);
+  const ages = partyAges(party);
   const total = types.length;
   const seated = seatedCount(party);
   const agesKey = `${party.childAges.join(',')}|${party.infantAges.join(',')}`;
@@ -197,8 +201,8 @@ export default function FlightOfferScreen() {
   const internalBirthProblem = (): string | null => {
     for (let i = 0; i < total; i++) {
       if (types[i] === 'ADULT') continue;
-      const err = typedBirthDateError(types[i], births[i] ?? '', day);
-      if (err) return `${passengerTitle(i)}: ${err}`;
+      const err = typedBirthDateError(types[i], births[i] ?? '', day, { index: i, age: ages[i] });
+      if (err) return withPassenger(`${passengerTitle(i)}: `, i, err);
     }
     return null;
   };
@@ -264,8 +268,8 @@ export default function FlightOfferScreen() {
       const prefix = total > 1 ? `${passengerTitle(i)}: ` : '';
       if (!forms[i].firstName.trim() || !forms[i].lastName.trim()) return `${prefix}Ad ve soyadı kimlikteki gibi girin.`;
       const dayOf = o.departureTime.slice(0, 10);
-      const err = duffelPassengerError(dps[i], dayOf, o.passengerFields, mixed ? (b) => typedBirthDateError(types[i], b, dayOf) : undefined);
-      if (err) return `${prefix}${err}`;
+      const err = duffelPassengerError(dps[i], dayOf, o.passengerFields, mixed ? (b) => typedBirthDateError(types[i], b, dayOf, { index: i, age: ages[i] }) : undefined);
+      if (err) return withPassenger(prefix, i, err);
     }
     return null;
   };
@@ -273,7 +277,9 @@ export default function FlightOfferScreen() {
   const extras = useAsync(() => flightsApi.offerExtras(duffelOfferId), [duffelOfferId], duffelOfferId !== '');
   const offerBags = extras.error ? [] : extras.data?.bags ?? [];
   const [bagPick, setBagPick] = useState<ChosenBag[]>([]);
-  const seatsPicked = seatsForPassengers(offerSeatPick, seated);
+  // PERSONA-FIXES-CONTRACT 7.4: exit rows only for adults of 18 and older without a lap infant (twin of the web offer page)
+  const exitBarred = exitRowBarred(types.slice(0, seated), infantOf, dps.map((p) => p.birthDate), state.data ? state.data.departureTime.slice(0, 10) : '');
+  const seatsPicked = dropBarredExitSeats(seatsForPassengers(offerSeatPick, seated), exitSeatKeys(offerSeats.data), exitBarred);
   const extrasTotal = seatsTotal(seatsPicked) + bagsTotal(bagPick);
   /** Order request passengers with type and infantOf (contract 2); one-type parties keep today's payload. */
   const typed2 = <T extends Record<string, unknown>>(list: T[]): T[] => (mixed ? typedPassengersPayload(list, types, infantOf) : list);
@@ -283,6 +289,42 @@ export default function FlightOfferScreen() {
   const { plan, setLeg } = usePlan();
   const inPlan = !!activeStay(plan) && plan?.transport === 'FLIGHT';
   const back = () => (router.canGoBack() ? router.back() : router.replace('/hotels'));
+  // PERSONA-FIXES-CONTRACT 7.9: the outbound leg of a round trip search while its return is not in the cart
+  const linkReturn = returnDateParam(returnDateRaw);
+  const pendingReturn = linkReturn && !returnLegInCart(cart.items, linkReturn) ? linkReturn : null;
+  /** Adds this offer to the cart; `withRound` marks the outbound leg and goes back to the return list. */
+  const addFlight = (o: FlightOffer, withRound: boolean) => {
+    if (!user) { setReturnTo(`/flight/${id}?${partyQs}`); router.navigate('/(auth)/login'); return; }
+    const trip = tripOf(o, total);
+    const ok = cart.add({
+      vertical: 'FLIGHT', label: cartLabel(o), detail: tripDetail(localIso(o.departureTime), localIso(o.arrivalTime)),
+      when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0), currency: o.currency,
+      ...(isDuffelOffer(o) && seatsPicked.length > 0 ? { seats: seatsPicked } : {}),
+      ...(isDuffelOffer(o) && bagsRequest(bagPick).length > 0 ? { bags: bagPick } : {}),
+      request: isDuffelOffer(o)
+        ? {
+          offerId: o.offerId,
+          ...(total > 1
+            ? { flightPassengers: typed2(duffelPassengersPayload(forms.map((f, i) => ({ ...dps[i], firstName: f.firstName, lastName: f.lastName })), { email: lead.email, phone: normalizePhone(lead.phone) ?? lead.phone.trim() }, needsField(o.passengerFields, 'PASSPORT'))) }
+            : { flightPassengers: [{ firstName: forms[0].firstName.trim(), lastName: forms[0].lastName.trim() }], ...duffelPassengerPayload(lead, o.passengerFields) }),
+          ...(seatsPicked.length > 0 ? { seats: seatsRequest(seatsPicked) } : {}),
+          ...(bagsRequest(bagPick).length > 0 ? { bags: bagsRequest(bagPick) } : {}),
+        }
+        : { offerId: o.offerId, flightPassengers: typed2(flightPassengersRequest(forms, chosenSeats).map((r, i) => (types[i] !== 'ADULT' && births[i] ? { ...r, birthDate: births[i] } : r))) },
+      ...(trip ? { trip } : {}),
+      ...(o.testMode ? { testMode: true } : {}),
+      ...(withRound && pendingReturn ? { round: { returnDate: pendingReturn } } : {}),
+    });
+    if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
+    rememberTravellers(o);
+    setMsg(null);
+    toast.show(addedToast(`${o.airline} ${o.flightNumber}`));
+    // 7.9: back to the round trip results, which scroll to the return list once the outbound is in the cart
+    if (withRound && pendingReturn && router.canGoBack()) { router.back(); return; }
+    const next = afterTransportAdd(inPlan, plan?.leg);
+    if (next.nextLeg) setLeg(next.nextLeg);
+    if (next.route === '/plan/transport') router.navigate(next.route as Href); else router.push(next.route as Href);
+  };
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -313,20 +355,20 @@ export default function FlightOfferScreen() {
               {isDuffelOffer(o) ? null : carrierAgentLines(o.airline).map((l) => <Text key={l} style={s.muted}>{l}</Text>)}
               {isDuffelOffer(o) ? (feePerPax > 0 ? <Text style={s.muted}>{SERVICE_FEE_NOT_REFUNDED}</Text> : null)
                 : platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{`${platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}${feePerPax > 0 ? ` ${SERVICE_FEE_NOT_REFUNDED}` : ''}`}</Text> : null}
-              {!mixed && totalsText(o, adults) ? <Text style={s.title}>{totalsText(o, adults)}</Text> : null}
+              {!mixed && totalsText(o, adults, feePerPax) ? <Text style={s.title}>{totalsText(o, adults, feePerPax)}</Text> : null}
             </Card>
             {isDuffelOffer(o) ? <CountdownBanner until={o.expiresAt} label="Teklif için kalan süre" /> : null}
             {isDuffelOffer(o) ? forms.map((p, idx) => (
               <View key={idx} style={s.paxSlot}>
                 {chipRow(idx)}
                 <DuffelPassengerCard index={idx} count={total} first={p.firstName} last={p.lastName} dp={dps[idx]} fields={o.passengerFields}
-                  type={mixed ? types[idx] : undefined}
+                  type={mixed ? types[idx] : undefined} age={ages[idx]}
                   lap={types[idx] === 'INFANT' ? <LapAdultPicker choices={lapAdultChoices(types, infantOf, infantNo(idx))} value={infantOf[infantNo(idx)]} onPick={(a) => pickLap(infantNo(idx), a)} /> : null}
                   onNames={(patch) => update(idx, patch)} onChange={(patch) => editDp(idx, patch)} />
                 {saveRow(idx, true)}
               </View>
             )) : forms.map((p, idx) => {
-              const who = mixed ? typedPassengerTitle(idx, types[idx]) : `${idx + 1}. yolcu`;
+              const who = mixed ? typedPassengerTitle(idx, types[idx], ages[idx]) : `${idx + 1}. yolcu`;
               return (
               <View key={idx} style={s.paxSlot}>
               {chipRow(idx)}
@@ -340,7 +382,7 @@ export default function FlightOfferScreen() {
                   <>
                     <Field label="Doğum tarihi (YYYY-AA-GG)" accessibilityLabel={`${idx + 1}. yolcu doğum tarihi`} value={births[idx] ?? ''} onChangeText={(t) => setBirth(idx, t.trim())}
                       keyboardType="numbers-and-punctuation" placeholder="2018-05-21" maxLength={10} />
-                    {(births[idx] ?? '') !== '' ? <FieldError message={typedBirthDateError(types[idx], births[idx] ?? '', day)} /> : null}
+                    {(births[idx] ?? '') !== '' ? <FieldError message={typedBirthDateError(types[idx], births[idx] ?? '', day, { index: idx, age: ages[idx] })} /> : null}
                   </>
                 ) : null}
                 {types[idx] === 'INFANT' ? <LapAdultPicker choices={lapAdultChoices(types, infantOf, infantNo(idx))} value={infantOf[infantNo(idx)]} onPick={(a) => pickLap(infantNo(idx), a)} /> : null}
@@ -356,7 +398,7 @@ export default function FlightOfferScreen() {
             {isDuffelOffer(o) ? (
               <Card>
                 <OfferSeatMapSection map={offerSeats.data} loading={offerSeats.loading} failed={offerSeats.error !== null}
-                  chosen={seatsPicked} onChange={setOfferSeatPick} passengers={seated} />
+                  chosen={seatsPicked} onChange={setOfferSeatPick} passengers={seated} exitBarred={exitBarred} />
               </Card>
             ) : null}
             {isDuffelOffer(o) && offerBags.length > 0 ? (
@@ -386,35 +428,9 @@ export default function FlightOfferScreen() {
               {total > 1 || feePerPax > 0 || (isDuffelOffer(o) && extrasTotal > 0) ? (
                 <Text style={s.title}>{`${feePerPax > 0 ? SERVICE_FEE_TOTAL_LABEL : 'Toplam'}: ${money(offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0) + serviceFeeTotal(feePerPax, seated), o.currency)}`}</Text>
               ) : null}
-              <Button title="Sepete ekle" disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => {
-                if (!user) { setReturnTo(`/flight/${id}?${partyQs}`); router.navigate('/(auth)/login'); return; }
-                const trip = tripOf(o, total);
-                const ok = cart.add({
-                  vertical: 'FLIGHT', label: cartLabel(o), detail: tripDetail(localIso(o.departureTime), localIso(o.arrivalTime)),
-                  when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults) + (isDuffelOffer(o) ? extrasTotal : 0), currency: o.currency,
-                  ...(isDuffelOffer(o) && seatsPicked.length > 0 ? { seats: seatsPicked } : {}),
-                  ...(isDuffelOffer(o) && bagsRequest(bagPick).length > 0 ? { bags: bagPick } : {}),
-                  request: isDuffelOffer(o)
-                    ? {
-                      offerId: o.offerId,
-                      ...(total > 1
-                        ? { flightPassengers: typed2(duffelPassengersPayload(forms.map((f, i) => ({ ...dps[i], firstName: f.firstName, lastName: f.lastName })), { email: lead.email, phone: normalizePhone(lead.phone) ?? lead.phone.trim() }, needsField(o.passengerFields, 'PASSPORT'))) }
-                        : { flightPassengers: [{ firstName: forms[0].firstName.trim(), lastName: forms[0].lastName.trim() }], ...duffelPassengerPayload(lead, o.passengerFields) }),
-                      ...(seatsPicked.length > 0 ? { seats: seatsRequest(seatsPicked) } : {}),
-                      ...(bagsRequest(bagPick).length > 0 ? { bags: bagsRequest(bagPick) } : {}),
-                    }
-                    : { offerId: o.offerId, flightPassengers: typed2(flightPassengersRequest(forms, chosenSeats).map((r, i) => (types[i] !== 'ADULT' && births[i] ? { ...r, birthDate: births[i] } : r))) },
-                  ...(trip ? { trip } : {}),
-                  ...(o.testMode ? { testMode: true } : {}),
-                });
-                if (!ok) { toast.show(ADD_FAILED_TEXT); return; }
-                rememberTravellers(o);
-                setMsg(null);
-                const next = afterTransportAdd(inPlan, plan?.leg);
-                toast.show(addedToast(`${o.airline} ${o.flightNumber}`));
-                if (next.nextLeg) setLeg(next.nextLeg);
-                if (next.route === '/plan/transport') router.navigate(next.route as Href); else router.push(next.route as Href);
-              }} />
+              {pendingReturn ? <Muted>{onlyOutboundText(pendingReturn)}</Muted> : null}
+              <Button title={pendingReturn ? ADD_AND_PICK_RETURN_TEXT : 'Sepete ekle'} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, pendingReturn !== null)} />
+              {pendingReturn ? <Button kind="secondary" title={ONLY_OUTBOUND_BUY_TEXT} disabled={isDuffelOffer(o) ? duffelProblem(o) !== null : !valid} onPress={() => addFlight(o, false)} /> : null}
               {isDuffelOffer(o) && duffelProblem(o) ? <Muted>{duffelProblem(o)}</Muted> : null}
               {!isDuffelOffer(o) && internalBirthProblem() ? <Muted>{internalBirthProblem()}</Muted> : null}
               {msg ? <Muted>{msg}</Muted> : null}

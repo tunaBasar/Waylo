@@ -359,6 +359,8 @@ export interface CartItem {
   bags?: { id: string; passengerIndex: number; quantity: number; price: number }[];
   /** Display-only: the flight offer came from the Duffel test API (never sent). */
   testMode?: boolean;
+  /** Display-only (PERSONA-FIXES-CONTRACT 7.9): outbound leg of a round trip search, its return day (never sent). */
+  round?: { returnDate: string };
   /** Bus item restored from storage without identity numbers: the cart asks for them again (memory only). */
   identityPending?: boolean;
   /** Display-only second line (Turkish dates, nights, branch); old items lack it and are rebuilt for display. */

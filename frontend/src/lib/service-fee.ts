@@ -63,6 +63,17 @@ export function cartFlightLegs(items: { vertical: string; request: Record<string
       ? i.request.flightPassengers.filter((p) => (p as { type?: unknown } | null)?.type !== 'INFANT').length : 1), 0);
 }
 
+/**
+ * PERSONA-FIXES-CONTRACT 7.7: the price an item line of the cart shows. A TRY flight item carries the fee of its seated
+ * passengers (cartFlightLegs of that one item); other items and currencies stay as they are. The cart total stays
+ * totals + serviceFeeTotal(fee, cartFlightLegs(items)), the item lines add up to it, the fee is never counted twice.
+ */
+export function cartItemShownAmount(item: { vertical: string; amount: number | null; currency: string | null; request: Record<string, unknown> }, perPassenger: number): number | null {
+  if (item.amount == null) return null;
+  if (item.vertical !== 'FLIGHT' || item.currency !== 'TRY' || perPassenger <= 0) return item.amount;
+  return Math.round((item.amount + serviceFeeTotal(perPassenger, cartFlightLegs([item]))) * 100) / 100;
+}
+
 /** Parses "49", "49,5" or "49.50" into a fee 0..10000 with at most two decimals, else null. */
 export function parseFee(input: string): number | null {
   const raw = input.trim();

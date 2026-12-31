@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  ADULT_STEPPER_LABEL, CHILD_AGE_OPTIONS, CHILD_STEPPER_LABEL, INFANT_AGE_OPTIONS, INFANT_STEPPER_LABEL, partyLimits, partyText,
-  setPartyAge, setPartyCount, type Party, type PassengerType,
+  ADULT_STEPPER_LABEL, CHILD_AGE_OPTIONS, CHILD_STEPPER_LABEL, INFANT_AGE_OPTIONS, INFANT_STEPPER_LABEL, MAX_PASSENGERS_TEXT, MAX_SEATED, partyLimits, partyText,
+  seatedCount, setPartyAge, setPartyCount, type Party, type PassengerType,
 } from '@/lib/flight-party';
 
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
@@ -69,6 +69,7 @@ export function PassengerPartyPicker({ value, onChange }: { value: Party; onChan
           {value.childAges.map((a, i) => age('CHILD', i, a, CHILD_AGE_OPTIONS))}
           {stepper('INFANT', INFANT_STEPPER_LABEL, value.infantAges.length, lim.infants)}
           {value.infantAges.map((a, i) => age('INFANT', i, a, INFANT_AGE_OPTIONS))}
+          {seatedCount(value) >= MAX_SEATED && <p className="text-xs text-on-surface-variant" data-testid="party-limit">{MAX_PASSENGERS_TEXT}</p>}
           <div className="flex justify-end">
             <button type="button" onClick={() => setOpen(false)}
               className={`min-h-10 rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover ${FOCUS}`}>Tamam</button>

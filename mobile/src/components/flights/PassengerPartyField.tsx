@@ -6,8 +6,8 @@ import { Tap } from '@/components/Tap';
 import { Stepper } from '@/components/Stepper';
 import { Button } from '@/components/ui';
 import {
-  ADULT_STEPPER_LABEL, CHILD_AGE_OPTIONS, CHILD_STEPPER_LABEL, INFANT_AGE_OPTIONS, INFANT_STEPPER_LABEL, partyLimits, partyText,
-  setPartyAge, setPartyCount, type Party,
+  ADULT_STEPPER_LABEL, CHILD_AGE_OPTIONS, CHILD_STEPPER_LABEL, INFANT_AGE_OPTIONS, INFANT_STEPPER_LABEL, MAX_PASSENGERS_TEXT, MAX_SEATED, partyLimits, partyText,
+  seatedCount, setPartyAge, setPartyCount, type Party,
 } from '@/features/flights/party';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
@@ -57,6 +57,7 @@ function PartySheet({ value, onChange, onClose }: { value: Party; onChange: (p: 
           {value.infantAges.map((age, i) => (
             <AgePicker key={`i${i}`} label={`${i + 1}. bebeğin yaşı`} options={INFANT_AGE_OPTIONS} value={age} onPick={(a) => onChange(setPartyAge(value, 'INFANT', i, a))} />
           ))}
+          {seatedCount(value) >= MAX_SEATED ? <Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{MAX_PASSENGERS_TEXT}</Text> : null}
         </ScrollView>
         <Button title="Tamam" onPress={onClose} />
       </View>

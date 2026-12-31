@@ -40,3 +40,31 @@ export function bothInCartText(items: CartItem[], outOffers: LegOffer[], backOff
   if (!out || !back || out.currency !== back.currency) return null;
   return `Gidiş ve dönüş sepette: ${money(out.total + back.total, out.currency)}`;
 }
+
+// ── PERSONA-FIXES-CONTRACT 7.9 (same texts as the web): nobody buys one way by mistake ──
+export const ONLY_OUTBOUND_BUY_TEXT = 'Yalnız gidişi al';
+export const ADD_AND_PICK_RETURN_TEXT = 'Sepete ekle ve dönüşü seç';
+export const RETURN_MISSING_TEXT = 'Dönüş uçuşu seçilmedi';
+export const PICK_RETURN_LINK_TEXT = 'Dönüşü seç';
+
+/** "Bu yalnız gidiş uçuşu. Dönüş: 20.02.2027" */
+export const onlyOutboundText = (returnDate: string): string =>
+  `Bu yalnız gidiş uçuşu. Dönüş: ${returnDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3.$2.$1')}`;
+
+/** A valid yyyy-MM-dd return day from a link, else null. */
+export const returnDateParam = (raw: unknown): string | null => (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null);
+
+/** True when a FLIGHT item of the cart leaves on the return day (the return leg is chosen). */
+export function returnLegInCart(items: Pick<CartItem, 'vertical' | 'trip'>[], returnDate: string): boolean {
+  return items.some((i) => i.vertical === 'FLIGHT' && i.trip?.departureDate === returnDate);
+}
+
+/** Return days of round trip items whose return leg is not in the cart yet. */
+export function missingReturns(items: Pick<CartItem, 'vertical' | 'trip' | 'round'>[]): string[] {
+  const out: string[] = [];
+  for (const i of items) {
+    if (i.vertical !== 'FLIGHT' || !i.round || returnLegInCart(items, i.round.returnDate)) continue;
+    if (!out.includes(i.round.returnDate)) out.push(i.round.returnDate);
+  }
+  return out;
+}

@@ -255,6 +255,8 @@ export const DUFFEL_ERROR_MESSAGES: Record<string, string> = {
   BAG_UNAVAILABLE: BAG_UNAVAILABLE_TEXT,
   PASSENGER_COUNT_MISMATCH: 'Bu teklif farklı bir yolcu sayısı için. Lütfen yeniden arama yapın.',
   INVALID_CABIN: 'Geçersiz kabin seçimi. Lütfen yeniden arama yapın.',
+  // PERSONA-FIXES-CONTRACT 7.4 (seat service 422)
+  SEAT_EXIT_ROW: 'Acil çıkış sırası 18 yaşından küçükler ve kucağında bebek olan yolcular için seçilemez.',
 };
 
 

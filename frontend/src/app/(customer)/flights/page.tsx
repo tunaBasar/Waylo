@@ -28,13 +28,26 @@ import type { CartItem } from '@/lib/cart';
 import { ResultFilterBar } from '@/components/ResultFilterBar';
 import { FlightGroupCard } from '@/components/FlightGroupCard';
 import { groupFlights, oneOfEach } from '@/lib/offer-groups';
+import { serviceFeeApi } from '@/lib/pricing';
+import { effectiveFee } from '@/lib/service-fee';
 import { sortRows, applyFilters, cabinOptions, companyCounts, decodeFilters, encodeFilters, type ResultFilters, type ResultRow } from '@/lib/result-filters';
 import { flightPrefill, hasPrefill, istanbulToday } from '@/lib/trip-context';
 import { airportsOf, saveFlightTrip, useTripPrefill } from '@/lib/use-trip-context';
 import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { PassengerPartyPicker } from '@/components/flights/PassengerPartyPicker';
-import { adultParty, partyError, partyFromParams, partyValid, type Party } from '@/lib/flight-party';
+import { adultParty, MAX_PASSENGERS_TEXT, overPassengerLimit, partyError, partyFromParams, partyValid, type Party } from '@/lib/flight-party';
 import type { PartyAges } from '@/lib/flight';
+
+/** PERSONA-FIXES-CONTRACT 7.7: the flight service fee per passenger for the list prices (0 when off or unknown). */
+function useFlightFee(): number {
+  const [fee, setFee] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    serviceFeeApi.publicFlight().then(f => { if (alive) setFee(effectiveFee(f)); }).catch(() => { /* prices without the fee note */ });
+    return () => { alive = false; };
+  }, []);
+  return fee;
+}
 
 /** A flight offer as a sortable row (SEARCH-DISCOVERY-CONTRACT.md section 25): group price for groups and mixed parties. */
 const flightRow = (o: FlightOffer): ResultRow => ({
@@ -86,20 +99,21 @@ function RoundLeg({ leg, from, to, date, adults, ages, cabin, back, cart, filter
   const cur = res && res.key === key ? res : null;
   const curFares = fares && fares.key === key ? fares : null;
   const inCart = cur ? offersInCart(cart, cur.offers) : [];
+  const feePerPax = useFlightFee();
   const groups = cur ? groupedRows(cur.offers, filters) : [];
   const visible = groups;
   return (
-    <section className="space-y-space-sm" aria-label={legTitle(leg, from, to, date)}>
+    <section id={`leg-${leg}`} className="space-y-space-sm" aria-label={legTitle(leg, from, to, date)}>
       <h3 className="text-base font-semibold text-on-surface" data-testid={`leg-title-${leg}`}>{legTitle(leg, from, to, date)}</h3>
       {(!curFares || curFares.days) && stripStart(date, todayIso()) && (
-        <FareStrip days={curFares ? curFares.days : null} selected={date} onSelect={onDate} />
+        <FareStrip days={curFares ? curFares.days : null} selected={date} onSelect={onDate} feePerPax={feePerPax} />
       )}
       {!cur && <p className="text-sm text-on-surface-variant">Teklifler aranıyor...</p>}
       {cur?.error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{cur.error}</p>}
       {cur?.partial && <p className="text-xs text-on-surface-variant" data-testid="partial-notice">{PARTIAL_TEXT}</p>}
       {cur && !cur.error && cur.offers.length === 0 && <p className="text-sm text-on-surface-variant">Bu tarihte uygun uçuş bulunamadı</p>}
       {cur && cur.offers.length > 0 && visible.length === 0 && <p className="text-sm text-on-surface-variant">Bu filtrelerle sonuç yok.</p>}
-      {groups.map(g => <FlightGroupCard key={g.key} group={g} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back, ages)} />)}
+      {groups.map(g => <FlightGroupCard key={g.key} group={g} feePerPax={feePerPax} inCart={o => inCart.includes(o)} selectHref={o => offerHref(o.offerId, adults, back, ages)} />)}
       <PriceAlertButton request={alertRequestFromFlightSearch({ from, to, date, adults })} />
     </section>
   );
@@ -110,6 +124,9 @@ function FlightsContent() {
   const params = useSearchParams();
   const router = useRouter();
   const urlAdults = parseAdults(params.get('adults'));
+  // PERSONA-FIXES-CONTRACT 7.6: a link with more than 9 adults keeps 9 and says so (never lowered silently)
+  const urlOverLimit = overPassengerLimit(params.get('adults'));
+  const feePerPax = useFlightFee();
   // FLIGHT-CHILDREN-CONTRACT 5: the party of the URL (an invalid mix falls back to the adults alone).
   const urlParty = partyFromParams(urlAdults, params.get('childAges'), params.get('infantAges'));
   const urlAges = agesOf(urlParty);
@@ -279,7 +296,7 @@ function FlightsContent() {
   );
 
   return (
-    <div className="space-y-space-md">
+    <div className="min-w-0 space-y-space-md">
       <h2 className="text-xl font-semibold text-on-surface tracking-tight">Uçuş Ara</h2>
       <div role="radiogroup" aria-label="Yolculuk türü" className="inline-flex rounded-lg border border-outline-variant p-0.5">
         {([['oneway', 'Tek yön'], ['round', 'Gidiş-dönüş']] as const).map(([key, label]) => {
@@ -292,7 +309,7 @@ function FlightsContent() {
           );
         })}
       </div>
-      <form onSubmit={submit} className={`grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto_auto]'}`}>
+      <form onSubmit={submit} className={`grid min-w-0 grid-cols-1 gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm ${round ? 'md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto_auto_auto]' : 'md:grid-cols-[1fr_auto_1fr_1fr_auto_auto_auto]'}`}>
         <PlaceTypeahead label="Nereden" text={fromText} onTextChange={t => { touch(); setFromText(t); }} onSelect={setFromSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
         <SwapPlacesButton onClick={swap} />
         <PlaceTypeahead label="Nereye" text={toText} onTextChange={t => { touch(); setToText(t); }} onSelect={setToSel} fetchOptions={fetchFlightPlaceOptions} placeholder="Havalimanı veya şehir" />
@@ -304,10 +321,14 @@ function FlightsContent() {
             <DateField kind="travel" label="Dönüş" id={returnId} value={returnDate} onChange={d => { touch(); setReturnDate(d); }} min={date || todayIso()} />
           </div>
         )}
-        <PassengerPartyPicker value={party} onChange={p => { touch(); setParty(p); setError(''); }} />
+        <div>
+          <PassengerPartyPicker value={party} onChange={p => { touch(); setParty(p); setError(''); }} />
+          {urlOverLimit && <p className="mt-1 text-xs text-on-surface-variant" data-testid="party-over-limit">{MAX_PASSENGERS_TEXT}</p>}
+        </div>
         <div role="radiogroup" aria-label="Kabin">
           <span className="mb-1 block text-xs font-medium text-on-surface-variant" aria-hidden="true">Kabin</span>
-          <div className="inline-flex rounded-lg border border-outline-variant p-0.5">
+          {/* PERSONA-FIXES-CONTRACT 7.8: the cabin choices wrap on a 360 px screen instead of widening the page */}
+          <div className="inline-flex max-w-full flex-wrap rounded-lg border border-outline-variant p-0.5">
             {SEARCH_CABINS.map(({ key, label }) => {
               const on = cabin === key;
               return (
@@ -342,7 +363,7 @@ function FlightsContent() {
         </div>
       )}
       {!roundView && initialFrom && initialTo && date && (faresLoading || fares) && (
-        <FareStrip days={faresLoading ? null : fares} selected={params.get('date') ?? ''}
+        <FareStrip days={faresLoading ? null : fares} selected={params.get('date') ?? ''} feePerPax={feePerPax}
           onSelect={d => router.push(`/flights?${withFilters(searchQuery(initialFrom, initialTo, d, urlAdults, null, urlCabin, urlAges))}`)} />
       )}
       {!roundView && !loading && filterBar}
@@ -361,7 +382,7 @@ function FlightsContent() {
         </div>
       ) : (
         <div className="space-y-space-sm">
-          {visibleOneWay.map(g => <FlightGroupCard key={g.key} group={g} inCart={() => false} selectHref={o => offerHref(o.offerId, urlAdults, backHref, urlAges)} />)}
+          {visibleOneWay.map(g => <FlightGroupCard key={g.key} group={g} feePerPax={feePerPax} inCart={() => false} selectHref={o => offerHref(o.offerId, urlAdults, backHref, urlAges)} />)}
         </div>
       )}
       {!roundView && !loading && offers && params.get('from') && params.get('to') && params.get('date') && (

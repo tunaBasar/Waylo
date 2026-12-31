@@ -36,7 +36,7 @@ public final class DuffelSeatMapMapper {
 
     public static SeatMap toSeatMap(String offerId, JsonNode seatMaps, JsonNode offer, TcmbFxService.Rate rate,
                                     BigDecimal bufferPercent) {
-        String passengerId = passengerId(offer);
+        List<String> passengerIds = DuffelOfferMapper.passengerIds(offer);
         List<Segment> offerSegments = DuffelOfferMapper.segments(offer);
         List<SeatMapSegment> out = new ArrayList<>();
         List<JsonNode> maps = list(seatMaps);
@@ -47,7 +47,7 @@ public final class DuffelSeatMapMapper {
             Segment seg = offerSegments.get(index);
             List<SeatCabin> cabins = new ArrayList<>();
             for (JsonNode cabin : map.path("cabins")) {
-                cabins.add(cabin(cabin, passengerId, rate, bufferPercent));
+                cabins.add(cabin(cabin, passengerIds, rate, bufferPercent));
             }
             out.add(new SeatMapSegment(index, seg.flightNumber(), seg.departureAirport(), seg.arrivalAirport(), cabins));
         }
@@ -89,7 +89,34 @@ public final class DuffelSeatMapMapper {
         return Optional.empty();
     }
 
-    private static SeatCabin cabin(JsonNode cabin, String passengerId, TcmbFxService.Rate rate, BigDecimal buffer) {
+    /**
+     * PERSONA-FIXES-CONTRACT 7.4: whether the seat sits in an exit row of the segment's map (a row with an exit_row
+     * element, the same rule the map shows); false when the seat is not on the map.
+     */
+    public static boolean exitRow(JsonNode seatMaps, JsonNode offer, int segmentIndex, String designator) {
+        if (designator == null) return false;
+        List<JsonNode> maps = list(seatMaps);
+        for (int i = 0; i < maps.size(); i++) {
+            JsonNode map = maps.get(i);
+            if (segmentIndex(offer, map, i) != segmentIndex) continue;
+            for (JsonNode cabin : map.path("cabins")) {
+                for (JsonNode row : cabin.path("rows")) {
+                    boolean exit = false, here = false;
+                    for (JsonNode section : row.path("sections")) {
+                        for (JsonNode el : section.path("elements")) {
+                            String type = el.path("type").asString("").toLowerCase(Locale.ROOT);
+                            if ("exit_row".equals(type)) exit = true;
+                            else if ("seat".equals(type) && designator.equalsIgnoreCase(el.path("designator").asString(""))) here = true;
+                        }
+                    }
+                    if (here) return exit;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static SeatCabin cabin(JsonNode cabin, List<String> passengerIds, TcmbFxService.Rate rate, BigDecimal buffer) {
         List<SeatRow> rows = new ArrayList<>();
         for (JsonNode row : cabin.path("rows")) {
             boolean exit = false;
@@ -109,7 +136,7 @@ public final class DuffelSeatMapMapper {
                     }
                     String designator = el.path("designator").asString(null);
                     if (firstSeat == null) firstSeat = designator;
-                    JsonNode service = service(el, passengerId);
+                    JsonNode service = service(el, passengerIds.isEmpty() ? null : passengerIds.get(0));
                     BigDecimal price = null;
                     if (service != null && sameCurrency(service, rate)) {
                         price = TcmbFxService.toTry(new BigDecimal(service.path("total_amount").asString("0")),
@@ -117,8 +144,17 @@ public final class DuffelSeatMapMapper {
                     }
                     List<String> disclosures = new ArrayList<>();
                     for (JsonNode d : el.path("disclosures")) disclosures.add(d.asString());
+                    // PERSONA-FIXES-CONTRACT 7.4: every passenger the seat is sold to, at that passenger's price
+                    List<com.waylo.flightseatinventoryservice.supplier.SupplierDtos.SeatPassengerPrice> sold = new ArrayList<>();
+                    for (int p = 0; p < passengerIds.size(); p++) {
+                        JsonNode ps = service(el, passengerIds.get(p));
+                        if (ps != null && sameCurrency(ps, rate)) {
+                            sold.add(new com.waylo.flightseatinventoryservice.supplier.SupplierDtos.SeatPassengerPrice(p,
+                                    TcmbFxService.toTry(new BigDecimal(ps.path("total_amount").asString("0")), rate.rate(), buffer)));
+                        }
+                    }
                     cells.add(new SeatElement("SEAT", designator, price != null, price,
-                            DuffelOfferMapper.text(el, "name"), List.copyOf(disclosures)));
+                            DuffelOfferMapper.text(el, "name"), List.copyOf(disclosures), List.copyOf(sold)));
                 }
                 sections.add(cells);
             }

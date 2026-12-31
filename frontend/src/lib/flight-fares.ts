@@ -57,20 +57,22 @@ export function cheapestDates(days: FareDay[]): Set<string> {
   return lowest.length === 1 ? new Set([lowest[0].date]) : new Set();
 }
 
-export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş yok'): FareChip[] {
+/** PERSONA-FIXES-CONTRACT 7.7: `feePerPax` (TRY, per passenger) is in every TRY chip price, as in the list and the cart. */
+export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş yok', feePerPax = 0): FareChip[] {
   const cheapest = cheapestDates(days);
   const chips: FareChip[] = [];
   for (const d of days) {
     const date = parseIso(d.date);
     if (!date) continue;
     const hasPrice = d.minPrice !== null;
-    const priceText = hasPrice ? `${stripPrice(d.minPrice as number)} ${currencyText(d.currency)}` : emptyWord;
+    const fee = d.currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
+    const priceText = hasPrice ? `${stripPrice(Math.round(((d.minPrice as number) + fee) * 100) / 100)} ${currencyText(d.currency)}` : emptyWord;
     const dayText = `${DAYS_FULL[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
     chips.push({
       date: d.date,
       title: `${DAYS_SHORT[date.getDay()]} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}`,
       priceText,
-      label: hasPrice ? `${dayText}, en düşük ${priceText}` : `${dayText}, ${emptyWord.toLowerCase()}`,
+      label: hasPrice ? `${dayText}, en düşük ${priceText}${fee > 0 ? ', hizmet bedeli dahil' : ''}` : `${dayText}, ${emptyWord.toLowerCase()}`,
       hasPrice,
       selected: d.date === selected,
       cheapest: cheapest.has(d.date),

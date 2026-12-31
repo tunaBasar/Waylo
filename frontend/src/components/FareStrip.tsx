@@ -4,8 +4,8 @@ import { fareChips } from '@/lib/flight-fares';
 import type { FareDay } from '@/lib/flight-fares';
 
 /** 7-day low-fare strip. The caller hides it on error; skeleton chips while `days` is null. */
-export function FareStrip({ days, selected, onSelect, emptyText }: { days: FareDay[] | null; selected: string; onSelect: (date: string) => void; emptyText?: string }) {
-  const chips = days ? fareChips(days, selected, emptyText) : null;
+export function FareStrip({ days, selected, onSelect, emptyText, feePerPax = 0 }: { days: FareDay[] | null; selected: string; onSelect: (date: string) => void; emptyText?: string; /** 7.7: service fee per passenger */ feePerPax?: number }) {
+  const chips = days ? fareChips(days, selected, emptyText, feePerPax) : null;
   return (
     <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Tarihe göre en düşük fiyatlar">
       {chips

@@ -9,9 +9,9 @@ import { useStyles } from '@/theme/ThemeContext';
 type ScrollViewRef = ComponentRef<typeof ScrollView>;
 
 /** 7-day low-fare strip. Hidden by the caller on error; skeleton chips while `days` is null. */
-export function FareStrip({ days, selected, onSelect, emptyText }: { days: FareDay[] | null; selected: string; onSelect: (date: string) => void; emptyText?: string }) {
+export function FareStrip({ days, selected, onSelect, emptyText, feePerPax = 0 }: { days: FareDay[] | null; selected: string; onSelect: (date: string) => void; emptyText?: string; /** 7.7: service fee per passenger */ feePerPax?: number }) {
   const s = useStyles(makeStyles);
-  const chips: FareChip[] | null = days ? fareChips(days, selected, emptyText) : null;
+  const chips: FareChip[] | null = days ? fareChips(days, selected, emptyText, feePerPax) : null;
   const scrollRef = useRef<ScrollViewRef>(null);
   const viewWidth = useRef(0);
   const layouts = useRef<Record<string, { x: number; width: number }>>({});

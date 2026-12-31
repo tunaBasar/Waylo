@@ -33,10 +33,29 @@ export function offerGroupTotal(o: Priced, adults: number): number {
   return Math.round(o.totalAmount * adults * 100) / 100;
 }
 
-/** "2 yolcu: 3.300,00 TL" for 2 or more passengers, null for one (the per-passenger price is the whole price). */
-export function totalsText(o: Priced, adults: number): string | null {
+/**
+ * "2 yolcu: 3.300,00 TL" for 2 or more passengers, null for one (the per-passenger price is the whole price). With the
+ * service fee per passenger (PERSONA-FIXES-CONTRACT 7.7) every passenger's fee is in: "2 yolcu: ₺3.398,00 (hizmet bedeli dahil)".
+ */
+export function totalsText(o: Priced, adults: number, feePerPax = 0): string | null {
   if (adults <= 1) return null;
+  const fee = o.currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
+  if (fee > 0) return `${passengerCountText(adults)}: ${money(withServiceFee(offerGroupTotal(o, adults), fee, adults, o.currency), o.currency)} (${FEE_INCLUDED_TEXT})`;
   return `${passengerCountText(adults)}: ${money(offerGroupTotal(o, adults), o.currency)}`;
+}
+
+/** PERSONA-FIXES-CONTRACT 7.7 (same as the web): the note next to a price that carries the service fee. */
+export const FEE_INCLUDED_TEXT = 'hizmet bedeli dahil';
+
+/** A flight price with the TRY service fee of `seated` passengers (adults and children; a lap infant pays none). */
+export function withServiceFee(amount: number, feePerPax: number, seated: number, currency = 'TRY'): number {
+  const fee = currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
+  return Math.round((amount + fee * Math.max(0, seated)) * 100) / 100;
+}
+
+/** "kişi başı" or "kişi başı (hizmet bedeli dahil)" (and the same after a party line) under a price. */
+export function priceNoteText(base: string, feePerPax: number, currency: string): string {
+  return currency === 'TRY' && feePerPax > 0 ? `${base} (${FEE_INCLUDED_TEXT})` : base;
 }
 
 /** Cart label: "WD5335 IST → AYT" for one passenger, "WD5335 IST → AYT, 2 yolcu" for a group. */
@@ -110,5 +129,9 @@ export const FLIGHT_ERROR_TEXT: Record<string, string> = {
   DUPLICATE_IDENTITY: DUPLICATE_IDENTITY_TEXT,
   DUPLICATE_SEAT: 'Aynı koltuk iki yolcuya seçilemez.',
   NO_SEAT_AVAILABLE: 'Bu kabinde yeterli boş koltuk kalmadı.',
+  // PERSONA-FIXES-CONTRACT 7.3: the checkout codes of the package path (same texts as the web)
+  CART_ITEM_EXPIRED: 'Bu ürünün ayırma süresi doldu. Ürünü kaldırıp yeniden seçin.',
+  HOLD_NOT_EXTENDABLE: 'Havayolunun ayırma süresi doldu. Uçuşu yeniden seçin.',
+  HOLD_EXPIRED: 'Ayırma süresi doldu. Uçuşu yeniden seçin.',
 };
 export const flightErrorText = (code: string | null | undefined): string | null => (code ? FLIGHT_ERROR_TEXT[code] ?? null : null);

@@ -3,7 +3,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { loadCart, saveCart } from './storage';
 import type { CartItem } from '@/api';
 import { isValidGuestName } from './guest';
-import { withIdentities } from './identity';
+import { withIdentities, withPassportNumbers } from './identity';
 import type { IdentityInput } from '@/features/bus/identity';
 import { checkoutPackageField, type PackageTag } from '@/features/packages/curatedPackages';
 import { tagFollowsHotel } from '@/features/packages/packagePlan';
@@ -18,6 +18,8 @@ interface CartState {
   replace(id: string, item: Omit<CartItem, 'id'>): void;
   /** Memory-only: sets the passenger identities of a bus item (never persisted). */
   setIdentities(id: string, inputs: IdentityInput[]): void;
+  /** Memory-only: sets the passport numbers of a DUFFEL item whose offer asked for them (PERSONA-FIXES-CONTRACT 7.2). */
+  setPassports(id: string, numbers: string[]): void;
   clear(): void;
   /** D118 cart-level "Hazır paket" tag (memory only); checkout sends its id. */
   packageTag: PackageTag | null;
@@ -83,8 +85,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   /** Swaps an item in place (same position, same id), e.g. a fresh hotel offer for the same stay. */
   const replace = useCallback((id: string, item: Omit<CartItem, 'id'>) => setItems((c) => c.map((i) => (i.id === id ? { ...item, id } : i))), []);
   const setIdentities = useCallback((id: string, inputs: IdentityInput[]) => setItems((c) => c.map((i) => (i.id === id ? withIdentities(i, inputs) : i))), []);
+  const setPassports = useCallback((id: string, numbers: string[]) => setItems((c) => c.map((i) => (i.id === id ? withPassportNumbers(i, numbers) : i))), []);
   const clear = useCallback(() => { setItems([]); setPackageTag(null); }, []);
-  const value = useMemo(() => ({ items, add, remove, replace, setIdentities, clear, packageTag, setPackageTag }), [items, add, remove, replace, setIdentities, clear, packageTag, setPackageTag]);
+  const value = useMemo(() => ({ items, add, remove, replace, setIdentities, setPassports, clear, packageTag, setPackageTag }), [items, add, remove, replace, setIdentities, setPassports, clear, packageTag, setPackageTag]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

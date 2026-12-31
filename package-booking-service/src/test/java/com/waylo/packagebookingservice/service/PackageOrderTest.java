@@ -167,9 +167,8 @@ class PackageOrderTest {
                 BigDecimal.ZERO, 300, "HELD", shortExpiry);
         when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hotelHold(h), null));
         when(carHoldClient.hold(any())).thenReturn(new CarHoldClient.Envelope<>(true, shortCar, null));
-        org.mockito.Mockito.doThrow(feign.FeignException.errorStatus("extend", feign.Response.builder().status(409)
-                .request(feign.Request.create(feign.Request.HttpMethod.POST, "http://car", java.util.Map.of(), null, null, null))
-                .headers(java.util.Map.of()).build())).when(carHoldClient).extend(eq(c), any());
+        org.mockito.Mockito.doThrow(decoded(new com.waylo.packagebookingservice.client.CarHoldFeignConfig().carHoldErrorDecoder(), 409,
+                "{\"error\":\"HOLD_EXPIRED\",\"message\":\"gone\"}")).when(carHoldClient).extend(eq(c), any());
 
         assertThatThrownBy(() -> service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(hotelItem(), carItem()), null, null)))
                 .isInstanceOfSatisfying(PackageItemFailedException.class, e -> {
@@ -519,5 +518,129 @@ class PackageOrderTest {
 
     private static PaymentEscrowClient.Envelope<PaymentEscrowClient.CancellationDto> env(PaymentEscrowClient.CancellationDto d) {
         return new PaymentEscrowClient.Envelope<>(true, d, null);
+    }
+
+    // PERSONA-FIXES-CONTRACT 7.1: a DUFFEL hold follows the airline's deadline, the router refuses every extend (409)
+
+    private PackageOrderCreateRequest.Item duffelItem() {
+        return new PackageOrderCreateRequest.Item(OrderItemVertical.FLIGHT, null, null, null, null, null, null, null, null,
+                "DFL.off_0000Test", null, "Ali", "Yilmaz", null, null, null, null, null, null, null, null, null, null);
+    }
+
+    private FlightHoldClient.Envelope<FlightHoldClient.HoldDto> duffelHold(UUID id, Instant expiry) {
+        return new FlightHoldClient.Envelope<>(true, new FlightHoldClient.HoldDto(id, "DUFFEL", "ZZ1421", "Duffel Airways",
+                "IST", "AYT", Instant.parse("2027-01-05T10:00:00Z"), Instant.parse("2027-01-05T11:20:00Z"), "ECONOMY",
+                null, "Ali", "Yilmaz", "TRY", new BigDecimal("1699.00"), new BigDecimal("1699.00"), "HELD", expiry, null, null,
+                null, null, null, "EUR", new BigDecimal("45.00"), new BigDecimal("37.7556"), false, null, null, true), null);
+    }
+
+    /** The exception the hold client's own decoder makes from a response (PERSONA-FIXES-CONTRACT 7.1: never a hand-made FeignException). */
+    static RuntimeException decoded(feign.codec.ErrorDecoder decoder, int status, String body) {
+        feign.Request request = feign.Request.create(feign.Request.HttpMethod.POST, "http://svc/internal/holds/x/extend",
+                java.util.Map.of(), null, java.nio.charset.StandardCharsets.UTF_8, null);
+        feign.Response response = feign.Response.builder().status(status).reason("x").request(request).headers(java.util.Map.of())
+                .body(body, java.nio.charset.StandardCharsets.UTF_8).build();
+        return (RuntimeException) decoder.decode("HoldClient#extend", response);
+    }
+
+    private void duffelExtendAnswers409() {
+        // the router's answer for a DUFFEL hold (FlightSupplierRouter.extend), through the flight client's decoder
+        org.mockito.Mockito.lenient().doThrow(decoded(new com.waylo.packagebookingservice.client.FlightHoldFeignConfig().flightHoldErrorDecoder(), 409,
+                "{\"error\":\"HOLD_NOT_EXTENDABLE\",\"message\":\"A Duffel hold follows the airline's deadline\"}")).when(flightHoldClient).extend(any(), any());
+    }
+
+    private PackageItemFailedException failureOf(PackageOrderCreateRequest.Item... items) {
+        Throwable t = org.assertj.core.api.Assertions.catchThrowable(() ->
+                service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(items), null, null)));
+        assertThat(t).isInstanceOf(PackageItemFailedException.class);
+        return (PackageItemFailedException) t;
+    }
+
+    private static void assertExpired(PackageItemFailedException e, int index) {
+        assertThat(e.getItemIndex()).isEqualTo(index);
+        assertThat(e.getCause()).isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.SplitException.class, s -> {
+            assertThat(s.getStatus()).isEqualTo(409);
+            assertThat(s.getCode()).isEqualTo("CART_ITEM_EXPIRED");
+        });
+    }
+
+    @Test
+    void expiredHotelHold_409ThroughTheHotelDecoder_isCartItemExpiredWithItsIndex() {
+        UUID h = UUID.randomUUID();
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hotelHold(h, Instant.now().plusSeconds(120)), null));
+        org.mockito.Mockito.doThrow(decoded(new com.waylo.packagebookingservice.client.HotelHoldFeignConfig().hotelHoldErrorDecoder(), 409,
+                "{\"error\":\"HOLD_EXPIRED\",\"message\":\"expired\"}")).when(hotelHoldClient).extend(eq(h), any());
+
+        assertExpired(failureOf(hotelItem()), 0);
+        verify(hotelHoldClient).release(h);
+    }
+
+    @Test
+    void goneCarHold_404ThroughTheCarDecoder_isCartItemExpired_andACarOutageStays503() {
+        UUID h = UUID.randomUUID(), c = UUID.randomUUID();
+        var shortCar = new CarHoldClient.HoldDto(c, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "ECONOMY", "AUTOMATIC", "Fiat Egea",
+                LocalDateTime.of(2026, 12, 1, 10, 0), LocalDateTime.of(2026, 12, 3, 10, 0), 2, "TRY", new BigDecimal("600.00"),
+                BigDecimal.ZERO, 300, "HELD", Instant.now().plusSeconds(60));
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hotelHold(h), null));
+        when(carHoldClient.hold(any())).thenReturn(new CarHoldClient.Envelope<>(true, shortCar, null));
+        var carDecoder = new com.waylo.packagebookingservice.client.CarHoldFeignConfig().carHoldErrorDecoder();
+        org.mockito.Mockito.doThrow(decoded(carDecoder, 404, "{\"error\":\"NOT_FOUND\"}"))
+                .doThrow(decoded(carDecoder, 503, "")).when(carHoldClient).extend(eq(c), any());
+
+        assertExpired(failureOf(hotelItem(), carItem()), 1);
+        PackageItemFailedException outage = failureOf(hotelItem(), carItem());
+        assertThat(outage.getItemIndex()).isEqualTo(1);
+        assertThat(outage.getCause()).isInstanceOf(com.waylo.packagebookingservice.exception.HotelUnavailableException.class); // 503
+    }
+
+    @Test
+    void busAndFlightDecoders_goneHoldIsExpired_outageIsNot() {
+        var bus = new com.waylo.packagebookingservice.client.BusHoldFeignConfig().busHoldErrorDecoder();
+        var flight = new com.waylo.packagebookingservice.client.FlightHoldFeignConfig().flightHoldErrorDecoder();
+        var hotel = new com.waylo.packagebookingservice.client.HotelHoldFeignConfig().hotelHoldErrorDecoder();
+        assertThat(OrderServiceImpl.holdGone(decoded(bus, 404, ""))).isTrue();
+        assertThat(OrderServiceImpl.holdGone(decoded(bus, 409, "{\"error\":\"HOLD_EXPIRED\"}"))).isTrue();
+        assertThat(OrderServiceImpl.holdGone(decoded(flight, 409, "{\"error\":\"HOLD_NOT_EXTENDABLE\"}"))).isTrue();
+        assertThat(OrderServiceImpl.holdGone(decoded(hotel, 409, ""))).isTrue();
+        assertThat(OrderServiceImpl.holdGone(decoded(bus, 500, ""))).isFalse();
+        assertThat(OrderServiceImpl.holdGone(decoded(flight, 503, "{\"error\":\"SUPPLIER_UNAVAILABLE\"}"))).isFalse();
+        assertThat(OrderServiceImpl.holdGone(decoded(hotel, 503, ""))).isFalse();
+    }
+
+    @Test
+    void duffelHold_isNotExtended_orderKeepsTheAirlineExpiry_withAHotel() {
+        UUID f = UUID.randomUUID(), h = UUID.randomUUID();
+        Instant airline = Instant.now().plusSeconds(14 * 60); // created with min(now + 15 min, offer expiry), so always short
+        when(flightHoldClient.hold(any())).thenReturn(duffelHold(f, airline));
+        when(hotelHoldClient.hold(any())).thenReturn(new HotelHoldClient.Envelope<>(true, hotelHold(h, Instant.now().plusSeconds(300)), null));
+        duffelExtendAnswers409();
+        stubSaves();
+
+        var r = service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(duffelItem(), hotelItem()), null, null));
+
+        verify(flightHoldClient, never()).extend(any(), any());
+        verify(hotelHoldClient).extend(eq(h), any());
+        assertThat(r.holdExpiresAt()).isEqualTo(airline); // the earliest hold
+        assertThat(r.totalAmount()).isEqualByComparingTo("2699.00");
+        verify(flightHoldClient, never()).release(any());
+    }
+
+    @Test
+    void duffelHoldWithTwoMinutesLeft_failsWith409CartItemExpired_andReleasesIt() {
+        UUID f = UUID.randomUUID();
+        when(flightHoldClient.hold(any())).thenReturn(duffelHold(f, Instant.now().plusSeconds(120)));
+        duffelExtendAnswers409();
+
+        assertThatThrownBy(() -> service.createPackageOrder(customer, new PackageOrderCreateRequest(List.of(duffelItem()), null, null)))
+                .isInstanceOfSatisfying(PackageItemFailedException.class, e -> {
+                    assertThat(e.getItemIndex()).isEqualTo(0);
+                    assertThat(e.getCause()).isInstanceOfSatisfying(com.waylo.packagebookingservice.exception.SplitException.class, s -> {
+                        assertThat(s.getStatus()).isEqualTo(409);
+                        assertThat(s.getCode()).isEqualTo("CART_ITEM_EXPIRED");
+                    });
+                });
+        verify(flightHoldClient, never()).extend(any(), any());
+        verify(flightHoldClient).release(f);
+        verifyNoInteractions(orderRepository);
     }
 }

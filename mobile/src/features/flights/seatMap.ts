@@ -166,7 +166,10 @@ export interface OfferSeatElement {
   price?: number | null;
   name?: string | null;
   disclosures?: string[] | null;
+  /** PERSONA-FIXES-CONTRACT 7.4: passengers (offer order) the seat is sold to, each at its own TRY price; missing on old servers. */
+  passengers?: SeatPassengerPrice[] | null;
 }
+export interface SeatPassengerPrice { passengerIndex: number; price: number }
 export interface OfferSeatRow { number: number | null; exitRow: boolean; sections: OfferSeatElement[][] }
 export interface OfferSeatCabin {
   cabinClass: string;
@@ -202,6 +205,8 @@ export interface LayoutSeat {
   exitRow: boolean;
   name: string | null;
   disclosures: string[];
+  /** DUFFEL (7.4): passengers the seat is sold to with their prices; null/missing = available and price hold for everybody. */
+  soldTo?: SeatPassengerPrice[] | null;
 }
 
 export type LayoutCell =
@@ -285,6 +290,7 @@ export function layoutFromOffer(segment: Pick<OfferSeatSegment, 'cabins'>): Cabi
           seatNumber: e.designator, seatType: c.cabinClass, price, available,
           position: sectionPosition(s, k, r.sections.length, width), exitRow: r.exitRow,
           name: e.name ?? null, disclosures: e.disclosures ?? [],
+          ...(Array.isArray(e.passengers) ? { soldTo: e.passengers } : {}),
         } };
       }
       if (FACILITIES.includes(e.type)) return { kind: 'facility', facility: e.type as FacilityKind };
@@ -437,4 +443,56 @@ export function toggleOfferSeat(chosen: ChosenOfferSeat[], segmentIndex: number,
   if (rest.some((c) => c.segmentIndex === segmentIndex && c.designator === seat.seatNumber)) return chosen;
   const next: ChosenOfferSeat = { segmentIndex, designator: seat.seatNumber, price: seat.price, ...(passengerIndex > 0 ? { passengerIndex } : {}) };
   return [...rest, next].sort(bySegmentPassenger);
+}
+
+/**
+ * PERSONA-FIXES-CONTRACT 7.4: the seat as passenger `pax` sees it. A DUFFEL seat with `soldTo` is available only to the
+ * passengers it is sold to, at that passenger's price; without `soldTo` (old server, INTERNAL) the seat is unchanged.
+ */
+export function seatForPassenger<S extends Pick<LayoutSeat, 'available' | 'price' | 'soldTo'>>(seat: S, pax: number): S {
+  if (!seat.soldTo) return seat;
+  const sold = seat.soldTo.find((x) => x.passengerIndex === pax);
+  return { ...seat, available: !!sold, price: sold ? sold.price : null };
+}
+
+/** PERSONA-FIXES-CONTRACT 7.4: who may not sit in an exit row (also checked by the seat service, 422 SEAT_EXIT_ROW). */
+export const EXIT_ROW_TEXT = 'Acil çıkış sırası 18 yaşından küçükler ve kucağında bebek olan yolcular için seçilemez.';
+export const EXIT_ROW_MIN_AGE = 18;
+
+/** Full years from a 'YYYY-MM-DD' birth date to a 'YYYY-MM-DD' day; null when either is missing or malformed. */
+function fullYears(birth: string | null | undefined, day: string): number | null {
+  const b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birth ?? ''), d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!b || !d) return null;
+  let age = Number(d[1]) - Number(b[1]);
+  if (Number(d[2]) < Number(b[2]) || (Number(d[2]) === Number(b[2]) && Number(d[3]) < Number(b[3]))) age -= 1;
+  return age;
+}
+
+/**
+ * Per passenger (order: adults, children, infants): true when an exit row seat is not for them. Children and infants
+ * never; an adult whose birth date makes them younger than 18 on the travel day, or who carries a lap infant
+ * (`infantOf` = adult index per infant), neither. An adult without a birth date yet counts as 18 or older.
+ */
+export function exitRowBarred(types: string[], infantOf: number[], births: (string | null | undefined)[], day: string): boolean[] {
+  const carriers = new Set(infantOf);
+  return types.map((t, i) => {
+    if (t !== 'ADULT') return true;
+    if (carriers.has(i)) return true;
+    const age = fullYears(births[i], day);
+    return age != null && age < EXIT_ROW_MIN_AGE;
+  });
+}
+
+/** Exit row seats of a Duffel seat map as "segmentIndex:designator" keys. */
+export function exitSeatKeys(map: Pick<OfferSeatMap, 'segments'> | null | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const seg of map?.segments ?? []) {
+    for (const s of layoutSeats(layoutFromOffer(seg))) if (s.exitRow) out.add(`${seg.segmentIndex}:${s.seatNumber}`);
+  }
+  return out;
+}
+
+/** Chosen seats without the exit row seats of barred passengers (after the party or a birth date changed). */
+export function dropBarredExitSeats(chosen: ChosenOfferSeat[], exitSeats: ReadonlySet<string>, barred: boolean[]): ChosenOfferSeat[] {
+  return chosen.filter((c) => !(barred[c.passengerIndex ?? 0] && exitSeats.has(`${c.segmentIndex}:${c.designator}`)));
 }

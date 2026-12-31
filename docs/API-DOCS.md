@@ -316,7 +316,9 @@ Only DUFFEL offers (`DFL.` ids); INTERNAL offers: 404 `SEAT_MAP_NOT_AVAILABLE`. 
 Response `data`: `{offerId, currency: "TRY", segments[] {segmentIndex, flightNumber, departureAirport, arrivalAirport, cabins[]
 {cabinClass, deck, aisles, wingFirstRow, wingLastRow, rows[] {number, exitRow, sections[][] cell}}}}`. Cell: `{type}` for
 EMPTY, BASSINET, LAVATORY, GALLEY, CLOSET, STAIRS; SEAT adds `designator, available, price (TRY, null when not available,
-0.00 free), name, disclosures[]`. No seat map from the airline: 200 with `segments: []`.
+0.00 free), name, disclosures[]`; `available`/`price` are the first passenger's, `passengers[] {passengerIndex, price}`
+(PERSONA-FIXES-CONTRACT 7.4) lists every passenger (offer order) the seat is sold to at that passenger's TRY price. An exit
+row seat for a child, an adult under 18 or an adult with a lap infant: hold 422 `SEAT_EXIT_ROW`. No seat map from the airline: 200 with `segments: []`.
 Hold with seats: `POST /internal/flight-holds` takes optional `seats: [{segmentIndex, designator}]` (DUFFEL only, at most one
 per segment; INTERNAL 422 `SEATS_NOT_SUPPORTED`; taken seat 409 `SEAT_UNAVAILABLE`). The hold adds `seats[] {segmentIndex,
 flightNumber, designator, price, refused}`, `seatsAmount`, `seatsRefused`, `seatsRefundAmount`; `seatNumber` = "12A · 14C".
