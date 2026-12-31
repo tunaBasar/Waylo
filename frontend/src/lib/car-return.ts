@@ -1,6 +1,6 @@
 /**
  * DECISIONS-3112 section 1: car return (company records it, the money opens then). Pure helpers, no React, no transport,
- * so node --test can load it. Twin of mobile/src/lib/car-return.ts (same names and behaviour).
+ * so node --test can load it. Twin of mobile/src/features/orders/car-return.ts (same names and behaviour).
  */
 
 export type ReturnPhase = 'TO_PICK_UP' | 'ON_RENT' | 'RETURN_PENDING' | 'COMPLETED' | 'CANCELLED';

@@ -578,8 +578,36 @@ def main():
     check('redeem after shifting valid_from succeeds',
           s == 200, f"status={s} data={redeem2_data}")
     if s == 200:
-        check('redeem releases amount',
-              redeem2_data.get('amountReleased') is not None, redeem2_data)
+        # DECISIONS-3112 1.1: a car scan marks the pickup, the money stays held until the return record
+        check('car redeem keeps the money held (no amountReleased)',
+              redeem2_data.get('amountReleased') is None, redeem2_data)
+        check('car redeem says the money opens at the return',
+              redeem2_data.get('notice') == 'Araç teslim edildi. Ödemeniz araç dönünce açılır.', redeem2_data)
+        item_id = redeem2_data.get('orderItemId')
+        check('escrow still HELD after the car scan',
+              psql('payment_db', f"SELECT status FROM escrow_items WHERE order_item_id='{item_id}'") == 'HELD')
+        # 1.2: a picked up car cannot be cancelled any more
+        s, c_resp, _ = call('POST', f'/api/orders/{order_id}/items/{item_id}/cancel', {}, token=cust_token)
+        check('item cancel after pickup refused with RENTAL_PICKED_UP',
+              s == 422 and err(c_resp) == 'RENTAL_PICKED_UP', f"status={s} error={err(c_resp)}")
+        s, c_resp, _ = call('POST', f'/api/orders/{order_id}/cancel', {}, token=cust_token)
+        check('order cancel after pickup refused with RENTAL_PICKED_UP',
+              s == 422 and err(c_resp) == 'RENTAL_PICKED_UP', f"status={s} error={err(c_resp)}")
+        # 1.3/1.4: the company records the return, the money opens once (outbox, Kafka, release job)
+        rental = psql('package_booking_db', f"SELECT fulfillment_ref FROM order_items WHERE id='{item_id}'")
+        s, r_resp, _ = call('POST', f'/api/partner/organizations/{org_id}/rentals/{rental}/return',
+                            {'returnedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'condition': 'NO_DAMAGE',
+                             'charges': [{'type': 'FUEL', 'amount': 250}], 'photoIds': []}, token=partner_token)
+        check('return record saved', s == 201, f"status={s} error={err(r_resp)}")
+        released = ''
+        for _ in range(30):
+            released = psql('payment_db', f"SELECT status FROM escrow_items WHERE order_item_id='{item_id}'")
+            if released == 'RELEASED':
+                break
+            time.sleep(2)
+        check('escrow RELEASED after the return record', released == 'RELEASED', released)
+        check('extra charges never change the released amount',
+              psql('package_booking_db', f"SELECT return_released_at IS NOT NULL FROM order_items WHERE id='{item_id}'") == 't')
 
     # Second redeem rejected
     s, redeem3_resp, _ = call('POST', redeem_endpoint,

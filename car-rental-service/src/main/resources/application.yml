@@ -68,6 +68,8 @@ waylo:
     routes:
       - path: /internal/car-holds
         callers: [package-booking-service]
+      - path: /internal/rentals
+        callers: [package-booking-service]
   car:
     individual-partners-enabled: ${CAR_INDIVIDUAL_PARTNERS_ENABLED:false}
     hold-ttl-minutes: 15

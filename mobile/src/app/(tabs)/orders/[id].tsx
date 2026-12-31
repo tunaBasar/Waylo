@@ -11,6 +11,7 @@ import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/a
 import { OrderPayMode } from '@/features/orders/HostedPay';
 import { LegalAcceptBox, SellerBox } from '@/features/legal/LegalAcceptBox';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
+import { CarReturnPanel } from '@/features/orders/CarReturnPanel';
 import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
 import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
@@ -322,6 +323,7 @@ export default function OrderDetail() {
                   {i.vertical === 'FLIGHT' && orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight') ? <Muted>{orderTravelText(i.flight?.departureAt, i.flight?.arrivalAt, 'flight')}</Muted> : null}
                   {i.vertical === 'BUS' && orderTravelText(i.pickupAt, i.returnAt, 'bus') ? <Muted>{orderTravelText(i.pickupAt, i.returnAt, 'bus')}</Muted> : null}
                   {i.vertical === 'CAR' && i.fulfillmentRef ? <CarLicenceWaitNote rentalId={i.fulfillmentRef} /> : null}
+                  {i.vertical === 'CAR' && o.status === 'CONFIRMED' ? <CarReturnPanel orderId={o.id} itemId={i.id} currency={i.currency} /> : null}
                   {i.vertical === 'BUS' && i.fulfillmentRef && (o.status === 'CONFIRMED' || o.status === 'CANCELLED') ? (
                     <ActionButton kind="secondary" title="E-bileti göster"
                       onPress={() => router.push(busETicketHref(i.fulfillmentRef as string, i.cancellationPolicy, i.cancelFreeHoursBefore) as Href)} />

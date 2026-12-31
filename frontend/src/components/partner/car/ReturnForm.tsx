@@ -76,7 +76,7 @@ export function ReturnForm({ detail, upload, submit, withReason, onSaved }: {
         const p = await upload(file);
         setPhotos(ps => [...ps, p]);
       }
-      setErrors(e => { const { photos: _gone, ...rest } = e; return rest; });
+      setErrors(e => { const rest = { ...e }; delete rest.photos; return rest; });
     } catch (err) {
       setErrors(e => ({ ...e, photos: err instanceof ApiError && err.status === 415 ? 'Yalnızca JPEG veya PNG fotoğraf yükleyebilirsiniz.'
         : err instanceof ApiError && err.status === 413 ? 'Fotoğraf en fazla 10 MB olabilir.' : 'Fotoğraf yüklenemedi. Yeniden deneyin.' }));
