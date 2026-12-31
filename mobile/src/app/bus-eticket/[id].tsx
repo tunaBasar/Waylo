@@ -106,7 +106,7 @@ export default function BusETicketScreen() {
         <AsyncView<BusETicket> state={state} emptyText={tx('E-bilet bulunamadı.')}>
           {(t) => (
             <>
-              <BusETicketCard ticket={t} policy={rule ? busPolicyText(rule, boardingInstant(t.boardingAt)) : null} />
+              <BusETicketCard ticket={t} policy={rule ? busPolicyText(rule, boardingInstant(t.boardingAt), undefined, tx) : null} />
               <Muted>{tx('Biniş sırasında bu ekranı ve kimliğinizi gösterin.')}</Muted>
             </>
           )}

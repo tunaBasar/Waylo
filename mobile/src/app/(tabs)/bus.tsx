@@ -323,7 +323,7 @@ function SeatPicker({ offer, search, onBar, register }: {
               <View style={s.infoText}>
                 {saleInfoLines(m.saleInfo, tx).map((l) => <Text key={l} style={s.label}>{l}</Text>)}
                 <Text style={s.label}>{tx('Bilet fiyatlarına vergiler dahildir.')}</Text>
-                {platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`) ? <Text style={s.label}>{platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`)}</Text> : null}
+                {platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`, undefined, tx) ? <Text style={s.label}>{platformPolicyText('BUS', rules.BUS, `${offer.departureAt}+03:00`, undefined, tx)}</Text> : null}
                 <Text style={s.label}>{tx(NO_WITHDRAWAL_NOTE)}</Text>
               </View>
             </View>
@@ -524,7 +524,7 @@ export default function Bus() {
                     fetchSuggestions={busCitySuggestions}
                     onChangeText={(v) => { edit(); setTo(v); setToSel(null); setToError(undefined); }}
                     onSelect={(sg) => { edit(); setTo(sg.title); setToSel(sg); setToError(undefined); }} />} />
-                  <DateField label={busDateLabel(!!planStay, tripPlan?.leg)} value={date} minimumDate={istanbulToday()} onChange={(d) => { edit(); setDate(d); }} />
+                  <DateField label={busDateLabel(!!planStay, tripPlan?.leg, tx)} value={date} minimumDate={istanbulToday()} onChange={(d) => { edit(); setDate(d); }} />
                   <View style={s.quickRow}>
                     {([['Bugün', 0], ['Yarın', 1]] as const).map(([key, n]) => {
                       const l = tx(key);
@@ -540,7 +540,7 @@ export default function Bus() {
                   <TripHint visible={prefill.filled} onClear={clearPrefill} />
                   <Button title={tx('Ara')} disabled={!from.trim() || !to.trim()} onPress={searchTrips} />
                 </SearchCard>
-                <RecentSearches items={recent.items} text={(e) => chipText('bus', e)} label={(e) => chipLabel('bus', e)} onPick={pickRecent} onClear={recent.clear} />
+                <RecentSearches items={recent.items} text={(e) => chipText('bus', e, tx)} label={(e) => chipLabel('bus', e, tx)} onPick={pickRecent} onClear={recent.clear} />
                 {q && !strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} emptyText={tx('Sefer yok')} /> : null}
                 {q && trips.data && trips.data.length > 0 ? (
                   <ResultFilterBar value={filters} onChange={setFilters} companies={companyCounts(trips.data, busRow)} cabins={[]} />
@@ -562,7 +562,7 @@ export default function Bus() {
                             <Text style={s.title}>{t.companyName ?? `${t.fromCity} → ${t.toCity}`}</Text>
                             <Price amount={t.price} currency={t.currency} />
                           </View>
-                          <Text style={s.mono} accessibilityLabel={`${tx('{from} ile {to}', { from: hhmm(t.departureAt), to: hhmm(t.arrivalAt) })}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ` ${tx('ertesi gün varış')}` : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}, ${dmy(t.departureAt)}`}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' +1' : ''} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt))}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
+                          <Text style={s.mono} accessibilityLabel={`${tx('{from} ile {to}', { from: hhmm(t.departureAt), to: hhmm(t.arrivalAt) })}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ` ${tx('ertesi gün varış')}` : ''}, ${durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)}, ${dmy(t.departureAt)}`}>{`${hhmm(t.departureAt)} → ${hhmm(t.arrivalAt)}${arrivalDayOffset(t.departureAt, t.arrivalAt, false) > 0 ? ' +1' : ''} · ${durationText(travelMinutes(t.departureAt, t.arrivalAt), tx)}`}<Text style={s.muted}>{`  ${dmy(t.departureAt)}`}</Text></Text>
                           {t.companyName ? <Text style={s.body}>{`${t.fromCity} → ${t.toCity}`}</Text> : null}
                           {terminalLine(t) ? <Text style={s.body}>{terminalLine(t)}</Text> : null}
                           {showRoute(t) ? <RouteToggle trip={t} /> : null}

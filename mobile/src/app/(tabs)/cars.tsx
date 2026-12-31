@@ -251,7 +251,7 @@ export default function Cars() {
           <Button title={t('Ara')} disabled={!cityText.trim()} onPress={search} />
           <LegalNotice kind="search" />
         </SearchCard>
-        <RecentSearches items={recent.items} text={(e) => chipText('car', e)} label={(e) => chipLabel('car', e)} onPick={pickRecent} onClear={recent.clear} />
+        <RecentSearches items={recent.items} text={(e) => chipText('car', e, t)} label={(e) => chipLabel('car', e, t)} onPick={pickRecent} onClear={recent.clear} />
         {q && (
           <AsyncView<Shown[]> state={offers} isEmpty={(d) => d.length === 0 && unavailableList.length === 0}
             emptyText={q.pickupBranchId ? t('Bu tarihlerde araç bulunamadı.') : cityEmptyText(q.city ?? '', t)}>
@@ -286,7 +286,7 @@ export default function Cars() {
                   <Text style={s.muted}>{t('Depozito')}</Text>
                   <Price amount={o.depositAmount} currency={o.currency} size="sm" />
                 </View>
-                {platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null) ? <Text style={s.muted}>{platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null)}</Text> : null}
+                {platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null, undefined, t) ? <Text style={s.muted}>{platformPolicyText('CAR', rules.CAR, q?.pickupAt ? `${q.pickupAt}+03:00` : null, undefined, t)}</Text> : null}
                 {licenceNote(q?.pickupAt) ? (
                   <>
                     <Text style={s.muted}>{licenceNote(q?.pickupAt)?.text}</Text>

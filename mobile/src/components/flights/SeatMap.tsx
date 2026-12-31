@@ -127,6 +127,8 @@ export interface SeatMapProps {
 }
 
 /** Top-down cabin seat map with passenger tabs (SEAT-MAP-CONTRACT.md, internal offers). */
+const tOrNull = (t: (text: string) => string, text: string | null): string | null => (text ? t(text) : null);
+
 export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
   const s = useStyles(makeStyles);
   const { color } = useTheme();
@@ -157,7 +159,7 @@ export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
     const disabled = state === 'other' || state === 'occupied' || state === 'notAllowed';
     return (
       <Pressable key={key} accessibilityRole="button"
-        accessibilityLabel={layoutSeatA11yLabel(seat, internalSeatPriceText(state), state, owner, passengers, t, locale)}
+        accessibilityLabel={layoutSeatA11yLabel(seat, tOrNull(t, internalSeatPriceText(state)), state, owner, passengers, t, locale)}
         accessibilityState={{ selected: state === 'mine', disabled }} disabled={disabled} onPress={() => pick(seat, state)}
         style={[s.seat, look, { width: size, height: size, borderTopLeftRadius: size * 0.36, borderTopRightRadius: size * 0.36 }, state === 'notAllowed' && s.muted]}>
         <SeatMark state={state} color={fg} passengers={passengers} owner={owner} price={null} />
@@ -190,7 +192,7 @@ export function SeatMap({ seats, allowed, chosen, onChange }: SeatMapProps) {
       <View style={s.frame} onLayout={onLayout}>
         {width > 0 ? layout.cabins.map((cabin) => (
           <CabinBlock key={cabin.seatType} cabin={cabin} size={size} gap={GAP} bands={false} renderSeat={renderSeat}
-            priceText={internalCabinPriceText(cabin, allowed)} />
+            priceText={tOrNull(t, internalCabinPriceText(cabin, allowed))} />
         )) : null}
       </View>
     </View>

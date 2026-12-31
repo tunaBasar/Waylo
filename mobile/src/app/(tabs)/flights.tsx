@@ -259,7 +259,7 @@ export default function Flights() {
           <TripHint visible={prefill.filled} onClear={clearPrefill} />
           <Button title={t('Ara')} disabled={!from.trim() || !to.trim()} onPress={search} />
         </SearchCard>
-        <RecentSearches items={recent.items} text={(e) => chipText('flight', e)} label={(e) => chipLabel('flight', e)} onPick={pickRecent} onClear={recent.clear} />
+        <RecentSearches items={recent.items} text={(e) => chipText('flight', e, t)} label={(e) => chipLabel('flight', e, t)} onPick={pickRecent} onClear={recent.clear} />
         {q && !round ? (
           <>
             {!strip.error && (strip.loading || strip.data) ? <FareStrip days={strip.loading ? null : strip.data} selected={q.date} onSelect={pickDay} feePerPax={stripFee} /> : null}
@@ -355,9 +355,9 @@ function OfferList({ state, party, filters, onClear, returnDate }: { state: Asyn
                       </View>
                     ) : null}
                     {!multi ? <Text style={s.muted}>{cabinText(o.cabin, t)}</Text> : null}
-                    {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : (
+                    {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime, undefined, t)} /> : (
                       <>
-                        {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}</Text> : null}
+                        {platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t) ? <Text style={s.muted}>{platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t)}</Text> : null}
                       </>
                     )}
                   </>

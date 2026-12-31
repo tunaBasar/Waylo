@@ -238,7 +238,7 @@ export default function Hotels() {
               <TripHint visible={prefill.filled} onClear={clearPrefill} />
               <Button title={t('Otelleri göster')} onPress={search} />
             </View>
-            <RecentSearches items={recent.items} text={(e) => chipText('hotel', e)} label={(e) => chipLabel('hotel', e)} onPick={pickRecent} onClear={recent.clear} />
+            <RecentSearches items={recent.items} text={(e) => chipText('hotel', e, t)} label={(e) => chipLabel('hotel', e, t)} onPick={pickRecent} onClear={recent.clear} />
             {recentHotels.length > 0 ? (
               <View style={s.recentHotels}>
                 <Text {...subHeading} style={[type.labelSm, { color: color.onSurfaceVariant }]}>{t('Son baktığınız oteller')}</Text>

@@ -8,6 +8,7 @@ import { api } from '@/api';
 import { DETECT_FIRST_VISIT, LANG_STORAGE_KEY, localeOf, resolveLang, translate, type Dictionary, type Lang, type Values } from './i18n';
 import { CURRENCY_STORAGE_KEY, foreignAmount, istanbulToday, parseCurrency, type DisplayCurrency, type FxRate } from './fx';
 import en from '@/locales/en.json';
+import { setActiveLocale } from './activeLocale';
 import { saveAccountLanguage } from './accountLanguage';
 
 const DICT = en as Dictionary;
@@ -74,6 +75,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (Platform.OS === 'web' && typeof document !== 'undefined' && state) document.documentElement.lang = state.lang;
   }, [state]);
   if (!state) return null;
+  setActiveLocale(localeOf(state.lang));
   return <LanguageCtx.Provider value={value}>{children}</LanguageCtx.Provider>;
 }
 

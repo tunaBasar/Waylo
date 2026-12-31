@@ -374,12 +374,12 @@ export default function FlightOfferScreen() {
               <Text style={s.muted}>{isDuffelOffer(o) ? offerMiddleText(o, t) : `${minutesText(travelMinutes(o.departureTime, o.arrivalTime), t)} · ${t('Aktarmasız')}`}</Text>
               <DuffelOfferHead o={o} />
               {isDuffelOffer(o) ? <DuffelSegments segments={o.segments} /> : null}
-              {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime)} /> : null}
+              {isDuffelOffer(o) ? <DuffelOfferRules o={o} rule={platformPolicyText('FLIGHT', rules.FLIGHT_DUFFEL, o.departureTime, undefined, t)} /> : null}
               {isDuffelOffer(o) && fxNote(o, t, locale) ? <Text style={s.muted}>{fxNote(o, t, locale)}</Text> : null}
               {isDuffelOffer(o) ? null : <Text style={s.muted}>{mixed ? t('{cabin} · {count} boş koltuk', { cabin: t(cabinLabel(o.cabin)), count: o.availableSeats ?? 0 }) : t('{cabin} · {count} boş koltuk · kişi başı fiyat', { cabin: t(cabinLabel(o.cabin)), count: o.availableSeats ?? 0 })}</Text>}
               {isDuffelOffer(o) ? null : carrierAgentLines(o.airline, t).map((l) => <Text key={l} style={s.muted}>{l}</Text>)}
               {isDuffelOffer(o) ? (feePerPax > 0 ? <Text style={s.muted}>{t(SERVICE_FEE_NOT_REFUNDED)}</Text> : null)
-                : platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime) ? <Text style={s.muted}>{`${platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime)}${feePerPax > 0 ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}`}</Text> : null}
+                : platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t) ? <Text style={s.muted}>{`${platformPolicyText('FLIGHT', rules.FLIGHT, o.departureTime, undefined, t)}${feePerPax > 0 ? ` ${t(SERVICE_FEE_NOT_REFUNDED)}` : ''}`}</Text> : null}
               {!mixed && totalsText(o, adults, feePerPax, t) ? <Text style={s.title}>{totalsText(o, adults, feePerPax, t)}</Text> : null}
             </Card>
             {isDuffelOffer(o) ? <CountdownBanner until={o.expiresAt} label={t('Teklif için kalan süre')} /> : null}

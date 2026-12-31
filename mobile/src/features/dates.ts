@@ -1,5 +1,6 @@
 /** Local-calendar date helpers. Never go through toISOString (that shifts the day by timezone). */
 import { trT, type TFn } from '@/i18n/i18n';
+import { getActiveLocale, isTurkishLocale } from '@/i18n/activeLocale';
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 export const isoDate = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
@@ -27,7 +28,8 @@ export function parseIsoDate(s: string): Date | null {
   return d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3]) ? d : null;
 }
 
-export const fmtDate = (d: Date) => `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}`;
+export const fmtDate = (d: Date, locale: string = getActiveLocale()) => (isTurkishLocale(locale)
+  ? `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}` : `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`);
 export const fmtTime = (d: Date) => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
 
 /** Returns an error message or null. Dates are ISO yyyy-mm-dd, `today` injectable for tests. */

@@ -2666,5 +2666,11 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Satıcı: {name}": "Seller: {name}",
+  "Satıcı: {name}, MERSİS {mersis}": "Seller: {name}, MERSIS {mersis}",
+  "Satıcı: {name}, MERSİS {mersis}, acente yetki belgesi {number}": "Seller: {name}, MERSIS {mersis}, agency licence no. {number}",
+  "Satıcı: {name}, acente yetki belgesi {number}": "Seller: {name}, agency licence no. {number}",
+  "Taşıyıcı: {name}, yetki belgesi {number}": "Carrier: {name}, licence no. {number}",
+  "bilete dahil": "included in the fare"
 }
