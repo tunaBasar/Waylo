@@ -247,3 +247,36 @@ aracınız açılış gününe kadar müşterilere gösterilmez.". `/isletme` li
 form, not in one row.
 11.6 notification-service: sender address, name, SMTP host and port come from the environment (`MAIL_FROM`, `MAIL_FROM_NAME`,
 `MAIL_HOST`, `MAIL_PORT`), today's values stay the defaults, `.env.example` and the compose file name them.
+
+## 12. Found in the live check (31.12.2026 07:00, web, app, hotel-service, notification-service)
+
+12.1 A district chosen in a city box survives the planner too. `/plan?city=Antalya&area=Kaş` (web) and the plan tab of the
+app show the district's hotels first with the headings of 9.6 ("Kaş (1 otel)", "Antalya içindeki diğer oteller"), the list
+heading names both ("Kaş (Antalya) otelleri"), and a hotel page, a changed sort or party and the way back keep the district.
+`GET /api/hotels/cities` returns the district's own hotel count on a row with a `label` (today "Kaş (Antalya) · 10 otel" is
+the count of the whole province). A district without a hotel keeps the 9.6 text.
+12.2 The planner sends the whole party to the bus search. Seats needed = adults + children (2-17), a baby (0-1) sits on a lap
+(the label of the party picker). Hint on the bus page: "Planınızda 2 yetişkin, 1 çocuk, 1 bebek var: 3 koltuk seçin. Bebek
+kucakta yolculuk eder." (parts that are 0 are left out, the last sentence only with a baby). When the cart holds a planned
+bus leg with fewer seats than needed, the transport step and the cart say "Planınızda 3 kişi için koltuk gerekiyor, bu
+seferde 2 koltuk seçtiniz.". A hint, never a block. Old links with only `adults` keep working.
+12.3 Hotel nights and travel days are compared. The planned outbound leg (bus or flight) arrives on a later Istanbul day than
+the check-in day: "Otele 21.01 saat 05:00'ten sonra varırsınız, 20.01 gecesi yolda geçer." The return leg leaves before the
+check-out day: "Dönüşünüz 22.01, otel çıkışınız 23.01: son gece otelde kalmazsınız." Shown in the transport step under the
+chosen leg and in the cart under the item. On the bus list opened from the planner a trip that arrives after the check-in day
+says "Ertesi gün varır, ilk gece yolda geçer". Information only, no date is changed for the customer.
+12.4 Every mail, notification and screen speaks to the customer and the partner as "siz". Known today: verification and
+welcome mail ("Hesabını etkinleştirmek için", "Hoş geldin", "Seyahatini paketle"), friend request, all split bill texts
+("seninle", "payın", "siparişin"), the app's verification screen ("E-postanı doğrula") and split screens ("Payın"). The page is
+called "Seyahatlerim" in the menu, so texts say "Seyahatlerim sayfasında", not "Siparişlerim". No space before a comma or an
+exclamation mark after a name. The slogan becomes "Seyahatinizi paketleyin".
+12.5 A time in a mail is always a Turkish date and time. `SPLIT_INVITED` prints "son gün 1798775945.069197000" today because an
+Instant arrives as a number: the reader accepts numbers and ISO texts, the text says "01.01.2027 saat 06:59'a kadar". Check
+every event field that is an Instant on the producer side.
+12.6 The bell merges rows without a booking too (friend request: EMAIL and PUSH): same subject, same first line of the body,
+other channel, within 2 minutes.
+12.7 App: the keyboard's done key on the last field submits login, registration, verification and "Şifremi unuttum", and moves
+to the next field before that.
+12.8 Web page titles are Turkish and say where one is (WCAG 2.4.2): "Oteller | Waylo", "Sepet | Waylo", "Rezervasyonlar | Waylo
+İşletme". Today every page is "Waylo - Travel Package Platform". Home page: "Waylo: otel, uçak, otobüs ve araç tek sepette".
+12.9 The return bus search opened from the planner says "Dönüş tarihi", and the phone typed for the outbound is filled in.
