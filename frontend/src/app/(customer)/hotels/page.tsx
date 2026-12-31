@@ -340,11 +340,11 @@ function HotelsContent() {
     <div className="space-y-space-md">
       {/* Header */}
       <FavouriteError message={favouriteError} onClose={clearFavouriteError} />
-      <div className="flex items-center justify-between gap-space-sm">
-        <div className="flex items-center gap-space-xs min-w-0">
+      <div className="flex flex-col items-start gap-space-xs sm:flex-row sm:items-center sm:justify-between sm:gap-space-sm">
+        <div className="flex flex-col items-start gap-space-xs min-w-0 sm:flex-row sm:items-center">
           <h2 id={`${uid}-results`} className="text-xl font-semibold text-on-surface tracking-tight outline-none">{headerLabel}</h2>
           {headerCount && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container-high text-primary-pressed text-xs font-semibold">
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-surface-container-high text-primary-pressed text-xs font-semibold">
               {headerCount}
             </span>
           )}
