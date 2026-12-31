@@ -2,7 +2,9 @@
  * Help and FAQ content (SUPPORT-HOURS-CONTRACT.md section 2). One data file: edit the texts here, no screen code.
  * Same content as frontend/src/lib/faq.ts.
  */
-import { trT, type TFn } from '@/i18n/i18n';
+// No imports on purpose: the web test loads this file on its own. The inline `t` default keeps the Turkish output.
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 export interface FaqItem { q: string; a: string }
 export interface FaqGroup { id: string; title: string; items: FaqItem[] }
