@@ -18,6 +18,11 @@ spring:
     gateway:
       server:
         webflux:
+          # PERSONA-FIXES 14.1: a service that does not answer ends in 504, it never keeps the connection for ever.
+          # 150s is longer than the slowest real chain (see the contract), both overridable by environment.
+          httpclient:
+            connect-timeout: ${WAYLO_GATEWAY_CONNECT_TIMEOUT_MS:5000}
+            response-timeout: ${WAYLO_GATEWAY_RESPONSE_TIMEOUT:150s}
           discovery:
             locator:
               enabled: false

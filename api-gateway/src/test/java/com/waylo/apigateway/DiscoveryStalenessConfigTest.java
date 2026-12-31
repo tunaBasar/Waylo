@@ -42,4 +42,11 @@ class DiscoveryStalenessConfigTest {
         assertThat(yml).contains("registry-fetch-interval-seconds: 5");
         assertThat(yml).contains("ttl: 5s");
     }
+
+    /** PERSONA-FIXES 14.1: the shipped defaults, overridable by environment. */
+    @Test
+    void gatewayHasConnectAndResponseTimeouts() {
+        assertThat(yml).contains("connect-timeout: ${WAYLO_GATEWAY_CONNECT_TIMEOUT_MS:5000}");
+        assertThat(yml).contains("response-timeout: ${WAYLO_GATEWAY_RESPONSE_TIMEOUT:150s}");
+    }
 }
