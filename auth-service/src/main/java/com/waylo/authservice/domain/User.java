@@ -56,6 +56,10 @@ public class User {
     /** New address awaiting confirmation via the verification token (email change flow). */
     private String pendingEmail;
 
+    /** DECISIONS-3112 9.3: "tr" or "en" for customer mails; null = never chosen (Turkish). */
+    @Column(length = 2)
+    private String language;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -100,6 +104,8 @@ public class User {
     public LocalDateTime getDeletedAt() { return deletedAt; }
     public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 
+    public String getLanguage() { return language; }
+    public void setLanguage(String language) { this.language = language; }
     public String getPendingEmail() { return pendingEmail; }
     public void setPendingEmail(String pendingEmail) { this.pendingEmail = pendingEmail; }
 

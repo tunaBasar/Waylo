@@ -86,6 +86,7 @@ public class AuthService {
         user.setLastName(request.lastName());
         user.setEmail(normalized);
         user.setPassword(passwordEncoder.encode(request.password()));
+        user.setLanguage(com.waylo.authservice.domain.UserLanguage.normalize(request.language()));
 
         user = userRepository.save(user);
         log.info("User registered: {}", user.getEmail());
@@ -370,7 +371,7 @@ public class AuthService {
     /** Written to the transactional outbox, so the event commits (or rolls back) with the user change. */
     private void publishAuthEvent(String eventType, User user, String token) {
         eventPublisher.publish(new AccountService.AuthEvent(
-                eventType, user.getId(), user.getEmail(), user.getFullName(), token));
+                eventType, user.getId(), user.getEmail(), user.getFullName(), token, user.getLanguage()));
         log.info("Queued auth event: type={}, userId={}", eventType, user.getId());
     }
 }

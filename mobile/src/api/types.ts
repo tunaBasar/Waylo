@@ -27,6 +27,8 @@ export interface Profile {
   role: string;
   emailVerified: boolean;
   createdAt: string;
+  /** DECISIONS-3112 9.3: "tr", "en" or null when the account never chose. */
+  language?: string | null;
 }
 
 export interface Hotel {

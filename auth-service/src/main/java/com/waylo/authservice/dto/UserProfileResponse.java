@@ -12,8 +12,15 @@ public record UserProfileResponse(
         String lastName,
         String role,
         boolean emailVerified,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        /** "tr", "en" or null when the account never chose (DECISIONS-3112 9.3). */
+        String language
 ) {
+    public UserProfileResponse(UUID id, String email, String firstName, String lastName, String role, boolean emailVerified,
+                               LocalDateTime createdAt) {
+        this(id, email, firstName, lastName, role, emailVerified, createdAt, null);
+    }
+
     public static UserProfileResponse from(User u) {
         return new UserProfileResponse(
                 u.getId(),
@@ -22,7 +29,8 @@ public record UserProfileResponse(
                 u.getLastName(),
                 u.getRole().name(),
                 u.isEmailVerified(),
-                u.getCreatedAt()
+                u.getCreatedAt(),
+                u.getLanguage()
         );
     }
 }

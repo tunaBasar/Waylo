@@ -222,6 +222,6 @@ public class GoogleAuthService {
     }
 
     private void publish(String type, User user) {
-        eventPublisher.publish(new AccountService.AuthEvent(type, user.getId(), user.getEmail(), user.getFullName(), null));
+        eventPublisher.publish(new AccountService.AuthEvent(type, user.getId(), user.getEmail(), user.getFullName(), null, user.getLanguage()));
     }
 }

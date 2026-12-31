@@ -11,6 +11,7 @@ import { clearPendingNext, readPendingNext, savePendingNext } from './pending-ne
 import { INITIAL_SESSION, readStoredSession, type SessionState } from './auth-session';
 import { clearSession, getSessionItem, saveSession, sessionArea, setSessionItem } from './api';
 import { formDraftUserChanged } from './form-draft';
+import { storedLang, syncAccountLanguage } from './account-language';
 import { clearRedirectDraft, restoreDraftAfterRedirect } from './form-draft-redirect';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -136,6 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       waylo_refresh: authData.refreshToken,
     }, remember);
     setSession({ user: userData, token: authData.token, loading: false });
+    void syncAccountLanguage(); // DECISIONS-3112 9.3: the browser's stored choice to an account without one
   }, []);
 
   const login = useCallback(async (email: string, password: string, next?: string | null, rememberMe = false) => {
@@ -158,7 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = useCallback(async (data: RegisterData, next?: string | null) => {
     const res = await authFetch<{ email: string; emailVerified: boolean }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, ...(storedLang() ? { language: storedLang() } : {}) }),
     });
 
     if (!res.success || !res.data) {

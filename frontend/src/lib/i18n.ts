@@ -19,6 +19,14 @@ export function parseLang(raw: string | null | undefined): Lang | null {
 }
 
 /**
+ * DECISIONS-3112 9.3: which language to save on the account after sign-in. The account's own choice always wins (null =
+ * nothing to send); without one the device's stored choice is sent. A device default (no stored choice) is never sent.
+ */
+export function languageToSend(account: string | null | undefined, deviceChoice: string | null | undefined): Lang | null {
+  return parseLang(account) ? null : parseLang(deviceChoice);
+}
+
+/**
  * First visit: the first known language of the browser or phone list ("en-GB,en;q=0.9,tr;q=0.8" or ['de-DE', 'en-US']).
  * Turkish when no listed language is Turkish or English.
  */

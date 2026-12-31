@@ -2998,3 +2998,10 @@ All partner calls need the user token (gateway sets `X-User-Id`). `available = a
 | GET/POST | `/api/partner/organizations/{orgId}/channel-keys` | Organization owner (HOTEL_CREATE check). POST `{name, permissions[]}` answers 201 `{key, secret}`; `secret` appears only here (`Cache-Control: no-store`). |
 | POST | `/api/partner/organizations/{orgId}/channel-keys/{keyId}/revoke` | Revoke, idempotent. |
 | * | `/api/channel/v1/**` | Channel API with `X-Api-Key`, see docs/CHANNEL-API.md. |
+
+### Account language (auth-service V17, DECISIONS-3112 9.3)
+- `GET /api/me` answers `language`: `"tr"`, `"en"` or `null` (never chosen, mails go out in Turkish).
+- `PUT /api/me/language` `{ "language": "tr" | "en" }` stores the signed-in user's choice; 400 for any other value. Web and app send it when
+  a signed-in user chooses a language, and once after sign-in when the device has a stored choice and the account has none.
+- `POST /api/auth/register` accepts an optional `language` (the device's stored choice), so the first mail already fits.
+- `GET /internal/users/{id}/language` (X-Service-Token, caller notification-service) answers `{ userId, language }`.

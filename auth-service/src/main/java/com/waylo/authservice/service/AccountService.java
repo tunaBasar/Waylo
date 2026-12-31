@@ -126,8 +126,8 @@ public class AccountService {
         user.setPendingEmail(newEmail);
         userRepository.save(user);
         String code = emailCodeService.issue(userId, EmailCodePurpose.CHANGE_EMAIL);
-        eventPublisher.publish(new AuthEvent("EMAIL_CHANGE_CODE", userId, newEmail, user.getFullName(), code));
-        eventPublisher.publish(new AuthEvent("EMAIL_CHANGE_REQUESTED", userId, user.getEmail(), user.getFullName(), null));
+        eventPublisher.publish(new AuthEvent("EMAIL_CHANGE_CODE", userId, newEmail, user.getFullName(), code, user.getLanguage()));
+        eventPublisher.publish(new AuthEvent("EMAIL_CHANGE_REQUESTED", userId, user.getEmail(), user.getFullName(), null, user.getLanguage()));
     }
 
     /**
@@ -160,7 +160,31 @@ public class AccountService {
         return ApiResponse.success("E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.");
     }
 
-    public record AuthEvent(String eventType, UUID userId, String email, String name, String token) {}
+    /** language: the account's choice ("tr", "en") or null, so the auth mails go out in that language. */
+    public record AuthEvent(String eventType, UUID userId, String email, String name, String token, String language) {
+        public AuthEvent(String eventType, UUID userId, String email, String name, String token) {
+            this(eventType, userId, email, name, token, null);
+        }
+    }
+
+    /** DECISIONS-3112 9.3: the account's own language choice. Never cleared, only changed. */
+    @Transactional
+    public UserProfileResponse updateLanguage(UUID userId, String language) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Kullanıcı bulunamadı"));
+        if (user.getDeletedAt() != null) throw new ResponseStatusException(UNAUTHORIZED, "Kimlik doğrulanamadı");
+        String lang = com.waylo.authservice.domain.UserLanguage.normalize(language);
+        if (lang == null) throw new ResponseStatusException(BAD_REQUEST, "Dil tr veya en olmalı");
+        user.setLanguage(lang);
+        userRepository.save(user);
+        return UserProfileResponse.from(user);
+    }
+
+    /** Internal lookup for notification-service: "tr", "en" or null (never chosen, unknown or deleted user). */
+    @Transactional(readOnly = true)
+    public String languageOf(UUID userId) {
+        return userRepository.findById(userId).filter(u -> u.getDeletedAt() == null).map(User::getLanguage).orElse(null);
+    }
 
     @Transactional
     public AuthResponse changePassword(UUID userId, ChangePasswordRequest req) {

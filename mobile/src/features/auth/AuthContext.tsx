@@ -8,6 +8,7 @@ import { defaultPushDeps, registerForPush, unregisterFromPush } from '@/features
 import { loginBody, resetPasswordBody, verifyEmailBody } from '@/features/auth/code';
 import { googleLoginBody } from '@/features/auth/google';
 import { formDraftUserChanged } from '@/features/formDraft';
+import { storedLang, syncAccountLanguage } from '@/i18n/accountLanguage';
 
 interface AuthState {
   user: Profile | null;
@@ -84,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionEnded(false);
     setUser(profile);
     void registerForPush(defaultPushDeps);
+    void syncAccountLanguage(profile.language); // DECISIONS-3112 9.3
   }, []);
 
   // D73: mobile always asks for the remembered (30-day) refresh family.
@@ -107,8 +109,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.publicPost('/api/auth/reset-password', resetPasswordBody(email, code, newPassword));
   }, []);
 
-  const register = useCallback(async (body: { firstName: string; lastName: string; email: string; password: string }) =>
-    api.publicPost<{ email: string }>('/api/auth/register', body), []);
+  const register = useCallback(async (body: { firstName: string; lastName: string; email: string; password: string }) => {
+    const language = await storedLang();
+    return api.publicPost<{ email: string }>('/api/auth/register', language ? { ...body, language } : body);
+  }, []);
 
   const logout = useCallback(async (leaveProtectedScreens?: () => void) => {
     formDraftUserChanged(null); // a typed booking form never outlives the session (features/formDraft)

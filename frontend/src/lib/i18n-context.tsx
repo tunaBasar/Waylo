@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { usePathname } from 'next/navigation';
 import { LANG_COOKIE, isTurkishOnlyPath, localeOf, translate, type Dictionary, type Lang, type Values } from '@/lib/i18n';
 import { CURRENCY_COOKIE, foreignAmount, istanbulToday, type DisplayCurrency, type FxRate } from '@/lib/fx';
+import { saveAccountLanguage } from '@/lib/account-language';
 
 type Ctx = {
   lang: Lang;
@@ -60,7 +61,8 @@ export function LanguageProvider({ lang: chosen, dict, currency, persistLang, ch
 /** Stores the language and reloads, so server and client render the new language together. */
 export function chooseLang(lang: Lang) {
   writeCookie(LANG_COOKIE, lang);
-  window.location.reload();
+  // DECISIONS-3112 9.3: a signed-in user's choice goes to the account too (mails and pushes); at most 2 s before the reload
+  void Promise.race([saveAccountLanguage(lang), new Promise(r => setTimeout(r, 2000))]).finally(() => window.location.reload());
 }
 
 /** Stores the display currency and reloads (same reason as chooseLang). */

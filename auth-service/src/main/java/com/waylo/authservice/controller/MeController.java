@@ -47,6 +47,14 @@ public class MeController {
         return ResponseEntity.ok(ApiResponse.success("Profil güncellendi", profile));
     }
 
+    /** DECISIONS-3112 9.3: the signed-in user chose a language; mails and pushes follow it. */
+    @org.springframework.web.bind.annotation.PutMapping("/language")
+    public ResponseEntity<ApiResponse<UserProfileResponse>> updateLanguage(
+            @RequestHeader("X-User-Id") UUID userId,
+            @Valid @RequestBody com.waylo.authservice.dto.UpdateLanguageRequest req) {
+        return ResponseEntity.ok(ApiResponse.success("Dil kaydedildi", accountService.updateLanguage(userId, req.language())));
+    }
+
     @PostMapping("/password")
     public ResponseEntity<ApiResponse<AuthResponse>> changePassword(
             @RequestHeader("X-User-Id") UUID userId,

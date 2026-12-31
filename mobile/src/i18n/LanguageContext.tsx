@@ -8,6 +8,7 @@ import { api } from '@/api';
 import { DETECT_FIRST_VISIT, LANG_STORAGE_KEY, localeOf, resolveLang, translate, type Dictionary, type Lang, type Values } from './i18n';
 import { CURRENCY_STORAGE_KEY, foreignAmount, istanbulToday, parseCurrency, type DisplayCurrency, type FxRate } from './fx';
 import en from '@/locales/en.json';
+import { saveAccountLanguage } from './accountLanguage';
 
 const DICT = en as Dictionary;
 
@@ -61,6 +62,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const setLang = useCallback((lang: Lang) => {
     setState((s) => ({ currency: s?.currency ?? 'TRY', lang }));
     AsyncStorage.setItem(LANG_STORAGE_KEY, lang).catch(() => {});
+    void saveAccountLanguage(lang); // DECISIONS-3112 9.3: a signed-in user's choice goes to the account too
   }, []);
   const setCurrency = useCallback((c: DisplayCurrency) => {
     setState((s) => ({ lang: s?.lang ?? 'tr', currency: c }));
