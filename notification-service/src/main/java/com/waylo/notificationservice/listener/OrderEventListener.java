@@ -9,6 +9,7 @@ import com.waylo.notificationservice.repository.ProcessedEventRepository;
 import com.waylo.notificationservice.service.NotificationService;
 import com.waylo.notificationservice.service.RecipientLanguage;
 import com.waylo.notificationservice.text.MailText;
+import com.waylo.notificationservice.text.CountWords;
 import com.waylo.notificationservice.text.ReadyText;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
@@ -329,7 +330,7 @@ public class OrderEventListener {
         StringBuilder sb = new StringBuilder(t.t("Siparişiniz onaylandı. Sipariş no: {orderId}", "orderId", e.getOrderId())).append("\n");
         if (e.getItems() != null) {
             for (OrderEvent.Item i : e.getItems()) {
-                sb.append("- ").append(i.description());
+                sb.append("- ").append(CountWords.of(i.description(), t));
                 if (i.startsAt() != null && !descriptionHasDate(i.description(), i.startsAt())) { // skip when the description already has the date
                     sb.append(" (").append(when(i.startsAt(), t));
                     if (i.endsAt() != null) sb.append(" - ").append(when(i.endsAt(), t));
@@ -472,7 +473,7 @@ public class OrderEventListener {
         String itemSubject = itemCancelSubject(e, t);
         String reason = e.getCancelReason() != null && !e.getCancelReason().isBlank() ? ReadyText.of(e.getCancelReason(), t) : null;
         String head = itemSubject != null
-                ? itemSubject + ". " + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n" + e.getItems().get(0).description() + "\n"
+                ? itemSubject + ". " + t.t("Sipariş no: {orderId}", "orderId", e.getOrderId()) + "\n" + CountWords.of(e.getItems().get(0).description(), t) + "\n"
                 + t.t("Siparişinizin diğer kalemleri geçerli.") + "\n"
                 + (reason != null ? reason + "\n" : "")
                 : e.getCancelReason() != null && !e.getCancelReason().isBlank()
