@@ -28,7 +28,7 @@ final class CarReturnMailText {
         body.append(t.t("Kayda katılmıyorsanız siparişinizden itiraz edebilirsiniz.")).append("\n");
         String base = appBaseUrl == null ? "" : appBaseUrl.trim().replaceAll("/+$", "");
         String link = e.getLink() != null && e.getLink().startsWith("/") ? e.getLink() : "/orders";
-        body.append(t.t("Ayrıntılar için: {link}", "link", base + link));
+        body.append(t.t("Ayrıntıları görün: {link}", "link", base + link));
         return new String[] {subject, body.toString()};
     }
 

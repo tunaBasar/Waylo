@@ -254,7 +254,7 @@ public class PartnerDecisionListener {
         String link = e.getLink() != null && e.getLink().startsWith("/") ? e.getLink() : path;
         StringBuilder body = new StringBuilder(line).append("\n");
         if (!reason.isEmpty()) body.append("Açıklama: ").append(reason).append("\n");
-        body.append("Ayrıntılar için: ").append(base(appBaseUrl)).append(link);
+        body.append("Ayrıntıları görün: ").append(base(appBaseUrl)).append(link);
         return new String[] {subject, body.toString()};
     }
 
@@ -279,7 +279,7 @@ public class PartnerDecisionListener {
             body.append(t.t("{date} tarihine kadar yeniden yükleyin, yoksa araç ücretsiz iptal edilir.",
                     "date", t.dateTime().withZone(java.time.ZoneId.of("Europe/Istanbul")).format(e.getDeadline()))).append("\n");
         }
-        body.append(t.t("Ayrıntılar için: {link}", "link", base(appBaseUrl) + "/profile"));
+        body.append(t.t("Ayrıntıları görün: {link}", "link", base(appBaseUrl) + "/profile"));
         return new String[] {subject, body.toString()};
     }
 }
