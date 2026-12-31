@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { usePageShown } from '@/features/usePageShown';
 import { useAuth } from '@/features/auth/AuthContext';
 import { ApiError } from '@/api';
 import { CODE_RESEND_TOO_SOON, resetHref } from '@/features/auth/code';
@@ -17,6 +18,8 @@ export default function Forgot() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // Back from the code screen: the form again (perhaps to fix the address).
+  usePageShown(() => { setDone(false); setBusy(false); });
 
   async function submit() {
     setBusy(true); setError(null);

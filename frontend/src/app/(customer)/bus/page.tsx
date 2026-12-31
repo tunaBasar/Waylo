@@ -3,6 +3,7 @@
 import { DateField } from '@/components/calendar/DateField';
 
 import { currentLoginUrl } from '@/lib/surface';
+import { usePageShown } from '@/lib/use-page-shown';
 import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/lib/form-draft';
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -118,6 +119,9 @@ function BusContent() {
   const [contactEmail, setContactEmail] = useState<string | null>(null);
   const [kvkkConsent, setKvkkConsent] = useState(false);
   const [buying, setBuying] = useState(false);
+  // Back from the order: the bought seats are gone, the trip list stays and the seat choice starts again.
+  const [ordered, setOrdered] = useState(false);
+  usePageShown(() => { if (ordered) { setOrdered(false); setSelected(null); setSeatMap(null); setPicked([]); } });
   const [fares, setFares] = useState<FareDay[] | null>(null);
   const [faresLoading, setFaresLoading] = useState(false);
   const [searched, setSearched] = useState<{ from: string; to: string; date: string } | null>(null);
@@ -356,6 +360,7 @@ function BusContent() {
       // D114: save / update / mark the saved travellers after the order (201); a failure never blocks the order.
       const actions = afterOrderActions();
       void runAfterOrder(actions).then(ok => { if (!ok) toast.info(t(SAVE_FAILED_TEXT)); });
+      setOrdered(true);
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (err) {
       setError(promoErrorMessage(err instanceof ApiError ? err.code : null) ?? busErrorMessage(err, 'Bilet alınamadı.'));

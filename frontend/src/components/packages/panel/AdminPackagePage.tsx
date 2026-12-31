@@ -4,8 +4,9 @@
  * D118 admin editor page body. New = a WAYLO draft ("Yeni Waylo paketi"); WAYLO drafts are editable and can be
  * published from here; every other package (partner packages, published Waylo packages) is read-only.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { usePageShown } from '@/lib/use-page-shown';
 import { LoadingRows, PageHeader, StatusChip } from '@/components/panel';
 import { PACKAGE_STATUS_TEXT, PACKAGE_WAYLO_NEW_TEXT, creatorText, salesText, type CuratedPackageRequest, type ManagedCuratedPackage } from '@/lib/curated-packages';
 import { adminPackagesApi, panelErrorText } from '@/lib/curated-packages-panel';
@@ -19,6 +20,10 @@ export function AdminPackagePage({ id }: { id?: string }) {
   const router = useRouter();
   const [pkg, setPkg] = useState<ManagedCuratedPackage | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Back from the list after a save: a fresh editor (new: empty, existing: the reloaded package), not the sent form.
+  const savedOnce = useRef(false);
+  const [round, setRound] = useState(0);
+  usePageShown(() => { if (savedOnce.current) { savedOnce.current = false; setRound(r => r + 1); } });
 
   useEffect(() => {
     if (!id) return;
@@ -41,6 +46,7 @@ export function AdminPackagePage({ id }: { id?: string }) {
     } else if (next) {
       await adminPackagesApi.publish(saved.id);
     }
+    savedOnce.current = true;
     router.push('/admin/packages');
   }
 
@@ -53,7 +59,7 @@ export function AdminPackagePage({ id }: { id?: string }) {
       <PageHeader title={pkg ? pkg.title : PACKAGE_WAYLO_NEW_TEXT} back={BACK} subtitle={subtitle}
         actions={pkg ? <StatusChip tone={PACKAGE_STATUS_TONE[pkg.status]}>{PACKAGE_STATUS_TEXT[pkg.status]}</StatusChip> : undefined} />
       {pkg?.rejectionReason && pkg.status === 'REJECTED' && <ErrorNotice text={`Gerekçe: ${pkg.rejectionReason}`} />}
-      <PackageEditor initial={pkg ? formFrom(pkg) : undefined} packageId={pkg?.id} readOnly={!editable}
+      <PackageEditor key={`${round}-${pkg?.updatedAt ?? ''}`} initial={pkg ? formFrom(pkg) : undefined} packageId={pkg?.id} readOnly={!editable}
         owner={pkg ? { ownerType: pkg.ownerType, creatorName: pkg.creatorName } : { ownerType: 'WAYLO', creatorName: 'Waylo' }}
         nextLabel="Yayınla" onSave={save} />
     </div>

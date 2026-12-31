@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useT } from '@/lib/i18n-context';
+import { usePageShown } from '@/lib/use-page-shown';
 import { ApiError } from '@/lib/api';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
 import { InvoicePayLabel } from '@/components/InvoicePayLabel';
@@ -35,6 +36,8 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
   const [errors, setErrors] = useState<BillingErrors>({});
 
   const setBusy = (v: boolean) => { setBusyState(v); onBusy?.(v); };
+  // Back from the payment page out of the back-forward cache: the button is free again.
+  usePageShown(() => { if (inFlight.current) { inFlight.current = false; setBusy(false); } });
 
   const checkout = async (beforeCheckout?: () => Promise<void>) => {
     if (inFlight.current) return;
@@ -47,7 +50,7 @@ export function HostedPay({ createIntent, disabled, className = 'mt-3 space-y-2'
       if (!intentId.current) intentId.current = await createIntent();
       const session = (await hostedPayApi.checkout(intentId.current)).data;
       window.location.assign(session.paymentPageUrl);
-      return; // the page is leaving, keep the button locked
+      return; // the page is leaving, keep the button locked (usePageShown frees it on the way back)
     } catch (err) {
       if (err instanceof ApiError && isBillingRequired(err)) {
         setAsked(missingBillingFields(err));

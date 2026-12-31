@@ -3,6 +3,7 @@
 import { AddToCartButton, OUTLINE_BUTTON, PRIMARY_BUTTON } from '@/components/AddToCartButton';
 import { nextAfterAdd } from '@/lib/cart-add';
 import { currentLoginUrl } from '@/lib/surface';
+import { usePageShown } from '@/lib/use-page-shown';
 import { dropFormDraft, formDraftKey, formDraftUserChanged, saveFormDraft, takeFormDraft } from '@/lib/form-draft';
 import { FormEvent, Suspense, useId, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
@@ -344,6 +345,9 @@ function OfferContent() {
   const [promoCode, setPromoCode] = useState('');
   const [expired, setExpired] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Back from the order: this offer is used, a second order needs a new search.
+  const [ordered, setOrdered] = useState(false);
+  usePageShown(() => { if (ordered) { setExpired(true); setError(t('Bu teklifle siparişiniz alındı. Yeni bir bilet için yeniden arayın.')); } });
   const [now, setNow] = useState(() => Date.now());
   const [feePerPax, setFeePerPax] = useState(0);
   const [dpEdits, setDpEdits] = useState<Partial<DuffelPassengerInput>[]>([]);
@@ -592,6 +596,7 @@ function OfferContent() {
             ...seatsBody, ...bagsBody,
           });
         afterOrder(true);
+        setOrdered(true);
         router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
       } catch (cause) {
         const code = (cause as ApiError).code;
@@ -635,6 +640,7 @@ function OfferContent() {
         })
         : await postFlightGroupOrder(offer.offerId, got.passengers, promo);
       afterOrder(false);
+      setOrdered(true);
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);
     } catch (cause) {
       const code = (cause as ApiError).code;

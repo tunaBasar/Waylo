@@ -1,6 +1,7 @@
 'use client';
 
 import { tourOrderLines } from '@/lib/tours';
+import { usePageShown } from '@/lib/use-page-shown';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -317,6 +318,7 @@ function CancelPanel({ order, onChanged }: { order: Order; onChanged: () => void
   const [preview, setPreview] = useState<CancellationPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  usePageShown(() => { setPreview(null); setMsg(null); }); // back on the page: no refund preview of the last visit
 
   const loadPreview = async () => {
     setBusy(true);
@@ -392,6 +394,7 @@ function ItemCancelPanel({ order, item, onChanged }: { order: Order; item: Order
   const [payers, setPayers] = useState<PayerRefund[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  usePageShown(() => { setRefund(null); setPayers(null); setMsg(null); });
   const fail = (err: unknown, fallback: string) => (err instanceof ApiError ? flightErrorMessage(err.code, err.message || fallback, t) : fallback);
   const loadQuote = async () => {
     setBusy(true);
@@ -454,6 +457,7 @@ function DuffelItemPanel({ order, item, canCancel, onChanged }: { order: Order; 
   const [quote, setQuote] = useState<CancelQuote | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  usePageShown(() => { setQuote(null); setMsg(null); });
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!quote) return;

@@ -9,6 +9,7 @@ import PhotoBackground from '@/components/PhotoBackground';
 import { useT } from '@/lib/i18n-context';
 import { tNode } from '@/lib/i18n-node';
 import { errorText } from '@/lib/error-text';
+import { usePageShown } from '@/lib/use-page-shown';
 
 export default function ForgotPasswordPage() {
   const { t, lang } = useT();
@@ -17,6 +18,8 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Back from the code screen: the form again (perhaps to fix the address), not a dead button.
+  usePageShown(() => { setSent(false); setLoading(false); });
   const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {

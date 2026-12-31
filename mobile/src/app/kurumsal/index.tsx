@@ -1,5 +1,6 @@
 import { useT } from '@/i18n/LanguageContext';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { usePageShown } from '@/features/usePageShown';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Pressable } from '@/components/Tap';
@@ -39,6 +40,9 @@ export default function CorporateScreen() {
   const [errors, setErrors] = useState<GroupErrors>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // Back from the sent request: an empty form, never the same request a second time.
+  const sent = useRef(false);
+  usePageShown(() => { if (sent.current) { sent.current = false; setForm({ ...EMPTY_GROUP_FORM, startDate: today, endDate: today }); setErrors({}); } });
 
   // Back from the sign-in: the form the guest typed comes back once.
   const userId = user ? String(user.id) : null;
@@ -62,6 +66,7 @@ export default function CorporateScreen() {
     setBusy(true); setMsg(null);
     try {
       const created = await api.post<GroupRequest>(groupPaths.mine, body);
+      sent.current = true;
       router.push(`/kurumsal/${created.id}?sent=1` as Href);
     } catch (e) {
       const field = e instanceof ApiError ? (e.details?.field as GroupField | undefined) : undefined;

@@ -26,6 +26,7 @@ import { useT } from '@/lib/i18n-context';
 import { usePageTitle } from '@/lib/use-page-title';
 import { creditText } from '@/lib/hotel-media';
 import { currentLoginUrl } from '@/lib/surface';
+import { usePageShown } from '@/lib/use-page-shown';
 import {
   AGENCY_CANCEL_NOTE, DEPARTURE_STATE_LABEL, EMPTY_TRAVELLER, TOUR_KVKK_NOTE, departurePrice, departureText, durationLabel,
   formatTry, freeCancelLabel, istanbulToday, needsGuardian, partyTotal, tourApi, tourCartItem, tourErrorText, tourOrderRequest, tourPhotoSrc,
@@ -176,6 +177,12 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const [buying, setBuying] = useState(false);
   const [photo, setPhoto] = useState(0);
   const [saveState, setSaveState] = useState<SaveState[]>([]);
+  // Back from the order: empty traveller fields, never the same booking a second time.
+  const [ordered, setOrdered] = useState(false);
+  usePageShown(() => {
+    if (!ordered) return;
+    setOrdered(false); setTravellers([{ ...EMPTY_TRAVELLER }]); setSingleRooms(0); setErrors([]); setSaveState([]); setError(null);
+  });
   const saved = useSavedTravellers();
   const toast = useToast();
   const [brokenPhotos, setBrokenPhotos] = useState<Record<string, true>>({});
@@ -255,6 +262,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
     try {
       const res = await tourApi.order(tourOrderRequest(departure.id, travellers, singleRooms, { phone, email: contactEmail }));
       dropFormDraft(draftKey);
+      setOrdered(true);
       const actions = afterOrder();
       if (actions.some(a => a.kind !== 'none')) void runAfterOrder(actions).then(ok => { if (!ok) toast.info(SAVE_FAILED_TEXT); });
       router.push(`/orders?created=${encodeURIComponent(res.data.id)}`);

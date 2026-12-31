@@ -8,6 +8,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { saveFormDraft, takeFormDraft, formDraftKey } from '@/lib/form-draft';
 import { loginUrl } from '@/lib/surface';
+import { usePageShown } from '@/lib/use-page-shown';
 
 import { Field, inputClass } from '@/components/partner/ui';
 import { DateField } from '@/components/calendar/DateField';
@@ -38,6 +39,9 @@ export default function CorporatePage() {
   const [errors, setErrors] = useState<GroupErrors>({});
   const [busy, setBusy] = useState(false);
   const { error, attempt, setError } = useFormError();
+  // Back from the sent request: an empty form, never the same request a second time.
+  const sent = useRef(false);
+  usePageShown(() => { if (sent.current) { sent.current = false; setForm({ ...EMPTY_GROUP_FORM }); setErrors({}); } });
   const today = istanbulToday();
 
   const set = <K extends GroupField>(k: K, v: GroupForm[K]) => setForm(f => ({ ...f, [k]: v }));
@@ -66,6 +70,7 @@ export default function CorporatePage() {
     setError(null);
     try {
       const created = (await api.post<GroupRequest>(groupPaths.mine, body)).data;
+      sent.current = true;
       router.push(`/kurumsal/talepler/${encodeURIComponent(created.id)}?gonderildi=1`);
     } catch (ex) {
       const field = ex instanceof ApiError ? (ex.body?.field as GroupField | undefined) : undefined;

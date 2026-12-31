@@ -3123,5 +3123,6 @@
   "{date} saat {time} veya öncesinde bırakırsanız {count} gün ödersiniz.": {
     "one": "If you return by {time} on {date}, you pay for {count} day.",
     "other": "If you return by {time} on {date}, you pay for {count} days."
-  }
+  },
+  "Bu teklifle siparişiniz alındı. Yeni bir bilet için yeniden arayın.": "Your order with this offer has been placed. Search again for a new ticket."
 }

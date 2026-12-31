@@ -1,6 +1,7 @@
 'use client';
 
 import { usePageTitle } from '@/lib/use-page-title';
+import { usePageShown } from '@/lib/use-page-shown';
 import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
@@ -246,6 +247,7 @@ function HotelsDetailContent() {
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [offerError, setOfferError] = useState<string | null>(null);
   const [pendingQuote, setPendingQuote] = useState(false);
+  usePageShown(() => setPendingQuote(false)); // "Seç" leaves for the offer and keeps this page hidden
   const [searchQuery, setSearchQuery] = useState<StayQuery | null>(
     () => parseStayQuery(searchParams),
   );
@@ -528,7 +530,7 @@ function HotelsDetailContent() {
       {!offerLoading && searchQuery && loadedKey === stayQueryString(searchQuery) && offers.length === 0 && !offerError && (
         <div className="text-center py-12">
           <span aria-hidden="true" className="material-symbols-outlined text-outline text-5xl mb-3 block">hotel</span>
-          <p className="text-on-surface-variant text-sm">{emptyReasonText(emptyReason, t)}</p>
+          <p className="text-on-surface-variant text-sm">{emptyReasonText(emptyReason, t, locale)}</p>
           {emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' && typeof emptyReason.roomsNeeded === 'number' && emptyReason.roomsNeeded >= 2 && emptyReason.roomsNeeded <= searchQuery.adults && (
             <button
               type="button"

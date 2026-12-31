@@ -1,8 +1,9 @@
 'use client';
 
 /** D118 partner editor page body (new and edit). Edit only in DRAFT and REJECTED, read-only otherwise. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { usePageShown } from '@/lib/use-page-shown';
 import { EmptyState, LoadingRows, PageHeader, StatusChip } from '@/components/panel';
 import { PACKAGE_NEW_TEXT, PACKAGE_STATUS_TEXT, type CuratedPackageRequest, type ManagedCuratedPackage } from '@/lib/curated-packages';
 import { panelErrorText, partnerPackagesApi } from '@/lib/curated-packages-panel';
@@ -19,6 +20,10 @@ export function PartnerPackagePage({ id }: { id?: string }) {
   const { organizationId, membership, hotels, businessType, setHasUnsavedChanges } = usePartner();
   const [pkg, setPkg] = useState<ManagedCuratedPackage | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Back from the list after a save: a fresh editor (new: empty, existing: the reloaded package), not the sent form.
+  const savedOnce = useRef(false);
+  const [round, setRound] = useState(0);
+  usePageShown(() => { if (savedOnce.current) { savedOnce.current = false; setRound(r => r + 1); } });
 
   useEffect(() => {
     if (!id || !organizationId) return;
@@ -53,6 +58,7 @@ export function PartnerPackagePage({ id }: { id?: string }) {
     } else if (next) {
       await partnerPackagesApi.submit(organizationId, saved.id);
     }
+    savedOnce.current = true;
     router.push('/partner/packages');
   }
 
@@ -64,7 +70,7 @@ export function PartnerPackagePage({ id }: { id?: string }) {
           : 'Kaydettiğiniz paket taslak olarak kalır. İncelemeye gönderdiğinizde Waylo onayından sonra yayına girer.'}
         actions={pkg ? <StatusChip tone={PACKAGE_STATUS_TONE[pkg.status]}>{PACKAGE_STATUS_TEXT[pkg.status]}</StatusChip> : undefined} />
       {pkg?.status === 'REJECTED' && pkg.rejectionReason && <ErrorNotice text={`Ret gerekçesi: ${pkg.rejectionReason}`} />}
-      <PackageEditor initial={pkg ? formFrom(pkg) : undefined} packageId={pkg?.id} ownHotels={ownHotels} readOnly={!editable}
+      <PackageEditor key={`${round}-${pkg?.updatedAt ?? ''}`} initial={pkg ? formFrom(pkg) : undefined} packageId={pkg?.id} ownHotels={ownHotels} readOnly={!editable}
         owner={{ ownerType: 'PARTNER', creatorName: membership?.organizationName ?? '' }}
         nextLabel="İncelemeye gönder" onSave={save} />
     </div>

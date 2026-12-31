@@ -9,6 +9,7 @@ import { addedMessage, canStartAdd, notAddedMessage } from '@/lib/cart-add';
 import { cartItemDisplay } from '@/lib/cart-display';
 import { useToast } from '@/components/Toast';
 import { useT } from '@/lib/i18n-context';
+import { usePageShown } from '@/lib/use-page-shown';
 
 /** Shared look of the primary buttons: visible pressed tone and keyboard focus ring. */
 export const PRIMARY_BUTTON =
@@ -41,6 +42,7 @@ export function AddToCartButton({ build, disabled, onAdded, onGuest, className, 
 }) {
   const [running, setRunning] = useState(false);
   const inFlight = useRef(false);
+  usePageShown(() => { inFlight.current = false; setRunning(false); });
   const { user, loading } = useAuth();
   const router = useRouter();
   const toast = useToast();
@@ -58,7 +60,7 @@ export function AddToCartButton({ build, disabled, onAdded, onGuest, className, 
       if (addToCart(item)) {
         toast.success(addedMessage(cartItemDisplay(item, t).title, t));
         onAdded?.();
-        router.push(next); // the page unmounts: the button stays busy until then
+        router.push(next); // busy until the page is hidden, free again when it is shown (usePageShown)
         return;
       }
       toast.warning(notAddedMessage(loadCart().length, CART_MAX_ITEMS, t));

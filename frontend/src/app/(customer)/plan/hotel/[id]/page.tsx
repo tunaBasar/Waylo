@@ -1,6 +1,7 @@
 'use client';
 
 import { cityCountryLine } from '@/lib/country';
+import { usePageShown } from '@/lib/use-page-shown';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -41,7 +42,7 @@ export default function PlanHotelPage() {
   const id = params?.id as string;
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const { t } = useT();
+  const { t, locale } = useT();
   const { plan, loaded, setPlan } = usePlan();
   const cart = useCartItems();
   const [today] = useState(todayIso);
@@ -58,6 +59,7 @@ export default function PlanHotelPage() {
   const [cleared, setCleared] = useState(false);
   const [offers, setOffers] = useState<Offers | null>(null);
   const [quoting, setQuoting] = useState(false);
+  usePageShown(() => setQuoting(false)); // a room choice leaves for the offer and keeps this page hidden
   const [quoteError, setQuoteError] = useState<string | null>(null);
   // D123 5.4: the amenities chosen on the planner results stay in the address and order the rooms.
   const searchParams = useSearchParams();
@@ -274,7 +276,7 @@ export default function PlanHotelPage() {
           {quoteError && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{quoteError}</p>}
           {currentOffers && !currentOffers.error && currentOffers.offers.length === 0 && (
             <div className="space-y-2 text-center">
-              <p className="text-sm text-on-surface-variant">{emptyReasonText(currentOffers.emptyReason, t)}</p>
+              <p className="text-sm text-on-surface-variant">{emptyReasonText(currentOffers.emptyReason, t, locale)}</p>
               {(() => {
                 const n = currentOffers.emptyReason?.code === 'NO_ROOM_TYPE_FOR_GROUP' ? currentOffers.emptyReason.roomsNeeded : null;
                 if (!plan || typeof n !== 'number' || n < 2 || n > Math.min(10, adults)) return null;
