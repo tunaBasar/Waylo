@@ -113,7 +113,7 @@ export const AVOIDED_WORDS: readonly (readonly [RegExp, string])[] = [
 ];
 
 /** Turkish names that may stay in English texts. */
-export const KEPT_TURKISH_NAMES = /Waylo İşletme|İşletme|kuruş|Türkiye|Türkçe|İstanbul|İzmir|Diyarbakır|Muğla|Nevşehir|Eskişehir|Kuşadası|Çeşme|Fethiye|Göreme|Ürgüp|Şanlıurfa|Ağrı|Çanakkale|Uçhisar/g;
+export const KEPT_TURKISH_NAMES = /Waylo İşletme|İşletme|kuruş|Türkiye|Türkçe|İstanbul|İzmir|Diyarbakır|Muğla|Nevşehir|Eskişehir|Kuşadası|Çeşme|Fethiye|Göreme|Ürgüp|Şanlıurfa|Ağrı|Çanakkale|Uçhisar|TÜRSAB/g;
 
 /** Words that stay the same after a number, so "{count} km" needs no plural object. */
 const SAME_AFTER_COUNT = new Set(['km', 'kg', 'cm', 'm', 'min', 'h', 'x', 'tl', 'try', 'eur', 'usd', 'gbp', 'nm', 'kw', 'hp', 'cc', 'l']);

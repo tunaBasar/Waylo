@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { dictionaryProblems, resolveLang, translate } from '@/i18n/i18n';
+import { dictionaryProblems, KEPT_TURKISH_NAMES, resolveLang, translate } from '@/i18n/i18n';
 import { foreignAmount } from '@/i18n/fx';
 import en from '@/locales/en.json';
 
@@ -22,15 +22,7 @@ describe('i18n twins (DECISIONS-3112-CONTRACT 9.1)', () => {
 
   it('no English text has a Turkish letter or an em dash', () => {
     const texts = Object.values(en as Record<string, unknown>).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v as Record<string, string>)));
-    const names = /Diyarbakır|Muğla|Nevşehir|Türkiye|Türkçe/g;
-    expect(texts.filter((t) => /[çğıöşüÇĞİÖŞÜ]/.test(t.replace(names, '')))).toEqual([]);
-    expect(texts.filter((t) => t.includes('—'))).toEqual([]);
-  });
-
-  it('no English text has a Turkish letter or an em dash', () => {
-    const texts = Object.values(en as Record<string, unknown>).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v as Record<string, string>)));
-    const names = /Diyarbakır|Muğla|Nevşehir|Türkiye|Türkçe/g;
-    expect(texts.filter((t) => /[çğıöşüÇĞİÖŞÜ]/.test(t.replace(names, '')))).toEqual([]);
+    expect(texts.filter((t) => /[çğıöşüÇĞİÖŞÜ]/.test(t.replace(KEPT_TURKISH_NAMES, '')))).toEqual([]);
     expect(texts.filter((t) => t.includes('—'))).toEqual([]);
   });
 
