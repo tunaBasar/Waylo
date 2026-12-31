@@ -89,6 +89,16 @@ def psql(db, sql):
                        capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else ''
 
+def trigger_on(table, trigger):
+    """Switches an append-only trigger back on, retries once and raises when it is not enabled: never silent."""
+    for _ in range(2):
+        subprocess.run(['docker', 'exec', 'waylo-postgres', 'psql', '-U', 'waylo', '-d', 'payment_db', '-tAc',
+                        f'ALTER TABLE {table} ENABLE TRIGGER {trigger}'], capture_output=True, text=True)
+        if psql('payment_db', f"SELECT tgenabled FROM pg_trigger WHERE tgname = '{trigger}'") == 'O':
+            return
+    raise RuntimeError(f'{trigger} on {table} is NOT enabled after the clean-up: switch it on by hand now')
+
+
 
 def login(email, password):
     s, b = call('POST', '/api/auth/login', {'email': email, 'password': password})
@@ -153,7 +163,7 @@ def cleanup():
             psql('payment_db', f'DELETE FROM share_item_allocations WHERE payment_intent_id IN (SELECT id FROM payment_intents WHERE order_id IN ({ids}))')
             psql('payment_db', f'DELETE FROM payment_intents WHERE order_id IN ({ids})')
         finally:
-            psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete')
+            trigger_on('ledger_entries', 'trg_ledger_entries_no_update_delete')
         psql('package_booking_db', f'DELETE FROM vouchers WHERE order_item_id IN '
                                    f'(SELECT id FROM order_items WHERE order_id IN ({ids}))')
         psql('package_booking_db', f'DELETE FROM order_items WHERE order_id IN ({ids})')
@@ -169,8 +179,10 @@ def cleanup():
     if supplier_codes:
         q = ','.join("'" + s + "'" for s in supplier_codes)
         psql('payment_db', 'ALTER TABLE supplier_ledger DISABLE TRIGGER trg_supplier_ledger_no_update_delete')
-        psql('payment_db', f'DELETE FROM supplier_ledger WHERE supplier IN ({q})')
-        psql('payment_db', 'ALTER TABLE supplier_ledger ENABLE TRIGGER trg_supplier_ledger_no_update_delete')
+        try:
+            psql('payment_db', f'DELETE FROM supplier_ledger WHERE supplier IN ({q})')
+        finally:
+            trigger_on('supplier_ledger', 'trg_supplier_ledger_no_update_delete')
         psql('payment_db', f'DELETE FROM supplier_accounts WHERE supplier IN ({q})')
     if created_emails:
         q = ','.join("'" + e + "'" for e in created_emails)

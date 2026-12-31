@@ -183,7 +183,11 @@ export function deleteOrders(orderIds: string[]) {
     run('payment_db', `DELETE FROM payment_checkout_sessions WHERE intent_id IN (SELECT id FROM payment_intents WHERE order_id IN (${ids}))`);
     run('payment_db', `DELETE FROM payment_intents WHERE order_id IN (${ids})`);
   } finally {
-    run('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete');
+    // never through the forgiving wrapper: a ledger left without its append-only trigger must stop the run
+    const on = () => psql('payment_db', 'ALTER TABLE ledger_entries ENABLE TRIGGER trg_ledger_entries_no_update_delete');
+    try { on(); } catch { on(); }
+    const state = psql('payment_db', "SELECT tgenabled FROM pg_trigger WHERE tgname = 'trg_ledger_entries_no_update_delete'");
+    if (state !== 'O') throw new Error(`ledger trigger not enabled after clean-up (tgenabled=${state || 'missing'})`);
   }
   run('package_booking_db', `DELETE FROM vouchers WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id IN (${ids}))`);
   run('package_booking_db', `DELETE FROM tour_holds WHERE order_id IN (${ids})`);
