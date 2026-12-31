@@ -32,21 +32,27 @@ function Items({ items }: { items: string[] }) {
   );
 }
 
-export function HotelAmenities({ hotelId }: { hotelId: string }) {
-  const { color, type } = useTheme();
-  const s = useStyles(makeStyles);
-  const router = useRouter();
+/** GET /api/hotels/{id}/amenities; null while loading or after an error (then nothing is claimed). */
+export function useHotelAmenities(hotelId: string | null | undefined): HotelAmenitiesData | null {
   const [data, setData] = useState<{ id: string; d: HotelAmenitiesData } | null>(null);
-
   useEffect(() => {
+    if (!hotelId) return;
     let off = false;
     api.get<HotelAmenitiesData>(`/api/hotels/${encodeURIComponent(hotelId)}/amenities`)
       .then((d) => { if (!off) setData({ id: hotelId, d }); })
       .catch(() => { /* a failed request shows nothing rather than "not entered" */ });
     return () => { off = true; };
   }, [hotelId]);
+  return data && data.id === hotelId ? data.d : null;
+}
 
-  if (!data || data.id !== hotelId) return null;
+export function HotelAmenities({ data: d }: { data: HotelAmenitiesData | null }) {
+  const { color, type } = useTheme();
+  const s = useStyles(makeStyles);
+  const router = useRouter();
+
+  if (!d) return null;
+  const data = { d };
   const amenities = amenityBlock(data.d);
   const access = accessibilityBlock(data.d);
   const muted = [type.bodyMd, { color: color.onSurfaceVariant }];

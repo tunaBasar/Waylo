@@ -293,7 +293,7 @@ export default function Hotels() {
                         starRating={h.starRating} rating={ratingChip(h.averageScore, h.reviewCount)}
                         price={price ? `${price.lead} ${price.amount}` : null} detail={price ? price.badges.join(' · ') : null}
                         accessibilityLabel={price ? `${h.name}, ${h.city}, ${price.line}, ${price.badges.join(', ')}` : `${h.name}, ${h.city}`}
-                        returnTo="/hotels" onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}`)} />
+                        returnTo="/hotels" onPress={() => router.push(`/hotel/${h.id}?${stayQueryString(query)}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`)} />
                     );
                   };
                   return (

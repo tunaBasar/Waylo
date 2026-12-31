@@ -6,6 +6,9 @@ import { subHeading } from '@/components/a11y';
 import { Pressable } from '@/components/Tap';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
+import { parseAmenityParam } from '@/features/hotels/amenities';
 import { ApiError, type Availability, type CalendarDay } from '@/api';
 import { getHotelOrNotPublic, hotelsApi, type HotelResult } from '@/features/hotels/api';
 import { FactTiles, HeroCircle, HotelHero, PhotoStrip } from '@/components/hotel/PhotoLed';
@@ -48,7 +51,10 @@ export default function PlanHotel() {
   const s = useStyles(makeStyles);
   const { user } = useAuth();
   const { plan, setStay } = usePlan();
-  const p = useLocalSearchParams<{ id: string; adults?: string; checkIn?: string; checkOut?: string; childAges?: string; infantAges?: string; rooms?: string }>();
+  const p = useLocalSearchParams<{ id: string; adults?: string; checkIn?: string; checkOut?: string; childAges?: string; infantAges?: string; rooms?: string; amenities?: string }>();
+  // D123 5.4: the amenities chosen on the planner results stay in the address and order the rooms.
+  const amenities = parseAmenityParam(p.amenities ?? null);
+  const amenityData = useHotelAmenities(p.id);
   const paramAdults = Number(p.adults);
   const adults = plan?.adults ?? (paramAdults >= 1 && paramAdults <= PLAN_MAX_ADULTS ? paramAdults : 2);
   const [today] = useState(() => istanbulTodayIso());
@@ -191,6 +197,7 @@ export default function PlanHotel() {
             {checkIn && checkOut ? (
               <Text style={[type.monoMd, { color: color.onSurface }]}>{`${day(checkIn)} - ${day(checkOut)} · ${nightsBetween(checkIn, checkOut)} gece`}</Text>
             ) : null}
+            <AmenityHint amenities={amenities} onClear={() => router.setParams({ amenities: undefined })} />
             {stay ? (
               <View onLayout={(e) => { offersY.current = e.nativeEvent.layout.y; }} style={{ gap: space.md }}>
                 <ErrorBanner message={error} />
@@ -204,14 +211,15 @@ export default function PlanHotel() {
                         <Button title={showWithRoomsText(a.emptyReason.roomsNeeded)} onPress={() => setRoomsOverride(a.emptyReason?.roomsNeeded ?? null)} />
                       ) : null}
                     </View>
-                  ) : packageRoomsFirst(groupRooms(a.offers), plan?.curatedPackage && plan.hotel?.id === p.id ? plan.curatedPackage.roomTypeId : null).map((g) => (
+                  ) : <AmenityRooms groups={packageRoomsFirst(groupRooms(a.offers), plan?.curatedPackage && plan.hotel?.id === p.id ? plan.curatedPackage.roomTypeId : null)}
+                    amenities={amenities} data={amenityData} roomTypeIdOf={(g) => g[0].roomTypeId} render={(g) => (
                     plan?.curatedPackage && plan.hotel?.id === p.id && plan.curatedPackage.roomTypeId === g[0].roomTypeId ? (
                       <View key={g[0].roomTypeId} style={{ gap: space.xs }}>
                         <PackageBadge />
                         <RoomGroupCard group={g} rooms={rooms} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />
                       </View>
                     ) : <RoomGroupCard key={g[0].roomTypeId} group={g} rooms={rooms} checkIn={stay.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />
-                  ))}
+                  )} />}
                 </AsyncView>
               </View>
             ) : null}

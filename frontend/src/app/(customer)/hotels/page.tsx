@@ -540,7 +540,7 @@ function HotelsContent() {
               adults: formAdults,
               childrenAges: formChildrenAges,
             };
-            const href = `/hotels/${hotel.id}?${stayQueryString(query)}`;
+            const href = `/hotels/${hotel.id}?${stayQueryString(query)}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`;
             const offer = searchActive && activeQuery ? hotel.cheapestOffer : null;
             const nightly = offer
               ? (offer.nights > 0 ? { amount: Math.round(offer.totalAmount / offer.nights), currency: offer.currency } : null)

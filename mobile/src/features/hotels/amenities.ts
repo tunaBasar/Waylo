@@ -101,6 +101,40 @@ export const AMENITY_APPLY_TEXT = 'Uygula';
 export const AMENITY_EMPTY_TEXT = 'Seçtiğiniz olanakların hepsine sahip otel bulunamadı.';
 export const AMENITY_CLEAR_TEXT = 'Olanak filtresini kaldır';
 
+// --- Hotel page rooms (the choice carried from the results) ---
+
+export const AMENITY_OTHER_ROOMS_TITLE = 'Seçtiğiniz olanakları sunmayan odalar';
+export const AMENITY_NO_MATCHING_ROOM_TEXT = 'Bu tarihlerde seçtiğiniz olanakları sunan boş oda yok. Diğer odalar aşağıda.';
+
+/** "Seçtiğiniz olanaklar: Ücretsiz Wi-Fi, Engelli odası"; '' without a choice. */
+export const amenityHintText = (codes: readonly string[]): string => {
+  const known = parseAmenityParam(codes);
+  return known.length === 0 ? '' : `Seçtiğiniz olanaklar: ${known.map(amenityLabel).join(', ')}`;
+};
+
+/** The chosen room level codes (only these decide which room types match). */
+export const roomLevelAmenities = (codes: readonly string[]): string[] =>
+  parseAmenityParam(codes).filter(c => BY_CODE.get(c)?.level === 'ROOM');
+
+/**
+ * Splits the room groups of an offer list by room type: matching = the room type has every chosen room level code,
+ * others = the rest (still bookable). Order inside each part is kept. Without a chosen room level code every group
+ * matches. `label` is the line a matching room carries (the chosen room level codes, all on its own room type).
+ */
+export function splitRoomsByAmenities<T>(
+  groups: readonly T[], chosen: readonly string[], roomCodes: Record<string, readonly string[]>, roomTypeIdOf: (g: T) => string,
+): { roomLevel: string[]; matching: T[]; others: T[]; label: string } {
+  const roomLevel = roomLevelAmenities(chosen);
+  if (roomLevel.length === 0) return { roomLevel, matching: [...groups], others: [], label: '' };
+  const fits = (g: T) => roomLevel.every(c => (roomCodes[roomTypeIdOf(g)] ?? []).includes(c));
+  return {
+    roomLevel,
+    matching: groups.filter(fits),
+    others: groups.filter(g => !fits(g)),
+    label: roomLevel.map(amenityLabel).join(', '),
+  };
+}
+
 // --- Hotel page blocks ---
 
 export interface HotelAmenitiesData {
@@ -113,6 +147,10 @@ export interface HotelAmenitiesData {
 export const ACCESSIBILITY_MISSING_TEXT = 'Bu otel erişilebilirlik bilgisi girmedi.';
 export const ACCESSIBILITY_HELP_TEXT = 'Erişilebilirlik hakkında yardım';
 export const AMENITIES_MISSING_TEXT = 'Bu otel olanak bilgisi girmedi.';
+
+/** Room type id to its codes, from GET /api/hotels/{id}/amenities. */
+export const roomCodesOf = (d: HotelAmenitiesData | null | undefined): Record<string, string[]> =>
+  Object.fromEntries((d?.roomTypes ?? []).map(r => [r.roomTypeId, r.codes]));
 
 /** "Olanaklar" block: hotel level codes by group (accessibility has its own block), then room types with their codes. */
 export function amenityBlock(d: HotelAmenitiesData): {

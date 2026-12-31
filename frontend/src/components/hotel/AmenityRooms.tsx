@@ -1,0 +1,67 @@
+'use client';
+
+// The amenities chosen on the results, carried into the hotel page (DECISIONS-3112-CONTRACT 5.4): a hint with the
+// choice and "Olanak filtresini kaldır" on top, room types with every chosen room amenity first with that label, the
+// others under their own heading and still bookable. The label comes from each offer's own room type.
+import type { ReactNode } from 'react';
+import {
+  AMENITY_CLEAR_TEXT, AMENITY_NO_MATCHING_ROOM_TEXT, AMENITY_OTHER_ROOMS_TITLE, amenityHintText, roomCodesOf,
+  splitRoomsByAmenities, type HotelAmenitiesData,
+} from '@/lib/hotel-amenities';
+
+const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
+/** The choice and the button that removes it, on top of the rooms. Nothing without a choice. */
+export function AmenityHint({ amenities, onClear }: { amenities: string[]; onClear: () => void }) {
+  if (amenities.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/40 bg-surface-container-low px-4 py-3" data-testid="amenity-hint">
+        <p className="text-sm text-on-surface">{amenityHintText(amenities)}</p>
+        <button type="button" onClick={onClear} data-testid="amenity-hint-clear"
+          className={`min-h-11 rounded-lg px-2 text-sm font-semibold text-primary underline-offset-2 hover:underline active:text-primary-pressed ${focus}`}>
+          {AMENITY_CLEAR_TEXT}
+        </button>
+      </div>
+  );
+}
+
+export function AmenityRooms<T>({ groups, amenities, data, roomTypeIdOf, render }: {
+  groups: T[];
+  amenities: string[];
+  data: HotelAmenitiesData | null;
+  roomTypeIdOf: (g: T) => string;
+  render: (g: T) => ReactNode;
+}) {
+  if (amenities.length === 0) return <>{groups.map(render)}</>;
+  // Until the room types' amenities are known nothing is split (no room is called matching by guess).
+  const split = data ? splitRoomsByAmenities(groups, amenities, roomCodesOf(data), roomTypeIdOf) : null;
+  return (
+    <div className="space-y-3">
+      {!split ? groups.map(render) : (
+        <>
+          {split.roomLevel.length > 0 && split.matching.length === 0 && split.others.length > 0 && (
+            <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container" data-testid="amenity-no-matching-room">
+              {AMENITY_NO_MATCHING_ROOM_TEXT}
+            </p>
+          )}
+          {split.matching.map(g => (
+            <div key={roomTypeIdOf(g)} className="space-y-1" data-testid="amenity-matching-room">
+              {split.label && (
+                <p className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-on-primary">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[14px]">check</span>{split.label}
+                </p>
+              )}
+              {render(g)}
+            </div>
+          ))}
+          {split.others.length > 0 && split.roomLevel.length > 0 && (
+            <section aria-labelledby="amenity-other-rooms" className="space-y-3 pt-2">
+              <h3 id="amenity-other-rooms" className="text-base font-semibold text-on-surface">{AMENITY_OTHER_ROOMS_TITLE}</h3>
+              {split.others.map(render)}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

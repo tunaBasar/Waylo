@@ -4,7 +4,9 @@ import { DateField } from '@/components/calendar/DateField';
 
 import { cityCountryLine } from '@/lib/country';
 import { Suspense, useCallback, useEffect, useId, useState } from 'react';
-import { HotelAmenities } from '@/components/hotel/HotelAmenities';
+import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
+import { amenityParam, parseAmenityParam } from '@/lib/hotel-amenities';
 import { currentLoginUrl } from '@/lib/surface';
 import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -241,6 +243,15 @@ function HotelsDetailContent() {
     () => parseStayQuery(searchParams),
   );
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  // D123 5.4: the amenities chosen on the results stay in the address and order the rooms.
+  const amenityKey = amenityParam(parseAmenityParam(searchParams.getAll('amenities')));
+  const amenities = parseAmenityParam(amenityKey);
+  const amenityData = useHotelAmenities(id);
+  const clearAmenities = () => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete('amenities');
+    router.replace(`/hotels/${id}?${next.toString()}`, { scroll: false });
+  };
   const [notPublished, setNotPublished] = useState(false);
   const [photos, setPhotos] = useState<PublicPhoto[]>([]);
   const [certNumber, setCertNumber] = useState<string | null>(null);
@@ -311,8 +322,8 @@ function HotelsDetailContent() {
   const handleFormSubmit = useCallback((q: StayQuery) => {
     setNoticeMessage(null);
     setSearchQuery(q);
-    router.replace(`/hotels/${id}?${stayQueryString(q)}`);
-  }, [id, router]);
+    router.replace(`/hotels/${id}?${stayQueryString(q)}${amenityKey ? `&amenities=${encodeURIComponent(amenityKey)}` : ''}`);
+  }, [id, router, amenityKey]);
 
   const handleLockPrice = useCallback((roomTypeId: string, ratePlanId: string, q: StayQuery) => {
     if (!authUser) {
@@ -483,6 +494,7 @@ function HotelsDetailContent() {
         {/* Rooms and reviews */}
         <section id="rooms" className="scroll-mt-24 space-y-4 lg:col-start-1 lg:row-start-2" aria-labelledby="rooms-title">
           <h2 id="rooms-title" className="text-xl font-bold text-on-surface">Odalar</h2>
+      <AmenityHint amenities={amenities} onClear={clearAmenities} />
       {!searchQuery && (
         <p className="text-sm text-on-surface-variant">Müsait odaları ve fiyatları görmek için tarihlerinizi seçin.</p>
       )}
@@ -534,7 +546,8 @@ function HotelsDetailContent() {
       {/* Offers */}
       {!offerLoading && offers.length > 0 && (
         <div className="space-y-3">
-          {groupRooms(offers).map(g => (
+          <AmenityRooms groups={groupRooms(offers)} amenities={amenities} data={amenityData} roomTypeIdOf={g => g.roomTypeId}
+            render={g => (
             <RoomGroupCard
               key={g.roomTypeId}
               group={g}
@@ -542,11 +555,11 @@ function HotelsDetailContent() {
               pending={pendingQuote}
               onSelect={o => handleLockPrice(o.roomTypeId, o.ratePlanId, searchQuery!)}
             />
-          ))}
+          )} />
         </div>
       )}
 
-          <HotelAmenities hotelId={hotel.id} />
+          <HotelAmenities data={amenityData} />
           {point && <div className="pt-4"><HotelLocation point={point} address={hotel.address} city={hotel.city} /></div>}
           <div className="pt-4"><HotelReviews hotelId={hotel.id} /></div>
           {hotel.city && <HotelPackages hotelId={hotel.id} city={hotel.city} />}

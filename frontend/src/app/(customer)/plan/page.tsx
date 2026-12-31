@@ -137,7 +137,7 @@ function PlanResults() {
       {current && current.items.length > 0 && (() => {
         const card = (h: DiscoverItem) => (
             <li key={h.id}>
-              <HotelPhotoCard href={`/plan/hotel/${encodeURIComponent(h.id)}`} onClick={() => pick(h)} testId="plan-hotel-card"
+              <HotelPhotoCard href={`/plan/hotel/${encodeURIComponent(h.id)}${amenityParam(amenities) ? `?amenities=${encodeURIComponent(amenityParam(amenities))}` : ''}`} onClick={() => pick(h)} testId="plan-hotel-card"
                 name={h.name} town={h.city} coverUrl={hotelCoverUrl(API_BASE, h)} coverCredit={h.coverCredit}
                 averageScore={h.averageScore} reviewCount={h.reviewCount} starRating={h.starRating}
                 nightly={h.fromPrice ?? null} nightlyLabel={rooms >= 2 ? nightlyForText(rooms) : undefined} priceDecimals

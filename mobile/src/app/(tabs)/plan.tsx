@@ -218,7 +218,7 @@ export default function Plan() {
             </View>
             <AmenityFilterButton value={amenities} onChange={setAmenities} />
             {(() => {
-              const card = (h: HotelDiscoveryItem) => <DiscoverCard key={h.id} h={h} rooms={search.rooms} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party, {}, search.rooms)}` as Href)} />;
+              const card = (h: HotelDiscoveryItem) => <DiscoverCard key={h.id} h={h} rooms={search.rooms} onPress={() => router.push(`/plan/hotel/${h.id}?${planHotelQuery(search.adults, search.party, {}, search.rooms)}${amenities.length ? `&amenities=${encodeURIComponent(amenityParam(amenities))}` : ''}` as Href)} />;
               const split = splitByArea(items, search.area);
               if (!split || items.length === 0) return items.map(card);
               return (

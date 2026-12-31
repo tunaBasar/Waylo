@@ -30,7 +30,9 @@ import { groupReasonText, hotelErrorText } from '@/features/hotels/errors';
 import { HotelLocation } from '@/components/map/HotelLocation';
 import { pinPoint } from '@/features/hotel/map';
 import { HotelPackages } from '@/components/hotel/HotelPackages';
-import { HotelAmenities } from '@/components/hotel/HotelAmenities';
+import { HotelAmenities, useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
+import { parseAmenityParam } from '@/features/hotels/amenities';
 
 export function emptyReasonText(r: Availability['emptyReason']): string {
   if (!r) return 'Bu tarihlerde uygun oda yok.';
@@ -51,7 +53,10 @@ export default function HotelDetail() {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const { user } = useAuth();
-  const p = useLocalSearchParams<{ id: string; checkIn: string; checkOut: string; rooms: string; adults: string; childrenAges?: string | string[] }>();
+  const p = useLocalSearchParams<{ id: string; checkIn: string; checkOut: string; rooms: string; adults: string; childrenAges?: string | string[]; amenities?: string }>();
+  // D123 5.4: the amenities chosen on the results stay in the address (setParams keeps them through date changes).
+  const amenities = parseAmenityParam(p.amenities ?? null);
+  const amenityData = useHotelAmenities(p.id);
   const ages = ([] as string[]).concat(p.childrenAges ?? []).map(Number).filter((n) => !Number.isNaN(n));
   const stay = { checkIn: p.checkIn, checkOut: p.checkOut, rooms: Number(p.rooms) || 1, adults: Number(p.adults) || 1, childrenAges: ages };
   const hotel = useAsync(() => getHotelOrNotPublic(p.id), [p.id]);
@@ -172,6 +177,7 @@ export default function HotelDetail() {
 
           <ErrorBanner message={error} />
           <Text {...subHeading} style={[type.headlineMd, { color: color.onSurface }]}>Oda teklifleri</Text>
+          <AmenityHint amenities={amenities} onClear={() => router.setParams({ amenities: undefined })} />
           <AsyncView<Availability> state={avail} isEmpty={() => false} emptyText="Bu tarihlerde uygun oda yok.">
             {(a) => a.offers.length === 0 ? (
               <View style={[s.card, { alignItems: 'center' }]}>
@@ -185,9 +191,10 @@ export default function HotelDetail() {
                   <Button title={`Şu tarihleri göster: ${(() => { const d = parseIsoDate(a.nextAvailableCheckIn); return d ? fmtDate(d) : a.nextAvailableCheckIn; })()}`} onPress={() => { if (a.nextAvailableCheckIn) router.setParams(shiftedStay(p.checkIn, p.checkOut, a.nextAvailableCheckIn)); }} />
                 ) : null}
               </View>
-            ) : groupRooms(a.offers).map((g) => <RoomGroupCard key={g[0].roomTypeId} group={g} rooms={stay.rooms} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />)}
+            ) : <AmenityRooms groups={groupRooms(a.offers)} amenities={amenities} data={amenityData} roomTypeIdOf={(g) => g[0].roomTypeId}
+              render={(g) => <RoomGroupCard key={g[0].roomTypeId} group={g} rooms={stay.rooms} checkIn={p.checkIn} busy={busy} onPick={(o, key) => pick(o.roomTypeId, o.ratePlanId, key)} />} />}
           </AsyncView>
-          <HotelAmenities hotelId={h.id} />
+          <HotelAmenities data={amenityData} />
           {point ? (
             <View onLayout={(e) => { konumY.current = e.nativeEvent.layout.y; }}>
               <HotelLocation point={point} name={h.name} address={h.address ?? ''} city={h.city ?? ''} />

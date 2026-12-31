@@ -3,7 +3,10 @@
 import { cityCountryLine } from '@/lib/country';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useHotelAmenities } from '@/components/hotel/HotelAmenities';
+import { AmenityHint, AmenityRooms } from '@/components/hotel/AmenityRooms';
+import { parseAmenityParam } from '@/lib/hotel-amenities';
 import { api, ApiError, ADMIN_CANNOT_PURCHASE_MESSAGE, connectionErrorText } from '@/lib/api';
 import type { Hotel } from '@/lib/types';
 import { groupRooms } from '@/lib/offer-groups';
@@ -54,6 +57,11 @@ export default function PlanHotelPage() {
   const [offers, setOffers] = useState<Offers | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  // D123 5.4: the amenities chosen on the planner results stay in the address and order the rooms.
+  const searchParams = useSearchParams();
+  const amenities = parseAmenityParam(searchParams.getAll('amenities'));
+  const amenityData = useHotelAmenities(id);
+  const clearAmenities = () => router.replace(`/plan/hotel/${encodeURIComponent(id)}`, { scroll: false });
 
   // A stay already in the plan for this hotel is shown again after a reload.
   const planStay = plan?.hotel?.id === id && plan.checkIn && plan.checkOut ? { checkIn: plan.checkIn, checkOut: plan.checkOut } : null;
@@ -243,6 +251,7 @@ export default function PlanHotelPage() {
         </section>
 
         <aside id="plan-offers" className="space-y-space-sm scroll-mt-4">
+          <AmenityHint amenities={amenities} onClear={clearAmenities} />
           <div className="rounded-xl bg-surface-container-lowest p-4 shadow-sm">
             <h3 className="text-sm font-semibold text-on-surface">Konaklama</h3>
             {stay ? <p className="mt-1 num text-sm text-on-surface">{stayText(stay.checkIn, stay.checkOut)}</p>
@@ -275,12 +284,15 @@ export default function PlanHotelPage() {
               })()}
             </div>
           )}
-          {currentOffers && packageRoomFirst(groupRooms(currentOffers.offers), preset).map(g => (
+          {currentOffers && (
+            <AmenityRooms groups={packageRoomFirst(groupRooms(currentOffers.offers), preset)} amenities={amenities} data={amenityData}
+              roomTypeIdOf={g => g.roomTypeId} render={g => (
             <div key={g.roomTypeId} className="relative">
               {preset?.roomTypeId === g.roomTypeId && <PackageBadge className="absolute right-3 top-3 z-10" />}
               <RoomGroupCard group={g} checkIn={stay?.checkIn ?? ''} pending={quoting} onSelect={lock} />
             </div>
-          ))}
+          )} />
+          )}
         </aside>
       </div>
     </div>

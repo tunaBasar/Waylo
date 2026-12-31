@@ -75,3 +75,28 @@ test('partner form: empty numbers are "not entered", bad numbers stay in the for
     hotelCodes: ['spa'], roomTypes: [{ roomTypeId: 'r1', codes: ['balcony'] }], accessibleRooms: 0, narrowestDoorCm: null, entranceSteps: null,
   });
 });
+
+const groups = [{ roomTypeId: 'std' }, { roomTypeId: 'acc' }, { roomTypeId: 'fam' }];
+const codes = { std: ['air_conditioning'], acc: ['accessible_room', 'grab_bar_bathroom'], fam: ['family_room', 'accessible_room'] };
+const id = g => g.roomTypeId;
+
+test('room split: none, some and all room types match; the label is the chosen room amenities', () => {
+  const none = m.splitRoomsByAmenities(groups, ['sea_view'], codes, id);
+  assert.deepEqual([none.matching.map(id), none.others.map(id)], [[], ['std', 'acc', 'fam']]);
+  const some = m.splitRoomsByAmenities(groups, ['accessible_room', 'free_wifi'], codes, id);
+  assert.deepEqual([some.matching.map(id), some.others.map(id)], [['acc', 'fam'], ['std']]);
+  assert.equal(some.label, 'Engelli odası');
+  const both = m.splitRoomsByAmenities(groups, ['grab_bar_bathroom', 'accessible_room'], codes, id);
+  assert.deepEqual(both.matching.map(id), ['acc']);
+  const all = m.splitRoomsByAmenities(groups.slice(1), ['accessible_room'], codes, id);
+  assert.deepEqual([all.matching.map(id), all.others], [['acc', 'fam'], []]);
+});
+
+test('room split: only hotel amenities chosen or a room type without data never counts as matching by guess', () => {
+  const hotelOnly = m.splitRoomsByAmenities(groups, ['free_wifi'], codes, id);
+  assert.deepEqual([hotelOnly.matching.map(id), hotelOnly.others, hotelOnly.label], [['std', 'acc', 'fam'], [], '']);
+  const unknown = m.splitRoomsByAmenities([{ roomTypeId: 'new' }], ['balcony'], codes, id);
+  assert.deepEqual(unknown.others.map(id), ['new']);
+  assert.equal(m.amenityHintText(['accessible_room', 'free_wifi', 'bogus']), 'Seçtiğiniz olanaklar: Ücretsiz Wi-Fi, Engelli odası');
+  assert.equal(m.amenityHintText([]), '');
+});

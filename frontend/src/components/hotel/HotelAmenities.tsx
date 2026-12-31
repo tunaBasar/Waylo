@@ -24,20 +24,22 @@ function Items({ items }: { items: string[] }) {
   );
 }
 
-export function HotelAmenities({ hotelId }: { hotelId: string }) {
-  const [data, setData] = useState<HotelAmenitiesData | null>(null);
-  const [failed, setFailed] = useState(false);
-
+/** GET /api/hotels/{id}/amenities; null while loading or after an error (then nothing is claimed). */
+export function useHotelAmenities(hotelId: string | null | undefined): HotelAmenitiesData | null {
+  const [loaded, setLoaded] = useState<{ id: string; data: HotelAmenitiesData } | null>(null);
   useEffect(() => {
+    if (!hotelId) return;
     let cancelled = false;
-    api.get<HotelAmenitiesData>(`/api/hotels/${hotelId}/amenities`)
-      .then(res => { if (!cancelled) setData(res.data ?? null); })
-      .catch(() => { if (!cancelled) setFailed(true); });
+    api.get<HotelAmenitiesData>(`/api/hotels/${encodeURIComponent(hotelId)}/amenities`)
+      .then(res => { if (!cancelled && res.data) setLoaded({ id: hotelId, data: res.data }); })
+      .catch(() => { /* a failed request shows nothing rather than claiming the hotel entered nothing */ });
     return () => { cancelled = true; };
   }, [hotelId]);
+  return loaded && loaded.id === hotelId ? loaded.data : null;
+}
 
-  // A failed request shows nothing rather than claiming the hotel entered nothing.
-  if (failed || !data) return null;
+export function HotelAmenities({ data }: { data: HotelAmenitiesData | null }) {
+  if (!data) return null;
   const amenities = amenityBlock(data);
   const access = accessibilityBlock(data);
   const noAmenities = amenities.groups.length === 0 && amenities.rooms.length === 0;
