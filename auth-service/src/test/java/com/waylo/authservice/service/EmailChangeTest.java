@@ -47,7 +47,7 @@ class EmailChangeTest {
         when(codes.issue(userId, EmailCodePurpose.CHANGE_EMAIL)).thenReturn("654321");
         accountService = new AccountService(users, encoder, mock(JwtUtil.class), refreshTokens, publisher,
                 mock(OrganizationMembershipRepository.class), mock(RoleAssignmentRepository.class), codes);
-        authService = new AuthService(users, encoder, mock(JwtUtil.class), publisher, refreshTokens, codes);
+        authService = new AuthService(users, encoder, mock(JwtUtil.class), publisher, refreshTokens, codes, new LoginAttempts(5, 15));
         user = new User();
         user.setId(userId);
         user.setEmail("old@waylo.test");

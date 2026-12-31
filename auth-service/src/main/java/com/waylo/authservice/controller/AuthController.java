@@ -33,8 +33,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        ApiResponse<AuthResponse> response = authService.login(request);
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request,
+            @RequestHeader(value = "X-Client-Ip", required = false) String clientIp) {
+        ApiResponse<AuthResponse> response = authService.login(request, clientIp);
         if (response.success()) {
             return ResponseEntity.ok(response);
         }

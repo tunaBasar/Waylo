@@ -82,7 +82,7 @@ class AuthControllerTest {
         @Test
         @DisplayName("Locked user -> HTTP 429")
         void lockedUser_returns429() throws Exception {
-            when(authService.login(any())).thenReturn(
+            when(authService.login(any(), any())).thenReturn(
                     ApiResponse.error("Çok fazla hatalı giriş. Lütfen daha sonra tekrar deneyin.")
             );
 
@@ -97,7 +97,7 @@ class AuthControllerTest {
         @Test
         @DisplayName("Wrong password -> HTTP 401")
         void wrongPassword_returns401() throws Exception {
-            when(authService.login(any())).thenReturn(
+            when(authService.login(any(), any())).thenReturn(
                     ApiResponse.error("E-posta veya şifre hatalı")
             );
 

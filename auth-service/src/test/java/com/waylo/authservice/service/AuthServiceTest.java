@@ -46,7 +46,7 @@ class AuthServiceTest {
     void setUp() {
         authService = new AuthService(
                 userRepository, passwordEncoder, jwtUtil,
-                eventPublisher, refreshTokenService, emailCodeService
+                eventPublisher, refreshTokenService, emailCodeService, new LoginAttempts(5, 15)
         );
         ReflectionTestUtils.setField(authService, "verificationExpirationHours", 24);
         ReflectionTestUtils.setField(authService, "resetExpirationHours", 1);
@@ -104,6 +104,50 @@ class AuthServiceTest {
             assertNotNull(user.getLockedUntil());
             assertTrue(user.getLockedUntil().isAfter(LocalDateTime.now()));
             verify(userRepository, times(5)).save(any());
+        }
+
+        @Test
+        @DisplayName("01.01.2027: a stranger's five wrong tries lock only the stranger's address, the customer still signs in")
+        void strangerCannotLockTheCustomerOut() {
+            ReflectionTestUtils.setField(authService, "accountMaxAttempts", 20);
+            User user = createLockedUser(null, 0);
+            when(userRepository.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
+            when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
+            lenient().when(passwordEncoder.matches("correct", "hashed")).thenReturn(true);
+            user.setEmailVerified(true);
+            for (int i = 0; i < 5; i++) authService.login(new LoginRequest("test@example.com", "wrong"), "6.6.6.6");
+            // the stranger's address is locked out, even with the right password
+            assertEquals(AuthService.LOCKED_MESSAGE, authService.login(new LoginRequest("test@example.com", "correct"), "6.6.6.6").message());
+            // the customer from home is not
+            assertTrue(authService.login(new LoginRequest("test@example.com", "correct"), "1.2.3.4").success());
+            assertNull(user.getLockedUntil());
+        }
+
+        @Test
+        @DisplayName("01.01.2027: guessing from many addresses still locks the whole account at account-max-attempts")
+        void manyAddressesLockTheAccountAtTheHigherNumber() {
+            ReflectionTestUtils.setField(authService, "accountMaxAttempts", 20);
+            User user = createLockedUser(null, 0);
+            when(userRepository.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
+            when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
+            for (int i = 0; i < 19; i++) authService.login(new LoginRequest("test@example.com", "wrong"), "10.0.0." + (i / 4));
+            assertNull(user.getLockedUntil());
+            authService.login(new LoginRequest("test@example.com", "wrong"), "10.0.9.9");
+            assertNotNull(user.getLockedUntil());
+            assertEquals(AuthService.LOCKED_MESSAGE, authService.login(new LoginRequest("test@example.com", "wrong"), "1.2.3.4").message());
+        }
+
+        @Test
+        @DisplayName("01.01.2027: one address still stops after five wrong tries, as fast as before")
+        void oneAddressStopsAfterFive() {
+            ReflectionTestUtils.setField(authService, "accountMaxAttempts", 20);
+            User user = createLockedUser(null, 0);
+            when(userRepository.findByEmailIgnoreCase("test@example.com")).thenReturn(Optional.of(user));
+            when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
+            for (int i = 0; i < 5; i++) authService.login(new LoginRequest("test@example.com", "wrong"), "6.6.6.6");
+            ApiResponse<AuthResponse> sixth = authService.login(new LoginRequest("test@example.com", "guess6"), "6.6.6.6");
+            assertEquals(AuthService.LOCKED_MESSAGE, sixth.message());
+            verify(passwordEncoder, never()).matches(eq("guess6"), any()); // the password is not even checked
         }
 
         @Test

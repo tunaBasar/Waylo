@@ -35,6 +35,7 @@ public class AuthService {
     private final AccountEventPublisher eventPublisher;
     private final RefreshTokenService refreshTokenService;
     private final EmailCodeService emailCodeService;
+    private final LoginAttempts loginAttempts;
 
     @Value("${waylo.verification.expiration-hours}")
     private int verificationExpirationHours;
@@ -48,15 +49,21 @@ public class AuthService {
     @Value("${waylo.login.lock-minutes:15}")
     private int lockMinutes;
 
+    /** Wrong tries from ALL addresses together before the whole account is locked (per address: max-attempts). */
+    @Value("${waylo.login.account-max-attempts:20}")
+    private int accountMaxAttempts;
+
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
                        JwtUtil jwtUtil, AccountEventPublisher eventPublisher,
-                       RefreshTokenService refreshTokenService, EmailCodeService emailCodeService) {
+                       RefreshTokenService refreshTokenService, EmailCodeService emailCodeService,
+                       LoginAttempts loginAttempts) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.eventPublisher = eventPublisher;
         this.refreshTokenService = refreshTokenService;
         this.emailCodeService = emailCodeService;
+        this.loginAttempts = loginAttempts;
     }
 
     // ------------------------------------------------------------------
@@ -106,6 +113,12 @@ public class AuthService {
 
     @Transactional
     public ApiResponse<AuthResponse> login(LoginRequest request) {
+        return login(request, null);
+    }
+
+    /** clientIp: X-Client-Ip set by the gateway (always overwritten there); null = every caller counts as one address. */
+    @Transactional
+    public ApiResponse<AuthResponse> login(LoginRequest request, String clientIp) {
         String normalized = normalizeEmail(request.email());
         User user = userRepository.findByEmailIgnoreCase(normalized)
                 .orElse(null);
@@ -115,22 +128,28 @@ public class AuthService {
             return ApiResponse.error("E-posta veya şifre hatalı");
         }
 
-        // 2. Locked user -> reject without checking password
+        // 2. Locked account (for everybody) or this address locked out of it -> reject without checking password
         LocalDateTime now = LocalDateTime.now();
         if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
             return ApiResponse.error(LOCKED_MESSAGE);
         }
+        if (loginAttempts.locked(user.getId(), clientIp)) {
+            return ApiResponse.error(LOCKED_MESSAGE);
+        }
 
-        // 3. Wrong password -> increment counter; lock if threshold reached
+        // 3. Wrong password -> this address is locked out after max-attempts (abuse check 01.01.2027: per account AND
+        //    address, so a stranger cannot keep the customer out); the whole account only after account-max-attempts
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            loginAttempts.failed(user.getId(), clientIp);
             user.setFailedLoginAttempts(user.getFailedLoginAttempts() + 1);
-            if (user.getFailedLoginAttempts() >= maxLoginAttempts) {
+            if (user.getFailedLoginAttempts() >= Math.max(accountMaxAttempts, maxLoginAttempts)) {
                 user.setLockedUntil(now.plusMinutes(lockMinutes));
                 user.setFailedLoginAttempts(0);
             }
             userRepository.save(user);
-            return ApiResponse.error("E-posta veya şifre hatalı");
+            return ApiResponse.error("E-posta veya şifre hatalı"); // the lock applies from the next try, as before
         }
+        loginAttempts.succeeded(user.getId(), clientIp);
 
         // 4. Correct password -> clear counters if they were dirty, then issue tokens
         if (user.getFailedLoginAttempts() != 0 || user.getLockedUntil() != null) {

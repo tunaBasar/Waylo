@@ -43,7 +43,7 @@ class EmailCodeControllerTest {
 
     @Test
     void login_passesRememberMe() throws Exception {
-        when(authService.login(any())).thenReturn(ApiResponse.success("ok", null));
+        when(authService.login(any(), any())).thenReturn(ApiResponse.success("ok", null));
 
         auth.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"a@b.com\",\"password\":\"pw\",\"rememberMe\":true}"))
@@ -53,7 +53,7 @@ class EmailCodeControllerTest {
                 .andExpect(status().isOk());
 
         var cap = ArgumentCaptor.forClass(com.waylo.authservice.dto.LoginRequest.class);
-        verify(authService, times(2)).login(cap.capture());
+        verify(authService, times(2)).login(cap.capture(), any());
         assertThat(cap.getAllValues().get(0).rememberMeOrDefault()).isTrue();
         assertThat(cap.getAllValues().get(1).rememberMeOrDefault()).isFalse();
     }
