@@ -29,7 +29,8 @@ import { Button, Card, EmptyState, Field, LoadingRows, PageHeader, StatusPill, i
 import { CoverBand } from '@/components/panel';
 import { creditText, pickHotelCover } from '@/lib/hotel-media';
 import { PACKAGE_PARTNER_EMPTY_TEXT, PACKAGE_SHELF_TITLE, curatedPackagePaths, type ManagedCuratedPackage } from '@/lib/curated-packages';
-import { api } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
+import { HOTEL_INCOMPLETE_MESSAGE, MISSING_LABEL, publicationMissing } from '@/lib/publication-missing';
 import { canViewFinance } from '@/lib/partner-permissions';
 import { labelOf, PUBLICATION_REQUEST_STATUS_LABEL } from '@/lib/panel-labels';
 
@@ -141,12 +142,6 @@ function NewHotelForm({ organizationId, onDone }: { organizationId: string; onDo
     </Card>
   );
 }
-
-const MISSING_LABEL: Record<string, string> = {
-  ROOM_TYPE: 'Aktif bir oda tipi ekleyin',
-  RATE_PLAN: 'Aktif bir fiyat planı ekleyin',
-  INVENTORY: 'Kontenjan ve fiyat girin',
-};
 
 function toContent(h: PartnerHotel): HotelContent {
   return {
@@ -306,8 +301,10 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
       await reloadAll();
     } catch (err) {
       const text = err instanceof Error ? err.message : 'İşlem başarısız';
-      if (isErrorCode(err, 409, 'HOTEL_INCOMPLETE')) setMissing(Object.keys(MISSING_LABEL).filter(k => text.includes(k)));
-      if (isDocumentsMissing(err)) { setDocsMissing(true); toast.error(DOCUMENTS_MISSING_MESSAGE); }
+      const incomplete = isErrorCode(err, 409, 'HOTEL_INCOMPLETE');
+      if (incomplete) setMissing(publicationMissing(err instanceof ApiError ? err.body : null));
+      if (incomplete) toast.error(HOTEL_INCOMPLETE_MESSAGE);
+      else if (isDocumentsMissing(err)) { setDocsMissing(true); toast.error(DOCUMENTS_MISSING_MESSAGE); }
       else if (isErrorCode(err, 409, 'VERSION_CONFLICT')) toast.error('İçerik başka biri tarafından değiştirildi. Yayın bilgileri yenilendi, tekrar deneyin.');
       else toast.error(publicationMediaErrorMessage(err, text));
       await refresh();
@@ -395,7 +392,7 @@ function PublicationPanel({ hotel, organizationStatus, canManage, photosVersion 
             </p>
           )}
           {missing.length > 0 && (
-            <ul className="list-disc pl-5 text-sm text-error">
+            <ul className="list-disc pl-5 text-sm text-error" data-testid="publication-missing" role="alert">
               {missing.map(k => <li key={k}>{MISSING_LABEL[k]}</li>)}
             </ul>
           )}

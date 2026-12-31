@@ -45,7 +45,7 @@ async function createFixture() {
   const plan = await must('POST', `/api/hotels/${hotelId}/rate-plans`, { code: 'E2E_FLEX', name: planName, mealPlan: 'BREAKFAST', cancellationPolicy: 'FREE_CANCELLATION', freeCancellationDaysBefore: 2 }, hp);
   const nights = [isoDate(50), isoDate(51)];
   const checkOut = isoDate(52);
-  await must('PUT', `/api/hotels/${hotelId}/inventory`, { items: nights.map(n => ({ roomTypeId: room.id, stayDate: n, allotment: 5, expectedVersion: null })), reason: 'e2e fixture' }, hp);
+  await must('PUT', `/api/hotels/${hotelId}/inventory`, { items: nights.map(n => ({ roomTypeId: room.id, stayDate: n, allotment: 30, expectedVersion: null })), reason: 'e2e fixture' }, hp);
   const amounts = [1000, 1500];
   await must('PUT', `/api/hotels/${hotelId}/rates`, { items: nights.map((n, i) => ({ roomTypeId: room.id, ratePlanId: plan.id, stayDate: n, occupancy: 2, currency: 'TRY', amount: amounts[i] })) }, hp);
   // Hotels start as DRAFT: submit and publish (needs the org ACTIVE and room type, plan, inventory and rates in place).

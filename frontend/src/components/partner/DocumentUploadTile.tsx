@@ -73,7 +73,7 @@ export function DocumentUploadTile({ title, hint, state, rejectReason, detail, n
           <FileDrop label={title} value={file} onChange={setFile} disabled={saving} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Belge numarası">
-              <input className={inputClass} value={documentNumber} maxLength={100} disabled={saving}
+              <input className={inputClass} value={documentNumber} maxLength={100} disabled={saving} aria-label={`Belge numarası: ${title}`}
                 onChange={e => setDocumentNumber(e.target.value)} />
             </Field>
             {(needsDate || dateOptional) && (
