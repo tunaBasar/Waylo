@@ -29,6 +29,8 @@ public final class CountWords {
     private static final Pattern PER_PERSON = Pattern.compile("(?<!\\p{L})kişi başı(?!\\p{L})");
     /** dd.MM.yyyy in a description (hotel stay, tour departure) becomes dd/MM/yyyy as everywhere in English mails. */
     private static final Pattern DATE = Pattern.compile("(?<!\\d)(\\d{2})\\.(\\d{2})\\.(\\d{4})(?!\\d)");
+    private static final Pattern BOARDING = Pattern.compile(", biniş ");
+    private static final Pattern SEATS = Pattern.compile(", koltuk ([0-9A-Z]+(?:, [0-9A-Z]+)*)$");
     /** A car item: "Fiat Egea veya benzeri (Ekonomi, Manuel)" (Vehicle.exampleModel, OrderServiceImpl.carCategoryLabel). */
     private static final Pattern CAR = Pattern.compile(" veya benzeri \\((Ekonomi|Kompakt|Orta|Büyük|Buyuk|SUV|Minivan|Van|Lüks|Luks), (Otomatik|Manuel)\\)");
     /** Same English as web en.json. */
@@ -44,6 +46,13 @@ public final class CountWords {
         if (description == null || !t.english()) return description;
         String s = PER_PERSON.matcher(description).replaceAll("per person");
         s = DATE.matcher(s).replaceAll("$1/$2/$3");
+        // bus and flight items (OrderServiceImpl.busDescription/flightDescription): the stop name stays as written
+        s = BOARDING.matcher(s).replaceAll(", boarding at ");
+        Matcher seats = SEATS.matcher(s);
+        if (seats.find()) {
+            String list = seats.group(1);
+            s = s.substring(0, seats.start()) + (list.contains(",") ? ", seats " : ", seat ") + list + s.substring(seats.end());
+        }
         Matcher car = CAR.matcher(s);
         if (car.find()) {
             s = s.substring(0, car.start()) + " or similar (" + CAR_WORDS.get(car.group(1)) + ", " + CAR_WORDS.get(car.group(2)) + ")"

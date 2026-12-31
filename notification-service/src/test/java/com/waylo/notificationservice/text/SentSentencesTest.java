@@ -105,6 +105,16 @@ class SentSentencesTest {
     }
 
     @Test
+    void busAndFlightDescriptionFrames() throws IOException {
+        String pb = source(PB + "service/OrderServiceImpl.java");
+        assertThat(method(pb, "static String busDescription(")).contains("\", koltuk \"", "\", biniş \"", "\", %02d.%02d.%d %02d:%02d\"");
+        assertThat(method(pb, "static String flightDescription(")).contains("\", koltuk \"", "\"dd.MM.yyyy HH:mm\"");
+        assertThat(CountWords.of("İstanbul - Ankara, 02.01.2027 02:14, biniş Esenler Otogarı, koltuk 13, 14", MailText.EN))
+                .isEqualTo("İstanbul - Ankara, 02/01/2027 02:14, boarding at Esenler Otogarı, seats 13, 14");
+        assertThat(CountWords.of("TK123 IST-AYT, 05.01.2027 09:30, koltuk 12A", MailText.EN)).isEqualTo("TK123 IST-AYT, 05/01/2027 09:30, seat 12A");
+    }
+
+    @Test
     void carDescriptionFrame() throws IOException {
         assertThat(source("car-rental-service/src/main/java/com/waylo/carrentalservice/domain/Vehicle.java")).contains("\" veya benzeri\"");
         String body = method(source(PB + "service/OrderServiceImpl.java"), "static String carCategoryLabel(");
