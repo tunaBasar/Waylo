@@ -15,6 +15,8 @@ import {
   BOOKING_DOC_BUSY, BOOKING_DOC_ERROR, BOOKING_DOC_SHARE_TITLE, BOOKING_DOC_TITLE, bookingDocumentHtml, busDocOf, canShowBookingDocument, qrSvgFromModules, type DocItem,
 } from '@/features/orders/bookingDocument';
 import { busApi } from '@/features/bus/api';
+import { invoiceApi } from '@/features/orders/OrderInvoiceBlock';
+import { invoiceDocHtml } from '@/features/orders/invoice';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
 
@@ -67,7 +69,8 @@ export function BookingDocumentButton({ order }: { order: Order }) {
       const pkgId = packageIdOf(order);
       const packageTitle = pkgId ? await loadPackageTitle(pkgId) : null;
       const items = await withPlaces(order.items ?? []);
-      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr);
+      const invoice = await invoiceApi.get(order.id).catch(() => null); // DECISIONS-3112 7.1
+      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr).replace('</body>', `${invoiceDocHtml(invoice)}</body>`);
       const { uri } = await Print.printToFileAsync({ html });
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: BOOKING_DOC_SHARE_TITLE });
     } catch { setFailed(true); }

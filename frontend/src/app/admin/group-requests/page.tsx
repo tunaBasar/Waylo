@@ -1,0 +1,186 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { api, ApiError } from '@/lib/api';
+import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, focusRing, inputClass } from '@/components/panel';
+import { DateField } from '@/components/calendar/DateField';
+import { GroupOfferDocument } from '@/components/group/GroupOfferDocument';
+import { PassengerListPanel } from '@/components/group/PassengerListPanel';
+import { cn } from '@/lib/utils';
+import { useWaitingWork } from '@/components/admin/WaitingWork';
+import {
+  EMPTY_OFFER_LINE, FLEX_LABEL, GROUP_PAYMENT_NOTE, NEED_LABEL, ORG_KIND_LABEL, STATUS_LABEL, STATUS_TONE, canUploadPassengers,
+  formatDay, formatKurus, groupPaths, istanbulToday, offerTotalKurus, peopleText, validateOffer,
+  type GroupRequest, type GroupStatus, type OfferLineDraft,
+} from '@/lib/group-request';
+
+/**
+ * DECISIONS-3112-CONTRACT 7.3 "Grup talepleri" (operations): list by state, review, internal note, offer with lines
+ * (unit prices VAT included), close, and the passenger list with the full export. Nothing here charges money.
+ */
+export default function AdminGroupRequestsPage() {
+  const [status, setStatus] = useState<GroupStatus | ''>('');
+  const [rows, setRows] = useState<GroupRequest[] | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadList = useCallback(() => {
+    api.get<GroupRequest[]>(groupPaths.adminList(status)).then(r => { setRows(r.data ?? []); setError(null); })
+      .catch(e => setError(e instanceof ApiError ? e.message : 'Talepler yüklenemedi.'));
+  }, [status]);
+  useEffect(() => { loadList(); }, [loadList]);
+
+  return (
+    <div className="space-y-space-md">
+      <PageHeader title="Grup talepleri" subtitle={GROUP_PAYMENT_NOTE} />
+      <Toolbar>
+        <Field label="Durum">
+          <select className={inputClass} value={status} onChange={e => setStatus(e.target.value as GroupStatus | '')} data-testid="group-status-filter">
+            <option value="">Tümü</option>
+            {(Object.keys(STATUS_LABEL) as GroupStatus[]).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+          </select>
+        </Field>
+      </Toolbar>
+      {error && <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
+      {!rows && !error ? <LoadingRows /> : rows && (
+        <DataTable<GroupRequest>
+          caption="Grup talepleri"
+          rows={rows}
+          rowKey={r => r.id}
+          empty={<EmptyState bare icon="groups" title="Talep bulunamadı." />}
+          columns={[
+            {
+              key: 'org', header: 'Kurum', primary: true,
+              cell: r => (
+                <button type="button" onClick={() => setSelected(r.id)} aria-pressed={selected === r.id} data-testid="group-row"
+                  className={cn('-mx-2 block min-h-11 rounded-lg px-2 py-1 text-left hover:bg-surface-container-low active:bg-surface-container', selected === r.id && 'bg-primary-container/60', focusRing)}>
+                  <span className="block font-semibold text-on-surface">{r.organizationName}</span>
+                  <span className="block text-sm text-on-surface-variant">{ORG_KIND_LABEL[r.organizationKind]}, {r.needs.map(n => NEED_LABEL[n]).join(', ')}</span>
+                </button>
+              ),
+            },
+            { key: 'trip', header: 'Seyahat', cell: r => <span className="text-sm">{r.destination}, {formatDay(r.startDate)} - {formatDay(r.endDate)}</span> },
+            { key: 'people', header: 'Kişi', cell: r => <span className="text-sm">{peopleText(r)}</span> },
+            { key: 'status', header: 'Durum', cell: r => <StatusChip tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</StatusChip> },
+            { key: 'created', header: 'Geliş', cell: r => <span className="num text-sm">{formatDay(r.createdAt)}</span> },
+          ]}
+        />
+      )}
+      {selected && <GroupRequestDetail key={selected} id={selected} onChanged={loadList} />}
+    </div>
+  );
+}
+
+function GroupRequestDetail({ id, onChanged }: { id: string; onChanged: () => void }) {
+  const { reload: refresh } = useWaitingWork();
+  const [r, setR] = useState<GroupRequest | null>(null);
+  const [note, setNote] = useState('');
+  const [lines, setLines] = useState<OfferLineDraft[]>([{ ...EMPTY_OFFER_LINE }]);
+  const [validUntil, setValidUntil] = useState('');
+  const [conditions, setConditions] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const today = istanbulToday();
+
+  useEffect(() => {
+    let alive = true;
+    api.get<GroupRequest>(groupPaths.adminOne(id)).then(x => { if (alive) { setR(x.data); setNote(x.data.internalNote ?? ''); } })
+      .catch(e => { if (alive) setMsg(e instanceof ApiError ? e.message : 'Talep yüklenemedi.'); });
+    return () => { alive = false; };
+  }, [id]);
+
+  const act = async (fn: () => Promise<{ data: GroupRequest }>, done: string) => {
+    if (busy) return;
+    setBusy(true);
+    setMsg(null);
+    setInfo(null);
+    try {
+      const x = (await fn()).data;
+      setR(x);
+      setInfo(done);
+      onChanged();
+      refresh();
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'İşlem yapılamadı.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendOffer = () => {
+    const { body, error } = validateOffer(lines, validUntil, conditions, today);
+    if (!body) { setMsg(error); return; }
+    void act(() => api.post<GroupRequest>(groupPaths.adminOffer(id), body), 'Teklif gönderildi, müşteriye e-posta gidecek.');
+  };
+
+  const setLine = (i: number, k: keyof OfferLineDraft, v: string) => setLines(ls => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+  const total = offerTotalKurus(lines);
+
+  if (!r) return msg ? <p role="alert" className="text-sm text-error">{msg}</p> : <LoadingRows rows={2} />;
+  const closed = r.status === 'CLOSED';
+  const canOffer = r.status !== 'ACCEPTED' && !closed;
+
+  return (
+    <section className="space-y-4 rounded-xl border border-outline-variant/60 p-4" aria-label="Talep ayrıntısı" data-testid="group-detail">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-semibold text-on-surface">{r.organizationName}</h3>
+        <StatusChip tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</StatusChip>
+      </header>
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+        <dt className="text-on-surface-variant">Güzergâh</dt><dd>{r.origin ? `${r.origin} - ${r.destination}` : r.destination}</dd>
+        <dt className="text-on-surface-variant">Tarihler</dt><dd>{formatDay(r.startDate)} - {formatDay(r.endDate)}, {FLEX_LABEL[r.flexibility]}</dd>
+        <dt className="text-on-surface-variant">Kişiler</dt><dd>{peopleText(r)}, tekerlekli sandalye: {r.wheelchairUsers}{r.rooms ? `, ${r.rooms} oda` : ''}</dd>
+        {r.specialNeeds && <><dt className="text-on-surface-variant">Diğer ihtiyaçlar</dt><dd className="whitespace-pre-line">{r.specialNeeds}</dd></>}
+        {r.budget && <><dt className="text-on-surface-variant">Bütçe</dt><dd>{r.budget}</dd></>}
+        {r.note && <><dt className="text-on-surface-variant">Müşteri notu</dt><dd className="whitespace-pre-line">{r.note}</dd></>}
+        <dt className="text-on-surface-variant">İletişim</dt><dd>{r.contactName}, {r.contactPhone}, {r.contactEmail}</dd>
+      </dl>
+
+      <div className="flex flex-wrap gap-2">
+        {r.status === 'NEW' && <Button disabled={busy} onClick={() => void act(() => api.post<GroupRequest>(groupPaths.adminReview(id), {}), 'İncelemeye alındı.')}>İncelemeye al</Button>}
+        {!closed && <Button variant="secondary" disabled={busy} onClick={() => void act(() => api.post<GroupRequest>(groupPaths.adminClose(id), {}), 'Talep kapatıldı.')}>Talebi kapat</Button>}
+      </div>
+
+      <Field label="İç not (müşteri görmez)">
+        <textarea value={note} onChange={e => setNote(e.target.value)} rows={3} maxLength={4000} className={inputClass} data-testid="group-note" />
+      </Field>
+      <Button variant="secondary" disabled={busy} onClick={() => void act(() => api.put<GroupRequest>(groupPaths.adminNote(id), { internalNote: note }), 'Not kaydedildi.')}>Notu kaydet</Button>
+
+      {r.offer && r.offer.status !== 'SUPERSEDED' && <GroupOfferDocument request={r} offer={r.offer} />}
+
+      {canOffer && (
+        <fieldset className="space-y-3 rounded-xl bg-surface-container p-3" data-testid="offer-editor">
+          <legend className="px-1 text-base font-semibold text-on-surface">{r.offer ? 'Yeni teklif gönder (öncekinin yerine geçer)' : 'Teklif hazırla'}</legend>
+          {lines.map((l, i) => (
+            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_6rem_8rem_5rem_auto] sm:items-end">
+              <Field label={`${i + 1}. satır açıklama`}><input value={l.description} onChange={e => setLine(i, 'description', e.target.value)} maxLength={300} className={inputClass} /></Field>
+              <Field label="Adet"><input value={l.quantity} onChange={e => setLine(i, 'quantity', e.target.value)} inputMode="numeric" className={inputClass} /></Field>
+              <Field label="Birim fiyat (KDV dahil)"><input value={l.unitPrice} onChange={e => setLine(i, 'unitPrice', e.target.value)} inputMode="decimal" className={inputClass} /></Field>
+              <Field label="KDV %"><input value={l.vatRate} onChange={e => setLine(i, 'vatRate', e.target.value)} inputMode="decimal" className={inputClass} /></Field>
+              <Button variant="secondary" disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} aria-label={`${i + 1}. satırı sil`}>Sil</Button>
+            </div>
+          ))}
+          <Button variant="secondary" disabled={lines.length >= 50} onClick={() => setLines(ls => [...ls, { ...EMPTY_OFFER_LINE }])}>Satır ekle</Button>
+          <p className="text-sm text-on-surface" data-testid="offer-draft-total">Toplam (KDV dahil): {total === null ? 'satırları tamamlayın' : formatKurus(total)}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Field label="Son geçerlilik günü">
+              <DateField kind="travel" value={validUntil} onChange={setValidUntil} min={today} ariaLabel="Son geçerlilik günü" />
+            </Field>
+          </div>
+          <Field label="Koşullar">
+            <textarea value={conditions} onChange={e => setConditions(e.target.value)} rows={3} maxLength={4000} className={inputClass} />
+          </Field>
+          <Button disabled={busy} onClick={sendOffer} data-testid="offer-send">Teklifi gönder</Button>
+        </fieldset>
+      )}
+
+      {msg && <p role="alert" className="text-sm text-error">{msg}</p>}
+      {info && <p role="status" className="text-sm text-on-surface-variant">{info}</p>}
+
+      {(canUploadPassengers(r) || r.passengerCount > 0) && (
+        <PassengerListPanel path={groupPaths.adminPassengers(id)} canUpload={canUploadPassengers(r)} exportPath={groupPaths.adminExport(id)} />
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import ts from 'typescript';
+
+async function load() {
+  const source = await readFile(new URL('../src/lib/group-request.ts', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
+  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+}
+
+const FORM = {
+  organizationKind: 'SCHOOL', organizationName: ' Atatürk  Lisesi ', needs: ['BUS', 'TOUR'], origin: '', destination: 'İzmir',
+  startDate: '2027-04-10', endDate: '2027-04-14', flexibility: 'EXACT', adults: '40', childrenAges: '8, 12', wheelchairUsers: '1',
+  specialNeeds: '', rooms: '', budget: '', note: '', contactName: 'Ayşe Yılmaz', contactPhone: '0532 111 22 33', contactEmail: 'Ayse@Okul.k12.tr',
+};
+
+test('a valid group form gives the server body', async () => {
+  const { validateGroupForm } = await load();
+  const { body, errors } = validateGroupForm(FORM, '2026-12-31');
+  assert.deepEqual(errors, {});
+  assert.equal(body.organizationName, 'Atatürk Lisesi');
+  assert.deepEqual(body.childrenAges, [8, 12]);
+  assert.equal(body.contactPhone, '05321112233');
+  assert.equal(body.contactEmail, 'ayse@okul.k12.tr');
+  assert.equal(body.origin, null);
+  assert.equal(body.rooms, null);
+});
+
+test('wrong fields are named like the server', async () => {
+  const { validateGroupForm, parseChildAges } = await load();
+  const { body, errors } = validateGroupForm({ ...FORM, needs: [], startDate: '2026-12-30', childrenAges: '8, 18', wheelchairUsers: '99' }, '2026-12-31');
+  assert.equal(body, null);
+  assert.ok(errors.needs && errors.startDate && errors.childrenAges);
+  assert.deepEqual(parseChildAges(''), []);
+  assert.equal(parseChildAges('3 x'), null);
+});
+
+test('offer totals are exact in kuruş with VAT included unit prices', async () => {
+  const { offerTotalKurus, toKurus, formatKurus, validateOffer } = await load();
+  assert.equal(toKurus('1.250,50'), 125050);
+  assert.equal(toKurus('9800.5'), 980050);
+  assert.equal(toKurus('1,234'), null);
+  const lines = [{ description: 'Otobüs', quantity: '42', unitPrice: '1250', vatRate: '20' },
+    { description: 'Otel', quantity: '20', unitPrice: '9800,50', vatRate: '10' }];
+  assert.equal(offerTotalKurus(lines), 24851000);
+  assert.equal(formatKurus(24851000), '248.510,00 TL');
+  const ok = validateOffer(lines, '2027-01-10', '', '2026-12-31');
+  assert.equal(ok.error, null);
+  assert.equal(ok.body.lines[1].unitPrice, '9800.50');
+  assert.match(validateOffer(lines, '2026-12-30', '', '2026-12-31').error, /Geçerlilik/);
+});
+
+test('answer and upload rules', async () => {
+  const { canAnswerOffer, canUploadPassengers, isWaiting, istanbulToday } = await load();
+  const offer = { status: 'SENT', expired: false };
+  assert.equal(canAnswerOffer({ status: 'OFFERED', offer }), true);
+  assert.equal(canAnswerOffer({ status: 'OFFERED', offer: { ...offer, expired: true } }), false);
+  assert.equal(canAnswerOffer({ status: 'ACCEPTED', offer: { ...offer, status: 'ACCEPTED' } }), false);
+  assert.equal(canUploadPassengers({ status: 'ACCEPTED' }), true);
+  assert.equal(isWaiting('IN_REVIEW'), true);
+  assert.equal(isWaiting('OFFERED'), false);
+  assert.equal(istanbulToday(new Date('2026-12-31T21:30:00Z')), '2027-01-01');
+});

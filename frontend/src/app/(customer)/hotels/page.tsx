@@ -49,6 +49,7 @@ import { missingLine, nightlyOf, pinPoint } from '@/lib/hotel-map';
 import { ResultsMap, type WebMapHotel } from '@/components/map';
 import { ViewSwitch, type ResultsView } from '@/components/map/ViewSwitch';
 import { scrollBehavior, useIsDesktop } from '@/components/map/useMapScheme';
+import { GroupLimitLink } from '@/components/group/GroupLimitLink';
 
 type CardHotel = Hotel & { fromPrice?: { amount: number; currency: string } | null; cheapestOffer?: CheapestOffer | null };
 
@@ -350,6 +351,7 @@ function HotelsContent() {
             <label htmlFor={`${uid}-rm`} className="text-xs text-on-surface-variant mb-1 block">Oda</label>
             <input type="number" min={1} max={10} id={`${uid}-rm`} value={formRooms} onChange={e => { const n = Number(e.target.value); setFormRooms(n); if (n > formAdults) setFormAdults(Math.min(20, n)); }}
               className="w-full bg-surface-container-lowest text-on-surface px-3 py-2 rounded-lg text-sm outline-none shadow-sm focus:bg-surface-container-low transition-all" />
+            {formRooms >= 10 && <GroupLimitLink />}
           </div>
           <div>
             <label htmlFor={`${uid}-ad`} className="text-xs text-on-surface-variant mb-1 block">Yetişkin</label>

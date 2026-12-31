@@ -61,6 +61,7 @@ import { BUS_PASSENGER_NOTICE_TEXT } from '@/lib/legal-texts';
 import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 import { departureDay, guardianErrors, guardianPayload, GENDER_FIRST_TEXT } from '@/lib/bus-guardian';
 import { BusGuardianFields } from '@/components/bus/BusGuardianFields';
+import { GroupLimitLink } from '@/components/group/GroupLimitLink';
 
 /** Bus seat gender is locked to the seat: a saved traveller never changes it (D114). */
 const BUS_SKIP: (keyof CardFields)[] = ['gender'];
@@ -390,6 +391,7 @@ function BusContent() {
       </form>
       <RecentSearches kind="bus" items={recent.items} onPick={pickRecent} onClear={recent.clear} />
       <FormError message={error ? t(error) : error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
+      {picked.length >= 5 && <GroupLimitLink />}
 
       {searched && (faresLoading || fares) && (
         <FareStrip days={faresLoading ? null : fares} selected={searched.date} emptyText={t('Sefer yok')}

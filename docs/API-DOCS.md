@@ -3005,3 +3005,23 @@ All partner calls need the user token (gateway sets `X-User-Id`). `available = a
   a signed-in user chooses a language, and once after sign-in when the device has a stored choice and the account has none.
 - `POST /api/auth/register` accepts an optional `language` (the device's stored choice), so the first mail already fits.
 - `GET /internal/users/{id}/language` (X-Service-Token, caller notification-service) answers `{ userId, language }`.
+
+### Company invoice and group requests (DECISIONS-3112-CONTRACT 7, package-booking V35, crm V12)
+**Invoice of an order (package-booking-service).** `GET /api/orders/{id}/invoice` (owner) gives `{orderId, kind: PERSONAL|COMPANY,
+title, taxOffice, taxNumber, address, email, locked}`; no stored row reads as PERSONAL. `PUT /api/orders/{id}/invoice` (owner, order
+PENDING only, else 422 `INVOICE_LOCKED`) body `{kind, title, taxOffice, taxNumber, address, email, saveForNext}`; taxNumber is 10 digits
+(VKN checksum, company) or 11 digits (TCKN checksum, sole trader); a wrong field is 422 `INVOICE_INVALID` with `details.field`. The row is
+a snapshot: later profile changes never touch it. `GET|DELETE /api/orders/invoice-profile`: the saved company data (data null if none).
+`GET /api/partner/organizations/{orgId}/order-items/{itemId}/invoice` (RESERVATION_READ, paid orders with the org's own item, else 404).
+`GET /internal/orders/{id}/invoice` (notification-service, order mail). The hosted payment billing endpoint is unchanged.
+**Group requests (crm-service, signed-in customers).** `POST|GET /api/me/group-requests`, `GET /api/me/group-requests/{id}`,
+`POST /api/me/group-requests/{id}/accept|decline` body `{offerId}` (idempotent; 409 `GROUP_OFFER_EXPIRED`, `GROUP_OFFER_REPLACED`,
+`GROUP_OFFER_CLOSED`; moves no money). Passenger list of an ACCEPTED request: `GET|POST|DELETE /api/me/group-requests/{id}/passengers`,
+POST body `{contentBase64 | text, dryRun}` (UTF-8 or Windows-1254; comma, semicolon or tab) answers `{rows:[{line, ok, errors,
+passenger}], fileErrors, saved, count}` and stores nothing when a row is wrong; rows are AES-GCM encrypted (WAYLO_CRM_PASSENGER_KEY,
+503 `GROUP_PASSENGERS_UNAVAILABLE` without it), screens get masked values, deleted after last travel day + 30 days.
+`GET /api/me/group-requests/passenger-template` (CSV). `POST /api/customers/me/travellers/import` fills Yolcularım up to 20.
+**Operations (ADMIN).** `GET /api/admin/group-requests[?status=]`, `GET .../waiting` `{count, oldestAt}`, `GET .../{id}`,
+`POST .../{id}/review`, `PUT .../{id}/note`, `POST .../{id}/offers` `{lines:[{description, quantity, unitPrice (VAT incl.), vatRate}],
+validUntil, conditions}`, `POST .../{id}/close`, `GET|POST .../{id}/passengers`, `GET .../{id}/passengers.csv` (formula cells
+escaped). Mails: topic `group-request-events` (RECEIVED, OFFERED, ACCEPTED, DECLINED, EXPIRED, CLOSED).

@@ -12,6 +12,7 @@ import {
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { GroupLimitLink } from '@/features/group/GroupLimitLink';
 
 /**
  * "Yolcular" field of the flight search (FLIGHT-CHILDREN-CONTRACT 5): the summary "2 yetişkin, 1 çocuk, 1 bebek" on the
@@ -57,7 +58,7 @@ function PartySheet({ value, onChange, onClose }: { value: Party; onChange: (p: 
           {value.infantAges.map((age, i) => (
             <AgePicker key={`i${i}`} label={`${i + 1}. bebeğin yaşı`} options={INFANT_AGE_OPTIONS} value={age} onPick={(a) => onChange(setPartyAge(value, 'INFANT', i, a))} />
           ))}
-          {seatedCount(value) >= MAX_SEATED ? <Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{MAX_PASSENGERS_TEXT}</Text> : null}
+          {seatedCount(value) >= MAX_SEATED ? <><Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{MAX_PASSENGERS_TEXT}</Text><GroupLimitLink /></> : null}
         </ScrollView>
         <Button title="Tamam" onPress={onClose} />
       </View>

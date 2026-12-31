@@ -1,0 +1,64 @@
+'use client';
+
+import { Fragment } from 'react';
+import { GROUP_PAYMENT_NOTE, formatDay, formatTry, type GroupOffer, type GroupRequest } from '@/lib/group-request';
+
+/**
+ * DECISIONS-3112-CONTRACT 7.3 the offer as a printable document: lines (description, quantity, unit price with VAT, VAT
+ * rate, amount), total, valid until, conditions and the payment note. Printed alone with the .group-offer-print rules.
+ */
+export function GroupOfferDocument({ request, offer }: { request: GroupRequest; offer: GroupOffer }) {
+  return (
+    <article id="group-offer" className="space-y-3 rounded-xl bg-white p-4 text-sm text-neutral-900 shadow-sm sm:p-6" data-testid="group-offer">
+      <header className="space-y-1">
+        <h3 className="text-lg font-semibold">Grup teklifi</h3>
+        <p>{request.organizationName}, {request.destination}, {formatDay(request.startDate)} - {formatDay(request.endDate)}</p>
+        <p className="text-neutral-600">Teklif tarihi {formatDay(offer.createdAt)}, son geçerlilik günü {formatDay(offer.validUntil)}</p>
+      </header>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[480px] border-collapse text-left">
+          <caption className="sr-only">Teklif satırları</caption>
+          <thead>
+            <tr className="border-b border-neutral-300">
+              <th scope="col" className="py-2 pr-2 font-semibold">Açıklama</th>
+              <th scope="col" className="py-2 pr-2 text-right font-semibold">Adet</th>
+              <th scope="col" className="py-2 pr-2 text-right font-semibold">Birim fiyat (KDV dahil)</th>
+              <th scope="col" className="py-2 pr-2 text-right font-semibold">KDV</th>
+              <th scope="col" className="py-2 text-right font-semibold">Tutar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {offer.lines.map(l => (
+              <Fragment key={l.position}>
+                <tr className="border-b border-neutral-200">
+                  <td className="py-2 pr-2">{l.description}</td>
+                  <td className="num py-2 pr-2 text-right">{l.quantity}</td>
+                  <td className="num py-2 pr-2 text-right">{formatTry(l.unitPrice)}</td>
+                  <td className="num py-2 pr-2 text-right">%{Number(l.vatRate).toLocaleString('tr-TR')}</td>
+                  <td className="num py-2 text-right">{formatTry(l.amount)}</td>
+                </tr>
+              </Fragment>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colSpan={4} className="py-2 pr-2 text-right font-semibold">Toplam (KDV dahil)</th>
+              <td className="num-strong py-2 text-right font-semibold" data-testid="group-offer-total">{formatTry(offer.total)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {offer.conditions && (
+        <section>
+          <h4 className="font-semibold">Koşullar</h4>
+          <p className="whitespace-pre-line">{offer.conditions}</p>
+        </section>
+      )}
+      <p className="text-neutral-700">{GROUP_PAYMENT_NOTE}</p>
+    </article>
+  );
+}
+
+/** Print only the offer (A4, black on white), like the booking document. */
+export const GROUP_OFFER_PRINT_CSS = `@page{size:A4;margin:16mm 15mm}
+@media print{body *{visibility:hidden}#group-offer,#group-offer *{visibility:visible}#group-offer{position:absolute;left:0;top:0;width:100%;box-shadow:none}}`;

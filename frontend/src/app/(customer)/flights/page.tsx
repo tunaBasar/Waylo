@@ -36,6 +36,7 @@ import { TripPrefillHint } from '@/components/TripPrefillHint';
 import { PassengerPartyPicker } from '@/components/flights/PassengerPartyPicker';
 import { adultParty, MAX_PASSENGERS_TEXT, overPassengerLimit, partyError, partyFromParams, partyValid, type Party } from '@/lib/flight-party';
 import type { PartyAges } from '@/lib/flight';
+import { GroupLimitLink } from '@/components/group/GroupLimitLink';
 
 /** PERSONA-FIXES-CONTRACT 7.7: the flight service fee per passenger for the list prices (0 when off or unknown). */
 function useFlightFee(): number {
@@ -328,7 +329,7 @@ function FlightsContent() {
         )}
         <div>
           <PassengerPartyPicker value={party} onChange={p => { touch(); setParty(p); setError(''); }} />
-          {urlOverLimit && <p className="mt-1 text-xs text-on-surface-variant" data-testid="party-over-limit">{MAX_PASSENGERS_TEXT}</p>}
+          {urlOverLimit && <p className="mt-1 text-xs text-on-surface-variant" data-testid="party-over-limit">{MAX_PASSENGERS_TEXT} <GroupLimitLink /></p>}
         </div>
         <div role="radiogroup" aria-label="Kabin">
           <span className="mb-1 block text-xs font-medium text-on-surface-variant" aria-hidden="true">Kabin</span>

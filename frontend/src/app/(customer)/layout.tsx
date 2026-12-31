@@ -47,6 +47,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
           <footer className="mt-12 flex flex-wrap gap-x-6 border-t border-outline-variant pt-2 text-sm text-on-surface-variant">
             <Link href="/yardim" className={footerLink}>{t('Yardım')}</Link>
             <Link href="/isletme" className={footerLink}>{t('Waylo İşletme')}</Link>
+            <Link href="/kurumsal" className={footerLink}>{t('Kurumsal ve grup')}</Link>
             {member && <Link href="/partner" className={`${footerLink} lg:hidden`}>{t('İşletme Paneli')}</Link>}
             <LegalFooterLinks />
             <LanguageFooterLinks className="ml-auto text-sm" />

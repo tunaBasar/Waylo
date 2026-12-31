@@ -20,6 +20,7 @@ const nav: NavItem[] = [
   { href: '/admin/payments', label: 'Ödemeler', icon: 'payments', group: OPERASYON },
   { href: '/admin/checkins', label: 'Check-in', icon: 'check_circle', group: OPERASYON },
   { href: '/admin/support', label: 'Destek', icon: 'support_agent', group: OPERASYON },
+  { href: '/admin/group-requests', label: 'Grup talepleri', icon: 'groups', group: OPERASYON },
   { href: '/admin/notifications', label: 'Bildirimler', icon: 'notifications', group: OPERASYON },
   { href: '/admin/reviews', label: 'Değerlendirmeler', icon: 'reviews', group: OPERASYON },
   { href: '/admin/packages', label: 'Hazır paketler', icon: 'luggage', group: OPERASYON },

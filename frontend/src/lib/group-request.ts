@@ -1,0 +1,249 @@
+/**
+ * DECISIONS-3112-CONTRACT 7.2 to 7.4 group requests: pure helpers and texts. Twin of mobile/src/features/group/groupRequest.ts
+ * (same names, same behaviour). The server (crm-service GroupRequestService) checks the same rules again.
+ */
+
+export type GroupStatus = 'NEW' | 'IN_REVIEW' | 'OFFERED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CLOSED';
+export type OrganizationKind = 'COMPANY' | 'SCHOOL' | 'ASSOCIATION' | 'PUBLIC' | 'SPORTS' | 'FAMILY' | 'OTHER';
+export type GroupNeed = 'HOTEL' | 'BUS' | 'FLIGHT' | 'CAR' | 'TOUR';
+export type Flexibility = 'EXACT' | 'FEW_DAYS' | 'FLEXIBLE';
+
+export interface OfferLine { position: number; description: string; quantity: number; unitPrice: number; vatRate: number; amount: number }
+export interface GroupOffer {
+  id: string; status: 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'SUPERSEDED'; lines: OfferLine[]; total: number; currency: string;
+  validUntil: string; conditions: string | null; createdAt: string; decidedAt: string | null; expired: boolean;
+}
+export interface GroupRequest {
+  id: string; status: GroupStatus; organizationKind: OrganizationKind; organizationName: string; needs: GroupNeed[];
+  origin: string | null; destination: string; startDate: string; endDate: string; flexibility: Flexibility; adults: number;
+  childrenAges: number[]; wheelchairUsers: number; specialNeeds: string | null; rooms: number | null; budget: string | null;
+  note: string | null; contactName: string; contactPhone: string; contactEmail: string; internalNote: string | null;
+  createdAt: string; updatedAt: string; offer: GroupOffer | null; passengerCount: number;
+}
+export interface PassengerView {
+  position: number; firstName: string; lastInitial: string; birthYear: number | null; gender: 'MALE' | 'FEMALE';
+  identityType: 'TCKN' | 'PASSPORT'; maskedIdentity: string | null; nationality: string;
+}
+export interface CheckedRow { line: number; ok: boolean; errors: string[]; passenger: PassengerView | null }
+export interface PassengerCheck { rows: CheckedRow[]; fileErrors: string[]; saved: boolean; count: number }
+export interface TravellerImport { added: number; duplicates: number; overLimit: number; rows: CheckedRow[]; fileErrors: string[] }
+
+export const GROUP_LIMIT_LINK_TEXT = 'Daha kalabalık mısınız? Grup teklifi isteyin.';
+export const GROUP_PAGE_TITLE = 'Kurumsal ve grup seyahatleri';
+export const GROUP_PAGE_INTRO = 'Şirket, okul, dernek ya da kalabalık aile gruplarınız için otel, otobüs, uçak, araç ve tur ihtiyacınızı yazın. Operasyon ekibimiz talebinizi inceleyip size yazılı bir teklif gönderir.';
+export const GROUP_SIGN_IN_TEXT = 'Grup talebi göndermek için giriş yapın. Teklif ve yolcu listesi hesabınızda saklanır.';
+export const GROUP_PAYMENT_NOTE = 'Teklifi kabul ettiğinizde ödeme alınmaz. Ödemeyi ve sonraki adımları operasyon ekibimiz sizinle birlikte ayarlar.';
+export const GROUP_SENT_TEXT = 'Talebiniz alındı. Teklif hazır olduğunda size e-posta göndereceğiz.';
+export const PASSENGER_LIST_NOTE = 'Yolcu bilgileri şifreli saklanır, ekranda kısaltılmış görünür ve son seyahat gününden 30 gün sonra silinir.';
+export const PASSENGER_COLUMNS_TEXT = 'Sütunlar: Ad, Soyad, Doğum tarihi (gg.aa.yyyy), Cinsiyet (K/E), T.C. kimlik no ya da Pasaport no ve Uyruk. Virgül, noktalı virgül ya da sekmeyle ayrılmış olabilir.';
+
+export const ORG_KIND_LABEL: Record<OrganizationKind, string> = {
+  COMPANY: 'Şirket', SCHOOL: 'Okul', ASSOCIATION: 'Dernek ya da vakıf', PUBLIC: 'Kamu kurumu', SPORTS: 'Spor kulübü',
+  FAMILY: 'Aile ya da arkadaş grubu', OTHER: 'Diğer',
+};
+export const NEED_LABEL: Record<GroupNeed, string> = { HOTEL: 'Otel', BUS: 'Otobüs', FLIGHT: 'Uçak', CAR: 'Araç', TOUR: 'Tur' };
+export const FLEX_LABEL: Record<Flexibility, string> = { EXACT: 'Tarihler kesin', FEW_DAYS: 'Birkaç gün oynayabilir', FLEXIBLE: 'Tarihler esnek' };
+export const STATUS_LABEL: Record<GroupStatus, string> = {
+  NEW: 'Alındı', IN_REVIEW: 'İnceleniyor', OFFERED: 'Teklif hazır', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi',
+  EXPIRED: 'Teklifin süresi doldu', CLOSED: 'Kapatıldı',
+};
+export const STATUS_TONE: Record<GroupStatus, 'info' | 'warning' | 'success' | 'neutral' | 'error'> = {
+  NEW: 'warning', IN_REVIEW: 'info', OFFERED: 'info', ACCEPTED: 'success', DECLINED: 'neutral', EXPIRED: 'neutral', CLOSED: 'neutral',
+};
+export const ORG_KINDS = Object.keys(ORG_KIND_LABEL) as OrganizationKind[];
+export const NEEDS = Object.keys(NEED_LABEL) as GroupNeed[];
+export const FLEXIBILITIES = Object.keys(FLEX_LABEL) as Flexibility[];
+
+export interface GroupForm {
+  organizationKind: OrganizationKind | ''; organizationName: string; needs: GroupNeed[]; origin: string; destination: string;
+  startDate: string; endDate: string; flexibility: Flexibility; adults: string; childrenAges: string; wheelchairUsers: string;
+  specialNeeds: string; rooms: string; budget: string; note: string; contactName: string; contactPhone: string; contactEmail: string;
+}
+export type GroupField = keyof GroupForm;
+export type GroupErrors = Partial<Record<GroupField, string>>;
+
+export const EMPTY_GROUP_FORM: GroupForm = {
+  organizationKind: '', organizationName: '', needs: [], origin: '', destination: '', startDate: '', endDate: '', flexibility: 'EXACT',
+  adults: '', childrenAges: '', wheelchairUsers: '', specialNeeds: '', rooms: '', budget: '', note: '', contactName: '',
+  contactPhone: '', contactEmail: '',
+};
+
+/** "8, 12 7" gives [8, 12, 7]; null when an entry is not a whole age 0..17. Empty gives []. */
+export function parseChildAges(raw: string): number[] | null {
+  const parts = raw.split(/[\s,;]+/).filter(Boolean);
+  const out: number[] = [];
+  for (const p of parts) {
+    if (!/^\d{1,2}$/.test(p)) return null;
+    const n = Number(p);
+    if (n > 17) return null;
+    out.push(n);
+  }
+  return out;
+}
+
+const squash = (s: string) => s.trim().replace(/[ \t]+/g, ' ');
+const wholeOrNull = (s: string): number | null => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : null);
+
+/** today: yyyy-mm-dd in Europe/Istanbul. Returns the request body or the errors by field, in the server's order. */
+export function validateGroupForm(f: GroupForm, today: string): { body: Record<string, unknown> | null; errors: GroupErrors } {
+  const e: GroupErrors = {};
+  if (!f.organizationKind) e.organizationKind = 'Kurum türünü seçin.';
+  const org = squash(f.organizationName);
+  if (org.length < 2 || org.length > 150) e.organizationName = 'Kurum adını yazın (2 ile 150 karakter).';
+  if (f.needs.length === 0) e.needs = 'En az bir ihtiyaç seçin.';
+  const origin = squash(f.origin);
+  if (origin && (origin.length < 2 || origin.length > 100)) e.origin = 'Nereden alanı 2 ile 100 karakter olmalı.';
+  const destination = squash(f.destination);
+  if (destination.length < 2 || destination.length > 100) e.destination = 'Nereye gideceğinizi yazın.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.startDate) || f.startDate < today) e.startDate = 'Başlangıç tarihi bugün ya da sonrası olmalı.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.endDate) || (f.startDate && f.endDate < f.startDate)) e.endDate = 'Bitiş tarihi başlangıçtan önce olamaz.';
+  const adults = wholeOrNull(f.adults);
+  if (adults === null || adults < 1 || adults > 2000) e.adults = 'Yetişkin sayısı 1 ile 2000 arasında olmalı.';
+  const ages = parseChildAges(f.childrenAges);
+  if (ages === null) e.childrenAges = 'Her çocuğun yaşı 0 ile 17 arasında olmalı. Yaşları virgülle ayırın.';
+  const wheel = f.wheelchairUsers.trim() === '' ? 0 : wholeOrNull(f.wheelchairUsers);
+  if (wheel === null || (adults !== null && ages !== null && wheel > adults + ages.length)) {
+    e.wheelchairUsers = 'Tekerlekli sandalye kullanan kişi sayısı grup sayısını aşamaz.';
+  }
+  const rooms = f.rooms.trim() === '' ? null : wholeOrNull(f.rooms);
+  if (f.rooms.trim() !== '' && (rooms === null || rooms < 1 || rooms > 1000)) e.rooms = 'Oda sayısı 1 ile 1000 arasında olmalı.';
+  if (f.specialNeeds.trim().length > 1000) e.specialNeeds = 'Diğer ihtiyaçlar en fazla 1000 karakter olabilir.';
+  if (f.budget.trim().length > 100) e.budget = 'Bütçe en fazla 100 karakter olabilir.';
+  if (f.note.trim().length > 2000) e.note = 'Not en fazla 2000 karakter olabilir.';
+  const contact = squash(f.contactName);
+  if (contact.length < 2 || contact.length > 120) e.contactName = 'İletişim kurulacak kişinin adını yazın.';
+  const phone = f.contactPhone.replace(/[\s()\-.]/g, '');
+  if (!/^\+?\d{10,15}$/.test(phone)) e.contactPhone = 'Telefon numarası geçerli değil.';
+  const email = f.contactEmail.trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.contactEmail = 'Geçerli bir e-posta adresi yazın.';
+  if (Object.keys(e).length > 0) return { body: null, errors: e };
+  return {
+    errors: e,
+    body: {
+      organizationKind: f.organizationKind, organizationName: org, needs: f.needs, origin: origin || null, destination,
+      startDate: f.startDate, endDate: f.endDate, flexibility: f.flexibility, adults, childrenAges: ages, wheelchairUsers: wheel,
+      specialNeeds: f.specialNeeds.trim() || null, rooms, budget: f.budget.trim() || null, note: f.note.trim() || null,
+      contactName: contact, contactPhone: phone, contactEmail: email,
+    },
+  };
+}
+
+/** The customer may still answer the offer: sent, not expired, request waiting for the answer. */
+export function canAnswerOffer(r: GroupRequest | null | undefined): boolean {
+  return !!r && r.status === 'OFFERED' && !!r.offer && r.offer.status === 'SENT' && !r.offer.expired;
+}
+
+export function canUploadPassengers(r: GroupRequest | null | undefined): boolean {
+  return !!r && r.status === 'ACCEPTED';
+}
+
+/** Operations: requests that wait for work (the counter of the menu). */
+export function isWaiting(s: GroupStatus): boolean {
+  return s === 'NEW' || s === 'IN_REVIEW';
+}
+
+export interface OfferLineDraft { description: string; quantity: string; unitPrice: string; vatRate: string }
+export const EMPTY_OFFER_LINE: OfferLineDraft = { description: '', quantity: '1', unitPrice: '', vatRate: '20' };
+
+/** "1.250,50" or "1250.50" gives 125050 kuruş; null when not a valid amount with at most two decimals. */
+export function toKurus(raw: string): number | null {
+  let s = raw.trim().replace(/\s/g, '');
+  if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const [lira, kurus = ''] = s.split('.');
+  return Number(lira) * 100 + Number((kurus + '00').slice(0, 2));
+}
+
+/** Offer total in kuruş (unit prices are VAT included); null when a line is not valid. */
+export function offerTotalKurus(lines: OfferLineDraft[]): number | null {
+  let total = 0;
+  for (const l of lines) {
+    const q = /^\d+$/.test(l.quantity.trim()) ? Number(l.quantity.trim()) : NaN;
+    const u = toKurus(l.unitPrice);
+    if (!Number.isFinite(q) || q < 1 || u === null) return null;
+    total += q * u;
+  }
+  return total;
+}
+
+export function validateOffer(lines: OfferLineDraft[], validUntil: string, conditions: string, today: string):
+  { body: Record<string, unknown> | null; error: string | null } {
+  if (lines.length === 0) return { body: null, error: 'Teklife en az bir satır ekleyin.' };
+  const out: Record<string, unknown>[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const d = squash(l.description);
+    if (d.length < 2 || d.length > 300) return { body: null, error: `${i + 1}. satırın açıklamasını yazın.` };
+    const q = /^\d+$/.test(l.quantity.trim()) ? Number(l.quantity.trim()) : 0;
+    if (q < 1 || q > 100000) return { body: null, error: `${i + 1}. satırın adedi 1 ya da daha fazla olmalı.` };
+    const u = toKurus(l.unitPrice);
+    if (u === null) return { body: null, error: `${i + 1}. satırın birim fiyatı geçerli değil (KDV dahil, en fazla iki kuruş hanesi).` };
+    const v = Number(l.vatRate.trim().replace(',', '.'));
+    if (!/^\d+([.,]\d{1,2})?$/.test(l.vatRate.trim()) || v > 100) return { body: null, error: `${i + 1}. satırın KDV oranı 0 ile 100 arasında olmalı.` };
+    out.push({ description: d, quantity: q, unitPrice: (u / 100).toFixed(2), vatRate: v });
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil) || validUntil < today) return { body: null, error: 'Geçerlilik tarihi bugün ya da sonrası olmalı.' };
+  if (conditions.trim().length > 4000) return { body: null, error: 'Koşullar en fazla 4000 karakter olabilir.' };
+  return { body: { lines: out, validUntil, conditions: conditions.trim() || null }, error: null };
+}
+
+/** "1.250,50 TL" from kuruş. */
+export function formatKurus(k: number): string {
+  const lira = Math.floor(k / 100);
+  const kurus = String(k % 100).padStart(2, '0');
+  return `${lira.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${kurus} TL`;
+}
+
+export function formatTry(amount: number): string {
+  return formatKurus(Math.round(amount * 100));
+}
+
+/** 31.12.2026 from 2026-12-31. */
+export function formatDay(iso: string | null | undefined): string {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}.${m}.${y}`;
+}
+
+/** Today's date in Europe/Istanbul as yyyy-mm-dd. */
+export function istanbulToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+export function peopleText(r: Pick<GroupRequest, 'adults' | 'childrenAges'>): string {
+  const kids = r.childrenAges.length;
+  return kids > 0 ? `${r.adults} yetişkin, ${kids} çocuk (${r.childrenAges.join(', ')} yaş)` : `${r.adults} yetişkin`;
+}
+
+export function passengerLine(p: PassengerView): string {
+  const id = p.maskedIdentity ? `${p.identityType === 'PASSPORT' ? 'Pasaport' : 'T.C.'} ${p.maskedIdentity}` : '';
+  return [`${p.firstName} ${p.lastInitial}`, p.birthYear ? String(p.birthYear) : '', p.gender === 'FEMALE' ? 'Kadın' : 'Erkek', id, p.nationality]
+    .filter(Boolean).join(', ');
+}
+
+/** Bytes of a picked file as base64 (the server decodes UTF-8 or Windows-1254). */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+export const groupPaths = {
+  mine: '/api/me/group-requests',
+  one: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}`,
+  accept: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}/accept`,
+  decline: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}/decline`,
+  passengers: (id: string) => `/api/me/group-requests/${encodeURIComponent(id)}/passengers`,
+  template: '/api/me/group-requests/passenger-template',
+  travellerImport: '/api/customers/me/travellers/import',
+  adminList: (status?: GroupStatus | '') => `/api/admin/group-requests${status ? `?status=${status}` : ''}`,
+  adminWaiting: '/api/admin/group-requests/waiting',
+  adminOne: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}`,
+  adminReview: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/review`,
+  adminNote: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/note`,
+  adminOffer: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/offers`,
+  adminClose: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/close`,
+  adminPassengers: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/passengers`,
+  adminExport: (id: string) => `/api/admin/group-requests/${encodeURIComponent(id)}/passengers.csv`,
+};

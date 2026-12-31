@@ -1,0 +1,155 @@
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { Pressable } from '@/components/Tap';
+import { api, ApiError } from '@/api';
+import { AsyncView, Button, ErrorBanner, Field, FieldError, Muted } from '@/components/ui';
+import { DateField } from '@/components/DateField';
+import { StatusPill } from '@/components/StatusPill';
+import { Icon, NavRow, Section, StackScreen } from '@/features/account/AccountUi';
+import { useAuth } from '@/features/auth/AuthContext';
+import { useAsync } from '@/features/useAsync';
+import { MIN_TOUCH, space, type Theme } from '@/theme/theme';
+import { useStyles, useTheme } from '@/theme/ThemeContext';
+import {
+  EMPTY_GROUP_FORM, FLEX_LABEL, FLEXIBILITIES, GROUP_PAGE_INTRO, GROUP_PAYMENT_NOTE, GROUP_SIGN_IN_TEXT, NEED_LABEL, NEEDS,
+  ORG_KIND_LABEL, ORG_KINDS, STATUS_LABEL, formatDay, groupPaths, istanbulToday, validateGroupForm,
+  type GroupErrors, type GroupField, type GroupForm, type GroupRequest,
+} from '@/features/group/groupRequest';
+
+const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dateOf = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const TONE = { NEW: 'warning', IN_REVIEW: 'neutral', OFFERED: 'warning', ACCEPTED: 'success', DECLINED: 'neutral', EXPIRED: 'neutral', CLOSED: 'neutral' } as const;
+
+/** DECISIONS-3112-CONTRACT 7.2 app screen under Hesap: the group request form and the customer's requests. */
+export default function CorporateScreen() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const s = useStyles(makeStyles);
+  const { color, type } = useTheme();
+  const today = istanbulToday();
+  const mine = useAsync(() => api.get<GroupRequest[]>(groupPaths.mine), [], !!user);
+  const [form, setForm] = useState<GroupForm>({ ...EMPTY_GROUP_FORM, startDate: today, endDate: today });
+  const [errors, setErrors] = useState<GroupErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const set = <K extends GroupField>(k: K, v: GroupForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  async function submit() {
+    const { body, errors: errs } = validateGroupForm(form, today);
+    setErrors(errs);
+    if (!body) { setMsg('Formdaki işaretli alanları düzeltin.'); return; }
+    setBusy(true); setMsg(null);
+    try {
+      const created = await api.post<GroupRequest>(groupPaths.mine, body);
+      router.push(`/kurumsal/${created.id}?sent=1` as Href);
+    } catch (e) {
+      const field = e instanceof ApiError ? (e.details?.field as GroupField | undefined) : undefined;
+      if (field && e instanceof ApiError) setErrors({ [field]: e.message });
+      setMsg(e instanceof ApiError ? e.message : 'Talep gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.');
+    } finally { setBusy(false); }
+  }
+
+  const choice = (on: boolean, label: string, onPress: () => void, role: 'radio' | 'checkbox', key: string) => (
+    <Pressable key={key} accessibilityRole={role} accessibilityState={role === 'radio' ? { selected: on } : { checked: on }} onPress={onPress}
+      style={({ pressed }) => [s.chip, on && { backgroundColor: color.primary, borderColor: color.primary }, pressed && { opacity: 0.8 }]}>
+      <Text style={[type.labelLg, { color: on ? color.onPrimary : color.onSurface }]}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <StackScreen title="Kurumsal ve grup" subtitle={GROUP_PAGE_INTRO}>
+      <Muted>{GROUP_PAYMENT_NOTE}</Muted>
+      {!user ? (
+        <Section>
+          <Muted>{GROUP_SIGN_IN_TEXT}</Muted>
+          <Button title="Giriş yapın" onPress={() => router.push('/login' as Href)} />
+        </Section>
+      ) : (
+        <>
+          <AsyncView state={mine} emptyText="Henüz grup talebiniz yok.">
+            {(rows) => rows.length > 0 ? (
+              <Section title="Grup taleplerim">
+                {rows.map((r, i) => (
+                  <View key={r.id} style={s.rowWrap}>
+                    <NavRow icon="domain" label={`${r.organizationName}, ${r.destination}, ${formatDay(r.startDate)}`}
+                      onPress={() => router.push(`/kurumsal/${r.id}` as Href)} last={i === rows.length - 1} />
+                    <StatusPill tone={TONE[r.status]} text={STATUS_LABEL[r.status]} />
+                  </View>
+                ))}
+              </Section>
+            ) : null}
+          </AsyncView>
+
+          <Section title="Kurum">
+            <View style={s.wrap} accessibilityRole="radiogroup">
+              {ORG_KINDS.map((k) => choice(form.organizationKind === k, ORG_KIND_LABEL[k], () => set('organizationKind', k), 'radio', k))}
+            </View>
+            <FieldError message={errors.organizationKind} />
+            <Field label="Kurum adı" value={form.organizationName} onChangeText={(v) => set('organizationName', v)} autoCapitalize="words" maxLength={150} />
+            <FieldError message={errors.organizationName} />
+          </Section>
+
+          <Section title="Ne gerekiyor?">
+            <View style={s.wrap}>
+              {NEEDS.map((n) => choice(form.needs.includes(n), NEED_LABEL[n],
+                () => set('needs', form.needs.includes(n) ? form.needs.filter((x) => x !== n) : [...form.needs, n]), 'checkbox', n))}
+            </View>
+            <FieldError message={errors.needs} />
+            <Field label="Nereden (isteğe bağlı)" value={form.origin} onChangeText={(v) => set('origin', v)} autoCapitalize="words" maxLength={100} />
+            <FieldError message={errors.origin} />
+            <Field label="Nereye" value={form.destination} onChangeText={(v) => set('destination', v)} autoCapitalize="words" maxLength={100} />
+            <FieldError message={errors.destination} />
+            <DateField label="Gidiş" value={dateOf(form.startDate)} minimumDate={dateOf(today)} onChange={(d) => set('startDate', isoOf(d))} />
+            <FieldError message={errors.startDate} />
+            <DateField label="Dönüş" value={dateOf(form.endDate)} minimumDate={dateOf(form.startDate)} onChange={(d) => set('endDate', isoOf(d))} />
+            <FieldError message={errors.endDate} />
+            <View style={s.wrap} accessibilityRole="radiogroup">
+              {FLEXIBILITIES.map((f) => choice(form.flexibility === f, FLEX_LABEL[f], () => set('flexibility', f), 'radio', f))}
+            </View>
+          </Section>
+
+          <Section title="Kişiler">
+            <Field label="Yetişkin" value={form.adults} onChangeText={(v) => set('adults', v)} keyboardType="number-pad" />
+            <FieldError message={errors.adults} />
+            <Field label="Çocukların yaşları (ör. 8, 12)" value={form.childrenAges} onChangeText={(v) => set('childrenAges', v)} keyboardType="numbers-and-punctuation" />
+            <FieldError message={errors.childrenAges} />
+            <Field label="Tekerlekli sandalye kullanan kişi" value={form.wheelchairUsers} onChangeText={(v) => set('wheelchairUsers', v)} keyboardType="number-pad" />
+            <FieldError message={errors.wheelchairUsers} />
+            <Field label="Oda sayısı (isteğe bağlı)" value={form.rooms} onChangeText={(v) => set('rooms', v)} keyboardType="number-pad" />
+            <FieldError message={errors.rooms} />
+            <Field label="Diğer ihtiyaçlar" value={form.specialNeeds} onChangeText={(v) => set('specialNeeds', v)} multiline autoCapitalize="sentences" maxLength={1000} />
+            <FieldError message={errors.specialNeeds} />
+          </Section>
+
+          <Section title="Bütçe ve not">
+            <Field label="Bütçe (isteğe bağlı)" value={form.budget} onChangeText={(v) => set('budget', v)} maxLength={100} />
+            <Field label="Not (isteğe bağlı)" value={form.note} onChangeText={(v) => set('note', v)} multiline autoCapitalize="sentences" maxLength={2000} />
+            <FieldError message={errors.note} />
+          </Section>
+
+          <Section title="İletişim">
+            <Field label="Ad soyad" value={form.contactName} onChangeText={(v) => set('contactName', v)} autoCapitalize="words" autoComplete="name" />
+            <FieldError message={errors.contactName} />
+            <Field label="Telefon" value={form.contactPhone} onChangeText={(v) => set('contactPhone', v)} keyboardType="phone-pad" autoComplete="tel" />
+            <FieldError message={errors.contactPhone} />
+            <Field label="E-posta" value={form.contactEmail} onChangeText={(v) => set('contactEmail', v)} keyboardType="email-address" autoComplete="email" />
+            <FieldError message={errors.contactEmail} />
+          </Section>
+
+          <ErrorBanner message={msg} />
+          <Button title={busy ? 'Gönderiliyor...' : 'Teklif iste'} disabled={busy} onPress={submit} />
+          <View style={s.hint}><Icon name="information-outline" /><Muted>Teklifiniz hazır olduğunda e-posta ile haber veririz.</Muted></View>
+        </>
+      )}
+    </StackScreen>
+  );
+}
+
+const makeStyles = ({ color, radius }: Theme) => StyleSheet.create({
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chip: { minHeight: MIN_TOUCH, paddingHorizontal: space.md, justifyContent: 'center', borderRadius: radius.lg, borderWidth: 1, borderColor: color.outlineVariant },
+  rowWrap: { gap: space.xs },
+  hint: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
+});

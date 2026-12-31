@@ -63,6 +63,7 @@ import { TripHint } from '@/features/trip/TripHint';
 import { SaveTravellerCheck, TravellerChips, useSavedTravellers } from '@/features/travellers/TravellerChips';
 import { afterOrderAction, cardChanged, fillCard, usedElsewhere, type CardFields, type Traveller } from '@/features/travellers/helpers';
 import { busPassengerKey, setPending } from '@/features/travellers/pending';
+import { GroupLimitLink } from '@/features/group/GroupLimitLink';
 
 /** Bus seat gender is locked to the seat: a saved traveller never changes it. */
 const BUS_SKIP: (keyof CardFields)[] = ['gender'];
@@ -323,6 +324,7 @@ function SeatPicker({ offer, search, onBar, register }: {
             </View>
           ) : null}
           <ErrorBanner message={err ? tx(err) : err} />
+          {picked.length >= MAX_SEATS ? <GroupLimitLink /> : null}
           {msg ? <Muted>{msg}</Muted> : null}
         </>
       )}

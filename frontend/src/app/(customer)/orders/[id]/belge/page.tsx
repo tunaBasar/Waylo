@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
+import { invoiceDocHtml, type OrderInvoice } from '@/lib/invoice';
 import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -57,7 +57,8 @@ export default function BookingDocumentPage() {
           ? await api.get<CuratedPackage>(curatedPackagePaths.get(pkgId)).then(p => p.data?.title ?? null).catch(() => null)
           : null;
         const items = await withPlaces(order.items ?? [], placeFetchers);
-        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr) });
+        const invoice = await api.get<OrderInvoice>(`/api/orders/${enc}/invoice`).then(x => x.data).catch(() => null);
+        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr) + invoiceDocHtml(invoice) });
       })
       .catch((err: unknown) => {
         if (!alive) return;
@@ -89,7 +90,6 @@ export default function BookingDocumentPage() {
         <div id="booking-doc" className="rounded-xl bg-white p-6 shadow-sm" data-testid="booking-doc"
           dangerouslySetInnerHTML={{ __html: state.html }} />
       )}
-      {state.kind === 'ready' && <OrderInvoiceBlock orderId={id} />}
     </div>
   );
 }

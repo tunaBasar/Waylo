@@ -87,6 +87,11 @@ const SOURCES: (WaitingSource & { load: () => Promise<Loaded> })[] = [
     key: 'support', label: 'Destek talepleri', href: '/admin/support',
     load: async () => summarize(((await supportApi.adminList('OPEN')).data ?? []).map(c => c.createdAt)),
   },
+  {
+    // DECISIONS-3112-CONTRACT 7.3: NEW and IN_REVIEW group requests
+    key: 'group-requests', label: 'Grup talepleri', href: '/admin/group-requests',
+    load: async () => (await api.get<{ count: number; oldestAt: string | null }>('/api/admin/group-requests/waiting')).data,
+  },
 ];
 
 interface WaitingState { items: WaitingCount[] | null; byHref: Record<string, WaitingCount[]>; reload: () => void }

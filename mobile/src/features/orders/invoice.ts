@@ -142,3 +142,13 @@ export function invoiceErrorField(details: unknown): InvoiceField | null {
   const f = details && typeof details === 'object' ? (details as { field?: unknown }).field : null;
   return typeof f === 'string' && f in MESSAGES ? (f as InvoiceField) : null;
 }
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
+/** Invoice section appended to the booking document HTML (web print page and app PDF). Empty without a snapshot. */
+export function invoiceDocHtml(i: OrderInvoice | null | undefined): string {
+  if (!i) return '';
+  const rows = invoiceLines(i).map(l => `<tr><th>${escapeHtml(l.label)}</th><td>${escapeHtml(l.value)}</td></tr>`).join('');
+  return `<section class="doc-invoice"><h2>${INVOICE_TITLE}: ${INVOICE_KIND_LABEL[i.kind]}</h2>${rows ? `<table>${rows}</table>` : ''}`
+    + `<p>${escapeHtml(INVOICE_ISSUER_NOTE)}</p></section>`;
+}

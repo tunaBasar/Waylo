@@ -52,6 +52,7 @@ import { missingLine, nightlyOf, pinPoint } from '@/features/hotel/map';
 import { NextTripCard } from '@/features/orders/NextTripCard';
 import { PackageShelf } from '@/components/packages/PackageShelf';
 import { areaEmptyText, areaHeading, areaOf, othersHeading, splitByArea } from '@/features/hotels/area';
+import { GroupLimitLink } from '@/features/group/GroupLimitLink';
 
 function stayDate(iso: string) {
   const d = parseIsoDate(iso);
@@ -219,6 +220,7 @@ export default function Hotels() {
               {guestsOpen ? (
                 <View style={s.steppers}>
                   <Stepper label="Oda" value={rooms} min={1} max={MAX_ROOMS} onChange={(n) => { edit(); setRooms(n); setAdults((a) => Math.min(maxAdultsFor(n), Math.max(a, n))); }} />
+                  {rooms >= MAX_ROOMS ? <GroupLimitLink /> : null}
                   <Stepper label="Yetişkin" value={adults} min={rooms} max={maxAdultsFor(rooms)} onChange={(n) => { edit(); setAdults(n); }} />
                   <Stepper label="Çocuk" value={ages.length} min={0} max={MAX_CHILDREN} onChange={(n) => { edit(); setAges((a) => resizeChildren(a, n)); }} />
                   {ages.map((a, i) => (
