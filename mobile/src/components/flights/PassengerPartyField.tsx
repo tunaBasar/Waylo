@@ -12,6 +12,7 @@ import {
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import { GroupLimitLink } from '@/features/group/GroupLimitLink';
 
 /**
@@ -20,15 +21,16 @@ import { GroupLimitLink } from '@/features/group/GroupLimitLink';
  */
 export function PassengerPartyField({ value, onChange }: { value: Party; onChange: (p: Party) => void }) {
   const { color, type } = useTheme();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   const [open, setOpen] = useState(false);
-  const summary = partyText(value);
+  const summary = partyText(value, t);
   return (
     <View>
-      <Tap accessibilityRole="button" accessibilityLabel={`Yolcular: ${summary}`} accessibilityHint="Yolcu sayısını ve yaşlarını seçin" onPress={() => setOpen(true)} style={s.field}>
+      <Tap accessibilityRole="button" accessibilityLabel={t('Yolcular: {party}', { party: summary })} accessibilityHint={t('Yolcu sayısını ve yaşlarını seçin')} onPress={() => setOpen(true)} style={s.field}>
         <MaterialCommunityIcons name="account-multiple-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={s.fieldLabel}>Yolcular</Text>
+          <Text numberOfLines={1} style={s.fieldLabel}>{t('Yolcular')}</Text>
           <Text numberOfLines={1} style={[type.titleMd, { color: color.onSurface }]}>{summary}</Text>
         </View>
         <MaterialCommunityIcons name="chevron-down" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
@@ -40,27 +42,28 @@ export function PassengerPartyField({ value, onChange }: { value: Party; onChang
 
 function PartySheet({ value, onChange, onClose }: { value: Party; onChange: (p: Party) => void; onClose: () => void }) {
   const { color, type } = useTheme();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const lim = partyLimits(value);
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Tap accessibilityRole="button" accessibilityLabel="Kapat" tone="none" onPress={onClose} style={s.backdrop} />
+      <Tap accessibilityRole="button" accessibilityLabel={t('Kapat')} tone="none" onPress={onClose} style={s.backdrop} />
       <View style={[s.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal>
-        <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>Yolcular</Text>
+        <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface }]}>{t('Yolcular')}</Text>
         <ScrollView contentContainerStyle={{ gap: space.md, paddingVertical: space.sm }}>
-          <Stepper label={ADULT_STEPPER_LABEL} value={value.adults} min={lim.adults[0]} max={lim.adults[1]} onChange={(n) => onChange(setPartyCount(value, 'ADULT', n))} />
-          <Stepper label={CHILD_STEPPER_LABEL} value={value.childAges.length} min={lim.children[0]} max={lim.children[1]} onChange={(n) => onChange(setPartyCount(value, 'CHILD', n))} />
+          <Stepper label={t(ADULT_STEPPER_LABEL)} value={value.adults} min={lim.adults[0]} max={lim.adults[1]} onChange={(n) => onChange(setPartyCount(value, 'ADULT', n))} />
+          <Stepper label={t(CHILD_STEPPER_LABEL)} value={value.childAges.length} min={lim.children[0]} max={lim.children[1]} onChange={(n) => onChange(setPartyCount(value, 'CHILD', n))} />
           {value.childAges.map((age, i) => (
-            <AgePicker key={`c${i}`} label={`${i + 1}. çocuğun yaşı`} options={CHILD_AGE_OPTIONS} value={age} onPick={(a) => onChange(setPartyAge(value, 'CHILD', i, a))} />
+            <AgePicker key={`c${i}`} label={t('{number}. çocuğun yaşı', { number: i + 1 })} options={CHILD_AGE_OPTIONS} value={age} onPick={(a) => onChange(setPartyAge(value, 'CHILD', i, a))} />
           ))}
-          <Stepper label={INFANT_STEPPER_LABEL} value={value.infantAges.length} min={lim.infants[0]} max={lim.infants[1]} onChange={(n) => onChange(setPartyCount(value, 'INFANT', n))} />
+          <Stepper label={t(INFANT_STEPPER_LABEL)} value={value.infantAges.length} min={lim.infants[0]} max={lim.infants[1]} onChange={(n) => onChange(setPartyCount(value, 'INFANT', n))} />
           {value.infantAges.map((age, i) => (
-            <AgePicker key={`i${i}`} label={`${i + 1}. bebeğin yaşı`} options={INFANT_AGE_OPTIONS} value={age} onPick={(a) => onChange(setPartyAge(value, 'INFANT', i, a))} />
+            <AgePicker key={`i${i}`} label={t('{number}. bebeğin yaşı', { number: i + 1 })} options={INFANT_AGE_OPTIONS} value={age} onPick={(a) => onChange(setPartyAge(value, 'INFANT', i, a))} />
           ))}
-          {seatedCount(value) >= MAX_SEATED ? <><Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{MAX_PASSENGERS_TEXT}</Text><GroupLimitLink /></> : null}
+          {seatedCount(value) >= MAX_SEATED ? <><Text accessibilityLiveRegion="polite" style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(MAX_PASSENGERS_TEXT)}</Text><GroupLimitLink /></> : null}
         </ScrollView>
-        <Button title="Tamam" onPress={onClose} />
+        <Button title={t('Tamam')} onPress={onClose} />
       </View>
     </Modal>
   );
