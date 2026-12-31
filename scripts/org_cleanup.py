@@ -82,10 +82,16 @@ def delete_org_rows(org_ids):
     psql('hotel_db', f'DELETE FROM hotel_documents WHERE organization_id IN ({o})')
     hotels = psql('hotel_db', f'SELECT id FROM hotels WHERE organization_id IN ({o})').split()
     delete_hotels(hotels)
-    # car-rental-service
+    # DECISIONS-3112 4: channel keys and bulk price operations are organization rows without a hotel FK
+    for t in ('channel_api_keys', 'bulk_price_operations'):
+        psql('hotel_db', f'DELETE FROM {t} WHERE organization_id IN ({o})')
+    # car-rental-service (DECISIONS-3112 V13: return records and their photos reference rentals)
+    for t in ('rental_return_photos', 'rental_returns'):
+        psql('car_rental_db', f'DELETE FROM {t} WHERE rental_id IN (SELECT id FROM rentals WHERE organization_id IN ({o}))')
     for t in ('rentals', 'documents', 'one_way_routes', 'category_rates', 'vehicles', 'branches'):
         psql('car_rental_db', f'DELETE FROM {t} WHERE organization_id IN ({o})')
-    # bus-service
+    # bus-service (DECISIONS-3112 V12: seats the company sold itself reference trips)
+    psql('bus_db', f'DELETE FROM seat_blocks WHERE organization_id IN ({o})')
     psql('bus_db', f'DELETE FROM tickets WHERE trip_id IN (SELECT id FROM trips WHERE organization_id IN ({o}))')
     psql('bus_db', f'DELETE FROM bookings WHERE organization_id IN ({o})')
     for t in ('trip_fares', 'trip_stops'):

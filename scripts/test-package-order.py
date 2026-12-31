@@ -2,7 +2,8 @@
 """Live acceptance test for POST /api/orders/package (PACKAGE-ORDER-CONTRACT.md).
 
 Hotel + car in one order -> one payment intent -> two escrow items and two vouchers with their own windows ->
-partner redeem of the car releases only the car escrow. Failure path: the car slot is taken, so the second item of a
+partner redeem of the car keeps both escrows held, the return record of the car releases only the car escrow
+(DECISIONS-3112 1.1). Failure path: the car slot is taken, so the second item of a
 new package fails, the hotel hold taken first is released and no order exists. Cancel preview lists both items.
 Admin orders list shows the order, a customer gets 403. Flight is covered by test-flight-order.py (needs a configured
 seller), it is not part of this fixture.
@@ -155,11 +156,23 @@ def main():
     car_item_id = next(i['id'] for i in items if i['vertical'] == 'CAR')
     car_voucher = next(v for v in vs if v['orderItemId'] == car_item_id)
 
-    print('\n=== redeem car releases only the car escrow ===')
+    print('\n=== redeem car keeps the money held, the return releases only the car escrow ===')
     psql('package_booking_db', f"UPDATE vouchers SET valid_from = now() - interval '1 hour' WHERE id='{car_voucher['voucherId']}'")
     s, r, _ = call('POST', f'/api/partner/organizations/{org_id}/vouchers/redeem', {'payload': car_voucher['payload']}, partner)
     check('car redeem 200', s == 200, (s, err(r)))
-    esc = psql('payment_db', f"SELECT string_agg(vertical||':'||status, ',' ORDER BY vertical) FROM escrow_items WHERE order_id='{oid}'")
+    esc_sql = f"SELECT string_agg(vertical||':'||status, ',' ORDER BY vertical) FROM escrow_items WHERE order_id='{oid}'"
+    check('car scan keeps CAR and HOTEL held', psql('payment_db', esc_sql) == 'CAR:HELD,HOTEL:HELD', psql('payment_db', esc_sql))
+    rental = psql('package_booking_db', f"SELECT fulfillment_ref FROM order_items WHERE id='{car_item_id}'")
+    s, r, _ = call('POST', f'/api/partner/organizations/{org_id}/rentals/{rental}/return',
+                   {'returnedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'condition': 'NO_DAMAGE',
+                    'charges': [], 'photoIds': []}, partner)
+    check('car return record saved', s == 201, (s, err(r)))
+    esc = ''
+    for _ in range(30):
+        esc = psql('payment_db', esc_sql)
+        if esc == 'CAR:RELEASED,HOTEL:HELD':
+            break
+        time.sleep(2)
     check('only CAR released, HOTEL still HELD', esc == 'CAR:RELEASED,HOTEL:HELD', esc)
 
     print('\n=== failure path: second item unavailable ===')

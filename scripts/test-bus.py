@@ -128,8 +128,13 @@ def tckn(seed):
     return ''.join(str(x) for x in d)
 
 
+# DECISIONS-3112 3.1: every passenger of a new bus hold gives a birth date (an adult here, see test-bus-guardian-blocks.py)
+ADULT_BIRTH = '1990-05-01'
+
+
 def pax(seat, gender='MALE'):
-    return {'seatNo': seat, 'name': 'Test Yolcu', 'gender': gender, 'identityType': 'TCKN', 'identityNumber': tckn(seat)}
+    return {'seatNo': seat, 'name': 'Test Yolcu', 'gender': gender, 'identityType': 'TCKN', 'identityNumber': tckn(seat),
+            'birthDate': ADULT_BIRTH}
 
 
 def cleanup_orders():
@@ -317,10 +322,11 @@ def main():
     check('hold with a bad contact e-mail rejected (INVALID_CONTACT)', r[0] == 422 and err(r) == 'INVALID_CONTACT', r)
     r = hold(trip, 0, 2, [dict(pax(35), identityNumber=tckn(35)[:10] + str((int(tckn(35)[10]) + 1) % 10))])
     check('hold with a broken TCKN checksum rejected', r[0] in (400, 422) and err(r) == 'INVALID_IDENTITY', r)
-    r = hold(trip, 0, 2, [{'seatNo': 35, 'name': 'John Doe', 'gender': 'MALE', 'identityType': 'PASSPORT', 'identityNumber': 'AB123456'}])
+    r = hold(trip, 0, 2, [{'seatNo': 35, 'name': 'John Doe', 'gender': 'MALE', 'identityType': 'PASSPORT', 'identityNumber': 'AB123456',
+                           'birthDate': ADULT_BIRTH}])
     check('passport without nationality rejected', r[0] in (400, 422) and err(r) == 'INVALID_IDENTITY', r)
     r = hold(trip, 0, 2, [{'seatNo': 35, 'name': 'John Doe', 'gender': 'MALE', 'identityType': 'PASSPORT', 'identityNumber': 'AB123456',
-                           'nationality': 'DE', 'disabled': True}])
+                           'nationality': 'DE', 'disabled': True, 'birthDate': ADULT_BIRTH}])
     check('passport with nationality and disability flag accepted', r[0] == 200, r)
 
     # parallel holds on one seat through the real service + Postgres
@@ -390,12 +396,14 @@ def main():
     check('BUS commission rate created', s in (200, 201), s)
 
     def passengers(*seats):
-        return [{'seatNo': n, 'name': 'Yolcu ' + str(n), 'gender': g, 'identityType': 'TCKN', 'identityNumber': tckn(n)} for n, g in seats]
+        return [{'seatNo': n, 'name': 'Yolcu ' + str(n), 'gender': g, 'identityType': 'TCKN', 'identityNumber': tckn(n),
+                 'birthDate': ADULT_BIRTH} for n, g in seats]
     body = dict({'tripId': trip, 'fromSeq': 0, 'toSeq': 2, 'passengers': passengers((21, 'MALE'), (22, 'FEMALE'))}, **CONTACT)
     s, r = call('POST', '/api/orders/bus', dict(body, kvkkConsent=False), cust)
     check('order without KVKK consent rejected (KVKK_CONSENT_REQUIRED)', s == 422 and err((s, r)) == 'KVKK_CONSENT_REQUIRED', (s, r))
     s, r = call('POST', '/api/orders/bus', dict(body, passengers=[{'seatNo': 23, 'name': 'John Doe', 'gender': 'MALE',
-                                                                   'identityType': 'PASSPORT', 'identityNumber': 'AB123456'}]), cust)
+                                                                   'identityType': 'PASSPORT', 'identityNumber': 'AB123456',
+                                                                   'birthDate': ADULT_BIRTH}]), cust)
     check('order with a passport and no nationality is 400 INVALID_IDENTITY', s == 400 and err((s, r)) == 'INVALID_IDENTITY', (s, r))
     s, r = call('POST', '/api/orders/bus', body, cust)
     first_s, first_r = s, r

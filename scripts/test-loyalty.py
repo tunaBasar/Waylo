@@ -14,13 +14,14 @@ Covers every ledger type and rule:
   COMMIT   capture spends the hold (held -> 0, balance unchanged)
   RELEASE  unpaid cancel gives the held points back, twice = once
   RETURN   paid cancel gives back floor(points x refund / paid), never more than committed, replay = once
-  EARN     voucher redeem earns floor(paid TRY); duplicate ORDER_ITEM_REDEEMED adds nothing; non-TRY ignored
+  EARN     a car scan earns nothing, the return record earns floor(paid TRY); duplicate ORDER_ITEM_REDEEMED adds nothing; non-TRY ignored
   REVERSAL internal reversal of an earned item takes the points back once (at most to 0)
   overspend: 8 parallel holds each worth the whole balance on different orders, exactly one wins, held never negative
 After every step: customers.loyalty_points == sum(loyalty_transactions.points) and held_points == open holds.
 Fixture data is removed at the end.
 """
 import concurrent.futures
+import datetime
 import importlib.util
 import json
 import pathlib
@@ -221,7 +222,15 @@ def main():
     s, r, _ = call('POST', f'/api/partner/organizations/{org_id}/vouchers/redeem', {'payload': v['payload']}, partner)
     i1 = (o1.get('items') or [{}])[0]
     net = float(psql('package_booking_db', f"SELECT coalesce(net_amount, unit_amount*quantity) FROM order_items WHERE id='{i1.get('id')}'") or 0)
-    check(f'redeem earns floor(paid {net}) points', s == 200 and wait_points(cust_id, base + int(net)), (s, base, state(cust_id)))
+    # DECISIONS-3112 1.1/1.3: a car scan marks the pickup only, the points come with the return record
+    time.sleep(4)
+    check('car scan earns no points yet', s == 200 and state(cust_id)[0] == base, (s, base, state(cust_id)))
+    rental = psql('package_booking_db', f"SELECT fulfillment_ref FROM order_items WHERE id='{i1.get('id')}'")
+    rs, rr, _ = call('POST', f'/api/partner/organizations/{org_id}/rentals/{rental}/return',
+                     {'returnedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'condition': 'NO_DAMAGE',
+                      'charges': [], 'photoIds': []}, partner)
+    check('return record saved', rs == 201, (rs, err(rr)))
+    check(f'return earns floor(paid {net}) points', rs == 201 and wait_points(cust_id, base + int(net)), (rs, base, state(cust_id)))
     earned = state(cust_id)[0]
     publish(cust_id, i1['id'], net, order_id=o1['id'])
     publish(cust_id, i1['id'], net, order_id=o1['id'])
