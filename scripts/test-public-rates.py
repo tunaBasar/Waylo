@@ -5,7 +5,7 @@ CANLI-KONTROL-51 row 10.2.
   - GET /api/public/commission-rates works without a login and lists only general rates (no company rate, no FLIGHT)
   - every listed rate equals the newest general rate of that business type in the admin list
   - a rate of one company never shows up on the public page
-  - payoutBusinessDays is empty when no admin set it; setting 7 shows 7, a value outside 1 to 60 is PAYOUT_DAYS_INVALID,
+  - payoutBusinessDays is empty when no admin set it; setting 7 shows 7, a value outside 1 to 60 is PAYOUT_BUSINESS_DAYS_INVALID,
     the earlier value is put back at the end
 No money moves in this script.
 
@@ -60,18 +60,17 @@ def main():
     state['days'] = before
     check('public payout days equal the admin setting', p.get('payoutBusinessDays') == before, (p.get('payoutBusinessDays'), before))
     s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 0}, admin)
-    check('0 days: PAYOUT_DAYS_INVALID', s == 422 and err(b) == 'PAYOUT_DAYS_INVALID', (s, err(b)))
+    check('0 days: PAYOUT_BUSINESS_DAYS_INVALID', s == 422 and err(b) == 'PAYOUT_BUSINESS_DAYS_INVALID', (s, err(b)))
     s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 61}, admin)
-    check('61 days: PAYOUT_DAYS_INVALID', s == 422 and err(b) == 'PAYOUT_DAYS_INVALID', (s, err(b)))
+    check('61 days: PAYOUT_BUSINESS_DAYS_INVALID', s == 422 and err(b) == 'PAYOUT_BUSINESS_DAYS_INVALID', (s, err(b)))
     s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 7}, admin)
     check('admin sets 7 business days', s == 200 and (data(b) or {}).get('payoutBusinessDays') == 7, (s, err(b)))
     time.sleep(1)
     check('public page shows 7', public()[1].get('payoutBusinessDays') == 7)
     call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': None}, admin)
     check('empty setting: public page makes no promise (null)', public()[1].get('payoutBusinessDays') is None)
-    s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 7}, co.login(co.env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'),
-                                                                                           co.env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')) + 'x')
-    check('the setting needs an admin token', s in (401, 403), s)
+    s, b, _ = call('PUT', '/api/admin/payout-settings', {'payoutBusinessDays': 7})
+    check('the setting needs an admin token (none sent: 401)', s in (401, 403), s)
 
 
 if __name__ == '__main__':
