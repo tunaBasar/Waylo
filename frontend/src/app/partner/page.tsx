@@ -487,7 +487,7 @@ function PackagesCard({ organizationId }: { organizationId: string }) {
 }
 
 export default function PartnerOrganizationsPage() {
-  const { loading, error, memberships, membership, organizationId, hotels, hotelId, hotel, selectHotel, isBusOrg, isCarRentalOrg } = usePartner();
+  const { loading, error, memberships, membership, organizationId, hotels, hotelId, hotel, selectHotel, isBusOrg, isCarRentalOrg, isTourOrg } = usePartner();
   const [showHotelForm, setShowHotelForm] = useState(false);
   const [photosVersion, setPhotosVersion] = useState(0);
 
@@ -532,7 +532,20 @@ export default function PartnerOrganizationsPage() {
         )}
       </section>
 
-      {organizationId && canViewFinance(membership) && <PackagesCard organizationId={organizationId} />}
+      {organizationId && !isTourOrg && canViewFinance(membership) && <PackagesCard organizationId={organizationId} />}
+
+      {organizationId && isTourOrg && (
+        <section className="space-y-space-sm" data-testid="tour-next-steps">
+          <PageHeader title="Seyahat acentesi" subtitle="Satışa açılmak için sırasıyla tamamlayın" />
+          <Card className="p-4 text-sm">
+            <ol className="list-decimal space-y-1 pl-5 text-on-surface">
+              <li><Link className="underline" href="/partner/tour/documents">Belgeler</Link>: TÜRSAB belgenizi ve vergi levhanızı yükleyin. Waylo onaylayınca turlarınız satılabilir.</li>
+              <li><Link className="underline" href="/partner/tour/new">Yeni tur</Link>: programı, fiyatları ve en az bir fotoğrafı girin, kalkış tarihlerini ekleyin.</li>
+              <li>Turu incelemeye gönderin. Waylo ekibi inceler, yayınlar veya gerekçesiyle geri gönderir; sonucu e-postayla bildiririz.</li>
+            </ol>
+          </Card>
+        </section>
+      )}
 
       {organizationId && isCarRentalOrg && (
         <section className="space-y-space-sm" data-testid="car-next-steps">
@@ -548,7 +561,7 @@ export default function PartnerOrganizationsPage() {
         </section>
       )}
 
-      {organizationId && !isBusOrg && !isCarRentalOrg && (
+      {organizationId && !isBusOrg && !isCarRentalOrg && !isTourOrg && (
         <section className="space-y-space-sm">
           <PageHeader
             title="Oteller"

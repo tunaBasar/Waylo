@@ -2779,7 +2779,6 @@
   "Konaklama {price}'den başlıyor": "Stays from {price}",
   "Otel #{id}": "Hotel #{id}",
   "Otel teklifiniz hazır. “Ulaşımı seçin” düğmesiyle seferleri giriş gününüz olan {date} için listeleriz.": "Your hotel offer is ready. With the “Choose transport” button we list trips for your check-in day, {date}.",
-  "Otel, araç kiralama veya otobüs işletmeniz mi? {link} sayfasından başvurun.": "Do you run a hotel, car rental or bus business? Apply on the {link} page.",
   "Son arama: {city}, {dates}, {guests}": "Last search: {city}, {dates}, {guests}",
   "Son arama: {from} - {to}, {date}": "Last search: {from} - {to}, {date}",
   "Son arama: {from} - {to}, {date} gidiş, {returnDate} dönüş": "Last search: {from} - {to}, outbound {date}, return {returnDate}",
@@ -3055,5 +3054,6 @@
   "Kalem (isteğe bağlı)": "Item (optional)",
   "[{label} eklenecek]": "[{label} to be added]",
   "{model} veya benzeri": "{model} or similar",
-  "Kişi başı {price}'den başlayan": "From {price} per person"
+  "Kişi başı {price}'den başlayan": "From {price} per person",
+  "Otel, araç kiralama, otobüs işletmeniz veya seyahat acenteniz mi var? {link} sayfasından başvurun.": "Do you run a hotel, car rental, bus business or travel agency? Apply on the {link} page."
 }

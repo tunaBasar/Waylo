@@ -100,6 +100,7 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
   const cancelled = d.state === 'CANCELLED';
+  const running = (d as TourDeparture & { refundsRunning?: number }).refundsRunning ?? 0;
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -121,27 +122,28 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
         {d.priceAdult ? `, yetişkin ${formatTry(d.priceAdult)}` : ''}
       </p>
       {d.cancelReason && <p className="text-sm text-error">İptal gerekçesi: {d.cancelReason}</p>}
-      {cancelled && (d as TourDeparture & { refundsRunning?: number }).refundsRunning ? (
+      {!cancelled && tour.status !== 'PUBLISHED' && <p className="text-sm text-on-surface-variant">Tur yayına girince bu tarih müşterilere satışa açılır.</p>}
+      {cancelled && (running > 0 ? (
         <p className="text-sm text-on-surface-variant">
-          {(d as TourDeparture & { refundsRunning?: number }).refundsRunning} müşterinin iadesi sürüyor. Waylo iadeyi otomatik olarak yeniden dener, bir şey yapmanız gerekmez.
+          {running} müşterinin iadesi sürüyor. Waylo iadeyi otomatik olarak yeniden dener, bir şey yapmanız gerekmez.
         </p>
-      ) : null}
+      ) : <p className="text-sm text-on-surface-variant">Bütün müşterilere ödedikleri tutarın tamamı iade edildi.</p>)}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Link href={`/partner/tour/${tour.id}/departures/${d.id}`}
           className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-primary hover:bg-surface-container-low active:bg-surface-container">
           Katılımcılar
         </Link>
-        {!cancelled && d.state !== 'OPEN' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'OPEN'))}>Satışa aç</Button>}
-        {!cancelled && d.state !== 'GUARANTEED' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'GUARANTEED'))}>Kesin hareket</Button>}
+        {!cancelled && d.state === 'CLOSED' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'OPEN'))}>Satışa aç</Button>}
+        {!cancelled && d.state !== 'GUARANTEED' && <Button type="button" variant="secondary" disabled={busy} title="En az katılımcı sayısına ulaşılmasa da kalkışın kesin olduğunu müşterilere gösterir" onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'GUARANTEED'))}>Kesin hareket olarak işaretle</Button>}
         {!cancelled && d.state !== 'CLOSED' && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.setState(orgId, tour.id, d.id, 'CLOSED'))}>Satışı durdur</Button>}
         {!cancelled && <Button type="button" variant="danger" disabled={busy} onClick={() => setCancelling(true)}>Kalkışı iptal et</Button>}
-        {cancelled && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.cancelDeparture(orgId, tour.id, d.id, d.cancelReason ?? 'İptal'))}>İadeleri yeniden dene</Button>}
+        {cancelled && running > 0 && <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => partnerTourApi.cancelDeparture(orgId, tour.id, d.id, d.cancelReason ?? 'İptal'))}>İadeleri yeniden dene</Button>}
       </div>
       {cancelling && (
         <div className="space-y-2 rounded-xl bg-error-container/40 p-3">
           <p className="text-sm text-on-surface">
-            Bu kalkışı satın alan her müşteriye ödediği tutarın tamamı iade edilir ve müşterilere e-posta gider. Bu işlem geri alınamaz. Okutulmuş bileti olan bir kalkışı iptal etmek için Waylo&apos;ya yazın.
+            Bu kalkışı satın alan her müşteriye ödediği tutarın tamamı (indirim ve puanlarla birlikte) iade edilir ve müşterilere e-posta gider. Bu satışlardan size ödeme yapılmaz, komisyon da kesilmez. Bu işlem geri alınamaz. Okutulmuş bileti olan bir kalkışı iptal etmek için Waylo&apos;ya yazın.
           </p>
           <Field label="İptal gerekçesi" hint="5 ile 500 karakter. Gerekçe müşterilere gösterilir, örneğin yetersiz katılım.">
             <textarea className={inputClass} rows={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
@@ -191,7 +193,7 @@ function NewDeparture({ orgId, tourId, onAdded }: { orgId: string; tourId: strin
       <Field label="Tarih"><input type="date" className={inputClass} value={date} onChange={e => setDate(e.target.value)} /></Field>
       <Field label="Saat"><input type="time" className={inputClass} value={time} onChange={e => setTime(e.target.value)} /></Field>
       <Field label="Kapasite (kişi)"><input inputMode="numeric" className={inputClass} value={capacity} onChange={e => setCapacity(e.target.value)} /></Field>
-      <Field label="En az katılımcı" hint="Boş bırakılabilir."><input inputMode="numeric" className={inputClass} value={minPeople} onChange={e => setMinPeople(e.target.value)} /></Field>
+      <Field label="En az katılımcı" hint="Boş bırakılabilir. Bu sayıda ödenmiş yer olunca kalkış kendiliğinden kesinleşir. Ulaşılmazsa kalkışı iptal edebilirsiniz, müşterilerin ödediği tutarın tamamı iade edilir."><input inputMode="numeric" className={inputClass} value={minPeople} onChange={e => setMinPeople(e.target.value)} /></Field>
       <Field label="Bu tarihe özel yetişkin fiyatı" hint="Boşsa tur fiyatı geçerlidir."><input inputMode="decimal" className={inputClass} value={priceAdult} onChange={e => setPriceAdult(e.target.value)} /></Field>
       <Field label="Bu tarihe özel çocuk fiyatı"><input inputMode="decimal" className={inputClass} value={priceChild} onChange={e => setPriceChild(e.target.value)} /></Field>
       {error && <p role="alert" className="text-sm text-error sm:col-span-3">{error}</p>}
@@ -202,23 +204,29 @@ function NewDeparture({ orgId, tourId, onAdded }: { orgId: string; tourId: strin
 
 export function TourEditor({ tourId }: { tourId: string | null }) {
   const router = useRouter();
-  const { organizationId, setHasUnsavedChanges } = usePartner();
+  const { organizationId, hasUnsavedChanges, setHasUnsavedChanges } = usePartner();
   const [tour, setTour] = useState<ManagedTour | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<TourFormErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!tourId);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const editable = !tour || tour.status === 'DRAFT' || tour.status === 'REJECTED';
 
   const load = useCallback(async () => {
     if (!organizationId || !tourId) return;
+    setLoading(true);
     try {
       const t = (await partnerTourApi.get(organizationId, tourId)).data;
       setTour(t);
       setForm(fromTour(t));
+      setLoadFailed(false);
+      setError(null);
     } catch (e) {
+      // never fall back to the empty "new tour" form: saving it would create a second tour
+      setLoadFailed(true);
       setError(tourErrorText(e, 'Tur yüklenemedi.'));
     } finally {
       setLoading(false);
@@ -249,10 +257,27 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
     try {
       const saved = tour ? (await partnerTourApi.update(organizationId, tour.id, req)).data : (await partnerTourApi.create(organizationId, req)).data;
       setHasUnsavedChanges(false);
+      // keep the saved tour at once: a second click while the page changes is an update, never a second draft
+      setTour(saved);
+      setForm(fromTour(saved));
       if (!tour) router.replace(`/partner/tour/${saved.id}`);
-      else { setTour(saved); setForm(fromTour(saved)); }
     } catch (err) {
       setError(partnerErrorText(err, 'Tur kaydedilemedi.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function act(action: 'submit' | 'withdraw') {
+    if (!organizationId || !tour) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = action === 'submit' ? await partnerTourApi.submit(organizationId, tour.id) : await partnerTourApi.withdraw(organizationId, tour.id);
+      setTour(r.data);
+      setForm(fromTour(r.data));
+    } catch (err) {
+      setError(partnerErrorText(err, action === 'submit' ? 'Tur incelemeye gönderilemedi.' : 'Tur geri çekilemedi.'));
     } finally {
       setBusy(false);
     }
@@ -265,6 +290,15 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
   }
 
   if (loading) return <LoadingRows rows={6} />;
+  if (tourId && (loadFailed || !tour)) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Tur" back={{ href: '/partner/tour', label: 'Turlar' }} />
+        <ErrorNotice text={error ?? 'Tur yüklenemedi.'} />
+        <Button type="button" variant="secondary" onClick={() => void load()}>Yeniden dene</Button>
+      </div>
+    );
+  }
 
   const text = (k: keyof Form, label: string, opts: { hint?: string; area?: number; max?: number; mode?: 'numeric' | 'decimal' } = {}) => (
     <Field label={label} hint={opts.hint} error={errors[k as keyof TourFormErrors]}>
@@ -277,9 +311,27 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
   return (
     <div className="space-y-6">
       <PageHeader title={tour ? tour.title : 'Yeni tur'} back={{ href: '/partner/tour', label: 'Turlar' }}
-        actions={tour ? <StatusChip tone={TOUR_STATUS_TONE[tour.status]}>{TOUR_STATUS_LABEL[tour.status]}</StatusChip> : undefined} />
+        actions={tour ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusChip tone={TOUR_STATUS_TONE[tour.status]}>{TOUR_STATUS_LABEL[tour.status]}</StatusChip>
+            {(tour.status === 'DRAFT' || tour.status === 'REJECTED') && (
+              <Button type="button" disabled={busy || hasUnsavedChanges} onClick={() => void act('submit')}>İncelemeye gönder</Button>
+            )}
+            {(tour.status === 'PENDING_REVIEW' || tour.status === 'PUBLISHED') && (
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => void act('withdraw')}>
+                {tour.status === 'PUBLISHED' ? 'Yayından kaldır ve düzenle' : 'İncelemeden geri çek'}
+              </Button>
+            )}
+          </div>
+        ) : undefined} />
+      {tour && (tour.status === 'DRAFT' || tour.status === 'REJECTED') && (
+        <p className="text-sm text-on-surface-variant">
+          {hasUnsavedChanges ? 'Önce değişikliklerinizi kaydedin, sonra turu incelemeye gönderin.'
+            : 'Hazır olduğunda turu incelemeye gönderin: en az bir kapak fotoğrafı gerekir. Waylo ekibi inceler, yayına alır veya gerekçesiyle geri gönderir; sonucu e-postayla bildiririz.'}
+        </p>
+      )}
       {tour?.status === 'REJECTED' && tour.rejectionReason && <ErrorNotice text={`Waylo turu geri gönderdi: ${tour.rejectionReason}`} />}
-      {!editable && <p className="text-sm text-on-surface-variant">Tur incelemede veya yayında. Değiştirmek için önce Turlar sayfasından geri çekin. Kalkış tarihlerini her zaman yönetebilirsiniz.</p>}
+      {!editable && <p className="text-sm text-on-surface-variant">Tur incelemede veya yayında. Değiştirmek için önce yukarıdaki düğmeyle geri çekin. Kalkış tarihlerini her zaman yönetebilirsiniz.</p>}
       <ErrorNotice text={error} />
 
       <Section title="Temel bilgiler">

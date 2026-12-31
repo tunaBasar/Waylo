@@ -18,7 +18,7 @@ import { packageSaleText } from '@/lib/partner-package-sales';
 import { PartnerOrderInvoice } from '@/components/partner/PartnerOrderInvoice';
 
 const PAGE_SIZE = 20;
-const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
+const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs', TOUR: 'Tur' };
 const CANCEL_LABEL: Record<string, string> = { REFUND: 'İade edildi', NO_REFUND: 'İadesiz iptal' };
 
 function statusTone(s: PartnerOrderStatus): 'success' | 'warning' | 'error' | 'neutral' {
@@ -35,7 +35,7 @@ function dates(i: PartnerOrderItem): string | null {
 }
 
 export default function PartnerOrdersPage() {
-  const { organizationId, loading: workspaceLoading, isBusOrg } = usePartner();
+  const { organizationId, loading: workspaceLoading, isBusOrg, isTourOrg } = usePartner();
   const [status, setStatus] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -159,11 +159,11 @@ export default function PartnerOrdersPage() {
                 key: 'refund', header: 'İade', numeric: true,
                 cell: i => i.refundAmount != null && i.refundAmount > 0 ? <span className="num">{formatMoney(i.refundAmount, i.currency)}</span> : '-',
               },
-              {
+              ...(isTourOrg ? [] : [{
                 key: 'checkout', header: isBusOrg ? 'Varış' : 'Check-out',
-                cell: i => i.vertical === 'HOTEL' && i.checkedOutAt ? <span className="num">{formatDate(i.checkedOutAt)}</span>
+                cell: (i: PartnerOrderItem) => i.vertical === 'HOTEL' && i.checkedOutAt ? <span className="num">{formatDate(i.checkedOutAt)}</span>
                   : isBusOrg && i.vertical === 'BUS' && i.checkOut ? <span className="num">{formatDay(i.checkOut)}</span> : '-',
-              },
+              }]),
             ]}
             actions={i => i.vertical === 'HOTEL' && i.voucherStatus === 'REDEEMED' && !i.checkedOutAt ? (
               <Button variant="secondary" disabled={busyItem === i.orderItemId} onClick={() => checkOut(i)}>

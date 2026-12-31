@@ -15,7 +15,8 @@ export default function BusinessLandingPage() {
           İşletmenizi Waylo&apos;da listeleyin.
         </h1>
         <p className="mt-6 max-w-[48ch] text-lg text-on-surface-variant">
-          Waylo otel, otobüs ve araç kiralamayı tek planda sunar. Otelinizi, araç filonuzu veya otobüs firmanızı başvuruyla ekleyin;
+          Waylo otel, otobüs, araç kiralama ve paket turları tek planda sunar. Otelinizi, araç filonuzu, otobüs firmanızı veya
+          seyahat acentenizi başvuruyla ekleyin;
           belgeleriniz onaylanınca ilanlarınızı yayına alırsınız.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-5">
@@ -29,8 +30,8 @@ export default function BusinessLandingPage() {
 
       <section id="belgeler" className="border-y border-outline-variant bg-surface-container-lowest">
         <div className="mx-auto max-w-5xl px-5 py-16 sm:px-10">
-          <h2 className="max-w-[20ch] font-display text-4xl leading-tight text-on-surface sm:text-5xl">Üç tür işletme listelenebilir</h2>
-          <div className="mt-10 grid gap-0 border-t border-outline-variant md:grid-cols-3">
+          <h2 className="max-w-[20ch] font-display text-4xl leading-tight text-on-surface sm:text-5xl">Dört tür işletme listelenebilir</h2>
+          <div className="mt-10 grid gap-0 border-t border-outline-variant md:grid-cols-2 lg:grid-cols-4">
             {BUSINESS_TYPE_INFO.map((t, i) => (
               <article key={t.type} className={`py-7 md:pr-7 ${i > 0 ? 'border-t border-outline-variant md:border-l md:border-t-0 md:pl-7' : ''}`}>
                 <h3 className="font-display text-3xl text-on-surface">{t.title}</h3>

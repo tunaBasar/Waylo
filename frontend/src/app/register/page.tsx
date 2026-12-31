@@ -154,7 +154,7 @@ export default function RegisterPage() {
           )}
 
           <p className="mt-4 text-center text-xs text-on-surface-variant">
-            {t('Otel, araç kiralama veya otobüs işletmeniz mi? {link} sayfasından başvurun.', { link: '{link}' }).split('{link}')[0]}<Link href="/isletme" className="font-semibold text-primary">Waylo İşletme</Link>{t('Otel, araç kiralama veya otobüs işletmeniz mi? {link} sayfasından başvurun.', { link: '{link}' }).split('{link}')[1]}
+            {t('Otel, araç kiralama, otobüs işletmeniz veya seyahat acenteniz mi var? {link} sayfasından başvurun.', { link: '{link}' }).split('{link}')[0]}<Link href="/isletme" className="font-semibold text-primary">Waylo İşletme</Link>{t('Otel, araç kiralama, otobüs işletmeniz veya seyahat acenteniz mi var? {link} sayfasından başvurun.', { link: '{link}' }).split('{link}')[1]}
           </p>
 
           <div className="mt-4 text-center">

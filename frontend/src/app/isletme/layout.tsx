@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: { absolute: 'Otelinizi, filonuzu veya firmanızı listeleyin | Waylo İşletme', template: '%s | Waylo İşletme' },
+  title: { absolute: 'Otelinizi, filonuzu, firmanızı veya turlarınızı listeleyin | Waylo İşletme', template: '%s | Waylo İşletme' },
 };
 
 /** Own layout of the public business site: no customer navigation. */
