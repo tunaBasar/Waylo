@@ -581,3 +581,9 @@ export function formatMoney(value: number | null | undefined, currency: string):
     currency: currency || 'TRY',
   }).format(value);
 }
+/** Branch hours for the list: "7/24 açık" for 00:00 to 23:59, else "9:00 - 18:00 (her gün)". */
+export function branchHoursText(openTime: string, closeTime: string): string {
+  const o = toHhmm(openTime), c = toHhmm(closeTime);
+  if (o === '00:00' && c === '23:59') return '7/24 açık';
+  return `${formatTime(openTime)} - ${formatTime(closeTime)} (her gün)`;
+}

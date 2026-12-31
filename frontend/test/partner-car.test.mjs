@@ -394,3 +394,7 @@ test('documentTypeLabel never returns a raw code (4.4)', () => {
   assert.strictEqual(m.documentTypeLabel('VEHICLE_REGISTRATION'), 'Araç ruhsatı');
   assert.ok(!m.missingOrgDocumentsText(['SOMETHING_NEW']).includes('SOMETHING_NEW'));
 });
+test('branch hours: a whole day reads 7/24 açık', () => {
+  assert.strictEqual(m.branchHoursText('00:00:00', '23:59:00'), '7/24 açık');
+  assert.strictEqual(m.branchHoursText('09:00:00', '18:00:00'), '9:00 - 18:00 (her gün)');
+});

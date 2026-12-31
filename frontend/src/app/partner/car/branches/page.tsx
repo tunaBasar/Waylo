@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { usePartner } from '@/lib/partner-context';
-import { partnerCarApi, type Branch, type BranchCreateRequest, type BranchUpdateRequest, formatTime, isValidTime, toHhmm } from '@/lib/partner-car';
+import { partnerCarApi, type Branch, type BranchCreateRequest, type BranchUpdateRequest, branchHoursText, isValidTime, toHhmm } from '@/lib/partner-car';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/partner/ui';
 
 function BranchForm({ branch, organizationId, onDone }: {
@@ -201,7 +201,7 @@ export default function BranchesPage() {
                 </span>
               ),
             },
-            { key: 'hours', header: 'Çalışma saatleri', cell: b => <span className="num text-sm">{formatTime(b.openTime)} - {formatTime(b.closeTime)} (her gün)</span> },
+            { key: 'hours', header: 'Çalışma saatleri', cell: b => <span className="num text-sm">{branchHoursText(b.openTime, b.closeTime)}</span> },
             { key: 'status', header: 'Durum', cell: b => <StatusChip tone={b.active ? 'success' : 'neutral'}>{b.active ? 'Aktif' : 'Pasif'}</StatusChip> },
           ]}
           actions={b => (
