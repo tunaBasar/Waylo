@@ -349,10 +349,24 @@ oda gerekir." with a button "3 odayla göster" that repeats the search. When `ro
 planner) has the field "Oda". Until the customer changes it, it follows the party: people (adults, children, infants) divided
 by 4, rounded up, never more than the adults. A changed value stays, kept between 1 and min(10, adults). It travels in the
 address (`rooms`, left out when it is the default) and in the saved plan, a plan or link without it uses the default. The
-result subtitle names it from two rooms on ("Önümüzdeki 30 gün · 6 yetişkin · 2 oda"). When nothing is found and more rooms are
-possible the empty text says "Bu dönemde bu kişi sayısı için 2 odada yer bulunamadı." with the button "3 odayla ara".
-13.6 From two rooms on, the room cards, the quote page and the booking document say who sleeps where: "Her odada 2 yetişkin"
+result subtitle names it from two rooms on ("Önümüzdeki 30 gün · 6 yetişkin · 2 oda"). More rooms can help while more than two
+people share a room and rooms < min(10, adults). Only then an empty result says "Bu dönemde bu kişi sayısı için 2 odada yer
+bulunamadı." with the button "3 odayla ara" (a couple in one room keeps today's text). With a budget the budget text stays and
+the button is shown under the same condition. The hotel search lists (`/hotels`, app tab "Otel") do the same with "Bu tarihlerde
+bu kişi sayısı için 2 odada yer bulunamadı.".
+13.6 From two rooms on, the room cards and the quote page say who sleeps where (the booking document keeps "2 gece, 2 oda",
+orders do not store the split): "Her odada 2 yetişkin"
 when all rooms are equal, else "1. oda: 3 yetişkin, 2. oda: 2 yetişkin" (children: "2 yetişkin, 1 çocuk"). Prices per night in
-lists are for the whole group and say so from two rooms on ("2 oda, gecelik").
+lists and on the map card are for the whole group and say so from two rooms on ("2 oda, gecelik").
 13.7 The hotel search forms (home tab "Otel", `/hotels`, hotel page, app) never allow more rooms than adults: raising the
-rooms raises the adults, like the app does today.
+rooms raises the adults, like the app does today. The app's tab "Otel" allows up to 10 rooms and min(20, rooms x 4) adults, today it stops at 5 rooms.
+
+## 14. A service that does not answer (live 31.12)
+
+Seen with the paused flight-seat-inventory-service: the gateway waited longer than 100 seconds without an answer, the app showed
+"Yükleniyor..." for more than a minute, nobody was told anything.
+
+14.1 The gateway has a connect timeout (5 s) and a response timeout of 150 s, longer than the slowest real chain (a Duffel order),
+so a hanging service ends in 504 and never keeps connections open for ever.
+14.2 Web and app: a GET that has no answer after 45 s ends like an unreachable server, with "Servis şu an yanıt vermiyor. Biraz
+sonra yeniden deneyin." and the retry the screen already has. Only GET: a POST may have moved money, it waits for the gateway.
