@@ -34,10 +34,13 @@ public class TourFileService {
     private final TourService tourService;
     private final Clock clock;
     private final Path baseDir;
+    private final com.waylo.packagebookingservice.event.OutboxWriter outbox;
 
     public TourFileService(AgencyDocumentRepository documents, TourPhotoRepository photos, TourRepository tours,
                            TourService tourService, Clock clock,
-                           @Value("${waylo.tour.files-dir:/data/tour-files}") String baseDir) {
+                           @Value("${waylo.tour.files-dir:/data/tour-files}") String baseDir,
+                           com.waylo.packagebookingservice.event.OutboxWriter outbox) {
+        this.outbox = outbox;
         this.documents = documents;
         this.photos = photos;
         this.tours = tours;
@@ -123,7 +126,13 @@ public class TourFileService {
     public TourDtos.Document reviewDocument(String role, UUID adminId, UUID id, boolean approve, String reason) {
         TourService.requireAdmin(role);
         AgencyDocument d = documents.findById(id).orElseThrow(() -> new TourException(404, "DOCUMENT_NOT_FOUND", "Document not found"));
-        if (d.status != AgencyDocument.Status.PENDING) throw TourException.state("Only a pending document can be reviewed");
+        // like bus and car (DocumentService.reviewable): a pending document is decided, an approved one can be taken back
+        // (a cancelled TÜRSAB licence stops list, detail and hold at once: TourService.validTursab)
+        boolean revoked = !approve && d.status == AgencyDocument.Status.APPROVED;
+        if (d.status != AgencyDocument.Status.PENDING && !revoked) {
+            throw TourException.state(approve ? "Only a pending document can be approved"
+                    : "Only a pending or approved document can be rejected");
+        }
         if (!approve) {
             String r = reason == null ? "" : reason.trim();
             if (r.length() < 5 || r.length() > 500) throw TourException.invalid("reason", "Reason must be 5 to 500 characters");
@@ -132,7 +141,18 @@ public class TourFileService {
         d.status = approve ? AgencyDocument.Status.APPROVED : AgencyDocument.Status.REJECTED;
         d.reviewedBy = adminId;
         d.reviewedAt = Instant.now(clock);
-        return document(documents.save(d));
+        TourDtos.Document out = document(documents.save(d));
+        new com.waylo.packagebookingservice.event.PartnerDecisionEvent(d.organizationId, "DOCUMENT", documentLabel(d.type),
+                approve ? "APPROVED" : "REJECTED", approve ? null : d.rejectReason, "/partner/tour/documents", revoked).writeTo(outbox);
+        return out;
+    }
+
+    /** Labels as on the partner documents page. */
+    static String documentLabel(AgencyDocument.Type type) {
+        return switch (type) {
+            case TURSAB_CERTIFICATE -> "TÜRSAB belgesi";
+            case TAX_CERTIFICATE -> "Vergi levhası";
+        };
     }
 
     // ---- tour photos ----
@@ -209,6 +229,11 @@ public class TourFileService {
         }
         p.reviewStatus = approve ? TourPhoto.Review.APPROVED : TourPhoto.Review.REJECTED;
         photos.save(p);
+        Tour t = tours.findById(p.tourId).orElse(null);
+        if (t != null) {
+            new com.waylo.packagebookingservice.event.PartnerDecisionEvent(t.organizationId, "TOUR_PHOTO", t.title,
+                    approve ? "APPROVED" : "REJECTED", p.rejectReason, "/partner/tour/" + t.id, false).writeTo(outbox);
+        }
         return new TourDtos.Photo(p.id, p.position, p.reviewStatus.name(), p.rejectReason, "/api/admin/tours/photos/" + p.id);
     }
 

@@ -61,10 +61,16 @@ public class TourService {
     private final AuthAccessClient accessClient;
     private final AuthOrganizationClient organizationClient;
     private final Clock clock;
+    private final java.time.Duration salesClose;
+    private final com.waylo.packagebookingservice.event.OutboxWriter outbox;
 
     public TourService(TourRepository tours, TourDepartureRepository departures, TourPhotoRepository photos,
                        TourHoldRepository holds, AgencyDocumentRepository documents, AuthAccessClient accessClient,
-                       AuthOrganizationClient organizationClient, Clock clock) {
+                       AuthOrganizationClient organizationClient, Clock clock,
+                       @org.springframework.beans.factory.annotation.Value("${waylo.bus.sales-close-minutes:30}") long salesCloseMinutes,
+                       com.waylo.packagebookingservice.event.OutboxWriter outbox) {
+        this.outbox = outbox;
+        this.salesClose = java.time.Duration.ofMinutes(salesCloseMinutes);
         this.tours = tours;
         this.departures = departures;
         this.photos = photos;
@@ -88,7 +94,8 @@ public class TourService {
                 .stream().collect(Collectors.toMap(ph -> ph.tourId, ph -> ph.id, (a, b) -> a));
         List<PublicCard> cards = new ArrayList<>();
         for (Tour t : result.getContent()) {
-            List<TourDeparture> open = departures.findSellable(t.id, today());
+            if (tursabNumber(t.organizationId) == null) continue; // the TÜRSAB certificate was rejected or ran out
+            List<TourDeparture> open = onSale(t.id);
             BigDecimal from = open.stream().map(d -> d.priceAdult == null ? t.priceAdult : d.priceAdult)
                     .min(Comparator.naturalOrder()).orElse(t.priceAdult);
             UUID cover = covers.get(t.id);
@@ -102,21 +109,38 @@ public class TourService {
     @Transactional(readOnly = true)
     public PublicTour publicGet(UUID id) {
         Tour t = tours.findById(id).filter(x -> x.status == Tour.Status.PUBLISHED).orElseThrow(TourException::notFound);
+        String tursab = tursabNumber(t.organizationId);
+        if (tursab == null) throw TourException.notFound();
         List<String> urls = photos.findByTourIdOrderByPositionAsc(id).stream()
                 .filter(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED).map(ph -> publicPhotoUrl(id, ph.id)).toList();
-        List<Departure> deps = departures.findSellable(id, today()).stream()
-                .filter(d -> !startOf(d).isBefore(Instant.now(clock))).map(d -> departure(d, 0)).toList();
+        List<Departure> deps = onSale(id).stream().map(d -> departure(d, 0, t.freeCancelDays, 0)).toList();
         return new PublicTour(t.id, t.title, t.summary, t.description, t.departureCity, list(t.placesJson), t.days, t.nights,
                 plan(t.planJson), list(t.includedJson), list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge),
                 toInt(t.maxAge), t.accessibilityNote, toInt(t.freeCancelDays), t.priceAdult, t.priceChild,
-                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursabNumber(t.organizationId));
+                toInt(t.childMaxAge), t.singleSupplement, t.currency, urls, deps, t.agencyName, tursab);
     }
 
-    /** The agency's approved TÜRSAB number (shown on the tour page), null when none is approved. */
+    /** Departures a customer can buy now: the same rule for the list, the detail page and the hold. */
+    private List<TourDeparture> onSale(UUID tourId) {
+        Instant now = Instant.now(clock);
+        return departures.findSellable(tourId, today()).stream().filter(d -> onSale(d, now, salesClose)).toList();
+    }
+
+    /** OPEN or GUARANTEED and sales not closed yet (start minus the close time, like the bus). */
+    static boolean onSale(TourDeparture d, Instant now, java.time.Duration salesClose) {
+        return d.sellable() && startOf(d).minus(salesClose).isAfter(now);
+    }
+
+    /** The agency's TÜRSAB number when its certificate is APPROVED and not past valid_until, else null. */
     @Transactional(readOnly = true)
     public String tursabNumber(UUID orgId) {
+        return validTursab(documents, orgId, today());
+    }
+
+    static String validTursab(AgencyDocumentRepository documents, UUID orgId, LocalDate today) {
         return documents.findByOrganizationIdOrderByCreatedAtDesc(orgId).stream()
                 .filter(d -> d.type == AgencyDocument.Type.TURSAB_CERTIFICATE && d.status == AgencyDocument.Status.APPROVED)
+                .filter(d -> d.validUntil == null || !d.validUntil.isBefore(today))
                 .map(d -> d.documentNumber).findFirst().orElse(null);
     }
 
@@ -160,10 +184,28 @@ public class TourService {
         if (t.status != Tour.Status.DRAFT && t.status != Tour.Status.REJECTED) {
             throw new TourException(409, "TOUR_NOT_EDITABLE", "Only a draft or returned tour can be edited, withdraw it first");
         }
+        String before = essentials(t);
         apply(t, r);
+        if (!before.equals(essentials(t)) && hasSoldFuture(t.id)) {
+            // Paket Tur Sözleşmeleri Yönetmeliği m.10: an essential change lets the traveller step back; not on Waylo for now
+            throw new TourException(409, "TOUR_ESSENTIALS_LOCKED", "Satılmış gelecek kalkışı olan bir turda gün sayısı, kalkış "
+                    + "şehri, gezilen yerler ve fiyata dahil olanlar değiştirilemez: bu, satın alan müşteriler için sözleşmenin "
+                    + "esaslı bir değişikliği olur. Fiyat, fotoğraf ve açıklamaları değiştirebilirsiniz.");
+        }
         t.agencyName = organizationName(orgId);
         t.updatedAt = now();
         return managed(tours.save(t), true);
+    }
+
+    /** What the buyers bought (m.10): days, nights, departure city, places, what is included. */
+    private static String essentials(Tour t) {
+        return t.days + "|" + t.nights + "|" + t.departureCity + "|" + t.placesJson + "|" + t.includedJson;
+    }
+
+    private boolean hasSoldFuture(UUID tourId) {
+        Instant now = now();
+        return departures.findByTourIdOrderByStartDateAscStartTimeAsc(tourId).stream()
+                .anyMatch(d -> d.state != TourDeparture.State.CANCELLED && startOf(d).isAfter(now) && holds.soldPlaces(d.id) > 0);
     }
 
     @Transactional
@@ -230,11 +272,12 @@ public class TourService {
     public Departure updateDeparture(UUID userId, UUID orgId, UUID tourId, UUID departureId, DepartureRequest r) {
         requireTourManage(userId, orgId);
         ownedBy(orgId, tourId);
-        TourDeparture d = departureOf(tourId, departureId);
+        TourDeparture d = lockedDepartureOf(tourId, departureId);
         if (d.state == TourDeparture.State.CANCELLED) throw TourException.state("A cancelled departure cannot be changed");
         int sold = (int) holds.soldPlaces(d.id);
-        if (sold > 0 && (r.date() != null && !r.date().equals(d.startDate) || r.time() != null && !r.time().equals(d.startTime))) {
-            throw TourException.state("The date of a departure with sold places cannot change, cancel it instead");
+        // taken counts HELD places too: a customer paying right now must get the date he saw
+        if (d.taken > 0 && (r.date() != null && !r.date().equals(d.startDate) || r.time() != null && !r.time().equals(d.startTime))) {
+            throw TourException.state("The date of a departure with held or sold places cannot change, cancel it instead");
         }
         applyDeparture(d, r, d.taken);
         d.updatedAt = now();
@@ -246,7 +289,7 @@ public class TourService {
     public Departure setDepartureState(UUID userId, UUID orgId, UUID tourId, UUID departureId, String state) {
         requireTourManage(userId, orgId);
         ownedBy(orgId, tourId);
-        TourDeparture d = departureOf(tourId, departureId);
+        TourDeparture d = lockedDepartureOf(tourId, departureId);
         if (d.state == TourDeparture.State.CANCELLED) throw TourException.state("A cancelled departure cannot be reopened");
         TourDeparture.State s;
         try {
@@ -274,7 +317,8 @@ public class TourService {
                 String g = guardian == null ? null : guardian + " " + p.getOrDefault("guardianPhone", "");
                 rows.add(new TourDtos.ManifestRow(h.id, h.orderId, String.valueOf(p.get("name")),
                         ((Number) p.get("age")).intValue(), String.valueOf(p.get("identityMasked")), g == null ? null : g.trim(),
-                        h.status.name(), h.contactPhone));
+                        h.status.name(), h.contactPhone, str(p.get("identityType")), str(p.get("identityNumber")),
+                        str(p.get("nationality")), str(p.get("birthDate")), h.contactEmail));
             }
         }
         return rows;
@@ -304,7 +348,7 @@ public class TourService {
         Tour t = tours.findById(id).orElseThrow(TourException::notFound);
         if (t.status != Tour.Status.PENDING_REVIEW) throw TourException.state("Only a tour in review can be published");
         if (tursabNumber(t.organizationId) == null) {
-            throw new TourException(409, "AGENCY_NOT_VERIFIED", "The agency has no approved TÜRSAB document");
+            throw new TourException(409, "AGENCY_NOT_VERIFIED", "The agency has no approved, valid TÜRSAB document");
         }
         boolean photo = photos.findByTourIdOrderByPositionAsc(id).stream().anyMatch(ph -> ph.reviewStatus == TourPhoto.Review.APPROVED);
         if (!photo) throw new TourException(409, "PHOTO_NOT_APPROVED", "Approve at least one cover photo first");
@@ -312,7 +356,10 @@ public class TourService {
         t.rejectionReason = null;
         t.publishedAt = now();
         t.updatedAt = t.publishedAt;
-        return managed(tours.save(t), true);
+        Managed out = managed(tours.save(t), true);
+        new com.waylo.packagebookingservice.event.PartnerDecisionEvent(t.organizationId, "TOUR", t.title, "APPROVED",
+                null, "/partner/tour/" + t.id, false).writeTo(outbox);
+        return out;
     }
 
     /** PENDING_REVIEW or PUBLISHED -> REJECTED with a reason (5..500). */
@@ -328,7 +375,10 @@ public class TourService {
         t.status = Tour.Status.REJECTED;
         t.rejectionReason = r;
         t.updatedAt = now();
-        return managed(tours.save(t), true);
+        Managed out = managed(tours.save(t), true);
+        new com.waylo.packagebookingservice.event.PartnerDecisionEvent(t.organizationId, "TOUR", t.title, "RETURNED",
+                r, "/partner/tour/" + t.id, false).writeTo(outbox);
+        return out;
     }
 
     // ---- shared ----
@@ -337,6 +387,16 @@ public class TourService {
         Tour t = tours.findById(id).orElseThrow(TourException::notFound);
         if (!orgId.equals(t.organizationId)) throw TourException.notFound();
         return t;
+    }
+
+    private static String str(Object o) {
+        return o == null ? null : String.valueOf(o);
+    }
+
+    /** departureOf with the row lock (agency changes meet the GUARANTEE update and each other in order). */
+    TourDeparture lockedDepartureOf(UUID tourId, UUID departureId) {
+        return departures.lockById(departureId).filter(d -> d.tourId.equals(tourId))
+                .orElseThrow(() -> new TourException(404, "DEPARTURE_NOT_FOUND", "Departure not found"));
     }
 
     TourDeparture departureOf(UUID tourId, UUID departureId) {
@@ -381,7 +441,8 @@ public class TourService {
                 .map(p -> new TourDtos.Photo(p.id, p.position, p.reviewStatus.name(), p.rejectReason,
                         "/api/partner/organizations/" + t.organizationId + "/tours/" + t.id + "/photos/" + p.id)).toList() : List.of();
         List<Departure> deps = withChildren ? departures.findByTourIdOrderByStartDateAscStartTimeAsc(t.id).stream()
-                .map(d -> departure(d, (int) holds.soldPlaces(d.id))).toList() : List.of();
+                .map(d -> departure(d, (int) holds.soldPlaces(d.id), t.freeCancelDays,
+                        d.state == TourDeparture.State.CANCELLED ? (int) holds.countRefundsRunning(d.id) : 0)).toList() : List.of();
         return new Managed(t.id, t.organizationId, t.agencyName, t.status.name(), t.rejectionReason, t.title, t.summary,
                 t.description, t.departureCity, list(t.placesJson), t.days, t.nights, plan(t.planJson), list(t.includedJson),
                 list(t.excludedJson), t.meetingPoint, t.languages, toInt(t.minAge), toInt(t.maxAge), t.accessibilityNote,
@@ -390,8 +451,13 @@ public class TourService {
     }
 
     static Departure departure(TourDeparture d, int sold) {
+        return departure(d, sold, null, 0);
+    }
+
+    static Departure departure(TourDeparture d, int sold, Short freeCancelDays, int refundsRunning) {
+        int days = freeCancelDays == null || freeCancelDays < 1 || freeCancelDays > MAX_FREE_CANCEL_DAYS ? MAX_FREE_CANCEL_DAYS : freeCancelDays;
         return new Departure(d.id, d.startDate, d.startTime, d.capacity, d.free(), sold, d.priceAdult, d.priceChild,
-                d.minPeople, d.state.name(), d.cancelReason);
+                d.minPeople, d.state.name(), d.cancelReason, d.startDate.minusDays(days), refundsRunning);
     }
 
     static String publicPhotoUrl(UUID tourId, UUID photoId) {

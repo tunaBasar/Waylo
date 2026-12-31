@@ -47,13 +47,19 @@ public class CancellationPolicyResolver {
     }
 
     /**
-     * DECISIONS-3112 8.2 and Paket Tur Sözleşmeleri Yönetmeliği m.16: free until N days (1..30) before the departure
-     * time, then no refund. A missing or out of range N counts as 30, so a tour is never sold with less than the law.
+     * DECISIONS-3112 8.2 and Paket Tur Sözleşmeleri Yönetmeliği m.16 ("en az otuz gün önce", calendar days): free until
+     * the END of the Istanbul day that lies N days (1..30) before the departure date, then no refund. Hours before the
+     * departure time = (N - 1) * 24 + its hour (minutes dropped, in the customer's favour). Call after setPickupAt. A
+     * missing or out of range N counts as 30, so a tour is never sold with less than the law.
      */
     public void applyTour(OrderItem item, Integer freeDaysBefore) {
-        int days = freeDaysBefore == null || freeDaysBefore < 1 || freeDaysBefore > 30 ? 30 : freeDaysBefore;
         item.setCancellationPolicy("FREE_UNTIL");
-        item.setCancelFreeHoursBefore(days * 24);
+        item.setCancelFreeHoursBefore(tourFreeHours(freeDaysBefore, item.getPickupAt()));
+    }
+
+    static int tourFreeHours(Integer freeDaysBefore, java.time.LocalDateTime departure) {
+        int days = freeDaysBefore == null || freeDaysBefore < 1 || freeDaysBefore > 30 ? 30 : freeDaysBefore;
+        return (days - 1) * 24 + (departure == null ? 0 : departure.getHour());
     }
 
     /** Hotel: rate plan policy from the hold. A missing value (older hotel-service) falls back to FREE_CANCELLATION. */

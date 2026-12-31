@@ -29,6 +29,23 @@ public interface TourDepartureRepository extends JpaRepository<TourDeparture, UU
     @Query(value = GIVE_BACK, nativeQuery = true)
     int giveBack(@Param("id") UUID id, @Param("n") int places);
 
+    /**
+     * OPEN -> GUARANTEED once the confirmed places reach the minimum. One statement: an agency cancel or a stop of sales
+     * committed in between is never overwritten (TourDepartureStateRaceIntegrationTest).
+     */
+    String GUARANTEE = "UPDATE tour_departures d SET state = 'GUARANTEED', updated_at = now() WHERE d.id = :id AND d.state = 'OPEN'"
+            + " AND d.min_people IS NOT NULL AND (SELECT coalesce(sum(h.places), 0) FROM tour_holds h"
+            + " WHERE h.departure_id = d.id AND h.status = 'CONFIRMED') >= d.min_people";
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = GUARANTEE, nativeQuery = true)
+    int guarantee(@Param("id") UUID id);
+
+    /** Row lock for the agency's changes (edit, state, cancel), so they meet {@link #GUARANTEE} and the holds in order. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select d from TourDeparture d where d.id = :id")
+    java.util.Optional<TourDeparture> lockById(@Param("id") UUID id);
+
     List<TourDeparture> findByTourIdOrderByStartDateAscStartTimeAsc(UUID tourId);
 
     @Query("select d from TourDeparture d where d.tourId = :tourId and d.startDate >= :from"

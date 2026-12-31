@@ -35,6 +35,10 @@ class CancellationEvaluatorTest {
         assertThat(CancellationEvaluator.decide(CancellationPolicy.FREE_UNTIL, 720, NOW.plus(Duration.ofDays(29)), NOW)).isEqualTo(NO_REFUND);
         // an agency that grants more (7 days) still refunds 31 days before
         assertThat(CancellationEvaluator.decide(CancellationPolicy.FREE_UNTIL, 168, NOW.plus(Duration.ofDays(31)), NOW)).isEqualTo(FULL_REFUND);
+        // calendar days (package-booking applyTour: 29 * 24 + 8 for an 08:00 departure, Istanbul +03)
+        Instant start = Instant.parse("2027-06-10T05:00:00Z");
+        assertThat(CancellationEvaluator.decide(CancellationPolicy.FREE_UNTIL, 29 * 24 + 8, start, Instant.parse("2027-05-11T20:59:00Z"))).isEqualTo(FULL_REFUND);
+        assertThat(CancellationEvaluator.decide(CancellationPolicy.FREE_UNTIL, 29 * 24 + 8, start, Instant.parse("2027-05-11T21:01:00Z"))).isEqualTo(NO_REFUND);
     }
 
     @Test

@@ -18,10 +18,46 @@ public interface TourHoldRepository extends JpaRepository<TourHold, UUID> {
 
     List<TourHold> findByDepartureIdAndStatusIn(UUID departureId, Collection<TourHold.Status> statuses);
 
+    /** HELD -> CONFIRMED, only while the departure is not cancelled (a paid hold on a cancelled departure is refunded). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "UPDATE tour_holds SET status = 'CONFIRMED', updated_at = now() WHERE id = :id AND status = 'HELD'",
+    @Query(value = "UPDATE tour_holds h SET status = 'CONFIRMED', updated_at = now() WHERE h.id = :id AND h.status = 'HELD'"
+            + " AND EXISTS (SELECT 1 FROM tour_departures d WHERE d.id = h.departure_id AND d.state <> 'CANCELLED')",
             nativeQuery = true)
     int confirm(@Param("id") UUID id);
+
+    /** HELD -> RELEASED only: never takes a hold a payment has just confirmed. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE tour_holds SET status = 'RELEASED', updated_at = now() WHERE id = :id AND status = 'HELD'",
+            nativeQuery = true)
+    int releaseHeld(@Param("id") UUID id);
+
+    /** HELD and expired before the cutoff -> RELEASED (the sweep; an extended or confirmed hold stays). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE tour_holds SET status = 'RELEASED', updated_at = now() WHERE id = :id AND status = 'HELD'"
+            + " AND expires_at < :cutoff", nativeQuery = true)
+    int releaseExpired(@Param("id") UUID id, @Param("cutoff") Instant cutoff);
+
+    /** Paid holds of cancelled departures the refund job still has to refund and whose pause is over. */
+    @Query(value = "SELECT h.id FROM tour_holds h JOIN tour_departures d ON d.id = h.departure_id WHERE d.state = 'CANCELLED'"
+            + " AND h.status = 'CONFIRMED' AND h.refund_final_error IS NULL AND (h.refund_next_at IS NULL OR h.refund_next_at <= :now)"
+            + " ORDER BY h.refund_next_at NULLS FIRST LIMIT :limit", nativeQuery = true)
+    List<UUID> findRefundDue(@Param("now") Instant now, @Param("limit") int limit);
+
+    @Query(value = "SELECT count(*) FROM tour_holds WHERE departure_id = :departureId AND status = 'CONFIRMED'"
+            + " AND refund_final_error IS NULL", nativeQuery = true)
+    long countRefundsRunning(@Param("departureId") UUID departureId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE tour_holds SET refund_attempts = refund_attempts + 1, refund_next_at = :next WHERE id = :id", nativeQuery = true)
+    int refundRetryLater(@Param("id") UUID id, @Param("next") Instant next);
+
+    @Query(value = "SELECT refund_attempts FROM tour_holds WHERE id = :id", nativeQuery = true)
+    int refundAttempts(@Param("id") UUID id);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE tour_holds SET refund_attempts = refund_attempts + 1, refund_final_error = :error WHERE id = :id",
+            nativeQuery = true)
+    int refundFinal(@Param("id") UUID id, @Param("error") String error);
 
     /** HELD or CONFIRMED -> RELEASED; 1 means this call gave the places back. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

@@ -51,13 +51,16 @@ export default function AdminToursPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rejectDoc, setRejectDoc] = useState<AgencyDocument | null>(null);
+  const [approved, setApproved] = useState<AgencyDocument[] | null>(null);
   const [rejectTour, setRejectTour] = useState(false);
   const [preview, setPreview] = useState<AgencyDocument | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [d, t] = await Promise.all([adminTourApi.documents('PENDING'), adminTourApi.list('PENDING_REVIEW')]);
+      const [d, a, t] = await Promise.all([adminTourApi.documents('PENDING'), adminTourApi.documents('APPROVED'),
+        adminTourApi.list('PENDING_REVIEW')]);
       setDocs(d.data ?? []);
+      setApproved(a.data ?? []);
       setTours(t.data?.items ?? []);
     } catch (e) {
       setDocs([]); setTours([]);
@@ -106,6 +109,16 @@ export default function AdminToursPage() {
             </>
           )} />
       </Section>
+      <Section title="Onaylı acente belgeleri" description="İptal edilen veya geçerliliğini yitiren bir belgenin onayını geri alın. TÜRSAB belgesinin onayı geri alınınca acentenin turları hemen satıştan kalkar.">
+        <DataTable columns={docColumns} rows={approved ?? []} rowKey={d => d.id} loading={approved === null} caption="Onaylı acente belgeleri"
+          empty={<EmptyState bare icon="verified" title="Onaylı belge yok." />}
+          actions={d => (
+            <>
+              <Button type="button" variant="secondary" onClick={() => setPreview(d)}>Görüntüle</Button>
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejectDoc(d)}>Onayı geri al</Button>
+            </>
+          )} />
+      </Section>
       <Section title="İncelemedeki turlar">
         <DataTable columns={tourColumns} rows={tours ?? []} rowKey={t => t.id} loading={tours === null} caption="İncelemedeki turlar"
           empty={<EmptyState bare icon="tour" title="İncelemede tur yok." />}
@@ -133,7 +146,8 @@ export default function AdminToursPage() {
         </Section>
       )}
       {rejectDoc && (
-        <ReasonDialog title="Belgeyi reddet" text="Gerekçe acenteye gösterilir." confirmLabel="Reddet" busy={busy} min={5}
+        <ReasonDialog title={rejectDoc.status === 'APPROVED' ? 'Belgenin onayını geri al' : 'Belgeyi reddet'}
+          text="Gerekçe acenteye gösterilir." confirmLabel={rejectDoc.status === 'APPROVED' ? 'Onayı geri al' : 'Reddet'} busy={busy} min={5}
           onClose={() => setRejectDoc(null)} onConfirm={r => void run(() => adminTourApi.rejectDocument(rejectDoc.id, r)).then(() => setRejectDoc(null))} />
       )}
       {rejectTour && open && (

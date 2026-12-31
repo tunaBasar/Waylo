@@ -136,7 +136,7 @@ public class CarLicenceRefundService {
     }
 
     /** 30 s, 1 min, 2 min, ... at most 30 min: retried until it works. */
-    static Duration pause(int attempts) {
+    public static Duration pause(int attempts) {
         long s = 30L << Math.min(attempts, 10);
         return Duration.ofSeconds(Math.min(s, MAX_PAUSE.toSeconds()));
     }
@@ -145,7 +145,7 @@ public class CarLicenceRefundService {
      * Only a decision ends the work: 409 or 422 of another service, or our own BusinessRuleException. Every other answer
      * (400, 401, 403, 404 during a deploy or a key change, 5xx, timeouts) is a fault on our side and is retried.
      */
-    static boolean isFinal(Throwable e) {
+    public static boolean isFinal(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
             if (t instanceof feign.FeignException f && (f.status() == 409 || f.status() == 422)) return true;
             if (t instanceof com.waylo.packagebookingservice.exception.BusinessRuleException) return true;

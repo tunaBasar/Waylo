@@ -46,6 +46,21 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
     @Query(value = "SELECT CAST(id AS varchar) FROM order_items WHERE fulfillment_ref = :ref AND vertical = 'TOUR'", nativeQuery = true)
     List<String> findTourItemIdsByFulfillmentRef(@Param("ref") UUID ref);
 
+    /** DECISIONS-3112 8.4 review: scanned (REDEEMED) vouchers of the TOUR items of a departure's holds. */
+    @Query(value = "SELECT count(*) FROM vouchers v JOIN order_items i ON i.id = v.order_item_id WHERE i.vertical = 'TOUR'"
+            + " AND v.status = 'REDEEMED' AND i.fulfillment_ref IN (SELECT h.id FROM tour_holds h WHERE h.departure_id = :departureId)",
+            nativeQuery = true)
+    long countScannedTourVouchersOfDeparture(@Param("departureId") UUID departureId);
+
+    @Query(value = "SELECT count(*) FROM vouchers v JOIN order_items i ON i.id = v.order_item_id WHERE i.vertical = 'TOUR'"
+            + " AND v.status = 'REDEEMED' AND i.fulfillment_ref = :ref", nativeQuery = true)
+    long countScannedTourVouchersOfHold(@Param("ref") UUID ref);
+
+    /** TOUR items of a hold that have no cancel outcome yet (0 = every item refunded or otherwise settled). */
+    @Query(value = "SELECT count(*) FROM order_items WHERE fulfillment_ref = :ref AND vertical = 'TOUR' AND cancel_outcome IS NULL",
+            nativeQuery = true)
+    long countUnsettledTourItems(@Param("ref") UUID ref);
+
 
     List<OrderItem> findByOrderId(UUID orderId);
 

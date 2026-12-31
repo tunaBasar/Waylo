@@ -1044,6 +1044,7 @@ public class OrderServiceImpl implements OrderService {
                             item.setTourId(hold.tourId());
                             item.setTourAgencyName(hold.agencyName());
                             item.setTourTursabNumber(hold.tursabNumber());
+                            item.setTourMeetingPoint(hold.meetingPoint());
                             policyResolver.applyTour(item, hold.freeCancelDays());
                         });
             }
@@ -2148,8 +2149,18 @@ public class OrderServiceImpl implements OrderService {
                 item.getVertical() == OrderItemVertical.HOTEL ? item.getHotelId() : null,
                 item.getVertical() == OrderItemVertical.CAR ? item.getProductRef() : null,
                 item.getVertical() == OrderItemVertical.CAR ? item.getReturnBranchId() : null,
-                item.getTourId(), item.getTourAgencyName(), item.getTourTursabNumber()
+                item.getTourId(), item.getTourAgencyName(), item.getTourTursabNumber(),
+                item.getVertical() == OrderItemVertical.TOUR ? tourTravellers(item) : null, item.getTourMeetingPoint()
         );
+    }
+
+    private static tools.jackson.databind.JsonNode tourTravellers(OrderItem item) {
+        if (item.getTourPassengersJson() == null || item.getTourPassengersJson().isBlank()) return null;
+        try {
+            return PASSENGERS_MAPPER.readTree(item.getTourPassengersJson());
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** D93, same text as pricing-service TaxService.INTERNATIONAL_NOTE. */

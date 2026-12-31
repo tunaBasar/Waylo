@@ -126,6 +126,8 @@ public class OrderItem {
     @Column(name = "tour_id") private UUID tourId;
     @Column(name = "tour_agency_name", length = 120) private String tourAgencyName;
     @Column(name = "tour_tursab_number", length = 100) private String tourTursabNumber;
+    /** V40: the tour's meeting point at the sale. */
+    @Column(name = "tour_meeting_point", length = 300) private String tourMeetingPoint;
     @Column(name = "conditions_of_carriage_url", length = 500) private String conditionsOfCarriageUrl;
     /** fox 08.12: PENDING while a DUFFEL ticket's outcome is unknown, then TICKETED or FAILED; null otherwise. */
     @Column(name = "ticketing_status", length = 20) private String ticketingStatus;
@@ -276,6 +278,8 @@ public class OrderItem {
     public void setTourAgencyName(String v) { this.tourAgencyName = v; }
     public String getTourTursabNumber() { return tourTursabNumber; }
     public void setTourTursabNumber(String v) { this.tourTursabNumber = v; }
+    public String getTourMeetingPoint() { return tourMeetingPoint; }
+    public void setTourMeetingPoint(String v) { this.tourMeetingPoint = v; }
     public String getConditionsOfCarriageUrl() { return conditionsOfCarriageUrl; }
     public void setConditionsOfCarriageUrl(String v) { this.conditionsOfCarriageUrl = v; }
     public String getTicketingStatus() { return ticketingStatus; }

@@ -62,7 +62,7 @@ public class OrganizationService {
         if ((req.businessType() == com.waylo.authservice.domain.BusinessType.BUS
                 || req.businessType() == com.waylo.authservice.domain.BusinessType.TRAVEL_AGENCY)
                 && req.legalType() != com.waylo.authservice.domain.LegalType.COMPANY) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Bus partners must be companies");
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, companyOnly(req.businessType()));
         }
         Organization organization = new Organization(req.name().trim(), req.businessType(), req.legalType());
         organization.setContact(trimOrNull(req.contactName()), trimOrNull(req.contactTitle()), trimOrNull(req.contactPhone()));
@@ -89,7 +89,7 @@ public class OrganizationService {
         }
         if ((org.getBusinessType() == BusinessType.BUS || org.getBusinessType() == BusinessType.TRAVEL_AGENCY)
                 && req.legalType() != LegalType.COMPANY) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Bus partners must be companies");
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, companyOnly(org.getBusinessType()));
         }
         org.setName(req.name());
         org.setLegalType(req.legalType());
@@ -152,5 +152,9 @@ public class OrganizationService {
                     org.getContactName(), org.getContactTitle(), org.getContactPhone(), org.getSubmittedAt(),
                     org.getStatusReason());
         }).toList();
+    }
+
+    private static String companyOnly(BusinessType type) {
+        return type == BusinessType.TRAVEL_AGENCY ? "Travel agencies must be companies" : "Bus partners must be companies";
     }
 }

@@ -72,8 +72,31 @@ public record OrderItemResponse(
         /** DECISIONS-3112 8 (V39): TOUR items only, snapshot at the sale: the tour, the agency's name and TÜRSAB number. */
         UUID tourId,
         String agencyName,
-        String tursabNumber
+        String tursabNumber,
+        /** TOUR (V38): travellers [{name, type ADULT|CHILD}], no identity. V40: meeting point snapshot, may be null. */
+        JsonNode tourTravellers,
+        String tourMeetingPoint
 ) {
+    /** Before the tour travellers and meeting point (V40). */
+    public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
+                             UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
+                             String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
+                             FlightItemDetails flight, BigDecimal grossAmount, BigDecimal discountAmount, String discountFundedBy,
+                             BigDecimal netAmount, BigDecimal taxAmount, String promoCode, String cancellationPolicy,
+                             Integer cancelFreeHoursBefore, String cancelOutcome, BigDecimal refundAmount,
+                             Instant freeCancellationUntil, Integer adults, Integer childrenCount, String guestFirstName,
+                             String guestLastName, JsonNode taxLines, String openTicketCode, BigDecimal serviceFeeAmount,
+                             Integer loyaltyPoints, boolean international, String taxNote, String ticketingStatus,
+                             String ticketingMessage, boolean testMode, LocalDate checkIn, LocalDate checkOut, UUID hotelId,
+                             UUID pickupBranchId, UUID returnBranchId, UUID tourId, String agencyName, String tursabNumber) {
+        this(id, orderId, vertical, supplierOrganizationId, productRef, fulfillmentRef, description, unitAmount, quantity,
+                subtotal, currency, createdAt, pickupAt, returnAt, flight, grossAmount, discountAmount, discountFundedBy,
+                netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
+                freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
+                serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode,
+                checkIn, checkOut, hotelId, pickupBranchId, returnBranchId, tourId, agencyName, tursabNumber, null, null);
+    }
+
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
                              String currency, Instant createdAt, LocalDateTime pickupAt, LocalDateTime returnAt,
@@ -90,7 +113,7 @@ public record OrderItemResponse(
                 netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
                 freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
                 serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode,
-                checkIn, checkOut, hotelId, pickupBranchId, returnBranchId, null, null, null);
+                checkIn, checkOut, hotelId, pickupBranchId, returnBranchId, null, null, null, null, null);
     }
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,
                              UUID fulfillmentRef, String description, BigDecimal unitAmount, int quantity, BigDecimal subtotal,
@@ -107,7 +130,7 @@ public record OrderItemResponse(
                 netAmount, taxAmount, promoCode, cancellationPolicy, cancelFreeHoursBefore, cancelOutcome, refundAmount,
                 freeCancellationUntil, adults, childrenCount, guestFirstName, guestLastName, taxLines, openTicketCode,
                 serviceFeeAmount, loyaltyPoints, international, taxNote, ticketingStatus, ticketingMessage, testMode,
-                null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
     }
 
     public OrderItemResponse(UUID id, UUID orderId, OrderItemVertical vertical, UUID supplierOrganizationId, UUID productRef,

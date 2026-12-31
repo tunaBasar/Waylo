@@ -12,6 +12,7 @@ import { Button, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { FileDrop } from '@/components/FileDrop';
 import { usePartner } from '@/lib/partner-context';
+import { ApiError } from '@/lib/api';
 import {
   DEPARTURE_STATE_LABEL, PHOTO_REVIEW_LABEL, TOUR_STATUS_LABEL, TOUR_STATUS_TONE, departureText, formatTry, lines,
   partnerTourApi, tourErrorText, validateTour,
@@ -61,6 +62,13 @@ function toRequest(f: Form): TourRequest {
   };
 }
 
+/** Partner answers whose Turkish text comes from the server (scanned tickets, m.10 essential change), else tourErrorText. */
+const SERVER_TEXT_CODES = new Set(['TOUR_VOUCHER_SCANNED', 'TOUR_ESSENTIALS_LOCKED']);
+function partnerErrorText(e: unknown, fallback: string): string {
+  if (e instanceof ApiError && e.code && SERVER_TEXT_CODES.has(e.code) && e.message) return e.message;
+  return tourErrorText(e, fallback);
+}
+
 function PhotoThumb({ orgId, tourId, photo, editable, onDelete }: {
   orgId: string; tourId: string; photo: TourPhoto; editable: boolean; onDelete: () => void;
 }) {
@@ -96,7 +104,7 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
-    try { await fn(); await onChanged(); } catch (e) { setError(tourErrorText(e, 'İşlem tamamlanamadı.')); } finally { setBusy(false); }
+    try { await fn(); await onChanged(); } catch (e) { setError(partnerErrorText(e, 'İşlem tamamlanamadı.')); } finally { setBusy(false); }
   }
 
   return (
@@ -113,6 +121,11 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
         {d.priceAdult ? `, yetişkin ${formatTry(d.priceAdult)}` : ''}
       </p>
       {d.cancelReason && <p className="text-sm text-error">İptal gerekçesi: {d.cancelReason}</p>}
+      {cancelled && (d as TourDeparture & { refundsRunning?: number }).refundsRunning ? (
+        <p className="text-sm text-on-surface-variant">
+          {(d as TourDeparture & { refundsRunning?: number }).refundsRunning} müşterinin iadesi sürüyor. Waylo iadeyi otomatik olarak yeniden dener, bir şey yapmanız gerekmez.
+        </p>
+      ) : null}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Link href={`/partner/tour/${tour.id}/departures/${d.id}`}
@@ -128,7 +141,7 @@ function DepartureRow({ orgId, tour, d, onChanged }: { orgId: string; tour: Mana
       {cancelling && (
         <div className="space-y-2 rounded-xl bg-error-container/40 p-3">
           <p className="text-sm text-on-surface">
-            Bu kalkışı satın alan her müşteriye ödediği tutarın tamamı iade edilir ve müşterilere e-posta gider. Bu işlem geri alınamaz.
+            Bu kalkışı satın alan her müşteriye ödediği tutarın tamamı iade edilir ve müşterilere e-posta gider. Bu işlem geri alınamaz. Okutulmuş bileti olan bir kalkışı iptal etmek için Waylo&apos;ya yazın.
           </p>
           <Field label="İptal gerekçesi" hint="5 ile 500 karakter. Gerekçe müşterilere gösterilir, örneğin yetersiz katılım.">
             <textarea className={inputClass} rows={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
@@ -239,7 +252,7 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
       if (!tour) router.replace(`/partner/tour/${saved.id}`);
       else { setTour(saved); setForm(fromTour(saved)); }
     } catch (err) {
-      setError(tourErrorText(err, 'Tur kaydedilemedi.'));
+      setError(partnerErrorText(err, 'Tur kaydedilemedi.'));
     } finally {
       setBusy(false);
     }

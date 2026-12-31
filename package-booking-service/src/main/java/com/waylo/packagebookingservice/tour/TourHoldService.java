@@ -40,9 +40,17 @@ public class TourHoldService {
     private final TourHoldRepository holds;
     private final AgencyDocumentRepository documents;
     private final Clock clock;
+    /** Sales close this long before the start, the same setting as the bus (waylo.bus.sales-close-minutes). */
+    private final Duration salesClose;
+    /** The sweep runs outside a proxy call, so it opens its own transaction per hold. */
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
     public TourHoldService(TourRepository tours, TourDepartureRepository departures, TourHoldRepository holds,
-                           AgencyDocumentRepository documents, Clock clock) {
+                           AgencyDocumentRepository documents, Clock clock,
+                           org.springframework.transaction.PlatformTransactionManager txManager,
+                           @org.springframework.beans.factory.annotation.Value("${waylo.bus.sales-close-minutes:30}") long salesCloseMinutes) {
+        this.salesClose = Duration.ofMinutes(salesCloseMinutes);
+        this.tx = new org.springframework.transaction.support.TransactionTemplate(txManager);
         this.tours = tours;
         this.departures = departures;
         this.holds = holds;
@@ -57,9 +65,14 @@ public class TourHoldService {
     public record Held(UUID holdId, UUID organizationId, UUID tourId, UUID departureId, BigDecimal total, String currency,
                        LocalDateTime startAt, LocalDateTime endAt, Instant expiresAt, String description,
                        Integer freeCancelDays, int adults, int children, String mailPassengersJson, String agencyName,
-                       String tursabNumber) { }
+                       String tursabNumber, String meetingPoint) { }
 
-    @Transactional
+    /*
+     * Every method joins the caller's transaction (order create, checkout extend, markPaid). A TourException is a business
+     * answer the caller handles (a package refunds just the tour), so it must not mark that transaction rollback-only:
+     * noRollbackFor. Nothing is written before the checks that throw. TourHoldTransactionIntegrationTest proves it.
+     */
+    @Transactional(noRollbackFor = TourException.class)
     public Held hold(HoldRequest r) {
         TourHold existing = holds.findByIdempotencyKey(r.idempotencyKey()).orElse(null);
         if (existing != null) return held(existing);
@@ -67,7 +80,8 @@ public class TourHoldService {
                 .orElseThrow(() -> new TourException(404, "DEPARTURE_NOT_FOUND", "Departure not found"));
         Tour t = tours.findById(d.tourId).orElseThrow(TourException::notFound);
         Instant now = Instant.now(clock);
-        if (t.status != Tour.Status.PUBLISHED || !d.sellable() || !TourService.startOf(d).isAfter(now)) {
+        if (t.status != Tour.Status.PUBLISHED || !TourService.onSale(d, now, salesClose)
+                || TourService.validTursab(documents, t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL))) == null) {
             throw new TourException(409, "DEPARTURE_NOT_ON_SALE", "This departure is not on sale");
         }
         LocalDate today = LocalDate.now(clock.withZone(TourService.ISTANBUL));
@@ -105,15 +119,18 @@ public class TourHoldService {
     }
 
     /** 409 TOUR_HOLD_GONE when the hold is no longer HELD or already expired (the cart says "add it again"). */
-    @Transactional
+    @Transactional(noRollbackFor = TourException.class)
     public void extend(UUID holdId, Instant until) {
         if (holds.extend(holdId, until) != 1) {
             throw new TourException(409, "TOUR_HOLD_GONE", "The tour hold expired or was released");
         }
     }
 
-    /** Gives the places back once. Repeats, unknown ids and released holds change nothing. */
-    @Transactional
+    /**
+     * Gives the places back once, HELD or CONFIRMED. Only for callers that already settled the item (order expired or
+     * cancelled, item refunded). Repeats, unknown ids and released holds change nothing.
+     */
+    @Transactional(noRollbackFor = TourException.class)
     public boolean release(UUID holdId) {
         TourHold h = holds.findById(holdId).orElse(null);
         if (h == null) return false;
@@ -122,33 +139,39 @@ public class TourHoldService {
         return true;
     }
 
+    /** HELD -> RELEASED only (unpaid). False when a payment confirmed it first: then it is a paid hold. */
+    @Transactional(noRollbackFor = TourException.class)
+    public boolean releaseHeld(UUID holdId) {
+        TourHold h = holds.findById(holdId).orElse(null);
+        if (h == null || holds.releaseHeld(holdId) != 1) return false;
+        departures.giveBack(h.departureId, h.places);
+        return true;
+    }
+
     /**
-     * After payment. A RELEASED hold (swept, departure cancelled) is 409 TOUR_HOLD_GONE: the order refunds the item. When
-     * the confirmed places reach the departure's minimum an OPEN departure becomes GUARANTEED.
+     * After payment. A RELEASED hold (swept, departure cancelled) is 422 TOUR_HOLD_GONE, a business answer for
+     * payment-service (its OrderFeignConfig voids the payment on 422; a 409 would be retried as an outage); in a package the
+     * order refunds just this item. When the confirmed places reach the minimum an OPEN departure becomes GUARANTEED, in
+     * one conditional UPDATE.
      */
-    @Transactional
+    @Transactional(noRollbackFor = TourException.class)
     public void confirm(UUID holdId) {
         TourHold h = holds.findById(holdId)
-                .orElseThrow(() -> new TourException(409, "TOUR_HOLD_GONE", "The tour hold does not exist"));
+                .orElseThrow(() -> new TourException(422, "TOUR_HOLD_GONE", "The tour hold does not exist"));
         if (h.status == TourHold.Status.CONFIRMED) return;
         if (holds.confirm(holdId) != 1) {
-            throw new TourException(409, "TOUR_HOLD_GONE", "The tour hold was released before payment");
+            throw new TourException(422, "TOUR_HOLD_GONE", "The tour hold was released or its departure cancelled before payment");
         }
-        TourDeparture d = departures.findById(h.departureId).orElse(null);
-        if (d != null && d.state == TourDeparture.State.OPEN && d.minPeople != null
-                && holds.soldPlaces(d.id) >= d.minPeople) {
-            d.state = TourDeparture.State.GUARANTEED;
-            d.updatedAt = Instant.now(clock);
-            departures.save(d);
-        }
+        departures.guarantee(h.departureId);
     }
 
     @Scheduled(fixedDelayString = "${waylo.tour.hold-sweep-interval-ms:60000}", initialDelay = 45000)
     public void sweep() {
         try {
-            for (UUID id : holds.findExpiredHeld(Instant.now(clock).minus(SWEEP_GRACE))) {
+            Instant cutoff = Instant.now(clock).minus(SWEEP_GRACE);
+            for (UUID id : holds.findExpiredHeld(cutoff)) {
                 try {
-                    if (release(id)) log.info("Tour hold {} expired, places given back", id);
+                    if (Boolean.TRUE.equals(tx.execute(st -> releaseExpired(id, cutoff)))) log.info("Tour hold {} expired, places given back", id);
                 } catch (RuntimeException e) {
                     log.warn("Tour hold {} sweep failed, will retry: {}", id, e.getMessage());
                 }
@@ -158,6 +181,15 @@ public class TourHoldService {
         }
     }
 
+    /** The sweep's release: still HELD and still expired at the moment of the update. */
+    @Transactional(noRollbackFor = TourException.class)
+    public boolean releaseExpired(UUID holdId, Instant cutoff) {
+        TourHold h = holds.findById(holdId).orElse(null);
+        if (h == null || holds.releaseExpired(holdId, cutoff) != 1) return false;
+        departures.giveBack(h.departureId, h.places);
+        return true;
+    }
+
     Held held(TourHold h) {
         TourDeparture d = departures.findById(h.departureId).orElseThrow();
         Tour t = tours.findById(h.tourId).orElseThrow();
@@ -165,13 +197,9 @@ public class TourHoldService {
         LocalDateTime end = d.startDate.plusDays(Math.max(t.days - 1, 0)).atTime(23, 59);
         return new Held(h.id, h.organizationId, h.tourId, h.departureId, h.totalAmount, h.currency, start, end,
                 h.expiresAt, description(t, d, h), t.freeCancelDays == null ? null : t.freeCancelDays.intValue(),
-                h.adults, h.children, mailPassengersJson(passengers(h.passengersJson)), t.agencyName, tursabNumber(t.organizationId));
-    }
-
-    private String tursabNumber(UUID orgId) {
-        return documents.findByOrganizationIdOrderByCreatedAtDesc(orgId).stream()
-                .filter(d -> d.type == AgencyDocument.Type.TURSAB_CERTIFICATE && d.status == AgencyDocument.Status.APPROVED)
-                .map(d -> d.documentNumber).findFirst().orElse(null);
+                h.adults, h.children, mailPassengersJson(passengers(h.passengersJson)), t.agencyName,
+                TourService.validTursab(documents, t.organizationId, LocalDate.now(clock.withZone(TourService.ISTANBUL))),
+                t.meetingPoint);
     }
 
     static String description(Tour t, TourDeparture d, TourHold h) {

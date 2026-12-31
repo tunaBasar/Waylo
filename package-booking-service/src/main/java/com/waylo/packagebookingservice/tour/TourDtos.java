@@ -25,7 +25,14 @@ public final class TourDtos {
 
     public record Departure(UUID id, LocalDate date, LocalTime time, int capacity, int free, int sold,
                             BigDecimal priceAdult, BigDecimal priceChild, Integer minPeople, String state,
-                            String cancelReason) { }
+                            String cancelReason, LocalDate freeCancelUntil, int refundsRunning) {
+        /** freeCancelUntil: last day of free cancellation (Istanbul, end of that day). refundsRunning: paid holds of a
+         * CANCELLED departure the refund job still works on. */
+        public Departure(UUID id, LocalDate date, LocalTime time, int capacity, int free, int sold, BigDecimal priceAdult,
+                         BigDecimal priceChild, Integer minPeople, String state, String cancelReason) {
+            this(id, date, time, capacity, free, sold, priceAdult, priceChild, minPeople, state, cancelReason, null, 0);
+        }
+    }
 
     public record DepartureRequest(LocalDate date, LocalTime time, Integer capacity, BigDecimal priceAdult,
                                    BigDecimal priceChild, Integer minPeople) { }
@@ -67,6 +74,11 @@ public final class TourDtos {
                            String status, String rejectReason, String fileName, Instant createdAt) { }
 
     /** One traveller on the agency's departure list (identity masked, age, guardian). */
+    /**
+     * Like the bus manifest (BUS-COMPLIANCE 7): the agency sees the full identity of paid travellers, it needs it for the
+     * compulsory insurance. identity = masked (older screens); identityNumber full. Never logged.
+     */
     public record ManifestRow(UUID holdId, UUID orderId, String name, int age, String identity, String guardian,
-                              String status, String contactPhone) { }
+                              String status, String contactPhone, String identityType, String identityNumber,
+                              String nationality, String birthDate, String contactEmail) { }
 }

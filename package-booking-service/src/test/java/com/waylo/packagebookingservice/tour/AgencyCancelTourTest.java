@@ -156,7 +156,7 @@ class AgencyCancelTourTest {
         ArgumentCaptor<PaymentEscrowClient.PolicyDto> policy = ArgumentCaptor.forClass(PaymentEscrowClient.PolicyDto.class);
         verify(escrow).cancel(eq(tour.getId()), policy.capture());
         assertThat(policy.getValue().policy()).isEqualTo("FREE_UNTIL");
-        assertThat(policy.getValue().freeHoursBefore()).isEqualTo(720);
+        assertThat(policy.getValue().freeHoursBefore()).isEqualTo(29 * 24 + tour.getPickupAt().getHour());
         verify(tourHolds).release(hold);
     }
 
@@ -172,7 +172,7 @@ class AgencyCancelTourTest {
         var q = service.itemCancel(owner, orderId, tour.getId());
         ArgumentCaptor<PaymentEscrowClient.PolicyDto> policy = ArgumentCaptor.forClass(PaymentEscrowClient.PolicyDto.class);
         verify(escrow).cancel(eq(tour.getId()), policy.capture());
-        // the deadline the escrow evaluates: departure - 720 h, which is still ahead 31 days before (CancellationEvaluator)
+        // the deadline the escrow evaluates: departure - (29 days + hour), which is still ahead 31 days before (CancellationEvaluator)
         assertThat(policy.getValue().policy()).isEqualTo("FREE_UNTIL");
         assertThat(policy.getValue().serviceStartAt().minus(java.time.Duration.ofHours(policy.getValue().freeHoursBefore())))
                 .isAfter(java.time.Instant.now());
