@@ -40,7 +40,7 @@ export function MoneySectionView({ pricing }: { pricing: PublicPricing | null })
           Komisyon oranı işletme türüne göre belirlenir. Güncel oranları şu anda gösteremiyoruz, öğrenmek için <Link href="/support?topic=BUSINESS" className="font-semibold text-primary underline">Waylo&apos;ya yazın</Link>.
         </p>
       )}
-      <h3 className="mt-10 font-display text-2xl text-on-surface">Para ne zaman açılır?</h3>
+      <h3 className="mt-10 font-display text-2xl text-on-surface">Para ne zaman aktarılır?</h3>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-on-surface">
         {openingRows(pricing).map(o => <li key={o.key}><span className="font-semibold">{o.label}:</span> {o.opens}.</li>)}
       </ul>

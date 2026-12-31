@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function BusinessLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-on-surface">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 sm:px-10">
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 sm:px-10">
         <Link href="/isletme" className="flex items-baseline gap-3">
           <span className="font-display text-3xl font-bold text-primary">Waylo</span>
           <span className="border-l border-outline-variant pl-3 text-sm font-semibold text-on-surface-variant">İşletmeler için</span>
@@ -21,8 +21,10 @@ export default function BusinessLayout({ children }: { children: React.ReactNode
         </nav>
       </header>
       {children}
-      <footer className="border-t border-outline-variant px-5 py-6 text-sm text-on-surface-variant sm:px-10">
-        <Link href="/" className="hover:text-on-surface">Waylo ana sayfa</Link>
+      <footer className="border-t border-outline-variant">
+        <div className="mx-auto max-w-5xl px-5 py-6 text-sm text-on-surface-variant sm:px-10">
+          <Link href="/" className="hover:text-on-surface">Waylo ana sayfa</Link>
+        </div>
       </footer>
     </div>
   );

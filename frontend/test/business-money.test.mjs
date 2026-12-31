@@ -28,7 +28,7 @@ test('no answer from the payment service: no numbers, the explanation stays', ()
 
 test('opening sentences follow one pattern and the note names the stopaj', () => {
   const t = m.openingRows(pricing([{ vertical: 'TOUR', rate: 0.1 }])).map(r => r.opens);
-  assert.deepEqual(t, ['Girişte misafirin QR kodu okutulduğunda', 'Binişte yolcunun QR kodu okutulduğunda', 'İşletme aracın iadesini onayladığında', 'Kalkışta katılımcının QR kodu okutulduğunda']);
+  assert.deepEqual(t, ['Girişte misafirin QR kodu okutulduğunda', 'Binişte yolcunun QR kodu okutulduğunda', 'İşletme aracın iadesini onayladığında', 'Kalkış gününde yolcunun bileti okutulduğunda']);
   assert.equal(m.EXAMPLE_NOTE, 'Örnekler yalnızca komisyonu gösterir. Muafiyetiniz yoksa yasal stopaj ayrıca kesilir.');
 });
 

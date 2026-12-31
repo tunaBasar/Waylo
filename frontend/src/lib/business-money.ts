@@ -17,7 +17,7 @@ export const MONEY_ROWS: RowInfo[] = [
   { key: 'HOTEL', label: 'Otel', opens: 'Girişte misafirin QR kodu okutulduğunda' },
   { key: 'BUS', label: 'Otobüs firması', opens: 'Binişte yolcunun QR kodu okutulduğunda' },
   { key: 'CAR', label: 'Araç kiralama', opens: 'İşletme aracın iadesini onayladığında' },
-  { key: 'TOUR', label: 'Tur', opens: 'Kalkışta katılımcının QR kodu okutulduğunda' },
+  { key: 'TOUR', label: 'Seyahat acentesi', opens: 'Kalkış gününde yolcunun bileti okutulduğunda' },
 ];
 
 export const EXAMPLE_NOTE = 'Örnekler yalnızca komisyonu gösterir. Muafiyetiniz yoksa yasal stopaj ayrıca kesilir.';
