@@ -71,7 +71,7 @@ const COMPANY_LINES = [
 ];
 
 const NO_WITHDRAWAL_DATED = 'Konaklama, araç kiralama ve belirli bir tarihte ya da dönemde yapılması gereken boş zaman hizmetlerinde 14 günlük cayma hakkı yoktur (Mesafeli Sözleşmeler Yönetmeliği m.15/1-g). İptal ve iade, ödemeden önce gösterilen iptal koşuluna göre yapılır.';
-const NO_WITHDRAWAL_TRANSPORT = 'Uçak ve otobüs gibi yolcu taşıma hizmetleri cayma hakkı hükümlerinin dışındadır (Mesafeli Sözleşmeler Yönetmeliği m.2/2-h), 14 günlük cayma hakkı yoktur. İptal ve iade, taşıyıcının kuralına ve ödemeden önce gösterilen iptal koşuluna göre yapılır.';
+const NO_WITHDRAWAL_TRANSPORT = 'Uçak ve otobüs gibi yolcu taşıma hizmetlerine Mesafeli Sözleşmeler Yönetmeliği uygulanmaz (m.2/2-h). Yalnız hizmetin temel niteliklerini, satıcı ve aracı bilgisini ve vergiler dahil toplam fiyatı bildirme yükümlülüğü ile ilave ödemeler için açık onay kuralı (m.19) geçerlidir. Bu nedenle 14 günlük cayma hakkı yoktur. İptal ve iade, taşıyıcının kuralına ve ödemeden önce gösterilen iptal koşuluna göre yapılır.';
 
 /** Why there is no 14 day withdrawal right for this item. */
 export function noWithdrawalText(vertical: string): string {
@@ -79,7 +79,7 @@ export function noWithdrawalText(vertical: string): string {
   return vertical === 'FLIGHT' || vertical === 'BUS' ? NO_WITHDRAWAL_TRANSPORT : NO_WITHDRAWAL_DATED;
 }
 
-const NO_WITHDRAWAL_TOUR = 'Paket turlar Mesafeli Sözleşmeler Yönetmeliği kapsamı dışındadır (m.2/2-f), 14 günlük cayma hakkı yoktur. Paket Tur Sözleşmeleri Yönetmeliği uygulanır: turdan önce sözleşmeyi feshedebilir veya yerinize başkasını gönderebilirsiniz (m.15, m.16), kesinti turun iptal koşuluna göre yapılır.';
+const NO_WITHDRAWAL_TOUR = 'Paket turlar Mesafeli Sözleşmeler Yönetmeliği kapsamı dışındadır (m.2/2-f), 14 günlük cayma hakkı yoktur. Paket Tur Sözleşmeleri Yönetmeliği uygulanır: turdan önce sözleşmeyi feshedebilir veya yerinize başkasını gönderebilirsiniz (m.15, m.16). Turun başlamasından en az 30 gün önceki fesihte yasal vergi ve harçlar dışında kesinti yapılmaz, daha geç fesihte yalnız turun iptal koşulunda yazan kesinti yapılabilir.';
 
 const CAR_CANCEL_TEXT = 'Araç kiralamada Waylo\'nun kuralı geçerlidir: teslim saatinden 24 saat öncesine kadar ücretsiz iptal, sonrasında iade yapılmaz, araç teslim alındıktan sonra iptal yapılamaz. Ehliyetiniz incelemedeyken verdiğiniz siparişte ehliyet süresinde onaylanmazsa araç ücretsiz iptal edilir ve tutarın tamamı iade edilir.';
 const FLIGHT_CANCEL_TEXT = 'Uçuşlar iki türdür. Waylo\'nun kendi uçuşlarında kalkıştan 24 saat öncesine kadar ücretsiz iptal yapılır, online check-in yapıldıktan sonra iptal yapılamaz. Duffel üzerinden alınan havayolu biletlerinde havayolunun ücret kuralları geçerlidir. Waylo hizmet bedeli müşterinin iptalinde iade edilmez, havayolu veya Waylo uçuşu iptal ederse iade edilir.';
@@ -347,7 +347,8 @@ export const LEGAL_PAGES: LegalPage[] = [
         body: [
           'Sözleşmeden önce turun sayfasında ve siparişte şunlar gösterilir: acentenin adı ve TÜRSAB belge numarası, turun başlangıç ve bitiş tarihi, buluşma noktası, gün gün program, fiyata dahil olan ve olmayan hizmetler, yetişkin ve çocuk sayısı, vergiler dahil toplam fiyat ve iptal koşulu.',
           TOUR_INSURANCE_TEXT,
-          'Vize, pasaport ve sağlık şartlarını acente bildirir.',
+          'Turun özelliğine göre pasaport, vize, yaş ve sağlık şartlarını acente bildirir.',
+          'Bu bilgiler acente için bağlayıcıdır. Sözleşme kurulduktan sonra ancak sizin ve acentenin açık mutabakatıyla değiştirilebilir.',
         ],
       },
       {
@@ -361,28 +362,37 @@ export const LEGAL_PAGES: LegalPage[] = [
       {
         title: 'Fiyat ve değişiklikler (Yönetmelik m.9, m.10)',
         body: [
-          'Fiyat, ödeme ekranında yazan vergiler dahil tutardır. Sözleşmede açıkça yazmıyorsa fiyat sonradan artırılmaz. Fiyat değişikliği ancak Yönetmelik m.9\'daki sebeplerle ve kalkıştan en az 20 gün önce bildirilerek yapılabilir.',
-          'Acente turun esaslı unsurlarını değiştirirse size hemen bildirir. Değişikliği kabul edebilir ya da sözleşmeyi bedelsiz feshedebilirsiniz.',
+          'Fiyat, ödeme ekranında yazan vergiler dahil tutardır.',
+          'Fiyat ancak şu şartların hepsi varsa değiştirilebilir: fiyatın değişebileceği sözleşmede açıkça yazar, değişikliğin gerekçesi ve hesabı hareket tarihinden en az 20 gün önce size yazılı olarak veya kalıcı veri saklayıcısıyla bildirilir ve değişiklik sözleşme bedelinin yüzde beşini geçmez. Sebep yalnız şunlardan biri olabilir: bedeli döviz olarak belirlenen yurt dışı turlarda döviz kurundaki olağandışı değişiklik, yakıt giderlerindeki olağandışı değişiklik, liman ve havaalanı gibi yerlerde alınan vergi, resim ve harçlardaki değişiklik (Yönetmelik m.9).',
+          'Acente turdan önce, sizden kaynaklanmayan bir sebeple sözleşmenin önemli bir unsurunu değiştirirse veya fiyatı bu sebepler dışında değiştirirse bu esaslı değişikliktir ve size hemen bildirilir. Değişikliği kabul edebilirsiniz. Kabul etmediğinizi acenteye yazılı olarak veya kalıcı veri saklayıcısıyla bildirirseniz şunlardan birini seçebilirsiniz: acentenin önerdiği eşit veya daha yüksek değerde başka bir tura ek bedel ödemeden katılmak, fiyat farkı size iade edilerek daha düşük değerde bir tura katılmak ya da tazminat ödemeden sözleşmeden dönmek. Sözleşmeden dönerseniz ödediğiniz tutarın tamamı, bildiriminizin acenteye ulaşmasından itibaren en geç 14 gün içinde kesintisiz iade edilir (Yönetmelik m.10).',
         ],
       },
       {
         title: 'Turun iptali ve fesih (Yönetmelik m.11, m.16)',
         body: [
-          'Acente turu iptal ederse ödediğiniz tutarın tamamı iade edilir (Yönetmelik m.11).',
+          'Acente turu sizden kaynaklanmayan bir sebeple turdan önce iptal ederse esaslı değişiklikteki seçimlik haklarınızı kullanabilirsiniz (Yönetmelik m.11). Waylo\'da acentenin iptalinde ödediğiniz tutarın tamamı karta iade edilir. Başka bir tura katılmak isterseniz destek sayfasından yazın.',
           'Siz sözleşmeyi turdan önce istediğiniz zaman, acenteye yazılı olarak veya kalıcı veri saklayıcısıyla bildirerek feshedebilirsiniz. Waylo\'da bu bildirim sipariş sayfasındaki iptal ile yapılır.',
           'Turun başlamasından en az 30 gün önce feshederseniz, ödenmesi zorunlu vergi, harç ve benzeri yasal yükümlülükler dışında hiçbir kesinti yapılmaz.',
           'Daha geç feshederseniz yalnız sözleşmede, yani turun iptal koşulunda yazan kesinti yapılabilir.',
           'İade, fesih bildiriminizin acenteye ulaşmasından itibaren en geç 14 gün içinde ödemeyi yaptığınız karta yapılır.',
-          'Varış yerinde veya yakınında turu önemli ölçüde etkileyen kaçınılmaz ve olağanüstü bir durum varsa (Yönetmelik m.16/4) bunu destek sayfasından yazın. Bu durumda fesih için kesinti yapılmaz ve talebiniz acenteyle birlikte incelenir.',
+          'Turun başlamasına 30 günden az kala, gerekli tüm özeni göstermenize rağmen öngöremediğiniz ve engelleyemediğiniz bir durum veya mücbir sebep yüzünden feshederseniz, iptal koşulundaki kesinti uygulanmaz. Bu durumda yalnız ödenmesi zorunlu vergi, harç ve benzeri yasal yükümlülüklerden doğan masraflar ile üçüncü kişilere ödenmiş, belgelenebilen ve geri alınamayan bedeller düşülür, kalanı iade edilir (Yönetmelik m.16/4).',
+          'Bu durumu destek sayfasından yazın ve durumu gösteren belgelerinizi ekleyin. Talebiniz acenteye iletilir.',
         ],
       },
       {
         title: 'Devir (Yönetmelik m.15)',
-        body: ['Tura katılamayacaksanız, katılım şartlarını taşıyan birini yerinize gönderebilirsiniz. Bunu turdan en az 7 gün önce acenteye bildirmeniz gerekir. Devrin gerçek maliyeti varsa acente size bildirir.'],
+        body: [
+          'Tura katılamayacaksanız sözleşmeyi, tur için geçerli tüm şartları taşıyan birine devredebilirsiniz. Bunu turun başlamasından en az 7 gün önce acenteye yazılı olarak veya kalıcı veri saklayıcısıyla bildirmeniz gerekir. Waylo\'da bu bildirimi destek sayfasından yaparsınız.',
+          'Kalan bedelden ve devrin doğurduğu ek masraflardan siz ve devralan kişi acenteye karşı birlikte sorumlusunuz. Bu masraflar makul olmalı ve acentenin katlandığı gerçek maliyeti aşmamalıdır (Yönetmelik m.15).',
+        ],
       },
       {
-        title: 'Eksik ifa ve sorumluluk (Yönetmelik m.12, m.13)',
-        body: ['Tur sırasında bir hizmet sözleşmeye uygun verilmezse durumu hemen acenteye ve destek sayfasından Waylo\'ya bildirin. Acente eksikliği gidermekle yükümlüdür, giderilemezse bedelden indirim veya tazminat isteyebilirsiniz.'],
+        title: 'Eksik ifa ve sorumluluk (Yönetmelik m.12, m.13, m.14)',
+        body: [
+          'Tur sırasında fark ettiğiniz her eksikliği hemen hizmeti veren işletmeye veya acenteye bildirin. Destek sayfasından Waylo\'ya da yazabilirsiniz. Eksiklik giderilmezse bedelden indirim isteyebilirsiniz (Yönetmelik m.12/1).',
+          'Tur başladıktan sonra acente önemli bir yükümlülüğünü yerine getiremezse, turun devamı için size ek maliyet getirmeyen eşdeğer bir düzenleme sunar ve vaat edilen ile verilen hizmet arasındaki farkı karşılar. Bu düzenlemeyi kabul etmeyip sözleşmeden dönebilirsiniz. O zaman ödemeleriniz en geç 14 gün içinde iade edilir, acente yalnız o ana kadar yararlandığınız hizmet oranında uygun bir bedel isteyebilir. Ayrıca sizi turun başladığı yere veya anlaştığınız başka bir yere ücretsiz götürür, zorunlu konaklama giderlerini karşılar (Yönetmelik m.12/2-4).',
+          'Acente, sözleşmenin hiç veya gereği gibi yerine getirilmemesinden doğan zararınızdan, hizmeti veren işletmelerden kaynaklanan aykırılıklar dahil sorumludur. Boşa geçen tatil zamanı için de uygun bir tazminat isteyebilirsiniz. Acente; sizin kusurunuz, tura dahil olmayan üçüncü bir kişinin beklenmeyen ve önlenemez davranışı, mücbir sebep, tüm özene rağmen öngörülemeyen ve engellenemeyen bir olay ya da sözleşmede yazan sürede ve en az 20 gün önce bildirilen asgari katılımcı sayısına ulaşılamaması hallerinde sorumlu tutulamaz (Yönetmelik m.13, m.14).',
+        ],
       },
       { title: 'Şikâyet ve başvuru yolları', body: COMPLAINT_TEXT },
     ],
