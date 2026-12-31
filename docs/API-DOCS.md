@@ -1256,6 +1256,18 @@ Cancelling releases the hotel hold (and car hold).
 `/api/bookings/**` is no longer a customer API and is **deprecated**: every response carries a `Deprecation: true` header (`LegacyBookingAccessFilter`; use `/api/orders`). Allowed: calls carrying a valid `X-Internal-Token` (saga,
 notification-service) and read-only GET/HEAD by a gateway-verified ADMIN. Everything else gets 403.
 
+### Legal acceptance of the order documents (DECISIONS-3112 6.4, LEGAL-DRAFTS-CONTRACT section 4, V34)
+
+| Method | Path | Who | Result |
+|---|---|---|---|
+| POST | `/api/orders/{id}/legal-acceptance` `{ documentVersion, channel: WEB\|APP, shareId? }` | order owner (no shareId) or a member of the split (shareId) | 200 the stored row `{ id, orderId, shareId, userId, documentVersion, channel, acceptedAt }`, idempotent per order, user, share and version. 403 not owner or member, 404 order or share, 422 `DOCUMENT_VERSION_INVALID`, `CHANNEL_INVALID`. |
+| GET | `/api/orders/{id}/legal-acceptance` | signed in | 200 the caller's rows for the order. |
+| GET | `/internal/orders/{id}/legal-acceptance?userId=&shareId=` | service token | 200 `{ accepted, required }`. |
+
+With `waylo.legal.require-acceptance=true` (package-booking, default false) `POST /api/payments/orders/{id}/intent` and
+`POST /api/orders/{id}/split/shares/{shareId}/payment-intent` answer 422 `LEGAL_ACCEPTANCE_REQUIRED` without a stored row for the
+payer (whole order or that share). payment-service lets the payment through when the check itself fails (logged).
+
 ### Partner order items
 
 #### `GET /api/partner/organizations/{organizationId}/order-items`

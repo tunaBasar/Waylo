@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { verifyHref } from '@/features/auth/code';
 import { Button, ErrorBanner, Field, type FieldRef } from '@/components/ui';
 import { AuthShell } from '@/features/account/AccountUi';
+import { LegalNotice } from '@/features/legal/LegalUi';
 
 export default function Register() {
   const { register } = useAuth();
@@ -36,6 +37,7 @@ export default function Register() {
         returnKeyType={NEXT_KEY} submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} />
       <Field ref={passwordRef} label="Şifre" value={f.password} onChangeText={set('password')} secureTextEntry
         returnKeyType={DONE_KEY} onSubmitEditing={submitOnDone(canSubmit, submit)} />
+      <LegalNotice kind="register" />
       <Button title={busy ? 'Kaydediliyor...' : 'Kayıt ol'} onPress={submit} disabled={!canSubmit} />
       </AuthShell>
   );

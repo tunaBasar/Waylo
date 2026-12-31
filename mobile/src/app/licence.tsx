@@ -22,6 +22,7 @@ import { useLicence } from '@/features/licence/useLicence';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { LegalNotice } from '@/features/legal/LegalUi';
 
 function fmt(iso: string) { const [y, m, d] = iso.split('-'); return d && m && y ? `${d}.${m}.${y}` : iso; }
 
@@ -145,6 +146,7 @@ export default function LicenceScreen() {
           <PhotoPick label="Arka yüz" photo={back} onPick={(src) => pick('back', src)} />
           {foreign ? <PhotoPick label={LICENCE_EXTRA_FILE_LABEL} photo={extra} onPick={(src) => pick('extra', src)} /> : null}
           <Hint>{LICENCE_KVKK_NOTE}</Hint>
+          <LegalNotice kind="licence" />
           <ErrorBanner message={error} />
           {ok ? <SuccessNote text={ok} /> : null}
           {!birth || !issue || !expiry ? <Hint>{LICENCE_DATES_HINT}</Hint> : null}

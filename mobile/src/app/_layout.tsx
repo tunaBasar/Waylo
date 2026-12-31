@@ -59,6 +59,7 @@ function Routes() {
       <Stack.Protected guard={!!user}>
         <Stack.Screen name="quote/[id]" options={{ title: t('Teklif') }} />
         <Stack.Screen name="order/[id]" options={{ title: t('Sipariş') }} />
+        <Stack.Screen name="sozlesme/[id]" options={{ title: t('Sözleşme') }} />
         <Stack.Screen name="bus-eticket/[id]" options={{ title: t('Otobüs e-bileti') }} />
         <Stack.Screen name="reviews" options={{ title: t('Yorumlar') }} />
         <Stack.Screen name="friends" options={{ title: t('Arkadaşlarım') }} />

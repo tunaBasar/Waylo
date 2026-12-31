@@ -339,6 +339,10 @@ public class OrderEventListener {
         if (eTicket) sb.append("E-biletiniz ve rezervasyon kodunuz Seyahatlerim sayfasında.");
         String base = appBaseUrl == null ? "" : appBaseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (!base.isEmpty() && e.getOrderId() != null) {
+            // DECISIONS-3112 6.3: the order's own pre-information form and distance sales contract (durable copy)
+            sb.append("\nÖn bilgilendirme formu ve mesafeli satış sözleşmesi: ").append(base).append("/orders/").append(e.getOrderId()).append("/sozlesme");
+        }
         if (!base.isEmpty()) sb.append("\nSiparişinizi görmek için: ").append(base).append("/orders");
         return sb.toString();
     }

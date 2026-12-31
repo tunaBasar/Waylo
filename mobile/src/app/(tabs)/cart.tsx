@@ -18,6 +18,7 @@ import { Price } from '@/components/Price';
 import { StickyActionBar, STICKY_ACTION_BAR_HEIGHT } from '@/components/StickyActionBar';
 import { useOnline } from '@/features/network/NetworkContext';
 import { verticalText, cartItemPolicyText, money } from '@/features/format';
+import { SellerBox } from '@/features/legal/LegalAcceptBox';
 import { useAsync } from '@/features/useAsync';
 import { flightsApi } from '@/features/flights/api';
 import { TEST_MODE_BADGE } from '@/features/flights/duffel';
@@ -192,6 +193,7 @@ export default function CartScreen() {
                   <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{joinSentences(cartItemPolicyText(i.vertical, i.request, rules, i.vertical === 'CAR' && typeof i.request.pickupAt === 'string' ? `${i.request.pickupAt}+03:00` : null), i.vertical === 'FLIGHT' && feePerPax > 0 ? SERVICE_FEE_NOT_REFUNDED : null)}</Text>
                 ) : null}
                 {i.vertical === 'FLIGHT' || i.vertical === 'BUS' ? <CartPlanLegNotes item={i} /> : null}
+                <SellerBox vertical={i.vertical} />
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={`Kaldır: ${cartItemView(i).title}`} onPress={() => cart.remove(i.id)} style={s.remove}>
                 <Text style={[type.labelLg, { color: color.error }]}>Kaldır</Text>

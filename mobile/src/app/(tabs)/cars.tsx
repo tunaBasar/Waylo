@@ -44,6 +44,7 @@ import { usePlatformPolicies } from '@/features/platformPolicies';
 import { useTrip, useTripPrefill } from '@/features/trip/TripContext';
 import { carPrefill } from '@/features/trip/trip';
 import { TripHint } from '@/features/trip/TripHint';
+import { LegalNotice } from '@/features/legal/LegalUi';
 
 /** The form's own default return: 10 days after the pickup, at the pickup hour (8.8: whole 24-hour days). */
 const defaultReturn = (pickupAt: Date) => addDays(pickupAt, 10);
@@ -242,6 +243,7 @@ export default function Cars() {
           {extraDayNote(pAt, rAt) ? <Text style={s.muted}>{extraDayNote(pAt, rAt)}</Text> : null}
           {formError ? <FieldError message={formError} /> : <FieldHint>{PICKUP_LEAD_HINT}</FieldHint>}
           <Field label="Sürücü yaşı" value={age} onChangeText={(v) => { edit(); setAge(v); }} keyboardType="number-pad" />
+          <LegalNotice kind="guest" />
           {hoursMsg ? <FieldHint>{hoursMsg}</FieldHint> : null}
           <TripHint visible={prefill.filled} onClear={clearPrefill} />
           <Button title="Ara" disabled={!cityText.trim()} onPress={search} />

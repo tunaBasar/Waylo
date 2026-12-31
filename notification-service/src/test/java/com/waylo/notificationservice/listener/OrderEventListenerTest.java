@@ -71,6 +71,7 @@ class OrderEventListenerTest {
         assertThat(r.subject()).isEqualTo("Siparişiniz onaylandı");
         assertThat(r.body()).contains("Otel Test", "01.12.2026", "03.12.2026", "1.500,00 TL", "QR kodunuz Seyahatlerim sayfasında",
                 "Siparişinizi görmek için: https://waylo.test/orders");
+        assertThat(r.body()).contains("Ön bilgilendirme formu ve mesafeli satış sözleşmesi: https://waylo.test/orders/" + orderId + "/sozlesme");
         verify(processed).save(any());
         verify(ack).acknowledge();
     }

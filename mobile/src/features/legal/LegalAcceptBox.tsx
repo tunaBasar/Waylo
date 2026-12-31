@@ -1,0 +1,93 @@
+/** DECISIONS-3112 6.3/6.4 in the app: the box before paying and the seller box, same behaviour as the web components. */
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter, type Href } from 'expo-router';
+import { Pressable } from '@/components/Tap';
+import { MIN_TOUCH, space } from '@/theme/theme';
+import type { Theme } from '@/theme/theme';
+import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { legalAcceptApi } from './api';
+import { fillCompany } from './legalCompany';
+import {
+  LEGAL_ACCEPT_LINK, LEGAL_ACCEPT_SAVE_ERROR, LEGAL_ACCEPT_SAVING, LEGAL_ACCEPT_SHARE_TEXT, LEGAL_ACCEPT_TEXT, WAYLO_ROLE_TEXT, sellerBoxLines,
+} from './legalTexts';
+
+/** Never preticked. Ticking stores the acceptance (channel APP) and only then reports true. In a split each payer ticks his share. */
+export function LegalAcceptBox({ orderId, shareId, onChange }: { orderId: string; shareId?: string | null; onChange: (accepted: boolean) => void }) {
+  const { color } = useTheme();
+  const s = useStyles(makeStyles);
+  const router = useRouter();
+  const [checked, setChecked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const toggle = async () => {
+    if (busy) return;
+    setError(null);
+    if (checked) { setChecked(false); onChange(false); return; }
+    setBusy(true);
+    try {
+      await legalAcceptApi.accept(orderId, shareId);
+      setChecked(true);
+      onChange(true);
+    } catch {
+      onChange(false);
+      setError(LEGAL_ACCEPT_SAVE_ERROR);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={s.box} testID="legal-accept">
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, busy }} accessibilityLabel={LEGAL_ACCEPT_TEXT}
+        onPress={() => void toggle()} style={s.check} testID="legal-accept-box">
+        <MaterialCommunityIcons name={checked ? 'checkbox-marked' : 'checkbox-blank-outline'} size={24}
+          color={checked ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
+        <Text style={s.text}>{LEGAL_ACCEPT_TEXT}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="link" onPress={() => router.push(`/sozlesme/${encodeURIComponent(orderId)}` as Href)} style={s.link}
+        testID="legal-accept-link">
+        <Text style={s.linkText}>{LEGAL_ACCEPT_LINK}</Text>
+      </Pressable>
+      {shareId ? <Text style={s.muted}>{LEGAL_ACCEPT_SHARE_TEXT}</Text> : null}
+      {busy ? <Text style={s.muted} accessibilityLiveRegion="polite">{LEGAL_ACCEPT_SAVING}</Text> : null}
+      {error ? <Text style={s.error} accessibilityLiveRegion="assertive">{error}</Text> : null}
+    </View>
+  );
+}
+
+/** 6.5: who provides and who sells one item; unknown values say "eklenecek". */
+export function SellerBox({ vertical, provider, licence }: { vertical: string; provider?: string | null; licence?: string | null }) {
+  const s = useStyles(makeStyles);
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={s.seller} testID="seller-box">
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.link}>
+        <Text style={s.sellerTitle}>Satıcı ve hizmet sağlayıcı</Text>
+      </Pressable>
+      {open ? (
+        <View style={s.sellerBody}>
+          {sellerBoxLines({ vertical, provider, licence }).map((l) => (
+            <Text key={l.label} style={s.muted}>{`${l.label}: ${fillCompany(l.value)}`}</Text>
+          ))}
+          <Text style={s.muted}>{WAYLO_ROLE_TEXT}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const makeStyles = ({ color, type, radius }: Theme) => StyleSheet.create({
+  box: { backgroundColor: color.surfaceContainer, borderRadius: radius.md, padding: space.md, gap: space.xs },
+  check: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.md },
+  text: { ...type.bodyMd, color: color.onSurface, flex: 1 },
+  link: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  linkText: { ...type.labelLg, color: color.primary, textDecorationLine: 'underline' },
+  muted: { ...type.bodyMd, color: color.onSurfaceVariant },
+  error: { ...type.bodyMd, color: color.error },
+  seller: { borderRadius: radius.md, backgroundColor: color.surfaceLowest, paddingHorizontal: space.md },
+  sellerTitle: { ...type.labelLg, color: color.onSurface },
+  sellerBody: { gap: space.xs, paddingBottom: space.md },
+});

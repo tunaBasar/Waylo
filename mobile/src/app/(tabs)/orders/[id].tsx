@@ -9,6 +9,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { ApiError, type CancellationPreview, type Order, type OrderItem, type Voucher } from '@/api';
 import { checkoutErrorMessage, ordersApi, paySandbox } from '@/features/orders/api';
 import { OrderPayMode } from '@/features/orders/HostedPay';
+import { LegalAcceptBox, SellerBox } from '@/features/legal/LegalAcceptBox';
 import { BookingDocumentButton } from '@/features/orders/BookingDocumentButton';
 import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
 import { useAsync } from '@/features/useAsync';
@@ -256,6 +257,7 @@ export default function OrderDetail() {
   const isSplit = state.data?.split === true;
   const split = useAsync(() => splitApi.get(id), [id], isSplit);
   const [busy, setBusy] = useState(false);
+  const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3, stored by LegalAcceptBox
   const [msg, setMsg] = useState<string | null>(null);
   const [preview, setPreview] = useState<CancellationPreview | null>(null);
 
@@ -312,6 +314,7 @@ export default function OrderDetail() {
                 <View key={i.id} style={{ gap: 4 }}>
                   <Muted>{`${displayItemText(i.description)} · ${orderItemPolicyText(i)}`}</Muted>
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`Vergiler dahil: ${taxLinesText(i.taxLines, i.currency)}`}</Muted> : null}
+                  <SellerBox vertical={i.vertical} provider={i.vertical === 'FLIGHT' ? i.flight?.airline : null} />
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
                   {i.cancelOutcome ? <Muted>{`${cancelledItemPrefix(o.status, i.cancelOutcome)}${itemOutcomeText(i.cancelOutcome, money(i.refundAmount ?? 0, i.currency), i.openTicketCode)}`}</Muted> : null}
                   {split.data?.status !== 'OPEN' && canCancelSingleItem(o.status, o.items, i, !o.shared) ? <ItemCancel order={o} item={i} onChanged={state.reload} /> : null}
@@ -341,11 +344,12 @@ export default function OrderDetail() {
             <ErrorBanner message={msg} />
             {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} onChanged={() => { state.reload(); split.reload(); }} /> : null}
             {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <SplitGate order={o}><StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /></SplitGate> : null}
+            {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} onChange={setAccepted} />}
             {o.status === 'PENDING' && !split.data && !o.shared && (
-              <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online}>
+              <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online || !accepted}>
                 <TestBanner />
-                <Button title={busy ? 'İşleniyor...' : 'Öde (TEST ÖDEME)'} disabled={busy || !online} onPress={() => pay('TEST_OK')} />
-                <Button kind="secondary" title="Reddedilen test ödemesi" disabled={busy || !online} onPress={() => pay('TEST_DECLINE')} />
+                <Button title={busy ? 'İşleniyor...' : 'Öde (TEST ÖDEME)'} disabled={busy || !online || !accepted} onPress={() => pay('TEST_OK')} />
+                <Button kind="secondary" title="Reddedilen test ödemesi" disabled={busy || !online || !accepted} onPress={() => pay('TEST_DECLINE')} />
               </OrderPayMode>
             )}
             <OrderPackageTag order={o} />
