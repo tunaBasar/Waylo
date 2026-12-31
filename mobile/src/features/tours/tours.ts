@@ -11,6 +11,8 @@ export interface PlanDay { day: number; title: string; text: string | null }
 export interface TourDeparture {
   id: string; date: string; time: string; capacity: number; free: number; sold: number;
   priceAdult: number | null; priceChild: number | null; minPeople: number | null; state: DepartureState; cancelReason: string | null;
+  /** Refunds of a cancelled departure still running (crocodile 31.12). */
+  refundsRunning?: number;
   /** Public departures: the last free cancellation day (departure date minus freeCancelDays), Istanbul. */
   freeCancelUntil?: string | null;
 }
@@ -265,10 +267,11 @@ export const EMPTY_TRAVELLER: Traveller = {
   guardianName: null, guardianPhone: null, guardianOf: null,
 };
 
-/** The tour facts of an order item (DECISIONS-3112 8.3); tourTravellers and tourMeetingPoint follow from crocodile. */
+/** The tour facts of an order item (DECISIONS-3112 8.3). */
 export interface TourOrderFacts {
   agencyName?: string | null; tursabNumber?: string | null; pickupAt?: string | null; returnAt?: string | null;
   adults?: number | null; childrenCount?: number | null;
+  tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null; tourMeetingPoint?: string | null;
 }
 
 const istanbulTime = (iso: string): string => new Intl.DateTimeFormat('tr-TR', {
@@ -281,7 +284,10 @@ export function tourOrderLines(i: TourOrderFacts): string[] {
   if (i.agencyName) out.push(`Düzenleyen acente: ${i.agencyName}${i.tursabNumber ? `, TÜRSAB belge no ${i.tursabNumber}` : ''}`);
   if (i.pickupAt) out.push(`Kalkış: ${istanbulTime(i.pickupAt)}`);
   if (i.returnAt) out.push(`Dönüş: ${istanbulTime(i.returnAt)}`);
-  const people = [i.adults ? `${i.adults} yetişkin` : '', i.childrenCount ? `${i.childrenCount} çocuk` : ''].filter(Boolean).join(', ');
+  if (i.tourMeetingPoint) out.push(`Buluşma noktası: ${i.tourMeetingPoint}`);
+  const names = (i.tourTravellers ?? []).filter(x => x && x.name)
+    .map(x => `${x.name} (${x.type === 'CHILD' ? 'çocuk' : 'yetişkin'})`).join(', ');
+  const people = names || [i.adults ? `${i.adults} yetişkin` : '', i.childrenCount ? `${i.childrenCount} çocuk` : ''].filter(Boolean).join(', ');
   if (people) out.push(`Katılımcılar: ${people}`);
   out.push(AGENCY_CANCEL_NOTE);
   return out;

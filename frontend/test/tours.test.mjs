@@ -106,4 +106,8 @@ test('tour order lines: agency with TÜRSAB, Istanbul times, party, agency cance
   assert.equal(l[2], 'Katılımcılar: 2 yetişkin, 1 çocuk');
   assert.equal(l.at(-1), m.AGENCY_CANCEL_NOTE);
   assert.deepEqual(m.tourOrderLines({}), [m.AGENCY_CANCEL_NOTE]);
+  const n = m.tourOrderLines({ tourMeetingPoint: 'Taksim Meydanı', adults: 1, childrenCount: 1,
+    tourTravellers: [{ name: 'Ayşe Yılmaz', type: 'ADULT' }, { name: 'Can Yılmaz', type: 'CHILD' }] });
+  assert.equal(n[0], 'Buluşma noktası: Taksim Meydanı');
+  assert.equal(n[1], 'Katılımcılar: Ayşe Yılmaz (yetişkin), Can Yılmaz (çocuk)');
 });

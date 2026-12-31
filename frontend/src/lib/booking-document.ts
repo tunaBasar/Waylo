@@ -19,7 +19,8 @@ export interface DocItem {
   /** D120: structured hotel and car facts from the order API (null on old orders). */
   checkIn?: string | null; checkOut?: string | null; adults?: number | null; childrenCount?: number | null;
   /** DECISIONS-3112 8.3: tour items. */
-  agencyName?: string | null; tursabNumber?: string | null;
+  agencyName?: string | null; tursabNumber?: string | null; tourMeetingPoint?: string | null;
+  tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null;
   guestFirstName?: string | null; guestLastName?: string | null;
   hotelId?: string | null; pickupBranchId?: string | null; returnBranchId?: string | null;
   /** D120: resolved by the caller from GET /api/hotels/{hotelId}; a failed fetch leaves it out. */
@@ -187,7 +188,9 @@ function itemRows(i: DocItem): string {
     out.push(row('TÜRSAB belge no', i.tursabNumber));
     out.push(row('Kalkış', docDateTime(i.pickupAt)));
     out.push(row('Dönüş', docDateTime(i.returnAt)));
-    out.push(row('Katılımcılar', guestCounts(i.adults, i.childrenCount)));
+    out.push(row('Buluşma noktası', i.tourMeetingPoint));
+    (i.tourTravellers ?? []).forEach((x) => out.push(row('Katılımcı', x?.name ? `${x.name} (${x.type === 'CHILD' ? 'çocuk' : 'yetişkin'})` : null)));
+    if (!i.tourTravellers?.length) out.push(row('Katılımcılar', guestCounts(i.adults, i.childrenCount)));
   } else if (i.vertical === 'HOTEL') {
     out.push(row('Otel', i.hotel?.name));
     out.push(row('Adres', joinNonEmpty([i.hotel?.address, i.hotel?.city], ', ')));

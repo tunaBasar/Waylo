@@ -289,6 +289,8 @@ export interface OrderItem {
   tourId?: string | null;
   agencyName?: string | null;
   tursabNumber?: string | null;
+  tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null;
+  tourMeetingPoint?: string | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
   /** Id of the booking in the vertical service (bus: bus booking id, used for GET /api/bus-bookings/{id}/e-ticket) */

@@ -85,6 +85,8 @@ interface OrderItem {
   tourId?: string | null;
   agencyName?: string | null;
   tursabNumber?: string | null;
+  tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null;
+  tourMeetingPoint?: string | null;
   guestFirstName?: string | null;
   guestLastName?: string | null;
   refundAmount?: number | null;
