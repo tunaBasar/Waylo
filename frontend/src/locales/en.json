@@ -2236,8 +2236,8 @@
   "Ön bilgilendirme formu ve mesafeli satış sözleşmesi": "Pre-information form and distance sales contract",
   "Ön bilgilendirme formunu ve mesafeli satış sözleşmesini okudum, onaylıyorum.": "I have read and accept the pre-information form and the distance sales contract.",
   "İletişim": "Contact",
-  "Alış {pickup}, teslim {time} olarak değiştir": "Change pickup to {pickup} and return to {time}",
-  "Alış: {date}": "Pickup: {date}",
+  "Alış {pickup}, teslim {time} olarak değiştir": "Change pick-up to {pickup} and return to {time}",
+  "Alış: {date}": "Pick-up: {date}",
   "Araç kirala · {city}": "Rent a car · {city}",
   "Açık: {open}–{close}": "Open: {open} to {close}",
   "Bu araç sınıfı için ehliyetiniz en az {count} yıllık olmalı.": {
@@ -2272,7 +2272,10 @@
     "one": "{count} day",
     "other": "{count} days"
   },
-  "{count} gün · Depozito {amount} · En az {age} yaş, {years} yıl ehliyet": "{count} days · Deposit {amount} · Age {age}+, licence held {years} years",
+  "{count} gün · Depozito {amount} · En az {age} yaş, {years} yıl ehliyet": {
+    "one": "{count} day · Deposit {amount} · Age {age}+, licence held {years} years",
+    "other": "{count} days · Deposit {amount} · Age {age}+, licence held {years} years"
+  },
   "{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.": {
     "one": "{count} day is charged. If you return by {time} on {date}, you pay for {days} days.",
     "other": "{count} days are charged. If you return by {time} on {date}, you pay for {days} days."
