@@ -101,7 +101,8 @@ export const ErrorBanner = ({ message }: { message: string | null }) => {
   return message ? <Text accessibilityRole="alert" style={s.errorBanner}>{message}</Text> : null;
 };
 
-export const TestBanner = () => { const s = useStyles(makeStyles); const { t } = useT(); return <Text style={s.testBanner}>{t('TEST ÖDEME: gerçek para çekilmez.')}</Text>; };
+/** done: after the payment ("gerçek para çekilmedi", same text as web). */
+export const TestBanner = ({ done = false }: { done?: boolean }) => { const s = useStyles(makeStyles); const { t } = useT(); return <Text style={s.testBanner}>{done ? t('TEST ÖDEME: gerçek para çekilmedi.') : t('TEST ÖDEME: gerçek para çekilmez.')}</Text>; };
 
 /** Renders loading / offline / error / empty states, otherwise children(data). */
 export function AsyncView<T>({ state, isEmpty, emptyText, loadingView, children }: {

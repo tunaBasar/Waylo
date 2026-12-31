@@ -18,6 +18,7 @@ import { OrderPackageTag } from '@/features/orders/OrderPackageTag';
 import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
 import { splitApi } from '@/features/split/api';
+import { hostedApi } from '@/features/orders/hosted';
 import { SplitPanel, StartSplit } from '@/features/split/SplitPanel';
 import { expiredSplitReason, payTimeLeft } from '@/features/split/rules';
 import { orderLinkOpened } from '@/features/deeplinks';
@@ -260,6 +261,8 @@ export default function OrderDetail() {
   const vouchers = useAsync(() => ordersApi.vouchers(id), [id]);
   const isSplit = state.data?.split === true;
   const split = useAsync(() => splitApi.get(id), [id], isSplit);
+  // 12.15: a split order has no single payment; its shares run on the provider of checkout-mode
+  const splitMode = useAsync(() => hostedApi.mode(), [id], isSplit);
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3, stored by LegalAcceptBox
   const payTitle = useInvoicePayTitle(id, 'Öde (TEST ÖDEME)', ' (TEST ÖDEME)'); // DECISIONS-3112 7.1
@@ -349,7 +352,8 @@ export default function OrderDetail() {
               {o.status === 'PENDING' && o.holdExpiresAt ? <Muted>{`Ödeme son zamanı: ${fmtLocal(o.holdExpiresAt)}`}</Muted> : null}
             </Card>
             <ErrorBanner message={msg} />
-            {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} onChanged={() => { state.reload(); split.reload(); }} /> : null}
+            {o.status === 'CONFIRMED' && split.data && splitMode.data?.testMode === true ? <TestBanner done /> : null}
+            {split.data ? <SplitPanel order={o} split={split.data} isOwner={!o.shared} testMode={splitMode.data?.testMode === true} onChanged={() => { state.reload(); split.reload(); }} /> : null}
             {o.status === 'PENDING' && !o.shared && !o.split && !split.data && !split.loading && !split.error ? <SplitGate order={o}><StartSplit order={o} onStarted={() => { state.reload(); split.reload(); }} /></SplitGate> : null}
             {o.status === 'PENDING' && !split.data && !o.shared && <LegalAcceptBox orderId={o.id} onChange={setAccepted} />}
             {(o.status === 'PENDING' || o.status === 'CONFIRMED') ? <OrderInvoiceBlock orderId={o.id} owner={!o.shared} /> : null}

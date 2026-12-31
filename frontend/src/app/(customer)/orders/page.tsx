@@ -46,7 +46,7 @@ import { OrderItemSeller } from '@/components/legal/OrderItemSeller';
 import { OrderInvoiceBlock } from '@/components/OrderInvoiceBlock';
 import { InvoicePayLabel } from '@/components/InvoicePayLabel';
 import { ensureInvoiceSaved } from '@/lib/invoice-gate';
-import { type CheckoutMode } from '@/lib/hosted-pay';
+import { hostedPayApi, type CheckoutMode } from '@/lib/hosted-pay';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { TripPlanCard } from '@/components/trip/TripPlanEntry';
 import { CarLicenceWaitNote } from '@/components/CarLicenceWaitNote';
@@ -663,7 +663,11 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
   }, [order.status, order.items, loadCheckins]);
 
   useEffect(() => {
-    // 12.15: a split order has no single payment to ask (404); its mode is not known here, so nothing is said
+    // 12.15: a split order has no single payment to ask (404); every share runs on the provider of checkout-mode, so that one says TEST
+    if (wantsSplit && (order.status === 'PENDING' || order.status === 'CONFIRMED')) {
+      hostedPayApi.mode().then(r => { setTestMode(r.data?.testMode === true); setTestModeUnknown(false); }).catch(() => setTestModeUnknown(true));
+      return;
+    }
     if (order.status !== 'CONFIRMED' || wantsSplit) return;
     api.get<OrderPayment>(`/api/payments/orders/${encodeURIComponent(order.id)}`)
       .then(r => { setTestMode(!!r.data.intent?.testMode); setTestModeUnknown(false); })
@@ -760,6 +764,7 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
       )}
       <OrderPackageChip packageId={order.curatedPackageId} />
       <p className="num text-xs text-on-surface-variant">{new Date(order.createdAt).toLocaleDateString('tr-TR')}</p>
+      {split?.status === 'OPEN' && testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container" data-testid="split-test-banner">TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.</p>}
       {split && <SplitPanel orderId={order.id} split={split} isOwner={isOwner} onChanged={refreshAll} />}
       {order.status === 'PENDING' && isOwner && split === null && !splitExpiredReason && (
         <SplitCreate orderId={order.id} total={order.totalAmount} currency={order.currency} items={order.items} onCreated={refreshAll} />
