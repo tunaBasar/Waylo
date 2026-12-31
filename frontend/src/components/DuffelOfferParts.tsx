@@ -2,16 +2,19 @@ import { AIRLINE_CANCEL_TEXT } from '@/lib/cancellation';
 import { baggageText, changeText, isDuffelOffer, refundText, stopsText, testBadgeText, totalDurationText } from '@/lib/flight-duffel';
 import type { FlightOffer } from '@/lib/flight';
 import { durationText, travelMinutes } from '@/lib/travel-time';
+import { useT } from '@/lib/i18n-context';
+import { trT, type TFn } from '@/lib/i18n';
 
 /** Text under the route line: INTERNAL keeps "duration · Aktarmasız", DUFFEL shows total duration and the stops. */
-export function offerMiddleText(o: FlightOffer): string {
-  if (!isDuffelOffer(o)) return `${durationText(travelMinutes(o.departureTime, o.arrivalTime))} · Aktarmasız`;
-  return [totalDurationText(o), stopsText(o.segments)].filter(Boolean).join(' · ');
+export function offerMiddleText(o: FlightOffer, t: TFn = trT): string {
+  if (!isDuffelOffer(o)) return t('{duration} · Aktarmasız', { duration: durationText(travelMinutes(o.departureTime, o.arrivalTime), t) });
+  return [totalDurationText(o, t), stopsText(o.segments, t)].filter(Boolean).join(' · ');
 }
 
 /** Airline logo and the test badge of a DUFFEL offer card (the airline name is in the card title). Nothing for INTERNAL offers. */
 export function DuffelCardHead({ o }: { o: FlightOffer }) {
-  const badge = testBadgeText(o);
+  const { t } = useT();
+  const badge = testBadgeText(o, t);
   if (!isDuffelOffer(o) || (!o.airlineLogoUrl && !badge)) return null;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="duffel-head">
@@ -27,13 +30,14 @@ export function DuffelCardHead({ o }: { o: FlightOffer }) {
 /** Baggage, refund and change conditions of a DUFFEL offer card, plus the airline rules line. */
 /** `rule` is ignored since 31.12 (kept so old callers compile): a DUFFEL flight shows the airline sentence only. */
 export function DuffelCardRules({ o }: { o: FlightOffer; rule?: string | null }) {
+  const { t } = useT();
   if (!isDuffelOffer(o)) return null;
-  const lines = [baggageText(o.baggage), refundText(o.refund), changeText(o.change)].filter((x): x is string => !!x);
+  const lines = [baggageText(o.baggage, t), refundText(o.refund, t), changeText(o.change, t)].filter((x): x is string => !!x);
   return (
     <div className="mt-3 space-y-0.5 text-xs text-on-surface-variant" data-testid="duffel-rules">
       {lines.map(l => <p key={l}>{l}</p>)}
       {/* the platform's own rule never applies to a DUFFEL flight (DUFFEL-ADAPTER 3.5): one airline sentence everywhere */}
-      <p data-testid="flight-cancel-rule">{AIRLINE_CANCEL_TEXT}</p>
+      <p data-testid="flight-cancel-rule">{t(AIRLINE_CANCEL_TEXT)}</p>
     </div>
   );
 }

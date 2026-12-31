@@ -1,5 +1,9 @@
 /** Pure helpers of the flight low-fare date strip (SEARCH-DISCOVERY-CONTRACT.md section 10). No api imports: node tests load this file directly. */
 
+// DECISIONS-3112-CONTRACT 9.3: `t` and `locale` come last; the inline default keeps the Turkish output and no imports.
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 export interface FareDay { date: string; minPrice: number | null; currency: string | null; flights?: number; trips?: number }
 
 export interface FareChip {
@@ -58,21 +62,28 @@ export function cheapestDates(days: FareDay[]): Set<string> {
 }
 
 /** PERSONA-FIXES-CONTRACT 7.7: `feePerPax` (TRY, per passenger) is in every TRY chip price, as in the list and the cart. */
-export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş yok', feePerPax = 0): FareChip[] {
+export function fareChips(days: FareDay[], selected: string, emptyWord = 'Uçuş yok', feePerPax = 0, t: TFn = trT, locale = 'tr-TR'): FareChip[] {
   const cheapest = cheapestDates(days);
   const chips: FareChip[] = [];
+  const tr = locale === 'tr-TR';
+  const name = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, o).format(d);
+  const empty = t(emptyWord);
   for (const d of days) {
     const date = parseIso(d.date);
     if (!date) continue;
     const hasPrice = d.minPrice !== null;
     const fee = d.currency === 'TRY' && feePerPax > 0 ? feePerPax : 0;
-    const priceText = hasPrice ? `${stripPrice(Math.round(((d.minPrice as number) + fee) * 100) / 100)} ${currencyText(d.currency)}` : emptyWord;
-    const dayText = `${DAYS_FULL[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+    const priceText = hasPrice ? `${stripPrice(Math.round(((d.minPrice as number) + fee) * 100) / 100)} ${currencyText(d.currency)}` : empty;
+    // Turkish keeps its own day and month names; other languages take them from Intl.
+    const dayText = tr ? `${DAYS_FULL[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}` : name(date, { weekday: 'long', day: 'numeric', month: 'long' });
+    const shortDay = tr ? DAYS_SHORT[date.getDay()] : name(date, { weekday: 'short' });
     chips.push({
       date: d.date,
-      title: `${DAYS_SHORT[date.getDay()]} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}`,
+      title: `${shortDay} ${p2(date.getDate())}.${p2(date.getMonth() + 1)}`,
       priceText,
-      label: hasPrice ? `${dayText}, en düşük ${priceText}${fee > 0 ? ', hizmet bedeli dahil' : ''}` : `${dayText}, ${emptyWord.toLowerCase()}`,
+      label: hasPrice
+        ? (fee > 0 ? t('{day}, en düşük {price}, hizmet bedeli dahil', { day: dayText, price: priceText }) : t('{day}, en düşük {price}', { day: dayText, price: priceText }))
+        : `${dayText}, ${tr ? empty.toLowerCase() : empty}`,
       hasPrice,
       selected: d.date === selected,
       cheapest: cheapest.has(d.date),

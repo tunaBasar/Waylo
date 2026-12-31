@@ -2,7 +2,11 @@
  * Pure helpers of the Duffel flight screens (DUFFEL-ADAPTER-CONTRACT.md sections 2.5, 3.5, 5, 7).
  * No imports on purpose: the unit tests transpile this file alone. The mobile app keeps a copy in
  * mobile/src/features/flights/duffel.ts, keep both in sync.
+ * DECISIONS-3112-CONTRACT 9.3: every text function takes `t` last; the inline default fills the Turkish placeholders.
  */
+
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
 
 export interface DuffelSegment {
   flightNumber: string;
@@ -26,9 +30,9 @@ export const TEST_AIRLINE_BADGE = 'Test havayolu';
 export const TEST_MODE_BADGE = 'Test modu: gerçek bilet kesilmez';
 
 /** Badge of a DUFFEL offer or order item: the test-mode badge replaces the test-airline one, never both. */
-export function testBadgeText(o: { testMode?: boolean | null; testAirline?: boolean | null }): string | null {
-  if (o.testMode === true) return TEST_MODE_BADGE;
-  return o.testAirline ? TEST_AIRLINE_BADGE : null;
+export function testBadgeText(o: { testMode?: boolean | null; testAirline?: boolean | null }, t: TFn = trT): string | null {
+  if (o.testMode === true) return t(TEST_MODE_BADGE);
+  return o.testAirline ? t(TEST_AIRLINE_BADGE) : null;
 }
 export const AIRLINE_RULES_SHORT = 'Havayolunun ücret kuralları geçerlidir.';
 export const AIRLINE_RULES_NOTICE_BEFORE = 'Uçuş rezervasyonunuz havayolunun ücret kurallarına ve ';
@@ -60,10 +64,10 @@ export function isTicketingPending(item: { ticketingStatus?: string | null }): b
 
 /** The airline refused to issue the ticket: its reason (Turkish, from the backend) and the refund note. */
 export const TICKETING_FAILED_REFUND_NOTE = 'Ücretiniz iade edildi.';
-export function ticketingFailedText(item: { ticketingStatus?: string | null; ticketingMessage?: string | null }): string | null {
+export function ticketingFailedText(item: { ticketingStatus?: string | null; ticketingMessage?: string | null }, t: TFn = trT): string | null {
   if (item.ticketingStatus !== 'FAILED') return null;
   const m = (item.ticketingMessage ?? '').trim();
-  return m ? `${m} ${TICKETING_FAILED_REFUND_NOTE}` : TICKETING_FAILED_REFUND_NOTE;
+  return m ? `${t(m)} ${t(TICKETING_FAILED_REFUND_NOTE)}` : t(TICKETING_FAILED_REFUND_NOTE);
 }
 
 /** Key into GET /api/cancellation-policies: DUFFEL flights have their own rule (FLIGHT_DUFFEL), INTERNAL flights keep FLIGHT. */
@@ -86,17 +90,17 @@ export function transliterateName(text: string): string {
 }
 
 /** "Bilette görünecek ad: CAGLAR OZTURK", empty while no name is typed. */
-export function ticketNameText(first: string, last: string): string {
+export function ticketNameText(first: string, last: string, t: TFn = trT): string {
   const name = [transliterateName(first), transliterateName(last)].filter(Boolean).join(' ');
-  return name ? `Bilette görünecek ad: ${name}` : '';
+  return name ? t('Bilette görünecek ad: {name}', { name }) : '';
 }
 
 /** "1 sa 20 dk", "45 dk", "2 sa". */
-export function minutesText(total: number): string {
+export function minutesText(total: number, t: TFn = trT): string {
   const m = Math.max(0, Math.round(total));
   const h = Math.floor(m / 60), r = m % 60;
-  if (h === 0) return `${r} dk`;
-  return r === 0 ? `${h} sa` : `${h} sa ${r} dk`;
+  if (h === 0) return t('{minutes} dk', { minutes: r });
+  return r === 0 ? t('{hours} sa', { hours: h }) : t('{hours} sa {minutes} dk', { hours: h, minutes: r });
 }
 
 const minutesBetween = (a: string, b: string): number => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
@@ -107,25 +111,25 @@ export function layoverMinutes(segments: DuffelSegment[], i: number): number {
 }
 
 /** "Aktarmasız" (same word as INTERNAL and the order card, live 31.12) or "1 aktarma (IST, 1 sa 20 dk)"; several stops are listed with " · ". */
-export function stopsText(segments: DuffelSegment[] | null | undefined): string {
-  if (!segments || segments.length <= 1) return 'Aktarmasız';
-  const stops = segments.slice(0, -1).map((s, i) => `${s.arrivalAirport}, ${minutesText(layoverMinutes(segments, i))}`);
-  return `${stops.length} aktarma (${stops.join(' · ')})`;
+export function stopsText(segments: DuffelSegment[] | null | undefined, t: TFn = trT): string {
+  if (!segments || segments.length <= 1) return t('Aktarmasız');
+  const stops = segments.slice(0, -1).map((s, i) => `${s.arrivalAirport}, ${minutesText(layoverMinutes(segments, i), t)}`);
+  return t('{count} aktarma ({stops})', { count: stops.length, stops: stops.join(' · ') });
 }
 
 /** Total journey time of an offer: durationMinutes, else first departure to last arrival. */
-export function totalDurationText(o: { durationMinutes?: number | null; departureTime: string; arrivalTime: string }): string {
+export function totalDurationText(o: { durationMinutes?: number | null; departureTime: string; arrivalTime: string }, t: TFn = trT): string {
   const m = typeof o.durationMinutes === 'number' ? o.durationMinutes : minutesBetween(o.departureTime, o.arrivalTime);
-  return Number.isFinite(m) && m > 0 ? minutesText(m) : '';
+  return Number.isFinite(m) && m > 0 ? minutesText(m, t) : '';
 }
 
 /** "Kabin bagajı · 1 kayıtlı bagaj", null when the supplier gave no baggage data. */
-export function baggageText(b: OfferBaggage | null | undefined): string | null {
+export function baggageText(b: OfferBaggage | null | undefined, t: TFn = trT): string | null {
   if (!b || (b.carryOn == null && b.checked == null)) return null;
   const parts: string[] = [];
-  if ((b.carryOn ?? 0) > 0) parts.push('Kabin bagajı');
-  if ((b.checked ?? 0) > 0) parts.push(b.checked === 1 ? 'Kayıtlı bagaj' : `${b.checked} kayıtlı bagaj`);
-  return parts.length > 0 ? parts.join(' · ') : 'Bagaj dahil değil';
+  if ((b.carryOn ?? 0) > 0) parts.push(t('Kabin bagajı'));
+  if ((b.checked ?? 0) > 0) parts.push(b.checked === 1 ? t('Kayıtlı bagaj') : t('{count} kayıtlı bagaj', { count: b.checked ?? 0 }));
+  return parts.length > 0 ? parts.join(' · ') : t('Bagaj dahil değil');
 }
 
 /** 1250 -> "1.250,00 TL". */
@@ -134,17 +138,17 @@ export function tlText(v: number): string {
 }
 
 /** "İade edilebilir (ceza 1.250,00 TL)", "İade edilemez", null when the fare has no rule. */
-export function refundText(c: FareCondition | null | undefined): string | null {
+export function refundText(c: FareCondition | null | undefined, t: TFn = trT): string | null {
   if (!c || c.allowed == null) return null;
-  if (!c.allowed) return 'İade edilemez';
-  return c.penaltyTry != null && c.penaltyTry > 0 ? `İade edilebilir (ceza ${tlText(c.penaltyTry)})` : 'İade edilebilir';
+  if (!c.allowed) return t('İade edilemez');
+  return c.penaltyTry != null && c.penaltyTry > 0 ? t('İade edilebilir (ceza {amount})', { amount: tlText(c.penaltyTry) }) : t('İade edilebilir');
 }
 
 /** "Değişiklik yapılabilir (ceza 500,00 TL)", "Değişiklik yapılamaz", null when unknown. */
-export function changeText(c: FareCondition | null | undefined): string | null {
+export function changeText(c: FareCondition | null | undefined, t: TFn = trT): string | null {
   if (!c || c.allowed == null) return null;
-  if (!c.allowed) return 'Değişiklik yapılamaz';
-  return c.penaltyTry != null && c.penaltyTry > 0 ? `Değişiklik yapılabilir (ceza ${tlText(c.penaltyTry)})` : 'Değişiklik yapılabilir';
+  if (!c.allowed) return t('Değişiklik yapılamaz');
+  return c.penaltyTry != null && c.penaltyTry > 0 ? t('Değişiklik yapılabilir (ceza {amount})', { amount: tlText(c.penaltyTry) }) : t('Değişiklik yapılabilir');
 }
 
 /** "2026-12-08" -> "08.12.2026". */
@@ -154,11 +158,11 @@ export function dotDate(iso: string): string {
 }
 
 /** "Fiyat 102,40 USD üzerinden TCMB döviz satış kuru (51,0468, 08.12.2026) ile hesaplandı." Null for TRY or missing data. */
-export function fxNote(o: { supplierCurrency?: string | null; supplierTotal?: number | null; fxRate?: number | null; fxDate?: string | null }): string | null {
+export function fxNote(o: { supplierCurrency?: string | null; supplierTotal?: number | null; fxRate?: number | null; fxDate?: string | null }, t: TFn = trT): string | null {
   if (!o.supplierCurrency || o.supplierCurrency === 'TRY' || o.supplierTotal == null || o.fxRate == null || !o.fxDate) return null;
   const amount = o.supplierTotal.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rate = o.fxRate.toLocaleString('tr-TR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
-  return `Fiyat ${amount} ${o.supplierCurrency} üzerinden TCMB döviz satış kuru (${rate}, ${dotDate(o.fxDate)}) ile hesaplandı.`;
+  return t('Fiyat {amount} {currency} üzerinden TCMB döviz satış kuru ({rate}, {date}) ile hesaplandı.', { amount, currency: o.supplierCurrency, rate, date: dotDate(o.fxDate) });
 }
 
 /** Fields the passenger form must ask for; DUFFEL always asks the first four. */
@@ -176,11 +180,11 @@ export function ageOn(birth: string, day: string): number {
 }
 
 /** Error text for the birth date, or null. Adults are 18 or older on the departure day. */
-export function birthDateError(birth: string, departureDay: string): string | null {
-  if (!birth) return 'Doğum tarihini girin.';
+export function birthDateError(birth: string, departureDay: string, t: TFn = trT): string | null {
+  if (!birth) return t('Doğum tarihini girin.');
   const age = ageOn(birth, departureDay);
-  if (!Number.isFinite(age) || age < 0 || age > 120) return 'Doğum tarihi geçersiz.';
-  return age < 18 ? AGE_UNSUPPORTED_TEXT : null;
+  if (!Number.isFinite(age) || age < 0 || age > 120) return t('Doğum tarihi geçersiz.');
+  return age < 18 ? t(AGE_UNSUPPORTED_TEXT) : null;
 }
 
 /** Phone as E.164: "0532 111 22 33" -> "+905321112233"; keeps a typed "+" country code. Null when it cannot be one. */
@@ -212,16 +216,16 @@ export const emptyDuffelPassenger = (email = ''): DuffelPassengerInput =>
 
 /** First error of the Duffel passenger fields, or null. `departureDay` is the offer's departure date (yyyy-mm-dd). */
 /** `birthCheck` replaces the adult-only birth date rule (D115 typed passengers: child, infant, adult 12+). */
-export function duffelPassengerError(p: DuffelPassengerInput, departureDay: string, fields: string[] | null | undefined, birthCheck?: (birth: string) => string | null): string | null {
-  if (!p.gender) return 'Unvanı seçin (Bay veya Bayan).';
-  const birth = birthCheck ? birthCheck(p.birthDate) : birthDateError(p.birthDate, departureDay);
+export function duffelPassengerError(p: DuffelPassengerInput, departureDay: string, fields: string[] | null | undefined, birthCheck?: (birth: string) => string | null, t: TFn = trT): string | null {
+  if (!p.gender) return t('Unvanı seçin (Bay veya Bayan).');
+  const birth = birthCheck ? birthCheck(p.birthDate) : birthDateError(p.birthDate, departureDay, t);
   if (birth) return birth;
-  if (!emailOk(p.email)) return 'Geçerli bir e-posta adresi girin.';
-  if (!normalizePhone(p.phone)) return 'Telefonu +90 ile başlayan uluslararası biçimde girin, örneğin +905321112233.';
+  if (!emailOk(p.email)) return t('Geçerli bir e-posta adresi girin.');
+  if (!normalizePhone(p.phone)) return t('Telefonu +90 ile başlayan uluslararası biçimde girin, örneğin +905321112233.');
   if (needsField(fields, 'PASSPORT')) {
-    if (!/^[A-Za-z0-9]{5,20}$/.test(p.passportNumber.trim())) return 'Pasaport numarasını girin.';
-    if (!/^[A-Za-z]{2}$/.test(p.passportCountry.trim())) return 'Pasaportu veren ülkenin iki harfli kodunu girin, örneğin TR.';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.passportExpiry) || p.passportExpiry < departureDay) return 'Pasaportun son geçerlilik tarihi uçuş gününden önce olamaz.';
+    if (!/^[A-Za-z0-9]{5,20}$/.test(p.passportNumber.trim())) return t('Pasaport numarasını girin.');
+    if (!/^[A-Za-z]{2}$/.test(p.passportCountry.trim())) return t('Pasaportu veren ülkenin iki harfli kodunu girin, örneğin TR.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.passportExpiry) || p.passportExpiry < departureDay) return t('Pasaportun son geçerlilik tarihi uçuş gününden önce olamaz.');
   }
   return null;
 }
@@ -270,7 +274,7 @@ export interface CancelQuote {
 }
 
 /** Line shown to the customer before they confirm: the amount, or the airline credit text. */
-export function refundQuoteText(q: Pick<CancelQuote, 'refundTry' | 'refundTo'>): string {
-  if (q.refundTo === 'airline_credits') return AIRLINE_CREDIT_TEXT;
-  return `İade tutarı: ${tlText(q.refundTry)}. Hizmet bedeli iade edilmez.`;
+export function refundQuoteText(q: Pick<CancelQuote, 'refundTry' | 'refundTo'>, t: TFn = trT): string {
+  if (q.refundTo === 'airline_credits') return t(AIRLINE_CREDIT_TEXT);
+  return t('İade tutarı: {amount}. Hizmet bedeli iade edilmez.', { amount: tlText(q.refundTry) });
 }

@@ -1,6 +1,10 @@
 const HAS_OFFSET = /(Z|[+-]\d{2}:?\d{2})$/i;
 const ISTANBUL_SHIFT_MS = 3 * 3600 * 1000; // Turkey has no DST
 
+// DECISIONS-3112-CONTRACT 9.3: text functions take `t` last; the inline default keeps this file import-free and Turkish.
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 function parse(s: string): number {
   return Date.parse(HAS_OFFSET.test(s) ? s : `${s}Z`);
 }
@@ -11,12 +15,12 @@ export function travelMinutes(dep: string, arr: string): number {
 }
 
 /** "45 dk", "1 sa", "1 sa 25 dk". */
-export function durationText(min: number): string {
+export function durationText(min: number, t: TFn = trT): string {
   const total = Math.max(0, Math.round(min));
   const h = Math.floor(total / 60);
   const m = total % 60;
-  if (h === 0) return `${m} dk`;
-  return m === 0 ? `${h} sa` : `${h} sa ${m} dk`;
+  if (h === 0) return t('{minutes} dk', { minutes: m });
+  return m === 0 ? t('{hours} sa', { hours: h }) : t('{hours} sa {minutes} dk', { hours: h, minutes: m });
 }
 
 function dayNumber(s: string): number {
@@ -46,12 +50,17 @@ export function orderTravelText(
   dep: string | null | undefined,
   arr: string | null | undefined,
   kind: 'flight' | 'bus',
+  t: TFn = trT,
 ): string | null {
   if (!dep || !arr) return null;
   if (Number.isNaN(parse(dep)) || Number.isNaN(parse(arr))) return null;
   const min = travelMinutes(dep, arr);
   if (min <= 0) return null;
-  const nextDay = arrivalDayOffset(dep, arr) > 0 ? ' (ertesi gün)' : '';
-  const stops = kind === 'flight' ? ' · Aktarmasız' : '';
-  return `Varış ${arrivalClock(arr)}${nextDay} · ${durationText(min)}${stops}`;
+  const values = { time: arrivalClock(arr), duration: durationText(min, t) };
+  const nextDay = arrivalDayOffset(dep, arr) > 0;
+  // Whole sentences per case (glossary): next day and the flight's "Aktarmasız" are not glued on.
+  if (kind === 'flight') {
+    return nextDay ? t('Varış {time} (ertesi gün) · {duration} · Aktarmasız', values) : t('Varış {time} · {duration} · Aktarmasız', values);
+  }
+  return nextDay ? t('Varış {time} (ertesi gün) · {duration}', values) : t('Varış {time} · {duration}', values);
 }

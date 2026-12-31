@@ -18,7 +18,6 @@
     "other": "· {dayCount} days"
   },
   "· {starRating} yıldızlı": "· {starRating}-star",
-  "· Aktarmasız": "· Direct",
   "· Doğrulanmış konaklama": "· Verified stay",
   "· Dönüş:": "· Return:",
   "· E-bilet:": "· E-ticket:",
@@ -33,7 +32,6 @@
   "\"Beni hatırla\" ne işe yarar?": "What does \"Remember me\" do?",
   "({when} saatine kadar ödeme yapın)": "(pay by {when})",
   "(boş)": "(empty)",
-  "(ertesi gün)": "(next day)",
   "(hizmet bedeli dahil)": "(service fee included)",
   "(koltuk": "(seat",
   "(sizin payınız {currency}, kuruş farkı sizde)": "(your share {currency}, you cover the rounding difference)",
@@ -52,18 +50,10 @@
     "other": "{adults} adults{ocuk}"
   },
   "{age} · {age2} yaş": "{age} · {age2} years old",
-  "{age} yaş": {
-    "one": "{age} year old",
-    "other": "{age} years old"
-  },
   "{amount} iade edildi. Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.": "{amount} was refunded. Depending on your bank it can take a few working days to appear on your card.",
   "{amount} iade edilecek": "{amount} will be refunded",
   "{area} bölgesinde aramanıza uygun otel bulunamadı, {city} içindeki otelleri gösteriyoruz.": "We found no hotels for your search in {area}, so we are showing the hotels in {city}.",
   "{arrivalTime} · Aktarmasız": "{arrivalTime} · Direct",
-  "{c} çocuk": {
-    "one": "{c} child",
-    "other": "{c} children"
-  },
   "{CARD_ADULTS} yetişkin · {nights} gece konaklama {amount} {unit}'den": "{CARD_ADULTS} adults · {nights}-night stay from {amount} {unit}",
   "{checkIn} - {checkOut} tarih aralığında müsait tesis": "Properties available from {checkIn} to {checkOut}",
   "{childAges} çocuk": {
@@ -79,9 +69,48 @@
   "{city} için en yakın havalimanları gösteriliyor.": "Showing the nearest airports for {city}.",
   "{city} için şu anda yayında hazır paket yok.": "There are no published packages for {city} right now.",
   "{city} içindeki diğer oteller": "Other hotels in {city}",
+  "{count} aktarma ({stops})": {
+    "one": "{count} stop ({stops})",
+    "other": "{count} stops ({stops})"
+  },
+  "{count} bebek": {
+    "one": "{count} infant",
+    "other": "{count} infants"
+  },
+  "{count} çocuk": {
+    "one": "{count} child",
+    "other": "{count} children"
+  },
+  "{count} kayıtlı bagaj": {
+    "one": "{count} checked bag",
+    "other": "{count} checked bags"
+  },
+  "{count} seçenek": {
+    "one": "{count} option",
+    "other": "{count} options"
+  },
+  "{count} yaş": {
+    "one": "{count} year old",
+    "other": "{count} years old"
+  },
+  "{count} yetişkin": {
+    "one": "{count} adult",
+    "other": "{count} adults"
+  },
+  "{count} yıldızlı": "{count}-star",
+  "{count} yolcu: {amount}": {
+    "one": "{count} passenger: {amount}",
+    "other": "{count} passengers: {amount}"
+  },
+  "{count} yolcu: {amount} (hizmet bedeli dahil)": {
+    "one": "{count} passenger: {amount} (service fee included)",
+    "other": "{count} passengers: {amount} (service fee included)"
+  },
   "{created} uçuş oluşturuldu, {skippedExisting} mevcut, {skippedPast} geçmiş atlandı": "{created} flights created, {skippedExisting} already existed, {skippedPast} in the past were skipped",
   "{d} gün {h} saat": "{d} d {h} h",
   "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
+  "{day}, en düşük {price}": "{day}, lowest {price}",
+  "{day}, en düşük {price}, hizmet bedeli dahil": "{day}, lowest {price}, service fee included",
   "{dayCount} gün": {
     "one": "{dayCount} day",
     "other": "{dayCount} days"
@@ -94,7 +123,7 @@
     "one": "{days} day is charged. If you return the car on or before {when}, you pay for {days2} days.",
     "other": "{days} days are charged. If you return the car on or before {when}, you pay for {days2} days."
   },
-  "{dayText}, en düşük {priceText}{dahil}": "{dayText}, lowest {priceText}{dahil}",
+  "{duration} · Aktarmasız": "{duration} · Direct",
   "{email} adresine 6 haneli bir kod gönderdik (15 dakika geçerli). Kodu girene kadar mevcut adresinizle giriş yapmaya devam edebilirsiniz. Onaydan sonra tüm oturumlarınız kapanır ve yeni adresinizle giriş yapmanız gerekir.": "We sent a 6-digit code to {email} (valid for 15 minutes). Until you enter the code you can keep signing in with your current address. After confirmation all your sessions end and you need to sign in with your new address.",
   "{from} itibarıyla 30 gün": "30 days from {from}",
   "{h} sa {m} dk kaldı": "{h} h {m} min left",
@@ -103,7 +132,8 @@
     "one": "{hotels} property",
     "other": "{hotels} properties"
   },
-  "{infants} için": "for {infants}",
+  "{hours} sa": "{hours} h",
+  "{hours} sa {minutes} dk": "{hours} h {minutes} min",
   "{items}: yolcuların {what} ürünün altındaki alanlara girin. {IDENTITY_NOTE}": "{items}: enter the passengers' {what} in the fields below the product. {IDENTITY_NOTE}",
   "{kmLimitPerDay} km/gün": "{kmLimitPerDay} km/day",
   "{label} dosyasını kaldır": "Remove the file {label}",
@@ -117,6 +147,7 @@
     "other": "{list} properties"
   },
   "{m} dk kaldı": "{m} min left",
+  "{minutes} dk": "{minutes} min",
   "{n} odayla göster": {
     "one": "Show with {n} room",
     "other": "Show with {n} rooms"
@@ -139,22 +170,23 @@
   },
   "{name} (tüm havalimanları, {iataCode})": "{name} (all airports, {iataCode})",
   "{noun} artır": "Increase {noun}",
-  "{offers} seçenek": {
-    "one": "{offers} option",
-    "other": "{offers} options"
-  },
+  "{number}. yolcu · {type}": "Passenger {number} · {type}",
+  "{number}. yolcu · {type} ({age})": "Passenger {number} · {type} ({age})",
+  "{number}. yolcu: doğum tarihi aramada yazdığınız yaşla ({age}) uyuşmuyor.": "Passenger {number}: the date of birth does not match the age you entered in the search ({age}).",
   "{Otel} sepette güncellendi": "{Otel} updated in the cart",
-  "{p} için": "for {p}",
+  "{party} için": "for {party}",
   "{partySize} kişi": {
     "one": "{partySize} person",
     "other": "{partySize} people"
   },
+  "{price}'den": "from {price}",
   "{s} yıldız": {
     "one": "{s} star",
     "other": "{s} stars"
   },
   "{SERVICE_FEE_TOTAL_LABEL} (indirim öncesi)": "{SERVICE_FEE_TOTAL_LABEL} (before discount)",
   "{starRating} yıldızlı": "{starRating}-star",
+  "{text} (hizmet bedeli dahil)": "{text} (service fee included)",
   "{time} saatine kadar tam iade.": "Full refund until {time}.",
   "{time} saatine kadar ücretsiz iptal": "Free cancellation until {time}",
   "{title}, gecelik {price}'den, tatil planlayın": "{title}, from {price} per night, plan a holiday",
@@ -347,6 +379,7 @@
   "Bebek beşiği": "Baby cot",
   "Bebek kucakta yolculuk eder.": "The infant travels on an adult's lap.",
   "Bebek yatağı": "Baby cot",
+  "Bebek, kucakta": "Infant, on lap",
   "Beklemede": "Pending",
   "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.": "An unexpected error occurred. Please try again.",
   "Bekleyen davet yok.": "No pending invitations.",
@@ -591,7 +624,7 @@
   "Değerlendirmeler": "Reviews",
   "Değerlendirmeniz alındı:": "Your review was received:",
   "Değişiklik yapılabilir": "Changes allowed",
-  "Değişiklik yapılabilir (ceza {penaltyTry})": "Changes allowed (fee {penaltyTry})",
+  "Değişiklik yapılabilir (ceza {amount})": "Changes allowed (fee {amount})",
   "Değişiklik yapılamaz": "No changes allowed",
   "Değiştir": "Change",
   "Deniz manzarası": "Sea view",
@@ -670,6 +703,7 @@
   "E-posta (tüm yolcular için)": "Email (for all passengers)",
   "E-posta Adresi": "Email Address",
   "E-posta adresi bulunamadı. Şifremi unuttum ekranından tekrar deneyin.": "No email address was found. Try again from the Forgot password screen.",
+  "E-posta adresiniz güncellendi. Lütfen yeni adresinizle giriş yapın.": "Your email address was updated. Please sign in with your new address.",
   "E-posta adresinize 6 haneli bir kod gönderdik.": "We sent a 6-digit code to your email address.",
   "E-posta adresinizi değiştirin": "Change your email address",
   "E-posta adresinizi girin, 6 haneli bir sıfırlama kodu gönderelim.": "Enter your email address and we will send you a 6-digit reset code.",
@@ -690,7 +724,6 @@
   "Ehliyet bilgileriniz silindi.": "Your driving licence details were deleted.",
   "Ehliyet bilgisi yüklenemedi": "The driving licence details could not be loaded",
   "Ehliyet formuna git": "Go to the driving licence form",
-  "Ehliyet fotoğraflarınız yalnızca araç kiralama doğrulaması için kullanılır.": "Your driving licence photos are used only to verify car rentals.",
   "Ehliyet onayı bekleniyor": "Awaiting driving licence approval",
   "Ehliyet onayı bekleyen {n} araç kiralamanız var.": {
     "one": "You have {n} car rental awaiting driving licence approval.",
@@ -707,7 +740,6 @@
   "Ehliyetin arka yüz fotoğrafını seçin.": "Choose the photo of the back of the licence.",
   "Ehliyetin on yüz fotoğrafını seçin.": "Choose the photo of the front of the licence.",
   "Ehliyetiniz bu araç sınıfı için yeterince eski değil.": "Your driving licence is not old enough for this car class.",
-  "Ehliyetiniz inceleniyor. Onaydan sonra araç kiralayabilirsiniz.": "Your driving licence is being reviewed. You can rent a car after approval.",
   "Ehliyetiniz inceleniyor. Siparişi şimdi verebilirsiniz. {deadline} tarihine kadar onaylanmazsa araç ücretsiz iptal edilir ve tutar iade edilir.": "Your driving licence is being reviewed. You can place the order now. If it is not approved by {deadline}, the car is cancelled free of charge and the amount is refunded.",
   "Ehliyetiniz inceleniyor. Teslime 24 saatten fazla kalan araçları şimdi kiralayabilirsiniz.": "Your driving licence is being reviewed. You can rent cars with more than 24 hours to pick-up now.",
   "Ehliyetiniz onaylanmadı:": "Your driving licence was not approved:",
@@ -785,7 +817,7 @@
   "First": "First",
   "Fitness merkezi": "Fitness centre",
   "Fiyat": "Price",
-  "Fiyat {amount} {supplierCurrency} üzerinden TCMB döviz satış kuru ({rate}, {fxDate}) ile hesaplandı.": "The price was calculated from {amount} {supplierCurrency} with the TCMB foreign exchange selling rate ({rate}, {fxDate}).",
+  "Fiyat {amount} {currency} üzerinden TCMB döviz satış kuru ({rate}, {date}) ile hesaplandı.": "The price was calculated from {amount} {currency} with the TCMB foreign exchange selling rate ({rate}, {date}).",
   "Fiyat 0dan büyük olmalı.": "The price must be greater than 0.",
   "Fiyat alarmı kur": "Set a price alert",
   "Fiyat alarmı kurulamadı. Tekrar deneyin.": "The price alert could not be set. Try again.",
@@ -955,7 +987,6 @@
   "Her uçuşun iptal koşulu teklifte ve siparişte yazar. Waylo'nun kendi uçuşlarını kalkıştan 24 saat öncesine kadar iptal edebilirsiniz. Havayolundan alınan biletlerde havayolunun ücret kurallarına göre iptal ve iade yapılır. İade tutarını iptali onaylamadan önce görürsünüz. Hizmet bedeli sizin iptalinizde iade edilmez, havayolu veya Waylo uçuşu iptal ederse iade edilir. Check-in yapılmış bir uçuşu içeren sipariş iptal edilemez.": "The cancellation terms of each flight are shown in the offer and the order. You can cancel Waylo's own flights up to 24 hours before departure. Tickets bought from an airline are cancelled and refunded under the airline's fare rules. You see the refund amount before you confirm the cancellation. The service fee is not refunded when you cancel, it is refunded if the airline or Waylo cancels the flight. An order with a checked-in flight cannot be cancelled.",
   "Her yolcu için ad ve soyad, doğum tarihi, cinsiyet (unvan), iletişim için e-posta adresi ve telefon numarası. Bilet yurt dışı uçuş için pasaport istiyorsa ayrıca pasaport numarası, pasaportu veren ülke ve son geçerlilik tarihi alınır.": "For each passenger: first and last name, date of birth, gender (title), an email address and phone number for contact. If the ticket needs a passport for an international flight, the passport number, issuing country and expiry date are also collected.",
   "Her yolcu için ad, soyad, cinsiyet, doğum tarihi, koltuk numarası, T.C. kimlik numarası (yabancı uyruklu yolcular için pasaport numarası ve uyruk) ve isteğe bağlı engelli yolcu bilgisi; kalkış günü 18 yaşından küçük yolcular için velinin adı soyadı ve telefonu; biletleme için iletişim telefonu ve e-posta adresi.": "For each passenger: first name, last name, gender, date of birth, seat number, Turkish ID number (passport number and nationality for foreign passengers) and optional disability information; for passengers under 18 on the day of departure the parent or guardian's full name and phone; a contact phone and email address for ticketing.",
-  "Her yolcu için ad, soyad, cinsiyet, koltuk numarası, T.C. kimlik numarası (yabancı uyruklu yolcular için pasaport numarası ve uyruk) ve isteğe bağlı engelli yolcu bilgisi; biletleme için iletişim telefonu ve e-posta adresi.": "For each passenger: first name, last name, gender, seat number, Turkish ID number (passport number and nationality for foreign passengers) and optional disability information; a contact phone and email address for ticketing.",
   "Herkes ödedi": "Everyone has paid",
   "Herkes süre içinde ödemezse ne olur?": "What happens if not everyone pays in time?",
   "Herkesin 24 saat içinde payını ödemesi gerekir. Ödemeyen olursa sipariş iptal edilir ve yapılan ödemeler iade edilir.": "Everyone must pay their share within 24 hours. If someone does not pay, the order is cancelled and the payments made are refunded.",
@@ -987,7 +1018,7 @@
   "Işıklı uyarı": "Visual alarm",
   "İade edildi": "Refunded",
   "İade edilebilir": "Refundable",
-  "İade edilebilir (ceza {penaltyTry})": "Refundable (fee {penaltyTry})",
+  "İade edilebilir (ceza {amount})": "Refundable (fee {amount})",
   "İade edilemez": "Non-refundable",
   "İade edilen": "Refunded",
   "İade edilen hizmetin puanı geri alındı": "The points for the refunded service were taken back",
@@ -998,7 +1029,7 @@
   "İade teklifinin süresi doldu. Tutar yeniden hesaplandı, lütfen tekrar onaylayın.": "The refund offer has expired. The amount was recalculated, please confirm again.",
   "İade tutarı alınamadı.": "The refund amount could not be fetched.",
   "İade tutarı hesaplanıyor...": "Calculating the refund amount...",
-  "İade tutarı: {refundTry}. Hizmet bedeli iade edilmez.": "Refund amount: {refundTry}. The service fee is not refunded.",
+  "İade tutarı: {amount}. Hizmet bedeli iade edilmez.": "Refund amount: {amount}. The service fee is not refunded.",
   "İade yapılmadı": "No refund made",
   "İade yapılmayacak": "No refund will be made",
   "İade, havayolu kredisi olarak verilir; kod e-postayla gönderilir.": "The refund is given as airline credit; the code is sent by email.",
@@ -1080,6 +1111,7 @@
   "Kabartma yazı": "Braille signage",
   "Kabin": "Cabin",
   "kabin bagajı": "cabin bag",
+  "Kabin bagajı": "Cabin bag",
   "Kabin bilgileri geçersiz. Satır aralıkları çakışmamalı, harfler A-K arasında ve tekrarsız olmalı.": "The cabin details are not valid. Row ranges must not overlap and letters must be from A to K without repeats.",
   "Kabinin devamı için yana kaydırın.": "Scroll sideways to see the rest of the cabin.",
   "Kabul edilemedi": "Could not be accepted",
@@ -1139,6 +1171,7 @@
   "Kayıt olduğunuzda e-posta adresinize 6 haneli bir kod gönderilir. Kodu girerek hesabınızı doğrular ve giriş yaparsınız.": "When you sign up, a 6-digit code is sent to your email address. Enter the code to verify your account and sign in.",
   "Kayıt oluşturulamadı. Bu e-posta zaten kullanılmış olabilir.": "The account could not be created. This email may already be in use.",
   "Kayıt veya havalimanı bulunamadı.": "No record or airport was found.",
+  "Kayıtlı bagaj": "Checked bag",
   "Kayıtlı yolcular": "Saved passengers",
   "Kayıtlı yolcunuz yok. Sık seyahat ettiğiniz kişileri ekleyin, yolcu bilgilerini tek dokunuşla doldurun.": "You have no saved passengers. Add the people you travel with often and fill in passenger details with one tap.",
   "Kayıtlı yolcuyu güncelle": "Update the saved passenger",
@@ -1600,8 +1633,8 @@
   "sayfasında Yeni talep ile, sipariş vermeden önce de talep açabilirsiniz. Yanıtlar da orada görünür.": "page with New request, even before placing an order. Replies appear there too.",
   "sayfasından başvurun.": "page.",
   "Seç": "Choose",
-  "Seç: {flightNumber}, {departureIso} - {arrivalIso}, {currency}": "Choose: {flightNumber}, {departureIso} - {arrivalIso}, {currency}",
-  "Seç: {roomName}, {ratePlanName}, {currency}": "Choose: {roomName}, {ratePlanName}, {currency}",
+  "Seç: {flight}, {departure} - {arrival}, {price}": "Choose: {flight}, {departure} - {arrival}, {price}",
+  "Seç: {room}, {plan}, {price}": "Choose: {room}, {plan}, {price}",
   "Seçilen kişilerin hepsi arkadaşınız olmalı.": "Everyone you choose must be your friend.",
   "Seçilen koltuk az önce satıldı. Başka koltuk seçin.": "The chosen seat was just sold. Choose another seat.",
   "Seçilen koltuk başka bir yolcu tarafından alındı, başka koltuk seçin.": "The chosen seat was taken by another passenger, choose another seat.",
@@ -1678,7 +1711,6 @@
   "Sık sorulan sorular": "Frequently asked questions",
   "Sınıf": "Class",
   "Sınıf:": "Class:",
-  "sınıfı": "class",
   "sınıfı ·": "class ·",
   "Sınırsız": "Unlimited",
   "Sınırsız km": "Unlimited km",
@@ -1713,7 +1745,10 @@
   "Sistem": "System",
   "Siz": "You",
   "Sizin satışınız": "Your sale",
-  "Son": "Last",
+  "Son {count} koltuk": {
+    "one": "Last {count} seat",
+    "other": "Last {count} seats"
+  },
   "Son arama: {city}, {true}, {adults}": "Recent search: {city}, {true}, {adults}",
   "Son arama: {fromCity} - {toCity}, {true}": "Recent search: {fromCity} - {toCity}, {true}",
   "Son arama: {fromLabel} - {toLabel}, {true}{n}{who}": "Recent search: {fromLabel} - {toLabel}, {true}{n}{who}",
@@ -1995,7 +2030,10 @@
   "Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.": "The upper limit is calculated on the amount after the promo discount.",
   "Van": "Van",
   "Varış": "Arrival",
-  "Varış {arr}{nextDay} · {min}{stops}": "Arrival {arr}{nextDay} · {min}{stops}",
+  "Varış {time} · {duration}": "Arrives {time} · {duration}",
+  "Varış {time} · {duration} · Aktarmasız": "Arrives {time} · {duration} · Direct",
+  "Varış {time} (ertesi gün) · {duration}": "Arrives {time} (next day) · {duration}",
+  "Varış {time} (ertesi gün) · {duration} · Aktarmasız": "Arrives {time} (next day) · {duration} · Direct",
   "varsayılan": "default",
   "Varsayılan": "Default",
   "Vazgeç": "Cancel",
@@ -2066,7 +2104,6 @@
   "Yeni gelen kutunuzu kontrol edin.": "Check your new inbox.",
   "Yeni kod gönderildi.": "A new code was sent.",
   "Yeni paket": "New package",
-  "Yeni seçimde cinsiyet:": "Gender in the new choice:",
   "Yeni Şifre": "New Password",
   "Yeni Şifre (Tekrar)": "New Password (Again)",
   "Yeni şifre belirle": "Set a new password",

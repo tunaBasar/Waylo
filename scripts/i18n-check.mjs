@@ -117,7 +117,7 @@ function scanFile(file, rel) {
   };
   const visit = node => {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      if (!codeContext(node) && (isWrapped(node) || looksLikeText(node.text, false))) add(node, node.text.trim(), 'string', isWrapped(node));
+      if (isWrapped(node) || (!codeContext(node) && looksLikeText(node.text, false))) add(node, node.text.trim(), 'string', isWrapped(node));
     } else if (ts.isTemplateExpression(node)) {
       if (!codeContext(node)) {
         const used = new Set();

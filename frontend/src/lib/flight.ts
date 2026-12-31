@@ -8,6 +8,7 @@ import { PARTY_ERROR_MESSAGES } from './flight-party';
 import type { CancelQuote, DuffelSegment, FareCondition, OfferBaggage } from './flight-duffel';
 import type { OfferExtras, SearchCabin } from './flight-extras';
 import { api, ADMIN_CANNOT_PURCHASE_MESSAGE, SALES_CLOSED_MESSAGE, connectionErrorText } from './api';
+import { trT, type TFn } from './i18n';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -287,13 +288,13 @@ const ERROR_MESSAGES: Record<string, string> = {
  * PERSONA-FIXES-CONTRACT 7.3: why a flight order could not be created, never only "Sipariş oluşturulamadı.": the code's
  * text, else the reason the status stands for, prefixed with the flight ("ZZ1421 IST → AYT: ...") when given.
  */
-export function orderFailText(code: string | null | undefined, status: number | null | undefined, flight?: string | null): string {
+export function orderFailText(code: string | null | undefined, status: number | null | undefined, flight?: string | null, t: TFn = trT): string {
   const byStatus = status === 409 ? 'Bu uçuşta yer kalmadı ya da fiyat değişti, lütfen yeniden arama yapın.'
     : status === 410 || status === 422 ? 'Teklifin süresi doldu, lütfen yeniden arama yapın.'
       : status === 502 || status === 503 || status === 504 ? 'Havayolu sistemine şu an ulaşılamıyor, biraz sonra yeniden deneyin.'
         : status === 400 ? 'Girdiğiniz bilgileri kontrol edin.'
           : 'Sipariş oluşturulamadı: beklenmeyen bir hata oluştu, biraz sonra yeniden deneyin.';
-  const text = flightErrorMessage(code, byStatus);
+  const text = flightErrorMessage(code, t(byStatus), t);
   return flight ? `${flight}: ${text}` : text;
 }
 
@@ -301,11 +302,11 @@ export function orderFailText(code: string | null | undefined, status: number | 
  * Customer-facing message for a flight API error (the error itself or just its code), falling back to `fallback`.
  * A connection problem (unreachable, no answer, gateway down) reads the sentence api.ts made; business codes follow.
  */
-export function flightErrorMessage(err: unknown, fallback: string): string {
+export function flightErrorMessage(err: unknown, fallback: string, t: TFn = trT): string {
   const conn = connectionErrorText(err);
-  if (conn) return conn;
+  if (conn) return t(conn);
   const code = typeof err === 'string' ? err : (err as { code?: string | null } | null)?.code;
-  return (code && ERROR_MESSAGES[code]) || fallback;
+  return (code && ERROR_MESSAGES[code] && t(ERROR_MESSAGES[code])) || fallback;
 }
 
 /** Offer codes after which the customer must search again. */
@@ -326,12 +327,12 @@ const moneyText = (v: number, currency: string) => new Intl.NumberFormat('tr-TR'
 
 /** "2 yolcu: 3.300,00 TRY" for the group total; empty for a single passenger. With the service fee per passenger (7.7)
  * the fee of every passenger is in: "2 yolcu: ₺3.398,00 (hizmet bedeli dahil)". */
-export function groupTotalText(adults: number, groupTotal: number, currency: string, feePerPax = 0): string {
+export function groupTotalText(adults: number, groupTotal: number, currency: string, feePerPax = 0, t: TFn = trT): string {
   if (adults <= 1) return '';
   const fee = feeFor(currency, feePerPax);
   return fee > 0
-    ? `${adults} yolcu: ${moneyText(withServiceFee(groupTotal, fee, adults, currency), currency)} (${FEE_INCLUDED_TEXT})`
-    : `${adults} yolcu: ${moneyText(groupTotal, currency)}`;
+    ? t('{count} yolcu: {amount} (hizmet bedeli dahil)', { count: adults, amount: moneyText(withServiceFee(groupTotal, fee, adults, currency), currency) })
+    : t('{count} yolcu: {amount}', { count: adults, amount: moneyText(groupTotal, currency) });
 }
 
 /** PERSONA-FIXES-CONTRACT 7.7: the note next to a price that carries the service fee. */
@@ -346,8 +347,8 @@ export function withServiceFee(amount: number, feePerPax: number, seated: number
 }
 
 /** "kişi başı" or "kişi başı (hizmet bedeli dahil)" (and the same after a party line) under a list or offer price. */
-export function priceNoteText(base: string, feePerPax: number, currency: string): string {
-  return feeFor(currency, feePerPax) > 0 ? `${base} (${FEE_INCLUDED_TEXT})` : base;
+export function priceNoteText(base: string, feePerPax: number, currency: string, t: TFn = trT): string {
+  return feeFor(currency, feePerPax) > 0 ? t('{text} (hizmet bedeli dahil)', { text: base }) : base;
 }
 
 /** Cart label of a flight booking: "WD5335 IST -> AYT, 2 yolcu". */
