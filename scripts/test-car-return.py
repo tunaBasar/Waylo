@@ -28,6 +28,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import money_check  # noqa: E402
 import split_helper  # noqa: E402
+import keep_helper  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('car_base', HERE / 'test-car-order.py')
 co = importlib.util.module_from_spec(_spec)
@@ -325,8 +326,12 @@ def cleanup():
     co.cleanup()
 
 
+FIX = {}
+
+
 def main():
     f = Fixture()
+    FIX['f'] = f
     oid, item, rental = part_pickup_and_cancel(f)
     if rental:
         part_return(f, oid, item, rental)
@@ -338,10 +343,19 @@ def main():
 
 
 if __name__ == '__main__':
+    MODS = {'co': co, 'main': globals()}
+    if keep_helper.REMOVE is not None:  # --remove TAG: clean what a --keep run left
+        kept = keep_helper.restore(__file__, MODS)
+        cleanup()
+        keep_helper.done(kept)
+        sys.exit(0)
     try:
         main()
     finally:
-        cleanup()
+        if keep_helper.KEEP:
+            keep_helper.save(__file__, MODS, FIX['f'].users if FIX else {})
+        else:
+            cleanup()
     failed = [n for n, ok in co.results if not ok]
     print(f"\nRESULT: {len(co.results) - len(failed)} passed, {len(failed)} failed")
     sys.exit(1 if failed else 0)

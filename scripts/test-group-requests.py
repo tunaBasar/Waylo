@@ -31,6 +31,7 @@ sys.path.insert(0, str(HERE))
 import hotel_helper as hh  # noqa: E402
 import money_check  # noqa: E402
 import org_cleanup  # noqa: E402
+import keep_helper  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('car_base', HERE / 'test-car-order.py')
 co = importlib.util.module_from_spec(_spec)
@@ -281,6 +282,7 @@ def part_passengers(t, rid):
 def main():
     tag = uuid.uuid4().hex[:8]
     u = {k: (f'grp-{k}-{tag}@example.test', 'Gr1' + secrets.token_urlsafe(16)) for k in ('partner', 'other', 'cust', 'stranger')}
+    ACCOUNTS.update(u)
     for e, pw in u.values():
         co.register(e, pw)
         psql('auth_db', f"UPDATE users SET email_verified = true WHERE email = '{e}'")
@@ -304,24 +306,38 @@ def main():
 
 
 state = {'cust': None}
+ACCOUNTS = {}
+
+def cleanup():
+    if co.created_emails:
+        q = ','.join("'" + e + "'" for e in co.created_emails)
+        ids = f'SELECT id FROM customers WHERE email IN ({q})'
+        psql('crm_db', f'DELETE FROM group_requests WHERE customer_id IN ({ids}) OR contact_email = \'ogretmen@example.test\' '
+                       f'AND organization_name = \'Deneme Lisesi\'')
+        psql('crm_db', f'DELETE FROM travellers WHERE customer_id IN ({ids})')
+    if co.order_ids:
+        psql('package_booking_db', 'DELETE FROM order_invoices WHERE order_id IN (' + ','.join("'" + o + "'" for o in co.order_ids) + ')')
+    co.cleanup()
+    if hotel_orgs:
+        psql('payment_db', 'DELETE FROM commission_rates WHERE supplier_organization_id IN ('
+             + ','.join("'" + o + "'" for o in hotel_orgs) + ')')
+        org_cleanup.delete_org_rows(hotel_orgs)
+
 
 if __name__ == '__main__':
+    MODS = {'co': co, 'main': globals()}
+    if keep_helper.REMOVE is not None:  # --remove TAG: clean what a --keep run left
+        kept = keep_helper.restore(__file__, MODS)
+        cleanup()
+        keep_helper.done(kept)
+        sys.exit(0)
     try:
         main()
     finally:
-        if co.created_emails:
-            q = ','.join("'" + e + "'" for e in co.created_emails)
-            ids = f'SELECT id FROM customers WHERE email IN ({q})'
-            psql('crm_db', f'DELETE FROM group_requests WHERE customer_id IN ({ids}) OR contact_email = \'ogretmen@example.test\' '
-                           f'AND organization_name = \'Deneme Lisesi\'')
-            psql('crm_db', f'DELETE FROM travellers WHERE customer_id IN ({ids})')
-        if co.order_ids:
-            psql('package_booking_db', 'DELETE FROM order_invoices WHERE order_id IN (' + ','.join("'" + o + "'" for o in co.order_ids) + ')')
-        co.cleanup()
-        if hotel_orgs:
-            psql('payment_db', 'DELETE FROM commission_rates WHERE supplier_organization_id IN ('
-                 + ','.join("'" + o + "'" for o in hotel_orgs) + ')')
-            org_cleanup.delete_org_rows(hotel_orgs)
+        if keep_helper.KEEP:
+            keep_helper.save(__file__, MODS, ACCOUNTS)
+        else:
+            cleanup()
     failed = [n for n, ok in co.results if not ok]
     print(f"\nRESULT: {len(co.results) - len(failed)} passed, {len(failed)} failed")
     sys.exit(1 if failed else 0)

@@ -23,6 +23,7 @@ import demo_tax  # noqa: E402
 import money_check  # noqa: E402
 import split_helper  # noqa: E402
 import org_cleanup  # noqa: E402
+import keep_helper  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('bus_base', HERE / 'test-bus.py')
 tb = importlib.util.module_from_spec(_spec)
@@ -128,7 +129,7 @@ def fixture():
     offers = data(call('GET', q)) or []
     check('fixture trip on sale with 40 seats', len(offers) == 1 and offers[0]['availableSeats'] == 40, offers)
     return {'admin': admin, 'partner': partner, 'cust': cust, 'oid': oid, 'other': other, 'P': P, 'trip': trip, 'day': day,
-            'q': q, 'partner_id': tb.jwt_sub(partner)}
+            'q': q, 'partner_id': tb.jwt_sub(partner), 'accounts': {'partner': (pe, pp), 'customer': (ce, cp)}}
 
 
 def order(f, passengers, frm=0, to=2):
@@ -329,9 +330,13 @@ def split_child_part(f):
     return o['id']
 
 
+FIX = {}
+
+
 def main():
     org_cleanup.purge_junk_bus_terminals()
     f = fixture()
+    FIX['f'] = f
     paid = guardian_part(f)
     blocks_part(f)
     race_part(f)
@@ -357,10 +362,19 @@ def cleanup():
 
 
 if __name__ == '__main__':
+    MODS = {'tb': tb, 'main': globals()}
+    if keep_helper.REMOVE is not None:  # --remove TAG: clean what a --keep run left
+        kept = keep_helper.restore(__file__, MODS)
+        cleanup()
+        keep_helper.done(kept)
+        sys.exit(0)
     try:
         main()
     finally:
-        cleanup()
+        if keep_helper.KEEP:
+            keep_helper.save(__file__, MODS, FIX['f'].get('accounts', {}) if FIX else {})
+        else:
+            cleanup()
     failed = [n for n, ok in tb.results if not ok]
     print(f"\nRESULT: {len(tb.results) - len(failed)} passed, {len(failed)} failed")
     sys.exit(1 if failed else 0)
