@@ -21,6 +21,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import demo_tax  # noqa: E402
 import money_check  # noqa: E402
+import split_helper  # noqa: E402
 import org_cleanup  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('bus_base', HERE / 'test-bus.py')
@@ -298,18 +299,49 @@ def race_part(f):
     check(f'exactly one wins in every round ({wins_ok}/{ROUNDS}, both lost {both_lost})', wins_ok == ROUNDS, (wins_ok, both_lost))
 
 
+def split_child_part(f):
+    print('\n=== 3.3 a child with its guardian in a split order (each payer pays and gets back the own share) ===')
+    time.sleep(13)  # register rate limit
+    fe, fp = register('bgb-friend')
+    friend = tb.login(fe, fp)
+    check('customer and friend are friends', split_helper.make_friends(f['cust'], friend, fe))
+    adult = person(17, 'Ahmet Ortak', ADULT)
+    child = person(18, 'Elif Ortak', years_before(f['day'], 8), gender='FEMALE', guardianSeatNo=17, guardianPhone='0532 777 88 99')
+    s, r, o = order(f, [adult, child])
+    check('adult and child in one order with the adult as guardian', s == 201, (s, r))
+    if not o.get('id'):
+        return None
+    ok, view = split_helper.split_and_pay(f['cust'], friend, tb.jwt_sub(friend), o['id'])
+    check('split between two payers, both paid', ok, view)
+    st = (data(call('GET', f"/api/orders/{o['id']}", token=f['cust'])) or {}).get('status')
+    check('the split order is CONFIRMED', st == 'CONFIRMED', st)
+    rows = {x['seatNo']: x for x in (data(call('GET', f"{f['P']}/trips/{f['trip']}/manifest", token=f['partner'])) or {}).get('rows', [])}
+    check('manifest: the adult of seat 17 is the guardian of the child in seat 18', (rows.get(18) or {}).get('guardianName') == 'Ahmet Ortak'
+          and rows[18].get('guardianPhone') == '0532 777 88 99' and rows[18].get('age') == 8, rows.get(18))
+    money(f['admin'], o['id'], 'the split payment')
+    s, r = call('POST', f"/api/orders/{o['id']}/cancel", None, f['cust'])
+    check('the split order is cancelled more than 12 h ahead', s == 200, (s, r))
+    time.sleep(3)
+    _s, m = money_check._get(f"/api/admin/ledger/orders/{o['id']}", f['admin'])
+    pays = [(p.get('amount'), p.get('refundedAmount')) for p in ((m or {}).get('payments') or []) if p.get('status') not in ('CANCELLED', 'FAILED')]
+    check('each payer got the own share back in full', len(pays) == 2 and all(float(a or 0) == float(b or 0) > 0 for a, b in pays), pays)
+    money(f['admin'], o['id'], 'the split refund')
+    return o['id']
+
+
 def main():
     org_cleanup.purge_junk_bus_terminals()
     f = fixture()
     paid = guardian_part(f)
     blocks_part(f)
     race_part(f)
+    split_id = split_child_part(f)
     print('\n=== money after the bus steps ===')
     if paid:
         s, r = call('POST', f'/api/orders/{paid[-1]}/cancel', None, f['cust'])
         check('the family order is cancelled more than 12 h ahead (full refund)', s == 200, (s, r))
         time.sleep(3)
-    ok, line = money_check.orders(f['admin'], paid)
+    ok, line = money_check.orders(f['admin'], (paid or []) + ([split_id] if split_id else []))
     check('money rule over the paid bus orders', ok, line)
 
 
@@ -317,6 +349,10 @@ def cleanup():
     ids = ','.join("'" + o + "'" for o in tb.created_orgs)
     if ids:
         psql('bus_db', f'DELETE FROM seat_blocks WHERE organization_id IN ({ids}) OR trip_id IN (SELECT id FROM trips WHERE organization_id IN ({ids}))')
+    if tb.emails:
+        q = ','.join("'" + e + "'" for e in tb.emails)
+        psql('crm_db', f'DELETE FROM friendships WHERE requester_id IN (SELECT id FROM customers WHERE email IN ({q})) '
+                       f'OR addressee_id IN (SELECT id FROM customers WHERE email IN ({q}))')
     tb.cleanup()
 
 
