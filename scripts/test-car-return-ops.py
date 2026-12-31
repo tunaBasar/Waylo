@@ -102,14 +102,19 @@ def part_reminder(f):
     wait = (run - now).total_seconds() + 60
     print(f'  waiting {int(wait)} s for the reminder run at {run:%H:%M} Istanbul')
     time.sleep(wait)
+    # the access tokens (about 30 min) ran out during the wait: log in again
+    for k, (e, pw) in f.users.items():
+        f.tok[k] = co.login(e, pw)
+    f.tok['admin'] = co.login(co.env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'), co.env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD'))
     sent = [psql('car_rental_db', f"SELECT return_reminders_sent FROM rentals WHERE id='{r}'") for *_x, r in made]
     check('1.8 the reminder run mails only the due rental (1, 5, 1)', sent == ['1', '5', '1'], sent)
     ev = psql('car_rental_db', f"SELECT count(*) FROM outbox_event WHERE payload::text LIKE '%{made[0][3]}/return%'")
     check('a reminder event for the company of the due rental', ev not in (None, '', '0'), ev)
     check('no automatic release', all(cr.escrow(i) == 'HELD' for _l, _o, i, _r in made), [cr.escrow(i) for _l, _o, i, _r in made])
     for _l, oid, item, rental in made:
-        f.record(rental, dict(body(), reason='Kabul testi, operasyon kaydı'), admin=True)
-        cr.wait_escrow(item, 'RELEASED')
+        s, b, _ = f.record(rental, dict(body(), reason='Kabul testi, operasyon kaydı'), admin=True)
+        check('operations record the overdue return', s == 201, (s, err(b)))
+        check('escrow RELEASED after the operations record', cr.wait_escrow(item, 'RELEASED') == 'RELEASED', cr.escrow(item))
         cr.money(f.tok['admin'], oid, 'the operations record')
 
 
