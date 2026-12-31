@@ -3,9 +3,12 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
 
-const source = await readFile(new URL('../src/lib/withholding.ts', import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } });
-const w = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const toJs = s => ts.transpileModule(s, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
+const dataUrl = js => `data:text/javascript;base64,${Buffer.from(js).toString('base64')}`;
+// withholding.ts imports the pure suffix helper of tax-rates.ts: point that import at the transpiled file
+const taxRates = dataUrl(toJs(await readFile(new URL('../src/lib/tax-rates.ts', import.meta.url), 'utf8')));
+const source = (await readFile(new URL('../src/lib/withholding.ts', import.meta.url), 'utf8')).replace("'./tax-rates'", `'${taxRates}'`);
+const w = await import(dataUrl(toJs(source)));
 
 test('default month is the previous month in Istanbul', () => {
   assert.equal(w.defaultReportMonth(new Date('2026-12-08T10:00:00Z')), '2026-11');
@@ -51,6 +54,18 @@ test('withholding status text', () => {
   assert.equal(w.withholdingStatusText('WITHHOLD'), 'Kesilir');
   assert.equal(w.withholdingStatusText('EXEMPT', 'Esnaf muaflığı'), 'Muaf (Esnaf muaflığı)');
   assert.equal(w.withholdingStatusText('EXEMPT', null), 'Muaf');
+});
+
+test('month note: running month open, due date passed, otherwise the due note (PERSONA-FIXES 10.5)', () => {
+  const now = new Date('2026-12-31T10:00:00Z');
+  assert.equal(w.currentReportMonth(now), '2026-12');
+  assert.equal(w.currentReportMonth(new Date('2026-12-31T22:30:00Z')), '2027-01');
+  assert.equal(w.monthNote('2026-12', '2027-01-26', now), 'Ay henüz kapanmadı, tutarlar değişebilir.');
+  assert.equal(w.monthNote('2026-11', '2026-12-26', now), "Beyan süresi 26.12.2026'da doldu.");
+  assert.equal(w.monthNote('2026-12', '2027-01-26', new Date('2027-02-01T10:00:00Z')), "Beyan süresi 26.01.2027'de doldu.");
+  assert.equal(w.monthNote('2029-12', '2030-01-26', new Date('2030-02-01T10:00:00Z')), "Beyan süresi 26.01.2030'da doldu.");
+  assert.equal(w.monthNote('2026-11', '2026-12-26', new Date('2026-12-26T12:00:00Z')),
+    'Kesilen stopaj, muhtasar ve prim hizmet beyannamesi ile 26.12.2026 tarihine kadar beyan edilir.');
 });
 
 test('exempt text carries the document, total line only when positive', () => {

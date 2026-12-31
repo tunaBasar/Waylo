@@ -1512,7 +1512,13 @@ Response `data`: `{intent: IntentResponse, items: [{orderItemId, vertical, amoun
 #### `GET /api/partner/organizations/{organizationId}/earnings?from=&to=` - Partner earnings (partner + RESERVATION_READ)
 
 `from`, `to` optional ISO dates. Response `data`: `{currency, totals: {held, released, refunded}, items: [{orderItemId, vertical, gross, commission, partnerNet,
-escrowState, heldAt, releasedAt}]}`.
+escrowState, heldAt, releasedAt, providerSettledAmount, wayloPayableAmount, withholdingTaxAmount, commissionRate}]}`. `commissionRate` is the
+snapshot at capture. `wayloPayableAmount` is 0 for a `REFUNDED` or open-ticket item.
+
+#### `GET /api/partner/organizations/{organizationId}/commission-rates?verticals=` - Commission rates in effect now (partner + FINANCE_READ)
+
+`verticals` optional (`HOTEL,CAR,BUS`, default all). Response `data`: `[{vertical, rate, organizationSpecific, validFrom}]`. A vertical without
+a rate and FLIGHT are left out. 403 for another organization.
 
 #### `GET /api/admin/commission-rates` - List commission rates (ADMIN)
 #### `POST /api/admin/commission-rates` - Create commission rate (ADMIN)
@@ -1524,6 +1530,15 @@ max 1 integer and 4 fraction digits), `validFrom` (optional instant). Response: 
 
 `orderId` required. Response `data`: `{orderId, balance, entries: [{entryId, groupId, occurredAt, orderItemId, account, debitAmount, creditAmount, currency,
 correlationId, description}]}`.
+
+#### `GET /api/admin/ledger/orders/{idOrCode}` - One order's money (ADMIN)
+
+`idOrCode`: full order id or the 8 character code. 404 `ORDER_NOT_FOUND`, 409 `ORDER_CODE_AMBIGUOUS` (`details.orderIds`). Response `data`:
+`{orderId, currency, payments: [{intentId, payerId, split, provider, status, amount, serviceFeeAmount, refundedAmount, currency, createdAt, updatedAt}],
+items: [{orderItemId, paymentIntentId, vertical, supplierOrganizationId, gross, charged, commissionRate, commissionAmount, withholdingTaxAmount,
+supplierAmount, escrowStatus, settlementReason, heldAt, releasedAt, refundedAt}], totals: {collected, refunded, commission, withholding,
+supplierShare, serviceFee, stillHeld, openTicket, supplierSettlement, platformDiscount}, balanced, difference, ledger: [Entry]}`. `balanced`:
+collected = sum of the parts (platformDiscount subtracted), `difference` = collected minus that sum.
 
 #### `GET /api/admin/supplier-accounts` - Supplier prepaid accounts (ADMIN)
 

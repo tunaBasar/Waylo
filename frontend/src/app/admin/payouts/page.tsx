@@ -5,7 +5,7 @@ import { useToast } from '@/components/Toast';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { ApiError } from '@/lib/api';
 import {
-  adminApi, payoutActionsFor, type AdminBankAccount, type AdminPayout, type AdminPayoutAction, type AdminPayoutBalance,
+  adminApi, payoutActionsFor, reconcileWarnings, type AdminBankAccount, type AdminPayout, type AdminPayoutAction, type AdminPayoutBalance,
 } from '@/lib/admin';
 import {
   BANK_STATUS_LABEL, BANK_STATUS_TONE, PAYOUT_STATUS_LABEL, PAYOUT_STATUS_TONE, formatIbanGroups,
@@ -131,7 +131,7 @@ export default function AdminPayoutsPage() {
 
   return (
     <div className="space-y-space-md">
-      <PageHeader title="Partner Ödemeleri" subtitle="Ödeme banka havalesiyle manuel yapılır. Sistem para göndermez, yalnızca kaydı tutar." />
+      <PageHeader title="Partner Ödemeleri" subtitle="Talepleri siz onaylarsınız, ödemeyi banka havalesiyle gönderip burada işaretlersiniz." />
 
       <Toolbar>
         <FilterChips label="Ödeme durumu" options={TABS} value={tab} onChange={k => { setTab(k); setBalance(null); }} />
@@ -218,9 +218,11 @@ export default function AdminPayoutsPage() {
               <Button variant="ghost" onClick={() => setBalance(null)}>Kapat</Button>
             </>
           )}>
-          <p className={`text-xs ${balance.data.reconciles ? 'text-on-surface-variant' : 'text-error'}`}>
-            {balance.data.reconciles ? 'Mutabakat tamam.' : 'Mutabakat tutmuyor, kayıtları kontrol edin.'}
-          </p>
+          {reconcileWarnings(balance.data.balances).length === 0 ? (
+            <p className="text-xs text-on-surface-variant">Mutabakat tamam.</p>
+          ) : reconcileWarnings(balance.data.balances).map(w => (
+            <p key={w} role="alert" className="text-xs text-error">{w}</p>
+          ))}
           <DataTable
             caption="Bakiye"
             rows={balance.data.balances}
@@ -231,9 +233,9 @@ export default function AdminPayoutsPage() {
               { key: 'reserved', header: 'Süreçte', numeric: true, cell: b => formatMoney(toAmount(b.reserved), b.currency) },
               { key: 'paid', header: 'Ödenen', numeric: true, cell: b => formatMoney(toAmount(b.paidTotal), b.currency) },
               { key: 'owed', header: 'Borç', numeric: true, cell: b => formatMoney(toAmount(b.owed), b.currency) },
+              { key: 'adjustments', header: 'Düzeltme toplamı', numeric: true, cell: b => formatMoney(toAmount(b.adjustmentsNet), b.currency) },
             ]}
           />
-          <p className="text-xs text-on-surface-variant">Düzeltme toplamı: <span className="tabular-nums">{toAmount(balance.data.adjustmentsNet).toFixed(2)}</span></p>
         </Section>
       )}
 

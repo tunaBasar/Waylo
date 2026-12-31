@@ -21,7 +21,8 @@ class ControllerAuthTest {
     CommissionService commission = mock(CommissionService.class);
     LedgerService ledger = mock(LedgerService.class);
     PaymentService legacy = mock(PaymentService.class);
-    AdminFinanceController admin = new AdminFinanceController(commission, ledger);
+    com.waylo.paymentservice.service.AdminOrderMoneyService orderMoney = mock(com.waylo.paymentservice.service.AdminOrderMoneyService.class);
+    AdminFinanceController admin = new AdminFinanceController(commission, ledger, orderMoney);
     LegacyPaymentController legacyController = new LegacyPaymentController(legacy);
     UUID user = UUID.randomUUID();
 
@@ -32,7 +33,9 @@ class ControllerAuthTest {
         assertThatThrownBy(() -> admin.listRates(user, "PARTNER")).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> admin.ledger(user, "CUSTOMER", UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> admin.listRates(null, null)).isInstanceOf(AuthenticationRequiredException.class);
-        verifyNoInteractions(commission, ledger);
+        assertThatThrownBy(() -> admin.orderMoney(user, "PARTNER", "8d6fb3f9")).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> admin.orderMoney(null, "ADMIN", "8d6fb3f9")).isInstanceOf(AuthenticationRequiredException.class);
+        verifyNoInteractions(commission, ledger, orderMoney);
     }
 
     @Test

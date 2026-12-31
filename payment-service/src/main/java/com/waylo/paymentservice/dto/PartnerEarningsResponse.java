@@ -23,10 +23,12 @@ public record PartnerEarningsResponse(String currency, Totals totals, List<Curre
      * providerSettledAmount: paid by iyzico to the partner on approval; wayloPayableAmount: paid from Waylo's payout wallet
      * ("Waylo tarafından ödenecek", IYZICO-CONTRACT.md 4.1-4.2). They add up to partnerNet; TEST: provider part 0.
      * withholdingTaxAmount: e-ticaret stopajı ("Stopaj (%1)", IYZICO-CONTRACT.md 9.1), already deducted from partnerNet.
+     * wayloPayableAmount is 0 for a REFUNDED or open-ticket item (never paid out). commissionRate: snapshot at capture.
      */
     public record Row(UUID orderItemId, Vertical vertical, BigDecimal gross, BigDecimal commission,
                       BigDecimal partnerNet, EscrowStatus escrowState, Instant heldAt, Instant releasedAt,
-                      BigDecimal providerSettledAmount, BigDecimal wayloPayableAmount, BigDecimal withholdingTaxAmount) {}
+                      BigDecimal providerSettledAmount, BigDecimal wayloPayableAmount, BigDecimal withholdingTaxAmount,
+                      BigDecimal commissionRate) {}
 
     public record Totals(BigDecimal held, BigDecimal released, BigDecimal refunded) {}
 }

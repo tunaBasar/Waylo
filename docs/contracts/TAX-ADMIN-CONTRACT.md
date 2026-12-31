@@ -27,8 +27,8 @@ and seeding); afterwards the start must be today or later (409 `TAX_RATE_BACKDAT
 eklenemez.").
 1.3 Which rate applies: for a quote item, per tax type, the row with the greatest `valid_from` <= the SERVICE date in
 Istanbul time (hotel: check-in date; flight and bus: departure; car: pickup), an organisation-scoped row beating the
-global row of the same type. Service date, not sale date: a January 2027 stay booked in December 2026 gets the 2027
-konaklama vergisi.
+global row of the same type. Service date, not sale date: a January 2028 stay booked in December 2027 gets the 2028
+konaklama vergisi (the %1 rate runs until 31.12.2027, 12059 sayılı CK, RG 28.11.2026).
 1.4 Inclusive split: gross G, rates r1..rn of the applicable types. Base B = G / (1 + Σr). Each tax T_i = B × r_i
 rounded HALF_UP to kuruş; the base absorbs the rounding so B + ΣT_i = G exactly. Both KDV and konaklama vergisi are
 computed on the same base (konaklama vergisi is not part of the KDV base). Example: G = 11.100,00 TL with KDV 10 % and
@@ -45,7 +45,7 @@ lines (today's behaviour).
 - "Yeni oran ekle": vertical, tax type, rate in percent ("1" means %1), start date (today or later only), note.
   Future rows show "Düzenle" and "Sil"; rows in effect show neither.
 - Example box per vertical: the split of 1.000,00 TL with today's rates.
-- Banner for every change scheduled within the next 60 days, e.g. "Konaklama vergisi 01.01.2027'de %1'den %2'ye
+- Banner for every change scheduled within the next 60 days, e.g. "Konaklama vergisi 01.01.2028'de %1'den %2'ye
   geçiyor. İndirim uzatılırsa bu satırı düzeltin."
 - Verticals without rates show "Bu ürün türü için oran girilmedi; fişte vergi dökümü gösterilmez." (since D93 every
   vertical has a KDV row; the text stays for a missing row).
@@ -68,7 +68,8 @@ the itinerary is international and the quote then applies no FLIGHT KDV row (bui
 HOTEL:
 - KDV 0.10 from 2026-01-01, note "KDV Kanunu (II) sayılı liste, konaklama %10".
 - KONAKLAMA_VERGISI 0.01 from 2026-05-01 (note "11263 sayılı CK, RG 01.05.2026", the first row of its type, so the
-  past start is allowed), then 0.02 from 2027-01-01 (note "İndirim 31.12.2026'da bitiyor; uzatılırsa düzeltin").
+  past start is allowed), then 0.02 from 2028-01-01 (note "%1 indirimi 31.12.2027'ye uzatıldı (12059 sayılı CK, RG 28.11.2026). Yeniden
+  uzatılırsa düzeltin"). A not yet started global 0.02 row on another start is moved with PATCH, not doubled.
   Service dates before 01.05.2026 are in the past, so no earlier row is needed.
 
 ## 4. Customer side

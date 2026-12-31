@@ -5,7 +5,7 @@ import { Button, DataTable, EmptyState, Field, PageHeader, StatCard, Toolbar, in
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
-  csvFileName, csvPath, defaultReportMonth, dueNote, EMPTY_MONTH_TEXT, formatTl, isValidMonth, reportPath,
+  csvFileName, csvPath, currentReportMonth, defaultReportMonth, monthNote, EMPTY_MONTH_TEXT, formatTl, isValidMonth, reportPath,
 } from '@/lib/withholding';
 import type { WithholdingReport } from '@/lib/withholding';
 
@@ -66,6 +66,7 @@ export default function WithholdingTaxPage() {
         <Field label="Ay">
           <input type="month" value={month} onChange={e => setMonth(e.target.value)} className={inputClass} />
         </Field>
+        <Button type="button" variant="secondary" onClick={() => setMonth(currentReportMonth())}>Bu ay</Button>
         <Button type="button" icon="download" onClick={() => void download()} disabled={busy || !isValidMonth(month) || !report || report.rows.length === 0}>
           {busy ? 'İndiriliyor...' : 'CSV indir'}
         </Button>
@@ -92,7 +93,7 @@ export default function WithholdingTaxPage() {
               { key: 'withheld', header: 'Stopaj', numeric: true, cell: r => formatTl(r.withheld) },
             ]}
           />
-          <p className="text-xs text-on-surface-variant">{dueNote(report.dueDate)}</p>
+          <p className="text-xs text-on-surface-variant" data-testid="withholding-month-note">{monthNote(report.month, report.dueDate)}</p>
         </>
       )}
     </div>

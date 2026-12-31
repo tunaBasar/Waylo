@@ -9,7 +9,9 @@ Rows (global scope), each created only when no row with the same vertical, tax t
   CAR KDV                   0.20 from 2026-01-01  "2007/13033 s. Karar md. 1/1-a, genel oran %20 (7346 s. CK, RG 07.07.2023); araç kiralama indirimli listelerde yok"
   HOTEL KDV                 0.10 from 2026-01-01  "KDV Kanunu (II) sayılı liste, konaklama %10"
   HOTEL KONAKLAMA_VERGISI   0.01 from 2026-05-01  "11263 sayılı CK, RG 01.05.2026" (first row of its type: past start allowed)
-  HOTEL KONAKLAMA_VERGISI   0.02 from 2027-01-01  "İndirim 31.12.2026'da bitiyor; uzatılırsa düzeltin"
+  HOTEL KONAKLAMA_VERGISI   0.02 from 2028-01-01  "%1 indirimi 31.12.2027'ye uzatıldı (12059 sayılı CK, RG 28.11.2026). Yeniden uzatılırsa düzeltin"
+A not yet started global row with the same vertical, tax type and rate on another start (the old 0.02 from
+2027-01-01) is moved with PATCH instead of adding a second one (PERSONA-FIXES-CONTRACT 2).
 Credentials: SEED_ADMIN_* or WAYLO_BOOTSTRAP_ADMIN_* from the environment or .env. SEED_BASE (default http://localhost:8080).
 """
 import json
@@ -29,7 +31,7 @@ ROWS = [
     ('CAR', 'KDV', 0.20, '2026-01-01', '2007/13033 s. Karar md. 1/1-a, genel oran %20 (7346 s. CK, RG 07.07.2023); araç kiralama indirimli listelerde yok'),
     ('HOTEL', 'KDV', 0.10, '2026-01-01', 'KDV Kanunu (II) sayılı liste, konaklama %10'),
     ('HOTEL', 'KONAKLAMA_VERGISI', 0.01, '2026-05-01', '11263 sayılı CK, RG 01.05.2026'),
-    ('HOTEL', 'KONAKLAMA_VERGISI', 0.02, '2027-01-01', "İndirim 31.12.2026'da bitiyor; uzatılırsa düzeltin"),
+    ('HOTEL', 'KONAKLAMA_VERGISI', 0.02, '2028-01-01', "%1 indirimi 31.12.2027'ye uzatıldı (12059 sayılı CK, RG 28.11.2026). Yeniden uzatılırsa düzeltin"),
 ]
 
 
@@ -65,6 +67,16 @@ def existing(rows, vertical, tax_type, day):
                and str(r.get('validFrom', ''))[:10] == day for r in rows)
 
 
+def movable(rows, vertical, tax_type, rate, day):
+    """A global row of the same type and rate that has not started yet and starts on another day: moved, not doubled."""
+    for r in rows:
+        if (r.get('vertical') == vertical and r.get('taxType') == tax_type and r.get('scopeOrgId') is None
+                and not r.get('inEffect') and r.get('id') and abs(float(r.get('rate') or 0) - rate) < 1e-9
+                and str(r.get('validFrom', ''))[:10] != day):
+            return r
+    return None
+
+
 def main():
     email = env('SEED_ADMIN_EMAIL') or env('WAYLO_BOOTSTRAP_ADMIN_EMAIL')
     pw = env('SEED_ADMIN_PASSWORD') or env('WAYLO_BOOTSTRAP_ADMIN_PASSWORD')
@@ -83,6 +95,17 @@ def main():
         label = f'{vertical} {tax_type} {rate} {day}'
         if existing(rows, vertical, tax_type, day):
             print(f'var: {label}')
+            continue
+        old = movable(rows, vertical, tax_type, rate, day)
+        if old:
+            moved = f"{label} (önce {str(old.get('validFrom', ''))[:10]})"
+            if DRY:
+                print(f'taşınacak: {moved}')
+                continue
+            s, b = call('PATCH', f"/api/admin/tax-rates/{old['id']}", {'validFrom': f'{day}T00:00:00', 'note': note}, token)
+            if s != 200:
+                sys.exit(f'HATA [{s}] {moved} {str(b)[:200]}')
+            print(f'taşındı: {moved}')
             continue
         if DRY:
             print(f'eklenecek: {label}')

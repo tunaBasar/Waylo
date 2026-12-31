@@ -90,6 +90,35 @@ test('earnings show the iyzico and Waylo parts only when they are above 0', () =
   ]);
 });
 
+test('a refunded row has no settlement line, even with old amounts (PERSONA-FIXES 1.2)', () => {
+  assert.deepEqual(m.settlementLines({ escrowState: 'REFUNDED', providerSettledAmount: 0, wayloPayableAmount: 1367.5 }), []);
+  assert.deepEqual(m.settlementLines({ escrowState: 'RELEASED', wayloPayableAmount: 5 }), [{ label: 'Waylo tarafından ödenecek', amount: 5 }]);
+  assert.equal(m.REFUNDED_ROW_NOTE, 'Müşteriye iade edildi, size borç ya da alacak oluşmadı.');
+  assert.equal(m.REFUNDED_COMMISSION_TEXT, 'alınmadı');
+});
+
+test('commission rate texts (PERSONA-FIXES 1.3)', () => {
+  assert.equal(m.percentText(0.08), '%8');
+  assert.equal(m.percentText('0.1200'), '%12');
+  assert.equal(m.percentText(0.125), '%12,5');
+  assert.equal(m.percentText(null), null);
+  assert.equal(m.commissionNote([{ vertical: 'HOTEL', rate: 0.1, organizationSpecific: false, validFrom: null }]),
+    "Waylo komisyonu: satış tutarının %10'u. Oran değişirse yalnız yeni satışlara uygulanır.");
+  assert.match(m.commissionNote([{ vertical: 'BUS', rate: '0.0800', organizationSpecific: true, validFrom: null }]), /%8'i\./);
+  assert.match(m.commissionNote([{ vertical: 'HOTEL', rate: 0.12, organizationSpecific: false, validFrom: null }]), /%12'si\./);
+  assert.match(m.commissionNote([{ vertical: 'HOTEL', rate: 0.5, organizationSpecific: false, validFrom: null }]), /%50'si\./);
+  assert.equal(m.commissionNote([]), null);
+  assert.equal(m.commissionNote(null), null);
+});
+
+test('one text about how the money arrives, profile note by legal form (PERSONA-FIXES 1.4)', () => {
+  assert.equal(m.MONEY_ARRIVAL_NOTE, "Payınız iki yoldan gelir. iyzico, hizmet tamamlanınca payınızı doğrudan banka hesabınıza aktarır. iyzico'nun aktarmadığı tutar çekilebilir bakiyenizde birikir: talep ettiğinizde Waylo onaylar ve banka havalesiyle gönderir.");
+  assert.equal(m.profileNote('LIMITED_OR_JOINT_STOCK_COMPANY'), 'Bilgiler vergi levhanızla aynı olmalıdır.');
+  assert.equal(m.profileNote('PRIVATE_COMPANY'), 'Bilgiler vergi levhanızla aynı olmalıdır.');
+  assert.equal(m.profileNote('PERSONAL'), 'Bilgiler kimliğinizle aynı olmalıdır.');
+  assert.doesNotMatch(m.PROFILE_NOTE, /iyzico/);
+});
+
 test('queue total counts the three lists', () => {
   assert.equal(m.queueTotal(null), 0);
   assert.equal(m.queueTotal({ processingIntents: [{}], manualReviews: [{}, {}], refundNeedsAdmin: [] }), 3);

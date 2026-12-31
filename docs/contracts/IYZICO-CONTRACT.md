@@ -92,8 +92,8 @@ compared Turkish-case-insensitively -> otherwise 422 `PAYOUT_NAME_MISMATCH` "IBA
 2.3 Partner API and screen (owner writes, owner and manager read, FINANCE_READ rule of D75):
 `GET|PUT /api/partner/organizations/{id}/payout-profile`, `POST .../payout-profile/submit`. Web partner "Kazançlar"
 area gets "Ödeme alma bilgileri": form prefilled from the organisation (name, legalType, contact), status badge
-("Taslak", "İncelemede", "Etkin", "Reddedildi: {sebep}", "iyzico kaydı başarısız"), note "Ödemeler iyzico üzerinden
-bu bilgilerle hesabınıza aktarılır. Bilgiler vergi levhanızla aynı olmalıdır.".
+("Taslak", "İncelemede", "Etkin", "Reddedildi: {sebep}", "iyzico kaydı başarısız"), note "Bilgiler vergi levhanızla
+aynı olmalıdır." (`PERSONAL`: "Bilgiler kimliğinizle aynı olmalıdır."). How the money arrives is one page text (PERSONA-FIXES-CONTRACT 1.4).
 PUT 400 `PAYOUT_EMAIL_REJECTED` (D104): e-mail whose last domain label is test, example, invalid, localhost or local, or
 whose local part contains "+" (iyzico error 5); example.com stays valid.
 

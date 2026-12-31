@@ -57,7 +57,16 @@ export const LEGAL_FORM_LABEL: Record<LegalForm, string> = {
   LIMITED_OR_JOINT_STOCK_COMPANY: 'Limited veya anonim şirket',
 };
 
-export const PROFILE_NOTE = 'Ödemeler iyzico üzerinden bu bilgilerle hesabınıza aktarılır. Bilgiler vergi levhanızla aynı olmalıdır.';
+export const PROFILE_NOTE = 'Bilgiler vergi levhanızla aynı olmalıdır.';
+export const PROFILE_NOTE_PERSONAL = 'Bilgiler kimliğinizle aynı olmalıdır.';
+
+/** PERSONA-FIXES-CONTRACT 1.4: a private person checks against the ID card, a company against the tax plate. */
+export function profileNote(legalForm: LegalForm | null | undefined): string {
+  return legalForm === 'PERSONAL' ? PROFILE_NOTE_PERSONAL : PROFILE_NOTE;
+}
+
+/** PERSONA-FIXES-CONTRACT 1.4: the one explanation of how the money arrives. */
+export const MONEY_ARRIVAL_NOTE = "Payınız iki yoldan gelir. iyzico, hizmet tamamlanınca payınızı doğrudan banka hesabınıza aktarır. iyzico'nun aktarmadığı tutar çekilebilir bakiyenizde birikir: talep ettiğinizde Waylo onaylar ve banka havalesiyle gönderir.";
 
 export type ProfileTone = 'success' | 'warning' | 'error' | 'neutral';
 
@@ -231,13 +240,63 @@ export function profileItems(res: PayoutProfile[] | { items: PayoutProfile[] } |
 // ---- partner earnings split (IYZICO-CONTRACT 4.2) ----
 
 /** "iyzico tarafından aktarılan" and "Waylo tarafından ödenecek" lines of one earnings row; none when both are 0 or unknown (TEST). */
-export function settlementLines(row: { providerSettledAmount?: number | string | null; wayloPayableAmount?: number | string | null }): { label: string; amount: number }[] {
+export function settlementLines(row: { escrowState?: string | null; providerSettledAmount?: number | string | null; wayloPayableAmount?: number | string | null }): { label: string; amount: number }[] {
   const lines: { label: string; amount: number }[] = [];
+  // PERSONA-FIXES-CONTRACT 1.2: a refunded item is never paid, whatever the amounts say
+  if (row.escrowState === 'REFUNDED') return lines;
   const provider = Number(row.providerSettledAmount ?? 0);
   const waylo = Number(row.wayloPayableAmount ?? 0);
   if (Number.isFinite(provider) && provider > 0) lines.push({ label: 'iyzico tarafından aktarılan', amount: provider });
   if (Number.isFinite(waylo) && waylo > 0) lines.push({ label: 'Waylo tarafından ödenecek', amount: waylo });
   return lines;
+}
+
+/** PERSONA-FIXES-CONTRACT 1.2: the line under a refunded earnings row. */
+export const REFUNDED_ROW_NOTE = 'Müşteriye iade edildi, size borç ya da alacak oluşmadı.';
+export const REFUNDED_COMMISSION_TEXT = 'alınmadı';
+
+/** "%8", "%12,5" from a fraction (0.08, 0.125); null when unknown. */
+export function percentText(rate: number | string | null | undefined): string | null {
+  if (rate == null || rate === '') return null;
+  const n = Number(rate);
+  if (!Number.isFinite(n) || n < 0) return null;
+  const pct = Math.round(n * 10000) / 100;
+  return `%${pct.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}`;
+}
+
+// ---- commission rates in effect (PERSONA-FIXES-CONTRACT 1.3) ----
+
+export interface EffectiveCommissionRate { vertical: string; rate: number | string; organizationSpecific: boolean; validFrom: string | null }
+
+/** The earnings vertical of a partner business type. */
+export const BUSINESS_VERTICAL: Record<string, string> = { HOTEL: 'HOTEL', CAR_RENTAL: 'CAR', BUS: 'BUS' };
+
+export const commissionRateApi = {
+  current: (orgId: string, verticals: string[]) =>
+    api.get<EffectiveCommissionRate[]>(`/api/partner/organizations/${enc(orgId)}/commission-rates${verticals.length ? `?verticals=${verticals.map(encodeURIComponent).join(',')}` : ''}`),
+};
+
+/** "Waylo komisyonu: satış tutarının %10'u. ..."; null without a rate (then nothing is shown). One sentence per distinct rate. */
+export function commissionNote(rates: EffectiveCommissionRate[] | null | undefined): string | null {
+  const texts = [...new Set((rates ?? []).map(r => percentText(r.rate)).filter((t): t is string => !!t))];
+  if (texts.length === 0) return null;
+  return `Waylo komisyonu: satış tutarının ${texts.map(t => `${t}'${apostropheSuffix(t)}`).join(' / ')}. Oran değişirse yalnız yeni satışlara uygulanır.`;
+}
+
+/** Turkish suffix after a percentage read aloud ("yüzde on" -> 'u', "yüzde sekiz" -> 'i'). */
+function apostropheSuffix(pct: string): string {
+  const digits = pct.replace(/[^0-9,]/g, '');
+  const [whole, frac] = digits.split(',');
+  // read by the last spoken number word ("%12,5" ends with "beş")
+  const n = Number(frac || whole);
+  const ones = n % 10;
+  const tens = Math.floor(n / 10) % 10;
+  if (n !== 0 && n % 100 === 0) return 'ü'; // yüz
+  if (ones === 0) {
+    if (n === 0) return 'ı'; // sıfır
+    return ({ 1: 'u', 2: 'si', 3: 'u', 4: 'ı', 5: 'si', 6: 'ı', 7: 'i', 8: 'i', 9: 'ı' } as Record<number, string>)[tens] ?? 'u';
+  }
+  return ({ 1: 'i', 2: 'si', 3: 'ü', 4: 'ü', 5: 'i', 6: 'sı', 7: 'si', 8: 'i', 9: 'u' } as Record<number, string>)[ones];
 }
 
 // ---- admin reconciliation queue (IYZICO-CONTRACT 5) ----

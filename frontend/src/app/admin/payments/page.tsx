@@ -8,6 +8,13 @@ import { VERTICAL_TR, defaultRateRows, verticalsWithoutDefault } from '@/lib/com
 import { intentStatusText, reconciliationLabel, reconciliationPath, reconciliationTone, shortId } from '@/lib/reconciliation';
 import { orderStatusText } from '@/lib/order-status';
 import { ReconciliationQueueSection } from '@/components/admin/ReconciliationQueueSection';
+import { adminApi } from '@/lib/admin';
+import { orgLabel } from '@/lib/org-names';
+import { formatMoney } from '@/lib/partner-car';
+import {
+  ESCROW_LABEL, SETTLEMENT_LABEL, accountLabel, balanceText, orderMoneyPath, orderParam, payerLabel, totalLines, type OrderMoney,
+  type OrderMoneyLedgerEntry,
+} from '@/lib/order-money';
 
 interface CommissionRate {
   id: string;
@@ -19,25 +26,6 @@ interface CommissionRate {
   createdAt: string;
 }
 
-interface LedgerEntry {
-  entryId: string;
-  groupId: string | null;
-  occurredAt: string;
-  orderItemId: string | null;
-  account: string;
-  debitAmount: number;
-  creditAmount: number;
-  currency: string;
-  correlationId: string | null;
-  description: string | null;
-}
-
-interface LedgerResponse {
-  orderId: string;
-  balance: number;
-  entries: LedgerEntry[];
-}
-
 const VERTICAL_LABELS: Record<string, string> = {
   HOTEL: 'Otel',
   CAR: 'Araçlar',
@@ -45,13 +33,11 @@ const VERTICAL_LABELS: Record<string, string> = {
   BUS: 'Otobüs',
 };
 
-const ACCOUNT_LABELS: Record<string, string> = {
-  ESCROW: 'Escrow',
-  REVENUE: 'Gelir',
-  SUPPLIER: 'İşletme',
-  COMMISSION: 'Komisyon',
-  REFUND: 'İade',
-};
+/** Amount with its currency; the server already did the math. */
+function money(v: number | string | null | undefined, currency: string | null | undefined): string {
+  const n = Number(v ?? 0);
+  return currency ? formatMoney(n, currency) : n.toFixed(2);
+}
 
 function AdminOnly() {
   return (
@@ -189,9 +175,23 @@ export default function PaymentsPage() {
 
   // Ledger state
   const [ledgerOrderId, setLedgerOrderId] = useState('');
-  const [ledgerData, setLedgerData] = useState<LedgerResponse | null>(null);
+  const [ledgerData, setLedgerData] = useState<OrderMoney | null>(null);
   const [ledgerLoading, setLedgerLoading] = useState(false);
   const [ledgerError, setLedgerError] = useState('');
+  const [orgNames, setOrgNames] = useState<Record<string, string>>({});
+
+  // PERSONA-FIXES-CONTRACT 10.4: company names instead of ids (best effort, the label falls back to the short id)
+  useEffect(() => {
+    if (!isAdmin) return;
+    let cancelled = false;
+    void Promise.allSettled((['ACTIVE', 'SUSPENDED', 'PENDING'] as const).map(s => adminApi.organizations(s))).then(rs => {
+      if (cancelled) return;
+      const map: Record<string, string> = {};
+      for (const r of rs) if (r.status === 'fulfilled') for (const o of r.value.data ?? []) map[o.id] = o.name;
+      setOrgNames(map);
+    });
+    return () => { cancelled = true; };
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -244,15 +244,13 @@ export default function PaymentsPage() {
     }
   };
 
-  const handleLookupLedger = async () => {
-    if (!ledgerOrderId.trim() || ledgerLoading) return;
+  const lookupOrder = async (value: string) => {
+    if (!value.trim() || ledgerLoading) return;
     setLedgerLoading(true);
     setLedgerError('');
     setLedgerData(null);
     try {
-      const resp = await api.get<LedgerResponse>(
-        `/api/admin/ledger?orderId=${encodeURIComponent(ledgerOrderId.trim())}`
-      );
+      const resp = await api.get<OrderMoney>(orderMoneyPath(value));
       setLedgerData(resp.data);
     } catch (err: unknown) {
       if (err instanceof Error && 'status' in err) {
@@ -265,6 +263,19 @@ export default function PaymentsPage() {
       setLedgerLoading(false);
     }
   };
+  const handleLookupLedger = () => lookupOrder(ledgerOrderId);
+
+  // /admin/payments?order=<id> opens the breakdown of that order (PERSONA-FIXES-CONTRACT 10.3)
+  const openedFromLink = useRef(false);
+  useEffect(() => {
+    if (!isAdmin || openedFromLink.current) return;
+    openedFromLink.current = true;
+    const order = orderParam(window.location.search);
+    if (!order) return;
+    // deferred like the other loaders of the admin pages (no setState in the effect body)
+    void Promise.resolve().then(() => { setLedgerOrderId(order); return lookupOrder(order); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin]);
 
   if (!isAdmin) return <AdminOnly />;
 
@@ -320,7 +331,7 @@ export default function PaymentsPage() {
                         <span className="block">
                           <span className="block font-semibold">{VERTICAL_LABELS[r.vertical] || r.vertical}</span>
                           <span className="block text-xs font-normal text-on-surface-variant" title={r.supplierOrganizationId ?? undefined}>
-                            İşletme: {r.supplierOrganizationId?.slice(0, 8)}...
+                            İşletme: {r.supplierOrganizationId ? orgLabel(orgNames, r.supplierOrganizationId) : ''}
                           </span>
                         </span>
                       ),
@@ -372,11 +383,11 @@ export default function PaymentsPage() {
         <div className="flex gap-2">
           <input
             type="text"
-            aria-label="Sipariş (order) UUID"
+            aria-label="Sipariş kodu veya numarası"
             value={ledgerOrderId}
             onChange={e => setLedgerOrderId(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleLookupLedger()}
-            placeholder="Sipariş (order) UUID..."
+            placeholder="Sipariş kodu (8d6fb3f9) veya tam numara"
             className={`${inputClass} flex-1`}
           />
           <Button type="button" icon="search" onClick={handleLookupLedger} disabled={ledgerLoading}>
@@ -391,22 +402,53 @@ export default function PaymentsPage() {
         {ledgerLoading && <LoadingRows />}
 
         {ledgerData && (
-          <div className="space-y-3">
-            <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4">
+          <div className="space-y-3" data-testid="order-money">
+            <div className="rounded-xl border border-outline-variant bg-surface-container-low p-4 space-y-2">
               <p className="text-xs text-on-surface-variant">Sipariş</p>
               <p className="num break-all text-sm text-on-surface">{ledgerData.orderId}</p>
-              <p className="mt-2 text-xs text-on-surface-variant">Bakiye: <span className="font-bold tabular-nums text-on-surface">{ledgerData.balance.toFixed(2)}</span> {ledgerData.entries.length > 0 ? ledgerData.entries[0].currency : ''}</p>
+              <ul className="space-y-1 text-sm" aria-label="Ödemeler">
+                {ledgerData.payments.map(p => (
+                  <li key={p.intentId} data-testid="order-money-payment">
+                    {payerLabel(p.payerId)}{p.split ? ' (bölünmüş ödeme)' : ''}: <span className="tabular-nums">{money(p.amount, p.currency ?? ledgerData.currency)}</span>
+                    {' '}· {intentStatusText(p.status) || p.status}
+                    {Number(p.serviceFeeAmount) > 0 && <> · hizmet bedeli <span className="tabular-nums">{money(p.serviceFeeAmount, p.currency ?? ledgerData.currency)}</span></>}
+                    {Number(p.refundedAmount) > 0 && <> · iade <span className="tabular-nums">{money(p.refundedAmount, p.currency ?? ledgerData.currency)}</span></>}
+                  </li>
+                ))}
+              </ul>
+              <ul className="space-y-1 text-sm" aria-label="Kalemler">
+                {ledgerData.items.map(it => (
+                  <li key={it.orderItemId} data-testid="order-money-item">
+                    {VERTICAL_LABELS[it.vertical] || it.vertical}
+                    {it.supplierOrganizationId ? ` · ${orgLabel(orgNames, it.supplierOrganizationId)}` : ''}: <span className="tabular-nums">{money(it.charged, ledgerData.currency)}</span>
+                    {' '}· {ESCROW_LABEL[it.escrowStatus] ?? it.escrowStatus}{it.settlementReason && SETTLEMENT_LABEL[it.settlementReason] ? ` (${SETTLEMENT_LABEL[it.settlementReason]})` : ''}
+                    {it.escrowStatus !== 'REFUNDED' && Number(it.commissionAmount) > 0 && <> · komisyon <span className="tabular-nums">{money(it.commissionAmount, ledgerData.currency)}</span>{it.commissionRate != null ? ` (%${Math.round(Number(it.commissionRate) * 10000) / 100})` : ''}</>}
+                    {it.escrowStatus !== 'REFUNDED' && Number(it.withholdingTaxAmount) > 0 && <> · stopaj <span className="tabular-nums">{money(it.withholdingTaxAmount, ledgerData.currency)}</span></>}
+                    {it.escrowStatus !== 'REFUNDED' && Number(it.supplierAmount) > 0 && <> · hakediş <span className="tabular-nums">{money(it.supplierAmount, ledgerData.currency)}</span></>}
+                  </li>
+                ))}
+              </ul>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-1 border-t border-outline-variant pt-2 text-sm sm:max-w-md" data-testid="order-money-totals">
+                {totalLines(ledgerData.totals).map(l => (
+                  <div key={l.label} className="contents">
+                    <dt className="text-on-surface-variant">{l.label}</dt>
+                    <dd className="text-right tabular-nums">{money(l.amount, ledgerData.currency)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className={`text-sm font-semibold ${ledgerData.balanced ? 'text-success' : 'text-error'}`} role={ledgerData.balanced ? 'status' : 'alert'}
+                data-testid="order-money-balance">{balanceText(ledgerData)}</p>
             </div>
-            <DataTable<LedgerEntry>
+            <DataTable<OrderMoneyLedgerEntry>
               caption="Hesap hareketleri"
-              rows={ledgerData.entries}
+              rows={ledgerData.ledger}
               rowKey={entry => entry.entryId}
               empty={<EmptyState bare icon="receipt_long" title="Bu sipariş için hesap hareketi bulunamadı" />}
               columns={[
                 { key: 'time', header: 'Zaman', cell: entry => <span className="text-xs text-on-surface-variant">{new Date(entry.occurredAt).toLocaleString('tr-TR')}</span> },
-                { key: 'account', header: 'Hesap', primary: true, cell: entry => ACCOUNT_LABELS[entry.account] || entry.account },
-                { key: 'debit', header: 'Borç', numeric: true, cell: entry => (entry.debitAmount > 0 ? entry.debitAmount.toFixed(2) : '-') },
-                { key: 'credit', header: 'Alacak', numeric: true, cell: entry => (entry.creditAmount > 0 ? entry.creditAmount.toFixed(2) : '-') },
+                { key: 'account', header: 'Hesap', primary: true, cell: entry => accountLabel(entry.account) },
+                { key: 'debit', header: 'Borç', numeric: true, cell: entry => (Number(entry.debitAmount) > 0 ? Number(entry.debitAmount).toFixed(2) : '-') },
+                { key: 'credit', header: 'Alacak', numeric: true, cell: entry => (Number(entry.creditAmount) > 0 ? Number(entry.creditAmount).toFixed(2) : '-') },
                 { key: 'desc', header: 'Açıklama', cell: entry => <span className="block max-w-[200px] truncate text-xs text-on-surface-variant" title={entry.description ?? undefined}>{entry.description}</span> },
               ]}
             />

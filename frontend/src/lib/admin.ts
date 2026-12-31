@@ -1,7 +1,7 @@
 /** Typed wrappers for the platform-admin endpoints (all ADMIN-only on the backend). */
 import { api } from './api';
 import type { Airport, Flight } from './types';
-import type { Amount, BankAccountStatus, PartnerPayout, PartnerPayoutBalance, PayoutStatus, HotelContent, PublicationRequestKind, PublicationRequestStatus, PublicationStatus } from './partner';
+import type { Amount, BankAccountStatus, PartnerPayout, PartnerPayoutBalance, PayoutCurrencyBalance, PayoutStatus, HotelContent, PublicationRequestKind, PublicationRequestStatus, PublicationStatus } from './partner';
 
 const enc = encodeURIComponent;
 
@@ -134,7 +134,7 @@ export interface AdminPayout extends PartnerPayout {
   bankAccountStatus?: BankAccountStatus | null;
   requestedByEmail?: string | null;
 }
-export interface AdminPayoutDetail extends AdminPayout { events?: PayoutEventRow[]; organizationBalance?: AdminPayoutBalance | null }
+export interface AdminPayoutDetail extends AdminPayout { events?: PayoutEventRow[]; organizationBalance?: PayoutCurrencyBalance | null }
 export interface AdminPayoutPage { items: AdminPayout[]; page: number; size: number; total: number }
 export interface AdminBankDetails { iban: string; accountHolderName: string }
 export interface AdminBankAccountIban { bankAccountId: string; accountHolderName: string; iban: string }
@@ -142,7 +142,16 @@ export interface AdminBankAccount {
   id: string; organizationId: string; accountHolderName: string; ibanLast4: string; maskedIban: string;
   status: BankAccountStatus; verifiedAt: string | null; rejectReason: string | null; updatedAt: string; version: number;
 }
-export interface AdminPayoutBalance extends PartnerPayoutBalance { adjustmentsNet: Amount; reconciles: boolean }
+/** One currency row of GET /api/admin/organizations/{id}/payout-balance (PayoutDtos.AdminBalanceItem). */
+export interface AdminPayoutBalanceItem extends PayoutCurrencyBalance { adjustmentsNet: Amount; reconciles: boolean }
+/** The whole answer (PayoutDtos.AdminBalanceResponse): `reconciles` is per currency row, never on the top level. */
+export interface AdminPayoutBalance extends Omit<PartnerPayoutBalance, 'balances'> { balances: AdminPayoutBalanceItem[] }
+
+/** PERSONA-FIXES-CONTRACT 10.1: one warning per currency row whose flag is false; empty when everything reconciles. */
+export function reconcileWarnings(balances: Array<{ currency: string; reconciles: boolean }> | null | undefined): string[] {
+  return (balances ?? []).filter(b => b.reconciles === false)
+    .map(b => `Mutabakat tutmuyor (${b.currency}), kayıtları kontrol edin.`);
+}
 export interface PayoutAdjustmentRequest {
   currency: string; amount: number; direction: 'DEBIT' | 'CREDIT'; reason: string; orderItemId?: string; idempotencyKey: string;
 }

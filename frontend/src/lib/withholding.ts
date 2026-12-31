@@ -1,4 +1,5 @@
-/** E-ticaret stopajı (IYZICO-CONTRACT 9, 9.1). Pure helpers, no imports, so node tests can load this file. */
+/** E-ticaret stopajı (IYZICO-CONTRACT 9, 9.1). Pure helpers; the only import is the pure tax-rates suffix helper. */
+import { trSuffix } from './tax-rates';
 
 export interface WithholdingRow {
   organizationId: string;
@@ -41,6 +42,28 @@ export function formatDueDate(iso: string | null | undefined): string {
 
 export function dueNote(dueDate: string | null | undefined): string {
   return `Kesilen stopaj, muhtasar ve prim hizmet beyannamesi ile ${formatDueDate(dueDate)} tarihine kadar beyan edilir.`;
+}
+
+function istanbulDay(now: Date): string {
+  return new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** "YYYY-MM" of the running month in Europe/Istanbul (fixed UTC+3): the "Bu ay" button. */
+export function currentReportMonth(now: Date = new Date()): string {
+  return istanbulDay(now).slice(0, 7);
+}
+
+export const OPEN_MONTH_TEXT = 'Ay henüz kapanmadı, tutarlar değişebilir.';
+
+/**
+ * PERSONA-FIXES-CONTRACT 10.5: the line under the report. Running month: not closed yet. Due date (26th of the next month)
+ * passed: "Beyan süresi 26.12.2026'da doldu.". Otherwise the normal due note.
+ */
+export function monthNote(month: string, dueDate: string | null | undefined, now: Date = new Date()): string {
+  if (month === currentReportMonth(now)) return OPEN_MONTH_TEXT;
+  const due = /^\d{4}-\d{2}-\d{2}/.exec(dueDate ?? '')?.[0];
+  if (due && istanbulDay(now) > due) return `Beyan süresi ${formatDueDate(due)}${trSuffix(due.slice(0, 4), 'locative')} doldu.`;
+  return dueNote(dueDate);
 }
 
 /** 1234.5 -> "1.234,50 TL" (tr-TR, built by hand so it does not depend on ICU data). */

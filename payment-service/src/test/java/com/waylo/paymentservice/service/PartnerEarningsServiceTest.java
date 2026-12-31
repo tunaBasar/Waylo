@@ -110,4 +110,53 @@ class PartnerEarningsServiceTest {
         assertThat(r.totals().released()).isEqualByComparingTo("90.00");
         assertThat(r.totalsByCurrency()).hasSize(1);
     }
+
+    private void allowed() {
+        when(auth.check(user, org, "FINANCE_READ")).thenReturn(new AuthAccessClient.AccessDecision(true, List.of("ORGANIZATION_OWNER")));
+    }
+
+    @Test
+    void refundedItem_owesNothing_butKeepsTheSaleValues() {
+        allowed();
+        EscrowItem refunded = item(EscrowStatus.REFUNDED, "1367.50");
+        refunded.setSettlementReason("CANCEL_REFUND");
+        when(repo.findForSupplier(eq(org), any(), any())).thenReturn(List.of(refunded));
+
+        var row = service.earnings(user, org, null, null).items().get(0);
+
+        assertThat(row.wayloPayableAmount()).isEqualByComparingTo("0");
+        assertThat(row.partnerNet()).isEqualByComparingTo("1367.50");
+        assertThat(row.commission()).isEqualByComparingTo("10.00");
+    }
+
+    @Test
+    void openTicketItem_owesNothing_andReleasedOneStillDoes() {
+        allowed();
+        EscrowItem openTicket = item(EscrowStatus.RELEASED, "90.00");
+        openTicket.setSettlementReason("CANCEL_OPEN_TICKET");
+        EscrowItem released = item(EscrowStatus.RELEASED, "90.00");
+        released.setProviderSettledAmount(new BigDecimal("80.00"));
+        when(repo.findForSupplier(eq(org), any(), any())).thenReturn(List.of(openTicket, released));
+
+        var r = service.earnings(user, org, null, null);
+
+        assertThat(r.items().get(0).wayloPayableAmount()).isEqualByComparingTo("0");
+        assertThat(r.items().get(1).wayloPayableAmount()).isEqualByComparingTo("10.00");
+        assertThat(r.totals().released()).isEqualByComparingTo("90.00");
+    }
+
+    @Test
+    void eachRowCarriesItsOwnCommissionRateSnapshot() {
+        allowed();
+        EscrowItem bus = item(EscrowStatus.HELD, "92.00");
+        bus.setCommissionRate(new BigDecimal("0.0800"));
+        EscrowItem hotel = item(EscrowStatus.HELD, "88.00");
+        hotel.setCommissionRate(new BigDecimal("0.1200"));
+        when(repo.findForSupplier(eq(org), any(), any())).thenReturn(List.of(bus, hotel));
+
+        var r = service.earnings(user, org, null, null);
+
+        assertThat(r.items().get(0).commissionRate()).isEqualByComparingTo("0.08");
+        assertThat(r.items().get(1).commissionRate()).isEqualByComparingTo("0.12");
+    }
 }

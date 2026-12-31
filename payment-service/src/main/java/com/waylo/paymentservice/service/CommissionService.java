@@ -31,6 +31,35 @@ public class CommissionService {
         this.repository = repository;
     }
 
+    /** A rate in effect now for one vertical of an organization (PERSONA-FIXES-CONTRACT 1.3). */
+    public record EffectiveRate(Vertical vertical, BigDecimal rate, boolean organizationSpecific, Instant validFrom) {}
+
+    /**
+     * The rates in effect at {@code at} for the given verticals, in the precedence of {@link #resolveRate}. A vertical
+     * without a configured rate and FLIGHT (no commission, service fee only) are left out.
+     */
+    @Transactional(readOnly = true)
+    public List<EffectiveRate> effectiveRates(UUID supplierOrganizationId, java.util.Collection<Vertical> verticals, Instant at) {
+        List<EffectiveRate> out = new java.util.ArrayList<>();
+        for (Vertical v : verticals) {
+            if (v == Vertical.FLIGHT) continue;
+            BigDecimal rate;
+            try {
+                rate = resolveRate(v, supplierOrganizationId, at);
+            } catch (BusinessRuleException missing) {
+                continue;
+            }
+            var override = supplierOrganizationId == null ? java.util.Optional.<CommissionRate>empty() : repository
+                    .findFirstByVerticalAndSupplierOrganizationIdAndValidFromLessThanEqualOrderByValidFromDescCreatedAtDesc(
+                            v, supplierOrganizationId, at);
+            CommissionRate row = override.orElseGet(() -> repository
+                    .findFirstByVerticalAndSupplierOrganizationIdIsNullAndValidFromLessThanEqualOrderByValidFromDescCreatedAtDesc(v, at)
+                    .orElse(null));
+            out.add(new EffectiveRate(v, rate, override.isPresent(), row == null ? null : row.getValidFrom()));
+        }
+        return out;
+    }
+
     @Transactional(readOnly = true)
     public BigDecimal resolveRate(Vertical vertical, UUID supplierOrganizationId, Instant at) {
         // FLIGHT-AGENT-CONTRACT.md section 1.5: flights earn the service fee, never a commission on the fare

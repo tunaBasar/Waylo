@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { Button, DataTable, EmptyState, Field, inputClass, LoadingRows, PageHeader, Section, StatCard, StatusChip, Toolbar } from '@/components/partner/ui';
 import { PayoutProfileSection } from '@/components/partner/PayoutProfileSection';
-import { settlementLines } from '@/lib/payout-profile';
+import { BUSINESS_VERTICAL, MONEY_ARRIVAL_NOTE, REFUNDED_COMMISSION_TEXT, REFUNDED_ROW_NOTE, commissionNote, commissionRateApi, percentText, settlementLines, type EffectiveCommissionRate } from '@/lib/payout-profile';
 import { withholdingLine, withholdingTotalLine } from '@/lib/withholding';
 
 const VERTICAL_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR: 'Araç', FLIGHT: 'Uçuş', BUS: 'Otobüs' };
@@ -44,7 +44,7 @@ export default function PartnerEarningsGate() {
 }
 
 function PartnerEarningsPage() {
-  const { organizationId, membership, loading: workspaceLoading } = usePartner();
+  const { organizationId, membership, businessType, loading: workspaceLoading } = usePartner();
   const isOwner = !!membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -52,7 +52,19 @@ function PartnerEarningsPage() {
   const [result, setResult] = useState<{ key: string; data: PartnerEarnings | null; error: string | null } | null>(null);
   const [payout, setPayout] = useState<{ org: string; state: PayoutState } | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [rates, setRates] = useState<{ org: string; list: EffectiveCommissionRate[] } | null>(null);
 
+  useEffect(() => {
+    if (!organizationId) return;
+    const vertical = businessType ? BUSINESS_VERTICAL[businessType] : undefined;
+    let alive = true;
+    // no rate or no answer: the commission line is simply not shown (PERSONA-FIXES-CONTRACT 1.3)
+    commissionRateApi.current(organizationId, vertical ? [vertical] : [])
+      .then(res => { if (alive) setRates({ org: organizationId, list: res.data ?? [] }); })
+      .catch(() => { if (alive) setRates({ org: organizationId, list: [] }); });
+    return () => { alive = false; };
+  }, [organizationId, businessType]);
+  const rateNote = rates && rates.org === organizationId ? commissionNote(rates.list) : null;
   useEffect(() => {
     if (!organizationId) return;
     let alive = true;
@@ -115,6 +127,7 @@ function PartnerEarningsPage() {
       {!ps ? <LoadingRows /> : (
         <>
           {ps.error && <EmptyState icon="error" title="Ödeme bilgileri yüklenemedi" description={ps.error} />}
+          {rateNote && <p className="text-sm text-on-surface" data-testid="commission-rate-note">{rateNote}</p>}
           {ps.balance && ps.balance.balances.length > 0 && (
             <div className="space-y-3">
               {ps.balance.balances.map(b => (
@@ -125,7 +138,7 @@ function PartnerEarningsPage() {
               )}
             </div>
           )}
-          <p className="text-xs text-on-surface-variant">Ödemeler platform yöneticisi tarafından onaylanır. Ödeme banka havalesiyle manuel yapılır, sistem üzerinden otomatik para hareketi olmaz.</p>
+          <p className="text-xs text-on-surface-variant" data-testid="money-arrival-note">{MONEY_ARRIVAL_NOTE}</p>
 
           <PayoutProfileSection key={organizationId} orgId={organizationId!} owner={isOwner} />
 
@@ -180,7 +193,7 @@ function PartnerEarningsPage() {
               <div className="grid gap-3 sm:grid-cols-3">
                 <StatCard label="Bekleyen (tahmini)" value={money(t.held, t.currency)} />
                 <StatCard label="Serbest bırakılan" value={money(t.released, t.currency)} />
-                <StatCard label="İade edilen" value={money(t.refunded, t.currency)} />
+                <StatCard label="İade edilen (net payınız)" value={money(t.refunded, t.currency)} />
               </div>
               {withholdingTotalLine(t) && (
                 <p className="text-xs text-on-surface-variant" data-testid="withholding-total">
@@ -218,10 +231,20 @@ function PartnerEarningsPage() {
                   ),
                 },
                 { key: 'gross', header: 'Brüt', numeric: true, cell: r => <span className="num">{money(r.gross, rowCurrency(r))}</span> },
-                { key: 'commission', header: 'Komisyon', numeric: true, cell: r => <span className="num">{money(r.commission, rowCurrency(r))}</span> },
+                {
+                  key: 'commission', header: 'Komisyon', numeric: true,
+                  cell: r => r.escrowState === 'REFUNDED'
+                    ? <span>{REFUNDED_COMMISSION_TEXT}</span>
+                    : <span className="num">{money(r.commission, rowCurrency(r))}{percentText(r.commissionRate) ? ` (${percentText(r.commissionRate)})` : ''}</span>,
+                },
                 {
                   key: 'net', header: 'Net', numeric: true,
-                  cell: r => (
+                  cell: r => r.escrowState === 'REFUNDED' ? (
+                    <span className="block space-y-0.5">
+                      <span className="block font-semibold">Net: <span className="num-strong">{money(0, rowCurrency(r))}</span></span>
+                      <span className="block text-xs text-on-surface-variant" data-testid="refunded-line">{REFUNDED_ROW_NOTE}</span>
+                    </span>
+                  ) : (
                     <span className="block space-y-0.5">
                       {withholdingLine(r) && (
                         <span className="block text-xs text-on-surface-variant" data-testid="withholding-line">{withholdingLine(r)!.label}: <span className="num">{money(withholdingLine(r)!.amount, rowCurrency(r))}</span></span>

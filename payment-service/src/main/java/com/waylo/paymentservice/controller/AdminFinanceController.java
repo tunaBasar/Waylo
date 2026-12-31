@@ -1,17 +1,20 @@
 package com.waylo.paymentservice.controller;
 
+import com.waylo.paymentservice.dto.AdminOrderMoneyResponse;
 import com.waylo.paymentservice.dto.ApiResponse;
 import com.waylo.paymentservice.dto.CommissionRateRequest;
 import com.waylo.paymentservice.dto.CommissionRateResponse;
 import com.waylo.paymentservice.dto.LedgerResponse;
 import com.waylo.paymentservice.exception.AccessDeniedException;
 import com.waylo.paymentservice.exception.AuthenticationRequiredException;
+import com.waylo.paymentservice.service.AdminOrderMoneyService;
 import com.waylo.paymentservice.service.CommissionService;
 import com.waylo.paymentservice.service.LedgerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -32,10 +35,23 @@ public class AdminFinanceController {
 
     private final CommissionService commissionService;
     private final LedgerService ledgerService;
+    private final AdminOrderMoneyService orderMoneyService;
 
-    public AdminFinanceController(CommissionService commissionService, LedgerService ledgerService) {
+    public AdminFinanceController(CommissionService commissionService, LedgerService ledgerService,
+                                  AdminOrderMoneyService orderMoneyService) {
         this.commissionService = commissionService;
         this.ledgerService = ledgerService;
+        this.orderMoneyService = orderMoneyService;
+    }
+
+    /** PERSONA-FIXES-CONTRACT 10.2: one order's money by full id or 8 character code. */
+    @GetMapping("/ledger/orders/{idOrCode}")
+    public ResponseEntity<ApiResponse<AdminOrderMoneyResponse>> orderMoney(
+            @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+            @RequestHeader(value = "X-User-Role", required = false) String role,
+            @PathVariable String idOrCode) {
+        requireAdmin(userId, role);
+        return ResponseEntity.ok(ApiResponse.of(orderMoneyService.money(idOrCode)));
     }
 
     @GetMapping("/commission-rates")

@@ -22,6 +22,14 @@ public interface PaymentIntentRepository extends JpaRepository<PaymentIntent, UU
     /** Split bill: the intents of one share (one per payer). */
     java.util.List<PaymentIntent> findByShareId(UUID shareId);
 
+    /** PERSONA-FIXES-CONTRACT 10.2: every intent of an order (single payer and split shares), oldest first. */
+    java.util.List<PaymentIntent> findByOrderIdOrderByCreatedAtAsc(UUID orderId);
+
+    /** PERSONA-FIXES-CONTRACT 10.2: full order ids starting with the 8 character code the screens show (at most 5). */
+    @Query(value = "select distinct cast(order_id as varchar) from payment_intents where cast(order_id as varchar) like :prefix limit 5",
+            nativeQuery = true)
+    java.util.List<String> findOrderIdsByPrefix(@Param("prefix") String prefix);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from PaymentIntent p where p.id = :id")
     Optional<PaymentIntent> findByIdForUpdate(@Param("id") UUID id);

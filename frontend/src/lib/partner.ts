@@ -508,6 +508,8 @@ export interface EarningsRow {
   wayloPayableAmount?: Money | null;
   /** IYZICO-CONTRACT 9.1: 1 % e-commerce withholding already inside partnerNet; absent or 0 for exempt partners. */
   withholdingTaxAmount?: Money | null;
+  /** PERSONA-FIXES-CONTRACT 1.3: commission rate snapshot at capture (0.08 = %8). */
+  commissionRate?: Money | null;
   heldAt: string | null;
   releasedAt: string | null;
 }

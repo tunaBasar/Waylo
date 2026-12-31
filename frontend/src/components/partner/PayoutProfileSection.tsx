@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api';
 import { usePartner } from '@/lib/partner-context';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import {
-  LEGAL_FORM_LABEL, PROFILE_NOTE, canEditProfile, canSubmitProfile, initialProfileForm, payoutProfileErrorMessage, profileApi, profileBadge, validateProfile,
+  LEGAL_FORM_LABEL, profileNote, canEditProfile, canSubmitProfile, initialProfileForm, payoutProfileErrorMessage, profileApi, profileBadge, validateProfile,
   type LegalForm, type PayoutProfile, type ProfileErrors, type ProfileForm,
 } from '@/lib/payout-profile';
 import { Button, Card, Field, inputClass, StatusPill } from './ui';
@@ -83,7 +83,7 @@ export function PayoutProfileSection({ orgId, owner }: { orgId: string; owner: b
         <h3 className="font-semibold text-on-surface">Ödeme alma bilgileri</h3>
         {badge && <span data-testid="payout-profile-status"><StatusPill tone={badge.tone}>{badge.label}</StatusPill></span>}
       </div>
-      <p className="mb-3 text-xs text-on-surface-variant">{PROFILE_NOTE}</p>
+      <p className="mb-3 text-xs text-on-surface-variant">{profileNote(formOpen ? form.legalForm : profile?.legalForm ?? form.legalForm)}</p>
 
       {notice && <p className={`mb-3 rounded-lg px-3 py-2 text-sm ${notice.tone === 'ok' ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'}`}>{notice.text}</p>}
       {loadError && <p className="text-sm text-error">{loadError}</p>}
