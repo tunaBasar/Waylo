@@ -53,7 +53,7 @@ export function PlaceField({ label, placeholder, value, onChangeText, fetchSugge
         <MaterialCommunityIcons name={hero ? 'magnify' : 'map-marker-outline'} size={hero ? 24 : 20} color={hero ? color.primary : color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
         <View style={{ flex: 1 }}>
           {hero ? null : <Text style={s.label}>{label}</Text>}
-          <Text numberOfLines={1} style={[s.fieldText, hero && s.fieldTextHero, empty && { color: hero ? color.onSurfaceVariant : color.outline }]}>{empty ? placeholder ?? label : value}</Text>
+          <Text numberOfLines={1} style={[s.fieldText, hero && s.fieldTextHero, empty && { color: color.onSurfaceVariant }]}>{empty ? placeholder ?? label : value}</Text>
         </View>
       </Pressable>
       {inFrame && error ? <View style={s.frameError}><FieldError message={error} /></View> : <FieldError message={error} />}

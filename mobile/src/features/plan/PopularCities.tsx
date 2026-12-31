@@ -62,7 +62,7 @@ export function PopularCities({ cards, onPick }: { cards: CityCard[]; onPick: (c
         {cards.map((c) => (
           <Pressable key={c.value} accessibilityRole="button" accessibilityLabel={t("{name}, gecelik {price}'den", { name: t(c.title), price: c.price })} onPress={() => onPick(c)} style={s.card}>
             <View>
-              {c.cover ? <Image source={{ uri: c.cover }} contentFit="cover" style={s.photo} accessibilityIgnoresInvertColors /> : <PhotoFallback style={s.photo} />}
+              {c.cover ? <Image accessibilityLabel="" source={{ uri: c.cover }} contentFit="cover" style={s.photo} accessibilityIgnoresInvertColors /> : <PhotoFallback style={s.photo} />}
               {c.cover ? <PhotoCredit credit={c.credit} /> : null}
             </View>
             <View style={s.body}>

@@ -41,7 +41,7 @@ export function HomeHero({ greeting, photo, cartCount, onCart, onLogin }: Props)
       {focused ? <StatusBar style="light" /> : null}
       {photo ? (
         <>
-          <Image source={{ uri: photo.uri }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors accessible={false} />
+          <Image accessibilityLabel="" source={{ uri: photo.uri }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors accessible={false} />
           {/* One AA-safe scrim over the whole photo: brand, icons, greeting and title are all white text on it. */}
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color.photoScrim }]} />
         </>

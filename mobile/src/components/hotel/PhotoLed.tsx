@@ -115,7 +115,7 @@ export function PhotoStrip({ hotelId, photos }: { hotelId: string; photos: Hotel
           return (
             <Pressable key={p.id} accessibilityRole="button" onPress={() => setOpen(true)}
               accessibilityLabel={last ? t('Tüm fotoğraflar, {count} fotoğraf', { count: photos.length }) : p.caption ? t('Fotoğrafları aç, {caption}', { caption: p.caption }) : t('Fotoğrafları aç')} style={s.stripItem}>
-              <Image source={{ uri: photoUrl(API_URL, hotelId, p.id) }} contentFit="cover" style={StyleSheet.absoluteFill} />
+              <Image accessibilityLabel="" source={{ uri: photoUrl(API_URL, hotelId, p.id) }} contentFit="cover" style={StyleSheet.absoluteFill} />
               {last ? (
                 <View style={s.more}><Text style={[type.headlineMd, { color: color.onPhoto }]}>{`+${more}`}</Text></View>
               ) : null}

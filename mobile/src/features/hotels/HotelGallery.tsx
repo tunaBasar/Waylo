@@ -72,7 +72,7 @@ export function HotelGallery({ hotelId, photos }: { hotelId: string; photos: Hot
           contentContainerStyle={{ gap: space.sm }}
           renderItem={({ item, index: i }) => (
             <Pressable accessibilityRole="button" accessibilityLabel={t('Fotoğraf {index} göster', { index: i + 1 })} onPress={() => goTo(i)} style={[s.thumb, i === index && { borderColor: color.primary }]}>
-              <Image source={{ uri: photoUrl(API_URL, hotelId, item.id) }} contentFit="cover" style={s.thumbImg} />
+              <Image accessibilityLabel="" source={{ uri: photoUrl(API_URL, hotelId, item.id) }} contentFit="cover" style={s.thumbImg} />
             </Pressable>
           )}
         />

@@ -20,7 +20,7 @@ import { useStyles } from '@/theme/ThemeContext';
 function TourCover({ src, style }: { src: string | null; style: StyleProp<ImageStyle> }) {
   const [broken, setBroken] = useState(false);
   if (!src || broken) return <PhotoFallback style={style as never} />;
-  return <Image source={{ uri: src }} style={style} contentFit="cover" accessible={false} onError={() => setBroken(true)} />;
+  return <Image accessibilityLabel="" source={{ uri: src }} style={style} contentFit="cover" accessible={false} onError={() => setBroken(true)} />;
 }
 
 export default function ToursScreen() {

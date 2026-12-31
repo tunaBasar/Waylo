@@ -77,7 +77,7 @@ export default function TripPlanScreen() {
       <AppHeader title={t('Seyahat planı')} onBack={back} />
       <ScrollView contentContainerStyle={[s.content, { paddingBottom: STICKY_ACTION_BAR_HEIGHT + insets.bottom + space.xl }]}>
         <View style={[s.hero, !cover && s.heroPlain]} accessible accessibilityLabel={`${title}. ${summary}`}>
-          {cover ? <Image source={{ uri: cover }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+          {cover ? <Image accessibilityLabel="" source={{ uri: cover }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no" /> : null}
           {cover ? <View style={[StyleSheet.absoluteFill, s.scrim]} /> : null}
           {credit ? <Text numberOfLines={1} style={[type.labelSm, s.credit]}>{credit}</Text> : null}
           <View style={s.heroText}>

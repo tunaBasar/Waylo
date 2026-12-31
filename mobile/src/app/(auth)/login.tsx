@@ -3,6 +3,8 @@ import { DONE_KEY, NEXT_KEY, submitOnDone } from '@/features/auth/keyboard';
 import { useT } from '@/i18n/LanguageContext';
 import { errorText } from '@/i18n/error-text';
 import { Link, useRouter } from 'expo-router';
+import { MIN_TOUCH } from '@/theme/theme';
+
 import { useAuth } from '@/features/auth/AuthContext';
 import { loginExit } from '@/features/auth/gate';
 import { ApiError } from '@/api';
@@ -10,6 +12,9 @@ import { CODE_RESEND_TOO_SOON, EMAIL_NOT_VERIFIED, verifyHref } from '@/features
 import { Button, ErrorBanner, Field, type FieldRef } from '@/components/ui';
 import { AuthShell, Hint, LinkText } from '@/features/account/AccountUi';
 import { GOOGLE_BUTTON_TEXT, GOOGLE_FAILED_MESSAGE, GOOGLE_UNAVAILABLE_MESSAGE, googleAndroidClientId, googleButtonVisible, requestGoogleIdToken } from '@/features/auth/google';
+
+/** 44 px tap target for the two text links (a11y sweep). */
+const LINK_TARGET = { minHeight: MIN_TOUCH, justifyContent: 'center' as const, alignSelf: 'flex-start' as const };
 
 export default function Login() {
   const { login, loginWithGoogle, resendVerification } = useAuth();
@@ -75,8 +80,8 @@ export default function Login() {
         returnKeyType={DONE_KEY} onSubmitEditing={submitOnDone(canSubmit, submit)} />
       <Button title={busy ? t('Giriş yapılıyor...') : t('Giriş yap')} onPress={submit} disabled={!canSubmit} />
       {googleButtonVisible(googleAndroidClientId()) ? <Button kind="secondary" title={t(GOOGLE_BUTTON_TEXT)} onPress={() => { void google(); }} disabled={busy} /> : null}
-      <Link href="/(auth)/register" accessibilityRole="link" accessibilityLabel={t('Hesabınız yok mu? Kayıt olun')}><LinkText>{t('Hesabınız yok mu? Kayıt olun')}</LinkText></Link>
-      <Link href="/(auth)/forgot" accessibilityRole="link" accessibilityLabel={t('Şifremi unuttum')}><LinkText>{t('Şifremi unuttum')}</LinkText></Link>
+      <Link href="/(auth)/register" style={LINK_TARGET} accessibilityRole="link" accessibilityLabel={t('Hesabınız yok mu? Kayıt olun')}><LinkText>{t('Hesabınız yok mu? Kayıt olun')}</LinkText></Link>
+      <Link href="/(auth)/forgot" style={LINK_TARGET} accessibilityRole="link" accessibilityLabel={t('Şifremi unuttum')}><LinkText>{t('Şifremi unuttum')}</LinkText></Link>
       </AuthShell>
   );
 }

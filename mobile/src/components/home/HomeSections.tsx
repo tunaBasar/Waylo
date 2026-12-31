@@ -47,7 +47,7 @@ export function FeaturedCity({ city, onPress }: { city: CityCard; onPress: () =>
   const s = useStyles(makeStyles);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t("Öne çıkan: {title}, gecelik {price}'den. Tatil planla.", { title: t(city.title), price: city.price })} onPress={onPress} scale style={s.featured}>
-      {city.cover ? <Image source={{ uri: city.cover }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors accessible={false} /> : null}
+      {city.cover ? <Image accessibilityLabel="" source={{ uri: city.cover }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors accessible={false} /> : null}
       <View pointerEvents="none" style={[s.featuredScrim, { backgroundColor: color.photoScrim }]} />
       <PhotoCredit credit={city.cover ? city.credit : null} style={s.featuredCredit} />
       <View style={s.featuredBody}>
