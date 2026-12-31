@@ -111,7 +111,7 @@ export function orderPolicyText(
     if (new Date(freeCancellationUntil).getTime() <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
     const stamp = fmtIstanbul(freeCancellationUntil); // "dd.MM.yyyy HH:mm"
     if (stamp.endsWith(' 00:00')) {
-      const [d, m, y] = stamp.slice(0, 10).split('.');
+      const [d, m, y] = stamp.slice(0, 10).split(/[./]/); // English uses "/" (it crashed the English order card)
       return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(`${y}-${m}-${d}`) });
     }
     return t('{stamp} saatine kadar ücretsiz iptal', { stamp });

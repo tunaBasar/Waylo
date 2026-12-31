@@ -62,9 +62,10 @@ export function orderPolicyText(
   if (policy === 'NON_REFUNDABLE') return t('İade edilmez');
   if (freeCancellationUntil) {
     if (new Date(freeCancellationUntil).getTime() <= now.getTime()) return t('İade edilmez (ücretsiz iptal süresi geçti)');
-    const stamp = fmtIstanbul(freeCancellationUntil, t); // "dd.MM.yyyy HH:mm"
+    const stamp = fmtIstanbul(freeCancellationUntil, t); // shown: "dd.MM.yyyy HH:mm", English "dd/MM/yyyy HH:mm"
     if (stamp.endsWith(' 00:00')) {
-      const [d, m, y] = stamp.slice(0, 10).split('.');
+      // parsed from the Turkish form: the English date pattern has no dots (it crashed the English orders page)
+      const [d, m, y] = fmtIstanbul(freeCancellationUntil).slice(0, 10).split('.');
       return t('{date} gün sonuna kadar ücretsiz iptal', { date: prevDayDmy(`${y}-${m}-${d}`, t) });
     }
     return t('{time} saatine kadar ücretsiz iptal', { time: stamp });
