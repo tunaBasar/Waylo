@@ -5,7 +5,8 @@
  * prices), cover photos (checked by Waylo) and departures (date, time, capacity, own price, minimum, state, cancel).
  * Phone width first; errors stay at their field.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { runAfterGuardBack } from '@/lib/after-unsaved-guard';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button, Field, LoadingRows, PageHeader, Section, StatusChip, inputClass } from '@/components/panel';
@@ -215,11 +216,15 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const editable = !tour || tour.status === 'DRAFT' || tour.status === 'REJECTED';
 
+  // a draft saved on /new keeps working here (photos, departures) until the page has moved to its own address
+  const idRef = useRef(tourId);
+  useEffect(() => { if (tour) idRef.current = tour.id; }, [tour]);
   const load = useCallback(async () => {
-    if (!organizationId || !tourId) return;
-    setLoading(true);
+    const id = idRef.current;
+    if (!organizationId || !id) return;
+    setLoading(!!tourId);
     try {
-      const t = (await partnerTourApi.get(organizationId, tourId)).data;
+      const t = (await partnerTourApi.get(organizationId, id)).data;
       setTour(t);
       setForm(fromTour(t));
       setLoadFailed(false);
@@ -235,6 +240,13 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is set after the response
   useEffect(() => { void load(); }, [load]);
+
+  // after the first save go on at the tour's own page, once the unsaved-changes guard has stepped back
+  const savedNewId = !tourId && tour && !hasUnsavedChanges ? tour.id : null;
+  useEffect(() => {
+    if (!savedNewId) return;
+    return runAfterGuardBack(window, () => router.replace(`/partner/tour/${savedNewId}`));
+  }, [savedNewId, router]);
 
   function set<K extends keyof Form>(k: K, v: Form[K]) {
     setForm(f => ({ ...f, [k]: v }));
@@ -265,7 +277,6 @@ export function TourEditor({ tourId }: { tourId: string | null }) {
       // keep the saved tour at once: a second click while the page changes is an update, never a second draft
       setTour(saved);
       setForm(fromTour(saved));
-      if (!tour) router.replace(`/partner/tour/${saved.id}`);
     } catch (err) {
       setError(partnerErrorText(err, 'Tur kaydedilemedi.'));
     } finally {
