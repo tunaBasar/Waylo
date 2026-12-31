@@ -7,6 +7,7 @@ import { AuthProvider } from '@/lib/auth';
 import { ToastProvider } from '@/components/Toast';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { LANG_INIT_SCRIPT, LanguageRoot } from '@/lib/i18n-server';
+import { DocumentTitle } from '@/components/i18n/DocumentTitle';
 
 // WEB-D101 1.4: Fira Sans for body and display, like the app; latin-ext for Turkish letters.
 const body = Fira_Sans({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700', '800'], variable: '--font-body', display: 'swap' });
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${body.variable} ${mono.variable} bg-surface min-h-screen`}>
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>}>
           <LanguageRoot>
+          <DocumentTitle />
           <AuthProvider>
             <ToastProvider>
               {children}

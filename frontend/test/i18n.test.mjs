@@ -125,3 +125,31 @@ test('fx: lira to foreign only with a usable rate within 4 days', () => {
   assert.equal(fx.parseCurrency('JPY'), 'TRY');
   assert.equal(fx.istanbulToday(new Date('2026-12-31T21:30:00Z')), '2027-01-01');
 });
+
+test('page title: the suffix stays, the head and the default title are translated, a missing key stays Turkish', async () => {
+  const { translateTitle } = await load('../src/lib/page-title.ts');
+  const t = (s) => i18n.translate(en, 'en', s);
+  assert.equal(translateTitle('Sepet | Waylo', t), 'Cart | Waylo');
+  assert.equal(translateTitle('Waylo: otel, uçak, otobüs ve araç tek sepette', t), en['Waylo: otel, uçak, otobüs ve araç tek sepette'] ?? 'Waylo: otel, uçak, otobüs ve araç tek sepette');
+  assert.equal(translateTitle('Bilinmeyen sayfa | Waylo', t), 'Bilinmeyen sayfa | Waylo');
+  assert.equal(translateTitle('Sepet | Waylo', s => s), 'Sepet | Waylo');
+});
+
+test('every customer page title of the metadata has an English entry', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const missing = [];
+  async function walk(dir) {
+    for (const e of await readdir(dir, { withFileTypes: true })) {
+      const p = new URL(e.name + (e.isDirectory() ? '/' : ''), dir);
+      if (e.isDirectory()) { if (!/^(admin|partner|isletme)$/.test(e.name)) await walk(p); continue; }
+      if (!/^(layout|page)\.tsx$/.test(e.name)) continue;
+      const src = await readFile(p, 'utf8');
+      for (const m of src.matchAll(/(?:metadata|Metadata)[^;]*?title: '((?:[^'\\]|\\.)*)'/g)) {
+        const title = m[1].replace(/\\'/g, "'");
+        if (!(title in en)) missing.push(title);
+      }
+    }
+  }
+  await walk(new URL('../src/app/', import.meta.url));
+  assert.deepEqual(missing, []);
+});
