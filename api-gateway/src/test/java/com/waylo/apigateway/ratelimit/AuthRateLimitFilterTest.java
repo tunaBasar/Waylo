@@ -159,4 +159,31 @@ class AuthRateLimitFilterTest {
         assertThat(run(f, post("/api/partner/organizations/99/vouchers/redeem", "1.1.1.1", null)))
                 .isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
     }
+
+    @Test
+    void codeChecksAndGoogleSignInAreLimitedPerAddress() {
+        // abuse check 01.01.2027: these three had no limit at the gateway
+        for (String path : List.of("/api/auth/verify-email", "/api/auth/reset-password", "/api/auth/google")) {
+            AuthRateLimitFilter f = filter(new RateLimitProperties(), false);
+            for (int i = 0; i < 10; i++) {
+                assertThat(run(f, post(path, "1.1.1.1", null))).as(path).isEqualTo(HttpStatus.OK);
+            }
+            assertThat(run(f, post(path, "1.1.1.1", null))).as(path).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+            assertThat(run(f, post(path, "2.2.2.2", null))).as(path).isEqualTo(HttpStatus.OK);
+        }
+    }
+
+    @Test
+    void theClientAddressHeaderIsAlwaysSetByTheGatewayNeverByTheClient() {
+        AuthRateLimitFilter f = filter(new RateLimitProperties(), false);
+        java.util.concurrent.atomic.AtomicReference<String> seen = new java.util.concurrent.atomic.AtomicReference<>();
+        MockServerWebExchange ex = MockServerWebExchange.from(MockServerHttpRequest.post("/api/auth/login")
+                .remoteAddress(new InetSocketAddress(ipAddr("3.3.3.3"), 1234)).header("X-Client-Ip", "9.9.9.9"));
+        f.filter(ex, e -> { seen.set(e.getRequest().getHeaders().getFirst("X-Client-Ip")); return Mono.empty(); }).block();
+        assertThat(seen.get()).isEqualTo("3.3.3.3");
+        MockServerWebExchange get = MockServerWebExchange.from(MockServerHttpRequest.get("/api/hotels")
+                .remoteAddress(new InetSocketAddress(ipAddr("4.4.4.4"), 1234)).header("X-Client-Ip", "9.9.9.9"));
+        f.filter(get, e -> { seen.set(e.getRequest().getHeaders().getFirst("X-Client-Ip")); return Mono.empty(); }).block();
+        assertThat(seen.get()).isEqualTo("4.4.4.4");
+    }
 }

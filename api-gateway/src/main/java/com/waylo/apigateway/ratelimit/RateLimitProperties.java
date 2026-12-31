@@ -14,6 +14,10 @@ public class RateLimitProperties {
     private int refreshPerMinute = 30;
     private int orderCreatePerMinute = 30;
     private int voucherRedeemPerMinute = 30;
+    /** Code and token checks and the Google sign-in (abuse check 01.01.2027: these had no per-address limit). */
+    private int verifyEmailPerMinute = 10;
+    private int resetPasswordPerMinute = 10;
+    private int googlePerMinute = 10;
 
     public boolean isTrustForwardedFor() { return trustForwardedFor; }
     public void setTrustForwardedFor(boolean v) { this.trustForwardedFor = v; }
@@ -31,4 +35,10 @@ public class RateLimitProperties {
     public void setOrderCreatePerMinute(int v) { this.orderCreatePerMinute = v; }
     public int getVoucherRedeemPerMinute() { return voucherRedeemPerMinute; }
     public void setVoucherRedeemPerMinute(int v) { this.voucherRedeemPerMinute = v; }
+    public int getVerifyEmailPerMinute() { return verifyEmailPerMinute; }
+    public void setVerifyEmailPerMinute(int v) { this.verifyEmailPerMinute = v; }
+    public int getResetPasswordPerMinute() { return resetPasswordPerMinute; }
+    public void setResetPasswordPerMinute(int v) { this.resetPasswordPerMinute = v; }
+    public int getGooglePerMinute() { return googlePerMinute; }
+    public void setGooglePerMinute(int v) { this.googlePerMinute = v; }
 }

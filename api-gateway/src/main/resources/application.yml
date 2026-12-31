@@ -181,5 +181,8 @@ waylo:
     refresh-per-minute: 30
     order-create-per-minute: 30
     voucher-redeem-per-minute: 30
+    verify-email-per-minute: 10
+    reset-password-per-minute: 10
+    google-per-minute: 10
   jwt:
     secret: ${JWT_SECRET}

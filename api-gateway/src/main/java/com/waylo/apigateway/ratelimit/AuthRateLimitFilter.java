@@ -61,8 +61,14 @@ public class AuthRateLimitFilter implements GlobalFilter, Ordered {
         return -200;
     }
 
+    /** The client address as the gateway sees it, always overwritten (a value sent by the client never reaches a service). */
+    public static final String CLIENT_IP_HEADER = "X-Client-Ip";
+
     @Override
-    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    public Mono<Void> filter(ServerWebExchange original, GatewayFilterChain chain) {
+        String ip = clientIp(original);
+        ServerWebExchange exchange = original.mutate()
+                .request(original.getRequest().mutate().headers(h -> h.set(CLIENT_IP_HEADER, ip)).build()).build();
         if (!HttpMethod.POST.equals(exchange.getRequest().getMethod())) {
             return chain.filter(exchange);
         }
@@ -106,6 +112,9 @@ public class AuthRateLimitFilter implements GlobalFilter, Ordered {
             case "/api/auth/forgot-password" -> props.getForgotPasswordPerMinute();
             case "/api/auth/resend-verification" -> props.getResendVerificationPerMinute();
             case "/api/auth/refresh" -> props.getRefreshPerMinute();
+            case "/api/auth/verify-email" -> props.getVerifyEmailPerMinute();
+            case "/api/auth/reset-password" -> props.getResetPasswordPerMinute();
+            case "/api/auth/google" -> props.getGooglePerMinute();
             default -> 0;
         };
     }
