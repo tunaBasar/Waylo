@@ -181,11 +181,13 @@ test('both client copies of the builder are identical', async () => {
   assert.equal(app, source);
 });
 
-test('B5 / D121: the booking document says who sleeps in which room, from two rooms on', () => {
-  assert.equal(m.docRoomsText('Otel · Deluxe · 01.02.2027-03.02.2027, 2 gece, 2 oda', 4, 0), '1. oda: 2 yetişkin, 2. oda: 2 yetişkin');
-  assert.equal(m.docRoomsText('X, 2 gece, 2 oda', 3, 1), '1. oda: 2 yetişkin, 2. oda: 1 yetişkin, 1 çocuk');
-  assert.equal(m.docRoomsText('X, 2 gece, 3 oda', 5, 2), '1. oda: 2 yetişkin, 1 çocuk, 2. oda: 2 yetişkin, 3. oda: 1 yetişkin, 1 çocuk');
-  assert.equal(m.docRoomsText('X, 2 gece, 1 oda', 2, 1), null);
-  assert.equal(m.docRoomsText('X, 2 gece', 4, 0), null);
-  assert.equal(m.docRoomsText('X, 2 gece, 2 oda', null, 0), null);
+test('B5 / D121: the document lists the rooms only as the order stored them', () => {
+  const rooms = [{ adults: 2, childrenAges: [7] }, { adults: 1, childrenAges: [3, 12] }];
+  assert.equal(m.docRoomsText(rooms), '1. oda: 2 yetişkin, 1 çocuk (7 yaş), 2. oda: 1 yetişkin, 2 çocuk (3, 12 yaş)');
+  assert.equal(m.docRoomsText([{ adults: 2 }]), null);
+  assert.equal(m.docRoomsText(null), null);
+  const base = { id: 'h', vertical: 'HOTEL', description: 'X, 2 gece, 2 oda', subtotal: 1, currency: 'TRY', adults: 3, childrenCount: 3 };
+  const order = { id: 'o', status: 'CONFIRMED', currency: 'TRY', totalAmount: 1, createdAt: '2026-12-31T10:00:00Z' };
+  assert.match(m.bookingDocumentHtml({ ...order, items: [{ ...base, roomGuests: rooms }] }, [], new Date('2026-12-31T12:00:00Z'), () => ''), /Odalar/);
+  assert.doesNotMatch(m.bookingDocumentHtml({ ...order, items: [base] }, [], new Date('2026-12-31T12:00:00Z'), () => ''), /Odalar/);
 });

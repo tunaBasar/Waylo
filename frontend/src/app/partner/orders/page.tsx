@@ -3,6 +3,7 @@
 import { DateField } from '@/components/calendar/DateField';
 
 import { guestLine } from '@/lib/guest';
+import { docRoomsText } from '@/lib/booking-document';
 import { useEffect, useRef, useState } from 'react';
 import { usePartner } from '@/lib/partner-context';
 import {
@@ -133,6 +134,7 @@ export default function PartnerOrdersPage() {
                       {i.vertical === 'HOTEL'
                         ? hotelGuest && <p className="text-sm font-normal text-on-surface-variant">{hotelGuest}</p>
                         : guest && <p className="text-sm font-normal text-on-surface-variant">Misafir/yolcu: {guest}</p>}
+                      {i.vertical === 'HOTEL' && docRoomsText(i.roomGuests) && <p className="text-sm font-normal text-on-surface-variant" data-testid="partner-room-guests">{docRoomsText(i.roomGuests)}</p>}
                       {i.orderStatus === 'CONFIRMED' && organizationId && <PartnerOrderInvoice organizationId={organizationId} orderItemId={i.orderItemId} />}
                     </div>
                   );

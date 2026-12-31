@@ -480,6 +480,8 @@ export interface PartnerOrderItem {
   /** Hotel stay guests (null for other verticals / legacy rows). */
   adults?: number | null;
   childrenCount?: number | null;
+  /** D121: who sleeps in which room, stored at the hold; null on old orders. */
+  roomGuests?: { adults: number; childrenAges?: number[] | null }[] | null;
   /** D118: the ready-made package this order was bought through (null for a normal sale). */
   curatedPackageId?: string | null;
   curatedPackageTitle?: string | null;

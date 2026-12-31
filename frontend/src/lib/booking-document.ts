@@ -10,6 +10,7 @@ export interface DocPassenger {
   bags?: { kind: string; maxWeightKg?: number | null; quantity: number }[] | null;
 }
 export interface DocSegment { flightNumber: string; carrierName?: string | null; departureAirport: string; arrivalAirport: string; departureTime: string; arrivalTime: string }
+export interface DocRoomGuest { adults: number; childrenAges?: number[] | null }
 export interface DocItem {
   id: string; vertical: string; description: string; subtotal: number; currency: string;
   grossAmount?: number | null; discountAmount?: number | null; serviceFeeAmount?: number | null;
@@ -22,6 +23,8 @@ export interface DocItem {
   agencyName?: string | null; tursabNumber?: string | null; tourMeetingPoint?: string | null;
   tourTravellers?: { name: string; type: 'ADULT' | 'CHILD' }[] | null;
   guestFirstName?: string | null; guestLastName?: string | null;
+  /** D121: who slept in which room, as the hotel split the group at the hold (order API); null on old orders. */
+  roomGuests?: DocRoomGuest[] | null;
   hotelId?: string | null; pickupBranchId?: string | null; returnBranchId?: string | null;
   /** D120: resolved by the caller from GET /api/hotels/{hotelId}; a failed fetch leaves it out. */
   hotel?: { name?: string | null; address?: string | null; city?: string | null } | null;
@@ -148,22 +151,16 @@ const guestCounts = (adults: number | null | undefined, children: number | null 
   joinNonEmpty([adults != null && adults > 0 ? `${adults} yetişkin` : '', children != null && children > 0 ? `${children} çocuk` : ''], ', ');
 
 /**
- * PERSONA-FIXES 13.1 (D121): the group spread the way hotel-service RoomGroupSplit does it, adults evenly (the first rooms
- * take one more), then each child to the room with the fewest people (the first on a tie). The room count is the "N oda" the
- * server writes into the description; "1. oda: 2 yetişkin, 2. oda: 1 yetişkin, 1 çocuk". Null for one room or missing data.
+ * D121: "1. oda: 2 yetişkin, 2. oda: 1 yetişkin, 2 çocuk (3, 12 yaş)" from the split the order stored; null for one room
+ * or an order without it (nothing is computed here).
  */
-export function docRoomsText(description: string | null | undefined, adults: number | null | undefined, children: number | null | undefined): string | null {
-  const m = String(description ?? '').match(/(\d+) oda\b/);
-  const rooms = m ? Number(m[1]) : 0;
-  if (rooms < 2 || adults == null || adults < rooms) return null;
-  const g = Array.from({ length: rooms }, (_, k) => ({ adults: Math.floor(adults / rooms) + (k < adults % rooms ? 1 : 0), children: 0 }));
-  for (let c = 0; c < (children ?? 0); c++) {
-    let best = 0;
-    g.forEach((r, k) => { if (r.adults + r.children < g[best].adults + g[best].children) best = k; });
-    g[best].children++;
-  }
-  const text = (r: { adults: number; children: number }) => `${r.adults} yetişkin${r.children > 0 ? `, ${r.children} çocuk` : ''}`;
-  return g.map((r, k) => `${k + 1}. oda: ${text(r)}`).join(', ');
+export function docRoomsText(rooms: DocRoomGuest[] | null | undefined): string | null {
+  if (!Array.isArray(rooms) || rooms.length < 2) return null;
+  const one = (r: DocRoomGuest) => {
+    const ages = (r.childrenAges ?? []).filter((n) => Number.isFinite(n));
+    return `${r.adults} yetişkin${ages.length > 0 ? `, ${ages.length} çocuk (${ages.join(', ')} yaş)` : ''}`;
+  };
+  return rooms.map((r, k) => `${k + 1}. oda: ${one(r)}`).join(', ');
 }
 
 function itemRows(i: DocItem): string {
@@ -217,7 +214,7 @@ function itemRows(i: DocItem): string {
     out.push(row('Giriş', dateOnly(i.checkIn)));
     out.push(row('Çıkış', dateOnly(i.checkOut)));
     out.push(row('Misafirler', guestCounts(i.adults, i.childrenCount)));
-    out.push(row('Odalar', docRoomsText(i.description, i.adults, i.childrenCount)));
+    out.push(row('Odalar', docRoomsText(i.roomGuests)));
     out.push(row('Misafir adı', joinNonEmpty([i.guestFirstName, i.guestLastName], ' ')));
   } else {
     out.push(row('Hizmet', text));

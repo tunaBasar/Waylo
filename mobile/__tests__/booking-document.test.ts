@@ -160,7 +160,8 @@ describe('bookingDocumentHtml (D116)', () => {
   });
 });
 
-test('B5 / D121: who sleeps in which room, same as web', () => {
-  expect(docRoomsText('X, 2 gece, 2 oda', 3, 1)).toBe('1. oda: 2 yetişkin, 2. oda: 1 yetişkin, 1 çocuk');
-  expect(docRoomsText('X, 2 gece, 1 oda', 2, 0)).toBeNull();
+test('B5 / D121: rooms only as the order stored them, same text as web', () => {
+  expect(docRoomsText([{ adults: 2, childrenAges: [7] }, { adults: 1, childrenAges: [3, 12] }]))
+    .toBe('1. oda: 2 yetişkin, 1 çocuk (7 yaş), 2. oda: 1 yetişkin, 2 çocuk (3, 12 yaş)');
+  expect(docRoomsText(null)).toBeNull();
 });
