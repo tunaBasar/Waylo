@@ -43,6 +43,7 @@ import { PACKAGE_TAG_REMOVE_TEXT, tagText } from '@/features/packages/curatedPac
 import { isPackageUnavailable, PACKAGE_UNAVAILABLE_TEXT } from '@/features/packages/packagePlan';
 import { CarLicenceOrderNote } from '@/features/licence/CarLicenceNotes';
 import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign } from '@/i18n/ForeignPrice';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const VERTICAL_ICON: Record<string, IconName> = { HOTEL: 'bed-outline', FLIGHT: 'airplane', CAR: 'car-outline', BUS: 'bus' };
@@ -232,6 +233,7 @@ export default function CartScreen() {
             ) : null}
           </View>
         ) : fee > 0 ? <Muted>{`${feeLineLabel(feePerPax, feeLegs, t, locale)}: ${fmt(fee, 'TRY')}`}</Muted> : null}
+        {sum != null && currency === 'TRY' ? <ApproxForeign amount={sum} /> : null}
         <View style={s.info}>
           <MaterialCommunityIcons name="information-outline" size={18} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
           <Text style={[type.bodyMd, { color: color.onSurfaceVariant, flex: 1 }]}>{t('Nihai fiyat sipariş oluşturulduğunda kesinleşir.')}</Text>

@@ -15,6 +15,7 @@ import { InvoicePayLabel } from '@/components/InvoicePayLabel';
 import { LegalAcceptBox } from '@/components/legal/LegalAcceptBox';
 import { useCheckoutMode } from '@/lib/use-checkout-mode';
 import { useT } from '@/lib/i18n-context';
+import { ApproxForeign, LiraPaymentNote } from '@/components/i18n/ForeignPrice';
 
 const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 const btn = 'min-h-11 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary disabled:opacity-50';
@@ -152,7 +153,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
         return (
           <div key={s.shareId} className="rounded-lg bg-surface-container-lowest p-2 space-y-1" data-testid="split-share">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-on-surface">{mine ? t('Siz') : s.displayName} · {money(s.amount, s.currency)}</span>
+              <span className="text-sm text-on-surface">{mine ? t('Siz') : s.displayName} · {money(s.amount, s.currency)}{s.currency === 'TRY' && <> <ApproxForeign amount={s.amount} /></>}</span>
               <span className="text-xs text-on-surface-variant">{t(shareStatusLabel(s.status))}</span>
             </div>
             {s.status === 'PAID' && s.paidByDisplayName && s.paidByDisplayName !== s.displayName && (
@@ -160,6 +161,7 @@ export function SplitPanel({ orderId, split, isOwner, onChanged }: { orderId: st
             )}
             {open && (
               <div className="flex flex-wrap gap-2">
+                {mine && s.status === 'ACCEPTED' && testLabel && <div className="basis-full"><LiraPaymentNote /></div>}
                 {mine && s.status === 'ACCEPTED' && <div className="basis-full"><LegalAcceptBox orderId={orderId} shareId={s.shareId} onChange={acceptFor(s.shareId)} /></div>}
                 {mine && s.status === 'ACCEPTED' && (
                   <button type="button" disabled={busy || !accepted[s.shareId]} onClick={() => void payShare(s)} data-testid="split-pay-mine" className={btn}><InvoicePayLabel orderId={orderId} suffix={testLabel}>{`${t('Payımı öde')}${testLabel}`}</InvoicePayLabel></button>

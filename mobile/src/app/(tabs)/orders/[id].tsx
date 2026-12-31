@@ -52,6 +52,7 @@ import { CarLicenceWaitNote } from '@/features/licence/CarLicenceNotes';
 import { tourOrderLines } from '@/features/tours/tours';
 import { eTicketText } from '@/features/orders/ticketNumbers';
 import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign, LiraPaymentNote } from '@/i18n/ForeignPrice';
 
 const VOUCHER_TONE: Record<string, Tone> = { ACTIVE: 'success', REDEEMED: 'neutral', VOID: 'error', NO_SHOW: 'warning' };
 const ORDER_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'neutral', EXPIRED: 'error' };
@@ -223,7 +224,7 @@ function Vouchers({ orderId, items, checkedInItemIds, freeCancel }: { orderId: s
     <AsyncView<Voucher[]> state={state} isEmpty={(d) => d.length === 0} emptyText={t('Kupon henüz oluşmadı.')}>
       {(list) => list.map((v) => {
         const item = items.find((i) => i.id === v.orderItemId);
-        const text = displayItemText(v.description);
+        const text = displayItemText(v.description, t);
         return (
           <Card key={v.voucherId}>
             <View style={s.top}>
@@ -337,10 +338,11 @@ export default function OrderDetail() {
             <Card>
               {orderStatusInfo(o.status, t).note ? <Muted>{orderStatusInfo(o.status, t).note}</Muted> : null}
               <Price amount={o.totalAmount} currency={o.currency} />
+              {o.currency === 'TRY' ? <ApproxForeign amount={o.totalAmount} /> : null}
               {o.currency === 'TRY' && o.status !== 'PENDING' ? <OrderLoyaltyLines orderId={o.id} /> : null}
               {(o.items ?? []).map((i) => (
                 <View key={i.id} style={{ gap: 4 }}>
-                  <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description) : `${displayItemText(i.description)} · ${orderItemPolicyText(i, new Date(), t)}`}</Muted>
+                  <Muted>{o.status === 'CANCELLED' || i.cancelOutcome ? displayItemText(i.description, t) : `${displayItemText(i.description, t)} · ${orderItemPolicyText(i, new Date(), t)}`}</Muted>
                   {taxLinesText(i.taxLines, i.currency) ? <Muted>{`${t('Vergiler dahil')}: ${taxLinesText(i.taxLines, i.currency, t, locale)}`}</Muted> : null}
                   <OrderItemSellerBox item={i} />
                   {i.taxNote ? <Muted>{i.taxNote}</Muted> : null}
@@ -380,6 +382,7 @@ export default function OrderDetail() {
             {o.status === 'PENDING' && !split.data && !o.shared && (
               <OrderPayMode orderId={o.id} onDone={state.reload} disabled={busy || !online || !accepted}>
                 <TestBanner />
+                <LiraPaymentNote />
                 <Button title={busy ? 'İşleniyor...' : payTitle} disabled={busy || !online || !accepted} onPress={() => pay('TEST_OK')} />
                 <Button kind="secondary" title={t('Reddedilen test ödemesi')} disabled={busy || !online || !accepted} onPress={() => pay('TEST_DECLINE')} />
               </OrderPayMode>

@@ -39,6 +39,7 @@ import { SellerBox } from '@/components/legal/SellerBox';
 import { TourCartLines } from '@/components/tours/TourCartLines';
 import { TOUR_ERROR_TEXT, tourErrorText } from '@/lib/tours';
 import { useT } from '@/lib/i18n-context';
+import { ApproxForeign } from '@/components/i18n/ForeignPrice';
 
 type TFn = ReturnType<typeof useT>['t'];
 
@@ -412,14 +413,14 @@ export default function CartPage() {
                 </label>
                 {usePoints && pointsUse.points > 0 && (
                   <p className="mt-1 text-on-surface-variant" data-testid="cart-points-summary">
-                    {t('Kullanılacak: {count} puan (-{amount})', { count: pointsUse.points.toLocaleString(locale), amount: money(pointsUse.discount, 'TRY') })} · {t('Yeni toplam')}: <span className="num-strong">{money(pointsUse.newTotal + fee, 'TRY')}</span>
+                    {t('Kullanılacak: {count} puan (-{amount})', { count: pointsUse.points.toLocaleString(locale), amount: money(pointsUse.discount, 'TRY') })} · {t('Yeni toplam')}: <span className="num-strong">{money(pointsUse.newTotal + fee, 'TRY')}</span> <ApproxForeign amount={pointsUse.newTotal + fee} />
                   </p>
                 )}
                 <p className="mt-1 text-xs text-on-surface-variant">{t('Puanla siparişinizin en fazla yarısı ödenir; 100 puan = 1 TL.')}{promoCode ? ` ${t('Üst sınır promosyon indirimi düşüldükten sonraki tutara göre hesaplanır.')}` : ''}</p>
               </div>
             )}
             {totals.map(([cur, amt]) => (
-              <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${t(SERVICE_FEE_TOTAL_LABEL)} ${t('(indirim öncesi)')}` : t('Toplam (indirim öncesi)')}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span></p>
+              <p key={cur} className="text-sm text-on-surface">{fee > 0 && cur === 'TRY' ? `${t(SERVICE_FEE_TOTAL_LABEL)} ${t('(indirim öncesi)')}` : t('Toplam (indirim öncesi)')}: <span className="num-strong">{money(cur === 'TRY' ? amt + fee : amt, cur)}</span>{cur === 'TRY' && <> <ApproxForeign amount={amt + fee} /></>}</p>
             ))}
             <p className="text-sm text-on-surface-variant">{t('Kesin fiyat satın alırken tedarikçilerden alınır. Tek ödeme yapılır, her kalemin ayrı QR kodu olur.')}</p>
             <CarLicenceOrderNote pickups={items.filter(i => i.vertical === 'CAR').map(i => String(i.request.pickupAt ?? ''))} />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'qrcode';
@@ -64,6 +64,8 @@ export function BookingDocumentButton({ order }: { order: Order }) {
   if (!canShowBookingDocument(order)) return null;
   async function run() {
     setBusy(true); setFailed(false);
+    // Browser build (no expo-print file there): the browser's own print window, opened on the tap so no popup blocker stops it.
+    const win = Platform.OS === 'web' && typeof window !== 'undefined' ? window.open('', '_blank') : null;
     try {
       const vouchers = await ordersApi.vouchers(order.id);
       // the order API has no customer fields; the signed-in owner is the customer (orders are owner-only)
@@ -73,9 +75,15 @@ export function BookingDocumentButton({ order }: { order: Order }) {
       const items = await withPlaces(order.items ?? []);
       const invoice = await invoiceApi.get(order.id).catch(() => null); // DECISIONS-3112 7.1
       const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }).replace('</body>', `${invoiceDocHtml(invoice, t)}</body>`);
+      if (Platform.OS === 'web') {
+        if (!win) throw new Error('popup blocked');
+        win.document.open(); win.document.write(html); win.document.close();
+        win.focus(); setTimeout(() => win.print(), 300);
+        return;
+      }
       const { uri } = await Print.printToFileAsync({ html });
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: t(BOOKING_DOC_SHARE_TITLE) });
-    } catch { setFailed(true); }
+    } catch { win?.close(); setFailed(true); }
     finally { setBusy(false); }
   }
   return (

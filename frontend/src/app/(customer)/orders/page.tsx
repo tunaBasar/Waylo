@@ -34,6 +34,7 @@ import {
 } from '@/lib/item-cancel';
 import { useToast } from '@/components/Toast';
 import { useT } from '@/lib/i18n-context';
+import { ApproxForeign, LiraPaymentNote } from '@/components/i18n/ForeignPrice';
 import {
   AIRLINE_RULES_NOTICE_AFTER, AIRLINE_RULES_NOTICE_BEFORE, AIRLINE_RULES_NOTICE_LINK, CHECKIN_AIRLINE_TEXT, KVKK_LINK_TEXT, PRIVACY_PATH,
   refundQuoteText, type CancelQuote, type DuffelSegment,
@@ -227,7 +228,7 @@ function VoucherList({ orderId, order, testMode, onLoaded }: { orderId: string; 
       {testMode && <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">{t('TEST ÖDEME: gerçek para çekilmedi.')}</p>}
       {vouchers.map(v => (
         <div key={v.voucherId} className="rounded-xl bg-surface-container p-3 space-y-2">
-          <p className="text-sm font-medium text-on-surface">{displayItemText(v.description)}</p>
+          <p className="text-sm font-medium text-on-surface">{displayItemText(v.description, t)}</p>
           <p className="text-xs text-on-surface-variant">
             {t(VOUCHER_STATUS_TR[v.status])} · {t('Geçerlilik')}: {fmt(v.validFrom)} - {fmt(v.validUntil)}
             {v.redeemedAt && ` · ${t('Kullanım: {redeemedAt}', { redeemedAt: fmt(v.redeemedAt) })}`}
@@ -298,6 +299,7 @@ function PayPanel({ order, onPaid }: { order: Order; onPaid: () => void }) {
     <div className="mt-3 space-y-2">
       {legalBox}
       <p className="rounded-lg bg-warning-container p-2 text-xs font-semibold text-on-warning-container">{t('TEST ÖDEME: gerçek kart bilgisi istenmez, para çekilmez.')}</p>
+      <LiraPaymentNote />
       <div className="flex flex-wrap gap-2">
         <button disabled={busy || !accepted} onClick={() => void pay('TEST_OK')}
           className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50"><InvoicePayLabel orderId={order.id} suffix={` ${t('(TEST ÖDEME)')}`}>{t('Ödeme yap (TEST ÖDEME)')}</InvoicePayLabel></button>
@@ -628,7 +630,7 @@ function SupportCasePanel({ order }: { order: Order }) {
             <Field label={t('Kalem (isteğe bağlı)')}>
               <select className={inputClass} value={itemId} onChange={e => setItemId(e.target.value)} data-testid="support-case-item">
                 <option value="">{t('Tüm sipariş')}</option>
-                {order.items?.map(i => <option key={i.id} value={i.id}>{displayItemText(i.description)}</option>)}
+                {order.items?.map(i => <option key={i.id} value={i.id}>{displayItemText(i.description, t)}</option>)}
               </select>
             </Field>
           )}
@@ -709,13 +711,13 @@ function OrderCard({ order, onChanged, reviewable, onReviewed }: { order: Order;
         </span>
         <span className="text-xs text-on-surface-variant">{t(orderStatusText(order.status))}</span>
       </div>
-      <p className="mt-2 text-lg font-bold text-primary">{money(order.totalAmount, order.currency)}</p>
+      <p className="mt-2 text-lg font-bold text-primary">{money(order.totalAmount, order.currency)}{order.currency === 'TRY' && <> <ApproxForeign amount={order.totalAmount} /></>}</p>
       {(order.status === 'CONFIRMED' || order.status === 'CANCELLED' || order.items?.some(i => (i.loyaltyPoints ?? 0) > 0)) && order.currency === 'TRY' && (
         <OrderLoyaltyLines orderId={order.id} />
       )}
       {order.items && order.items.map(item => (
         <div key={item.id} className="mt-1 text-xs text-on-surface-variant">
-          <p>{displayItemText(item.description)}</p>
+          <p>{displayItemText(item.description, t)}</p>
           {item.discountAmount != null && item.discountAmount > 0 && item.grossAmount != null && item.netAmount != null && (
             <p data-testid="item-breakdown" className="num">
               {t('Fiyat')}: {money(item.grossAmount, item.currency)} · {t('İndirim')}{item.promoCode ? ` (${item.promoCode})` : ''}: -{money(item.discountAmount, item.currency)} · {t('Ödenen')}: {money(item.netAmount, item.currency)}

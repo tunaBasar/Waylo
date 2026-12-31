@@ -3060,5 +3060,13 @@
   "Kaydedilen yolcuları Yolcularıma da ekle": "Also add the saved passengers to my travellers",
   "Misafir adı||ad ve soyad": "Guest name",
   "Misafirler": "Guests",
-  "{day}.{month}.{year}": "{day}/{month}/{year}"
+  "{day}.{month}.{year}": "{day}/{month}/{year}",
+  "{count} oda": {
+    "one": "{count} room",
+    "other": "{count} rooms"
+  },
+  "{count} koltuk": {
+    "one": "{count} seat",
+    "other": "{count} seats"
+  }
 }

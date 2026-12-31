@@ -181,6 +181,10 @@
     "one": "{count} person was already saved.",
     "other": "{count} people were already saved."
   },
+  "{count} koltuk": {
+    "one": "{count} seat",
+    "other": "{count} seats"
+  },
   "{count} oda": {
     "one": "{count} room",
     "other": "{count} rooms"

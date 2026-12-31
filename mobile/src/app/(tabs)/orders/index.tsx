@@ -8,6 +8,7 @@ import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign } from '@/i18n/ForeignPrice';
 import { Stack, useFocusEffect, useRouter, type Href } from 'expo-router';
 import type { Order } from '@/api';
 import { ordersApi } from '@/features/orders/api';
@@ -77,6 +78,7 @@ function OrderList({ orders }: { orders: Order[] }) {
           {o.shared ? <StatusPill tone="neutral" text={o.ownerDisplayName ? `${t('Paylaşılan')} · ${o.ownerDisplayName}` : t('Paylaşılan')} /> : null}
           {o.status === 'EXPIRED' ? <Muted>{t('Ödeme süresi doldu, ödeme yapılamaz.')}</Muted> : null}
           <Price amount={o.totalAmount} currency={o.currency} />
+          {o.currency === 'TRY' ? <ApproxForeign amount={o.totalAmount} /> : null}
         </Card>
       </Pressable>
     );

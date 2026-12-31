@@ -6,6 +6,7 @@ import type { Theme } from '@/theme/theme';
 import { space } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import { useT } from '@/i18n/LanguageContext';
+import { ApproxForeign, LiraPaymentNote } from '@/i18n/ForeignPrice';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
@@ -112,6 +113,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
       <View style={s.top}>
         <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{who}</Text>
         <Text style={[type.monoMd, { color: color.onSurface }]}>{money(share.amount, share.currency, locale)}</Text>
+        {share.currency === 'TRY' ? <ApproxForeign amount={share.amount} /> : null}
       </View>
       <View style={s.top}>
         <StatusPill tone={shareTone(share.status)} text={t(shareStatusText(share.status))} />
@@ -201,7 +203,7 @@ export function SplitPanel({ order, split, isOwner, onChanged, testMode = false 
       {open && order.ownerDisplayName && !isOwner ? <Muted>{`${t('Sipariş sahibi')}: ${order.ownerDisplayName}`}</Muted> : null}
       {open ? <Text accessibilityLiveRegion="polite" style={[type.labelLg, { color: left ? color.onSurface : color.error }]}>{left ? `${t('Kalan süre')}: ${left}` : t('Süre doldu, sipariş kısa süre içinde iptal edilir.')}</Text> : null}
       {open ? <Muted>{t(SPLIT_OUTCOME_TEXT)}</Muted> : null}
-      {open && hasMine && testMode ? <TestBanner /> : null}
+      {open && hasMine && testMode ? <><TestBanner /><LiraPaymentNote /></> : null}
       <ErrorBanner message={msg} />
       {split.shares.map((sh) => (
         <ShareRow key={sh.shareId} order={order} share={sh} split={split} mine={sh.shareId === split.myShareId} isOwner={isOwner}

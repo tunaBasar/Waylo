@@ -108,7 +108,9 @@ export function docDateTime(iso: string | null | undefined): string {
 /** "2026-06-01-2026-06-04 ..." in a description becomes "01.06.2026-04.06.2026 ..." as on the order detail. */
 export function docItemText(text: string | null | undefined): string {
   if (!text) return '';
-  return text.replace(/^(\d{4})-(\d{2})-(\d{2})-(\d{4})-(\d{2})-(\d{2})(?=\D|$)/, '$3.$2.$1-$6.$5.$4');
+  return text.replace(/^(\d{4})-(\d{2})-(\d{2})-(\d{4})-(\d{2})-(\d{2})(?=\D|$)/, '$3.$2.$1-$6.$5.$4')
+    // the counted words of the stored line follow the document language (Turkish default keeps the text as stored)
+    .replace(/(\d+) (gece|oda|yetişkin|çocuk|bebek|koltuk|kişi|yolcu|gün)(?![\p{L}])/gu, (m, n: string, w: string) => (LANG === 'tr' ? m : T(`{count} ${w}`, { count: Number(n) })));
 }
 
 /** "1. yolcu: Ayşe Yılmaz · Çocuk · Koltuk 2A · 1 x 23 kg valiz" (D112, D115). */
