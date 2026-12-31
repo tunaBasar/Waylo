@@ -13,6 +13,7 @@
 
   python3 scripts/test-car-return-ops.py                       # 1.9 only
   python3 scripts/test-car-return-ops.py --reminder --payment-down
+  python3 scripts/test-car-return-ops.py --reminder --skip-wait   # the part after the reminder run, in 2 minutes
 """
 import datetime
 import importlib.util
@@ -100,16 +101,22 @@ def part_reminder(f):
     if run <= now:
         run += datetime.timedelta(hours=1)
     wait = (run - now).total_seconds() + 60
-    print(f'  waiting {int(wait)} s for the reminder run at {run:%H:%M} Istanbul')
-    time.sleep(wait)
+    skip = '--skip-wait' in sys.argv
+    if not skip:
+        print(f'  waiting {int(wait)} s for the reminder run at {run:%H:%M} Istanbul')
+        time.sleep(wait)
     # the access tokens (about 30 min) ran out during the wait: log in again
     for k, (e, pw) in f.users.items():
         f.tok[k] = co.login(e, pw)
     f.tok['admin'] = co.login(co.env_value('WAYLO_BOOTSTRAP_ADMIN_EMAIL'), co.env_value('WAYLO_BOOTSTRAP_ADMIN_PASSWORD'))
-    sent = [psql('car_rental_db', f"SELECT return_reminders_sent FROM rentals WHERE id='{r}'") for *_x, r in made]
-    check('1.8 the reminder run mails only the due rental (1, 5, 1)', sent == ['1', '5', '1'], sent)
-    ev = psql('car_rental_db', f"SELECT count(*) FROM outbox_event WHERE payload::text LIKE '%{made[0][3]}/return%'")
-    check('a reminder event for the company of the due rental', ev not in (None, '', '0'), ev)
+    if skip:
+        print('  --skip-wait: the reminder run itself is not checked, only the operations record after it')
+    sent = None if skip else [psql('car_rental_db', f"SELECT return_reminders_sent FROM rentals WHERE id='{r}'") for *_x, r in made]
+    if not skip:
+        check('1.8 the reminder run mails only the due rental (1, 5, 1)', sent == ['1', '5', '1'], sent)
+    if not skip:
+        ev = psql('car_rental_db', f"SELECT count(*) FROM outbox_event WHERE payload::text LIKE '%{made[0][3]}/return%'")
+        check('a reminder event for the company of the due rental', ev not in (None, '', '0'), ev)
     check('no automatic release', all(cr.escrow(i) == 'HELD' for _l, _o, i, _r in made), [cr.escrow(i) for _l, _o, i, _r in made])
     for _l, oid, item, rental in made:
         s, b, _ = f.record(rental, dict(body(), reason='Kabul testi, operasyon kaydı'), admin=True)
