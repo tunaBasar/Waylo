@@ -7,6 +7,7 @@ import { Price } from '@/components/Price';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import { Stack, useFocusEffect, useRouter, type Href } from 'expo-router';
 import type { Order } from '@/api';
 import { ordersApi } from '@/features/orders/api';
@@ -24,18 +25,19 @@ import { hasTripPlan } from '@/features/plan/timeline';
 /** Seyahatlerim (D103): the current trip plan from the cart (hotel + flight, bus or car), opens /plan/trip. */
 function TripPlanCard() {
   const { color, type, radius, card, shadow } = useTheme();
+  const { t } = useT();
   const router = useRouter();
   const { items } = useCart();
   if (!hasTripPlan(items)) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Seyahat planınız. Planı açar." onPress={() => router.push('/plan/trip' as Href)}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('Seyahat planınız. Planı açar.')} onPress={() => router.push('/plan/trip' as Href)}
       style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: card.backgroundColor, borderWidth: card.borderWidth, borderColor: card.borderColor, ...shadow }}>
       <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color.primaryContainer }}>
         <MaterialCommunityIcons name="map-marker-path" size={24} color={color.onPrimaryContainer} accessibilityElementsHidden importantForAccessibility="no" />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[type.titleMd, { color: color.onSurface }]}>Seyahat planınız</Text>
-        <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>Sepetinizdeki otel ve ulaşım gün gün</Text>
+        <Text style={[type.titleMd, { color: color.onSurface }]}>{t('Seyahat planınız')}</Text>
+        <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t('Sepetinizdeki otel ve ulaşım gün gün')}</Text>
       </View>
       <MaterialCommunityIcons name="chevron-right" size={24} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
     </Pressable>
@@ -46,22 +48,23 @@ const STATUS_TONE: Record<string, Tone> = { PENDING: 'warning', CONFIRMED: 'succ
 
 function OrderList({ orders }: { orders: Order[] }) {
   const { color, type } = useTheme();
+  const { t, locale } = useT();
   const s = useStyles(makeStyles);
   const router = useRouter();
   if (orders.length === 0) {
     return (
       <View style={s.empty}>
-        <Muted>Henüz siparişiniz yok.</Muted>
-        <Button title="Tatil planla" onPress={() => router.push('/plan')} />
-        <Button title="Otel ara" kind="secondary" onPress={() => router.push('/hotels')} />
+        <Muted>{t('Henüz siparişiniz yok.')}</Muted>
+        <Button title={t('Tatil planla')} onPress={() => router.push('/plan')} />
+        <Button title={t('Otel ara')} kind="secondary" onPress={() => router.push('/hotels')} />
       </View>
     );
   }
   return sortOrdersForDisplay(orders).map((o) => {
-    const status = orderStatusInfo(o.status).label;
-    const sum = orderSummary(o);
+    const status = orderStatusInfo(o.status, t).label;
+    const sum = orderSummary(o, t);
     return (
-      <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={orderCardLabel(o, status, money(o.totalAmount, o.currency))}
+      <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={orderCardLabel(o, status, money(o.totalAmount, o.currency, locale), t)}
         onPress={() => router.push(`/orders/${o.id}` as Href)}>
         <Card>
           <View style={s.top}>
@@ -71,8 +74,8 @@ function OrderList({ orders }: { orders: Order[] }) {
           {sum.title ? <Text style={[type.titleMd, { color: color.onSurface }]} numberOfLines={2}>{sum.title}</Text> : null}
           {sum.count ? <Muted>{sum.count}</Muted> : null}
           <OrderPackageTag order={o} />
-          {o.shared ? <StatusPill tone="neutral" text={o.ownerDisplayName ? `Paylaşılan · ${o.ownerDisplayName}` : 'Paylaşılan'} /> : null}
-          {o.status === 'EXPIRED' ? <Muted>Ödeme süresi doldu, ödeme yapılamaz.</Muted> : null}
+          {o.shared ? <StatusPill tone="neutral" text={o.ownerDisplayName ? `${t('Paylaşılan')} · ${o.ownerDisplayName}` : t('Paylaşılan')} /> : null}
+          {o.status === 'EXPIRED' ? <Muted>{t('Ödeme süresi doldu, ödeme yapılamaz.')}</Muted> : null}
           <Price amount={o.totalAmount} currency={o.currency} />
         </Card>
       </Pressable>
@@ -82,6 +85,7 @@ function OrderList({ orders }: { orders: Order[] }) {
 
 export default function Orders() {
   const { color, type, radius } = useTheme();
+  const { t, locale } = useT();
   const s = useStyles(makeStyles);
   const state = useAsync(async () => { const d = await ordersApi.list(); void saveOrdersSnapshot(d); return d; }, []);
   // Tabs stay mounted: refetch when the tab is re-focused (first focus is covered by the initial load).
@@ -99,18 +103,18 @@ export default function Orders() {
   return (
     <View style={s.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Seyahatlerim" />
+      <AppHeader title={t('Seyahatlerim')} />
       <Screen>
       <TripPlanCard />
       {state.offline && cached ? (
         <>
           <Text accessibilityRole="alert" style={[type.bodyMd, { backgroundColor: color.warningContainer, color: color.onWarningContainer, padding: space.md, borderRadius: radius.md, overflow: 'hidden' }]}>
-            {`Çevrimdışı: ${new Date(cached.savedAt).toLocaleString('tr-TR')} tarihli kayıtlı liste gösteriliyor. Durumlar güncel olmayabilir.`}
+            {t('Çevrimdışı: {date} tarihli kayıtlı liste gösteriliyor. Durumlar güncel olmayabilir.', { date: new Date(cached.savedAt).toLocaleString(locale) })}
           </Text>
           <OrderList orders={cached.orders} />
         </>
       ) : (
-        <AsyncView<Order[]> state={state} emptyText="Henüz siparişiniz yok.">
+        <AsyncView<Order[]> state={state} emptyText={t('Henüz siparişiniz yok.')}>
           {(orders) => <OrderList orders={orders} />}
         </AsyncView>
       )}

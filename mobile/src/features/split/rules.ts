@@ -25,16 +25,16 @@ export function splitBlockedText(items: { vertical?: string; flight?: { supplier
 export const PAY_OTHER_SHARE_TEXT = 'Arkadaşınıza giden onay koduyla onun payını siz ödersiniz.';
 
 /** Remaining time as "23 sa 59 dk" / "12 dk" / "45 sn". Null when expired or invalid. */
-export function deadlineText(until: string | null | undefined, now: number): string | null {
+export function deadlineText(until: string | null | undefined, now: number, t: FillT = fillT): string | null {
   if (!until) return null;
-  const t = Date.parse(until);
-  if (Number.isNaN(t) || t <= now) return null;
-  const sec = Math.ceil((t - now) / 1000);
+  const at = Date.parse(until);
+  if (Number.isNaN(at) || at <= now) return null;
+  const sec = Math.ceil((at - now) / 1000);
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
-  if (h > 0) return `${h} sa ${m} dk`;
-  if (m > 0) return `${m} dk ${sec % 60} sn`;
-  return `${sec} sn`;
+  if (h > 0) return t('{h} sa {m} dk', { h, m });
+  if (m > 0) return t('{m} dk {s} sn', { m, s: sec % 60 });
+  return t('{s} sn', { s: sec });
 }
 
 export const SHARE_STATUS_TR: Record<ShareStatus, string> = {
@@ -88,14 +88,17 @@ export function splitReasonText(reason: unknown): string | null {
   return typeof reason === 'string' ? SPLIT_REASON_TR[reason] ?? null : null;
 }
 
+type FillT = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const fillT: FillT = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+
 /** "Ödeme için 12 dk" while the order can still be paid, null once the time is up or the order is not payable. */
-export function payTimeLeft(status: string, holdExpiresAt: string | null | undefined, now: number): string | null {
+export function payTimeLeft(status: string, holdExpiresAt: string | null | undefined, now: number, t: FillT = fillT): string | null {
   if (status !== 'PENDING' || !holdExpiresAt) return null;
-  const t = Date.parse(holdExpiresAt);
-  if (Number.isNaN(t) || t <= now) return null;
-  const min = Math.max(1, Math.ceil((t - now) / 60000));
+  const at = Date.parse(holdExpiresAt);
+  if (Number.isNaN(at) || at <= now) return null;
+  const min = Math.max(1, Math.ceil((at - now) / 60000));
   const h = Math.floor(min / 60);
-  return h > 0 ? `Ödeme için ${h} sa ${min % 60} dk` : `Ödeme için ${min} dk`;
+  return h > 0 ? t('Ödeme için {h} sa {min} dk', { h, min: min % 60 }) : t('Ödeme için {min} dk', { min });
 }
 
 /** Reason text when an unpaid order's time ran out (so splitting is hidden), else null. */

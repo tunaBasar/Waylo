@@ -5,6 +5,7 @@ import { ApiError, type Order, type SplitShare, type SplitView } from '@/api';
 import type { Theme } from '@/theme/theme';
 import { space } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useAsync } from '@/features/useAsync';
 import { useOnline } from '@/features/network/NetworkContext';
@@ -19,11 +20,13 @@ import { ensureInvoiceSaved } from '@/features/orders/invoiceGate';
 import { LegalAcceptBox } from '@/features/legal/LegalAcceptBox';
 import { deadlineText, isConsentCode, PAY_OTHER_SHARE_TEXT, sharePreview, shareStatusText, shareTone, SPLIT_OUTCOME_TEXT, splitBlockedText, splitErrorMessage, splitStatusText, splitRefundRows, SPLIT_CANCEL_NONE_PAID, SPLIT_CANCEL_REFUND_HEAD } from './rules';
 
-const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? splitErrorMessage(e) : fallback);
+type TFn = ReturnType<typeof useT>['t'];
+const errText = (e: unknown, fallback: string, t: TFn) => t(e instanceof ApiError ? splitErrorMessage(e) : fallback);
 
 /** Owner of an unpaid order: choose friends, see the equal shares, start the split. */
 export function StartSplit({ order, onStarted }: { order: Order; onStarted: () => void }) {
   const { color, type } = useTheme();
+  const { t, locale } = useT();
   const s = useStyles(makeStyles);
   const online = useOnline();
   const [open, setOpen] = useState(false);
@@ -33,42 +36,43 @@ export function StartSplit({ order, onStarted }: { order: Order; onStarted: () =
   const [msg, setMsg] = useState<string | null>(null);
   const preview = sharePreview(order.totalAmount, picked.length);
 
-  if (splitBlockedText(order.items)) return <Muted>{splitBlockedText(order.items)}</Muted>;
-  if (!open) return <RowButton tone="neutral" title="Hesabı bölüştür" onPress={() => setOpen(true)} />;
+  const blocked = splitBlockedText(order.items);
+  if (blocked) return <Muted>{t(blocked)}</Muted>;
+  if (!open) return <RowButton tone="neutral" title={t('Hesabı bölüştür')} onPress={() => setOpen(true)} />;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < 9 ? [...p, id] : p));
   async function confirm() {
     if (picked.length === 0) return;
     setBusy(true); setMsg(null);
     try { await splitApi.start(order.id, picked); onStarted(); }
-    catch (e) { setMsg(errText(e, 'Hesap bölüşülemedi')); }
+    catch (e) { setMsg(errText(e, 'Hesap bölüşülemedi', t)); }
     finally { setBusy(false); }
   }
   const list = friends.data ?? [];
   return (
     <Card>
-      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Hesabı bölüştür</Text>
-      <Muted>Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir.</Muted>
+      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Hesabı bölüştür')}</Text>
+      <Muted>{t('Arkadaşlarınızı seçin. Herkes eşit pay öder, kuruş farkı size eklenir.')}</Muted>
       <ErrorBanner message={friends.error} />
-      {!friends.loading && !friends.error && list.length === 0 ? <Muted>Henüz arkadaşınız yok. Profilden “Arkadaşlarım” sayfasına gidin.</Muted> : null}
+      {!friends.loading && !friends.error && list.length === 0 ? <Muted>{t('Henüz arkadaşınız yok. Profilden “Arkadaşlarım” sayfasına gidin.')}</Muted> : null}
       <View style={s.wrap}>
         {list.map((f) => {
           const on = picked.includes(f.userId);
           return (
             <RowButton key={f.userId} tone={on ? 'primary' : 'neutral'} title={on ? `✓ ${f.displayName}` : f.displayName}
-              label={`${f.displayName}, ${on ? 'seçili' : 'seçili değil'}`} onPress={() => toggle(f.userId)} />
+              label={`${f.displayName}, ${on ? t('seçili') : t('seçili değil')}`} onPress={() => toggle(f.userId)} />
           );
         })}
       </View>
       {preview ? (
         <>
-          <Text style={[type.bodyLg, { color: color.onSurface }]}>{`${preview.people} kişi: her arkadaş ${money(preview.each, order.currency)}, sizin payınız ${money(preview.owner, order.currency)}`}</Text>
-          <Muted>Herkesin ödemesi için 24 saat süre var. Süre dolarsa sipariş iptal edilir ve ödenenler iade edilir.</Muted>
+          <Text style={[type.bodyLg, { color: color.onSurface }]}>{t('{people} kişi: her arkadaş {each}, sizin payınız {owner}', { people: preview.people, each: money(preview.each, order.currency, locale), owner: money(preview.owner, order.currency, locale) })}</Text>
+          <Muted>{t('Herkesin ödemesi için 24 saat süre var. Süre dolarsa sipariş iptal edilir ve ödenenler iade edilir.')}</Muted>
         </>
       ) : null}
       <ErrorBanner message={msg} />
       <View style={s.wrap}>
-        <RowButton title={busy ? 'İşleniyor...' : 'Bölüşmeyi başlat'} disabled={busy || !online || picked.length === 0} onPress={confirm} />
-        <RowButton tone="neutral" title="Vazgeç" onPress={() => setOpen(false)} />
+        <RowButton title={busy ? t('İşleniyor...') : t('Bölüşmeyi başlat')} disabled={busy || !online || picked.length === 0} onPress={confirm} />
+        <RowButton tone="neutral" title={t('Vazgeç')} onPress={() => setOpen(false)} />
       </View>
     </Card>
   );
@@ -79,6 +83,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
   busy: boolean; setBusy: (b: boolean) => void; setMsg: (m: string | null) => void;
 }) {
   const { color, type } = useTheme();
+  const { t, locale } = useT();
   const s = useStyles(makeStyles);
   const online = useOnline();
   const { user } = useAuth();
@@ -87,7 +92,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
   const [reassign, setReassign] = useState(false);
   const [hostedIntent, setHostedIntent] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false); // DECISIONS-3112 6.3: this payer's box for this share
-  const payMineTitle = useInvoicePayTitle(order.id, 'Payımı öde'); // DECISIONS-3112 7.1
+  const payMineTitle = useInvoicePayTitle(order.id, t('Payımı öde')); // DECISIONS-3112 7.1
   const friends = useAsync(() => friendsApi.list(), [], reassign);
   const open = split.status === 'OPEN';
   const payable = open && (share.status === 'ACCEPTED' || (!mine && share.status === 'INVITED'));
@@ -95,25 +100,25 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
   async function run(fn: () => Promise<unknown>, fallback: string) {
     setBusy(true); setMsg(null);
     try { await fn(); onChanged(); }
-    catch (e) { setMsg(errText(e, fallback)); }
+    catch (e) { setMsg(errText(e, fallback, t)); }
     finally { setBusy(false); }
   }
-  const who = mine ? `${share.displayName} (siz)` : share.displayName;
+  const who = mine ? `${share.displayName} ${t('(siz)')}` : share.displayName;
   return (
     <View style={s.share}>
       <View style={s.top}>
         <Text style={[type.bodyLg, { color: color.onSurface, flex: 1 }]}>{who}</Text>
-        <Text style={[type.monoMd, { color: color.onSurface }]}>{money(share.amount, share.currency)}</Text>
+        <Text style={[type.monoMd, { color: color.onSurface }]}>{money(share.amount, share.currency, locale)}</Text>
       </View>
       <View style={s.top}>
-        <StatusPill tone={shareTone(share.status)} text={shareStatusText(share.status)} />
-        {share.status === 'PAID' && share.paidByDisplayName && share.paidByDisplayName !== share.displayName ? <Muted>{`Ödeyen: ${share.paidByDisplayName}`}</Muted> : null}
+        <StatusPill tone={shareTone(share.status)} text={t(shareStatusText(share.status))} />
+        {share.status === 'PAID' && share.paidByDisplayName && share.paidByDisplayName !== share.displayName ? <Muted>{`${t('Ödeyen')}: ${share.paidByDisplayName}`}</Muted> : null}
       </View>
       <View style={s.wrap}>
         {mine && open && share.status === 'INVITED' ? (
           <>
-            <RowButton title="Kabul et" label="Payı kabul et" disabled={busy} onPress={() => run(() => splitApi.accept(order.id, share.shareId), 'Kabul edilemedi')} />
-            <RowButton tone="neutral" title="Reddet" label="Payı reddet" disabled={busy} onPress={() => run(() => splitApi.decline(order.id, share.shareId), 'Reddedilemedi')} />
+            <RowButton title={t('Kabul et')} label={t('Payı kabul et')} disabled={busy} onPress={() => run(() => splitApi.accept(order.id, share.shareId), 'Kabul edilemedi')} />
+            <RowButton tone="neutral" title={t('Reddet')} label={t('Payı reddet')} disabled={busy} onPress={() => run(() => splitApi.decline(order.id, share.shareId), 'Reddedilemedi')} />
           </>
         ) : null}
         {mine && open && share.status === 'ACCEPTED' ? <LegalAcceptBox orderId={order.id} shareId={share.shareId} onChange={setAccepted} /> : null}
@@ -122,36 +127,36 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
         ) : null}
         {!mine && payable && !codeSent ? (
           <View style={s.code}>
-            <RowButton tone="neutral" title="Başkasının payını öde" label={`${share.displayName} payını öde`} disabled={busy || !online}
+            <RowButton tone="neutral" title={t('Başkasının payını öde')} label={t('{name} payını öde', { name: share.displayName })} disabled={busy || !online}
               onPress={() => run(async () => { await splitApi.requestConsent(order.id, share.shareId); setCodeSent(true); }, 'Kod istenemedi')} />
-            <Muted>{PAY_OTHER_SHARE_TEXT}</Muted>
+            <Muted>{t(PAY_OTHER_SHARE_TEXT)}</Muted>
           </View>
         ) : null}
-        {isOwner && open && share.status === 'DECLINED' && !reassign ? <RowButton tone="neutral" title="Yeniden ata" label={`${share.displayName} payını yeniden ata`} onPress={() => setReassign(true)} /> : null}
+        {isOwner && open && share.status === 'DECLINED' && !reassign ? <RowButton tone="neutral" title={t('Yeniden ata')} label={t('{name} payını yeniden ata', { name: share.displayName })} onPress={() => setReassign(true)} /> : null}
       </View>
       {!mine && payable && codeSent ? (
         <View style={s.code}>
-          <Muted>{`Kod ${share.displayName} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğrenin.`}</Muted>
-          <Field label="6 haneli kod" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
+          <Muted>{t('Kod {name} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğrenin.', { name: share.displayName })}</Muted>
+          <Field label={t('6 haneli kod')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
           <LegalAcceptBox orderId={order.id} shareId={share.shareId} onChange={setAccepted} />
           <View style={s.wrap}>
-            <RowButton title="Öde" label="Kodla payı öde" disabled={busy || !online || !isConsentCode(code) || !accepted}
+            <RowButton title={t('Öde')} label={t('Kodla payı öde')} disabled={busy || !online || !isConsentCode(code) || !accepted}
               onPress={() => run(async () => { if (!(await ensureInvoiceSaved(order.id))) return; setHostedIntent(await payShareSandbox(order.id, share.shareId, code)); setCodeSent(false); setCode(''); }, 'Ödeme başarısız')} />
-            <RowButton tone="neutral" title="Vazgeç" onPress={() => { setCodeSent(false); setCode(''); }} />
+            <RowButton tone="neutral" title={t('Vazgeç')} onPress={() => { setCodeSent(false); setCode(''); }} />
           </View>
         </View>
       ) : null}
       {hostedIntent ? <HostedPay orderId={order.id} createIntent={async () => hostedIntent} onDone={onChanged} disabled={busy || !online} /> : null}
       {reassign ? (
         <View style={s.code}>
-          <Muted>Payı kime atayalım?</Muted>
+          <Muted>{t('Payı kime atayalım?')}</Muted>
           <View style={s.wrap}>
-            {user ? <RowButton tone="neutral" title="Ben öderim" disabled={busy} onPress={() => run(async () => { await splitApi.reassign(order.id, share.shareId, user.id); setReassign(false); }, 'Atanamadı')} /> : null}
+            {user ? <RowButton tone="neutral" title={t('Ben öderim')} disabled={busy} onPress={() => run(async () => { await splitApi.reassign(order.id, share.shareId, user.id); setReassign(false); }, 'Atanamadı')} /> : null}
             {(friends.data ?? []).map((f) => (
-              <RowButton key={f.userId} tone="neutral" title={f.displayName} label={`Payı ${f.displayName} kişisine ata`} disabled={busy}
+              <RowButton key={f.userId} tone="neutral" title={f.displayName} label={t('Payı {name} kişisine ata', { name: f.displayName })} disabled={busy}
                 onPress={() => run(async () => { await splitApi.reassign(order.id, share.shareId, f.userId); setReassign(false); }, 'Atanamadı')} />
             ))}
-            <RowButton tone="neutral" title="Vazgeç" onPress={() => setReassign(false)} />
+            <RowButton tone="neutral" title={t('Vazgeç')} onPress={() => setReassign(false)} />
           </View>
         </View>
       ) : null}
@@ -162,6 +167,7 @@ function ShareRow({ order, share, split, mine, isOwner, onChanged, busy, setBusy
 /** Split panel on an order that is being split (or was). */
 export function SplitPanel({ order, split, isOwner, onChanged, testMode = false }: { order: Order; split: SplitView; isOwner: boolean; onChanged: () => void; testMode?: boolean }) {
   const { color, type } = useTheme();
+  const { t, locale } = useT();
   const s = useStyles(makeStyles);
   const online = useOnline();
   const [now, setNow] = useState(() => Date.now());
@@ -172,26 +178,26 @@ export function SplitPanel({ order, split, isOwner, onChanged, testMode = false 
   const refunds = splitRefundRows(split.shares);
   useEffect(() => {
     if (!open) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
   }, [open]);
   const deadline = split.deadlineAt;
-  const left = deadlineText(deadline, now);
+  const left = deadlineText(deadline, now, t);
   const hasMine = split.shares.some((x) => x.shareId === split.myShareId);
 
   async function cancel() {
     setBusy(true); setMsg(null);
     try { await splitApi.cancel(order.id); setConfirmCancel(false); onChanged(); }
-    catch (e) { setMsg(errText(e, 'İptal edilemedi')); }
+    catch (e) { setMsg(errText(e, 'İptal edilemedi', t)); }
     finally { setBusy(false); }
   }
   return (
     <Card>
-      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>Hesap bölüşülüyor</Text>
-      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{splitStatusText(split.status)}</Text>
-      {open && order.ownerDisplayName && !isOwner ? <Muted>{`Sipariş sahibi: ${order.ownerDisplayName}`}</Muted> : null}
-      {open ? <Text accessibilityLiveRegion="polite" style={[type.labelLg, { color: left ? color.onSurface : color.error }]}>{left ? `Kalan süre: ${left}` : 'Süre doldu, sipariş kısa süre içinde iptal edilir.'}</Text> : null}
-      {open ? <Muted>{SPLIT_OUTCOME_TEXT}</Muted> : null}
+      <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{t('Hesap bölüşülüyor')}</Text>
+      <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{t(splitStatusText(split.status))}</Text>
+      {open && order.ownerDisplayName && !isOwner ? <Muted>{`${t('Sipariş sahibi')}: ${order.ownerDisplayName}`}</Muted> : null}
+      {open ? <Text accessibilityLiveRegion="polite" style={[type.labelLg, { color: left ? color.onSurface : color.error }]}>{left ? `${t('Kalan süre')}: ${left}` : t('Süre doldu, sipariş kısa süre içinde iptal edilir.')}</Text> : null}
+      {open ? <Muted>{t(SPLIT_OUTCOME_TEXT)}</Muted> : null}
       {open && hasMine && testMode ? <TestBanner /> : null}
       <ErrorBanner message={msg} />
       {split.shares.map((sh) => (
@@ -200,19 +206,19 @@ export function SplitPanel({ order, split, isOwner, onChanged, testMode = false 
       ))}
       {(isOwner && open && confirmCancel) || (split.status === 'CANCELLED' && refunds.length > 0) ? (
         <View accessibilityRole="summary">
-          <Text style={[type.labelLg, { color: color.onSurface }]}>{refunds.length > 0 ? SPLIT_CANCEL_REFUND_HEAD : SPLIT_CANCEL_NONE_PAID}</Text>
-          {refunds.map((r, i) => <Text key={i} style={[type.bodyMd, { color: color.onSurface }]}>{`${r.name}: ${money(r.amount, r.currency)}`}</Text>)}
+          <Text style={[type.labelLg, { color: color.onSurface }]}>{refunds.length > 0 ? t(SPLIT_CANCEL_REFUND_HEAD) : t(SPLIT_CANCEL_NONE_PAID)}</Text>
+          {refunds.map((r, i) => <Text key={i} style={[type.bodyMd, { color: color.onSurface }]}>{`${r.name}: ${money(r.amount, r.currency, locale)}`}</Text>)}
         </View>
       ) : null}
       {isOwner && open ? (
         confirmCancel ? (
           <View style={s.wrap}>
-            <RowButton tone="danger" title="Bölüşmeyi ve siparişi iptal et" disabled={busy || !online} onPress={cancel} />
-            <RowButton tone="neutral" title="Vazgeç" onPress={() => setConfirmCancel(false)} />
+            <RowButton tone="danger" title={t('Bölüşmeyi ve siparişi iptal et')} disabled={busy || !online} onPress={cancel} />
+            <RowButton tone="neutral" title={t('Vazgeç')} onPress={() => setConfirmCancel(false)} />
           </View>
-        ) : <RowButton tone="danger" title="Bölüşmeyi iptal et" disabled={busy} onPress={() => setConfirmCancel(true)} />
+        ) : <RowButton tone="danger" title={t('Bölüşmeyi iptal et')} disabled={busy} onPress={() => setConfirmCancel(true)} />
       ) : null}
-      {isOwner && open ? <Muted>İptal ederseniz sipariş iptal olur ve ödenen paylar iade edilir.</Muted> : null}
+      {isOwner && open ? <Muted>{t('İptal ederseniz sipariş iptal olur ve ödenen paylar iade edilir.')}</Muted> : null}
     </Card>
   );
 }

@@ -3009,5 +3009,20 @@
   "Ödeyen": "Paid by",
   "İade: {amount}. {parts}": "Refund: {amount}. {parts}",
   "İndirim": "Discount",
-  "İptal koşulu": "Cancellation terms"
+  "İptal koşulu": "Cancellation terms",
+  "Kalan süre": "Time left",
+  "Kod {name} kişisine gönderildi (10 dakika geçerli). Kodu ondan öğrenin.": "The code was sent to {name} (valid for 10 minutes). Ask them for it.",
+  "Payı {name} kişisine ata": "Assign the share to {name}",
+  "Seyahat planınız. Planı açar.": "Your trip plan. Opens the plan.",
+  "Sipariş sahibi": "Order owner",
+  "Sipariş {id}": "Order {id}",
+  "{h} sa {m} dk": "{h} h {m} min",
+  "{m} dk {s} sn": "{m} min {s} s",
+  "{name} payını yeniden ata": "Reassign {name}'s share",
+  "{name} payını öde": "Pay {name}'s share",
+  "{people} kişi: her arkadaş {each}, sizin payınız {owner}": "{people} people: each friend {each}, your share {owner}",
+  "{s} sn": "{s} s",
+  "Çevrimdışı: {date} tarihli kayıtlı liste gösteriliyor. Durumlar güncel olmayabilir.": "Offline: showing the list saved on {date}. Statuses may be out of date.",
+  "Ödeme son zamanı": "Pay by",
+  "Ödeme süresi doldu, ödeme yapılamaz.": "The payment time ran out, the order can no longer be paid."
 }
