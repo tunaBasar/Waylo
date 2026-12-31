@@ -2706,5 +2706,6 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.": "Free cancellation for this departure has ended. Cancelling gives no refund."
 }

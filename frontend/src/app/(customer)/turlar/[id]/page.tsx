@@ -163,10 +163,6 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   const draftKey = formDraftKey('tour', id, '');
   const userId = user ? String(user.id) : null;
   useEffect(() => { formDraftUserChanged(userId); }, [userId]);
-  function applyDraft(d: TourFormDraft) {
-    if (d.departureId && tour?.departures.some(x => x.id === d.departureId)) setDepartureId(d.departureId);
-    setTravellers(d.travellers); setSaveState(d.saveState); setSingleRooms(d.singleRooms); setPhone(d.phone); setEmail(d.email);
-  }
   useEffect(() => {
     if (!tour || !userId) return;
     const d = takeFormDraft<TourFormDraft>(draftKey, userId);
@@ -312,7 +308,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                       <input type="radio" name="departure" checked={d.id === departureId} onChange={() => setDepartureId(d.id)} />
                       <span>{departureText(d)}{d.state === 'GUARANTEED' ? `, ${t(DEPARTURE_STATE_LABEL.GUARANTEED)}` : ''}</span>
                     </span>
-                    <span className="text-on-surface-variant">{d.free > 0 ? t('{n} boş yer', { n: d.free }) : t('Dolu')}</span>
+                    <span className="text-on-surface-variant"><span className="sr-only">, </span>{d.free > 0 ? t('{n} boş yer', { n: d.free }) : t('Dolu')}</span>
                   </label>
                 ))}
               </fieldset>

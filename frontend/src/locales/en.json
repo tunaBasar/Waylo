@@ -3036,5 +3036,6 @@
     "other": "{count} children (ages {ages})"
   },
   "{title} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.": "The {title} is only prepared for orders that have been paid.",
-  "Ödenen toplam": "Total paid"
+  "Ödenen toplam": "Total paid",
+  "Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.": "Free cancellation for this departure has ended. Cancelling gives no refund."
 }

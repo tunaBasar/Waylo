@@ -121,9 +121,17 @@ export function cancelTermsLabel(t: Translate, freeCancelDays: number | null): s
  * The cancellation line of one departure (crocodile 31.12): free until the end of the Istanbul day `freeCancelUntil`;
  * without the date, the day count.
  */
-export function freeCancelLabel(t: Translate, freeCancelUntil: string | null | undefined, freeCancelDays: number | null, locale = 'tr-TR'): string {
+export function freeCancelLabel(t: Translate, freeCancelUntil: string | null | undefined, freeCancelDays: number | null, locale = 'tr-TR',
+                                today: string = istanbulToday()): string {
+  // live 31.12: a departure whose free cancellation day has passed must not show a date in the past as a promise
+  if (freeCancelUntil && freeCancelUntil < today) return t('Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.');
   if (freeCancelUntil) return t('{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { date: formatDate(freeCancelUntil, locale) });
   return t('Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.', { days: freeCancelDays ?? 30 });
+}
+
+/** Today in Istanbul as 'yyyy-MM-dd'. */
+export function istanbulToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
 /** KVKK line of the traveller form (DECISIONS-3112 6.2, 8.3): what is collected and who receives it. */

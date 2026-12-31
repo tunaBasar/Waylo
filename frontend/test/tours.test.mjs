@@ -112,3 +112,10 @@ test('tour order lines: agency with TÜRSAB, Istanbul times, party, agency cance
   assert.equal(m.tourOrderLines({ pickupAt: '2027-05-01T09:30:00' })[0], 'Kalkış: 01.05.2027 09:30'); // Istanbul local, no offset
   assert.equal(n[1], 'Katılımcılar: Ayşe Yılmaz (yetişkin), Can Yılmaz (çocuk)');
 });
+
+test('freeCancelLabel: a passed free cancellation day is not shown as a promise (live 31.12)', () => {
+  const t = (x, v) => x.replace(/\{(\w+)\}/g, (a, k) => (v && k in v ? String(v[k]) : a));
+  assert.equal(m.freeCancelLabel(t, '2026-12-30', 30, '2026-12-31'), 'Bu kalkış için ücretsiz iptal süresi doldu. İptalde iade yapılmaz.');
+  assert.match(m.freeCancelLabel(t, '2026-12-31', 30, '2026-12-31'), /^31\.12\.2026 gün sonuna kadar/);
+  assert.equal(m.istanbulToday(new Date('2026-12-31T21:30:00Z')), '2027-01-01');
+});
