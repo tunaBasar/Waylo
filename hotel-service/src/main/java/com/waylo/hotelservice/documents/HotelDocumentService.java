@@ -96,6 +96,12 @@ public class HotelDocumentService {
         } else if (hotelId != null) {
             throw invalid("hotelId must be empty for " + docType);
         }
+        if (docType == HotelDocumentType.TAX_CERTIFICATE) {
+            if (!TaxNumbers.valid(number)) {
+                throw new PublicationException(400, "INVALID_TAX_NUMBER", TaxNumbers.INVALID_MESSAGE);
+            }
+            number = TaxNumbers.normalize(number);
+        }
 
         HotelDocument d = new HotelDocument();
         d.id = UUID.randomUUID();
@@ -160,6 +166,28 @@ public class HotelDocumentService {
 
     // ---- admin
 
+    /** Every organization with a TAX_CERTIFICATE of this number, any status (contract 5.3, a warning only). */
+    @Transactional(readOnly = true)
+    public List<HotelDocumentDtos.NumberUsage> numberUsage(String number) {
+        String n = TaxNumbers.normalize(number);
+        if (n.isEmpty()) {
+            return List.of();
+        }
+        return documents.findByTypeAndDocumentNumber(HotelDocumentType.TAX_CERTIFICATE, n).stream()
+                .map(d -> d.organizationId).distinct()
+                .map(orgId -> new HotelDocumentDtos.NumberUsage(orgId, orgName(orgId)))
+                .toList();
+    }
+
+    private String orgName(UUID orgId) {
+        try {
+            OrgInfo info = auth.organization(orgId);
+            return info == null ? null : info.name();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     @Transactional(readOnly = true)
     public List<AdminDocumentView> adminList(String status) {
         HotelDocumentStatus st;
@@ -185,7 +213,7 @@ public class HotelDocumentService {
         return rows.stream().map(d -> {
             Hotel h = d.hotelId == null ? null : byId.get(d.hotelId);
             return AdminDocumentView.of(DocumentView.of(d, nameOf(byId, d)), d.organizationId,
-                    orgNames.get(d.organizationId), h == null ? null : h.getCity());
+                    orgNames.get(d.organizationId), h == null ? null : h.getCity(), d.reviewedBy, d.approvalRevokedAt);
         }).toList();
     }
 
@@ -244,7 +272,13 @@ public class HotelDocumentService {
         if (cleaned.isEmpty() || cleaned.length() > 500) {
             throw PublicationException.validation("reason is required (1 to 500 characters)");
         }
-        HotelDocument d = reviewable(id);
+        // contract 5.7: an APPROVED document can be taken back, the catalogue then treats it as never approved
+        HotelDocument d = documents.findById(id).orElseThrow(() -> notFound(id));
+        if (d.status == HotelDocumentStatus.APPROVED) {
+            d.approvalRevokedAt = clock.instant();
+        } else if (d.status != HotelDocumentStatus.PENDING) {
+            throw new ConflictException("DOCUMENT_ALREADY_REVIEWED", "Document was already reviewed");
+        }
         d.status = HotelDocumentStatus.REJECTED;
         d.rejectReason = cleaned;
         stamp(d, adminId);

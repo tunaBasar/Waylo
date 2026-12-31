@@ -102,6 +102,14 @@ public class HotelDocumentController {
         return ResponseEntity.ok(ApiResponse.of(service.adminList(status)));
     }
 
+    @GetMapping("/api/admin/hotel-documents/number-usage")
+    public ResponseEntity<ApiResponse<List<HotelDocumentDtos.NumberUsage>>> numberUsage(
+            @RequestHeader(value = "X-User-Role", required = false) String role,
+            @RequestParam(required = false) String number) {
+        requireAdmin(role);
+        return ResponseEntity.ok(ApiResponse.of(service.numberUsage(number)));
+    }
+
     @GetMapping("/api/admin/hotels/without-certificate")
     public ResponseEntity<ApiResponse<List<HotelDocumentDtos.HotelWithoutCertificate>>> withoutCertificate(
             @RequestHeader(value = "X-User-Role", required = false) String role) {

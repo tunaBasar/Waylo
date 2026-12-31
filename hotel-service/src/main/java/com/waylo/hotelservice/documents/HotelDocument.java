@@ -48,6 +48,10 @@ public class HotelDocument {
     @Column(name = "reviewed_at")
     public Instant reviewedAt;
 
+    /** Set when an APPROVED document was rejected later (contract 5.7). */
+    @Column(name = "approval_revoked_at")
+    public Instant approvalRevokedAt;
+
     @Column(name = "file_name", nullable = false, updatable = false)
     public String fileName;
 

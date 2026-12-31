@@ -228,10 +228,21 @@ export function formatSubmittedDateTime(iso: string | null | undefined): string 
 
 export const WIZARD_PATH = '/isletme/basvuru';
 
-/** Banner for a PENDING organization of the signed-in owner; null for every other state. */
-export function applicationBanner(m: Pick<Membership, 'organizationStatus' | 'submittedAt'>):
+/**
+ * Banner for the signed-in owner's organization: PENDING (draft, returned with a reason, submitted) or SUSPENDED with
+ * the admin's reason (PERSONA-FIXES-CONTRACT 5.2); null for every other state. statusReason comes from
+ * GET /api/me/memberships.
+ */
+export function applicationBanner(m: Pick<Membership, 'organizationStatus' | 'submittedAt'> & { statusReason?: string | null }):
   { tone: 'warning' | 'neutral'; text: string; href: string | null; action: string | null } | null {
+  const reason = m.statusReason?.trim() || null;
+  if (m.organizationStatus === 'SUSPENDED') {
+    return { tone: 'warning', text: reason ? `İşletmeniz askıya alındı: ${reason}` : 'İşletmeniz askıya alındı.', href: null, action: null };
+  }
   if (m.organizationStatus !== 'PENDING') return null;
+  if (!m.submittedAt && reason) {
+    return { tone: 'warning', text: `Başvurunuz geri çevrildi: ${reason}. Düzeltip yeniden gönderebilirsiniz.`, href: WIZARD_PATH, action: 'Başvuruyu düzeltin' };
+  }
   if (!m.submittedAt) return { tone: 'warning', text: 'İşletme başvurunuz henüz gönderilmedi.', href: WIZARD_PATH, action: 'Başvurunuzu tamamlayın' };
   return { tone: 'neutral', text: `Başvurunuz inceleniyor, gönderildi ${formatSubmittedDate(m.submittedAt)}`, href: null, action: null };
 }

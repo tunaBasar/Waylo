@@ -33,6 +33,11 @@ public class AdminBusController {
         return ApiResponse.of(documents.adminList(status));
     }
 
+    @GetMapping("/bus-documents/number-usage")
+    public ApiResponse<List<DocumentService.NumberUsage>> numberUsage(@RequestParam(value = "number", required = false) String number) {
+        return ApiResponse.of(documents.numberUsage(number));
+    }
+
     @GetMapping("/bus-documents/{id}/file")
     public ResponseEntity<byte[]> file(@PathVariable UUID id) {
         return PartnerBusController.attachment(documents.adminFile(id));

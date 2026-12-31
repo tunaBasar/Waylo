@@ -7,6 +7,9 @@ import { cn } from '@/lib/utils';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { isDelayed } from '@/lib/support-hours';
 import { STATUS_LABEL, supportApi, type SupportCase, type SupportStatus } from '@/lib/support';
+import { adminApi } from '@/lib/admin';
+import { matchesQuery, supportCaseOrigin } from '@/lib/admin-review';
+import { customerLine, useUsers } from '@/components/admin/useUsers';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -17,6 +20,18 @@ export default function AdminSupportPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<SupportCase | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [orgNames, setOrgNames] = useState<Record<string, string>>({});
+  const customers = useUsers((cases ?? []).map(c => c.customerId));
+
+  // 5.6: company names instead of ids (one page of every non archived organization)
+  useEffect(() => {
+    let alive = true;
+    adminApi.organizations('ALL')
+      .then(r => { if (alive) setOrgNames(Object.fromEntries((r.data ?? []).map(o => [o.id, o.name]))); })
+      .catch(() => { /* names stay unknown, the list still works */ });
+    return () => { alive = false; };
+  }, []);
 
   const loadList = useCallback(() => {
     supportApi.adminList(status || undefined).then(r => { setCases(r.data); setError(null); })
@@ -46,12 +61,15 @@ export default function AdminSupportPage() {
             {(Object.keys(STATUS_LABEL) as SupportStatus[]).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
           </select>
         </Field>
+        <Field label="Müşteri ara" hint="Ad, e-posta ya da sipariş no">
+          <input type="search" className={inputClass} value={query} onChange={e => setQuery(e.target.value)} placeholder="Örnek: ayse@ornek.com" />
+        </Field>
       </Toolbar>
       {error && <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{error}</p>}
       {!cases && !error ? <LoadingRows /> : cases && (
         <DataTable<SupportCase>
           caption="Destek talepleri"
-          rows={cases}
+          rows={cases.filter(c => matchesQuery(query, customers[c.customerId]?.fullName, customers[c.customerId]?.email, c.orderId ?? null))}
           rowKey={c => c.id}
           empty={<div data-testid="support-empty"><EmptyState bare icon="support_agent" title="Talep bulunamadı." /></div>}
           columns={[
@@ -61,7 +79,12 @@ export default function AdminSupportPage() {
                 <button type="button" onClick={() => setSelected(c.id)} data-testid="support-case-row" aria-pressed={selected === c.id}
                   className={cn('-mx-2 block min-h-11 rounded-lg px-2 py-1 text-left transition-colors hover:bg-surface-container-low active:bg-surface-container', selected === c.id && 'bg-primary-container/60', focusRing)}>
                   <span className="block text-sm font-semibold text-primary underline-offset-2 hover:underline">{c.subject}</span>
-                  <span className="block text-xs font-normal text-on-surface-variant">Sipariş #{c.orderId}</span>
+                  <span className="block text-xs font-normal text-on-surface" data-testid="support-customer">
+                    {customerLine(customers, c.customerId)}
+                  </span>
+                  <span className="block text-xs font-normal text-on-surface-variant">
+                    {supportCaseOrigin(c as { orderId?: string | null; topic?: string | null })}{c.supplierOrganizationId ? ` · ${orgNames[c.supplierOrganizationId] ?? 'İşletme'}` : ''}
+                  </span>
                 </button>
               ),
             },

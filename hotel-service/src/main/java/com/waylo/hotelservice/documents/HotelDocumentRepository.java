@@ -17,13 +17,24 @@ public interface HotelDocumentRepository extends JpaRepository<HotelDocument, UU
 
     List<HotelDocument> findByStatusOrderByCreatedAtAsc(HotelDocumentStatus status);
 
-    /** Hotels with at least one APPROVED tourism certificate where every one has ended before {@code today}. */
-    @Query(value = "SELECT hotel_id FROM hotel_documents WHERE type = 'TOURISM_CERTIFICATE' AND status = 'APPROVED' "
-            + "AND hotel_id IS NOT NULL GROUP BY hotel_id "
-            + "HAVING COUNT(*) FILTER (WHERE valid_until IS NULL OR valid_until >= :today) = 0", nativeQuery = true)
+    /**
+     * Hotels without an APPROVED, unexpired tourism certificate that had one: every approved one ended before
+     * {@code today} or an approval was taken back (contract 5.7). Also every hotel of an organization whose tax
+     * certificate approval was taken back and that has no other APPROVED, unexpired tax certificate.
+     */
+    @Query(value = "SELECT hotel_id FROM hotel_documents WHERE type = 'TOURISM_CERTIFICATE' "
+            + "AND (status = 'APPROVED' OR approval_revoked_at IS NOT NULL) AND hotel_id IS NOT NULL GROUP BY hotel_id "
+            + "HAVING COUNT(*) FILTER (WHERE status = 'APPROVED' AND (valid_until IS NULL OR valid_until >= :today)) = 0 "
+            + "UNION SELECT h.id FROM hotels h WHERE h.organization_id IN (SELECT organization_id FROM hotel_documents "
+            + "WHERE type = 'TAX_CERTIFICATE' GROUP BY organization_id "
+            + "HAVING COUNT(*) FILTER (WHERE approval_revoked_at IS NOT NULL) > 0 "
+            + "AND COUNT(*) FILTER (WHERE status = 'APPROVED' AND (valid_until IS NULL OR valid_until >= :today)) = 0)",
+            nativeQuery = true)
     List<UUID> findHotelIdsWithOnlyExpiredApprovedTourism(@Param("today") LocalDate today);
 
     List<HotelDocument> findByTypeAndStatus(HotelDocumentType type, HotelDocumentStatus status);
+
+    List<HotelDocument> findByTypeAndDocumentNumber(HotelDocumentType type, String documentNumber);
 
     List<HotelDocument> findByHotelIdAndTypeAndStatusOrderByCreatedAtDesc(UUID hotelId, HotelDocumentType type,
                                                                          HotelDocumentStatus status);

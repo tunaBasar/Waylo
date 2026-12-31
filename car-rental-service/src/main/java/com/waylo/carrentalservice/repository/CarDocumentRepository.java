@@ -23,4 +23,6 @@ public interface CarDocumentRepository extends JpaRepository<CarDocument, UUID> 
     List<CarDocument> findByStatusOrderByCreatedAt(DocumentStatus status);
 
     List<CarDocument> findAllByOrderByCreatedAtDesc();
+
+    List<CarDocument> findByTypeAndDocumentNumber(com.waylo.carrentalservice.domain.DocumentType type, String documentNumber);
 }

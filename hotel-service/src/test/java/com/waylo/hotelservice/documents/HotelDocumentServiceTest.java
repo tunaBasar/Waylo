@@ -125,7 +125,7 @@ class HotelDocumentServiceTest {
 
     @Test
     void uploadTaxCertificate_isOrganizationLevelWithOptionalValidUntil() {
-        DocumentView v = service.upload(user, org, file(PDF), "TAX_CERTIFICATE", "VKN-1", LocalDate.of(2027, 1, 1), null);
+        DocumentView v = service.upload(user, org, file(PDF), "TAX_CERTIFICATE", "1234567890", LocalDate.of(2027, 1, 1), null);
         assertThat(v.hotelId()).isNull();
         assertThat(v.hotelName()).isNull();
         assertThat(v.validUntil()).isEqualTo(LocalDate.of(2027, 1, 1));
@@ -134,7 +134,7 @@ class HotelDocumentServiceTest {
     @Test
     void uploadStoresTheDetectedTypeNotTheClientContentType() {
         MockMultipartFile png = new MockMultipartFile("file", "x.pdf", "application/pdf", new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 1});
-        assertThat(service.upload(user, org, png, "TAX_CERTIFICATE", "1", null, null).contentType()).isEqualTo("image/png");
+        assertThat(service.upload(user, org, png, "TAX_CERTIFICATE", "1234567890", null, null).contentType()).isEqualTo("image/png");
     }
 
     @Test
@@ -175,13 +175,48 @@ class HotelDocumentServiceTest {
     @Test
     void documentNumberRequired_trimmedAtMost100() {
         for (String bad : new String[] {null, "", "   ", "x".repeat(101)}) {
-            assertThatThrownBy(() -> service.upload(user, org, file(PDF), "TAX_CERTIFICATE", bad, null, null))
+            assertThatThrownBy(() -> service.upload(user, org, file(PDF), "TOURISM_CERTIFICATE", bad, null, hotel.getId()))
                     .isInstanceOfSatisfying(PublicationException.class, e -> {
                         assertThat(e.getStatus()).isEqualTo(400);
                         assertThat(e.getCode()).isEqualTo("INVALID_DOCUMENT");
                     });
         }
-        assertThat(service.upload(user, org, file(PDF), "TAX_CERTIFICATE", "x".repeat(100), null, null)).isNotNull();
+        assertThat(service.upload(user, org, file(PDF), "TOURISM_CERTIFICATE", "x".repeat(100), null, hotel.getId())).isNotNull();
+    }
+
+    @Test
+    void taxCertificateNumber_mustBeAValidVknOrTckn_storedWithoutSpaces() {
+        for (String bad : new String[] {"1234567891", "VKN-1", "123456789", "12345678901", "01234567890"}) {
+            assertThatThrownBy(() -> service.upload(user, org, file(PDF), "TAX_CERTIFICATE", bad, null, null))
+                    .isInstanceOfSatisfying(PublicationException.class, e -> {
+                        assertThat(e.getStatus()).isEqualTo(400);
+                        assertThat(e.getCode()).isEqualTo("INVALID_TAX_NUMBER");
+                        assertThat(e.getMessage()).isEqualTo("Geçerli bir vergi ya da T.C. kimlik numarası girin.");
+                    });
+        }
+        verify(documents, never()).saveAndFlush(any());
+        assertThat(service.upload(user, org, file(PDF), "TAX_CERTIFICATE", " 123 456 7890 ", null, null).documentNumber())
+                .isEqualTo("1234567890");
+        assertThat(service.upload(user, org, file(PDF), "TAX_CERTIFICATE", "10000000146", null, null).documentNumber())
+                .isEqualTo("10000000146");
+    }
+
+    @Test
+    void numberUsage_listsEveryOrganizationWithThatTaxNumberOnce() {
+        UUID other = UUID.randomUUID();
+        HotelDocument a = row(HotelDocumentType.TAX_CERTIFICATE, null, HotelDocumentStatus.APPROVED, null);
+        HotelDocument b = row(HotelDocumentType.TAX_CERTIFICATE, null, HotelDocumentStatus.PENDING, null);
+        HotelDocument c = row(HotelDocumentType.TAX_CERTIFICATE, null, HotelDocumentStatus.REJECTED, null);
+        c.organizationId = other;
+        when(documents.findByTypeAndDocumentNumber(HotelDocumentType.TAX_CERTIFICATE, "1234567890"))
+                .thenReturn(List.of(a, b, c));
+        when(auth.organization(other)).thenThrow(new RuntimeException("auth down"));
+
+        List<HotelDocumentDtos.NumberUsage> usage = service.numberUsage(" 1234567890 ");
+
+        assertThat(usage).extracting(HotelDocumentDtos.NumberUsage::organizationId).containsExactly(org, other);
+        assertThat(usage.get(1).organizationName()).isNull();
+        assertThat(service.numberUsage("  ")).isEmpty();
     }
 
     @Test
@@ -219,8 +254,8 @@ class HotelDocumentServiceTest {
 
     @Test
     void uploadingAgainAddsAnotherRow() {
-        service.upload(user, org, file(PDF), "TAX_CERTIFICATE", "1", null, null);
-        service.upload(user, org, file(PDF), "TAX_CERTIFICATE", "2", null, null);
+        service.upload(user, org, file(PDF), "TAX_CERTIFICATE", "1234567890", null, null);
+        service.upload(user, org, file(PDF), "TAX_CERTIFICATE", "10000000146", null, null);
         assertThat(saved).hasSize(2);
         assertThat(saved.get(0).storageKey).isNotEqualTo(saved.get(1).storageKey);
     }
@@ -230,7 +265,7 @@ class HotelDocumentServiceTest {
         Path blocker = Files.createFile(dir.resolve("not-a-dir"));
         HotelDocumentService broken = new HotelDocumentService(documents, hotels, auth,
                 new HotelDocumentRequirements(documents, clock), clock, blocker.resolve("sub").toString());
-        assertThatThrownBy(() -> broken.upload(user, org, file(PDF), "TAX_CERTIFICATE", "1", null, null))
+        assertThatThrownBy(() -> broken.upload(user, org, file(PDF), "TAX_CERTIFICATE", "1234567890", null, null))
                 .isInstanceOfSatisfying(PublicationException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(503);
                     assertThat(e.getCode()).isEqualTo("STORAGE_UNAVAILABLE");
@@ -352,7 +387,22 @@ class HotelDocumentServiceTest {
         assertThat(d.rejectReason).isNull();
         assertThatThrownBy(() -> service.approve(admin, d.id)).isInstanceOfSatisfying(ConflictException.class,
                 e -> assertThat(e.getCode()).isEqualTo("DOCUMENT_ALREADY_REVIEWED"));
-        assertThatThrownBy(() -> service.reject(admin, d.id, "gecersiz")).isInstanceOfSatisfying(ConflictException.class,
+        assertThat(d.approvalRevokedAt).isNull();
+    }
+
+    @Test
+    void rejectAfterApproval_takesTheApprovalBack_marksRevocation_andKeepsReason() {
+        HotelDocument d = row(HotelDocumentType.TAX_CERTIFICATE, null, HotelDocumentStatus.APPROVED, null);
+        when(documents.findById(d.id)).thenReturn(Optional.of(d));
+
+        DocumentView v = service.reject(admin, d.id, "  Sahte belge  ");
+
+        assertThat(v.status()).isEqualTo(HotelDocumentStatus.REJECTED);
+        assertThat(d.rejectReason).isEqualTo("Sahte belge");
+        assertThat(d.approvalRevokedAt).isEqualTo(NOW);
+        assertThat(d.reviewedBy).isEqualTo(admin);
+        assertThat(d.reviewedAt).isEqualTo(NOW);
+        assertThatThrownBy(() -> service.reject(admin, d.id, "tekrar")).isInstanceOfSatisfying(ConflictException.class,
                 e -> assertThat(e.getCode()).isEqualTo("DOCUMENT_ALREADY_REVIEWED"));
     }
 
@@ -371,6 +421,7 @@ class HotelDocumentServiceTest {
         assertThat(v.status()).isEqualTo(HotelDocumentStatus.REJECTED);
         assertThat(v.rejectReason()).isEqualTo("Okunmuyor");
         assertThat(v.hotelName()).isEqualTo("Grand");
+        assertThat(d.approvalRevokedAt).isNull();
         assertThatThrownBy(() -> service.reject(admin, d.id, "tekrar")).isInstanceOf(ConflictException.class);
     }
 
@@ -439,7 +490,7 @@ class HotelDocumentServiceTest {
 
     @Test
     void upload_savesAllMetadata() {
-        service.upload(user, org, new MockMultipartFile("file", "..\\..\\evil.pdf", "x/y", PDF), "TAX_CERTIFICATE", "1", null, null);
+        service.upload(user, org, new MockMultipartFile("file", "..\\..\\evil.pdf", "x/y", PDF), "TAX_CERTIFICATE", "1234567890", null, null);
         ArgumentCaptor<HotelDocument> c = ArgumentCaptor.forClass(HotelDocument.class);
         verify(documents).saveAndFlush(c.capture());
         assertThat(c.getValue().fileName).isEqualTo("evil.pdf");

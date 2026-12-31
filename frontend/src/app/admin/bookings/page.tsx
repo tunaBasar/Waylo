@@ -7,6 +7,9 @@ import { useEffect, useState } from 'react';
 import { adminApi, type AdminOrder, type AdminOrderPage } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
 import { displayItemText } from '@/lib/order-text';
+import { orderSearchMode } from '@/lib/admin-review';
+import { orgLabel, orgNameMap } from '@/lib/org-names';
+import { customerLine, useUsers } from '@/components/admin/useUsers';
 
 const statusConfig: Record<string, { label: string; tone: Tone }> = {
   CONFIRMED: { label: 'Onaylandı', tone: 'success' },
@@ -44,6 +47,22 @@ export default function BookingsPage() {
   const [reload, setReload] = useState(0);
   const [actionMsg, setActionMsg] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [orgNames, setOrgNames] = useState<Record<string, string>>({});
+  const customers = useUsers((data?.items ?? []).map(o => o.customerId));
+
+  useEffect(() => {
+    const t = setTimeout(() => { setDebounced(query.trim()); setPage(0); }, 400);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  // company names of the order items (one page of every non archived organization)
+  useEffect(() => {
+    let alive = true;
+    adminApi.organizations('ALL').then(r => { if (alive) setOrgNames(orgNameMap([r.data ?? []])); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   // FLIGHT-AGENT 1.4: the airline cancelled the flight, so fare and service fee go back to the customer
   async function airlineCancel(o: AdminOrder) {
@@ -64,12 +83,23 @@ export default function BookingsPage() {
     if (!isAdmin) return;
     let cancelled = false;
     setLoading(true);
-    adminApi.orders({ status, vertical, from, to, page, size: PAGE_SIZE })
-      .then(r => { if (!cancelled) { setData(r.data); setFailed(false); } })
+    // 5.6: an 8 character order number goes to the server as code, a name or e-mail is first resolved to user ids
+    const mode = orderSearchMode(debounced);
+    const request = async (): Promise<AdminOrderPage> => {
+      if (mode.kind === 'code') return (await adminApi.orders({ status, vertical, from, to, code: mode.code, page, size: PAGE_SIZE })).data;
+      if (mode.kind === 'customer') {
+        const ids = ((await adminApi.searchUsers(mode.text)).data ?? []).map(u => u.id);
+        if (ids.length === 0) return { items: [], page: 0, size: PAGE_SIZE, total: 0 };
+        return (await adminApi.orders({ status, vertical, from, to, customerIds: ids.join(','), page, size: PAGE_SIZE })).data;
+      }
+      return (await adminApi.orders({ status, vertical, from, to, page, size: PAGE_SIZE })).data;
+    };
+    request()
+      .then(r => { if (!cancelled) { setData(r); setFailed(false); } })
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [isAdmin, status, vertical, from, to, page, reload]);
+  }, [isAdmin, status, vertical, from, to, page, reload, debounced]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   if (!isAdmin) return <AdminOnly />;
@@ -82,6 +112,9 @@ export default function BookingsPage() {
       <PageHeader title="Siparişler" actions={data && <span className="bg-primary-fixed text-primary text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums">{data.total}</span>} />
 
       <Toolbar>
+        <Field label="Müşteri ara" hint="Ad, e-posta ya da 8 haneli sipariş no">
+          <input type="search" className={inputClass} value={query} onChange={e => setQuery(e.target.value)} placeholder="Örnek: Ayşe Yılmaz" />
+        </Field>
         <Field label="Durum">
           <select aria-label="Durum" value={status} onChange={e => { setStatus(e.target.value); setPage(0); }} className={inputClass}>
             <option value="">Tüm durumlar</option>
@@ -114,7 +147,10 @@ export default function BookingsPage() {
               cell: o => (
                 <span className="block">
                   <span className="block font-semibold" title={o.id}>#{o.id.slice(0, 8)}</span>
-                  <span className="block text-xs font-normal text-on-surface-variant">{new Date(o.createdAt).toLocaleString('tr-TR')} · Müşteri {o.customerId.slice(0, 8)}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">{new Date(o.createdAt).toLocaleString('tr-TR')}</span>
+                  <span className="block text-xs font-normal text-on-surface" data-testid="order-customer">
+                    {customerLine(customers, o.customerId)}
+                  </span>
                 </span>
               ),
             },
@@ -124,7 +160,7 @@ export default function BookingsPage() {
                 <ul className="space-y-1 text-xs text-on-surface-variant">
                   {o.items.map(i => (
                     <li key={i.id} className="flex justify-between gap-3">
-                      <span><span className="font-medium text-on-surface">{verticalLabel[i.vertical] ?? i.vertical}</span> · {displayItemText(i.description)}{i.promoCode ? ` · ${i.promoCode}` : ''}{i.cancelOutcome === 'REFUND' ? ' · iade' : ''}</span>
+                      <span><span className="font-medium text-on-surface">{verticalLabel[i.vertical] ?? i.vertical}</span> · {displayItemText(i.description)}{i.supplierOrganizationId ? ` · ${orgLabel(orgNames, i.supplierOrganizationId)}` : ''}{i.promoCode ? ` · ${i.promoCode}` : ''}{i.cancelOutcome === 'REFUND' ? ' · iade' : ''}</span>
                       <span className="tabular-nums">{money(i.netAmount)}</span>
                     </li>
                   ))}

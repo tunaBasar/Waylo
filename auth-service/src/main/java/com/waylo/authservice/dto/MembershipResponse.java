@@ -21,6 +21,8 @@ public record MembershipResponse(
         String contactName,
         String contactTitle,
         String contactPhone,
-        Instant submittedAt
+        Instant submittedAt,
+        /** Reason of the last return or suspension, shown to the applicant (PERSONA-FIXES-CONTRACT 5.2). */
+        String statusReason
 ) {
 }

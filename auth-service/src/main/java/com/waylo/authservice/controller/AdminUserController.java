@@ -53,6 +53,16 @@ public class AdminUserController {
         return ResponseEntity.ok(PagedApiResponse.of(result.getContent(), result.getTotalElements()));
     }
 
+    /** Users by id, at most 100 ids, unknown ids are left out (PERSONA-FIXES-CONTRACT 5.6, 5.7: names instead of ids). */
+    @GetMapping("/by-ids")
+    public ResponseEntity<ApiResponse<java.util.List<AdminUserResponse>>> byIds(
+            @RequestParam java.util.List<UUID> ids,
+            @RequestHeader("X-User-Id") UUID userId,
+            @RequestHeader("X-User-Role") String userRole) {
+        requireAdmin(userRole);
+        return ResponseEntity.ok(ApiResponse.success("OK", adminUserService.byIds(ids)));
+    }
+
     @PostMapping("/{id}/role")
     public ResponseEntity<ApiResponse<AdminUserResponse>> changeRole(
             @PathVariable UUID id,

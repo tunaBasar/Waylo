@@ -147,7 +147,8 @@ public class OrganizationService {
                     org.getId(), org.getName(), org.getStatus(),
                     org.getBusinessType(), org.getLegalType(),
                     membership.getStatus(), roles,
-                    org.getContactName(), org.getContactTitle(), org.getContactPhone(), org.getSubmittedAt());
+                    org.getContactName(), org.getContactTitle(), org.getContactPhone(), org.getSubmittedAt(),
+                    org.getStatusReason());
         }).toList();
     }
 }

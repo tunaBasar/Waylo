@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, inputClass, type Tone } from '@/components/panel';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatusChip, focusRing, type Tone } from '@/components/panel';
+import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { useUsers, userLabel } from '@/components/admin/useUsers';
+import { decisionLine } from '@/lib/admin-review';
 import { useAuth } from '@/lib/auth';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { driverLicenceApi, sortLicencesForAdmin, statusLabel, type AdminDriverLicence } from '@/lib/licence';
@@ -12,8 +15,8 @@ function fmt(iso: string | null) {
   return y && m && d ? `${d}.${m}.${y}` : iso;
 }
 
-/** Fetches one licence image with the bearer token and shows it through an object URL. */
-function LicenceImage({ id, side, label }: { id: string; side: 'front' | 'back'; label: string }) {
+/** Fetches one licence image with the bearer token and shows it through an object URL. A click opens it large (5.5). */
+function LicenceImage({ id, side, label, onOpen }: { id: string; side: 'front' | 'back'; label: string; onOpen: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -26,8 +29,12 @@ function LicenceImage({ id, side, label }: { id: string; side: 'front' | 'back';
   }, [id, side]);
   if (failed) return <p className="text-xs text-error">{label} yüklenemedi.</p>;
   if (!url) return <div aria-hidden="true" className="h-24 w-36 rounded-lg bg-surface-container animate-pulse motion-reduce:animate-none" />;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={label} className="h-24 w-36 rounded-lg border border-outline-variant bg-surface-container object-contain" />;
+  return (
+    <button type="button" onClick={onOpen} aria-label={`${label} büyüt`} className={`rounded-lg ${focusRing}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- blob URL of a private file */}
+      <img src={url} alt={label} className="h-24 w-36 cursor-zoom-in rounded-lg border border-outline-variant bg-surface-container object-contain" />
+    </button>
+  );
 }
 
 const LICENCE_TONE: Record<string, Tone> = { PENDING: 'warning', APPROVED: 'success', REJECTED: 'error' };
@@ -39,8 +46,10 @@ export default function DriverLicencesPage() {
   const [items, setItems] = useState<AdminDriverLicence[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [rejecting, setRejecting] = useState<string | null>(null);
-  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [rejectFor, setRejectFor] = useState<{ licence: AdminDriverLicence; revoke: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<{ title: string; load: () => Promise<Blob> } | null>(null);
+  const users = useUsers(items.flatMap(l => [l.userId, l.reviewedBy]));
 
   const load = useCallback(() => {
     driverLicenceApi.adminList()
@@ -59,14 +68,17 @@ export default function DriverLicencesPage() {
     });
   }
 
-  async function reject(id: string) {
-    const reason = (reasons[id] ?? '').trim();
-    if (reason.length < 3 || reason.length > 500) { setError('Red nedeni 3 ile 500 karakter arasında olmalı.'); return; }
+  async function reject(id: string, reason: string) {
     await flight(`licence-reject:${id}`, async () => {
-      setError('');
-      try { await driverLicenceApi.reject(id, reason); setRejecting(null); load(); }
+      setError(''); setBusy(true);
+      try { await driverLicenceApi.reject(id, reason); setRejectFor(null); load(); }
       catch (e) { setError(e instanceof Error ? e.message : 'Ehliyet reddedilemedi.'); }
+      finally { setBusy(false); }
     });
+  }
+
+  function open(l: AdminDriverLicence, side: 'front' | 'back') {
+    setPreview({ title: `${l.fullName}, ${side === 'front' ? 'ön yüz' : 'arka yüz'}`, load: () => driverLicenceApi.adminFile(l.id, side) });
   }
 
   if (!isAdmin) {
@@ -98,7 +110,7 @@ export default function DriverLicencesPage() {
               cell: l => (
                 <span className="block">
                   <span className="block font-semibold">{l.fullName}</span>
-                  <span className="block break-all text-xs font-normal text-on-surface-variant">Kullanıcı: {l.userId}</span>
+                  <span className="block break-all text-xs font-normal text-on-surface-variant">Hesap: {users[l.userId]?.email ?? '-'}</span>
                 </span>
               ),
             },
@@ -110,6 +122,10 @@ export default function DriverLicencesPage() {
                   <span className="block">Veriliş: <span className="text-on-surface">{fmt(l.issueDate)}</span> · Geçerlilik: <span className="text-on-surface">{fmt(l.expiryDate)}</span></span>
                   <span className="block">Yüklenme: <span className="text-on-surface">{new Date(l.createdAt).toLocaleString('tr-TR')}</span></span>
                   {l.status === 'REJECTED' && l.rejectReason && <span className="block text-error">Red nedeni: {l.rejectReason}</span>}
+                  {(() => {
+                    const line = decisionLine(l.status, l.reviewedAt, userLabel(users, l.reviewedBy));
+                    return line ? <span className="block text-on-surface">{line}</span> : null;
+                  })()}
                 </span>
               ),
             },
@@ -117,8 +133,8 @@ export default function DriverLicencesPage() {
               key: 'images', header: 'Görseller',
               cell: l => (
                 <span className="flex flex-wrap justify-end gap-2 md:justify-start">
-                  <LicenceImage id={l.id} side="front" label="On yüz" />
-                  <LicenceImage id={l.id} side="back" label="Arka yüz" />
+                  <LicenceImage id={l.id} side="front" label="Ön yüz" onOpen={() => open(l, 'front')} />
+                  <LicenceImage id={l.id} side="back" label="Arka yüz" onOpen={() => open(l, 'back')} />
                 </span>
               ),
             },
@@ -126,22 +142,30 @@ export default function DriverLicencesPage() {
           ]}
           actions={l => l.status === 'PENDING' ? (
             <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
-              <Button onClick={() => approve(l.id)}>Onayla</Button>
-              {rejecting === l.id ? (
-                <>
-                  <input type="text" value={reasons[l.id] ?? ''} maxLength={500} autoFocus aria-label="Red nedeni"
-                    onChange={e => setReasons(p => ({ ...p, [l.id]: e.target.value }))}
-                    placeholder="Red nedeni (en az 3 karakter)"
-                    className={`${inputClass} min-w-[14rem] flex-1`} />
-                  <Button variant="danger" onClick={() => reject(l.id)}>Reddi onayla</Button>
-                </>
-              ) : (
-                <Button variant="secondary" onClick={() => setRejecting(l.id)}>Reddet</Button>
-              )}
+              <Button icon="check" onClick={() => approve(l.id)}>Onayla</Button>
+              <Button variant="danger" icon="close" onClick={() => setRejectFor({ licence: l, revoke: false })}>Reddet</Button>
+            </div>
+          ) : l.status === 'APPROVED' ? (
+            <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
+              <Button variant="secondary" icon="undo" onClick={() => setRejectFor({ licence: l, revoke: true })}>Onayı geri al</Button>
             </div>
           ) : null}
         />
       )}
+      {rejectFor && (
+        <ReasonDialog
+          title={rejectFor.revoke ? 'Onayı geri al' : 'Ehliyeti reddet'}
+          text={rejectFor.revoke
+            ? 'Ehliyet reddedilmiş sayılır. Sürücü yeni kiralama yapamaz, mevcut kiralamaları sürer.'
+            : undefined}
+          confirmLabel={rejectFor.revoke ? 'Onayı geri al' : 'Reddi gönder'}
+          busy={busy}
+          min={3}
+          onClose={() => setRejectFor(null)}
+          onConfirm={reason => void reject(rejectFor.licence.id, reason)}
+        />
+      )}
+      {preview && <DocumentPreviewDialog title={preview.title} fileName="ehliyet.jpg" load={preview.load} onClose={() => setPreview(null)} />}
     </div>
   );
 }

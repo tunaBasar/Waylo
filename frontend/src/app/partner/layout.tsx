@@ -289,7 +289,7 @@ function PartnerChrome({ children }: { children: React.ReactNode }) {
     <div className="space-y-6">
       <WorkspaceError />
       {isCarRentalOrg && <CarStatusBanner />}
-      {membership?.organizationStatus === 'PENDING' && <ApplicationNotice membership={membership} />}
+      {(membership?.organizationStatus === 'PENDING' || membership?.organizationStatus === 'SUSPENDED') && <ApplicationNotice membership={membership} />}
       {isBusOrg && <BusStatusBanner />}
       {/* key: switching hotel remounts the page for HOTEL orgs; for CAR_RENTAL, switching org remounts too */}
       <div key={isCarRentalOrg ? 'car' : isBusOrg ? 'bus' : (hotelId ?? 'none')}>{children}</div>

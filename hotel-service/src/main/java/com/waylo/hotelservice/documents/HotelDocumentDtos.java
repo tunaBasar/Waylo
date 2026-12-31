@@ -22,16 +22,26 @@ public final class HotelDocumentDtos {
                                     String documentNumber, LocalDate validUntil, HotelDocumentStatus status,
                                     String rejectReason, String fileName, String contentType, long sizeBytes,
                                     Instant createdAt, Instant reviewedAt, UUID organizationId,
-                                    String organizationName, String hotelCity) {
+                                    String organizationName, String hotelCity, UUID reviewedBy,
+                                    Instant approvalRevokedAt) {
         static AdminDocumentView of(DocumentView v, UUID organizationId, String organizationName, String hotelCity) {
+            return of(v, organizationId, organizationName, hotelCity, null, null);
+        }
+
+        static AdminDocumentView of(DocumentView v, UUID organizationId, String organizationName, String hotelCity,
+                                    UUID reviewedBy, Instant approvalRevokedAt) {
             return new AdminDocumentView(v.id(), v.type(), v.hotelId(), v.hotelName(), v.documentNumber(),
                     v.validUntil(), v.status(), v.rejectReason(), v.fileName(), v.contentType(), v.sizeBytes(),
-                    v.createdAt(), v.reviewedAt(), organizationId, organizationName, hotelCity);
+                    v.createdAt(), v.reviewedAt(), organizationId, organizationName, hotelCity, reviewedBy,
+                    approvalRevokedAt);
         }
     }
 
     public record RequirementView(HotelDocumentType type, UUID hotelId, String hotelName, RequirementState state,
                                   UUID documentId, String rejectReason) { }
+
+    /** An organization holding a tax certificate with the asked number (contract 5.3). */
+    public record NumberUsage(UUID organizationId, String organizationName) { }
 
     public record StatusView(boolean complete, List<RequirementView> requirements) { }
 

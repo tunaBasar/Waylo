@@ -11,6 +11,7 @@ import com.waylo.busservice.exception.ResourceNotFoundException;
 import com.waylo.busservice.repository.BusDocumentRepository;
 import com.waylo.busservice.repository.BusRepository;
 import com.waylo.busservice.rules.DocumentFiles;
+import com.waylo.busservice.rules.TaxNumbers;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -83,6 +84,9 @@ public class DocumentService {
         if (documentNumber == null || documentNumber.isBlank() || documentNumber.length() > 100) {
             throw new BusinessRuleException("INVALID_DOCUMENT", "documentNumber is required (max 100 characters)");
         }
+        if (type == DocumentType.TAX_CERTIFICATE && !TaxNumbers.valid(documentNumber)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TAX_NUMBER", TaxNumbers.INVALID_MESSAGE);
+        }
         if (type.isBusLevel()) {
             if (busId == null) {
                 throw new BusinessRuleException("INVALID_DOCUMENT", "busId is required for " + type);
@@ -122,7 +126,7 @@ public class DocumentService {
         d.organizationId = orgId;
         d.busId = busId;
         d.type = type;
-        d.documentNumber = documentNumber.trim();
+        d.documentNumber = type == DocumentType.TAX_CERTIFICATE ? TaxNumbers.normalize(documentNumber) : documentNumber.trim();
         d.validUntil = validUntil;
         d.authorizationType = type == DocumentType.TRANSPORT_AUTHORIZATION ? authorizationType : null;
         d.authorizationNumber = authNumber;
@@ -163,6 +167,27 @@ public class DocumentService {
     }
 
     // ---- admin ----
+
+    /** Organization that holds a tax certificate with a given number (contract 5.3). */
+    public record NumberUsage(UUID organizationId, String organizationName) { }
+
+    /** Every organization with a TAX_CERTIFICATE of this number, any status. A warning source, never a block. */
+    @Transactional(readOnly = true)
+    public List<NumberUsage> numberUsage(String number) {
+        String n = TaxNumbers.normalize(number);
+        if (n.isEmpty()) return List.of();
+        return documents.findByTypeAndDocumentNumber(DocumentType.TAX_CERTIFICATE, n).stream()
+                .map(d -> d.organizationId).distinct()
+                .map(orgId -> {
+                    String name = null;
+                    try {
+                        name = auth.organization(orgId).name();
+                    } catch (Exception e) {
+                        // lookup fails -> name stays null
+                    }
+                    return new NumberUsage(orgId, name);
+                }).toList();
+    }
 
     @Transactional(readOnly = true)
     public List<AdminDocumentResponse> adminList(DocumentStatus status) {

@@ -57,6 +57,20 @@ public class AdminOrganizationController {
         return ResponseEntity.ok(ApiResponse.success("Organization approved"));
     }
 
+    /** Sends a submitted application back to the applicant with a reason (3..500 chars), PERSONA-FIXES-CONTRACT 5.2. */
+    @PostMapping("/{id}/return")
+    public ResponseEntity<ApiResponse<OrganizationResponse>> returnApplication(
+            @PathVariable UUID id,
+            @RequestBody(required = false) SuspendOrganizationRequest req,
+            @RequestHeader("X-User-Id") UUID userId,
+            @RequestHeader("X-User-Role") String userRole) {
+        if (!"ADMIN".equals(userRole)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Platform admin required");
+        }
+        return ResponseEntity.ok(ApiResponse.success("Application returned",
+                adminOrganizationService.returnApplication(id, userId, req == null ? null : req.reason())));
+    }
+
     @PostMapping("/{id}/suspend")
     public ResponseEntity<ApiResponse<Void>> suspend(
             @PathVariable UUID id,

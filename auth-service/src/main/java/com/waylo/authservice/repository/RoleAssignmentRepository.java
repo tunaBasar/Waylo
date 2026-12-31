@@ -47,4 +47,10 @@ public interface RoleAssignmentRepository extends JpaRepository<RoleAssignment, 
             + "com.waylo.authservice.domain.Role.HOTEL_MANAGER) "
             + "order by m.user.email")
     List<String> findOwnerAndManagerEmails(@Param("organizationId") UUID organizationId);
+
+    /** ORGANIZATION_OWNER grants of the organizations with their users, oldest first (admin list, contract 5.8). */
+    @Query("select r from RoleAssignment r join fetch r.membership m join fetch m.user "
+            + "where r.organizationId in :organizationIds and r.role = com.waylo.authservice.domain.Role.ORGANIZATION_OWNER "
+            + "order by r.createdAt")
+    List<RoleAssignment> findOwnersOf(@Param("organizationIds") java.util.Collection<UUID> organizationIds);
 }

@@ -31,8 +31,12 @@ export interface AdminOrganization {
   businessType?: 'HOTEL' | 'CAR_RENTAL' | 'BUS' | null; legalType?: 'COMPANY' | 'INDIVIDUAL' | null;
   createdAt?: string | null; ownerName?: string | null; ownerEmail?: string | null;
   contactName?: string | null; contactTitle?: string | null; contactPhone?: string | null; submittedAt?: string | null;
+  /** Last admin decision (PERSONA-FIXES-CONTRACT 5.2, 5.7): reason of a return or suspension, who and when. */
+  statusReason?: string | null; statusChangedBy?: string | null; statusChangedAt?: string | null;
 }
-export interface AdminUser { id: string; email: string; fullName: string; role: 'USER' | 'ADMIN'; verified: boolean }
+/** Filter of the admin list: DRAFT lists PENDING organizations whose application was not sent (or was returned), ALL every non archived one. */
+export type OrgFilter = OrgStatus | 'DRAFT' | 'ALL';
+export interface AdminUser { id: string; email: string; fullName: string; role: 'USER' | 'ADMIN'; verified: boolean; deletedAt?: string | null }
 
 export interface AirportRequest {
   iataCode: string; name: string; city: string; country: string; timezone: string;
@@ -51,13 +55,15 @@ export const SEAT_TYPES: SeatType[] = ['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS',
 export interface AdminOrderItem {
   id: string; vertical: 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS'; description: string; netAmount: number;
   promoCode: string | null; cancelOutcome: string | null; refundAmount: number | null;
+  supplierOrganizationId?: string | null;
 }
 export interface AdminOrder {
   id: string; customerId: string; status: string; paymentState: 'UNPAID' | 'PAID' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
   currency: string; totalAmount: number; createdAt: string; items: AdminOrderItem[];
 }
 export interface AdminOrderPage { items: AdminOrder[]; page: number; size: number; total: number }
-export interface AdminOrderFilter { status?: string; vertical?: string; from?: string; to?: string; page?: number; size?: number }
+/** customerIds: comma list (max 100), code: 8 hex characters of the order id (PERSONA-FIXES-CONTRACT 5.6). */
+export interface AdminOrderFilter { status?: string; vertical?: string; from?: string; to?: string; customerIds?: string; code?: string; page?: number; size?: number }
 
 export function adminOrdersQuery(f: AdminOrderFilter): string {
   const q = new URLSearchParams();
@@ -213,11 +219,17 @@ export const adminApi = {
   orders: (f: AdminOrderFilter = {}) => api.get<AdminOrderPage>(`/api/admin/orders${adminOrdersQuery(f)}`),
   /** FLIGHT-AGENT 1.4 "Havayolu iptal etti": full fare and service fee refund of the order's flight items. */
   airlineCancel: (orderId: string) => api.post<null>(`/api/admin/orders/${enc(orderId)}/airline-cancel`, {}),
-  organizations: (status: OrgStatus) => api.get<AdminOrganization[]>(`/api/admin/organizations?status=${status}`),
+  organizations: (status: OrgFilter) => api.get<AdminOrganization[]>(`/api/admin/organizations?status=${status}`),
   approveOrganization: (id: string) => api.post<null>(`/api/admin/organizations/${enc(id)}/approve`, {}),
+  /** 5.2: back to the applicant with a reason (3..500), only for a submitted PENDING application. */
+  returnOrganization: (id: string, reason: string) => api.post<AdminOrganization>(`/api/admin/organizations/${enc(id)}/return`, { reason }),
   suspendOrganization: (id: string, reason: string) => api.post<null>(`/api/admin/organizations/${enc(id)}/suspend`, { reason }),
 
   userByEmail: (email: string) => api.get<AdminUser>(`/api/admin/users?email=${enc(email)}`),
+  /** Names and e-mails of up to 100 users (reviewers, customers). Unknown ids are left out. */
+  /** Prefix search on e-mail, first, last or full name, at most 100 rows. */
+  searchUsers: (q: string, size = 100) => api.get<AdminUser[]>(`/api/admin/users?q=${enc(q)}&size=${size}`),
+  usersByIds: (ids: string[]) => api.get<AdminUser[]>(`/api/admin/users/by-ids?ids=${ids.map(enc).join(',')}`),
   changeRole: (id: string, role: 'USER' | 'ADMIN') => api.post<AdminUser>(`/api/admin/users/${enc(id)}/role`, { role }),
 
   airports: () => api.get<Airport[]>('/api/airports'),

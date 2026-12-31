@@ -45,7 +45,8 @@ class DocumentServiceAuthorizationTest {
     }
 
     private DocumentResponse upload(DocumentType type, byte[] content, AuthorizationType authType, String authNumber) {
-        return service.upload(user, org, new MockMultipartFile("file", "belge.pdf", null, content), type, "D1-123",
+        return service.upload(user, org, new MockMultipartFile("file", "belge.pdf", null, content), type,
+                type == DocumentType.TAX_CERTIFICATE ? "1234567890" : "D1-123",
                 type.isValidUntilRequired() ? LocalDate.of(2030, 1, 1) : null, null, authType, authNumber);
     }
 

@@ -119,6 +119,17 @@ test('application banner texts and dates use Istanbul time', () => {
   assert.equal(A.submissionLabel('2026-12-01T10:05:00Z'), 'Başvuru gönderildi 01.12.2026 13:05');
 });
 
+test('a returned application shows the reason and a suspended one its reason (contract 5.2)', () => {
+  const returned = A.applicationBanner({ organizationStatus: 'PENDING', submittedAt: null, statusReason: ' Vergi levhası okunmuyor ' });
+  assert.equal(returned.text, 'Başvurunuz geri çevrildi: Vergi levhası okunmuyor. Düzeltip yeniden gönderebilirsiniz.');
+  assert.equal(returned.href, '/isletme/basvuru');
+  const resent = A.applicationBanner({ organizationStatus: 'PENDING', submittedAt: '2026-12-01T21:30:00Z', statusReason: 'Eski neden' });
+  assert.equal(resent.text, 'Başvurunuz inceleniyor, gönderildi 02.12.2026');
+  assert.equal(A.applicationBanner({ organizationStatus: 'SUSPENDED', submittedAt: null, statusReason: 'Sahte belge' }).text,
+    'İşletmeniz askıya alındı: Sahte belge');
+  assert.equal(A.applicationBanner({ organizationStatus: 'SUSPENDED', submittedAt: null }).text, 'İşletmeniz askıya alındı.');
+});
+
 test('applicationBody trims and the landing content covers the three types', () => {
   const body = A.applicationBody({ name: ' Kaya ', legalType: 'COMPANY', contactName: ' A ', contactTitle: ' B ', contactPhone: ' +90 532 000 00 00 ' });
   assert.deepEqual(body, { name: 'Kaya', legalType: 'COMPANY', contactName: 'A', contactTitle: 'B', contactPhone: '+90 532 000 00 00' });

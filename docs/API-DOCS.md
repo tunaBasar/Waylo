@@ -966,7 +966,11 @@ Approves a document. Changes `PENDING` → `APPROVED`. Requires `X-User-Id` (adm
 
 ##### `POST /api/admin/car-documents/{id}/reject` - Reject Document (Admin)
 
-Rejects a document. Requires `X-User-Id` (admin) and body: `{"reason": "..."}`.
+Rejects a document. Requires `X-User-Id` (admin) and body: `{"reason": "..."}`. Also takes back an APPROVED document ("Onayı geri al"): sales that needed it stop at once (search, offers and holds evaluate APPROVED documents at query time), existing rentals stay.
+
+##### `GET /api/admin/car-documents/number-usage?number=` - Tax number usage (Admin)
+
+`[{organizationId, organizationName}]`: every organization with a TAX_CERTIFICATE of this number (spaces ignored), any status, name null when auth cannot answer. A TAX_CERTIFICATE upload needs a valid VKN (10 digits, checksum) or T.C. kimlik number (11 digits), else 400 `INVALID_TAX_NUMBER` "Geçerli bir vergi ya da T.C. kimlik numarası girin."; the number is stored without spaces.
 
 #### Admin Vehicles
 
@@ -2006,7 +2010,15 @@ No body. `data` empty.
 
 #### `POST /api/admin/organizations/{id}/suspend` - Suspend organization (ADMIN)
 
-Body `{reason}` (required, max 500). `data` empty.
+Body `{reason}` (required, max 500). `data` empty. The reason is stored (`statusReason`, `statusChangedBy`, `statusChangedAt`) and shown to the partner.
+
+#### `POST /api/admin/organizations/{id}/return` - Return an application (ADMIN)
+
+Body `{reason}` 3..500 characters (400 otherwise). Only for a PENDING organization with `submittedAt` (409 otherwise): clears `submittedAt`, stores the reason, admin and time. `data`: the organization. The applicant sees the reason in `GET /api/me/memberships` (`statusReason`) and can submit again.
+
+#### `GET /api/admin/users/by-ids?ids=a,b` - Users by id (ADMIN)
+
+At most 100 ids (400 otherwise), unknown ids left out. `data`: `[{id, email, fullName, role, verified, deletedAt}]`.
 
 #### `POST /api/admin/users/{id}/role` - Change a user's platform role (ADMIN)
 
@@ -2148,7 +2160,11 @@ Response `data`: `{sellable, missingOrgDocuments, salesEnabled}`.
 #### `POST /api/admin/bus-documents/{id}/approve` - Approve document (ADMIN)
 #### `POST /api/admin/bus-documents/{id}/reject` - Reject document (ADMIN)
 
-Reject body `{reason}` (required, max 500). Approve and reject return `DocumentResponse`.
+Reject body `{reason}` (required, max 500). Approve and reject return `DocumentResponse`. Reject also takes back an APPROVED document: trips that needed it leave search and holds at once, sold tickets stay.
+
+#### `GET /api/admin/bus-documents/number-usage?number=` - Tax number usage (ADMIN)
+
+Same as the car service: `[{organizationId, organizationName}]`; TAX_CERTIFICATE uploads need a valid VKN or T.C. kimlik number (400 `INVALID_TAX_NUMBER`).
 
 #### `GET /api/admin/bus-vehicles` - List all buses (ADMIN)
 
@@ -2619,8 +2635,11 @@ open http://localhost:5050  # admin@waylo.com / admin
 - **Account deletion**: `DELETE /api/me` with body `{"password": "..."}` -> 204. The user is soft-deleted (`deletedAt`),
   email anonymized to `deleted+{id}@deleted.invalid`, memberships revoked.
 - **Admin organizations**: `GET /api/admin/organizations?status=&page=&size=` (ADMIN only, 403 otherwise).
-  `status` omitted -> `PENDING` (legacy default); `status=ALL` -> every status; or one of PENDING|ACTIVE|SUSPENDED|ARCHIVED.
-  `page` default 0, `size` default 100, max 100. Response: `{success, message, data:[{id,name,status}], total}`.
+  `status` omitted or `PENDING` -> PENDING with a sent application (`submittedAt` set); `DRAFT` -> PENDING never sent or
+  returned; `status=ALL` -> every status except ARCHIVED; or one of ACTIVE|SUSPENDED|ARCHIVED.
+  `page` default 0, `size` default 100, max 100. Response: `{success, message, data:[{id, name, status, businessType,
+  legalType, contactName, contactTitle, contactPhone, submittedAt, createdAt, statusReason, statusChangedBy,
+  statusChangedAt, ownerName, ownerEmail}], total}` (owner: the first ORGANIZATION_OWNER).
 - **Admin users**: `GET /api/admin/users?page=&size=&q=` (ADMIN only). `q` is a case-insensitive prefix match on email,
   first name, last name or full name; `size` default 20, max 100. Response: `{success, message, data:[{id,email,fullName,role,
   verified,deletedAt}], total}`; deleted users have non-null `deletedAt` and an anonymized email.
@@ -2810,7 +2829,8 @@ organization, so they work for a PENDING organization. Responses of the partner 
 | GET | `/api/admin/hotels/without-certificate` | ADMIN, PUBLISHED hotels without an APPROVED unexpired TOURISM_CERTIFICATE: `[{hotelId, name, city, organizationId, organizationName, state}]` sorted by organizationName then name (organizationName null when auth cannot answer). `state` is `EXPIRED` when the hotel has APPROVED tourism certificates that all ended before today (Europe/Istanbul), else `MISSING`. EXPIRED hotels are also delisted from the public list, search, discover, detail, calendar, availability and new quotes (404 / `HOTEL_NOT_BOOKABLE`) until a new certificate is approved |
 | GET | `/api/admin/hotel-documents/{id}/file` | ADMIN |
 | POST | `/api/admin/hotel-documents/{id}/approve` | ADMIN |
-| POST | `/api/admin/hotel-documents/{id}/reject` | ADMIN, `{reason}` 1..500 characters |
+| POST | `/api/admin/hotel-documents/{id}/reject` | ADMIN, `{reason}` 1..500 characters. Also for an APPROVED document ("Onayı geri al", sets `approvalRevokedAt`): without another approved unexpired one the hotel (tourism certificate) or every hotel of the organization (tax certificate) is delisted like an expired certificate, within the 30 s refresh of the delisting set; existing bookings stay |
+| GET | `/api/admin/hotel-documents/number-usage?number=` | ADMIN, `[{organizationId, organizationName}]` of every TAX_CERTIFICATE with this number (spaces ignored). TAX_CERTIFICATE uploads need a valid VKN or T.C. kimlik number, else 400 `INVALID_TAX_NUMBER`. The admin list rows also carry `reviewedBy` and `approvalRevokedAt` |
 | GET | `/api/hotels/{id}/tourism-certificate` | public, plain `{"number": "..."}` of the newest APPROVED unexpired certificate or `{"number": null}`; 404 for a hotel that is not public |
 
 Errors: 400 `EMPTY_FILE`, 400 `INVALID_DOCUMENT`, 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_FILE_TYPE`, 404 (unknown hotel or document),

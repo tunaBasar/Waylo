@@ -29,6 +29,11 @@ public class AdminCarController {
         return ApiResponse.of(documents.adminList(status));
     }
 
+    @GetMapping("/car-documents/number-usage")
+    public ApiResponse<List<DocumentService.NumberUsage>> numberUsage(@RequestParam(value = "number", required = false) String number) {
+        return ApiResponse.of(documents.numberUsage(number));
+    }
+
     @GetMapping("/car-documents/{id}/file")
     public ResponseEntity<byte[]> file(@PathVariable UUID id) {
         return PartnerController.attachment(documents.adminFile(id));

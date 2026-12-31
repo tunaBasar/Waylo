@@ -56,8 +56,10 @@ public class AdminOrderController {
             @RequestParam(required = false) OrderItemVertical vertical,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String customerIds,
+            @RequestParam(required = false) String code,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.of(adminOrderService.list(role, status, vertical, from, to, page, size)));
+        return ResponseEntity.ok(ApiResponse.of(adminOrderService.list(role, status, vertical, from, to, customerIds, code, page, size)));
     }
 }

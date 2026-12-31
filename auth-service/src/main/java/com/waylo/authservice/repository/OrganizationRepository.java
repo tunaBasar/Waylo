@@ -16,4 +16,10 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
     Page<Organization> findByStatus(OrganizationStatus status, Pageable pageable);
 
     Page<Organization> findByStatusNot(OrganizationStatus status, Pageable pageable);
+
+    /** Submitted applications only: a draft that was never sent is not waiting work (contract 5.2). */
+    Page<Organization> findByStatusAndSubmittedAtIsNotNull(OrganizationStatus status, Pageable pageable);
+
+    /** Drafts: PENDING organizations whose application was never sent or was returned. */
+    Page<Organization> findByStatusAndSubmittedAtIsNull(OrganizationStatus status, Pageable pageable);
 }

@@ -2,6 +2,8 @@
 
 import { SurfaceShell, type NavItem } from '@/components/SurfaceShell';
 import { SurfaceGuard } from '@/components/SurfaceGuard';
+import { WaitingWorkProvider, useWaitingWork } from '@/components/admin/WaitingWork';
+import { menuLabel } from '@/lib/admin-review';
 
 // Rail groups (PHOTO-LED-DESIGN-CONTRACT 8.1).
 const GENEL = 'Genel';
@@ -44,12 +46,23 @@ const nav: NavItem[] = [
   { href: '/admin/customers', label: 'Müşteriler', icon: 'group', group: KULLANICILAR },
 ];
 
+/** Menu with the waiting counts of 5.1 in the labels: "Araç Belgeleri (3)". */
+function AdminShell({ children }: { children: React.ReactNode }) {
+  const { byHref } = useWaitingWork();
+  const withCounts = nav.map(item => ({ ...item, label: menuLabel(item.label, byHref[item.href]) }));
+  return (
+    <SurfaceShell brand="Waylo" subtitle="Yönetim" icon="admin_panel_settings" nav={withCounts} groupOrder={GROUP_ORDER}>
+      {children}
+    </SurfaceShell>
+  );
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <SurfaceGuard>
-      <SurfaceShell brand="Waylo" subtitle="Yönetim" icon="admin_panel_settings" nav={nav} groupOrder={GROUP_ORDER}>
-        {children}
-      </SurfaceShell>
+      <WaitingWorkProvider>
+        <AdminShell>{children}</AdminShell>
+      </WaitingWorkProvider>
     </SurfaceGuard>
   );
 }

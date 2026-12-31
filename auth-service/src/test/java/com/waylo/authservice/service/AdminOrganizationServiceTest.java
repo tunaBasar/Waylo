@@ -4,6 +4,7 @@ import com.waylo.authservice.domain.Organization;
 import com.waylo.authservice.domain.OrganizationStatus;
 import com.waylo.authservice.dto.OrganizationResponse;
 import com.waylo.authservice.repository.OrganizationRepository;
+import com.waylo.authservice.repository.RoleAssignmentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +31,9 @@ class AdminOrganizationServiceTest {
 
     @Mock
     private OrganizationRepository organizationRepository;
+
+    @Mock
+    private RoleAssignmentRepository roleAssignmentRepository;
 
     @InjectMocks
     private AdminOrganizationService adminOrganizationService;
@@ -101,7 +105,64 @@ class AdminOrganizationServiceTest {
 
         // Assert
         assertEquals(OrganizationStatus.SUSPENDED, activeOrg.getStatus());
+        assertEquals("Test reason", activeOrg.getStatusReason());
+        assertEquals(ADMIN_ID, activeOrg.getStatusChangedBy());
+        assertNotNull(activeOrg.getStatusChangedAt());
         verify(organizationRepository).save(activeOrg);
+    }
+
+    @Test
+    void return_submittedApplication_clearsSubmittedAt_andKeepsReason() {
+        pendingOrg.setSubmittedAt(java.time.Instant.parse("2026-12-30T10:00:00Z"));
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(pendingOrg));
+        when(organizationRepository.save(any(Organization.class))).thenReturn(pendingOrg);
+
+        OrganizationResponse r = adminOrganizationService.returnApplication(ORG_ID, ADMIN_ID, "  Vergi levhası okunmuyor  ");
+
+        assertEquals(OrganizationStatus.PENDING, pendingOrg.getStatus());
+        assertNull(pendingOrg.getSubmittedAt());
+        assertEquals("Vergi levhası okunmuyor", pendingOrg.getStatusReason());
+        assertEquals(ADMIN_ID, pendingOrg.getStatusChangedBy());
+        assertNotNull(pendingOrg.getStatusChangedAt());
+        assertEquals("Vergi levhası okunmuyor", r.statusReason());
+        assertNull(r.submittedAt());
+    }
+
+    @Test
+    void return_reasonMustBe3To500Chars() {
+        for (String bad : new String[] {null, "", "  ab  ", "x".repeat(501)}) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                    () -> adminOrganizationService.returnApplication(ORG_ID, ADMIN_ID, bad));
+            assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        }
+        verify(organizationRepository, never()).save(any());
+    }
+
+    @Test
+    void return_onlyForSubmittedPendingApplications() {
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(pendingOrg));
+        ResponseStatusException draft = assertThrows(ResponseStatusException.class,
+                () -> adminOrganizationService.returnApplication(ORG_ID, ADMIN_ID, "Eksik bilgi"));
+        assertEquals(HttpStatus.CONFLICT, draft.getStatusCode());
+
+        activeOrg.setSubmittedAt(java.time.Instant.parse("2026-12-30T10:00:00Z"));
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(activeOrg));
+        ResponseStatusException active = assertThrows(ResponseStatusException.class,
+                () -> adminOrganizationService.returnApplication(ORG_ID, ADMIN_ID, "Eksik bilgi"));
+        assertEquals(HttpStatus.CONFLICT, active.getStatusCode());
+        verify(organizationRepository, never()).save(any());
+    }
+
+    @Test
+    void approve_recordsWhoDecided_andClearsAnOldReason() {
+        pendingOrg.recordDecision("Eski neden", UUID.randomUUID(), java.time.Instant.parse("2026-12-01T00:00:00Z"));
+        when(organizationRepository.findById(ORG_ID)).thenReturn(Optional.of(pendingOrg));
+        when(organizationRepository.save(any(Organization.class))).thenReturn(pendingOrg);
+
+        adminOrganizationService.approve(ORG_ID, ADMIN_ID);
+
+        assertNull(pendingOrg.getStatusReason());
+        assertEquals(ADMIN_ID, pendingOrg.getStatusChangedBy());
     }
 
     @Test
@@ -120,13 +181,21 @@ class AdminOrganizationServiceTest {
     @Test
     void list_defaultsToPending_andReportsTotal() {
         var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
-        when(organizationRepository.findByStatus(eq(OrganizationStatus.PENDING), pageable.capture()))
+        when(organizationRepository.findByStatusAndSubmittedAtIsNotNull(eq(OrganizationStatus.PENDING), pageable.capture()))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(pendingOrg),
                         org.springframework.data.domain.PageRequest.of(0, 5), 11));
         var result = adminOrganizationService.list(null, 0, 500);
         assertEquals(11, result.getTotalElements());
         assertEquals(1, result.getContent().size());
         assertEquals(100, pageable.getValue().getPageSize());
+        verify(organizationRepository, never()).findByStatus(any(OrganizationStatus.class), any(org.springframework.data.domain.Pageable.class));
+    }
+
+    @Test
+    void list_draftStatus_listsUnsentApplicationsOnly() {
+        when(organizationRepository.findByStatusAndSubmittedAtIsNull(eq(OrganizationStatus.PENDING), any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(pendingOrg)));
+        assertEquals(1, adminOrganizationService.list("draft", 0, 20).getContent().size());
     }
 
     @Test

@@ -11,7 +11,7 @@ public record AdminOrderResponse(UUID id, UUID customerId, String status, String
     public record Item(UUID id, String vertical, String description, BigDecimal netAmount, String promoCode,
                        String cancelOutcome, BigDecimal refundAmount, String flightNumber, String seatNumber,
                        String passengerFirstName, String passengerLastName, String identityType,
-                       String identityNumber, String nationality) {}
+                       String identityNumber, String nationality, UUID supplierOrganizationId) {}
 
     public record Page(List<AdminOrderResponse> items, int page, int size, long total) {}
 }

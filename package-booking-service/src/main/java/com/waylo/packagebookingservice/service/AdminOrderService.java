@@ -42,12 +42,26 @@ public class AdminOrderService {
     @Transactional(readOnly = true)
     public AdminOrderResponse.Page list(String role, OrderStatus status, OrderItemVertical vertical, LocalDate from,
                                         LocalDate to, int page, int size) {
+        return list(role, status, vertical, from, to, null, null, page, size);
+    }
+
+    /**
+     * customerIds: comma separated user ids, at most 100 (PERSONA-FIXES-CONTRACT 5.6, search by customer name or
+     * e-mail after the admin resolved the users). code: 8 hex characters, prefix of the order id over all pages.
+     */
+    @Transactional(readOnly = true)
+    public AdminOrderResponse.Page list(String role, OrderStatus status, OrderItemVertical vertical, LocalDate from,
+                                        LocalDate to, String customerIds, String code, int page, int size) {
         if (!"ADMIN".equals(role)) throw new AccessDeniedException("Administrator role required");
+        List<UUID> customers = parseCustomerIds(customerIds);
+        String prefix = parseCode(code);
         int p = Math.max(page, 0);
         int s = Math.min(Math.max(size, 1), 100);
         Specification<Order> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             if (status != null) ps.add(cb.equal(root.get("status"), status));
+            if (customers != null) ps.add(root.get("customerId").in(customers));
+            if (prefix != null) ps.add(cb.like(root.get("id").as(String.class), prefix + "%"));
             if (from != null) ps.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay(ZONE).toInstant()));
             if (to != null) ps.add(cb.lessThan(root.get("createdAt"), to.plusDays(1).atStartOfDay(ZONE).toInstant()));
             if (vertical != null) {
@@ -67,6 +81,32 @@ public class AdminOrderService {
         return new AdminOrderResponse.Page(rows, p, s, result.getTotalElements());
     }
 
+    /** null when absent; 400 (IllegalArgumentException) for more than 100 or a malformed id. */
+    static List<UUID> parseCustomerIds(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        List<UUID> ids = new ArrayList<>();
+        for (String part : raw.split(",")) {
+            String p = part.trim();
+            if (p.isEmpty()) continue;
+            try {
+                ids.add(UUID.fromString(p));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("customerIds must be UUIDs");
+            }
+        }
+        List<UUID> distinct = ids.stream().distinct().toList();
+        if (distinct.size() > 100) throw new IllegalArgumentException("customerIds: at most 100 ids");
+        return distinct;
+    }
+
+    /** null when absent; lower-case 8 hex characters, else 400. */
+    static String parseCode(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String c = raw.trim().replaceFirst("^#", "").toLowerCase(java.util.Locale.ROOT);
+        if (!c.matches("[0-9a-f]{8}")) throw new IllegalArgumentException("code must be 8 hex characters");
+        return c;
+    }
+
     static AdminOrderResponse toRow(Order o, List<OrderItem> items) {
         return new AdminOrderResponse(o.getId(), o.getCustomerId(), o.getStatus().name(), paymentState(o.getStatus(), items),
                 o.getCurrency(), o.getTotalAmount(), o.getCreatedAt(),
@@ -74,7 +114,7 @@ public class AdminOrderService {
                         i.getNetAmount() != null ? i.getNetAmount() : i.getSubtotal(), i.getPromoCode(),
                         i.getCancelOutcome(), i.getRefundAmount(), i.getFlightNumber(), i.getSeatNumber(),
                         i.getPassengerFirstName(), i.getPassengerLastName(), i.getPassengerIdentityType(),
-                        i.getPassengerIdentityNumber(), i.getPassengerNationality())).toList());
+                        i.getPassengerIdentityNumber(), i.getPassengerNationality(), i.getSupplierOrganizationId())).toList());
     }
 
     static String paymentState(OrderStatus status, List<OrderItem> items) {

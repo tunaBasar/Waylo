@@ -7,11 +7,17 @@ import { api } from '@/lib/api';
 import {
   VERTICAL_TR, hasIdenticalOverride, keepTypedPercent, parseCommissionPercent, prefillPercent, verticalOf, type RateRow,
 } from '@/lib/commission';
-import { adminApi, type AdminOrganization, type OrgStatus } from '@/lib/admin';
+import { adminApi, type AdminOrganization, type OrgFilter } from '@/lib/admin';
 import { submissionLabel } from '@/lib/org-application';
-import { ORG_STATUSES as STATUSES, ORG_TONE as TONE, orgActions } from '@/lib/org-status';
+import { ORG_STATUSES as STATUSES, ORG_TONE as TONE, orgActions, orgStatusLabel } from '@/lib/org-status';
 import { Button, DataTable, EmptyState, Field, LoadingRows, PageHeader, StatusChip, Toolbar, inputClass } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
+import { ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { useUsers, userLabel } from '@/components/admin/useUsers';
+import { newestTaxNumbers, type TaxDocRow } from '@/lib/admin-review';
+import { getAdminCarDocuments } from '@/lib/car';
+import { adminBusApi } from '@/lib/bus';
+import { adminHotelDocumentsApi } from '@/lib/hotel-documents';
 
 const BUSINESS_LABEL: Record<string, string> = { HOTEL: 'Otel', CAR_RENTAL: 'Araç kiralama', BUS: 'Otobüs firması' };
 const LEGAL_LABEL: Record<string, string> = { COMPANY: 'Şirket', INDIVIDUAL: 'Şahıs' };
@@ -33,22 +39,42 @@ function orgDetails(o: AdminOrganization): string {
   return parts.join(' · ');
 }
 
+/** Tax certificates of every service, for the newest tax number per organization (5.8). A failing service is skipped. */
+async function loadTaxRows(): Promise<TaxDocRow[]> {
+  const results = await Promise.allSettled([
+    getAdminCarDocuments().then(r => (r.data ?? []) as unknown as TaxDocRow[]),
+    adminBusApi.documents().then(r => (r.data ?? []).map(i => i.document as unknown as TaxDocRow)),
+    ...(['PENDING', 'APPROVED', 'REJECTED'] as const).map(s => adminHotelDocumentsApi.list(s).then(r => (r.data ?? []) as unknown as TaxDocRow[])),
+  ]);
+  return results.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
+}
+
+type ReasonAction = { org: AdminOrganization; kind: 'return' | 'suspend' };
+
 export default function AdminOrganizationsPage() {
   const toast = useToast();
   const flight = useSingleFlight();
-  const [status, setStatus] = useState<OrgStatus>('PENDING');
+  const [status, setStatus] = useState<OrgFilter>('PENDING');
   const [orgs, setOrgs] = useState<AdminOrganization[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [suspending, setSuspending] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
+  const [reasonFor, setReasonFor] = useState<ReasonAction | null>(null);
   const [approving, setApproving] = useState<string | null>(null);
   const [percent, setPercent] = useState('');
+  const [editRate, setEditRate] = useState(false);
+  const [taxNumbers, setTaxNumbers] = useState<Record<string, string>>({});
+  const deciders = useUsers(orgs.map(o => o.statusChangedBy));
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadTaxRows().then(rows => { if (!cancelled) setTaxNumbers(newestTaxNumbers(rows)); });
+    return () => { cancelled = true; };
+  }, []);
   const [approveError, setApproveError] = useState<string | null>(null);
   const [rateRows, setRateRows] = useState<RateRow[]>([]);
 
-  const load = useCallback(async (s: OrgStatus) => {
+  const load = useCallback(async (s: OrgFilter) => {
     setLoading(true);
     try {
       setOrgs((await adminApi.organizations(s)).data ?? []);
@@ -73,8 +99,7 @@ export default function AdminOrganizationsPage() {
       try {
         await action();
         toast.success(done);
-        setSuspending(null);
-        setReason('');
+        setReasonFor(null);
         await load(status);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : 'İşlem başarısız');
@@ -88,6 +113,7 @@ export default function AdminOrganizationsPage() {
     if (approving === o.id) { setApproving(null); return; }
     setApproveError(null);
     setPercent('');
+    setEditRate(false);
     setApproving(o.id);
     try {
       const rows = (await api.get<RateRow[]>('/api/admin/commission-rates')).data ?? [];
@@ -98,6 +124,7 @@ export default function AdminOrganizationsPage() {
       setPercent(current => keepTypedPercent(current, suggestion));
     } catch {
       setRateRows([]);
+      setEditRate(true);
       setApproveError('Mevcut komisyon oranları yüklenemedi, oran alanı otomatik doldurulmadı.');
     }
   }
@@ -162,22 +189,39 @@ export default function AdminOrganizationsPage() {
                       {[o.contactName, o.contactTitle, o.contactPhone].filter(Boolean).join(' · ') || 'Yetkili bilgisi yok'}
                       {' · '}<span className={o.submittedAt ? 'font-semibold text-on-surface' : ''}>{submissionLabel(o.submittedAt)}</span>
                     </span>
+                    <span className="block text-xs font-normal text-on-surface-variant" data-testid="org-tax-number">
+                      Vergi no: <span className="num text-on-surface">{taxNumbers[o.id] ?? 'belge yok'}</span>
+                    </span>
+                    {o.statusReason && (
+                      <span className="block text-xs font-normal text-error">
+                        {o.status === 'SUSPENDED' ? 'Askıya alma nedeni' : 'Geri çevirme nedeni'}: {o.statusReason}
+                      </span>
+                    )}
+                    {o.statusChangedAt && (
+                      <span className="block text-xs font-normal text-on-surface-variant">
+                        Son karar: {userLabel(deciders, o.statusChangedBy) ?? 'bir yönetici'}, {fmtDateTime(o.statusChangedAt)}
+                      </span>
+                    )}
                     <span className="block break-all text-[11px] font-normal text-on-surface-variant" title={o.id}>{o.id}</span>
                   </span>
                 ),
               },
-              { key: 'status', header: 'Durum', cell: o => <StatusChip tone={TONE[o.status]}>{STATUSES.find(s => s.key === o.status)?.label ?? o.status}</StatusChip> },
+              { key: 'status', header: 'Durum', cell: o => <StatusChip tone={TONE[o.status]}>{orgStatusLabel(o.status, o.submittedAt)}</StatusChip> },
             ]}
             actions={o => (
               <div className="flex w-full flex-col gap-3 md:items-end">
                 <div className="flex flex-wrap gap-2 md:justify-end">
-                    {orgActions(o.status).approve && (
+                    {orgActions(o.status, o.submittedAt).approve && (
                       <Button icon="check" disabled={busy === o.id}
                         onClick={() => void openApprove(o)}>Onayla</Button>
                     )}
-                    {orgActions(o.status).suspend && (
+                    {orgActions(o.status, o.submittedAt).giveBack && (
+                      <Button variant="secondary" icon="undo" disabled={busy === o.id}
+                        onClick={() => setReasonFor({ org: o, kind: 'return' })}>Geri çevir</Button>
+                    )}
+                    {orgActions(o.status, o.submittedAt).suspend && (
                       <Button variant="danger" icon="block" disabled={busy === o.id}
-                        onClick={() => { setSuspending(suspending === o.id ? null : o.id); setReason(''); }}>Askıya al</Button>
+                        onClick={() => setReasonFor({ org: o, kind: 'suspend' })}>Askıya al</Button>
                     )}
                 </div>
                 {approving === o.id && (
@@ -185,32 +229,40 @@ export default function AdminOrganizationsPage() {
                     <div className="min-w-[220px]">
                       <Field label={`Komisyon oranı (%) - ${verticalOf(o.businessType) ? VERTICAL_TR[verticalOf(o.businessType)!] : 'tip bilinmiyor'}`}
                         hint="Bu işletmeye özel oran kaydedilir, sonra işletme onaylanır.">
-                        <input className={inputClass} inputMode="decimal" value={percent} autoFocus placeholder="Örnek: 10"
+                        <input className={inputClass} inputMode="decimal" value={percent} autoFocus={editRate} placeholder="Örnek: 10"
+                          readOnly={!editRate} aria-readonly={!editRate}
                           onChange={e => setPercent(e.target.value)} />
                       </Field>
                     </div>
+                    {!editRate && (
+                      <Button type="button" variant="secondary" icon="edit" onClick={() => setEditRate(true)}>Oranı değiştir</Button>
+                    )}
                     <Button type="submit" icon="check" disabled={busy === o.id || !percent.trim()}>Kaydet ve onayla</Button>
                     <Button type="button" variant="ghost" onClick={() => setApproving(null)}>Vazgeç</Button>
                     {approveError && <p className="basis-full text-xs text-error">{approveError}</p>}
-                  </form>
-                )}
-                {suspending === o.id && (
-                  <form className="flex flex-wrap items-end gap-3 text-left md:justify-end" onSubmit={e => {
-                    e.preventDefault();
-                    if (reason.trim()) void run(o.id, () => adminApi.suspendOrganization(o.id, reason.trim()), 'İşletme askıya alındı', `org-suspend:${o.id}`);
-                  }}>
-                    <div className="min-w-[220px] flex-1">
-                      <Field label="Askıya alma nedeni">
-                        <input className={inputClass} value={reason} maxLength={500} autoFocus onChange={e => setReason(e.target.value)} />
-                      </Field>
-                    </div>
-                    <Button type="submit" variant="danger" disabled={!reason.trim() || busy === o.id}>Onayla</Button>
                   </form>
                 )}
               </div>
             )}
           />
         )}
+      {reasonFor && (
+        <ReasonDialog
+          title={reasonFor.kind === 'return' ? 'Başvuruyu geri çevir' : 'İşletmeyi askıya al'}
+          text={reasonFor.kind === 'return'
+            ? 'Başvuru sahibine geri gönderilir. Başvuru sahibi gerekçeyi görür, düzeltip yeniden gönderebilir.'
+            : 'İşletmenin satışı durur. İşletme gerekçeyi görür.'}
+          confirmLabel={reasonFor.kind === 'return' ? 'Geri çevir' : 'Askıya al'}
+          busy={busy === reasonFor.org.id}
+          min={3}
+          onClose={() => setReasonFor(null)}
+          onConfirm={r => {
+            const o = reasonFor.org;
+            if (reasonFor.kind === 'return') void run(o.id, () => adminApi.returnOrganization(o.id, r), 'Başvuru geri çevrildi', `org-return:${o.id}`);
+            else void run(o.id, () => adminApi.suspendOrganization(o.id, r), 'İşletme askıya alındı', `org-suspend:${o.id}`);
+          }}
+        />
+      )}
     </div>
   );
 }

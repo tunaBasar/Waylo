@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
-import { Button, DataTable, EmptyState, LoadingRows, PageHeader, Section, StatusChip, Toolbar, inputClass } from '@/components/panel';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, Section, StatusChip, Toolbar } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
+import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
+import { useUsers, userLabel } from '@/components/admin/useUsers';
+import { decisionLine } from '@/lib/admin-review';
 import {
   ADMIN_CHECK_HINT, DOCUMENT_STATUS_LABEL, DOCUMENT_STATUS_TONE, HOTEL_DOC_LABEL, adminHotelDocumentsApi, formatDocDate,
   type AdminHotelDocument, type HotelDocumentStatus,
@@ -16,6 +20,9 @@ interface HotelWithoutCertificate {
   state?: 'EXPIRED' | 'MISSING';
 }
 
+/** reviewedBy and approvalRevokedAt come from the admin list only (contract 5.7). */
+type AdminDoc = AdminHotelDocument & { reviewedBy?: string | null; approvalRevokedAt?: string | null };
+
 const TABS: HotelDocumentStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
 const TAB_LABEL: Record<HotelDocumentStatus, string> = { PENDING: 'Bekleyen', APPROVED: 'Onaylanan', REJECTED: 'Reddedilen' };
 const EMPTY_TEXT: Record<HotelDocumentStatus, string> = {
@@ -25,13 +32,14 @@ const EMPTY_TEXT: Record<HotelDocumentStatus, string> = {
 export default function AdminHotelDocumentsPage() {
   const toast = useToast();
   const [status, setStatus] = useState<HotelDocumentStatus>('PENDING');
-  const [docs, setDocs] = useState<AdminHotelDocument[]>([]);
+  const [docs, setDocs] = useState<AdminDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [rejecting, setRejecting] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
+  const [rejectFor, setRejectFor] = useState<{ doc: AdminDoc; revoke: boolean } | null>(null);
+  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob> } | null>(null);
   const inFlight = useRef(false);
+  const reviewers = useUsers(docs.map(d => d.reviewedBy));
   const [noCert, setNoCert] = useState<HotelWithoutCertificate[]>([]);
   const [noCertLoading, setNoCertLoading] = useState(true);
   const [noCertError, setNoCertError] = useState<string | null>(null);
@@ -70,8 +78,7 @@ export default function AdminHotelDocumentsPage() {
     try {
       await action();
       toast.success(done);
-      setRejecting(null);
-      setReason('');
+      setRejectFor(null);
       await load(status);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'İşlem tamamlanamadı.');
@@ -81,20 +88,10 @@ export default function AdminHotelDocumentsPage() {
     }
   }
 
-  async function openFile(id: string) {
-    setBusy(id);
-    try {
-      const url = URL.createObjectURL(await adminHotelDocumentsApi.download(id));
-      window.open(url, '_blank', 'noopener');
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Dosya açılamadı.');
-    } finally {
-      setBusy(null);
-    }
+  /** 5.5: the file opens inside the page, no new tab that a popup blocker or a missing PDF viewer leaves empty. */
+  function openFile(d: AdminDoc) {
+    setPreview({ title: HOTEL_DOC_LABEL[d.type], fileName: d.fileName, load: () => adminHotelDocumentsApi.download(d.id) });
   }
-
-  const reasonOk = reason.trim().length >= 1 && reason.trim().length <= 500;
 
   return (
     <div className="space-y-space-md">
@@ -112,7 +109,7 @@ export default function AdminHotelDocumentsPage() {
 
       {loading ? <LoadingRows /> : (
         <div data-testid="hotel-document-list">
-          <DataTable<AdminHotelDocument>
+          <DataTable<AdminDoc>
             caption="Otel belgeleri"
             rows={docs}
             rowKey={d => d.id}
@@ -124,6 +121,7 @@ export default function AdminHotelDocumentsPage() {
                   <span className="block">
                     <span className="block font-semibold">{HOTEL_DOC_LABEL[d.type]}</span>
                     <span className="num block text-xs font-normal text-on-surface-variant">Belge no: {d.documentNumber}</span>
+                    {d.type === 'TAX_CERTIFICATE' && <NumberUsageNote number={d.documentNumber} organizationId={d.organizationId} />}
                     {d.status === 'REJECTED' && d.rejectReason && <span className="block text-xs font-normal text-error">Red sebebi: {d.rejectReason}</span>}
                   </span>
                 ),
@@ -143,6 +141,10 @@ export default function AdminHotelDocumentsPage() {
                   <span className="block text-xs">
                     <span className="block">Yüklendi: <span className="num">{formatDocDate(d.createdAt)}</span></span>
                     {d.validUntil && <span className="block text-on-surface-variant">Geçerlilik bitişi: <span className="num">{formatDocDate(d.validUntil)}</span></span>}
+                    {(() => {
+                      const line = decisionLine(d.status, d.reviewedAt, userLabel(reviewers, d.reviewedBy), d.approvalRevokedAt);
+                      return line ? <span className="block">{line}</span> : null;
+                    })()}
                   </span>
                 ),
               },
@@ -150,35 +152,41 @@ export default function AdminHotelDocumentsPage() {
               { key: 'status', header: 'Durum', cell: d => <StatusChip tone={DOCUMENT_STATUS_TONE[d.status]}>{DOCUMENT_STATUS_LABEL[d.status]}</StatusChip> },
             ]}
             actions={d => (
-              <div className="flex w-full flex-col gap-3 md:items-end">
-                <div className="flex flex-wrap gap-2 md:justify-end">
-                  <Button variant="secondary" icon="open_in_new" disabled={busy === d.id} onClick={() => void openFile(d.id)}>Belgeyi aç</Button>
-                  {d.status === 'PENDING' && rejecting !== d.id && (
-                    <>
-                      <Button icon="check" disabled={busy === d.id}
-                        onClick={() => void act(d.id, () => adminHotelDocumentsApi.approve(d.id), 'Belge onaylandı.')}>Onayla</Button>
-                      <Button variant="danger" icon="close" disabled={busy === d.id} onClick={() => { setRejecting(d.id); setReason(''); }}>Reddet</Button>
-                    </>
-                  )}
-                </div>
-                {rejecting === d.id && (
-                  <form className="flex w-full flex-wrap items-end gap-2 text-left md:justify-end" onSubmit={e => {
-                    e.preventDefault();
-                    if (reasonOk) void act(d.id, () => adminHotelDocumentsApi.reject(d.id, reason.trim()), 'Belge reddedildi.');
-                  }}>
-                    <label className="min-w-[240px] flex-1 space-y-1">
-                      <span className="text-xs font-medium text-on-surface-variant">Red sebebi (başvuru sahibi görür)</span>
-                      <input className={inputClass} value={reason} maxLength={500} autoFocus onChange={e => setReason(e.target.value)} />
-                    </label>
-                    <Button type="button" variant="ghost" onClick={() => setRejecting(null)}>Vazgeç</Button>
-                    <Button type="submit" variant="danger" disabled={!reasonOk || busy === d.id}>Reddi gönder</Button>
-                  </form>
+              <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
+                <Button variant="secondary" icon="visibility" onClick={() => openFile(d)}>Belgeyi aç</Button>
+                {d.status === 'PENDING' && (
+                  <>
+                    <Button icon="check" disabled={busy === d.id}
+                      onClick={() => void act(d.id, () => adminHotelDocumentsApi.approve(d.id), 'Belge onaylandı.')}>Onayla</Button>
+                    <Button variant="danger" icon="close" disabled={busy === d.id} onClick={() => setRejectFor({ doc: d, revoke: false })}>Reddet</Button>
+                  </>
+                )}
+                {d.status === 'APPROVED' && (
+                  <Button variant="secondary" icon="undo" disabled={busy === d.id} onClick={() => setRejectFor({ doc: d, revoke: true })}>Onayı geri al</Button>
                 )}
               </div>
             )}
           />
         </div>
       )}
+
+      {rejectFor && (
+        <ReasonDialog
+          title={rejectFor.revoke ? 'Onayı geri al' : 'Belgeyi reddet'}
+          text={rejectFor.revoke
+            ? (rejectFor.doc.type === 'TAX_CERTIFICATE'
+              ? 'Belge reddedilmiş sayılır. Başka onaylı vergi levhası yoksa işletmenin bütün otelleri satıştan kalkar, mevcut rezervasyonlar sürer.'
+              : 'Belge reddedilmiş sayılır. Başka onaylı belgesi yoksa otel satıştan kalkar, mevcut rezervasyonlar sürer.')
+            : undefined}
+          confirmLabel={rejectFor.revoke ? 'Onayı geri al' : 'Reddi gönder'}
+          busy={busy === rejectFor.doc.id}
+          min={1}
+          onClose={() => setRejectFor(null)}
+          onConfirm={reason => void act(rejectFor.doc.id, () => adminHotelDocumentsApi.reject(rejectFor.doc.id, reason),
+            rejectFor.revoke ? 'Onay geri alındı.' : 'Belge reddedildi.')}
+        />
+      )}
+      {preview && <DocumentPreviewDialog title={preview.title} fileName={preview.fileName} load={preview.load} onClose={() => setPreview(null)} />}
 
       <div data-testid="hotels-without-certificate">
         <Section id="no-certificate" bodyClassName="space-y-3"

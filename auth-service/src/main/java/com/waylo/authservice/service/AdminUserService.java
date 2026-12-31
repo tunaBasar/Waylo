@@ -49,6 +49,16 @@ public class AdminUserService {
         return userRepository.search(term, pageable).map(AdminUserService::toResponse);
     }
 
+    @Transactional(readOnly = true)
+    public java.util.List<AdminUserResponse> byIds(java.util.Collection<UUID> ids) {
+        java.util.List<UUID> distinct = ids == null ? java.util.List.of() : ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (distinct.size() > MAX_PAGE_SIZE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At most " + MAX_PAGE_SIZE + " ids");
+        }
+        if (distinct.isEmpty()) return java.util.List.of();
+        return userRepository.findAllById(distinct).stream().map(AdminUserService::toResponse).toList();
+    }
+
     @Transactional
     public AdminUserResponse changeRole(UUID targetId, UserRole newRole, UUID adminId) {
         User user = userRepository.findById(targetId)

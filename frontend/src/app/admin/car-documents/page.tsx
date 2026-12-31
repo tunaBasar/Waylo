@@ -1,13 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip, Toolbar, inputClass, type Tone } from '@/components/panel';
+import { useCallback, useEffect, useState } from 'react';
+import { Button, DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip, Toolbar, type Tone } from '@/components/panel';
 import { FilterChips } from '@/components/admin/FilterChips';
+import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
+import { useUsers, userLabel } from '@/components/admin/useUsers';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { useSingleFlight } from '@/lib/use-single-flight';
 import { getAdminCarDocuments, approveCarDocument, rejectCarDocument, getAdminCarDocumentFile } from '@/lib/car';
 import { documentQueueEmptyText, formatLocalDate } from '@/lib/partner-car';
+import { decisionLine } from '@/lib/admin-review';
 
 type DocFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -51,6 +55,13 @@ const statusConfig: Record<string, { label: string; tone: Tone }> = {
   REJECTED: { label: 'Reddedildi', tone: 'error' },
 };
 
+/** A personal identity number is shown masked in the list (w1-operasyon 8), the file shows it in full. */
+function shownNumber(doc: AdminCarDocument): string {
+  const n = doc.documentNumber || '-';
+  if (doc.type !== 'IDENTITY_DOCUMENT' || n.length <= 4) return n;
+  return `${'•'.repeat(n.length - 4)}${n.slice(-4)}`;
+}
+
 function AdminOnly() {
   return (
     <div className="text-center py-12">
@@ -60,6 +71,8 @@ function AdminOnly() {
   );
 }
 
+type RejectTarget = { doc: AdminCarDocument; revoke: boolean };
+
 export default function CarDocumentsPage() {
   const { user } = useAuth();
   const flight = useSingleFlight();
@@ -67,10 +80,11 @@ export default function CarDocumentsPage() {
   const [documents, setDocuments] = useState<AdminCarDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<DocFilter>('PENDING');
-  const [rejecting, setRejecting] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [rejectFor, setRejectFor] = useState<RejectTarget | null>(null);
+  const [preview, setPreview] = useState<{ title: string; fileName: string; load: () => Promise<Blob> } | null>(null);
   const [error, setError] = useState('');
-  const [downloading, setDownloading] = useState<string | null>(null);
+  const reviewers = useUsers(documents.map(d => d.reviewedBy));
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -80,58 +94,51 @@ export default function CarDocumentsPage() {
       .finally(() => setLoading(false));
   }, [isAdmin]);
 
-  async function handleReject(id: string) {
-    const reason = rejectReason[id] || '';
+  async function handleReject(target: RejectTarget, reason: string) {
+    const id = target.doc.id;
     await flight(`car-doc-reject:${id}`, async () => {
-      setRejecting(id);
+      setBusy(id);
       setError('');
       try {
         await rejectCarDocument(id, { reason });
-        setDocuments(docs => docs.map(d => d.id === id ? { ...d, status: 'REJECTED' as const } : d));
+        const at = new Date().toISOString();
+        setDocuments(docs => docs.map(d => d.id === id
+          ? { ...d, status: 'REJECTED' as const, rejectReason: reason, reviewedBy: user?.id ?? d.reviewedBy, reviewedAt: at } : d));
+        setRejectFor(null);
       } catch (cause) {
         const apiError = cause as ApiError;
         setError(apiError.message || 'Belge reddedilemedi.');
       } finally {
-        setRejecting(null);
+        setBusy(null);
       }
     });
   }
 
   async function handleApprove(id: string) {
     await flight(`car-doc-approve:${id}`, async () => {
-      setRejecting(id);
+      setBusy(id);
       setError('');
       try {
         await approveCarDocument(id);
-        setDocuments(docs => docs.map(d => d.id === id ? { ...d, status: 'APPROVED' as const } : d));
+        const at = new Date().toISOString();
+        setDocuments(docs => docs.map(d => d.id === id
+          ? { ...d, status: 'APPROVED' as const, rejectReason: null, reviewedBy: user?.id ?? d.reviewedBy, reviewedAt: at } : d));
       } catch (cause) {
         const apiError = cause as ApiError;
         setError(apiError.message || 'Belge onaylanamadı.');
       } finally {
-        setRejecting(null);
+        setBusy(null);
       }
     });
   }
 
-  async function handleDownload(id: string) {
-    setDownloading(id);
-    setError('');
-    try {
-      const blob = await getAdminCarDocumentFile(id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `car-doc-${id}-${documents.find(d => d.id === id)?.fileName || 'document'}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      setError('Belge indirilemedi.');
-    } finally {
-      setDownloading(null);
-    }
-  }
+  const openPreview = useCallback((doc: AdminCarDocument) => {
+    setPreview({
+      title: DOC_TYPE_LABEL[doc.type] || doc.type,
+      fileName: doc.fileName,
+      load: () => getAdminCarDocumentFile(doc.id),
+    });
+  }, []);
 
   if (!isAdmin) return <AdminOnly />;
 
@@ -170,7 +177,10 @@ export default function CarDocumentsPage() {
               cell: doc => (
                 <span className="block">
                   <span className="block font-semibold">{DOC_TYPE_LABEL[doc.type] || doc.type}</span>
-                  <span className="block text-xs font-normal text-on-surface-variant">Belge no: {doc.documentNumber || '-'}</span>
+                  <span className="block text-xs font-normal text-on-surface-variant">Belge no: {shownNumber(doc)}</span>
+                  {doc.type === 'TAX_CERTIFICATE' && doc.documentNumber && (
+                    <NumberUsageNote number={doc.documentNumber} organizationId={doc.organizationId} />
+                  )}
                   {doc.status === 'REJECTED' && doc.rejectReason && <span className="block text-xs font-normal text-error">Red nedeni: {doc.rejectReason}</span>}
                 </span>
               ),
@@ -186,14 +196,16 @@ export default function CarDocumentsPage() {
             },
             {
               key: 'dates', header: 'Tarihler',
-              cell: doc => (
-                <span className="block space-y-0.5 text-xs text-on-surface-variant">
-                  <span className="block">Son kullanma: <span className="text-on-surface">{doc.validUntil ? formatLocalDate(doc.validUntil) : '-'}</span></span>
-                  {doc.createdAt && <span className="block">Oluşturma: <span className="text-on-surface">{new Date(doc.createdAt).toLocaleString('tr-TR')}</span></span>}
-                  {doc.reviewedBy && <span className="block">İnceleme: <span className="text-on-surface">{doc.reviewedBy}</span></span>}
-                  {doc.reviewedAt && <span className="block">İnceleme tarihi: <span className="text-on-surface">{new Date(doc.reviewedAt).toLocaleString('tr-TR')}</span></span>}
-                </span>
-              ),
+              cell: doc => {
+                const decision = decisionLine(doc.status, doc.reviewedAt, userLabel(reviewers, doc.reviewedBy));
+                return (
+                  <span className="block space-y-0.5 text-xs text-on-surface-variant">
+                    <span className="block">Son kullanma: <span className="text-on-surface">{doc.validUntil ? formatLocalDate(doc.validUntil) : '-'}</span></span>
+                    {doc.createdAt && <span className="block">Yüklendi: <span className="text-on-surface">{new Date(doc.createdAt).toLocaleString('tr-TR')}</span></span>}
+                    {decision && <span className="block text-on-surface">{decision}</span>}
+                  </span>
+                );
+              },
             },
             {
               key: 'status', header: 'Durum',
@@ -202,34 +214,37 @@ export default function CarDocumentsPage() {
           ]}
           actions={doc => (
             <div className="flex w-full flex-wrap gap-2 md:w-auto md:justify-end">
-              <Button variant="secondary" icon="download" disabled={downloading !== null} onClick={() => handleDownload(doc.id)}>
-                {downloading === doc.id ? 'İndiriliyor...' : 'Belgeyi indir'}
-              </Button>
+              <Button variant="secondary" icon="visibility" onClick={() => openPreview(doc)}>Belgeyi aç</Button>
               {doc.status === 'PENDING' && (
                 <>
-                  <Button disabled={rejecting === doc.id} onClick={() => handleApprove(doc.id)}>
-                    {rejecting === doc.id ? 'Onaylanıyor...' : 'Onayla'}
+                  <Button icon="check" disabled={busy === doc.id} onClick={() => handleApprove(doc.id)}>
+                    {busy === doc.id ? 'Kaydediliyor...' : 'Onayla'}
                   </Button>
-                  <Button variant="danger" disabled={rejecting === doc.id} onClick={() => handleReject(doc.id)}>
-                    {rejecting === doc.id ? 'Reddediliyor...' : 'Reddet'}
-                  </Button>
-                  {rejecting === doc.id && (
-                    <input
-                      type="text"
-                      aria-label="Red nedeni"
-                      value={rejectReason[doc.id] || ''}
-                      onChange={e => setRejectReason(prev => ({ ...prev, [doc.id]: e.target.value }))}
-                      placeholder="Red nedeni (opsiyonel)"
-                      className={`${inputClass} min-w-[12rem] flex-1`}
-                      autoFocus
-                    />
-                  )}
+                  <Button variant="danger" icon="close" disabled={busy === doc.id} onClick={() => setRejectFor({ doc, revoke: false })}>Reddet</Button>
                 </>
+              )}
+              {doc.status === 'APPROVED' && (
+                <Button variant="secondary" icon="undo" disabled={busy === doc.id} onClick={() => setRejectFor({ doc, revoke: true })}>Onayı geri al</Button>
               )}
             </div>
           )}
         />
       )}
+
+      {rejectFor && (
+        <ReasonDialog
+          title={rejectFor.revoke ? 'Onayı geri al' : 'Belgeyi reddet'}
+          text={rejectFor.revoke
+            ? 'Belge reddedilmiş sayılır. Bu belgeye bağlı araçların ya da işletmenin satışı durur, mevcut kiralamalar sürer.'
+            : undefined}
+          confirmLabel={rejectFor.revoke ? 'Onayı geri al' : 'Reddi gönder'}
+          busy={busy === rejectFor.doc.id}
+          min={1}
+          onClose={() => setRejectFor(null)}
+          onConfirm={reason => void handleReject(rejectFor, reason)}
+        />
+      )}
+      {preview && <DocumentPreviewDialog title={preview.title} fileName={preview.fileName} load={preview.load} onClose={() => setPreview(null)} />}
     </div>
   );
 }

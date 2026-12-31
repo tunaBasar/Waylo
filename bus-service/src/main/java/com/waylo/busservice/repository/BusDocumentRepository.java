@@ -23,4 +23,6 @@ public interface BusDocumentRepository extends JpaRepository<BusDocument, UUID> 
     List<BusDocument> findByStatusOrderByCreatedAt(DocumentStatus status);
 
     List<BusDocument> findAllByOrderByCreatedAtDesc();
+
+    List<BusDocument> findByTypeAndDocumentNumber(com.waylo.busservice.domain.DocumentType type, String documentNumber);
 }

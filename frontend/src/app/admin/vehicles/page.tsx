@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { DataTable, EmptyState, LoadingRows, PageHeader, StatCard, StatusChip } from '@/components/panel';
+import { DataTable, EmptyState, Field, LoadingRows, PageHeader, StatCard, StatusChip, Toolbar, inputClass } from '@/components/panel';
+import { matchesQuery } from '@/lib/admin-review';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { CATEGORY_LABEL, TRANSMISSION_LABEL, FUEL_LABEL, adminSellability, adminSellabilityCounts, SELLABILITY_UNKNOWN_HINT } from '@/lib/car';
@@ -46,6 +47,7 @@ export default function AdminVehiclesPage() {
   const [vehicles, setVehicles] = useState<AdminVehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -61,6 +63,8 @@ export default function AdminVehiclesPage() {
   if (!isAdmin) return <AdminOnly />;
 
   const counts = adminSellabilityCounts(vehicles);
+  // 5.6: plate (spaces ignored), brand, model or company
+  const shown = vehicles.filter(v => matchesQuery(query, v.plateNumber, v.brand, v.model, v.organizationName));
 
   return (
     <div className="space-y-space-md">
@@ -77,6 +81,12 @@ export default function AdminVehiclesPage() {
         <p className="rounded-lg bg-surface-container px-3 py-2 text-xs text-on-surface-variant">{SELLABILITY_UNKNOWN_HINT}</p>
       )}
 
+      <Toolbar>
+        <Field label="Araç ara" hint="Plaka, marka, model ya da işletme">
+          <input type="search" className={inputClass} value={query} onChange={e => setQuery(e.target.value)} placeholder="Örnek: 34 ABC 123" />
+        </Field>
+      </Toolbar>
+
       {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
 
       {loading ? (
@@ -84,7 +94,7 @@ export default function AdminVehiclesPage() {
       ) : (
         <DataTable<AdminVehicle>
           caption="Araçlar"
-          rows={vehicles}
+          rows={shown}
           rowKey={v => v.id}
           empty={<EmptyState bare icon="directions_car" title="Araç bulunamadı" />}
           columns={[

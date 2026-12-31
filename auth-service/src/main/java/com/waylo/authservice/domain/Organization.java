@@ -71,6 +71,16 @@ public class Organization {
     @Column(name = "submitted_at")
     private Instant submittedAt;
 
+    /** Reason of the last admin decision (return or suspend), shown to the applicant (contract 5.2). */
+    @Column(name = "status_reason", length = 500)
+    private String statusReason;
+
+    @Column(name = "status_changed_by")
+    private UUID statusChangedBy;
+
+    @Column(name = "status_changed_at")
+    private Instant statusChangedAt;
+
     protected Organization() {}
 
     public Organization(String name) {
@@ -104,6 +114,17 @@ public class Organization {
     }
 
     public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
+
+    public String getStatusReason() { return statusReason; }
+    public UUID getStatusChangedBy() { return statusChangedBy; }
+    public Instant getStatusChangedAt() { return statusChangedAt; }
+
+    /** Records an admin decision: the reason (null for an approval), the admin and the time. */
+    public void recordDecision(String reason, UUID adminId, Instant at) {
+        this.statusReason = reason;
+        this.statusChangedBy = adminId;
+        this.statusChangedAt = at;
+    }
 
     public void setName(String name) {
         if (name == null || name.isBlank() || name.length() > 255) {
