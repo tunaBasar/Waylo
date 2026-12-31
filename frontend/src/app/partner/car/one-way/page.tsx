@@ -169,7 +169,7 @@ function OneWayEditor({ route, branches, onChange, onRemove }: {
         </Field>
 
         <Field label="Ücret">
-          <input className={inputClass} type="number" min={0} step={1}
+          <input className={inputClass} type="number" min={0} step="0.01"
             value={route.fee} onChange={e => onChange(route.id, { fee: Number(e.target.value) || 0 })} />
         </Field>
 

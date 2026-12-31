@@ -87,10 +87,10 @@ function RateRow({
             <span className="text-sm text-on-surface font-medium">{item.currency}</span>
           </div>
 
-          {numberField('dailyRate', 'Günlük fiyat', '', '0.01')}
-          {numberField('depositAmount', 'Garanti', '', '0')}
+          {numberField('dailyRate', 'Günlük fiyat', '', '0', '0.01')}
+          {numberField('depositAmount', 'Garanti', '', '0', '0.01')}
           {numberField('kmLimitPerDay', 'Günlük KM sınırı', 'Sınırsız', '0')}
-          {numberField('extraKmFee', 'Ek KM ücreti', 'Boş', '0')}
+          {numberField('extraKmFee', 'Ek KM ücreti', 'Boş', '0', '0.01')}
           {numberField('minDriverAge', 'Min. sürücü yaşı', '', '18')}
           {numberField('minLicenseYears', 'Min. ehliyet yılı', '', '0')}
         </div>
@@ -126,10 +126,10 @@ function RateRow({
           </select>
         </Field>
 
-        {numberField('dailyRate', 'Günlük fiyat', '', '0.01')}
-        {numberField('depositAmount', 'Garanti', '', '0')}
+        {numberField('dailyRate', 'Günlük fiyat', '', '0', '0.01')}
+        {numberField('depositAmount', 'Garanti', '', '0', '0.01')}
         {numberField('kmLimitPerDay', 'Günlük KM sınırı', 'Sınırsız', '0')}
-        {numberField('extraKmFee', 'Ek KM ücreti', 'Boş', '0')}
+        {numberField('extraKmFee', 'Ek KM ücreti', 'Boş', '0', '0.01')}
         {numberField('minDriverAge', 'Min. sürücü yaşı', '', '18')}
         {numberField('minLicenseYears', 'Min. ehliyet yılı', '', '0')}
       </div>
