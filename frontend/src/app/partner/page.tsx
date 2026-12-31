@@ -33,6 +33,8 @@ import { ApiError, api } from '@/lib/api';
 import { HOTEL_INCOMPLETE_MESSAGE, MISSING_LABEL, publicationMissing } from '@/lib/publication-missing';
 import { canViewFinance } from '@/lib/partner-permissions';
 import { labelOf, PUBLICATION_REQUEST_STATUS_LABEL } from '@/lib/panel-labels';
+import { WaitingOnYou, useWaitingOnYou } from '@/components/partner/WaitingOnYou';
+import { organizationStatusText } from '@/lib/waiting-on-you';
 
 /** The media list is per hotel; the cover bands share a limiter so at most 2 requests are in flight. */
 const COVER_LIMIT = 2;
@@ -492,12 +494,14 @@ export default function PartnerOrganizationsPage() {
   const [photosVersion, setPhotosVersion] = useState(0);
 
   const isOwner = membership?.roles.some(r => r.role === 'ORGANIZATION_OWNER') ?? false;
+  const waiting = useWaitingOnYou(membership ?? null, hotels, canViewFinance(membership));
 
   if (loading) return <LoadingRows />;
   if (error) return <EmptyState icon="error" title="Yüklenemedi" description={error} />;
 
   return (
     <div className="space-y-space-lg">
+      <WaitingOnYou items={waiting} />
       <section className="space-y-space-sm">
         <PageHeader
           title="İşletmeler"
@@ -514,7 +518,7 @@ export default function PartnerOrganizationsPage() {
               <Card key={m.membershipId} className={m.organizationId === organizationId ? 'p-4 ring-2 ring-primary' : 'p-4'}>
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-semibold text-on-surface truncate">{m.organizationName}</p>
-                  <StatusPill tone={STATUS_TONE[m.organizationStatus]}>{ORGANIZATION_STATUS_LABEL[m.organizationStatus]}</StatusPill>
+                  <StatusPill tone={STATUS_TONE[m.organizationStatus]}>{organizationStatusText(m.organizationStatus, ORGANIZATION_STATUS_LABEL[m.organizationStatus], m.organizationId === organizationId ? waiting?.length ?? 0 : 0)}</StatusPill>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {m.roles.map((r, i) => (
