@@ -2273,6 +2273,7 @@
   "Sipariş #{slice}": "Order #{slice}",
   "Sipariş bilgisi bulunamadı.": "Order details not found.",
   "Sipariş bulunamadı.": "Order not found.",
+  "Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.": "The order was cancelled, so no payment was taken and your card was not charged.",
   "Sipariş numarası": "Order number",
   "Sipariş oluşturmak için internet bağlantısı gerekir.": "You need an internet connection to place the order.",
   "Sipariş oluşturulurken uygulanır": "Applied when the order is placed",
@@ -2771,6 +2772,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.": "The order was cancelled, so no payment was taken and your card was not charged."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
