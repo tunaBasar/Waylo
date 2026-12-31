@@ -172,6 +172,7 @@ public class TourFileService {
         p.tourId = tourId;
         p.position = (short) count;
         p.contentType = detect(content, false);
+        content = TourPhotoMetadata.strip(content, p.contentType); // an approved photo is public: no GPS or camera data
         p.sizeBytes = content.length;
         p.storageKey = UUID.randomUUID().toString();
         p.reviewStatus = TourPhoto.Review.PENDING;
