@@ -46,13 +46,13 @@ export function FeaturedCity({ city, onPress }: { city: CityCard; onPress: () =>
   const { t } = useT();
   const s = useStyles(makeStyles);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t("Öne çıkan: {title}, gecelik {price}'den. Tatil planla.", { title: city.title, price: city.price })} onPress={onPress} scale style={s.featured}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t("Öne çıkan: {title}, gecelik {price}'den. Tatil planla.", { title: t(city.title), price: city.price })} onPress={onPress} scale style={s.featured}>
       {city.cover ? <Image source={{ uri: city.cover }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors accessible={false} /> : null}
       <View pointerEvents="none" style={[s.featuredScrim, { backgroundColor: color.photoScrim }]} />
       <PhotoCredit credit={city.cover ? city.credit : null} style={s.featuredCredit} />
       <View style={s.featuredBody}>
         <View style={s.tag}><Text style={s.tagText}>{t('Öne çıkan')}</Text></View>
-        <Text numberOfLines={1} style={[type.headlineLg, s.onPhoto]}>{city.title}</Text>
+        <Text numberOfLines={1} style={[type.headlineLg, s.onPhoto]}>{t(city.title)}</Text>
         <Text numberOfLines={1} style={[type.bodyLg, s.onPhoto]}>
           {tNode(t, "Gecelik {price}'den", 'price', <Text style={{ fontFamily: type.titleMd.fontFamily }}>{city.price}</Text>)}
         </Text>

@@ -1,7 +1,7 @@
 /** Pure picks for the D103 home (PHOTO-LED-DESIGN-CONTRACT 2.1) from the popular city cards. */
 
 import { trT, type TFn } from '@/i18n/i18n';
-export type CityCard = { value: string; title: string; cover: string | null; credit: string | null; price: string; total: number | null };
+export type CityCard = { value: string; title: string; cover: string | null; credit: string | null; price: string; total: number | null; amount?: number; currency?: string };
 
 /** "Öne çıkan": the city with the most bookable hotels (discover total); ties keep list order. Null when no city has any. */
 export function pickFeatured<T extends Pick<CityCard, 'total'>>(cards: T[]): T | null {

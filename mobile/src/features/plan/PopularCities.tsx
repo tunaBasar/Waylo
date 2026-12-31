@@ -30,13 +30,14 @@ function load(): Promise<CityCard[]> {
     try {
       const r = await discoverHotels({ city: c.value, adults: 2, page: 0, size: 1, sort: 'price', from: w.from, days: w.days });
       const h = r.items[0];
-      return h ? { ...c, cover: hotelCoverUrl(API_URL, h), credit: h.coverCredit ?? null, price: money(h.fromPrice.amount, h.fromPrice.currency), total: r.total } : null;
+      return h ? { ...c, cover: hotelCoverUrl(API_URL, h), credit: h.coverCredit ?? null, price: money(h.fromPrice.amount, h.fromPrice.currency), amount: h.fromPrice.amount, currency: h.fromPrice.currency, total: r.total } : null;
     } catch { return null; }
   })).then((a) => a.filter((x): x is CityCard => x !== null));
 }
 
 /** The popular city cards (cheapest bookable hotel per city, its cover and the bookable hotel count). Empty until loaded. */
 export function usePopularCities(): CityCard[] {
+  const { locale } = useT();
   const [cards, setCards] = useState<CityCard[]>([]);
   useEffect(() => {
     let alive = true;
@@ -44,7 +45,8 @@ export function usePopularCities(): CityCard[] {
     cache.then((c) => { if (alive) setCards(c); });
     return () => { alive = false; };
   }, []);
-  return cards;
+  // the price follows the language ("₺2,050.00" in English), the cache keeps the raw amount
+  return cards.map((c) => (c.amount != null && c.currency ? { ...c, price: money(c.amount, c.currency, locale) } : c));
 }
 
 /** "Popüler tatil şehirleri": horizontal photo cards with the cheapest nightly price; hidden when nothing loads. */
