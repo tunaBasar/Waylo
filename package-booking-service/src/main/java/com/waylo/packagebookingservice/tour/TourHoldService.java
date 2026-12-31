@@ -235,12 +235,16 @@ public class TourHoldService {
         return TourService.JSON.readValue(json, new TypeReference<List<Map<String, Object>>>() { });
     }
 
-    /** [{name, type: ADULT|CHILD}] for the mail and the order page; no identity, birth date or phone. */
+    /**
+     * [{name, type: ADULT|CHILD, birthDate}] on the order item: the buyer's order page shows the birth date; the mails read
+     * the name only (OrderServiceImpl.mailPassengers). Never the identity number or a phone.
+     */
     static String mailPassengersJson(List<Map<String, Object>> list) {
         ArrayNode out = TourService.JSON.createArrayNode();
         for (Map<String, Object> p : list) {
-            out.addObject().put("name", String.valueOf(p.get("name")))
+            ObjectNode o = out.addObject().put("name", String.valueOf(p.get("name")))
                     .put("type", Boolean.TRUE.equals(p.get("child")) ? "CHILD" : "ADULT");
+            if (p.get("birthDate") != null) o.put("birthDate", String.valueOf(p.get("birthDate")));
         }
         return TourService.JSON.writeValueAsString(out);
     }
