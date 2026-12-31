@@ -174,7 +174,7 @@ export default function BranchesPage() {
       {items.length === 0 ? (
         !showForm && !editing && (
           <EmptyState icon="location_on" title="Henüz şube yok"
-            description="Araç alıp-basabilmek için önce bir şube tanımlayın."
+            description="Araç ekleyebilmek için önce bir şube tanımlayın."
             action={<Button icon="add" onClick={() => setShowForm(true)}>Şube ekle</Button>} />
         )
       ) : (
