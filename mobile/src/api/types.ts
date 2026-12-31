@@ -360,7 +360,8 @@ export interface PaymentIntent {
 export type CartVertical = 'HOTEL' | 'CAR' | 'FLIGHT' | 'BUS' | 'TOUR';
 
 /** Display-only trip tag of a flight cart item (never sent to the server). departureDate is the departure's local day, YYYY-MM-DD. */
-export interface CartTrip { flightNumber: string; departureDate: string; cabin?: string; /** Passengers of the booking; old items lack it (= 1). */ passengers?: number }
+export interface CartTrip { flightNumber: string; departureDate: string; cabin?: string; /** Passengers of the booking; old items lack it (= 1). */ passengers?: number;
+  /** Mixed party: the cart builds "2 adults, 1 child" when shown, in the reader's language. */ party?: { adults: number; children: number; infants: number } }
 
 /** Request fields of POST /api/orders/package items, flat. The server re-prices everything. */
 export interface CartItem {

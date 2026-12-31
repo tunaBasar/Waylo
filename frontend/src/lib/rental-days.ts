@@ -31,5 +31,5 @@ export function extraDayNote(pickupAt: Date, returnAt: Date, t: TFn = trT): stri
   const date = t('Ocak') === 'Ocak' ? `${p2(latest.getDate())}.${p2(latest.getMonth() + 1)}`
     : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(latest);
   const time = `${p2(latest.getHours())}:${p2(latest.getMinutes())}`;
-  return t('{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.', { count: days, date, time, days: days - 1 });
+  return `${t('{count} gün ücretlenir.', { count: days })} ${t('{date} saat {time} veya öncesinde bırakırsanız {count} gün ödersiniz.', { date, time, count: days - 1 })}`;
 }

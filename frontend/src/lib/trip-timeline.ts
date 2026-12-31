@@ -135,7 +135,7 @@ const busRoute = (label: string): string | null => {
 interface Placed { date: string | null; sortTime: string; row: TimelineRow }
 
 function rowsOf(i: TripItem, opts: TimelineOptions, t: TFn): Placed[] {
-  const view = cartItemDisplay(i);
+  const view = cartItemDisplay(i, t);
   const base = { itemId: i.id, defaultTime: false };
   if (i.vertical === 'HOTEL') {
     const stay = i.stay ?? (() => { const m = /(\d{4}-\d{2}-\d{2})\s*-\s*(\d{4}-\d{2}-\d{2})/.exec(i.label); return m ? { checkIn: m[1], checkOut: m[2] } : null; })();

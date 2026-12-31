@@ -1490,7 +1490,10 @@
   "Plan bilgileri geçersiz: gün seçimi, tarih aralığı, kaç gün ileri ve durak saatlerini kontrol edin.": "The plan details are not valid: check the chosen days, the date range, how many days ahead and the stop times.",
   "Plan bilgileri geçersiz. Kod, günler, saat, süre ve tarihleri kontrol edin.": "The plan details are not valid. Check the code, days, time, duration and dates.",
   "Planınızda {join} var: {p} koltuk seçin.{eder}": "Your plan has {join}: choose {p} seats.{eder}",
-  "Planınızda {needed} kişi için koltuk gerekiyor, bu seferde {chosen} koltuk seçtiniz.": "Your plan needs seats for {needed} people, you chose {chosen} seats on this trip.",
+  "Planınızda {needed} kişi için koltuk gerekiyor, bu seferde {chosen} koltuk seçtiniz.": {
+    "one": "Your plan needs seats for {needed} person, you chose {chosen} seats on this trip.",
+    "other": "Your plan needs seats for {needed} people, you chose {chosen} seats on this trip."
+  },
   "planlanmadı": "not planned",
   "Platform": "Platform",
   "Platform yöneticisi hesabı ile satın alma yapılamaz, müşteri hesabı kullanın.": "Purchases cannot be made with a platform administrator account, use a customer account.",
@@ -2239,10 +2242,6 @@
     "one": "{count} day · Deposit {amount} · Age {age}+, licence held {years} years",
     "other": "{count} days · Deposit {amount} · Age {age}+, licence held {years} years"
   },
-  "{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.": {
-    "one": "{count} day is charged. If you return by {time} on {date}, you pay for {days} days.",
-    "other": "{count} days are charged. If you return by {time} on {date}, you pay for {days} days."
-  },
   "{count} km/gün": "{count} km/day",
   "{count} yıl": {
     "one": "{count} year",
@@ -2837,7 +2836,10 @@
   "Fotoğraf {n}": "Photo {n}",
   "Fotoğraflar": "Photos",
   "Geçerli bir telefon numarası ve e-posta adresi yazın.": "Enter a valid phone number and email address.",
-  "Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until {days} days before departure. No refund after that.",
+  "Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.": {
+    "one": "Free cancellation until {days} day before departure. No refund after that.",
+    "other": "Free cancellation until {days} days before departure. No refund after that."
+  },
   "Kalkış tarihi": "Departure date",
   "Kalkış tarihi bulunamadı.": "Departure date not found.",
   "Kalkış şehri": "Departure city",
@@ -2879,8 +2881,14 @@
   "{age} yaşa kadar çocuk {price}": "Child up to {age} years {price}",
   "{city} kalkışlı yayında tur yok.": "No tour from {city} is on sale.",
   "{city} kalkışlı, {duration}": "From {city}, {duration}",
-  "{days} gün": "{days} days",
-  "{days} gün, {nights} gece": "{days} days, {nights} nights",
+  "{days} gün": {
+    "one": "{days} day",
+    "other": "{days} days"
+  },
+  "{days} gün, {nights} gece": {
+    "one": "{days} day, {nights} nights",
+    "other": "{days} days, {nights} nights"
+  },
   "{n} boş yer": "{n} free places",
   "{n} yaş ve üzeri": "{n} years and older",
   "{n}. gün: {title}": "Day {n}: {title}",
@@ -2890,7 +2898,10 @@
   "Şu anda satışta kalkış tarihi yok.": "No departure date is on sale at the moment.",
   "Şu anda satışta kalkış yok": "No departure on sale at the moment",
   "Şu anda yayında tur yok.": "No tour is on sale at the moment.",
-  "Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of the day {days} days before departure. No refund after that.",
+  "Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": {
+    "one": "Free cancellation until the end of the day {days} day before departure. No refund after that.",
+    "other": "Free cancellation until the end of the day {days} days before departure. No refund after that."
+  },
   "Katılımcıların adı, kimlik veya pasaport numarası, doğum tarihi ve 18 yaşından küçükler için veli bilgisi tur için toplanır ve turu düzenleyen acenteye iletilir.": "The travellers' names, identity or passport numbers, dates of birth and, for anyone under 18, the details of a parent or guardian are collected for the tour and passed to the agency that organises it.",
   "Kimlik numarasını kontrol edin.": "Check the identity number.",
   "Tarihi veya katılımcıları değiştir": "Change the date or the travellers",
@@ -2912,7 +2923,10 @@
   "Dönüş: {time}": "Return: {time}",
   "Düzenleyen acente: {agency}": "Organising agency: {agency}",
   "Düzenleyen acente: {agency}, TÜRSAB belge no {tursabNumber}": "Organising agency: {agency}, TÜRSAB licence no. {tursabNumber}",
-  "Hareketten {freeCancelDays} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation up to {freeCancelDays} days before departure. No refund after that.",
+  "Hareketten {freeCancelDays} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.": {
+    "one": "Free cancellation up to {freeCancelDays} day before departure. No refund after that.",
+    "other": "Free cancellation up to {freeCancelDays} days before departure. No refund after that."
+  },
   "Kalkış: {time}": "Departure: {time}",
   "Katılımcılar: {people}": "Participants: {people}",
   "Satışa kapalı": "Closed for sale",
@@ -2994,8 +3008,14 @@
   "Kişi başı pay": "Share per person",
   "Konaklama vergisi": "Accommodation tax",
   "Kullanım: {redeemedAt}": "Used: {redeemedAt}",
-  "Online check-in kalkıştan {hours} saat önce açılır": "Online check-in opens {hours} hours before departure",
-  "Online check-in kalkıştan {hours} saat önce kapanır": "Online check-in closes {hours} hours before departure",
+  "Online check-in kalkıştan {hours} saat önce açılır": {
+    "one": "Online check-in opens {hours} hour before departure",
+    "other": "Online check-in opens {hours} hours before departure"
+  },
+  "Online check-in kalkıştan {hours} saat önce kapanır": {
+    "one": "Online check-in closes {hours} hour before departure",
+    "other": "Online check-in closes {hours} hours before departure"
+  },
   "Paylaşılan": "Shared",
   "Payımı öde": "Pay my share",
   "Teslim": "Return",
@@ -3095,5 +3115,13 @@
   "{who}: kişi başı {amount}": "{who}: {amount} each",
   "{who}: {amount}": "{who}: {amount}",
   "{who}: kucakta ücretsiz": "{who}: on a lap, free",
-  "Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.": "The order was cancelled, so no payment was taken and your card was not charged."
+  "Sipariş iptal edildiği için ödeme alınmadı, kartınızdan para çekilmedi.": "The order was cancelled, so no payment was taken and your card was not charged.",
+  "{count} gün ücretlenir.": {
+    "one": "{count} day is charged.",
+    "other": "{count} days are charged."
+  },
+  "{date} saat {time} veya öncesinde bırakırsanız {count} gün ödersiniz.": {
+    "one": "If you return by {time} on {date}, you pay for {count} day.",
+    "other": "If you return by {time} on {date}, you pay for {count} days."
+  }
 }

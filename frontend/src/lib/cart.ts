@@ -17,7 +17,9 @@ export interface CartItem {
   /** bus item restored from storage without identity numbers: the cart asks for them again (memory only) */
   identityPending?: boolean;
   /** flight items: display-only trip identity for the planner ("Sepette"), never part of `request`, never sent */
-  trip?: { flightNumber: string; departureDate: string; cabin?: string; /** passenger count, missing in old items = 1 */ passengers?: number };
+  trip?: { flightNumber: string; departureDate: string; cabin?: string; /** passenger count, missing in old items = 1 */ passengers?: number;
+    /** mixed party (web flight offer): the cart builds "2 adults, 1 child" when shown, in the reader's language */
+    party?: { adults: number; children: number; infants: number } };
   /** flight and bus items: leg times (Istanbul local 'YYYY-MM-DDTHH:mm') and ends for the trip plan; display only, never sent, missing in old items */
   when?: { departAt: string; arriveAt?: string | null; from: string; to: string };
   /** flight items: Duffel seats chosen with their prices (SEAT-MAP-CONTRACT 6.4, display only; the request carries `seats`, the hold total is the truth) */

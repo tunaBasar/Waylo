@@ -157,10 +157,6 @@
     "one": "in {count} day",
     "other": "in {count} days"
   },
-  "{count} gün ücretlenir. {date} saat {time} veya öncesinde bırakırsanız {days} gün ödersiniz.": {
-    "one": "{count} day is charged. If you return by {time} on {date}, you pay for {days} days.",
-    "other": "{count} days are charged. If you return by {time} on {date}, you pay for {days} days."
-  },
   "{count} kalem": {
     "one": "{count} item",
     "other": "{count} items"
@@ -333,7 +329,10 @@
   "{day}, en düşük {price}": "{day}, lowest {price}",
   "{day}, en düşük {price}, hizmet bedeli dahil": "{day}, lowest {price}, service fee included",
   "{day}.{month}.{year}": "{day}/{month}/{year}",
-  "{days} gün": "{days} days",
+  "{days} gün": {
+    "one": "{days} day",
+    "other": "{days} days"
+  },
   "{days} gün {hours} saat": "{days} d {hours} h",
   "{days} gün sonra": {
     "one": "in {days} day",
@@ -343,7 +342,10 @@
     "one": "{days} day is charged. If you return the car on or before {when}, you pay for {days2} days.",
     "other": "{days} days are charged. If you return the car on or before {when}, you pay for {days2} days."
   },
-  "{days} gün, {nights} gece": "{days} days, {nights} nights",
+  "{days} gün, {nights} gece": {
+    "one": "{days} day, {nights} nights",
+    "other": "{days} days, {nights} nights"
+  },
   "{deadline} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {deadline}",
   "{description}: {count} x {price} (KDV %{rate} dahil) = {amount}": "{description}: {count} x {price} (incl. {rate}% VAT) = {amount}",
   "{displayName} arkadaşlıktan çıkar": "Remove {displayName} from friends",
@@ -1412,8 +1414,14 @@
   "Haklarınız": "Your rights",
   "Hamam": "Turkish bath",
   "Hangi bilgiler alınır": "What details are collected",
-  "Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until {days} days before departure. No refund after that.",
-  "Hareketten {freeCancelDays} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation up to {freeCancelDays} days before departure. No refund after that.",
+  "Hareketten {days} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.": {
+    "one": "Free cancellation until {days} day before departure. No refund after that.",
+    "other": "Free cancellation until {days} days before departure. No refund after that."
+  },
+  "Hareketten {freeCancelDays} gün öncesine kadar ücretsiz iptal. Sonrasında iade yapılmaz.": {
+    "one": "Free cancellation up to {freeCancelDays} day before departure. No refund after that.",
+    "other": "Free cancellation up to {freeCancelDays} days before departure. No refund after that."
+  },
   "Harika": "Excellent",
   "Harita": "Map",
   "Haritada açın": "Open in the map",
@@ -1634,7 +1642,10 @@
     "one": "Free cancellation up to {count} hour before departure",
     "other": "Free cancellation up to {count} hours before departure"
   },
-  "Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of the day {days} days before departure. No refund after that.",
+  "Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": {
+    "one": "Free cancellation until the end of the day {days} day before departure. No refund after that.",
+    "other": "Free cancellation until the end of the day {days} days before departure. No refund after that."
+  },
   "Kalkıştan {hours} saat öncesine kadar tam iade. {OPEN_TICKET_SENTENCE}": "Full refund up to {hours} hours before departure. {OPEN_TICKET_SENTENCE}",
   "Kalkıştan 12 saat öncesine kadar iptal ederseniz ödediğiniz tutarın tamamı iade edilir. Sonrasında kalkışa kadar iptal ederseniz para iadesi olmaz, ödediğiniz tutar kadar 6 ay geçerli bir açık bilet kuponu alırsınız. Kalkıştan sonra iptal edilemez. Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.": "If you cancel up to 12 hours before departure, the full amount you paid is refunded. If you cancel after that, until departure, there is no cash refund and you get an open ticket coupon for the amount you paid, valid for 6 months. It cannot be cancelled after departure. Passenger transport has no 14-day right of withdrawal.",
   "Kamera": "Camera",
@@ -1918,8 +1929,14 @@
   "Onayınız şu anda doğrulanamadı, ödeme alınmadı. Lütfen tekrar deneyin.": "Your acceptance could not be checked right now. No payment was taken. Please try again.",
   "Onaylanan ehliyet bu aracın koşullarını karşılamadığı için araç Waylo tarafından ücretsiz iptal edildi. Tutarın tamamı iade edilir.": "Waylo cancelled the car free of charge because the approved driving licence does not meet this car's conditions. The full amount is refunded.",
   "Onaylandı": "Approved",
-  "Online check-in kalkıştan {hours} saat önce açılır": "Online check-in opens {hours} hours before departure",
-  "Online check-in kalkıştan {hours} saat önce kapanır": "Online check-in closes {hours} hours before departure",
+  "Online check-in kalkıştan {hours} saat önce açılır": {
+    "one": "Online check-in opens {hours} hour before departure",
+    "other": "Online check-in opens {hours} hours before departure"
+  },
+  "Online check-in kalkıştan {hours} saat önce kapanır": {
+    "one": "Online check-in closes {hours} hour before departure",
+    "other": "Online check-in closes {hours} hours before departure"
+  },
   "Online check-in kalkıştan 1 saat önce kapanır": "Online check-in closes 1 hour before departure",
   "Online check-in kalkıştan 24 saat önce açılır": "Online check-in opens 24 hours before departure",
   "Operasyon ekibimiz talebinizi inceliyor. Teklif hazır olduğunda e-posta ile haber vereceğiz.": "Our operations team is reviewing your request. We will email you when the offer is ready.",
@@ -2222,7 +2239,10 @@
   "Sepet": "Cart",
   "Sepet satın alınamadı": "The cart could not be bought",
   "Sepet, {cartCount} ürün": "Cart, {cartCount} items",
-  "Sepet, {items} ürün": "Cart, {items} items",
+  "Sepet, {items} ürün": {
+    "one": "Cart, {items} item",
+    "other": "Cart, {items} items"
+  },
   "Sepete ekle": "Add to cart",
   "Sepete ekle ve dönüşü seç": "Add to cart and choose the return",
   "Sepete git": "Go to cart",
@@ -2772,5 +2792,14 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "{count} gün ücretlenir.": {
+    "one": "{count} day is charged.",
+    "other": "{count} days are charged."
+  },
+  "{date} saat {time} veya öncesinde bırakırsanız {count} gün ödersiniz.": {
+    "one": "If you return by {time} on {date}, you pay for {count} day.",
+    "other": "If you return by {time} on {date}, you pay for {count} days."
+  },
+  "{model} veya benzeri": "{model} or similar"
 }

@@ -29,11 +29,19 @@ export const trDateTime = (iso: string): string => {
 export const humanizeIso = (text: string): string =>
   text.replace(ISO_DT, (_m, y, mo, d, h, mi) => `${d}.${mo}.${y} ${h}:${mi}`).replace(ISO_D, (_m, y, mo, d) => `${d}.${mo}.${y}`);
 
-/** Car model as shown everywhere: adds "veya benzeri" only when the name does not already say "benzeri". */
-export const carModelText = (model: string): string => {
+/**
+ * Car model as shown everywhere: adds "veya benzeri" only when the name does not already say "benzeri".
+ * With a translator the Turkish suffix goes and the bare model goes into the translated sentence (web twin carModelText).
+ */
+export const carModelText = (model: string, t?: TFn): string => {
   const m = model.trim();
-  return /\bbenzeri\s*$/i.test(m) ? m : `${m} veya benzeri`;
+  if (!t) return /\bbenzeri\s*$/i.test(m) ? m : `${m} veya benzeri`;
+  return t('{model} veya benzeri', { model: m.replace(/\s+(?:veya|ve) benzeri\s*$/i, '') });
 };
+
+/** Dates of a stored Turkish line in the reader's form: English 30/12/2026 (I18N-GLOSSARY). */
+const shownDates = (text: string, t: TFn): string =>
+  (t('Ocak') === 'Ocak' ? text : text.replace(/\b(\d{2})\.(\d{2})\.(\d{4})\b/g, '$1/$2/$3'));
 
 /** "30.12.2026 - 01.01.2027 · 2 gece". */
 export const stayDetail = (checkIn: string, checkOut: string, t: TFn = trT): string => {
@@ -62,8 +70,29 @@ export const feeLineLabel = (perPassenger: number, legs: number, t: TFn = trT, l
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
 /** Title and second line of a cart item. New items carry `detail`; old ones are rebuilt from label and request. */
-export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detail?: string; stay?: { checkIn: string; checkOut: string } }, t: TFn = trT): { title: string; detail: string | null } {
-  if (i.detail) return { title: i.label, detail: i.detail };
+export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'> & { detail?: string; stay?: { checkIn: string; checkOut: string };
+  when?: CartItem['when']; trip?: CartItem['trip']; place?: string }, t: TFn = trT): { title: string; detail: string | null } {
+  // Built when shown from the item's data, so a stored item follows the language; old items keep their stored text.
+  const p0 = str(i.request.pickupAt);
+  const r0 = str(i.request.returnAt);
+  if (i.vertical === 'HOTEL' && i.stay) return { title: i.label, detail: shownDates(stayDetail(i.stay.checkIn, i.stay.checkOut, t), t) };
+  if (i.vertical === 'FLIGHT' && i.when && i.trip?.flightNumber) {
+    const party = i.trip.party;
+    const who = party
+      ? [t('{count} yetişkin', { count: party.adults }), party.children > 0 ? t('{count} çocuk', { count: party.children }) : null, party.infants > 0 ? t('{count} bebek', { count: party.infants }) : null].filter(Boolean).join(', ')
+      : (i.trip.passengers ?? 1) > 1 ? t('{count} yolcu', { count: i.trip.passengers ?? 1 }) : '';
+    return { title: `${i.trip.flightNumber} ${i.when.from} → ${i.when.to}${who ? `, ${who}` : ''}`, detail: shownDates(tripDetail(i.when.departAt, i.when.arriveAt), t) };
+  }
+  if (i.vertical === 'CAR' && p0 && r0 && i.detail) {
+    const branch = i.place ?? (i.detail.split(', ').slice(1).join(', ') || null);
+    const tr = t('Ocak') === 'Ocak';
+    return { title: tr ? i.label.split(', ')[0] : carModelText(i.label.split(', ')[0], t), detail: shownDates(rentalDetail(p0, r0, branch), t) };
+  }
+  if (i.vertical === 'BUS' && i.when && i.detail) {
+    const seats = /· koltuk (.+)$/.exec(i.detail)?.[1];
+    return { title: i.label, detail: shownDates(`${tripDetail(i.when.departAt, i.when.arriveAt)}${seats ? ` · ${t('koltuk {seats}', { seats })}` : ''}`, t) };
+  }
+  if (i.detail) return { title: i.label, detail: shownDates(i.detail, t) };
   if (i.vertical === 'HOTEL') {
     const m = /^(.*?)\s*·\s*(\d{4}-\d{2}-\d{2}) - (\d{4}-\d{2}-\d{2})$/.exec(i.label);
     if (m) return { title: m[1].split(' · ')[0], detail: stayDetail(m[2], m[3], t) };
@@ -73,7 +102,7 @@ export function cartItemView(i: Pick<CartItem, 'vertical' | 'label' | 'request'>
     const r = str(i.request.returnAt);
     if (p && r) {
       const parts = i.label.replace(/,\s*\d{4}-\d{2}-\d{2}T[\d:]+$/, '').split(', ');
-      return { title: carModelText(parts[0]), detail: rentalDetail(p, r, parts[1] ?? null) };
+      return { title: carModelText(parts[0], t), detail: shownDates(rentalDetail(p, r, parts[1] ?? null), t) };
     }
   }
   return { title: humanizeIso(i.label), detail: null };

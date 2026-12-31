@@ -319,7 +319,8 @@ export default function FlightOfferScreen() {
   /** Adds this offer to the cart; `withRound` marks the outbound leg and goes back to the return list. */
   const addFlight = (o: FlightOffer, withRound: boolean) => {
     if (!user) { keepDraft(); setReturnTo(`/flight/${id}?${partyQs}`); router.navigate('/(auth)/login'); return; }
-    const trip = tripOf(o, total);
+    const trip0 = tripOf(o, total);
+    const trip = trip0 && mixed ? { ...trip0, party: { adults: party.adults, children: party.childAges.length, infants: party.infantAges.length } } : trip0;
     const ok = cart.add({
       vertical: 'FLIGHT', label: cartLabel(o), detail: tripDetail(localIso(o.departureTime), localIso(o.arrivalTime)),
       when: { departAt: localIso(o.departureTime), arriveAt: localIso(o.arrivalTime), from: o.departureAirport, to: o.arrivalAirport }, amount: offerGroupTotal(o, adults, party.childAges.length) + (isDuffelOffer(o) ? extrasTotal : 0), currency: o.currency,
