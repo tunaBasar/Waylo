@@ -6,9 +6,11 @@ import { CODE_RESEND_TOO_SOON, resetHref } from '@/features/auth/code';
 import { Button, ErrorBanner, Field } from '@/components/ui';
 import { AuthShell, Hint } from '@/features/account/AccountUi';
 import { DONE_KEY, submitOnDone } from '@/features/auth/keyboard';
+import { useT } from '@/i18n/LanguageContext';
 
 export default function Forgot() {
   const { forgotPassword } = useAuth();
+  const { t } = useT();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,20 +24,20 @@ export default function Forgot() {
     catch (e) {
       // A code sent less than 60 s ago is still valid: open the code screen anyway.
       if (!(e instanceof ApiError && e.code === CODE_RESEND_TOO_SOON)) {
-        setError(e instanceof Error ? e.message : 'İstek gönderilemedi'); setBusy(false); return;
+        setError(e instanceof Error ? e.message : t('İstek gönderilemedi')); setBusy(false); return;
       }
     }
     setBusy(false); setDone(true);
     router.push(resetHref(to) as never);
   }
   return (
-      <AuthShell title="Şifremi unuttum">
+      <AuthShell title={t('Şifremi unuttum')}>
       <ErrorBanner message={error} />
-      {done ? <Hint>Hesap varsa şifre sıfırlama kodu e-postanıza gönderildi.</Hint> : (
+      {done ? <Hint>{t('Hesap varsa şifre sıfırlama kodu e-postanıza gönderildi.')}</Hint> : (
         <>
-          <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address"
+          <Field label={t('E-posta')} value={email} onChangeText={setEmail} keyboardType="email-address"
             returnKeyType={DONE_KEY} onSubmitEditing={submitOnDone(!busy && !!email, submit)} />
-          <Button title={busy ? 'Gönderiliyor...' : 'Kod gönder'} onPress={submit} disabled={busy || !email} />
+          <Button title={busy ? t('Gönderiliyor...') : t('Kod gönder')} onPress={submit} disabled={busy || !email} />
         </>
       )}
       </AuthShell>

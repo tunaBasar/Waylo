@@ -4,19 +4,21 @@ import { Pressable } from '@/components/Tap';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 type Props<T> = { items: T[]; text: (e: T) => string; label: (e: T) => string; onPick: (e: T) => void; onClear: () => void };
 
 /** "Son aramalar" chips under a search form. Renders nothing when the list is empty. */
 export function RecentSearches<T>({ items, text, label, onPick, onClear }: Props<T>) {
   const s = useStyles(makeStyles);
+  const { t } = useT();
   if (items.length === 0) return null;
   return (
     <View style={s.wrap}>
       <View style={s.head}>
-        <Text {...subHeading} style={s.title}>Son aramalar</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Son aramaları temizle" onPress={onClear} style={s.clear}>
-          <Text style={s.clearText}>Temizle</Text>
+        <Text {...subHeading} style={s.title}>{t('Son aramalar')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Son aramaları temizle')} onPress={onClear} style={s.clear}>
+          <Text style={s.clearText}>{t('Temizle')}</Text>
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.chips}>

@@ -2,6 +2,8 @@
 import type { FlightOffer, TripOffer } from '@/api';
 import { offerGroupTotal } from '@/features/flights/passengers';
 import { travelMinutes } from '@/features/travelTime';
+import { translate } from '@/i18n/i18n';
+import { trText, type TFn } from '@/i18n/tr';
 
 export type SortKey = 'price' | 'early' | 'late' | 'short';
 export type Slot = 'morning' | 'noon' | 'evening' | 'night';
@@ -17,17 +19,17 @@ export interface ResultFilters {
 export const DEFAULT_FILTERS: ResultFilters = { sort: 'price', companies: [], slots: [], cabin: null };
 
 export const SORT_OPTIONS: { key: SortKey; label: string }[] = [
-  { key: 'price', label: 'En ucuz' },
-  { key: 'early', label: 'En erken kalkış' },
-  { key: 'late', label: 'En geç kalkış' },
-  { key: 'short', label: 'En kısa süre' },
+  { key: 'price', label: translate(null, 'tr', 'En ucuz') },
+  { key: 'early', label: translate(null, 'tr', 'En erken kalkış') },
+  { key: 'late', label: translate(null, 'tr', 'En geç kalkış') },
+  { key: 'short', label: translate(null, 'tr', 'En kısa süre') },
 ];
 
 export const SLOT_OPTIONS: { key: Slot; name: string; range: string }[] = [
-  { key: 'morning', name: 'Sabah', range: '06:00-11:59' },
-  { key: 'noon', name: 'Öğle', range: '12:00-17:59' },
-  { key: 'evening', name: 'Akşam', range: '18:00-23:59' },
-  { key: 'night', name: 'Gece', range: '00:00-05:59' },
+  { key: 'morning', name: translate(null, 'tr', 'Sabah'), range: '06:00-11:59' },
+  { key: 'noon', name: translate(null, 'tr', 'Öğle'), range: '12:00-17:59' },
+  { key: 'evening', name: translate(null, 'tr', 'Akşam'), range: '18:00-23:59' },
+  { key: 'night', name: translate(null, 'tr', 'Gece'), range: '00:00-05:59' },
 ];
 
 /** The common shape both result lists are reduced to. */
@@ -100,7 +102,7 @@ export function companyCounts<T>(items: T[], row: (t: T) => ResultRow): { name: 
   return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
 }
 
-export const cabinLabel = (c: string): string => (c === 'ECONOMY' ? 'Ekonomi' : c === 'BUSINESS' ? 'Business' : c === 'PREMIUM_ECONOMY' ? 'Premium Ekonomi' : c === 'FIRST' ? 'First' : c);
+export const cabinLabel = (c: string, t: TFn = trText): string => (c === 'ECONOMY' ? t('Ekonomi') : c === 'BUSINESS' ? t('Business') : c === 'PREMIUM_ECONOMY' ? t('Premium Ekonomi') : c === 'FIRST' ? t('First') : c);
 
 /** Cabins to offer as a filter: only when the day has two or more different cabins (Ekonomi first). */
 export function cabinOptions<T>(items: T[], row: (t: T) => ResultRow): string[] {
@@ -125,17 +127,19 @@ export function applyFilters<T>(items: T[], row: (t: T) => ResultRow, f: ResultF
 
 export const activeFilterCount = (f: ResultFilters): number => f.companies.length + f.slots.length + (f.cabin ? 1 : 0);
 
-export const NO_MATCH_TEXT = 'Bu filtrelerle sonuç yok.';
+export const NO_MATCH_TEXT = translate(null, 'tr', 'Bu filtrelerle sonuç yok.');
 
 /** "7 uçuştan 3 tanesi gösteriliyor" / "5 seferden 2 tanesi gösteriliyor"; NO_MATCH_TEXT when none is left. */
-export function summaryText(kind: ResultKind, total: number, shown: number): string {
-  if (total > 0 && shown === 0) return NO_MATCH_TEXT;
-  return `${total} ${kind === 'flight' ? 'uçuştan' : kind === 'car' ? 'araçtan' : kind === 'hotel' ? 'otelden' : 'seferden'} ${shown} tanesi gösteriliyor`;
+export function summaryText(kind: ResultKind, total: number, shown: number, t: TFn = trText): string {
+  if (total > 0 && shown === 0) return t(NO_MATCH_TEXT);
+  const v = { count: total, shown };
+  return kind === 'flight' ? t('{count} uçuştan {shown} tanesi gösteriliyor', v) : kind === 'car' ? t('{count} araçtan {shown} tanesi gösteriliyor', v)
+    : kind === 'hotel' ? t('{count} otelden {shown} tanesi gösteriliyor', v) : t('{count} seferden {shown} tanesi gösteriliyor', v);
 }
 
 export const companyChipLabel = (name: string, count: number): string => `${name} (${count})`;
-export const slotChipLabel = (s: Slot): string => { const o = SLOT_OPTIONS.find((x) => x.key === s); return o ? `${o.name} ${o.range}` : s; };
-export const sortLabel = (k: SortKey): string => SORT_OPTIONS.find((o) => o.key === k)?.label ?? 'En ucuz';
+export const slotChipLabel = (s: Slot, t: TFn = trText): string => { const o = SLOT_OPTIONS.find((x) => x.key === s); return o ? `${t(o.name)} ${o.range}` : s; };
+export const sortLabel = (k: SortKey, t: TFn = trText): string => t((SORT_OPTIONS.find((o) => o.key === k) ?? SORT_OPTIONS[0]).label);
 
 export function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];

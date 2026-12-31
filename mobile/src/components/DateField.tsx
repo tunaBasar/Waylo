@@ -6,21 +6,23 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import { trText, type TFn } from '@/i18n/tr';
 import { fmtTime, isoDate } from '@/features/dates';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
-const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const months = (t: TFn) => [t('Ocak'), t('Şubat'), t('Mart'), t('Nisan'), t('Mayıs'), t('Haziran'), t('Temmuz'), t('Ağustos'), t('Eylül'), t('Ekim'), t('Kasım'), t('Aralık')];
+const days = (t: TFn) => [t('Pazar'), t('Pazartesi'), t('Salı'), t('Çarşamba'), t('Perşembe'), t('Cuma'), t('Cumartesi')];
+const daysShort = (t: TFn) => [t('Paz'), t('Pzt'), t('Sal'), t('Çar'), t('Per'), t('Cum'), t('Cmt')];
 
 /**
  * Turkish date text for field rows: "16 Aralık Çarşamba"; compact "16 Ara Çar"; another year adds the year
  * ("3 Mart 2001 Cumartesi"). No Intl, so Hermes and the web render the same text.
  */
-export function longTrDate(d: Date, compact = false, now: Date = new Date()): string {
-  const month = compact ? MONTHS[d.getMonth()].slice(0, 3) : MONTHS[d.getMonth()];
-  const day = (compact ? DAYS_SHORT : DAYS)[d.getDay()];
+export function longTrDate(d: Date, compact = false, now: Date = new Date(), t: TFn = trText): string {
+  const month = compact ? months(t)[d.getMonth()].slice(0, 3) : months(t)[d.getMonth()];
+  const day = (compact ? daysShort(t) : days(t))[d.getDay()];
   const year = d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : '';
   return `${d.getDate()} ${month}${year} ${day}`;
 }
@@ -34,8 +36,9 @@ export function DateField({ label, value, onChange, mode = 'date', minimumDate, 
 }) {
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
+  const { t } = useT();
   const [show, setShow] = useState<null | 'date' | 'time'>(null);
-  const text = mode === 'date' ? longTrDate(value, compact) : `${longTrDate(value, true)}, ${fmtTime(value)}`;
+  const text = mode === 'date' ? longTrDate(value, compact, undefined, t) : `${longTrDate(value, true, undefined, t)}, ${fmtTime(value)}`;
   const body = (
     <>
       <MaterialCommunityIcons name="calendar-blank-outline" size={20} color={color.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />

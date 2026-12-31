@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH, space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /** Bottom sheet with one row per choice, the selected one checked. */
 export function OptionSheet<K extends string>({ title, options, value, onPick, onClose }: {
@@ -13,9 +14,10 @@ export function OptionSheet<K extends string>({ title, options, value, onPick, o
   const { color, type } = useTheme();
   const s = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={onClose} style={s.backdrop} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Kapat')} onPress={onClose} style={s.backdrop} />
       <View style={[s.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal>
         <Text accessibilityRole="header" style={[type.headlineMd, { color: color.onSurface, marginBottom: space.sm }]}>{title}</Text>
         {options.map((o) => {

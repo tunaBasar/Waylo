@@ -1,19 +1,22 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useToast } from '@/components/Toast';
+import { translate } from '@/i18n/i18n';
+import { useT } from '@/i18n/LanguageContext';
 
 /** PERSONA-FIXES 8.4. */
-export const SESSION_ENDED_TEXT = 'Oturumunuz kapandı. Sepetiniz giriş yapınca geri gelir.';
+export const SESSION_ENDED_TEXT = translate(null, 'tr', 'Oturumunuz kapandı. Sepetiniz giriş yapınca geri gelir.');
 
 /** Says once that the session ended by itself (inside ToastProvider). */
 export function SessionNotice() {
   const { sessionEnded, dismissSessionEnded } = useAuth();
   const toast = useToast();
+  const { t } = useT();
   useEffect(() => {
     if (!sessionEnded) return;
-    toast.show(SESSION_ENDED_TEXT);
+    toast.show(t(SESSION_ENDED_TEXT));
     dismissSessionEnded();
-  }, [sessionEnded, dismissSessionEnded, toast]);
+  }, [sessionEnded, dismissSessionEnded, toast, t]);
   return null;
 }
 

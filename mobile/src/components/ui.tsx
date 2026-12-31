@@ -7,6 +7,7 @@ import type { AsyncState } from '@/features/useAsync';
 import { space } from '@/theme/tokens';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
 import type { Theme } from '@/theme/theme';
+import { useT } from '@/i18n/LanguageContext';
 
 
 export function Screen({ children, scroll = true, scrollRef }: { children: ReactNode; scroll?: boolean; scrollRef?: Ref<ComponentRef<typeof ScrollView>> }) {
@@ -30,6 +31,7 @@ export function Button({ title, onPress, disabled, kind = 'primary', loading }: 
   title: string; onPress: () => void | Promise<unknown>; disabled?: boolean; kind?: ButtonKind; loading?: boolean;
 }) {
   const { color } = useTheme();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   const [running, setRunning] = useState(false);
   const busyRef = useRef(false);
@@ -55,7 +57,7 @@ export function Button({ title, onPress, disabled, kind = 'primary', loading }: 
       tone={kind === 'secondary' ? 'surface' : 'onColor'} scale={!off && !busy}
       style={[s.btn, { backgroundColor: bg, opacity: off ? 0.45 : 1 }, kind === 'secondary' && s.btnSecondary]}>
       <Text style={[s.btnText, { color: fg, opacity: busy ? 0 : 1 }]} numberOfLines={2}>{title}</Text>
-      {busy ? <ActivityIndicator color={fg} style={StyleSheet.absoluteFill} accessibilityLabel="Yükleniyor" /> : null}
+      {busy ? <ActivityIndicator color={fg} style={StyleSheet.absoluteFill} accessibilityLabel={t('Yükleniyor')} /> : null}
     </Tap>
   );
 }
@@ -99,7 +101,7 @@ export const ErrorBanner = ({ message }: { message: string | null }) => {
   return message ? <Text accessibilityRole="alert" style={s.errorBanner}>{message}</Text> : null;
 };
 
-export const TestBanner = () => { const s = useStyles(makeStyles); return <Text style={s.testBanner}>TEST ÖDEME: gerçek para çekilmez.</Text>; };
+export const TestBanner = () => { const s = useStyles(makeStyles); const { t } = useT(); return <Text style={s.testBanner}>{t('TEST ÖDEME: gerçek para çekilmez.')}</Text>; };
 
 /** Renders loading / offline / error / empty states, otherwise children(data). */
 export function AsyncView<T>({ state, isEmpty, emptyText, loadingView, children }: {
@@ -109,16 +111,17 @@ export function AsyncView<T>({ state, isEmpty, emptyText, loadingView, children 
   children: (d: T) => ReactNode;
 }) {
   const { color } = useTheme();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   if (state.loading) {
     if (loadingView) return <>{loadingView}</>;
-    return <View style={s.center}><ActivityIndicator color={color.primary} accessibilityLabel="Yükleniyor" /><Muted>Yükleniyor...</Muted></View>;
+    return <View style={s.center}><ActivityIndicator color={color.primary} accessibilityLabel={t('Yükleniyor')} /><Muted>{t('Yükleniyor...')}</Muted></View>;
   }
   if (state.error) {
     return (
       <View style={s.center}>
-        <ErrorBanner message={state.offline ? 'Çevrimdışısınız. Fiyat ve müsaitlik için internet bağlantısı gerekir.' : state.error} />
-        <Button title="Tekrar dene" kind="secondary" onPress={state.reload} />
+        <ErrorBanner message={state.offline ? t('Çevrimdışısınız. Fiyat ve müsaitlik için internet bağlantısı gerekir.') : state.error} />
+        <Button title={t('Tekrar dene')} kind="secondary" onPress={state.reload} />
       </View>
     );
   }

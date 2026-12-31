@@ -9,11 +9,13 @@ import { roomSplitText } from '@/features/hotels/roomsParty';
 import { space } from '@/theme/theme';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /** One room type, one card: the name once, then one row per rate plan with its own "Seç" button. */
 export function RoomGroupCard({ group, checkIn, busy, onPick, rooms = 1 }: { rooms?: number; group: AvailableOffer[]; checkIn: string | undefined; busy: string | null; onPick: (o: AvailableOffer, key: string) => void }) {
   const s = useStyles(makeStyles);
   const { color, type } = useTheme();
+  const { t } = useT();
   return (
     <View style={s.card}>
       <Text {...subHeading} style={[type.titleMd, { color: color.onSurface }]}>{group[0].roomTypeName}</Text>
@@ -35,7 +37,7 @@ export function RoomGroupCard({ group, checkIn, busy, onPick, rooms = 1 }: { roo
               <Text style={[type.monoMd, { color: color.onSurface }]}>{`${money(o.totalAmount, o.currency)} toplam`}</Text>
               {nightly ? <Text style={[type.bodyMd, { color: color.onSurfaceVariant }]}>{rooms >= 2 ? `${rooms} oda, gecelik ${nightly}` : `${nightly} / gece`}</Text> : null}
             </View>
-            <Button title={busy === key ? 'Alınıyor...' : 'Seç'} disabled={busy !== null} onPress={() => onPick(o, key)} />
+            <Button title={busy === key ? t('Alınıyor...') : t('Seç')} disabled={busy !== null} onPress={() => onPick(o, key)} />
           </View>
         );
       })}

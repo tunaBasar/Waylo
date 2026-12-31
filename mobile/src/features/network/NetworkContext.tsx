@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeContext';
 import NetInfo from '@react-native-community/netinfo';
+import { useT } from '@/i18n/LanguageContext';
 
 const Ctx = createContext(true);
 
@@ -28,13 +29,14 @@ export const useOnline = () => useContext(Ctx);
 export function OfflineBanner() {
   const online = useOnline();
   const { color, type } = useTheme();
+  const { t } = useT();
   if (online) return null;
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="offline-banner"
       style={{ backgroundColor: color.warningContainer, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, paddingHorizontal: space.lg }}>
       <MaterialCommunityIcons name="wifi-off" size={18} color={color.onWarningContainer} accessibilityElementsHidden importantForAccessibility="no" />
       <Text style={[type.labelLg, { color: color.onWarningContainer, flex: 1 }]}>
-        Çevrimdışısınız. Ödeme ve sipariş işlemleri bağlantı gelince yapılabilir.
+        {t('Çevrimdışısınız. Ödeme ve sipariş işlemleri bağlantı gelince yapılabilir.')}
       </Text>
     </View>
   );

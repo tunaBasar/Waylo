@@ -12,20 +12,23 @@ import { cartBadge } from '@/features/plan/home';
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
+import type { TFn } from '@/i18n/tr';
 
 export type Mode = 'plan' | 'flights' | 'hotels' | 'bus' | 'cars';
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
-const MODES: { key: Mode; label: string; icon: IconName }[] = [
-  { key: 'plan', label: 'Tatil', icon: 'palm-tree' },
-  { key: 'flights', label: 'Uçak', icon: 'airplane' },
-  { key: 'hotels', label: 'Otel', icon: 'bed' },
-  { key: 'bus', label: 'Otobüs', icon: 'bus' },
-  { key: 'cars', label: 'Araç', icon: 'car' },
+const modes = (t: TFn): { key: Mode; label: string; icon: IconName }[] => [
+  { key: 'plan', label: t('Tatil'), icon: 'palm-tree' },
+  { key: 'flights', label: t('Uçak'), icon: 'airplane' },
+  { key: 'hotels', label: t('Otel'), icon: 'bed' },
+  { key: 'bus', label: t('Otobüs'), icon: 'bus' },
+  { key: 'cars', label: t('Araç'), icon: 'car' },
 ];
 
 /** Brand band (wordmark, greeting, bell) plus the product tabs card that overlaps it. Shared by the five search tabs. */
 export function SearchHeader({ active, onLogin }: { active: Mode; onLogin?: () => void }) {
   const router = useRouter();
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { items } = useCart();
@@ -40,7 +43,7 @@ export function SearchHeader({ active, onLogin }: { active: Mode; onLogin?: () =
   const s = useStyles(makeStyles);
   const name = (user as { firstName?: string; name?: string; fullName?: string } | null)?.firstName
     ?? (user as { name?: string } | null)?.name ?? (user as { fullName?: string } | null)?.fullName;
-  const greeting = user ? `Merhaba${name ? `, ${String(name).split(' ')[0]}` : ''}` : 'Seyahatinizi planlayın';
+  const greeting = user ? (name ? t('Merhaba, {name}', { name: String(name).split(' ')[0] }) : t('Merhaba')) : t('Seyahatinizi planlayın');
   const go = (m: Mode) => { if (m !== active) router.replace((m === 'plan' ? '/plan' : `/${m}`) as never); };
   return (
     <View>
@@ -51,20 +54,20 @@ export function SearchHeader({ active, onLogin }: { active: Mode; onLogin?: () =
           <Text numberOfLines={1} style={s.greeting}>{greeting}</Text>
         </View>
         {!user && onLogin ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Giriş yap" onPress={onLogin} style={s.login}>
-            <Text style={s.loginText}>Giriş yap</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Giriş yap')} onPress={onLogin} style={s.login}>
+            <Text style={s.loginText}>{t('Giriş yap')}</Text>
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={badge ? `Sepet, ${items.length} ürün` : 'Sepet'} onPress={openCart} style={s.bell}>
+        <Pressable accessibilityRole="button" accessibilityLabel={badge ? t('Sepet, {items} ürün', { items: items.length }) : t('Sepet')} onPress={openCart} style={s.bell}>
           <MaterialCommunityIcons name="cart-outline" size={22} color={color.onPrimary} accessibilityElementsHidden importantForAccessibility="no" />
           {badge ? <View style={s.badge}><Text style={s.badgeText}>{badge}</Text></View> : null}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Bildirimler" onPress={() => router.push('/notifications')} style={s.bell}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Bildirimler')} onPress={() => router.push('/notifications')} style={s.bell}>
           <MaterialCommunityIcons name="bell-outline" size={22} color={color.onPrimary} accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
       </View>
       <View accessibilityRole="tablist" style={s.tabs}>
-        {MODES.map((m) => {
+        {modes(t).map((m) => {
           const on = m.key === active;
           const fg = on ? color.onPrimary : color.onSurfaceVariant;
           return (

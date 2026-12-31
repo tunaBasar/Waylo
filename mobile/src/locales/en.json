@@ -1197,7 +1197,6 @@
   "Tüm paketler": "All packages",
   "Tüm şubeler": "All branches",
   "Türk Hava Yolları": "Turkish Airlines",
-  "Türkçe": "Türkçe",
   "Türkiye": "Türkiye",
   "Türkmenistan": "Turkmenistan",
   "Uçak": "Flight",
@@ -1322,5 +1321,25 @@
   "Yunanistan": "Greece",
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
-  "Yüklenmedi": "Not uploaded"
+  "Yüklenmedi": "Not uploaded",
+  "E-posta": "Email",
+  "Merhaba, {name}": "Hello, {name}",
+  "{count} araçtan {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} car",
+    "other": "Showing {shown} of {count} cars"
+  },
+  "{count} otelden {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} hotel",
+    "other": "Showing {shown} of {count} hotels"
+  },
+  "{count} seferden {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} trip",
+    "other": "Showing {shown} of {count} trips"
+  },
+  "{count} uçuştan {shown} tanesi gösteriliyor": {
+    "one": "Showing {shown} of {count} flight",
+    "other": "Showing {shown} of {count} flights"
+  },
+  "{label} artır": "Increase {label}",
+  "{label} azalt": "Decrease {label}"
 }

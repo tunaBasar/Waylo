@@ -5,10 +5,12 @@ import { formatCountdown } from '@/components/countdown';
 import { space } from '@/theme/tokens';
 import type { Theme } from '@/theme/theme';
 import { useStyles, useTheme } from '@/theme/ThemeContext';
+import { useT } from '@/i18n/LanguageContext';
 
 /** Live mm:ss until an ISO instant, ticking every second. */
 export function CountdownBanner({ until, label }: { until: string; label: string }) {
   const { color, type } = useTheme();
+  const { t } = useT();
   const s = useStyles(makeStyles);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -20,10 +22,10 @@ export function CountdownBanner({ until, label }: { until: string; label: string
   const bg = expired ? color.errorContainer : color.warningContainer;
   const fg = expired ? color.onErrorContainer : color.onWarningContainer;
   return (
-    <View accessible accessibilityRole="timer" accessibilityLabel={expired ? `${label}: Süre doldu` : `${label}: ${left}`} style={[s.box, { backgroundColor: bg }]}>
+    <View accessible accessibilityRole="timer" accessibilityLabel={expired ? t('{label}: Süre doldu', { label }) : `${label}: ${left}`} style={[s.box, { backgroundColor: bg }]}>
       <MaterialCommunityIcons name={expired ? 'timer-off-outline' : 'timer-outline'} size={20} color={fg} accessibilityElementsHidden importantForAccessibility="no" />
       <Text style={[type.labelLg, { color: fg, flex: 1 }]}>{label}</Text>
-      <Text style={[type.monoMd, { color: fg }]}>{expired ? 'Süre doldu' : left}</Text>
+      <Text style={[type.monoMd, { color: fg }]}>{expired ? t('Süre doldu') : left}</Text>
     </View>
   );
 }
