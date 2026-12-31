@@ -61,6 +61,9 @@ test('field name says the chosen value', () => {
   assert.equal(cal.dateFieldName('Giriş', '2027-01-20'), 'Giriş: 20 Ocak 2027');
   assert.equal(cal.dateFieldName('Giriş', ''), 'Giriş: seçilmedi');
   assert.equal(cal.dateFieldName('Çıkış', null), 'Çıkış: seçilmedi');
+  // the shown text is part of the name (WCAG 2.5.3, axe label-content-name-mismatch)
+  assert.equal(cal.dateFieldName('Gidiş', '2027-01-05', undefined, '05.01.2027'), 'Gidiş: 05.01.2027, 5 Ocak 2027');
+  assert.equal(cal.dateFieldName('Doğum tarihi', null, undefined, 'gg.aa.yyyy'), 'Doğum tarihi: gg.aa.yyyy, seçilmedi');
 });
 
 test('repeated buttons start with the visible text and name the item', () => {

@@ -204,7 +204,12 @@ export function formatLongTr(iso: string | null | undefined, t: TFn = trT): stri
   return p ? `${p[2]} ${t(MONTH_NAMES_TR[p[1] - 1])} ${p[0]}` : '';
 }
 
-/** Accessible name of a date field button: "Giriş: 20 Ocak 2027" or "Giriş: seçilmedi". */
-export function dateFieldName(label: string, value: string | null | undefined, t: TFn = trT): string {
-  return `${label}: ${formatLongTr(value, t) || t('seçilmedi')}`;
+/**
+ * Accessible name of a date field button: "Giriş: 20 Ocak 2027" or "Giriş: seçilmedi". With `shown` (the text the button
+ * displays, "20.01.2027" or "gg.aa.yyyy") that text is part of the name too (WCAG 2.5.3 label in name, axe
+ * label-content-name-mismatch): "Giriş: 20.01.2027, 20 Ocak 2027", "Doğum tarihi: gg.aa.yyyy, seçilmedi".
+ */
+export function dateFieldName(label: string, value: string | null | undefined, t: TFn = trT, shown?: string): string {
+  const long = formatLongTr(value, t) || t('seçilmedi');
+  return shown ? `${label}: ${shown}, ${long}` : `${label}: ${long}`;
 }

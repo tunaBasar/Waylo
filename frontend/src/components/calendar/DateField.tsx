@@ -120,7 +120,7 @@ export function DateField({ value, onChange, min: minProp, max: maxProp, kind, i
       onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(); } else trapTab(e); }}>
       {label && <label htmlFor={fieldId} className="mb-1 block text-xs font-bold text-on-surface-variant">{label}{required && <span aria-hidden="true"> *</span>}</label>}
       <button ref={button} id={fieldId} type="button" disabled={disabled} onClick={toggle}
-        aria-label={name ? dateFieldName(name, value, t) : undefined}
+        aria-label={name ? dateFieldName(name, value, t, value ? formatDmy(value, t) : t(placeholder)) : undefined}
         aria-haspopup="dialog" aria-expanded={open}
         data-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? errorId : undefined}
         className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border bg-surface-container-lowest px-3 py-2 text-left text-sm disabled:opacity-50 ${open ? 'border-primary' : 'border-outline-variant'}`}>
