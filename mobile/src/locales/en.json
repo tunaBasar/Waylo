@@ -280,6 +280,7 @@
   "{date} {weekday}": "{weekday} {date}",
   "{date} {weekday}, {time}": "{weekday} {date}, {time}",
   "{date} gün sonuna kadar ücretsiz iptal": "Free cancellation until the end of {date}",
+  "{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of {date}. No refund after that.",
   "{date}, dolu": "{date}, booked",
   "{day} {month}": "{day} {month}",
   "{day} Ağustos'a kadar": "until {day} August",
@@ -1515,6 +1516,7 @@
     "one": "Free cancellation up to {count} hour before departure",
     "other": "Free cancellation up to {count} hours before departure"
   },
+  "Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of the day {days} days before departure. No refund after that.",
   "Kalkıştan {hours} saat öncesine kadar tam iade. {OPEN_TICKET_SENTENCE}": "Full refund up to {hours} hours before departure. {OPEN_TICKET_SENTENCE}",
   "Kalkıştan 12 saat öncesine kadar iptal ederseniz ödediğiniz tutarın tamamı iade edilir. Sonrasında kalkışa kadar iptal ederseniz para iadesi olmaz, ödediğiniz tutar kadar 6 ay geçerli bir açık bilet kuponu alırsınız. Kalkıştan sonra iptal edilemez. Yolcu taşımacılığında 14 günlük cayma hakkı yoktur.": "If you cancel up to 12 hours before departure, the full amount you paid is refunded. If you cancel after that, until departure, there is no cash refund and you get an open ticket coupon for the amount you paid, valid for 6 months. It cannot be cancelled after departure. Passenger transport has no 14-day right of withdrawal.",
   "Kamera": "Camera",
@@ -1535,6 +1537,7 @@
   "Katılımcı bilgilerini kontrol edin.": "Check the traveller details.",
   "Katılımcı ekle": "Add a traveller",
   "Katılımcı seçimi geçersiz: 1 ile 9 arkadaş seçin.": "Invalid choice of participants: choose 1 to 9 friends.",
+  "Katılımcıların adı, kimlik veya pasaport numarası, doğum tarihi ve 18 yaşından küçükler için veli bilgisi tur için toplanır ve turu düzenleyen acenteye iletilir.": "The travellers' names, identity or passport numbers, dates of birth and, for anyone under 18, the guardian's details are collected for the tour and passed to the agency that organises it.",
   "Katılımcının yaşı bu turun yaş sınırının dışında.": "The traveller's age is outside this tour's age limit.",
   "Kaydediliyor...": "Saving...",
   "Kaydet": "Save",
@@ -1561,6 +1564,7 @@
   "Kilometre sınırı: {z}": "Mileage limit: {z}",
   "Kime aktarılır": "Who it is passed to",
   "Kimlik": "ID",
+  "Kimlik numarasını kontrol edin.": "Check the identity number.",
   "Kimlik türü": "Identity type",
   "Kirada": "On rent",
   "kişi başı": "per person",
@@ -2249,6 +2253,7 @@
   "Tarih ve kişi": "Date and guests",
   "Tarihe göre en düşük fiyatlar": "Lowest prices by date",
   "Tarihi belirtilmemiş": "No date given",
+  "Tarihi veya katılımcıları değiştir": "Change the date or the travellers",
   "Tarihler": "Dates",
   "Tarihler esnek": "Dates are flexible",
   "Tarihler kesin": "Dates are fixed",
@@ -2572,10 +2577,5 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
-  "Kalkıştan {days} gün öncesinin sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of the day {days} days before departure. No refund after that.",
-  "Katılımcıların adı, kimlik veya pasaport numarası, doğum tarihi ve 18 yaşından küçükler için veli bilgisi tur için toplanır ve turu düzenleyen acenteye iletilir.": "The travellers' names, identity or passport numbers, dates of birth and, for anyone under 18, the guardian's details are collected for the tour and passed to the agency that organises it.",
-  "Kimlik numarasını kontrol edin.": "Check the identity number.",
-  "Tarihi veya katılımcıları değiştir": "Change the date or the travellers",
-  "{date} gün sonuna kadar ücretsiz iptal. Sonrasında iade yapılmaz.": "Free cancellation until the end of {date}. No refund after that."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
 }
