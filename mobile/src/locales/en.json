@@ -2687,5 +2687,24 @@
   "Yükleniyor": "Loading",
   "Yükleniyor...": "Loading...",
   "Yüklenmedi": "Not uploaded",
-  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page."
+  "Zorunlu alan. Arama sayfasını açar.": "Required field. Opens the search page.",
+  "Alış yeri": "Pick-up location",
+  "Buluşma noktası": "Meeting point",
+  "Düzenleyen acente": "Organising agency",
+  "Havayolu ve uçuş": "Airline and flight",
+  "Kalkış": "Departure",
+  "Katılımcılar": "Participants",
+  "Koltuk {m}": "Seat {m}",
+  "Konaklama": "Stay",
+  "Misafir adı": "Guest's first name",
+  "Odalar": "Rooms",
+  "Oluşturulma": "Created",
+  "Varış": "Arrival",
+  "{count} çocuk ({ages} yaş)": {
+    "one": "{count} child (age {ages})",
+    "other": "{count} children (ages {ages})"
+  },
+  "{title} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.": "The {title} is only prepared for orders that have been paid.",
+  "Çıkış": "Check-out",
+  "Ödenen toplam": "Total paid"
 }

@@ -3024,5 +3024,17 @@
   "{s} sn": "{s} s",
   "Çevrimdışı: {date} tarihli kayıtlı liste gösteriliyor. Durumlar güncel olmayabilir.": "Offline: showing the list saved on {date}. Statuses may be out of date.",
   "Ödeme son zamanı": "Pay by",
-  "Ödeme süresi doldu, ödeme yapılamaz.": "The payment time ran out, the order can no longer be paid."
+  "Ödeme süresi doldu, ödeme yapılamaz.": "The payment time ran out, the order can no longer be paid.",
+  "Alış yeri": "Pick-up location",
+  "Buluşma noktası": "Meeting point",
+  "Düzenleyen acente": "Organising agency",
+  "Havayolu ve uçuş": "Airline and flight",
+  "Katılımcılar": "Participants",
+  "Oluşturulma": "Created",
+  "{count} çocuk ({ages} yaş)": {
+    "one": "{count} child (age {ages})",
+    "other": "{count} children (ages {ages})"
+  },
+  "{title} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.": "The {title} is only prepared for orders that have been paid.",
+  "Ödenen toplam": "Total paid"
 }

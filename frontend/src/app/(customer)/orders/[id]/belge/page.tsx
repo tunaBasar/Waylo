@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { invoiceDocHtml, type OrderInvoice } from '@/lib/invoice';
+import { useT } from '@/lib/i18n-context';
 import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -38,6 +39,7 @@ type State = { kind: 'loading' } | { kind: 'error'; text: string } | { kind: 'un
 export default function BookingDocumentPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { t, lang, locale } = useT();
   const [state, setState] = useState<State>({ kind: 'loading' });
   // the order API has no customer fields; the signed-in owner is the customer (orders are owner-only)
   const ownerName = user ? `${user.firstName} ${user.lastName}`.trim() : null;
@@ -58,15 +60,15 @@ export default function BookingDocumentPage() {
           : null;
         const items = await withPlaces(order.items ?? [], placeFetchers);
         const invoice = await api.get<OrderInvoice>(`/api/orders/${enc}/invoice`).then(x => x.data).catch(() => null);
-        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr) + invoiceDocHtml(invoice) });
+        if (alive) setState({ kind: 'ready', html: bookingDocumentBody({ ...withOwner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }) + invoiceDocHtml(invoice, t) });
       })
       .catch((err: unknown) => {
         if (!alive) return;
         const missing = err instanceof ApiError && (err.status === 403 || err.status === 404);
-        setState({ kind: 'error', text: missing ? 'Bu sipariş hesabınızda bulunamadı.' : 'Belge oluşturulamadı. Lütfen tekrar deneyin.' });
+        setState({ kind: 'error', text: missing ? t('Bu sipariş hesabınızda bulunamadı.') : t('Belge oluşturulamadı. Lütfen tekrar deneyin.') });
       });
     return () => { alive = false; };
-  }, [id, ownerName, ownerEmail]);
+  }, [id, ownerName, ownerEmail, t, locale, lang]);
 
   return (
     <div className="space-y-space-md">
@@ -74,18 +76,18 @@ export default function BookingDocumentPage() {
       <div className="no-print flex flex-wrap items-center gap-3">
         <Link href="/orders"
           className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-          Seyahatlerime dön
+          {t('Seyahatlerime dön')}
         </Link>
         {state.kind === 'ready' && (
           <button type="button" onClick={() => window.print()} data-testid="booking-doc-print"
             className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:opacity-90 active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            {BOOKING_DOC_PRINT}
+            {t(BOOKING_DOC_PRINT)}
           </button>
         )}
       </div>
-      {state.kind === 'loading' && <p role="status" className="text-sm text-on-surface-variant">Belge hazırlanıyor...</p>}
+      {state.kind === 'loading' && <p role="status" className="text-sm text-on-surface-variant">{t('Belge hazırlanıyor...')}</p>}
       {state.kind === 'error' && <p role="alert" className="text-sm text-error">{state.text}</p>}
-      {state.kind === 'unpaid' && <p className="text-sm text-on-surface-variant">{BOOKING_DOC_TITLE} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.</p>}
+      {state.kind === 'unpaid' && <p className="text-sm text-on-surface-variant">{t('{title} yalnızca ödemesi tamamlanmış siparişler için hazırlanır.', { title: t(BOOKING_DOC_TITLE) })}</p>}
       {state.kind === 'ready' && (
         <div id="booking-doc" className="rounded-xl bg-white p-6 shadow-sm" data-testid="booking-doc"
           dangerouslySetInnerHTML={{ __html: state.html }} />

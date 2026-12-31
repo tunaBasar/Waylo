@@ -17,6 +17,7 @@ import {
 import { busApi } from '@/features/bus/api';
 import { invoiceApi } from '@/features/orders/OrderInvoiceBlock';
 import { invoiceDocHtml } from '@/features/orders/invoice';
+import { useT } from '@/i18n/LanguageContext';
 
 const qr = (payload: string) => qrSvgFromModules(QRCode.create(payload, { errorCorrectionLevel: 'M' }).modules);
 
@@ -57,6 +58,7 @@ export async function withPlaces(items: OrderItem[]): Promise<DocItem[]> {
 /** D116: "Rezervasyon belgesi" builds the A4 HTML, prints it to a PDF and opens the share sheet. Paid orders only. */
 export function BookingDocumentButton({ order }: { order: Order }) {
   const { user } = useAuth();
+  const { t, lang, locale } = useT();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   if (!canShowBookingDocument(order)) return null;
@@ -70,16 +72,16 @@ export function BookingDocumentButton({ order }: { order: Order }) {
       const packageTitle = pkgId ? await loadPackageTitle(pkgId) : null;
       const items = await withPlaces(order.items ?? []);
       const invoice = await invoiceApi.get(order.id).catch(() => null); // DECISIONS-3112 7.1
-      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr).replace('</body>', `${invoiceDocHtml(invoice)}</body>`);
+      const html = bookingDocumentHtml({ ...order, ...owner, items, packageTitle }, vouchers, new Date(), qr, { t, locale, lang }).replace('</body>', `${invoiceDocHtml(invoice, t)}</body>`);
       const { uri } = await Print.printToFileAsync({ html });
-      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: BOOKING_DOC_SHARE_TITLE });
+      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: t(BOOKING_DOC_SHARE_TITLE) });
     } catch { setFailed(true); }
     finally { setBusy(false); }
   }
   return (
     <View style={{ gap: space.xs }}>
-      <Button kind="secondary" title={busy ? BOOKING_DOC_BUSY : BOOKING_DOC_TITLE} disabled={busy} onPress={() => { void run(); }} />
-      {failed ? <Muted>{BOOKING_DOC_ERROR}</Muted> : null}
+      <Button kind="secondary" title={busy ? t(BOOKING_DOC_BUSY) : t(BOOKING_DOC_TITLE)} disabled={busy} onPress={() => { void run(); }} />
+      {failed ? <Muted>{t(BOOKING_DOC_ERROR)}</Muted> : null}
     </View>
   );
 }
