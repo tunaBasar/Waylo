@@ -406,6 +406,7 @@ services:
     environment:
       # Signed service identity (service-auth-common); keys from scripts/gen-service-keys.py (signed tokens only: no key = no service calls)
       WAYLO_SERVICE_PRIVATE_KEY: "${WAYLO_SERVICE_PRIVATE_KEY_PACKAGE_BOOKING_SERVICE:-}"
+      WAYLO_LEGAL_REQUIRE_ACCEPTANCE: "${WAYLO_LEGAL_REQUIRE_ACCEPTANCE:-false}"
       WAYLO_SERVICE_KEYS_HOTEL_SERVICE: "${WAYLO_SERVICE_KEYS_HOTEL_SERVICE:-}"
       WAYLO_SERVICE_KEYS_CHECKIN_SERVICE: "${WAYLO_SERVICE_KEYS_CHECKIN_SERVICE:-}"
       WAYLO_SERVICE_KEYS_PAYMENT_SERVICE: "${WAYLO_SERVICE_KEYS_PAYMENT_SERVICE:-}"
@@ -498,6 +499,7 @@ services:
     environment:
       # Signed service identity (service-auth-common); keys from scripts/gen-service-keys.py (signed tokens only: no key = no service calls)
       WAYLO_SERVICE_PRIVATE_KEY: "${WAYLO_SERVICE_PRIVATE_KEY_PAYMENT_SERVICE:-}"
+      WAYLO_LEGAL_REQUIRE_ACCEPTANCE: "${WAYLO_LEGAL_REQUIRE_ACCEPTANCE:-false}"
       WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SERVICE: "${WAYLO_SERVICE_KEYS_PACKAGE_BOOKING_SERVICE:-}"
       WAYLO_SERVICE_KEYS_FLIGHT_SEAT_INVENTORY_SERVICE: "${WAYLO_SERVICE_KEYS_FLIGHT_SEAT_INVENTORY_SERVICE:-}"
       WAYLO_PAYMENTS_PROVIDER: "${WAYLO_PAYMENTS_PROVIDER:-TEST}"
@@ -629,6 +631,7 @@ services:
     environment:
       # Signed service identity (service-auth-common); keys from scripts/gen-service-keys.py (signed tokens only: no key = no service calls)
       WAYLO_SERVICE_PRIVATE_KEY: "${WAYLO_SERVICE_PRIVATE_KEY_NOTIFICATION_SERVICE:-}"
+      WAYLO_APP_BASE_URL: "${WAYLO_APP_BASE_URL:-http://localhost:3000}"
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
       SPRING_CONFIG_IMPORT: "optional:configserver:http://${CONFIG_USER:-config}:${CONFIG_PASSWORD:-dev-config-password}@config-service:8888"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://${EUREKA_USER:-eureka}:${EUREKA_PASSWORD:-dev-eureka-password}@discovery-service:8761/eureka/"

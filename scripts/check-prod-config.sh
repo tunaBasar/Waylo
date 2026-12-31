@@ -12,7 +12,7 @@ echo "OK: empty env rejected. First reported error:"
 echo "$out" | head -3 | cut -c1-200
 
 gen() { openssl rand -base64 48 | tr -d '\n'; }
-envs=(PATH="$PATH" WAYLO_PAYOUT_IBAN_KEY="$(openssl rand -base64 32)")
+envs=(PATH="$PATH" WAYLO_PAYOUT_IBAN_KEY="$(openssl rand -base64 32)" WAYLO_CRM_PASSENGER_KEY="$(openssl rand -base64 32)" WAYLO_APP_BASE_URL=https://waylo.example)
 for v in POSTGRES_PASSWORD PGADMIN_PASSWORD JWT_SECRET VOUCHER_SECRET CONFIG_PASSWORD EUREKA_PASSWORD MAIL_PASSWORD; do
   envs+=("$v=$(gen)")
 done
