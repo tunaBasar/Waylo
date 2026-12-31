@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, DataTable, EmptyState, PageHeader, Section, StatusChip, type Column } from '@/components/panel';
 import { DocumentPreviewDialog, ReasonDialog } from '@/components/admin/ReviewDialogs';
+import { NumberUsageNote } from '@/components/admin/NumberUsageNote';
 import { ErrorNotice } from '@/components/packages/panel/Dialogs';
 import { TourReviewFacts } from '@/components/admin/TourReviewFacts';
 import { istanbulDateTime } from '@/lib/istanbul-time';
@@ -91,7 +92,9 @@ export default function AdminToursPage() {
 
   const docColumns: Column<AgencyDocument>[] = [
     { key: 'type', header: 'Belge', primary: true, cell: d => AGENCY_DOC_LABEL[d.type] },
-    { key: 'number', header: 'Belge no', cell: d => d.documentNumber },
+    { key: 'number', header: 'Belge no', cell: d => (
+      <>{d.documentNumber}{d.type === 'TAX_CERTIFICATE' && <NumberUsageNote number={d.documentNumber} organizationId={d.organizationId} />}</>
+    ) },
     { key: 'org', header: 'İşletme', cell: d => d.organizationId.slice(0, 8) },
     { key: 'date', header: 'Yüklendi', cell: d => istanbulDateTime(d.createdAt) },
   ];
