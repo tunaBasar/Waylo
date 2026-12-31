@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { FormError, focusFirstInvalid, useFormError } from '@/lib/form-errors';
+import { useT } from '@/lib/i18n-context';
 import Link from 'next/link';
 import { ApiError } from '@/lib/api';
 import { NATIONALITIES } from '@/lib/identity';
@@ -13,7 +14,6 @@ import {
 } from '@/lib/travellers';
 
 const COUNTRIES = [{ code: 'TR', name: 'Türkiye' }, ...NATIONALITIES];
-const DELETE_FAILED_TEXT = 'Yolcu silinemedi. Tekrar deneyin.';
 const INPUT = 'block w-full min-h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface '
   + 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary';
 const PRIMARY = 'inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary transition-colors '
@@ -34,6 +34,7 @@ function TravellerForm({ initial, busy, error, attempt, onSubmit, onCancel }: {
   initial: Traveller | null; busy: boolean; error: string | null; attempt: number; onSubmit: (i: TravellerInput) => void; onCancel: () => void;
 }) {
   const id = useId();
+  const { t } = useT();
   const [first, setFirst] = useState(initial?.firstName ?? '');
   const [last, setLast] = useState(initial?.lastName ?? '');
   const [gender, setGender] = useState<TravellerGender | ''>(initial?.gender ?? '');
@@ -54,7 +55,7 @@ function TravellerForm({ initial, busy, error, attempt, onSubmit, onCancel }: {
     passportCountry: hasId && idType === 'PASSPORT' ? country : null,
     passportExpiry: hasId && idType === 'PASSPORT' ? (expiry || null) : null,
   };
-  const errors = travellerFormErrors(input, todayIso());
+  const errors = travellerFormErrors(input, todayIso(), t);
   const shown = tried ? errors : {};
 
   function submit(e: FormEvent) {
@@ -70,45 +71,45 @@ function TravellerForm({ initial, busy, error, attempt, onSubmit, onCancel }: {
     <form ref={formRef} onSubmit={submit} noValidate className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${id}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">Ad</label>
+          <label htmlFor={`${id}-first`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Ad')}</label>
           <input id={`${id}-first`} value={first} onChange={e => setFirst(e.target.value)} maxLength={80} autoComplete="off" className={INPUT} {...described('firstName')} />
           <FieldError id={`${id}-firstName-err`} message={shown.firstName} />
         </div>
         <div>
-          <label htmlFor={`${id}-last`} className="mb-1 block text-xs font-medium text-on-surface-variant">Soyad</label>
+          <label htmlFor={`${id}-last`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Soyad')}</label>
           <input id={`${id}-last`} value={last} onChange={e => setLast(e.target.value)} maxLength={80} autoComplete="off" className={INPUT} {...described('lastName')} />
           <FieldError id={`${id}-lastName-err`} message={shown.lastName} />
         </div>
       </div>
-      <p className="text-xs text-on-surface-variant">Ad ve soyadı kimlikte yazdığı gibi girin.</p>
+      <p className="text-xs text-on-surface-variant">{t('Ad ve soyadı kimlikte yazdığı gibi girin.')}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${id}-gender`} className="mb-1 block text-xs font-medium text-on-surface-variant">Cinsiyet</label>
+          <label htmlFor={`${id}-gender`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Cinsiyet')}</label>
           <select id={`${id}-gender`} value={gender} onChange={e => setGender(e.target.value as TravellerGender | '')} className={INPUT}>
-            <option value="">Seçilmedi</option>
-            <option value="FEMALE">Kadın</option>
-            <option value="MALE">Erkek</option>
+            <option value="">{t('Seçilmedi')}</option>
+            <option value="FEMALE">{t('Kadın')}</option>
+            <option value="MALE">{t('Erkek')}</option>
           </select>
         </div>
         <div>
-          <label htmlFor={`${id}-birth`} className="mb-1 block text-xs font-medium text-on-surface-variant">Doğum tarihi</label>
+          <label htmlFor={`${id}-birth`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Doğum tarihi')}</label>
           <input id={`${id}-birth`} type="date" value={birth} max={todayIso()} onChange={e => setBirth(e.target.value)} className={INPUT} {...described('birthDate')} />
           <FieldError id={`${id}-birthDate-err`} message={shown.birthDate} />
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${id}-idtype`} className="mb-1 block text-xs font-medium text-on-surface-variant">Kimlik</label>
+          <label htmlFor={`${id}-idtype`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Kimlik')}</label>
           <select id={`${id}-idtype`} value={idType} className={INPUT}
             onChange={e => { setIdType(e.target.value as TravellerIdentityType | ''); setIdNumber(''); setCountry(''); setExpiry(''); }}>
-            <option value="">Seçilmedi</option>
-            <option value="TCKN">T.C. kimlik numarası</option>
-            <option value="PASSPORT">Pasaport</option>
+            <option value="">{t('Seçilmedi')}</option>
+            <option value="TCKN">{t('T.C. kimlik numarası')}</option>
+            <option value="PASSPORT">{t('Pasaport')}</option>
           </select>
         </div>
         {idType === 'TCKN' && (
           <div>
-            <label htmlFor={`${id}-tckn`} className="mb-1 block text-xs font-medium text-on-surface-variant">T.C. Kimlik No</label>
+            <label htmlFor={`${id}-tckn`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('T.C. Kimlik No')}</label>
             <input id={`${id}-tckn`} value={idNumber} inputMode="numeric" maxLength={11} autoComplete="off" className={INPUT}
               onChange={e => setIdNumber(e.target.value.replace(/\D/g, ''))} {...described('identityNumber')} />
             <FieldError id={`${id}-identityNumber-err`} message={shown.identityNumber} />
@@ -116,7 +117,7 @@ function TravellerForm({ initial, busy, error, attempt, onSubmit, onCancel }: {
         )}
         {idType === 'PASSPORT' && (
           <div>
-            <label htmlFor={`${id}-pass`} className="mb-1 block text-xs font-medium text-on-surface-variant">Pasaport No</label>
+            <label htmlFor={`${id}-pass`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Pasaport No')}</label>
             <input id={`${id}-pass`} value={idNumber} maxLength={30} autoComplete="off" className={`${INPUT} uppercase`}
               onChange={e => setIdNumber(e.target.value)} {...described('identityNumber')} />
             <FieldError id={`${id}-identityNumber-err`} message={shown.identityNumber} />
@@ -126,15 +127,15 @@ function TravellerForm({ initial, busy, error, attempt, onSubmit, onCancel }: {
       {idType === 'PASSPORT' && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor={`${id}-country`} className="mb-1 block text-xs font-medium text-on-surface-variant">Pasaportu veren ülke</label>
+            <label htmlFor={`${id}-country`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Pasaportu veren ülke')}</label>
             <select id={`${id}-country`} value={country} onChange={e => setCountry(e.target.value)} className={INPUT} {...described('passportCountry')}>
-              <option value="">Seçin</option>
-              {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+              <option value="">{t('Seçin')}</option>
+              {COUNTRIES.map(c => <option key={c.code} value={c.code}>{t(c.name)}</option>)}
             </select>
             <FieldError id={`${id}-passportCountry-err`} message={shown.passportCountry} />
           </div>
           <div>
-            <label htmlFor={`${id}-expiry`} className="mb-1 block text-xs font-medium text-on-surface-variant">Geçerlilik tarihi</label>
+            <label htmlFor={`${id}-expiry`} className="mb-1 block text-xs font-medium text-on-surface-variant">{t('Geçerlilik tarihi')}</label>
             <input id={`${id}-expiry`} type="date" value={expiry} onChange={e => setExpiry(e.target.value)} className={INPUT} {...described('passportExpiry')} />
             <FieldError id={`${id}-passportExpiry-err`} message={shown.passportExpiry} />
           </div>
@@ -142,8 +143,8 @@ function TravellerForm({ initial, busy, error, attempt, onSubmit, onCancel }: {
       )}
       <FormError message={error} attempt={attempt} className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container" />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy} className={PRIMARY}>{busy ? 'Kaydediliyor' : 'Kaydet'}</button>
-        <button type="button" onClick={onCancel} disabled={busy} className={SECONDARY}>Vazgeç</button>
+        <button type="submit" disabled={busy} className={PRIMARY}>{busy ? t('Kaydediliyor') : t('Kaydet')}</button>
+        <button type="button" onClick={onCancel} disabled={busy} className={SECONDARY}>{t('Vazgeç')}</button>
       </div>
     </form>
   );
@@ -151,6 +152,7 @@ function TravellerForm({ initial, busy, error, attempt, onSubmit, onCancel }: {
 
 /** "Yolcularım" (SAVED-TRAVELLERS-CONTRACT.md 3): list, add, edit, delete saved travellers. */
 export default function TravellersPage() {
+  const { t, lang } = useT();
   const [list, setList] = useState<Traveller[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Traveller | 'new' | null>(null);
@@ -165,23 +167,23 @@ export default function TravellersPage() {
     let alive = true;
     travellersApi.list()
       .then(r => { if (alive) setList(r); })
-      .catch(() => { if (alive) setLoadError('Yolcular yüklenemedi. Sayfayı yenileyip tekrar deneyin.'); });
+      .catch(() => { if (alive) setLoadError(t('Yolcular yüklenemedi. Sayfayı yenileyip tekrar deneyin.')); });
     return () => { alive = false; };
-  }, []);
+  }, [t]);
 
   async function save(input: TravellerInput) {
     setBusy(true); setFormError(null);
     try {
       if (editing && editing !== 'new') {
         const updated = await travellersApi.update(editing.id, input);
-        setList(l => (l ?? []).map(t => (t.id === updated.id ? updated : t)));
+        setList(l => (l ?? []).map(tv => (tv.id === updated.id ? updated : tv)));
       } else {
         const created = await travellersApi.create(input);
         setList(l => [...(l ?? []), created]);
       }
       setEditing(null);
     } catch (e) {
-      setFormError(travellerErrorText(e instanceof ApiError ? e : null));
+      setFormError(travellerErrorText(e instanceof ApiError ? e : null, t, lang));
     } finally { setBusy(false); }
   }
 
@@ -189,10 +191,10 @@ export default function TravellersPage() {
     setBusyId(id); setRowError(null);
     try {
       await travellersApi.remove(id);
-      setList(l => (l ?? []).filter(t => t.id !== id));
+      setList(l => (l ?? []).filter(tv => tv.id !== id));
       setConfirmId(null);
     } catch {
-      setRowError({ id, text: DELETE_FAILED_TEXT });
+      setRowError({ id, text: t('Yolcu silinemedi. Tekrar deneyin.') });
     } finally { setBusyId(null); }
   }
 
@@ -200,21 +202,21 @@ export default function TravellersPage() {
   const full = (rows?.length ?? 0) >= MAX_TRAVELLERS;
   return (
     <div className="space-y-space-md">
-      <nav aria-label="Konum" className="text-xs text-on-surface-variant">
-        <Link href="/profile" className="inline-flex min-h-10 items-center text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary">Hesabım</Link>
+      <nav aria-label={t('Konum')} className="text-xs text-on-surface-variant">
+        <Link href="/profile" className="inline-flex min-h-10 items-center text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary">{t('Hesabım')}</Link>
       </nav>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold tracking-tight text-on-surface">{TRAVELLERS_TITLE}</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-on-surface">{t(TRAVELLERS_TITLE)}</h2>
         {!editing && rows && (
-          <button type="button" disabled={full} onClick={() => { setFormError(null); setEditing('new'); }} className={PRIMARY}>{ADD_TRAVELLER_TEXT}</button>
+          <button type="button" disabled={full} onClick={() => { setFormError(null); setEditing('new'); }} className={PRIMARY}>{t(ADD_TRAVELLER_TEXT)}</button>
         )}
       </div>
-      {full && !editing && <p className="text-sm text-on-surface-variant">{LIMIT_TEXT}</p>}
+      {full && !editing && <p className="text-sm text-on-surface-variant">{t(LIMIT_TEXT)}</p>}
       {loadError && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{loadError}</p>}
-      {!loadError && !rows && <p className="py-12 text-center text-sm text-on-surface-variant">Yolcular yükleniyor...</p>}
+      {!loadError && !rows && <p className="py-12 text-center text-sm text-on-surface-variant">{t('Yolcular yükleniyor...')}</p>}
       {editing && (
-        <section aria-label={editing === 'new' ? ADD_TRAVELLER_TEXT : 'Yolcuyu düzenle'} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
-          <h3 className="mb-3 text-base font-semibold text-on-surface">{editing === 'new' ? ADD_TRAVELLER_TEXT : 'Yolcuyu düzenle'}</h3>
+        <section aria-label={editing === 'new' ? t(ADD_TRAVELLER_TEXT) : t('Yolcuyu düzenle')} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+          <h3 className="mb-3 text-base font-semibold text-on-surface">{editing === 'new' ? t(ADD_TRAVELLER_TEXT) : t('Yolcuyu düzenle')}</h3>
           <TravellerForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? null : editing} busy={busy} error={formError} attempt={formAttempt}
             onSubmit={i => { void save(i); }} onCancel={() => { setEditing(null); setFormError(null); }} />
         </section>
@@ -222,33 +224,33 @@ export default function TravellersPage() {
       {rows && rows.length === 0 && !editing && (
         <div className="py-12 text-center">
           <span className="material-symbols-outlined mb-3 block text-5xl text-outline" aria-hidden="true">groups</span>
-          <p className="mx-auto max-w-md text-sm text-on-surface-variant">{EMPTY_TEXT}</p>
+          <p className="mx-auto max-w-md text-sm text-on-surface-variant">{t(EMPTY_TEXT)}</p>
         </div>
       )}
       {rows && rows.length > 0 && (
         <ul className="space-y-space-sm">
-          {rows.map(t => {
-            const name = fullName(t);
-            const age = ageLine(t, today);
+          {rows.map(tv => {
+            const name = fullName(tv);
+            const age = ageLine(tv, today, t);
             return (
-              <li key={t.id} data-testid="traveller-row" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+              <li key={tv.id} data-testid="traveller-row" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
                 <div className="space-y-1">
                   <p className="text-base font-semibold text-on-surface">{name}</p>
                   {age && <p className="text-sm text-on-surface-variant">{age}</p>}
-                  {t.maskedIdentity && <p className="num text-sm text-on-surface-variant">{t.maskedIdentity}</p>}
-                  {rowError?.id === t.id && <p role="alert" className="text-sm text-error">{rowError.text}</p>}
+                  {tv.maskedIdentity && <p className="num text-sm text-on-surface-variant">{tv.maskedIdentity}</p>}
+                  {rowError?.id === tv.id && <p role="alert" className="text-sm text-error">{rowError.text}</p>}
                 </div>
-                {confirmId === t.id ? (
-                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label={DELETE_CONFIRM_TEXT}>
-                    <span className="text-sm font-medium text-on-surface">{DELETE_CONFIRM_TEXT}</span>
-                    <button type="button" onClick={() => setConfirmId(null)} className={SECONDARY}>Vazgeç</button>
-                    <button type="button" disabled={busyId === t.id} onClick={() => void remove(t.id)} aria-label={`Sil: ${name}`} className={DANGER}>Sil</button>
+                {confirmId === tv.id ? (
+                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t(DELETE_CONFIRM_TEXT)}>
+                    <span className="text-sm font-medium text-on-surface">{t(DELETE_CONFIRM_TEXT)}</span>
+                    <button type="button" onClick={() => setConfirmId(null)} className={SECONDARY}>{t('Vazgeç')}</button>
+                    <button type="button" disabled={busyId === tv.id} onClick={() => void remove(tv.id)} aria-label={t('Sil: {name}', { name })} className={DANGER}>{t('Sil')}</button>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => { setFormError(null); setEditing(t); }} aria-label={`Düzenle: ${name}`} className={SECONDARY}>Düzenle</button>
-                    <button type="button" onClick={() => setConfirmId(t.id)} aria-label={`Sil: ${name}`}
-                      className="inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-medium text-error transition-colors hover:bg-error-container active:bg-error-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error">Sil</button>
+                    <button type="button" onClick={() => { setFormError(null); setEditing(tv); }} aria-label={t('Düzenle: {name}', { name })} className={SECONDARY}>{t('Düzenle')}</button>
+                    <button type="button" onClick={() => setConfirmId(tv.id)} aria-label={t('Sil: {name}', { name })}
+                      className="inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-medium text-error transition-colors hover:bg-error-container active:bg-error-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error">{t('Sil')}</button>
                   </div>
                 )}
               </li>

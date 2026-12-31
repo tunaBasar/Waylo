@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
+import { useT } from '@/lib/i18n-context';
 import { travellersApi } from '@/lib/travellers-api';
 import { CHIPS_TITLE, fullName, SAVE_TRAVELLER_TEXT, UPDATE_TRAVELLER_TEXT, type Traveller } from '@/lib/travellers';
 
@@ -38,18 +39,19 @@ export function TravellerChips({ travellers, selectedId, disabledIds, onPick, la
   /** Screen reader name of the card, e.g. "Koltuk 12" or "2. yolcu". */
   label?: string;
 }) {
+  const { t } = useT();
   if (!travellers || travellers.length === 0) return null;
   return (
-    <div role="group" aria-label={label ? `${label} ${CHIPS_TITLE}` : CHIPS_TITLE} className="w-full space-y-1">
-      <p className="text-xs font-medium text-on-surface-variant">{CHIPS_TITLE}</p>
+    <div role="group" aria-label={label ? `${label} ${t(CHIPS_TITLE)}` : t(CHIPS_TITLE)} className="w-full space-y-1">
+      <p className="text-xs font-medium text-on-surface-variant">{t(CHIPS_TITLE)}</p>
       <div className="flex flex-wrap gap-2">
-        {travellers.map(t => {
-          const selected = t.id === selectedId;
-          const off = !selected && !!disabledIds?.has(t.id);
-          const name = fullName(t);
+        {travellers.map(tv => {
+          const selected = tv.id === selectedId;
+          const off = !selected && !!disabledIds?.has(tv.id);
+          const name = fullName(tv);
           return (
-            <button key={t.id} type="button" disabled={off} aria-pressed={selected} onClick={() => onPick(t)}
-              aria-label={`${label ? `${label} ` : ''}${CHIPS_TITLE}: ${name}${off ? ', başka bir yolcuda kullanıldı' : ''}`}
+            <button key={tv.id} type="button" disabled={off} aria-pressed={selected} onClick={() => onPick(tv)}
+              aria-label={`${label ? `${label} ` : ''}${off ? t('{title}: {name}, başka bir yolcuda kullanıldı', { title: t(CHIPS_TITLE), name }) : `${t(CHIPS_TITLE)}: ${name}`}`}
               className={`inline-flex min-h-10 max-w-[16rem] items-center gap-1 rounded-full border px-4 text-sm font-medium transition-colors
                 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98]
                 disabled:cursor-not-allowed disabled:opacity-45
@@ -73,7 +75,8 @@ export function TravellerChips({ travellers, selectedId, disabledIds, onPick, la
 export function SaveTravellerCheck({ mode, checked, onChange, label }: {
   mode: 'save' | 'update'; checked: boolean; onChange: (on: boolean) => void; label?: string;
 }) {
-  const text = mode === 'save' ? SAVE_TRAVELLER_TEXT : UPDATE_TRAVELLER_TEXT;
+  const { t } = useT();
+  const text = t(mode === 'save' ? SAVE_TRAVELLER_TEXT : UPDATE_TRAVELLER_TEXT);
   return (
     <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg pr-2 text-sm text-on-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
       <input type="checkbox" className="h-5 w-5 accent-primary" checked={checked} onChange={e => onChange(e.target.checked)}

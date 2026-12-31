@@ -3,32 +3,37 @@
  * Mirrors bus-service PassengerIdentity: TCKN with checksum, or passport with an ISO nationality (not TR).
  * Pure, no DOM. Identity values are personal data: keep them in component state only, never persist them.
  */
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+// Customer texts are Turkish source keys: constants are translated where shown, functions take `t` last.
+const t: TFn = trT;
+
 export type IdentityType = 'TCKN' | 'PASSPORT';
 
 export interface IdentityInput { identityType: IdentityType; identityNumber: string; nationality?: string | null }
 
-export const TCKN_ERROR = 'Geçerli bir T.C. kimlik numarası girin.';
-export const PASSPORT_ERROR = 'Geçerli bir pasaport numarası girin (5-20 harf veya rakam).';
-export const NATIONALITY_ERROR = 'Uyruk seçin.';
+export const TCKN_ERROR = t('Geçerli bir T.C. kimlik numarası girin.');
+export const PASSPORT_ERROR = t('Geçerli bir pasaport numarası girin (5-20 harf veya rakam).');
+export const NATIONALITY_ERROR = t('Uyruk seçin.');
 
 /** Common nationalities (Turkiye excluded). code is ISO 3166-1 alpha-2. */
 export const NATIONALITIES: { code: string; name: string }[] = [
-  { code: 'AF', name: 'Afganistan' }, { code: 'DE', name: 'Almanya' }, { code: 'US', name: 'Amerika Birleşik Devletleri' },
-  { code: 'AZ', name: 'Azerbaycan' }, { code: 'BE', name: 'Belçika' }, { code: 'BA', name: 'Bosna Hersek' },
-  { code: 'BG', name: 'Bulgaristan' }, { code: 'CN', name: 'Çin' }, { code: 'DK', name: 'Danimarka' },
-  { code: 'ID', name: 'Endonezya' }, { code: 'FR', name: 'Fransa' }, { code: 'ZA', name: 'Güney Afrika' },
-  { code: 'GE', name: 'Gürcistan' }, { code: 'IN', name: 'Hindistan' }, { code: 'NL', name: 'Hollanda' },
-  { code: 'GB', name: 'Birleşik Krallık' }, { code: 'IR', name: 'İran' }, { code: 'ES', name: 'İspanya' },
-  { code: 'SE', name: 'İsveç' }, { code: 'CH', name: 'İsviçre' }, { code: 'IT', name: 'İtalya' },
-  { code: 'JP', name: 'Japonya' }, { code: 'KZ', name: 'Kazakistan' }, { code: 'KG', name: 'Kırgızistan' },
-  { code: 'CY', name: 'Kıbrıs' }, { code: 'KR', name: 'Güney Kore' }, { code: 'XK', name: 'Kosova' },
-  { code: 'HU', name: 'Macaristan' }, { code: 'MK', name: 'Kuzey Makedonya' }, { code: 'EG', name: 'Mısır' },
-  { code: 'NO', name: 'Norveç' }, { code: 'UZ', name: 'Özbekistan' }, { code: 'PK', name: 'Pakistan' },
-  { code: 'PL', name: 'Polonya' }, { code: 'RO', name: 'Romanya' }, { code: 'RU', name: 'Rusya' },
-  { code: 'SA', name: 'Suudi Arabistan' }, { code: 'RS', name: 'Sırbistan' }, { code: 'SY', name: 'Suriye' },
-  { code: 'TM', name: 'Türkmenistan' }, { code: 'UA', name: 'Ukrayna' }, { code: 'IQ', name: 'Irak' },
-  { code: 'GR', name: 'Yunanistan' }, { code: 'AT', name: 'Avusturya' }, { code: 'AL', name: 'Arnavutluk' },
-  { code: 'CA', name: 'Kanada' }, { code: 'AU', name: 'Avustralya' }, { code: 'LB', name: 'Lübnan' },
+  { code: 'AF', name: t('Afganistan') }, { code: 'DE', name: t('Almanya') }, { code: 'US', name: t('Amerika Birleşik Devletleri') },
+  { code: 'AZ', name: t('Azerbaycan') }, { code: 'BE', name: t('Belçika') }, { code: 'BA', name: t('Bosna Hersek') },
+  { code: 'BG', name: t('Bulgaristan') }, { code: 'CN', name: t('Çin') }, { code: 'DK', name: t('Danimarka') },
+  { code: 'ID', name: t('Endonezya') }, { code: 'FR', name: t('Fransa') }, { code: 'ZA', name: t('Güney Afrika') },
+  { code: 'GE', name: t('Gürcistan') }, { code: 'IN', name: t('Hindistan') }, { code: 'NL', name: t('Hollanda') },
+  { code: 'GB', name: t('Birleşik Krallık') }, { code: 'IR', name: t('İran') }, { code: 'ES', name: t('İspanya') },
+  { code: 'SE', name: t('İsveç') }, { code: 'CH', name: t('İsviçre') }, { code: 'IT', name: t('İtalya') },
+  { code: 'JP', name: t('Japonya') }, { code: 'KZ', name: t('Kazakistan') }, { code: 'KG', name: t('Kırgızistan') },
+  { code: 'CY', name: t('Kıbrıs') }, { code: 'KR', name: t('Güney Kore') }, { code: 'XK', name: t('Kosova') },
+  { code: 'HU', name: t('Macaristan') }, { code: 'MK', name: t('Kuzey Makedonya') }, { code: 'EG', name: t('Mısır') },
+  { code: 'NO', name: t('Norveç') }, { code: 'UZ', name: t('Özbekistan') }, { code: 'PK', name: t('Pakistan') },
+  { code: 'PL', name: t('Polonya') }, { code: 'RO', name: t('Romanya') }, { code: 'RU', name: t('Rusya') },
+  { code: 'SA', name: t('Suudi Arabistan') }, { code: 'RS', name: t('Sırbistan') }, { code: 'SY', name: t('Suriye') },
+  { code: 'TM', name: t('Türkmenistan') }, { code: 'UA', name: t('Ukrayna') }, { code: 'IQ', name: t('Irak') },
+  { code: 'GR', name: t('Yunanistan') }, { code: 'AT', name: t('Avusturya') }, { code: 'AL', name: t('Arnavutluk') },
+  { code: 'CA', name: t('Kanada') }, { code: 'AU', name: t('Avustralya') }, { code: 'LB', name: t('Lübnan') },
 ].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
 
 /** Filters nationalities by name or code, ignoring case. */
@@ -54,11 +59,11 @@ export function normalizePassport(value: string): string {
 }
 
 /** Error text for one passenger identity, or null when valid. */
-export function identityError(i: IdentityInput): string | null {
-  if (i.identityType === 'TCKN') return isValidTckn(i.identityNumber.trim()) ? null : TCKN_ERROR;
-  if (!/^[A-Z0-9]{5,20}$/.test(normalizePassport(i.identityNumber))) return PASSPORT_ERROR;
+export function identityError(i: IdentityInput, t: TFn = trT): string | null {
+  if (i.identityType === 'TCKN') return isValidTckn(i.identityNumber.trim()) ? null : t(TCKN_ERROR);
+  if (!/^[A-Z0-9]{5,20}$/.test(normalizePassport(i.identityNumber))) return t(PASSPORT_ERROR);
   const nat = (i.nationality ?? '').toUpperCase();
-  return nat !== 'TR' && NATIONALITIES.some(n => n.code === nat) ? null : NATIONALITY_ERROR;
+  return nat !== 'TR' && NATIONALITIES.some(n => n.code === nat) ? null : t(NATIONALITY_ERROR);
 }
 
 /** Request fields for a valid identity (normalized). nationality is omitted for TCKN. */
@@ -81,7 +86,7 @@ export function duplicateIdentityIndex(list: IdentityInput[]): number {
   return -1;
 }
 
-export const IDENTITY_TYPE_LABEL: Record<IdentityType, string> = { TCKN: 'T.C. Kimlik No', PASSPORT: 'Pasaport' };
+export const IDENTITY_TYPE_LABEL: Record<IdentityType, string> = { TCKN: t('T.C. Kimlik No'), PASSPORT: t('Pasaport') };
 
 function csvCell(v: string | number | null | undefined): string {
   let s = v == null ? '' : String(v);

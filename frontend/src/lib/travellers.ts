@@ -5,6 +5,11 @@
  * Identity numbers are personal data: component state and memory only, never persisted or logged; the UI masks them.
  */
 
+type TFn = (text: string, values?: Readonly<Record<string, string | number>>) => string;
+const trT: TFn = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in v ? String(v[k]) : all)) : s);
+// Customer texts are Turkish source keys: constants are translated where shown, functions take `t` last.
+const t: TFn = trT;
+
 export type TravellerGender = 'MALE' | 'FEMALE';
 export type TravellerIdentityType = 'TCKN' | 'PASSPORT';
 export type PassengerType = 'ADULT' | 'CHILD' | 'INFANT';
@@ -61,19 +66,19 @@ export const CARD_KEYS: (keyof CardFields)[] = [
   'firstName', 'lastName', 'gender', 'birthDate', 'identityType', 'identityNumber', 'nationality', 'passportNumber', 'passportCountry', 'passportExpiry',
 ];
 
-export const TRAVELLERS_TITLE = 'Yolcularım';
-export const CHIPS_TITLE = 'Kayıtlı yolcular';
-export const ADD_TRAVELLER_TEXT = 'Yolcu ekle';
-export const SAVE_TRAVELLER_TEXT = 'Yolcularıma kaydet';
-export const UPDATE_TRAVELLER_TEXT = 'Kayıtlı yolcuyu güncelle';
-export const DELETE_CONFIRM_TEXT = 'Yolcu silinsin mi?';
-export const SAVE_FAILED_TEXT = 'Yolcu kaydedilemedi.';
-export const LIMIT_TEXT = 'En fazla 20 yolcu kaydedebilirsiniz.';
-export const EXISTS_TEXT = 'Bu yolcu zaten kayıtlı.';
-export const EMPTY_TEXT = 'Kayıtlı yolcunuz yok. Sık seyahat ettiğiniz kişileri ekleyin, yolcu bilgilerini tek dokunuşla doldurun.';
+export const TRAVELLERS_TITLE = t('Yolcularım');
+export const CHIPS_TITLE = t('Kayıtlı yolcular');
+export const ADD_TRAVELLER_TEXT = t('Yolcu ekle');
+export const SAVE_TRAVELLER_TEXT = t('Yolcularıma kaydet');
+export const UPDATE_TRAVELLER_TEXT = t('Kayıtlı yolcuyu güncelle');
+export const DELETE_CONFIRM_TEXT = t('Yolcu silinsin mi?');
+export const SAVE_FAILED_TEXT = t('Yolcu kaydedilemedi.');
+export const LIMIT_TEXT = t('En fazla 20 yolcu kaydedebilirsiniz.');
+export const EXISTS_TEXT = t('Bu yolcu zaten kayıtlı.');
+export const EMPTY_TEXT = t('Kayıtlı yolcunuz yok. Sık seyahat ettiğiniz kişileri ekleyin, yolcu bilgilerini tek dokunuşla doldurun.');
 export const MAX_TRAVELLERS = 20;
 
-export const TYPE_LABEL: Record<PassengerType, string> = { ADULT: 'Yetişkin', CHILD: 'Çocuk', INFANT: 'Bebek' };
+export const TYPE_LABEL: Record<PassengerType, string> = { ADULT: t('Yetişkin'), CHILD: t('Çocuk'), INFANT: t('Bebek') };
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -112,11 +117,9 @@ export function fitsType(t: Pick<Traveller, 'birthDate'>, type: PassengerType, t
 }
 
 /** List line: "Yetişkin · 34 yaş" from the birth date today; null without a birth date. */
-/** tr: the screen's t() (DECISIONS-3112 9); without it the Turkish line. */
-export function ageLine(t: Pick<Traveller, 'birthDate'>, today: string,
-  tr: (text: string, values?: Record<string, string | number>) => string = (x, v) => x.replace(/\{(\w+)\}/g, (a, k: string) => (v && k in v ? String(v[k]) : a))): string | null {
-  const age = ageOn(t.birthDate, today);
-  return age === null ? null : tr('{type} · {count} yaş', { type: tr(TYPE_LABEL[typeOfAge(age)]), count: age });
+export function ageLine(tv: Pick<Traveller, 'birthDate'>, today: string, t: TFn = trT): string | null {
+  const age = ageOn(tv.birthDate, today);
+  return age === null ? null : t('{type} · {count} yaş', { type: t(TYPE_LABEL[typeOfAge(age)]), count: age });
 }
 
 /** Customer-facing mask, same as the backends: TCKN "*******1234", passport "****5678". */
@@ -278,23 +281,23 @@ export function dedupeActions(actions: AfterOrder[], saved: Traveller[]): AfterO
 }
 
 /** Form validation of the travellers page (mirrors crm-service), Turkish text per field; empty object when valid. */
-export function travellerFormErrors(i: TravellerInput, today: string): Partial<Record<keyof TravellerInput, string>> {
+export function travellerFormErrors(i: TravellerInput, today: string, t: TFn = trT): Partial<Record<keyof TravellerInput, string>> {
   const out: Partial<Record<keyof TravellerInput, string>> = {};
   const name = /^[\p{L} '\-]+$/u;
   const f = (i.firstName ?? '').trim(), l = (i.lastName ?? '').trim();
-  if (!f) out.firstName = 'Ad zorunludur.';
-  else if (f.length > 80 || !name.test(f)) out.firstName = 'Ad yalnızca harf içerebilir (en fazla 80 karakter).';
-  if (!l) out.lastName = 'Soyad zorunludur.';
-  else if (l.length > 80 || !name.test(l)) out.lastName = 'Soyad yalnızca harf içerebilir (en fazla 80 karakter).';
+  if (!f) out.firstName = t('Ad zorunludur.');
+  else if (f.length > 80 || !name.test(f)) out.firstName = t('Ad yalnızca harf içerebilir (en fazla 80 karakter).');
+  if (!l) out.lastName = t('Soyad zorunludur.');
+  else if (l.length > 80 || !name.test(l)) out.lastName = t('Soyad yalnızca harf içerebilir (en fazla 80 karakter).');
   if (i.birthDate) {
-    if (!parts(i.birthDate)) out.birthDate = 'Doğum tarihini GG.AA.YYYY biçiminde girin.';
-    else if (i.birthDate.slice(0, 10) >= today) out.birthDate = 'Doğum tarihi geçmişte olmalıdır.';
+    if (!parts(i.birthDate)) out.birthDate = t('Doğum tarihini GG.AA.YYYY biçiminde girin.');
+    else if (i.birthDate.slice(0, 10) >= today) out.birthDate = t('Doğum tarihi geçmişte olmalıdır.');
   }
-  if (i.identityType === 'TCKN' && !isValidTckn((i.identityNumber ?? '').trim())) out.identityNumber = 'Geçerli bir T.C. kimlik numarası girin.';
+  if (i.identityType === 'TCKN' && !isValidTckn((i.identityNumber ?? '').trim())) out.identityNumber = t('Geçerli bir T.C. kimlik numarası girin.');
   if (i.identityType === 'PASSPORT') {
-    if (!/^[A-Z0-9]{5,30}$/.test((i.identityNumber ?? '').replace(/\s+/g, '').toUpperCase())) out.identityNumber = 'Geçerli bir pasaport numarası girin (5-30 harf veya rakam).';
-    if (!/^[A-Za-z]{2}$/.test((i.passportCountry ?? '').trim())) out.passportCountry = 'Pasaportu veren ülkeyi seçin.';
-    if (!parts(i.passportExpiry)) out.passportExpiry = 'Pasaport geçerlilik tarihini GG.AA.YYYY biçiminde girin.';
+    if (!/^[A-Z0-9]{5,30}$/.test((i.identityNumber ?? '').replace(/\s+/g, '').toUpperCase())) out.identityNumber = t('Geçerli bir pasaport numarası girin (5-30 harf veya rakam).');
+    if (!/^[A-Za-z]{2}$/.test((i.passportCountry ?? '').trim())) out.passportCountry = t('Pasaportu veren ülkeyi seçin.');
+    if (!parts(i.passportExpiry)) out.passportExpiry = t('Pasaport geçerlilik tarihini GG.AA.YYYY biçiminde girin.');
   }
   return out;
 }
@@ -327,11 +330,12 @@ export function isoToTrDate(iso: string | null | undefined): string {
 }
 
 /** Turkish error text of a failed save (contract codes), the field-level message, or a generic line. */
-export function travellerErrorText(e: { status?: number; code?: string | null; message?: string } | null | undefined): string {
-  if (e?.code === 'TRAVELLER_LIMIT') return LIMIT_TEXT;
-  if (e?.code === 'TRAVELLER_EXISTS') return EXISTS_TEXT;
-  if (e?.code === 'TRAVELLER_INVALID' && e.message) return e.message;
-  return SAVE_FAILED_TEXT;
+export function travellerErrorText(e: { status?: number; code?: string | null; message?: string } | null | undefined, t: TFn = trT, lang: 'tr' | 'en' = 'tr'): string {
+  if (e?.code === 'TRAVELLER_LIMIT') return t(LIMIT_TEXT);
+  if (e?.code === 'TRAVELLER_EXISTS') return t(EXISTS_TEXT);
+  // the server's own sentence is Turkish: shown as is in Turkish, a short text of ours in English
+  if (e?.code === 'TRAVELLER_INVALID') return lang === 'tr' && e.message ? e.message : t('Yolcu bilgileri geçersiz. Alanları kontrol edin.');
+  return t(SAVE_FAILED_TEXT);
 }
 
 // ---- after-order actions of cart items (memory only) ----------------------------------------------------------------

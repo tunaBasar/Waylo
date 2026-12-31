@@ -7,6 +7,8 @@ import { LicenceSection } from './LicenceSection';
 import { LoyaltyCard } from '@/components/LoyaltyCard';
 import { FormError, useFormError } from '@/lib/form-errors';
 import { AccountLinks } from '@/components/shell/AccountLinks';
+import { useT } from '@/lib/i18n-context';
+import { errorText } from '@/lib/error-text';
 
 type AuthData = Parameters<ReturnType<typeof useAuth>['applyAuthResponse']>[0];
 
@@ -26,6 +28,9 @@ const isStrongPassword = (p: string, email?: string) =>
 
 export default function ProfilePage() {
   const uid = useId();
+  const { t, lang, locale } = useT();
+  // the server's own sentence is Turkish: shown as it is in Turkish, our text in English
+  const serverText = (message: string | null | undefined, fallback: string) => (lang === 'tr' && message ? message : t(fallback));
   const { updateUser, applyAuthResponse } = useAuth();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,16 +54,16 @@ export default function ProfilePage() {
         if (res.success && res.data) {
           setProfile(res.data);
         } else {
-          setError(res.message || 'Profil yüklenemedi');
+          setError(serverText(res.message, 'Profil yüklenemedi'));
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Profil yüklenemedi';
-        setError(msg);
+        setError(errorText(err, t, lang, t('Profil yüklenemedi')));
       } finally {
         setLoading(false);
       }
     }
     fetchProfile();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSave = async () => {
@@ -69,11 +74,11 @@ export default function ProfilePage() {
       const firstName = form.firstName.trim();
       const lastName = form.lastName.trim();
       if (!firstName || !lastName) {
-        setFormError('Ad ve soyad alanları zorunludur.');
+        setFormError(t('Ad ve soyad alanları zorunludur.'));
         return;
       }
       if (firstName.length > 100 || lastName.length > 100) {
-        setFormError('Ad ve soyad en fazla 100 karakter olabilir.');
+        setFormError(t('Ad ve soyad en fazla 100 karakter olabilir.'));
         return;
       }
       const res = await api.patch<ProfileData>('/api/me', { firstName, lastName });
@@ -81,12 +86,12 @@ export default function ProfilePage() {
         updateUser({ firstName, lastName });
         setProfile(res.data);
         setEditing(false);
-        setSaveMsg('Profil güncellendi.');
+        setSaveMsg(t('Profil güncellendi.'));
       } else {
-        setFormError(res.message || 'Güncellenemedi');
+        setFormError(serverText(res.message, 'Güncellenemedi'));
       }
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Güncellenemedi');
+      setFormError(errorText(err, t, lang, t('Güncellenemedi')));
     } finally {
       setSaving(false);
     }
@@ -99,19 +104,19 @@ export default function ProfilePage() {
     try {
       const { currentPassword, newPassword, confirm } = pwdForm;
       if (!currentPassword || !newPassword || !confirm) {
-        setPwdError('Tüm alanlar zorunludur.');
+        setPwdError(t('Tüm alanlar zorunludur.'));
         return;
       }
       if (!isStrongPassword(newPassword)) {
-        setPwdError(PASSWORD_HINT);
+        setPwdError(t(PASSWORD_HINT));
         return;
       }
       if (newPassword !== confirm) {
-        setPwdError('Yeni şifre ve tekrarı eşleşmiyor.');
+        setPwdError(t('Yeni şifre ve tekrarı eşleşmiyor.'));
         return;
       }
       if (newPassword === currentPassword) {
-        setPwdError('Yeni şifre mevcut şifre ile aynı olamaz.');
+        setPwdError(t('Yeni şifre mevcut şifre ile aynı olamaz.'));
         return;
       }
       const res = await api.post<AuthData>('/api/me/password', { currentPassword, newPassword });
@@ -119,12 +124,12 @@ export default function ProfilePage() {
         // Server revoked every session; keep this one alive with the fresh pair.
         applyAuthResponse(res.data);
         setPwdForm({ currentPassword: '', newPassword: '', confirm: '' });
-        setPwdMsg('Şifre güncellendi. Diğer oturumlar kapatıldı.');
+        setPwdMsg(t('Şifre güncellendi. Diğer oturumlar kapatıldı.'));
       } else {
-        setPwdError(res.message || 'Şifre güncellenemedi');
+        setPwdError(serverText(res.message, 'Şifre güncellenemedi'));
       }
     } catch (err: unknown) {
-      setPwdError(err instanceof Error ? err.message : 'Şifre güncellenemedi');
+      setPwdError(errorText(err, t, lang, t('Şifre güncellenemedi')));
     } finally {
       setPwdSaving(false);
     }
@@ -133,7 +138,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="space-y-space-md max-w-lg mx-auto">
-        <h2 className="text-xl font-semibold text-on-surface tracking-tight">Profil</h2>
+        <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Profil')}</h2>
         <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-6 flex items-center justify-center min-h-[200px]">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
@@ -144,7 +149,7 @@ export default function ProfilePage() {
   if (error) {
     return (
       <div className="space-y-space-md max-w-lg mx-auto">
-        <h2 className="text-xl font-semibold text-on-surface tracking-tight">Profil</h2>
+        <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Profil')}</h2>
         <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-6 text-center">
           <span aria-hidden="true" className="material-symbols-outlined text-[48px] text-error">error</span>
           <p className="text-sm text-on-surface-variant mt-2">{error}</p>
@@ -160,12 +165,12 @@ export default function ProfilePage() {
   const initials = `${profile.firstName?.[0] || ''}${profile.lastName?.[0] || ''}`.toUpperCase() || 'U';
   const fullName = `${profile.firstName} ${profile.lastName}`.trim();
   const joinDate = profile.createdAt
-    ? new Date(profile.createdAt).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long' })
+    ? new Date(profile.createdAt).toLocaleDateString(locale, { year: 'numeric', month: 'long' })
     : '-';
 
   return (
     <div className="space-y-space-md max-w-lg mx-auto">
-      <h2 className="text-xl font-semibold text-on-surface tracking-tight">Profil</h2>
+      <h2 className="text-xl font-semibold text-on-surface tracking-tight">{t('Profil')}</h2>
 
       {/* Avatar card */}
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-6 flex flex-col items-center">
@@ -177,7 +182,7 @@ export default function ProfilePage() {
         <div className="mt-2 flex items-center gap-2">
           <span className="text-[10px] font-bold uppercase px-3 py-1 rounded-full bg-primary-fixed text-primary">{profile.role || '-'}</span>
           <span className={`text-[10px] font-bold uppercase px-3 py-1 rounded-full ${profile.emailVerified ? 'bg-success text-on-success' : 'bg-error text-on-error'}`}>
-            {profile.emailVerified ? 'Doğrulandı' : 'Doğrulanmadı'}
+            {profile.emailVerified ? t('Doğrulandı') : t('Doğrulanmadı')}
           </span>
         </div>
       </div>
@@ -191,33 +196,33 @@ export default function ProfilePage() {
       {/* Info card */}
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
         <div className="flex items-center justify-between mb-4">
-          <h4 className="text-sm font-semibold text-on-surface">Hesap Bilgileri</h4>
+          <h4 className="text-sm font-semibold text-on-surface">{t('Hesap Bilgileri')}</h4>
           <button onClick={() => {
             if (!editing) setForm({ firstName: profile.firstName, lastName: profile.lastName });
             setEditing(!editing); setSaveMsg(null); setFormError(null);
           }}
             className="text-xs text-primary font-medium flex items-center gap-1">
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">{editing ? 'close' : 'edit'}</span>
-            {editing ? 'İptal' : 'Düzenle'}
+            {editing ? t('İptal') : t('Düzenle')}
           </button>
         </div>
 
         {editing ? (
           <div className="space-y-3">
             <div className="space-y-1">
-              <label htmlFor={`${uid}-fn`} className="text-xs text-on-surface-variant">Ad</label>
+              <label htmlFor={`${uid}-fn`} className="text-xs text-on-surface-variant">{t('Ad')}</label>
               <input id={`${uid}-fn`} value={form.firstName} onChange={e => setForm(f => ({...f, firstName: e.target.value}))}
                 maxLength={100}
                 className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
             </div>
             <div className="space-y-1">
-              <label htmlFor={`${uid}-ln`} className="text-xs text-on-surface-variant">Soyad</label>
+              <label htmlFor={`${uid}-ln`} className="text-xs text-on-surface-variant">{t('Soyad')}</label>
               <input id={`${uid}-ln`} value={form.lastName} onChange={e => setForm(f => ({...f, lastName: e.target.value}))}
                 maxLength={100}
                 className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
             </div>
             <div className="space-y-1">
-              <label htmlFor={`${uid}-em`} className="text-xs text-on-surface-variant">E-posta</label>
+              <label htmlFor={`${uid}-em`} className="text-xs text-on-surface-variant">{t('E-posta')}</label>
               <input id={`${uid}-em`} value={profile.email} readOnly
                 className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface-variant text-sm cursor-not-allowed" />
             </div>
@@ -225,16 +230,16 @@ export default function ProfilePage() {
             {saveMsg && <p className="text-xs text-success">{saveMsg}</p>}
             <button onClick={handleSave} disabled={saving}
               className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
-              {saving ? 'Kaydediliyor...' : 'Kaydet'}
+              {saving ? t('Kaydediliyor...') : t('Kaydet')}
             </button>
           </div>
         ) : (
           <div className="space-y-3">
             {[
-              { icon: 'person', label: 'Ad Soyad', value: fullName },
-              { icon: 'mail', label: 'E-posta', value: profile.email },
-              { icon: 'shield', label: 'Rol', value: profile.role || '-' },
-              { icon: 'calendar_today', label: 'Katılım', value: joinDate },
+              { icon: 'person', label: t('Ad Soyad'), value: fullName },
+              { icon: 'mail', label: t('E-posta'), value: profile.email },
+              { icon: 'shield', label: t('Rol'), value: profile.role || '-' },
+              { icon: 'calendar_today', label: t('Katılım'), value: joinDate },
             ].map(item => (
               <div key={item.label} className="flex items-center gap-3 py-2">
                 <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center">
@@ -254,23 +259,23 @@ export default function ProfilePage() {
 
       {/* Password change card */}
       <div className="bg-surface-container-lowest rounded-2xl shadow-sm p-5">
-        <h4 className="text-sm font-semibold text-on-surface mb-4">Şifre Değiştir</h4>
+        <h4 className="text-sm font-semibold text-on-surface mb-4">{t('Şifre Değiştir')}</h4>
         <div className="space-y-3">
           <div className="space-y-1">
-            <label htmlFor={`${uid}-cp`} className="text-xs text-on-surface-variant">Mevcut Şifre</label>
+            <label htmlFor={`${uid}-cp`} className="text-xs text-on-surface-variant">{t('Mevcut Şifre')}</label>
             <input id={`${uid}-cp`} type="password" autoComplete="current-password" value={pwdForm.currentPassword}
               onChange={e => setPwdForm(f => ({...f, currentPassword: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
           </div>
           <div className="space-y-1">
-            <label htmlFor={`${uid}-np`} className="text-xs text-on-surface-variant">Yeni Şifre</label>
+            <label htmlFor={`${uid}-np`} className="text-xs text-on-surface-variant">{t('Yeni Şifre')}</label>
             <input id={`${uid}-np`} type="password" autoComplete="new-password" value={pwdForm.newPassword}
               onChange={e => setPwdForm(f => ({...f, newPassword: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
-            <p className="text-xs text-on-surface-variant">{PASSWORD_HINT}</p>
+            <p className="text-xs text-on-surface-variant">{t(PASSWORD_HINT)}</p>
           </div>
           <div className="space-y-1">
-            <label htmlFor={`${uid}-nc`} className="text-xs text-on-surface-variant">Yeni Şifre (Tekrar)</label>
+            <label htmlFor={`${uid}-nc`} className="text-xs text-on-surface-variant">{t('Yeni Şifre (Tekrar)')}</label>
             <input id={`${uid}-nc`} type="password" autoComplete="new-password" value={pwdForm.confirm}
               onChange={e => setPwdForm(f => ({...f, confirm: e.target.value}))}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
@@ -279,7 +284,7 @@ export default function ProfilePage() {
           {pwdMsg && <p className="text-xs text-success">{pwdMsg}</p>}
           <button onClick={handlePasswordChange} disabled={pwdSaving}
             className="w-full min-h-11 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium shadow-sm active:scale-[0.98] transition-all disabled:opacity-50">
-            {pwdSaving ? 'Güncelleniyor...' : 'Şifre Güncelle'}
+            {pwdSaving ? t('Güncelleniyor...') : t('Şifre Güncelle')}
           </button>
         </div>
       </div>

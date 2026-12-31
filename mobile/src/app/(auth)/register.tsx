@@ -6,8 +6,11 @@ import { verifyHref } from '@/features/auth/code';
 import { Button, ErrorBanner, Field, type FieldRef } from '@/components/ui';
 import { AuthShell } from '@/features/account/AccountUi';
 import { LegalNotice } from '@/features/legal/LegalUi';
+import { useT } from '@/i18n/LanguageContext';
+import { errorText } from '@/i18n/error-text';
 
 export default function Register() {
+  const { t, lang } = useT();
   const { register } = useAuth();
   const router = useRouter();
   const [f, setF] = useState({ firstName: '', lastName: '', email: '', password: '' });
@@ -23,22 +26,22 @@ export default function Register() {
     setBusy(true); setError(null);
     // D72: the code screen follows sign-up; the right code signs the user in.
     try { const r = await register({ ...f, email: f.email.trim() }); router.replace(verifyHref(r.email) as never); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Kayıt başarısız'); }
+    catch (e) { setError(errorText(e, t, lang, t('Kayıt başarısız'))); }
     finally { setBusy(false); }
   }
   return (
-      <AuthShell title="Kayıt ol">
+      <AuthShell title={t('Kayıt ol')}>
       <ErrorBanner message={error} />
-      <Field label="Ad" value={f.firstName} onChangeText={set('firstName')} autoCapitalize="words"
+      <Field label={t('Ad')} value={f.firstName} onChangeText={set('firstName')} autoCapitalize="words"
         returnKeyType={NEXT_KEY} submitBehavior="submit" onSubmitEditing={() => lastNameRef.current?.focus()} />
-      <Field ref={lastNameRef} label="Soyad" value={f.lastName} onChangeText={set('lastName')} autoCapitalize="words"
+      <Field ref={lastNameRef} label={t('Soyad')} value={f.lastName} onChangeText={set('lastName')} autoCapitalize="words"
         returnKeyType={NEXT_KEY} submitBehavior="submit" onSubmitEditing={() => emailRef.current?.focus()} />
-      <Field ref={emailRef} label="E-posta" value={f.email} onChangeText={set('email')} keyboardType="email-address"
+      <Field ref={emailRef} label={t('E-posta')} value={f.email} onChangeText={set('email')} keyboardType="email-address"
         returnKeyType={NEXT_KEY} submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} />
-      <Field ref={passwordRef} label="Şifre" value={f.password} onChangeText={set('password')} secureTextEntry
+      <Field ref={passwordRef} label={t('Şifre')} value={f.password} onChangeText={set('password')} secureTextEntry
         returnKeyType={DONE_KEY} onSubmitEditing={submitOnDone(canSubmit, submit)} />
       <LegalNotice kind="register" />
-      <Button title={busy ? 'Kaydediliyor...' : 'Kayıt ol'} onPress={submit} disabled={!canSubmit} />
+      <Button title={busy ? t('Kaydediliyor...') : t('Kayıt ol')} onPress={submit} disabled={!canSubmit} />
       </AuthShell>
   );
 }

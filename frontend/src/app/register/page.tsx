@@ -8,48 +8,50 @@ import { KeepNextLink } from '@/components/KeepNextLink';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { GOOGLE_FAILED_MESSAGE, googleButtonVisible } from '@/lib/google-signin';
 import { FormError, fieldErrorProps, useFormError } from '@/lib/form-errors';
+import { errorText } from '@/lib/error-text';
 import { LegalNotice } from '@/components/legal/LegalNotice';
 import { useT } from '@/lib/i18n-context';
-import type { TFn } from '@/lib/i18n';
-import { errorText } from '@/lib/error-text';
 
+const MISMATCH = 'Şifreler uyuşmuyor';
 
-const passwordHint = (t: TFn) => t('Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı');
+const PASSWORD_HINT = 'Şifre 10-128 karakter olmalı, en az bir harf ve bir rakam içermeli ve e-posta ile aynı olmamalı';
 const isStrongPassword = (p: string, email?: string) =>
   p.length >= 10 && p.length <= 128 && /\p{L}/u.test(p) && /\p{N}/u.test(p) && (!email || p.toLowerCase() !== email.trim().toLowerCase());
 
 export default function RegisterPage() {
-  const { t, lang } = useT();
   const { register, loginWithGoogle } = useAuth();
+  const { t, lang } = useT();
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '' });
   const { error, attempt, setError } = useFormError();
+  // which field the error belongs to is decided by this code, never by the (translated) sentence
+  const [errorKind, setErrorKind] = useState<'password' | 'mismatch' | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    if (form.password !== form.confirm) { setError(t('Şifreler uyuşmuyor')); return; }
-    if (!isStrongPassword(form.password, form.email)) { setError(passwordHint(t)); return; }
+    setError(''); setErrorKind(null);
+    if (form.password !== form.confirm) { setErrorKind('mismatch'); setError(t(MISMATCH)); return; }
+    if (!isStrongPassword(form.password, form.email)) { setErrorKind('password'); setError(t(PASSWORD_HINT)); return; }
     setLoading(true);
     try {
       await register({ firstName: form.firstName, lastName: form.lastName, email: form.email, password: form.password }, new URLSearchParams(window.location.search).get('next'));
     } catch (cause) {
-      setError(errorText(cause, t, lang, 'Kayıt oluşturulamadı. Bu e-posta zaten kullanılmış olabilir.'));
+      setError(lang === 'tr' && cause instanceof Error && cause.message ? cause.message : errorText(cause, t, lang, t('Kayıt oluşturulamadı. Bu e-posta zaten kullanılmış olabilir.')));
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogle = async (idToken: string) => {
-    setError('');
+    setError(''); setErrorKind(null);
     setLoading(true);
     try {
       await loginWithGoogle(idToken, new URLSearchParams(window.location.search).get('next'), false);
     } catch (cause) {
-      setError(errorText(cause, t, lang, GOOGLE_FAILED_MESSAGE));
+      setError(lang === 'tr' && cause instanceof Error && cause.message ? cause.message : t(GOOGLE_FAILED_MESSAGE));
     } finally {
       setLoading(false);
     }
@@ -101,7 +103,7 @@ export default function RegisterPage() {
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">alternate_email</span>
                 <input id={`${uid}-email`} type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required
-                  {...fieldErrorProps(`${uid}-err`, error && error !== passwordHint(t) && error !== t('Şifreler uyuşmuyor') ? error : null)}
+                  {...fieldErrorProps(`${uid}-err`, error && errorKind === null ? error : null)}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder="ornek@waylo.com" />
               </div>
@@ -112,14 +114,14 @@ export default function RegisterPage() {
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-pass`} type={showPass ? 'text' : 'password'} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} required
-                  {...fieldErrorProps(`${uid}-err`, error === passwordHint(t) ? error : null)}
+                  {...fieldErrorProps(`${uid}-err`, errorKind === 'password' ? error : null)}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder={t('En az 10 karakter')} />
                 <button type="button" onClick={() => setShowPass(!showPass)} aria-label={showPass ? t('Şifreyi gizle') : t('Şifreyi göster')} className="absolute right-3 top-1/2 -translate-y-1/2">
                   <span aria-hidden="true" className="material-symbols-outlined text-outline text-[18px]">{showPass ? 'visibility_off' : 'visibility'}</span>
                 </button>
               </div>
-                <p className="text-xs text-on-surface-variant">{passwordHint(t)}</p>
+                <p className="text-xs text-on-surface-variant">{t(PASSWORD_HINT)}</p>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -127,7 +129,7 @@ export default function RegisterPage() {
               <div className="relative">
                 <span aria-hidden="true" className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">lock</span>
                 <input id={`${uid}-confirm`} type="password" value={form.confirm} onChange={e => setForm(f => ({ ...f, confirm: e.target.value }))} required
-                  {...fieldErrorProps(`${uid}-err`, error === t('Şifreler uyuşmuyor') ? error : null)}
+                  {...fieldErrorProps(`${uid}-err`, errorKind === 'mismatch' ? error : null)}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30"
                   placeholder={t('Şifreyi tekrar girin')} />
               </div>
@@ -145,14 +147,14 @@ export default function RegisterPage() {
           {googleButtonVisible(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) && (
             <div className="mt-4 flex flex-col gap-3">
               <div className="flex items-center gap-3 text-xs text-on-surface-variant" aria-hidden="true">
-                <span className="h-px flex-1 bg-outline-variant" />veya<span className="h-px flex-1 bg-outline-variant" />
+                <span className="h-px flex-1 bg-outline-variant" />{t('veya')}<span className="h-px flex-1 bg-outline-variant" />
               </div>
-              <GoogleSignInButton onCredential={handleGoogle} onError={setError} />
+              <GoogleSignInButton onCredential={handleGoogle} onError={(m) => { setErrorKind(null); setError(m); }} />
             </div>
           )}
 
           <p className="mt-4 text-center text-xs text-on-surface-variant">
-            {t('Otel, araç kiralama veya otobüs işletmeniz mi?')}{' '}<Link href="/isletme" className="font-semibold text-primary">{t('Waylo İşletme')}</Link>{' '}{t('sayfasından başvurun.')}
+            {t('Otel, araç kiralama veya otobüs işletmeniz mi? {link} sayfasından başvurun.', { link: '{link}' }).split('{link}')[0]}<Link href="/isletme" className="font-semibold text-primary">Waylo İşletme</Link>{t('Otel, araç kiralama veya otobüs işletmeniz mi? {link} sayfasından başvurun.', { link: '{link}' }).split('{link}')[1]}
           </p>
 
           <div className="mt-4 text-center">
