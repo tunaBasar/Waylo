@@ -323,3 +323,36 @@ Every share pays its part of every fee, the rows remember it, the provider gets 
 airline cancelled, order never confirmed) goes back to every payer from his own payment and his own item reference, a normal
 cancellation keeps the fee as today. Existing rows without a fee part keep today's behaviour.
 12.22 The cancel preview of a late bus ticket in a split order says what the cancellation really does (money back, no coupon).
+
+## 13. Several rooms in one booking (money, live 31.12)
+
+Seen on the running stack: "2 oda, 4 yetişkin" offers only rooms for four people and charges the four-person price twice
+(18.100 TL a night instead of two double rooms), "3 oda, 6 yetişkin" finds nothing, and "Tatil planla" says "boş oda
+bulunamadı" in every city for five people or more. Both clients ask for the whole group (the app keeps adults between
+`rooms` and `rooms x 4`), the server reads the numbers as the guests of EACH room.
+
+13.1 `rooms`, `adults` and `childrenAges` describe the whole group, everywhere (availability, dated search, calendar,
+discover, quote). The server spreads the group over `rooms` rooms of ONE room type: adults as evenly as possible (the first
+rooms take one more), then every child goes to the room with the fewest people that may still take a child (the first one on a
+tie). A room type fits when every room keeps its maxAdults, maxChildren and maxOccupancy. One class decides the split and all
+callers use it. More rooms than adults is refused with 400 `ROOMS_EXCEED_ADULTS`, "Her odada en az bir yetişkin olmalı.". A
+missing `adults` counts one adult per room. One room behaves exactly as before.
+13.2 Price of a night = the sum over the rooms of the rate for the people in that room (OccupancyRateResolver as today), total =
+the sum of the nights. `nightly[].amount` is the price of that night for ALL rooms (until now one room, so the list did not
+add up to the total). Offers and quotes carry `roomGuests: [{adults, children}]` in room order, `occupancy` stays the whole
+group. Stored quotes and orders do not change.
+13.3 `NO_ROOM_TYPE_FOR_GROUP` carries `roomsNeeded`: the smallest number of rooms (at most 10, at most the adults) with which
+an active room type of the hotel fits the group, null when no number helps. Clients say "Bu otelde bu kişi sayısı için en az 3
+oda gerekir." with a button "3 odayla göster" that repeats the search. When `roomsNeeded` is null the 9.2 text stays.
+13.4 `GET /api/hotels/discover` takes `rooms` (1..10, default 1) with the same rule, the calendar already has it.
+13.5 The planner (home form "Tatil", step 1 in the app, results, hotel step, calendar, quote, package flows that open the
+planner) has the field "Oda". Until the customer changes it, it follows the party: people (adults, children, infants) divided
+by 4, rounded up, never more than the adults. A changed value stays, kept between 1 and min(10, adults). It travels in the
+address (`rooms`, left out when it is the default) and in the saved plan, a plan or link without it uses the default. The
+result subtitle names it from two rooms on ("Önümüzdeki 30 gün · 6 yetişkin · 2 oda"). When nothing is found and more rooms are
+possible the empty text says "Bu dönemde bu kişi sayısı için 2 odada yer bulunamadı." with the button "3 odayla ara".
+13.6 From two rooms on, the room cards, the quote page and the booking document say who sleeps where: "Her odada 2 yetişkin"
+when all rooms are equal, else "1. oda: 3 yetişkin, 2. oda: 2 yetişkin" (children: "2 yetişkin, 1 çocuk"). Prices per night in
+lists are for the whole group and say so from two rooms on ("2 oda, gecelik").
+13.7 The hotel search forms (home tab "Otel", `/hotels`, hotel page, app) never allow more rooms than adults: raising the
+rooms raises the adults, like the app does today.
