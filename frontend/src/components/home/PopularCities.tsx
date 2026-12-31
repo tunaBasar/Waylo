@@ -51,7 +51,7 @@ function Credit({ credit, onPhoto = false }: { credit: string | null; onPhoto?: 
   const { t } = useT();
   const text = creditText(credit, t);
   if (!text) return null;
-  return <span className={cn('block truncate text-xs', onPhoto ? 'text-on-photo' : 'text-on-surface-variant')} title={credit ?? undefined} data-testid="cover-credit">{text}</span>;
+  return <span className={cn('block truncate text-xs', onPhoto ? 'text-on-photo' : 'text-on-surface-variant')} title={text ?? undefined} data-testid="cover-credit">{text}</span>;
 }
 
 /** "Öne çıkan": one wide photo card (PHOTO-LED-DESIGN-CONTRACT 6.2). */

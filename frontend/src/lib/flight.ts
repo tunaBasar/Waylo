@@ -325,7 +325,9 @@ export function parseAdults(raw: unknown): number {
   return Math.min(MAX_FLIGHT_ADULTS, Math.max(1, Math.floor(n)));
 }
 
-const moneyText = (v: number, currency: string) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(v);
+/** The amount in the page language's form: the dictionary answers "Ocak" in Turkish only. */
+const moneyText = (v: number, currency: string, t: TFn = trT) =>
+  new Intl.NumberFormat(t('Ocak') === 'Ocak' ? 'tr-TR' : 'en-GB', { style: 'currency', currency }).format(v);
 
 /** "2 yolcu: 3.300,00 TRY" for the group total; empty for a single passenger. With the service fee per passenger (7.7)
  * the fee of every passenger is in: "2 yolcu: ₺3.398,00 (hizmet bedeli dahil)". */
@@ -333,8 +335,8 @@ export function groupTotalText(adults: number, groupTotal: number, currency: str
   if (adults <= 1) return '';
   const fee = feeFor(currency, feePerPax);
   return fee > 0
-    ? t('{count} yolcu: {amount} (hizmet bedeli dahil)', { count: adults, amount: moneyText(withServiceFee(groupTotal, fee, adults, currency), currency) })
-    : t('{count} yolcu: {amount}', { count: adults, amount: moneyText(groupTotal, currency) });
+    ? t('{count} yolcu: {amount} (hizmet bedeli dahil)', { count: adults, amount: moneyText(withServiceFee(groupTotal, fee, adults, currency), currency, t) })
+    : t('{count} yolcu: {amount}', { count: adults, amount: moneyText(groupTotal, currency, t) });
 }
 
 /** PERSONA-FIXES-CONTRACT 7.7: the note next to a price that carries the service fee. */

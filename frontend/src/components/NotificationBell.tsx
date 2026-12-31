@@ -21,7 +21,7 @@ function readSeenAt(): string | null {
  * Unread = newer than the last time the panel was opened (the backend has no read flag).
  */
 export function NotificationBell() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [list, setList] = useState<AppNotification[] | null>(null);
   const [error, setError] = useState(false);
   const [open, setOpen] = useState(false);
@@ -89,7 +89,7 @@ export function NotificationBell() {
                 <>
                   {n.subject && <span className="block text-xs font-semibold text-on-surface">{n.subject}</span>}
                   <span className="block whitespace-pre-line text-xs text-on-surface-variant">{n.body}</span>
-                  <span className="num block text-[10px] text-on-surface-variant">{whenText(n.createdAt)}</span>
+                  <span className="num block text-[10px] text-on-surface-variant">{whenText(n.createdAt, locale)}</span>
                 </>
               );
               return (

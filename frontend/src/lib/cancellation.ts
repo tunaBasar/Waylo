@@ -74,9 +74,12 @@ export function orderPolicyText(
   return t('Hizmet başlangıcına kadar ücretsiz iptal');
 }
 
+/** Amount format of the page language: the dictionary answers "Ocak" in Turkish only (₺2.500,00 / ₺2,500.00). */
+const moneyLocale = (t: TFn): string => (t('Ocak') === 'Ocak' ? 'tr-TR' : 'en-GB');
+
 export function refundText(amount: number, currency: string, t: TFn = trT): string {
   if (!(amount > 0)) return t('İade yapılmayacak');
-  const formatted = new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(amount);
+  const formatted = new Intl.NumberFormat(moneyLocale(t), { style: 'currency', currency }).format(amount);
   return t('{amount} iade edilecek', { amount: formatted });
 }
 
@@ -88,7 +91,7 @@ export function cancelPreviewText(totalRefund: number, currency: string,
   items: { outcome?: string | null; chargedAmount?: number | null }[] | null | undefined, t: TFn = trT): string {
   const open = (items ?? []).filter(i => i.outcome === 'OPEN_TICKET').reduce((s, i) => s + (i.chargedAmount ?? 0), 0);
   if (!(open > 0)) return refundText(totalRefund, currency, t);
-  const fmt = (n: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency }).format(n);
+  const fmt = (n: number) => new Intl.NumberFormat(moneyLocale(t), { style: 'currency', currency }).format(n);
   const ticket = t('Tam iade süresi geçtiği için para iadesi yapılmaz. {amount} tutarında, 6 ay geçerli ve tüm otobüs firmalarında kullanılabilen açık bilet verilecek.', { amount: fmt(open) });
   return totalRefund > 0 ? `${refundText(totalRefund, currency, t)}. ${ticket}` : ticket;
 }

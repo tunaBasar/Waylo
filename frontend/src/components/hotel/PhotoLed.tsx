@@ -49,7 +49,7 @@ export function PhotoMosaic({ photos, urlOf, hotelName, onOpen }: {
         <Img src={urlOf(first)} alt={first.caption ?? hotelName} eager
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] group-active:scale-100 motion-reduce:transition-none" />
         {credit && (
-          <span className="absolute bottom-0 left-0 max-w-full truncate rounded-tr-lg bg-photo-scrim px-3 py-1 text-xs text-on-photo" title={first.credit ?? undefined} data-testid="hotel-photo-credit">
+          <span className="absolute bottom-0 left-0 max-w-full truncate rounded-tr-lg bg-photo-scrim px-3 py-1 text-xs text-on-photo" title={credit ?? undefined} data-testid="hotel-photo-credit">
             {credit}
           </span>
         )}

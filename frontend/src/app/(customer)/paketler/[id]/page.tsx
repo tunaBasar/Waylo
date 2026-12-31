@@ -106,7 +106,7 @@ export default function PackageDetailPage() {
           <div className="absolute inset-x-0 bottom-0 space-y-1 bg-photo-scrim px-4 pb-3 pt-6 text-on-photo sm:px-6">
             <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{pkg.title}</h1>
             <p className="text-sm">{pkg.city} · {nightsText(pkg.nights, t)} · {creatorText(pkg, t)}</p>
-            {credit && <p className="truncate text-[11px] leading-4 opacity-90" title={pkg.hotel.coverCredit ?? undefined} data-testid="cover-credit">{credit}</p>}
+            {credit && <p className="truncate text-[11px] leading-4 opacity-90" title={credit ?? undefined} data-testid="cover-credit">{credit}</p>}
           </div>
         </div>
         <div className="space-y-3 p-4 sm:p-6">

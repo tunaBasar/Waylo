@@ -34,7 +34,7 @@ export function notificationHref(n: Pick<AppNotification, 'subject' | 'bookingId
   return split && !n.bookingId ? '/split-invitations' : '/orders';
 }
 
-export function whenText(iso: string): string {
+export function whenText(iso: string, locale = 'tr-TR'): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale, { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
 }

@@ -9,7 +9,7 @@ export function CoverCredit({ credit, className = '' }: { credit?: string | null
   const text = creditText(credit, t);
   if (!text) return null;
   return (
-    <p className={`truncate text-xs text-on-surface-variant ${className}`} title={credit ?? undefined} data-testid="cover-credit">
+    <p className={`truncate text-xs text-on-surface-variant ${className}`} title={text} data-testid="cover-credit">
       {text}
     </p>
   );

@@ -59,7 +59,7 @@ export function PackageCard({ pkg, className = '' }: { pkg: CuratedPackage; clas
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">location_on</span>
             <span className="truncate">{pkg.city} · {nightsText(pkg.nights, t)}</span>
           </p>
-          {credit && <p className="truncate text-[11px] leading-4 opacity-90" title={pkg.hotel.coverCredit ?? undefined} data-testid="cover-credit">{credit}</p>}
+          {credit && <p className="truncate text-[11px] leading-4 opacity-90" title={credit ?? undefined} data-testid="cover-credit">{credit}</p>}
         </div>
       </div>
       <div className="flex items-center justify-between gap-3 p-4">

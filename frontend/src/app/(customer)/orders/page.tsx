@@ -190,7 +190,8 @@ const VOUCHER_STATUS_TR: Record<Voucher['status'], string> = {
 const moneyIn = (locale: string) => (v: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(v);
 
 // the shared formatter: day and month always two digits ("01.01.2027 07:48")
-const fmt = (iso: string) => formatDateTime(iso);
+// English pages (html lang from the server) get 01/01/2027, 07:48
+const fmt = (iso: string) => formatDateTime(iso, typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'tr-TR');
 
 // ── Components ────────────────────────────────────────────────────────────────
 

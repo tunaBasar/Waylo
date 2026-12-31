@@ -401,12 +401,12 @@ export function errorToMessage(err: unknown, fallback: string, t: TFn = trT): st
 }
 
 /** Format a Turkish date-time from an ISO string. */
-export function formatDateTime(iso: string | null | undefined): string {
+export function formatDateTime(iso: string | null | undefined, locale = 'tr-TR'): string {
   if (!iso) return '';
   try {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return date.toLocaleString('tr-TR', {
+    return date.toLocaleString(locale, {
       year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit',
     });
