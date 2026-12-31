@@ -1245,6 +1245,15 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void fxRates_isPublic() {
+        AtomicReference<ServerHttpRequest> open = new AtomicReference<>();
+        ServerWebExchange pub = MockServerWebExchange.from(MockServerHttpRequest.get("/api/fx-rates").build());
+        new JwtAuthenticationFilter(new JwtVerifier(SECRET), new ObjectMapper())
+                .filter(pub, ex -> { open.set(ex.getRequest()); return ex.getResponse().setComplete(); }).block();
+        assertThat(open.get()).isNotNull();
+    }
+
+    @Test
     void cancellationPolicies_isPublic() {
         AtomicReference<ServerHttpRequest> open = new AtomicReference<>();
         ServerWebExchange pub = MockServerWebExchange.from(MockServerHttpRequest.get("/api/cancellation-policies").build());
